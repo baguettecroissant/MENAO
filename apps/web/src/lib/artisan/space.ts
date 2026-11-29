@@ -36,6 +36,30 @@ export const teamContext = cache(async (): Promise<TeamContext | null> => {
   return parseTeamContext(data);
 });
 
+/** Réponse de `pro_space_context` (ADR 0405). */
+type ProSpaceContext = {
+  equipe: unknown;
+  artisan: {
+    id: string;
+    status: string;
+    suspension_reason: string | null;
+    radiation_reason: string | null;
+    connect_charges_enabled: boolean;
+    paused: boolean;
+    available_from: string | null;
+    examples_hidden_at: string | null;
+  } | null;
+  charte: boolean;
+  profil: {
+    first_name: string | null;
+    last_name: string | null;
+    avatar_path: string | null;
+  } | null;
+  abonnement: { status: string; past_due_since: string | null } | null;
+  documents: { type: string; status: string; date_fin: string | null }[];
+  absences: { id: string; starts_on: string; ends_on: string; label: string | null }[];
+};
+
 /**
  * Espace pro (tableau de bord, demandes, chantiers) : artisans validés (ou suspendus et radiés, qui
  * gardent l'accès à leurs chantiers). Les autres artisans finissent leur inscription. Charte qualité en
@@ -63,18 +87,17 @@ export const requireProSpace = cache(async () => {
   }
   if (role !== "artisan") redirect(homePathForRole(role) as Route);
 
-  // Patron (titulaire de la fiche) ou membre actif de son équipe (F-89, ADR 0240).
-  const team = await teamContext();
+  // Tout le compte en un seul aller-retour (ADR 0405) : place dans l'équipe (F-89, ADR 0240),
+  // fiche, charte en vigueur (ADR 0117), profil, abonnement, documents, absences à venir.
+  const today = parisToday();
+  const { data: raw } = await supabase.rpc("pro_space_context", {
+    p_charter_version: CHARTER_VERSION,
+    p_engagement_version: ENGAGEMENT_VERSION,
+  });
+  const ctx = (raw ?? null) as ProSpaceContext | null;
+  const team = parseTeamContext(ctx?.equipe ?? null);
   if (team?.suspended) redirect("/pro/acces-suspendu");
-  const { data: artisan } = team?.artisanId
-    ? await supabase
-        .from("artisans")
-        .select(
-          "id, status, suspension_reason, radiation_reason, connect_charges_enabled, paused, available_from, examples_hidden_at",
-        )
-        .eq("id", team.artisanId)
-        .single()
-    : { data: null };
+  const artisan = ctx?.artisan ?? null;
   // Un artisan radié garde, comme un suspendu, l'accès à ses chantiers et factures (ADR 0114).
   if (
     !team ||
@@ -84,50 +107,12 @@ export const requireProSpace = cache(async () => {
     // Un membre n'a pas d'inscription à finir : seul le patron la reprend.
     redirect(team && team.position !== "patron" ? "/pro/acces-suspendu" : "/pro/onboarding");
   }
-  // Artisan inscrit avant la charte, ou nouvelle version de la charte ou de l'engagement de
-  // l'artisan (ADR 0117) : signature d'abord. Engagement de l'entreprise, signé par le patron :
-  // ses membres n'ont rien à signer. Lu en même temps que le reste (réactivité, ADR 0404).
-  const today = parisToday();
-  const [
-    { data: charter },
-    { data: profile },
-    { data: subscription },
-    { data: documents },
-    { data: absences },
-  ] = await Promise.all([
-    team.position === "patron"
-      ? supabase
-          .from("artisan_charter_acceptances")
-          .select("id")
-          .eq("artisan_id", artisan.id)
-          .eq("version", CHARTER_VERSION)
-          .eq("engagement_version", ENGAGEMENT_VERSION)
-          .maybeSingle()
-      : Promise.resolve({ data: { id: "membre" } }),
-    supabase
-      .from("profiles")
-      .select("first_name, last_name, avatar_path")
-      .eq("user_id", auth.claims.sub)
-      .single(),
-    supabase
-      .from("subscriptions")
-      .select("status, past_due_since")
-      .eq("artisan_id", artisan.id)
-      .maybeSingle(),
-    supabase
-      .from("artisan_documents")
-      .select("type, status, date_fin")
-      .eq("artisan_id", artisan.id)
-      .in("status", ["valide", "en_attente"]),
-    // F-44 : absences en cours et à venir (statut du menu, agenda, disponibilités).
-    supabase
-      .from("artisan_absences")
-      .select("id, starts_on, ends_on, label")
-      .eq("artisan_id", artisan.id)
-      .gte("ends_on", today)
-      .order("starts_on"),
-  ]);
-  if (!charter) redirect("/pro/charte");
+  // Charte ou engagement en vigueur pas encore signés par le patron : signature d'abord.
+  if (!ctx?.charte) redirect("/pro/charte");
+  const profile = ctx.profil;
+  const subscription = ctx.abonnement;
+  const documents = ctx.documents;
+  const absences = ctx.absences;
   const upcomingAbsences = (absences ?? []).map((a) => ({
     id: a.id,
     startsOn: a.starts_on,

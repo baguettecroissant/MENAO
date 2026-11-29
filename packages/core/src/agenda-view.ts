@@ -38,6 +38,38 @@ export function agendaViewFrom(
   return { view, date };
 }
 
+/**
+ * Ce que l'agenda lit pour une vue (F-201, F-204, ADR 0405) : jours affichés, période des
+ * éléments (la semaine entière en vue Jour, pour la bande des jours du téléphone), fin de lecture
+ * des absences et, en vue Mois, les `horizonDays` prochains jours (« prochain jour libre »).
+ */
+export function agendaLoadRange(
+  view: AgendaView,
+  date: string,
+  today: string,
+  horizonDays: number,
+): {
+  days: string[];
+  first: string;
+  last: string;
+  absencesTo: string;
+  upcoming: { first: string; last: string } | null;
+} {
+  const { days } = agendaRange(view, date);
+  const loaded = view === "jour" ? weekDates(date) : days;
+  const first = loaded[0] ?? date;
+  const last = loaded[loaded.length - 1] ?? date;
+  if (view !== "mois") return { days, first, last, absencesTo: last, upcoming: null };
+  const horizon = addDays(today, horizonDays);
+  return {
+    days,
+    first,
+    last,
+    absencesTo: horizon > last ? horizon : last,
+    upcoming: { first: today, last: addDays(horizon, -1) },
+  };
+}
+
 /** Jours affichés par la vue, du premier au dernier inclus. */
 export function agendaRange(view: AgendaView, date: string): { days: string[] } {
   switch (view) {

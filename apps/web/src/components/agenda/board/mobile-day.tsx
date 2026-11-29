@@ -4,6 +4,7 @@ import { dayHeadline, parisDateTime, type AgendaView } from "@menao/core";
 import { ChevronLeft, ChevronRight, Settings2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { NavLink } from "./nav";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 import type { AgendaItem } from "@/lib/artisan/agenda";
@@ -67,37 +68,37 @@ export function MobileDay({
       </div>
 
       <div className="flex items-center gap-2">
-        <Link
-          href={hrefFor("jour", previousWeek) as Route}
+        <NavLink
+          href={hrefFor("jour", previousWeek)}
           scroll={false}
           aria-label={t.previousWeek}
           className={circle}
         >
           <ChevronLeft aria-hidden="true" className="size-5" />
-        </Link>
-        <Link
-          href={hrefFor("jour", nextWeek) as Route}
+        </NavLink>
+        <NavLink
+          href={hrefFor("jour", nextWeek)}
           scroll={false}
           aria-label={t.nextWeek}
           className={circle}
         >
           <ChevronRight aria-hidden="true" className="size-5" />
-        </Link>
-        <Link
-          href={hrefFor("jour", today) as Route}
+        </NavLink>
+        <NavLink
+          href={hrefFor("jour", today)}
           scroll={false}
           className="inline-flex h-10 items-center rounded-pill border border-border bg-surface px-4 text-[0.9375rem] font-semibold hover:bg-background"
         >
           {tb.today}
-        </Link>
+        </NavLink>
       </div>
 
       <div className="flex items-center justify-end gap-2">
         <nav aria-label={tb.viewsLabel} className="flex gap-0.5 rounded-pill bg-background p-1">
           {(["jour", "mois", "liste"] as const).map((v) => (
-            <Link
+            <NavLink
               key={v}
-              href={hrefFor(v, selected) as Route}
+              href={hrefFor(v, selected)}
               scroll={false}
               aria-current={v === "jour" ? "page" : undefined}
               className={`inline-flex h-9 items-center rounded-pill px-4 text-[0.9375rem] font-medium ${
@@ -105,7 +106,7 @@ export function MobileDay({
               }`}
             >
               {tb.views[v]}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         {availabilityHref && (
