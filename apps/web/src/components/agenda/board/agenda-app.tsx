@@ -8,17 +8,23 @@ import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda-data";
 import { FREE_DAYS_HORIZON, monthStatsOf } from "@/lib/artisan/agenda-month-stats";
 import {
   AGENDA_KEY,
+  PRO_KEY,
   agendaAbsencesKey,
   agendaAbsencesQuery,
   agendaItemsKey,
   agendaItemsQuery,
 } from "@/lib/artisan/agenda-queries";
+import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { AgendaBoard } from "./agenda-board";
 import { AgendaNavigateContext } from "./nav";
 
 /** Tables dont les changements relisent l'agenda (visites, jours de travaux, créneaux). */
-const LIVE_TABLES = ["appointments", "chantier_work_slots", "artisan_blocked_slots"] as const;
+const LIVE_TABLES: readonly LiveTable[] = [
+  { table: "appointments" },
+  { table: "chantier_work_slots", byArtisan: true },
+  { table: "artisan_blocked_slots", byArtisan: true },
+];
 
 type BoardProps = ComponentProps<typeof AgendaBoard>;
 type AgendaLoadRange = ReturnType<typeof agendaLoadRange>;
@@ -124,36 +130,8 @@ export function AgendaApp({
     }
   }, [view, date, today, artisanId, supabase, queryClient]);
 
-  // En direct : un changement de visite, de jour de travaux ou de créneau relit l'agenda (les
-  // règles d'accès filtrent ce que chacun reçoit).
-  useEffect(() => {
-    let timer: number | undefined;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(
-        () => void queryClient.invalidateQueries({ queryKey: AGENDA_KEY }),
-        300,
-      );
-    };
-    const channel = supabase.channel(`agenda:${artisanId}`);
-    for (const table of LIVE_TABLES) {
-      channel.on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table,
-          ...(table === "appointments" ? {} : { filter: `artisan_id=eq.${artisanId}` }),
-        },
-        refresh,
-      );
-    }
-    channel.subscribe();
-    return () => {
-      window.clearTimeout(timer);
-      void supabase.removeChannel(channel);
-    };
-  }, [supabase, artisanId, queryClient]);
+  // En direct : un changement de visite, de jour de travaux ou de créneau relit l'agenda.
+  useLiveRefresh("agenda", artisanId, LIVE_TABLES, PRO_KEY);
 
   const navigate = useCallback((href: string) => {
     window.history.pushState(null, "", href);
