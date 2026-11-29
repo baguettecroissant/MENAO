@@ -395,32 +395,79 @@ export function layoutDay<T extends Timed>(
   return out;
 }
 
-/** « occupe » : plage occupée lue dans le calendrier du téléphone (ADR 0203), sans détail. */
-export type AgendaItemKind = "visite" | "demarrage" | "creneau" | "occupe";
+/**
+ * « occupe » : plage occupée lue dans le calendrier du téléphone (ADR 0203), sans détail.
+ * « chantier » : jour de travaux d'un chantier (F-200) ; « propose » : créneau proposé au client,
+ * qui n'a pas encore choisi (ADR 0222).
+ */
+export type AgendaItemKind = "visite" | "demarrage" | "chantier" | "creneau" | "propose" | "occupe";
 
-/** Élément horaire de l'agenda (F-44) : visite, démarrage de chantier ou créneau bloqué. */
+/** Élément horaire de l'agenda (F-44, F-200). */
 export type AgendaItem = {
   id: string;
   kind: AgendaItemKind;
   /** Instant ISO. */
   start: string;
   durationMinutes: number;
-  /** Titre du chantier, ou motif du créneau bloqué. */
+  /** Titre du chantier ou de la demande, ou motif du créneau bloqué. */
   title: string | null;
-  /** Commune du chantier. */
+  /** Commune du chantier ou de la demande, ou lieu du créneau. */
   place: string | null;
   chantierId: string | null;
+  /** Jour de travaux : rang et nombre de jours du chantier (« J2/3 »). */
+  workDay?: { index: number; count: number };
+  /** Créneau proposé : demande concernée. */
+  requestId?: string;
+  /** Créneau répété chaque semaine : identifiant du créneau d'origine. */
+  seriesId?: string;
 };
 
+/** Plus longue répétition hebdomadaire d'un créneau (même règle en base). */
+export const BLOCKED_REPEAT_MAX_DAYS = 365;
+
+const minutesBetween = (startsAt: string, endsAt: string) =>
+  Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000);
+
 /**
- * Visites planifiées, démarrages de chantier et créneaux bloqués qui commencent entre deux instants
- * (chantiers annulés exclus), triés par heure : agenda du site et de l'application.
- * `excludeChantierId` : le rendez-vous en cours de modification.
+ * Occurrences d'un créneau répété chaque semaine jusqu'à `repeatUntil` (date incluse) qui touchent
+ * la période, à la même heure de Paris (changement d'heure compris).
+ */
+export function weeklyOccurrences(
+  startsAt: string,
+  endsAt: string,
+  repeatUntil: string,
+  from: Date,
+  to: Date,
+): { date: string; start: Date; end: Date }[] {
+  const first = parisDateTime(new Date(startsAt));
+  const duration = minutesBetween(startsAt, endsAt);
+  const out: { date: string; start: Date; end: Date }[] = [];
+  const fromDay = parisDateTime(from).date;
+  // Première semaine utile : on saute directement aux semaines proches de la période.
+  const skip = Math.max(0, Math.floor(daysBetween(first.date, fromDay) / 7) - 1);
+  for (let k = skip; k <= Math.ceil(BLOCKED_REPEAT_MAX_DAYS / 7) + 1; k++) {
+    const date = addDays(first.date, 7 * k);
+    if (date > repeatUntil) break;
+    const start = parisLocalToDate(date, minutesToTime(first.minutes));
+    if (start.getTime() >= to.getTime()) break;
+    const end = new Date(start.getTime() + duration * 60_000);
+    if (end.getTime() > from.getTime()) out.push({ date, start, end });
+  }
+  return out;
+}
+
+/**
+ * Visites planifiées, jours de travaux (ou démarrage d'un chantier qui n'en a pas), créneaux
+ * bloqués (répétés chaque semaine au besoin), créneaux proposés aux clients et plages occupées du
+ * téléphone qui touchent la période (chantiers annulés exclus), triés par heure : agenda du site et
+ * de l'application. `excludeChantierId` : le rendez-vous en cours de modification.
  */
 export function agendaItemsFrom({
   chantiers,
   blocked,
   external = [],
+  workSlots = [],
+  proposals = [],
   from,
   to,
   excludeChantierId,
@@ -432,56 +479,128 @@ export function agendaItemsFrom({
     codePostal: string | null;
     villeNom: string | null;
     appointmentAt: string | null;
+    /** Durée de la visite (60 minutes si absente). */
+    appointmentMinutes?: number | null;
     startAt: string | null;
   }[];
-  blocked: readonly { id: string; startsAt: string; endsAt: string; label: string | null }[];
+  blocked: readonly {
+    id: string;
+    startsAt: string;
+    endsAt: string;
+    label: string | null;
+    place?: string | null;
+    /** Répété chaque semaine jusqu'à cette date (incluse). */
+    repeatUntil?: string | null;
+  }[];
   /** Plages occupées du calendrier du téléphone (ADR 0203). */
   external?: readonly { id: string; startsAt: string; endsAt: string }[];
+  /** Tous les jours de travaux des chantiers (pour compter « J2/3 »), pas seulement ceux de la période. */
+  workSlots?: readonly { id: string; chantierId: string; startsAt: string; endsAt: string }[];
+  /** Créneaux proposés aux clients, en attente de leur choix. */
+  proposals?: readonly {
+    id: string;
+    requestId: string;
+    slots: readonly string[];
+    title: string | null;
+    place: string | null;
+  }[];
   from: Date;
   to: Date;
   excludeChantierId?: string;
 }): AgendaItem[] {
-  const within = (iso: string | null): iso is string => {
+  const startsWithin = (iso: string | null): iso is string => {
     if (!iso) return false;
     const at = new Date(iso).getTime();
     return at >= from.getTime() && at < to.getTime();
   };
+  const touches = (startsAt: string, endsAt: string) =>
+    new Date(startsAt).getTime() < to.getTime() && new Date(endsAt).getTime() > from.getTime();
+  const slotsByChantier = new Map<string, { id: string; startsAt: string; endsAt: string }[]>();
+  for (const w of workSlots) {
+    const list = slotsByChantier.get(w.chantierId) ?? [];
+    list.push(w);
+    slotsByChantier.set(w.chantierId, list);
+  }
   const items: AgendaItem[] = [];
   for (const c of chantiers) {
     if (c.status === "annule" || c.chantierId === excludeChantierId) continue;
     const place = [c.codePostal, c.villeNom].filter(Boolean).join(" ") || null;
     const base = { title: c.title, place, chantierId: c.chantierId };
-    const durationMinutes = APPOINTMENT_DURATION_MINUTES;
-    if (within(c.appointmentAt)) {
+    if (startsWithin(c.appointmentAt)) {
       items.push({
         ...base,
         id: `visite-${c.chantierId}`,
         kind: "visite",
         start: c.appointmentAt,
-        durationMinutes,
+        durationMinutes: c.appointmentMinutes ?? APPOINTMENT_DURATION_MINUTES,
       });
     }
-    if (within(c.startAt)) {
+    const days = [...(slotsByChantier.get(c.chantierId) ?? [])].sort((a, b) =>
+      a.startsAt.localeCompare(b.startsAt),
+    );
+    if (days.length === 0) {
+      if (startsWithin(c.startAt)) {
+        items.push({
+          ...base,
+          id: `demarrage-${c.chantierId}`,
+          kind: "demarrage",
+          start: c.startAt,
+          durationMinutes: APPOINTMENT_DURATION_MINUTES,
+        });
+      }
+      continue;
+    }
+    days.forEach((d, i) => {
+      if (!touches(d.startsAt, d.endsAt)) return;
       items.push({
         ...base,
-        id: `demarrage-${c.chantierId}`,
-        kind: "demarrage",
-        start: c.startAt,
-        durationMinutes,
+        id: `chantier-${d.id}`,
+        kind: "chantier",
+        start: d.startsAt,
+        durationMinutes: minutesBetween(d.startsAt, d.endsAt),
+        workDay: { index: i + 1, count: days.length },
       });
-    }
+    });
   }
   for (const b of blocked) {
-    items.push({
-      id: b.id,
-      kind: "creneau",
-      start: b.startsAt,
-      durationMinutes: Math.round(
-        (new Date(b.endsAt).getTime() - new Date(b.startsAt).getTime()) / 60_000,
-      ),
+    const fields = {
+      kind: "creneau" as const,
       title: b.label,
-      place: null,
+      place: b.place ?? null,
       chantierId: null,
+    };
+    if (b.repeatUntil) {
+      for (const o of weeklyOccurrences(b.startsAt, b.endsAt, b.repeatUntil, from, to)) {
+        items.push({
+          ...fields,
+          id: `${b.id}~${o.date}`,
+          start: o.start.toISOString(),
+          durationMinutes: minutesBetween(b.startsAt, b.endsAt),
+          seriesId: b.id,
+        });
+      }
+      continue;
+    }
+    items.push({
+      ...fields,
+      id: b.id,
+      start: b.startsAt,
+      durationMinutes: minutesBetween(b.startsAt, b.endsAt),
+    });
+  }
+  for (const p of proposals) {
+    p.slots.forEach((slot, i) => {
+      if (!startsWithin(slot)) return;
+      items.push({
+        id: `propose-${p.id}-${i}`,
+        kind: "propose",
+        start: slot,
+        durationMinutes: APPOINTMENT_DURATION_MINUTES,
+        title: p.title,
+        place: p.place,
+        chantierId: null,
+        requestId: p.requestId,
+      });
     });
   }
   for (const e of external) {
@@ -489,9 +608,7 @@ export function agendaItemsFrom({
       id: `occupe-${e.id}`,
       kind: "occupe",
       start: e.startsAt,
-      durationMinutes: Math.round(
-        (new Date(e.endsAt).getTime() - new Date(e.startsAt).getTime()) / 60_000,
-      ),
+      durationMinutes: minutesBetween(e.startsAt, e.endsAt),
       title: null,
       place: null,
       chantierId: null,

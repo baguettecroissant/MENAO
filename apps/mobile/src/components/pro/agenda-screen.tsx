@@ -48,12 +48,14 @@ const LOOKS: Record<AgendaItemKind, Look> = {
     dot: colors.success,
     label: t.kinds.demarrage,
   },
+  chantier: { tone: "success", bar: colors.success, dot: colors.success, label: t.kinds.chantier },
   creneau: {
     tone: "neutral",
     bar: colors["border-strong"],
     dot: colors["subtle-foreground"],
     label: t.kinds.creneau,
   },
+  propose: { tone: "primary", bar: colors.primary, dot: colors.primary, label: t.kinds.propose },
   occupe: {
     tone: "neutral",
     bar: colors["border-strong"],
@@ -222,7 +224,7 @@ export function AgendaScreen({ week, blocked }: { week: string | null; blocked: 
 
   async function release(item: Placed) {
     setNotice(null);
-    const failed = await deleteBlockedSlot(item.id);
+    const failed = await deleteBlockedSlot(item.seriesId ?? item.id);
     setNotice(
       failed ? { tone: "error", text: failed } : { tone: "success", text: t.block.removed },
     );
@@ -444,6 +446,20 @@ function DayRow({ item, onFree }: { item: Placed; onFree: (() => Promise<void>) 
     </>
   );
   const chantierId = item.chantierId;
+  const requestId = item.requestId;
+  // Créneau proposé au client (F-200) : la demande.
+  if (requestId) {
+    return (
+      <Pressable
+        role="link"
+        aria-label={describe(item)}
+        onPress={() => router.push(`/opportunite/${requestId}`)}
+        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
   if (chantierId) {
     return (
       <Pressable

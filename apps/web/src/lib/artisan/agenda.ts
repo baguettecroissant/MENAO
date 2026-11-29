@@ -65,9 +65,13 @@ export async function absencesBetween(from: string, to: string): Promise<AgendaA
   }));
 }
 
+/** Marge de lecture des jours de travaux autour de la période, pour compter « J2/3 » (F-200). */
+const WORK_SLOTS_MARGIN_MS = 120 * 86_400_000;
+
 /**
- * Visites planifiées, démarrages de chantier, créneaux bloqués et plages occupées du téléphone qui
- * commencent entre deux instants (chantiers annulés exclus), assemblés par `agendaItemsFrom` (`@menao/core`).
+ * Visites planifiées (à leur durée), jours de travaux, démarrages, créneaux bloqués (répétés au
+ * besoin), créneaux proposés aux clients et plages occupées du téléphone qui touchent la période
+ * (chantiers annulés exclus), assemblés par `agendaItemsFrom` (`@menao/core`).
  * `excludeChantierId` : le rendez-vous en cours de modification.
  */
 export async function agendaItems(
@@ -76,14 +80,23 @@ export async function agendaItems(
   excludeChantierId?: string,
 ): Promise<AgendaItem[]> {
   const { supabase, artisanId } = await requireProSpace();
-  const [{ chantiers }, { data: blocked }, { data: external }] = await Promise.all([
+  // Un créneau répété commence avant la période : on lit aussi ceux dont la répétition la touche.
+  const fromDay = new Date(from.getTime() - 86_400_000).toISOString().slice(0, 10);
+  const [
+    { chantiers, inbox },
+    { data: blocked },
+    { data: external },
+    { data: appointments },
+    { data: workSlots },
+    { data: proposals },
+  ] = await Promise.all([
     artisanActivity(),
     supabase
       .from("artisan_blocked_slots")
-      .select("id, starts_at, ends_at, label")
+      .select("id, starts_at, ends_at, label, place, repeat_until")
       .eq("artisan_id", artisanId)
       .lt("starts_at", to.toISOString())
-      .gt("ends_at", from.toISOString())
+      .or(`ends_at.gt.${from.toISOString()},repeat_until.gte.${fromDay}`)
       .order("starts_at"),
     // Plages occupées du calendrier du téléphone (ADR 0203).
     supabase
@@ -93,7 +106,24 @@ export async function agendaItems(
       .lt("starts_at", to.toISOString())
       .gt("ends_at", from.toISOString())
       .order("starts_at"),
+    // Durée des visites planifiées (F-200).
+    supabase.from("appointments").select("chantier_id, duration_minutes").eq("status", "planifie"),
+    // Jours de travaux (F-200), avec une marge pour compter le rang de chaque jour.
+    supabase
+      .from("chantier_work_slots")
+      .select("id, chantier_id, starts_at, ends_at")
+      .eq("artisan_id", artisanId)
+      .lt("starts_at", new Date(to.getTime() + WORK_SLOTS_MARGIN_MS).toISOString())
+      .gt("ends_at", new Date(from.getTime() - WORK_SLOTS_MARGIN_MS).toISOString()),
+    // Créneaux proposés aux clients, en attente de leur choix (ADR 0222).
+    supabase
+      .from("appointment_proposals")
+      .select("id, request_id, slots")
+      .eq("artisan_id", artisanId)
+      .eq("status", "proposee"),
   ]);
+  const minutes = new Map((appointments ?? []).map((a) => [a.chantier_id, a.duration_minutes]));
+  const requests = new Map(inbox.map((r) => [r.request_id, r]));
   const items: AgendaItem[] = agendaItemsFrom({
     chantiers: chantiers.map((c) => ({
       chantierId: c.chantier_id,
@@ -102,6 +132,7 @@ export async function agendaItems(
       codePostal: c.code_postal,
       villeNom: c.ville_nom,
       appointmentAt: c.appointment_at,
+      appointmentMinutes: minutes.get(c.chantier_id) ?? null,
       startAt: c.start_at,
     })),
     blocked: (blocked ?? []).map((b) => ({
@@ -109,12 +140,30 @@ export async function agendaItems(
       startsAt: b.starts_at,
       endsAt: b.ends_at,
       label: b.label,
+      place: b.place,
+      repeatUntil: b.repeat_until,
     })),
     external: (external ?? []).map((e) => ({
       id: e.id,
       startsAt: e.starts_at,
       endsAt: e.ends_at,
     })),
+    workSlots: (workSlots ?? []).map((w) => ({
+      id: w.id,
+      chantierId: w.chantier_id,
+      startsAt: w.starts_at,
+      endsAt: w.ends_at,
+    })),
+    proposals: (proposals ?? []).map((p) => {
+      const r = requests.get(p.request_id);
+      return {
+        id: p.id,
+        requestId: p.request_id,
+        slots: p.slots,
+        title: r ? [r.client_first_name, r.summary].filter(Boolean).join(" · ") || null : null,
+        place: r ? [r.code_postal, r.ville_nom].filter(Boolean).join(" ") || null : null,
+      };
+    }),
     from,
     to,
     excludeChantierId,
@@ -128,7 +177,7 @@ export async function agendaItems(
     .in("blocked_slot_id", slotIds);
   const bySlot = new Map((messages ?? []).map((m) => [m.blocked_slot_id, m]));
   return items.map((item) => {
-    const m = item.kind === "creneau" ? bySlot.get(item.id) : undefined;
+    const m = item.kind === "creneau" ? bySlot.get(item.seriesId ?? item.id) : undefined;
     return m
       ? {
           ...item,

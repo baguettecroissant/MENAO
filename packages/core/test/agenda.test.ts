@@ -434,3 +434,157 @@ describe("éditeur d'horaires (F-44)", () => {
     expect(week[1][0]?.start).toBe("07:30");
   });
 });
+
+describe("agenda idéal : durées, jours de travaux, créneaux proposés, répétition (F-200)", () => {
+  const from = new Date("2026-11-30T00:00:00+01:00");
+  const to = new Date("2026-12-07T00:00:00+01:00");
+  const chantier = {
+    chantierId: "c1",
+    status: "planifie",
+    title: "Salle de bains",
+    codePostal: "06160",
+    villeNom: "Juan-les-Pins",
+    appointmentAt: null,
+    startAt: "2026-11-30T07:00:00Z",
+  };
+
+  it("donne aux visites leur vraie durée", () => {
+    const [item] = agendaItemsFrom({
+      chantiers: [
+        {
+          ...chantier,
+          status: "rdv_planifie",
+          appointmentAt: "2026-12-01T13:00:00Z",
+          appointmentMinutes: 90,
+          startAt: null,
+        },
+      ],
+      blocked: [],
+      from,
+      to,
+    });
+    expect(item).toMatchObject({ kind: "visite", durationMinutes: 90 });
+  });
+
+  it("affiche chaque jour de travaux avec son rang, à la place du démarrage", () => {
+    const items = agendaItemsFrom({
+      chantiers: [chantier],
+      blocked: [],
+      workSlots: [
+        {
+          id: "w2",
+          chantierId: "c1",
+          startsAt: "2026-12-01T07:00:00Z",
+          endsAt: "2026-12-01T11:00:00Z",
+        },
+        {
+          id: "w1",
+          chantierId: "c1",
+          startsAt: "2026-11-30T07:00:00Z",
+          endsAt: "2026-11-30T11:00:00Z",
+        },
+        // Troisième jour hors de la semaine : compté dans le total, pas affiché.
+        {
+          id: "w3",
+          chantierId: "c1",
+          startsAt: "2026-12-08T07:00:00Z",
+          endsAt: "2026-12-08T15:00:00Z",
+        },
+        // Jour d'un chantier inconnu (non attribué à cet ouvrier) : ignoré.
+        {
+          id: "wx",
+          chantierId: "cx",
+          startsAt: "2026-12-02T07:00:00Z",
+          endsAt: "2026-12-02T08:00:00Z",
+        },
+      ],
+      from,
+      to,
+    });
+    expect(items.map((i) => [i.id, i.kind, i.durationMinutes, i.workDay])).toEqual([
+      ["chantier-w1", "chantier", 240, { index: 1, count: 3 }],
+      ["chantier-w2", "chantier", 240, { index: 2, count: 3 }],
+    ]);
+    expect(items[0]).toMatchObject({
+      title: "Salle de bains",
+      place: "06160 Juan-les-Pins",
+      chantierId: "c1",
+    });
+  });
+
+  it("garde le démarrage d'un chantier sans jours de travaux", () => {
+    const items = agendaItemsFrom({ chantiers: [chantier], blocked: [], workSlots: [], from, to });
+    expect(items.map((i) => i.kind)).toEqual(["demarrage"]);
+  });
+
+  it("montre les créneaux proposés au client tant qu'il n'a pas choisi", () => {
+    const items = agendaItemsFrom({
+      chantiers: [],
+      blocked: [],
+      proposals: [
+        {
+          id: "p1",
+          requestId: "r1",
+          slots: ["2026-12-03T08:00:00Z", "2026-12-03T13:00:00Z", "2026-12-09T08:00:00Z"],
+          title: "Peinture salon",
+          place: "06400 Cannes",
+        },
+      ],
+      from,
+      to,
+    });
+    expect(items.map((i) => [i.id, i.kind, i.requestId, i.durationMinutes])).toEqual([
+      ["propose-p1-0", "propose", "r1", 60],
+      ["propose-p1-1", "propose", "r1", 60],
+    ]);
+  });
+
+  it("répète chaque semaine un créneau perso jusqu'à sa date de fin, à heure fixe malgré l'heure d'hiver", () => {
+    const items = agendaItemsFrom({
+      chantiers: [],
+      blocked: [
+        {
+          id: "b1",
+          // Lundi 19 octobre 2026, 17 h 30 – 18 h 30 à Paris (heure d'été).
+          startsAt: "2026-10-19T15:30:00Z",
+          endsAt: "2026-10-19T16:30:00Z",
+          label: "Point P",
+          place: "Antibes",
+          repeatUntil: "2026-12-14",
+        },
+      ],
+      from,
+      to,
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      id: "b1~2026-11-30",
+      kind: "creneau",
+      // 17 h 30 à Paris en heure d'hiver.
+      start: "2026-11-30T16:30:00.000Z",
+      durationMinutes: 60,
+      title: "Point P",
+      place: "Antibes",
+      seriesId: "b1",
+    });
+  });
+
+  it("n'invente pas d'occurrence après la date de fin", () => {
+    expect(
+      agendaItemsFrom({
+        chantiers: [],
+        blocked: [
+          {
+            id: "b1",
+            startsAt: "2026-10-19T15:30:00Z",
+            endsAt: "2026-10-19T16:30:00Z",
+            label: null,
+            repeatUntil: "2026-11-29",
+          },
+        ],
+        from,
+        to,
+      }),
+    ).toEqual([]);
+  });
+});

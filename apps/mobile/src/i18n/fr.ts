@@ -3952,7 +3952,9 @@ export const fr = {
     kinds: {
       visite: "Visite",
       demarrage: "Démarrage",
+      chantier: "Chantier",
       creneau: "Occupé",
+      propose: "Proposé au client",
       occupe: "Pris ailleurs",
       absence: "Absent",
     },

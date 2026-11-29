@@ -75,7 +75,8 @@ export function phoneSyncPlan(
   update: { item: AgendaItem; eventId: string }[];
   remove: { key: string; eventId: string }[];
 } {
-  const wanted = items.filter((i) => i.kind !== "occupe");
+  // Ni les heures lues dans le téléphone, ni les créneaux proposés que le client n'a pas choisis.
+  const wanted = items.filter((i) => i.kind !== "occupe" && i.kind !== "propose");
   const keys = new Set(wanted.map((i) => i.id));
   const create: AgendaItem[] = [];
   const update: { item: AgendaItem; eventId: string }[] = [];
