@@ -1,11 +1,32 @@
+import { isValidDate } from "@menao/core";
 import { useLocalSearchParams } from "expo-router";
-import { AgendaScreen } from "@/components/pro/agenda-screen";
+import { useEffect } from "react";
+import { AgendaApp } from "@/components/pro/agenda/agenda-app";
+import { fr } from "@/i18n/fr";
+import { toast } from "@/ui";
 
 /**
- * Agenda de l'artisan (F-44), ouvert depuis le tableau de bord. `semaine` : un jour de la semaine à
- * afficher ; `bloque` : créneau tout juste bloqué (l'écran repart sur cette semaine).
+ * Agenda de l'artisan (F-44, F-202), ouvert depuis l'accueil et « Actions rapides ». `vue` : jour
+ * ou mois ; `date` (ou l'ancien `semaine`) : le jour à afficher ; `bloque` : créneau tout juste
+ * bloqué.
  */
 export default function Agenda() {
-  const { semaine, bloque } = useLocalSearchParams<{ semaine?: string; bloque?: string }>();
-  return <AgendaScreen key={semaine ?? ""} week={semaine ?? null} blocked={bloque === "1"} />;
+  const { vue, date, semaine, bloque } = useLocalSearchParams<{
+    vue?: string;
+    date?: string;
+    semaine?: string;
+    bloque?: string;
+  }>();
+  const day =
+    [date, semaine].find((d): d is string => typeof d === "string" && isValidDate(d)) ?? null;
+  useEffect(() => {
+    if (bloque === "1") toast.success(fr.proAgenda.block.added);
+  }, [bloque]);
+  return (
+    <AgendaApp
+      key={`${vue ?? ""}-${day ?? ""}`}
+      initialView={vue === "mois" ? "mois" : "jour"}
+      initialDate={day}
+    />
+  );
 }

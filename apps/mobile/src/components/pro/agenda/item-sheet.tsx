@@ -1,0 +1,258 @@
+import { parisDateTime } from "@menao/core";
+import { router } from "expo-router";
+import { CalendarDays, ExternalLink, MapPin, Navigation, Repeat } from "lucide-react-native";
+import { useState } from "react";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { BottomSheet } from "@/components/bottom-sheet";
+import { fr } from "@/i18n/fr";
+import { formatCivilDay, formatTime } from "@/lib/format";
+import {
+  deleteBlockedSlot,
+  deleteWorkDay,
+  type AgendaChantierInfo,
+  type AgendaEntry,
+} from "@/lib/pro-agenda";
+import { Notice } from "@/ui";
+import { theme } from "@/ui/theme";
+import { kindLabel, placeOf, titleOf } from "./look";
+
+const { colors, font } = theme;
+const tp = fr.proAgenda.board.panel;
+
+/** Paramètres de l'écran « Modifier » pour un élément de l'agenda. */
+export function editParams(item: AgendaEntry): Record<string, string> {
+  const at = parisDateTime(new Date(item.start));
+  const end = Math.min(at.minutes + item.durationMinutes, 23 * 60 + 59);
+  const hhmm = (m: number) =>
+    `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return {
+    mode: "edit",
+    type: item.kind === "visite" ? "visite" : item.kind === "chantier" ? "chantier" : "creneau",
+    id: item.kind === "chantier" ? item.id.slice("chantier-".length) : (item.seriesId ?? item.id),
+    chantierId: item.chantierId ?? "",
+    date: at.date,
+    debut: hhmm(at.minutes),
+    fin: hhmm(end),
+    motif: item.kind === "creneau" ? (item.title ?? "") : "",
+    lieu: item.kind === "creneau" ? (item.place ?? "") : "",
+    repete: item.repeatUntil ?? "",
+  };
+}
+
+/**
+ * Fiche d'un élément de l'agenda (F-202) : quand, où, qui, itinéraire, chantier ou demande, et
+ * « Modifier » / « Retirer » pour le patron et le chef d'équipe.
+ */
+export function ItemSheet({
+  item,
+  info,
+  canEdit,
+  example = false,
+  onClose,
+  onDeleted,
+}: {
+  item: AgendaEntry | null;
+  info: AgendaChantierInfo | null;
+  canEdit: boolean;
+  /** Mode exemples : rien ne se modifie, sans le dire « lecture seule ». */
+  example?: boolean;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  if (!item)
+    return (
+      <BottomSheet visible={false} onClose={onClose} title="" closeLabel={tp.close}>
+        {null}
+      </BottomSheet>
+    );
+  const end = new Date(
+    new Date(item.start).getTime() + item.durationMinutes * 60_000,
+  ).toISOString();
+  const where = info?.adresse
+    ? [info.adresse, info.place].filter(Boolean).join(", ")
+    : placeOf(item);
+  const editable =
+    canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
+
+  async function remove() {
+    if (!item) return;
+    setError(null);
+    setPending(true);
+    const failed =
+      item.kind === "chantier" && item.chantierId
+        ? await deleteWorkDay(item.id.slice("chantier-".length), item.chantierId)
+        : await deleteBlockedSlot(item.seriesId ?? item.id);
+    setPending(false);
+    if (failed) setError(failed);
+    else onDeleted();
+  }
+
+  const action = (label: string, Icon: typeof Navigation, onPress: () => void, primary = false) => (
+    <Pressable
+      key={label}
+      role="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.action,
+        primary && styles.actionPrimary,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Icon size={20} color={primary ? colors.surface : colors.foreground} />
+      <Text style={[styles.actionText, primary && styles.actionTextPrimary]}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <BottomSheet visible onClose={onClose} title={kindLabel(item)} closeLabel={tp.close}>
+      <View style={styles.body}>
+        <View style={styles.head}>
+          <Text role="heading" style={styles.title}>
+            {titleOf(item)}
+          </Text>
+          <Text style={styles.when}>
+            {formatCivilDay(parisDateTime(new Date(item.start)).date)} · {formatTime(item.start)} –{" "}
+            {formatTime(end)}
+            {item.workDay
+              ? ` · ${fr.proAgenda.board.workDay(item.workDay.index, item.workDay.count)}`
+              : ""}
+          </Text>
+          {item.seriesId && item.repeatUntil ? (
+            <View style={styles.row}>
+              <Repeat size={14} color={colors["muted-foreground"]} />
+              <Text style={styles.muted}>{tp.repeats(formatCivilDay(item.repeatUntil))}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.actions}>
+          {where
+            ? action(
+                tp.route,
+                Navigation,
+                () => {
+                  void Linking.openURL(
+                    `https://maps.apple.com/?daddr=${encodeURIComponent(where)}`,
+                  );
+                },
+                true,
+              )
+            : null}
+          {item.chantierId
+            ? action(tp.openChantier, ExternalLink, () => {
+                onClose();
+                router.push(`/pro-chantier/${item.chantierId}`);
+              })
+            : null}
+          {item.requestId
+            ? action(tp.openRequest, ExternalLink, () => {
+                onClose();
+                router.push(`/opportunite/${item.requestId}`);
+              })
+            : null}
+        </View>
+
+        {where || info?.client || item.secretary ? (
+          <View style={styles.box}>
+            {info?.client ? <Text style={styles.strong}>{info.client}</Text> : null}
+            {item.secretary ? <Text style={styles.text}>{item.secretary.reason}</Text> : null}
+            {where ? (
+              <View style={styles.row}>
+                <MapPin size={15} color={colors["muted-foreground"]} />
+                <Text style={styles.text}>{where}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {item.kind === "propose" ? <Text style={styles.muted}>{tp.proposedText}</Text> : null}
+        {item.kind === "occupe" ? <Text style={styles.muted}>{tp.busyText}</Text> : null}
+        {item.kind === "demarrage" ? <Text style={styles.muted}>{tp.startText}</Text> : null}
+        {error ? <Notice tone="error">{error}</Notice> : null}
+
+        {editable ? (
+          <View style={styles.buttons}>
+            <Pressable
+              role="button"
+              onPress={() => {
+                onClose();
+                router.push({ pathname: "/pro-agenda/nouveau", params: editParams(item) });
+              }}
+              style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+            >
+              <CalendarDays size={16} color={colors.foreground} />
+              <Text style={styles.buttonText}>{tp.edit}</Text>
+            </Pressable>
+            {item.kind !== "visite" ? (
+              <Pressable
+                role="button"
+                disabled={pending}
+                onPress={() => void remove()}
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+              >
+                <Text style={[styles.buttonText, styles.danger]}>
+                  {item.kind === "chantier"
+                    ? tp.deleteWorkDay
+                    : item.seriesId
+                      ? tp.deleteSeries
+                      : tp.deleteSlot}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : !canEdit &&
+          !example &&
+          (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau") ? (
+          <Text style={styles.muted}>{tp.readOnly}</Text>
+        ) : null}
+      </View>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { gap: 16 },
+  head: { gap: 6 },
+  title: { fontFamily: font.display, fontSize: 24, lineHeight: 28, color: colors.foreground },
+  when: { fontFamily: font.regular, fontSize: 15, color: colors.label },
+  row: { flexDirection: "row", alignItems: "center", gap: 6 },
+  muted: {
+    fontFamily: font.regular,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: colors["muted-foreground"],
+  },
+  actions: { flexDirection: "row", gap: 8 },
+  action: {
+    flex: 1,
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: colors.background,
+  },
+  actionPrimary: { backgroundColor: colors.primary },
+  actionText: { fontFamily: font.semibold, fontSize: 12.5, color: colors.foreground },
+  actionTextPrimary: { color: colors.surface },
+  pressed: { opacity: 0.7 },
+  box: { gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  strong: { fontFamily: font.semibold, fontSize: 14.5, color: colors.foreground },
+  text: { flex: 1, fontFamily: font.regular, fontSize: 14, color: colors.label },
+  buttons: { flexDirection: "row", gap: 8 },
+  button: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors["border-strong"],
+    backgroundColor: colors.surface,
+  },
+  buttonText: { fontFamily: font.semibold, fontSize: 14.5, color: colors.foreground },
+  danger: { color: colors.danger },
+});
