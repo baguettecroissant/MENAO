@@ -11,6 +11,7 @@ import {
   parisDateTime,
   searchAgenda,
   shiftAgendaDate,
+  weekDates,
   type AgendaMove,
   type Route as TravelRoute,
   type AgendaView,
@@ -45,7 +46,8 @@ import {
 import { ItemEditor, type EditorOpen } from "./item-editor";
 import { ItemPanel } from "./item-panel";
 import { ListView } from "./list-view";
-import { LAYERS, LOOKS, layerOf, type Layer } from "./look";
+import { LAYERS, layerOf, type Layer } from "./look";
+import { MobileDay } from "./mobile-day";
 import { MonthView } from "./month-view";
 import { SideColumn } from "./side-column";
 import { TimeGrid } from "./time-grid";
@@ -356,7 +358,47 @@ export function AgendaBoard({
     );
   })();
 
-  const grid = (gridDays: readonly string[]) => (
+  // Téléphone (F-204) : semaine du jour choisi, résumés de la semaine et du jour.
+  const week = view === "semaine" ? days : weekDates(date);
+  const ofDay = (d: string) => items.filter((i) => parisDateTime(new Date(i.start)).date === d);
+  const mobileSummary = (d: string) => {
+    const h = dayHeadline(items, d);
+    const trip = dayTravel(
+      routes,
+      ofDay(d)
+        .filter(mine)
+        .map((i) => i.id),
+    );
+    return (
+      [
+        tb.daySummary(h.visits, h.chantiers, h.proposed),
+        trip.minutes > 0 && trip.firstDepart
+          ? tb.travel.day(formatDuration(trip.minutes), formatTime(trip.firstDepart))
+          : h.first
+            ? tb.firstAt(h.first.replace(":", "h"))
+            : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") || tb.summary(0, 0)
+    );
+  };
+  const weekItems = items.filter((i) => week.includes(parisDateTime(new Date(i.start)).date));
+  const weekTrip = dayTravel(
+    routes,
+    weekItems.filter(mine).map((i) => i.id),
+  );
+  const weekSummary = [
+    tb.summary(
+      weekItems.filter((i) => i.kind === "visite").length,
+      weekItems.filter((i) => i.kind === "chantier").length,
+    ),
+    weekTrip.minutes > 0 ? tb.travel.week(formatDuration(weekTrip.minutes)) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const dayViews = view === "jour" || view === "semaine";
+
+  const grid = (gridDays: readonly string[], bare = false) => (
     <TimeGrid
       days={gridDays}
       hours={hours}
@@ -371,7 +413,8 @@ export function AgendaBoard({
       onMove={onMove}
       weekdayLabels={t.weekdaysShort}
       routes={routes}
-      lanes={gridDays.length === 1 ? lanes : undefined}
+      lanes={gridDays.length === 1 && !bare ? lanes : undefined}
+      bare={bare}
     />
   );
 
@@ -420,8 +463,8 @@ export function AgendaBoard({
         />
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {/* Barre d'outils. */}
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Barre d'outils (sur téléphone, la vue Jour a la sienne). */}
+          <div className={`flex flex-wrap items-center gap-3 ${dayViews ? "max-lg:hidden" : ""}`}>
             <Link
               href={hrefFor(view, today) as Route}
               scroll={false}
@@ -501,7 +544,7 @@ export function AgendaBoard({
                   type="button"
                   onClick={() => openNew()}
                   aria-label={tb.newItem}
-                  className="inline-flex size-9 items-center justify-center rounded-full bg-primary text-white shadow-raised xl:hidden"
+                  className="inline-flex size-9 items-center justify-center rounded-full bg-primary text-white shadow-raised max-lg:hidden xl:hidden"
                 >
                   <Plus aria-hidden="true" className="size-5" />
                 </button>
@@ -522,77 +565,58 @@ export function AgendaBoard({
 
           <div className="flex min-w-0 gap-6">
             <div className="min-w-0 flex-1">
-              {view === "jour" && team && (
-                <div
-                  role="group"
-                  aria-label={tb.team.label}
-                  className="mb-3 flex w-fit gap-0.5 rounded-pill border border-border bg-surface p-0.5"
-                >
-                  {([false, true] as const).map((on) => (
-                    <button
-                      key={String(on)}
-                      type="button"
-                      aria-pressed={teamView === on}
-                      onClick={() => setTeamView(on)}
-                      className={`inline-flex h-8 items-center rounded-pill px-3.5 text-sm font-medium ${
-                        teamView === on
-                          ? "bg-foreground font-semibold text-surface"
-                          : "hover:bg-background"
-                      }`}
-                    >
-                      {on ? tb.team.all : tb.team.me}
-                    </button>
-                  ))}
+              {dayViews && (
+                <div className="lg:hidden">
+                  <MobileDay
+                    week={week}
+                    selected={week.includes(mobileDay) ? mobileDay : (week[0] ?? date)}
+                    onSelect={setMobileDay}
+                    today={today}
+                    items={visible}
+                    weekSummary={weekSummary}
+                    daySummary={mobileSummary(
+                      week.includes(mobileDay) ? mobileDay : (week[0] ?? date),
+                    )}
+                    hrefFor={hrefFor}
+                    previousWeek={shiftAgendaDate("semaine", date, -1)}
+                    nextWeek={shiftAgendaDate("semaine", date, 1)}
+                    availabilityHref={
+                      canEdit ? (example ? "#" : "/pro/agenda/disponibilites") : null
+                    }
+                  >
+                    {grid([week.includes(mobileDay) ? mobileDay : (week[0] ?? date)], true)}
+                  </MobileDay>
                 </div>
               )}
-              {view === "jour" && grid([date])}
-              {view === "semaine" && (
-                <>
-                  <div className="max-lg:hidden">{grid(days)}</div>
-                  <div className="flex flex-col gap-3 lg:hidden">
-                    <div role="tablist" aria-label={t.daysLabel} className="flex gap-1">
-                      {days.map((d) => {
-                        const on = d === mobileDay;
-                        const dots = [
-                          ...new Set(
-                            visible
-                              .filter((i) => parisDateTime(new Date(i.start)).date === d)
-                              .map((i) => LOOKS[layerOf(i)].dot),
-                          ),
-                        ];
-                        return (
-                          <button
-                            key={d}
-                            type="button"
-                            role="tab"
-                            aria-selected={on}
-                            onClick={() => setMobileDay(d)}
-                            className={`flex flex-1 flex-col items-center gap-1 rounded-[0.875rem] py-2 ${on ? "bg-foreground text-surface" : ""}`}
-                          >
-                            <span className="text-[0.6875rem] font-bold opacity-75">
-                              {WEEKDAY_INITIALS[days.indexOf(d)]}
-                            </span>
-                            <span
-                              className={`font-display text-lg font-bold ${d === today && !on ? "text-danger" : ""}`}
-                            >
-                              {Number(d.slice(8, 10))}
-                            </span>
-                            <span className="flex h-1.5 gap-0.5">
-                              {dots.slice(0, 3).map((c) => (
-                                <span
-                                  key={c}
-                                  className={`size-1.5 rounded-full ${on ? "bg-surface" : c}`}
-                                />
-                              ))}
-                            </span>
-                          </button>
-                        );
-                      })}
+              {view === "jour" && (
+                <div className="max-lg:hidden">
+                  {team && (
+                    <div
+                      role="group"
+                      aria-label={tb.team.label}
+                      className="mb-3 flex w-fit gap-0.5 rounded-pill border border-border bg-surface p-0.5"
+                    >
+                      {([false, true] as const).map((on) => (
+                        <button
+                          key={String(on)}
+                          type="button"
+                          aria-pressed={teamView === on}
+                          onClick={() => setTeamView(on)}
+                          className={`inline-flex h-8 items-center rounded-pill px-3.5 text-sm font-medium ${
+                            teamView === on
+                              ? "bg-foreground font-semibold text-surface"
+                              : "hover:bg-background"
+                          }`}
+                        >
+                          {on ? tb.team.all : tb.team.me}
+                        </button>
+                      ))}
                     </div>
-                    {grid([mobileDay])}
-                  </div>
-                </>
+                  )}
+                  {grid([date])}
+                </div>
               )}
+              {view === "semaine" && <div className="max-lg:hidden">{grid(days)}</div>}
               {view === "mois" && (
                 <MonthView
                   weeks={monthWeeks(date)}
@@ -761,6 +785,20 @@ export function AgendaBoard({
             </Button>
           </div>
         </Drawer>
+      )}
+
+      {/* Ajouter (téléphone) : bouton rond flottant. */}
+      {editable && (
+        <button
+          type="button"
+          onClick={() =>
+            openNew(dayViews ? (week.includes(mobileDay) ? mobileDay : date) : undefined)
+          }
+          aria-label={tb.newItem}
+          className="fixed right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-raised focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none lg:hidden"
+        >
+          <Plus aria-hidden="true" className="size-6" />
+        </button>
       )}
 
       {toast && (

@@ -5831,6 +5831,7 @@ export const fr = {
           detail: (minutes: number, fromHome: boolean, depart: string) =>
             `≈ ${minutes} min de route depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
           day: (minutes: string, depart: string) => `${minutes} de route · départ ${depart}`,
+          week: (minutes: string) => `${minutes} de route`,
           estimate: "Temps estimé à vol d'oiseau, pour vous donner l'ordre de grandeur.",
         },
         team: {

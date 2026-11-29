@@ -22,8 +22,10 @@ export default async function AgendaPage({ searchParams }: PageProps<"/pro/agend
   const space = await requireProSpace();
   const { view, date } = agendaViewFrom(await searchParams, space.today);
   const { days } = agendaRange(view, date);
-  const first = days[0] ?? date;
-  const last = days[days.length - 1] ?? date;
+  // Vue Jour : la semaine entière est lue (bande des jours sur téléphone, F-204).
+  const loaded = view === "jour" ? agendaRange("semaine", date).days : days;
+  const first = loaded[0] ?? date;
+  const last = loaded[loaded.length - 1] ?? date;
   const horizon = addDays(space.today, FREE_DAYS_HORIZON);
   const month = view === "mois";
   const [hours, items, absences, board, upcoming, context] = await Promise.all([
