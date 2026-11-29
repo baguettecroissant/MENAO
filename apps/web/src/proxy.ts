@@ -162,6 +162,8 @@ export const config = {
     "/factures/:path*",
     "/receptions/:path*",
     "/signalements/:path*",
+    "/compte/:path*",
+    "/echanges/:path*",
     "/notifications",
     "/nouveau-mot-de-passe",
     "/admin/:path*",
