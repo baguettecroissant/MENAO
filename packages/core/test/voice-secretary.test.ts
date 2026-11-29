@@ -56,6 +56,27 @@ describe("secrétaire dédiée de l'artisan (ADR 0232)", () => {
     ]);
   });
 
+  it("jours libres d'abord dans la semaine qui vient (F-203)", () => {
+    const slots = nextArtisanSlots({
+      hours: [
+        { weekday: 5, start: "08:00", end: "12:00" },
+        { weekday: 5, start: "14:00", end: "18:00" },
+        { weekday: 1, start: "09:00", end: "12:00" },
+      ],
+      absences: [],
+      // Vendredi 6 déjà occupé : lundi 9 (libre) passe avant les autres créneaux de vendredi.
+      busy: [{ start: new Date("2026-11-06T13:00:00Z"), end: new Date("2026-11-06T14:30:00Z") }],
+      now,
+      durationMinutes: 60,
+      count: 2,
+      preferFree: true,
+    });
+    expect(slots.map((s) => s.toISOString())).toEqual([
+      "2026-11-09T08:00:00.000Z", // lundi 9 h, journée libre
+      "2026-11-13T07:00:00.000Z", // vendredi suivant 8 h, journée libre
+    ]);
+  });
+
   it("absence : aucun créneau ces jours-là ; sans horaires : rien", () => {
     const slots = nextArtisanSlots({
       hours: [{ weekday: 1, start: "09:00", end: "12:00" }],

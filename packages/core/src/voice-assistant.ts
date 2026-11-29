@@ -770,6 +770,7 @@ export function nextArtisanSlots({
   durationMinutes,
   count = 3,
   horizonDays = 21,
+  preferFree = false,
 }: {
   hours: readonly ArtisanHours[];
   absences: readonly { startsOn: string; endsOn: string }[];
@@ -778,7 +779,32 @@ export function nextArtisanSlots({
   durationMinutes: number;
   count?: number;
   horizonDays?: number;
+  /**
+   * Jours sans rien d'inscrit d'abord, dans les 7 jours qui viennent (F-203, même règle que
+   * `preferFreeDays` du cœur, recopiée : ce fichier reste sans import).
+   */
+  preferFree?: boolean;
 }): Date[] {
+  if (preferFree) {
+    const candidates = nextArtisanSlots({
+      hours,
+      absences,
+      busy,
+      now,
+      durationMinutes,
+      count: count * 4,
+      horizonDays,
+    });
+    const busyDays = new Set(busy.map((b) => parisDate(b.start)));
+    const limit = addDays(parisDate(now), 7);
+    const free = candidates.filter((c) => {
+      const d = parisDate(c);
+      return d <= limit && !busyDays.has(d);
+    });
+    return [...free, ...candidates.filter((c) => !free.includes(c))]
+      .slice(0, count)
+      .sort((x, y) => x.getTime() - y.getTime());
+  }
   const earliest = now.getTime() + 2 * 60 * 60_000;
   const duration = durationMinutes * 60_000;
   const today = parisDate(now);

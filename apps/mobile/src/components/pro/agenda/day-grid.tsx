@@ -9,8 +9,9 @@ import {
   timeToMinutes,
   weekdayOf,
   type HoursRange,
+  type Route,
 } from "@menao/core";
-import { MapPin } from "lucide-react-native";
+import { Car, MapPin } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import type { AgendaEntry } from "@/lib/pro-agenda";
@@ -44,6 +45,7 @@ export function DayGrid({
   onSelect,
   onStartMove,
   onTapTime,
+  routes,
 }: {
   date: string;
   items: readonly AgendaEntry[];
@@ -58,6 +60,8 @@ export function DayGrid({
   onStartMove: (item: AgendaEntry) => void;
   /** Heure touchée (minutes depuis minuit, au quart d'heure). */
   onTapTime: (minutes: number) => void;
+  /** Trajet estimé avant chaque visite ou jour de travaux (F-203). */
+  routes?: ReadonlyMap<string, Route>;
 }) {
   const placed: Placed[] = items
     .map((item) => {
@@ -116,6 +120,35 @@ export function DayGrid({
           <View key={h} pointerEvents="none" style={[styles.line, { top: yOf(h * 60) }]} />
         ))}
         {absent ? <View pointerEvents="none" style={styles.absent} /> : null}
+        {routes
+          ? layoutDay(placed).map(({ item, column, columns }) => {
+              const r = routes.get(item.id);
+              if (!r) return null;
+              const top = Math.max(0, yOf(item.startMinutes - r.minutes));
+              const h = yOf(item.startMinutes) - top - 2;
+              if (h < 12) return null;
+              return (
+                <View
+                  key={`trajet-${item.id}`}
+                  pointerEvents="none"
+                  style={[
+                    styles.travel,
+                    {
+                      top,
+                      height: h,
+                      left: `${(column / columns) * 100}%`,
+                      width: `${100 / columns}%`,
+                    },
+                  ]}
+                >
+                  <Car size={11} color={colors["muted-foreground"]} />
+                  <Text numberOfLines={1} style={styles.travelText}>
+                    {tb.travel.block(r.minutes)}
+                  </Text>
+                </View>
+              );
+            })
+          : null}
         {layoutDay(placed).map(({ item, column, columns }) => {
           const look = lookOf(item);
           const Icon = look.icon;
@@ -236,6 +269,20 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   pressed: { opacity: 0.8 },
+  travel: {
+    position: "absolute",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors["border-strong"],
+    overflow: "hidden",
+  },
+  travelText: { fontFamily: font.semibold, fontSize: 11, color: colors["muted-foreground"] },
   itemHead: { flexDirection: "row", alignItems: "center", gap: 4 },
   itemTitle: { flex: 1, fontFamily: font.bold, fontSize: 12.5 },
   itemTag: { fontFamily: font.bold, fontSize: 10.5 },

@@ -5825,6 +5825,34 @@ export const fr = {
             until: "La fin doit suivre le premier jour.",
           },
         },
+        // Trajets, « En route », vue Équipe (F-203, ADR 0403).
+        travel: {
+          block: (minutes: number) => `≈ ${minutes} min de route`,
+          detail: (minutes: number, fromHome: boolean, depart: string) =>
+            `≈ ${minutes} min de route depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
+          day: (minutes: string, depart: string) => `${minutes} de route · départ ${depart}`,
+          estimate: "Temps estimé à vol d'oiseau, pour vous donner l'ordre de grandeur.",
+        },
+        team: {
+          label: "Agenda de qui ?",
+          me: "Moi",
+          all: "Équipe",
+          roles: { patron: "patron", chef: "chef d'équipe", ouvrier: "ouvrier" } as Record<
+            string,
+            string
+          >,
+          you: "vous",
+        },
+        onMyWay: {
+          button: "En route",
+          title: "Prévenir le client que vous arrivez",
+          arrival: "Arrivée dans",
+          minutes: (n: number) => `${n} min`,
+          estimated: (n: number) => `${n} min (estimé)`,
+          send: "Prévenir le client",
+          sent: (time: string) => `Le client est prévenu : arrivée vers ${time}.`,
+          how: "Par e-mail et notification.",
+        },
         // Déplacement d'un rendez-vous client.
         move: {
           titleVisit: (who: string) => `Déplacer la visite${who ? ` de ${who}` : ""} ?`,

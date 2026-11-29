@@ -295,6 +295,7 @@ export function suggestSlots({
   count = 4,
   durationMinutes = APPOINTMENT_DURATION_MINUTES,
   horizonDays = 21,
+  preferFree = false,
 }: {
   hours: readonly HoursRange[];
   absences: readonly Absence[];
@@ -303,7 +304,21 @@ export function suggestSlots({
   count?: number;
   durationMinutes?: number;
   horizonDays?: number;
+  /** Jours sans rien d'inscrit d'abord, dans la semaine qui vient (F-203). */
+  preferFree?: boolean;
 }): Date[] {
+  if (preferFree) {
+    const candidates = suggestSlots({
+      hours,
+      absences,
+      busy,
+      now,
+      count: count * 4,
+      durationMinutes,
+      horizonDays,
+    });
+    return preferFreeDays(candidates, busy, count, now);
+  }
   const ranges = hours.length > 0 ? hours : SUGGESTED_HOURS;
   const earliest = now.getTime() + 2 * 60 * 60_000;
   const today = parisDateTime(now).date;
@@ -335,6 +350,30 @@ export function suggestSlots({
     }
   }
   return out;
+}
+
+/** Jours libres recherchés en priorité dans les 7 jours qui viennent (F-203). */
+export const FREE_DAYS_WINDOW = 7;
+
+/**
+ * Créneaux retenus parmi des candidats triés : d'abord ceux des jours sans rien d'inscrit dans les
+ * 7 jours qui viennent, puis les plus proches ; rendus dans l'ordre des dates.
+ */
+export function preferFreeDays(
+  slots: readonly Date[],
+  busy: readonly { start: string | Date; durationMinutes: number }[],
+  count: number,
+  now: Date,
+): Date[] {
+  const busyDays = new Set(busy.map((b) => parisDateTime(new Date(b.start)).date));
+  const limit = addDays(parisDateTime(now).date, FREE_DAYS_WINDOW);
+  const sorted = [...slots].sort((a, b) => a.getTime() - b.getTime());
+  const free = sorted.filter((s) => {
+    const d = parisDateTime(s).date;
+    return d <= limit && !busyDays.has(d);
+  });
+  const chosen = [...free, ...sorted.filter((s) => !free.includes(s))].slice(0, count);
+  return chosen.sort((a, b) => a.getTime() - b.getTime());
 }
 
 // ---------------------------------------------------------------------------

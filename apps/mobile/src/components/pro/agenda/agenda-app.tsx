@@ -2,6 +2,8 @@ import {
   absenceOn,
   addDays,
   dayHeadline,
+  dayRoutes,
+  dayTravel,
   freeDays,
   mondayOf,
   monthWeeks,
@@ -12,6 +14,7 @@ import {
   teamCan,
   weekDates,
   type AgendaMove,
+  type Route,
 } from "@menao/core";
 import { router, useFocusEffect } from "expo-router";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react-native";
@@ -21,12 +24,19 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { FicheButton, FicheScreen, PillTabs } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "@/lib/examples";
-import { formatCivilDay, formatDayAndTime, formatMonthName, formatTime } from "@/lib/format";
+import {
+  formatCivilDay,
+  formatDayAndTime,
+  formatDuration,
+  formatMonthName,
+  formatTime,
+} from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { syncPhoneCalendar } from "@/lib/phone-calendar";
 import {
   loadAgendaChoices,
   loadAgendaRange,
+  loadAgendaTravel,
   moveAgendaItem,
   type AgendaChantierInfo,
   type AgendaEntry,
@@ -84,6 +94,7 @@ export function AgendaApp({
     useCallback(() => loadAgendaRange(range.first, range.last), [range.first, range.last]),
   );
   const [choices] = useFocusData(useCallback(() => loadAgendaChoices(), []));
+  const [travel] = useFocusData(useCallback(() => loadAgendaTravel(), []));
   // Calendrier du téléphone (ADR 0203) : synchronisé à l'affichage, l'agenda relu ensuite.
   useFocusEffect(
     useCallback(() => {
@@ -105,6 +116,11 @@ export function AgendaApp({
     (id && choices?.chantierInfo[id]) || null;
   const dayItems = items.filter((i) => parisDateTime(new Date(i.start)).date === date);
   const headline = dayHeadline(items, date);
+  const routes = travel ? dayRoutes(items, travel.points, travel.home) : new Map<string, Route>();
+  const trip = dayTravel(
+    routes,
+    dayItems.map((i) => i.id),
+  );
   const absent = current ? absenceOn(current.absences, date) : null;
 
   async function save(move: AgendaMove, notify: boolean, undo: AgendaMove | null) {
@@ -295,7 +311,10 @@ export function AgendaApp({
             {headline.visits > 0 ? <Chip text={tb.chips.visits(headline.visits)} /> : null}
             {headline.chantiers > 0 ? <Chip text={tb.chips.chantier} /> : null}
             {headline.proposed > 0 ? <Chip text={tb.chips.proposed(headline.proposed)} /> : null}
-            {headline.first ? (
+            {trip.minutes > 0 ? <Chip text={tb.travel.chip(formatDuration(trip.minutes))} /> : null}
+            {trip.firstDepart ? (
+              <Chip text={tb.chips.first(formatTime(trip.firstDepart))} />
+            ) : headline.first ? (
               <Chip text={tb.chips.first(headline.first.replace(":", "h"))} />
             ) : null}
             {!absent && dayItems.length === 0 ? (
@@ -345,6 +364,7 @@ export function AgendaApp({
                 setMoving(item);
               }}
               onTapTime={place}
+              routes={routes}
             />
           </View>
           {canEdit ? <Text style={styles.hint}>{tb.longPressHint}</Text> : null}
@@ -430,6 +450,10 @@ export function AgendaApp({
         info={selected ? info(selected.chantierId) : null}
         canEdit={canEdit}
         example={example}
+        travel={selected ? (routes.get(selected.id) ?? null) : null}
+        canNotify={
+          !example && selected !== null && parisDateTime(new Date(selected.start)).date === today
+        }
         onClose={() => setSelected(null)}
         onDeleted={() => {
           setSelected(null);

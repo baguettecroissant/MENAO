@@ -229,7 +229,10 @@ export async function appointmentAgenda({
     absences: space.absences,
     busy,
     suggestions: withSuggestions
-      ? suggestSlots({ hours, absences: space.absences, busy, now }).map((d) => d.toISOString())
+      ? // Jours libres d'abord, dans la semaine qui vient (F-203).
+        suggestSlots({ hours, absences: space.absences, busy, now, preferFree: true }).map((d) =>
+          d.toISOString(),
+        )
       : [],
   };
 }
@@ -322,5 +325,71 @@ export async function agendaBoardData(): Promise<{
         const r = byRequest.get(p.request_id);
         return { requestId: p.request_id, title: r ? requestTitle(r) : null, slots: p.slots };
       }),
+  };
+}
+
+/** Point (latitude, longitude) pour estimer les temps de route (F-203). */
+export type AgendaPoint = { lat: number; lng: number };
+/** Vue « Équipe » (F-203) : membres et chantiers attribués à chacun. */
+export type AgendaTeam = {
+  patron: { userId: string; name: string };
+  members: { userId: string; name: string; role: string }[];
+  /** Chantier → membres attribués. */
+  assignments: Record<string, string[]>;
+};
+
+const num = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN);
+const point = (v: unknown): AgendaPoint | null => {
+  if (!v || typeof v !== "object") return null;
+  const { lat, lng } = v as { lat?: unknown; lng?: unknown };
+  const p = { lat: num(lat), lng: num(lng) };
+  return Number.isFinite(p.lat) && Number.isFinite(p.lng) ? p : null;
+};
+
+/**
+ * Contexte de l'agenda (F-203) : point de départ de l'artisan, lieu de chaque chantier (temps de
+ * route estimés) et, pour le patron ou le chef d'équipe, les membres et leurs chantiers.
+ */
+export async function agendaContext(): Promise<{
+  home: AgendaPoint | null;
+  points: Record<string, AgendaPoint>;
+  team: AgendaTeam | null;
+}> {
+  const { supabase } = await requireProSpace();
+  const { data } = await supabase.rpc("artisan_agenda_context");
+  const ctx = (data ?? {}) as {
+    depart?: unknown;
+    lieux?: { chantier_id: string; lat: unknown; lng: unknown }[];
+    equipe?: {
+      patron?: { user_id: string; prenom: string | null } | null;
+      membres?: { user_id: string; prenom: string | null; role: string }[];
+      attributions?: { chantier_id: string; user_id: string }[];
+    } | null;
+  };
+  const points: Record<string, AgendaPoint> = {};
+  for (const l of ctx.lieux ?? []) {
+    const p = point(l);
+    if (p) points[l.chantier_id] = p;
+  }
+  const e = ctx.equipe;
+  const assignments: Record<string, string[]> = {};
+  for (const a of e?.attributions ?? []) {
+    assignments[a.chantier_id] = [...(assignments[a.chantier_id] ?? []), a.user_id];
+  }
+  return {
+    home: point(ctx.depart),
+    points,
+    team:
+      e?.patron && (e.membres ?? []).length > 0
+        ? {
+            patron: { userId: e.patron.user_id, name: e.patron.prenom ?? "" },
+            members: (e.membres ?? []).map((m) => ({
+              userId: m.user_id,
+              name: m.prenom ?? "",
+              role: m.role,
+            })),
+            assignments,
+          }
+        : null,
   };
 }

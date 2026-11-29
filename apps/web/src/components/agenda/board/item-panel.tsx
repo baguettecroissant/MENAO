@@ -1,14 +1,24 @@
 "use client";
 
-import { parisDateTime } from "@menao/core";
-import { CalendarDays, ExternalLink, MapPin, Navigation, Phone, Repeat, X } from "lucide-react";
+import { parisDateTime, type Route as TravelRoute } from "@menao/core";
+import {
+  CalendarDays,
+  Car,
+  ExternalLink,
+  MapPin,
+  Navigation,
+  Phone,
+  Repeat,
+  Send,
+  X,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgendaChantierInfo, AgendaItem } from "@/lib/artisan/agenda";
-import { deletePersonalSlot, deleteWorkDay } from "@/lib/artisan/agenda-board-actions";
+import { deletePersonalSlot, deleteWorkDay, onMyWay } from "@/lib/artisan/agenda-board-actions";
 import { formatDay, formatDayLong, formatPhone, formatTime } from "@/lib/format";
 import { kindLabel, lookOf, placeOf, titleOf } from "./look";
 
@@ -31,6 +41,9 @@ export function ItemPanel({
   onDeleted,
   onClose,
   inline = false,
+  travel = null,
+  canNotify = false,
+  onNotified,
 }: {
   item: AgendaItem;
   info: AgendaChantierInfo | null;
@@ -42,6 +55,11 @@ export function ItemPanel({
   onClose: () => void;
   /** Colonne de droite (grand écran) plutôt que tiroir. */
   inline?: boolean;
+  /** Trajet estimé avant ce rendez-vous (F-203). */
+  travel?: TravelRoute | null;
+  /** « En route » : rendez-vous du jour, hors pages d'exemple (F-203). */
+  canNotify?: boolean;
+  onNotified?: (message: string) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -58,6 +76,29 @@ export function ItemPanel({
   const chantierHref = item.chantierId ? (`${base}/chantiers/${item.chantierId}` as Route) : null;
   const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as Route) : null;
   const s = item.secretary;
+  const [minutes, setMinutes] = useState<number>(travel?.minutes ?? 20);
+  const choices = [
+    ...new Set([travel?.minutes, 10, 20, 30, 45].filter((m): m is number => Boolean(m))),
+  ]
+    .filter((m) => m >= 5 && m <= 180)
+    .sort((a, b) => a - b);
+  const notifiable =
+    canNotify &&
+    Boolean(item.chantierId) &&
+    (item.kind === "visite" || item.kind === "chantier" || item.kind === "demarrage");
+
+  function notify() {
+    if (!item.chantierId) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await onMyWay(item.chantierId ?? "", minutes);
+      if (result.error) setError(result.error);
+      else
+        onNotified?.(
+          t.board.onMyWay.sent(formatTime(new Date(Date.now() + minutes * 60_000).toISOString())),
+        );
+    });
+  }
 
   function remove() {
     setError(null);
@@ -169,6 +210,46 @@ export function ItemPanel({
             </div>
           )}
         </dl>
+      )}
+
+      {travel && (
+        <p
+          className="flex items-start gap-2.5 rounded-xl bg-background px-3 py-2.5 text-sm"
+          title={t.board.travel.estimate}
+        >
+          <Car aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          {t.board.travel.detail(travel.minutes, travel.fromHome, formatTime(travel.departAt))}
+        </p>
+      )}
+
+      {notifiable && (
+        <div className="flex flex-col gap-2.5 rounded-card border border-border p-3.5">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <Send aria-hidden="true" className="size-4" />
+            {t.board.onMyWay.title}
+          </p>
+          <div role="group" aria-label={t.board.onMyWay.arrival} className="flex flex-wrap gap-1.5">
+            {choices.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={minutes === m}
+                onClick={() => setMinutes(m)}
+                className={`h-8 rounded-pill px-3 text-[0.8125rem] font-semibold ${
+                  minutes === m
+                    ? "bg-foreground text-surface"
+                    : "border border-border bg-surface hover:bg-background"
+                }`}
+              >
+                {m === travel?.minutes ? t.board.onMyWay.estimated(m) : t.board.onMyWay.minutes(m)}
+              </button>
+            ))}
+          </div>
+          <Button type="button" onClick={notify} disabled={pending}>
+            {t.board.onMyWay.send}
+          </Button>
+          <p className="text-[0.8125rem] text-muted-foreground">{t.board.onMyWay.how}</p>
+        </div>
       )}
 
       {item.kind === "propose" && (

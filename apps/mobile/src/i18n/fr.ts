@@ -3944,6 +3944,20 @@ export const fr = {
       tapToAdd: "Touchez une heure libre pour ajouter un rendez-vous",
       dayList: (day: string) => day,
       error: "L'agenda n'a pas pu être chargé. Tirez pour réessayer.",
+      // Trajets et « En route » (F-203, ADR 0403).
+      travel: {
+        block: (minutes: number) => `≈ ${minutes} min de route`,
+        chip: (minutes: string) => `${minutes} de route`,
+        detail: (minutes: number, fromHome: boolean, depart: string) =>
+          `≈ ${minutes} min depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
+      },
+      onMyWay: {
+        title: "Prévenir le client que vous arrivez",
+        minutes: (n: number) => `${n} min`,
+        estimated: (n: number) => `${n} min (estimé)`,
+        send: "En route",
+        sent: (time: string) => `Le client est prévenu : arrivée vers ${time}.`,
+      },
       // Fiche.
       panel: {
         close: "Fermer",

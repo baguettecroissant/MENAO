@@ -2,6 +2,8 @@
 
 import {
   dayHeadline,
+  dayRoutes,
+  dayTravel,
   isoWeek,
   minutesToTime,
   monthWeeks,
@@ -10,6 +12,7 @@ import {
   searchAgenda,
   shiftAgendaDate,
   type AgendaMove,
+  type Route as TravelRoute,
   type AgendaView,
   type AvailabilityStatus,
   type HoursRange,
@@ -28,9 +31,17 @@ import type {
   AgendaChoice,
   AgendaItem,
   AgendaPending,
+  AgendaPoint,
+  AgendaTeam,
 } from "@/lib/artisan/agenda";
 import { moveAgendaItem } from "@/lib/artisan/agenda-board-actions";
-import { formatDayLong, formatDayMonth, formatMonthName } from "@/lib/format";
+import {
+  formatDayLong,
+  formatDayMonth,
+  formatDuration,
+  formatMonthName,
+  formatTime,
+} from "@/lib/format";
 import { ItemEditor, type EditorOpen } from "./item-editor";
 import { ItemPanel } from "./item-panel";
 import { ListView } from "./list-view";
@@ -120,6 +131,8 @@ export function AgendaBoard({
   canEdit,
   example = false,
   base = "/pro",
+  travel = null,
+  team = null,
 }: {
   view: AgendaView;
   date: string;
@@ -140,6 +153,10 @@ export function AgendaBoard({
   /** Pages d'exemple (ADR 0184) : tout se voit, rien ne s'enregistre. */
   example?: boolean;
   base?: string;
+  /** Point de départ et lieux des chantiers : temps de route estimés (F-203). */
+  travel?: { home: AgendaPoint | null; points: Record<string, AgendaPoint> } | null;
+  /** Membres et chantiers attribués : vue « Équipe » du jour (F-203). */
+  team?: AgendaTeam | null;
 }) {
   const router = useRouter();
   const editable = canEdit && !example;
@@ -177,6 +194,49 @@ export function AgendaBoard({
     [items, layers, query],
   );
   const selected = items.find((i) => i.id === selectedId) ?? null;
+  const [teamView, setTeamView] = useState(false);
+  // Équipe : le patron (ce qui n'est attribué à personne), puis chaque membre (ses chantiers).
+  const people = useMemo(() => {
+    if (!team) return null;
+    const assignedTo = (i: AgendaItem) => (i.chantierId && team.assignments[i.chantierId]) || [];
+    const isWork = (i: AgendaItem) =>
+      i.kind === "chantier" || i.kind === "demarrage" || i.kind === "visite";
+    return [
+      {
+        key: team.patron.userId,
+        title: team.patron.name || (tb.team.roles.patron ?? ""),
+        subtitle: tb.team.roles.patron,
+        has: (i: AgendaItem) => !isWork(i) || assignedTo(i).length === 0,
+      },
+      ...team.members.map((m) => ({
+        key: m.userId,
+        title: m.name || (tb.team.roles[m.role] ?? m.role),
+        subtitle: tb.team.roles[m.role] ?? m.role,
+        has: (i: AgendaItem) => isWork(i) && assignedTo(i).includes(m.userId),
+      })),
+    ];
+  }, [team]);
+  // Trajets : personne par personne (chacun enchaîne ses propres rendez-vous).
+  const routes = useMemo(() => {
+    const all = new Map<string, TravelRoute>();
+    if (!travel) return all;
+    const groups = people ? people.map((p) => items.filter(p.has)) : [items];
+    for (const group of groups) {
+      for (const [id, r] of dayRoutes(group, travel.points, travel.home)) all.set(id, r);
+    }
+    return all;
+  }, [items, travel, people]);
+  // Trajet du jour affiché dans le résumé : celui du patron quand il y a une équipe.
+  const mine = people?.[0]?.has ?? (() => true);
+  const lanes =
+    people && teamView && view === "jour"
+      ? people.map((p) => ({
+          key: p.key,
+          title: p.title,
+          subtitle: p.subtitle,
+          itemIds: new Set(visible.filter(p.has).map((i) => i.id)),
+        }))
+      : undefined;
 
   function toggleLayer(layer: Layer) {
     const next = new Set(layers);
@@ -265,10 +325,20 @@ export function AgendaBoard({
   const subtitle = (() => {
     if (view === "jour") {
       const h = dayHeadline(items, date);
+      const trip = dayTravel(
+        routes,
+        items
+          .filter((i) => mine(i) && parisDateTime(new Date(i.start)).date === date)
+          .map((i) => i.id),
+      );
       return [
         date === today ? tb.today : null,
         tb.summary(h.visits, h.chantiers),
-        h.first ? tb.firstAt(h.first.replace(":", "h")) : null,
+        trip.minutes > 0 && trip.firstDepart
+          ? tb.travel.day(formatDuration(trip.minutes), formatTime(trip.firstDepart))
+          : h.first
+            ? tb.firstAt(h.first.replace(":", "h"))
+            : null,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -300,11 +370,14 @@ export function AgendaBoard({
       onCreate={(d) => editable && setEditor({ mode: "create", ...d })}
       onMove={onMove}
       weekdayLabels={t.weekdaysShort}
+      routes={routes}
+      lanes={gridDays.length === 1 ? lanes : undefined}
     />
   );
 
   const panel = selected && (
     <ItemPanel
+      key={selected.id}
       item={selected}
       info={selected.chantierId ? (chantierInfo[selected.chantierId] ?? null) : null}
       base={base}
@@ -319,6 +392,9 @@ export function AgendaBoard({
       }}
       onClose={() => setSelectedId(null)}
       inline={isWide}
+      travel={routes.get(selected.id) ?? null}
+      canNotify={!example && parisDateTime(new Date(selected.start)).date === today}
+      onNotified={(text) => setToast({ text })}
     />
   );
 
@@ -446,6 +522,29 @@ export function AgendaBoard({
 
           <div className="flex min-w-0 gap-6">
             <div className="min-w-0 flex-1">
+              {view === "jour" && team && (
+                <div
+                  role="group"
+                  aria-label={tb.team.label}
+                  className="mb-3 flex w-fit gap-0.5 rounded-pill border border-border bg-surface p-0.5"
+                >
+                  {([false, true] as const).map((on) => (
+                    <button
+                      key={String(on)}
+                      type="button"
+                      aria-pressed={teamView === on}
+                      onClick={() => setTeamView(on)}
+                      className={`inline-flex h-8 items-center rounded-pill px-3.5 text-sm font-medium ${
+                        teamView === on
+                          ? "bg-foreground font-semibold text-surface"
+                          : "hover:bg-background"
+                      }`}
+                    >
+                      {on ? tb.team.all : tb.team.me}
+                    </button>
+                  ))}
+                </div>
+              )}
               {view === "jour" && grid([date])}
               {view === "semaine" && (
                 <>

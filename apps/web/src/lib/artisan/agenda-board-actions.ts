@@ -209,3 +209,16 @@ export async function deletePersonalSlot(id: string): Promise<BoardResult> {
   const { error } = await supabase.rpc("delete_artisan_blocked_slot", { p_id: id });
   return error ? rpcError(error) : done();
 }
+
+/** « En route » : prévient le client que l'artisan arrive dans `minutes` minutes (F-203). */
+export async function onMyWay(chantierId: string, minutes: number): Promise<BoardResult> {
+  if (!uuid.safeParse(chantierId).success || !Number.isInteger(minutes)) {
+    return { error: fr.errors.generic };
+  }
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_on_my_way", {
+    p_chantier_id: chantierId,
+    p_minutes: minutes,
+  });
+  return error ? rpcError(error) : ok;
+}
