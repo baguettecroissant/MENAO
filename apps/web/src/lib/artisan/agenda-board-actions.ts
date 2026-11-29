@@ -1,0 +1,211 @@
+"use server";
+
+import { isValidDate, type AgendaMove } from "@menao/core";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { fr } from "@/i18n/fr";
+import { requireArtisan } from "./requests";
+
+/**
+ * Actions de l'écran « Agenda » (F-201) : créer, déplacer, allonger, supprimer depuis la grille.
+ * Les contrôles métier sont en base (horaires, durée, droits du patron et du chef) ; ici, la forme
+ * des valeurs seulement. Réponse : `{ error }` lisible, ou `{ error: null }`.
+ */
+export type BoardResult = { error: string | null };
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const uuid = z.uuid();
+const ok: BoardResult = { error: null };
+
+const rpcError = (error: { code?: string; message: string }): BoardResult => ({
+  error: error.code === "22023" ? error.message : fr.errors.generic,
+});
+const done = (): BoardResult => {
+  revalidatePath("/pro", "layout");
+  return ok;
+};
+const validSlot = (date: string, start: string, end?: string) =>
+  isValidDate(date) && TIME.test(start) && (end === undefined || (TIME.test(end) && end > start));
+
+/** Prévient le client des jours de travaux à jour (une seule notification s'ils changent vite). */
+async function notifyWorkDays(chantierId: string): Promise<BoardResult> {
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_notify_work_days", { p_chantier_id: chantierId });
+  return error ? rpcError(error) : ok;
+}
+
+/** Déplacer ou allonger une visite, un jour de travaux ou un créneau (glisser-déposer). */
+export async function moveAgendaItem(move: AgendaMove, notify: boolean): Promise<BoardResult> {
+  const { supabase } = await requireArtisan();
+  if (move.kind === "visite") {
+    if (!uuid.safeParse(move.chantierId).success || !validSlot(move.date, move.time)) {
+      return { error: fr.errors.generic };
+    }
+    const { error } = await supabase.rpc("artisan_update_appointment", {
+      p_chantier_id: move.chantierId,
+      p_date: move.date,
+      p_time: move.time,
+      p_duration_minutes: move.durationMinutes,
+    });
+    return error ? rpcError(error) : done();
+  }
+  if (move.kind === "chantier") {
+    if (
+      !uuid.safeParse(move.id).success ||
+      !uuid.safeParse(move.chantierId).success ||
+      !validSlot(move.date, move.start, move.end)
+    ) {
+      return { error: fr.errors.generic };
+    }
+    const { error } = await supabase.rpc("artisan_save_work_slot", {
+      p_id: move.id,
+      p_chantier_id: move.chantierId,
+      p_date: move.date,
+      p_start: move.start,
+      p_end: move.end,
+    });
+    if (error) return rpcError(error);
+    if (notify) {
+      const sent = await notifyWorkDays(move.chantierId);
+      if (sent.error) return sent;
+    }
+    return done();
+  }
+  if (!uuid.safeParse(move.id).success || !validSlot(move.date, move.start, move.end)) {
+    return { error: fr.errors.generic };
+  }
+  // Créneau perso : on garde son motif et son lieu.
+  const { data: slot } = await supabase
+    .from("artisan_blocked_slots")
+    .select("label, place, repeat_until")
+    .eq("id", move.id)
+    .maybeSingle();
+  const { error } = await supabase.rpc("save_artisan_blocked_slot", {
+    p_id: move.id,
+    p_date: move.date,
+    p_start: move.start,
+    p_end: move.end,
+    ...(slot?.label ? { p_label: slot.label } : {}),
+    ...(slot?.place ? { p_place: slot.place } : {}),
+    ...(slot?.repeat_until ? { p_repeat_until: slot.repeat_until } : {}),
+  });
+  return error ? rpcError(error) : done();
+}
+
+/** Visite chez le client d'une demande (crée le chantier, comme « Fixer un rendez-vous »). */
+export async function createVisit(input: {
+  requestId: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+}): Promise<BoardResult> {
+  if (!uuid.safeParse(input.requestId).success || !validSlot(input.date, input.time)) {
+    return { error: fr.errors.generic };
+  }
+  const { supabase } = await requireArtisan();
+  const { data: chantierId, error } = await supabase.rpc("artisan_fix_appointment", {
+    p_request_id: input.requestId,
+    p_date: input.date,
+    p_time: input.time,
+  });
+  if (error) return rpcError(error);
+  if (input.durationMinutes !== 60 && chantierId) {
+    const { error: e } = await supabase.rpc("artisan_update_appointment", {
+      p_chantier_id: chantierId,
+      p_date: input.date,
+      p_time: input.time,
+      p_duration_minutes: input.durationMinutes,
+    });
+    if (e) return rpcError(e);
+  }
+  return done();
+}
+
+/** Un ou plusieurs jours de travaux d'un chantier, mêmes horaires. */
+export async function planWorkDays(input: {
+  chantierId: string;
+  days: string[];
+  start: string;
+  end: string;
+  notify: boolean;
+}): Promise<BoardResult> {
+  if (
+    !uuid.safeParse(input.chantierId).success ||
+    input.days.length === 0 ||
+    input.days.some((d) => !validSlot(d, input.start, input.end))
+  ) {
+    return { error: fr.errors.generic };
+  }
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_plan_work_days", {
+    p_chantier_id: input.chantierId,
+    p_days: input.days,
+    p_start: input.start,
+    p_end: input.end,
+  });
+  if (error) return rpcError(error);
+  if (input.notify) {
+    const sent = await notifyWorkDays(input.chantierId);
+    if (sent.error) return sent;
+  }
+  return done();
+}
+
+/** Retirer un jour de travaux. */
+export async function deleteWorkDay(input: {
+  id: string;
+  chantierId: string;
+  notify: boolean;
+}): Promise<BoardResult> {
+  if (!uuid.safeParse(input.id).success || !uuid.safeParse(input.chantierId).success) {
+    return { error: fr.errors.generic };
+  }
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_delete_work_slot", { p_id: input.id });
+  if (error) return rpcError(error);
+  if (input.notify) {
+    const sent = await notifyWorkDays(input.chantierId);
+    if (sent.error) return sent;
+  }
+  return done();
+}
+
+/** Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. */
+export async function savePersonalSlot(input: {
+  id?: string;
+  date: string;
+  start: string;
+  end: string;
+  label: string;
+  place: string;
+  repeatUntil: string | null;
+}): Promise<BoardResult> {
+  if (
+    (input.id && !uuid.safeParse(input.id).success) ||
+    !validSlot(input.date, input.start, input.end) ||
+    (input.repeatUntil !== null && !isValidDate(input.repeatUntil))
+  ) {
+    return { error: fr.errors.generic };
+  }
+  const label = input.label.trim().slice(0, 80);
+  const place = input.place.trim().slice(0, 120);
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("save_artisan_blocked_slot", {
+    ...(input.id ? { p_id: input.id } : {}),
+    p_date: input.date,
+    p_start: input.start,
+    p_end: input.end,
+    ...(label ? { p_label: label } : {}),
+    ...(place ? { p_place: place } : {}),
+    ...(input.repeatUntil ? { p_repeat_until: input.repeatUntil } : {}),
+  });
+  return error ? rpcError(error) : done();
+}
+
+/** Supprimer un créneau perso (toute la série s'il se répète). */
+export async function deletePersonalSlot(id: string): Promise<BoardResult> {
+  if (!uuid.safeParse(id).success) return { error: fr.errors.generic };
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("delete_artisan_blocked_slot", { p_id: id });
+  return error ? rpcError(error) : done();
+}

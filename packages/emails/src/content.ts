@@ -117,6 +117,8 @@ export const NOTIFICATION_TYPES = [
   // Contact chaud du secteur, annonce MENAO importante (ADR 0399).
   "conseiller_contact",
   "conseiller_annonce",
+  // Jours de travaux d'un chantier modifiés dans l'agenda de l'artisan (ADR 0401).
+  "travaux_modifies",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -305,6 +307,19 @@ function moment(iso: string | null): { day: string; time: string } | null {
 }
 
 const hello = (firstName: string | null) => (firstName ? `Bonjour ${firstName},` : "Bonjour,");
+
+/** Jours de travaux (ADR 0401) : « lundi 8 décembre, de 08h00 à 17h00 », dans l'ordre. */
+function workDays(data: Record<string, unknown>): string[] {
+  const value = data.jours;
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((d: unknown) => {
+    if (!d || typeof d !== "object") return [];
+    const { debut, fin } = d as { debut?: unknown; fin?: unknown };
+    const start = moment(typeof debut === "string" ? debut : null);
+    const end = moment(typeof fin === "string" ? fin : null);
+    return start && end ? [`${start.day}, de ${start.time} à ${end.time}`] : [];
+  });
+}
 
 /** Délai de réponse habituel (ADR 0221) : tranche communiquée au particulier, jamais un chiffre. */
 const RESPONSE_BAND_LABELS: Record<string, string> = {
@@ -1388,6 +1403,26 @@ export function notificationContent(
           start
             ? `${artisan} a déplacé le démarrage des travaux pour ${quoted(titre)} au ${start.day} à ${start.time}.`
             : `${artisan} a modifié la date de démarrage des travaux pour ${quoted(titre)}.`,
+        ],
+        quote: null,
+        cta: myChantier("Voir mon chantier"),
+      };
+    }
+    case "travaux_modifies": {
+      const days = workDays(data);
+      const first = days[0]?.split(",")[0];
+      return {
+        subject: first
+          ? `Jours de travaux mis à jour : à partir du ${first}`
+          : "Les jours de vos travaux ont changé",
+        preview: `${artisan} a mis à jour les jours de travaux de ${quoted(titre)}.`,
+        title: "Jours de travaux mis à jour",
+        paragraphs: [
+          hello(ctx.firstName),
+          days.length > 0
+            ? `${artisan} a mis à jour les jours de travaux pour ${quoted(titre)} :`
+            : `${artisan} a retiré les jours de travaux prévus pour ${quoted(titre)} : de nouvelles dates vous seront proposées.`,
+          ...days.map((d) => d.charAt(0).toUpperCase() + d.slice(1)),
         ],
         quote: null,
         cta: myChantier("Voir mon chantier"),

@@ -1,40 +1,63 @@
-import { addDays, parisLocalToDate, teamCan, weekStartFrom } from "@menao/core";
+import { addDays, agendaRange, agendaViewFrom, parisLocalToDate, teamCan } from "@menao/core";
 import type { Metadata } from "next";
-import { AgendaScreen } from "@/components/agenda/agenda-screen";
+import { AgendaBoard } from "@/components/agenda/board/agenda-board";
 import { fr } from "@/i18n/fr";
-import { absencesBetween, agendaItems, artisanHours } from "@/lib/artisan/agenda";
-import { agendaUpcoming } from "@/lib/artisan/agenda-upcoming";
-import { artisanActivity, requireProSpace } from "@/lib/artisan/space";
+import { absencesBetween, agendaBoardData, agendaItems, artisanHours } from "@/lib/artisan/agenda";
+import { FREE_DAYS_HORIZON, monthStatsOf } from "@/lib/artisan/agenda-month-stats";
+import { requireProSpace } from "@/lib/artisan/space";
 
 export const metadata: Metadata = { title: `${fr.pro.agenda.title} — MENAO` };
 
 /**
- * Agenda de l'artisan (F-44) : visites, démarrages de chantier, créneaux bloqués et absences de
- * la semaine, sur ses horaires de travail. Semaine choisie par ?semaine=AAAA-MM-JJ.
+ * Agenda de l'artisan (F-44, F-201) : vues Jour, Semaine, Mois et Liste (?vue=…&date=AAAA-MM-JJ ;
+ * les anciens liens ?semaine=…&jour=… restent valables).
  */
 export default async function AgendaPage({ searchParams }: PageProps<"/pro/agenda">) {
-  const { semaine, jour } = await searchParams;
   const space = await requireProSpace();
-  const monday = weekStartFrom(typeof semaine === "string" ? semaine : null, space.today);
-  const now = new Date();
-  const [hours, items, absences, { chantiers }] = await Promise.all([
+  const { view, date } = agendaViewFrom(await searchParams, space.today);
+  const { days } = agendaRange(view, date);
+  const first = days[0] ?? date;
+  const last = days[days.length - 1] ?? date;
+  const horizon = addDays(space.today, FREE_DAYS_HORIZON);
+  const month = view === "mois";
+  const [hours, items, absences, board, upcoming] = await Promise.all([
     artisanHours(),
-    agendaItems(parisLocalToDate(monday, "00:00"), parisLocalToDate(addDays(monday, 7), "00:00")),
-    absencesBetween(monday, addDays(monday, 6)),
-    artisanActivity(),
+    agendaItems(parisLocalToDate(first, "00:00"), parisLocalToDate(addDays(last, 1), "00:00")),
+    // Vue Mois : les absences des 60 prochains jours servent aussi au « prochain jour libre ».
+    absencesBetween(first, month && horizon > last ? horizon : last),
+    agendaBoardData(),
+    month
+      ? agendaItems(parisLocalToDate(space.today, "00:00"), parisLocalToDate(horizon, "00:00"))
+      : Promise.resolve([]),
   ]);
-  const upcoming = agendaUpcoming(chantiers, now);
   return (
-    <AgendaScreen
-      monday={monday}
+    <AgendaBoard
+      view={view}
+      date={date}
       today={space.today}
-      now={now}
-      day={typeof jour === "string" ? jour : null}
-      upcoming={upcoming}
-      availability={space.availability}
+      now={new Date()}
+      days={days}
       hours={hours}
-      items={items}
       absences={absences}
+      items={items}
+      pending={board.pending}
+      requests={board.requests}
+      chantiers={board.chantiers}
+      chantierInfo={board.chantierInfo}
+      monthStats={
+        month
+          ? monthStatsOf({
+              month: date.slice(0, 7),
+              weeks: days,
+              items,
+              hours,
+              absences,
+              upcoming,
+              today: space.today,
+            })
+          : null
+      }
+      availability={space.availability}
       canEdit={teamCan(space.teamPosition, "agenda")}
     />
   );

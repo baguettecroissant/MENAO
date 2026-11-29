@@ -244,3 +244,83 @@ export async function calendarFeed() {
     .maybeSingle();
   return data;
 }
+
+/** Demande qui attend une visite, ou chantier qu'on peut planifier (saisie rapide, F-201). */
+export type AgendaChoice = { id: string; label: string; place: string | null };
+/** Ce que la fiche d'une visite ou d'un jour de travaux affiche en plus (F-201). */
+export type AgendaChantierInfo = {
+  client: string | null;
+  adresse: string | null;
+  status: string;
+  requestId: string | null;
+};
+/** Créneaux proposés à un client qui n'a pas encore choisi (colonne de gauche, F-201). */
+export type AgendaPending = { requestId: string; title: string | null; slots: string[] };
+
+const NOT_PLANNABLE = new Set(["annule", "cloture", "devis_refuse"]);
+
+/**
+ * Données de l'écran « Agenda » en plus des éléments : demandes qui attendent une visite et
+ * chantiers à planifier (saisie rapide), client et adresse de chaque chantier (fiche), créneaux
+ * proposés en attente du client.
+ */
+export async function agendaBoardData(): Promise<{
+  requests: AgendaChoice[];
+  chantiers: AgendaChoice[];
+  chantierInfo: Record<string, AgendaChantierInfo>;
+  pending: AgendaPending[];
+}> {
+  const { supabase, artisanId } = await requireProSpace();
+  const now = new Date();
+  const [{ inbox, chantiers }, { data: proposals }] = await Promise.all([
+    artisanActivity(),
+    supabase
+      .from("appointment_proposals")
+      .select("request_id, slots")
+      .eq("artisan_id", artisanId)
+      .eq("status", "proposee"),
+  ]);
+  const withChantier = new Set(chantiers.map((c) => c.request_id));
+  const place = (cp: string | null, ville: string | null) =>
+    [cp, ville].filter(Boolean).join(" ") || null;
+  const requestTitle = (r: (typeof inbox)[number]) =>
+    [r.client_first_name, r.summary || r.trade_label].filter(Boolean).join(" · ");
+  const byRequest = new Map(inbox.map((r) => [r.request_id, r]));
+  return {
+    requests: inbox
+      .filter(
+        (r) =>
+          !withChantier.has(r.request_id) &&
+          ((r.status === "envoyee" && new Date(r.expires_at) > now) || r.status === "acceptee"),
+      )
+      .map((r) => ({
+        id: r.request_id,
+        label: requestTitle(r),
+        place: place(r.code_postal, r.ville_nom),
+      })),
+    chantiers: chantiers
+      .filter((c) => !NOT_PLANNABLE.has(c.status))
+      .map((c) => ({
+        id: c.chantier_id,
+        label: [c.title, c.client_last_name || c.client_first_name].filter(Boolean).join(" · "),
+        place: place(c.code_postal, c.ville_nom),
+      })),
+    chantierInfo: Object.fromEntries(
+      chantiers.map((c) => [
+        c.chantier_id,
+        {
+          client: [c.client_first_name, c.client_last_name].filter(Boolean).join(" ") || null,
+          adresse: c.adresse || null,
+          status: c.status,
+          requestId: c.request_id,
+        },
+      ]),
+    ),
+    pending: (proposals ?? [])
+      .filter((p) => p.slots.some((s) => new Date(s) > now))
+      .map((p) => {
+        const r = byRequest.get(p.request_id);
+        return { requestId: p.request_id, title: r ? requestTitle(r) : null, slots: p.slots };
+      }),
+  };
+}
