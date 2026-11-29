@@ -48,7 +48,9 @@ export function hotContactState(input: {
 
 /** Le conseiller couvre-t-il ce code postal (préfixes de sa zone) ? */
 export function zoneCovers(zone: readonly string[], postalCode: string | null): boolean {
-  return Boolean(postalCode) && zone.some((code) => postalCode!.startsWith(code));
+  return (
+    postalCode !== null && postalCode !== "" && zone.some((code) => postalCode.startsWith(code))
+  );
 }
 
 /** Prénom, métier et commune d'une demande « Être rappelé » (message du ticket). */
