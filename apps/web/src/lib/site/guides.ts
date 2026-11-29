@@ -1,10 +1,11 @@
 import { GUIDES, type Guide } from "@/content/guides";
+import { isProductionDeploy } from "@/lib/deploy-env";
 
 /**
  * Règles d'affichage des guides (ADR 0135). Un brouillon se relit en local et sur les déploiements
  * de prévisualisation, jamais en production ; il n'est jamais listé dans le sitemap ni le llms.txt.
  */
-const showDrafts = process.env.VERCEL_ENV !== "production";
+const showDrafts = !isProductionDeploy;
 
 /** Guides consultables sur ce déploiement (brouillons compris hors production). */
 export const visibleGuides = (): readonly Guide[] => GUIDES.filter((g) => !g.draft || showDrafts);

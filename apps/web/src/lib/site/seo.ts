@@ -1,5 +1,6 @@
 import { SITE_OPEN } from "@menao/core";
 import { env } from "@/env";
+import { isProductionDeploy } from "@/lib/deploy-env";
 
 export const SITE_URL = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
@@ -13,7 +14,7 @@ export const PRODUCTION_SITE_URLS = ["https://menao.fr", "https://www.menao.fr"]
  */
 export const indexingAllowed =
   process.env.ALLOW_INDEXING === "true" ||
-  (SITE_OPEN && process.env.VERCEL_ENV === "production" && PRODUCTION_SITE_URLS.includes(SITE_URL));
+  (SITE_OPEN && isProductionDeploy && PRODUCTION_SITE_URLS.includes(SITE_URL));
 
 /**
  * Pré-lancement en production (ADR 0101) : seule la page d'attente est indexable, pour que Google
@@ -23,7 +24,7 @@ export const prelaunchIndexing =
   !SITE_OPEN &&
   !indexingAllowed &&
   Boolean(process.env.PRELAUNCH_ACCESS_CODE) &&
-  process.env.VERCEL_ENV === "production";
+  isProductionDeploy;
 
 /**
  * Robots des moteurs de réponse et des assistants IA (ADR 0134) : autorisés sur le site public,

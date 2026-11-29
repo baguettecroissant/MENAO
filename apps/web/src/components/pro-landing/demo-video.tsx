@@ -1,4 +1,5 @@
 import { fr } from "@/i18n/fr";
+import { mediaUrl } from "@/lib/site/media";
 
 const t = fr.pro.landing.video;
 
@@ -18,7 +19,7 @@ export function DemoVideo() {
         poster="/videos/menao-film-pro.webp"
         aria-label={t.label}
       >
-        <source src="/videos/menao-film-pro.mp4" type="video/mp4" />
+        <source src={mediaUrl("videos/menao-film-pro.mp4")} type="video/mp4" />
         <track kind="captions" src="/videos/menao-film-pro.vtt" srcLang="fr" label={t.captions} />
         {t.fallback}
       </video>

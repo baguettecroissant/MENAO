@@ -1,3 +1,4 @@
+import { MEDIA_ORIGIN } from "./media";
 /**
  * Politique de sécurité du contenu (CSP) du site, appliquée par next.config (ADR 0103).
  *
@@ -120,7 +121,7 @@ export function contentSecurityPolicy({
       ...(preview ? [...live, "https://vercel.com"] : []),
     ],
     ["font-src", "'self'", ...live],
-    ["media-src", "'self'", "blob:", supabase],
+    ["media-src", "'self'", "blob:", supabase, ...(MEDIA_ORIGIN ? [MEDIA_ORIGIN] : [])],
     [
       "connect-src",
       "'self'",

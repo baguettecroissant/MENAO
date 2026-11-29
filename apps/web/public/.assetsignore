@@ -1,0 +1,4 @@
+# Fichiers de public/ non envoyés à Cloudflare Workers (plus de 25 Mo) : servis depuis
+# media.menao.fr (R2 « menao-media », ADR 0407). Vercel les sert encore pendant la transition.
+videos/menao-accueil.mp4
+videos/menao-film-pro.mp4
