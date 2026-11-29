@@ -279,6 +279,14 @@ describe("contenu des notifications (F-41)", () => {
       "Mercredi 9 décembre, de 08h00 à 12h00",
     ]);
     expect(days.cta.url).toBe(`https://menao.example/mon-espace/chantiers/${ids.chantier_id}`);
+    // « En route » (ADR 0403).
+    const onTheWay = notificationContent(
+      "artisan_en_route",
+      { ...data, minutes: 25, arrivee: "2026-12-01T13:25:00Z" },
+      ctx,
+    );
+    expect(onTheWay.subject).toBe("Votre artisan arrive vers 14h25");
+    expect(onTheWay.paragraphs[1]).toContain("arrivée prévue vers 14h25");
     const none = notificationContent("travaux_modifies", { ...data, jours: [] }, ctx);
     expect(none.subject).toBe("Les jours de vos travaux ont changé");
     const done = notificationContent("travaux_termines", { ...data, photos: 6 }, ctx);

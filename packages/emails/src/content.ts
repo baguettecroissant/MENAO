@@ -119,6 +119,8 @@ export const NOTIFICATION_TYPES = [
   "conseiller_annonce",
   // Jours de travaux d'un chantier modifiés dans l'agenda de l'artisan (ADR 0401).
   "travaux_modifies",
+  // « En route » : l'artisan arrive (ADR 0403).
+  "artisan_en_route",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1403,6 +1405,24 @@ export function notificationContent(
           start
             ? `${artisan} a déplacé le démarrage des travaux pour ${quoted(titre)} au ${start.day} à ${start.time}.`
             : `${artisan} a modifié la date de démarrage des travaux pour ${quoted(titre)}.`,
+        ],
+        quote: null,
+        cta: myChantier("Voir mon chantier"),
+      };
+    }
+    case "artisan_en_route": {
+      const arrival = moment(text(data, "arrivee"));
+      return {
+        subject: arrival
+          ? `Votre artisan arrive vers ${arrival.time}`
+          : "Votre artisan est en route",
+        preview: `${artisan} est en route pour ${quoted(titre)}.`,
+        title: "Votre artisan est en route",
+        paragraphs: [
+          hello(ctx.firstName),
+          arrival
+            ? `${artisan} est en route pour ${quoted(titre)} : arrivée prévue vers ${arrival.time}.`
+            : `${artisan} est en route pour ${quoted(titre)}.`,
         ],
         quote: null,
         cta: myChantier("Voir mon chantier"),

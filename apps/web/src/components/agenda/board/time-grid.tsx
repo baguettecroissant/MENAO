@@ -5,6 +5,7 @@ import {
   agendaItemMovable,
   chantierSpans,
   dayHeadline,
+  dayTravel,
   gridSpan,
   layoutDay,
   minutesToTime,
@@ -14,8 +15,9 @@ import {
   timeToMinutes,
   weekdayOf,
   type HoursRange,
+  type Route,
 } from "@menao/core";
-import { HardHat, MapPin, Palmtree } from "lucide-react";
+import { Car, HardHat, MapPin, Palmtree } from "lucide-react";
 import {
   useRef,
   useState,
@@ -88,6 +90,8 @@ export function TimeGrid({
   onCreate,
   onMove,
   weekdayLabels,
+  routes,
+  lanes,
 }: {
   days: readonly string[];
   hours: readonly HoursRange[];
@@ -104,8 +108,23 @@ export function TimeGrid({
     to: { date: string; startMinutes: number; durationMinutes: number },
   ) => void;
   weekdayLabels: readonly string[];
+  /** Trajet estimé avant chaque visite ou jour de travaux (F-203). */
+  routes?: ReadonlyMap<string, Route>;
+  /** Vue « Équipe » d'une journée : une colonne par personne, avec ses éléments (F-203). */
+  lanes?: readonly {
+    key: string;
+    title: string;
+    subtitle?: string;
+    itemIds: ReadonlySet<string>;
+  }[];
 }) {
   const placed = place(items).filter((p) => days.includes(p.date));
+  // Colonnes : un jour chacune, ou une personne chacune (même jour) en vue « Équipe ».
+  const cols = lanes
+    ? lanes.map((l) => ({ key: l.key, date: days[0] ?? "", lane: l }))
+    : days.map((d) => ({ key: d, date: d, lane: null }));
+  const itemsOf = (col: (typeof cols)[number]) =>
+    placed.filter((p) => p.date === col.date && (!col.lane || col.lane.itemIds.has(p.id)));
   const span = gridSpan(
     hours,
     placed.map((p) => ({ startMinutes: p.startMinutes, endMinutes: p.endMinutes })),
@@ -164,11 +183,16 @@ export function TimeGrid({
     const [a, b] = [Math.min(current.start, current.end), Math.max(current.start, current.end)];
     const end = b - a < 15 ? Math.min(a + 60, 24 * 60) : b;
     setDraft(null);
-    const date = days[current.col];
+    const date = cols[current.col]?.date;
     if (date) onCreate({ date, startMinutes: a, endMinutes: end });
   }
 
-  function startDrag(event: ReactPointerEvent<HTMLElement>, item: Placed, mode: Drag["mode"]) {
+  function startDrag(
+    event: ReactPointerEvent<HTMLElement>,
+    item: Placed,
+    mode: Drag["mode"],
+    col: number,
+  ) {
     if (event.button !== 0) return;
     event.stopPropagation();
     if (!canEdit || !agendaItemMovable(item)) return;
@@ -179,7 +203,7 @@ export function TimeGrid({
       x: event.clientX,
       y: event.clientY,
       moved: false,
-      col: days.indexOf(item.date),
+      col,
       start: item.startMinutes,
       end: item.endMinutes,
     });
@@ -208,7 +232,7 @@ export function TimeGrid({
     const current = dragRef.current;
     if (!current) return;
     setDrag(null);
-    const date = days[current.col];
+    const date = cols[current.col]?.date;
     const changed =
       current.moved &&
       (current.start !== current.item.startMinutes ||
@@ -230,12 +254,36 @@ export function TimeGrid({
       {/* En-têtes des jours : date, résumé. */}
       <div className="flex border-b border-border">
         <div className="w-14 shrink-0" />
-        {days.map((date, col) => {
+        {cols.map(({ key, date, lane }, col) => {
           const h = dayHeadline(items, date);
+          if (lane) {
+            return (
+              <div
+                key={key}
+                className="flex min-w-0 flex-1 flex-col gap-0.5 border-l border-border px-2.5 py-2"
+              >
+                <span className="truncate text-sm font-bold">{lane.title}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {lane.subtitle || "\u00a0"}
+                </span>
+              </div>
+            );
+          }
+          const travel = routes
+            ? dayTravel(
+                routes,
+                placed.filter((p) => p.date === date).map((p) => p.id),
+              ).minutes
+            : 0;
           const isToday = date === today;
           const summary = absentCols[col]
             ? tb.absent
-            : tb.daySummary(h.visits, h.chantiers, h.proposed);
+            : [
+                tb.daySummary(h.visits, h.chantiers, h.proposed),
+                travel > 0 ? tb.travel.block(travel) : "",
+              ]
+                .filter(Boolean)
+                .join(" · ");
           return (
             <div
               key={date}
@@ -260,7 +308,7 @@ export function TimeGrid({
       </div>
 
       {/* Journée : chantiers sur plusieurs jours et absences. */}
-      {(spans.length > 0 || absentCols.some(Boolean)) && (
+      {!lanes && (spans.length > 0 || absentCols.some(Boolean)) && (
         <div className="flex border-b border-border">
           <div className="w-14 shrink-0 pt-2.5 pr-1.5 text-right text-[0.6875rem] font-semibold text-muted-foreground">
             {tb.allDay}
@@ -326,14 +374,15 @@ export function TimeGrid({
               </span>
             ))}
         </div>
-        {days.map((date, col) => {
+        {cols.map((c, col) => {
+          const { date } = c;
           const ranges = rangesOn(hours, weekdayOf(date));
-          const dayItems = layoutDay(placed.filter((p) => p.date === date));
+          const dayItems = layoutDay(itemsOf(c));
           const showNow =
             date === today && nowAt.minutes >= span.start && nowAt.minutes <= span.end;
           return (
             <div
-              key={date}
+              key={c.key}
               ref={(el) => {
                 columns.current[col] = el;
               }}
@@ -362,13 +411,39 @@ export function TimeGrid({
                   }}
                 />
               ))}
-              {absentCols[col] && (
+              {absentCols[days.indexOf(date)] && (
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 opacity-90"
                   style={ABSENCE}
                 />
               )}
+              {/* Trajet estimé avant le rendez-vous (F-203). */}
+              {routes &&
+                dayItems.map(({ item, column, columns: n }) => {
+                  const r = routes.get(item.id);
+                  if (!r) return null;
+                  const top = Math.max(0, yOf(item.startMinutes - r.minutes));
+                  const h = yOf(item.startMinutes) - top - 2;
+                  if (h < 10) return null;
+                  return (
+                    <div
+                      key={`trajet-${item.id}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute flex items-center gap-1 overflow-hidden rounded-md px-2 text-[0.6875rem] font-semibold text-muted-foreground"
+                      style={{
+                        top,
+                        height: h,
+                        left: `calc(${(column / n) * 100}% + 3px)`,
+                        width: `calc(${100 / n}% - 6px)`,
+                        ...HATCH,
+                      }}
+                    >
+                      <Car aria-hidden="true" className="size-3 shrink-0" />
+                      <span className="truncate">{tb.travel.block(r.minutes)}</span>
+                    </div>
+                  );
+                })}
               {dayItems.map(({ item, column, columns: n }) => {
                 const isDragged = drag?.item.id === item.id;
                 const look = lookOf(item);
@@ -390,7 +465,7 @@ export function TimeGrid({
                     type="button"
                     aria-label={label}
                     title={label}
-                    onPointerDown={(e) => startDrag(e, item, "move")}
+                    onPointerDown={(e) => startDrag(e, item, "move", col)}
                     onPointerMove={moveDrag}
                     onPointerUp={endDrag}
                     onClick={(e) => {
@@ -434,7 +509,7 @@ export function TimeGrid({
                     {movable && (
                       <span
                         aria-hidden="true"
-                        onPointerDown={(e) => startDrag(e, item, "resize")}
+                        onPointerDown={(e) => startDrag(e, item, "resize", col)}
                         className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"
                       />
                     )}

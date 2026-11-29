@@ -8584,6 +8584,7 @@ export type Database = {
         Returns: number;
       };
       artisan_adopt_menao_library: { Args: { p_trade_codes: string[] }; Returns: number };
+      artisan_agenda_context: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_apply_invoice_prices: {
         Args: { p_add: string[]; p_seen: string[]; p_updates: Json };
         Returns: Json;
@@ -8755,6 +8756,10 @@ export type Database = {
       };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
+      artisan_on_my_way: {
+        Args: { p_chantier_id: string; p_minutes: number };
+        Returns: undefined;
+      };
       artisan_plan_chat_quota: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_plan_work_days: {
         Args: { p_chantier_id: string; p_days: string[]; p_end: string; p_start: string };
@@ -10345,7 +10350,8 @@ export type Database = {
         | "conseiller_releve"
         | "conseiller_contact"
         | "conseiller_annonce"
-        | "travaux_modifies";
+        | "travaux_modifies"
+        | "artisan_en_route";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -10712,6 +10718,7 @@ export const Constants = {
         "conseiller_contact",
         "conseiller_annonce",
         "travaux_modifies",
+        "artisan_en_route",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

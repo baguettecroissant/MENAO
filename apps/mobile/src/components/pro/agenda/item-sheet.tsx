@@ -1,6 +1,14 @@
-import { parisDateTime } from "@menao/core";
+import { parisDateTime, type Route } from "@menao/core";
 import { router } from "expo-router";
-import { CalendarDays, ExternalLink, MapPin, Navigation, Repeat } from "lucide-react-native";
+import {
+  CalendarDays,
+  Car,
+  ExternalLink,
+  MapPin,
+  Navigation,
+  Repeat,
+  Send,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
@@ -9,15 +17,18 @@ import { formatCivilDay, formatTime } from "@/lib/format";
 import {
   deleteBlockedSlot,
   deleteWorkDay,
+  onMyWay,
   type AgendaChantierInfo,
   type AgendaEntry,
 } from "@/lib/pro-agenda";
-import { Notice } from "@/ui";
+import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 import { kindLabel, placeOf, titleOf } from "./look";
 
 const { colors, font } = theme;
 const tp = fr.proAgenda.board.panel;
+const tw = fr.proAgenda.board.travel;
+const tm = fr.proAgenda.board.onMyWay;
 
 /** Paramètres de l'écran « Modifier » pour un élément de l'agenda. */
 export function editParams(item: AgendaEntry): Record<string, string> {
@@ -48,6 +59,8 @@ export function ItemSheet({
   info,
   canEdit,
   example = false,
+  travel = null,
+  canNotify = false,
   onClose,
   onDeleted,
 }: {
@@ -56,11 +69,16 @@ export function ItemSheet({
   canEdit: boolean;
   /** Mode exemples : rien ne se modifie, sans le dire « lecture seule ». */
   example?: boolean;
+  /** Trajet estimé avant ce rendez-vous (F-203). */
+  travel?: Route | null;
+  /** « En route » : rendez-vous du jour, hors exemples (F-203). */
+  canNotify?: boolean;
   onClose: () => void;
   onDeleted: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [minutes, setMinutes] = useState<number | null>(null);
   if (!item)
     return (
       <BottomSheet visible={false} onClose={onClose} title="" closeLabel={tp.close}>
@@ -167,6 +185,66 @@ export function ItemSheet({
           </View>
         ) : null}
 
+        {travel ? (
+          <View style={styles.travel}>
+            <Car size={16} color={colors["muted-foreground"]} />
+            <Text style={styles.text}>
+              {tw.detail(travel.minutes, travel.fromHome, formatTime(travel.departAt))}
+            </Text>
+          </View>
+        ) : null}
+        {canNotify &&
+        item.chantierId &&
+        (item.kind === "visite" || item.kind === "chantier" || item.kind === "demarrage") ? (
+          <View style={styles.box}>
+            <Text style={styles.strong}>{tm.title}</Text>
+            <View style={styles.chips}>
+              {[
+                ...new Set(
+                  [travel?.minutes, 10, 20, 30, 45].filter((m): m is number => Boolean(m)),
+                ),
+              ]
+                .sort((a, b) => a - b)
+                .map((m) => {
+                  const on = (minutes ?? travel?.minutes ?? 20) === m;
+                  return (
+                    <Pressable
+                      key={m}
+                      role="button"
+                      aria-pressed={on}
+                      onPress={() => setMinutes(m)}
+                      style={[styles.chip, on && styles.chipOn]}
+                    >
+                      <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                        {m === travel?.minutes ? tm.estimated(m) : tm.minutes(m)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+            </View>
+            <Pressable
+              role="button"
+              disabled={pending}
+              onPress={() => {
+                const m = minutes ?? travel?.minutes ?? 20;
+                setPending(true);
+                setError(null);
+                void onMyWay(item.chantierId ?? "", m).then((failed) => {
+                  setPending(false);
+                  if (failed) setError(failed);
+                  else
+                    toast.success(
+                      tm.sent(formatTime(new Date(Date.now() + m * 60_000).toISOString())),
+                    );
+                });
+              }}
+              style={({ pressed }) => [styles.send, pressed && styles.pressed]}
+            >
+              <Send size={16} color={colors.surface} />
+              <Text style={styles.sendText}>{tm.send}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {item.kind === "propose" ? <Text style={styles.muted}>{tp.proposedText}</Text> : null}
         {item.kind === "occupe" ? <Text style={styles.muted}>{tp.busyText}</Text> : null}
         {item.kind === "demarrage" ? <Text style={styles.muted}>{tp.startText}</Text> : null}
@@ -255,4 +333,34 @@ const styles = StyleSheet.create({
   },
   buttonText: { fontFamily: font.semibold, fontSize: 14.5, color: colors.foreground },
   danger: { color: colors.danger },
+  travel: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+  },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chip: {
+    height: 32,
+    paddingHorizontal: 11,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: "center",
+  },
+  chipOn: { backgroundColor: colors.foreground, borderColor: colors.foreground },
+  chipText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
+  chipTextOn: { color: colors.surface },
+  send: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    minHeight: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+  },
+  sendText: { fontFamily: font.semibold, fontSize: 15, color: colors.surface },
 });

@@ -695,6 +695,8 @@ async function secretarySlots(
     busy: (agenda.occupe ?? []).map((b) => ({ start: new Date(b.debut), end: new Date(b.fin) })),
     now,
     durationMinutes: context.duree_visite ?? 60,
+    // Jours libres d'abord, dans la semaine qui vient (F-203).
+    preferFree: true,
   });
   if (slots.length === 0) {
     return {

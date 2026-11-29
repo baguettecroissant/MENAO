@@ -2,7 +2,13 @@ import { addDays, agendaRange, agendaViewFrom, parisLocalToDate, teamCan } from 
 import type { Metadata } from "next";
 import { AgendaBoard } from "@/components/agenda/board/agenda-board";
 import { fr } from "@/i18n/fr";
-import { absencesBetween, agendaBoardData, agendaItems, artisanHours } from "@/lib/artisan/agenda";
+import {
+  absencesBetween,
+  agendaBoardData,
+  agendaContext,
+  agendaItems,
+  artisanHours,
+} from "@/lib/artisan/agenda";
 import { FREE_DAYS_HORIZON, monthStatsOf } from "@/lib/artisan/agenda-month-stats";
 import { requireProSpace } from "@/lib/artisan/space";
 
@@ -20,7 +26,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/pro/agend
   const last = days[days.length - 1] ?? date;
   const horizon = addDays(space.today, FREE_DAYS_HORIZON);
   const month = view === "mois";
-  const [hours, items, absences, board, upcoming] = await Promise.all([
+  const [hours, items, absences, board, upcoming, context] = await Promise.all([
     artisanHours(),
     agendaItems(parisLocalToDate(first, "00:00"), parisLocalToDate(addDays(last, 1), "00:00")),
     // Vue Mois : les absences des 60 prochains jours servent aussi au « prochain jour libre ».
@@ -29,6 +35,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/pro/agend
     month
       ? agendaItems(parisLocalToDate(space.today, "00:00"), parisLocalToDate(horizon, "00:00"))
       : Promise.resolve([]),
+    // Lieux des chantiers et équipe : trajets et vue « Équipe » (F-203).
+    agendaContext(),
   ]);
   return (
     <AgendaBoard
@@ -59,6 +67,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/pro/agend
       }
       availability={space.availability}
       canEdit={teamCan(space.teamPosition, "agenda")}
+      travel={{ home: context.home, points: context.points }}
+      team={context.team}
     />
   );
 }

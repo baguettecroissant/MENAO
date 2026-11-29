@@ -327,7 +327,8 @@ export async function loadAppointmentAgenda({
     absences,
     busy,
     suggestions: withSuggestions
-      ? suggestSlots({ hours, absences, busy, now }).map((d) => d.toISOString())
+      ? // Jours libres d'abord, dans la semaine qui vient (F-203).
+        suggestSlots({ hours, absences, busy, now, preferFree: true }).map((d) => d.toISOString())
       : [],
   };
 }
@@ -610,6 +611,42 @@ export async function savePersonalSlot(input: {
     ...(label ? { p_label: label } : {}),
     ...(place ? { p_place: place } : {}),
     ...(input.repeatUntil ? { p_repeat_until: input.repeatUntil } : {}),
+  });
+  return error ? rpcError(error) : null;
+}
+
+/** Point (latitude, longitude) pour estimer les temps de route (F-203). */
+export type AgendaPoint = { lat: number; lng: number };
+
+const toPoint = (v: unknown): AgendaPoint | null => {
+  if (!v || typeof v !== "object") return null;
+  const { lat, lng } = v as { lat?: unknown; lng?: unknown };
+  const p = { lat: Number(lat), lng: Number(lng) };
+  return Number.isFinite(p.lat) && Number.isFinite(p.lng) ? p : null;
+};
+
+/** Point de départ de l'artisan et lieu de chaque chantier visible (temps de route, F-203). */
+export async function loadAgendaTravel(): Promise<{
+  home: AgendaPoint | null;
+  points: Record<string, AgendaPoint>;
+}> {
+  if (examplesActive()) return { home: null, points: {} };
+  const { data, error } = await supabase.rpc("artisan_agenda_context");
+  if (error || !data) return { home: null, points: {} };
+  const ctx = data as { depart?: unknown; lieux?: { chantier_id: string }[] };
+  const points: Record<string, AgendaPoint> = {};
+  for (const l of ctx.lieux ?? []) {
+    const p = toPoint(l);
+    if (p) points[l.chantier_id] = p;
+  }
+  return { home: toPoint(ctx.depart), points };
+}
+
+/** « En route » : prévient le client que l'artisan arrive dans `minutes` minutes (F-203). */
+export async function onMyWay(chantierId: string, minutes: number): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_on_my_way", {
+    p_chantier_id: chantierId,
+    p_minutes: minutes,
   });
   return error ? rpcError(error) : null;
 }
