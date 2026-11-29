@@ -25,8 +25,10 @@ export default async function ExampleAgendaPage({
   const today = parisToday(now);
   const { view, date } = agendaViewFrom(await searchParams, today);
   const { days } = agendaRange(view, date);
-  const first = days[0] ?? date;
-  const last = days[days.length - 1] ?? date;
+  // Vue Jour : la semaine entière (bande des jours sur téléphone, F-204).
+  const loaded = view === "jour" ? agendaRange("semaine", date).days : days;
+  const first = loaded[0] ?? date;
+  const last = loaded[loaded.length - 1] ?? date;
   const items = exampleAgendaItems(
     parisLocalToDate(first, "00:00"),
     parisLocalToDate(addDays(last, 1), "00:00"),

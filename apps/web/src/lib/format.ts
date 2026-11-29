@@ -86,6 +86,16 @@ export const formatDayMonthShort = (iso: string) => dayMonthShort.format(new Dat
 /** « Samedi 7 novembre », au-dessus de la salutation de l'accueil. */
 export const formatToday = (date: Date) => capitalize(today.format(date));
 
+const weekdayDayMonth = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+/** Jour civil AAAA-MM-JJ → « Vendredi 27 novembre » (agenda sur téléphone, F-204). */
+export const formatWeekdayDayMonth = (day: string) =>
+  capitalize(weekdayDayMonth.format(new Date(`${day}T12:00:00Z`)));
+
 export const formatDayLong = (iso: string) => capitalize(dayLong.format(new Date(iso)));
 
 /** « vendredi 20 févr. 2026 », au fil d'une phrase. */

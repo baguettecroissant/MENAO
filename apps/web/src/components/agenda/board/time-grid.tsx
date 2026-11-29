@@ -92,6 +92,7 @@ export function TimeGrid({
   weekdayLabels,
   routes,
   lanes,
+  bare = false,
 }: {
   days: readonly string[];
   hours: readonly HoursRange[];
@@ -117,6 +118,8 @@ export function TimeGrid({
     subtitle?: string;
     itemIds: ReadonlySet<string>;
   }[];
+  /** Dans une carte (téléphone, F-204) : sans cadre ni en-tête du jour. */
+  bare?: boolean;
 }) {
   const placed = place(items).filter((p) => days.includes(p.date));
   // Colonnes : un jour chacune, ou une personne chacune (même jour) en vue « Équipe ».
@@ -250,9 +253,13 @@ export function TimeGrid({
   }
 
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-surface select-none">
+    <div
+      className={`flex min-w-0 flex-col overflow-hidden bg-surface select-none ${
+        bare ? "-mx-1" : "rounded-card border border-border"
+      }`}
+    >
       {/* En-têtes des jours : date, résumé. */}
-      <div className="flex border-b border-border">
+      <div className={`flex border-b border-border ${bare ? "hidden" : ""}`}>
         <div className="w-14 shrink-0" />
         {cols.map(({ key, date, lane }, col) => {
           const h = dayHeadline(items, date);
@@ -308,7 +315,7 @@ export function TimeGrid({
       </div>
 
       {/* Journée : chantiers sur plusieurs jours et absences. */}
-      {!lanes && (spans.length > 0 || absentCols.some(Boolean)) && (
+      {!lanes && !bare && (spans.length > 0 || absentCols.some(Boolean)) && (
         <div className="flex border-b border-border">
           <div className="w-14 shrink-0 pt-2.5 pr-1.5 text-right text-[0.6875rem] font-semibold text-muted-foreground">
             {tb.allDay}
