@@ -9702,6 +9702,10 @@ export type Database = {
       };
       prepared_signup_forget: { Args: { p_key: string }; Returns: undefined };
       prepared_signup_open: { Args: { p_key: string }; Returns: Json };
+      pro_space_context: {
+        Args: { p_charter_version: string; p_engagement_version: string };
+        Returns: Json;
+      };
       public_artisan_pages: {
         Args: Record<PropertyKey, never>;
         Returns: {

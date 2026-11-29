@@ -4,6 +4,7 @@ import { monthWeeks, parisDateTime, shiftMonth, type AvailabilityStatus } from "
 import { ChevronLeft, ChevronRight, Clock, Keyboard, Plus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { NavLink } from "./nav";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgendaItem, AgendaPending } from "@/lib/artisan/agenda";
@@ -86,22 +87,22 @@ export function SideColumn({
             {formatMonthName(month)} {month.slice(0, 4)}
           </h2>
           <span className="flex text-muted-foreground">
-            <Link
-              href={hrefFor("mois", shiftMonth(date, -1)) as Route}
+            <NavLink
+              href={hrefFor("mois", shiftMonth(date, -1))}
               scroll={false}
               aria-label={tb.previousMonth}
               className="rounded-full p-1 hover:bg-background"
             >
               <ChevronLeft aria-hidden="true" className="size-4" />
-            </Link>
-            <Link
-              href={hrefFor("mois", shiftMonth(date, 1)) as Route}
+            </NavLink>
+            <NavLink
+              href={hrefFor("mois", shiftMonth(date, 1))}
               scroll={false}
               aria-label={tb.nextMonth}
               className="rounded-full p-1 hover:bg-background"
             >
               <ChevronRight aria-hidden="true" className="size-4" />
-            </Link>
+            </NavLink>
           </span>
         </div>
         <div className="grid grid-cols-7 gap-0.5 text-center">
@@ -116,9 +117,9 @@ export function SideColumn({
               const inRange = rangeDays.includes(d);
               const isToday = d === today;
               return (
-                <Link
+                <NavLink
                   key={d}
-                  href={hrefFor("jour", d) as Route}
+                  href={hrefFor("jour", d)}
                   scroll={false}
                   className={`flex h-8 flex-col items-center justify-center gap-0.5 rounded-lg text-[0.8125rem] hover:bg-background ${
                     d === date
@@ -137,7 +138,7 @@ export function SideColumn({
                       />
                     ))}
                   </span>
-                </Link>
+                </NavLink>
               );
             })}
         </div>

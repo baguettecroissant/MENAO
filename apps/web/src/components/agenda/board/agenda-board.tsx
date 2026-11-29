@@ -9,6 +9,7 @@ import {
   monthWeeks,
   movedItem,
   parisDateTime,
+  parisLocalToDate,
   searchAgenda,
   shiftAgendaDate,
   weekDates,
@@ -49,6 +50,7 @@ import { ListView } from "./list-view";
 import { LAYERS, layerOf, type Layer } from "./look";
 import { MobileDay } from "./mobile-day";
 import { MonthView } from "./month-view";
+import { NavLink, useAgendaNavigate } from "./nav";
 import { SideColumn } from "./side-column";
 import { TimeGrid } from "./time-grid";
 
@@ -69,7 +71,13 @@ export type MonthStats = {
 };
 
 type Toast = { text: string; undo?: () => Promise<void> };
-type PendingMove = { item: AgendaItem; move: AgendaMove; undo: AgendaMove | null };
+type Placement = { start: string; durationMinutes: number };
+type PendingMove = {
+  item: AgendaItem;
+  move: AgendaMove;
+  undo: AgendaMove | null;
+  to: Placement;
+};
 
 const wide = (query: string) => ({
   subscribe: (callback: () => void) => {
@@ -123,7 +131,7 @@ export function AgendaBoard({
   days,
   hours,
   absences,
-  items,
+  items: loadedItems,
   pending,
   requests,
   chantiers,
@@ -135,6 +143,7 @@ export function AgendaBoard({
   base = "/pro",
   travel = null,
   team = null,
+  busy = false,
 }: {
   view: AgendaView;
   date: string;
@@ -159,6 +168,8 @@ export function AgendaBoard({
   travel?: { home: AgendaPoint | null; points: Record<string, AgendaPoint> } | null;
   /** Membres et chantiers attribués : vue « Équipe » du jour (F-203). */
   team?: AgendaTeam | null;
+  /** Période en cours de lecture (mode appli) : fine barre en haut de l'agenda. */
+  busy?: boolean;
 }) {
   const router = useRouter();
   const editable = canEdit && !example;
@@ -177,6 +188,25 @@ export function AgendaBoard({
   const mobileDay = mobilePick?.key === weekKey ? mobilePick.day : date;
   const setMobileDay = (day: string) => setMobilePick({ key: weekKey, day });
   const [, startTransition] = useTransition();
+  // Déplacements affichés tout de suite, sans attendre l'enregistrement (ADR 0405) ; oubliés dès
+  // que des données fraîches arrivent.
+  const [placed, setPlaced] = useState<{ base: AgendaItem[]; byId: Record<string, Placement> }>({
+    base: loadedItems,
+    byId: {},
+  });
+  const items = useMemo(() => {
+    const byId = placed.base === loadedItems ? placed.byId : {};
+    return Object.keys(byId).length === 0
+      ? loadedItems
+      : loadedItems.map((i) => (byId[i.id] ? { ...i, ...byId[i.id] } : i));
+  }, [loadedItems, placed]);
+  const place = (id: string, at: Placement | null) =>
+    setPlaced((p) => {
+      const byId = p.base === loadedItems ? { ...p.byId } : {};
+      if (at) byId[id] = at;
+      else delete byId[id];
+      return { base: loadedItems, byId };
+    });
 
   useEffect(() => {
     if (!toast) return;
@@ -185,7 +215,9 @@ export function AgendaBoard({
   }, [toast]);
 
   const hrefFor = (v: AgendaView, d: string) => `${base}/agenda?vue=${v}&date=${d}`;
-  const go = (v: AgendaView, d: string) => router.push(hrefFor(v, d) as Route, { scroll: false });
+  const navigate = useAgendaNavigate();
+  const go = (v: AgendaView, d: string) =>
+    navigate ? navigate(hrefFor(v, d)) : router.push(hrefFor(v, d) as Route, { scroll: false });
 
   const visible = useMemo(
     () =>
@@ -280,10 +312,12 @@ export function AgendaBoard({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  async function save(move: AgendaMove, notify: boolean, undo: AgendaMove | null) {
+  async function save({ item, move, undo, to }: PendingMove, notify: boolean) {
     setError(null);
+    place(item.id, to);
     const result = await moveAgendaItem(move, notify);
     if (result.error) {
+      place(item.id, null);
       setError(result.error);
       return;
     }
@@ -291,9 +325,13 @@ export function AgendaBoard({
       text: tb.move.moved,
       undo: undo
         ? async () => {
+            place(item.id, { start: item.start, durationMinutes: item.durationMinutes });
             const back = await moveAgendaItem(undo, notify);
             setToast(back.error ? null : { text: tb.move.undone });
-            if (back.error) setError(back.error);
+            if (back.error) {
+              place(item.id, to);
+              setError(back.error);
+            }
           }
         : undefined,
     });
@@ -311,11 +349,15 @@ export function AgendaBoard({
       startMinutes: at.minutes,
       durationMinutes: item.durationMinutes,
     });
+    const placement = {
+      start: parisLocalToDate(to.date, minutesToTime(to.startMinutes)).toISOString(),
+      durationMinutes: to.durationMinutes,
+    };
     if (item.kind === "visite" || item.kind === "chantier") {
-      setConfirm({ item, move, undo, notify: true });
+      setConfirm({ item, move, undo, to: placement, notify: true });
       return;
     }
-    startTransition(() => save(move, false, undo));
+    startTransition(() => save({ item, move, undo, to: placement }, false));
   }
 
   const title = (() => {
@@ -442,7 +484,13 @@ export function AgendaBoard({
   );
 
   return (
-    <main className="flex-1">
+    <main className="relative flex-1" aria-busy={busy || undefined}>
+      {busy && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 animate-pulse bg-primary/70"
+        />
+      )}
       <h1 className="sr-only">{t.title}</h1>
       <div className="mx-auto flex w-full max-w-[110rem] gap-6 px-4 py-6 sm:px-6 lg:py-8">
         <SideColumn
@@ -465,30 +513,30 @@ export function AgendaBoard({
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {/* Barre d'outils (sur téléphone, la vue Jour a la sienne). */}
           <div className={`flex flex-wrap items-center gap-3 ${dayViews ? "max-lg:hidden" : ""}`}>
-            <Link
-              href={hrefFor(view, today) as Route}
+            <NavLink
+              href={hrefFor(view, today)}
               scroll={false}
               className="inline-flex min-h-9 items-center rounded-pill border border-border-strong bg-surface px-3.5 text-sm font-semibold hover:bg-background"
             >
               {tb.today}
-            </Link>
+            </NavLink>
             <span className="flex">
-              <Link
-                href={hrefFor(view, shiftAgendaDate(view, date, -1)) as Route}
+              <NavLink
+                href={hrefFor(view, shiftAgendaDate(view, date, -1))}
                 scroll={false}
                 aria-label={tb.previous}
                 className="inline-flex size-9 items-center justify-center rounded-full hover:bg-background"
               >
                 <ChevronLeft aria-hidden="true" className="size-5" />
-              </Link>
-              <Link
-                href={hrefFor(view, shiftAgendaDate(view, date, 1)) as Route}
+              </NavLink>
+              <NavLink
+                href={hrefFor(view, shiftAgendaDate(view, date, 1))}
                 scroll={false}
                 aria-label={tb.next}
                 className="inline-flex size-9 items-center justify-center rounded-full hover:bg-background"
               >
                 <ChevronRight aria-hidden="true" className="size-5" />
-              </Link>
+              </NavLink>
             </span>
             <div className="flex min-w-0 flex-col">
               <h2 className="truncate text-[1.375rem] leading-tight first-letter:uppercase sm:text-2xl">
@@ -516,9 +564,9 @@ export function AgendaBoard({
                 className="flex gap-0.5 rounded-pill border border-border bg-surface p-0.5"
               >
                 {(["jour", "semaine", "mois", "liste"] as const).map((v) => (
-                  <Link
+                  <NavLink
                     key={v}
-                    href={hrefFor(v, date) as Route}
+                    href={hrefFor(v, date)}
                     scroll={false}
                     aria-current={v === view ? "page" : undefined}
                     className={`inline-flex h-8 items-center rounded-pill px-3.5 text-sm font-medium ${v === "semaine" ? "max-lg:hidden" : ""} ${
@@ -528,7 +576,7 @@ export function AgendaBoard({
                     }`}
                   >
                     {tb.views[v]}
-                  </Link>
+                  </NavLink>
                 ))}
               </nav>
               {canEdit && (
@@ -776,7 +824,7 @@ export function AgendaBoard({
               onClick={() => {
                 const c = confirm;
                 setConfirm(null);
-                startTransition(() => save(c.move, c.item.kind === "chantier" && c.notify, c.undo));
+                startTransition(() => save(c, c.item.kind === "chantier" && c.notify));
               }}
             >
               {confirm.item.kind === "visite" || confirm.notify
