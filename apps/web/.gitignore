@@ -1,0 +1,5 @@
+
+# Cloudflare Workers (OpenNext, wrangler) : sorties de build et variables locales
+.open-next/
+.wrangler/
+.dev.vars*
