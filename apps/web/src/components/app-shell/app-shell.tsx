@@ -19,7 +19,8 @@ export async function AppShell({
 }: {
   space: Space;
   account: ShellAccount | null;
-  badges?: Badges;
+  /** Compteurs du menu, ou leur promesse : la page s'affiche sans les attendre (ADR 0404). */
+  badges?: Badges | Promise<Badges>;
   visibility?: Visibility | null;
   /** Bandeau fin en haut de l'écran (données d'exemple, ADR 0184). */
   topBanner?: ReactNode;

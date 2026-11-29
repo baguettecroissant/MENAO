@@ -38,7 +38,7 @@ const t = fr.appShell;
  */
 export function AppFrame({
   space,
-  badges,
+  badges: badgesInput,
   account,
   visibility,
   initialCollapsed,
@@ -46,7 +46,8 @@ export function AppFrame({
   children,
 }: {
   space: Space;
-  badges: Badges;
+  /** Compteurs du menu, ou leur promesse (envoyée après la page, ADR 0404). */
+  badges: Badges | Promise<Badges>;
   account: ShellAccount | null;
   visibility: Visibility | null;
   initialCollapsed: boolean;
@@ -55,6 +56,27 @@ export function AppFrame({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  // Compteurs arrivés après la page (ADR 0404) : vides le temps qu'ils arrivent.
+  const [settled, setSettled] = useState<{ from: Promise<Badges>; value: Badges } | null>(null);
+  useEffect(() => {
+    if (!(badgesInput instanceof Promise)) return;
+    let active = true;
+    void badgesInput.then((value) => {
+      if (active) setSettled({ from: badgesInput, value });
+    });
+    return () => {
+      active = false;
+    };
+  }, [badgesInput]);
+  const badges = useMemo<Badges>(
+    () =>
+      badgesInput instanceof Promise
+        ? settled?.from === badgesInput
+          ? settled.value
+          : (settled?.value ?? {})
+        : badgesInput,
+    [badgesInput, settled],
+  );
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   // Le tiroir mobile reste ouvert pour la page où il a été ouvert : il se referme en naviguant.
   const [drawerFor, setDrawerFor] = useState<string | null>(null);

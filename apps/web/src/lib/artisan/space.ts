@@ -86,44 +86,48 @@ export const requireProSpace = cache(async () => {
   }
   // Artisan inscrit avant la charte, ou nouvelle version de la charte ou de l'engagement de
   // l'artisan (ADR 0117) : signature d'abord. Engagement de l'entreprise, signé par le patron :
-  // ses membres n'ont rien à signer.
-  if (team.position === "patron") {
-    const { data: charter } = await supabase
-      .from("artisan_charter_acceptances")
-      .select("id")
-      .eq("artisan_id", artisan.id)
-      .eq("version", CHARTER_VERSION)
-      .eq("engagement_version", ENGAGEMENT_VERSION)
-      .maybeSingle();
-    if (!charter) redirect("/pro/charte");
-  }
-
+  // ses membres n'ont rien à signer. Lu en même temps que le reste (réactivité, ADR 0404).
   const today = parisToday();
-  const [{ data: profile }, { data: subscription }, { data: documents }, { data: absences }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("first_name, last_name, avatar_path")
-        .eq("user_id", auth.claims.sub)
-        .single(),
-      supabase
-        .from("subscriptions")
-        .select("status, past_due_since")
-        .eq("artisan_id", artisan.id)
-        .maybeSingle(),
-      supabase
-        .from("artisan_documents")
-        .select("type, status, date_fin")
-        .eq("artisan_id", artisan.id)
-        .in("status", ["valide", "en_attente"]),
-      // F-44 : absences en cours et à venir (statut du menu, agenda, disponibilités).
-      supabase
-        .from("artisan_absences")
-        .select("id, starts_on, ends_on, label")
-        .eq("artisan_id", artisan.id)
-        .gte("ends_on", today)
-        .order("starts_on"),
-    ]);
+  const [
+    { data: charter },
+    { data: profile },
+    { data: subscription },
+    { data: documents },
+    { data: absences },
+  ] = await Promise.all([
+    team.position === "patron"
+      ? supabase
+          .from("artisan_charter_acceptances")
+          .select("id")
+          .eq("artisan_id", artisan.id)
+          .eq("version", CHARTER_VERSION)
+          .eq("engagement_version", ENGAGEMENT_VERSION)
+          .maybeSingle()
+      : Promise.resolve({ data: { id: "membre" } }),
+    supabase
+      .from("profiles")
+      .select("first_name, last_name, avatar_path")
+      .eq("user_id", auth.claims.sub)
+      .single(),
+    supabase
+      .from("subscriptions")
+      .select("status, past_due_since")
+      .eq("artisan_id", artisan.id)
+      .maybeSingle(),
+    supabase
+      .from("artisan_documents")
+      .select("type, status, date_fin")
+      .eq("artisan_id", artisan.id)
+      .in("status", ["valide", "en_attente"]),
+    // F-44 : absences en cours et à venir (statut du menu, agenda, disponibilités).
+    supabase
+      .from("artisan_absences")
+      .select("id, starts_on, ends_on, label")
+      .eq("artisan_id", artisan.id)
+      .gte("ends_on", today)
+      .order("starts_on"),
+  ]);
+  if (!charter) redirect("/pro/charte");
   const upcomingAbsences = (absences ?? []).map((a) => ({
     id: a.id,
     startsOn: a.starts_on,
@@ -210,11 +214,34 @@ export const spaceExamples = cache(async () => {
 });
 
 /**
- * Coque de l'espace pro (ADR 0035) : compte, compteurs du menu (demandes à traiter, clients en
- * attente de devis, messages non lus, avis sans réponse), visibilité de l'artisan et statut de
- * disponibilité (F-44).
+ * Coque de l'espace pro (ADR 0035) : compte et visibilité de l'artisan (statut de disponibilité,
+ * F-44). Rapide : lu avec le reste du compte, sans attendre les compteurs (ADR 0404).
  */
-export const getProShell = cache(async () => {
+export const proShellFrame = cache(async () => {
+  const space = await requireProSpace();
+  return {
+    account: {
+      firstName: space.firstName,
+      lastName: space.lastName,
+      avatarUrl: space.avatarUrl,
+      role: "artisan" as const,
+      // Rubriques du menu selon la place dans l'entreprise (ADR 0241).
+      teamPosition: space.teamPosition,
+    },
+    // Visibilité de la fiche (abonnement, paiements en ligne) : l'affaire du patron (ADR 0241).
+    visibility:
+      space.teamPosition === "patron"
+        ? { ...space.visibility, availability: space.availability }
+        : null,
+  };
+});
+
+/**
+ * Compteurs du menu de l'espace pro (demandes à traiter, clients en attente de devis, messages
+ * non lus, avis sans réponse, appels de la secrétaire). Envoyés après la page : elle s'affiche
+ * sans les attendre, les pastilles arrivent un instant plus tard (ADR 0404).
+ */
+export const proShellBadges = cache(async () => {
   const space = await requireProSpace();
   const [
     { inbox, chantiers },
@@ -241,30 +268,21 @@ export const getProShell = cache(async () => {
       : Promise.resolve({ count: 0 }),
   ]);
   return {
-    account: {
-      firstName: space.firstName,
-      lastName: space.lastName,
-      avatarUrl: space.avatarUrl,
-      role: "artisan" as const,
-      // Rubriques du menu selon la place dans l'entreprise (ADR 0241).
-      teamPosition: space.teamPosition,
-    },
-    badges: {
-      requests: requestsAwaitingAnswer(inbox, new Date()).length,
-      quotes: clientsAwaitingQuote(
-        chantiers.map((c) => ({
-          status: c.status as ChantierStatus,
-          particulierId: c.particulier_id,
-        })),
-      ),
-      messages: unread ?? 0,
-      reviews: reviewsToAnswer ?? 0,
-      secretary: secretaryToHandle ?? 0,
-    },
-    // Visibilité de la fiche (abonnement, paiements en ligne) : l'affaire du patron (ADR 0241).
-    visibility:
-      space.teamPosition === "patron"
-        ? { ...space.visibility, availability: space.availability }
-        : null,
+    requests: requestsAwaitingAnswer(inbox, new Date()).length,
+    quotes: clientsAwaitingQuote(
+      chantiers.map((c) => ({
+        status: c.status as ChantierStatus,
+        particulierId: c.particulier_id,
+      })),
+    ),
+    messages: unread ?? 0,
+    reviews: reviewsToAnswer ?? 0,
+    secretary: secretaryToHandle ?? 0,
   };
+});
+
+/** Coque complète (compte, compteurs, visibilité), pour qui a besoin de tout à la fois. */
+export const getProShell = cache(async () => {
+  const [frame, badges] = await Promise.all([proShellFrame(), proShellBadges()]);
+  return { ...frame, badges };
 });

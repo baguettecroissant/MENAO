@@ -77,6 +77,12 @@ const nextConfig: NextConfig = {
   // Spec §4.4 : pas d'optimisation d'images Vercel (images redimensionnées à l'upload).
   images: { unoptimized: true },
   typedRoutes: true,
+  experimental: {
+    // Réactivité (ADR 0404) : une page déjà vue s'affiche aussitôt quand on y revient (30 s pour
+    // les pages qui lisent la base, 5 min pour les autres) ; un enregistrement la rafraîchit
+    // (revalidatePath). Sans cela, chaque retour en arrière refait tout le trajet jusqu'au serveur.
+    staleTimes: { dynamic: 30, static: 300 },
+  },
   async headers() {
     return [
       { source: "/:path((?!widget(?:/|$)).*)", headers: securityHeaders },
