@@ -8945,12 +8945,7 @@ export type Database = {
       };
       artisan_undo_price_raise: { Args: { p_raise_id: string }; Returns: number };
       artisan_update_appointment: {
-        Args: {
-          p_chantier_id: string;
-          p_date: string;
-          p_duration_minutes: number;
-          p_time: string;
-        };
+        Args: { p_chantier_id: string; p_date: string; p_duration_minutes: number; p_time: string };
         Returns: undefined;
       };
       artisan_update_tender: {
