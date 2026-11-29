@@ -90,6 +90,14 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   await page.goto("/commercial/semaine");
   await expect(page.getByText("Le bilan arrive le lundi matin.")).toBeVisible();
 
+  // Équipe (ADR 0399) : contacts chauds, annonces, défi (aucun en cours dans le seed).
+  await page.goto("/commercial/contacts-chauds");
+  await expect(page.getByRole("heading", { name: "Contacts chauds", level: 1 })).toBeVisible();
+  await page.goto("/commercial/annonces");
+  await expect(page.getByRole("heading", { name: "Annonces", level: 1 })).toBeVisible();
+  await page.goto("/commercial/defi");
+  await expect(page.getByText("Pas de défi en cours.")).toBeVisible();
+
   // Informations de facturation (ADR 0397) : contrôlées, puis enregistrées. Données fictives.
   await page.goto("/commercial/facturation");
   await expect(

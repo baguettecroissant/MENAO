@@ -16,6 +16,9 @@ export const OPTIONAL_NOTIFICATIONS = {
     "filleul_valide",
     // Prime d'un conseiller (ADR 0396).
     "conseiller_prime",
+    // Contact chaud du secteur, annonce MENAO (ADR 0399).
+    "conseiller_contact",
+    "conseiller_annonce",
   ],
   rappels: [
     "rdv_rappel",

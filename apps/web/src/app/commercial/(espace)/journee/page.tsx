@@ -1,9 +1,13 @@
 import { parisLocalToDate, sortCommercialAlerts, type CommercialAlertKind } from "@menao/core";
-import { ChevronRight, Clock, Mail, MapPin, Mic, Sparkles } from "lucide-react";
+import { ChevronRight, Clock, Flag, Flame, Mail, MapPin, Mic, Sparkles } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { CancelAppointmentForm } from "@/components/commercial/cancel-appointment-form";
 import { NextActionCard } from "@/components/commercial/coach/next-action";
+import {
+  AnnouncementCard,
+  type Announcement,
+} from "@/components/commercial/team/announcement-card";
 import { ArtisanAlerts, type ArtisanAlert } from "@/components/commercial/field/artisan-alerts";
 import { CallLink } from "@/components/commercial/prospect-forms";
 import { EmptyState } from "@/components/empty-state";
@@ -11,6 +15,7 @@ import { ListPanel } from "@/components/list-kit";
 import { Alert, ButtonLink, Card, CardTitle } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { shownActions } from "@/lib/commercial/coach";
+import { parseChallenge } from "@/lib/commercial/team";
 import { getCommercialSpace } from "@/lib/commercial/space";
 import {
   formatDayFull,
@@ -65,7 +70,14 @@ export default async function CommercialDayPage() {
   const today = parisInputValues(now).date;
   // Trois lectures en parallèle (ADR 0396) : la journée, les rendez-vous de Manon (à partir
   // d'aujourd'hui, heure de Paris) et « Vos artisans ».
-  const [{ data, error }, { data: camille }, { data: alertRows }] = space.active
+  const [
+    { data, error },
+    { data: camille },
+    { data: alertRows },
+    { data: announcements },
+    { data: hotRows },
+    { data: challengeData },
+  ] = space.active
     ? await Promise.all([
         space.supabase.rpc("commercial_day"),
         space.supabase
@@ -76,8 +88,19 @@ export default async function CommercialDayPage() {
           .order("starts_at")
           .limit(30),
         space.supabase.rpc("commercial_artisan_alerts"),
+        // Équipe (ADR 0399) : annonces, contacts chauds, défi.
+        space.supabase.rpc("commercial_announcements"),
+        space.supabase.rpc("commercial_hot_contacts"),
+        space.supabase.rpc("commercial_current_challenge"),
       ])
-    : [{ data: null, error: null }, { data: null }, { data: null }];
+    : [
+        { data: null, error: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+      ];
   const items = data ?? [];
   const alerts: ArtisanAlert[] = sortCommercialAlerts(
     (alertRows ?? [])
@@ -92,6 +115,9 @@ export default async function CommercialDayPage() {
         steps: r.steps ?? [],
       })),
   );
+  const unread = ((announcements ?? []) as Announcement[]).find((a) => !a.read) ?? null;
+  const hotCount = (hotRows ?? []).filter((r) => r.state !== "reserve_secteur").length;
+  const challenge = parseChallenge(challengeData);
   // Prochaine meilleure action (ADR 0398) : règles du cœur, sans IA.
   const actions = shownActions(alerts, items, today);
   // Bilan du lundi : proposé le lundi et le mardi (jour de Paris).
@@ -127,7 +153,42 @@ export default async function CommercialDayPage() {
           // Refonte « Nette » (ADR 0260) : rendez-vous à gauche, relances et créneaux à droite.
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
             <div className="flex min-w-0 flex-col gap-6">
+              {unread && <AnnouncementCard announcement={unread} />}
               <NextActionCard actions={actions} day={today} />
+              {(hotCount > 0 || challenge) && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {hotCount > 0 && (
+                    <Link
+                      href={"/commercial/contacts-chauds" as Route}
+                      className="flex items-center gap-3 rounded-card bg-success-soft px-4 py-3.5 text-success"
+                    >
+                      <Flame aria-hidden="true" className="size-5 shrink-0" />
+                      <b className="min-w-0 flex-1 text-[0.90625rem]">
+                        {fr.commercialTeam.hot.tab(hotCount)}
+                      </b>
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+                    </Link>
+                  )}
+                  {challenge && (
+                    <Link
+                      href={"/commercial/defi" as Route}
+                      className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3.5"
+                    >
+                      <Flag aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <b className="truncate text-[0.90625rem]">{challenge.title}</b>
+                        <span className="text-[0.78125rem] text-muted-foreground">
+                          {challenge.done} {fr.commercialTeam.challenge.of(challenge.target)}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
+                    </Link>
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Link
                   href={"/commercial/objection" as Route}

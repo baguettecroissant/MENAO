@@ -403,3 +403,89 @@ export async function saveCommercialCoachSettings(
   revalidatePath("/admin/commerciaux");
   return { success: fr.commercialCoach.admin.saved };
 }
+
+/** Annonce MENAO aux conseillers (ADR 0399). */
+export async function publishCommercialAnnouncement(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const values = {
+    title: text(formData, "title") ?? "",
+    body: text(formData, "body") ?? "",
+    linkUrl: text(formData, "linkUrl") ?? "",
+    linkLabel: text(formData, "linkLabel") ?? "",
+  };
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("admin_publish_announcement", {
+    p_title: values.title,
+    p_body: values.body,
+    p_link_url: values.linkUrl || undefined,
+    p_link_label: values.linkLabel || undefined,
+    p_important: formData.get("important") === "on",
+  });
+  if (error) return { error: dbError(error), values };
+  revalidatePath("/admin/commerciaux");
+  return { success: fr.commercialTeam.admin.published };
+}
+
+export async function deleteCommercialAnnouncement(id: string): Promise<void> {
+  if (!UUID.test(id)) return;
+  const { supabase } = await requireAdmin();
+  await supabase.rpc("admin_delete_announcement", { p_id: id });
+  revalidatePath("/admin/commerciaux");
+}
+
+/** Défi d'équipe : un objectif commun, jamais individuel (ADR 0399). */
+export async function createCommercialChallenge(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const values = {
+    title: text(formData, "title") ?? "",
+    target: text(formData, "target") ?? "",
+    startsOn: text(formData, "startsOn") ?? "",
+    endsOn: text(formData, "endsOn") ?? "",
+    reward: text(formData, "reward") ?? "",
+  };
+  const target = /^\d{1,5}$/.test(values.target) ? Number(values.target) : NaN;
+  const date = /^\d{4}-\d{2}-\d{2}$/;
+  if (!Number.isFinite(target) || !date.test(values.startsOn) || !date.test(values.endsOn)) {
+    return { error: fr.errors.generic, values };
+  }
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("admin_create_challenge", {
+    p_title: values.title,
+    p_target: target,
+    p_starts_on: values.startsOn,
+    p_ends_on: values.endsOn,
+    p_reward: values.reward || undefined,
+  });
+  if (error) return { error: dbError(error), values };
+  revalidatePath("/admin/commerciaux");
+  return { success: fr.commercialTeam.admin.launched };
+}
+
+export async function endCommercialChallenge(id: string): Promise<void> {
+  if (!UUID.test(id)) return;
+  const { supabase } = await requireAdmin();
+  await supabase.rpc("admin_end_challenge", { p_id: id });
+  revalidatePath("/admin/commerciaux");
+}
+
+/** « Confier » une commune : son code postal rejoint le secteur du conseiller (ADR 0399). */
+export async function addCommercialZoneCode(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const commercial = text(formData, "commercial") ?? "";
+  const code = text(formData, "code") ?? "";
+  if (!UUID.test(commercial) || !/^\d{2,5}$/.test(code)) return { error: fr.errors.generic };
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("admin_add_commercial_zone", {
+    p_commercial: commercial,
+    p_code: code,
+  });
+  if (error) return { error: dbError(error) };
+  revalidatePath("/admin/commerciaux/carte");
+  return { success: fr.commercialTeam.map.assigned };
+}

@@ -1086,6 +1086,17 @@ describe("dossier et documents de l'artisan (F-50, F-51)", () => {
     expect(notificationContent("conseiller_lien", { entreprise: "PAILLON" }, pro).cta.url).toBe(
       "https://menao.example/commercial/inscriptions",
     );
+    const hot = notificationContent(
+      "conseiller_contact",
+      { entreprise: "RIQUIER", source: "pub" },
+      pro,
+    );
+    expect(hot.subject).toBe("Contact chaud : RIQUIER");
+    expect(hot.preview).toContain("50 €");
+    expect(hot.cta.url).toBe("https://menao.example/commercial/contacts-chauds");
+    expect(notificationContent("conseiller_annonce", { titre: "Nouveaux prix" }, pro).subject).toBe(
+      "Annonce MENAO : Nouveaux prix",
+    );
     const week = notificationContent(
       "conseiller_semaine",
       {

@@ -1,5 +1,5 @@
 import { apeLabel } from "@menao/core";
-import { ChevronLeft, ChevronRight, List, Map as MapIcon, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flame, List, Map as MapIcon, Search } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -107,6 +107,11 @@ export default async function CommercialProspectsPage({
       : [],
   );
 
+  const { data: hotRows } = space.active
+    ? await space.supabase.rpc("commercial_hot_contacts")
+    : { data: null };
+  const hotCount = (hotRows ?? []).filter((r) => r.state !== "reserve_secteur").length;
+
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
@@ -116,6 +121,17 @@ export default async function CommercialProspectsPage({
           </h1>
           <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.list.intro}</p>
         </div>
+        {/* Contacts chauds (ADR 0399) : en tête des prospects. */}
+        {space.active && (
+          <Link
+            href={"/commercial/contacts-chauds" as Route}
+            className="flex items-center gap-3 self-start rounded-full bg-success-soft px-4 py-2 text-sm font-semibold text-success"
+          >
+            <Flame aria-hidden="true" className="size-4" />
+            {fr.commercialTeam.hot.tab(hotCount)}
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </Link>
+        )}
 
         {!space.commercial ? (
           <Alert tone="info">{fr.commercialSpace.missing}</Alert>
