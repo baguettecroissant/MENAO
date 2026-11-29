@@ -3302,8 +3302,8 @@ export type Database = {
           commercial_id: string;
           created_at: string;
           feedback: string | null;
-          stats: Json;
-          tips: Json;
+          stats: NonNullable<Json>;
+          tips: NonNullable<Json>;
           week_start: string;
         };
         ComputedFields: never;
@@ -3311,16 +3311,16 @@ export type Database = {
           commercial_id: string;
           created_at?: string;
           feedback?: string | null;
-          stats?: Json;
-          tips?: Json;
+          stats?: NonNullable<Json>;
+          tips?: NonNullable<Json>;
           week_start: string;
         };
         Update: {
           commercial_id?: string;
           created_at?: string;
           feedback?: string | null;
-          stats?: Json;
-          tips?: Json;
+          stats?: NonNullable<Json>;
+          tips?: NonNullable<Json>;
           week_start?: string;
         };
         Relationships: [
@@ -8757,21 +8757,12 @@ export type Database = {
         }[];
       };
       coach_release_voice: {
-        Args: {
-          p_seconds: number;
-          p_usage: string;
-          p_user: string;
-        };
+        Args: { p_seconds: number; p_usage: string; p_user: string };
         Returns: undefined;
       };
       coach_reserve: { Args: { p_tool: string; p_units: number; p_user: string }; Returns: Json };
       coach_save_weekly_tips: {
-        Args: {
-          p_commercial: string;
-          p_stats: Json;
-          p_tips: Json;
-          p_week: string;
-        };
+        Args: { p_commercial: string; p_stats: Json; p_tips: Json; p_week: string };
         Returns: undefined;
       };
       coach_weekly_inputs: {
