@@ -527,7 +527,9 @@ verify_jwt = false
 
 # Copilote des commerciaux (ADR 0223) : commercial connecté ; suivi du prospect vérifié par la base.
 [functions.commercial-copilot]
-verify_jwt = true
+# Le jeton du conseiller est vérifié par la fonction elle-même (auth.getUser) ; les conseils du
+# lundi arrivent de la base sans jeton, avec le secret des notifications (ADR 0398).
+verify_jwt = false
 
 # « Demander à MENAO » (F-160, ADR 0346) : le chat sur les plans d'un appel d'offres.
 [functions.plan-chat]
