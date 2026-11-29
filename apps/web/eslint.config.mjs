@@ -18,5 +18,8 @@ export default defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // Sorties de build Cloudflare (OpenNext, wrangler).
+    ".open-next/**",
+    ".wrangler/**",
   ]),
 ]);

@@ -10,17 +10,19 @@
   // Calcul placé près de la base Supabase plutôt que près du visiteur (plusieurs lectures par page).
   "placement": { "mode": "smart" },
   "observability": { "enabled": true },
+  // Environnement lu par le site (indexation, mesure d'audience, brouillons ; ADR 0407).
+  "vars": { "MENAO_DEPLOY_ENV": "production" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "menao-web" }],
   "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "menao-next-cache" }],
   "d1_databases": [
     {
       "binding": "NEXT_TAG_CACHE_D1",
       "database_name": "menao-next-tags",
-      "database_id": "ac064a67-9cbd-4a53-a846-ecb6dad4ae3c"
-    }
+      "database_id": "ac064a67-9cbd-4a53-a846-ecb6dad4ae3c",
+    },
   ],
   "durable_objects": {
-    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
 }

@@ -15,7 +15,10 @@ const VERCEL_HOST = "menao-web.vercel.app";
 const cspOptions = {
   supabaseUrl,
   dev: process.env.NODE_ENV !== "production",
-  preview: (process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.VERCEL_ENV) === "preview",
+  preview:
+    (process.env.MENAO_DEPLOY_ENV ??
+      process.env.NEXT_PUBLIC_VERCEL_ENV ??
+      process.env.VERCEL_ENV) === "preview",
   sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   // Secrétaire vocale (ADR 0225) : origines de Vapi et Daily seulement si elle est configurée.
   voiceCalls: Boolean(

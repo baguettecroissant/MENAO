@@ -3,6 +3,7 @@
 import { Play } from "lucide-react";
 import { useRef, useState } from "react";
 import { fr } from "@/i18n/fr";
+import { mediaUrl } from "@/lib/site/media";
 
 const t = fr.home.video;
 
@@ -26,7 +27,7 @@ export function HomeVideo() {
         aria-label={t.label}
         onPlay={() => setStarted(true)}
       >
-        <source src="/videos/menao-accueil.mp4" type="video/mp4" />
+        <source src={mediaUrl("videos/menao-accueil.mp4")} type="video/mp4" />
         {t.fallback}
       </video>
       {!started && (

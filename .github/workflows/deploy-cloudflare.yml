@@ -1,0 +1,83 @@
+# Déploiement du site web sur Cloudflare Workers (ADR 0407) : à chaque fusion sur main, puis à la
+# demande. Ne fait rien tant que le jeton Cloudflare n'est pas configuré dans les secrets du dépôt.
+name: Déploiement Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-cloudflare.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Site web → Cloudflare
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      MENAO_DEPLOY_ENV: production
+      # Variables publiques du site (déjà visibles dans chaque page) : variables du dépôt.
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+      NEXT_PUBLIC_APP_STORE_URL: ${{ vars.NEXT_PUBLIC_APP_STORE_URL }}
+      NEXT_PUBLIC_PLAY_STORE_URL: ${{ vars.NEXT_PUBLIC_PLAY_STORE_URL }}
+      NEXT_PUBLIC_OAUTH_PROVIDERS: ${{ vars.NEXT_PUBLIC_OAUTH_PROVIDERS }}
+      NEXT_PUBLIC_VAPI_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPI_PUBLIC_KEY }}
+      NEXT_PUBLIC_VAPI_ASSISTANT_ID: ${{ vars.NEXT_PUBLIC_VAPI_ASSISTANT_ID }}
+      NEXT_PUBLIC_VAPI_CLIENT_ASSISTANT_ID: ${{ vars.NEXT_PUBLIC_VAPI_CLIENT_ASSISTANT_ID }}
+      NEXT_PUBLIC_VAPI_SECRETARY_ASSISTANT_ID: ${{ vars.NEXT_PUBLIC_VAPI_SECRETARY_ASSISTANT_ID }}
+      NEXT_PUBLIC_MENAO_FULL_ACCESS: ${{ vars.NEXT_PUBLIC_MENAO_FULL_ACCESS }}
+      ALLOW_INDEXING: ${{ vars.ALLOW_INDEXING }}
+      # Vidéos de plus de 25 Mo servies depuis R2 (public/.assetsignore).
+      NEXT_PUBLIC_MEDIA_ORIGIN: https://media.menao.fr
+      # Code des testeurs en pré-lancement (ADR 0101) : lu au build et par la page d'attente.
+      PRELAUNCH_ACCESS_CODE: ${{ secrets.PRELAUNCH_ACCESS_CODE }}
+    steps:
+      - name: Jeton Cloudflare configuré ?
+        id: ready
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Secret CLOUDFLARE_API_TOKEN ou variable CLOUDFLARE_ACCOUNT_ID absent : rien à déployer."
+          fi
+      - uses: actions/checkout@v7
+        if: steps.ready.outputs.ok == 'true'
+      - uses: pnpm/action-setup@v6
+        if: steps.ready.outputs.ok == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.ready.outputs.ok == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Construction (OpenNext)
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: apps/web
+        run: pnpm exec opennextjs-cloudflare build
+      - name: Cache des pages pré-générées (R2, D1)
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: apps/web
+        run: pnpm exec opennextjs-cloudflare populateCache remote --cacheChunkSize 5
+      - name: Code des testeurs (secret du Worker)
+        if: steps.ready.outputs.ok == 'true' && env.PRELAUNCH_ACCESS_CODE != ''
+        working-directory: apps/web
+        run: printf '%s' "$PRELAUNCH_ACCESS_CODE" | pnpm exec wrangler secret put PRELAUNCH_ACCESS_CODE
+      - name: Mise en ligne
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: apps/web
+        run: pnpm exec wrangler deploy

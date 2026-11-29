@@ -1,3 +1,4 @@
+import { isProductionDeploy } from "@/lib/deploy-env";
 import { PRODUCTION_SITE_URLS, SITE_URL } from "./seo";
 
 /**
@@ -10,6 +11,4 @@ export const UMAMI_SCRIPT_URL = "https://cloud.umami.is/script.js";
 
 /** Production de menao.fr uniquement : ni aperçus, ni staging, ni développement. */
 export const analyticsEnabled =
-  UMAMI_WEBSITE_ID !== null &&
-  process.env.VERCEL_ENV === "production" &&
-  PRODUCTION_SITE_URLS.includes(SITE_URL);
+  UMAMI_WEBSITE_ID !== null && isProductionDeploy && PRODUCTION_SITE_URLS.includes(SITE_URL);
