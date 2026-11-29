@@ -8756,10 +8756,7 @@ export type Database = {
       };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
-      artisan_on_my_way: {
-        Args: { p_chantier_id: string; p_minutes: number };
-        Returns: undefined;
-      };
+      artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };
       artisan_plan_chat_quota: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_plan_work_days: {
         Args: { p_chantier_id: string; p_days: string[]; p_end: string; p_start: string };
