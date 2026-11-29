@@ -99,30 +99,28 @@ test("agenda : horaires, absence, pause, abonnement .ics et créneau bloqué", a
   await expect(sync.getByText("Nouveau lien créé")).toBeVisible();
   expect((await page.request.get(feedUrl)).status()).toBe(404);
 
-  // Créneau bloqué : ajouté depuis l'agenda, visible dans sa semaine, puis libéré depuis sa
-  // fenêtre de détail (ADR 0232).
+  // Créneau perso : ajouté depuis l'agenda (« Nouveau »), visible dans sa semaine, puis supprimé
+  // depuis sa fiche (F-201).
   const date = day(2);
-  await page.goto(`/pro/agenda?semaine=${date}`);
-  const slot = page.getByRole("button", {
-    name: "Voir le détail : Occupé · 14h00 – 16h00 · Chantier hors MENAO",
-  });
-  const details = page.getByRole("dialog", { name: "Créneau bloqué" });
+  await page.goto(`/pro/agenda?vue=semaine&date=${date}`);
+  const slot = page.getByRole("button", { name: "Occupé · 14h00 – 16h00 · Chantier hors MENAO" });
+  const panel = page.getByRole("complementary").filter({ hasText: "Chantier hors MENAO" });
   const releaseSlot = async () => {
     const before = await slot.count();
     await slot.first().click();
-    await expect(details.getByText("Chantier hors MENAO")).toBeVisible();
-    await details.getByRole("button", { name: "Libérer le créneau" }).click();
-    await expect(details).toBeHidden();
+    await panel.getByRole("button", { name: /^Supprimer/ }).click();
+    await expect(page.getByRole("status").getByText("Retiré de votre agenda.")).toBeVisible();
     await expect(slot).toHaveCount(before - 1);
   };
   while ((await slot.count()) > 0) await releaseSlot();
-  await page.getByRole("button", { name: "Bloquer un créneau" }).click();
-  const dialog = page.getByRole("dialog", { name: "Bloquer un créneau" });
-  await dialog.getByLabel("Date", { exact: true }).fill(date);
-  await dialog.getByLabel("De", { exact: true }).fill("14:00");
-  await dialog.getByLabel("À", { exact: true }).fill("16:00");
+  await page.getByRole("button", { name: "Nouveau", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Nouveau" });
+  await dialog.getByRole("button", { name: "Perso / bureau" }).click();
+  await dialog.getByLabel("Jour", { exact: true }).fill(date);
+  await dialog.getByLabel("Début", { exact: true }).fill("14:00");
+  await dialog.getByLabel("Fin", { exact: true }).fill("16:00");
   await dialog.getByLabel("Motif").fill("Chantier hors MENAO");
-  await dialog.getByRole("button", { name: "Bloquer ce créneau" }).click();
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
   await expect(slot).toHaveCount(1);
   await releaseSlot();

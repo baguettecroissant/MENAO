@@ -109,6 +109,7 @@ export * from "./secretary-figures";
 export * from "./agenda-day";
 export * from "./agenda-entry";
 export * from "./agenda-month";
+export * from "./agenda-view";
 export * from "./client-home-figures";
 export * from "./review-figures";
 export * from "./artisan-tools";

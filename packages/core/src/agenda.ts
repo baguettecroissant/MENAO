@@ -418,8 +418,9 @@ export type AgendaItem = {
   workDay?: { index: number; count: number };
   /** Créneau proposé : demande concernée. */
   requestId?: string;
-  /** Créneau répété chaque semaine : identifiant du créneau d'origine. */
+  /** Créneau répété chaque semaine : identifiant du créneau d'origine et dernier jour. */
   seriesId?: string;
+  repeatUntil?: string;
 };
 
 /** Plus longue répétition hebdomadaire d'un créneau (même règle en base). */
@@ -577,6 +578,7 @@ export function agendaItemsFrom({
           start: o.start.toISOString(),
           durationMinutes: minutesBetween(b.startsAt, b.endsAt),
           seriesId: b.id,
+          repeatUntil: b.repeatUntil,
         });
       }
       continue;

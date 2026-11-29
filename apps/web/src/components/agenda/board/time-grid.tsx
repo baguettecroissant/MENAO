@@ -1,0 +1,487 @@
+"use client";
+
+import {
+  absenceOn,
+  agendaItemMovable,
+  chantierSpans,
+  dayHeadline,
+  gridSpan,
+  layoutDay,
+  minutesToTime,
+  parisDateTime,
+  rangesOn,
+  snapMinutes,
+  timeToMinutes,
+  weekdayOf,
+  type HoursRange,
+} from "@menao/core";
+import { HardHat, MapPin, Palmtree } from "lucide-react";
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { fr } from "@/i18n/fr";
+import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda";
+import { formatClock } from "@/lib/format";
+import { kindLabel, lookOf, placeOf, titleOf } from "./look";
+
+const t = fr.pro.agenda;
+const tb = t.board;
+/** Hauteur d'une heure, en pixels. */
+const HOUR = 56;
+/** Mouvement minimal (pixels) avant qu'un appui devienne un glisser. */
+const DRAG_THRESHOLD = 4;
+
+type Placed = AgendaItem & { date: string; startMinutes: number; endMinutes: number };
+type Draft = { col: number; start: number; end: number };
+type Drag = {
+  item: Placed;
+  mode: "move" | "resize";
+  x: number;
+  y: number;
+  moved: boolean;
+  col: number;
+  start: number;
+  end: number;
+};
+
+const HATCH: CSSProperties = {
+  backgroundImage:
+    "repeating-linear-gradient(135deg, var(--color-background) 0 6px, var(--color-border) 6px 12px)",
+};
+const ABSENCE: CSSProperties = {
+  backgroundImage:
+    "repeating-linear-gradient(135deg, var(--color-warning-soft) 0 7px, transparent 7px 14px)",
+};
+
+function place(items: readonly AgendaItem[]): Placed[] {
+  return items.map((item) => {
+    const { date, minutes } = parisDateTime(new Date(item.start));
+    return {
+      ...item,
+      date,
+      startMinutes: minutes,
+      endMinutes: Math.min(24 * 60, minutes + Math.max(item.durationMinutes, 15)),
+    };
+  });
+}
+
+const clock = (minutes: number) => formatClock(minutesToTime(Math.min(minutes, 23 * 60 + 59)));
+
+/**
+ * Grille horaire d'un ou plusieurs jours (F-201) : horaires de travail en clair, absences rayées,
+ * chantiers sur plusieurs jours en barre « Journée », heure actuelle en rouge. Glisser dans le vide
+ * pour créer, glisser un élément pour le déplacer, tirer son bas pour l'allonger.
+ */
+export function TimeGrid({
+  days,
+  hours,
+  absences,
+  items,
+  today,
+  now,
+  canEdit,
+  selectedId,
+  onSelect,
+  onCreate,
+  onMove,
+  weekdayLabels,
+}: {
+  days: readonly string[];
+  hours: readonly HoursRange[];
+  absences: readonly AgendaAbsence[];
+  items: readonly AgendaItem[];
+  today: string;
+  now: Date;
+  canEdit: boolean;
+  selectedId: string | null;
+  onSelect: (item: AgendaItem) => void;
+  onCreate: (draft: { date: string; startMinutes: number; endMinutes: number }) => void;
+  onMove: (
+    item: AgendaItem,
+    to: { date: string; startMinutes: number; durationMinutes: number },
+  ) => void;
+  weekdayLabels: readonly string[];
+}) {
+  const placed = place(items).filter((p) => days.includes(p.date));
+  const span = gridSpan(
+    hours,
+    placed.map((p) => ({ startMinutes: p.startMinutes, endMinutes: p.endMinutes })),
+  );
+  const height = ((span.end - span.start) / 60) * HOUR;
+  const yOf = (minutes: number) => ((minutes - span.start) / 60) * HOUR;
+  const columns = useRef<(HTMLDivElement | null)[]>([]);
+  // État du geste : la référence fait foi (lue au relâcher, même si l'écran n'a pas encore suivi),
+  // l'état ne sert qu'à dessiner l'aperçu.
+  const [draft, setDraftState] = useState<Draft | null>(null);
+  const [drag, setDragState] = useState<Drag | null>(null);
+  const draftRef = useRef<Draft | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const setDraft = (next: Draft | null) => {
+    draftRef.current = next;
+    setDraftState(next);
+  };
+  const setDrag = (next: Drag | null) => {
+    dragRef.current = next;
+    setDragState(next);
+  };
+  const nowAt = parisDateTime(now);
+  const spans = chantierSpans(items, days);
+  const absentCols = days.map((d) => absenceOn(absences, d));
+  const multi = days.length > 1;
+
+  /** Minutes (arrondies) sous le pointeur dans une colonne. */
+  const minutesAt = (col: number, clientY: number) => {
+    const rect = columns.current[col]?.getBoundingClientRect();
+    if (!rect) return span.start;
+    return snapMinutes(span.start + ((clientY - rect.top) / HOUR) * 60);
+  };
+  /** Colonne sous le pointeur (la plus proche). */
+  const colAt = (clientX: number, fallback: number) => {
+    const found = columns.current.findIndex((el) => {
+      const r = el?.getBoundingClientRect();
+      return r ? clientX >= r.left && clientX < r.right : false;
+    });
+    return found === -1 ? fallback : found;
+  };
+
+  function startCreate(event: ReactPointerEvent<HTMLDivElement>, col: number) {
+    if (!canEdit || event.button !== 0 || event.target !== event.currentTarget) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const start = minutesAt(col, event.clientY);
+    setDraft({ col, start, end: start });
+  }
+  function moveCreate(event: ReactPointerEvent<HTMLDivElement>) {
+    const current = draftRef.current;
+    if (!current) return;
+    setDraft({ ...current, end: minutesAt(current.col, event.clientY) });
+  }
+  function endCreate() {
+    const current = draftRef.current;
+    if (!current) return;
+    const [a, b] = [Math.min(current.start, current.end), Math.max(current.start, current.end)];
+    const end = b - a < 15 ? Math.min(a + 60, 24 * 60) : b;
+    setDraft(null);
+    const date = days[current.col];
+    if (date) onCreate({ date, startMinutes: a, endMinutes: end });
+  }
+
+  function startDrag(event: ReactPointerEvent<HTMLElement>, item: Placed, mode: Drag["mode"]) {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    if (!canEdit || !agendaItemMovable(item)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDrag({
+      item,
+      mode,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+      col: days.indexOf(item.date),
+      start: item.startMinutes,
+      end: item.endMinutes,
+    });
+  }
+  function moveDrag(event: ReactPointerEvent<HTMLElement>) {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    const moved = drag.moved || Math.hypot(dx, dy) > DRAG_THRESHOLD;
+    // Décalage en minutes, au quart d'heure (vers le haut ou vers le bas).
+    const delta = Math.round((dy / HOUR) * 4) * 15;
+    if (drag.mode === "resize") {
+      const end = Math.max(
+        drag.item.startMinutes + 15,
+        Math.min(24 * 60, drag.item.endMinutes + delta),
+      );
+      setDrag({ ...drag, moved, end });
+      return;
+    }
+    const length = drag.item.endMinutes - drag.item.startMinutes;
+    const start = Math.max(0, Math.min(24 * 60 - length, drag.item.startMinutes + delta));
+    setDrag({ ...drag, moved, start, end: start + length, col: colAt(event.clientX, drag.col) });
+  }
+  function endDrag() {
+    const current = dragRef.current;
+    if (!current) return;
+    setDrag(null);
+    const date = days[current.col];
+    const changed =
+      current.moved &&
+      (current.start !== current.item.startMinutes ||
+        current.end !== current.item.endMinutes ||
+        date !== current.item.date);
+    if (!changed || !date) {
+      if (!current.moved) onSelect(current.item);
+      return;
+    }
+    onMove(current.item, {
+      date,
+      startMinutes: current.start,
+      durationMinutes: current.end - current.start,
+    });
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-surface select-none">
+      {/* En-têtes des jours : date, résumé. */}
+      <div className="flex border-b border-border">
+        <div className="w-14 shrink-0" />
+        {days.map((date, col) => {
+          const h = dayHeadline(items, date);
+          const isToday = date === today;
+          const summary = absentCols[col]
+            ? tb.absent
+            : tb.daySummary(h.visits, h.chantiers, h.proposed);
+          return (
+            <div
+              key={date}
+              className="flex min-w-0 flex-1 flex-col gap-0.5 border-l border-border px-2.5 py-2"
+            >
+              <span className="flex items-center gap-1.5">
+                <span
+                  className={`text-xs font-bold tracking-wide uppercase ${isToday ? "text-danger" : "text-muted-foreground"}`}
+                >
+                  {weekdayLabels[weekdayOf(date) - 1]}
+                </span>
+                <span
+                  className={`inline-flex size-7 items-center justify-center rounded-full font-display text-lg font-bold ${isToday ? "bg-danger text-white" : ""}`}
+                >
+                  {Number(date.slice(8, 10))}
+                </span>
+              </span>
+              <span className="truncate text-xs text-muted-foreground">{summary || " "}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Journée : chantiers sur plusieurs jours et absences. */}
+      {(spans.length > 0 || absentCols.some(Boolean)) && (
+        <div className="flex border-b border-border">
+          <div className="w-14 shrink-0 pt-2.5 pr-1.5 text-right text-[0.6875rem] font-semibold text-muted-foreground">
+            {tb.allDay}
+          </div>
+          <div
+            className="relative flex-1 border-l border-border"
+            style={{
+              minHeight: 8 + 28 * Math.max(1, spans.length + (absentCols.some(Boolean) ? 1 : 0)),
+            }}
+          >
+            {spans.map((s, i) => (
+              <div
+                key={`${s.chantierId}-${s.from}`}
+                className="absolute flex h-6 items-center gap-1.5 overflow-hidden rounded-[0.4375rem] bg-success px-2.5 text-xs font-bold text-white"
+                style={{
+                  left: `calc(${(s.from / days.length) * 100}% + 4px)`,
+                  width: `calc(${((s.to - s.from + 1) / days.length) * 100}% - 8px)`,
+                  top: 5 + i * 28,
+                }}
+                title={[s.title, s.place].filter(Boolean).join(" · ")}
+              >
+                <HardHat aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="truncate">{[s.title, s.place].filter(Boolean).join(" · ")}</span>
+                {multi && (
+                  <span className="ml-auto shrink-0 font-semibold opacity-85">
+                    {tb.daysCount(s.days)}
+                  </span>
+                )}
+              </div>
+            ))}
+            {absentCols.map((a, col) =>
+              a ? (
+                <div
+                  key={`absence-${days[col]}`}
+                  className="absolute flex h-6 items-center gap-1.5 overflow-hidden rounded-[0.4375rem] bg-warning-soft px-2.5 text-xs font-bold text-warning"
+                  style={{
+                    left: `calc(${(col / days.length) * 100}% + 4px)`,
+                    width: `calc(${(1 / days.length) * 100}% - 8px)`,
+                    top: 5 + spans.length * 28,
+                  }}
+                >
+                  <Palmtree aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="truncate">{a.label || t.kinds.absence}</span>
+                </div>
+              ) : null,
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Grille horaire. */}
+      <div className="flex">
+        <div className="relative w-14 shrink-0" style={{ height }}>
+          {Array.from({ length: (span.end - span.start) / 60 }, (_, i) => span.start / 60 + i)
+            .slice(1)
+            .map((h) => (
+              <span
+                key={h}
+                className="absolute right-2 -translate-y-1/2 text-[0.6875rem] font-semibold text-muted-foreground tabular-nums"
+                style={{ top: yOf(h * 60) }}
+              >
+                {formatClock(`${String(h).padStart(2, "0")}:00`)}
+              </span>
+            ))}
+        </div>
+        {days.map((date, col) => {
+          const ranges = rangesOn(hours, weekdayOf(date));
+          const dayItems = layoutDay(placed.filter((p) => p.date === date));
+          const showNow =
+            date === today && nowAt.minutes >= span.start && nowAt.minutes <= span.end;
+          return (
+            <div
+              key={date}
+              ref={(el) => {
+                columns.current[col] = el;
+              }}
+              role="presentation"
+              onPointerDown={(e) => startCreate(e, col)}
+              onPointerMove={moveCreate}
+              onPointerUp={endCreate}
+              className={`relative min-w-0 flex-1 border-l border-border ${canEdit ? "cursor-crosshair" : ""} ${hours.length > 0 ? "bg-background/70" : ""}`}
+              style={{
+                height,
+                backgroundImage:
+                  "linear-gradient(to bottom, var(--color-border) 1px, transparent 1px)",
+                backgroundSize: `100% ${HOUR}px`,
+                backgroundPositionY: `${yOf(Math.ceil(span.start / 60) * 60)}px`,
+              }}
+            >
+              {/* Horaires de travail en clair. */}
+              {ranges.map((r) => (
+                <div
+                  key={r.start}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bg-surface/90"
+                  style={{
+                    top: yOf(timeToMinutes(r.start)),
+                    height: yOf(timeToMinutes(r.end)) - yOf(timeToMinutes(r.start)),
+                  }}
+                />
+              ))}
+              {absentCols[col] && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-90"
+                  style={ABSENCE}
+                />
+              )}
+              {dayItems.map(({ item, column, columns: n }) => {
+                const isDragged = drag?.item.id === item.id;
+                const look = lookOf(item);
+                const Icon = look.icon;
+                const top = yOf(item.startMinutes);
+                const h = Math.max(yOf(item.endMinutes) - top - 2, 20);
+                const movable = canEdit && agendaItemMovable(item);
+                const label = [
+                  kindLabel(item),
+                  `${clock(item.startMinutes)} – ${clock(item.endMinutes)}`,
+                  titleOf(item),
+                  placeOf(item),
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={label}
+                    title={label}
+                    onPointerDown={(e) => startDrag(e, item, "move")}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onClick={(e) => {
+                      // Élément fixe, ou clavier (Entrée, Espace) : la fiche. Un élément qui se
+                      // déplace s'ouvre au relâcher du pointeur, s'il n'a pas bougé.
+                      if (!movable || e.detail === 0) onSelect(item);
+                    }}
+                    className={`absolute z-[1] flex flex-col gap-px overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left text-xs leading-4 transition-shadow focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${look.block} ${
+                      selectedId === item.id
+                        ? "shadow-raised ring-2 ring-current"
+                        : "hover:shadow-raised"
+                    } ${movable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"} ${isDragged ? "opacity-40" : ""}`}
+                    style={{
+                      top,
+                      height: h,
+                      left: `calc(${(column / n) * 100}% + 3px)`,
+                      width: `calc(${100 / n}% - 6px)`,
+                      ...(item.kind === "occupe" ? HATCH : {}),
+                    }}
+                  >
+                    <span className="flex min-w-0 items-center gap-1 font-bold">
+                      <Icon aria-hidden="true" className="size-3 shrink-0" />
+                      <span className="truncate">{titleOf(item)}</span>
+                      {item.workDay && n === 1 && (
+                        <span className="ml-auto shrink-0 text-[0.65rem] opacity-90">
+                          {tb.workDay(item.workDay.index, item.workDay.count)}
+                        </span>
+                      )}
+                    </span>
+                    {h >= 34 && (
+                      <span className="truncate opacity-85 tabular-nums">
+                        {clock(item.startMinutes)} – {clock(item.endMinutes)}
+                      </span>
+                    )}
+                    {h >= 50 && placeOf(item) && (
+                      <span className="flex min-w-0 items-center gap-1 opacity-85">
+                        <MapPin aria-hidden="true" className="size-3 shrink-0" />
+                        <span className="truncate">{placeOf(item)}</span>
+                      </span>
+                    )}
+                    {movable && (
+                      <span
+                        aria-hidden="true"
+                        onPointerDown={(e) => startDrag(e, item, "resize")}
+                        className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+              {/* Aperçu du déplacement ou de l'allongement. */}
+              {drag?.moved && drag.col === col && (
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-1 z-[2] rounded-lg border-l-[3px] px-2 py-1 text-xs font-bold shadow-raised ${lookOf(drag.item).block}`}
+                  style={{
+                    top: yOf(drag.start),
+                    height: Math.max(yOf(drag.end) - yOf(drag.start) - 2, 20),
+                  }}
+                >
+                  {clock(drag.start)} – {clock(drag.end)}
+                  <span className="block truncate font-medium">{titleOf(drag.item)}</span>
+                </div>
+              )}
+              {/* Création en glissant. */}
+              {draft && draft.col === col && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1 z-[2] rounded-lg bg-primary px-2 py-1 text-xs font-bold text-white"
+                  style={{
+                    top: yOf(Math.min(draft.start, draft.end)),
+                    height: Math.max(Math.abs(yOf(draft.end) - yOf(draft.start)), HOUR / 4),
+                  }}
+                >
+                  {clock(Math.min(draft.start, draft.end))} –{" "}
+                  {clock(Math.max(draft.start, draft.end, Math.min(draft.start, draft.end) + 15))}
+                </div>
+              )}
+              {showNow && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 z-[3] h-0.5 bg-danger"
+                  style={{ top: yOf(nowAt.minutes) }}
+                >
+                  <span className="absolute -top-1 -left-1 size-2.5 rounded-full bg-danger" />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

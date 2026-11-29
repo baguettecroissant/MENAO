@@ -1,0 +1,712 @@
+"use client";
+
+import {
+  dayHeadline,
+  isoWeek,
+  minutesToTime,
+  monthWeeks,
+  movedItem,
+  parisDateTime,
+  searchAgenda,
+  shiftAgendaDate,
+  type AgendaMove,
+  type AgendaView,
+  type AvailabilityStatus,
+  type HoursRange,
+} from "@menao/core";
+import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { Drawer } from "@/components/drawer";
+import { Alert, Button, TextLink } from "@/components/ui";
+import { fr } from "@/i18n/fr";
+import type {
+  AgendaAbsence,
+  AgendaChantierInfo,
+  AgendaChoice,
+  AgendaItem,
+  AgendaPending,
+} from "@/lib/artisan/agenda";
+import { moveAgendaItem } from "@/lib/artisan/agenda-board-actions";
+import { formatDayLong, formatDayMonth, formatMonthName } from "@/lib/format";
+import { ItemEditor, type EditorOpen } from "./item-editor";
+import { ItemPanel } from "./item-panel";
+import { ListView } from "./list-view";
+import { LAYERS, LOOKS, layerOf, type Layer } from "./look";
+import { MonthView } from "./month-view";
+import { SideColumn } from "./side-column";
+import { TimeGrid } from "./time-grid";
+
+const t = fr.pro.agenda;
+const tb = t.board;
+const WEEKDAY_INITIALS = ["L", "M", "M", "J", "V", "S", "D"];
+const LAYERS_KEY = "menao.agenda.calques";
+const UNDO_MS = 10_000;
+
+/** Statistiques du mois (vue Mois) : chiffres, remplissage par semaine, jours libres. */
+export type MonthStats = {
+  visits: number;
+  chantiers: number;
+  workDays: number;
+  freeDays: string[];
+  fills: { monday: string; percent: number }[];
+  nextFree: string | null;
+};
+
+type Toast = { text: string; undo?: () => Promise<void> };
+type PendingMove = { item: AgendaItem; move: AgendaMove; undo: AgendaMove | null };
+
+const wide = (query: string) => ({
+  subscribe: (callback: () => void) => {
+    const media = window.matchMedia(query);
+    media.addEventListener("change", callback);
+    return () => media.removeEventListener("change", callback);
+  },
+  get: () => window.matchMedia(query).matches,
+});
+const XL = wide("(min-width: 1280px)");
+
+/** Calques retenus sur cet appareil (confort seulement) : brut du stockage, null sans choix. */
+const LAYERS_EVENT = "menao-agenda-calques";
+const layersStore = {
+  subscribe: (callback: () => void) => {
+    window.addEventListener("storage", callback);
+    window.addEventListener(LAYERS_EVENT, callback);
+    return () => {
+      window.removeEventListener("storage", callback);
+      window.removeEventListener(LAYERS_EVENT, callback);
+    };
+  },
+  get: (): string | null => {
+    try {
+      return window.localStorage.getItem(LAYERS_KEY);
+    } catch {
+      return null;
+    }
+  },
+};
+
+function parseLayers(raw: string | null): Set<Layer> {
+  try {
+    const list = raw ? (JSON.parse(raw) as unknown) : null;
+    if (Array.isArray(list)) return new Set(LAYERS.filter((l) => list.includes(l)));
+  } catch {
+    // Valeur illisible : tout est affiché.
+  }
+  return new Set(LAYERS);
+}
+
+/**
+ * Écran « Agenda » de l'artisan (F-201, maquette lot 89) : vues Jour, Semaine, Mois et Liste,
+ * colonne de gauche, création en glissant ou au clavier (N), glisser-déposer, fiche à droite.
+ */
+export function AgendaBoard({
+  view,
+  date,
+  today,
+  now,
+  days,
+  hours,
+  absences,
+  items,
+  pending,
+  requests,
+  chantiers,
+  chantierInfo,
+  monthStats,
+  availability,
+  canEdit,
+  example = false,
+  base = "/pro",
+}: {
+  view: AgendaView;
+  date: string;
+  today: string;
+  now: Date;
+  days: string[];
+  hours: HoursRange[];
+  absences: AgendaAbsence[];
+  items: AgendaItem[];
+  pending: AgendaPending[];
+  requests: AgendaChoice[];
+  chantiers: AgendaChoice[];
+  chantierInfo: Record<string, AgendaChantierInfo>;
+  monthStats: MonthStats | null;
+  availability: AvailabilityStatus;
+  /** Patron et chef d'équipe (ADR 0241) ; l'ouvrier voit, en lecture. */
+  canEdit: boolean;
+  /** Pages d'exemple (ADR 0184) : tout se voit, rien ne s'enregistre. */
+  example?: boolean;
+  base?: string;
+}) {
+  const router = useRouter();
+  const editable = canEdit && !example;
+  const isWide = useSyncExternalStore(XL.subscribe, XL.get, () => true);
+  const rawLayers = useSyncExternalStore(layersStore.subscribe, layersStore.get, () => null);
+  const layers = useMemo(() => parseLayers(rawLayers), [rawLayers]);
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editor, setEditor] = useState<EditorOpen | null>(null);
+  const [confirm, setConfirm] = useState<(PendingMove & { notify: boolean }) | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Jour choisi dans la bande des jours (semaine sur téléphone), propre à la semaine affichée.
+  const weekKey = `${view}|${date}`;
+  const [mobilePick, setMobilePick] = useState<{ key: string; day: string } | null>(null);
+  const mobileDay = mobilePick?.key === weekKey ? mobilePick.day : date;
+  const setMobileDay = (day: string) => setMobilePick({ key: weekKey, day });
+  const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), UNDO_MS);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  const hrefFor = (v: AgendaView, d: string) => `${base}/agenda?vue=${v}&date=${d}`;
+  const go = (v: AgendaView, d: string) => router.push(hrefFor(v, d) as Route, { scroll: false });
+
+  const visible = useMemo(
+    () =>
+      searchAgenda(
+        items.filter((i) => layers.has(layerOf(i))),
+        query,
+      ),
+    [items, layers, query],
+  );
+  const selected = items.find((i) => i.id === selectedId) ?? null;
+
+  function toggleLayer(layer: Layer) {
+    const next = new Set(layers);
+    if (next.has(layer)) next.delete(layer);
+    else next.add(layer);
+    try {
+      window.localStorage.setItem(LAYERS_KEY, JSON.stringify([...next]));
+      window.dispatchEvent(new Event(LAYERS_EVENT));
+    } catch {
+      // Sans stockage, rien n'est retenu.
+    }
+  }
+
+  function openNew(d = view === "jour" ? date : days.includes(today) ? today : date) {
+    if (!editable) return;
+    const nextHour = Math.min(Math.max(parisDateTime(new Date()).minutes + 60, 8 * 60), 21 * 60);
+    const start = Math.floor(nextHour / 60) * 60;
+    setEditor({ mode: "create", date: d, startMinutes: start, endMinutes: start + 60 });
+  }
+
+  // Raccourcis clavier : J, S, M, L (vues), T (aujourd'hui), N (nouveau), ← → (période).
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (event.metaKey || event.ctrlKey || event.altKey || editor || confirm) return;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
+        return;
+      const key = event.key.toLowerCase();
+      const views: Record<string, AgendaView> = { j: "jour", s: "semaine", m: "mois", l: "liste" };
+      if (views[key]) go(views[key], date);
+      else if (key === "t") go(view, today);
+      else if (key === "n") openNew();
+      else if (event.key === "ArrowLeft") go(view, shiftAgendaDate(view, date, -1));
+      else if (event.key === "ArrowRight") go(view, shiftAgendaDate(view, date, 1));
+      else return;
+      event.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  async function save(move: AgendaMove, notify: boolean, undo: AgendaMove | null) {
+    setError(null);
+    const result = await moveAgendaItem(move, notify);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setToast({
+      text: tb.move.moved,
+      undo: undo
+        ? async () => {
+            const back = await moveAgendaItem(undo, notify);
+            setToast(back.error ? null : { text: tb.move.undone });
+            if (back.error) setError(back.error);
+          }
+        : undefined,
+    });
+  }
+
+  function onMove(
+    item: AgendaItem,
+    to: { date: string; startMinutes: number; durationMinutes: number },
+  ) {
+    const move = movedItem(item, to);
+    if (!move || !editable) return;
+    const at = parisDateTime(new Date(item.start));
+    const undo = movedItem(item, {
+      date: at.date,
+      startMinutes: at.minutes,
+      durationMinutes: item.durationMinutes,
+    });
+    if (item.kind === "visite" || item.kind === "chantier") {
+      setConfirm({ item, move, undo, notify: true });
+      return;
+    }
+    startTransition(() => save(move, false, undo));
+  }
+
+  const title = (() => {
+    if (view === "jour") return formatDayLong(date);
+    const month = (view === "semaine" ? (days[3] ?? date) : date).slice(0, 7);
+    const name = formatMonthName(month);
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${month.slice(0, 4)}`;
+  })();
+  const subtitle = (() => {
+    if (view === "jour") {
+      const h = dayHeadline(items, date);
+      return [
+        date === today ? tb.today : null,
+        tb.summary(h.visits, h.chantiers),
+        h.first ? tb.firstAt(h.first.replace(":", "h")) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    if (view === "semaine") {
+      const visits = items.filter((i) => i.kind === "visite").length;
+      const work = items.filter((i) => i.kind === "chantier").length;
+      return `${tb.weekNumber(isoWeek(date))} · ${formatDayMonth(days[0] ?? date)} – ${formatDayMonth(days[6] ?? date)} · ${tb.summary(visits, work)}`;
+    }
+    if (view === "liste")
+      return `${formatDayMonth(days[0] ?? date)} – ${formatDayMonth(days.at(-1) ?? date)}`;
+    return tb.summary(
+      items.filter((i) => i.kind === "visite" && i.start.slice(0, 7) === date.slice(0, 7)).length,
+      items.filter((i) => i.kind === "chantier" && i.start.slice(0, 7) === date.slice(0, 7)).length,
+    );
+  })();
+
+  const grid = (gridDays: readonly string[]) => (
+    <TimeGrid
+      days={gridDays}
+      hours={hours}
+      absences={absences}
+      items={visible}
+      today={today}
+      now={now}
+      canEdit={editable}
+      selectedId={selectedId}
+      onSelect={(item) => setSelectedId(item.id)}
+      onCreate={(d) => editable && setEditor({ mode: "create", ...d })}
+      onMove={onMove}
+      weekdayLabels={t.weekdaysShort}
+    />
+  );
+
+  const panel = selected && (
+    <ItemPanel
+      item={selected}
+      info={selected.chantierId ? (chantierInfo[selected.chantierId] ?? null) : null}
+      base={base}
+      canEdit={editable}
+      onEdit={(item) => {
+        setSelectedId(null);
+        setEditor({ mode: "edit", item, repeatUntil: item.repeatUntil ?? null });
+      }}
+      onDeleted={(text) => {
+        setSelectedId(null);
+        setToast({ text });
+      }}
+      onClose={() => setSelectedId(null)}
+      inline={isWide}
+    />
+  );
+
+  return (
+    <main className="flex-1">
+      <h1 className="sr-only">{t.title}</h1>
+      <div className="mx-auto flex w-full max-w-[110rem] gap-6 px-4 py-6 sm:px-6 lg:py-8">
+        <SideColumn
+          date={date}
+          today={today}
+          rangeDays={days}
+          items={items}
+          layers={layers}
+          onToggleLayer={toggleLayer}
+          pending={pending}
+          hrefFor={hrefFor}
+          canEdit={canEdit}
+          example={example}
+          availability={availability}
+          onNew={() => openNew()}
+          weekdayInitials={WEEKDAY_INITIALS}
+          narrow={Boolean(isWide && selected)}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {/* Barre d'outils. */}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={hrefFor(view, today) as Route}
+              scroll={false}
+              className="inline-flex min-h-9 items-center rounded-pill border border-border-strong bg-surface px-3.5 text-sm font-semibold hover:bg-background"
+            >
+              {tb.today}
+            </Link>
+            <span className="flex">
+              <Link
+                href={hrefFor(view, shiftAgendaDate(view, date, -1)) as Route}
+                scroll={false}
+                aria-label={tb.previous}
+                className="inline-flex size-9 items-center justify-center rounded-full hover:bg-background"
+              >
+                <ChevronLeft aria-hidden="true" className="size-5" />
+              </Link>
+              <Link
+                href={hrefFor(view, shiftAgendaDate(view, date, 1)) as Route}
+                scroll={false}
+                aria-label={tb.next}
+                className="inline-flex size-9 items-center justify-center rounded-full hover:bg-background"
+              >
+                <ChevronRight aria-hidden="true" className="size-5" />
+              </Link>
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <h2 className="truncate text-[1.375rem] leading-tight first-letter:uppercase sm:text-2xl">
+                {title}
+              </h2>
+              <p className="truncate text-[0.8125rem] text-muted-foreground">{subtitle}</p>
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <label className="relative max-sm:hidden">
+                <span className="sr-only">{tb.searchLabel}</span>
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={tb.searchPlaceholder}
+                  className="h-9 w-52 rounded-pill border border-border bg-surface pr-3 pl-9 text-base sm:text-sm"
+                />
+              </label>
+              <nav
+                aria-label={tb.viewsLabel}
+                className="flex gap-0.5 rounded-pill border border-border bg-surface p-0.5"
+              >
+                {(["jour", "semaine", "mois", "liste"] as const).map((v) => (
+                  <Link
+                    key={v}
+                    href={hrefFor(v, date) as Route}
+                    scroll={false}
+                    aria-current={v === view ? "page" : undefined}
+                    className={`inline-flex h-8 items-center rounded-pill px-3.5 text-sm font-medium ${v === "semaine" ? "max-lg:hidden" : ""} ${
+                      v === view
+                        ? "bg-foreground font-semibold text-surface"
+                        : "hover:bg-background"
+                    }`}
+                  >
+                    {tb.views[v]}
+                  </Link>
+                ))}
+              </nav>
+              {canEdit && (
+                <Link
+                  href={(example ? "#" : "/pro/agenda/disponibilites") as Route}
+                  className="inline-flex h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium hover:bg-background xl:hidden"
+                >
+                  {tb.availability}
+                </Link>
+              )}
+              {editable && (
+                <button
+                  type="button"
+                  onClick={() => openNew()}
+                  aria-label={tb.newItem}
+                  className="inline-flex size-9 items-center justify-center rounded-full bg-primary text-white shadow-raised xl:hidden"
+                >
+                  <Plus aria-hidden="true" className="size-5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {canEdit && hours.length === 0 && (
+            <Alert tone="info">
+              {t.hoursMissing}{" "}
+              <TextLink href="/pro/agenda/disponibilites#horaires">{t.setHours}</TextLink>
+            </Alert>
+          )}
+          {error && <Alert tone="error">{error}</Alert>}
+          {query && visible.length === 0 && (
+            <p className="text-sm text-muted-foreground">{tb.searchEmpty}</p>
+          )}
+
+          <div className="flex min-w-0 gap-6">
+            <div className="min-w-0 flex-1">
+              {view === "jour" && grid([date])}
+              {view === "semaine" && (
+                <>
+                  <div className="max-lg:hidden">{grid(days)}</div>
+                  <div className="flex flex-col gap-3 lg:hidden">
+                    <div role="tablist" aria-label={t.daysLabel} className="flex gap-1">
+                      {days.map((d) => {
+                        const on = d === mobileDay;
+                        const dots = [
+                          ...new Set(
+                            visible
+                              .filter((i) => parisDateTime(new Date(i.start)).date === d)
+                              .map((i) => LOOKS[layerOf(i)].dot),
+                          ),
+                        ];
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            role="tab"
+                            aria-selected={on}
+                            onClick={() => setMobileDay(d)}
+                            className={`flex flex-1 flex-col items-center gap-1 rounded-[0.875rem] py-2 ${on ? "bg-foreground text-surface" : ""}`}
+                          >
+                            <span className="text-[0.6875rem] font-bold opacity-75">
+                              {WEEKDAY_INITIALS[days.indexOf(d)]}
+                            </span>
+                            <span
+                              className={`font-display text-lg font-bold ${d === today && !on ? "text-danger" : ""}`}
+                            >
+                              {Number(d.slice(8, 10))}
+                            </span>
+                            <span className="flex h-1.5 gap-0.5">
+                              {dots.slice(0, 3).map((c) => (
+                                <span
+                                  key={c}
+                                  className={`size-1.5 rounded-full ${on ? "bg-surface" : c}`}
+                                />
+                              ))}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {grid([mobileDay])}
+                  </div>
+                </>
+              )}
+              {view === "mois" && (
+                <MonthView
+                  weeks={monthWeeks(date)}
+                  month={date.slice(0, 7)}
+                  today={today}
+                  items={visible}
+                  absences={absences}
+                  freeDays={new Set(monthStats?.freeDays ?? [])}
+                  selectedDate={date}
+                  onOpenDay={(d) => go("jour", d)}
+                  onSelect={(item) => setSelectedId(item.id)}
+                  weekdayLabels={t.weekdaysShort}
+                />
+              )}
+              {view === "liste" && (
+                <ListView
+                  days={days}
+                  today={today}
+                  items={visible}
+                  onSelect={(item) => setSelectedId(item.id)}
+                />
+              )}
+              {editable && (view === "jour" || view === "semaine") && (
+                <p className="mt-3 text-[0.8125rem] text-muted-foreground max-lg:hidden">
+                  {tb.hint.create} {tb.hint.move}
+                </p>
+              )}
+            </div>
+
+            {/* Fiche à droite (grand écran) ou résumé du mois. */}
+            {isWide && panel ? (
+              <aside className="w-[24rem] shrink-0 self-start rounded-card border border-border bg-surface">
+                {panel}
+              </aside>
+            ) : (
+              view === "mois" &&
+              monthStats && (
+                <aside className="flex w-72 shrink-0 flex-col gap-4 self-start rounded-card border border-border bg-surface p-5 max-xl:hidden">
+                  <h2 className="text-lg">
+                    {tb.monthTitle(
+                      formatMonthName(date.slice(0, 7)).replace(/^./, (c) => c.toUpperCase()),
+                    )}
+                  </h2>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {(
+                      [
+                        [monthStats.visits, tb.monthStats.visits],
+                        [monthStats.chantiers, tb.monthStats.chantiers],
+                        [`${monthStats.workDays} j`, tb.monthStats.workDays],
+                        [
+                          monthStats.freeDays.filter((d) => d.startsWith(date.slice(0, 7))).length,
+                          tb.monthStats.freeDays,
+                        ],
+                      ] as const
+                    ).map(([v, l]) => (
+                      <div key={l} className="flex flex-col rounded-xl bg-background p-3">
+                        <span className="font-display text-2xl font-bold">{v}</span>
+                        <span className="text-[0.8125rem] text-muted-foreground">{l}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-col gap-2.5">
+                    <h3 className="font-sans text-sm font-bold">{tb.fillTitle}</h3>
+                    {monthStats.fills.map((f) => (
+                      <div key={f.monday} className="flex flex-col gap-1">
+                        <span className="flex justify-between text-[0.8125rem]">
+                          <span>{tb.fillWeek(isoWeek(f.monday))}</span>
+                          <b>{f.percent} %</b>
+                        </span>
+                        <span className="block h-2 overflow-hidden rounded-full bg-border/60">
+                          <span
+                            className={`block h-full rounded-full ${f.percent >= 85 ? "bg-warning" : "bg-success"}`}
+                            style={{ width: `${f.percent}%` }}
+                          />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-col gap-1 rounded-card bg-success-soft p-3.5">
+                    <b className="text-sm text-success">
+                      {monthStats.nextFree
+                        ? tb.nextFree(formatDayLong(monthStats.nextFree))
+                        : tb.noFreeDay}
+                    </b>
+                    {monthStats.nextFree && (
+                      <span className="text-[0.8125rem] text-label">{tb.nextFreeText}</span>
+                    )}
+                  </div>
+                </aside>
+              )
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Fiche en tiroir (téléphone, tablette). */}
+      {!isWide && selected && (
+        <Drawer
+          open
+          onClose={() => setSelectedId(null)}
+          title={titleOfDrawer(selected)}
+          backLabel={tb.panel.close}
+        >
+          {panel}
+        </Drawer>
+      )}
+
+      {editor && (
+        <ItemEditor
+          open={editor}
+          onClose={() => setEditor(null)}
+          onSaved={(text) => {
+            setEditor(null);
+            setToast({ text });
+          }}
+          requests={requests}
+          chantiers={chantiers}
+          hours={hours}
+          absences={absences}
+          items={items}
+        />
+      )}
+
+      {confirm && (
+        <Drawer
+          open
+          onClose={() => setConfirm(null)}
+          title={
+            confirm.item.kind === "visite"
+              ? tb.move.titleVisit(clientOf(confirm.item, chantierInfo))
+              : tb.move.titleWorkDay
+          }
+          backLabel={tb.move.cancel}
+        >
+          <MoveSummary move={confirm.move} item={confirm.item} />
+          {confirm.item.kind === "chantier" ? (
+            <label className="flex items-center gap-2.5 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={confirm.notify}
+                onChange={(e) => setConfirm({ ...confirm, notify: e.target.checked })}
+                className="size-4 accent-primary"
+              />
+              {tb.move.notify(clientOf(confirm.item, chantierInfo))}
+            </label>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {tb.move.notifyVisit(clientOf(confirm.item, chantierInfo))}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button type="button" variant="secondary" onClick={() => setConfirm(null)}>
+              {tb.move.cancel}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                const c = confirm;
+                setConfirm(null);
+                startTransition(() => save(c.move, c.item.kind === "chantier" && c.notify, c.undo));
+              }}
+            >
+              {confirm.item.kind === "visite" || confirm.notify
+                ? tb.move.confirmNotify
+                : tb.move.confirm}
+            </Button>
+          </div>
+        </Drawer>
+      )}
+
+      {toast && (
+        <div role="status" className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+          <div className="flex items-center gap-4 rounded-pill bg-foreground px-5 py-3 text-sm font-medium text-surface shadow-raised">
+            {toast.text}
+            {toast.undo && (
+              <button
+                type="button"
+                onClick={() => {
+                  const undo = toast.undo;
+                  setToast(null);
+                  if (undo) startTransition(undo);
+                }}
+                className="font-bold text-primary-softer underline-offset-2 hover:underline"
+              >
+                {tb.move.undo}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+const clientOf = (item: AgendaItem, info: Record<string, AgendaChantierInfo>) =>
+  (item.chantierId && info[item.chantierId]?.client) || "";
+
+const titleOfDrawer = (item: AgendaItem) =>
+  item.secretary ? t.details.secretaryKind : (t.kinds[item.kind] ?? "");
+
+/** « Lun. 30 nov. · 13h00 → jeu. 3 déc. · 15h30 ». */
+function MoveSummary({ move, item }: { move: AgendaMove; item: AgendaItem }) {
+  const before = parisDateTime(new Date(item.start));
+  const time = move.kind === "visite" ? move.time : move.start;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-[0.9375rem]">
+      <span className="text-muted-foreground line-through first-letter:uppercase">
+        {formatDayLong(before.date)} · {minutesToTime(before.minutes).replace(":", "h")}
+      </span>
+      <ChevronRight aria-hidden="true" className="size-4" />
+      <b className="first-letter:uppercase">
+        {formatDayLong(move.date)} · {time.replace(":", "h")}
+      </b>
+    </p>
+  );
+}

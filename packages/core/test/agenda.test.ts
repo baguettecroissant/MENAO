@@ -566,6 +566,7 @@ describe("agenda idéal : durées, jours de travaux, créneaux proposés, répé
       title: "Point P",
       place: "Antibes",
       seriesId: "b1",
+      repeatUntil: "2026-12-14",
     });
   });
 

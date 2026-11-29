@@ -261,6 +261,26 @@ describe("contenu des notifications (F-41)", () => {
       ctx,
     );
     expect(moved.subject).toBe("Démarrage des travaux déplacé au lundi 26 octobre à 14h30");
+    // Jours de travaux modifiés dans l'agenda (ADR 0401).
+    const days = notificationContent(
+      "travaux_modifies",
+      {
+        ...data,
+        jours: [
+          { debut: "2026-12-08T07:00:00Z", fin: "2026-12-08T16:00:00Z" },
+          { debut: "2026-12-09T07:00:00Z", fin: "2026-12-09T11:00:00Z" },
+        ],
+      },
+      ctx,
+    );
+    expect(days.subject).toBe("Jours de travaux mis à jour : à partir du mardi 8 décembre");
+    expect(days.paragraphs.slice(2)).toEqual([
+      "Mardi 8 décembre, de 08h00 à 17h00",
+      "Mercredi 9 décembre, de 08h00 à 12h00",
+    ]);
+    expect(days.cta.url).toBe(`https://menao.example/mon-espace/chantiers/${ids.chantier_id}`);
+    const none = notificationContent("travaux_modifies", { ...data, jours: [] }, ctx);
+    expect(none.subject).toBe("Les jours de vos travaux ont changé");
     const done = notificationContent("travaux_termines", { ...data, photos: 6 }, ctx);
     expect(done.subject).toBe(`Travaux terminés pour ${quoted("Prises")}`);
     expect(done.title).toBe("Travaux terminés !");
