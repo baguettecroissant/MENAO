@@ -24,36 +24,50 @@ export async function GET(_request: Request, { params }: { params: Promise<{ jet
 
   const stamp = new Date();
   const chantierLink = (id: string) => fr.agenda.feedDescription(`${SITE_URL}/pro/chantiers/${id}`);
+  const minutesOf = (e: { starts_at: string; ends_at: string | null }) =>
+    e.ends_at
+      ? Math.round((new Date(e.ends_at).getTime() - new Date(e.starts_at).getTime()) / 60_000)
+      : APPOINTMENT_DURATION_MINUTES;
+  // Un créneau répété chaque semaine revient avec le même identifiant : une occurrence par date.
+  const seen = new Set<string>();
   const events = data.flatMap((e): (IcsEvent | IcsAllDayEvent)[] => {
     switch (e.kind) {
       case "visite":
       case "demarrage":
+      case "chantier":
         return [
           {
             uid: `${e.kind}-${e.item_id}`,
             start: new Date(e.starts_at),
-            durationMinutes: APPOINTMENT_DURATION_MINUTES,
+            // Visite à sa vraie durée, jour de travaux de bout en bout (F-200).
+            durationMinutes: minutesOf(e),
             summary:
               e.kind === "visite"
                 ? fr.agenda.visitSummary(e.title)
-                : fr.agenda.startSummary(e.title),
+                : e.kind === "chantier"
+                  ? fr.agenda.workDaySummary(e.title)
+                  : fr.agenda.startSummary(e.title),
             location: e.place,
             description: chantierLink(e.chantier_id),
             stamp,
           },
         ];
-      case "creneau":
+      case "creneau": {
+        const uid = seen.has(e.item_id)
+          ? `creneau-${e.item_id}-${e.starts_at.slice(0, 10)}`
+          : `creneau-${e.item_id}`;
+        seen.add(e.item_id);
         return [
           {
-            uid: `creneau-${e.item_id}`,
+            uid,
             start: new Date(e.starts_at),
-            durationMinutes: Math.round(
-              (new Date(e.ends_at).getTime() - new Date(e.starts_at).getTime()) / 60_000,
-            ),
+            durationMinutes: minutesOf(e),
             summary: fr.agenda.blockedSummary(e.title),
+            location: e.place,
             stamp,
           },
         ];
+      }
       case "absence":
         return [
           {

@@ -92,6 +92,17 @@ describe("rendez-vous MENAO écrits dans le calendrier du téléphone", () => {
     expect(plan.remove).toEqual([{ key: "demarrage-c9", eventId: "e9" }]);
   });
 
+  it("n'écrit pas les créneaux proposés que le client n'a pas encore choisis (F-200)", () => {
+    const propose: AgendaItem = {
+      ...visite,
+      id: "propose-p1-0",
+      kind: "propose",
+      chantierId: null,
+    };
+    const workDay: AgendaItem = { ...visite, id: "chantier-w1", kind: "chantier" };
+    expect(phoneSyncPlan([propose, workDay], {}).create.map((i) => i.id)).toEqual(["chantier-w1"]);
+  });
+
   it("rien à faire quand le calendrier est à jour", () => {
     const plan = phoneSyncPlan([visite], {
       "visite-c1": { eventId: "e1", version: agendaItemVersion(visite) },

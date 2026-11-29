@@ -107,6 +107,8 @@ export * from "./money-figures";
 export * from "./list-figures";
 export * from "./secretary-figures";
 export * from "./agenda-day";
+export * from "./agenda-entry";
+export * from "./agenda-month";
 export * from "./client-home-figures";
 export * from "./review-figures";
 export * from "./artisan-tools";

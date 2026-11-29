@@ -331,6 +331,7 @@ export type Database = {
           artisan_notes: string | null;
           chantier_id: string;
           created_at: string;
+          duration_minutes: number;
           id: string;
           reminder_sent_at: string | null;
           starts_at: string;
@@ -342,6 +343,7 @@ export type Database = {
           artisan_notes?: string | null;
           chantier_id: string;
           created_at?: string;
+          duration_minutes?: number;
           id?: string;
           reminder_sent_at?: string | null;
           starts_at: string;
@@ -352,6 +354,7 @@ export type Database = {
           artisan_notes?: string | null;
           chantier_id?: string;
           created_at?: string;
+          duration_minutes?: number;
           id?: string;
           reminder_sent_at?: string | null;
           starts_at?: string;
@@ -451,6 +454,8 @@ export type Database = {
           ends_at: string;
           id: string;
           label: string | null;
+          place: string | null;
+          repeat_until: string | null;
           starts_at: string;
           updated_at: string;
         };
@@ -461,6 +466,8 @@ export type Database = {
           ends_at: string;
           id?: string;
           label?: string | null;
+          place?: string | null;
+          repeat_until?: string | null;
           starts_at: string;
           updated_at?: string;
         };
@@ -470,6 +477,8 @@ export type Database = {
           ends_at?: string;
           id?: string;
           label?: string | null;
+          place?: string | null;
+          repeat_until?: string | null;
           starts_at?: string;
           updated_at?: string;
         };
@@ -2264,6 +2273,55 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "chantier_updates_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      chantier_work_slots: {
+        Row: {
+          artisan_id: string;
+          chantier_id: string;
+          created_at: string;
+          created_by: string | null;
+          ends_at: string;
+          id: string;
+          starts_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          chantier_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at: string;
+          id?: string;
+          starts_at: string;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          chantier_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string;
+          id?: string;
+          starts_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chantier_work_slots_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chantier_work_slots_chantier_id_fkey";
             columns: ["chantier_id"];
             isOneToOne: false;
             referencedRelation: "chantiers";
@@ -8627,6 +8685,7 @@ export type Database = {
       artisan_delete_dictation: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_delete_expense: { Args: { p_expense_id: string }; Returns: string };
       artisan_delete_tender: { Args: { p_tender_id: string }; Returns: string[] };
+      artisan_delete_work_slot: { Args: { p_id: string }; Returns: undefined };
       artisan_dismiss_menao_library: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_fix_appointment: {
         Args: { p_date: string; p_request_id: string; p_time: string };
@@ -8696,6 +8755,10 @@ export type Database = {
       };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_plan_chat_quota: { Args: Record<PropertyKey, never>; Returns: Json };
+      artisan_plan_work_days: {
+        Args: { p_chantier_id: string; p_days: string[]; p_end: string; p_start: string };
+        Returns: number;
+      };
       artisan_previous_lines: {
         Args: { p_query: string };
         Returns: {
@@ -8841,6 +8904,16 @@ export type Database = {
         Args: { p_components: Json; p_work: Json; p_work_id?: string };
         Returns: string;
       };
+      artisan_save_work_slot: {
+        Args: {
+          p_chantier_id: string;
+          p_date: string;
+          p_end: string;
+          p_id?: string;
+          p_start: string;
+        };
+        Returns: string;
+      };
       artisan_seed_library: { Args: Record<PropertyKey, never>; Returns: number };
       artisan_send_payment_reminder: {
         Args: { p_chantier_id: string; p_kind: Database["public"]["Enums"]["payment_kind"] };
@@ -8871,6 +8944,10 @@ export type Database = {
         Returns: undefined;
       };
       artisan_undo_price_raise: { Args: { p_raise_id: string }; Returns: number };
+      artisan_update_appointment: {
+        Args: { p_chantier_id: string; p_date: string; p_duration_minutes: number; p_time: string };
+        Returns: undefined;
+      };
       artisan_update_tender: {
         Args: {
           p_client_name?: string;
@@ -9783,6 +9860,18 @@ export type Database = {
           artisan_id: string;
           siret: string;
         }[];
+      };
+      save_artisan_blocked_slot: {
+        Args: {
+          p_date: string;
+          p_end: string;
+          p_id?: string;
+          p_label?: string;
+          p_place?: string;
+          p_repeat_until?: string;
+          p_start: string;
+        };
+        Returns: string;
       };
       save_client_reminder_settings: {
         Args: { p_acompte: boolean; p_avis: boolean; p_demarrage: boolean; p_rdv: boolean };

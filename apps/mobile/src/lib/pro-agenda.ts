@@ -96,10 +96,13 @@ async function fetchAbsences(artisanId: string, from: string, to?: string) {
   return (data ?? []).map(toAbsence);
 }
 
+/** Marge de lecture des jours de travaux autour de la période, pour compter « J2/3 » (F-200). */
+const WORK_SLOTS_MARGIN_MS = 120 * 86_400_000;
+
 /**
- * Visites, démarrages, créneaux bloqués et plages occupées du téléphone qui commencent entre deux
- * instants (`agendaItemsFrom`,
- * comme sur le site). Null en cas d'erreur.
+ * Visites (à leur durée), jours de travaux, démarrages, créneaux bloqués (répétés au besoin),
+ * créneaux proposés aux clients et plages occupées du téléphone qui touchent la période
+ * (`agendaItemsFrom`, comme sur le site). Null en cas d'erreur.
  */
 async function fetchItems(
   artisanId: string,
@@ -107,25 +110,51 @@ async function fetchItems(
   to: Date,
   excludeChantierId?: string,
 ): Promise<(AgendaItem & { client: string | null })[] | null> {
-  const [chantiers, blocked, external] = await Promise.all([
-    supabase.rpc("artisan_chantiers"),
-    supabase
-      .from("artisan_blocked_slots")
-      .select("id, starts_at, ends_at, label")
-      .eq("artisan_id", artisanId)
-      .lt("starts_at", to.toISOString())
-      .gt("ends_at", from.toISOString())
-      .order("starts_at"),
-    // Plages occupées du calendrier du téléphone (ADR 0203).
-    supabase
-      .from("artisan_external_busy")
-      .select("id, starts_at, ends_at")
-      .eq("artisan_id", artisanId)
-      .lt("starts_at", to.toISOString())
-      .gt("ends_at", from.toISOString())
-      .order("starts_at"),
-  ]);
+  // Un créneau répété commence avant la période : on lit aussi ceux dont la répétition la touche.
+  const fromDay = new Date(from.getTime() - 86_400_000).toISOString().slice(0, 10);
+  const [chantiers, blocked, external, appointments, workSlots, proposals, inbox] =
+    await Promise.all([
+      supabase.rpc("artisan_chantiers"),
+      supabase
+        .from("artisan_blocked_slots")
+        .select("id, starts_at, ends_at, label, place, repeat_until")
+        .eq("artisan_id", artisanId)
+        .lt("starts_at", to.toISOString())
+        .or(`ends_at.gt.${from.toISOString()},repeat_until.gte.${fromDay}`)
+        .order("starts_at"),
+      // Plages occupées du calendrier du téléphone (ADR 0203).
+      supabase
+        .from("artisan_external_busy")
+        .select("id, starts_at, ends_at")
+        .eq("artisan_id", artisanId)
+        .lt("starts_at", to.toISOString())
+        .gt("ends_at", from.toISOString())
+        .order("starts_at"),
+      // Durée des visites planifiées (F-200).
+      supabase
+        .from("appointments")
+        .select("chantier_id, duration_minutes")
+        .eq("status", "planifie"),
+      // Jours de travaux (F-200), avec une marge pour compter le rang de chaque jour.
+      supabase
+        .from("chantier_work_slots")
+        .select("id, chantier_id, starts_at, ends_at")
+        .eq("artisan_id", artisanId)
+        .lt("starts_at", new Date(to.getTime() + WORK_SLOTS_MARGIN_MS).toISOString())
+        .gt("ends_at", new Date(from.getTime() - WORK_SLOTS_MARGIN_MS).toISOString()),
+      // Créneaux proposés aux clients, en attente de leur choix (ADR 0222).
+      supabase
+        .from("appointment_proposals")
+        .select("id, request_id, slots")
+        .eq("artisan_id", artisanId)
+        .eq("status", "proposee"),
+      supabase.rpc("artisan_inbox"),
+    ]);
   if (chantiers.error) return null;
+  const minutes = new Map(
+    (appointments.data ?? []).map((a) => [a.chantier_id, a.duration_minutes]),
+  );
+  const requests = new Map((inbox.data ?? []).map((r) => [r.request_id, r]));
   const items = agendaItemsFrom({
     chantiers: (chantiers.data ?? []).map((c) => ({
       chantierId: c.chantier_id,
@@ -134,6 +163,7 @@ async function fetchItems(
       codePostal: c.code_postal,
       villeNom: c.ville_nom,
       appointmentAt: c.appointment_at as string | null,
+      appointmentMinutes: minutes.get(c.chantier_id) ?? null,
       startAt: c.start_at as string | null,
     })),
     blocked: (blocked.data ?? []).map((b) => ({
@@ -141,7 +171,25 @@ async function fetchItems(
       startsAt: b.starts_at,
       endsAt: b.ends_at,
       label: b.label,
+      place: b.place,
+      repeatUntil: b.repeat_until,
     })),
+    workSlots: (workSlots.data ?? []).map((w) => ({
+      id: w.id,
+      chantierId: w.chantier_id,
+      startsAt: w.starts_at,
+      endsAt: w.ends_at,
+    })),
+    proposals: (proposals.data ?? []).map((p) => {
+      const r = requests.get(p.request_id);
+      return {
+        id: p.id,
+        requestId: p.request_id,
+        slots: p.slots,
+        title: r ? [r.client_first_name, r.summary].filter(Boolean).join(" · ") || null : null,
+        place: r ? [r.code_postal, r.ville_nom].filter(Boolean).join(" ") || null : null,
+      };
+    }),
     external: (external.data ?? []).map((e) => ({
       id: e.id,
       startsAt: e.starts_at,
@@ -203,7 +251,7 @@ export async function loadAgendaWeek(monday: string): Promise<AgendaWeek | null>
   ]);
   if (!items) return null;
   const secretary = await fetchSecretaryBookings(
-    items.flatMap((i) => (i.kind === "creneau" ? [i.id] : [])),
+    items.flatMap((i) => (i.kind === "creneau" ? [i.seriesId ?? i.id] : [])),
   );
   return {
     monday,
@@ -215,7 +263,7 @@ export async function loadAgendaWeek(monday: string): Promise<AgendaWeek | null>
       today,
     }),
     hours,
-    items: items.map((i) => ({ ...i, secretary: secretary.get(i.id) ?? null })),
+    items: items.map((i) => ({ ...i, secretary: secretary.get(i.seriesId ?? i.id) ?? null })),
     absences,
   };
 }

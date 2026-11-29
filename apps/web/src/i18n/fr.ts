@@ -4963,6 +4963,7 @@ export const fr = {
     startSummary: (title: string) => `Démarrage des travaux : ${title}`,
     feedName: "MENAO",
     visitSummary: (title: string) => `Visite : ${title}`,
+    workDaySummary: (title: string) => `Chantier : ${title}`,
     blockedSummary: (label: string | null) => (label ? `Occupé : ${label}` : "Occupé"),
     absenceSummary: (label: string | null) => (label ? `Absent : ${label}` : "Absent"),
     feedDescription: (url: string) => `Détails sur MENAO : ${url}`,
@@ -5722,7 +5723,9 @@ export const fr = {
       kinds: {
         visite: "Visite",
         demarrage: "Démarrage",
+        chantier: "Chantier",
         creneau: "Occupé",
+        propose: "Proposé au client",
         occupe: "Pris ailleurs",
         absence: "Absent",
       },

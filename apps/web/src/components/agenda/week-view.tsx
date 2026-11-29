@@ -14,6 +14,7 @@ import {
 import {
   CalendarOff,
   ChevronRight,
+  Clock,
   HardHat,
   Headset,
   MapPin,
@@ -37,7 +38,9 @@ const HOUR = 60;
 const KIND_STYLES: Record<AgendaKind, string> = {
   visite: "border-primary bg-primary-soft text-primary-strong",
   demarrage: "border-success bg-success-soft text-success",
+  chantier: "border-success bg-success-soft text-success",
   creneau: "border-border-strong bg-background text-muted-foreground",
+  propose: "border-dashed border-primary bg-surface text-primary-strong",
   occupe: "border-subtle-foreground bg-surface text-muted-foreground",
 };
 /** Rendez-vous pris par la secrétaire dédiée (ADR 0232) : comme une visite chez le client. */
@@ -46,7 +49,9 @@ const SECRETARY_STYLE = "border-primary bg-primary-soft text-primary-strong";
 const KIND_ICONS = {
   visite: UserRound,
   demarrage: HardHat,
+  chantier: HardHat,
   creneau: CalendarOff,
+  propose: Clock,
   occupe: Smartphone,
 } as const;
 
@@ -67,13 +72,17 @@ type Placed = AgendaItem & { date: string; startMinutes: number; endMinutes: num
 const DOTS: Record<AgendaKind, string> = {
   visite: "bg-primary",
   demarrage: "bg-success",
+  chantier: "bg-success",
   creneau: "bg-border-strong",
+  propose: "bg-primary",
   occupe: "bg-subtle-foreground",
 };
 const BARS: Record<AgendaKind, string> = {
   visite: "border-primary",
   demarrage: "border-success",
+  chantier: "border-success",
   creneau: "border-border-strong",
+  propose: "border-primary",
   occupe: "border-subtle-foreground",
 };
 const dotOf = (item: Placed) => (item.secretary ? DOTS.visite : DOTS[item.kind]);
@@ -463,10 +472,16 @@ function AgendaBlock({
       : "flex rounded-xl px-3.5 py-3 text-sm leading-5"
   }`;
 
-  if (item.chantierId) {
+  // Visite, jour de travaux ou démarrage : le chantier ; créneau proposé : la demande (F-200).
+  const href = item.chantierId
+    ? `${base}/chantiers/${item.chantierId}`
+    : item.requestId
+      ? `${base}/demandes/${item.requestId}`
+      : null;
+  if (href) {
     return (
       <Link
-        href={`${base}/chantiers/${item.chantierId}` as Route}
+        href={href as Route}
         aria-label={describe(item)}
         title={describe(item)}
         style={style}
@@ -489,7 +504,9 @@ function AgendaBlock({
       style={style}
       className={`${classes} ${grid ? "block" : "w-full flex-col items-start"}`}
       removeAction={
-        !example && item.kind === "creneau" ? deleteBlockedSlot.bind(null, item.id) : undefined
+        !example && item.kind === "creneau"
+          ? deleteBlockedSlot.bind(null, item.seriesId ?? item.id)
+          : undefined
       }
     >
       {grid ? body : <span className="block min-w-0">{body}</span>}
