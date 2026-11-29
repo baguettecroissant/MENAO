@@ -41,6 +41,7 @@ import {
   VIOLATION_LABELS,
   type CopilotContext,
 } from "./copilot.ts";
+import { findPhone, objection, voiceEnd, voiceStart, weekly } from "./coach.ts";
 import { commercialGuideText } from "./knowledge.ts";
 import { detectedBreaches, personaReply, reviewTraining } from "./training.ts";
 
@@ -206,11 +207,6 @@ Deno.serve(
     if (req.method !== "POST") return new Response(null, { status: 405 });
 
     const admin = adminClient();
-    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-    const { data: userData } = token ? await admin.auth.getUser(token) : { data: null };
-    const user = userData?.user;
-    if (!user || user.is_anonymous) return json({ status: "forbidden" }, 401);
-
     const body = (await req.json().catch(() => null)) as {
       action?: unknown;
       prospectId?: unknown;
@@ -220,7 +216,26 @@ Deno.serve(
       history?: unknown;
       message?: unknown;
       candidateId?: unknown;
+      text?: unknown;
+      week?: unknown;
+      usageId?: unknown;
+      seconds?: unknown;
     } | null;
+
+    // Conseils du lundi (ADR 0398) : demandés par la base, avec le secret des notifications.
+    if (body?.action === "weekly") {
+      const secret = env("NOTIFY_SECRET");
+      const given = req.headers.get("x-menao-secret") ?? "";
+      if (!secret || given.length !== secret.length || given !== secret) {
+        return json({ status: "forbidden" }, 401);
+      }
+      return await weekly(admin, GUIDE, body.week);
+    }
+
+    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+    const { data: userData } = token ? await admin.auth.getUser(token) : { data: null };
+    const user = userData?.user;
+    if (!user || user.is_anonymous) return json({ status: "forbidden" }, 401);
 
     // Appels à la base avec le jeton du commercial : ses droits sont vérifiés par la base.
     const asUser = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
@@ -230,6 +245,24 @@ Deno.serve(
     if (body && (body.action === "train" || body.action === "coach")) {
       return await training(admin, asUser, user.id, body);
     }
+    // Coach de poche (ADR 0398) : objection, numéro, voix ; plafonds dans coach_reserve.
+    if (body?.action === "objection") return await objection(admin, user.id, GUIDE, body.text);
+    if (body?.action === "find_phone") {
+      if (typeof body.prospectId !== "string" || !UUID.test(body.prospectId)) {
+        return json({ status: "invalid" }, 400);
+      }
+      return await findPhone(admin, asUser, user.id, body.prospectId);
+    }
+    if (body?.action === "voice_start") {
+      const { data: profile } = await asUser
+        .from("profiles")
+        .select("first_name")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      return await voiceStart(admin, user.id, body.persona, profile?.first_name?.trim() || null);
+    }
+    if (body?.action === "voice_end")
+      return await voiceEnd(admin, user.id, body.usageId, body.seconds);
 
     const action = COPILOT_ACTIONS.find((a) => a === body?.action);
     const prospectId = typeof body?.prospectId === "string" ? body.prospectId : "";

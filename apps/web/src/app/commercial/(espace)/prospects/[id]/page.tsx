@@ -17,6 +17,7 @@ import {
   ReleaseProspectForm,
 } from "@/components/commercial/prospect-forms";
 import { ProspectCopilot } from "@/components/commercial/prospect-copilot";
+import { FindPhone } from "@/components/commercial/coach/find-phone";
 import { Alert, Card, CardTitle, StatusBadge } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
@@ -242,6 +243,8 @@ export default async function CommercialProspectPage({
               </dl>
             </Card>
 
+            {/* Numéro absent : cherché sur le site de l'entreprise (ADR 0398). */}
+            {!p.phone && !p.followed_by_other && <FindPhone prospectId={p.id} />}
             {p.mine ? (
               <Card className="flex flex-col gap-5">
                 <CardTitle

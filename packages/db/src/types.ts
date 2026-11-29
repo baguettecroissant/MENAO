@@ -2891,6 +2891,73 @@ export type Database = {
           },
         ];
       };
+      commercial_coach_settings: {
+        Row: {
+          id: boolean;
+          monthly_budget_cents: number;
+          phone_searches_day: number;
+          tips_requested_week: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          voice_minutes_day: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          monthly_budget_cents?: number;
+          phone_searches_day?: number;
+          tips_requested_week?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          voice_minutes_day?: number;
+        };
+        Update: {
+          id?: boolean;
+          monthly_budget_cents?: number;
+          phone_searches_day?: number;
+          tips_requested_week?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          voice_minutes_day?: number;
+        };
+        Relationships: [];
+      };
+      commercial_coach_usage: {
+        Row: {
+          commercial_id: string;
+          cost_millicents: number;
+          created_at: string;
+          id: string;
+          tool: string;
+          units: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          commercial_id: string;
+          cost_millicents: number;
+          created_at?: string;
+          id?: string;
+          tool: string;
+          units: number;
+        };
+        Update: {
+          commercial_id?: string;
+          cost_millicents?: number;
+          created_at?: string;
+          id?: string;
+          tool?: string;
+          units?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_coach_usage_commercial_id_fkey";
+            columns: ["commercial_id"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       commercial_demo: {
         Row: {
           enabled: boolean;
@@ -3223,6 +3290,42 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "commercial_trainings_commercial_id_fkey";
+            columns: ["commercial_id"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      commercial_weekly_tips: {
+        Row: {
+          commercial_id: string;
+          created_at: string;
+          feedback: string | null;
+          stats: Json;
+          tips: Json;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          commercial_id: string;
+          created_at?: string;
+          feedback?: string | null;
+          stats?: Json;
+          tips?: Json;
+          week_start: string;
+        };
+        Update: {
+          commercial_id?: string;
+          created_at?: string;
+          feedback?: string | null;
+          stats?: Json;
+          tips?: Json;
+          week_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_weekly_tips_commercial_id_fkey";
             columns: ["commercial_id"];
             isOneToOne: false;
             referencedRelation: "commercials";
@@ -5186,6 +5289,7 @@ export type Database = {
           next_action_at: string | null;
           notes: string | null;
           phone: string | null;
+          phone_source: string | null;
           prospect_id: string;
           status: Database["public"]["Enums"]["prospect_status"];
           updated_at: string;
@@ -5197,6 +5301,7 @@ export type Database = {
           next_action_at?: string | null;
           notes?: string | null;
           phone?: string | null;
+          phone_source?: string | null;
           prospect_id: string;
           status?: Database["public"]["Enums"]["prospect_status"];
           updated_at?: string;
@@ -5207,6 +5312,7 @@ export type Database = {
           next_action_at?: string | null;
           notes?: string | null;
           phone?: string | null;
+          phone_source?: string | null;
           prospect_id?: string;
           status?: Database["public"]["Enums"]["prospect_status"];
           updated_at?: string;
@@ -7630,6 +7736,7 @@ export type Database = {
           validated_at: string;
         }[];
       };
+      admin_commercial_coach: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_commercial_code_available: { Args: { p_code: string }; Returns: boolean };
       admin_commercial_demo: {
         Args: Record<PropertyKey, never>;
@@ -7911,6 +8018,14 @@ export type Database = {
           p_prime_abonnement_premium_centimes?: number;
           p_prime_validation_centimes?: number;
           p_prime_validation_pub_centimes?: number;
+        };
+        Returns: undefined;
+      };
+      admin_save_commercial_coach_settings: {
+        Args: {
+          p_monthly_budget_cents: number;
+          p_phone_searches_day: number;
+          p_voice_minutes_day: number;
         };
         Returns: undefined;
       };
@@ -8641,6 +8756,34 @@ export type Database = {
           welcome: number;
         }[];
       };
+      coach_release_voice: {
+        Args: {
+          p_seconds: number;
+          p_usage: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      coach_reserve: { Args: { p_tool: string; p_units: number; p_user: string }; Returns: Json };
+      coach_save_weekly_tips: {
+        Args: {
+          p_commercial: string;
+          p_stats: Json;
+          p_tips: Json;
+          p_week: string;
+        };
+        Returns: undefined;
+      };
+      coach_weekly_inputs: {
+        Args: { p_week: string };
+        Returns: {
+          commercial_id: string;
+          first_name: string;
+          reports: Json;
+          stats: Json;
+          user_id: string;
+        }[];
+      };
       commercial_add_report: {
         Args: {
           p_id: string;
@@ -8711,6 +8854,10 @@ export type Database = {
       commercial_follow_prospect: { Args: { p_id: string }; Returns: undefined };
       commercial_gains: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_issue_invoice: { Args: { p_statement: string }; Returns: string };
+      commercial_keep_found_phone: {
+        Args: { p_phone: string; p_prospect: string; p_source: string };
+        Returns: undefined;
+      };
       commercial_mark_badge_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       commercial_mark_celebrated: { Args: { p_id: string }; Returns: undefined };
       commercial_mark_home_screen: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -8843,6 +8990,7 @@ export type Database = {
           total_ttc_cents: number;
         }[];
       };
+      commercial_tips_feedback: { Args: { p_useful: boolean }; Returns: undefined };
       commercial_tour: { Args: { p_id: string }; Returns: Json };
       commercial_tour_candidates: {
         Args: { p_ape: string[]; p_lat: number; p_lng: number; p_radius_m?: number };
@@ -8890,6 +9038,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      commercial_week_review: { Args: Record<PropertyKey, never>; Returns: Json };
       complete_artisan_oauth_signup: {
         Args: {
           p_first_name: string;

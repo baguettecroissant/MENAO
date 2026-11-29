@@ -132,3 +132,4 @@ export * from "./library-invoices";
 export * from "./library-raise";
 export * from "./recruitment";
 export * from "./launch";
+export * from "./commercial-coach";

@@ -2479,6 +2479,17 @@ export function notificationContent(
       const team = integer(data, "equipe");
       const target = integer(data, "cible");
       const targetDay = dateDay(text(data, "date_cible"));
+      const tips = Array.isArray(data.conseils)
+        ? data.conseils
+            .filter(
+              (x): x is { title: string; text: string } =>
+                !!x &&
+                typeof x === "object" &&
+                typeof (x as { title?: unknown }).title === "string" &&
+                typeof (x as { text?: unknown }).text === "string",
+            )
+            .slice(0, 3)
+        : [];
       const validated = (n: number) =>
         `${n}\u00a0artisan${n > 1 ? "s" : ""} validé${n > 1 ? "s" : ""}`;
       const result =
@@ -2503,9 +2514,18 @@ export function notificationContent(
             : [
                 `L'équipe en est à ${team} sur ${target}${targetDay ? ` d'ici le ${targetDay}` : ""}. Chaque artisan validé compte.`,
               ]),
+          // Conseils du coach tirés des comptes rendus (ADR 0398), s'ils sont prêts.
+          ...(tips.length
+            ? [
+                `${tips.length > 1 ? `${tips.length} conseils` : "Un conseil"} pour cette semaine :`,
+                ...tips.map((tip, i) => `${i + 1}. ${tip.title} : ${tip.text}`),
+              ]
+            : []),
         ],
         quote: null,
-        cta: { label: "Voir mes résultats", url: link("/commercial/resultats") },
+        cta: tips.length
+          ? { label: "Voir mon bilan", url: link("/commercial/semaine") }
+          : { label: "Voir mes gains", url: link("/commercial/resultats") },
       };
     }
   }

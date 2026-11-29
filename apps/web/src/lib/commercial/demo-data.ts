@@ -744,6 +744,30 @@ function rpc(name: string, args?: Record<string, unknown>): unknown {
       return BONUSES();
     case "my_launch_plan":
       return LAUNCH_PLAN();
+    case "commercial_week_review":
+      // Bilan du lundi (ADR 0398), données fictives de la maquette du lot 87.
+      return {
+        week_start: day(-((new Date(`${day(0)}T12:00:00Z`).getUTCDay() + 6) % 7)),
+        stats: { visites: 14, inscrits: 4, valides: 3 },
+        feedback: null,
+        tips: [
+          {
+            title: "Passez le matin chez les plombiers",
+            text: "Vos 4 inscriptions de la semaine sont toutes venues avant 10 h. L'après-midi, 7 visites sur 8 sans suite.",
+            source: "D'après vos comptes rendus du mardi au jeudi",
+          },
+          {
+            title: "Préparez la décennale avant le rendez-vous",
+            text: "Deux dossiers se sont arrêtés sur l'attestation. Demandez-la au téléphone, la veille.",
+            source: "2 comptes rendus",
+          },
+          {
+            title: "« Trop cher » revient 5 fois",
+            text: "Essayez la réponse du chantier qui rembourse l'année : elle a marché mercredi.",
+            source: "Compte rendu de mercredi",
+          },
+        ],
+      };
     case "commercial_gains":
       return GAINS();
     case "commercial_statements_list":

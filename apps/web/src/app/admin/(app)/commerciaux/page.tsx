@@ -2,6 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { CommercialAlertSettingsCard } from "@/components/admin/commercial-alert-settings";
+import { CommercialCoachCard, type CoachDashboard } from "@/components/admin/commercial-coach-card";
 import { CommercialStatementsCard } from "@/components/admin/commercial-statements-card";
 import { getAdminStatements, monthParam } from "@/lib/admin/commercial-statements";
 import { CommercialInviteForm, CommercialStatusForm } from "@/components/admin/commercial-forms";
@@ -85,6 +86,7 @@ export default async function AdminCommercialsPage({
     { data: onboardingData },
     { data: alertSettings },
     statements,
+    { data: coach },
   ] = await Promise.all([
     supabase.rpc("admin_commercials_dashboard"),
     supabase.rpc("admin_prospects_summary"),
@@ -105,6 +107,8 @@ export default async function AdminCommercialsPage({
       .maybeSingle(),
     // Relevés et virements du mois (ADR 0397).
     getAdminStatements(supabase, month),
+    // Coach IA des conseillers : coûts du mois et plafonds (ADR 0398).
+    supabase.rpc("admin_commercial_coach"),
   ]);
   const onboarding = onboardingRowsSchema.safeParse(onboardingData);
   const commercials = data ?? [];
@@ -136,6 +140,9 @@ export default async function AdminCommercialsPage({
         />
       )}
       {alertSettings && <CommercialAlertSettingsCard settings={alertSettings} />}
+      {coach && typeof coach === "object" && "settings" in coach && (
+        <CommercialCoachCard data={coach as unknown as CoachDashboard} />
+      )}
       {demoLink && (
         <CommercialDemoCard
           url={`${env.NEXT_PUBLIC_SITE_URL}/commercial/demo/${demoLink.key}`}

@@ -56,7 +56,7 @@ Il avance si le commercial parle de choisir ses chantiers (zone, métiers, dispo
   },
 };
 
-function personaPrompt(persona: TrainingPersona): string {
+export function personaPrompt(persona: TrainingPersona): string {
   const p = PERSONAS[persona];
   return `Tu joues un artisan du bâtiment dans un exercice d'entraînement : un commercial de MENAO (plateforme qui met en relation particuliers et artisans, avec un outil de devis, paiements et suivi de chantier) vient te présenter le service. Le commercial sait que tu es une IA : c'est un entraînement.
 
