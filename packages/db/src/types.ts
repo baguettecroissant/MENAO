@@ -2515,6 +2515,70 @@ export type Database = {
           },
         ];
       };
+      commercial_announcement_reads: {
+        Row: {
+          announcement_id: string;
+          read_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          announcement_id: string;
+          read_at?: string;
+          user_id: string;
+        };
+        Update: {
+          announcement_id?: string;
+          read_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_announcement_reads_announcement_id_fkey";
+            columns: ["announcement_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_announcements";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      commercial_announcements: {
+        Row: {
+          author_name: string | null;
+          body: string;
+          created_by: string | null;
+          id: string;
+          important: boolean;
+          link_label: string | null;
+          link_url: string | null;
+          published_at: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_name?: string | null;
+          body: string;
+          created_by?: string | null;
+          id?: string;
+          important?: boolean;
+          link_label?: string | null;
+          link_url?: string | null;
+          published_at?: string;
+          title: string;
+        };
+        Update: {
+          author_name?: string | null;
+          body?: string;
+          created_by?: string | null;
+          id?: string;
+          important?: boolean;
+          link_label?: string | null;
+          link_url?: string | null;
+          published_at?: string;
+          title?: string;
+        };
+        Relationships: [];
+      };
       commercial_appointments: {
         Row: {
           address: string | null;
@@ -2583,17 +2647,20 @@ export type Database = {
           artisan_id: string;
           commercial_id: string;
           created_at: string;
+          via: string;
         };
         ComputedFields: never;
         Insert: {
           artisan_id: string;
           commercial_id: string;
           created_at?: string;
+          via?: string;
         };
         Update: {
           artisan_id?: string;
           commercial_id?: string;
           created_at?: string;
+          via?: string;
         };
         Relationships: [
           {
@@ -2891,6 +2958,43 @@ export type Database = {
           },
         ];
       };
+      commercial_challenges: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          ended_at: string | null;
+          ends_on: string;
+          id: string;
+          reward: string | null;
+          starts_on: string;
+          target: number;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          ended_at?: string | null;
+          ends_on: string;
+          id?: string;
+          reward?: string | null;
+          starts_on: string;
+          target: number;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          ended_at?: string | null;
+          ends_on?: string;
+          id?: string;
+          reward?: string | null;
+          starts_on?: string;
+          target?: number;
+          title?: string;
+        };
+        Relationships: [];
+      };
       commercial_coach_settings: {
         Row: {
           id: boolean;
@@ -3009,6 +3113,89 @@ export type Database = {
             columns: ["commercial_id"];
             isOneToOne: false;
             referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      commercial_hot_contacts: {
+        Row: {
+          artisan_id: string | null;
+          city: string | null;
+          claimed_at: string | null;
+          claimed_by: string | null;
+          company: string | null;
+          created_at: string;
+          done_at: string | null;
+          email: string | null;
+          first_name: string | null;
+          id: string;
+          offered_at: string;
+          phone: string | null;
+          postal_code: string | null;
+          sector_commercials: string[];
+          source: string;
+          ticket_id: string | null;
+          trade: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id?: string | null;
+          city?: string | null;
+          claimed_at?: string | null;
+          claimed_by?: string | null;
+          company?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          email?: string | null;
+          first_name?: string | null;
+          id?: string;
+          offered_at?: string;
+          phone?: string | null;
+          postal_code?: string | null;
+          sector_commercials?: string[];
+          source: string;
+          ticket_id?: string | null;
+          trade?: string | null;
+        };
+        Update: {
+          artisan_id?: string | null;
+          city?: string | null;
+          claimed_at?: string | null;
+          claimed_by?: string | null;
+          company?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          email?: string | null;
+          first_name?: string | null;
+          id?: string;
+          offered_at?: string;
+          phone?: string | null;
+          postal_code?: string | null;
+          sector_commercials?: string[];
+          source?: string;
+          ticket_id?: string | null;
+          trade?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_hot_contacts_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_hot_contacts_claimed_by_fkey";
+            columns: ["claimed_by"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_hot_contacts_ticket_id_fkey";
+            columns: ["ticket_id"];
+            isOneToOne: true;
+            referencedRelation: "tickets";
             referencedColumns: ["id"];
           },
         ];
@@ -7658,6 +7845,10 @@ export type Database = {
           occurred_at: string;
         }[];
       };
+      admin_add_commercial_zone: {
+        Args: { p_code: string; p_commercial: string };
+        Returns: undefined;
+      };
       admin_add_reference: {
         Args: { p_code: string; p_kind: string; p_label: string; p_trade_code?: string };
         Returns: undefined;
@@ -7747,6 +7938,7 @@ export type Database = {
         }[];
       };
       admin_commercial_detail: { Args: { p_id: string }; Returns: Json };
+      admin_commercial_funnel: { Args: { p_from: string; p_to: string }; Returns: Json };
       admin_commercial_pace: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_commercial_statement: { Args: { p_id: string }; Returns: Json };
       admin_commercial_statements: { Args: { p_month?: string }; Returns: Json };
@@ -7787,6 +7979,16 @@ export type Database = {
         Returns: undefined;
       };
       admin_copy_launch_tasks: { Args: { p_from: string; p_to: string }; Returns: number };
+      admin_create_challenge: {
+        Args: {
+          p_ends_on: string;
+          p_reward?: string;
+          p_starts_on: string;
+          p_target: number;
+          p_title: string;
+        };
+        Returns: string;
+      };
       admin_create_test_code: {
         Args: { p_code: string; p_days: number; p_max_uses: number };
         Returns: string;
@@ -7801,15 +8003,18 @@ export type Database = {
         Returns: undefined;
       };
       admin_decline_candidate: { Args: { p_id: string }; Returns: undefined };
+      admin_delete_announcement: { Args: { p_id: string }; Returns: undefined };
       admin_delete_launch_member: { Args: { p_id: string }; Returns: undefined };
       admin_delete_launch_task: { Args: { p_id: string }; Returns: undefined };
       admin_delete_test_account: { Args: { p_artisan_id: string }; Returns: undefined };
       admin_disable_test_code: { Args: { p_id: string }; Returns: undefined };
       admin_draw_spot_checks: { Args: Record<PropertyKey, never>; Returns: number };
+      admin_end_challenge: { Args: { p_id: string }; Returns: undefined };
       admin_grant_voice_minutes: {
         Args: { p_artisan_id: string; p_minutes: number; p_note: string };
         Returns: undefined;
       };
+      admin_hot_contacts: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_import_launch_plan: { Args: { p_plan: Json }; Returns: Json };
       admin_import_prospects: { Args: { p_rows: Json }; Returns: number };
       admin_launch_accounts: {
@@ -7940,7 +8145,28 @@ export type Database = {
           ville: string;
         }[];
       };
+      admin_prospect_coverage: {
+        Args: { p_departement?: string };
+        Returns: {
+          code_postal: string;
+          commune: string;
+          covered: number;
+          lat: number;
+          lon: number;
+          total: number;
+        }[];
+      };
       admin_prospects_summary: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_publish_announcement: {
+        Args: {
+          p_body: string;
+          p_important?: boolean;
+          p_link_label?: string;
+          p_link_url?: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
       admin_radiate_artisan: {
         Args: { p_artisan_id: string; p_reason: string };
         Returns: undefined;
@@ -8787,6 +9013,20 @@ export type Database = {
         };
         Returns: string;
       };
+      commercial_announcements: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          author_name: string;
+          body: string;
+          id: string;
+          important: boolean;
+          link_label: string;
+          link_url: string;
+          published_at: string;
+          read: boolean;
+          title: string;
+        }[];
+      };
       commercial_artisan_alerts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -8825,7 +9065,9 @@ export type Database = {
         }[];
       };
       commercial_cancel_appointment: { Args: { p_id: string }; Returns: undefined };
+      commercial_claim_hot_contact: { Args: { p_id: string }; Returns: undefined };
       commercial_copilot_context: { Args: { p_id: string }; Returns: Json };
+      commercial_current_challenge: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_day: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -8844,6 +9086,24 @@ export type Database = {
       commercial_end_tour: { Args: { p_tour: string }; Returns: undefined };
       commercial_follow_prospect: { Args: { p_id: string }; Returns: undefined };
       commercial_gains: { Args: Record<PropertyKey, never>; Returns: Json };
+      commercial_hot_contacts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          city: string;
+          claimed_at: string;
+          company: string;
+          first_name: string;
+          free_at: string;
+          id: string;
+          in_sector: boolean;
+          offered_at: string;
+          phone: string;
+          source: string;
+          state: string;
+          steps: string[];
+          trade: string;
+        }[];
+      };
       commercial_issue_invoice: { Args: { p_statement: string }; Returns: string };
       commercial_keep_found_phone: {
         Args: { p_phone: string; p_prospect: string; p_source: string };
@@ -8935,6 +9195,8 @@ export type Database = {
           total: number;
         }[];
       };
+      commercial_read_announcement: { Args: { p_id: string }; Returns: undefined };
+      commercial_release_hot_contact: { Args: { p_id: string }; Returns: undefined };
       commercial_release_prospect: { Args: { p_id: string }; Returns: undefined };
       commercial_results: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_save_billing: {
@@ -9990,7 +10252,9 @@ export type Database = {
         | "conseiller_relance"
         | "conseiller_fin_essai"
         | "conseiller_lien"
-        | "conseiller_releve";
+        | "conseiller_releve"
+        | "conseiller_contact"
+        | "conseiller_annonce";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -10354,6 +10618,8 @@ export const Constants = {
         "conseiller_fin_essai",
         "conseiller_lien",
         "conseiller_releve",
+        "conseiller_contact",
+        "conseiller_annonce",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

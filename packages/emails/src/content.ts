@@ -114,6 +114,9 @@ export const NOTIFICATION_TYPES = [
   "conseiller_lien",
   // Relevé mensuel des primes d'un conseiller, le 25 (ADR 0397).
   "conseiller_releve",
+  // Contact chaud du secteur, annonce MENAO importante (ADR 0399).
+  "conseiller_contact",
+  "conseiller_annonce",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -2286,6 +2289,43 @@ export function notificationContent(
           label: "Voir mon relevé",
           url: link(id ? `/commercial/resultats/releve/${id}` : "/commercial/resultats"),
         },
+      };
+    }
+    case "conseiller_contact": {
+      // Contact chaud dans le secteur du conseiller (ADR 0399) : réservé 48 h à son secteur.
+      const name = text(data, "entreprise") ?? "Un artisan";
+      const pub = data.source === "pub";
+      const title = `Contact chaud : ${name}`;
+      return {
+        subject: title,
+        preview: pub
+          ? "Venu de nos publicités : 50 € à la validation s'il s'inscrit avec vous."
+          : "Il a commencé son inscription sans la finir. Réservé 48 h à votre secteur.",
+        title,
+        paragraphs: [
+          hello(ctx.firstName),
+          pub
+            ? `${name}, dans votre secteur, est venu de nos publicités. Il vous est réservé pendant 48 heures : appelez-le dans la journée.`
+            : `${name}, dans votre secteur, a commencé son inscription sans la finir. Il vous est réservé pendant 48 heures : appelez-le dans la journée.`,
+          "Touchez « Je m'en occupe » pour voir son numéro et ce qui lui manque.",
+        ],
+        quote: null,
+        cta: { label: "Voir le contact", url: link("/commercial/contacts-chauds") },
+      };
+    }
+    case "conseiller_annonce": {
+      // Annonce MENAO importante (ADR 0399).
+      const title = text(data, "titre") ?? "Une annonce de MENAO";
+      return {
+        subject: `Annonce MENAO : ${title}`,
+        preview: "À lire dans votre espace.",
+        title,
+        paragraphs: [
+          hello(ctx.firstName),
+          "L'équipe MENAO a publié une annonce importante dans votre espace.",
+        ],
+        quote: null,
+        cta: { label: "Lire l'annonce", url: link("/commercial/annonces") },
       };
     }
     case "conseiller_urssaf": {

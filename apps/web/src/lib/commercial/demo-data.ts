@@ -744,6 +744,58 @@ function rpc(name: string, args?: Record<string, unknown>): unknown {
       return BONUSES();
     case "my_launch_plan":
       return LAUNCH_PLAN();
+    // Équipe (ADR 0399), données fictives de la maquette du lot 88.
+    case "commercial_hot_contacts":
+      return [
+        ["Plomberie du Port", "inscription", "Plombier", "Nice", ["documents", "paiements"]],
+        ["Élec Riquier", "pub", "Électricien", "Nice", ["documents"]],
+        ["Façades du Paillon", "rappel", "Façadier", "Nice", []],
+      ].map(([company, source, trade, city, steps], i) => ({
+        id: id(980 + i),
+        source,
+        company,
+        trade,
+        city,
+        offered_at: at(0, "08:00"),
+        state: "libre",
+        free_at: null,
+        in_sector: true,
+        first_name: null,
+        phone: null,
+        steps,
+        claimed_at: null,
+      }));
+    case "commercial_announcements":
+      return [
+        {
+          id: id(990),
+          title: "Nouveaux prix des formules",
+          body: "Base 150 €, Premium 350 €, Ultimate 950 € par mois. Les primes d'abonnement ne changent pas : 30, 100 et 200 €.",
+          link_url: "/commercial/guide",
+          link_label: "Voir le guide",
+          important: true,
+          author_name: "Mickaël",
+          published_at: at(0, "08:30"),
+          read: false,
+        },
+      ];
+    case "commercial_current_challenge":
+      return {
+        id: id(991),
+        title: "50 artisans validés ensemble",
+        target: 50,
+        starts_on: `${month(0)}-01`,
+        ends_on: day(12),
+        reward: "un dîner d'équipe à Nice",
+        ended: false,
+        done: 31,
+        members: [
+          { nom: "Inès M.", me: false, valides: 11 },
+          { nom: "Léa F.", me: false, valides: 4 },
+          { nom: "Sarah K.", me: true, valides: 9 },
+          { nom: "Thomas R.", me: false, valides: 7 },
+        ],
+      };
     case "commercial_week_review":
       // Bilan du lundi (ADR 0398), données fictives de la maquette du lot 87.
       return {

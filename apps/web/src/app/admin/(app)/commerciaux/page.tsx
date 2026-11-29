@@ -4,6 +4,14 @@ import { z } from "zod";
 import { CommercialAlertSettingsCard } from "@/components/admin/commercial-alert-settings";
 import { CommercialCoachCard, type CoachDashboard } from "@/components/admin/commercial-coach-card";
 import { CommercialStatementsCard } from "@/components/admin/commercial-statements-card";
+import {
+  AnnouncementAdminCard,
+  ChallengeAdminCard,
+  HotContactsAdminCard,
+  type AdminAnnouncement,
+  type HotAdmin,
+} from "@/components/admin/commercial-team-cards";
+import { parseChallenge } from "@/lib/commercial/team";
 import { getAdminStatements, monthParam } from "@/lib/admin/commercial-statements";
 import { CommercialInviteForm, CommercialStatusForm } from "@/components/admin/commercial-forms";
 import {
@@ -87,6 +95,9 @@ export default async function AdminCommercialsPage({
     { data: alertSettings },
     statements,
     { data: coach },
+    { data: hot },
+    { data: recentAnnouncements },
+    { data: challengeData },
   ] = await Promise.all([
     supabase.rpc("admin_commercials_dashboard"),
     supabase.rpc("admin_prospects_summary"),
@@ -109,7 +120,16 @@ export default async function AdminCommercialsPage({
     getAdminStatements(supabase, month),
     // Coach IA des conseillers : coûts du mois et plafonds (ADR 0398).
     supabase.rpc("admin_commercial_coach"),
+    // Équipe (ADR 0399) : contacts chauds, annonces publiées, défi en cours.
+    supabase.rpc("admin_hot_contacts"),
+    supabase
+      .from("commercial_announcements")
+      .select("id, title, published_at, important")
+      .order("published_at", { ascending: false })
+      .limit(5),
+    supabase.rpc("commercial_current_challenge"),
   ]);
+  const challenge = parseChallenge(challengeData);
   const onboarding = onboardingRowsSchema.safeParse(onboardingData);
   const commercials = data ?? [];
   const demoLink = demo?.[0] ?? null;
@@ -133,6 +153,25 @@ export default async function AdminCommercialsPage({
       />
       {amountsNotSet && <Alert tone="info">{tr.settings.notSet}</Alert>}
       {onboarding.success && <CommercialOnboardingCard rows={onboarding.data} />}
+      {hot && typeof hot === "object" && "rows" in hot && (
+        <HotContactsAdminCard data={hot as unknown as HotAdmin} />
+      )}
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+        <AnnouncementAdminCard recent={(recentAnnouncements ?? []) as AdminAnnouncement[]} />
+        <ChallengeAdminCard
+          current={
+            challenge
+              ? {
+                  id: challenge.id,
+                  title: challenge.title,
+                  done: challenge.done,
+                  target: challenge.target,
+                  ended: challenge.ended,
+                }
+              : null
+          }
+        />
+      </div>
       {statements && (
         <CommercialStatementsCard
           month={month}
