@@ -2,12 +2,14 @@ import {
   addDays,
   agendaItemsFrom,
   availabilityStatus,
+  mondayOf,
   blockedSlotError,
   parisLocalToDate,
   parisToday,
   suggestSlots,
   type Absence,
   type AgendaItem,
+  type AgendaMove,
   type AvailabilityStatus,
   type HoursRange,
   type Weekday,
@@ -373,5 +375,241 @@ export async function addBlockedSlot(
 /** F-44 « Libérer » un créneau bloqué. Renvoie le message d'erreur, ou null. */
 export async function deleteBlockedSlot(id: string): Promise<string | null> {
   const { error } = await supabase.rpc("delete_artisan_blocked_slot", { p_id: id });
+  return error ? rpcError(error) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Agenda de l'appli (F-202) : période quelconque, choix de la saisie rapide, enregistrements.
+// ---------------------------------------------------------------------------
+
+/** Éléments, horaires et absences d'une période (vue Jour : la semaine ; vue Mois : le mois). */
+export type AgendaRange = Omit<AgendaWeek, "monday"> & { first: string; last: string };
+
+/**
+ * Période de l'agenda, du premier au dernier jour inclus, avec les droits du compte (RLS). Pages
+ * d'exemple : les semaines d'exemple mises bout à bout. Null en cas d'erreur.
+ */
+export async function loadAgendaRange(first: string, last: string): Promise<AgendaRange | null> {
+  if (examplesActive()) {
+    const weeks: AgendaWeek[] = [];
+    for (let monday = mondayOf(first); monday <= last; monday = addDays(monday, 7)) {
+      weeks.push(exampleAgendaWeek(monday));
+    }
+    const base = weeks[0];
+    if (!base) return null;
+    return {
+      ...base,
+      first,
+      last,
+      items: weeks.flatMap((w) => w.items),
+      absences: weeks.flatMap((w) => w.absences),
+    };
+  }
+  const artisan = await myArtisan();
+  if (!artisan) return null;
+  const today = parisToday();
+  const [hours, items, absences, upcoming] = await Promise.all([
+    fetchHours(artisan.id),
+    fetchItems(
+      artisan.id,
+      parisLocalToDate(first, "00:00"),
+      parisLocalToDate(addDays(last, 1), "00:00"),
+    ),
+    fetchAbsences(artisan.id, first, last),
+    fetchAbsences(artisan.id, today),
+  ]);
+  if (!items) return null;
+  const secretary = await fetchSecretaryBookings(
+    items.flatMap((i) => (i.kind === "creneau" ? [i.seriesId ?? i.id] : [])),
+  );
+  return {
+    first,
+    last,
+    today,
+    availability: availabilityStatus({
+      paused: artisan.paused,
+      availableFrom: artisan.available_from,
+      absences: upcoming,
+      today,
+    }),
+    hours,
+    items: items.map((i) => ({ ...i, secretary: secretary.get(i.seriesId ?? i.id) ?? null })),
+    absences,
+  };
+}
+
+/** Demande qui attend une visite, ou chantier à planifier (saisie rapide). */
+export type AgendaChoice = { id: string; label: string; place: string | null };
+/** Client et adresse d'un chantier (fiche). */
+export type AgendaChantierInfo = {
+  client: string | null;
+  adresse: string | null;
+  place: string | null;
+};
+
+const NOT_PLANNABLE = new Set(["annule", "cloture", "devis_refuse"]);
+
+/** Demandes qui attendent une visite, chantiers à planifier, client et adresse des chantiers. */
+export async function loadAgendaChoices(): Promise<{
+  requests: AgendaChoice[];
+  chantiers: AgendaChoice[];
+  chantierInfo: Record<string, AgendaChantierInfo>;
+}> {
+  const empty = { requests: [], chantiers: [], chantierInfo: {} };
+  if (examplesActive()) return empty;
+  const [inbox, chantiers] = await Promise.all([
+    supabase.rpc("artisan_inbox"),
+    supabase.rpc("artisan_chantiers"),
+  ]);
+  if (inbox.error || chantiers.error) return empty;
+  const now = new Date();
+  const place = (cp: string | null, ville: string | null) =>
+    [cp, ville].filter(Boolean).join(" ") || null;
+  const withChantier = new Set((chantiers.data ?? []).map((c) => c.request_id));
+  return {
+    requests: (inbox.data ?? [])
+      .filter(
+        (r) =>
+          !withChantier.has(r.request_id) &&
+          ((r.status === "envoyee" && new Date(r.expires_at) > now) || r.status === "acceptee"),
+      )
+      .map((r) => ({
+        id: r.request_id,
+        label: [r.client_first_name, r.summary || r.trade_label].filter(Boolean).join(" · "),
+        place: place(r.code_postal, r.ville_nom),
+      })),
+    chantiers: (chantiers.data ?? [])
+      .filter((c) => !NOT_PLANNABLE.has(c.status))
+      .map((c) => ({
+        id: c.chantier_id,
+        label: [c.title, c.client_last_name || c.client_first_name].filter(Boolean).join(" · "),
+        place: place(c.code_postal, c.ville_nom),
+      })),
+    chantierInfo: Object.fromEntries(
+      (chantiers.data ?? []).map((c) => [
+        c.chantier_id,
+        {
+          client: [c.client_first_name, c.client_last_name].filter(Boolean).join(" ") || null,
+          adresse: c.adresse || null,
+          place: place(c.code_postal, c.ville_nom),
+        },
+      ]),
+    ),
+  };
+}
+
+/** Prévient le client des jours de travaux à jour (une seule notification s'ils changent vite). */
+async function notifyWorkDays(chantierId: string): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_notify_work_days", { p_chantier_id: chantierId });
+  return error ? rpcError(error) : null;
+}
+
+/** Déplacer ou allonger une visite, un jour de travaux ou un créneau. Erreur, ou null. */
+export async function moveAgendaItem(move: AgendaMove, notify: boolean): Promise<string | null> {
+  if (move.kind === "visite") {
+    const { error } = await supabase.rpc("artisan_update_appointment", {
+      p_chantier_id: move.chantierId,
+      p_date: move.date,
+      p_time: move.time,
+      p_duration_minutes: move.durationMinutes,
+    });
+    return error ? rpcError(error) : null;
+  }
+  if (move.kind === "chantier") {
+    const { error } = await supabase.rpc("artisan_save_work_slot", {
+      p_id: move.id,
+      p_chantier_id: move.chantierId,
+      p_date: move.date,
+      p_start: move.start,
+      p_end: move.end,
+    });
+    if (error) return rpcError(error);
+    return notify ? notifyWorkDays(move.chantierId) : null;
+  }
+  const { data: slot } = await supabase
+    .from("artisan_blocked_slots")
+    .select("label, place, repeat_until")
+    .eq("id", move.id)
+    .maybeSingle();
+  return savePersonalSlot({
+    id: move.id,
+    date: move.date,
+    start: move.start,
+    end: move.end,
+    label: slot?.label ?? "",
+    place: slot?.place ?? "",
+    repeatUntil: slot?.repeat_until ?? null,
+  });
+}
+
+/** Visite chez le client d'une demande (crée le chantier, comme « Fixer un rendez-vous »). */
+export async function createVisit(input: {
+  requestId: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+}): Promise<string | null> {
+  const { data: chantierId, error } = await supabase.rpc("artisan_fix_appointment", {
+    p_request_id: input.requestId,
+    p_date: input.date,
+    p_time: input.time,
+  });
+  if (error) return rpcError(error);
+  if (input.durationMinutes === 60 || !chantierId) return null;
+  const { error: e } = await supabase.rpc("artisan_update_appointment", {
+    p_chantier_id: chantierId,
+    p_date: input.date,
+    p_time: input.time,
+    p_duration_minutes: input.durationMinutes,
+  });
+  return e ? rpcError(e) : null;
+}
+
+/** Un ou plusieurs jours de travaux d'un chantier, mêmes horaires. */
+export async function planWorkDays(input: {
+  chantierId: string;
+  days: string[];
+  start: string;
+  end: string;
+  notify: boolean;
+}): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_plan_work_days", {
+    p_chantier_id: input.chantierId,
+    p_days: input.days,
+    p_start: input.start,
+    p_end: input.end,
+  });
+  if (error) return rpcError(error);
+  return input.notify ? notifyWorkDays(input.chantierId) : null;
+}
+
+/** Retirer un jour de travaux (le client est prévenu des dates restantes). */
+export async function deleteWorkDay(id: string, chantierId: string): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_delete_work_slot", { p_id: id });
+  if (error) return rpcError(error);
+  return notifyWorkDays(chantierId);
+}
+
+/** Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. */
+export async function savePersonalSlot(input: {
+  id?: string;
+  date: string;
+  start: string;
+  end: string;
+  label: string;
+  place: string;
+  repeatUntil: string | null;
+}): Promise<string | null> {
+  const label = input.label.trim().slice(0, 80);
+  const place = input.place.trim().slice(0, 120);
+  const { error } = await supabase.rpc("save_artisan_blocked_slot", {
+    ...(input.id ? { p_id: input.id } : {}),
+    p_date: input.date,
+    p_start: input.start,
+    p_end: input.end,
+    ...(label ? { p_label: label } : {}),
+    ...(place ? { p_place: place } : {}),
+    ...(input.repeatUntil ? { p_repeat_until: input.repeatUntil } : {}),
+  });
   return error ? rpcError(error) : null;
 }
