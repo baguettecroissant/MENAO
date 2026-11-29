@@ -40,6 +40,10 @@ const PROTECTED_PREFIXES = [
   "/factures",
   "/receptions",
   "/signalements",
+  // Mon compte et échanges : renvoi vers la connexion dès l'entrée, avant l'écran de chargement
+  // (ADR 0404).
+  "/compte",
+  "/echanges",
   "/notifications",
   "/nouveau-mot-de-passe",
   "/admin",
@@ -158,6 +162,8 @@ export const config = {
     "/factures/:path*",
     "/receptions/:path*",
     "/signalements/:path*",
+    "/compte/:path*",
+    "/echanges/:path*",
     "/notifications",
     "/nouveau-mot-de-passe",
     "/admin/:path*",

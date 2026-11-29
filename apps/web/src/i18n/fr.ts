@@ -16,6 +16,8 @@ const SPAM_HINT =
 
 /** Textes de l'interface, centralisés (CLAUDE.md : pas de chaînes en dur dispersées). */
 export const fr = {
+  /** Écran de chargement affiché dès le clic, le temps que la page arrive (ADR 0404). */
+  pageLoading: "Chargement de la page…",
   /** Cadrage de la photo de profil avant l'envoi (ADR 0202). */
   avatarFramer: {
     title: "Cadrer votre photo",
