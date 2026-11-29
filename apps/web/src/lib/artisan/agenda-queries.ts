@@ -6,8 +6,11 @@ import { addDays, parisLocalToDate } from "@menao/core";
 import { queryOptions } from "@tanstack/react-query";
 import { fetchAbsences, fetchActivity, fetchAgendaItems, type AgendaClient } from "./agenda-data";
 
-/** Toutes les données de l'agenda : à relire après un changement. */
-export const AGENDA_KEY = ["agenda"] as const;
+/** Toutes les données de l'espace pro en cache (mode appli) : à relire après un changement. */
+export const PRO_KEY = ["pro"] as const;
+
+/** Toutes les données de l'agenda. */
+export const AGENDA_KEY = [...PRO_KEY, "agenda"] as const;
 
 export const agendaItemsKey = (artisanId: string, first: string, last: string) =>
   [...AGENDA_KEY, "elements", artisanId, first, last] as const;
@@ -15,10 +18,12 @@ export const agendaItemsKey = (artisanId: string, first: string, last: string) =
 export const agendaAbsencesKey = (artisanId: string, first: string, last: string) =>
   [...AGENDA_KEY, "absences", artisanId, first, last] as const;
 
-/** Demandes et chantiers (titres, lieux) : lus une fois pour toutes les périodes. */
+/** Demandes et chantiers de l'entreprise : partagés par l'agenda, l'accueil et les demandes. */
+export const proActivityKey = (artisanId: string) => [...PRO_KEY, "activite", artisanId] as const;
+
 export const agendaActivityQuery = (supabase: AgendaClient, artisanId: string) =>
   queryOptions({
-    queryKey: [...AGENDA_KEY, "activite", artisanId] as const,
+    queryKey: proActivityKey(artisanId),
     queryFn: () => fetchActivity(supabase),
   });
 
