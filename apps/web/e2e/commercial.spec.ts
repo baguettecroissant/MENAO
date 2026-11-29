@@ -80,6 +80,16 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
     page.getByText("Les montants des primes ne sont pas encore fixés par l'équipe MENAO."),
   ).toBeVisible();
 
+  // Coach de poche (ADR 0398) : la prochaine action en tête d'Aujourd'hui (règles, sans IA),
+  // les objections courantes, le bilan du lundi pas encore arrivé.
+  await page.goto("/commercial/journee");
+  await expect(page.getByText("Votre prochaine action")).toBeVisible();
+  await page.getByRole("link", { name: /Une objection/ }).click();
+  await expect(page.getByRole("heading", { name: "Une objection ?", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "C'est trop cher" })).toBeVisible();
+  await page.goto("/commercial/semaine");
+  await expect(page.getByText("Le bilan arrive le lundi matin.")).toBeVisible();
+
   // Informations de facturation (ADR 0397) : contrôlées, puis enregistrées. Données fictives.
   await page.goto("/commercial/facturation");
   await expect(

@@ -1086,6 +1086,20 @@ describe("dossier et documents de l'artisan (F-50, F-51)", () => {
     expect(notificationContent("conseiller_lien", { entreprise: "PAILLON" }, pro).cta.url).toBe(
       "https://menao.example/commercial/inscriptions",
     );
+    const week = notificationContent(
+      "conseiller_semaine",
+      {
+        semaine: "2027-02-01",
+        valides: 3,
+        objectif: 3,
+        conseils: [
+          { title: "Le matin", text: "Vos inscriptions viennent avant 10 h.", source: "Mardi" },
+        ],
+      },
+      pro,
+    );
+    expect(week.paragraphs).toContain("1. Le matin : Vos inscriptions viennent avant 10 h.");
+    expect(week.cta.url).toBe("https://menao.example/commercial/semaine");
     const releve = notificationContent(
       "conseiller_releve",
       { statement_id: ids.request_id, total_centimes: 14000, primes: 2 },

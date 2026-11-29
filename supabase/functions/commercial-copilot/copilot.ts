@@ -218,10 +218,10 @@ Tâche : mets en forme le compte rendu que le commercial vient de dicter après 
 - message_suivi : un court message WhatsApp ou SMS (400 caractères au plus) que le commercial ${firstName} peut envoyer à l'artisan après l'échange : remerciement, ce qui a été convenu, [lien] si c'est utile, signé « ${firstName}, MENAO ». null si ne_plus_contacter ou si aucun message n'a de sens.`;
 }
 
-type Attempt<T> = { value: T | null; violations: CopilotViolation[] };
+export type Attempt<T> = { value: T | null; violations: CopilotViolation[] };
 
 /** Appel au modèle en sortie structurée ; métriques cumulées dans `run`. */
-async function callModel(
+export async function callModel(
   llm: LlmConfig,
   guide: string,
   task: string,
@@ -267,7 +267,7 @@ async function callModel(
 }
 
 /** Jusqu'à deux essais : le second nomme les règles enfreintes par le premier. */
-async function generate<T>(
+export async function generate<T>(
   llm: LlmConfig,
   guide: string,
   task: string,

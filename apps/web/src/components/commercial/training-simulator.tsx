@@ -20,6 +20,7 @@ import { Bubble, Composer, Typing } from "@/components/assistant/assistant-ui";
 import { Alert, Button, Card, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { invokeFunction } from "@/lib/project/client";
+import { VoiceTraining, voiceTrainingAvailable } from "./coach/voice-training";
 import { createClient } from "@/lib/supabase/client";
 
 const t = fr.commercialTraining;
@@ -29,7 +30,7 @@ type TrainResult =
   | { status: "ok"; review: TrainingReview }
   | { status: string };
 
-async function invokeTraining(body: Record<string, unknown>) {
+export async function invokeTraining(body: Record<string, unknown>) {
   const result = await invokeFunction<TrainResult & { status: string }>(
     createClient(),
     "commercial-copilot",
@@ -52,20 +53,32 @@ async function invokeTraining(body: Record<string, unknown>) {
 export function TrainingSimulator({
   aside = null,
   candidateId,
+  voice = true,
 }: {
   aside?: ReactNode;
   /** Test de vente en entretien (ADR 0380) : la note va sur la fiche du candidat. */
   candidateId?: string;
+  /** Entraînement à voix haute proposé (ADR 0398) ; jamais pour un candidat. */
+  voice?: boolean;
 }) {
   const [persona, setPersona] = useState<TrainingPersona | null>(null);
   const [session, setSession] = useState(0);
+  const [aloud, setAloud] = useState(false);
+  const withVoice = voice && !candidateId && voiceTrainingAvailable;
 
   // Refonte « Nette » (lot 51, maquette ComEntrainementNette) : l'échange à gauche, les artisans
   // à choisir à droite (changer d'artisan recommence l'échange).
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="order-2 min-w-0 lg:order-1">
-        {persona ? (
+        {persona && withVoice && aloud ? (
+          <VoiceTraining
+            key={`voix-${persona}-${session}`}
+            persona={persona}
+            onRestart={() => setSession((s) => s + 1)}
+            onChange={() => setPersona(null)}
+          />
+        ) : persona ? (
           <Session
             key={`${persona}-${session}`}
             persona={persona}
@@ -87,6 +100,32 @@ export function TrainingSimulator({
           <h2 id="training-choose" className="pb-2 text-[1.0625rem] font-bold tracking-tight">
             {t.choose}
           </h2>
+          {withVoice && (
+            <div
+              role="radiogroup"
+              aria-label={fr.commercialCoach.voice.mode}
+              className="mb-2 grid grid-cols-2 gap-1 rounded-full bg-background p-1"
+            >
+              {[
+                [false, fr.commercialCoach.voice.written],
+                [true, fr.commercialCoach.voice.aloud],
+              ].map(([value, label]) => (
+                <button
+                  key={String(value)}
+                  type="button"
+                  role="radio"
+                  aria-checked={aloud === value}
+                  onClick={() => {
+                    setAloud(value as boolean);
+                    setSession((s) => s + 1);
+                  }}
+                  className={`rounded-full px-3 py-1.5 text-sm font-semibold ${aloud === value ? "bg-surface shadow-card" : "text-muted-foreground"} ${focusRing}`}
+                >
+                  {label as string}
+                </button>
+              ))}
+            </div>
+          )}
           <ul className="flex flex-col">
             {TRAINING_PERSONAS.map((p, i) => {
               const label = t.personas[p]?.label ?? p;
@@ -296,7 +335,7 @@ function Session({
   );
 }
 
-function ReviewCard({
+export function ReviewCard({
   review,
   onRestart,
   onChange,

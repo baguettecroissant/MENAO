@@ -1,14 +1,16 @@
 import { parisLocalToDate, sortCommercialAlerts, type CommercialAlertKind } from "@menao/core";
-import { ChevronRight, Clock, Mail, MapPin } from "lucide-react";
+import { ChevronRight, Clock, Mail, MapPin, Mic, Sparkles } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { CancelAppointmentForm } from "@/components/commercial/cancel-appointment-form";
+import { NextActionCard } from "@/components/commercial/coach/next-action";
 import { ArtisanAlerts, type ArtisanAlert } from "@/components/commercial/field/artisan-alerts";
 import { CallLink } from "@/components/commercial/prospect-forms";
 import { EmptyState } from "@/components/empty-state";
 import { ListPanel } from "@/components/list-kit";
 import { Alert, ButtonLink, Card, CardTitle } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { shownActions } from "@/lib/commercial/coach";
 import { getCommercialSpace } from "@/lib/commercial/space";
 import {
   formatDayFull,
@@ -90,6 +92,11 @@ export default async function CommercialDayPage() {
         steps: r.steps ?? [],
       })),
   );
+  // Prochaine meilleure action (ADR 0398) : règles du cœur, sans IA.
+  const actions = shownActions(alerts, items, today);
+  // Bilan du lundi : proposé le lundi et le mardi (jour de Paris).
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  const monday = weekday === 1 || weekday === 2;
   const appointments = items.filter((i) => i.kind === "rdv");
   const followUps = items.filter((i) => i.kind !== "rdv");
   // Relance d'un jour passé : sa date ; relance du jour : son heure.
@@ -120,7 +127,40 @@ export default async function CommercialDayPage() {
           // Refonte « Nette » (ADR 0260) : rendez-vous à gauche, relances et créneaux à droite.
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
             <div className="flex min-w-0 flex-col gap-6">
-              <ArtisanAlerts alerts={alerts} advisor={space.account.firstName ?? ""} />
+              <NextActionCard actions={actions} day={today} />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Link
+                  href={"/commercial/objection" as Route}
+                  className="flex items-center gap-3 rounded-card bg-primary-soft px-4 py-3.5 text-primary-strong"
+                >
+                  <Mic aria-hidden="true" className="size-5 shrink-0" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <b className="text-[0.90625rem]">{fr.commercialCoach.next.objection}</b>
+                    <span className="text-[0.78125rem] opacity-85">
+                      {fr.commercialCoach.next.objectionHint}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+                </Link>
+                {monday && (
+                  <Link
+                    href={"/commercial/semaine" as Route}
+                    className="flex items-center gap-3 rounded-card bg-success-soft px-4 py-3.5 text-success"
+                  >
+                    <Sparkles aria-hidden="true" className="size-5 shrink-0" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <b className="text-[0.90625rem]">{fr.commercialCoach.next.week}</b>
+                      <span className="text-[0.78125rem] opacity-85">
+                        {fr.commercialCoach.next.weekHint}
+                      </span>
+                    </span>
+                    <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+                  </Link>
+                )}
+              </div>
+              <div id="vos-artisans" className="scroll-mt-20">
+                <ArtisanAlerts alerts={alerts} advisor={space.account.firstName ?? ""} />
+              </div>
               {camille && camille.length > 0 && (
                 <section aria-labelledby="camille" className="flex flex-col gap-3">
                   <div className="flex flex-col gap-1">

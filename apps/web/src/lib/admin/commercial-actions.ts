@@ -374,3 +374,32 @@ export async function markCommercialInvoicePaid(
   revalidatePath("/admin/commerciaux");
   return { success: fr.commercialGains.admin.marked };
 }
+
+/** Plafonds du coach IA des conseillers (ADR 0398). Le plafond du mois est saisi en euros. */
+export async function saveCommercialCoachSettings(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const int = (name: string) => {
+    const v = (text(formData, name) ?? "").replace(/\s/g, "").replace(",", ".");
+    return /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN;
+  };
+  const voice = int("voice");
+  const phone = int("phone");
+  const budget = int("budget");
+  const values = {
+    voice: text(formData, "voice") ?? "",
+    phone: text(formData, "phone") ?? "",
+    budget: text(formData, "budget") ?? "",
+  };
+  if (![voice, phone, budget].every(Number.isFinite)) return { error: fr.errors.generic, values };
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("admin_save_commercial_coach_settings", {
+    p_voice_minutes_day: Math.round(voice),
+    p_phone_searches_day: Math.round(phone),
+    p_monthly_budget_cents: Math.round(budget * 100),
+  });
+  if (error) return { error: dbError(error), values };
+  revalidatePath("/admin/commerciaux");
+  return { success: fr.commercialCoach.admin.saved };
+}
