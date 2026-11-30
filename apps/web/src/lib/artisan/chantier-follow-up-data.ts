@@ -1,6 +1,6 @@
-import { journalSummary, parisToday, trancheAmount, type ChantierRights } from "@menao/core";
-import type { ReactNode } from "react";
-import { ArtisanFollowUpView, type FollowUpData } from "@/components/pro/chantier-follow-up";
+import "server-only";
+import { journalSummary, trancheAmount } from "@menao/core";
+import type { FollowUpData } from "@/components/pro/chantier-follow-up";
 import { appointmentAgenda } from "@/lib/artisan/agenda";
 import type { ChantierDetail } from "@/lib/artisan/chantiers";
 import { updateAuthorMap } from "@/lib/chantier/authors";
@@ -10,7 +10,7 @@ import type { createClient } from "@/lib/supabase/server";
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 /** Données du suivi d'un chantier (F-22) : devis, paiements, journal, réception, avis… */
-async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise<FollowUpData> {
+export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise<FollowUpData> {
   const id = c.chantier.id;
   const status = c.chantier.status;
   const [
@@ -141,38 +141,4 @@ async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise<Follow
     projectPhotoUrls,
     agenda,
   };
-}
-
-/**
- * Vue d'un chantier côté artisan après l'acompte (F-22) : données lues en base, affichage par
- * ArtisanFollowUpView (le même que pour les exemples, ADR 0184).
- */
-export async function ArtisanFollowUp({
-  supabase,
-  c,
-  tab,
-  startConfirmed,
-  rights,
-  teamCard,
-}: {
-  supabase: Client;
-  c: ChantierDetail;
-  tab: "suivi" | "dossier";
-  startConfirmed: boolean;
-  rights: ChantierRights;
-  teamCard: ReactNode;
-}) {
-  const data = await loadFollowUp(supabase, c);
-  return (
-    <ArtisanFollowUpView
-      c={c}
-      data={data}
-      tab={tab}
-      startConfirmed={startConfirmed}
-      today={parisToday()}
-      now={new Date()}
-      rights={rights}
-      teamCard={teamCard}
-    />
-  );
 }
