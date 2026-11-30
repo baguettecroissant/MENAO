@@ -1,22 +1,19 @@
-import { parseAiAgents } from "@menao/core";
 import type { ReactNode } from "react";
-import { SectionTabs } from "@/components/pro/section-tabs";
+import { advancedAccountingKey, fetchAdvancedAccounting } from "@/lib/artisan/money-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
-import { createClient } from "@/lib/supabase/server";
+import { Seed } from "@/lib/query/seed";
 
 /**
- * Rubrique « Argent » du menu regroupé (ADR 0188) : onglets en haut des listes. « Suivi » (agent
- * comptable avancé, ADR 0237) seulement si la formule le comprend.
+ * Rubrique « Argent » du menu regroupé (ADR 0188). Les onglets et les listes sont affichés par le
+ * navigateur (ADR 0413) ; le serveur vérifie le droit et envoie d'avance ce que la formule
+ * comprend (« Suivi », agent comptable avancé, ADR 0237).
  */
 export default async function MoneyLayout({ children }: { children: ReactNode }) {
   // Patron et chef d'équipe seulement (ADR 0241) : aucun montant pour un ouvrier.
-  await requireTeamPermission("money");
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("my_ai_agents");
-  const advanced = parseAiAgents(data).agents.advancedAccounting;
+  const { supabase } = await requireTeamPermission("money");
   return (
     <>
-      <SectionTabs section="argent" hidden={advanced ? [] : ["suivi"]} />
+      <Seed queryKey={advancedAccountingKey} seed={fetchAdvancedAccounting(supabase)} />
       {children}
     </>
   );

@@ -212,6 +212,7 @@ export function LibraryView({
                   <Link
                     key={v}
                     href={hrefOf(tabFilters(v))}
+                    data-nav="local"
                     onClick={filterClick(tabFilters(v))}
                     aria-current={view === v ? "page" : undefined}
                     className="flex min-h-9 items-center rounded-pill px-4 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
@@ -295,6 +296,7 @@ export function LibraryView({
                   <Link
                     key={f.value ?? "tous"}
                     href={hrefOf(chipFilters(f.value))}
+                    data-nav="local"
                     onClick={filterClick(chipFilters(f.value))}
                     aria-current={filter === f.value ? "page" : undefined}
                     className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
