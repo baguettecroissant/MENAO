@@ -1,7 +1,10 @@
+"use client";
+
 import { formatCoefficient, formatRaise, formatRateBp, parisToday } from "@menao/core";
 import { BookOpen, Plus, ReceiptText, Search, TrendingUp, Upload } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useState, type MouseEvent } from "react";
 import { ExampleLock } from "@/components/pro/examples";
 import { LibrarySettingsForm } from "@/components/pro/library-settings-form";
 import { LibrarySupplies } from "@/components/pro/library-supplies";
@@ -29,16 +32,19 @@ const fromRange = (w: LibraryWork) =>
 
 const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+type Filters = { view: "ouvrages" | "fournitures"; query: string; metier: string | null };
+
 /**
  * Bibliothèque d'ouvrages et marge (F-141, ADR 0293) : ouvrages (prix, coût, marge en euros et en
  * taux de marque), fournitures, réglages de chiffrage. Vue partagée par l'espace réel et la page
- * d'exemple (ADR 0364), où les boutons sont visibles mais inactifs.
+ * d'exemple (ADR 0364), où les boutons sont visibles mais inactifs. Onglets, métiers et recherche
+ * filtrent dans le navigateur, l'adresse suit (mode appli, ADR 0412).
  */
 export function LibraryView({
   library,
-  view,
-  query,
-  metier,
+  view: viewProp,
+  query: queryProp,
+  metier: metierProp,
   labels,
   added = null,
   addedTrades = 0,
@@ -67,6 +73,19 @@ export function LibraryView({
   base?: string;
   example?: boolean;
 }) {
+  // Filtres demandés par l'adresse, puis changés sur place sans aller-retour au serveur.
+  const [asked, setAsked] = useState<Filters>({
+    view: viewProp,
+    query: queryProp,
+    metier: metierProp,
+  });
+  const [filters, setFilters] = useState(asked);
+  if (asked.view !== viewProp || asked.query !== queryProp || asked.metier !== metierProp) {
+    const next = { view: viewProp, query: queryProp, metier: metierProp };
+    setAsked(next);
+    setFilters(next);
+  }
+  const { view, query, metier } = filters;
   const menaoWorks = library.works.filter((w) => w.source === "menao");
   const tradeOf = new Map(labels.map((l) => [l.code, l.label]));
   const tradeFilters = labels.filter((l) => menaoWorks.some((w) => w.trade_code === l.code));
@@ -85,13 +104,28 @@ export function LibraryView({
     .sort();
   const latestPublic = works.some(fromRange) ? (publicDates.at(-1) ?? null) : null;
   const root = `${base}/bibliotheque`;
-  const filterHref = (value: string | null) => {
+  const hrefOf = (next: Filters) => {
     const params = new URLSearchParams();
-    if (query) params.set("q", query);
-    if (value) params.set("metier", value);
+    if (next.view === "fournitures") params.set("vue", "fournitures");
+    if (next.query) params.set("q", next.query);
+    if (next.metier) params.set("metier", next.metier);
     const qs = params.toString();
     return `${root}${qs ? `?${qs}` : ""}` as Route;
   };
+  const apply = (next: Filters) => {
+    setFilters(next);
+    window.history.replaceState(window.history.state, "", hrefOf(next));
+  };
+  /** Lien de filtre : sur place au clic simple ; nouvel onglet toujours possible. */
+  const filterClick = (next: Filters) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    apply(next);
+  };
+  const tabFilters = (v: Filters["view"]): Filters => ({ view: v, query: "", metier: null });
+  const chipFilters = (value: string | null): Filters => ({ view, query, metier: value });
 
   return (
     <main className="flex-1">
@@ -177,7 +211,8 @@ export function LibraryView({
                 {(["ouvrages", "fournitures"] as const).map((v) => (
                   <Link
                     key={v}
-                    href={(v === "ouvrages" ? root : `${root}?vue=fournitures`) as Route}
+                    href={hrefOf(tabFilters(v))}
+                    onClick={filterClick(tabFilters(v))}
                     aria-current={view === v ? "page" : undefined}
                     className="flex min-h-9 items-center rounded-pill px-4 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
                   >
@@ -188,8 +223,11 @@ export function LibraryView({
               </nav>
               {view === "ouvrages" && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <form role="search" className="relative">
-                    {filter && <input type="hidden" name="metier" value={filter} />}
+                  <form
+                    role="search"
+                    className="relative"
+                    onSubmit={(event) => event.preventDefault()}
+                  >
                     <Search
                       aria-hidden="true"
                       className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -197,7 +235,10 @@ export function LibraryView({
                     <input
                       type="search"
                       name="q"
-                      defaultValue={query}
+                      value={query}
+                      onChange={(event) =>
+                        apply({ ...filters, query: event.target.value.slice(0, 100) })
+                      }
                       placeholder={t.search}
                       aria-label={t.searchLabel}
                       className={`${inputClasses} !min-h-10 !w-56 pl-9`}
@@ -253,7 +294,8 @@ export function LibraryView({
                 ].map((f) => (
                   <Link
                     key={f.value ?? "tous"}
-                    href={filterHref(f.value)}
+                    href={hrefOf(chipFilters(f.value))}
+                    onClick={filterClick(chipFilters(f.value))}
                     aria-current={filter === f.value ? "page" : undefined}
                     className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
                   >

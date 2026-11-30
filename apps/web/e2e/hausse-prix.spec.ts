@@ -25,7 +25,7 @@ test("hausse en un geste : appliquée, visible, puis annulée", async ({ page })
   await expect(page.getByRole("heading", { name: /^\+ 5 % sur \d+ ouvrages?$/ })).toBeVisible();
   await page.getByRole("button", { name: "Appliquer la hausse" }).click();
 
-  await expect(page).toHaveURL(/\/pro\/bibliotheque$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/pro\/bibliotheque\?hausse=1$/, { timeout: 30_000 });
   await expect(page.getByText(/Hausse de 5 % appliquée/)).toBeVisible();
   await page.goto(`/pro/bibliotheque?q=${encodeURIComponent(work)}`);
   // 165,00 € + 5 % = 173,25 €, arrondi aux 10 centimes.

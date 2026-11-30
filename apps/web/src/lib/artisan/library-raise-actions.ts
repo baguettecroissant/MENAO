@@ -33,7 +33,8 @@ export async function raisePrices(_prev: FormState, formData: FormData): Promise
   if (error || !data) return { error: t.failed };
   await refreshWorkPrices(supabase);
   revalidatePath(BASE);
-  redirect(`${BASE}${supplies && !works ? "?vue=fournitures" : ""}` as Route);
+  // `hausse` : la Bibliothèque attend ses données fraîches (mode appli, ADR 0412).
+  redirect(`${BASE}?${supplies && !works ? "vue=fournitures&" : ""}hausse=1` as Route);
 }
 
 /** Annulation de la dernière hausse, dans les 24 h. */
