@@ -1,17 +1,11 @@
 import type { ReactNode } from "react";
-import { SectionTabs } from "@/components/pro/section-tabs";
 import { requireTeamPermission } from "@/lib/artisan/space";
 
 /**
- * Rubrique « Ma vitrine » du menu regroupé (ADR 0188) : onglets en haut des listes. Réservée au
- * patron (ADR 0241).
+ * Rubrique « Ma vitrine » du menu regroupé (ADR 0188), réservée au patron (ADR 0241). Les onglets
+ * et les écrans sont affichés par le navigateur (ADR 0414) ; le serveur vérifie le droit.
  */
 export default async function StorefrontLayout({ children }: { children: ReactNode }) {
   await requireTeamPermission("storefront");
-  return (
-    <>
-      <SectionTabs section="vitrine" />
-      {children}
-    </>
-  );
+  return children;
 }

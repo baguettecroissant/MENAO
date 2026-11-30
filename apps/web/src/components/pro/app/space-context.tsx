@@ -1,21 +1,19 @@
 "use client";
 
-import type { TeamPosition } from "@menao/core";
 import { createContext, use, useMemo, type ReactNode } from "react";
+import type { ProSpaceInfo } from "@/lib/artisan/space";
 
 /** Ce que les écrans du navigateur savent du compte, sans redemander au serveur (ADR 0413). */
-export type ProSpace = { artisanId: string; teamPosition: TeamPosition };
+export type ProSpace = ProSpaceInfo;
 
 const ProSpaceContext = createContext<ProSpace | null>(null);
 
-export function ProSpaceProvider({
-  artisanId,
-  teamPosition,
-  children,
-}: ProSpace & { children: ReactNode }) {
+export function ProSpaceProvider({ space, children }: { space: ProSpace; children: ReactNode }) {
   // Même objet tant que le compte ne change pas : les écrans ne se relancent pas à chaque page.
-  const space = useMemo(() => ({ artisanId, teamPosition }), [artisanId, teamPosition]);
-  return <ProSpaceContext value={space}>{children}</ProSpaceContext>;
+  const signature = JSON.stringify(space);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stable = useMemo(() => space, [signature]);
+  return <ProSpaceContext value={stable}>{children}</ProSpaceContext>;
 }
 
 export function useProSpace(): ProSpace {

@@ -5,9 +5,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
+import { MENU_VIEW_KEYS } from "@/lib/artisan/menu-queries";
+import { refreshMenuViews, type MenuViewName } from "@/lib/artisan/menu-views-actions";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace, type ProSpace } from "../space-context";
 import { SCREENS, type ScreenDef } from "./registry";
+
+/** Une vue lue il y a moins de 30 s n'est pas relue d'avance. */
+const VIEW_FRESH_MS = 30_000;
 
 const allowed = (screen: ScreenDef, space: ProSpace) =>
   !screen.permission || teamCan(space.teamPosition, screen.permission);
@@ -71,14 +76,34 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
     }
   }, [title]);
 
-  // Code et données des écrans chargés d'avance, quand le navigateur est disponible.
+  // Code et données des écrans chargés d'avance, quand le navigateur est disponible : lectures
+  // directes dans Supabase, et les vues du serveur en un seul aller-retour.
   useEffect(() => {
     const run = () => {
-      for (const s of SCREENS) {
-        if (!allowed(s, space)) continue;
+      const screens = SCREENS.filter((s) => allowed(s, space));
+      for (const s of screens) {
         void s.load();
         s.preload?.({ queryClient, supabase, space });
       }
+      const fresh = (name: MenuViewName) =>
+        Date.now() - (queryClient.getQueryState(MENU_VIEW_KEYS[name])?.dataUpdatedAt ?? 0) <
+        VIEW_FRESH_MS;
+      const views = screens.flatMap((s) => (s.view && !fresh(s.view) ? [s.view] : []));
+      if (views.length === 0) return;
+      const askedAt = Date.now();
+      refreshMenuViews(views).then(
+        (loaded) => {
+          for (const name of views) {
+            const data = loaded[name];
+            // Une lecture plus récente (page, écran ouvert entre-temps) garde la priorité.
+            const updatedAt = queryClient.getQueryState(MENU_VIEW_KEYS[name])?.dataUpdatedAt ?? 0;
+            if (data !== undefined && updatedAt < askedAt) {
+              queryClient.setQueryData(MENU_VIEW_KEYS[name], data);
+            }
+          }
+        },
+        () => undefined,
+      );
     };
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(run, { timeout: 2000 });

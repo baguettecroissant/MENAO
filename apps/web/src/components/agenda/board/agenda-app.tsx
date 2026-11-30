@@ -4,16 +4,9 @@ import { agendaLoadRange, agendaViewFrom, shiftAgendaDate, type HoursRange } fro
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
-import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda-data";
+import { PageLoading } from "@/components/page-loading";
 import { FREE_DAYS_HORIZON, monthStatsOf } from "@/lib/artisan/agenda-month-stats";
-import {
-  AGENDA_KEY,
-  PRO_KEY,
-  agendaAbsencesKey,
-  agendaAbsencesQuery,
-  agendaItemsKey,
-  agendaItemsQuery,
-} from "@/lib/artisan/agenda-queries";
+import { PRO_KEY, agendaAbsencesQuery, agendaItemsQuery } from "@/lib/artisan/agenda-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { AgendaBoard } from "./agenda-board";
@@ -27,11 +20,10 @@ const LIVE_TABLES: readonly LiveTable[] = [
 ];
 
 type BoardProps = ComponentProps<typeof AgendaBoard>;
-type AgendaLoadRange = ReturnType<typeof agendaLoadRange>;
 
 /**
- * Agenda en mode appli (F-206, ADR 0405) : le serveur donne le premier affichage, puis tout se
- * passe dans le navigateur. Changer de vue ou de période est instantané (adresse mise à jour sans
+ * Agenda en mode appli (F-206, ADR 0405) : tout se passe dans le navigateur ; ce que le serveur
+ * a lu arrive par le cache (`AgendaSeed`, ADR 0413). Changer de vue ou de période est instantané (adresse mise à jour sans
  * recharger, période voisine déjà lue), les déplacements s'affichent tout de suite et les
  * changements faits ailleurs (téléphone, équipe, client) arrivent en direct.
  */
@@ -39,19 +31,11 @@ export function AgendaApp({
   artisanId,
   today,
   hours,
-  initial,
   ...board
 }: Omit<BoardProps, "view" | "date" | "days" | "items" | "absences" | "monthStats" | "busy"> & {
   artisanId: string;
   today: string;
   hours: HoursRange[];
-  /** Données lues par le serveur pour l'adresse demandée, avec la période lue. */
-  initial: {
-    range: AgendaLoadRange;
-    items: AgendaItem[];
-    absences: AgendaAbsence[];
-    upcoming: AgendaItem[] | null;
-  };
 }) {
   const [supabase] = useState(createClient);
   const queryClient = useQueryClient();
@@ -67,50 +51,18 @@ export function AgendaApp({
   );
   const range = agendaLoadRange(view, date, today, FREE_DAYS_HORIZON);
 
-  // Ce que le serveur a lu (premier affichage, puis après chaque enregistrement) va au cache.
-  const served = initial.range;
-  const same = (a: { first: string; last: string } | null, first: string, last: string) =>
-    a !== null && a.first === first && a.last === last;
-  useEffect(() => {
-    // Le reste (périodes voisines déjà lues) sera relu à la prochaine visite.
-    void queryClient.invalidateQueries({ queryKey: AGENDA_KEY, refetchType: "none" });
-    queryClient.setQueryData(
-      agendaItemsKey(artisanId, initial.range.first, initial.range.last),
-      initial.items,
-    );
-    queryClient.setQueryData(
-      agendaAbsencesKey(artisanId, initial.range.first, initial.range.absencesTo),
-      initial.absences,
-    );
-    if (initial.upcoming && initial.range.upcoming) {
-      queryClient.setQueryData(
-        agendaItemsKey(artisanId, initial.range.upcoming.first, initial.range.upcoming.last),
-        initial.upcoming,
-      );
-    }
-  }, [initial, artisanId, queryClient]);
-
   const items = useQuery({
     ...agendaItemsQuery(supabase, artisanId, range.first, range.last),
-    initialData: same(served, range.first, range.last) ? initial.items : undefined,
     placeholderData: keepPreviousData,
   });
   const absences = useQuery({
     ...agendaAbsencesQuery(supabase, artisanId, range.first, range.absencesTo),
-    initialData:
-      served.first === range.first && served.absencesTo === range.absencesTo
-        ? initial.absences
-        : undefined,
     placeholderData: keepPreviousData,
   });
   const upcomingFirst = range.upcoming?.first ?? today;
   const upcomingLast = range.upcoming?.last ?? today;
   const upcoming = useQuery({
     ...agendaItemsQuery(supabase, artisanId, upcomingFirst, upcomingLast),
-    initialData:
-      initial.upcoming && same(served.upcoming, upcomingFirst, upcomingLast)
-        ? initial.upcoming
-        : undefined,
     enabled: range.upcoming !== null,
   });
 
@@ -137,8 +89,11 @@ export function AgendaApp({
     window.history.pushState(null, "", href);
   }, []);
 
-  const shownItems = items.data ?? [];
-  const shownAbsences = absences.data ?? [];
+  // Première lecture de la période : rien à montrer encore (ensuite, la période précédente reste
+  // affichée le temps de lire la suivante).
+  if (items.data === undefined || absences.data === undefined) return <PageLoading />;
+  const shownItems = items.data;
+  const shownAbsences = absences.data;
   const monthStats =
     view === "mois" && upcoming.data
       ? monthStatsOf({

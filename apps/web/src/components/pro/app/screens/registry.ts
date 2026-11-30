@@ -2,7 +2,9 @@ import type { TeamPermission } from "@menao/core";
 import type { QueryClient } from "@tanstack/react-query";
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import { fr } from "@/i18n/fr";
-import { libraryQuery } from "@/lib/artisan/library-queries";
+import { agendaActivityQuery } from "@/lib/artisan/agenda-queries";
+import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
+import type { MenuViewName } from "@/lib/artisan/menu-views-actions";
 import {
   advancedAccountingKey,
   expensesKey,
@@ -15,7 +17,6 @@ import {
   paymentDefaultsKey,
   quotesKey,
 } from "@/lib/artisan/money-data";
-import { profileHubQuery } from "@/lib/artisan/profile-hub-queries";
 import type { createClient } from "@/lib/supabase/client";
 import type { ProSpace } from "../space-context";
 
@@ -37,21 +38,107 @@ export type ScreenDef = {
   Screen: LazyExoticComponent<ComponentType>;
   /** Code de l'écran, chargé d'avance. */
   load: () => Promise<unknown>;
-  /** Données de l'écran, lues d'avance (sans effet si elles sont déjà fraîches). */
+  /** Données lues d'avance dans Supabase (sans effet si elles sont déjà fraîches). */
   preload?: (ctx: Preload) => void;
+  /** Vue rendue par le serveur : lue d'avance avec les autres, en un seul aller-retour. */
+  view?: MenuViewName;
 };
 
+const home = () => import("./home-screens");
+const agenda = () => import("./agenda-screen");
+const messages = () => import("./messages-screen");
+const secretary = () => import("./secretary-screen");
+const storefront = () => import("./storefront-screens");
 const money = () => import("./money-screens");
 const profile = () => import("./profile-screen");
 const titled = (name: string) => `${name} — MENAO`;
 
 export const SCREENS: readonly ScreenDef[] = [
+  // Menu de l'espace pro (ADR 0414), dans l'ordre du menu.
+  {
+    path: "/pro/tableau-de-bord",
+    title: titled(fr.pro.dashboard.title),
+    Screen: lazy(() => home().then((m) => ({ default: m.DashboardScreen }))),
+    load: home,
+    preload: ({ queryClient, supabase, space }) => {
+      // Ouvrier (ADR 0241) : ses chantiers seulement, sans les chiffres de l'accueil.
+      if (space.teamPosition === "ouvrier") {
+        void queryClient.prefetchQuery(agendaActivityQuery(supabase, space.artisanId));
+      } else {
+        void queryClient.prefetchQuery(dashboardQuery(queryClient, supabase, space));
+      }
+    },
+  },
+  {
+    path: "/pro/demandes",
+    title: titled(fr.pro.onboarding.requests.title),
+    permission: "requests",
+    Screen: lazy(() => home().then((m) => ({ default: m.RequestsScreen }))),
+    load: home,
+    preload: ({ queryClient, supabase, space }) =>
+      void queryClient.prefetchQuery(requestsQuery(queryClient, supabase, space)),
+  },
+  {
+    path: "/pro/chantiers",
+    title: titled(fr.pro.chantiers.title),
+    Screen: lazy(() => home().then((m) => ({ default: m.ChantiersScreen }))),
+    load: home,
+    preload: ({ queryClient, supabase, space }) =>
+      void queryClient.prefetchQuery(agendaActivityQuery(supabase, space.artisanId)),
+  },
+  {
+    path: "/pro/agenda",
+    title: titled(fr.pro.agenda.title),
+    Screen: lazy(() => agenda().then((m) => ({ default: m.AgendaScreen }))),
+    load: agenda,
+    view: "agenda",
+  },
+  {
+    path: "/pro/messages",
+    title: titled(fr.messages.title),
+    Screen: lazy(() => messages().then((m) => ({ default: m.MessagesScreen }))),
+    load: messages,
+    preload: ({ queryClient, supabase, space }) =>
+      void queryClient.prefetchQuery(conversationsQuery(supabase, space.artisanId)),
+  },
+  {
+    path: "/pro/secretaire",
+    title: titled(fr.pro.secretaryPage.title),
+    permission: "secretary",
+    Screen: lazy(() => secretary().then((m) => ({ default: m.SecretaryScreen }))),
+    load: secretary,
+    view: "secretaire",
+  },
+  {
+    path: "/pro/profil",
+    title: titled(fr.pro.publicProfile.title),
+    permission: "storefront",
+    Screen: lazy(() => storefront().then((m) => ({ default: m.StorefrontProfileScreen }))),
+    load: storefront,
+    view: "fiche",
+  },
+  {
+    path: "/pro/avis",
+    title: titled(fr.pro.reviews.title),
+    permission: "storefront",
+    Screen: lazy(() => storefront().then((m) => ({ default: m.ReviewsListScreen }))),
+    load: storefront,
+    view: "avis",
+  },
+  {
+    path: "/pro/grade",
+    title: titled(fr.pro.grade.title),
+    permission: "storefront",
+    Screen: lazy(() => storefront().then((m) => ({ default: m.GradeProgressScreen }))),
+    load: storefront,
+    view: "grade",
+  },
   {
     path: "/pro/mon-profil",
     title: titled(fr.pro.hub.title),
     Screen: lazy(() => profile().then((m) => ({ default: m.ProfileScreen }))),
     load: profile,
-    preload: ({ queryClient }) => void queryClient.prefetchQuery(profileHubQuery),
+    view: "profil",
   },
   {
     path: "/pro/devis",
@@ -101,7 +188,7 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => money().then((m) => ({ default: m.LibraryScreen }))),
     load: money,
-    preload: ({ queryClient }) => void queryClient.prefetchQuery(libraryQuery),
+    view: "bibliotheque",
   },
   {
     path: "/pro/suivi",

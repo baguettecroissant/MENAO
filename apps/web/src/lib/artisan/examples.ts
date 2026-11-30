@@ -13,7 +13,7 @@ import { teamContext } from "./space";
 import { commercialDemoActive, DEMO_ACCOUNT } from "@/lib/commercial/demo";
 
 /** Pages d'exemples de l'espace pro (ADR 0184). */
-export const EXAMPLES_BASE = "/pro/decouvrir";
+export { EXAMPLES_BASE } from "./examples-base";
 
 const PHOTOS: Record<ExamplePhoto, string> = {
   carrelage: "/images/metiers/carreleur-400.webp",
