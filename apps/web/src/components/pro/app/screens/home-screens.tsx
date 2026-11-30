@@ -1,0 +1,162 @@
+"use client";
+
+import { exampleChantierRows, spaceExamplesShown, teamCan, upcomingAgenda } from "@menao/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
+import { ChantiersView } from "@/components/pro/chantiers-view";
+import { DashboardView, WorkerDashboardView } from "@/components/pro/dashboard-view";
+import { ExamplesCard, SpaceExamplesNotice } from "@/components/pro/examples";
+import { PlanLimitBanner } from "@/components/pro/plan-limit-banner";
+import { RequestsTabs } from "@/components/pro/requests-tabs";
+import { RequestsView } from "@/components/pro/requests-view";
+import { fr } from "@/i18n/fr";
+import { PRO_KEY, agendaActivityQuery } from "@/lib/artisan/agenda-queries";
+import { dashboardModel } from "@/lib/artisan/dashboard-data";
+import { EXAMPLES_BASE } from "@/lib/artisan/examples-base";
+import { dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
+import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
+import { createClient } from "@/lib/supabase/client";
+import { useProSpace } from "../space-context";
+
+/**
+ * Accueil, demandes et chantiers de l'espace pro, affichés par le navigateur (navigation sans
+ * serveur, ADR 0414) : depuis le cache dès le clic, puis avec les données fraîches ; les
+ * changements arrivent en direct.
+ */
+
+/** Nouvelle demande, étape de chantier, visite ou jour de travaux : l'écran se relit. */
+const LIVE: readonly LiveTable[] = [
+  { table: "requests", byArtisan: true },
+  { table: "chantier_events" },
+  { table: "appointments" },
+];
+
+/** Tableau de bord artisan (F-16) ; ouvrier (ADR 0241) : ses rendez-vous et ses chantiers. */
+export function DashboardScreen() {
+  const space = useProSpace();
+  return space.teamPosition === "ouvrier" ? <WorkerDashboard /> : <OwnerDashboard />;
+}
+
+function OwnerDashboard() {
+  const space = useProSpace();
+  const params = useSearchParams();
+  const [supabase] = useState(createClient);
+  const [now] = useState(() => new Date());
+  const queryClient = useQueryClient();
+  const { data } = useQuery(dashboardQuery(queryClient, supabase, space));
+  useLiveRefresh("accueil", space.artisanId, LIVE, PRO_KEY);
+  if (!data) return <PageLoading />;
+  const patron = space.teamPosition === "patron";
+  return (
+    <DashboardView
+      {...dashboardModel(data, space, now, params.get("annee"))}
+      banner={
+        data.examples ? <ExamplesCard /> : patron ? <PlanLimitBanner usage={data.usage} /> : null
+      }
+    />
+  );
+}
+
+function WorkerDashboard() {
+  const space = useProSpace();
+  const [supabase] = useState(createClient);
+  const [now] = useState(() => new Date());
+  const { data: activity } = useQuery(agendaActivityQuery(supabase, space.artisanId));
+  useLiveRefresh("accueil", space.artisanId, LIVE, PRO_KEY);
+  if (!activity) return <PageLoading />;
+  const { chantiers } = activity;
+  return (
+    <WorkerDashboardView
+      firstName={space.firstName}
+      company={space.company}
+      appointments={upcomingAgenda(
+        chantiers.map((c) => ({
+          ...c,
+          appointmentAt: c.appointment_at as string | null,
+          startAt: c.start_at as string | null,
+        })),
+        now,
+        8,
+      ).map(({ kind, at, row }) => ({
+        kind,
+        chantierId: row.chantier_id,
+        startsAt: at,
+        title: row.title,
+        place: row.adresse || [row.code_postal, row.ville_nom].filter(Boolean).join(" "),
+      }))}
+      chantiers={chantiers}
+    />
+  );
+}
+
+/** Demandes reçues (F-16, F-17) ; tant que l'artisan n'a rien reçu : demandes d'exemple. */
+export function RequestsScreen() {
+  const space = useProSpace();
+  const [supabase] = useState(createClient);
+  const [now] = useState(() => new Date());
+  const queryClient = useQueryClient();
+  const { data } = useQuery(requestsQuery(queryClient, supabase, space));
+  useLiveRefresh("demandes", space.artisanId, LIVE, PRO_KEY);
+  if (!data) return <PageLoading />;
+  const t = fr.pro.onboarding.requests;
+  return (
+    <RequestsView
+      rows={data.rows}
+      now={now}
+      responseMinutes={data.responseMinutes}
+      base={data.examples ? EXAMPLES_BASE : undefined}
+      example={data.examples}
+      notice={
+        data.examples ? (
+          <SpaceExamplesNotice />
+        ) : space.teamPosition === "patron" ? (
+          <PlanLimitBanner usage={data.usage} />
+        ) : undefined
+      }
+      // Appels d'offres (ADR 0287) : pour qui gère l'argent (patron, chef d'équipe).
+      tabs={teamCan(space.teamPosition, "money") ? <RequestsTabs current="demandes" /> : undefined}
+      empty={data.empty ? <EmptyState illustration="demandes">{t.empty}</EmptyState> : undefined}
+    />
+  );
+}
+
+/** Chantiers de l'artisan (F-18) : la liste est partagée avec l'agenda, l'accueil et les demandes. */
+export function ChantiersScreen() {
+  const space = useProSpace();
+  const [supabase] = useState(createClient);
+  const [now] = useState(() => new Date());
+  const { data: activity } = useQuery(agendaActivityQuery(supabase, space.artisanId));
+  useLiveRefresh("chantiers", space.artisanId, LIVE, PRO_KEY);
+  if (!activity) return <PageLoading />;
+  // Exemples pour le patron qui n'a encore rien reçu (ADR 0184).
+  const examples =
+    space.teamPosition === "patron" &&
+    spaceExamplesShown({
+      requests: activity.inbox.length,
+      chantiers: activity.chantiers.length,
+      hiddenAt: space.examplesHiddenAt,
+    });
+  const rows = activity.chantiers;
+  return (
+    <ChantiersView
+      rows={examples ? exampleChantierRows(now) : rows}
+      now={now}
+      base={examples ? EXAMPLES_BASE : undefined}
+      example={examples}
+      notice={examples ? <SpaceExamplesNotice /> : undefined}
+      empty={
+        !examples && rows.length === 0 ? (
+          <EmptyState illustration="chantiers">
+            {/* Ouvrier (ADR 0241) : seulement les chantiers qui lui sont attribués. */}
+            {space.teamPosition === "ouvrier"
+              ? fr.pro.dashboard.worker.empty
+              : fr.pro.chantiers.empty}
+          </EmptyState>
+        ) : undefined
+      }
+    />
+  );
+}

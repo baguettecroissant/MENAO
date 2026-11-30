@@ -23,7 +23,10 @@ import {
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { fr } from "@/i18n/fr";
+import { paymentsOpen } from "@/lib/launch";
 import { createClient } from "@/lib/supabase/server";
+import type { DashboardSpace } from "./dashboard-data";
 
 /**
  * Place de l'utilisateur dans une entreprise (F-89, ADR 0240) : patron (titulaire de la fiche) ou
@@ -35,6 +38,9 @@ export const teamContext = cache(async (): Promise<TeamContext | null> => {
   const { data } = await supabase.rpc("my_team_context");
   return parseTeamContext(data);
 });
+
+/** Compte vu par les écrans du navigateur : l'accueil, plus l'entreprise et la date du jour. */
+export type ProSpaceInfo = DashboardSpace & { company: string | null; today: string };
 
 /** Réponse de `pro_space_context` (ADR 0405). */
 type ProSpaceContext = {
@@ -160,6 +166,41 @@ export const requireProSpace = cache(async () => {
       absences: upcomingAbsences,
       today,
     }),
+  };
+});
+
+/**
+ * Ce que les écrans du navigateur savent du compte (navigation sans serveur, ADR 0413) : lu une
+ * fois par la coque de l'espace, valable pour tous les écrans.
+ */
+export const proSpaceInfo = cache(async (): Promise<ProSpaceInfo> => {
+  const space = await requireProSpace();
+  const onboarding = fr.pro.onboarding;
+  return {
+    artisanId: space.artisanId,
+    teamPosition: space.teamPosition,
+    examplesHiddenAt: space.examplesHiddenAt,
+    firstName: space.firstName,
+    company: space.company,
+    today: space.today,
+    missingPhoto: !space.avatarUrl,
+    visible: space.visibility.visible,
+    paymentsMissing: space.visibility.missing.includes("paiements"),
+    status: space.status,
+    documentsToRenew: space.documentsToRenew,
+    urssafMissing: space.urssafMissing,
+    // Alertes du dossier (suspension, radiation), déjà rédigées.
+    notices: [
+      ...(space.status === "radie" ? [onboarding.status.radie(space.radiationReason)] : []),
+      ...(space.status === "suspendu"
+        ? [
+            space.suspensionReason === "documents_expires"
+              ? onboarding.status.suspenduDocuments
+              : onboarding.status.suspendu,
+          ]
+        : []),
+    ],
+    paymentsOpen,
   };
 });
 
