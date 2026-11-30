@@ -3,7 +3,7 @@
 import { teamCan } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { MENU_VIEW_KEYS } from "@/lib/artisan/menu-queries";
 import { refreshMenuViews, type MenuViewName } from "@/lib/artisan/menu-views-actions";
@@ -16,6 +16,8 @@ const VIEW_FRESH_MS = 30_000;
 
 const allowed = (screen: ScreenDef, space: ProSpace) =>
   !screen.permission || teamCan(space.teamPosition, screen.permission);
+
+const noSubscription = () => () => undefined;
 
 const screenAt = (pathname: string, space: ProSpace) =>
   SCREENS.find((s) => s.path === pathname && allowed(s, space)) ?? null;
@@ -37,6 +39,13 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [supabase] = useState(createClient);
   const screen = screenAt(pathname, space);
+  // Au chargement de la page, le navigateur reprend d'abord ce que le serveur a dessiné (le
+  // squelette) : l'écran ne s'affiche qu'ensuite, même si ses données sont déjà dans le cache.
+  const started = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
   // Liens vers un écran : changement d'adresse sur place, avant le routeur de Next (qui laisse
   // passer un clic déjà traité).
@@ -116,11 +125,14 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
   const Screen = screen?.Screen;
   return (
     <>
-      {Screen && (
-        <Suspense fallback={<PageLoading />}>
-          <Screen />
-        </Suspense>
-      )}
+      {Screen &&
+        (started ? (
+          <Suspense fallback={<PageLoading />}>
+            <Screen />
+          </Suspense>
+        ) : (
+          <PageLoading />
+        ))}
       {/* Page du serveur : cachée tant qu'un écran du navigateur est affiché (elle peut porter ses
           données, rangées dans le cache). */}
       <div className={Screen ? "hidden" : "contents"}>{children}</div>

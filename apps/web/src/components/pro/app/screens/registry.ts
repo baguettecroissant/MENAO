@@ -1,8 +1,13 @@
-import type { TeamPermission } from "@menao/core";
+import { agendaLoadRange, agendaViewFrom, type TeamPermission } from "@menao/core";
 import type { QueryClient } from "@tanstack/react-query";
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import { fr } from "@/i18n/fr";
-import { agendaActivityQuery } from "@/lib/artisan/agenda-queries";
+import { FREE_DAYS_HORIZON } from "@/lib/artisan/agenda-month-stats";
+import {
+  agendaAbsencesQuery,
+  agendaActivityQuery,
+  agendaItemsQuery,
+} from "@/lib/artisan/agenda-queries";
 import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
 import type { MenuViewName } from "@/lib/artisan/menu-views-actions";
 import {
@@ -92,6 +97,23 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => agenda().then((m) => ({ default: m.AgendaScreen }))),
     load: agenda,
     view: "agenda",
+    // Période affichée à l'ouverture (vue et jour par défaut) : lue d'avance elle aussi.
+    preload: ({ queryClient, supabase, space }) => {
+      const { view, date } = agendaViewFrom({}, space.today);
+      const range = agendaLoadRange(view, date, space.today, FREE_DAYS_HORIZON);
+      const { artisanId } = space;
+      void queryClient.prefetchQuery(
+        agendaItemsQuery(supabase, artisanId, range.first, range.last),
+      );
+      void queryClient.prefetchQuery(
+        agendaAbsencesQuery(supabase, artisanId, range.first, range.absencesTo),
+      );
+      if (range.upcoming) {
+        void queryClient.prefetchQuery(
+          agendaItemsQuery(supabase, artisanId, range.upcoming.first, range.upcoming.last),
+        );
+      }
+    },
   },
   {
     path: "/pro/messages",
