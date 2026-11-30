@@ -108,7 +108,8 @@ export async function startLibrary(_prev: FormState, formData: FormData): Promis
       ? `${BASE}?menao=${added}&metiers=${trades.length}`
       : choice === "import"
         ? `${BASE}/importer`
-        : BASE) as Route,
+        : // `depart` : la Bibliothèque attend ses données fraîches (mode appli, ADR 0412).
+          `${BASE}?depart=1`) as Route,
   );
 }
 
@@ -257,5 +258,6 @@ export async function deleteWork(formData: FormData): Promise<void> {
   const { supabase } = await requireTeamPermission("money");
   await supabase.from("artisan_works").delete().eq("id", id.data);
   revalidatePath(BASE);
-  redirect(BASE as Route);
+  // `supprime` : la Bibliothèque attend ses données fraîches (mode appli, ADR 0412).
+  redirect(`${BASE}?supprime=1` as Route);
 }
