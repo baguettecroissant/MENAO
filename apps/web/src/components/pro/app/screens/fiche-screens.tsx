@@ -1,0 +1,118 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { notFound, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { Conversation } from "@/components/messages/conversation";
+import {
+  ProConversationPane,
+  ProMessagesLayout,
+} from "@/components/messages/pro-messages-layout";
+import { PageLoading } from "@/components/page-loading";
+import { ExpenseDetailView } from "@/components/pro/expense-detail";
+import { RequestOpportunityView } from "@/components/pro/request-opportunity";
+import { ficheQuery } from "@/lib/artisan/fiche-queries";
+import { conversationsQuery } from "@/lib/artisan/menu-queries";
+import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
+import { createClient } from "@/lib/supabase/client";
+import { useProSpace } from "../space-context";
+import type { ScreenProps } from "./registry";
+
+/**
+ * Fiches à identifiant de l'espace pro, affichées par le navigateur (navigation sans serveur,
+ * ADR 0415) : déjà lues (lien à l'écran, visite précédente), elles s'ouvrent sans attendre.
+ */
+
+/** Opportunité (F-17) : fixer un rendez-vous ou refuser ; ensuite, la fiche du chantier. */
+export function RequestScreen({ params }: ScreenProps) {
+  const id = params.id ?? "";
+  const { today } = useProSpace();
+  const queryClient = useQueryClient();
+  const { data: view } = useQuery(ficheQuery(queryClient, "demande", id));
+  const chantierId = view?.kind === "chantier" ? view.chantierId : null;
+  // Rendez-vous fixé : la demande s'ouvre sur le chantier, comme la page du serveur (redirection).
+  useEffect(() => {
+    if (chantierId) window.history.replaceState(null, "", `/pro/chantiers/${chantierId}`);
+  }, [chantierId]);
+
+  if (!view || view.kind === "chantier") return <PageLoading />;
+  if (view.kind === "absent") notFound();
+  return (
+    <RequestOpportunityView
+      r={view.r}
+      photoUrls={view.photoUrls}
+      left={view.left}
+      open={view.open}
+      minDate={today}
+      trades={view.trades}
+      agenda={view.agenda}
+      proposedSlots={view.proposedSlots}
+      clientReputation={view.clientReputation}
+      partners={view.partners}
+    />
+  );
+}
+
+/** Un nouveau message relit la liste des conversations (les règles d'accès filtrent). */
+const LIVE: readonly LiveTable[] = [{ table: "messages" }];
+
+/**
+ * Conversation avec le client d'un chantier (F-40) ; en grand écran, la liste des conversations
+ * reste à gauche (ADR 0249).
+ */
+export function ConversationScreen({ params }: ScreenProps) {
+  const id = params.id ?? "";
+  const { artisanId } = useProSpace();
+  const [supabase] = useState(createClient);
+  const [now] = useState(() => new Date());
+  const queryClient = useQueryClient();
+  const query = ficheQuery(queryClient, "conversation", id);
+  const { data: view } = useQuery(query);
+  const list = conversationsQuery(supabase, artisanId);
+  const { data } = useQuery(list);
+  useLiveRefresh("conversations", artisanId, LIVE, list.queryKey);
+  const avatars = useMemo(() => new Map(Object.entries(data?.avatarUrls ?? {})), [data]);
+
+  if (!view || !data) return <PageLoading />;
+  if (view.kind === "absent") notFound();
+  const avatarPath = data.rows.find((r) => r.chantier_id === id)?.other_avatar_path;
+  return (
+    <ProMessagesLayout rows={data.rows} avatarUrls={avatars} now={now} activeId={id}>
+      <ProConversationPane
+        chantierHref={`/pro/chantiers/${id}`}
+        title={view.title}
+        otherName={view.clientName}
+        avatar={avatarPath ? (avatars.get(avatarPath) ?? null) : null}
+        phone={view.phone}
+      >
+        <Conversation
+          chantierId={id}
+          otherName={view.clientName}
+          messages={view.messages}
+          closed={view.closed}
+          onChange={() => void queryClient.invalidateQueries({ queryKey: query.queryKey })}
+        />
+      </ProConversationPane>
+    </ProMessagesLayout>
+  );
+}
+
+/** Fiche d'une dépense (F-62). `?piece=echec` : la pièce n'a pas pu être rangée. */
+export function ExpenseScreen({ params }: ScreenProps) {
+  const id = params.id ?? "";
+  const { today } = useProSpace();
+  const search = useSearchParams();
+  const queryClient = useQueryClient();
+  const { data: view } = useQuery(ficheQuery(queryClient, "depense", id));
+  if (!view) return <PageLoading />;
+  if (view.kind === "absent") notFound();
+  return (
+    <ExpenseDetailView
+      expense={view.expense}
+      documentUrl={view.documentUrl}
+      priceChanges={view.priceChanges}
+      today={today}
+      documentFailed={search.get("piece") === "echec"}
+    />
+  );
+}

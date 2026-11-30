@@ -1,17 +1,17 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { notFound } from "next/navigation";
-import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { notFound, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { ChantierAppointmentView } from "@/components/pro/chantier-appointment";
 import { ArtisanFollowUpView } from "@/components/pro/chantier-follow-up";
 import { ChantierTeamCard } from "@/components/pro/chantier-team";
-import { PRO_KEY } from "@/lib/artisan/agenda-queries";
-import type { ChantierView } from "@/lib/artisan/chantier-view";
-import { refreshChantierView } from "@/lib/artisan/chantier-view-actions";
+import { ficheQuery } from "@/lib/artisan/fiche-queries";
 import { quoteEditorQuery } from "@/lib/artisan/quote-editor-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
-import { useSeededQuery } from "@/lib/query/use-seeded-query";
+import { useProSpace } from "../space-context";
+import type { ScreenProps } from "./registry";
 
 /** Étape du chantier, visite ou message : la fiche se relit. */
 const LIVE: readonly LiveTable[] = [
@@ -20,42 +20,29 @@ const LIVE: readonly LiveTable[] = [
   { table: "messages" },
 ];
 
-const chantierKey = (id: string) => [...PRO_KEY, "chantier", id] as const;
-
 /**
- * Fiche d'un chantier en mode appli (F-211, ADR 0410) : déjà ouverte, elle s'affiche aussitôt
- * depuis le cache, puis prend les données fraîches ; relue en arrière-plan par une action serveur
- * (retour sur l'onglet, changement en direct).
+ * Fiche d'un chantier (F-18, F-22, ADR 0410), affichée par le navigateur (navigation sans
+ * serveur, ADR 0415) : vue du rendez-vous jusqu'à l'acompte, puis vue du chantier.
  */
-export function ChantierApp({
-  id,
-  artisanId,
-  seed,
-  tab,
-  startConfirmed,
-  today,
-  now,
-}: {
-  id: string;
-  artisanId: string;
-  seed: Promise<ChantierView>;
-  tab: "suivi" | "dossier";
-  startConfirmed: boolean;
-  today: string;
-  now: Date;
-}) {
-  const key = chantierKey(id);
-  const view = useSeededQuery({ queryKey: key, seed, queryFn: () => refreshChantierView(id) });
-  useLiveRefresh(`chantier-${id}`, artisanId, LIVE, key);
-  // Devis attendu (ADR 0411) : l'éditeur est lu d'avance, il s'ouvrira sans attendre.
+export function ChantierScreen({ params }: ScreenProps) {
+  const id = params.id ?? "";
+  const { artisanId, today } = useProSpace();
+  const search = useSearchParams();
+  const [now] = useState(() => new Date());
   const queryClient = useQueryClient();
+  const query = ficheQuery(queryClient, "chantier", id);
+  const { data: view } = useQuery(query);
+  useLiveRefresh(`chantier-${id}`, artisanId, LIVE, query.queryKey);
+  // Devis attendu (ADR 0411) : l'éditeur est lu d'avance, il s'ouvrira sans attendre.
   const awaitingQuote =
-    view.kind === "rdv" &&
+    view?.kind === "rdv" &&
     view.rights.money &&
     (view.c.chantier.status === "rdv_planifie" || view.c.chantier.status === "devis_en_revision");
   useEffect(() => {
     if (awaitingQuote) void queryClient.prefetchQuery(quoteEditorQuery(id));
   }, [awaitingQuote, id, queryClient]);
+
+  if (!view) return <PageLoading />;
   if (view.kind === "absent") notFound();
   const teamCard = view.team ? <ChantierTeamCard chantierId={id} members={view.team} /> : null;
 
@@ -64,8 +51,8 @@ export function ChantierApp({
       <ArtisanFollowUpView
         c={view.c}
         data={view.data}
-        tab={tab}
-        startConfirmed={startConfirmed}
+        tab={search.get("onglet") === "dossier" ? "dossier" : "suivi"}
+        startConfirmed={search.get("demarrage") === "confirme"}
         today={today}
         now={now}
         rights={view.rights}

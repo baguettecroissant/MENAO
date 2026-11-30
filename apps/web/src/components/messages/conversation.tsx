@@ -54,6 +54,7 @@ export function Conversation({
   messages,
   closed,
   example = false,
+  onChange,
 }: {
   chantierId: string;
   otherName: string;
@@ -61,8 +62,17 @@ export function Conversation({
   closed: boolean;
   /** Exemple (ADR 0184) : ni temps réel, ni lecture enregistrée ; saisie et signalement inactifs. */
   example?: boolean;
+  /**
+   * Nouveau message ou pièce jointe : relecture des messages. Par défaut, la page du serveur est
+   * relue ; l'écran du navigateur (ADR 0415) relit seulement la conversation.
+   */
+  onChange?: () => void;
 }) {
   const router = useRouter();
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
   const endRef = useRef<HTMLDivElement>(null);
   const lastId = messages.at(-1)?.id ?? null;
   const lastReadMine = [...messages].reverse().find((m) => m.mine && m.read)?.id ?? null;
@@ -81,7 +91,7 @@ export function Conversation({
           table: "messages",
           filter: `chantier_id=eq.${chantierId}`,
         },
-        () => router.refresh(),
+        () => (onChangeRef.current ? onChangeRef.current() : router.refresh()),
       )
       .subscribe();
     return () => {
@@ -140,11 +150,11 @@ export function Conversation({
         <div className="flex flex-col gap-2 pt-3">
           <p className="text-center text-xs text-example-strong">{fr.pro.examples.locked}</p>
           <div inert className="opacity-60">
-            <Composer chantierId={chantierId} />
+            <Composer chantierId={chantierId} onChange={onChange} />
           </div>
         </div>
       ) : (
-        <Composer chantierId={chantierId} />
+        <Composer chantierId={chantierId} onChange={onChange} />
       )}
     </div>
   );
@@ -198,7 +208,7 @@ function Bubble({ message: m }: { message: ConversationMessage }) {
   );
 }
 
-function Composer({ chantierId }: { chantierId: string }) {
+function Composer({ chantierId, onChange }: { chantierId: string; onChange?: () => void }) {
   const [body, setBody] = useState("");
   const [state, formAction, pending] = useActionState(
     sendMessage.bind(null, chantierId),
@@ -211,7 +221,7 @@ function Composer({ chantierId }: { chantierId: string }) {
   return (
     <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 sm:px-6">
       {error && <FieldError id="message-error">{error}</FieldError>}
-      <AttachmentStatus chantierId={chantierId}>
+      <AttachmentStatus chantierId={chantierId} onChange={onChange}>
         {(attach) => (
           <form
             noValidate
@@ -264,9 +274,11 @@ function Composer({ chantierId }: { chantierId: string }) {
 /** Bouton « Joindre une photo ou un PDF » et état de l'envoi de la pièce jointe. */
 function AttachmentStatus({
   chantierId,
+  onChange,
   children,
 }: {
   chantierId: string;
+  onChange?: () => void;
   children: (attach: ReactNode) => ReactNode;
 }) {
   const router = useRouter();
@@ -279,7 +291,10 @@ function AttachmentStatus({
     setError(null);
     const status = await uploadMessageAttachment(chantierId, file);
     setBusy(false);
-    if (status === "ok") router.refresh();
+    if (status === "ok") {
+      if (onChange) onChange();
+      else router.refresh();
+    }
     else setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
   }
 

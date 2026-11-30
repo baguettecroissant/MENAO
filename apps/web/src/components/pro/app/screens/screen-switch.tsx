@@ -5,22 +5,76 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
+import { ficheKey, storeFiches } from "@/lib/artisan/fiche-queries";
+import { refreshFiches, type FicheRef } from "@/lib/artisan/fiche-views-actions";
 import { MENU_VIEW_KEYS } from "@/lib/artisan/menu-queries";
 import { refreshMenuViews, type MenuViewName } from "@/lib/artisan/menu-views-actions";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace, type ProSpace } from "../space-context";
-import { SCREENS, type ScreenDef } from "./registry";
+import { SCREENS, matchPath, type ScreenDef } from "./registry";
 
 /** Une vue lue il y a moins de 30 s n'est pas relue d'avance. */
 const VIEW_FRESH_MS = 30_000;
+
+/** Fiches lues d'avance au plus par écran : celles dont le lien est visible (ADR 0415). */
+const MAX_VISIBLE_FICHES = 12;
+
+/** Fiches en cours de lecture d'avance (`kind:id`). */
+const reading = new Set<string>();
 
 const allowed = (screen: ScreenDef, space: ProSpace) =>
   !screen.permission || teamCan(space.teamPosition, screen.permission);
 
 const noSubscription = () => () => undefined;
 
-const screenAt = (pathname: string, space: ProSpace) =>
-  SCREENS.find((s) => s.path === pathname && allowed(s, space)) ?? null;
+/** Écran de l'adresse et ses paramètres (`[id]`), s'il existe et qu'il est permis. */
+function screenAt(pathname: string, space: ProSpace) {
+  for (const screen of SCREENS) {
+    const params = matchPath(screen.path, pathname);
+    if (params && allowed(screen, space)) return { screen, params };
+  }
+  return null;
+}
+
+/**
+ * Fiches dont le lien est visible à l'écran (ou juste en dessous) et pas encore lues, ou lues il
+ * y a plus de 30 s : celles qu'on a le plus de chances d'ouvrir.
+ */
+function visibleFiches(space: ProSpace, queryClient: ReturnType<typeof useQueryClient>) {
+  const refs = new Map<string, FicheRef>();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+    if (refs.size >= MAX_VISIBLE_FICHES) break;
+    const box = link.getBoundingClientRect();
+    if (box.width === 0 || box.bottom < 0 || box.top > window.innerHeight * 1.5) continue;
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin) continue;
+    const found = screenAt(url.pathname, space);
+    const kind = found?.screen.fiche;
+    const id = found?.params.id;
+    if (!kind || !id || reading.has(`${kind}:${id}`)) continue;
+    const state = queryClient.getQueryState(ficheKey(kind, id));
+    if (state?.fetchStatus === "fetching") continue;
+    if (state && Date.now() - state.dataUpdatedAt < VIEW_FRESH_MS) continue;
+    refs.set(`${kind}:${id}`, { kind, id });
+  }
+  return [...refs.values()];
+}
+
+/** Rappel quand le navigateur est disponible ; renvoie de quoi l'annuler. */
+function whenIdle(run: () => void, delay = 0) {
+  let idle: number | null = null;
+  const timer = window.setTimeout(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      idle = window.requestIdleCallback(run, { timeout: 2000 });
+    } else {
+      run();
+    }
+  }, delay);
+  return () => {
+    window.clearTimeout(timer);
+    if (idle !== null) window.cancelIdleCallback(idle);
+  };
+}
 
 /**
  * Navigation sans serveur dans l'espace pro (ADR 0413), comme dans l'application native : pour
@@ -38,7 +92,8 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
   const space = useProSpace();
   const queryClient = useQueryClient();
   const [supabase] = useState(createClient);
-  const screen = screenAt(pathname, space);
+  const found = screenAt(pathname, space);
+  const screen = found?.screen ?? null;
   // Au chargement de la page, le navigateur reprend d'abord ce que le serveur a dessiné (le
   // squelette) : l'écran ne s'affiche qu'ensuite, même si ses données sont déjà dans le cache.
   const started = useSyncExternalStore(
@@ -114,13 +169,35 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
         () => undefined,
       );
     };
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(run, { timeout: 2000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(run, 300);
-    return () => window.clearTimeout(id);
+    return whenIdle(run);
   }, [queryClient, supabase, space]);
+
+  // Fiches dont le lien est à l'écran : lues d'avance en un seul aller-retour, une fois l'écran
+  // affiché, puis un peu plus tard pour une liste arrivée entre-temps (ADR 0415). Ouvrir l'une
+  // d'elles est alors immédiat.
+  useEffect(() => {
+    const read = () => {
+      const refs = visibleFiches(space, queryClient);
+      if (refs.length === 0) return;
+      const askedAt = Date.now();
+      const keys = refs.map((r) => `${r.kind}:${r.id}`);
+      for (const key of keys) reading.add(key);
+      refreshFiches(refs)
+        .then(
+          (loaded) => storeFiches(queryClient, loaded, askedAt),
+          () => undefined,
+        )
+        .finally(() => {
+          for (const key of keys) reading.delete(key);
+        });
+    };
+    const first = whenIdle(read, 800);
+    const second = whenIdle(read, 3000);
+    return () => {
+      first();
+      second();
+    };
+  }, [pathname, queryClient, space]);
 
   const Screen = screen?.Screen;
   return (
@@ -128,7 +205,8 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
       {Screen &&
         (started ? (
           <Suspense fallback={<PageLoading />}>
-            <Screen />
+            {/* Une adresse, un écran : rien ne passe d'une fiche à l'autre (saisie en cours…). */}
+            <Screen key={pathname} params={found?.params ?? {}} />
           </Suspense>
         ) : (
           <PageLoading />
