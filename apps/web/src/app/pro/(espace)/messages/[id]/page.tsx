@@ -2,10 +2,11 @@ import { conversationClosed } from "@menao/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Conversation } from "@/components/messages/conversation";
-import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
-import { avatarUrl } from "@/lib/chantier/storage";
+import { ProConversationPane } from "@/components/messages/pro-messages-layout";
+import { ProMessagesApp } from "@/components/pro/app/messages-app";
 import { fr } from "@/i18n/fr";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
+import { fetchConversations } from "@/lib/artisan/conversations-data";
 import { requireProSpace } from "@/lib/artisan/space";
 import { loadConversation } from "@/lib/messages/conversation";
 
@@ -16,38 +17,31 @@ export const metadata: Metadata = { title: `${t.title} — MENAO` };
 
 /**
  * Conversation de l'artisan avec le client d'un chantier (F-40) ; en grand écran, la liste des
- * conversations reste à gauche (ADR 0249).
+ * conversations reste à gauche (ADR 0249), servie depuis le cache du navigateur (ADR 0408).
  */
 export default async function ProConversationPage({ params }: PageProps<"/pro/messages/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const { supabase } = await requireProSpace();
-  const [c, messages, { data: conversations }] = await Promise.all([
+  const { supabase, artisanId } = await requireProSpace();
+  // Liste des conversations : envoyée au cache sans faire attendre la page (ADR 0408).
+  const conversations = fetchConversations(supabase);
+  const [c, messages, { rows, avatarUrls }] = await Promise.all([
     getChantierDetail(supabase, id),
     loadConversation(supabase, id),
-    supabase.rpc("my_conversations"),
+    conversations,
   ]);
   if (!c) notFound();
   const clientName =
     [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") ||
     fr.pro.followUp.yourClientFallback;
-  const rows = conversations ?? [];
-  const avatars = new Map(
-    rows.flatMap((r) => {
-      const url = avatarUrl(supabase, r.other_avatar_path);
-      return r.other_avatar_path && url ? [[r.other_avatar_path, url] as const] : [];
-    }),
-  );
   const current = rows.find((r) => r.chantier_id === id);
   return (
-    <ProMessagesLayout rows={rows} avatarUrls={avatars} now={new Date()} activeId={id}>
+    <ProMessagesApp artisanId={artisanId} now={new Date()} seed={conversations} activeId={id}>
       <ProConversationPane
         chantierHref={`/pro/chantiers/${id}`}
         title={c.chantier.title}
         otherName={clientName}
-        avatar={
-          current?.other_avatar_path ? (avatars.get(current.other_avatar_path) ?? null) : null
-        }
+        avatar={current?.other_avatar_path ? (avatarUrls[current.other_avatar_path] ?? null) : null}
         phone={c.client.phone ?? null}
       >
         <Conversation
@@ -57,6 +51,6 @@ export default async function ProConversationPage({ params }: PageProps<"/pro/me
           closed={conversationClosed(c.chantier.status)}
         />
       </ProConversationPane>
-    </ProMessagesLayout>
+    </ProMessagesApp>
   );
 }

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ProMessagesLayout } from "@/components/messages/pro-messages-layout";
+import { ProMessagesApp } from "@/components/pro/app/messages-app";
 import { fr } from "@/i18n/fr";
+import { fetchConversations } from "@/lib/artisan/conversations-data";
 import { requireProSpace } from "@/lib/artisan/space";
-import { avatarUrl } from "@/lib/chantier/storage";
-import { EmptyState } from "@/components/empty-state";
 
 const t = fr.messages;
 
@@ -11,28 +10,17 @@ export const metadata: Metadata = { title: `${t.title} — MENAO` };
 
 /**
  * Messages de l'artisan (F-40) : une conversation par chantier, la plus récente en premier ;
- * en grand écran, la conversation s'ouvre à côté (ADR 0249).
+ * en grand écran, la conversation s'ouvre à côté (ADR 0249). Mode appli (ADR 0408) : la page
+ * n'attend pas la liste, envoyée ensuite au cache du navigateur.
  */
 export default async function ProMessagesPage() {
-  const { supabase } = await requireProSpace();
-  const { data } = await supabase.rpc("my_conversations");
-  const rows = data ?? [];
-  const avatars = new Map(
-    rows.flatMap((r) => {
-      const url = avatarUrl(supabase, r.other_avatar_path);
-      return r.other_avatar_path && url ? [[r.other_avatar_path, url] as const] : [];
-    }),
-  );
+  const { supabase, artisanId } = await requireProSpace();
   return (
-    <ProMessagesLayout
-      rows={rows}
-      avatarUrls={avatars}
+    <ProMessagesApp
+      artisanId={artisanId}
       now={new Date()}
-      empty={
-        rows.length === 0 ? (
-          <EmptyState illustration="messages">{t.emptyPro}</EmptyState>
-        ) : undefined
-      }
+      seed={fetchConversations(supabase)}
+      emptyText={t.emptyPro}
     />
   );
 }
