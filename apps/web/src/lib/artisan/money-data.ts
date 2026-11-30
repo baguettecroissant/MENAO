@@ -2,7 +2,13 @@
  * Données de la rubrique Argent en mode appli (ADR 0409) : devis, factures et dépenses, lus de la
  * même façon au serveur (premier affichage) et dans le navigateur (cache). Droits du compte (RLS).
  */
-import type { ExpenseRow } from "@menao/core";
+import {
+  DEFAULT_DEPOSIT_PERCENT,
+  DEFAULT_START_PERCENT,
+  parseAiAgents,
+  parseMoneyOverview,
+  type ExpenseRow,
+} from "@menao/core";
 import type { AgendaClient } from "./agenda-data";
 import { PRO_KEY } from "./agenda-queries";
 
@@ -53,4 +59,33 @@ export async function fetchExpenses(supabase: AgendaClient): Promise<ExpenseRow[
     .order("issued_on", { ascending: false })
     .order("created_at", { ascending: false });
   return ((data ?? []) as ExpenseSelected[]).map(toExpenseRow);
+}
+
+/** « Suivi » dans la formule (agent comptable avancé, ADR 0237) : onglet affiché ou non. */
+export const advancedAccountingKey = [...PRO_KEY, "suivi-inclus"] as const;
+export async function fetchAdvancedAccounting(supabase: AgendaClient): Promise<boolean> {
+  const { data } = await supabase.rpc("my_ai_agents");
+  return parseAiAgents(data).agents.advancedAccounting;
+}
+
+/** « Suivi » de la rubrique Argent (F-87, ADR 0237) ; null : hors formule. */
+export const moneyOverviewKey = [...MONEY_KEY, "suivi"] as const;
+export async function fetchMoneyOverview(supabase: AgendaClient) {
+  const { data } = await supabase.rpc("my_money_overview");
+  return parseMoneyOverview(data);
+}
+
+/** Échéancier par défaut proposé à chaque devis (F-146). */
+export const paymentDefaultsKey = (artisanId: string) =>
+  [...MONEY_KEY, "echeancier", artisanId] as const;
+export async function fetchPaymentDefaults(supabase: AgendaClient, artisanId: string) {
+  const { data } = await supabase
+    .from("artisans")
+    .select("default_deposit_percent, default_start_percent")
+    .eq("id", artisanId)
+    .single();
+  return {
+    deposit: data?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
+    start: data?.default_start_percent ?? DEFAULT_START_PERCENT,
+  };
 }

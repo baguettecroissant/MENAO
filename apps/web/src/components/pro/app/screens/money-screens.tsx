@@ -1,0 +1,247 @@
+"use client";
+
+import { parseExpenseFilter, parisToday, teamCan } from "@menao/core";
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { PageLoading } from "@/components/page-loading";
+import { ExpenseList } from "@/components/pro/expense-list";
+import { InvoiceList } from "@/components/pro/invoice-list";
+import { LibraryView } from "@/components/pro/library-view";
+import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
+import { MoneyOverviewView } from "@/components/pro/money-overview-view";
+import { PaymentDefaultsForm } from "@/components/pro/payment-defaults-form";
+import { QuoteList } from "@/components/pro/quote-list";
+import { SectionTabs } from "@/components/pro/section-tabs";
+import { fr } from "@/i18n/fr";
+import { LIBRARY_AFTER_ACTION, libraryQuery } from "@/lib/artisan/library-queries";
+import {
+  MONEY_KEY,
+  advancedAccountingKey,
+  expensesKey,
+  fetchAdvancedAccounting,
+  fetchExpenses,
+  fetchInvoices,
+  fetchMoneyOverview,
+  fetchPaymentDefaults,
+  fetchQuotes,
+  invoicesKey,
+  moneyOverviewKey,
+  paymentDefaultsKey,
+  quotesKey,
+} from "@/lib/artisan/money-data";
+import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
+import { createClient } from "@/lib/supabase/client";
+import { useProSpace } from "../space-context";
+
+/** Une étape de chantier (signature, acompte, réception) relit devis et factures en direct. */
+const LIVE: readonly LiveTable[] = [{ table: "chantier_events" }];
+
+/**
+ * Écrans de la rubrique Argent, affichés par le navigateur (navigation sans serveur, ADR 0413) :
+ * les onglets et la liste viennent du cache, sans attendre le serveur ; les données fraîches
+ * remplacent ensuite celles du cache.
+ */
+function MoneyFrame({ children }: { children: ReactNode }) {
+  const [supabase] = useState(createClient);
+  // « Suivi » seulement si la formule le comprend (ADR 0237) ; rarement modifié.
+  const { data: advanced } = useQuery({
+    queryKey: advancedAccountingKey,
+    queryFn: () => fetchAdvancedAccounting(supabase),
+    staleTime: 10 * 60_000,
+  });
+  return (
+    <>
+      <SectionTabs section="argent" hidden={advanced ? [] : ["suivi"]} />
+      {children}
+    </>
+  );
+}
+
+export function QuotesScreen() {
+  const { artisanId } = useProSpace();
+  const params = useSearchParams();
+  const [supabase] = useState(createClient);
+  const { data: quotes } = useQuery({
+    queryKey: quotesKey(artisanId),
+    queryFn: () => fetchQuotes(supabase),
+  });
+  useLiveRefresh("devis", artisanId, LIVE, MONEY_KEY);
+  // Retour de « Envoyer le devis » (maquette « Devis envoyé »).
+  const justSentId = params.get("envoye");
+  const justSent = quotes?.find((q) => q.quote_id === justSentId && q.status === "envoye");
+  return (
+    <MoneyFrame>
+      {quotes ? (
+        <QuoteList
+          quotes={quotes}
+          tab={params.get("onglet") === "envoyes" ? "envoyes" : "a-envoyer"}
+          justSentTo={justSent ? justSent.client_name : null}
+        />
+      ) : (
+        <PageLoading />
+      )}
+    </MoneyFrame>
+  );
+}
+
+export function InvoicesScreen() {
+  const { artisanId, teamPosition } = useProSpace();
+  const [supabase] = useState(createClient);
+  const { data: invoices } = useQuery({
+    queryKey: invoicesKey(artisanId),
+    queryFn: () => fetchInvoices(supabase, artisanId),
+  });
+  useLiveRefresh("factures", artisanId, LIVE, MONEY_KEY);
+  return (
+    <MoneyFrame>
+      {invoices ? (
+        <InvoiceList invoices={invoices} accounting={teamCan(teamPosition, "accounting")} />
+      ) : (
+        <PageLoading />
+      )}
+    </MoneyFrame>
+  );
+}
+
+export function ExpensesScreen() {
+  const { artisanId, teamPosition } = useProSpace();
+  const params = useSearchParams();
+  const [supabase] = useState(createClient);
+  const { data: expenses } = useQuery({
+    queryKey: expensesKey(artisanId),
+    queryFn: () => fetchExpenses(supabase),
+  });
+  return (
+    <MoneyFrame>
+      {expenses ? (
+        <ExpenseList
+          expenses={expenses}
+          filter={parseExpenseFilter(params.get("statut") ?? undefined)}
+          query={(params.get("q") ?? "").slice(0, 100)}
+          today={parisToday()}
+          accounting={teamCan(teamPosition, "accounting")}
+        />
+      ) : (
+        <PageLoading />
+      )}
+    </MoneyFrame>
+  );
+}
+
+/** « Suivi » de la rubrique Argent (F-87, ADR 0237 ; maquette du lot 37). */
+export function MoneyOverviewScreen() {
+  const [supabase] = useState(createClient);
+  const [now] = useState(() => new Date());
+  const { data: overview, isSuccess } = useQuery({
+    queryKey: moneyOverviewKey,
+    queryFn: () => fetchMoneyOverview(supabase),
+  });
+  const excluded = isSuccess && !overview?.included;
+  useEffect(() => {
+    // Hors formule : retour aux devis, comme le faisait la page.
+    if (excluded) window.history.replaceState(null, "", "/pro/devis");
+  }, [excluded]);
+  return (
+    <MoneyFrame>
+      {overview?.included ? <MoneyOverviewView overview={overview} now={now} /> : <PageLoading />}
+    </MoneyFrame>
+  );
+}
+
+/**
+ * Argent › « Mes paiements » (F-146, maquette lot 40) : échéancier par défaut proposé à chaque
+ * devis.
+ */
+export function PaymentsScreen() {
+  const { artisanId } = useProSpace();
+  const [supabase] = useState(createClient);
+  const { data } = useQuery({
+    queryKey: paymentDefaultsKey(artisanId),
+    queryFn: () => fetchPaymentDefaults(supabase, artisanId),
+  });
+  return (
+    <MoneyFrame>
+      {data ? (
+        <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-6 pb-10 sm:px-6">
+          <h2 className="text-2xl font-bold">{fr.pro.payments.title}</h2>
+          <PaymentDefaultsForm
+            key={`${data.deposit}-${data.start}`}
+            deposit={data.deposit}
+            start={data.start}
+          />
+        </main>
+      ) : (
+        <PageLoading />
+      )}
+    </MoneyFrame>
+  );
+}
+
+const count = (value: string | null, max: number) =>
+  value !== null && new RegExp(`^\\d{1,${max}}$`).test(value) ? Number(value) : null;
+
+/**
+ * Bibliothèque d'ouvrages (F-141, ADR 0412). Au retour d'une action qui la change (import, hausse,
+ * suppression…), on attend les données fraîches : le message annonce un changement que l'ancienne
+ * liste ne montrerait pas.
+ */
+export function LibraryScreen() {
+  const params = useSearchParams();
+  const [openedAt] = useState(() => Date.now());
+  const { data, dataUpdatedAt } = useQuery(libraryQuery);
+  const afterAction = LIBRARY_AFTER_ACTION.some((name) => params.has(name));
+  const ready = data && !(afterAction && dataUpdatedAt < openedAt);
+
+  if (!ready) {
+    return (
+      <MoneyFrame>
+        <PageLoading />
+      </MoneyFrame>
+    );
+  }
+  if (data.kind === "start") {
+    return (
+      <MoneyFrame>
+        <main className="flex-1">
+          <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
+            <MenaoLibraryStart
+              trades={data.trades}
+              devisCount={data.devisCount}
+              hourPriceCents={data.hourPriceCents}
+              coef={data.coef}
+            />
+          </div>
+        </main>
+      </MoneyFrame>
+    );
+  }
+  const importedCount = count(params.get("importe"), 5);
+  const facturesCount = count(params.get("factures"), 3);
+  return (
+    <MoneyFrame>
+      <LibraryView
+        library={data.library}
+        view={params.get("vue") === "fournitures" ? "fournitures" : "ouvrages"}
+        query={(params.get("q") ?? "").slice(0, 100)}
+        metier={params.get("metier")}
+        labels={data.labels}
+        raise={data.raise}
+        invoicePrices={data.invoicePrices}
+        added={count(params.get("menao"), 4)}
+        addedTrades={count(params.get("metiers"), 2) ?? 0}
+        imported={
+          importedCount === null
+            ? null
+            : { added: importedCount, updated: count(params.get("maj"), 5) ?? 0 }
+        }
+        undone={count(params.get("annule"), 5)}
+        invoiceDone={
+          facturesCount === null
+            ? null
+            : { updated: facturesCount, added: count(params.get("ajouts"), 3) ?? 0 }
+        }
+      />
+    </MoneyFrame>
+  );
+}
