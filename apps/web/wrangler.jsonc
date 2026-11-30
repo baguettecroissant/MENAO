@@ -9,6 +9,12 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Calcul placé près de la base Supabase plutôt que près du visiteur (plusieurs lectures par page).
   "placement": { "mode": "smart" },
+  // Domaines du site (ADR 0407) : routes sur la zone menao.fr (enregistrements proxifiés) ;
+  // repasser ces enregistrements en « DNS only » rend la main à l'ancien hébergeur.
+  "routes": [
+    { "pattern": "menao.fr/*", "zone_name": "menao.fr" },
+    { "pattern": "www.menao.fr/*", "zone_name": "menao.fr" },
+  ],
   "observability": { "enabled": true },
   // Environnement lu par le site (indexation, mesure d'audience, brouillons ; ADR 0407).
   "vars": { "MENAO_DEPLOY_ENV": "production" },

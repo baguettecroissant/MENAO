@@ -39,7 +39,16 @@
 7. **Aucun secret côté serveur** dans le site : tout ce qui est sensible reste dans les
    fonctions Supabase.
 
-## Bascule
+## Bascule (faite le 30/11/2026)
+
+État :
+- zone menao.fr déplacée dans le compte MENAO, serveurs OVH changés pour alec et hattie, sans DNSSEC ;
+- routes `menao.fr/*` et `www.menao.fr/*` vers le Worker, avec les enregistrements proxifiés (retour à Vercel : les repasser en « DNS only ») ;
+- redirection 301 de www vers menao.fr (règle Cloudflare) ;
+- media.menao.fr branché sur R2 ;
+- adresse workers.dev coupée.
+
+Étapes prévues :
 
 1. Déployer depuis GitHub sur l'adresse de test, puis vérifier.
 2. Ajouter menao.fr au compte MENAO, vérifier un par un les enregistrements recopiés (Google
