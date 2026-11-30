@@ -19,9 +19,6 @@ export default async function ChantierPage({ params }: PageProps<"/pro/chantiers
   if (!UUID.test(id)) notFound();
   const { supabase, teamPosition } = await requireProSpace();
   return (
-    <Seed
-      queryKey={ficheKey("chantier", id)}
-      seed={loadChantierView(supabase, teamPosition, id)}
-    />
+    <Seed queryKey={ficheKey("chantier", id)} seed={loadChantierView(supabase, teamPosition, id)} />
   );
 }

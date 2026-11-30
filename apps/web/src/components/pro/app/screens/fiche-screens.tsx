@@ -4,10 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Conversation } from "@/components/messages/conversation";
-import {
-  ProConversationPane,
-  ProMessagesLayout,
-} from "@/components/messages/pro-messages-layout";
+import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
 import { PageLoading } from "@/components/page-loading";
 import { ExpenseDetailView } from "@/components/pro/expense-detail";
 import { RequestOpportunityView } from "@/components/pro/request-opportunity";

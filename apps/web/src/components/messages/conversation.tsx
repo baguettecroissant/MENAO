@@ -294,8 +294,7 @@ function AttachmentStatus({
     if (status === "ok") {
       if (onChange) onChange();
       else router.refresh();
-    }
-    else setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
+    } else setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
   }
 
   const attach = (
