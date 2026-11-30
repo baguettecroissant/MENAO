@@ -1,0 +1,129 @@
+import "server-only";
+import {
+  chantierRights,
+  parisToday,
+  type ChantierRights,
+  type ChantierStatus,
+  type ChantierTeamMember,
+  type TeamPosition,
+} from "@menao/core";
+import type { ComponentProps } from "react";
+import type { ChantierAppointmentView } from "@/components/pro/chantier-appointment";
+import type { FollowUpData } from "@/components/pro/chantier-follow-up";
+import { appointmentAgenda, type AppointmentAgenda } from "@/lib/artisan/agenda";
+import { getChantierDetail, getChantierTeam, type ChantierDetail } from "@/lib/artisan/chantiers";
+import { loadFollowUp } from "./chantier-follow-up-data";
+import type { createClient } from "@/lib/supabase/server";
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Après l'acompte, la fiche devient la vue du chantier (F-22, maquette « Vue d'un chantier »). */
+const FOLLOW_UP: readonly ChantierStatus[] = [
+  "acompte_paye",
+  "planifie",
+  "en_cours",
+  "travaux_termines",
+  "reserves_a_lever",
+  "receptionne",
+  "cloture",
+  "en_litige",
+];
+
+type AppointmentProps = ComponentProps<typeof ChantierAppointmentView>;
+
+type Common = { c: ChantierDetail; rights: ChantierRights; team: ChantierTeamMember[] | null };
+
+/**
+ * Tout ce qu'affiche la fiche d'un chantier (ADR 0410) : vue du rendez-vous jusqu'à l'acompte
+ * (F-18, F-21), puis vue du chantier (F-22). Lu au premier affichage et à chaque relecture.
+ */
+export type ChantierView =
+  | { kind: "absent" }
+  | (Common & { kind: "suivi"; data: FollowUpData })
+  | (Common & {
+      kind: "rdv";
+      photoUrls: string[];
+      trades: { code: string; label: string }[];
+      hasDraft: boolean;
+      sentQuote: AppointmentProps["sentQuote"];
+      deposit: AppointmentProps["deposit"];
+      invoice: AppointmentProps["invoice"];
+      minDate: string;
+      agenda: AppointmentAgenda | undefined;
+    });
+
+export async function loadChantierView(
+  supabase: Client,
+  teamPosition: TeamPosition,
+  id: string,
+): Promise<ChantierView> {
+  // Place dans l'équipe (ADR 0241) : argent, décisions et attribution selon les droits.
+  const rights = chantierRights(teamPosition);
+  const [c, team] = await Promise.all([
+    getChantierDetail(supabase, id),
+    rights.assign ? getChantierTeam(supabase, id) : Promise.resolve(null),
+  ]);
+  if (!c) return { kind: "absent" };
+  if (FOLLOW_UP.includes(c.chantier.status)) {
+    return { kind: "suivi", c, rights, team, data: await loadFollowUp(supabase, c) };
+  }
+  const [{ data: signed }, { data: trades }, { data: draft }, { data: sentQuote }] =
+    await Promise.all([
+      c.photos.length
+        ? supabase.storage.from("project-photos").createSignedUrls(c.photos, 3600)
+        : Promise.resolve({ data: [] }),
+      supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
+      supabase
+        .from("quotes")
+        .select("id")
+        .eq("chantier_id", id)
+        .eq("status", "brouillon")
+        .maybeSingle(),
+      // F-21 : dernière version envoyée (réponse du client, PDF).
+      supabase
+        .from("quotes")
+        .select(
+          "id, status, numero, total_ttc_cents, sent_at, valid_until, refusal_reason, client_message, signed_at",
+        )
+        .eq("chantier_id", id)
+        .neq("status", "brouillon")
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+  // F-31, F-35 : acompte du devis signé et sa facture.
+  const [{ data: deposit }, { data: invoice }] =
+    sentQuote?.status === "signe"
+      ? await Promise.all([
+          supabase
+            .from("payments")
+            .select("status, amount_cents, paid_at")
+            .eq("quote_id", sentQuote.id)
+            .eq("kind", "acompte")
+            .in("status", ["en_attente", "en_cours", "paye"])
+            .maybeSingle(),
+          supabase
+            .from("invoices")
+            .select("id, numero")
+            .eq("quote_id", sentQuote.id)
+            .eq("kind", "acompte")
+            .maybeSingle(),
+        ])
+      : [{ data: null }, { data: null }];
+  const planned = c.chantier.status === "rdv_planifie" && c.appointment?.status === "planifie";
+  return {
+    kind: "rdv",
+    c,
+    rights,
+    team,
+    photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
+    trades: trades ?? [],
+    hasDraft: draft !== null,
+    sentQuote,
+    deposit,
+    invoice,
+    minDate: parisToday(),
+    // F-44 : créneaux libres et avertissements du tiroir « Modifier le rendez-vous ».
+    agenda: planned ? await appointmentAgenda({ excludeChantierId: c.chantier.id }) : undefined,
+  };
+}
