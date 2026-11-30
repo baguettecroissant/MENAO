@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { QuoteList } from "@/components/pro/quote-list";
+import { QuotesApp } from "@/components/pro/app/money-apps";
 import { fr } from "@/i18n/fr";
+import { fetchQuotes } from "@/lib/artisan/money-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 
 export const metadata: Metadata = { title: `${fr.pro.quote.list.title} — MENAO` };
@@ -8,16 +9,14 @@ export const metadata: Metadata = { title: `${fr.pro.quote.list.title} — MENAO
 /** Devis de l'artisan (maquettes « Devis – Aucun » et « Devis envoyés »). */
 export default async function QuotesPage({ searchParams }: PageProps<"/pro/devis">) {
   const { onglet, envoye } = await searchParams;
-  const { supabase } = await requireTeamPermission("money");
-  const { data } = await supabase.rpc("artisan_quotes");
-  const quotes = data ?? [];
-  // Retour de « Envoyer le devis » (maquette « Devis envoyé »).
-  const justSent = quotes.find((q) => q.quote_id === envoye && q.status === "envoye");
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  // Mode appli (ADR 0409) : la page n'attend pas la liste, envoyée ensuite au navigateur.
   return (
-    <QuoteList
-      quotes={quotes}
+    <QuotesApp
+      artisanId={artisanId}
+      seed={fetchQuotes(supabase)}
       tab={onglet === "envoyes" ? "envoyes" : "a-envoyer"}
-      justSentTo={justSent ? justSent.client_name : null}
+      justSentId={typeof envoye === "string" ? envoye : null}
     />
   );
 }

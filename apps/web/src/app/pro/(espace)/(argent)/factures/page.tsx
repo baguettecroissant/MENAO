@@ -1,7 +1,8 @@
 import { teamCan } from "@menao/core";
 import type { Metadata } from "next";
-import { InvoiceList } from "@/components/pro/invoice-list";
+import { InvoicesApp } from "@/components/pro/app/money-apps";
 import { fr } from "@/i18n/fr";
+import { fetchInvoices } from "@/lib/artisan/money-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 
 export const metadata: Metadata = { title: `${fr.pro.invoices.title} — MENAO` };
@@ -9,11 +10,12 @@ export const metadata: Metadata = { title: `${fr.pro.invoices.title} — MENAO` 
 /** Factures de l'artisan (F-35) : émises en son nom à chaque paiement, export pour le comptable. */
 export default async function InvoicesPage() {
   const { supabase, artisanId, teamPosition } = await requireTeamPermission("money");
-  const { data } = await supabase
-    .from("invoices")
-    .select("id, numero, kind, issued_on, total_ttc_cents, document")
-    .eq("artisan_id", artisanId)
-    .order("issued_on", { ascending: false })
-    .order("numero", { ascending: false });
-  return <InvoiceList invoices={data ?? []} accounting={teamCan(teamPosition, "accounting")} />;
+  // Mode appli (ADR 0409) : la page n'attend pas la liste, envoyée ensuite au navigateur.
+  return (
+    <InvoicesApp
+      artisanId={artisanId}
+      seed={fetchInvoices(supabase, artisanId)}
+      accounting={teamCan(teamPosition, "accounting")}
+    />
+  );
 }

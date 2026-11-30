@@ -1,32 +1,19 @@
 import "server-only";
 import type { ExpenseLinePrefill, ExpenseRow } from "@menao/core";
 import type { createClient } from "@/lib/supabase/server";
+import {
+  EXPENSE_COLUMNS,
+  fetchExpenses,
+  toExpenseRow as toRow,
+  type ExpenseSelected as Selected,
+} from "./money-data";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-const COLUMNS =
-  "id, title, supplier_name, reference, kind, category, issued_on, due_on, paid_on, total_ht_cents, total_tva_cents, total_ttc_cents, chantier_id, document_mime, chantier:chantiers(title)";
-
-type Selected = Omit<ExpenseRow, "chantier_title" | "total_ttc_cents"> & {
-  total_ttc_cents: number | null;
-  chantier: { title: string } | null;
-};
-
-const toRow = ({ chantier, ...expense }: Selected): ExpenseRow => ({
-  ...expense,
-  total_ttc_cents: expense.total_ttc_cents ?? expense.total_ht_cents + expense.total_tva_cents,
-  chantier_title: chantier?.title ?? null,
-});
+const COLUMNS = EXPENSE_COLUMNS;
 
 /** Dépenses de l'artisan (F-62), les plus récentes d'abord. La RLS limite aux siennes. */
-export async function loadExpenses(supabase: Client): Promise<ExpenseRow[]> {
-  const { data } = await supabase
-    .from("expenses")
-    .select(COLUMNS)
-    .order("issued_on", { ascending: false })
-    .order("created_at", { ascending: false });
-  return ((data ?? []) as Selected[]).map(toRow);
-}
+export const loadExpenses = (supabase: Client): Promise<ExpenseRow[]> => fetchExpenses(supabase);
 
 export type ExpenseDetail = ExpenseRow & {
   notes: string | null;
