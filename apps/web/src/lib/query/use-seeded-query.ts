@@ -14,10 +14,13 @@ export function useSeededQuery<T>({
   queryKey,
   queryFn,
   seed,
+  refetchOnWindowFocus,
 }: {
   queryKey: QueryKey;
   queryFn: () => Promise<T>;
   seed: Promise<T>;
+  /** Faux pour un écran de saisie : pas de relecture au retour sur l'onglet. */
+  refetchOnWindowFocus?: boolean;
 }) {
   const queryClient = useQueryClient();
   const cached = queryClient.getQueryData<T>(queryKey);
@@ -37,6 +40,6 @@ export function useSeededQuery<T>({
     // La clé est une valeur : on ne réagit qu'à une nouvelle promesse du serveur.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, queryClient]);
-  const query = useQuery({ queryKey, queryFn, initialData: initial });
+  const query = useQuery({ queryKey, queryFn, initialData: initial, refetchOnWindowFocus });
   return query.data as T;
 }

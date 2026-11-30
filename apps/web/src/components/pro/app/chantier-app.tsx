@@ -1,12 +1,15 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
+import { useEffect } from "react";
 import { ChantierAppointmentView } from "@/components/pro/chantier-appointment";
 import { ArtisanFollowUpView } from "@/components/pro/chantier-follow-up";
 import { ChantierTeamCard } from "@/components/pro/chantier-team";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import type { ChantierView } from "@/lib/artisan/chantier-view";
 import { refreshChantierView } from "@/lib/artisan/chantier-view-actions";
+import { quoteEditorQuery } from "@/lib/artisan/quote-editor-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { useSeededQuery } from "@/lib/query/use-seeded-query";
 
@@ -44,6 +47,15 @@ export function ChantierApp({
   const key = chantierKey(id);
   const view = useSeededQuery({ queryKey: key, seed, queryFn: () => refreshChantierView(id) });
   useLiveRefresh(`chantier-${id}`, artisanId, LIVE, key);
+  // Devis attendu (ADR 0411) : l'éditeur est lu d'avance, il s'ouvrira sans attendre.
+  const queryClient = useQueryClient();
+  const awaitingQuote =
+    view.kind === "rdv" &&
+    view.rights.money &&
+    (view.c.chantier.status === "rdv_planifie" || view.c.chantier.status === "devis_en_revision");
+  useEffect(() => {
+    if (awaitingQuote) void queryClient.prefetchQuery(quoteEditorQuery(id));
+  }, [awaitingQuote, id, queryClient]);
   if (view.kind === "absent") notFound();
   const teamCard = view.team ? <ChantierTeamCard chantierId={id} members={view.team} /> : null;
 

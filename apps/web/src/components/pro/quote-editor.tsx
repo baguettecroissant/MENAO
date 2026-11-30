@@ -70,7 +70,7 @@ const lineCost = (l: Line): LineCost => ({
   workId: l.workId ?? null,
 });
 
-const withoutKey = (l: Line): QuoteLineInput => ({
+const withoutKey = (l: QuoteLineInput): QuoteLineInput => ({
   type: l.type,
   designation: l.designation,
   description: l.description,
@@ -79,6 +79,24 @@ const withoutKey = (l: Line): QuoteLineInput => ({
   unitPriceHtCents: l.unitPriceHtCents,
   vatRateBp: l.vatRateBp,
 });
+
+/**
+ * Contenu enregistrable de l'éditeur (lignes et coûts), sous une forme comparable : sert à savoir
+ * s'il reste des modifications, et au mode appli (ADR 0411) pour savoir si des données fraîches
+ * diffèrent de ce qui est affiché.
+ */
+export function editorContent(
+  lines: readonly QuoteLineInput[],
+  costs: readonly (Partial<LineCost> | null | undefined)[],
+): string {
+  return JSON.stringify([
+    lines.map(withoutKey),
+    lines.map((_, i) => ({
+      unitCostCents: costs[i]?.unitCostCents ?? null,
+      workId: costs[i]?.workId ?? null,
+    })),
+  ]);
+}
 
 /**
  * Éditeur de devis (F-19), maquettes « Vue d'une génération de devis » : lignes typées, ajout et
@@ -96,6 +114,8 @@ export function QuoteEditor({
   tenders = [],
   initialCosts = [],
   margin = null,
+  onStateChange,
+  onSaved,
 }: {
   chantierId: string;
   initialLines: QuoteLineInput[];
@@ -114,17 +134,16 @@ export function QuoteEditor({
   initialCosts?: readonly (LineCost | null)[];
   /** Marge affichée (patron et chef d'équipe) et seuil d'alerte facultatif ; null : masquée. */
   margin?: { alertBp: number | null } | null;
+  /** Contenu affiché et modifications en cours, à chaque changement (mode appli, ADR 0411). */
+  onStateChange?: (state: { dirty: boolean; content: string }) => void;
+  /** Brouillon enregistré : les autres écrans en cache se relisent. */
+  onSaved?: () => void;
 }) {
   const counter = useRef(initialLines.length);
   const [lines, setLines] = useState<Line[]>(() =>
     initialLines.map((line, i) => ({ ...line, ...(initialCosts[i] ?? {}), key: `l${i}` })),
   );
-  const [snapshot, setSnapshot] = useState(() =>
-    JSON.stringify([
-      initialLines,
-      initialLines.map((_, i) => initialCosts[i] ?? { unitCostCents: null, workId: null }),
-    ]),
-  );
+  const [snapshot, setSnapshot] = useState(() => editorContent(initialLines, initialCosts));
   const [hasSaved, setHasSaved] = useState(saved);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +163,8 @@ export function QuoteEditor({
 
   const plain: QuoteLineInput[] = lines.map(withoutKey);
   const costs: LineCost[] = lines.map(lineCost);
-  const dirty = JSON.stringify([plain, costs]) !== snapshot;
+  const content = editorContent(plain, costs);
+  const dirty = content !== snapshot;
   const marginOf = quoteMargin(
     lines.map((l) => ({
       totalHtCents: lineTotalHtCents(l.quantityMilli, l.unitPriceHtCents),
@@ -173,6 +193,10 @@ export function QuoteEditor({
   }, [reveal]);
 
   useEffect(() => {
+    onStateChange?.({ dirty, content });
+  }, [dirty, content, onStateChange]);
+
+  useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
@@ -186,9 +210,10 @@ export function QuoteEditor({
     startTransition(async () => {
       const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts);
       if (result.ok) {
-        setSnapshot(JSON.stringify([toSave, toSaveCosts]));
+        setSnapshot(editorContent(toSave, toSaveCosts));
         setHasSaved(true);
         settleVoiceDraft();
+        onSaved?.();
       } else {
         setError(result.error);
       }
@@ -207,9 +232,10 @@ export function QuoteEditor({
           setError(result.error);
           return;
         }
-        setSnapshot(JSON.stringify([toSave, toSaveCosts]));
+        setSnapshot(editorContent(toSave, toSaveCosts));
         setHasSaved(true);
         settleVoiceDraft();
+        onSaved?.();
       }
       router.push(`/pro/chantiers/${chantierId}/devis/apercu` as Route);
     });

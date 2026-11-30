@@ -1,0 +1,133 @@
+import "server-only";
+import { parseAiAgents } from "@menao/core";
+import { voiceDraftLines, type QuoteLineInput } from "@menao/validation";
+import type { ComponentProps } from "react";
+import type { QuoteEditor } from "@/components/pro/quote-editor";
+import type { QuoteHeader } from "@/components/pro/quote-header";
+import { getChantierDetail } from "@/lib/artisan/chantiers";
+import { marginAlertBp, quoteLineCosts } from "@/lib/artisan/library";
+import type { createClient } from "@/lib/supabase/server";
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+type EditorProps = ComponentProps<typeof QuoteEditor>;
+type HeaderProps = ComponentProps<typeof QuoteHeader>;
+
+/**
+ * Tout ce qu'affiche l'éditeur de devis (F-19, mode appli, ADR 0411) : lu au premier affichage et
+ * à chaque relecture. `closed` : le chantier n'attend plus de devis, retour à sa fiche.
+ */
+export type QuoteEditorView =
+  | { kind: "absent" }
+  | { kind: "closed" }
+  | {
+      kind: "editor";
+      header: Pick<HeaderProps, "chantierTitle" | "appointmentAt" | "client" | "place">;
+      /** Logo des documents (ADR 0300) : rappelé au patron tant qu'il manque. */
+      logoUserId: string | null;
+      editor: Required<
+        Pick<
+          EditorProps,
+          | "initialLines"
+          | "saved"
+          | "assujettiTva"
+          | "savedDictation"
+          | "conversation"
+          | "voiceDraft"
+          | "tenders"
+          | "initialCosts"
+          | "margin"
+        >
+      >;
+    };
+
+export async function loadQuoteEditorView(
+  supabase: Client,
+  artisanId: string,
+  patron: boolean,
+  id: string,
+): Promise<QuoteEditorView> {
+  const c = await getChantierDetail(supabase, id);
+  if (!c) return { kind: "absent" };
+  if (c.chantier.status !== "rdv_planifie" && c.chantier.status !== "devis_en_revision") {
+    return { kind: "closed" };
+  }
+
+  const [
+    { data: draft },
+    { data: artisan },
+    { data: dictation },
+    { data: agents },
+    { data: voiceDraft },
+    { data: tenders },
+  ] = await Promise.all([
+    supabase
+      .from("quotes")
+      .select(
+        "id, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp)",
+      )
+      .eq("chantier_id", id)
+      .eq("status", "brouillon")
+      .maybeSingle(),
+    supabase.from("artisans").select("assujetti_tva, logo_path").eq("id", artisanId).single(),
+    supabase.from("quote_dictations").select("transcript").eq("chantier_id", id).maybeSingle(),
+    // Devis avec Manon (ADR 0234) : inclus dans la formule ? Lignes d'un appel non reprises ?
+    supabase.rpc("my_ai_agents"),
+    supabase
+      .from("voice_quote_drafts")
+      .select("lines")
+      .eq("chantier_id", id)
+      .is("settled_at", null)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    // Appels d'offres de l'entreprise (ADR 0289) : un DPGF chiffré se reprend dans le devis.
+    supabase
+      .from("tenders")
+      .select("id, name")
+      .not("imported_at", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(30),
+  ]);
+  // Bibliothèque et marge (ADR 0294) : coût privé des lignes, seuil d'alerte de l'entreprise.
+  const [costs, alertBp] = await Promise.all([
+    draft ? quoteLineCosts(supabase, draft.id) : Promise.resolve(new Map()),
+    marginAlertBp(supabase),
+  ]);
+  const sorted = [...(draft?.quote_lines ?? [])].sort((a, b) => a.position - b.position);
+  const lines: QuoteLineInput[] = sorted.map((l) => ({
+    type: l.type,
+    designation: l.designation,
+    description: l.description ?? "",
+    quantityMilli: l.quantity_milli,
+    unit: l.unit,
+    unitPriceHtCents: l.unit_price_ht_cents,
+    vatRateBp: l.vat_rate_bp,
+  }));
+  const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
+  const logoUserId =
+    patron && artisan && !artisan.logo_path
+      ? ((await supabase.auth.getClaims()).data?.claims.sub ?? null)
+      : null;
+
+  return {
+    kind: "editor",
+    header: {
+      chantierTitle: c.chantier.title,
+      appointmentAt: appointment?.starts_at ?? null,
+      client: [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null,
+      place: [c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null,
+    },
+    logoUserId,
+    editor: {
+      initialLines: lines,
+      saved: Boolean(draft),
+      assujettiTva: artisan?.assujetti_tva ?? true,
+      savedDictation: dictation?.transcript ?? null,
+      conversation: parseAiAgents(agents).agents.conversationalQuote,
+      voiceDraft: voiceDraftLines(voiceDraft?.lines),
+      tenders: tenders ?? [],
+      initialCosts: sorted.map((l) => costs.get(l.position) ?? null),
+      margin: { alertBp },
+    },
+  };
+}
