@@ -276,6 +276,7 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => quoteEditor().then((m) => ({ default: m.QuoteEditorScreen }))),
     load: quoteEditor,
+    fiche: "devis-editeur",
   },
   {
     path: "/pro/demandes/[id]",

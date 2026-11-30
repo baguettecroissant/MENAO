@@ -10,6 +10,7 @@ import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view";
 import { expenseDocumentUrl, loadExpense } from "@/lib/artisan/expenses";
 import { loadExpensePriceChanges } from "@/lib/artisan/library-invoices";
+import { loadQuoteEditorView, type QuoteEditorView } from "@/lib/artisan/quote-editor-view";
 import { getRequestDetail } from "@/lib/artisan/requests";
 import { loadConversation } from "@/lib/messages/conversation";
 import type { createClient } from "@/lib/supabase/server";
@@ -51,6 +52,8 @@ export type FicheViews = {
   demande: RequestView;
   conversation: ConversationView;
   depense: ExpenseView;
+  /** Éditeur de devis du chantier (ADR 0411), même clé que `quoteEditorKey`. */
+  "devis-editeur": QuoteEditorView;
 };
 
 export type FicheKind = keyof FicheViews;
@@ -148,7 +151,7 @@ export async function loadExpenseView(supabase: Client, id: string): Promise<Exp
 /** Lecture d'une fiche, avec les mêmes droits que sa page (RLS, place dans l'équipe). */
 export function loadFiche<K extends FicheKind>(
   supabase: Client,
-  teamPosition: TeamPosition,
+  { teamPosition, artisanId }: { teamPosition: TeamPosition; artisanId: string },
   kind: K,
   id: string,
 ): Promise<FicheViews[K]> {
@@ -157,6 +160,7 @@ export function loadFiche<K extends FicheKind>(
     demande: () => loadRequestView(supabase, id),
     conversation: () => loadConversationView(supabase, id),
     depense: () => loadExpenseView(supabase, id),
+    "devis-editeur": () => loadQuoteEditorView(supabase, artisanId, teamPosition === "patron", id),
   };
   return views[kind]();
 }

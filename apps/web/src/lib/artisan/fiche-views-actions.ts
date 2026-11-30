@@ -12,6 +12,7 @@ const PERMISSIONS: Record<FicheKind, TeamPermission | null> = {
   demande: "requests",
   conversation: null,
   depense: "money",
+  "devis-editeur": "money",
 };
 
 /** Au plus autant de fiches par aller-retour (liens visibles à l'écran). */
@@ -36,7 +37,7 @@ export async function refreshFiches(refs: readonly FicheRef[]): Promise<LoadedFi
     ).values(),
   ].slice(0, MAX_FICHES);
   if (wanted.length === 0) return {};
-  const { supabase, teamPosition } = await requireProSpace();
+  const { supabase, teamPosition, artisanId } = await requireProSpace();
   const allowed = (kind: FicheKind) => {
     const permission = PERMISSIONS[kind];
     return !permission || teamCan(teamPosition, permission);
@@ -46,7 +47,7 @@ export async function refreshFiches(refs: readonly FicheRef[]): Promise<LoadedFi
     const key = `${kind}:${id}`;
     if (key in loaded) return;
     loaded[key] = allowed(kind)
-      ? await loadFiche(supabase, teamPosition, kind, id)
+      ? await loadFiche(supabase, { teamPosition, artisanId }, kind, id)
       : { kind: "absent" };
   };
   await Promise.all(wanted.map((r) => load(r.kind, r.id)));

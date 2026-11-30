@@ -16,7 +16,8 @@
    - ouvrage de la Bibliothèque (`/pro/bibliotheque/[id]` et `/nouveau`).
 2. **Les fiches dont le lien est à l'écran sont lues d'avance**, en un seul aller-retour
    (`refreshFiches`, 12 au plus), une fois l'écran affiché puis 3 s plus tard (liste arrivée
-   entre-temps). Une fiche lue il y a moins de 30 s n'est pas relue. Une fiche dont le lien n'est
+   entre-temps). L'éditeur de devis en fait partie (lien « Préparer » de l'accueil). Une fiche lue
+   il y a moins de 30 s n'est pas relue. Une fiche dont le lien n'est
    pas visible s'ouvre sur le squelette, le temps de la lire.
 3. **Lectures du serveur, mêmes droits que les pages** (`fiche-views.ts`) : la place dans l'équipe
    est vérifiée pour les demandes et les dépenses, la base filtre le reste (RLS).
