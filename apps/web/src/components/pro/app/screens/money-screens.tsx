@@ -227,7 +227,10 @@ export function LibraryScreen() {
         metier={params.get("metier")}
         labels={data.labels}
         raise={data.raise}
-        invoicePrices={data.invoicePrices}
+        invoicePrices={{
+          changes: data.invoicePrices.changes.length,
+          fresh: data.invoicePrices.fresh.length,
+        }}
         added={count(params.get("menao"), 4)}
         addedTrades={count(params.get("metiers"), 2) ?? 0}
         imported={

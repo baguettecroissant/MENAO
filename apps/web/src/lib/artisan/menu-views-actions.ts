@@ -11,6 +11,12 @@ import {
 } from "./menu-views";
 import { loadProfileHubView } from "./profile-hub-view";
 import { requireProSpace } from "./space";
+import {
+  loadAccountantView,
+  loadAvailabilityView,
+  loadTeamView,
+  loadTendersView,
+} from "./space-views";
 
 /**
  * Lecture des vues du menu pour les écrans du navigateur (navigation sans serveur, ADR 0414).
@@ -45,34 +51,51 @@ const VIEW_PERMISSIONS = {
   grade: "storefront",
   bibliotheque: "money",
   profil: null,
+  // Lot C (ADR 0416) : lues quand leur lien est à l'écran.
+  equipe: "team",
+  comptable: "accounting",
+  disponibilites: "agenda",
+  "appels-offres": "requests",
 } as const satisfies Record<string, TeamPermission | null>;
 
 export type MenuViewName = keyof typeof VIEW_PERMISSIONS;
 
+const LOADERS = {
+  agenda: loadAgendaFrame,
+  secretaire: loadSecretaryView,
+  fiche: loadStorefrontProfileView,
+  avis: loadReviewsView,
+  grade: loadGradeView,
+  bibliotheque: async () => {
+    const { supabase, artisanId } = await requireProSpace();
+    return loadLibraryPageView(supabase, artisanId);
+  },
+  profil: loadProfileHubView,
+  equipe: loadTeamView,
+  comptable: loadAccountantView,
+  disponibilites: loadAvailabilityView,
+  "appels-offres": loadTendersView,
+} satisfies Record<MenuViewName, () => Promise<unknown>>;
+
+/** Vues lues, par nom (absentes si refusées à la place dans l'équipe). */
+export type MenuViews = Partial<{
+  [Name in MenuViewName]: Awaited<ReturnType<(typeof LOADERS)[Name]>>;
+}>;
+
 /**
- * Toutes les vues du menu en un seul aller-retour (ADR 0414) : le navigateur les range dans son
- * cache une fois l'espace affiché, pour que chaque écran s'ouvre sans attente. Les vues refusées
- * à la place dans l'équipe ne sont pas lues.
+ * Plusieurs vues en un seul aller-retour (ADR 0414) : le navigateur les range dans son cache, pour
+ * que chaque écran s'ouvre sans attente. Les vues refusées à la place dans l'équipe ne sont pas
+ * lues.
  */
-export async function refreshMenuViews(names: readonly MenuViewName[]) {
-  const { supabase, artisanId, teamPosition } = await requireProSpace();
-  const wanted = new Set(
-    names.filter((name) => {
-      if (!Object.hasOwn(VIEW_PERMISSIONS, name)) return false;
-      const permission = VIEW_PERMISSIONS[name];
-      return permission === null || teamCan(teamPosition, permission);
-    }),
+export async function refreshMenuViews(names: readonly MenuViewName[]): Promise<MenuViews> {
+  const { teamPosition } = await requireProSpace();
+  const wanted = [...new Set(names)].filter((name) => {
+    if (!Object.hasOwn(VIEW_PERMISSIONS, name)) return false;
+    const permission = VIEW_PERMISSIONS[name];
+    return permission === null || teamCan(teamPosition, permission);
+  });
+  const loaded = await Promise.all(
+    wanted.map(async (name) => [name, await LOADERS[name]()] as const),
   );
-  const load = <T>(name: MenuViewName, loader: () => Promise<T>) =>
-    wanted.has(name) ? loader() : Promise.resolve(undefined);
-  const [agenda, secretaire, fiche, avis, grade, bibliotheque, profil] = await Promise.all([
-    load("agenda", loadAgendaFrame),
-    load("secretaire", loadSecretaryView),
-    load("fiche", loadStorefrontProfileView),
-    load("avis", loadReviewsView),
-    load("grade", loadGradeView),
-    load("bibliotheque", () => loadLibraryPageView(supabase, artisanId)),
-    load("profil", loadProfileHubView),
-  ]);
-  return { agenda, secretaire, fiche, avis, grade, bibliotheque, profil };
+  return Object.fromEntries(loaded) as MenuViews;
 }

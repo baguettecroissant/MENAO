@@ -57,6 +57,9 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
     // Brouillon présent sur la fiche, liste des devis : relus à la prochaine visite.
     void queryClient.invalidateQueries({ queryKey: [...PRO_KEY, "chantier", id] });
     void queryClient.invalidateQueries({ queryKey: MONEY_KEY });
+    // Aperçu et envoi lus d'avance : périmés, relus à l'ouverture (ADR 0416).
+    queryClient.removeQueries({ queryKey: [...PRO_KEY, "devis-apercu", id] });
+    queryClient.removeQueries({ queryKey: [...PRO_KEY, "devis-envoi", id] });
   }
 
   return (

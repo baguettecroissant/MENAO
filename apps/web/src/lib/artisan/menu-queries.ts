@@ -14,6 +14,7 @@ import {
 } from "./menu-views-actions";
 import { PROFILE_HUB_KEY } from "./profile-hub-queries";
 import { fetchRequestsData, requestsKey, type RequestsSpace } from "./requests-data";
+import { ACCOUNTANT_KEY, AVAILABILITY_KEY, TEAM_KEY, TENDERS_KEY } from "./space-queries";
 
 /**
  * Lectures des écrans du menu de l'espace pro (ADR 0414), partagées par chaque écran et par le
@@ -83,4 +84,8 @@ export const MENU_VIEW_KEYS: Record<MenuViewName, readonly string[]> = {
   grade: GRADE_KEY,
   bibliotheque: LIBRARY_KEY,
   profil: PROFILE_HUB_KEY,
+  equipe: TEAM_KEY,
+  comptable: ACCOUNTANT_KEY,
+  disponibilites: AVAILABILITY_KEY,
+  "appels-offres": TENDERS_KEY,
 };
