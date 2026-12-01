@@ -1,0 +1,195 @@
+import "server-only";
+import {
+  commercialPushPrefs,
+  parisLocalToDate,
+  parisToday,
+  partnerLinks,
+  sortCommercialAlerts,
+  type CommercialAlertKind,
+} from "@menao/core";
+import { parseMyLaunchPlan } from "@menao/validation";
+import type { Route } from "next";
+import type { ArtisanAlert } from "@/components/commercial/field/artisan-alerts";
+import type { TourStart } from "@/components/commercial/field/tour-planner";
+import type { Announcement } from "@/components/commercial/team/announcement-card";
+import { env } from "@/env";
+import { shownActions } from "@/lib/commercial/coach";
+import { parseChallenge } from "@/lib/commercial/team";
+import { getTour } from "@/lib/commercial/tour";
+import { parisInputValues } from "@/lib/format";
+import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types";
+
+/**
+ * Vues du groupe « journee » de l'espace commercial (navigation sans serveur, ADR 0418) : mêmes
+ * lectures que les anciennes pages. « Aujourd'hui » est calculé ici, à l'heure du serveur, pour que
+ * l'écran affiche le même jour que la page d'avant.
+ */
+
+/** Commercial sans fiche ou suspendu : mêmes messages que les pages. */
+const access = (space: CommercialSpace) => ({
+  commercial: space.commercial !== null,
+  active: space.active,
+});
+
+/** « Ma journée » (F-65, lot 2, ADR 0206) : rendez-vous, relances, alertes, équipe et coach. */
+async function loadDay(space: CommercialSpace) {
+  const now = new Date().toISOString();
+  const today = parisInputValues(now).date;
+  // Lectures en parallèle (ADR 0396) : la journée, les rendez-vous de Manon (à partir
+  // d'aujourd'hui, heure de Paris), « Vos artisans » et l'équipe (ADR 0399).
+  const [
+    { data, error },
+    { data: camille },
+    { data: alertRows },
+    { data: announcements },
+    { data: hotRows },
+    { data: challengeData },
+  ] = space.active
+    ? await Promise.all([
+        space.supabase.rpc("commercial_day"),
+        space.supabase
+          .from("commercial_appointments")
+          .select("id, starts_at, kind, first_name, phone, email, address, city, trade, reason")
+          .eq("status", "prevu")
+          .gte("starts_at", parisLocalToDate(today, "00:00").toISOString())
+          .order("starts_at")
+          .limit(30),
+        space.supabase.rpc("commercial_artisan_alerts"),
+        space.supabase.rpc("commercial_announcements"),
+        space.supabase.rpc("commercial_hot_contacts"),
+        space.supabase.rpc("commercial_current_challenge"),
+      ])
+    : [
+        { data: null, error: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+      ];
+  const items = data ?? [];
+  const alerts: ArtisanAlert[] = sortCommercialAlerts(
+    (alertRows ?? [])
+      .filter((r) => ["fin_essai", "bloque", "lien"].includes(r.kind))
+      .map((r) => ({
+        kind: r.kind as CommercialAlertKind,
+        subject: r.subject,
+        entreprise: r.entreprise ?? "—",
+        first_name: r.first_name,
+        phone: r.phone,
+        at: r.at,
+        steps: r.steps ?? [],
+      })),
+  );
+  // Bilan du lundi : proposé le lundi et le mardi (jour de Paris).
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return {
+    ...access(space),
+    error: Boolean(error),
+    now,
+    today,
+    advisor: space.account.firstName ?? "",
+    alerts,
+    unread: ((announcements ?? []) as Announcement[]).find((a) => !a.read) ?? null,
+    hotCount: (hotRows ?? []).filter((r) => r.state !== "reserve_secteur").length,
+    challenge: parseChallenge(challengeData),
+    // Prochaine meilleure action (ADR 0398) : règles du cœur, sans IA.
+    actions: shownActions(alerts, items, today),
+    monday: weekday === 1 || weekday === 2,
+    camille: camille ?? [],
+    appointments: items.filter((i) => i.kind === "rdv"),
+    followUps: items.filter((i) => i.kind !== "rdv"),
+  };
+}
+
+/**
+ * « Ma tournée » (F-194, ADR 0394) : la tournée en cours ; sinon les départs possibles et les
+ * dernières tournées.
+ */
+async function loadTour(space: CommercialSpace) {
+  if (!space.commercial || !space.active) {
+    return { kind: "closed" as const, commercial: space.commercial !== null };
+  }
+  const link = partnerLinks(env.NEXT_PUBLIC_SITE_URL, space.commercial.code).pros;
+  const { data: current } = await space.supabase
+    .from("commercial_tours")
+    .select("id")
+    .eq("status", "en_cours")
+    .maybeSingle();
+  const tour = current ? await getTour(space.supabase, current.id) : null;
+  if (tour) return { kind: "tour" as const, tour, link };
+
+  const [{ data: starts }, { data: recent }] = await Promise.all([
+    space.supabase.rpc("commercial_tour_starts"),
+    space.supabase
+      .from("commercial_tours")
+      .select("id, created_at, commercial_tour_stops(outcome)")
+      .eq("status", "terminee")
+      .order("created_at", { ascending: false })
+      .limit(5),
+  ]);
+  const startList: TourStart[] = (starts ?? [])
+    .filter((s) => typeof s.lat === "number" && typeof s.lng === "number")
+    .map((s) => ({ commune: s.commune, lat: s.lat, lng: s.lng, prospects: s.prospects }))
+    .sort((a, b) => a.commune.localeCompare(b.commune, "fr"));
+  return { kind: "plan" as const, starts: startList, recent: recent ?? [] };
+}
+
+/** Bilan d'une tournée (ADR 0394) ; tournée encore en cours : retour à « Ma tournée ». */
+async function loadTourSummary(space: CommercialSpace, id: string | undefined) {
+  const tour = space.active && id ? await getTour(space.supabase, id) : null;
+  if (!tour) return { kind: "absent" as const };
+  if (tour.status === "en_cours") {
+    return { kind: "redirect" as const, to: "/commercial/tournee" as Route };
+  }
+  return { kind: "tour" as const, tour, firstName: space.account.firstName };
+}
+
+/** « Mon planning » (F-66, ADR 0208) : le tableau de lancement du commercial. */
+async function loadPlanning(space: CommercialSpace) {
+  const response = space.active ? await space.supabase.rpc("my_launch_plan") : null;
+  const plan = response && !response.error ? parseMyLaunchPlan(response.data) : null;
+  return { ...access(space), plan, today: parisToday() };
+}
+
+/** Annonces MENAO (F-199, ADR 0399), les plus récentes d'abord. */
+async function loadAnnouncements(space: CommercialSpace) {
+  const { data } = space.active
+    ? await space.supabase.rpc("commercial_announcements")
+    : { data: null };
+  return { active: space.active, rows: (data ?? []) as Announcement[] };
+}
+
+/** Notifications du téléphone (F-196, ADR 0396) : types reçus ; la démo n'a pas de compte. */
+async function loadNotifications(space: CommercialSpace) {
+  const { data: auth } = space.demo ? { data: null } : await space.supabase.auth.getClaims();
+  const userId = auth?.claims.sub;
+  const { data: profile } = userId
+    ? await space.supabase
+        .from("profiles")
+        .select("notification_preferences")
+        .eq("user_id", userId)
+        .maybeSingle()
+    : { data: null };
+  return {
+    active: space.active,
+    prefs: commercialPushPrefs(profile?.notification_preferences),
+  };
+}
+
+/** Vues du groupe « journee » de l'espace commercial (ADR 0418). */
+export const journeeLoaders = {
+  journee: loadDay,
+  tournee: loadTour,
+  "tournee-bilan": loadTourSummary,
+  planning: loadPlanning,
+  annonces: loadAnnouncements,
+  // Réponse express à une objection (ADR 0398) : seul l'accès compte.
+  objection: async (space: CommercialSpace) => ({ active: space.active }),
+  notifications: loadNotifications,
+} satisfies Record<string, CommercialLoader>;
+
+/** Vues de ce groupe qui prennent un paramètre d'adresse. */
+export const journeeParams: Partial<Record<keyof typeof journeeLoaders, CommercialParam>> = {
+  "tournee-bilan": "id",
+};

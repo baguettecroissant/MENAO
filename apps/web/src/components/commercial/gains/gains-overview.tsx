@@ -1,10 +1,17 @@
-import { gainsMonthSteps, upcomingTotal, type GainsStep, type GainsStepKey } from "@menao/core";
+import {
+  gainsMonthSteps,
+  parisDay,
+  upcomingTotal,
+  type GainsStep,
+  type GainsStepKey,
+} from "@menao/core";
 import { ArrowRight, Banknote, Check, ChevronRight, PenLine, ReceiptText } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { parisDay, type Gains } from "@/lib/commercial/gains";
+// Jour à Paris pris dans @menao/core : l'écran « Mes gains » s'affiche dans le navigateur (ADR 0418).
+import type { Gains } from "@/lib/commercial/gains";
 import { formatDayMonth, formatMonthName } from "@/lib/format";
 
 const t = fr.commercialGains;

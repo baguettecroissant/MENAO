@@ -25,9 +25,21 @@ export function Seed<T>({
   useEffect(() => {
     // Rien encore en cache (premier chargement) : la promesse du serveur sert de lecture en cours,
     // l'écran l'attend au lieu d'en lancer une seconde.
+    const own = hashKey(queryKey);
+    const markFamily = () => {
+      if (!family) return;
+      void queryClient.invalidateQueries({
+        queryKey: family,
+        refetchType: "none",
+        predicate: (query) => query.queryHash !== own,
+      });
+    };
     const state = queryClient.getQueryState(queryKey);
     if (state?.data === undefined && state?.fetchStatus !== "fetching") {
       void queryClient.prefetchQuery({ queryKey, queryFn: () => seed });
+      // Page jamais ouverte, atteinte par le serveur après un enregistrement (redirection d'une
+      // action) : les autres écrans sont aussi à relire. Au premier chargement, le cache est vide.
+      markFamily();
       return;
     }
     let live = true;
@@ -35,14 +47,7 @@ export function Seed<T>({
       (data) => {
         if (!live) return;
         queryClient.setQueryData(queryKey, data);
-        if (family) {
-          const own = hashKey(queryKey);
-          void queryClient.invalidateQueries({
-            queryKey: family,
-            refetchType: "none",
-            predicate: (query) => query.queryHash !== own,
-          });
-        }
+        markFamily();
       },
       () => undefined,
     );
