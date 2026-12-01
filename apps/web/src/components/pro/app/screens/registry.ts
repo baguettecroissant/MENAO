@@ -8,6 +8,7 @@ import {
   agendaActivityQuery,
   agendaItemsQuery,
 } from "@/lib/artisan/agenda-queries";
+import type { FicheKind } from "@/lib/artisan/fiche-queries";
 import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
 import type { MenuViewName } from "@/lib/artisan/menu-views-actions";
 import {
@@ -31,23 +32,49 @@ type Preload = {
   space: ProSpace;
 };
 
+/** Paramètres lus dans l'adresse : `[id]` de `/pro/chantiers/[id]`. */
+export type ScreenProps = { params: Readonly<Record<string, string>> };
+
 /**
  * Écran de l'espace pro affiché par le navigateur (navigation sans serveur, ADR 0413) : son
  * adresse, son titre d'onglet, le droit qu'il demande, son code (chargé à part) et la lecture de
  * ses données, faite d'avance pour qu'il s'ouvre sans attente.
  */
 export type ScreenDef = {
+  /** Adresse ; `[id]` y vaut un identifiant (ADR 0415). */
   path: string;
   title: string;
   permission?: TeamPermission;
-  Screen: LazyExoticComponent<ComponentType>;
+  Screen: LazyExoticComponent<ComponentType<ScreenProps>>;
   /** Code de l'écran, chargé d'avance. */
   load: () => Promise<unknown>;
   /** Données lues d'avance dans Supabase (sans effet si elles sont déjà fraîches). */
   preload?: (ctx: Preload) => void;
   /** Vue rendue par le serveur : lue d'avance avec les autres, en un seul aller-retour. */
   view?: MenuViewName;
+  /** Fiche à identifiant : lue d'avance quand son lien est à l'écran (ADR 0415). */
+  fiche?: FicheKind;
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Paramètres de l'adresse si elle correspond au modèle de l'écran, sinon null. */
+export function matchPath(pattern: string, pathname: string): Record<string, string> | null {
+  const want = pattern.split("/");
+  const got = pathname.split("/");
+  if (want.length !== got.length) return null;
+  const params: Record<string, string> = {};
+  for (const [i, part] of want.entries()) {
+    const value = got[i] ?? "";
+    if (part === "[id]") {
+      if (!UUID.test(value)) return null;
+      params.id = value;
+    } else if (part !== value) {
+      return null;
+    }
+  }
+  return params;
+}
 
 const home = () => import("./home-screens");
 const agenda = () => import("./agenda-screen");
@@ -56,6 +83,10 @@ const secretary = () => import("./secretary-screen");
 const storefront = () => import("./storefront-screens");
 const money = () => import("./money-screens");
 const profile = () => import("./profile-screen");
+const chantier = () => import("./chantier-screen");
+const fiches = () => import("./fiche-screens");
+const quoteEditor = () => import("./quote-editor-screen");
+const work = () => import("./work-screen");
 const titled = (name: string) => `${name} — MENAO`;
 
 export const SCREENS: readonly ScreenDef[] = [
@@ -230,5 +261,58 @@ export const SCREENS: readonly ScreenDef[] = [
         queryKey: paymentDefaultsKey(space.artisanId),
         queryFn: () => fetchPaymentDefaults(supabase, space.artisanId),
       }),
+  },
+  // Fiches à identifiant (ADR 0415).
+  {
+    path: "/pro/chantiers/[id]",
+    title: titled(fr.pro.appointment.title),
+    Screen: lazy(() => chantier().then((m) => ({ default: m.ChantierScreen }))),
+    load: chantier,
+    fiche: "chantier",
+  },
+  {
+    path: "/pro/chantiers/[id]/devis",
+    title: titled(fr.pro.quote.title),
+    permission: "money",
+    Screen: lazy(() => quoteEditor().then((m) => ({ default: m.QuoteEditorScreen }))),
+    load: quoteEditor,
+    fiche: "devis-editeur",
+  },
+  {
+    path: "/pro/demandes/[id]",
+    title: titled(fr.pro.onboarding.requests.title),
+    permission: "requests",
+    Screen: lazy(() => fiches().then((m) => ({ default: m.RequestScreen }))),
+    load: fiches,
+    fiche: "demande",
+  },
+  {
+    path: "/pro/messages/[id]",
+    title: titled(fr.messages.title),
+    Screen: lazy(() => fiches().then((m) => ({ default: m.ConversationScreen }))),
+    load: fiches,
+    fiche: "conversation",
+  },
+  {
+    path: "/pro/depenses/[id]",
+    title: titled(fr.pro.expenses.title),
+    permission: "money",
+    Screen: lazy(() => fiches().then((m) => ({ default: m.ExpenseScreen }))),
+    load: fiches,
+    fiche: "depense",
+  },
+  {
+    path: "/pro/bibliotheque/nouveau",
+    title: titled(fr.pro.library.title),
+    permission: "money",
+    Screen: lazy(() => work().then((m) => ({ default: m.WorkScreen }))),
+    load: work,
+  },
+  {
+    path: "/pro/bibliotheque/[id]",
+    title: titled(fr.pro.library.title),
+    permission: "money",
+    Screen: lazy(() => work().then((m) => ({ default: m.WorkScreen }))),
+    load: work,
   },
 ];

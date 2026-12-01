@@ -14,7 +14,11 @@ type Client = Awaited<ReturnType<typeof createClient>>;
  * (F-147) ou ouvrages et fournitures. Lu au premier affichage et à chaque relecture.
  */
 export type LibraryPageView =
-  | ({ kind: "start" } & ComponentProps<typeof MenaoLibraryStart>)
+  | ({
+      kind: "start";
+      /** Fournitures et réglages, pour créer un ouvrage avant le premier passage. */
+      library: Library;
+    } & ComponentProps<typeof MenaoLibraryStart>)
   | {
       kind: "library";
       library: Library;
@@ -34,6 +38,7 @@ export async function loadLibraryPageView(
   if (!library.onboarded) {
     return {
       kind: "start",
+      library,
       trades: await loadMenaoTrades(supabase, artisanId),
       devisCount: library.works.length,
       hourPriceCents: library.settings.hourPriceCents,
