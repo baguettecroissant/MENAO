@@ -345,8 +345,8 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "accounting",
     Screen: lazy(() => space().then((m) => ({ default: m.AccountantScreen }))),
     load: space,
+    // Lien rangé dans le menu « … » de Factures et Dépenses, jamais visible : lu à l'ouverture.
     view: "comptable",
-    onSight: true,
   },
   {
     path: "/pro/agenda/disponibilites",
