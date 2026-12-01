@@ -9,7 +9,7 @@ import {
   parseMoneyOverview,
   type ExpenseRow,
 } from "@menao/core";
-import type { AgendaClient } from "./agenda-data";
+import type { AgendaActivity, AgendaClient } from "./agenda-data";
 import { PRO_KEY } from "./agenda-queries";
 
 /** Toute la rubrique Argent en cache. */
@@ -88,4 +88,17 @@ export async function fetchPaymentDefaults(supabase: AgendaClient, artisanId: st
     deposit: data?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
     start: data?.default_start_percent ?? DEFAULT_START_PERCENT,
   };
+}
+
+/**
+ * Chantiers proposés dans le formulaire d'une dépense : titre et client, les plus récents d'abord.
+ * Tirés des chantiers déjà lus pour la liste (`artisan_chantiers`).
+ */
+export function expenseChantierOptions(
+  chantiers: AgendaActivity["chantiers"],
+): { id: string; label: string }[] {
+  return chantiers.map((c) => {
+    const client = [c.client_first_name, c.client_last_name].filter(Boolean).join(" ");
+    return { id: c.chantier_id, label: client ? `${c.title} — ${client}` : c.title };
+  });
 }

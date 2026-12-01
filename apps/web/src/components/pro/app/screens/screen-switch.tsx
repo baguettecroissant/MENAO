@@ -6,9 +6,14 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ficheKey, storeFiches } from "@/lib/artisan/fiche-queries";
-import { refreshFiches, type FicheRef } from "@/lib/artisan/fiche-views-actions";
+import type { FicheRef } from "@/lib/artisan/fiche-views-actions";
 import { MENU_VIEW_KEYS } from "@/lib/artisan/menu-queries";
-import { refreshMenuViews, type MenuViewName } from "@/lib/artisan/menu-views-actions";
+import {
+  refreshMenuViews,
+  type MenuViewName,
+  type MenuViews,
+} from "@/lib/artisan/menu-views-actions";
+import { refreshOnSight } from "@/lib/artisan/sight-actions";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace, type ProSpace } from "../space-context";
 import { SCREENS, matchPath, type ScreenDef } from "./registry";
@@ -19,7 +24,7 @@ const VIEW_FRESH_MS = 30_000;
 /** Fiches lues d'avance au plus par écran : celles dont le lien est visible (ADR 0415). */
 const MAX_VISIBLE_FICHES = 12;
 
-/** Fiches en cours de lecture d'avance (`kind:id`). */
+/** Fiches (`kind:id`) et vues (`vue:nom`) en cours de lecture d'avance. */
 const reading = new Set<string>();
 
 const allowed = (screen: ScreenDef, space: ProSpace) =>
@@ -36,12 +41,40 @@ function screenAt(pathname: string, space: ProSpace) {
   return null;
 }
 
+/** Vue lue il y a moins de 30 s (ou en cours de lecture) : pas relue d'avance. */
+function viewFresh(queryClient: ReturnType<typeof useQueryClient>, name: MenuViewName) {
+  const state = queryClient.getQueryState(MENU_VIEW_KEYS[name]);
+  return (
+    state?.fetchStatus === "fetching" ||
+    Date.now() - (state?.dataUpdatedAt ?? 0) < VIEW_FRESH_MS ||
+    reading.has(`vue:${name}`)
+  );
+}
+
+/** Range les vues lues, sauf si une lecture plus récente a eu lieu depuis la demande. */
+function storeViews(
+  queryClient: ReturnType<typeof useQueryClient>,
+  loaded: MenuViews,
+  askedAt: number,
+) {
+  for (const name of Object.keys(loaded) as MenuViewName[]) {
+    const data = loaded[name];
+    // Une lecture plus récente (page, écran ouvert entre-temps) garde la priorité.
+    const updatedAt = queryClient.getQueryState(MENU_VIEW_KEYS[name])?.dataUpdatedAt ?? 0;
+    if (data !== undefined && updatedAt < askedAt) {
+      queryClient.setQueryData(MENU_VIEW_KEYS[name], data);
+    }
+  }
+}
+
 /**
- * Fiches dont le lien est visible à l'écran (ou juste en dessous) et pas encore lues, ou lues il
- * y a plus de 30 s : celles qu'on a le plus de chances d'ouvrir.
+ * Ce dont le lien est visible à l'écran (ou juste en dessous) et pas encore lu, ou lu il y a plus
+ * de 30 s : fiches à identifiant (ADR 0415) et vues des écrans moins visités (ADR 0416), celles
+ * qu'on a le plus de chances d'ouvrir.
  */
-function visibleFiches(space: ProSpace, queryClient: ReturnType<typeof useQueryClient>) {
+function visibleTargets(space: ProSpace, queryClient: ReturnType<typeof useQueryClient>) {
   const refs = new Map<string, FicheRef>();
+  const views = new Set<MenuViewName>();
   for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     if (refs.size >= MAX_VISIBLE_FICHES) break;
     const box = link.getBoundingClientRect();
@@ -49,15 +82,19 @@ function visibleFiches(space: ProSpace, queryClient: ReturnType<typeof useQueryC
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin) continue;
     const found = screenAt(url.pathname, space);
-    const kind = found?.screen.fiche;
-    const id = found?.params.id;
+    if (!found) continue;
+    const { view, onSight, fiche: kind } = found.screen;
+    if (view && onSight && !viewFresh(queryClient, view)) views.add(view);
+    const id = found.params.id;
     if (!kind || !id || reading.has(`${kind}:${id}`)) continue;
     const state = queryClient.getQueryState(ficheKey(kind, id));
     if (state?.fetchStatus === "fetching") continue;
-    if (state && Date.now() - state.dataUpdatedAt < VIEW_FRESH_MS) continue;
+    if (state && !state.isInvalidated && Date.now() - state.dataUpdatedAt < VIEW_FRESH_MS) {
+      continue;
+    }
     refs.set(`${kind}:${id}`, { kind, id });
   }
-  return [...refs.values()];
+  return { fiches: [...refs.values()], views: [...views] };
 }
 
 /** Rappel quand le navigateur est disponible ; renvoie de quoi l'annuler. */
@@ -149,42 +186,36 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
         void s.load();
         s.preload?.({ queryClient, supabase, space });
       }
-      const fresh = (name: MenuViewName) =>
-        Date.now() - (queryClient.getQueryState(MENU_VIEW_KEYS[name])?.dataUpdatedAt ?? 0) <
-        VIEW_FRESH_MS;
-      const views = screens.flatMap((s) => (s.view && !fresh(s.view) ? [s.view] : []));
+      // Écrans du menu seulement : les autres sont lus quand leur lien est à l'écran.
+      const views = screens.flatMap((s) =>
+        s.view && !s.onSight && !viewFresh(queryClient, s.view) ? [s.view] : [],
+      );
       if (views.length === 0) return;
       const askedAt = Date.now();
       refreshMenuViews(views).then(
-        (loaded) => {
-          for (const name of views) {
-            const data = loaded[name];
-            // Une lecture plus récente (page, écran ouvert entre-temps) garde la priorité.
-            const updatedAt = queryClient.getQueryState(MENU_VIEW_KEYS[name])?.dataUpdatedAt ?? 0;
-            if (data !== undefined && updatedAt < askedAt) {
-              queryClient.setQueryData(MENU_VIEW_KEYS[name], data);
-            }
-          }
-        },
+        (loaded) => storeViews(queryClient, loaded, askedAt),
         () => undefined,
       );
     };
     return whenIdle(run);
   }, [queryClient, supabase, space]);
 
-  // Fiches dont le lien est à l'écran : lues d'avance en un seul aller-retour, une fois l'écran
-  // affiché, puis un peu plus tard pour une liste arrivée entre-temps (ADR 0415). Ouvrir l'une
-  // d'elles est alors immédiat.
+  // Fiches et écrans dont le lien est à l'écran : lus d'avance en un seul aller-retour, une fois
+  // l'écran affiché, puis un peu plus tard pour une liste arrivée entre-temps (ADR 0415, 0416).
+  // Ouvrir l'un d'eux est alors immédiat.
   useEffect(() => {
     const read = () => {
-      const refs = visibleFiches(space, queryClient);
-      if (refs.length === 0) return;
+      const { fiches, views } = visibleTargets(space, queryClient);
+      if (fiches.length === 0 && views.length === 0) return;
       const askedAt = Date.now();
-      const keys = refs.map((r) => `${r.kind}:${r.id}`);
+      const keys = [...fiches.map((r) => `${r.kind}:${r.id}`), ...views.map((v) => `vue:${v}`)];
       for (const key of keys) reading.add(key);
-      refreshFiches(refs)
+      refreshOnSight(fiches, views)
         .then(
-          (loaded) => storeFiches(queryClient, loaded, askedAt),
+          (loaded) => {
+            storeFiches(queryClient, loaded.fiches, askedAt);
+            storeViews(queryClient, loaded.views, askedAt);
+          },
           () => undefined,
         )
         .finally(() => {

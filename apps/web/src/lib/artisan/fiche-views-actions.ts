@@ -13,6 +13,9 @@ const PERMISSIONS: Record<FicheKind, TeamPermission | null> = {
   conversation: null,
   depense: "money",
   "devis-editeur": "money",
+  "devis-apercu": "money",
+  "devis-envoi": "money",
+  signalement: null,
 };
 
 /** Au plus autant de fiches par aller-retour (liens visibles à l'écran). */

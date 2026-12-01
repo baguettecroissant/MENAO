@@ -4,16 +4,21 @@ import type { ComponentProps } from "react";
 import type { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import type { createClient } from "@/lib/supabase/server";
 import { loadLibrary, loadMenaoTrades, tradeLabels, type Library } from "./library";
-import { loadInvoicePrices } from "./library-invoices";
+import { loadInvoicePrices, type InvoicePrices } from "./library-invoices";
 import { loadUndoableRaise, type UndoableRaise } from "./library-raise";
+import { planRights } from "./plan-rights";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
+/** Outils de la Bibliothèque compris dans la formule (Premium et Ultimate, ADR 0363). */
+export type LibraryRights = { priceUpdates: boolean; catalogImport: boolean };
+
 /**
  * Tout ce qu'affiche la Bibliothèque d'ouvrages (F-141, mode appli, ADR 0412) : premier passage
- * (F-147) ou ouvrages et fournitures. Lu au premier affichage et à chaque relecture.
+ * (F-147) ou ouvrages et fournitures. Lu au premier affichage et à chaque relecture. Sert aussi
+ * aux outils (hausse, import, prix des factures), qui s'ouvrent ainsi sans autre lecture (ADR 0416).
  */
-export type LibraryPageView =
+export type LibraryPageView = (
   | ({
       kind: "start";
       /** Fournitures et réglages, pour créer un ouvrage avant le premier passage. */
@@ -25,21 +30,31 @@ export type LibraryPageView =
       labels: { code: string; label: string }[];
       /** Hausse en un geste encore annulable (F-149). */
       raise: UndoableRaise | null;
-      /** Prix d'achat repérés dans les factures lues dans Dépenses (F-149). */
-      invoicePrices: { changes: number; fresh: number };
-    };
+    }
+) & {
+  rights: LibraryRights;
+  /** Prix d'achat repérés dans les factures lues dans Dépenses (F-149). */
+  invoicePrices: InvoicePrices;
+};
 
 export async function loadLibraryPageView(
   supabase: Client,
   artisanId: string,
 ): Promise<LibraryPageView> {
-  const library = await loadLibrary(supabase);
+  const [library, agents] = await Promise.all([loadLibrary(supabase), planRights(supabase)]);
+  const rights = { priceUpdates: agents.priceUpdates, catalogImport: agents.catalogImport };
   // Premier passage (F-147) : bibliothèque MENAO, import ou devis, et les deux réglages.
   if (!library.onboarded) {
+    const [trades, invoicePrices] = await Promise.all([
+      loadMenaoTrades(supabase, artisanId),
+      loadInvoicePrices(supabase, library),
+    ]);
     return {
       kind: "start",
       library,
-      trades: await loadMenaoTrades(supabase, artisanId),
+      rights,
+      invoicePrices,
+      trades,
       devisCount: library.works.length,
       hourPriceCents: library.settings.hourPriceCents,
       coef: formatCoefficient(library.settings.supplyCoefBp),
@@ -54,8 +69,9 @@ export async function loadLibraryPageView(
   return {
     kind: "library",
     library,
+    rights,
     labels,
     raise,
-    invoicePrices: { changes: invoicePrices.changes.length, fresh: invoicePrices.fresh.length },
+    invoicePrices,
   };
 }

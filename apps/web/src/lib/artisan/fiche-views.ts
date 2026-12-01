@@ -1,5 +1,20 @@
 import "server-only";
-import { conversationClosed, timeLeft, type TeamPosition } from "@menao/core";
+import {
+  belowMarginAlert,
+  conversationClosed,
+  DEFAULT_DEPOSIT_PERCENT,
+  formatRateBp,
+  parisToday,
+  timeLeft,
+  type ChantierStatus,
+  type TeamPosition,
+} from "@menao/core";
+import {
+  quoteDocumentModel,
+  quotePdfData,
+  type QuoteDocument,
+  type QuoteDocumentModel,
+} from "@menao/documents";
 import type { ComponentProps } from "react";
 import type { ConversationMessage } from "@/components/messages/conversation";
 import type { ExpenseDetailView } from "@/components/pro/expense-detail";
@@ -10,8 +25,10 @@ import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view";
 import { expenseDocumentUrl, loadExpense } from "@/lib/artisan/expenses";
 import { loadExpensePriceChanges } from "@/lib/artisan/library-invoices";
+import { marginAlertBp, savedQuoteMargin } from "@/lib/artisan/library";
 import { loadQuoteEditorView, type QuoteEditorView } from "@/lib/artisan/quote-editor-view";
 import { getRequestDetail } from "@/lib/artisan/requests";
+import { documentLogoUrl } from "@/lib/documents/logo";
 import { loadConversation } from "@/lib/messages/conversation";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -46,6 +63,55 @@ export type ExpenseView =
   | { kind: "absent" }
   | ({ kind: "expense" } & Pick<ExpenseProps, "expense" | "documentUrl" | "priceChanges">);
 
+/** En-tête des étapes du devis (aperçu, envoi). */
+type QuoteStepHeader = {
+  chantierTitle: string;
+  appointmentAt: string | null;
+  client: string | null;
+  place: string | null;
+};
+
+/** Le devis ne se prépare plus (chantier avancé) ou n'a pas encore de lignes : autre écran. */
+type QuoteStepRedirect = { kind: "redirect"; to: string };
+
+/** Aperçu du brouillon (F-20) : miniature et récapitulatif. */
+export type QuotePreviewView =
+  | { kind: "absent" }
+  | QuoteStepRedirect
+  | {
+      kind: "preview";
+      header: QuoteStepHeader;
+      draftId: string;
+      model: QuoteDocumentModel;
+      logoUrl: string | null;
+      clientFirstName: string | null;
+      recap: [string, string][];
+    };
+
+/** Envoi du devis (F-21) : échéancier, dates, alerte de marge, assurance. */
+export type QuoteSendView =
+  | { kind: "absent" }
+  | QuoteStepRedirect
+  | {
+      kind: "send";
+      header: QuoteStepHeader;
+      insured: boolean;
+      quoteId: string;
+      totalTtcCents: number;
+      defaultDeposit: number;
+      defaultStart: number;
+      minStartDate: string;
+      margin: { client: string; title: string; reviewHref: string } | null;
+      client: { name: string; email: string | null; phone: string | null };
+      chantier: { title: string; summary: string | null };
+    };
+
+/** « Signaler un problème » (F-42) ; un litige déjà ouvert s'affiche à la place. */
+export type ReportView =
+  | { kind: "absent" }
+  | { kind: "open"; ticketId: string }
+  | { kind: "report"; title: string; status: ChantierStatus };
+
 /** Fiches à identifiant affichées par le navigateur (navigation sans serveur, ADR 0415). */
 export type FicheViews = {
   chantier: ChantierView;
@@ -54,6 +120,10 @@ export type FicheViews = {
   depense: ExpenseView;
   /** Éditeur de devis du chantier (ADR 0411), même clé que `quoteEditorKey`. */
   "devis-editeur": QuoteEditorView;
+  /** Aperçu et envoi du devis (lot C, ADR 0416). */
+  "devis-apercu": QuotePreviewView;
+  "devis-envoi": QuoteSendView;
+  signalement: ReportView;
 };
 
 export type FicheKind = keyof FicheViews;
@@ -148,6 +218,141 @@ export async function loadExpenseView(supabase: Client, id: string): Promise<Exp
   return { kind: "expense", expense, documentUrl, priceChanges };
 }
 
+const QUOTE_STATUSES = new Set<ChantierStatus>(["rdv_planifie", "devis_en_revision"]);
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+
+/** Lendemain d'une date AAAA-MM-JJ. */
+const nextDay = (date: string) =>
+  new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+type ChantierDetail = NonNullable<Awaited<ReturnType<typeof getChantierDetail>>>;
+
+function quoteStepHeader(c: ChantierDetail): QuoteStepHeader {
+  const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
+  return {
+    chantierTitle: c.chantier.title,
+    appointmentAt: appointment?.starts_at ?? null,
+    client: [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null,
+    place: [c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null,
+  };
+}
+
+/** Brouillon du devis et son document, si le chantier en attend un. */
+async function quoteDraft(supabase: Client, id: string) {
+  const c = await getChantierDetail(supabase, id);
+  if (!c) return { kind: "absent" } as const;
+  if (!QUOTE_STATUSES.has(c.chantier.status)) {
+    return { kind: "redirect", to: `/pro/chantiers/${id}` } as const;
+  }
+  const { data: draft } = await supabase
+    .from("quotes")
+    .select("id, total_ttc_cents")
+    .eq("chantier_id", id)
+    .eq("status", "brouillon")
+    .maybeSingle();
+  const { data: document } = draft
+    ? await supabase.rpc("quote_document", { p_quote_id: draft.id })
+    : { data: null };
+  const doc = document ? (document as unknown as QuoteDocument) : null;
+  const quote = doc ? quotePdfData(doc) : null;
+  if (!draft || !doc || !quote || quote.lines.length === 0) {
+    return { kind: "redirect", to: `/pro/chantiers/${id}/devis` } as const;
+  }
+  return { kind: "draft", c, draft, doc, quote } as const;
+}
+
+export async function loadQuotePreviewView(
+  supabase: Client,
+  id: string,
+): Promise<QuotePreviewView> {
+  const found = await quoteDraft(supabase, id);
+  if (found.kind !== "draft") return found;
+  const { c, draft, doc, quote } = found;
+  const t = fr.pro.quote.preview.recap;
+  const header = quoteStepHeader(c);
+  return {
+    kind: "preview",
+    header,
+    draftId: draft.id,
+    model: quoteDocumentModel(quote),
+    logoUrl: await documentLogoUrl(supabase, doc.issuer.logo_path),
+    clientFirstName: c.client.first_name,
+    recap: [
+      ...(header.client ? ([[t.client, header.client]] as [string, string][]) : []),
+      [t.lines, String(quote.lines.length)],
+      [t.totalHt, euros.format(quote.totals.totalHtCents / 100)],
+      [t.totalTtc, euros.format(quote.totals.totalTtcCents / 100)],
+    ],
+  };
+}
+
+export async function loadQuoteSendView(
+  supabase: Client,
+  artisanId: string,
+  id: string,
+): Promise<QuoteSendView> {
+  const [found, { data: artisan }] = await Promise.all([
+    quoteDraft(supabase, id),
+    supabase
+      .from("artisans")
+      .select("default_deposit_percent, default_start_percent")
+      .eq("id", artisanId)
+      .single(),
+  ]);
+  if (found.kind !== "draft") return found;
+  const { c, draft, quote } = found;
+  const t = fr.pro.quote;
+  // Mêmes exigences que l'envoi en base (F-20) : assureur, numéro, couverture, non échue.
+  const insurance = quote.issuer.insurance;
+  // Activité non soumise à la décennale (audit du 31/10/2026) : rien à exiger.
+  const insured =
+    quote.issuer.insuranceExempt === true ||
+    Boolean(insurance?.insurer && insurance.policy && insurance.coverage);
+  // Alerte avant l'envoi (ADR 0294) : seulement si l'artisan a fixé un seuil ; l'envoi reste libre.
+  const [margin, alertBp] = await Promise.all([
+    savedQuoteMargin(supabase, draft.id),
+    marginAlertBp(supabase),
+  ]);
+  const lowMargin = belowMarginAlert(margin.markupBp, alertBp);
+  const clientName = [c.client.first_name, c.client.last_name].filter(Boolean).join(" ");
+  return {
+    kind: "send",
+    header: quoteStepHeader(c),
+    insured,
+    quoteId: draft.id,
+    totalTtcCents: draft.total_ttc_cents,
+    defaultDeposit: artisan?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
+    defaultStart: artisan?.default_start_percent ?? 0,
+    minStartDate: nextDay(parisToday()),
+    margin:
+      lowMargin && margin.markupBp !== null && alertBp !== null
+        ? {
+            client: clientName || t.library.confirmClient,
+            title: t.library.belowTitle(formatRateBp(margin.markupBp), formatRateBp(alertBp)),
+            reviewHref: `/pro/chantiers/${id}/devis`,
+          }
+        : null,
+    client: { name: clientName, email: c.client.email ?? null, phone: c.client.phone ?? null },
+    chantier: { title: c.chantier.title, summary: c.summary ?? null },
+  };
+}
+
+export async function loadReportView(supabase: Client, id: string): Promise<ReportView> {
+  const [c, { data: open }] = await Promise.all([
+    getChantierDetail(supabase, id),
+    supabase
+      .from("tickets")
+      .select("id")
+      .eq("chantier_id", id)
+      .eq("type", "litige")
+      .neq("status", "resolu")
+      .maybeSingle(),
+  ]);
+  if (!c) return { kind: "absent" };
+  if (open) return { kind: "open", ticketId: open.id };
+  return { kind: "report", title: c.chantier.title, status: c.chantier.status };
+}
+
 /** Lecture d'une fiche, avec les mêmes droits que sa page (RLS, place dans l'équipe). */
 export function loadFiche<K extends FicheKind>(
   supabase: Client,
@@ -161,6 +366,9 @@ export function loadFiche<K extends FicheKind>(
     conversation: () => loadConversationView(supabase, id),
     depense: () => loadExpenseView(supabase, id),
     "devis-editeur": () => loadQuoteEditorView(supabase, artisanId, teamPosition === "patron", id),
+    "devis-apercu": () => loadQuotePreviewView(supabase, id),
+    "devis-envoi": () => loadQuoteSendView(supabase, artisanId, id),
+    signalement: () => loadReportView(supabase, id),
   };
   return views[kind]();
 }

@@ -66,14 +66,3 @@ export async function expenseDocumentUrl(supabase: Client, path: string): Promis
   const { data } = await supabase.storage.from("expense-documents").createSignedUrl(path, 600);
   return data?.signedUrl ?? null;
 }
-
-/** Chantiers proposés dans le formulaire : titre et client, les plus récents d'abord. */
-export async function expenseChantierOptions(
-  supabase: Client,
-): Promise<{ id: string; label: string }[]> {
-  const { data } = await supabase.rpc("artisan_chantiers");
-  return (data ?? []).map((c) => {
-    const client = [c.client_first_name, c.client_last_name].filter(Boolean).join(" ");
-    return { id: c.chantier_id, label: client ? `${c.title} — ${client}` : c.title };
-  });
-}

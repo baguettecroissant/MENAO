@@ -54,6 +54,11 @@ export type ScreenDef = {
   view?: MenuViewName;
   /** Fiche à identifiant : lue d'avance quand son lien est à l'écran (ADR 0415). */
   fiche?: FicheKind;
+  /**
+   * Vue lue d'avance seulement quand son lien est à l'écran, pas à l'ouverture de l'espace : écrans
+   * moins visités (lot C, ADR 0416).
+   */
+  onSight?: true;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -87,6 +92,9 @@ const chantier = () => import("./chantier-screen");
 const fiches = () => import("./fiche-screens");
 const quoteEditor = () => import("./quote-editor-screen");
 const work = () => import("./work-screen");
+const space = () => import("./space-screens");
+const moneyTools = () => import("./money-tool-screens");
+const quoteSteps = () => import("./quote-step-screens");
 const titled = (name: string) => `${name} — MENAO`;
 
 export const SCREENS: readonly ScreenDef[] = [
@@ -314,5 +322,107 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => work().then((m) => ({ default: m.WorkScreen }))),
     load: work,
+  },
+  // Reste de l'espace pro (lot C, ADR 0416).
+  {
+    path: "/pro/equipe",
+    title: titled(fr.pro.team.title),
+    permission: "team",
+    Screen: lazy(() => space().then((m) => ({ default: m.TeamScreen }))),
+    load: space,
+    view: "equipe",
+    onSight: true,
+  },
+  {
+    path: "/pro/aide",
+    title: titled(fr.pro.helpCenter.title),
+    Screen: lazy(() => space().then((m) => ({ default: m.HelpScreen }))),
+    load: space,
+  },
+  {
+    path: "/pro/comptable",
+    title: titled(fr.pro.accountant.title),
+    permission: "accounting",
+    Screen: lazy(() => space().then((m) => ({ default: m.AccountantScreen }))),
+    load: space,
+    view: "comptable",
+    onSight: true,
+  },
+  {
+    path: "/pro/agenda/disponibilites",
+    title: titled(fr.pro.agenda.availability.title),
+    permission: "agenda",
+    Screen: lazy(() => space().then((m) => ({ default: m.AvailabilityPageScreen }))),
+    load: space,
+    view: "disponibilites",
+    onSight: true,
+  },
+  {
+    path: "/pro/demandes/appels-offres",
+    title: titled(fr.pro.tenders.title),
+    permission: "requests",
+    Screen: lazy(() => space().then((m) => ({ default: m.TendersScreen }))),
+    load: space,
+    view: "appels-offres",
+    onSight: true,
+  },
+  {
+    path: "/pro/bibliotheque/augmenter",
+    title: titled(fr.pro.library.raise.title),
+    permission: "money",
+    Screen: lazy(() => moneyTools().then((m) => ({ default: m.LibraryRaiseScreen }))),
+    load: moneyTools,
+  },
+  {
+    path: "/pro/bibliotheque/importer",
+    title: titled(fr.pro.library.importer.title),
+    permission: "money",
+    Screen: lazy(() => moneyTools().then((m) => ({ default: m.LibraryImportScreen }))),
+    load: moneyTools,
+  },
+  {
+    path: "/pro/bibliotheque/prix-factures",
+    title: titled(fr.pro.library.invoices.title),
+    permission: "money",
+    Screen: lazy(() => moneyTools().then((m) => ({ default: m.InvoicePricesScreen }))),
+    load: moneyTools,
+  },
+  {
+    path: "/pro/depenses/nouvelle",
+    title: titled(fr.pro.expenses.form.newTitle),
+    permission: "money",
+    Screen: lazy(() => moneyTools().then((m) => ({ default: m.NewExpenseScreen }))),
+    load: moneyTools,
+  },
+  {
+    path: "/pro/depenses/[id]/modifier",
+    title: titled(fr.pro.expenses.form.editTitle),
+    permission: "money",
+    Screen: lazy(() => moneyTools().then((m) => ({ default: m.EditExpenseScreen }))),
+    load: moneyTools,
+    fiche: "depense",
+  },
+  {
+    path: "/pro/chantiers/[id]/devis/apercu",
+    title: titled(fr.pro.quote.preview.title),
+    permission: "money",
+    Screen: lazy(() => quoteSteps().then((m) => ({ default: m.QuotePreviewScreen }))),
+    load: quoteSteps,
+    fiche: "devis-apercu",
+  },
+  {
+    path: "/pro/chantiers/[id]/devis/envoi",
+    title: titled(fr.pro.quote.send.title),
+    permission: "money",
+    Screen: lazy(() => quoteSteps().then((m) => ({ default: m.QuoteSendScreen }))),
+    load: quoteSteps,
+    fiche: "devis-envoi",
+  },
+  {
+    path: "/pro/chantiers/[id]/signaler",
+    title: titled(fr.dispute.reportTitle),
+    Screen: lazy(() => quoteSteps().then((m) => ({ default: m.ReportScreen }))),
+    load: quoteSteps,
+    fiche: "signalement",
   },
 ];
