@@ -3,13 +3,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { LogoPrompt } from "@/components/pro/logo-prompt";
 import { QuoteEditor, editorContent } from "@/components/pro/quote-editor";
 import { QuoteHeader } from "@/components/pro/quote-header";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
+import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import type { QuoteEditorView } from "@/lib/artisan/quote-editor-view";
 import { quoteEditorQuery } from "@/lib/artisan/quote-editor-queries";
@@ -57,9 +58,22 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
     // Brouillon présent sur la fiche, liste des devis : relus à la prochaine visite.
     void queryClient.invalidateQueries({ queryKey: [...PRO_KEY, "chantier", id] });
     void queryClient.invalidateQueries({ queryKey: MONEY_KEY });
-    // Aperçu et envoi lus d'avance : périmés, relus à l'ouverture (ADR 0416).
-    queryClient.removeQueries({ queryKey: [...PRO_KEY, "devis-apercu", id] });
-    queryClient.removeQueries({ queryKey: [...PRO_KEY, "devis-envoi", id] });
+    // Aperçu et envoi lus d'avance : périmés ; l'aperçu est relu tout de suite (ADR 0416).
+    queryClient.removeQueries({ queryKey: ficheKey("devis-apercu", id) });
+    queryClient.removeQueries({ queryKey: ficheKey("devis-envoi", id) });
+    void queryClient.prefetchQuery(ficheQuery(queryClient, "devis-apercu", id));
+  }
+
+  // Brouillon déjà enregistré : son aperçu est lu d'avance, « Générer le devis » l'ouvre aussitôt.
+  const saved = view.editor.saved;
+  useEffect(() => {
+    if (saved) void queryClient.prefetchQuery(ficheQuery(queryClient, "devis-apercu", id));
+  }, [saved, id, queryClient]);
+
+  /** Aperçu affiché par le navigateur, sans page du serveur (ADR 0416). */
+  function openPreview(href: string) {
+    window.history.pushState(null, "", href);
+    window.scrollTo(0, 0);
   }
 
   return (
@@ -84,6 +98,7 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
         {...view.editor}
         onStateChange={setEditor}
         onSaved={onSaved}
+        onPreview={openPreview}
       />
     </main>
   );

@@ -116,6 +116,7 @@ export function QuoteEditor({
   margin = null,
   onStateChange,
   onSaved,
+  onPreview,
 }: {
   chantierId: string;
   initialLines: QuoteLineInput[];
@@ -138,6 +139,8 @@ export function QuoteEditor({
   onStateChange?: (state: { dirty: boolean; content: string }) => void;
   /** Brouillon enregistré : les autres écrans en cache se relisent. */
   onSaved?: () => void;
+  /** Ouvre l'aperçu (par défaut, page du serveur) ; mode appli : écran du navigateur (ADR 0416). */
+  onPreview?: (href: string) => void;
 }) {
   const counter = useRef(initialLines.length);
   const [lines, setLines] = useState<Line[]>(() =>
@@ -237,7 +240,9 @@ export function QuoteEditor({
         settleVoiceDraft();
         onSaved?.();
       }
-      router.push(`/pro/chantiers/${chantierId}/devis/apercu` as Route);
+      const href = `/pro/chantiers/${chantierId}/devis/apercu`;
+      if (onPreview) onPreview(href);
+      else router.push(href as Route);
     });
   }
 

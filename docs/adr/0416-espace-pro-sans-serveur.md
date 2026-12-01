@@ -16,6 +16,8 @@
 2. **Lues quand leur lien est à l'écran** : ces écrans sont moins visités que le menu. Leur vue
    n'est pas lue à l'ouverture de l'espace mais avec les fiches dont le lien est visible, dans le
    même aller-retour (`refreshOnSight`) : les actions du serveur passent l'une après l'autre.
+   Exception : « Envoi au comptable », dont le lien est rangé dans le menu « … » de Factures et
+   Dépenses (jamais visible), est lu à l'ouverture de l'espace avec le menu (1,6 s mesurée sinon).
 3. **Pas de lecture en plus quand les données sont déjà en cache** : les outils de la Bibliothèque
    prennent la Bibliothèque (qui porte maintenant les droits de la formule et le détail des prix
    repérés dans les factures) ; les chantiers proposés dans une dépense viennent de la liste des
@@ -23,7 +25,9 @@
 4. **Aperçu et envoi du devis sont des fiches** (`devis-apercu`, `devis-envoi`), lues d'avance
    depuis les onglets de l'éditeur. Chaque enregistrement du brouillon les efface ; quitter l'envoi
    aussi (et marque le chantier et l'argent à relire). Un renvoi vers un autre écran (chantier
-   avancé, brouillon vide) lu avant l'ouverture est relu avant d'être suivi.
+   avancé, brouillon vide) lu avant l'ouverture est relu avant d'être suivi. L'éditeur lit l'aperçu
+   d'avance dès qu'un brouillon est enregistré, et « Générer le devis » l'ouvre sans page du
+   serveur (0,85 s mesurée sinon).
 5. **Mêmes droits que les pages** : chaque vue passe par `requireProSpace` ou
    `requireTeamPermission`, la base filtre le reste (RLS). « Mon équipe » reste au patron.
 
