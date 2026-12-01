@@ -13,10 +13,14 @@
 2. **Dix adresses de l'espace client affichées par le navigateur** : accueil « Mes chantiers »,
    messages et conversation, documents, nouvelle demande, inviter un artisan, fiche d'un chantier,
    devis reçu, avis, signalement.
-3. **Lectures** : une seule action serveur (`refreshClientViews`) lit plusieurs vues en un
-   aller-retour, avec les mêmes requêtes que les pages (la base ne renvoie au particulier que ses
-   données). Accueil, messages et documents sont lus à l'ouverture de l'espace ; le reste quand
-   son lien est à l'écran.
+3. **Lectures** : une seule requête (`POST /mon-espace/vues`, `fetchClientViews`) lit plusieurs
+   vues en un aller-retour, avec les mêmes requêtes que les pages (la base ne renvoie au
+   particulier que ses données). Accueil, messages et documents sont lus à l'ouverture de
+   l'espace ; le reste quand son lien est à l'écran. Ce n'est pas une action serveur : Next range
+   les actions dans une seule file et les envoie à l'adresse courante. Après la signature d'un
+   devis ou d'un PV (action qui redirige vers le prestataire), une lecture restée dans la file
+   partait vers le prestataire et était bloquée par la politique de sécurité (CSP) ; elle
+   retardait aussi les clics du particulier.
 4. **Après un enregistrement** (devis refusé, avis, créneau accepté…), la page relue par le
    serveur renvoie sa vue ; les autres écrans du client sont marqués à relire (`Seed`, option
    `family`) et le sont à leur prochaine ouverture ou dès que leur lien est visible.
@@ -31,4 +35,6 @@
 - Les pages de ces adresses ne font plus que vérifier le compte et envoyer leur vue au cache.
 - Une fiche introuvable s'affiche comme « page introuvable » par le navigateur ; la page du
   serveur répond 200 (espace connecté, non indexé).
+- L'espace pro lit encore ses vues par des actions serveur (ADR 0413 à 0416) : même risque après
+  une redirection vers Stripe, à passer au même mode de lecture.
 - Prochaines étapes : espace commercial, puis administration.

@@ -1,5 +1,5 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
-import { refreshClientViews, type ClientRef, type LoadedClientViews } from "./view-actions";
+import { fetchClientViews, type ClientRef, type LoadedClientViews } from "./view-refs";
 import type { ClientViewKind, ClientViews } from "./views";
 
 /**
@@ -11,7 +11,7 @@ export const CLIENT_KEY = ["client"] as const;
 export const clientKey = (kind: ClientViewKind, id?: string) =>
   id ? ([...CLIENT_KEY, kind, id] as const) : ([...CLIENT_KEY, kind] as const);
 
-/** Nom d'une vue dans une réponse de `refreshClientViews`. */
+/** Nom d'une vue dans une réponse de `fetchClientViews`. */
 export const clientRefKey = (ref: ClientRef) => (ref.id ? `${ref.kind}:${ref.id}` : ref.kind);
 
 /**
@@ -37,7 +37,7 @@ export const clientQuery = <K extends ClientViewKind>(kind: K, id?: string) => (
   queryKey: clientKey(kind, id),
   queryFn: async (): Promise<ClientViews[K]> => {
     const ref = { kind, id };
-    const loaded = await refreshClientViews([ref]);
+    const loaded = await fetchClientViews([ref]);
     return loaded[clientRefKey(ref)] as ClientViews[K];
   },
 });

@@ -5,7 +5,7 @@ import { useCallback, type ReactNode } from "react";
 import { ScreenSwitch } from "@/components/app/screen-switch";
 import { FRESH_MS, matchPath, type FoundScreen } from "@/components/app/screens";
 import { clientKey, clientRefKey, storeClientViews } from "@/lib/client/queries";
-import { refreshClientViews, type ClientRef } from "@/lib/client/view-actions";
+import { fetchClientViews, type ClientRef } from "@/lib/client/view-refs";
 import { CLIENT_SCREENS, type ClientScreenDef } from "./registry";
 
 /** Vues (`kind` ou `kind:id`) en cours de lecture d'avance. */
@@ -38,7 +38,7 @@ function readAhead(queryClient: QueryClient, refs: ClientRef[]) {
   const askedAt = Date.now();
   const keys = refs.map(clientRefKey);
   for (const key of keys) reading.add(key);
-  refreshClientViews(refs)
+  fetchClientViews(refs)
     .then(
       (loaded) => storeClientViews(queryClient, refs, loaded, askedAt),
       () => undefined,
