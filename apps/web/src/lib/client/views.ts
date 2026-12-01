@@ -1,0 +1,512 @@
+import "server-only";
+import { clientTodos, canReview, type ChantierStatus, type PaymentStatus } from "@menao/core";
+import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/documents";
+import type { ChantierDocument } from "@/components/chantier/chantier-dossier";
+import type { ConversationMessage } from "@/components/messages/conversation";
+import { env } from "@/env";
+import { fr } from "@/i18n/fr";
+import { avatarUrl, signedUrlMap } from "@/lib/chantier/storage";
+import { documentLogoUrl } from "@/lib/documents/logo";
+import { formatDateNumeric } from "@/lib/format";
+import { loadConversation } from "@/lib/messages/conversation";
+import { qrSvg } from "@/lib/qr";
+import { seoCatalog } from "@/lib/site/catalog";
+import type { createClient } from "@/lib/supabase/server";
+
+/**
+ * Vues de l'espace client (navigation sans serveur, ADR 0417) : ce qu'affiche chaque écran, lu au
+ * premier chargement (page) et d'avance (action serveur). Mêmes lectures que les pages : la base
+ * ne renvoie au particulier que ses chantiers, devis et messages (RLS, fonctions dédiées).
+ */
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+type Session = { supabase: Client; userId: string };
+
+const record = (map: Map<string, string>) => Object.fromEntries(map);
+
+/** « Mes chantiers » (F-12) : chantiers, demandes, recherches commencées, créneaux proposés. */
+export async function loadHomeView({ supabase, userId }: Session) {
+  const [
+    { data: chantierRows },
+    { data: requestRows },
+    { data: draftRows },
+    { data: cancelled },
+    { data: reviews },
+    { data: lifts },
+    { data: proposalRows },
+  ] = await Promise.all([
+    supabase.rpc("particulier_chantiers"),
+    supabase.rpc("particulier_requests"),
+    // Recherches commencées sans demande envoyée (ADR 0040).
+    supabase
+      .from("projects")
+      .select("id, status, summary, description, ville_nom, created_at, trades(label)")
+      .in("status", ["brouillon", "criteres_valides"])
+      // Les lots d'un chantier (ADR 0167) restent dans leur chantier.
+      .is("parent_project_id", null)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    // Demandes annulées par le client lui-même (motif renseigné).
+    supabase.from("requests").select("id").not("cancellation_reason", "is", null),
+    // « À faire maintenant » (ADR 0132) : avis déjà laissés et levées de réserves signalées.
+    supabase.from("reviews").select("chantier_id").eq("particulier_id", userId),
+    supabase
+      .from("receptions")
+      .select("chantier_id")
+      .not("lift_signaled_at", "is", null)
+      .is("lifted_at", null),
+    // Accepter en un toucher (ADR 0222) : créneaux proposés, en attente du choix du client.
+    supabase.rpc("particulier_slot_proposals"),
+  ]);
+  const chantiers = chantierRows ?? [];
+  const requests = requestRows ?? [];
+  const pending = requests.filter((r) => !r.chantier_id);
+  // Mêmes règles que l'accueil de l'application (`clientTodos`, @menao/core).
+  const reviewed = new Set((reviews ?? []).map((r) => r.chantier_id));
+  const liftSignaled = new Set((lifts ?? []).map((r) => r.chantier_id));
+  const todos = clientTodos(
+    chantiers.map((c) => ({
+      chantier_id: c.chantier_id,
+      title: c.title,
+      artisan_name: c.artisan_name,
+      quote_total_ttc_cents: c.quote_total_ttc_cents,
+      status: c.status as ChantierStatus,
+      quoteId: c.quote_id,
+      quoteStatus: c.quote_status,
+      depositCents: c.deposit_cents,
+      depositStatus: c.deposit_status as PaymentStatus | null,
+      balanceCents: c.balance_cents,
+      balanceStatus: c.balance_status as PaymentStatus | null,
+      liftSignaled: liftSignaled.has(c.chantier_id),
+      reviewed: reviewed.has(c.chantier_id),
+    })),
+  );
+
+  // Photos : première photo du projet de chaque chantier et de chaque demande en attente.
+  const pendingProjects = [...new Set(pending.map((r) => r.project_id))];
+  const [{ data: projectPhotos }, { data: lotRows }] = pendingProjects.length
+    ? await Promise.all([
+        supabase
+          .from("project_photos")
+          .select("project_id, storage_path")
+          .in("project_id", pendingProjects)
+          .order("sort_order"),
+        // Chantier à plusieurs métiers (ADR 0168) : les lots, situés dans leur chantier.
+        supabase
+          .from("projects")
+          .select("id, parent:parent_project_id(summary, trades(label))")
+          .in("id", pendingProjects)
+          .not("parent_project_id", "is", null),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const chantierOf = Object.fromEntries(
+    (lotRows ?? []).flatMap((lot) => {
+      const label = lot.parent?.summary ?? lot.parent?.trades?.label;
+      return label ? [[lot.id, label] as const] : [];
+    }),
+  );
+  const firstPhoto = new Map<string, string>();
+  for (const p of projectPhotos ?? [])
+    if (!firstPhoto.has(p.project_id)) firstPhoto.set(p.project_id, p.storage_path);
+  const signed = await signedUrlMap(supabase, "project-photos", [
+    ...chantiers.map((c) => c.photo_path),
+    ...firstPhoto.values(),
+  ]);
+  const projectPhotoUrls = Object.fromEntries(
+    [...firstPhoto].flatMap(([project, path]) => {
+      const url = signed.get(path);
+      return url ? [[project, url] as const] : [];
+    }),
+  );
+  const avatars = Object.fromEntries(
+    [...chantiers, ...requests].flatMap((row) => {
+      const url = avatarUrl(supabase, row.artisan_avatar_path);
+      return url ? [[row.artisan_id, url] as const] : [];
+    }),
+  );
+  // Maquette « Mes chantiers - Modale » : seulement une fois l'application publiée.
+  const appStore = env.NEXT_PUBLIC_APP_STORE_URL ?? null;
+  const playStore = env.NEXT_PUBLIC_PLAY_STORE_URL ?? null;
+  return {
+    chantiers,
+    requests,
+    drafts: draftRows ?? [],
+    cancelledByClient: (cancelled ?? []).map((r) => r.id),
+    todos,
+    photoUrls: record(signed),
+    projectPhotoUrls,
+    avatars,
+    chantierOf,
+    proposals: (proposalRows ?? [])
+      .filter((p) => p.slots.length > 0)
+      .map((p) => ({ id: p.proposal_id, artisan: p.artisan_name, slots: p.slots })),
+    appDownload:
+      appStore || playStore
+        ? {
+            qr: qrSvg(`${env.NEXT_PUBLIC_SITE_URL}/application`),
+            appStoreUrl: appStore,
+            playStoreUrl: playStore,
+          }
+        : null,
+  };
+}
+
+export type HomeView = Awaited<ReturnType<typeof loadHomeView>>;
+
+/** Messages du client (F-40) : une conversation par chantier, la plus récente en premier. */
+export async function loadMessagesView({ supabase }: Session) {
+  const { data } = await supabase.rpc("my_conversations");
+  const rows = data ?? [];
+  const avatars = Object.fromEntries(
+    rows.flatMap((r) => {
+      const url = avatarUrl(supabase, r.other_avatar_path);
+      return r.other_avatar_path && url ? [[r.other_avatar_path, url] as const] : [];
+    }),
+  );
+  return { rows, avatars };
+}
+
+export type MessagesView = Awaited<ReturnType<typeof loadMessagesView>>;
+
+/** « Mes documents » : devis, factures et PV de réception de tous les chantiers. */
+export async function loadDocumentsView({ supabase }: Session) {
+  const d = fr.chantier.dossier;
+  const [{ data: chantiers }, { data: quotes }, { data: invoices }, { data: receptions }] =
+    await Promise.all([
+      supabase.rpc("particulier_chantiers"),
+      supabase
+        .from("quotes")
+        .select("id, chantier_id, status, numero, sent_at, signed_at, version")
+        .neq("status", "brouillon")
+        .order("version", { ascending: false }),
+      supabase
+        .from("invoices")
+        .select("id, chantier_id, numero, kind, issued_on")
+        .order("issued_on"),
+      supabase
+        .from("receptions")
+        .select("id, chantier_id, numero, status, signed_at")
+        .eq("status", "signe"),
+    ]);
+
+  const sections = (chantiers ?? []).flatMap((c) => {
+    // Dernière version envoyée du devis, comme dans le dossier du chantier.
+    const quote = (quotes ?? []).find((q) => q.chantier_id === c.chantier_id && q.numero);
+    const documents: ChantierDocument[] = [
+      ...(quote?.numero
+        ? [
+            {
+              href: `/devis/${quote.id}/pdf`,
+              title: quote.status === "signe" ? d.signedQuote : d.quote,
+              kind: "devis" as const,
+              meta: d.meta(
+                quote.numero,
+                formatDateNumeric(quote.signed_at ?? quote.sent_at ?? c.created_at),
+              ),
+            },
+          ]
+        : []),
+      ...(invoices ?? [])
+        .filter((i) => i.chantier_id === c.chantier_id)
+        .map((i) => ({
+          href: `/factures/${i.id}/pdf`,
+          title: d.invoice[i.kind],
+          kind: "facture" as const,
+          meta: d.meta(i.numero, formatDateNumeric(i.issued_on)),
+        })),
+      ...(receptions ?? [])
+        .filter((r) => r.chantier_id === c.chantier_id && r.signed_at)
+        .map((r) => ({
+          href: `/receptions/${r.id}/pdf`,
+          title: fr.chantier.reception.pvDocument,
+          kind: "pv" as const,
+          meta: d.meta(r.numero, formatDateNumeric(r.signed_at ?? c.created_at)),
+        })),
+    ];
+    return documents.length ? [{ id: c.chantier_id, title: c.title, documents }] : [];
+  });
+  return {
+    sections,
+    signedQuotes: (quotes ?? []).filter((q) => q.status === "signe").length,
+    invoices: (invoices ?? []).length,
+    receptions: (receptions ?? []).length,
+  };
+}
+
+export type DocumentsView = Awaited<ReturnType<typeof loadDocumentsView>>;
+
+/** « Invitez votre artisan de confiance » (ADR 0162) : métiers et invitations envoyées. */
+export async function loadInviteView({ supabase, userId }: Session) {
+  const [{ data: trades }, { data: invitations }] = await Promise.all([
+    supabase.from("trades").select("code, label").order("sort_order"),
+    supabase
+      .from("artisan_invitations")
+      .select("id, company, status, created_at")
+      .eq("particulier_id", userId)
+      .order("created_at", { ascending: false }),
+  ]);
+  return { trades: trades ?? [], invitations: invitations ?? [] };
+}
+
+export type InviteView = Awaited<ReturnType<typeof loadInviteView>>;
+
+/** « Démarrer un chantier » (F-05) : les métiers du catalogue (mis en cache par le serveur). */
+export async function loadNewRequestView() {
+  const { trades } = await seoCatalog();
+  return { trades };
+}
+
+export type NewRequestView = Awaited<ReturnType<typeof loadNewRequestView>>;
+
+/** Ligne de `particulier_chantiers` pour un chantier du client. */
+async function clientChantier(supabase: Client, id: string) {
+  const { data } = await supabase.rpc("particulier_chantiers", { p_chantier_id: id });
+  return data?.[0] ?? null;
+}
+
+/** Vue d'un chantier (F-12) : suivi et dossier, rien pour les autres comptes. */
+export async function loadChantierView({ supabase }: Session, id: string) {
+  const c = await clientChantier(supabase, id);
+  if (!c) return { kind: "absent" as const };
+  const [
+    { data: updates },
+    { data: quotes },
+    { data: payments },
+    { data: invoices },
+    { data: reception },
+    { data: review },
+    { data: openTicket },
+    { data: updateAuthors },
+  ] = await Promise.all([
+    supabase
+      .from("chantier_updates")
+      .select("id, kind, message, storage_path, created_at")
+      .eq("chantier_id", id),
+    supabase
+      .from("quotes")
+      .select(
+        "id, status, numero, sent_at, signed_at, total_ttc_cents, decennale:document->issuer->decennale",
+      )
+      .eq("chantier_id", id)
+      .neq("status", "brouillon")
+      .order("version", { ascending: false })
+      .limit(1),
+    supabase.from("payments").select("quote_id, status, amount_cents").eq("chantier_id", id),
+    supabase
+      .from("invoices")
+      .select("id, numero, kind, issued_on")
+      .eq("chantier_id", id)
+      .order("issued_on"),
+    // F-25, F-26 : PV de réception.
+    supabase
+      .from("receptions")
+      .select("id, numero, status, reserves, signed_at, lift_signaled_at, lift_message")
+      .eq("chantier_id", id)
+      .maybeSingle(),
+    // F-28 : avis déjà laissé sur ce chantier.
+    supabase.from("reviews").select("id").eq("chantier_id", id).maybeSingle(),
+    // F-42 : signalement du client en cours sur ce chantier.
+    supabase
+      .from("tickets")
+      .select("id")
+      .eq("chantier_id", id)
+      .eq("type", "litige")
+      .neq("status", "resolu")
+      .maybeSingle(),
+    // Entrées d'un membre de l'équipe de l'artisan : « Prénom (Entreprise) » (ADR 0243).
+    supabase.rpc("chantier_update_authors", { p_chantier_id: id }),
+  ]);
+  const rows = updates ?? [];
+  const photos = await signedUrlMap(
+    supabase,
+    "chantier-photos",
+    rows.map((u) => u.storage_path),
+  );
+  return {
+    kind: "chantier" as const,
+    c,
+    updates: rows,
+    photoUrls: record(photos),
+    quote: quotes?.[0] ?? null,
+    payments: payments ?? [],
+    invoices: invoices ?? [],
+    reception: reception ?? null,
+    reviewed: review !== null,
+    openTicketId: openTicket?.id ?? null,
+    updateAuthors: updateAuthors ?? null,
+    artisanAvatarUrl: avatarUrl(supabase, c.artisan_avatar_path),
+  };
+}
+
+export type ChantierView = Awaited<ReturnType<typeof loadChantierView>>;
+
+/** Devis reçu (F-21) : contenu figé à l'envoi, acompte, facture d'acompte, version suivante. */
+export async function loadQuoteView({ supabase }: Session, id: string) {
+  const [{ data: document }, { data: quote }, { data: deposit }, { data: invoice }] =
+    await Promise.all([
+      supabase.rpc("quote_document", { p_quote_id: id }),
+      supabase
+        .from("quotes")
+        .select("id, status, valid_until, client_message, signed_at")
+        .eq("id", id)
+        .maybeSingle(),
+      supabase
+        .from("payments")
+        .select("status, amount_cents, paid_at")
+        .eq("quote_id", id)
+        .eq("kind", "acompte")
+        .in("status", ["en_attente", "en_cours", "paye"])
+        .maybeSingle(),
+      supabase
+        .from("invoices")
+        .select("id, numero")
+        .eq("quote_id", id)
+        .eq("kind", "acompte")
+        .maybeSingle(),
+    ]);
+  if (!document || !quote || quote.status === "brouillon") return { kind: "absent" as const };
+  const doc = document as unknown as QuoteDocument;
+  const data = quotePdfData(doc);
+  const [{ data: newer }, logoUrl] = await Promise.all([
+    quote.status === "remplace"
+      ? supabase
+          .from("quotes")
+          .select("id")
+          .eq("supersedes_id", id)
+          .neq("status", "brouillon")
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    documentLogoUrl(supabase, doc.issuer.logo_path),
+  ]);
+  return {
+    kind: "quote" as const,
+    quote,
+    data,
+    model: quoteDocumentModel(data),
+    deposit: deposit ?? null,
+    invoice: invoice ?? null,
+    newerId: newer?.id ?? null,
+    logoUrl,
+  };
+}
+
+export type QuoteView = Awaited<ReturnType<typeof loadQuoteView>>;
+
+/** Conversation du client avec l'artisan de son chantier (F-40). */
+export async function loadConversationView({ supabase }: Session, id: string) {
+  const [c, messages] = await Promise.all([
+    clientChantier(supabase, id),
+    loadConversation(supabase, id),
+  ]);
+  if (!c) return { kind: "absent" as const };
+  return {
+    kind: "conversation" as const,
+    title: c.title,
+    artisanName: c.artisan_name,
+    avatar: avatarUrl(supabase, c.artisan_avatar_path),
+    status: c.status as ChantierStatus,
+    messages: messages as ConversationMessage[],
+  };
+}
+
+export type ConversationView = Awaited<ReturnType<typeof loadConversationView>>;
+
+/** Avis du client (F-28) : possible dès le PV signé, un avis par chantier. */
+export async function loadReviewView({ supabase }: Session, id: string) {
+  const [c, { data: reception }, { data: review }] = await Promise.all([
+    clientChantier(supabase, id),
+    supabase.from("receptions").select("status").eq("chantier_id", id).maybeSingle(),
+    supabase.from("reviews").select("id").eq("chantier_id", id).maybeSingle(),
+  ]);
+  if (!c) return { kind: "absent" as const };
+  const receptionSigned = reception?.status === "signe";
+  if (!review && !canReview({ receptionSigned, hasReview: false })) {
+    return { kind: "redirect" as const, to: `/mon-espace/chantiers/${id}` };
+  }
+  return {
+    kind: "review" as const,
+    reviewed: review !== null,
+    closed: c.status === "cloture",
+    artisanName: c.artisan_name,
+    artisanId: c.artisan_id,
+    projectId: c.project_id,
+    tradeLabel: c.trade_label,
+    artisanAvatarUrl: avatarUrl(supabase, c.artisan_avatar_path),
+  };
+}
+
+export type ReviewView = Awaited<ReturnType<typeof loadReviewView>>;
+
+/** « Signaler un problème » (F-42) ; un signalement déjà ouvert se suit à la place. */
+export async function loadReportView({ supabase }: Session, id: string) {
+  const [c, { data: open }] = await Promise.all([
+    clientChantier(supabase, id),
+    supabase
+      .from("tickets")
+      .select("id")
+      .eq("chantier_id", id)
+      .eq("type", "litige")
+      .neq("status", "resolu")
+      .maybeSingle(),
+  ]);
+  if (!c) return { kind: "absent" as const };
+  if (open) return { kind: "open" as const, ticketId: open.id };
+  return { kind: "report" as const, title: c.title, status: c.status as ChantierStatus };
+}
+
+export type ReportView = Awaited<ReturnType<typeof loadReportView>>;
+
+/** Écrans de l'espace client et leur vue ; ceux à identifiant reçoivent `id`. */
+export type ClientViews = {
+  accueil: HomeView;
+  messages: MessagesView;
+  documents: DocumentsView;
+  inviter: InviteView;
+  "nouvelle-demande": NewRequestView;
+  chantier: ChantierView;
+  devis: QuoteView;
+  conversation: ConversationView;
+  avis: ReviewView;
+  signalement: ReportView;
+};
+
+export type ClientViewKind = keyof ClientViews;
+
+/** Écrans sans identifiant. */
+export const CLIENT_MENU_VIEWS = new Set<ClientViewKind>([
+  "accueil",
+  "messages",
+  "documents",
+  "inviter",
+  "nouvelle-demande",
+]);
+
+/** Vues à identifiant (fiches). */
+export const CLIENT_FICHES = new Set<ClientViewKind>([
+  "chantier",
+  "devis",
+  "conversation",
+  "avis",
+  "signalement",
+]);
+
+/** Lecture d'une vue, avec les mêmes droits que sa page. */
+export function loadClientView<K extends ClientViewKind>(
+  session: Session,
+  kind: K,
+  id: string | undefined,
+): Promise<ClientViews[K]> {
+  const views: { [Kind in ClientViewKind]: () => Promise<ClientViews[Kind]> } = {
+    accueil: () => loadHomeView(session),
+    messages: () => loadMessagesView(session),
+    documents: () => loadDocumentsView(session),
+    inviter: () => loadInviteView(session),
+    "nouvelle-demande": () => loadNewRequestView(),
+    chantier: () => loadChantierView(session, id ?? ""),
+    devis: () => loadQuoteView(session, id ?? ""),
+    conversation: () => loadConversationView(session, id ?? ""),
+    avis: () => loadReviewView(session, id ?? ""),
+    signalement: () => loadReportView(session, id ?? ""),
+  };
+  return views[kind]();
+}

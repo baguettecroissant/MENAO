@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { hashKey, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 /**
@@ -8,8 +8,19 @@ import { useEffect } from "react";
  * le cache du navigateur dès leur arrivée. La page ne les affiche pas elle-même : c'est l'écran du
  * navigateur qui lit le cache. Sert au premier chargement et après chaque enregistrement
  * (`revalidatePath` relit la page, donc ses données).
+ *
+ * `family` (espace client, ADR 0417) : quand de nouvelles données arrivent après un enregistrement,
+ * les autres écrans de la famille sont marqués à relire ; ils le seront à leur prochaine ouverture.
  */
-export function Seed<T>({ queryKey, seed }: { queryKey: QueryKey; seed: Promise<T> }) {
+export function Seed<T>({
+  queryKey,
+  seed,
+  family,
+}: {
+  queryKey: QueryKey;
+  seed: Promise<T>;
+  family?: QueryKey;
+}) {
   const queryClient = useQueryClient();
   useEffect(() => {
     // Rien encore en cache (premier chargement) : la promesse du serveur sert de lecture en cours,
@@ -22,7 +33,16 @@ export function Seed<T>({ queryKey, seed }: { queryKey: QueryKey; seed: Promise<
     let live = true;
     seed.then(
       (data) => {
-        if (live) queryClient.setQueryData(queryKey, data);
+        if (!live) return;
+        queryClient.setQueryData(queryKey, data);
+        if (family) {
+          const own = hashKey(queryKey);
+          void queryClient.invalidateQueries({
+            queryKey: family,
+            refetchType: "none",
+            predicate: (query) => query.queryHash !== own,
+          });
+        }
       },
       () => undefined,
     );
