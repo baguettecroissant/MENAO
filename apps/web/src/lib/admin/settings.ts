@@ -1,24 +1,16 @@
 import "server-only";
 import { getPartnerSettings } from "@/lib/admin/partners";
 import { getReception } from "@/lib/admin/reception";
+import {
+  SETTINGS_SECTIONS,
+  type SettingsChange,
+  type SettingsSection,
+} from "@/lib/admin/settings-sections";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-/** Sections de la page Réglages (ADR 0284), dans l'ordre du sous-menu. */
-export const SETTINGS_SECTIONS = [
-  "plateforme",
-  "demandes",
-  "accueil",
-  "partenaires",
-  "commerciaux",
-  "lancement",
-  "essai",
-] as const;
-export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
-
-/** Dernière modification d'une section : date et nom de l'auteur (journal d'audit). */
-export type SettingsChange = { at: string; by: string | null } | null;
+export { SETTINGS_SECTIONS, type SettingsChange, type SettingsSection };
 
 /** Actions du journal d'audit qui modifient chaque section (horaires : colonnes de la table). */
 const AUDIT_ACTIONS: Record<Exclude<SettingsSection, "accueil">, string> = {

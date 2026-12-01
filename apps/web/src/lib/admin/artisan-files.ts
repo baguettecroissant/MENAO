@@ -1,21 +1,10 @@
 import "server-only";
-import type { Database } from "@menao/db";
 import type { createClient } from "@/lib/supabase/server";
+import { ARTISAN_FILE_STATUSES, type ArtisanFileStatus } from "./artisan-file-statuses";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
-export type ArtisanFileStatus = Database["public"]["Enums"]["artisan_status"];
 
-/**
- * Onglets par statut des Dossiers artisans, après « Inscriptions en cours » (ADR 0283) : les
- * brouillons y sont tous, avec les dossiers validés mais pas encore visibles (ADR 0219).
- */
-export const ARTISAN_FILE_STATUSES = [
-  "en_verification",
-  "valide",
-  "refuse",
-  "suspendu",
-  "radie",
-] as const satisfies readonly ArtisanFileStatus[];
+export { ARTISAN_FILE_STATUSES, type ArtisanFileStatus };
 
 /** Nombre de dossiers par statut et d'inscriptions en cours, pour les onglets et les chiffres. */
 export async function getArtisanFileCounts(supabase: Client) {

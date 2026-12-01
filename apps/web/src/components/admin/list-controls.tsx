@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { PAGE_SIZE } from "@/lib/admin/follow-up";
+import { PAGE_SIZE } from "@/lib/admin/page-size";
 
 const t = fr.admin.followUp;
 

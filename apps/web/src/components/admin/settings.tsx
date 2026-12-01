@@ -12,8 +12,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, CardTitle } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import type { SettingsChange, SettingsSection } from "@/lib/admin/settings";
-import { SETTINGS_SECTIONS } from "@/lib/admin/settings";
+// Sans code serveur : ce fichier sert aussi aux écrans du navigateur (ADR 0419).
+import {
+  SETTINGS_SECTIONS,
+  type SettingsChange,
+  type SettingsSection,
+} from "@/lib/admin/settings-sections";
 import { formatDay } from "@/lib/format";
 
 const t = fr.admin.settingsPage;
@@ -37,6 +41,8 @@ const ICONS: Record<SettingsSection, typeof Clock3> = {
   lancement: Rocket,
   essai: FlaskConical,
 };
+/** Sections dans l'ordre du sous-menu. */
+const SECTIONS = SETTINGS_SECTIONS;
 
 /** Sous-menu de la page Réglages : un lien par section (ancres), collé en haut sur ordinateur. */
 export function SettingsNav() {
@@ -48,7 +54,7 @@ export function SettingsNav() {
       <span className="px-3 py-1.5 text-[0.6875rem] font-bold tracking-[0.08em] text-muted-foreground uppercase">
         {t.onThisPage}
       </span>
-      {SETTINGS_SECTIONS.map((section) => {
+      {SECTIONS.map((section) => {
         const Icon = ICONS[section];
         return (
           <a

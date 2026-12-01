@@ -2,7 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { fr } from "@/i18n/fr";
-import { ARTISAN_FILE_STATUSES, type ArtisanFileStatus } from "@/lib/admin/artisan-files";
+import { ARTISAN_FILE_STATUSES, type ArtisanFileStatus } from "@/lib/admin/artisan-file-statuses";
 
 const t = fr.admin.list;
 

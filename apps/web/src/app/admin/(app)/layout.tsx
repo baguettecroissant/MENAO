@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { AdminScreenSwitch } from "@/components/admin/app/screen-switch";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { QueryProvider } from "@/components/query-provider";
 import { fr } from "@/i18n/fr";
 import { requireTeam } from "@/lib/admin/guard";
 import { getAdminShell } from "@/lib/admin/shell";
@@ -12,7 +14,8 @@ export const metadata: Metadata = {
 
 /**
  * Pages de travail du back-office (ADR 0035) : menu latéral avec les dossiers et tickets à traiter.
- * Ouvertes à l'équipe ; chaque page réservée aux admins le vérifie elle-même (ADR 0049).
+ * Ouvertes à l'équipe ; chaque page réservée aux admins le vérifie elle-même (ADR 0049). Les écrans
+ * qui en ont un s'affichent dans le navigateur, sans redemander la page au serveur (ADR 0419).
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { supabase, userId, role } = await requireTeam();
@@ -20,7 +23,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <AppShell space="admin" account={account} badges={badges}>
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-        {children}
+        <QueryProvider>
+          <AdminScreenSwitch role={role}>{children}</AdminScreenSwitch>
+        </QueryProvider>
       </main>
     </AppShell>
   );
