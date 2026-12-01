@@ -1,68 +1,33 @@
-import { conversationClosed } from "@menao/core";
-import type { Metadata, Route } from "next";
-import { notFound, redirect } from "next/navigation";
-import { Conversation } from "@/components/messages/conversation";
-import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { fr } from "@/i18n/fr";
-import { avatarUrl } from "@/lib/chantier/storage";
-import { loadConversation } from "@/lib/messages/conversation";
-import { createClient } from "@/lib/supabase/server";
+import { CLIENT_KEY, clientKey } from "@/lib/client/queries";
+import { clientPageSession } from "@/lib/client/session";
+import { loadConversationView, loadMessagesView } from "@/lib/client/views";
+import { Seed } from "@/lib/query/seed";
 
-const t = fr.messages;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export const metadata: Metadata = { title: `${t.title} — MENAO` };
+export const metadata: Metadata = { title: `${fr.messages.title} — MENAO` };
 
-/** Conversation du client avec l'artisan de son chantier (F-40). */
+/**
+ * Conversation du client avec l'artisan de son chantier (F-40). Affichée par le navigateur
+ * (`ConversationScreen`, ADR 0417) : la page envoie la conversation et la liste au cache.
+ */
 export default async function ClientConversationPage({
   params,
 }: PageProps<"/mon-espace/messages/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth || auth.claims.is_anonymous) {
-    redirect(`/connexion?next=/mon-espace/messages/${id}` as Route);
-  }
-  const [{ data: rows }, messages, { data: conversations }] = await Promise.all([
-    supabase.rpc("particulier_chantiers", { p_chantier_id: id }),
-    loadConversation(supabase, id),
-    supabase.rpc("my_conversations"),
-  ]);
-  const c = rows?.[0];
-  if (!c) notFound();
-  const list = conversations ?? [];
-  const avatars = new Map(
-    list.flatMap((r) => {
-      const url = avatarUrl(supabase, r.other_avatar_path);
-      return r.other_avatar_path && url ? [[r.other_avatar_path, url] as const] : [];
-    }),
-  );
-  // Refonte « Nette » (ADR 0256) : la liste à gauche et la conversation à droite en grand écran.
+  const session = await clientPageSession(`/mon-espace/messages/${id}`);
   return (
-    <ProMessagesLayout
-      base="/mon-espace/messages"
-      subtitle={t.subtitleClient}
-      rows={list}
-      avatarUrls={avatars}
-      now={new Date()}
-      activeId={id}
-    >
-      <ProConversationPane
-        backHref="/mon-espace/messages"
-        chantierHref={`/mon-espace/chantiers/${id}`}
-        title={c.title}
-        otherName={c.artisan_name}
-        avatar={avatarUrl(supabase, c.artisan_avatar_path)}
-        phone={null}
-      >
-        <Conversation
-          chantierId={id}
-          otherName={c.artisan_name}
-          messages={messages}
-          closed={conversationClosed(c.status)}
-        />
-      </ProConversationPane>
-    </ProMessagesLayout>
+    <>
+      <Seed
+        queryKey={clientKey("conversation", id)}
+        seed={loadConversationView(session, id)}
+        family={CLIENT_KEY}
+      />
+      <Seed queryKey={clientKey("messages")} seed={loadMessagesView(session)} />
+    </>
   );
 }

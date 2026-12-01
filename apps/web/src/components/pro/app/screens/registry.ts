@@ -1,6 +1,7 @@
 import { agendaLoadRange, agendaViewFrom, type TeamPermission } from "@menao/core";
 import type { QueryClient } from "@tanstack/react-query";
-import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { lazy } from "react";
+import type { BaseScreen } from "@/components/app/screens";
 import { fr } from "@/i18n/fr";
 import { FREE_DAYS_HORIZON } from "@/lib/artisan/agenda-month-stats";
 import {
@@ -32,22 +33,15 @@ type Preload = {
   space: ProSpace;
 };
 
-/** Paramètres lus dans l'adresse : `[id]` de `/pro/chantiers/[id]`. */
-export type ScreenProps = { params: Readonly<Record<string, string>> };
+export { matchPath, type ScreenProps } from "@/components/app/screens";
 
 /**
  * Écran de l'espace pro affiché par le navigateur (navigation sans serveur, ADR 0413) : son
  * adresse, son titre d'onglet, le droit qu'il demande, son code (chargé à part) et la lecture de
  * ses données, faite d'avance pour qu'il s'ouvre sans attente.
  */
-export type ScreenDef = {
-  /** Adresse ; `[id]` y vaut un identifiant (ADR 0415). */
-  path: string;
-  title: string;
+export type ScreenDef = BaseScreen & {
   permission?: TeamPermission;
-  Screen: LazyExoticComponent<ComponentType<ScreenProps>>;
-  /** Code de l'écran, chargé d'avance. */
-  load: () => Promise<unknown>;
   /** Données lues d'avance dans Supabase (sans effet si elles sont déjà fraîches). */
   preload?: (ctx: Preload) => void;
   /** Vue rendue par le serveur : lue d'avance avec les autres, en un seul aller-retour. */
@@ -60,26 +54,6 @@ export type ScreenDef = {
    */
   onSight?: true;
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** Paramètres de l'adresse si elle correspond au modèle de l'écran, sinon null. */
-export function matchPath(pattern: string, pathname: string): Record<string, string> | null {
-  const want = pattern.split("/");
-  const got = pathname.split("/");
-  if (want.length !== got.length) return null;
-  const params: Record<string, string> = {};
-  for (const [i, part] of want.entries()) {
-    const value = got[i] ?? "";
-    if (part === "[id]") {
-      if (!UUID.test(value)) return null;
-      params.id = value;
-    } else if (part !== value) {
-      return null;
-    }
-  }
-  return params;
-}
 
 const home = () => import("./home-screens");
 const agenda = () => import("./agenda-screen");
