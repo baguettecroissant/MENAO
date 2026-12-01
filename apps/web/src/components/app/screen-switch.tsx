@@ -77,10 +77,17 @@ export function ScreenSwitch<S extends BaseScreen>({
       event.preventDefault();
       const next = url.pathname + url.search + url.hash;
       const current = window.location.pathname + window.location.search + window.location.hash;
-      if (next === current) return;
       const newPage = url.pathname !== window.location.pathname;
-      window.history.pushState(null, "", next);
-      if (newPage) window.scrollTo(0, 0);
+      if (next !== current) window.history.pushState(null, "", next);
+      if (url.hash) {
+        // Repère dans la page (`#semaine-…`) : cherché une fois l'écran redessiné.
+        const id = decodeURIComponent(url.hash.slice(1));
+        window.requestAnimationFrame(() =>
+          window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView()),
+        );
+      } else if (newPage) {
+        window.scrollTo(0, 0);
+      }
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);

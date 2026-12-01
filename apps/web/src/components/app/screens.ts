@@ -23,8 +23,13 @@ export type BaseScreen = {
 export type FoundScreen<S extends BaseScreen> = { screen: S; params: Record<string, string> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Nom court dans une adresse (`/commercial/guide/[slug]`) : minuscules, chiffres, tirets. */
+export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Paramètres de l'adresse si elle correspond au modèle de l'écran, sinon null. */
+/**
+ * Paramètres de l'adresse si elle correspond au modèle de l'écran, sinon null. `[id]` vaut un
+ * identifiant, `[slug]` un nom court ; les adresses fixes passent avant (`guide/entrainement`).
+ */
 export function matchPath(pattern: string, pathname: string): Record<string, string> | null {
   const want = pattern.split("/");
   const got = pathname.split("/");
@@ -35,6 +40,9 @@ export function matchPath(pattern: string, pathname: string): Record<string, str
     if (part === "[id]") {
       if (!UUID.test(value)) return null;
       params.id = value;
+    } else if (part === "[slug]") {
+      if (!SLUG.test(value)) return null;
+      params.slug = value;
     } else if (part !== value) {
       return null;
     }

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { CommercialScreenSwitch } from "@/components/commercial/app/screen-switch";
 import { CommercialDemoBanner, CommercialDemoGuard } from "@/components/commercial/demo-guard";
 import {
   BonusCelebration,
   type Celebration,
 } from "@/components/commercial/field/bonus-celebration";
 import { HomeScreenDetector } from "@/components/commercial/field/home-screen-detector";
+import { QueryProvider } from "@/components/query-provider";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
 
@@ -16,7 +18,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: fr.meta.name, statusBarStyle: "default" },
 };
 
-/** Espace commercial (F-65, ADR 0205) : code et inscrits, guide terrain, dans la coque. */
+/**
+ * Espace commercial (F-65, ADR 0205) : code et inscrits, guide terrain, dans la coque. Les écrans
+ * qui en ont un s'affichent dans le navigateur, sans redemander la page au serveur (ADR 0418).
+ */
 export default async function CommercialSpaceLayout({ children }: { children: ReactNode }) {
   const space = await getCommercialSpace();
   // Prime à célébrer, une fois (ADR 0396).
@@ -31,7 +36,15 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
       account={space.account}
       topBanner={space.demo ? <CommercialDemoBanner /> : null}
     >
-      {space.demo ? <CommercialDemoGuard>{children}</CommercialDemoGuard> : children}
+      <QueryProvider>
+        {space.demo ? (
+          <CommercialDemoGuard>
+            <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
+          </CommercialDemoGuard>
+        ) : (
+          <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
+        )}
+      </QueryProvider>
       {/* Étape « MENAO sur l'écran d'accueil » de « Bien démarrer » (ADR 0394). */}
       {space.active && !space.demo && <HomeScreenDetector done={false} />}
       {celebration && typeof celebration === "object" && "id" in celebration && (
