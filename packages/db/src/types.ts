@@ -195,6 +195,133 @@ export type Database = {
           },
         ];
       };
+      ad_campaign_attributions: {
+        Row: {
+          campaign_id: string;
+          created_at: string;
+          project_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          campaign_id: string;
+          created_at?: string;
+          project_id: string;
+        };
+        Update: {
+          campaign_id?: string;
+          created_at?: string;
+          project_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ad_campaign_attributions_campaign_id_fkey";
+            columns: ["campaign_id"];
+            isOneToOne: false;
+            referencedRelation: "ad_campaigns";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ad_campaign_attributions_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: true;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ad_campaign_days: {
+        Row: {
+          campaign_id: string;
+          clics: number | null;
+          depense: number;
+          jour: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          campaign_id: string;
+          clics?: number | null;
+          depense: number;
+          jour: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          campaign_id?: string;
+          clics?: number | null;
+          depense?: number;
+          jour?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ad_campaign_days_campaign_id_fkey";
+            columns: ["campaign_id"];
+            isOneToOne: false;
+            referencedRelation: "ad_campaigns";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ad_campaigns: {
+        Row: {
+          budget_jour: number;
+          canal: Database["public"]["Enums"]["acquisition_channel"];
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          lien: string | null;
+          nom: string;
+          notes: string | null;
+          secteur: number;
+          statut: string;
+          trade_code: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          budget_jour?: number;
+          canal: Database["public"]["Enums"]["acquisition_channel"];
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          lien?: string | null;
+          nom: string;
+          notes?: string | null;
+          secteur: number;
+          statut?: string;
+          trade_code: string;
+          updated_at?: string;
+        };
+        Update: {
+          budget_jour?: number;
+          canal?: Database["public"]["Enums"]["acquisition_channel"];
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          lien?: string | null;
+          nom?: string;
+          notes?: string | null;
+          secteur?: number;
+          statut?: string;
+          trade_code?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ad_campaigns_trade_code_fkey";
+            columns: ["trade_code"];
+            isOneToOne: false;
+            referencedRelation: "trades";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       ai_runs: {
         Row: {
           audio_seconds: number | null;
@@ -8036,6 +8163,7 @@ export type Database = {
         Args: { p_id: string; p_insurer_called?: boolean; p_note?: string; p_result: string };
         Returns: undefined;
       };
+      admin_control_tower: { Args: { p_month?: string }; Returns: Json };
       admin_copy_launch_tasks: { Args: { p_from: string; p_to: string }; Returns: number };
       admin_create_challenge: {
         Args: {
@@ -8284,6 +8412,25 @@ export type Database = {
           p_member_id?: string;
         };
         Returns: string;
+      };
+      admin_save_ad_campaign: {
+        Args: {
+          p_budget_jour: number;
+          p_canal: Database["public"]["Enums"]["acquisition_channel"];
+          p_code?: string;
+          p_id?: string;
+          p_lien?: string;
+          p_nom: string;
+          p_notes?: string;
+          p_secteur: number;
+          p_statut: string;
+          p_trade_code: string;
+        };
+        Returns: string;
+      };
+      admin_save_ad_spend: {
+        Args: { p_campaign_id: string; p_clics?: number; p_depense: number; p_jour: string };
+        Returns: undefined;
       };
       admin_save_candidate_test: {
         Args: { p_id: string; p_persona: string; p_review: Json; p_score: number };

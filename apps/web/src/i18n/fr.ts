@@ -11970,6 +11970,7 @@ export const fr = {
     order: [
       "D'abord les artisans de proximité : ceux dont la zone est un rayon, une liste de communes ou des départements passent avant ceux qui couvrent une région entière ou toute la France.",
       "Dans chacun de ces groupes, les artisans disponibles immédiatement, puis les autres.",
+      "Ensuite, la répartition des demandes entre les artisans en période d'essai : ceux qui ont reçu, sur les 30 derniers jours, moins de demandes que l'objectif mensuel fixé par MENAO (4 demandes par défaut) passent devant, celui qui en a reçu le moins en premier. Cette priorité ne dépend ni de la formule d'abonnement ni d'un paiement.",
       "Ensuite, le Score MENAO, sur 100, affiché sur la fiche de chaque artisan : badge « Assuré et vérifié » (20 points) ; expérience dans le métier, déclarée ou selon l'âge de l'entreprise (10) ; diplôme du métier déclaré et qualification vérifiée, comme RGE ou Qualibat (10) ; fiche complète, avec photo, réalisations, présentation et spécialités (10) ; réactivité, c'est-à-dire temps de réponse moyen aux demandes et devis envoyés dans les 72 h (10) ; avis des clients (40). Pour les avis, la note Google vérifiée par l'équipe MENAO sert de base, ou 3 sur 5 sans fiche Google ; les avis MENAO comptent de plus en plus avec leur nombre (la moitié du poids à 5 avis, 80 % à 20 avis). Un artisan sans demande part d'une réactivité neutre, remplacée par ses résultats réels.",
       "Ensuite, la date de disponibilité, puis les artisans les plus proches du chantier.",
       "Recommandations entre artisans : un artisan contacté par le particulier peut lui recommander un de ses partenaires MENAO (son parrain ou un de ses filleuls), à sa place ou pour un autre métier du chantier. Ces partenaires sont présentés à part, avec le nom de l'artisan qui les recommande, en dehors de ce classement. Une recommandation n'est jamais rémunérée et le particulier reste libre de ne pas les contacter.",
@@ -11984,7 +11985,7 @@ export const fr = {
     reviews:
       "Seuls les clients ayant réalisé un chantier avec l'artisan via MENAO peuvent laisser un avis (« Avis vérifié »), une fois le procès-verbal de réception signé, et un seul par chantier. Chaque avis indique sa date de publication et la date de réception du chantier ; ils sont affichés du plus récent au plus ancien. L'artisan peut répondre publiquement une fois. Tout compte peut signaler un avis : l'équipe MENAO peut alors le masquer s'il enfreint la loi ou nos conditions d'utilisation, jamais pour la seule raison qu'il est négatif.",
     updated:
-      "Dernière mise à jour : 31 octobre 2026 (version provisoire, en cours de validation juridique).",
+      "Dernière mise à jour : 2 décembre 2026 (version provisoire, en cours de validation juridique).",
   },
   admin: {
     title: "Back-office MENAO",
@@ -11997,6 +11998,7 @@ export const fr = {
       launch: "Lancement",
       market: "Marché",
       leads: "Objectifs de demandes",
+      tower: "Tour de contrôle",
       requests: "Demandes",
       chantiers: "Chantiers",
       people: "Comptes",
@@ -12195,6 +12197,264 @@ export const fr = {
     // Demandes du mois face à la limite de la formule (F-139, ADR 0290).
     planLimit: (plan: string, received: number, limit: number) =>
       `Formule ${plan} : ${received} / ${limit} demandes`,
+    // Tour de contrôle des demandes (F-221, ADR 0420).
+    tower: {
+      title: "Tour de contrôle",
+      intro:
+        "Chaque artisan en essai doit recevoir son objectif de demandes. La tour montre, métier par métier et secteur par secteur, qui est en retard et quelle publicité relancer.",
+      unavailable: "La tour de contrôle n'est pas disponible pour le moment.",
+      monthsLabel: "Mois",
+      current: "Ce mois-ci",
+      closedNote: "Mois terminé : chiffres définitifs, sans budget conseillé.",
+      priorityOn: "Priorité au moins servi : active",
+      priorityOff: "Priorité au moins servi : coupée",
+      euros: (cents: number) =>
+        new Intl.NumberFormat("fr-FR", {
+          style: "currency",
+          currency: "EUR",
+          minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+          maximumFractionDigits: 2,
+        }).format(cents / 100),
+      count: (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 }),
+      /** Montant arrondi à l'euro (chiffres clés). */
+      eurosRound: (cents: number) =>
+        new Intl.NumberFormat("fr-FR", {
+          style: "currency",
+          currency: "EUR",
+          maximumFractionDigits: 0,
+        }).format(Math.round(cents / 100)),
+      perDayShort: (amount: string) => `${amount}/j`,
+      perDayUnit: "par jour",
+      tabs: {
+        label: "Vues de la tour de contrôle",
+        cells: "Cases",
+        campaigns: "Campagnes",
+        settings: "Réglages",
+      },
+      done: {
+        campagne: "Campagne enregistrée.",
+        depenses: "Dépenses enregistrées.",
+        reglages: "Réglages enregistrés.",
+      } as Record<string, string>,
+      kpis: {
+        label: "Chiffres du mois",
+        onTime: "Artisans à l'heure",
+        ratio: (a: string, b: string) => `${a} sur ${b}`,
+        onTimeHint: (late: number, unreachable: number) =>
+          `${late === 0 ? "Aucun en retard" : late === 1 ? "1 en retard" : `${late} en retard`}${
+            unreachable > 0
+              ? ` · ${unreachable} ${unreachable === 1 ? "ne peut pas recevoir" : "ne peuvent pas recevoir"}`
+              : ""
+          }`,
+        received: "Demandes reçues",
+        receivedHint: (due: string, closed: boolean) =>
+          closed ? `objectif du mois : ${due}` : `attendues à ce jour · objectif du mois : ${due}`,
+        budget: "Budget publicitaire",
+        budgetHint: (cap: string, advised: string, current: string) =>
+          `sur ${cap} de plafond · conseillé : ${advised} par jour, en cours : ${current}`,
+        budgetHintClosed: (cap: string) => `dépensés sur ${cap} de plafond`,
+        cost: "Coût d'une demande",
+        none: "—",
+        costHint: (reference: string, attributed: number) =>
+          `référence : ${reference} · ${
+            attributed === 0
+              ? "aucune demande par la publicité"
+              : attributed === 1
+                ? "1 demande par la publicité"
+                : `${attributed} demandes par la publicité`
+          }`,
+      },
+      actions: {
+        title: "À faire aujourd'hui",
+        none: "Rien à faire : chaque case en retard a une campagne au bon budget.",
+        open: "Ouvrir la case",
+        more: (n: number) => (n === 1 ? "et 1 autre action" : `et ${n} autres actions`),
+        behind: (n: string) => `${n} en retard`,
+        couper: (name: string, cost: string) =>
+          `Couper « ${name} » : ${cost} la demande, c'est trop cher.`,
+        creer: (to: string) => `Créer une campagne à ${to} par jour.`,
+        activer: (to: string) => `Relancer une campagne à ${to} par jour.`,
+        monter: (from: string, to: string) => `Monter le budget de ${from} à ${to} par jour.`,
+        baisser: (from: string, to: string) => `Baisser le budget de ${from} à ${to} par jour.`,
+        saisir: (name: string) => `Saisir la dépense d'hier de « ${name} ».`,
+        pause: "Mettre la publicité en pause : les artisans sont servis.",
+      },
+      statuses: {
+        critique: "Critique",
+        en_retard: "En retard",
+        a_l_heure: "À l'heure",
+        atteint: "Objectif atteint",
+        vide: "Aucun artisan",
+      },
+      grid: {
+        title: "Les cases : un métier dans un secteur",
+        lead: "Demandes reçues sur demandes attendues à ce jour. Ouvrez une case pour voir ses artisans et ses campagnes.",
+        legend: "Légende",
+        tradeHeader: "Métier",
+        otherSector: "Autres",
+        ratio: (received: string, expected: string) => `${received} / ${expected}`,
+        noCampaign: "Sans campagne",
+        cellLabel: (c: {
+          trade: string;
+          sector: string;
+          status: string;
+          received: string;
+          expected: string;
+          artisans: number;
+        }) =>
+          `${c.trade}, ${c.sector} : ${c.status}, ${c.received} reçues sur ${c.expected} attendues, ${
+            c.artisans === 1 ? "1 artisan suivi" : `${c.artisans} artisans suivis`
+          }`,
+        emptyLabel: (trade: string, sector: string) => `${trade}, ${sector} : aucun artisan`,
+      },
+      cell: {
+        label: "Case choisie",
+        none: "Ouvrez une case de la grille pour voir ses artisans et ses campagnes.",
+        stats: {
+          tracked: "Artisans suivis",
+          received: "Reçues / attendues",
+          requests: "Demandes déposées",
+          capacity: "Artisans nourris",
+        },
+        capacityHint:
+          "Nombre d'artisans que les demandes déposées ce mois-ci dans la case peuvent servir, au rythme actuel.",
+        unreachable: (n: number) =>
+          n === 1
+            ? "1 artisan ne peut pas recevoir (pause, absence ou fiche invisible)."
+            : `${n} artisans ne peuvent pas recevoir (pause, absence ou fiche invisible).`,
+        budgetTitle: "Budget conseillé",
+        budgetNone: "Rien à acheter : les artisans de la case sont servis.",
+        budgetEmpty: "Aucun artisan suivi dans cette case : rien à acheter.",
+        budgetClosed: "Mois terminé : aucun budget conseillé.",
+        budgetCapped: (cap: string) =>
+          `Le plafond de ${cap} par artisan et par mois est atteint : plus rien à dépenser ici.`,
+        budgetText: (b: { remaining: string; toBuy: string; cost: string; days: number }) =>
+          `Il manque ${b.remaining} demande${b.remaining === "1" ? "" : "s"} d'ici la fin du mois, soit ${b.toBuy} à acheter à ${b.cost} l'une, sur ${b.days} jour${b.days > 1 ? "s" : ""}.`,
+        capped: (cap: string) => `Limité par le plafond de ${cap} par artisan et par mois.`,
+        currentBudget: (amount: string) => `En cours : ${amount} par jour`,
+        costObserved: (cost: string) => `Coût mesuré dans cette case : ${cost} la demande.`,
+        costReference: (cost: string) => `Coût de référence : ${cost} la demande.`,
+        campaignsTitle: "Campagnes",
+        noCampaigns: "Aucune campagne pour cette case.",
+        newCampaign: "Nouvelle campagne",
+        artisansTitle: "Artisans, le moins servi en premier",
+        noArtisans: "Aucun artisan dans cette case.",
+        progress: (received: number, target: number) => `${received} sur ${target}`,
+        expected: (n: number) => `attendu à ce jour : ${n}`,
+        trial: "En essai",
+        trialEnd: (date: string) => `essai jusqu'au ${date}`,
+        paused: "En pause",
+        absent: "Absent",
+        hidden: "Fiche invisible",
+        untracked: "Hors suivi",
+        direct: (n: number) => (n === 1 ? "+ 1 directe" : `+ ${n} directes`),
+        last: (date: string) => `dernière demande le ${date}`,
+        never: "aucune demande reçue",
+        otherTrade: (n: number) =>
+          n === 1 ? "dont 1 par un autre métier" : `dont ${n} par un autre métier`,
+      },
+      campaigns: {
+        title: "Campagnes",
+        lead: "Chaque campagne appartient à une case. Son lien porte un code : les demandes arrivées par ce lien lui sont attribuées, ce qui donne son coût réel par demande.",
+        empty: "Aucune campagne pour le moment.",
+        statuses: {
+          brouillon: "Brouillon",
+          active: "Active",
+          en_pause: "En pause",
+          terminee: "Terminée",
+        },
+        short: {
+          budget: "Par jour",
+          spend: "Dépensé",
+          requests: "Demandes",
+          cost: "Coût unitaire",
+        },
+        editLabel: (name: string) => `Modifier la campagne ${name}`,
+        copy: "Copier le lien",
+        copied: "Lien copié",
+        platform: "Ouvrir chez la régie",
+        projects: (n: number) =>
+          n === 0
+            ? "aucun projet arrivé par le lien"
+            : n === 1
+              ? "1 projet arrivé par le lien"
+              : `${n} projets arrivés par le lien`,
+        newTitle: "Nouvelle campagne",
+        newLead:
+          "Créez d'abord la campagne ici, puis collez son lien dans l'annonce chez Google ou Meta.",
+        editTitle: (name: string) => `Modifier « ${name} »`,
+        cancel: "Annuler",
+        fields: {
+          name: "Nom de la campagne",
+          nameHint: "Par exemple : Plombier Antibes, recherche Google.",
+          code: "Code du lien",
+          codeHint:
+            "3 à 32 caractères : minuscules, chiffres et tirets. Définitif une fois la campagne créée.",
+          channel: "Canal",
+          trade: "Métier",
+          sector: "Secteur",
+          budget: "Budget par jour, en euros",
+          status: "Statut",
+          link: "Adresse de la campagne chez la régie",
+          linkHint: "Facultatif. Pour l'ouvrir d'un clic depuis la tour.",
+          notes: "Notes",
+        },
+        save: "Enregistrer la campagne",
+        saving: "Enregistrement…",
+      },
+      spend: {
+        title: "Dépenses d'un jour",
+        lead: "Montant dépensé par chaque campagne ce jour-là, en euros, relevé chez la régie. Un champ laissé vide n'est pas modifié.",
+        day: "Jour",
+        amount: (name: string) => `Dépense de « ${name} », en euros`,
+        entered: (amount: string) => `déjà saisi : ${amount}`,
+        save: "Enregistrer les dépenses",
+        none: "Aucune campagne active ou en pause.",
+      },
+      settings: {
+        title: "Réglages de la tour",
+        lead: "Ces réglages s'appliquent à toutes les cases.",
+        priority: "Donner la priorité à l'artisan le moins servi",
+        priorityHint:
+          "Dans les résultats d'un particulier, un artisan en essai sous son objectif passe devant, celui qui a le moins reçu en premier. Cette règle est décrite sur la page « Critères de classement ».",
+        cap: "Plafond mensuel par artisan, en euros",
+        capHint:
+          "Le budget conseillé d'une case ne dépasse jamais ce plafond multiplié par ses artisans.",
+        cost: "Coût de référence d'une demande, en euros",
+        costHint:
+          "Utilisé tant qu'une case n'a pas au moins 5 demandes arrivées par ses campagnes.",
+        target: (n: number) =>
+          `Objectif par défaut : ${n} demande${n > 1 ? "s" : ""} par mois et par artisan.`,
+        targetLink: "Modifier l'objectif dans les réglages",
+        save: "Enregistrer les réglages",
+      },
+      curve: {
+        title: "Rythme du mois",
+        lead: "Mises en relation reçues par les artisans, cumulées, face au rythme attendu. En bas, la dépense publicitaire de chaque jour.",
+        received: "Reçues",
+        expected: "Attendues",
+        spend: "Dépense du jour",
+        aria: "Courbe du mois : mises en relation reçues, cumulées, face au rythme attendu, et dépense publicitaire par jour.",
+        empty: "Aucune demande ce mois-ci pour le moment.",
+      },
+      errors: {
+        generic: "L'enregistrement a échoué. Réessayez.",
+        name: "Indiquez le nom de la campagne (80 caractères au plus).",
+        code: "Code invalide : 3 à 32 caractères, minuscules, chiffres et tirets.",
+        channel: "Choisissez le canal.",
+        trade: "Choisissez le métier.",
+        sector: "Choisissez le secteur.",
+        budget: "Indiquez un budget par jour entre 0 et 5 000 €.",
+        status: "Choisissez le statut.",
+        link: "L'adresse doit commencer par https://.",
+        notes: "Notes : 1 000 caractères au plus.",
+        day: "Indiquez un jour passé ou aujourd'hui.",
+        amount: "Montant invalide : un nombre en euros, par exemple 12,50.",
+        noAmount: "Saisissez au moins une dépense.",
+        cap: "Plafond : entre 1 et 1 000 €.",
+        cost: "Coût de référence : entre 1 et 500 €.",
+      },
+    },
     leads: {
       title: "Objectifs de demandes",
       intro:

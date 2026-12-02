@@ -205,6 +205,29 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await page.goto("/admin/objectifs");
   await expect(page.getByText("Objectif par défaut : 4 demandes par mois")).toBeVisible();
 
+  // Tour de contrôle des demandes (F-221, ADR 0420) : une campagne créée pour une case, avec le
+  // lien à mettre dans l'annonce, puis sa dépense de la veille.
+  await page.goto("/admin/tour-de-controle");
+  await expect(page.getByRole("heading", { level: 1, name: "Tour de contrôle" })).toBeVisible();
+  await expect(page.getByText("Priorité au moins servi : active")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Vues de la tour de contrôle" })
+    .getByRole("link", { name: /^Campagnes/ })
+    .click();
+  await expect(page).toHaveURL(/vue=campagnes/);
+  const towerCode = `e2e-tour-${Date.now().toString(36)}`;
+  await page.getByLabel("Nom de la campagne").fill("Plombier Nice, recherche");
+  await page.getByLabel("Code du lien").fill(towerCode);
+  await page.getByLabel("Métier").selectOption("plombier");
+  await page.getByLabel("Secteur").selectOption("1");
+  await page.getByLabel("Budget par jour, en euros").fill("12,50");
+  await page.getByRole("button", { name: "Enregistrer la campagne" }).click();
+  await expect(page.getByText("Campagne enregistrée.")).toBeVisible();
+  await expect(page.getByText(new RegExp(`/p/${towerCode}$`))).toBeVisible();
+  await page.getByLabel("Dépense de « Plombier Nice, recherche », en euros").fill("8");
+  await page.getByRole("button", { name: "Enregistrer les dépenses" }).click();
+  await expect(page.getByText("Dépenses enregistrées.")).toBeVisible();
+
   // Côté artisan : dossier validé. Déconnexion depuis le menu du compte (ADR 0035).
   await page.getByRole("button", { name: "Mon compte" }).click();
   await page.getByRole("button", { name: "Me déconnecter" }).click();
