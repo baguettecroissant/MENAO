@@ -19,7 +19,13 @@ export function PageLoading({
   return (
     <Root className="flex-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">{fr.pageLoading}</span>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div
+        className={
+          inMain
+            ? "flex w-full flex-col gap-6"
+            : "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10"
+        }
+      >
         <div className="flex flex-col gap-3">
           <span className={`${bar} h-9 w-56`} />
           <span className={`${bar} h-4 w-full max-w-md`} />

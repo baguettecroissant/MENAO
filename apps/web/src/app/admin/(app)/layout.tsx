@@ -22,7 +22,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const { account, badges } = await getAdminShell(supabase, userId, role);
   return (
     <AppShell space="admin" account={account} badges={badges}>
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+      {/* Toute la largeur de l'écran (ADR 0421) : l'équipe travaille sur de grands écrans. */}
+      <main className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 xl:px-8 2xl:px-10">
         <QueryProvider>
           <AdminScreenSwitch role={role}>{children}</AdminScreenSwitch>
         </QueryProvider>
