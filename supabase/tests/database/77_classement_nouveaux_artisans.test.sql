@@ -63,6 +63,8 @@ insert into public.projects (id, user_id, description, trade_code, ville_code_in
 
 -- Isolement : les autres artisans (seed, autres tests) sont mis en pause le temps du test.
 update public.artisans set paused = true where id::text not like 'e7200000-%';
+-- La priorité au moins servi (ADR 0420) est coupée ici : elle est vérifiée à part, en fin de test.
+update public.platform_settings set value = 'false' where key = 'priorite_moins_servi';
 
 -- ---------- Nouvel artisan ----------
 select ok(app.artisan_is_newcomer(pg_temp.artisan(7)), 'sans validation ni chantier : nouveau');
@@ -110,6 +112,36 @@ set local role authenticated;
 select is(
   (select artisan_id from public.match_artisans('e7500000-0000-4000-8000-000000000001') offset 3 limit 1),
   pg_temp.artisan(7), 'quatre candidats : le nouveau reste à sa place, la 4e');
+reset role;
+
+-- ---------- Priorité au moins servi (ADR 0420) ----------
+-- Quatre candidats en essai : les anciens 1, 2 et 3 ont reçu 3 demandes sur 30 jours, le nouveau
+-- aucune. Objectif par défaut : 4 demandes.
+update public.platform_settings set value = 'true' where key = 'priorite_moins_servi';
+select pg_temp.connecter('e7000000-0000-4000-8000-000000000001', 'particulier');
+set local role authenticated;
+select is(
+  (select artisan_id from public.match_artisans('e7500000-0000-4000-8000-000000000001') limit 1),
+  pg_temp.artisan(7), 'le moins servi passe devant les mieux notés');
+reset role;
+
+-- L'ancien 1 (le mieux noté) a atteint son objectif propre : il passe après ceux qui sont encore
+-- sous le leur.
+insert into public.artisan_lead_targets (artisan_id, objectif) values (pg_temp.artisan(1), 3);
+select pg_temp.connecter('e7000000-0000-4000-8000-000000000001', 'particulier');
+set local role authenticated;
+select is(
+  (select artisan_id from public.match_artisans('e7500000-0000-4000-8000-000000000001') offset 3 limit 1),
+  pg_temp.artisan(1), 'objectif atteint : après les artisans encore sous leur objectif');
+reset role;
+
+-- La disponibilité passe avant : le moins servi, complet pour 10 jours, vient après les autres.
+update public.artisans set available_from = current_date + 10 where id = pg_temp.artisan(7);
+select pg_temp.connecter('e7000000-0000-4000-8000-000000000001', 'particulier');
+set local role authenticated;
+select is(
+  (select artisan_id from public.match_artisans('e7500000-0000-4000-8000-000000000001') offset 3 limit 1),
+  pg_temp.artisan(7), 'le moins servi ne passe jamais devant un artisan disponible');
 reset role;
 
 select * from finish();
