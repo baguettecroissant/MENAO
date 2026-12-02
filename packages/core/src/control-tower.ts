@@ -16,8 +16,11 @@
  *
  * Montants en centimes.
  */
+import { ALPES_MARITIMES, ALPES_MARITIMES_COMMUNES } from "./alpes-maritimes";
 import { COMMERCIAL_SECTORS } from "./commercial-sectors";
+import { FLEET_TARGET } from "./fleet-target";
 import { leadProgress, type LeadProgress } from "./lead-targets";
+import { LOCAL_RADIUS_KM } from "./matching";
 
 export const TOWER = {
   /** Artisans qui reçoivent une même demande, en moyenne (5 proposés, 3 contactés au plus). */
@@ -32,6 +35,8 @@ export const TOWER = {
   minRequestsForCost: 5,
   /** Écart à partir duquel un changement de budget est proposé (15 %). */
   budgetTolerance: 0.15,
+  /** Part d'un secteur (en population) que la zone d'un artisan doit couvrir pour l'y compter. */
+  minSectorCoverage: 0.1,
 } as const;
 
 /** Secteur « Autres » : code postal absent ou hors des secteurs. */
@@ -41,6 +46,87 @@ export const OTHER_SECTOR = 0;
 export function sectorOfPostalCode(postalCode: string | null | undefined): number {
   if (!postalCode) return OTHER_SECTOR;
   return COMMERCIAL_SECTORS.find((s) => s.postalCodes.includes(postalCode))?.number ?? OTHER_SECTOR;
+}
+
+/** Zone d'intervention d'un artisan, telle que la base la donne (ADR 0425). */
+export type TowerZoneInput = {
+  /** `rayon`, `communes`, `departements`, `regions` ou `france`. */
+  mode: string;
+  radiusKm: number | null;
+  /** Adresse de départ. */
+  lat: number | null;
+  lng: number | null;
+  /** Codes INSEE (mode `communes`). */
+  communes: readonly string[];
+  departements: readonly string[];
+  regions: readonly string[];
+};
+
+export type SectorShare = { sector: number; share: number };
+
+const EARTH_KM = 6371;
+const rad = (deg: number) => (deg * Math.PI) / 180;
+function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const h =
+    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 2 * EARTH_KM * Math.asin(Math.sqrt(h));
+}
+
+function zoneCovers(
+  zone: TowerZoneInput,
+  commune: (typeof ALPES_MARITIMES_COMMUNES)[number],
+): boolean {
+  const [insee, , lat, lng] = commune;
+  switch (zone.mode) {
+    case "france":
+      return true;
+    case "regions":
+      return zone.regions.includes(ALPES_MARITIMES.region);
+    case "departements":
+      return zone.departements.includes(ALPES_MARITIMES.departement);
+    case "communes":
+      return zone.communes.includes(insee);
+    case "rayon":
+      return (
+        zone.lat !== null &&
+        zone.lng !== null &&
+        zone.radiusKm !== null &&
+        distanceKm(zone.lat, zone.lng, lat, lng) <= zone.radiusKm
+      );
+    default:
+      return false;
+  }
+}
+
+/**
+ * Présence d'un artisan dans les secteurs (ADR 0425) : au prorata de la population que sa zone
+ * couvre dans chacun. Un secteur dont il couvre moins de 10 % est ignoré ; le total fait 1. Sans zone
+ * connue, ou si elle ne couvre aucune commune du département : le secteur de son siège.
+ */
+export function sectorShares(
+  zone: TowerZoneInput | null | undefined,
+  postalCode: string | null | undefined,
+): SectorShare[] {
+  const home = [{ sector: sectorOfPostalCode(postalCode), share: 1 }];
+  if (!zone) return home;
+  // Population de chaque secteur, et part que la zone en couvre.
+  const whole = new Map<number, number>();
+  const covered = new Map<number, number>();
+  for (const commune of ALPES_MARITIMES_COMMUNES) {
+    const sector = sectorOfPostalCode(commune[1]);
+    if (sector === OTHER_SECTOR) continue;
+    whole.set(sector, (whole.get(sector) ?? 0) + commune[4]);
+    if (zoneCovers(zone, commune)) covered.set(sector, (covered.get(sector) ?? 0) + commune[4]);
+  }
+  const kept = [...covered].filter(
+    ([sector, value]) => value / (whole.get(sector) ?? Infinity) >= TOWER.minSectorCoverage,
+  );
+  const total = kept.reduce((a, [, value]) => a + value, 0);
+  if (total <= 0) return home;
+  return kept
+    .map(([sector, value]) => ({ sector, share: value / total }))
+    .sort((a, b) => b.share - a.share || a.sector - b.sector);
 }
 
 export const AD_CAMPAIGN_STATUSES = ["brouillon", "active", "en_pause", "terminee"] as const;
@@ -59,6 +145,8 @@ export type TowerArtisanInput = {
   target: number;
   trial: boolean;
   trialEnd: string | null;
+  /** Zone d'intervention ; absente : l'artisan est compté dans le secteur de son siège. */
+  zone?: TowerZoneInput | null;
   paused: boolean;
   absent: boolean;
   visible: boolean;
@@ -116,6 +204,8 @@ export type TowerInput = {
   requestCost: number;
   /** Réglage « priorité au moins servi ». */
   priority: boolean;
+  /** Rayon des artisans locaux dans le classement, en km (0 : règle coupée). Défaut : 15. */
+  localRadiusKm?: number;
   trades: readonly { code: string; label: string }[];
   artisans: readonly TowerArtisanInput[];
   requests: readonly TowerRequestInput[];
@@ -132,7 +222,10 @@ export const TOWER_CELL_STATUSES = [
 export type TowerCellStatus = (typeof TOWER_CELL_STATUSES)[number];
 
 export type TowerArtisan = TowerArtisanInput & {
+  /** Secteur principal : celui où sa zone pèse le plus. */
   sector: number;
+  /** Présence par secteur, la plus forte d'abord (total 1). */
+  sectors: readonly SectorShare[];
   /** Demandes reçues dans le mois, tous métiers confondus. */
   receivedTotal: number;
   progress: LeadProgress;
@@ -171,6 +264,10 @@ export type TowerCell = {
   late: number;
   /** Artisans qui ne peuvent pas recevoir. */
   unreachable: number;
+  /** Artisans de la case en équivalents : parts de métier et de secteur additionnées. */
+  presence: number;
+  /** Artisans visés dans la case (flotte cible, ADR 0425), null si la case n'en a pas. */
+  fleetTarget: number | null;
   /** Parts d'objectif du mois (un artisan à deux métiers compte pour moitié). */
   due: number;
   /** Parts attendues à date. */
@@ -245,6 +342,8 @@ export type Tower = {
   closed: boolean;
   daysLeft: number;
   priority: boolean;
+  /** Rayon des artisans locaux dans le classement, en km (0 : règle coupée). */
+  localRadiusKm: number;
   spendCap: number;
   requestCost: number;
   sectors: { number: number; name: string }[];
@@ -355,7 +454,7 @@ export function buildTower(input: TowerInput): Tower {
   const dayOfMonth = Math.round((ms(lastDay) - ms(month)) / DAY_MS) + 1;
   const daysInMonth = Math.round((ms(end) - ms(month)) / DAY_MS);
 
-  // Artisans : avancement du mois et secteur du siège.
+  // Artisans : avancement du mois et présence par secteur.
   const artisans: TowerArtisan[] = input.artisans.map((a) => {
     const receivedTotal = sum(Object.values(a.received));
     const progress = leadProgress({
@@ -375,9 +474,11 @@ export function buildTower(input: TowerInput): Tower {
         : closed
           ? progress.target
           : Math.floor((progress.target * elapsed) / (ms(end) - from));
+    const sectors = sectorShares(a.zone, a.postalCode);
     return {
       ...a,
-      sector: sectorOfPostalCode(a.postalCode),
+      sector: sectors[0]?.sector ?? OTHER_SECTOR,
+      sectors,
       receivedTotal,
       progress,
       expected,
@@ -409,7 +510,7 @@ export function buildTower(input: TowerInput): Tower {
 
   // Cases : tous les métiers × tous les secteurs utilisés.
   const usedSectors = new Set<number>(COMMERCIAL_SECTORS.map((s) => s.number));
-  for (const a of artisans) usedSectors.add(a.sector);
+  for (const a of artisans) for (const s of a.sectors) usedSectors.add(s.sector);
   for (const c of campaigns) usedSectors.add(c.sector);
   for (const r of input.requests) if (r.trade) usedSectors.add(sectorOfPostalCode(r.postalCode));
   const sectors = towerSectors(usedSectors);
@@ -418,12 +519,15 @@ export function buildTower(input: TowerInput): Tower {
   const cells: TowerCell[] = [];
   for (const trade of input.trades) {
     for (const sector of sectors) {
+      // Présence de l'artisan dans ce secteur (ADR 0425).
+      const inSector = (a: TowerArtisan) =>
+        a.sectors.find((s) => s.sector === sector.number)?.share ?? 0;
       const members = artisans
-        .filter((a) => a.sector === sector.number && a.trades.includes(trade.code))
+        .filter((a) => inSector(a) > 0 && a.trades.includes(trade.code))
         .sort(byLeastServed);
-      // Part d'un artisan dans la case : une part égale par métier connu.
+      // Part d'un artisan dans la case : une part égale par métier connu, au prorata du secteur.
       const share = (a: TowerArtisan) =>
-        1 / Math.max(1, a.trades.filter((code) => tradeCodes.has(code)).length);
+        inSector(a) / Math.max(1, a.trades.filter((code) => tradeCodes.has(code)).length);
       const tracked = members.filter((a) => a.tracked);
       const late = tracked.filter((a) => a.late).length;
       const reached = tracked.filter((a) => a.progress.status === "atteint").length;
@@ -431,7 +535,7 @@ export function buildTower(input: TowerInput): Tower {
       const expected = sum(tracked.map((a) => a.expected * share(a)));
       const behind = sum(tracked.map((a) => Math.max(0, a.expected - a.receivedTotal) * share(a)));
       const remaining = closed ? 0 : sum(tracked.map((a) => a.progress.missing * share(a)));
-      const received = sum(members.map((a) => a.received[trade.code] ?? 0));
+      const received = round1(sum(members.map((a) => (a.received[trade.code] ?? 0) * inSector(a))));
       const cellRequests = sum(
         input.requests
           .filter(
@@ -450,7 +554,7 @@ export function buildTower(input: TowerInput): Tower {
       const advised = advisedDailyBudget({
         remaining,
         cost,
-        tracked: tracked.length,
+        tracked: sum(tracked.map(inSector)),
         spend,
         spendCap: input.spendCap,
         daysLeft,
@@ -464,6 +568,8 @@ export function buildTower(input: TowerInput): Tower {
         tracked: tracked.length,
         late,
         unreachable: members.filter((a) => !a.reachable).length,
+        presence: round1(sum(members.map(share))),
+        fleetTarget: FLEET_TARGET[trade.code]?.[sector.number] ?? null,
         due: round1(due),
         expected: round1(expected),
         received,
@@ -581,6 +687,7 @@ export function buildTower(input: TowerInput): Tower {
     closed,
     daysLeft,
     priority: input.priority,
+    localRadiusKm: input.localRadiusKm ?? LOCAL_RADIUS_KM,
     spendCap: input.spendCap,
     requestCost: input.requestCost,
     sectors,

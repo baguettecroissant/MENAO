@@ -11970,6 +11970,8 @@ export const fr = {
     order: [
       "D'abord les artisans de proximité : ceux dont la zone est un rayon, une liste de communes ou des départements passent avant ceux qui couvrent une région entière ou toute la France.",
       "Dans chacun de ces groupes, les artisans disponibles immédiatement, puis les autres.",
+      // TODO(legal) : règle des artisans locaux (ADR 0425) à faire valider, comme le reste de la page.
+      "À disponibilité égale, les artisans locaux : ceux qui sont installés à moins de 15 km du chantier, ou qui ont choisi sa commune dans leur zone, passent avant ceux qui viennent de plus loin. Cette priorité ne dépend ni de la formule d'abonnement ni d'un paiement.",
       "Ensuite, la répartition des demandes entre les artisans en période d'essai : ceux qui ont reçu, sur les 30 derniers jours, moins de demandes que l'objectif mensuel fixé par MENAO (4 demandes par défaut) passent devant, celui qui en a reçu le moins en premier. Cette priorité ne dépend ni de la formule d'abonnement ni d'un paiement.",
       "Ensuite, le Score MENAO, sur 100, affiché sur la fiche de chaque artisan : badge « Assuré et vérifié » (20 points) ; expérience dans le métier, déclarée ou selon l'âge de l'entreprise (10) ; diplôme du métier déclaré et qualification vérifiée, comme RGE ou Qualibat (10) ; fiche complète, avec photo, réalisations, présentation et spécialités (10) ; réactivité, c'est-à-dire temps de réponse moyen aux demandes et devis envoyés dans les 72 h (10) ; avis des clients (40). Pour les avis, la note Google vérifiée par l'équipe MENAO sert de base, ou 3 sur 5 sans fiche Google ; les avis MENAO comptent de plus en plus avec leur nombre (la moitié du poids à 5 avis, 80 % à 20 avis). Un artisan sans demande part d'une réactivité neutre, remplacée par ses résultats réels.",
       "Ensuite, la date de disponibilité, puis les artisans les plus proches du chantier.",
@@ -12393,6 +12395,11 @@ export const fr = {
         },
         capacityHint:
           "Nombre d'artisans que les demandes déposées ce mois-ci dans la case peuvent servir, au rythme actuel.",
+        // Flotte cible et présence par secteur (ADR 0425).
+        fleet: (present: string, target: number) => `Flotte : ${present} sur ${target} visés.`,
+        fleetHint:
+          "Un artisan qui couvre plusieurs secteurs ou plusieurs métiers compte pour une part dans chacun.",
+        sectors: (names: string[]) => `Présent sur : ${names.join(", ")}`,
         unreachable: (n: number) =>
           n === 1
             ? "1 artisan ne peut pas recevoir (pause, absence ou fiche invisible)."
@@ -12555,6 +12562,10 @@ export const fr = {
         priority: "Donner la priorité à l'artisan le moins servi",
         priorityHint:
           "Dans les résultats d'un particulier, un artisan en essai sous son objectif passe devant, celui qui a le moins reçu en premier. Cette règle est décrite sur la page « Critères de classement ».",
+        // TODO(legal) : règle décrite sur la page « Critères de classement », à faire valider.
+        local: "Artisans locaux d'abord : rayon, en kilomètres",
+        localHint:
+          "À disponibilité égale, un artisan installé à moins de cette distance du chantier, ou qui a choisi sa commune, passe avant ceux qui viennent de plus loin. 0 coupe la règle.",
         cap: "Plafond mensuel par artisan, en euros",
         capHint:
           "Le budget conseillé d'une case ne dépasse jamais ce plafond multiplié par ses artisans.",
@@ -12593,6 +12604,7 @@ export const fr = {
         noAmount: "Saisissez au moins une dépense.",
         cap: "Plafond : entre 1 et 1 000 €.",
         cost: "Coût de référence : entre 1 et 500 €.",
+        radius: "Rayon : un nombre entier entre 0 et 100 km.",
       },
     },
     leads: {

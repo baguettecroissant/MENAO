@@ -378,6 +378,7 @@ export function ControlTower({
             priority={tower.priority}
             spendCap={tower.spendCap}
             requestCost={tower.requestCost}
+            localRadiusKm={tower.localRadiusKm}
             back={links.back}
           />
           <p className="border-t border-border pt-4 text-sm text-muted-foreground">

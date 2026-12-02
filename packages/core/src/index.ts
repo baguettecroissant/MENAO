@@ -85,6 +85,8 @@ export * from "./prospects";
 export * from "./commercial-results";
 export * from "./commercial-pace";
 export * from "./commercial-sectors";
+export * from "./alpes-maritimes";
+export * from "./fleet-target";
 export * from "./commercial-onboarding";
 export * from "./commercial-tour";
 export * from "./prepared-signup";

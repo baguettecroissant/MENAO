@@ -299,11 +299,13 @@ export function TowerSettingsForm({
   priority,
   spendCap,
   requestCost,
+  localRadiusKm,
   back,
 }: {
   priority: boolean;
   spendCap: number;
   requestCost: number;
+  localRadiusKm: number;
   back: string;
 }) {
   const [state, action, pending] = useActionState(saveTowerSettings, initialFormState);
@@ -320,6 +322,16 @@ export function TowerSettingsForm({
         </CheckboxField>
         <p className="text-sm text-muted-foreground">{s.priorityHint}</p>
       </div>
+      <Field
+        label={s.local}
+        name="rayon"
+        inputMode="numeric"
+        hint={s.localHint}
+        defaultValue={v?.rayon ?? String(localRadiusKm)}
+        autoComplete="off"
+        errors={errors.rayon}
+        required
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={s.cap}

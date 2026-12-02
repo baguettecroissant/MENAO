@@ -21,6 +21,7 @@ const towerSchema = z.object({
   plafond: n,
   cout_reference: n,
   priorite: z.boolean(),
+  rayon_local: n.optional(),
   metiers: z.array(z.object({ code: z.string(), label: z.string() })),
   artisans: z.array(
     z.object({
@@ -40,6 +41,18 @@ const towerSchema = z.object({
       directes: n,
       recues_30j: n,
       derniere: isoDate.nullable(),
+      // Zone d'intervention (ADR 0425) : absente d'une réponse antérieure à la migration.
+      zone: z
+        .object({
+          mode: z.string().nullable(),
+          rayon_km: n.nullable(),
+          lat: z.number().nullable(),
+          lng: z.number().nullable(),
+          communes: z.array(z.string()),
+          departements: z.array(z.string()),
+          regions: z.array(z.string()),
+        })
+        .nullish(),
     }),
   ),
   demandes: z.array(
@@ -156,6 +169,7 @@ export async function readControlTower(
     spendCap: d.plafond,
     requestCost: d.cout_reference,
     priority: d.priorite,
+    localRadiusKm: d.rayon_local,
     trades: d.metiers,
     artisans: d.artisans.map((a) => ({
       id: a.id,
@@ -174,6 +188,17 @@ export async function readControlTower(
       direct: a.directes,
       received30: a.recues_30j,
       last: a.derniere,
+      zone: a.zone?.mode
+        ? {
+            mode: a.zone.mode,
+            radiusKm: a.zone.rayon_km,
+            lat: a.zone.lat,
+            lng: a.zone.lng,
+            communes: a.zone.communes,
+            departements: a.zone.departements,
+            regions: a.zone.regions,
+          }
+        : null,
     })),
     requests: d.demandes.map((r) => ({
       day: r.jour,

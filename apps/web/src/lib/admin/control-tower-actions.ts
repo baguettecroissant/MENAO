@@ -185,7 +185,7 @@ export async function saveAdSpend(_prev: FormState, formData: FormData): Promise
  * coût de référence d'une demande (platform_settings, journalisé).
  */
 export async function saveTowerSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData, ["plafond", "cout"]);
+  const values = formValues(formData, ["plafond", "cout", "rayon"]);
   const cap = eurosToCents(values.plafond);
   const cost = eurosToCents(values.cout);
   const fieldErrors: Record<string, string[]> = {};
@@ -195,10 +195,14 @@ export async function saveTowerSettings(_prev: FormState, formData: FormData): P
   if (cost === null || Number.isNaN(cost) || cost < 100 || cost > 50_000) {
     fieldErrors.cout = [t.errors.cost];
   }
+  // Rayon des artisans locaux dans le classement (ADR 0425) : 0 coupe la règle.
+  const radius = /^\d{1,3}$/.test(values.rayon ?? "") ? Number(values.rayon) : null;
+  if (radius === null || radius > 100) fieldErrors.rayon = [t.errors.radius];
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors, values };
 
   const { supabase } = await requireAdmin();
   const settings: [string, boolean | number][] = [
+    ["classement_rayon_local_km", radius as number],
     ["priorite_moins_servi", formData.get("priorite") === "on"],
     ["pub_plafond_artisan_mois", cap as number],
     ["pub_cout_demande_reference", cost as number],
