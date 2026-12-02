@@ -61,7 +61,18 @@ un local indisponible ne passe jamais devant un artisan disponible.
 Même règle dans `packages/core/src/matching.ts` (`isLocal`, `LOCAL_RADIUS_KM`) et dans
 `app.match_artisans_core()`.
 
-## Conséquences
+### 5. État d'une case, en équivalents d'artisans (ajout du 02/12/2026, F-227)
+
+Depuis le point 3, une case compte aussi des artisans de passage, qui ne couvrent qu'un bout du
+secteur. L'ancienne règle (« un seul artisan en retard met la case en retard ») rendait alors toutes
+les cases en retard. L'état se calcule désormais en parts de secteur : une case est en retard dès que
+l'équivalent d'un demi-artisan, et d'au moins un dixième de ses artisans suivis, est en retard ;
+critique à partir de la moitié. Pour une case d'artisans d'un seul secteur, jusqu'à dix artisans,
+rien ne change.
+
+Les données de démonstration de l'administration (ADR 0423) reprennent la flotte cible : 15 métiers,
+environ 540 artisans fictifs avec leur zone, objectif de lancement à 587.
+
 
 - La page publique « Critères de classement » décrit la nouvelle règle. `TODO(legal)` : à faire
   valider avec le reste de la page (art. L111-7 du Code de la consommation).

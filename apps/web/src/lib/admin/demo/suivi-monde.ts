@@ -319,6 +319,94 @@ const JOBS: Record<TradeCode, readonly [Job, Job]> = {
       baseCents: 190_000,
     },
   ],
+  charpentier: [
+    {
+      title: "Charpente d'un abri de jardin",
+      description:
+        "Nous voulons couvrir une terrasse de 20 m² avec une charpente en bois traditionnelle, prête à recevoir des tuiles.",
+      rooms: ["Terrasse"],
+      works: ["Charpente bois"],
+      lieu: "maison",
+      surface: null,
+      baseCents: 780_000,
+    },
+    {
+      title: "Renfort d'une charpente ancienne",
+      description:
+        "Deux pannes de la charpente fléchissent dans les combles. Il faudrait les renforcer ou les remplacer avant d'isoler.",
+      rooms: ["Combles"],
+      works: ["Renfort de charpente"],
+      lieu: "maison",
+      surface: null,
+      baseCents: 520_000,
+    },
+  ],
+  facadier: [
+    {
+      title: "Ravalement de la façade",
+      description:
+        "L'enduit de la façade sud se fissure et se décolle par plaques. Nous voulons un ravalement complet, avec un enduit de la même teinte.",
+      rooms: ["Façade"],
+      works: ["Ravalement", "Enduit"],
+      lieu: "maison",
+      surface: "plus_50",
+      baseCents: 1_150_000,
+    },
+    {
+      title: "Reprise de fissures et peinture de façade",
+      description:
+        "Quelques fissures fines sont apparues autour des fenêtres. Il faudrait les reprendre et repeindre la façade côté rue.",
+      rooms: ["Façade"],
+      works: ["Fissures", "Peinture de façade"],
+      lieu: "maison",
+      surface: "plus_50",
+      baseCents: 640_000,
+    },
+  ],
+  serrurier: [
+    {
+      title: "Porte blindée de l'appartement",
+      description:
+        "Je voudrais remplacer la porte d'entrée de mon appartement par une porte blindée avec une serrure trois points.",
+      rooms: ["Entrée / couloir"],
+      works: ["Porte blindée"],
+      lieu: "appartement",
+      surface: null,
+      baseCents: 260_000,
+    },
+    {
+      title: "Garde-corps et portillon en acier",
+      description:
+        "Il nous faut un garde-corps en acier pour la terrasse, sur 6 mètres, et un portillon assorti pour l'escalier du jardin.",
+      rooms: ["Terrasse"],
+      works: ["Garde-corps", "Portillon"],
+      lieu: "maison",
+      surface: null,
+      baseCents: 340_000,
+    },
+  ],
+  terrassier: [
+    {
+      title: "Terrassement pour une piscine",
+      description:
+        "Nous faisons poser une piscine de 8 mètres par 4. Il faut creuser, évacuer la terre et préparer le fond de fouille.",
+      rooms: [],
+      works: ["Terrassement", "Évacuation des terres"],
+      lieu: "jardin",
+      surface: "plus_50",
+      baseCents: 690_000,
+    },
+    {
+      title: "Allée carrossable et drainage",
+      description:
+        "Le chemin d'accès à la maison se ravine à chaque orage. Nous voulons une allée carrossable stabilisée et un drain le long du talus.",
+      rooms: [],
+      works: ["Allée", "Drainage"],
+      lieu: "jardin",
+      surface: "plus_50",
+      baseCents: 830_000,
+    },
+  ],
   paysagiste: [
     {
       title: "Haie et gazon du jardin",

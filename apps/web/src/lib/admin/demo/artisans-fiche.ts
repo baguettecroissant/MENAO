@@ -261,8 +261,8 @@ function demoActivity(d: DemoDossier, lead: LeadArtisan | null): Activity {
 function sponsorOf(d: DemoDossier, world: readonly DemoDossier[]): DemoDossier | null {
   const { n } = d.a;
   // Un dossier en vérification recommandé par un artisan déjà validé.
-  if (n === 502) return world[2] ?? null;
-  if (d.status !== "valide" || n > 499 || n % 5 !== 2) return null;
+  if (n === 902) return world[2] ?? null;
+  if (d.status !== "valide" || n > 899 || n % 5 !== 2) return null;
   const sponsor = world[(n * 7) % world.length];
   return sponsor && sponsor.a.n !== n && sponsor.a.validatedOn <= d.a.validatedOn ? sponsor : null;
 }
@@ -274,7 +274,7 @@ const referralStatus = (filleul: number): ReferralStatus =>
 /** Parrainage (ADR 0143) : mêmes liens vus de la fiche du parrain et de celle du filleul. */
 function demoReferral(d: DemoDossier, all: readonly DemoDossier[]): Referral {
   const { n } = d.a;
-  const world = all.filter((x) => x.a.n < 500);
+  const world = all.filter((x) => x.a.n < 900);
   const sponsor = sponsorOf(d, world);
   const linked = (shown: DemoDossier, filleul: DemoDossier) => ({
     id: shown.a.id,
@@ -423,7 +423,7 @@ export function demoFiche(id: string | undefined): Fiche | null {
   // Conseiller du groupe « équipe » : celui qui a inscrit l'artisan, sinon celui du secteur.
   const adviser = d.prepared
     ? (demoAdvisorOfArtisan(n) ??
-      (n > 499 ? demoAdvisors().find((x) => x.sector === a.sector && x.status === "actif") : null))
+      (n > 899 ? demoAdvisors().find((x) => x.sector === a.sector && x.status === "actif") : null))
     : null;
 
   return {

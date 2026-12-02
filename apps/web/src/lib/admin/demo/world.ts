@@ -1,4 +1,4 @@
-import { COMMERCIAL_SECTORS, parisToday } from "@menao/core";
+import { COMMERCIAL_SECTORS, FLEET_TARGET, parisToday, type TowerZoneInput } from "@menao/core";
 
 /**
  * Monde fictif du mode démonstration (ADR 0423) : les mêmes artisans, clients et dates d'un écran à
@@ -58,6 +58,7 @@ export function demoDay(days: number, today: string = demoToday()): string {
 /** Instant à `minutes` minutes de maintenant (négatif : dans le passé), en ISO. */
 export const demoAt = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 
+/** Les 15 métiers de MENAO, dans l'ordre de la base. */
 export const DEMO_TRADES = [
   ["electricien", "Électricien"],
   ["plombier", "Plombier"],
@@ -68,9 +69,22 @@ export const DEMO_TRADES = [
   ["plaquiste", "Plaquiste"],
   ["carreleur", "Carreleur"],
   ["menuisier", "Menuisier"],
+  ["charpentier", "Charpentier"],
   ["couvreur", "Couvreur"],
+  ["facadier", "Façadier"],
+  ["serrurier", "Serrurier"],
+  ["terrassier", "Terrassier"],
   ["paysagiste", "Paysagiste"],
 ] as const;
+
+/** Commune principale de chaque secteur : code INSEE et position, pour la zone d'intervention. */
+const SECTOR_HOMES: Record<number, { insee: string; lat: number; lng: number }> = {
+  1: { insee: "06088", lat: 43.7, lng: 7.26 },
+  2: { insee: "06083", lat: 43.775, lng: 7.5 },
+  3: { insee: "06004", lat: 43.58, lng: 7.12 },
+  4: { insee: "06029", lat: 43.552, lng: 7.017 },
+  5: { insee: "06069", lat: 43.66, lng: 6.92 },
+};
 
 export const demoTradeLabel = (code: string) => DEMO_TRADES.find(([c]) => c === code)?.[1] ?? code;
 
@@ -147,11 +161,15 @@ export type DemoArtisan = {
   target: number;
   paused: boolean;
   visible: boolean;
+  /** Zone d'intervention : rayon autour du siège, communes choisies ou tout le département. */
+  zone: TowerZoneInput;
 };
 
 /**
- * Les artisans fictifs (une centaine), répartis entre les métiers et les cinq secteurs des
- * Alpes-Maritimes. Mêmes artisans, mêmes chiffres que la tour de contrôle de démonstration.
+ * Les artisans fictifs : la flotte cible des Alpes-Maritimes (ADR 0425, `FLEET_TARGET`), métier par
+ * métier et secteur par secteur, presque au complet — quelques cases ont encore un ou deux
+ * artisans à recruter. Environ 550 artisans, avec leur zone d'intervention. Mêmes artisans, mêmes
+ * chiffres que la tour de contrôle de démonstration.
  */
 export function demoArtisans(today: string = demoToday()): DemoArtisan[] {
   const random = seeded(7);
@@ -167,17 +185,46 @@ export function demoArtisans(today: string = demoToday()): DemoArtisan[] {
   let n = 0;
   for (const [index, [trade]] of DEMO_TRADES.entries()) {
     for (const sector of COMMERCIAL_SECTORS) {
-      const count = Math.floor(random() * (index < 3 ? 5 : 3.2));
+      // La cible de la case ; une case sur trois a encore un ou deux artisans à recruter.
+      const goal = FLEET_TARGET[trade]?.[sector.number] ?? 3;
+      const gap = random() < 0.35 ? 1 + Math.floor(random() * 2) : 0;
+      const count = Math.max(1, goal - gap);
+      // Santé de la case : la part de ses artisans en retard sur leur objectif. Près de la moitié des
+      // cases vont bien, une sur quatre manque de demandes, les autres sont entre les deux.
+      const health = random();
+      const slow = health < 0.45 ? 0.02 : health < 0.78 ? 0.1 : 0.6;
+      const home = SECTOR_HOMES[sector.number] ?? { insee: "06088", lat: 43.7, lng: 7.26 };
       for (let i = 0; i < count; i += 1) {
         n += 1;
+        // Demandes reçues : au 16 du mois, un artisan à l'heure en a reçu au moins 2.
         const mood = random();
-        const received = mood < 0.25 ? 0 : mood < 0.5 ? 1 : mood < 0.8 ? 2 : mood < 0.93 ? 3 : 5;
+        const received =
+          mood < slow
+            ? mood < slow * 0.4
+              ? 0
+              : 1
+            : mood < slow + (1 - slow) * 0.55
+              ? 2
+              : mood < slow + (1 - slow) * 0.85
+                ? 3
+                : 5;
         const second =
           random() < 0.15 ? DEMO_TRADES[(index + 1) % DEMO_TRADES.length]?.[0] : undefined;
         const recent = random() < 0.2;
         const trial = random() < 0.85;
         const paused = random() < 0.04;
         const visible = random() > 0.03;
+        // Zone : le plus souvent un rayon autour du siège ; parfois sa commune, ou tout le 06.
+        const reach = random();
+        const zone: TowerZoneInput = {
+          mode: reach < 0.8 ? "rayon" : reach < 0.9 ? "communes" : "departements",
+          radiusKm: reach < 0.55 ? 15 : reach < 0.8 ? 30 : null,
+          lat: reach < 0.8 || reach >= 0.9 ? home.lat : null,
+          lng: reach < 0.8 || reach >= 0.9 ? home.lng : null,
+          communes: reach >= 0.8 && reach < 0.9 ? [home.insee] : [],
+          departements: reach >= 0.9 ? ["06"] : [],
+          regions: [],
+        };
         const first = FIRST_NAMES[n % FIRST_NAMES.length] ?? "Camille";
         const initial = LAST_INITIALS[n % LAST_INITIALS.length] ?? "B";
         artisans.push({
@@ -201,6 +248,7 @@ export function demoArtisans(today: string = demoToday()): DemoArtisan[] {
           target: 4,
           paused,
           visible,
+          zone,
         });
       }
     }

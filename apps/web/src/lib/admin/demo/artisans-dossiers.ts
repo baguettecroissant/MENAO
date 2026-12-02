@@ -7,10 +7,10 @@ import { demoArtisans, demoAt, demoDay, demoId, demoNumber, type DemoArtisan } f
 /**
  * Dossiers artisans du mode démonstration (ADR 0423) : les artisans validés du monde fictif, plus
  * quelques dossiers en vérification, refusés, suspendus, radiés et des inscriptions en cours
- * (numéros à partir de 500). Les listes, la fiche et la rubrique « Conformité » lisent toutes ce
+ * (numéros à partir de 900). Les listes, la fiche et la rubrique « Conformité » lisent toutes ce
  * même fichier : un document en attente sur une fiche est aussi dans les renouvellements.
  *
- * Identifiants : dossiers `a1` (artisans du monde commun, puis 501 à 547), documents `a2`,
+ * Identifiants : dossiers `a1` (artisans du monde commun, puis 901 à 947), documents `a2`,
  * certifications `a3`, contrôles aléatoires `a4`, décisions `a5`, qualifications RGE `a6`,
  * réalisations `a7`. L'équipe qui vérifie est celle du suivi (`f8`), les conseillers ceux du groupe
  * « équipe » (`80`) ; le compte d'un artisan porte l'identifiant de son dossier.
@@ -180,7 +180,7 @@ type ExtraSpec = {
 const EXTRAS: ExtraSpec[] = [
   // En vérification, du plus ancien envoi au plus récent.
   {
-    n: 501,
+    n: 901,
     company: "Atelier Bois Vallauris",
     trades: ["menuisier"],
     sector: 4,
@@ -192,7 +192,7 @@ const EXTRAS: ExtraSpec[] = [
     prepared: true,
   },
   {
-    n: 502,
+    n: 902,
     company: "Élec Promenade",
     trades: ["electricien"],
     sector: 1,
@@ -204,7 +204,7 @@ const EXTRAS: ExtraSpec[] = [
     otherDocs: "attente",
   },
   {
-    n: 503,
+    n: 903,
     company: "Plomberie du Fort",
     trades: ["plombier"],
     sector: 3,
@@ -215,7 +215,7 @@ const EXTRAS: ExtraSpec[] = [
     otherDocs: "valide",
   },
   {
-    n: 504,
+    n: 904,
     company: "Maçonnerie Estérel",
     trades: ["macon"],
     sector: 5,
@@ -227,7 +227,7 @@ const EXTRAS: ExtraSpec[] = [
     otherDocs: "valide",
   },
   {
-    n: 505,
+    n: 905,
     company: "Peinture Garavan",
     trades: ["peintre"],
     sector: 2,
@@ -241,7 +241,7 @@ const EXTRAS: ExtraSpec[] = [
     stalled: { etat: "attestations", manque: ["decennale", "rc_pro", "urssaf"], relances: 1 },
   },
   {
-    n: 506,
+    n: 906,
     company: "Jardins de Cimiez",
     trades: ["paysagiste"],
     sector: 1,
@@ -258,7 +258,7 @@ const EXTRAS: ExtraSpec[] = [
     stalled: { etat: "attestations", manque: ["urssaf"], relances: 0 },
   },
   {
-    n: 507,
+    n: 907,
     company: "Toitures Croisette",
     trades: ["couvreur", "macon"],
     sector: 4,
@@ -271,7 +271,7 @@ const EXTRAS: ExtraSpec[] = [
   },
   // Refusés.
   {
-    n: 511,
+    n: 911,
     company: "Carrelage Paillon",
     trades: ["carreleur"],
     sector: 1,
@@ -287,7 +287,7 @@ const EXTRAS: ExtraSpec[] = [
     subscription: "canceled",
   },
   {
-    n: 512,
+    n: 912,
     company: "Plâtrerie Siagne",
     trades: ["plaquiste"],
     sector: 5,
@@ -302,7 +302,7 @@ const EXTRAS: ExtraSpec[] = [
     subscription: "canceled",
   },
   {
-    n: 513,
+    n: 913,
     company: "Clim Lérins",
     trades: ["climaticien"],
     sector: 4,
@@ -317,7 +317,7 @@ const EXTRAS: ExtraSpec[] = [
     subscription: null,
   },
   {
-    n: 514,
+    n: 914,
     company: "Élec Baous",
     trades: ["electricien"],
     sector: 3,
@@ -333,7 +333,7 @@ const EXTRAS: ExtraSpec[] = [
   },
   // Suspendus : un motif chacun.
   {
-    n: 521,
+    n: 921,
     company: "Couverture Mercantour",
     trades: ["couvreur"],
     sector: 1,
@@ -348,7 +348,7 @@ const EXTRAS: ExtraSpec[] = [
     subscription: "active",
   },
   {
-    n: 522,
+    n: 922,
     company: "Bâti Vésubie",
     trades: ["macon"],
     sector: 1,
@@ -363,7 +363,7 @@ const EXTRAS: ExtraSpec[] = [
     subscription: "past_due",
   },
   {
-    n: 523,
+    n: 923,
     company: "Peinture Carnot",
     trades: ["peintre"],
     sector: 4,
@@ -378,7 +378,7 @@ const EXTRAS: ExtraSpec[] = [
   },
   // Radiés.
   {
-    n: 531,
+    n: 931,
     company: "Rénov Express Var",
     trades: ["plaquiste", "peintre"],
     sector: 3,
@@ -393,7 +393,7 @@ const EXTRAS: ExtraSpec[] = [
     subscription: "canceled",
   },
   {
-    n: 532,
+    n: 932,
     company: "Plomberie Roya",
     trades: ["plombier"],
     sector: 2,
@@ -408,7 +408,7 @@ const EXTRAS: ExtraSpec[] = [
   },
   // Inscriptions en cours (brouillons) : dossier pas encore envoyé ou compléments demandés.
   {
-    n: 541,
+    n: 941,
     company: "Élec Saint-Roch",
     trades: ["electricien"],
     sector: 1,
@@ -425,7 +425,7 @@ const EXTRAS: ExtraSpec[] = [
     },
   },
   {
-    n: 542,
+    n: 942,
     company: "Chauffage Mougins",
     trades: ["chauffagiste"],
     sector: 5,
@@ -439,7 +439,7 @@ const EXTRAS: ExtraSpec[] = [
     prepared: true,
   },
   {
-    n: 543,
+    n: 943,
     company: "Carrelage Biot",
     trades: ["carreleur"],
     sector: 3,
@@ -451,7 +451,7 @@ const EXTRAS: ExtraSpec[] = [
     stalled: { etat: "dossier", manque: ["charte", "documents"], relances: 2 },
   },
   {
-    n: 544,
+    n: 944,
     company: "Façades du Cannet",
     trades: ["peintre", "plaquiste"],
     sector: 4,
@@ -466,7 +466,7 @@ const EXTRAS: ExtraSpec[] = [
     stalled: { etat: "complement", manque: ["documents"], relances: 1 },
   },
   {
-    n: 545,
+    n: 945,
     company: "Menuiserie Turbie",
     trades: ["menuisier"],
     sector: 2,
@@ -477,7 +477,7 @@ const EXTRAS: ExtraSpec[] = [
     stalled: { etat: "dossier", manque: [], relances: 0 },
   },
   {
-    n: 546,
+    n: 946,
     company: "Paysages de Valbonne",
     trades: ["paysagiste"],
     sector: 5,
@@ -491,7 +491,7 @@ const EXTRAS: ExtraSpec[] = [
     stalled: { etat: "dossier", manque: ["zone", "profil", "formule"], relances: 3 },
   },
   {
-    n: 547,
+    n: 947,
     company: "Maçonnerie Tinée",
     trades: ["macon"],
     sector: 1,
@@ -545,6 +545,15 @@ function extraDossier(spec: ExtraSpec, today: string): DemoDossier {
       target: 4,
       paused: false,
       visible: false,
+      zone: {
+        mode: "rayon",
+        radiusKm: 20,
+        lat: null,
+        lng: null,
+        communes: [],
+        departements: [],
+        regions: [],
+      },
     },
     status: spec.status,
     docs: {

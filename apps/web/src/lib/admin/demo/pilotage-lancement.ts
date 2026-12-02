@@ -1,4 +1,5 @@
 import {
+  FLEET_TARGET_TOTAL,
   LAUNCH_CHANNELS,
   addDays,
   mondayOf,
@@ -40,11 +41,11 @@ import { DEMO_TRADES, demoArtisans, demoAt, demoId, demoNumber, demoToday } from
 
 /** Semaines terminées depuis le début du recrutement, et semaines qui restent après celle du jour. */
 const WEEKS_DONE = 11;
-const WEEKS_LEFT = 11;
+const WEEKS_LEFT = 1;
 /** Rang de la semaine en cours dans les semaines du recrutement (0 : la première). */
 const CURRENT = WEEKS_DONE;
-/** Objectif commun d'artisans validés à la fin du recrutement. */
-const GOAL = 200;
+/** Objectif commun d'artisans validés à la fin du recrutement : la flotte cible (ADR 0425). */
+const GOAL = FLEET_TARGET_TOTAL;
 
 function launchCalendar(today: string = parisToday()) {
   const monday = mondayOf(today);
@@ -272,7 +273,7 @@ const TASKS: readonly TaskDef[] = [
   task(null, "Faire valider les CGU et la charte par l'avocat", "juridique", -41, "fait", {
     partage: true,
   }),
-  task(null, "100 artisans validés avant l'ouverture", "pilotage", 24, "en_cours", {
+  task(null, "587 artisans validés avant l'ouverture", "pilotage", 24, "en_cours", {
     jalon: true,
     partage: true,
     detail: "Au moins trois artisans par métier dans chaque secteur.",
@@ -521,7 +522,8 @@ const ADVISOR_WEEKS: Readonly<Record<number, readonly number[]>> = {
   4: [8, 7, 7],
   5: [10],
 };
-const EARLIER_WEEKS = [6, 5, 4, 3, 2, 1, 0];
+// Au-delà : une validation par semaine écoulée, de la plus récente à la première.
+const EARLIER_WEEKS = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
 const advisorWeek = (advisor: number, rank: number) => {
   const own = ADVISOR_WEEKS[advisor] ?? [];
   return own[rank] ?? EARLIER_WEEKS[(rank - own.length) % EARLIER_WEEKS.length] ?? 0;
@@ -636,15 +638,15 @@ const validatedIn = (arrivals: readonly Arrival[], week: number) =>
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Réglages du rythme, à l'échelle du monde fictif (80 artisans validés) : 200 validés à la fin du
- * recrutement, 2 par semaine et par conseiller après deux semaines à 1.
+ * Réglages du rythme, à l'échelle du monde fictif (la flotte cible, presque au complet) : 587
+ * validés à la fin du recrutement, 7 par semaine et par conseiller après deux semaines à 3.
  */
 const paceSettings = (cal: Calendar) => ({
   objectif_valides: GOAL,
   debut: cal.debut,
   fin: cal.fin,
-  rythme_semaine: 2,
-  rythme_demarrage: 1,
+  rythme_semaine: 7,
+  rythme_demarrage: 3,
   semaines_demarrage: 2,
   repere_visites_jour: 8,
   classement_visible: true,
@@ -652,9 +654,9 @@ const paceSettings = (cal: Calendar) => ({
   alerte_retard: true,
 });
 
-/** Conseiller à temps partiel : objectif propre d'un validé par semaine. */
+/** Conseiller à temps partiel : objectif propre de quatre validés par semaine. */
 const OWN_PACE: Readonly<Record<number, { rythme: number; raison: string }>> = {
-  4: { rythme: 1, raison: "Temps partiel" },
+  4: { rythme: 4, raison: "Temps partiel" },
 };
 
 function launchPace(cal: Calendar, arrivals: readonly Arrival[]): AdminPace {
