@@ -3,6 +3,7 @@
 import { LAUNCH_TASK_STATUSES } from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { fr } from "@/i18n/fr";
+import { adminDemoActive } from "@/lib/admin/demo";
 import { text, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,6 +23,8 @@ export async function setLaunchTaskStatus(
   const task = text(formData, "task") ?? "";
   const statut = LAUNCH_TASK_STATUSES.find((s) => s === text(formData, "statut"));
   if (!UUID.test(task) || !statut) return { error: GENERIC };
+  // Mode démonstration de l'administration (ADR 0423) : rien n'est enregistré.
+  if (await adminDemoActive()) return { error: fr.admin.demo.blocked };
   const supabase = await createClient();
   const { error } = await supabase.rpc("launch_set_task_status", {
     p_task: task,

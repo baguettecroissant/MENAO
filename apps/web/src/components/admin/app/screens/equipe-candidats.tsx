@@ -33,9 +33,10 @@ import {
 } from "@/components/admin/candidate-forms";
 import { FilterChips, listHref } from "@/components/admin/list-controls";
 import type { ScreenProps } from "@/components/app/screens";
+import { useAdminDemo } from "@/components/admin/demo-mode";
 import { TrainingSimulator } from "@/components/commercial/training-simulator";
 import { PageLoading } from "@/components/page-loading";
-import { Button, ButtonLink, Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
+import { Alert, Button, ButtonLink, Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { inviteCandidate, markAttendance } from "@/lib/admin/recruitment-actions";
 import type { AdminViews } from "@/lib/admin/views";
@@ -479,6 +480,7 @@ export function CandidateScreen({ params }: ScreenProps) {
 const tt = t.test;
 
 export function CandidateTestScreen({ params }: ScreenProps) {
+  const demo = useAdminDemo();
   const { data: c } = useAdminView("candidats-fiche-test", params.id);
   if (c === undefined) return <PageLoading inMain />;
   if (c === null) notFound();
@@ -500,7 +502,12 @@ export function CandidateTestScreen({ params }: ScreenProps) {
         </TextLink>
       </div>
       <p className="max-w-3xl text-muted-foreground">{tt.intro}</p>
-      <TrainingSimulator candidateId={c.id} />
+      {/* Démonstration (ADR 0423) : le test appelle l'IA depuis le navigateur, il reste fermé. */}
+      {demo ? (
+        <Alert tone="info">{fr.admin.demo.noAi}</Alert>
+      ) : (
+        <TrainingSimulator candidateId={c.id} />
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import { adminDemoActive } from "@/lib/admin/demo";
 import { requireStaff } from "@/lib/admin/guard";
 import { text, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
@@ -51,6 +52,8 @@ export async function addTicketMessage(
   formData: FormData,
 ): Promise<FormState> {
   if (!z.uuid().safeParse(ticketId).success) return { error: fr.errors.generic };
+  // Mode démonstration de l'administration (ADR 0423) : rien n'est enregistré.
+  if (await adminDemoActive()) return { error: fr.admin.demo.blocked };
   const values = { body: text(formData, "body") ?? "" };
   const parsed = ticketMessageSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };

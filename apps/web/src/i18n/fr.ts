@@ -12197,6 +12197,16 @@ export const fr = {
     // Demandes du mois face à la limite de la formule (F-139, ADR 0290).
     planLimit: (plan: string, received: number, limit: number) =>
       `Formule ${plan} : ${received} / ${limit} demandes`,
+    // Mode démonstration de l'administration (ADR 0423).
+    demo: {
+      toggle: "Démonstration",
+      enter: "Montrer l'administration avec des données fictives",
+      leave: "Quitter la démonstration",
+      bannerTitle: "Mode démonstration.",
+      banner: "Toutes les données affichées sont fictives. Rien n'est enregistré.",
+      blocked: "Mode démonstration : cette action n'a pas été enregistrée.",
+      noAi: "Mode démonstration : le test de vente appelle l'IA, il n'est pas lancé ici.",
+    },
     // Fiche à côté de sa liste, sur un grand écran (ADR 0422).
     split: {
       label: (list: string) => `Liste : ${list}`,
@@ -12206,6 +12216,53 @@ export const fr = {
     // Tour de contrôle des demandes (F-221, ADR 0420).
     tower: {
       title: "Tour de contrôle",
+      // Onglet « Artisans » : demandes reçues par chaque artisan (ADR 0423).
+      artisans: {
+        distributionTitle: "Combien de demandes chaque artisan a-t-il reçues ?",
+        distributionLead: (n: number) =>
+          n === 0
+            ? "Aucun artisan suivi ce mois-ci."
+            : `Les ${n} artisan${n > 1 ? "s" : ""} suivi${n > 1 ? "s" : ""} ce mois-ci, rangés par nombre de demandes reçues.`,
+        bucket: (n: number) =>
+          n === 0
+            ? "aucune demande"
+            : n === 1
+              ? "1 demande"
+              : n === 4
+                ? "4 et plus"
+                : `${n} demandes`,
+        share: (percent: number) => `${percent} % des artisans`,
+        title: "Artisan par artisan",
+        lead: "Le moins servi en premier. Demandes des particuliers via MENAO, hors demandes directes.",
+        filtersLabel: "Situation des artisans",
+        filters: {
+          tous: "Tous",
+          retard: "En retard",
+          heure: "À l'heure",
+          atteint: "Objectif atteint",
+          injoignable: "Ne peuvent pas recevoir",
+        },
+        columns: {
+          artisan: "Artisan",
+          cell: "Métier et secteur",
+          received: "Reçues ce mois-ci",
+          recent: "Sur 30 jours",
+          last: "Dernière demande",
+          trial: "Essai",
+          state: "Situation",
+        },
+        states: {
+          retard: "En retard",
+          heure: "À l'heure",
+          atteint: "Objectif atteint",
+          injoignable: "Ne peut pas recevoir",
+          hors_suivi: "Hors suivi",
+        },
+        never: "aucune",
+        trialUntil: (date: string) => `jusqu'au ${date}`,
+        subscribed: "abonné",
+        empty: "Aucun artisan dans cette situation.",
+      },
       // Résumé sur la vue d'ensemble (ADR 0422).
       summary: {
         onTime: "Artisans à l'heure",
@@ -12242,6 +12299,7 @@ export const fr = {
       tabs: {
         label: "Vues de la tour de contrôle",
         cells: "Cases",
+        artisans: "Artisans",
         campaigns: "Campagnes",
         settings: "Réglages",
       },

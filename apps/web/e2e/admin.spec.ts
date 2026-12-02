@@ -228,6 +228,30 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await page.getByRole("button", { name: "Enregistrer les dépenses" }).click();
   await expect(page.getByText("Dépenses enregistrées.")).toBeVisible();
 
+  // Mode démonstration (ADR 0423) : exemples fictifs sur la tour de contrôle, rien n'est
+  // enregistré ; l'interrupteur ramène les vraies données.
+  await page.getByRole("switch", { name: "Démonstration" }).click();
+  await expect(page.getByText("Mode démonstration.")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Vues de la tour de contrôle" })
+    .getByRole("link", { name: /^Artisans/ })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Combien de demandes chaque artisan a-t-il reçues ?" }),
+  ).toBeVisible();
+  await expect(page.getByText(/\(démo\)$/).first()).toBeVisible();
+  // Les autres écrans montrent aussi des exemples : dossiers validés et fiche d'un artisan fictif.
+  await page.goto("/admin/artisans?statut=valide");
+  await expect(page.getByRole("link", { name: /\(démo\)/ }).first()).toBeVisible();
+  await page
+    .getByRole("link", { name: /\(démo\)/ })
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: /\(démo\)/ })).toBeVisible();
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Quitter la démonstration" }).click();
+  await expect(page.getByText("Mode démonstration.")).toHaveCount(0);
+
   // Côté artisan : dossier validé. Déconnexion depuis le menu du compte (ADR 0035).
   await page.getByRole("button", { name: "Mon compte" }).click();
   await page.getByRole("button", { name: "Me déconnecter" }).click();
