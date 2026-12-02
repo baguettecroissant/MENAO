@@ -35,6 +35,9 @@ export const TOWER = {
   minRequestsForCost: 5,
   /** Écart à partir duquel un changement de budget est proposé (15 %). */
   budgetTolerance: 0.15,
+  /** Retard toléré dans une case : moins d'un demi-artisan, ou moins d'un dixième des suivis. */
+  lateTolerance: 0.5,
+  lateShare: 0.1,
   /** Part d'un secteur (en population) que la zone d'un artisan doit couvrir pour l'y compter. */
   minSectorCoverage: 0.1,
 } as const;
@@ -412,9 +415,17 @@ function byLeastServed(a: TowerArtisan, b: TowerArtisan): number {
   );
 }
 
+/**
+ * État d'une case, en équivalents d'artisans (un artisan pèse sa part du secteur, ADR 0425) : les
+ * artisans de passage, qui ne couvrent qu'un bout du secteur, ne font pas basculer la case. Elle
+ * est en retard dès que l'équivalent d'un demi-artisan, et d'au moins un dixième de ses artisans
+ * suivis, est en retard.
+ */
 function cellStatus(cell: { tracked: number; late: number; reached: number }): TowerCellStatus {
-  if (cell.tracked === 0) return "vide";
-  if (cell.late === 0) return cell.reached === cell.tracked ? "atteint" : "a_l_heure";
+  if (cell.tracked <= 0) return "vide";
+  if (cell.late < Math.max(TOWER.lateTolerance, cell.tracked * TOWER.lateShare)) {
+    return cell.reached > cell.tracked - TOWER.lateTolerance ? "atteint" : "a_l_heure";
+  }
   return cell.late * 2 >= cell.tracked ? "critique" : "en_retard";
 }
 
@@ -530,7 +541,6 @@ export function buildTower(input: TowerInput): Tower {
         inSector(a) / Math.max(1, a.trades.filter((code) => tradeCodes.has(code)).length);
       const tracked = members.filter((a) => a.tracked);
       const late = tracked.filter((a) => a.late).length;
-      const reached = tracked.filter((a) => a.progress.status === "atteint").length;
       const due = sum(tracked.map((a) => (a.progress.target ?? 0) * share(a)));
       const expected = sum(tracked.map((a) => a.expected * share(a)));
       const behind = sum(tracked.map((a) => Math.max(0, a.expected - a.receivedTotal) * share(a)));
@@ -563,7 +573,11 @@ export function buildTower(input: TowerInput): Tower {
         key: towerCellKey(trade.code, sector.number),
         trade: trade.code,
         sector: sector.number,
-        status: cellStatus({ tracked: tracked.length, late, reached }),
+        status: cellStatus({
+          tracked: sum(tracked.map(inSector)),
+          late: sum(tracked.filter((a) => a.late).map(inSector)),
+          reached: sum(tracked.filter((a) => a.progress.status === "atteint").map(inSector)),
+        }),
         artisans: members,
         tracked: tracked.length,
         late,

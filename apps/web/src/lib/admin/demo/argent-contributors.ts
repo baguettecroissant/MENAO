@@ -40,8 +40,8 @@ const CANCEL_REASONS = [
  */
 function sponsorOf(d: DemoDossier, world: readonly DemoDossier[]): DemoDossier | null {
   const { n } = d.a;
-  if (n === 502) return world[2] ?? null;
-  if (d.status !== "valide" || n > 499 || n % 5 !== 2) return null;
+  if (n === 902) return world[2] ?? null;
+  if (d.status !== "valide" || n > 899 || n % 5 !== 2) return null;
   const sponsor = world[(n * 7) % world.length];
   return sponsor && sponsor.a.n !== n && sponsor.a.validatedOn <= d.a.validatedOn ? sponsor : null;
 }
@@ -57,7 +57,7 @@ const giftStatus = (filleul: number) => ["envoye", "a_choisir", "a_envoyer"][fil
  */
 function demoReferrals(): ReferralRow[] {
   const all = demoDossiers();
-  const world = all.filter((d) => d.a.n < 500);
+  const world = all.filter((d) => d.a.n < 900);
   return all
     .flatMap((filleul): ReferralRow[] => {
       const parrain = sponsorOf(filleul, world);

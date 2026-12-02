@@ -2,7 +2,7 @@ import { COMMERCIAL_SECTORS, type TowerInput } from "@menao/core";
 import { DEMO_TRADES, demoArtisans, demoToday, seeded } from "./world";
 
 /**
- * Tour de contrôle de démonstration (ADR 0423) : une centaine d'artisans fictifs répartis entre
+ * Tour de contrôle de démonstration (ADR 0423) : la flotte cible fictive (ADR 0425), répartie entre
  * les métiers et les secteurs, des demandes, des campagnes et leurs dépenses. Toujours les mêmes
  * chiffres (tirage à graine fixe), datés du mois de `today`.
  */
@@ -36,6 +36,7 @@ export function demoTowerInput(realToday: string): TowerInput {
     direct: random() < 0.2 ? 1 : 0,
     received30: a.received + (random() < 0.5 ? 1 : 0),
     last: a.received > 0 ? day(4 + Math.floor(random() * 12)) : null,
+    zone: a.zone,
   }));
 
   const campaigns: TowerInput["campaigns"][number][] = [];
