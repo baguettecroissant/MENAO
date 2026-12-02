@@ -38,6 +38,8 @@ export const TOWER = {
   /** Retard toléré dans une case : moins d'un demi-artisan, ou moins d'un dixième des suivis. */
   lateTolerance: 0.5,
   lateShare: 0.1,
+  /** Part de sa présence sous laquelle un artisan n'est que de passage dans un secteur. */
+  passingShare: 0.25,
   /** Part d'un secteur (en population) que la zone d'un artisan doit couvrir pour l'y compter. */
   minSectorCoverage: 0.1,
 } as const;
@@ -130,6 +132,18 @@ export function sectorShares(
   return kept
     .map(([sector, value]) => ({ sector, share: value / total }))
     .sort((a, b) => b.share - a.share || a.sector - b.sector);
+}
+
+/**
+ * Artisan de passage dans un secteur (ADR 0425) : il y a moins du quart de sa présence. Il compte
+ * dans les chiffres de la case pour sa part, mais sa fiche se suit dans son secteur principal.
+ */
+export function isPassingThrough(
+  artisan: { sectors: readonly SectorShare[] },
+  sector: number,
+): boolean {
+  const share = artisan.sectors.find((s) => s.sector === sector)?.share ?? 0;
+  return share < TOWER.passingShare;
 }
 
 export const AD_CAMPAIGN_STATUSES = ["brouillon", "active", "en_pause", "terminee"] as const;

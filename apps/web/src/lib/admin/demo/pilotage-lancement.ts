@@ -1,4 +1,5 @@
 import {
+  FLEET_TARGET,
   FLEET_TARGET_TOTAL,
   LAUNCH_CHANNELS,
   addDays,
@@ -88,6 +89,10 @@ type MemberDef = {
 
 const memberId = (n: number) => demoId("90", n);
 
+/** Objectif d'un conseiller : la flotte cible de son secteur (ADR 0425). */
+const sectorGoal = (sector: number) =>
+  Object.values(FLEET_TARGET).reduce((total, sectors) => total + (sectors[sector] ?? 0), 0);
+
 /**
  * Cinq membres actifs (un associé, deux conseillers de l'espace commercial, la personne qui valide
  * les dossiers, une indépendante pour la publicité, pas reliée à un compte) et un ancien conseiller
@@ -124,7 +129,7 @@ function launchMembers(): MemberDef[] {
       mission: "Terrain : Nice et la vallée du Var",
       kind: "commercial",
       account: advisorAccount(1),
-      objectif: 14,
+      objectif: sectorGoal(1),
       active: true,
       advisor: 1,
       reviews: none,
@@ -135,7 +140,7 @@ function launchMembers(): MemberDef[] {
       mission: "Terrain : Antibes, Cagnes et Vence",
       kind: "commercial",
       account: advisorAccount(3),
-      objectif: 20,
+      objectif: sectorGoal(3),
       active: true,
       advisor: 3,
       reviews: none,
@@ -157,7 +162,7 @@ function launchMembers(): MemberDef[] {
       mission: "Publicité, réseaux sociaux et contenus",
       kind: "autre",
       account: null,
-      objectif: 10,
+      objectif: 70,
       active: true,
       advisor: null,
       reviews: none,

@@ -8,6 +8,7 @@ import {
   type TowerZoneInput,
   advisedDailyBudget,
   buildTower,
+  isPassingThrough,
   sectorOfPostalCode,
   sectorShares,
   towerCellKey,
@@ -415,5 +416,18 @@ describe("tour de contrôle des demandes (ADR 0420)", () => {
       late: 2,
       remaining: 0,
     });
+  });
+
+  it("artisan de passage : moins du quart de sa présence dans le secteur", () => {
+    const artisan = {
+      sectors: [
+        { sector: 1, share: 0.8 },
+        { sector: 3, share: 0.2 },
+      ],
+    };
+    expect(isPassingThrough(artisan, 1)).toBe(false);
+    expect(isPassingThrough(artisan, 3)).toBe(true);
+    expect(isPassingThrough(artisan, 5)).toBe(true);
+    expect(isPassingThrough({ sectors: [{ sector: 2, share: 0.25 }] }, 2)).toBe(false);
   });
 });

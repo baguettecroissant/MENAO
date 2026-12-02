@@ -12421,6 +12421,10 @@ export const fr = {
         newCampaign: "Nouvelle campagne",
         artisansTitle: "Artisans, le moins servi en premier",
         noArtisans: "Aucun artisan dans cette case.",
+        passing: (n: number) =>
+          n === 1 ? "et 1 artisan de passage" : `et ${n} artisans de passage`,
+        passingHint:
+          "Ils couvrent ce secteur depuis un autre, pour moins du quart de leur présence. Ils comptent dans les chiffres de la case pour leur part.",
         progress: (received: number, target: number) => `${received} sur ${target}`,
         expected: (n: number) => `attendu à ce jour : ${n}`,
         trial: "En essai",
