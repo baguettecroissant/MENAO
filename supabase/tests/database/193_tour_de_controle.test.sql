@@ -21,9 +21,9 @@ $$;
 -- Deux plombiers validés il y a deux mois, à Nice, tous deux en essai.
 insert into public.artisans (id, user_id, status, siret, raison_sociale, forme_juridique_code, adresse_ligne,
   adresse_code_postal, adresse_commune, zone_mode, connect_charges_enabled, stripe_account_id, assujetti_tva) values
-  ('f2240000-0000-4000-8000-000000000001', 'f2220000-0000-4000-8000-000000000001', 'valide', '00000002710001',
+  ('f2240000-0000-4000-8000-000000000001', 'f2220000-0000-4000-8000-000000000001', 'valide', '00000002710002',
    'TOUR PLOMBERIE A', '5710', '4 RUE DE LA PAIX', '06000', 'NICE', 'communes', true, 'acct_tour_a', true),
-  ('f2240000-0000-4000-8000-000000000002', 'f2220000-0000-4000-8000-000000000002', 'valide', '00000002710019',
+  ('f2240000-0000-4000-8000-000000000002', 'f2220000-0000-4000-8000-000000000002', 'valide', '00000002710010',
    'TOUR PLOMBERIE B', '5710', '5 RUE DE LA PAIX', '06000', 'NICE', 'communes', true, 'acct_tour_b', true);
 insert into public.artisan_trades (artisan_id, trade_code) values
   ('f2240000-0000-4000-8000-000000000001', 'plombier'),
