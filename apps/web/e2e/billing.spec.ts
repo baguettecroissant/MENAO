@@ -9,6 +9,7 @@ const ARTISAN_ID = "b0000000-0000-4000-8000-000000000009"; // seed : abonnement@
 async function signIn(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill(email);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   // Artisan validé : tableau de bord ; dossier en cours : inscription.

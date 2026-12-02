@@ -9,6 +9,9 @@ test("mot de passe oublié : lien e-mail, nouveau mot de passe, reconnexion", as
   const newPassword = `nouveau-mot-de-passe-${Date.now()}`;
 
   await page.goto("/connexion");
+  // Connexion en deux temps (ADR 0426) : le lien est à l'étape du mot de passe.
+  await page.getByLabel("Adresse e-mail").fill(email);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("link", { name: "Mot de passe oublié ?" }).click();
   // La page de connexion a aussi un champ « Adresse e-mail » : attendre la fin de la navigation.
   await expect(page.getByRole("heading", { name: "Mot de passe oublié" })).toBeVisible();
@@ -27,6 +30,7 @@ test("mot de passe oublié : lien e-mail, nouveau mot de passe, reconnexion", as
   await expect(page).toHaveURL("/");
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill(email);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill(newPassword);
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);

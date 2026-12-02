@@ -23,6 +23,7 @@ test("inscription, confirmation de l'e-mail, déconnexion puis connexion", async
   // Sans confirmation, la connexion est refusée.
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill(email);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
@@ -40,6 +41,7 @@ test("inscription, confirmation de l'e-mail, déconnexion puis connexion", async
 
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill(email);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
@@ -73,6 +75,7 @@ test("connexion du compte particulier du seed et retour vers la page demandée",
   await expect(page).toHaveURL(/\/connexion\?next=%2Fmon-espace$/);
 
   await page.getByLabel("Adresse e-mail").fill("particulier@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
@@ -82,6 +85,7 @@ test("connexion du compte particulier du seed et retour vers la page demandée",
 test("mauvais mot de passe : message générique", async ({ page }) => {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("particulier@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("pas-le-bon-mot-de-passe");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
@@ -92,6 +96,7 @@ test("mauvais mot de passe : message générique", async ({ page }) => {
 test("redirection ouverte refusée après connexion", async ({ page }) => {
   await page.goto("/connexion?next=//exemple.test");
   await page.getByLabel("Adresse e-mail").fill("particulier@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/localhost:3000\/mon-espace$/);

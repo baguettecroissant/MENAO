@@ -441,6 +441,7 @@ test("SIRET inconnu ou entreprise fermée : message clair (compte artisan du see
 }) => {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("artisan@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   // Le dossier (ADR 0111), puis l'étape « Entreprise ».
@@ -465,6 +466,7 @@ test("SIRET inconnu ou entreprise fermée : message clair (compte artisan du see
 test("un particulier n'accède pas à l'onboarding artisan", async ({ page }) => {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("particulier@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);

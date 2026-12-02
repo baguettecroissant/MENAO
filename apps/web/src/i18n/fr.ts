@@ -4136,6 +4136,79 @@ export const fr = {
     apple: "Continuer avec Apple",
     orEmail: "ou avec votre adresse e-mail",
     group: "Se connecter avec un compte Google ou Apple",
+    // Boutons côte à côte (refonte de la connexion, ADR 0426).
+    continueWith: "Continuer avec",
+    short: { google: "Google", apple: "Apple" },
+  },
+  /** Coque des pages de connexion et d'inscription (F-228, ADR 0426). */
+  authShell: {
+    back: "Retour au site",
+    home: "MENAO, retour à l'accueil",
+    // Pourquoi on se connecte, selon la page demandée (?next=).
+    context: {
+      client: "Pour retrouver votre espace client",
+      demande: "Pour suivre votre demande",
+      pro: "Pour retrouver votre espace pro",
+      signUp: "Pour envoyer votre demande aux artisans",
+    },
+    signInTitle: "Bon retour parmi nous",
+    signInIntro: {
+      client: "Connectez-vous pour suivre vos demandes et vos chantiers.",
+      pro: "Connectez-vous pour retrouver vos demandes, vos devis et vos chantiers.",
+    },
+    signUpTitle: "Créez votre espace client",
+    signUpIntro: "Une minute suffit. C'est gratuit.",
+    continue: "Continuer",
+    noAccount: "Pas encore de compte ?",
+    createAccount: "Créer un compte",
+    methodTitle: "Comment vous connecter ?",
+    methodIntro: "Avec votre mot de passe, ou par un lien reçu par e-mail.",
+    edit: "Modifier",
+    editLabel: "Modifier l'adresse e-mail",
+    orLink: "ou sans mot de passe",
+    sendLink: "Recevoir un lien de connexion",
+    sendLinkHint: "Un clic dans l'e-mail et vous êtes connecté.",
+    sentTitle: "Consultez votre boîte",
+    sentSteps: [
+      "Ouvrez l'e-mail de MENAO et cliquez sur le lien.",
+      "Le lien ne sert qu'une fois, sur cet appareil ou un autre.",
+    ],
+    resend: "Renvoyer le lien",
+    resendIn: (seconds: number) => `Renvoyer le lien dans 0:${String(seconds).padStart(2, "0")}`,
+    usePassword: "Utiliser mon mot de passe",
+    emailPlaceholder: "vous@exemple.fr",
+    emailInvalid: "Saisissez une adresse e-mail valide.",
+    // Les artisans se connectent sur la même page.
+    proQuestion: "Vous êtes artisan ?",
+    proHere: "Connectez-vous ici aussi.",
+    proLink: "Découvrir l'espace pro",
+    panelAlt: "Illustration : une cliente et trois artisans vérifiés",
+    panel: {
+      client: {
+        title: "Votre espace client, à portée de main",
+        lines: [
+          ["Suivez votre demande", "et les artisans qui y répondent."],
+          ["Échangez avec eux", "au même endroit, sans donner votre numéro."],
+          ["Signez et payez votre devis", "en ligne, en toute sécurité."],
+        ],
+      },
+      nouveau: {
+        title: "Trouvez le bon artisan, sans mauvaise surprise",
+        lines: [
+          ["Des artisans vérifiés :", "SIRET, assurances et identité."],
+          ["Jusqu'à 3 artisans", "choisis par vous, près de chez vous."],
+          ["Gratuit pour vous,", "sans engagement."],
+        ],
+      },
+      pro: {
+        title: "Votre espace pro, à portée de main",
+        lines: [
+          ["Vos demandes", "de particuliers, dans votre zone."],
+          ["Vos devis et vos factures", "au même endroit."],
+          ["Vos paiements", "directement sur votre compte."],
+        ],
+      },
+    },
   },
   completeSignup: {
     title: "Finaliser mon compte",

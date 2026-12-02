@@ -7,6 +7,7 @@ test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", as
   test.setTimeout(90_000);
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("commercial@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
 

@@ -12,6 +12,7 @@ test("bibliothèque : réglages, fourniture, ouvrage composé, prix et marge", a
 
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("carreleur-nice@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);

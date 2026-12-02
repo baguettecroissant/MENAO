@@ -55,6 +55,7 @@ test("la plombière recommande sa carreleuse pour l'autre métier du chantier", 
   const proPage = await pro.newPage();
   await proPage.goto("/connexion");
   await proPage.getByLabel("Adresse e-mail").fill("plombier-dispo@example.test");
+  await proPage.getByRole("button", { name: "Continuer", exact: true }).click();
   await proPage.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await proPage.getByRole("button", { name: "Me connecter" }).click();
   await expect(proPage).toHaveURL(/\/pro\/tableau-de-bord$/);
