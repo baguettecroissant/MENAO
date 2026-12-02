@@ -1,5 +1,17 @@
 import { apeLabel } from "@menao/core";
-import { ChevronLeft, ChevronRight, Flame, Search } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Droplets,
+  Flame,
+  Hammer,
+  Paintbrush,
+  Search,
+  Trees,
+  Wrench,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -30,6 +42,18 @@ const STATUS_TONES: Record<string, ListTone> = {
   demo_faite: "success",
   pas_interesse: "neutral",
 };
+
+/** Métier d'une entreprise en couleur, d'après son code d'activité (ADR 0427). */
+function tradeIcon(ape: string | null): { icon: LucideIcon; tone: ListTone } {
+  // Sur téléphone, le nom de l'entreprise garde toute la largeur (`wideOnly` à l'appel).
+  const code = (ape ?? "").replace(".", "");
+  if (code.startsWith("4321")) return { icon: Zap, tone: "warning" };
+  if (code.startsWith("4322")) return { icon: Droplets, tone: "primary" };
+  if (code.startsWith("433")) return { icon: Paintbrush, tone: "danger" };
+  if (code.startsWith("8130")) return { icon: Trees, tone: "success" };
+  if (code.startsWith("439") || code.startsWith("41")) return { icon: Hammer, tone: "neutral" };
+  return { icon: Wrench, tone: "neutral" };
+}
 
 const one = (value: string | string[] | undefined) =>
   typeof value === "string" ? value : undefined;
@@ -247,6 +271,7 @@ export default async function CommercialProspectsPage({
                         title={r.nom}
                         detail={detail}
                         status={status}
+                        icon={{ ...tradeIcon(r.ape_code), wideOnly: true }}
                         badge={
                           r.rge ? (
                             <Tag tone="neutral" className="shrink-0">

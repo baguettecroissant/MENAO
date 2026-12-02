@@ -78,6 +78,16 @@ async function loadDay(space: CommercialSpace) {
       ];
   const items = data ?? [];
   const week = pace?.me.weeks.at(-1) ?? null;
+  // Tournée en cours, pour la carte de l'accueil (ADR 0427).
+  const { data: running } = space.active
+    ? await space.supabase
+        .from("commercial_tours")
+        .select("id")
+        .eq("status", "en_cours")
+        .maybeSingle()
+    : { data: null };
+  const tour = running ? await getTour(space.supabase, running.id) : null;
+  const nextStop = tour?.stops.find((s) => !s.visited_at) ?? null;
   const alerts: ArtisanAlert[] = sortCommercialAlerts(
     (alertRows ?? [])
       .filter((r) => ["fin_essai", "bloque", "lien"].includes(r.kind))
@@ -101,6 +111,13 @@ async function loadDay(space: CommercialSpace) {
     advisor: space.account.firstName ?? "",
     week: week ? { done: week.valides, target: week.objectif || null } : null,
     monthCents: gains ? gains.mois_centimes : null,
+    tour: tour
+      ? {
+          done: tour.stops.filter((s) => s.visited_at).length,
+          total: tour.stops.length,
+          next: nextStop ? { nom: nextStop.nom, commune: nextStop.commune } : null,
+        }
+      : null,
     alerts,
     unread: ((announcements ?? []) as Announcement[]).find((a) => !a.read) ?? null,
     hotCount: (hotRows ?? []).filter((r) => r.state !== "reserve_secteur").length,

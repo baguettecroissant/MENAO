@@ -20,6 +20,7 @@ import { useEffect } from "react";
 import { CancelAppointmentForm } from "@/components/commercial/cancel-appointment-form";
 import { NextActionCard } from "@/components/commercial/coach/next-action";
 import { HomeHero } from "@/components/commercial/home-hero";
+import { TourCard } from "@/components/commercial/tour-card";
 import { ObjectionCoach } from "@/components/commercial/coach/objection-coach";
 import { ArtisanAlerts } from "@/components/commercial/field/artisan-alerts";
 import { PushSettings } from "@/components/commercial/field/push-settings";
@@ -116,6 +117,7 @@ export function DayScreen() {
             <div className="flex min-w-0 flex-col gap-6">
               {unread && <AnnouncementCard announcement={unread} />}
               <NextActionCard actions={view.actions} day={today} />
+              <TourCard tour={view.tour} />
               {(hotCount > 0 || challenge) && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {hotCount > 0 && (

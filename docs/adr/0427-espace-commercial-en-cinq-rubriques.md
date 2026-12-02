@@ -37,5 +37,10 @@ porte le bouton d'inscription.
 - La vue de l'accueil lit en plus `commercial_pace` et `commercial_gains` (deux lectures en
   parallèle des autres). Un chiffre illisible n'est pas affiché.
 - « Mon code » (`/commercial`) n'est plus dans le menu : on y arrive par « Inscrire un artisan ».
-- Reste à faire pour coller à toute la maquette : lignes de prospects avec le métier en couleur et
-  la distance, « Près de moi » par défaut, carte de la tournée sur l'accueil, refonte de « Gains ».
+- L'accueil montre la tournée en cours (arrêts faits, prochain arrêt), ou invite à en préparer une.
+- Dans la liste des prospects, le métier est en couleur d'après le code d'activité (sur ordinateur ;
+  sur téléphone le nom garde toute la largeur).
+- « Près de moi » n'est pas un filtre de la liste : c'est l'onglet « Tournée », qui propose déjà les
+  prospects les plus proches depuis la position ou une commune (`commercial_tour_candidates`).
+  Trier la liste par distance demanderait de changer `commercial_prospects` et d'envoyer la position
+  au serveur à chaque page : non retenu.

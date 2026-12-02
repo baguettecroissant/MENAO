@@ -1379,6 +1379,15 @@ export const fr = {
       weekDone: (done: number) => (done > 1 ? "validés" : "validé"),
       thisWeek: "cette semaine",
       earned: (month: string) => `gagnés en ${month}`,
+      tour: {
+        title: "Votre tournée du jour",
+        count: (done: number, total: number) => `${done} arrêt${done > 1 ? "s" : ""} sur ${total}`,
+        next: "Prochain arrêt",
+        finished: "Tous les arrêts sont faits.",
+        resume: "Y aller",
+        prepare: "Préparer ma tournée",
+        prepareHint: "Les prospects les plus proches, depuis votre position ou une commune",
+      },
     },
     // « Inscrire un artisan » : les trois façons de faire (ADR 0427).
     hub: {
