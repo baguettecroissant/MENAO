@@ -3,6 +3,7 @@
 import {
   OTHER_SECTOR,
   TOWER,
+  adSyncErrorKind,
   buildTower,
   type Tower,
   type TowerActionKind,
@@ -29,7 +30,8 @@ import { FilterChips } from "@/components/admin/list-controls";
 import { Alert, Card, CardTitle, StatusBadge, TextLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { ArtisansTab } from "./artisans";
-import { CampaignForm, SpendForm, TowerSettingsForm } from "./forms";
+import { CampaignForm, SpendForm, SyncNowForm, TowerSettingsForm } from "./forms";
+import type { TowerSync } from "@/lib/admin/control-tower";
 import { sectorName, towerActionText, tradeLabel } from "@/lib/admin/control-tower-text";
 import { CampaignCard, CellPanel, TowerCurve, TowerGrid, type TowerLinks } from "./parts";
 
@@ -38,6 +40,8 @@ const months = fr.admin.leads;
 
 export type TowerView = {
   input: TowerInput;
+  /** État du relevé Meta ; null tant qu'aucun relevé n'a été tenté (ADR 0424). */
+  sync: TowerSync | null;
   /** Mois proposés, du plus récent au plus ancien. */
   months: string[];
   /** `AAAA-MM` d'un mois passé, null pour le mois en cours. */
@@ -365,7 +369,7 @@ export function ControlTower({
 
       {tab === "artisans" && <ArtisansTab tower={tower} links={links} />}
 
-      {tab === "campagnes" && <CampaignsTab tower={tower} links={links} />}
+      {tab === "campagnes" && <CampaignsTab tower={tower} links={links} sync={view.sync} />}
 
       {tab === "reglages" && (
         <Card className="flex flex-col gap-5 lg:max-w-3xl">
@@ -386,8 +390,71 @@ export function ControlTower({
   );
 }
 
-/** Onglet « Campagnes » : toutes les campagnes, la saisie des dépenses et le formulaire. */
-function CampaignsTab({ tower, links }: { tower: Tower; links: TowerLinks }) {
+const SYNC_TONE = { ok: "success", erreur: "danger", non_configure: "neutral" } as const;
+
+/**
+ * Relevé automatique des dépenses chez Meta (F-225, ADR 0424) : état du dernier relevé, échec
+ * expliqué, campagnes de Meta encore sans campagne ici, et relevé immédiat.
+ */
+function SyncCard({ sync, back }: { sync: TowerSync | null; back: string }) {
+  const y = t.sync;
+  const status = sync?.status ?? "non_configure";
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <CardTitle title={y.title} description={y.lead} />
+        <span className="shrink-0">
+          <StatusBadge tone={SYNC_TONE[status]}>{y.statuses[status]}</StatusBadge>
+        </span>
+      </div>
+      {sync?.status === "ok" && sync.syncedAt && (
+        <p className="text-sm">
+          {y.last(y.at(sync.syncedAt))}{" "}
+          <span className="text-muted-foreground">{y.counts(sync.campaigns, sync.days)}</span>
+        </p>
+      )}
+      {sync?.status === "erreur" && (
+        <div className="flex flex-col gap-1.5">
+          <Alert tone="error">{y.failures[adSyncErrorKind(sync.error)]}</Alert>
+          <p className="text-xs text-muted-foreground">
+            {sync.error ? `${y.code(sync.error)} · ` : ""}
+            {sync.syncedAt ? y.lastOk(y.at(sync.syncedAt)) : y.never}
+          </p>
+        </div>
+      )}
+      {sync?.status === "non_configure" && (
+        <p className="text-sm text-muted-foreground">{y.notConfigured}</p>
+      )}
+      {!sync && <p className="text-sm text-muted-foreground">{y.notStarted}</p>}
+      {sync?.status === "ok" && sync.unlinked.length > 0 && (
+        <div className="flex flex-col gap-1.5 rounded-input border border-border p-3">
+          <p className="text-sm font-semibold">{y.unlinkedTitle(sync.unlinked.length)}</p>
+          <ul className="flex flex-col gap-1">
+            {sync.unlinked.map((campaign) => (
+              <li key={campaign.id} className="flex flex-col text-sm">
+                <span className="break-words">{campaign.name || y.unnamed}</span>
+                <span className="font-mono text-xs text-muted-foreground">{campaign.id}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">{y.unlinkedHint}</p>
+        </div>
+      )}
+      <SyncNowForm back={back} />
+    </Card>
+  );
+}
+
+/** Onglet « Campagnes » : toutes les campagnes, le relevé Meta, la saisie des dépenses. */
+function CampaignsTab({
+  tower,
+  links,
+  sync,
+}: {
+  tower: Tower;
+  links: TowerLinks;
+  sync: TowerSync | null;
+}) {
   const params = useSearchParams();
   const c = t.campaigns;
   const editing = tower.campaigns.find((campaign) => campaign.id === params.get("campagne"));
@@ -400,9 +467,11 @@ function CampaignsTab({ tower, links }: { tower: Tower; links: TowerLinks }) {
   const yesterday = new Date(Date.parse(`${tower.today}T00:00:00Z`) - 86_400_000)
     .toISOString()
     .slice(0, 10);
-  const spendable = tower.campaigns.filter(
+  const open = tower.campaigns.filter(
     (campaign) => campaign.status === "active" || campaign.status === "en_pause",
   );
+  // Les campagnes relevées chez Meta n'ont rien à saisir.
+  const spendable = open.filter((campaign) => !campaign.auto);
   const byCell = [...tower.campaigns].sort(
     (a, b) =>
       tradeLabel(tower, a.trade).localeCompare(tradeLabel(tower, b.trade), "fr") ||
@@ -462,17 +531,21 @@ function CampaignsTab({ tower, links }: { tower: Tower; links: TowerLinks }) {
         </Card>
       </div>
 
-      {!tower.closed && (
-        <Card className="flex flex-col gap-4 xl:sticky xl:top-20">
-          <CardTitle title={t.spend.title} description={t.spend.lead} />
-          <SpendForm
-            campaigns={spendable}
-            defaultDay={yesterday >= tower.month ? yesterday : tower.today}
-            maxDay={tower.today}
-            back={links.back}
-          />
-        </Card>
-      )}
+      <div className="flex flex-col gap-6 xl:sticky xl:top-20">
+        <SyncCard sync={sync} back={links.back} />
+        {!tower.closed && (
+          <Card className="flex flex-col gap-4">
+            <CardTitle title={t.spend.title} description={t.spend.lead} />
+            <SpendForm
+              campaigns={spendable}
+              defaultDay={yesterday >= tower.month ? yesterday : tower.today}
+              maxDay={tower.today}
+              back={links.back}
+              empty={open.length > spendable.length ? t.spend.allAuto : t.spend.none}
+            />
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

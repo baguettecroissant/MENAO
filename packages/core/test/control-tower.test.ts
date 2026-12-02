@@ -43,6 +43,8 @@ const campaign = (id: string, over: Partial<TowerCampaignInput> = {}): TowerCamp
   link: null,
   notes: null,
   createdOn: "2026-12-01",
+  externalId: null,
+  auto: false,
   days: [],
   totalSpend: 0,
   projects: 0,
@@ -279,6 +281,17 @@ describe("tour de contrôle des demandes (ADR 0420)", () => {
       advisedDaily: 0,
       capped: true,
     });
+
+    // Campagne relevée automatiquement chez la régie : plus rien à saisir.
+    const auto = buildTower({
+      ...base,
+      campaigns: [campaign("g1", { externalId: "120210000000001", auto: true })],
+    });
+    expect(auto.actions.some((a) => a.kind === "saisir")).toBe(false);
+    expect(buildTower(base).actions.some((a) => a.kind === "saisir")).toBe(false);
+    expect(
+      buildTower({ ...base, campaigns: [campaign("g1")] }).actions.map((a) => a.kind),
+    ).toContain("saisir");
 
     const low = buildTower({
       ...base,

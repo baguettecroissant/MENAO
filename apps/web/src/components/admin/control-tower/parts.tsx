@@ -289,6 +289,7 @@ export function CampaignCard({ campaign, links }: { campaign: TowerCampaign; lin
               {c.statuses[campaign.status]}
             </StatusBadge>
             <Tag tone="neutral">{channels[campaign.channel] ?? campaign.channel}</Tag>
+            {campaign.externalId && <Tag>{campaign.auto ? c.auto : c.linked}</Tag>}
           </span>
         </div>
         <span className="flex shrink-0 items-center">
@@ -431,8 +432,10 @@ export function CellPanel({
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000)
     .toISOString()
     .slice(0, 10);
+  // Les campagnes relevées chez Meta n'ont rien à saisir (ADR 0424).
   const spendable = cell.campaigns.filter(
-    (campaign) => campaign.status === "active" || campaign.status === "en_pause",
+    (campaign) =>
+      !campaign.auto && (campaign.status === "active" || campaign.status === "en_pause"),
   );
   const stats = [
     [c.stats.tracked, t.count(cell.tracked)],

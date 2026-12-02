@@ -12307,6 +12307,9 @@ export const fr = {
         campagne: "Campagne enregistrée.",
         depenses: "Dépenses enregistrées.",
         reglages: "Réglages enregistrés.",
+        releve: "Dépenses relevées chez Meta.",
+        rattachement:
+          "Campagne enregistrée, sans son rattachement à Meta : vérifiez l'identifiant ci-dessous.",
       } as Record<string, string>,
       kpis: {
         label: "Chiffres du mois",
@@ -12469,8 +12472,13 @@ export const fr = {
           status: "Statut",
           link: "Adresse de la campagne chez la régie",
           linkHint: "Facultatif. Pour l'ouvrir d'un clic depuis la tour.",
+          externalId: "Identifiant de la campagne chez Meta",
+          externalIdHint:
+            "Facultatif, campagnes Meta seulement. Laissez vide : la campagne est reliée toute seule dès que son nom chez Meta contient le code du lien.",
           notes: "Notes",
         },
+        auto: "Relevée chez Meta",
+        linked: "Reliée à Meta",
         save: "Enregistrer la campagne",
         saving: "Enregistrement…",
       },
@@ -12482,6 +12490,64 @@ export const fr = {
         entered: (amount: string) => `déjà saisi : ${amount}`,
         save: "Enregistrer les dépenses",
         none: "Aucune campagne active ou en pause.",
+        allAuto: "Rien à saisir : les dépenses de ces campagnes sont relevées chez Meta.",
+      },
+      sync: {
+        title: "Relevé Meta",
+        lead: "La dépense et les clics de chaque campagne Meta sont relevés toutes les trois heures, sur les sept derniers jours. Lecture seule : rien n'est modifié chez Meta.",
+        statuses: {
+          ok: "Branché",
+          erreur: "En échec",
+          non_configure: "Pas encore branché",
+        },
+        at: (iso: string) =>
+          new Intl.DateTimeFormat("fr-FR", {
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "Europe/Paris",
+          }).format(new Date(iso)),
+        last: (when: string) => `Dernier relevé : ${when}.`,
+        lastOk: (when: string) => `Dernier relevé réussi : ${when}.`,
+        never: "Aucun relevé réussi pour le moment.",
+        counts: (campaigns: number, days: number) =>
+          `${campaigns === 0 ? "Aucune campagne reliée" : campaigns === 1 ? "1 campagne reliée" : `${campaigns} campagnes reliées`} · ${
+            days === 0
+              ? "aucune dépense sur 7 jours"
+              : days === 1
+                ? "1 jour de dépense enregistré"
+                : `${days} jours de dépense enregistrés`
+          }`,
+        notConfigured:
+          "Il manque le jeton de lecture ou le numéro du compte publicitaire dans les secrets de Supabase (META_ADS_TOKEN et META_AD_ACCOUNT_ID).",
+        notStarted:
+          "Le premier relevé part dès qu'une campagne Meta existe ici, ou tout de suite avec le bouton.",
+        failures: {
+          jeton:
+            "Meta refuse le jeton de lecture : il est invalide ou a expiré. Créez-en un nouveau dans Meta Business et remplacez le secret META_ADS_TOKEN.",
+          permission:
+            "Le jeton n'a pas le droit de lire ce compte publicitaire. Donnez à l'utilisateur système l'accès au compte et la permission « ads_read ».",
+          compte:
+            "Compte publicitaire introuvable. Vérifiez le numéro dans le secret META_AD_ACCOUNT_ID.",
+          limite: "Meta limite les lectures pour le moment. Le prochain relevé réessaiera.",
+          devise: "Le compte publicitaire n'est pas en euros : rien n'a été enregistré.",
+          indisponible: "Meta n'a pas répondu. Le prochain relevé réessaiera.",
+        },
+        code: (code: string) => `Code : ${code}`,
+        unlinkedTitle: (n: number) =>
+          n === 1
+            ? "1 campagne de Meta sans campagne ici"
+            : `${n} campagnes de Meta sans campagne ici`,
+        unlinkedHint:
+          "Pour la relier : écrivez le code du lien dans son nom chez Meta, ou collez son identifiant dans la campagne ci-contre.",
+        unnamed: "Campagne sans nom",
+        run: "Relever maintenant",
+        running: "Relevé en cours…",
+        errors: {
+          rateLimited: "Trop de relevés demandés en une heure. Réessayez plus tard.",
+          unavailable: "Le relevé n'a pas pu être lancé. Réessayez.",
+        },
       },
       settings: {
         title: "Réglages de la tour",
@@ -12519,6 +12585,8 @@ export const fr = {
         budget: "Indiquez un budget par jour entre 0 et 5 000 €.",
         status: "Choisissez le statut.",
         link: "L'adresse doit commencer par https://.",
+        externalId: "Identifiant Meta invalide : des chiffres seulement.",
+        externalChannel: "Le relevé automatique ne concerne que les campagnes du canal Meta.",
         notes: "Notes : 1 000 caractères au plus.",
         day: "Indiquez un jour passé ou aujourd'hui.",
         amount: "Montant invalide : un nombre en euros, par exemple 12,50.",

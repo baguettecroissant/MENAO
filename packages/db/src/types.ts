@@ -235,6 +235,7 @@ export type Database = {
           clics: number | null;
           depense: number;
           jour: string;
+          source: string;
           updated_at: string;
           updated_by: string | null;
         };
@@ -244,6 +245,7 @@ export type Database = {
           clics?: number | null;
           depense: number;
           jour: string;
+          source?: string;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -252,6 +254,7 @@ export type Database = {
           clics?: number | null;
           depense?: number;
           jour?: string;
+          source?: string;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -276,6 +279,7 @@ export type Database = {
           lien: string | null;
           nom: string;
           notes: string | null;
+          regie_id: string | null;
           secteur: number;
           statut: string;
           trade_code: string;
@@ -292,6 +296,7 @@ export type Database = {
           lien?: string | null;
           nom: string;
           notes?: string | null;
+          regie_id?: string | null;
           secteur: number;
           statut?: string;
           trade_code: string;
@@ -307,6 +312,7 @@ export type Database = {
           lien?: string | null;
           nom?: string;
           notes?: string | null;
+          regie_id?: string | null;
           secteur?: number;
           statut?: string;
           trade_code?: string;
@@ -321,6 +327,40 @@ export type Database = {
             referencedColumns: ["code"];
           },
         ];
+      };
+      ad_sync_state: {
+        Row: {
+          campagnes: number;
+          erreur: string | null;
+          jours: number;
+          non_reliees: NonNullable<Json>;
+          regie: string;
+          releve_le: string | null;
+          statut: string;
+          tente_le: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          campagnes?: number;
+          erreur?: string | null;
+          jours?: number;
+          non_reliees?: NonNullable<Json>;
+          regie: string;
+          releve_le?: string | null;
+          statut: string;
+          tente_le?: string;
+        };
+        Update: {
+          campagnes?: number;
+          erreur?: string | null;
+          jours?: number;
+          non_reliees?: NonNullable<Json>;
+          regie?: string;
+          releve_le?: string | null;
+          statut?: string;
+          tente_le?: string;
+        };
+        Relationships: [];
       };
       ai_runs: {
         Row: {
@@ -8557,6 +8597,10 @@ export type Database = {
         }[];
       };
       admin_send_candidate_demo: { Args: { p_id: string }; Returns: undefined };
+      admin_set_ad_campaign_regie: {
+        Args: { p_id: string; p_regie_id: string };
+        Returns: undefined;
+      };
       admin_set_commercial_contract: {
         Args: { p_commercial: string; p_signe_le: string };
         Returns: undefined;
@@ -9886,6 +9930,17 @@ export type Database = {
       recommend_partner: {
         Args: { p_partner_id: string; p_project_id: string; p_request_id: string };
         Returns: string;
+      };
+      record_ad_sync: {
+        Args: {
+          p_erreur?: string;
+          p_jours?: Json;
+          p_liens?: Json;
+          p_non_reliees?: Json;
+          p_regie: string;
+          p_statut: string;
+        };
+        Returns: Json;
       };
       record_chantier_photo: {
         Args: { p_chantier_id: string; p_storage_path: string; p_user_id: string };

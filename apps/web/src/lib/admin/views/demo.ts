@@ -33,6 +33,16 @@ export const ADMIN_DEMO_VIEWS: AdminDemoViews = {
     const today = demoToday(parisToday());
     return {
       input: demoTowerInput(parisToday()),
+      // Relevé Meta réussi ce matin, une campagne de Meta encore sans campagne ici (ADR 0424).
+      sync: {
+        status: "ok" as const,
+        error: null,
+        attemptedAt: `${parisToday()}T05:20:00Z`,
+        syncedAt: `${parisToday()}T05:20:00Z`,
+        campaigns: 3,
+        days: 21,
+        unlinked: [{ id: "120210000000099", name: "Test audience large, Alpes-Maritimes" }],
+      },
       months: recentMonths(today),
       monthParam: null,
       siteUrl: env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, ""),

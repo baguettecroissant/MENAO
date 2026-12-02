@@ -1,5 +1,10 @@
 import "server-only";
-import { AD_CAMPAIGN_STATUSES, type TowerInput } from "@menao/core";
+import {
+  AD_CAMPAIGN_STATUSES,
+  AD_SYNC_STATUSES,
+  type AdSyncStatus,
+  type TowerInput,
+} from "@menao/core";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -67,22 +72,84 @@ const towerSchema = z.object({
   ),
 });
 
-/**
- * Chiffres de la tour de contrôle pour un mois (le mois en cours par défaut), tels que le cœur
- * les attend (`buildTower`). Null si la fonction est indisponible (rôle ou migration).
- */
+/** État du relevé automatique des dépenses chez Meta (F-225, ADR 0424). */
+export type TowerSync = {
+  status: AdSyncStatus;
+  /** Code court du dernier échec (« meta:190 »). */
+  error: string | null;
+  /** Dernière tentative et dernier relevé réussi (dates ISO). */
+  attemptedAt: string;
+  syncedAt: string | null;
+  /** Campagnes rattachées et jours enregistrés au dernier relevé réussi. */
+  campaigns: number;
+  days: number;
+  /** Campagnes de Meta sans campagne dans la tour. */
+  unlinked: { id: string; name: string }[];
+};
+
+const syncSchema = z.object({
+  statut: z.enum(AD_SYNC_STATUSES),
+  erreur: z.string().nullable(),
+  tente_le: z.string(),
+  releve_le: z.string().nullable(),
+  campagnes: n,
+  jours: n,
+  non_reliees: z
+    .array(z.object({ id: z.string(), nom: z.string() }))
+    .catch([])
+    .default([]),
+});
+
+/** État du relevé Meta ; null tant qu'aucun relevé n'a été tenté. */
+async function getAdSync(supabase: Client): Promise<TowerSync | null> {
+  const { data } = await supabase
+    .from("ad_sync_state")
+    .select("statut, erreur, tente_le, releve_le, campagnes, jours, non_reliees")
+    .eq("regie", "meta")
+    .maybeSingle();
+  const parsed = syncSchema.safeParse(data);
+  if (!parsed.success) return null;
+  const d = parsed.data;
+  return {
+    status: d.statut,
+    error: d.erreur,
+    attemptedAt: d.tente_le,
+    syncedAt: d.releve_le,
+    campaigns: d.campagnes,
+    days: d.jours,
+    unlinked: d.non_reliees.map((c) => ({ id: c.id, name: c.nom })),
+  };
+}
+
+/** Chiffres de la tour pour un mois, tels que le cœur les attend (`buildTower`). */
 export async function getControlTower(
   supabase: Client,
   month: string | null = null,
 ): Promise<TowerInput | null> {
-  const { data, error } = await supabase.rpc("admin_control_tower", {
-    ...(month ? { p_month: month } : {}),
-  });
+  return (await readControlTower(supabase, month))?.input ?? null;
+}
+
+/**
+ * Chiffres de la tour de contrôle pour un mois (le mois en cours par défaut) et état du relevé
+ * Meta. Une campagne rattachée à Meta est relevée automatiquement tant que le relevé réussit.
+ * Null si la fonction est indisponible (rôle ou migration).
+ */
+export async function readControlTower(
+  supabase: Client,
+  month: string | null = null,
+): Promise<{ input: TowerInput; sync: TowerSync | null } | null> {
+  const [{ data, error }, { data: linked }, sync] = await Promise.all([
+    supabase.rpc("admin_control_tower", { ...(month ? { p_month: month } : {}) }),
+    supabase.from("ad_campaigns").select("id, regie_id").not("regie_id", "is", null),
+    getAdSync(supabase),
+  ]);
   if (error) return null;
   const parsed = towerSchema.safeParse(data);
   if (!parsed.success) return null;
   const d = parsed.data;
-  return {
+  const externalIds = new Map((linked ?? []).map((c) => [c.id, c.regie_id]));
+  const auto = sync?.status === "ok";
+  const input: TowerInput = {
     month: d.mois,
     today: d.aujourdhui,
     defaultTarget: d.objectif_defaut,
@@ -128,9 +195,12 @@ export async function getControlTower(
       link: c.lien,
       notes: c.notes,
       createdOn: c.cree_le,
+      externalId: externalIds.get(c.id) ?? null,
+      auto: auto && externalIds.has(c.id),
       days: c.jours.map((j) => ({ day: j.jour, spend: j.depense, clicks: j.clics })),
       totalSpend: c.depense_totale,
       projects: c.projets,
     })),
   };
+  return { input, sync };
 }
