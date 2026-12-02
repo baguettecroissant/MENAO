@@ -1,26 +1,32 @@
-import { FORMATION_MODULES, formationModulePassed, parisToday, urssafStatus } from "@menao/core";
+import { parisToday, urssafStatus } from "@menao/core";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import type { Route } from "next";
-import { z } from "zod";
 import { Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { onboardingRaw, onboardingStateSchema } from "@/lib/commercial/onboarding";
-import { commercialReady } from "@menao/core";
 import { formatDay } from "@/lib/format";
 
 const t = fr.commercialField.admin;
 
-export const onboardingRowsSchema = z.array(
-  z.object({
-    id: z.string(),
-    nom: z.string(),
-    status: z.string(),
-    zone: z.array(z.string()),
-    created_at: z.string(),
-    state: onboardingStateSchema,
-  }),
-);
-export type OnboardingRow = z.infer<typeof onboardingRowsSchema>[number];
+/**
+ * Arrivée d'un conseiller telle que l'affiche le back-office (ADR 0394) : pièces, quiz réussis et
+ * badge, préparés par la vue « commerciaux » (navigation sans serveur, ADR 0419).
+ */
+export type OnboardingRow = {
+  id: string;
+  nom: string;
+  state: {
+    contrat_depose_le: string | null;
+    contrat_signe_le: string | null;
+    rsac: boolean;
+    urssaf_deposee_le: string | null;
+    rib_depose_le: string | null;
+    meilleur_entrainement: number | null;
+  };
+  /** Quiz de formation réussis. */
+  quizzes: number;
+  /** Badge obtenu (prêt à prospecter). */
+  ready: boolean;
+};
 
 const ok = <CircleCheck aria-label="✓" className="size-[1.125rem] text-success" />;
 
@@ -63,12 +69,7 @@ export function CommercialOnboardingCard({ rows }: { rows: OnboardingRow[] }) {
           <tbody>
             {rows.map((row) => {
               const s = row.state;
-              const raw = onboardingRaw(s);
               const u = urssafStatus(s.urssaf_deposee_le, today).state;
-              const quizzes = FORMATION_MODULES.filter((m) =>
-                formationModulePassed(raw.modules[m]),
-              ).length;
-              const ready = commercialReady(raw);
               return (
                 <tr key={row.id} className="border-t border-border">
                   <td className="py-3 pr-3">
@@ -81,15 +82,15 @@ export function CommercialOnboardingCard({ rows }: { rows: OnboardingRow[] }) {
                         ? warn(t.contract.toConfirm)
                         : warn(t.contract.none)}
                   </td>
-                  <td className="py-3 pr-3">{s.rsac_numero ? ok : warn(t.missing)}</td>
+                  <td className="py-3 pr-3">{s.rsac ? ok : warn(t.missing)}</td>
                   <td className="py-3 pr-3">{u === "valide" ? ok : warn(t.urssaf[u])}</td>
                   <td className="py-3 pr-3">{s.rib_depose_le ? ok : warn(t.missing)}</td>
                   <td className="py-3 pr-3 tabular-nums">
-                    {t.formation(quizzes, s.meilleur_entrainement)}
+                    {t.formation(row.quizzes, s.meilleur_entrainement)}
                   </td>
                   <td className="py-3">
-                    <StatusBadge tone={ready ? "success" : "neutral"}>
-                      {ready ? t.ready : t.inProgress}
+                    <StatusBadge tone={row.ready ? "success" : "neutral"}>
+                      {row.ready ? t.ready : t.inProgress}
                     </StatusBadge>
                   </td>
                 </tr>

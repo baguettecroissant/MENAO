@@ -44,8 +44,11 @@ export function ScreenSwitch<S extends BaseScreen>({
   screenAt,
   onStart,
   onSight,
+  loading = <PageLoading />,
 }: {
   children: ReactNode;
+  /** Écran de chargement (`<PageLoading inMain />` quand la coque porte déjà le <main>). */
+  loading?: ReactNode;
   screenAt: (pathname: string) => FoundScreen<S> | null;
   onStart: () => void;
   onSight: (screens: FoundScreen<S>[]) => void;
@@ -93,6 +96,36 @@ export function ScreenSwitch<S extends BaseScreen>({
     return () => document.removeEventListener("click", onClick, true);
   }, [screenAt]);
 
+  // Formulaires de recherche (GET) vers un écran (listes de l'administration) : l'adresse change
+  // sur place, comme pour un lien. Écouté après React : un formulaire qui traite lui-même son envoi
+  // (`preventDefault`) est laissé tel quel ; une action serveur n'est pas un envoi GET.
+  useEffect(() => {
+    const onSubmit = (event: SubmitEvent) => {
+      if (event.defaultPrevented) return;
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if ((form.getAttribute("method") ?? "get").toLowerCase() !== "get") return;
+      if (form.target && form.target !== "_self") return;
+      if (form.dataset.nav === "local") return;
+      const submitter = event.submitter;
+      if (submitter?.hasAttribute("formaction") || submitter?.hasAttribute("formmethod")) return;
+      const url = new URL(form.action, window.location.href);
+      if (url.origin !== window.location.origin || !screenAt(url.pathname)) return;
+      const search = new URLSearchParams();
+      for (const [name, value] of new FormData(form, submitter)) {
+        if (typeof value === "string") search.append(name, value);
+      }
+      event.preventDefault();
+      const query = search.toString();
+      const next = url.pathname + (query ? `?${query}` : "");
+      if (next !== window.location.pathname + window.location.search) {
+        window.history.pushState(null, "", next);
+      }
+    };
+    document.addEventListener("submit", onSubmit);
+    return () => document.removeEventListener("submit", onSubmit);
+  }, [screenAt]);
+
   // Titre de l'onglet : celui de l'écran ; en le quittant, celui de la dernière page du serveur.
   const serverTitle = useRef<string | null>(null);
   const title = screen?.title ?? null;
@@ -126,12 +159,12 @@ export function ScreenSwitch<S extends BaseScreen>({
     <>
       {Screen &&
         (started ? (
-          <Suspense fallback={<PageLoading />}>
+          <Suspense fallback={loading}>
             {/* Une adresse, un écran : rien ne passe d'une fiche à l'autre (saisie en cours…). */}
             <Screen key={pathname} params={found?.params ?? {}} />
           </Suspense>
         ) : (
-          <PageLoading />
+          loading
         ))}
       {/* Page du serveur : cachée tant qu'un écran du navigateur est affiché (elle peut porter ses
           données, rangées dans le cache). */}

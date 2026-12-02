@@ -2,11 +2,11 @@ import "server-only";
 import { statusesOfStage, type ChantierStage, type ProjectFilter } from "@menao/core";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
+import { PAGE_SIZE } from "./page-size";
+
+export { PAGE_SIZE };
 
 type Client = Awaited<ReturnType<typeof createClient>>;
-
-/** Taille d'une page des listes du back-office (F-53, ADR 0046). */
-export const PAGE_SIZE = 50;
 
 const counts = z.record(z.string(), z.number().int().nonnegative());
 const offset = (page: number) => (page - 1) * PAGE_SIZE;
