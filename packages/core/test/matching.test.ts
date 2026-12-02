@@ -7,6 +7,7 @@ import {
   ZONE_WIDENING_KM,
   availability,
   isNewcomer,
+  priorityServed,
   rankCandidates,
   showWiderZone,
   specialtiesPreview,
@@ -94,6 +95,38 @@ describe("ordre des artisans proposés et place des nouveaux (ADR 0151)", () => 
       "libre-moyen",
       "complet-excellent",
       "complet-bientot",
+    ]);
+  });
+
+  it("priorité au moins servi : en essai et sous l'objectif sur 30 jours (ADR 0420)", () => {
+    const base = { enabled: true, trial: true, target: 4, received30: 1 };
+    expect(priorityServed(base)).toBe(1);
+    expect(priorityServed({ ...base, received30: 0 })).toBe(0);
+    expect(priorityServed({ ...base, received30: 4 })).toBeNull();
+    expect(priorityServed({ ...base, trial: false })).toBeNull();
+    expect(priorityServed({ ...base, target: 0 })).toBeNull();
+    expect(priorityServed({ ...base, enabled: false })).toBeNull();
+  });
+
+  it("le moins servi passe devant un meilleur score, jamais devant un artisan disponible", () => {
+    const ranked = rankCandidates([
+      candidate("excellent-servi", { score: 95 }),
+      candidate("essai-une-demande", { score: 70, served: 1 }),
+      candidate("essai-aucune-demande", { score: 60, served: 0 }),
+      candidate("essai-indisponible", {
+        score: 60,
+        served: 0,
+        availableNow: false,
+        availableFrom: "2026-12-20",
+      }),
+      candidate("bon-servi", { score: 85, served: null }),
+    ]);
+    expect(ids(ranked)).toEqual([
+      "essai-aucune-demande",
+      "essai-une-demande",
+      "excellent-servi",
+      "bon-servi",
+      "essai-indisponible",
     ]);
   });
 

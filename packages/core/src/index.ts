@@ -93,6 +93,7 @@ export * from "./commercial-billing";
 export * from "./launch-plan";
 export * from "./launch-figures";
 export * from "./lead-targets";
+export * from "./control-tower";
 export * from "./registry";
 export * from "./presentation-draft";
 export * from "./text-highlight";

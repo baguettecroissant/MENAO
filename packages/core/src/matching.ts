@@ -69,7 +69,34 @@ export type MatchCandidate = {
   /** Tirage propre au projet (md5 du projet et de l'artisan en base). */
   draw: string;
   newcomer: boolean;
+  /**
+   * Demandes reçues sur 30 jours si l'artisan est à servir en priorité (`priorityServed`), sinon
+   * null ou absent.
+   */
+  served?: number | null;
 };
+
+/**
+ * Priorité au moins servi (ADR 0420) : un artisan en essai, suivi (objectif > 0) et sous son
+ * objectif mensuel de demandes sur 30 jours glissants passe devant les autres, celui qui a le
+ * moins reçu en premier. Renvoie le nombre de demandes reçues, ou null s'il n'est pas prioritaire.
+ * Mêmes règles en base (app.artisan_priority_served).
+ */
+export function priorityServed(input: {
+  /** Réglage `priorite_moins_servi`. */
+  enabled: boolean;
+  /** Abonnement en période d'essai. */
+  trial: boolean;
+  /** Objectif mensuel de demandes (0 : hors suivi). */
+  target: number;
+  /** Demandes reçues sur 30 jours glissants, hors demandes directes. */
+  received30: number;
+}): number | null {
+  if (!input.enabled || !input.trial || input.target <= 0) return null;
+  return input.received30 >= input.target ? null : input.received30;
+}
+
+const served = (c: MatchCandidate) => c.served ?? null;
 
 const nullsLast = (a: number | null, b: number | null) =>
   a === b ? 0 : a === null ? 1 : b === null ? -1 : a - b;
@@ -78,10 +105,14 @@ const nullsFirst = (a: string | null, b: string | null) =>
 const byDraw = (a: MatchCandidate, b: MatchCandidate) =>
   a.draw < b.draw ? -1 : a.draw > b.draw ? 1 : 0;
 
-/** Ordre au mérite : disponibles tout de suite d'abord, puis score, date de disponibilité, distance, tirage. */
+/**
+ * Ordre au mérite : disponibles tout de suite d'abord, puis les artisans à servir en priorité (le
+ * moins servi en premier, ADR 0420), puis score, date de disponibilité, distance, tirage.
+ */
 function byMerit(a: MatchCandidate, b: MatchCandidate): number {
   return (
     Number(b.availableNow) - Number(a.availableNow) ||
+    nullsLast(served(a), served(b)) ||
     b.score - a.score ||
     nullsFirst(a.availableFrom, b.availableFrom) ||
     nullsLast(a.distanceKm, b.distanceKm) ||

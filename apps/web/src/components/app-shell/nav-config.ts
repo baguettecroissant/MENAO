@@ -19,6 +19,7 @@ import {
   Map as MapIcon,
   MessageCircle,
   QrCode,
+  Radar,
   Repeat,
   Rocket,
   ScrollText,
@@ -272,6 +273,8 @@ export const NAV: Record<Space, readonly NavSection[]> = {
     {
       label: fr.appShell.sections.growth,
       items: [
+        // Tour de contrôle des demandes : cases, retards et campagnes (F-221, ADR 0420).
+        { href: "/admin/tour-de-controle", label: fr.admin.nav.tower, icon: Radar },
         // Équipe de lancement et planning de chacun (F-66, ADR 0208).
         { href: "/admin/lancement", label: fr.admin.nav.launch, icon: Rocket },
         // Carte des artisans et de la demande, entonnoir des recherches (ADR 0181).

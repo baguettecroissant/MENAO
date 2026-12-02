@@ -6,6 +6,7 @@ const launch = () => import("./screens/pilotage-lancement");
 const launchFollow = () => import("./screens/pilotage-lancement-suivi");
 const settings = () => import("./screens/pilotage-reglages");
 const follow = () => import("./screens/pilotage-suivi");
+const tower = () => import("./screens/pilotage-tour");
 
 const admin = fr.admin.title;
 const tl = fr.admin.launch;
@@ -19,6 +20,15 @@ const launchTab = (title: string) => `${title} · ${tl.title} — ${admin}`;
  * `taches/nouvelle`) passent avant le modèle `[id]` du même niveau.
  */
 export const pilotageScreens: readonly AdminScreenDef[] = [
+  // Tour de contrôle des demandes (ADR 0420) : chiffres du jour, lus à l'ouverture de l'écran.
+  {
+    path: "/admin/tour-de-controle",
+    title: `${fr.admin.tower.title} — ${admin}`,
+    Screen: lazy(() => tower().then((m) => ({ default: m.TowerScreen }))),
+    load: tower,
+    view: "tour-de-controle",
+    ahead: false,
+  },
   // Rubriques du menu : lues à l'ouverture.
   {
     path: "/admin/lancement",

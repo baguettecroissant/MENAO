@@ -17,6 +17,9 @@ export const pilotageSpecs = {
   "lancement-taches-nouvelle": { access: "admin" },
   "lancement-taches-fiche": { access: "admin", param: "id" },
   "lancement-fiche": { access: "admin", param: "id" },
+  // Tour de contrôle des demandes (ADR 0420) : la case, la vue et la campagne ouvertes sont lues
+  // par l'écran ; seul le mois change les données.
+  "tour-de-controle": { access: "admin", search: ["mois"] },
   reglages: { access: "admin" },
   "reglages-equipe": { access: "admin" },
   referentiels: { access: "admin" },
