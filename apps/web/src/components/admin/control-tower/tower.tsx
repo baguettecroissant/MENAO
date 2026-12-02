@@ -28,6 +28,7 @@ import { PillTabs } from "@/components/admin/admin-tabs";
 import { FilterChips } from "@/components/admin/list-controls";
 import { Alert, Card, CardTitle, StatusBadge, TextLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { ArtisansTab } from "./artisans";
 import { CampaignForm, SpendForm, TowerSettingsForm } from "./forms";
 import { sectorName, towerActionText, tradeLabel } from "@/lib/admin/control-tower-text";
 import { CampaignCard, CellPanel, TowerCurve, TowerGrid, type TowerLinks } from "./parts";
@@ -126,7 +127,9 @@ export function ControlTower({
       ? "campagnes"
       : params.get("vue") === "reglages"
         ? "reglages"
-        : "cases";
+        : params.get("vue") === "artisans"
+          ? "artisans"
+          : "cases";
 
   const links: TowerLinks = useMemo(() => {
     const current = new URLSearchParams(params.toString());
@@ -140,7 +143,12 @@ export function ControlTower({
       const text = query.toString();
       return text ? `${basePath}?${text}` : basePath;
     };
-    return { href, back: current.toString(), siteUrl: view.siteUrl };
+    return {
+      href,
+      back: current.toString(),
+      siteUrl: view.siteUrl,
+      artisanHref: (id: string) => `/admin/artisans/${id}`,
+    };
   }, [params, basePath, view.siteUrl]);
 
   // Case ouverte : celle de l'adresse, sinon la première à traiter, sinon la plus en retard.
@@ -186,6 +194,12 @@ export function ControlTower({
                 href: links.href({ vue: null, campagne: null, nouvelle: null }),
                 label: t.tabs.cells,
                 count: totals.cellsLate,
+              },
+              {
+                key: "artisans",
+                href: links.href({ vue: "artisans", campagne: null, nouvelle: null }),
+                label: t.tabs.artisans,
+                count: totals.late,
               },
               {
                 key: "campagnes",
@@ -348,6 +362,8 @@ export function ControlTower({
           </Card>
         </div>
       )}
+
+      {tab === "artisans" && <ArtisansTab tower={tower} links={links} />}
 
       {tab === "campagnes" && <CampaignsTab tower={tower} links={links} />}
 

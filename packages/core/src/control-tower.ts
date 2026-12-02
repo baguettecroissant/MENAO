@@ -246,6 +246,8 @@ export type Tower = {
   sectors: { number: number; name: string }[];
   trades: { code: string; label: string }[];
   cells: TowerCell[];
+  /** Tous les artisans, le moins servi en premier (les artisans suivis d'abord). */
+  artisans: TowerArtisan[];
   actions: TowerAction[];
   days: TowerDay[];
   campaigns: TowerCampaign[];
@@ -294,6 +296,17 @@ export const towerCellKey = (trade: string, sector: number) => `${trade}:${secto
 export function towerSectors(used: ReadonlySet<number>): { number: number; name: string }[] {
   const sectors = COMMERCIAL_SECTORS.map((s) => ({ number: s.number, name: s.name }));
   return used.has(OTHER_SECTOR) ? [...sectors, { number: OTHER_SECTOR, name: "" }] : sectors;
+}
+
+/** Le moins servi en premier : suivis, en retard, puis écart au rythme attendu et demandes reçues. */
+function byLeastServed(a: TowerArtisan, b: TowerArtisan): number {
+  return (
+    Number(b.tracked) - Number(a.tracked) ||
+    Number(b.late) - Number(a.late) ||
+    a.receivedTotal - a.expected - (b.receivedTotal - b.expected) ||
+    a.receivedTotal - b.receivedTotal ||
+    a.name.localeCompare(b.name, "fr")
+  );
 }
 
 function cellStatus(cell: { tracked: number; late: number; reached: number }): TowerCellStatus {
@@ -403,14 +416,7 @@ export function buildTower(input: TowerInput): Tower {
     for (const sector of sectors) {
       const members = artisans
         .filter((a) => a.sector === sector.number && a.trades.includes(trade.code))
-        .sort(
-          (a, b) =>
-            Number(b.tracked) - Number(a.tracked) ||
-            Number(b.late) - Number(a.late) ||
-            a.receivedTotal - a.expected - (b.receivedTotal - b.expected) ||
-            a.receivedTotal - b.receivedTotal ||
-            a.name.localeCompare(b.name, "fr"),
-        );
+        .sort(byLeastServed);
       // Part d'un artisan dans la case : une part égale par métier connu.
       const share = (a: TowerArtisan) =>
         1 / Math.max(1, a.trades.filter((code) => tradeCodes.has(code)).length);
@@ -574,6 +580,7 @@ export function buildTower(input: TowerInput): Tower {
     sectors,
     trades: [...input.trades],
     cells,
+    artisans: [...artisans].sort(byLeastServed),
     actions,
     days,
     campaigns,

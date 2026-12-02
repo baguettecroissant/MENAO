@@ -1,8 +1,10 @@
 import "server-only";
 import { homePathForRole, roleFromAppMetadata } from "@menao/core";
 import type { Route } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { adminDemoActive } from "./demo";
 
 /** Les trois accès du back-office (ADR 0286). */
 export type TeamRole = "admin" | "support" | "verification";
@@ -36,7 +38,26 @@ export async function requireTeam({
     redirect(verified ? "/admin/mfa/verifier" : "/admin/mfa/activer");
   }
   if (!roles.includes(role)) redirect(homePathForRole(role) as Route);
+  // Mode démonstration (ADR 0423) : aucun enregistrement n'est accepté. Une action serveur renvoie
+  // sur l'écran d'où elle vient, avec un message.
+  const request = await headers();
+  if (role === "admin" && request.has("next-action") && (await adminDemoActive())) {
+    redirect(demoBlockedPath(request.get("referer")) as Route);
+  }
   return { supabase, userId: data.claims.sub, aal, role };
+}
+
+/** Écran d'où vient une action refusée en démonstration, avec `?demo=lecture`. */
+function demoBlockedPath(referer: string | null): string {
+  try {
+    const url = new URL(referer ?? "", "https://menao.fr");
+    if (!url.pathname.startsWith("/admin")) return "/admin?demo=lecture";
+    url.searchParams.delete("fait");
+    url.searchParams.set("demo", "lecture");
+    return `${url.pathname}?${url.searchParams.toString()}`;
+  } catch {
+    return "/admin?demo=lecture";
+  }
 }
 
 /** Admin et support : boîte de réception, et consultation des demandes, chantiers et comptes. */

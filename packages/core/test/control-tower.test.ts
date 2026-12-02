@@ -223,6 +223,15 @@ describe("tour de contrôle des demandes (ADR 0420)", () => {
       advisedDaily: 900,
     });
 
+    // Tous les artisans, le moins servi en premier, celui qui ne peut pas recevoir en dernier.
+    expect(tower.artisans.map((x) => x.id)).toEqual([
+      "a-sans-demande",
+      "c-deux-metiers",
+      "b-servi",
+      "e-peintre",
+      "d-en-pause",
+    ]);
+
     expect(tower.days).toHaveLength(16);
     expect(tower.days.at(-1)).toEqual({ day: "2026-12-16", received: 8, expected: 8.3, spend: 0 });
     expect(tower.days[13]).toMatchObject({ day: "2026-12-14", received: 8, spend: 2000 });

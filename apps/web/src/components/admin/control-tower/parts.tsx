@@ -36,6 +36,8 @@ export type TowerLinks = {
   href: (next: Record<string, string | null>) => string;
   /** Paramètres d'adresse du retour d'un formulaire. */
   back: string;
+  /** Fiche d'un artisan ; null quand elle n'existe pas (données de démonstration). */
+  artisanHref: (id: string) => string | null;
   siteUrl: string;
 };
 
@@ -341,7 +343,15 @@ export function CampaignCard({ campaign, links }: { campaign: TowerCampaign; lin
 }
 
 /** Un artisan de la case : demandes reçues sur son objectif, repère du rythme attendu. */
-function ArtisanRow({ artisan, trade }: { artisan: TowerArtisan; trade: string }) {
+function ArtisanRow({
+  artisan,
+  trade,
+  href,
+}: {
+  artisan: TowerArtisan;
+  trade: string;
+  href: string | null;
+}) {
   const c = t.cell;
   const { progress } = artisan;
   const target = progress.target ?? 0;
@@ -350,12 +360,17 @@ function ArtisanRow({ artisan, trade }: { artisan: TowerArtisan; trade: string }
   return (
     <li className="flex flex-col gap-1.5 py-2.5">
       <div className="flex items-start justify-between gap-2">
-        <Link
-          href={`/admin/artisans/${artisan.id}` as Route}
-          className={`min-w-0 truncate text-sm font-semibold hover:underline ${focusRing} rounded-sm`}
-        >
-          {artisan.name}
-        </Link>
+        {href ? (
+          <Link
+            href={href as Route}
+            prefetch={false}
+            className={`min-w-0 truncate text-sm font-semibold hover:underline ${focusRing} rounded-sm`}
+          >
+            {artisan.name}
+          </Link>
+        ) : (
+          <span className="min-w-0 truncate text-sm font-semibold">{artisan.name}</span>
+        )}
         <span className="shrink-0 text-sm font-semibold tabular-nums">
           {artisan.tracked ? c.progress(artisan.receivedTotal, target) : artisan.receivedTotal}
         </span>
@@ -557,7 +572,12 @@ export function CellPanel({
         ) : (
           <ul className="divide-y divide-border">
             {cell.artisans.map((artisan) => (
-              <ArtisanRow key={artisan.id} artisan={artisan} trade={cell.trade} />
+              <ArtisanRow
+                key={artisan.id}
+                artisan={artisan}
+                trade={cell.trade}
+                href={links.artisanHref(artisan.id)}
+              />
             ))}
           </ul>
         )}

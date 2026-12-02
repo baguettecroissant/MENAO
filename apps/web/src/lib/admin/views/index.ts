@@ -1,6 +1,8 @@
 import "server-only";
 import { argentLoaders } from "./argent";
+import { adminDemoActive } from "../demo";
 import { artisansLoaders } from "./artisans";
+import { ADMIN_DEMO_VIEWS } from "./demo";
 import { equipeLoaders } from "./equipe";
 import { pilotageLoaders } from "./pilotage";
 import type { AdminViewKind } from "./specs";
@@ -25,11 +27,14 @@ export type AdminViews = {
   [K in AdminViewKind]: Awaited<ReturnType<(typeof ADMIN_LOADERS)[K]>>;
 };
 
-export function loadAdminView<K extends AdminViewKind>(
+export async function loadAdminView<K extends AdminViewKind>(
   space: AdminSpace,
   kind: K,
   input: AdminInput,
 ): Promise<AdminViews[K]> {
+  // Mode démonstration (ADR 0423) : exemples fictifs pour les écrans qui en ont, sans lire la base.
+  const demo = ADMIN_DEMO_VIEWS[kind] as ((input: AdminInput) => AdminViews[K]) | undefined;
+  if (demo && space.role === "admin" && (await adminDemoActive())) return demo(input);
   const load = ADMIN_LOADERS[kind] as (
     space: AdminSpace,
     input: AdminInput,
