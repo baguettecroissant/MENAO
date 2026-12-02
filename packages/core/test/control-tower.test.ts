@@ -5,9 +5,11 @@ import {
   type TowerArtisanInput,
   type TowerCampaignInput,
   type TowerInput,
+  type TowerZoneInput,
   advisedDailyBudget,
   buildTower,
   sectorOfPostalCode,
+  sectorShares,
   towerCellKey,
 } from "../src/control-tower";
 
@@ -127,6 +129,85 @@ describe("tour de contrôle des demandes (ADR 0420)", () => {
     expect(sectorOfPostalCode("06140")).toBe(3);
     expect(sectorOfPostalCode("83000")).toBe(OTHER_SECTOR);
     expect(sectorOfPostalCode(null)).toBe(OTHER_SECTOR);
+  });
+
+  it("présence par secteur : au prorata de la population couverte (ADR 0425)", () => {
+    const zone = (over: Partial<TowerZoneInput>): TowerZoneInput => ({
+      mode: "rayon",
+      radiusKm: null,
+      lat: null,
+      lng: null,
+      communes: [],
+      departements: [],
+      regions: [],
+      ...over,
+    });
+    // Sans zone connue : le secteur du siège.
+    expect(sectorShares(null, "06400")).toEqual([{ sector: 4, share: 1 }]);
+    expect(sectorShares(zone({ mode: "rayon" }), "06000")).toEqual([{ sector: 1, share: 1 }]);
+    // Une commune choisie : Cannes (06029), quel que soit le siège.
+    expect(sectorShares(zone({ mode: "communes", communes: ["06029"] }), "06000")).toEqual([
+      { sector: 4, share: 1 },
+    ]);
+    // Tout le département : les cinq secteurs, Nice en tête, total 1.
+    const all = sectorShares(zone({ mode: "departements", departements: ["06"] }), "06000");
+    expect(all.map((s) => s.sector)).toEqual([1, 3, 4, 5, 2]);
+    expect(all.reduce((total, s) => total + s.share, 0)).toBeCloseTo(1, 6);
+    expect(all[0]?.share).toBeGreaterThan(0.4);
+    expect(sectorShares(zone({ mode: "france" }), null)).toEqual(all);
+    expect(sectorShares(zone({ mode: "regions", regions: ["93"] }), null)).toEqual(all);
+    // Un autre département : rien dans le 06, retour au siège.
+    expect(sectorShares(zone({ mode: "departements", departements: ["83"] }), "06500")).toEqual([
+      { sector: 2, share: 1 },
+    ]);
+    // 10 km autour du centre de Nice : Nice surtout, un peu de Cagnes et de la rive de Menton.
+    const nice = sectorShares(zone({ radiusKm: 10, lat: 43.7, lng: 7.26 }), "06000");
+    expect(nice.map((s) => s.sector)).toEqual([1, 3, 2]);
+    expect(nice[0]?.share).toBeGreaterThan(0.8);
+    // 15 km autour d'Antibes : Antibes, Cannes et Grasse ; ni Nice ni Menton.
+    const antibes = sectorShares(zone({ radiusKm: 15, lat: 43.58, lng: 7.12 }), "06600");
+    expect(antibes.map((s) => s.sector)).toEqual([3, 4, 5]);
+    // 15 km autour de Menton : Menton seulement (moins d'un dixième de Nice est couvert).
+    expect(sectorShares(zone({ radiusKm: 15, lat: 43.775, lng: 7.5 }), "06500")).toEqual([
+      { sector: 2, share: 1 },
+    ]);
+  });
+
+  it("artisan sur deux secteurs : compté dans les deux cases, au prorata", () => {
+    const tower = buildTower({
+      ...base,
+      artisans: [
+        artisan("large", {
+          received: { plombier: 2 },
+          zone: {
+            mode: "communes",
+            radiusKm: null,
+            lat: null,
+            lng: null,
+            // Cannes (74 000 habitants environ) et Menton (30 000 environ).
+            communes: ["06029", "06083"],
+            departements: [],
+            regions: [],
+          },
+        }),
+      ],
+      requests: [],
+      campaigns: [],
+    });
+    const large = tower.artisans[0];
+    expect(large?.sector).toBe(4);
+    expect(large?.sectors.map((s) => s.sector)).toEqual([4, 2]);
+    const cannes = tower.cells.find((c) => c.key === "plombier:4");
+    const menton = tower.cells.find((c) => c.key === "plombier:2");
+    expect(tower.cells.find((c) => c.key === "plombier:1")?.artisans).toHaveLength(0);
+    expect(cannes?.artisans.map((a) => a.id)).toEqual(["large"]);
+    expect(menton?.artisans.map((a) => a.id)).toEqual(["large"]);
+    // Présence, objectif et demandes reçues partagés entre les deux cases : le total reste entier.
+    expect((cannes?.presence ?? 0) + (menton?.presence ?? 0)).toBeCloseTo(1, 1);
+    expect((cannes?.due ?? 0) + (menton?.due ?? 0)).toBeCloseTo(4, 1);
+    expect((cannes?.received ?? 0) + (menton?.received ?? 0)).toBeCloseTo(2, 1);
+    expect(cannes?.presence).toBeGreaterThan(menton?.presence ?? 0);
+    expect(tower.totals.tracked).toBe(1);
   });
 
   it("budget conseillé : ce qui manque ÷ 2,5 × le coût, étalé sur les jours restants", () => {

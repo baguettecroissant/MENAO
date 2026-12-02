@@ -74,7 +74,34 @@ export type MatchCandidate = {
    * null ou absent.
    */
   served?: number | null;
+  /**
+   * Artisan local (ADR 0425) : installé à moins de LOCAL_RADIUS_KM du chantier, ou qui a choisi
+   * ses communes une par une. Absent : considéré comme local.
+   */
+  local?: boolean;
 };
+
+/**
+ * Rayon des artisans locaux, en kilomètres (réglage `classement_rayon_local_km`, 0 : règle coupée).
+ * À disponibilité égale, un artisan local passe devant un artisan qui vient de plus loin.
+ */
+export const LOCAL_RADIUS_KM = 15;
+
+/** L'artisan est-il local pour ce chantier ? Mêmes règles en base (app.match_artisans_core). */
+export function isLocal(input: {
+  /** Réglage `classement_rayon_local_km`. */
+  radiusKm: number;
+  /** Distance de l'adresse de départ au chantier, null sans adresse de départ ou sans lieu. */
+  distanceKm: number | null;
+  /** Mode « communes » : pas d'adresse de départ, la commune a été choisie. */
+  communes: boolean;
+  /** Le chantier est-il situé ? */
+  located: boolean;
+}): boolean {
+  if (input.radiusKm <= 0 || !input.located) return true;
+  if (input.distanceKm !== null) return input.distanceKm <= input.radiusKm;
+  return input.communes;
+}
 
 /**
  * Priorité au moins servi (ADR 0420) : un artisan en essai, suivi (objectif > 0) et sous son
@@ -105,13 +132,17 @@ const nullsFirst = (a: string | null, b: string | null) =>
 const byDraw = (a: MatchCandidate, b: MatchCandidate) =>
   a.draw < b.draw ? -1 : a.draw > b.draw ? 1 : 0;
 
+const local = (c: MatchCandidate) => c.local ?? true;
+
 /**
- * Ordre au mérite : disponibles tout de suite d'abord, puis les artisans à servir en priorité (le
- * moins servi en premier, ADR 0420), puis score, date de disponibilité, distance, tirage.
+ * Ordre au mérite : disponibles tout de suite d'abord, puis les artisans locaux (ADR 0425), puis
+ * les artisans à servir en priorité (le moins servi en premier, ADR 0420), puis score, date de
+ * disponibilité, distance, tirage.
  */
 function byMerit(a: MatchCandidate, b: MatchCandidate): number {
   return (
     Number(b.availableNow) - Number(a.availableNow) ||
+    Number(local(b)) - Number(local(a)) ||
     nullsLast(served(a), served(b)) ||
     b.score - a.score ||
     nullsFirst(a.availableFrom, b.availableFrom) ||

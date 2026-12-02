@@ -3,8 +3,9 @@
  * ADR 0367), d'après la « Simulation de gains 2027 » donnée par l'utilisateur le 17/11/2026.
  * Fichier autonome (aucun import). Un secteur est une zone toute faite : ses débuts de codes
  * postaux remplissent la zone du commercial (ADR 0207), que l'équipe peut encore ajuster.
- * Les codes postaux des communes citées sont complétés par leurs voisines (à vérifier) ; un même
- * code postal peut couvrir deux secteurs (06140 : Vence et Tourrettes-sur-Loup).
+ * Les codes postaux des communes citées sont complétés par leurs voisines : depuis l'ADR 0425,
+ * chaque code postal du département appartient à un secteur et à un seul (06140, Vence et
+ * Tourrettes-sur-Loup, est au secteur 3).
  */
 
 export type CommercialSector = {
@@ -21,7 +22,8 @@ export const COMMERCIAL_SECTORS: readonly CommercialSector[] = [
   {
     number: 1,
     name: "Nice – Vallée du Var",
-    communes: "Nice, Saint-Laurent-du-Var, Carros, La Gaude, vallées du Var et de la Vésubie",
+    communes:
+      "Nice, Saint-Laurent-du-Var, Carros, La Gaude, La Trinité, Contes, vallées du Var, du Paillon et de la Vésubie",
     postalCodes: [
       "06000",
       "06100",
@@ -38,6 +40,15 @@ export const COMMERCIAL_SECTORS: readonly CommercialSector[] = [
       "06470",
       "06420",
       "06790",
+      // Vallée du Paillon, collines de Nice, Estéron et Tinée (ADR 0425).
+      "06340",
+      "06390",
+      "06440",
+      "06730",
+      "06690",
+      "06950",
+      "06910",
+      "06660",
     ],
   },
   {
@@ -73,7 +84,7 @@ export const COMMERCIAL_SECTORS: readonly CommercialSector[] = [
   {
     number: 5,
     name: "Grasse – Moyen pays",
-    communes: "Grasse, Pégomas, Peymeinade, Valbonne-Sophia, Opio, Mougins, Tourrettes-sur-Loup",
+    communes: "Grasse, Pégomas, Peymeinade, Valbonne-Sophia, Opio, Mougins, Roquefort-les-Pins",
     postalCodes: [
       "06130",
       "06520",
@@ -82,13 +93,16 @@ export const COMMERCIAL_SECTORS: readonly CommercialSector[] = [
       "06560",
       "06650",
       "06250",
-      "06140",
       "06370",
       "06740",
       "06620",
       "06460",
       "06550",
       "06810",
+      // Roquefort-les-Pins et haut pays grassois (ADR 0425).
+      "06330",
+      "06750",
+      "06850",
     ],
   },
 ];

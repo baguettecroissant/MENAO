@@ -12,6 +12,8 @@ import {
   showWiderZone,
   specialtiesPreview,
   ticketDueDate,
+  LOCAL_RADIUS_KM,
+  isLocal,
 } from "../src/matching";
 
 describe("résultats de recherche (F-09)", () => {
@@ -127,6 +129,47 @@ describe("ordre des artisans proposés et place des nouveaux (ADR 0151)", () => 
       "excellent-servi",
       "bon-servi",
       "essai-indisponible",
+    ]);
+  });
+
+  it("artisan local : moins de 15 km, ou communes choisies une par une (ADR 0425)", () => {
+    const base = { radiusKm: LOCAL_RADIUS_KM, communes: false, located: true };
+    expect(LOCAL_RADIUS_KM).toBe(15);
+    expect(isLocal({ ...base, distanceKm: 8 })).toBe(true);
+    expect(isLocal({ ...base, distanceKm: 15 })).toBe(true);
+    expect(isLocal({ ...base, distanceKm: 31 })).toBe(false);
+    // Mode « communes » : pas d'adresse de départ, la commune a été choisie.
+    expect(isLocal({ ...base, distanceKm: null, communes: true })).toBe(true);
+    expect(isLocal({ ...base, distanceKm: null })).toBe(false);
+    // Règle coupée, ou chantier non situé : tout le monde est local.
+    expect(isLocal({ ...base, radiusKm: 0, distanceKm: 80 })).toBe(true);
+    expect(isLocal({ ...base, located: false, distanceKm: null })).toBe(true);
+  });
+
+  it("le local passe devant le moins servi et le meilleur score, jamais devant un disponible", () => {
+    const c = (id: string, over: Partial<MatchCandidate>): MatchCandidate => ({
+      id,
+      availableNow: true,
+      availableFrom: null,
+      score: 50,
+      distanceKm: 5,
+      draw: id,
+      newcomer: true,
+      ...over,
+    });
+    const ranked = rankCandidates([
+      c("loin-moins-servi", { local: false, served: 0, score: 90, distanceKm: 32 }),
+      c("local", { local: true, served: null, score: 40 }),
+      c("local-moins-servi", { local: true, served: 1, score: 30 }),
+      c("loin-disponible-plus-tard", { local: false, availableNow: false, score: 99 }),
+      c("local-plus-tard", { local: true, availableNow: false, availableFrom: "2027-01-10" }),
+    ]);
+    expect(ranked.map((r) => r.id)).toEqual([
+      "local-moins-servi",
+      "local",
+      "loin-moins-servi",
+      "local-plus-tard",
+      "loin-disponible-plus-tard",
     ]);
   });
 

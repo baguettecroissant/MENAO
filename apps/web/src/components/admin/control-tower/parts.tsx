@@ -407,6 +407,13 @@ function ArtisanRow({
           <span>{c.expected(artisan.expected)}</span>
         )}
         {elsewhere > 0 && <span>{c.otherTrade(elsewhere)}</span>}
+        {artisan.sectors.length > 1 && (
+          <span>
+            {c.sectors(
+              artisan.sectors.map((s) => `${sectorName(s.sector)} ${Math.round(s.share * 100)} %`),
+            )}
+          </span>
+        )}
         {artisan.direct > 0 && <span>{c.direct(artisan.direct)}</span>}
         <span>{artisan.last ? c.last(formatDayMonth(artisan.last)) : c.never}</span>
       </p>
@@ -469,6 +476,12 @@ export function CellPanel({
           </div>
         ))}
       </dl>
+      {cell.fleetTarget !== null && (
+        <p className="text-sm">
+          <span className="font-semibold">{c.fleet(t.count(cell.presence), cell.fleetTarget)}</span>{" "}
+          <span className="text-muted-foreground">{c.fleetHint}</span>
+        </p>
+      )}
       {cell.unreachable > 0 && (
         <p className="text-xs text-muted-foreground">{c.unreachable(cell.unreachable)}</p>
       )}

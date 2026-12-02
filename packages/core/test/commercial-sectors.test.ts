@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ZONE_CODE_PATTERN } from "../src/commercial-results";
+import { ALPES_MARITIMES_COMMUNES } from "../src/alpes-maritimes";
 import {
   COMMERCIAL_MONTHLY_TARGET,
   COMMERCIAL_SECTORS,
@@ -28,8 +29,20 @@ describe("secteurs des commerciaux (ADR 0367)", () => {
     expect(of("06600")).toEqual([3]);
     expect(of("06400")).toEqual([4]);
     expect(of("06130")).toEqual([5]);
-    // Vence et Tourrettes-sur-Loup partagent leur code postal.
-    expect(of("06140")).toEqual([3, 5]);
+    // Vence et Tourrettes-sur-Loup partagent leur code postal : un seul secteur (ADR 0425).
+    expect(of("06140")).toEqual([3]);
+    // Communes oubliées jusque-là : La Trinité, Contes, Roquefort-les-Pins.
+    expect(of("06340")).toEqual([1]);
+    expect(of("06390")).toEqual([1]);
+    expect(of("06330")).toEqual([5]);
+  });
+
+  it("chaque code postal des Alpes-Maritimes est dans un secteur et un seul (ADR 0425)", () => {
+    const all = COMMERCIAL_SECTORS.flatMap((s) => s.postalCodes);
+    expect(new Set(all).size).toBe(all.length);
+    const missing = ALPES_MARITIMES_COMMUNES.filter((c) => !all.includes(c[1])).map((c) => c[0]);
+    expect(missing).toEqual([]);
+    expect(ALPES_MARITIMES_COMMUNES).toHaveLength(163);
   });
 
   it("reconnaît un secteur à sa zone, quel que soit l'ordre ; zone libre : aucun", () => {
