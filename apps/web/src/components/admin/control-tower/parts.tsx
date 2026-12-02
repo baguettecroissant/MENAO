@@ -2,6 +2,7 @@
 
 import {
   TOWER,
+  isPassingThrough,
   type LeadStatus,
   type Tower,
   type TowerArtisan,
@@ -182,6 +183,8 @@ function GridCell({
     );
   }
   const active = cell.campaigns.filter((c) => c.status === "active").length;
+  // Artisans suivis installés dans la case (ceux de passage comptent seulement dans les chiffres).
+  const based = cell.artisans.filter((a) => a.tracked && !isPassingThrough(a, cell.sector)).length;
   return (
     <Link
       href={href as Route}
@@ -194,7 +197,7 @@ function GridCell({
         status: t.statuses[cell.status],
         received: t.count(cell.received),
         expected: t.count(cell.expected),
-        artisans: cell.tracked,
+        artisans: based,
       })}
       className={`flex min-h-[4.25rem] flex-col justify-between gap-1 rounded-input px-2.5 py-2 transition-shadow ${CELL_TONE[cell.status]} ${focusRing} ${
         selected
@@ -210,7 +213,7 @@ function GridCell({
         </span>
         <span className="flex items-center gap-0.5 text-[0.6875rem] leading-none font-semibold tabular-nums opacity-80">
           <Users aria-hidden="true" className="size-3" />
-          {cell.tracked}
+          {based}
         </span>
       </span>
       <span
@@ -444,8 +447,11 @@ export function CellPanel({
     (campaign) =>
       !campaign.auto && (campaign.status === "active" || campaign.status === "en_pause"),
   );
+  // Artisans installés dans la case, et artisans de passage (moins du quart de leur présence).
+  const based = cell.artisans.filter((a) => !isPassingThrough(a, cell.sector));
+  const passing = cell.artisans.filter((a) => isPassingThrough(a, cell.sector));
   const stats = [
-    [c.stats.tracked, t.count(cell.tracked)],
+    [c.stats.tracked, t.count(based.filter((a) => a.tracked).length)],
     [c.stats.received, t.grid.ratio(t.count(cell.received), t.count(cell.expected))],
     [c.stats.requests, t.count(cell.requests)],
     [c.stats.capacity, cell.capacity === null ? t.kpis.none : t.count(cell.capacity)],
@@ -583,11 +589,11 @@ export function CellPanel({
 
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold">{c.artisansTitle}</h3>
-        {cell.artisans.length === 0 ? (
+        {based.length === 0 ? (
           <p className="text-sm text-muted-foreground">{c.noArtisans}</p>
         ) : (
           <ul className="divide-y divide-border">
-            {cell.artisans.map((artisan) => (
+            {based.map((artisan) => (
               <ArtisanRow
                 key={artisan.id}
                 artisan={artisan}
@@ -596,6 +602,24 @@ export function CellPanel({
               />
             ))}
           </ul>
+        )}
+        {passing.length > 0 && (
+          <details className="border-t border-border pt-2">
+            <summary className={`cursor-pointer text-sm text-muted-foreground ${focusRing}`}>
+              {c.passing(passing.length)}
+            </summary>
+            <p className="pt-1 text-xs text-muted-foreground">{c.passingHint}</p>
+            <ul className="divide-y divide-border">
+              {passing.map((artisan) => (
+                <ArtisanRow
+                  key={artisan.id}
+                  artisan={artisan}
+                  trade={cell.trade}
+                  href={links.artisanHref(artisan.id)}
+                />
+              ))}
+            </ul>
+          </details>
         )}
       </div>
     </section>
