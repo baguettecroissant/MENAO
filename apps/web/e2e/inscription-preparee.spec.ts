@@ -33,7 +33,7 @@ test("inscription préparée : le conseiller prépare, l'artisan ouvre son lien 
 
   // Suivi : lien envoyé, pas encore ouvert.
   await page.getByRole("link", { name: "Suivre ses inscriptions" }).click();
-  await expect(page.getByRole("heading", { name: "Mes inscriptions", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inscrire un artisan", level: 1 })).toBeVisible();
   await expect(page.getByText("MENUISERIE EXEMPLE").first()).toBeVisible();
   await expect(page.getByText(/Lien envoyé, pas encore ouvert/)).toBeVisible();
 

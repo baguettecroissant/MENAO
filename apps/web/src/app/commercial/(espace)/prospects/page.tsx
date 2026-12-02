@@ -1,9 +1,10 @@
 import { apeLabel } from "@menao/core";
-import { ChevronLeft, ChevronRight, Flame, List, Map as MapIcon, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flame, Search } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ProspectMap, type ProspectPoint } from "@/components/commercial/prospect-map";
+import { TerrainTabs } from "@/components/commercial/terrain-tabs";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { Alert, Tag, inputClasses } from "@/components/ui";
@@ -115,11 +116,18 @@ export default async function CommercialProspectsPage({
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {t.list.title}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
+            {fr.commercialField.terrain.title}
           </h1>
-          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.list.intro}</p>
+          {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
+          <TerrainTabs
+            active={view === "carte" ? "carte" : "liste"}
+            hrefs={{
+              liste: href({ vue: "liste", page: 1 }),
+              carte: href({ vue: "carte", page: 1 }),
+            }}
+          />
         </div>
         {/* Contacts chauds (ADR 0399) : en tête des prospects. */}
         {space.active && (
@@ -183,25 +191,6 @@ export default async function CommercialProspectsPage({
               <p className="text-sm text-muted-foreground" role="status">
                 {error ? t.errors.unavailable : t.list.count(total)}
               </p>
-              <nav
-                aria-label={t.list.viewsLabel}
-                className="inline-flex shrink-0 gap-0.5 rounded-pill border border-border bg-surface p-1"
-              >
-                {(["liste", "carte"] as const).map((key) => {
-                  const Icon = key === "carte" ? MapIcon : List;
-                  return (
-                    <Link
-                      key={key}
-                      href={href({ vue: key, page: 1 })}
-                      aria-current={view === key ? "page" : undefined}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-white"
-                    >
-                      <Icon aria-hidden="true" className="size-4" />
-                      {t.list.views[key]}
-                    </Link>
-                  );
-                })}
-              </nav>
             </div>
 
             {error ? null : rows.length === 0 ? (

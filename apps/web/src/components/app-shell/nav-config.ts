@@ -1,24 +1,19 @@
 import {
-  BadgeCheck,
-  BookOpen,
-  Building2,
-  CalendarCheck,
   CalendarClock,
   Cpu,
   CalendarDays,
   ClipboardList,
-  Eye,
   FileText,
   Handshake,
   HardHat,
   Headset,
+  House,
   Inbox,
   LayoutDashboard,
   LayoutGrid,
   ListTree,
   Map as MapIcon,
   MessageCircle,
-  QrCode,
   Radar,
   Repeat,
   Rocket,
@@ -33,6 +28,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { teamCan, type TeamPermission, type TeamPosition } from "@menao/core";
@@ -90,16 +86,46 @@ export const SPACE_HOME: Record<Space, string> = {
  * (ADR 0394, exception à l'ADR 0043) : l'outil de terrain s'utilise au pouce. « Plus » ouvre le menu.
  */
 export const COMMERCIAL_TABS = [
-  { href: "/commercial/journee", label: fr.commercialField.tabs.today, icon: CalendarCheck },
+  { href: "/commercial/journee", label: fr.commercialField.tabs.home, icon: House },
   {
-    href: "/commercial/tournee",
-    label: fr.commercialField.tabs.tour,
+    href: "/commercial/prospects",
+    label: fr.commercialField.tabs.field,
     icon: MapIcon,
-    also: ["/commercial/montrer"],
+    also: ["/commercial/tournee", "/commercial/montrer", "/commercial/contacts-chauds"],
   },
-  { href: "/commercial/prospects", label: fr.commercialField.tabs.prospects, icon: Building2 },
-  { href: "/commercial/resultats", label: fr.commercialField.tabs.gains, icon: TrendingUp },
+  {
+    href: "/commercial/resultats",
+    label: fr.commercialField.tabs.gains,
+    icon: TrendingUp,
+    also: ["/commercial/facturation", "/commercial/documents"],
+  },
+  {
+    href: "/commercial/outils",
+    label: fr.commercialField.tabs.tools,
+    icon: Wrench,
+    also: [
+      "/commercial/guide",
+      "/commercial/objection",
+      "/commercial/planning",
+      "/commercial/annonces",
+      "/commercial/defi",
+      "/commercial/demarrer",
+      "/commercial/semaine",
+      "/commercial/notifications",
+    ],
+  },
 ] as const satisfies readonly NavItem[];
+
+/**
+ * « Inscrire un artisan » (ADR 0427) : le geste qui rapporte, bouton central de la barre du
+ * téléphone et bouton en tête du menu sur ordinateur.
+ */
+export const COMMERCIAL_SIGNUP: NavItem = {
+  href: "/commercial/inscriptions",
+  label: fr.commercialField.tabs.signup,
+  icon: UserPlus,
+  also: ["/commercial/inscrire"],
+};
 
 /** Messages, accessibles depuis la barre du haut sur mobile (ADR 0043). */
 export const SPACE_MESSAGES: Partial<Record<Space, string>> = {
@@ -315,41 +341,9 @@ export const NAV: Record<Space, readonly NavSection[]> = {
   // leurs inscrits, leur journée, leur planning
   // de lancement (ADR 0208) et leurs prospects (ADR 0206), leurs résultats et leurs primes
   // (ADR 0207), puis le guide terrain.
-  commercial: [
-    {
-      items: [
-        // Arrivée du conseiller : statut, formation, badge (F-194, ADR 0394).
-        { href: "/commercial/demarrer", label: fr.commercialField.nav.start, icon: BadgeCheck },
-        { href: "/commercial", label: fr.commercialSpace.nav.home, icon: QrCode, exact: true },
-        // Inscriptions préparées et leur suivi (F-195, ADR 0395).
-        {
-          href: "/commercial/inscriptions",
-          label: fr.commercialField.prepare.nav,
-          icon: UserPlus,
-          also: ["/commercial/inscrire"],
-        },
-        { href: "/commercial/journee", label: fr.commercialProspects.nav.day, icon: CalendarCheck },
-        // Tournée et « Montrer à l'artisan » (F-194, ADR 0394).
-        {
-          href: "/commercial/tournee",
-          label: fr.commercialField.nav.tour,
-          icon: MapIcon,
-          also: ["/commercial/montrer"],
-        },
-        // Planning de lancement (F-66, ADR 0208).
-        { href: "/commercial/planning", label: fr.commercialLaunch.nav, icon: CalendarCheck },
-        {
-          href: "/commercial/prospects",
-          label: fr.commercialProspects.nav.prospects,
-          icon: Building2,
-        },
-        { href: "/commercial/resultats", label: fr.commercialResults.nav, icon: TrendingUp },
-        { href: "/commercial/guide", label: fr.commercialSpace.nav.guide, icon: BookOpen },
-        // Démo chez l'artisan : l'espace pro rempli d'exemples (ADR 0184).
-        { href: "/pro/decouvrir/tableau-de-bord", label: fr.commercialSpace.nav.demo, icon: Eye },
-      ],
-    },
-  ],
+  // Cinq rubriques, les mêmes sur ordinateur et sur téléphone (ADR 0427) : Accueil, Terrain,
+  // Gains, Outils, et « Inscrire un artisan » en bouton à part (`COMMERCIAL_SIGNUP`).
+  commercial: [{ items: COMMERCIAL_TABS }],
 };
 
 /** Liens du menu du compte (en plus de la déconnexion). */

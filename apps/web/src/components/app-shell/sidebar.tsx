@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   Palmtree,
   CirclePause,
+  UserPlus,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import type { ShellAccount } from "@/lib/client/shell";
 import { AccountMenu } from "./account-menu";
 import {
   ACCOUNT_LINKS,
+  COMMERCIAL_SIGNUP,
   SPACE_HOME,
   isActive,
   navFor,
@@ -124,6 +126,18 @@ export function SidebarContent({
       </div>
 
       <nav aria-label={t.nav[space]} className="flex-1 overflow-y-auto px-3 py-4">
+        {space === "commercial" && (
+          // « Inscrire un artisan » en tête du menu (ADR 0427).
+          <Link
+            href={COMMERCIAL_SIGNUP.href as Route}
+            title={collapsed ? COMMERCIAL_SIGNUP.label : undefined}
+            aria-current={isActive(COMMERCIAL_SIGNUP, pathname) ? "page" : undefined}
+            className={`mb-4 flex min-h-13 items-center justify-center gap-2.5 rounded-full bg-primary font-semibold text-white shadow-[0_8px_20px_rgb(72_105_246/0.3)] transition-colors hover:bg-primary-strong focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${collapsed ? "px-0" : "px-4"}`}
+          >
+            <UserPlus aria-hidden="true" className="size-5 shrink-0" />
+            {!collapsed && COMMERCIAL_SIGNUP.label}
+          </Link>
+        )}
         {navFor(space, role, teamPosition).map((section, index) => (
           <div key={section.label ?? index} className="mb-4 last:mb-0">
             {section.label &&

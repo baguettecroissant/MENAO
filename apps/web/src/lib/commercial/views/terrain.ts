@@ -78,6 +78,7 @@ async function loadSignups(space: CommercialSpace) {
   return {
     active: space.active,
     advisor: space.account.firstName ?? "",
+    code: space.commercial?.code ?? null,
     rows,
     all: all ?? [],
   };

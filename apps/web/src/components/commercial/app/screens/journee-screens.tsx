@@ -19,6 +19,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { CancelAppointmentForm } from "@/components/commercial/cancel-appointment-form";
 import { NextActionCard } from "@/components/commercial/coach/next-action";
+import { HomeHero } from "@/components/commercial/home-hero";
 import { ObjectionCoach } from "@/components/commercial/coach/objection-coach";
 import { ArtisanAlerts } from "@/components/commercial/field/artisan-alerts";
 import { PushSettings } from "@/components/commercial/field/push-settings";
@@ -32,7 +33,7 @@ import { Alert, ButtonLink, Card, CardTitle } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
 import {
-  formatDayFull,
+  formatMonthName,
   formatDayShort,
   formatDayTime,
   formatTime,
@@ -95,14 +96,13 @@ export function DayScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {t.day.title}
-          </h1>
-          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">
-            {t.day.intro(formatDayFull(view.now))}
-          </p>
-        </div>
+        <HomeHero
+          firstName={view.advisor}
+          now={view.now}
+          week={view.week}
+          monthCents={view.monthCents}
+          monthName={formatMonthName(today.slice(0, 7))}
+        />
 
         {!view.commercial ? (
           <Alert tone="info">{fr.commercialSpace.missing}</Alert>

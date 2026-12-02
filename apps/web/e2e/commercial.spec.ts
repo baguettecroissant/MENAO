@@ -47,8 +47,10 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   // Guide terrain : liste des rubriques, puis une rubrique.
   await page
     .getByRole("navigation", { name: "Navigation de l'espace commercial" })
-    .getByRole("link", { name: "Guide terrain" })
+    .getByRole("link", { name: "Outils" })
     .click();
+  // Rubrique « Outils » (ADR 0427) : le guide y est rangé avec le reste.
+  await page.getByRole("link", { name: /^Guide terrain/ }).click();
   await expect(page.getByRole("heading", { name: "Guide terrain", level: 1 })).toBeVisible();
   const sections = page.getByRole("list", { name: "Rubriques du guide" }).getByRole("link");
   await expect(sections.first()).toBeVisible();
@@ -70,7 +72,7 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   // Mes gains (lot 3, puis ADR 0397) : l'inscrit du seed, primes non réglées (règle 15).
   await page
     .getByRole("navigation", { name: "Navigation de l'espace commercial" })
-    .getByRole("link", { name: "Mes gains" })
+    .getByRole("link", { name: "Gains" })
     .click();
   await expect(page.getByRole("heading", { name: "Mes gains", level: 1 })).toBeVisible();
   await expect(page.getByText("Pas encore de prime ce mois-ci.")).toBeVisible();
