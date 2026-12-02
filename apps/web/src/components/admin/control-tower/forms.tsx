@@ -20,7 +20,12 @@ import {
   inputClasses,
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { saveAdCampaign, saveAdSpend, saveTowerSettings } from "@/lib/admin/control-tower-actions";
+import {
+  saveAdCampaign,
+  saveAdSpend,
+  saveTowerSettings,
+  syncAds,
+} from "@/lib/admin/control-tower-actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
 
 const t = fr.admin.tower;
@@ -165,6 +170,16 @@ export function CampaignForm({
         autoComplete="off"
         errors={errors.lien}
       />
+      <Field
+        label={f.externalId}
+        name="regie"
+        inputMode="numeric"
+        hint={f.externalIdHint}
+        defaultValue={v?.regie ?? campaign?.externalId ?? ""}
+        maxLength={25}
+        autoComplete="off"
+        errors={errors.regie}
+      />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="tour-notes" className="text-sm font-semibold text-foreground">
           {f.notes}
@@ -203,18 +218,22 @@ export function SpendForm({
   defaultDay,
   maxDay,
   back,
+  empty = t.spend.none,
 }: {
+  /** Campagnes à saisir à la main (pas celles relevées chez Meta). */
   campaigns: readonly TowerCampaign[];
   /** Jour proposé (la veille). */
   defaultDay: string;
   maxDay: string;
   back: string;
+  /** Texte montré quand il n'y a rien à saisir. */
+  empty?: string;
 }) {
   const [state, action, pending] = useActionState(saveAdSpend, initialFormState);
   const errors = state.fieldErrors ?? {};
   const v = state.values;
   if (campaigns.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t.spend.none}</p>;
+    return <p className="text-sm text-muted-foreground">{empty}</p>;
   }
   return (
     <form key={formKey(state)} action={action} noValidate className="flex flex-col gap-3">
@@ -325,6 +344,27 @@ export function TowerSettingsForm({
       </div>
       <Button type="submit" block={false} disabled={pending} className="self-start">
         {pending ? t.campaigns.saving : s.save}
+      </Button>
+    </form>
+  );
+}
+
+/** « Relever maintenant » : lit tout de suite les dépenses chez Meta (ADR 0424). */
+export function SyncNowForm({ back }: { back: string }) {
+  const [state, action, pending] = useActionState(syncAds, initialFormState);
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="retour" value={back} />
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      <Button
+        type="submit"
+        variant="secondary"
+        size="sm"
+        block={false}
+        disabled={pending}
+        className="self-start"
+      >
+        {pending ? t.sync.running : t.sync.run}
       </Button>
     </form>
   );

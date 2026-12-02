@@ -7,6 +7,7 @@ import {
   eurosToCents,
 } from "@menao/core";
 import type { Database } from "@menao/db";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -25,6 +26,7 @@ const PATH = "/admin/tour-de-controle";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CODE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const EXTERNAL_ID = /^\d{5,25}$/;
 const CAMPAIGN_FIELDS = [
   "nom",
   "code",
@@ -35,11 +37,13 @@ const CAMPAIGN_FIELDS = [
   "statut",
   "lien",
   "notes",
+  "regie",
 ] as const;
 
 type Functions = Database["public"]["Functions"];
 type CampaignArgs = Functions["admin_save_ad_campaign"]["Args"];
 type SpendArgs = Functions["admin_save_ad_spend"]["Args"];
+type RegieArgs = Functions["admin_set_ad_campaign_regie"]["Args"];
 
 /** Message d'erreur de la base : 22023 = règle métier, montré tel quel ; sinon message générique. */
 const dbError = (error: { code: string; message: string }) =>
@@ -52,10 +56,16 @@ const formValues = (formData: FormData, names: readonly string[]) =>
  * Retour sur la tour, à l'endroit d'où le formulaire a été envoyé (case, vue, mois), avec le
  * message de réussite dans l'adresse. `retour` : paramètres d'adresse, sans `fait`.
  */
-function back(formData: FormData, done: string, drop: readonly string[] = []): never {
+function back(
+  formData: FormData,
+  done: string,
+  drop: readonly string[] = [],
+  set: Readonly<Record<string, string>> = {},
+): never {
   const raw = text(formData, "retour") ?? "";
   const params = new URLSearchParams(/^[\w:=&%.-]{0,200}$/.test(raw) ? raw : "");
   for (const name of ["fait", ...drop]) params.delete(name);
+  for (const [name, value] of Object.entries(set)) params.set(name, value);
   params.set("fait", done);
   redirect(`${PATH}?${params.toString()}` as Route);
 }
@@ -79,7 +89,9 @@ const campaignSchema = z.object({
 
 /**
  * Campagne d'une case : création (avec son code de lien, définitif) ou modification du nom, du
- * canal, de la case, du budget par jour, du statut, du lien de la régie et des notes.
+ * canal, de la case, du budget par jour, du statut, du lien de la régie et des notes. L'identifiant
+ * de la campagne chez Meta (relevé automatique, ADR 0424) est enregistré à part : champ vide sur
+ * une campagne existante, elle n'est plus relevée.
  */
 export async function saveAdCampaign(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, CAMPAIGN_FIELDS);
@@ -96,6 +108,9 @@ export async function saveAdCampaign(_prev: FormState, formData: FormData): Prom
   if (budget === null || Number.isNaN(budget) || budget > 500_000) {
     fieldErrors.budget = [t.errors.budget];
   }
+  const externalId = (values.regie ?? "").trim();
+  if (externalId && !EXTERNAL_ID.test(externalId)) fieldErrors.regie = [t.errors.externalId];
+  else if (externalId && values.canal !== "meta") fieldErrors.regie = [t.errors.externalChannel];
   if (!parsed.success || Object.keys(fieldErrors).length > 0) return { fieldErrors, values };
 
   const { supabase } = await requireAdmin();
@@ -111,8 +126,21 @@ export async function saveAdCampaign(_prev: FormState, formData: FormData): Prom
     p_lien: parsed.data.lien || null,
     p_notes: parsed.data.notes || null,
   };
-  const { error } = await supabase.rpc("admin_save_ad_campaign", args as CampaignArgs);
+  const { data: saved, error } = await supabase.rpc("admin_save_ad_campaign", args as CampaignArgs);
   if (error) return { error: dbError(error), values };
+  if (saved && (id || externalId)) {
+    const link = { p_id: saved, p_regie_id: externalId || null };
+    const { error: linkError } = await supabase.rpc(
+      "admin_set_ad_campaign_regie",
+      link as RegieArgs,
+    );
+    // La campagne est enregistrée : seul le rattachement est à reprendre, sur sa fiche.
+    if (linkError) {
+      revalidatePath(PATH);
+      if (id) return { error: dbError(linkError), values };
+      back(formData, "rattachement", ["nouvelle"], { vue: "campagnes", campagne: saved });
+    }
+  }
   revalidatePath(PATH);
   back(formData, "campagne", ["campagne", "nouvelle"]);
 }
@@ -184,4 +212,28 @@ export async function saveTowerSettings(_prev: FormState, formData: FormData): P
   }
   revalidatePath(PATH);
   back(formData, "reglages");
+}
+
+/**
+ * Relevé des dépenses chez Meta, tout de suite (F-225, ADR 0424) : l'Edge Function ads-sync lit
+ * Meta (lecture seule) et enregistre l'état du relevé, que la tour affiche au retour. Seul un
+ * refus (accès, trop de demandes, fonction injoignable) est signalé ici.
+ */
+export async function syncAds(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.functions.invoke<{ status: string }>("ads-sync", {
+    method: "POST",
+    body: { regie: "meta" },
+  });
+  let status = data?.status ?? "unavailable";
+  if (error instanceof FunctionsHttpError) {
+    const parsed = (await error.context.json().catch(() => null)) as { status?: string } | null;
+    status = parsed?.status ?? "unavailable";
+  }
+  if (status === "rate_limited") return { error: t.sync.errors.rateLimited };
+  if (status !== "ok" && status !== "erreur" && status !== "non_configure") {
+    return { error: t.sync.errors.unavailable };
+  }
+  revalidatePath(PATH);
+  back(formData, status === "ok" ? "releve" : "releve-echec");
 }

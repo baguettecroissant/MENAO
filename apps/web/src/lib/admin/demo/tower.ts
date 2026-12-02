@@ -71,6 +71,9 @@ export function demoTowerInput(realToday: string): TowerInput {
       link: channel === "google" ? "https://ads.google.com/" : null,
       notes: null,
       createdOn: `${month}01`,
+      // Campagnes Meta : rattachées et relevées automatiquement (ADR 0424).
+      externalId: channel === "meta" ? `12021${String(1000000000 + campaigns.length)}` : null,
+      auto: channel === "meta",
       days,
       totalSpend: days.reduce((sum, d) => sum + d.spend, 0),
       projects: attributed + 2,

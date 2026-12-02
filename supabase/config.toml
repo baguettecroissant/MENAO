@@ -480,6 +480,11 @@ verify_jwt = true
 [functions.billing-go-live]
 verify_jwt = false
 
+# Relevé des dépenses publicitaires chez Meta (F-225, ADR 0424) : appelée par la base (secret
+# partagé) ou par un admin en session aal2, vérifiée par la fonction.
+[functions.ads-sync]
+verify_jwt = false
+
 [functions.connect-onboarding]
 verify_jwt = true
 

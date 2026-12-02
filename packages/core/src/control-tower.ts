@@ -95,7 +95,11 @@ export type TowerCampaignInput = {
   link: string | null;
   notes: string | null;
   createdOn: string;
-  /** Dépenses saisies du mois. */
+  /** Identifiant de la campagne chez la régie (relevé automatique, ADR 0424). */
+  externalId: string | null;
+  /** Dépenses relevées automatiquement chez la régie : rien à saisir à la main. */
+  auto: boolean;
+  /** Dépenses saisies ou relevées du mois. */
   days: readonly { day: string; spend: number; clicks: number | null }[];
   totalSpend: number;
   /** Projets arrivés par le lien dans le mois (demande envoyée ou non). */
@@ -504,7 +508,9 @@ export function buildTower(input: TowerInput): Tower {
           }
         }
         const entered = c.days.some((d) => d.day === yesterday);
-        if (!entered && ms(c.createdOn) <= ms(yesterday) && ms(yesterday) >= ms(month)) {
+        const due = ms(c.createdOn) <= ms(yesterday) && ms(yesterday) >= ms(month);
+        // Campagne relevée automatiquement : sa dépense arrive seule.
+        if (!c.auto && !entered && due) {
           actions.push({ kind: "saisir", ...base, campaign: c.id, from: 0, to: 0 });
         }
       }

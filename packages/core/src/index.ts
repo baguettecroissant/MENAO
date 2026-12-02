@@ -94,6 +94,7 @@ export * from "./launch-plan";
 export * from "./launch-figures";
 export * from "./lead-targets";
 export * from "./control-tower";
+export * from "./ad-sync";
 export * from "./registry";
 export * from "./presentation-draft";
 export * from "./text-highlight";
