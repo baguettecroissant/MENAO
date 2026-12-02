@@ -15,6 +15,7 @@ test("prix des factures : fourniture reconnue mise à jour, article inconnu ajou
   test.setTimeout(90_000);
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("plombier-dispo@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);

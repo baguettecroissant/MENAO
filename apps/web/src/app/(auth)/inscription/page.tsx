@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { AuthPage } from "@/components/auth/auth-page";
 import { OAuthButtons } from "@/components/oauth-buttons";
-import { PageShell, TextLink } from "@/components/ui";
+import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { continueWithProvider } from "@/lib/auth/actions";
 import { oauthProviders } from "@/lib/auth/oauth";
@@ -8,16 +9,22 @@ import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = { title: `${fr.signUp.title} — MENAO` };
 
+const t = fr.authShell;
+
 export default function SignUpPage() {
   return (
-    <PageShell title={fr.signUp.title}>
-      <div className="mb-4">
-        <OAuthButtons providers={oauthProviders} action={continueWithProvider} />
-      </div>
+    <AuthPage
+      title={t.signUpTitle}
+      intro={t.signUpIntro}
+      context={t.context.signUp}
+      contextIcon="sparkles"
+      panel="nouveau"
+    >
+      <OAuthButtons providers={oauthProviders} action={continueWithProvider} />
       <SignUpForm />
-      <p className="mt-6 text-center">
+      <p className="text-center text-sm text-muted-foreground">
         {fr.signUp.haveAccount} <TextLink href="/connexion">{fr.signUp.signInLink}</TextLink>
       </p>
-    </PageShell>
+    </AuthPage>
   );
 }

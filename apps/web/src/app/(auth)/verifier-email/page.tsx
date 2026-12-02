@@ -1,11 +1,10 @@
-import { PageShell } from "@/components/ui";
+import { AuthPage } from "@/components/auth/auth-page";
 import { fr } from "@/i18n/fr";
 
 export default function VerifyEmailPage() {
   return (
-    <PageShell title={fr.verifyEmail.title}>
-      <p>{fr.verifyEmail.body}</p>
+    <AuthPage title={fr.verifyEmail.title} intro={fr.verifyEmail.body} panel="nouveau">
       <p className="text-sm text-muted-foreground">{fr.verifyEmail.spam}</p>
-    </PageShell>
+    </AuthPage>
   );
 }

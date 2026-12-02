@@ -2,7 +2,7 @@ import { homePathForRole, roleFromAppMetadata, signupPending } from "@menao/core
 import { safeRedirectPath } from "@menao/validation";
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
-import { PageShell } from "@/components/ui";
+import { AuthPage } from "@/components/auth/auth-page";
 import { fr } from "@/i18n/fr";
 import { signOut } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
@@ -36,18 +36,22 @@ export default async function CompleteSignupPage({ searchParams }: PageProps<"/f
   const provider = user.app_metadata.provider === "apple" ? "Apple" : "Google";
 
   return (
-    <PageShell title={t.title}>
-      <p className="mb-6 text-muted-foreground">{t.intro(provider, user.email ?? null)}</p>
+    <AuthPage
+      title={t.title}
+      intro={t.intro(provider, user.email ?? null)}
+      panel="nouveau"
+      proLine={false}
+    >
       <CompleteSignupForm
         next={next}
         firstName={profile?.first_name ?? ""}
         lastName={profile?.last_name ?? ""}
       />
-      <form action={signOut} className="mt-6 text-center">
+      <form action={signOut} className="text-center">
         <button type="submit" className="text-sm font-medium text-primary-strong underline">
           {t.notYou}
         </button>
       </form>
-    </PageShell>
+    </AuthPage>
   );
 }

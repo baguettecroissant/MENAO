@@ -14,6 +14,7 @@ test("partenaires : création, liens sans traceur, demande attribuée, réglages
   const admin = await staff.newPage();
   await admin.goto("/connexion");
   await admin.getByLabel("Adresse e-mail").fill("admin4@example.test");
+  await admin.getByRole("button", { name: "Continuer", exact: true }).click();
   await admin.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await admin.getByRole("button", { name: "Me connecter" }).click();
   await expect(admin).toHaveURL(/\/admin\/mfa\/activer$/);
