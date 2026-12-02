@@ -30,6 +30,7 @@ import { fr } from "@/i18n/fr";
 import { setTicketStatus } from "@/lib/admin/actions";
 import { takeTicket } from "@/lib/admin/ticket-actions";
 import { formatDay, formatDayTimeInline } from "@/lib/format";
+import { SplitView, useListBeside } from "../split-view";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -218,6 +219,32 @@ const THREADED: readonly string[] = [
  * fiches réservées aux admins ne s'affichent que pour eux.
  */
 export function TicketScreen({ params }: ScreenProps) {
+  const list = useListBeside("tickets", PATH);
+  return (
+    <SplitView
+      wide={list.wide}
+      title={fr.admin.nav.tickets}
+      allHref={list.href}
+      activeId={params.id ?? ""}
+      items={list.view?.rows.map((row) => {
+        const type = t.types[row.type as keyof typeof t.types] ?? row.type;
+        return {
+          id: row.ticket_id,
+          href: `${PATH}/${row.ticket_id}`,
+          title: row.subject ?? type,
+          detail: [row.subject ? type : null, row.declarant ?? row.contact_email]
+            .filter(Boolean)
+            .join(" · "),
+        };
+      })}
+    >
+      <TicketSheet params={params} />
+    </SplitView>
+  );
+}
+
+/** Fiche d'un ticket ; sur un grand écran, la boîte de réception reste à sa gauche (ADR 0422). */
+function TicketSheet({ params }: ScreenProps) {
   const { data } = useAdminView("tickets-fiche", params.id);
   const [now] = useState(() => new Date());
   if (data === undefined) return <PageLoading inMain />;

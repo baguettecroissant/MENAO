@@ -89,7 +89,7 @@ export function LaunchFiguresScreen({
   return (
     <>
       {/* 1. Artisans validés et objectif d'équipe. */}
-      <Card className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-4 min-[1800px]:col-span-2">
         <section aria-labelledby="valides" className="flex flex-col gap-4">
           <h2 id="valides" className="text-lg font-medium">
             {t.hero.title}
@@ -201,7 +201,7 @@ export function LaunchFiguresScreen({
       </Card>
 
       {/* 6. Couverture métier × zone. */}
-      <Card className="flex min-w-0 flex-col gap-4">
+      <Card className="flex min-w-0 flex-col gap-4 min-[1800px]:col-span-2">
         <section aria-labelledby="couverture" className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-1">
             <h2 id="couverture" className="text-[1.0625rem] font-medium">

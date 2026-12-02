@@ -12197,9 +12197,23 @@ export const fr = {
     // Demandes du mois face à la limite de la formule (F-139, ADR 0290).
     planLimit: (plan: string, received: number, limit: number) =>
       `Formule ${plan} : ${received} / ${limit} demandes`,
+    // Fiche à côté de sa liste, sur un grand écran (ADR 0422).
+    split: {
+      label: (list: string) => `Liste : ${list}`,
+      all: "Toute la liste",
+      empty: "Aucune ligne dans cette liste.",
+    },
     // Tour de contrôle des demandes (F-221, ADR 0420).
     tower: {
       title: "Tour de contrôle",
+      // Résumé sur la vue d'ensemble (ADR 0422).
+      summary: {
+        onTime: "Artisans à l'heure",
+        cellsLate: "Cases en retard",
+        advised: "Budget conseillé",
+        todo: "À faire aujourd'hui",
+        open: "Ouvrir la tour de contrôle",
+      },
       intro:
         "Chaque artisan en essai doit recevoir son objectif de demandes. La tour montre, métier par métier et secteur par secteur, qui est en retard et quelle publicité relancer.",
       unavailable: "La tour de contrôle n'est pas disponible pour le moment.",

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  COMMERCIAL_SECTORS,
   TOWER,
   type LeadStatus,
   type Tower,
@@ -26,6 +25,7 @@ import { useState } from "react";
 import { ButtonLink, StatusBadge, Tag, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth } from "@/lib/format";
+import { sectorName, tradeLabel } from "@/lib/admin/control-tower-text";
 import { SpendForm } from "./forms";
 
 const t = fr.admin.tower;
@@ -38,12 +38,6 @@ export type TowerLinks = {
   back: string;
   siteUrl: string;
 };
-
-export const sectorName = (number: number) =>
-  COMMERCIAL_SECTORS.find((s) => s.number === number)?.name ?? t.grid.otherSector;
-
-export const tradeLabel = (tower: Tower, code: string) =>
-  tower.trades.find((trade) => trade.code === code)?.label ?? code;
 
 const CELL_TONE: Record<TowerCellStatus, string> = {
   critique: "bg-danger-soft text-danger",

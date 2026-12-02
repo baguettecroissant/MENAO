@@ -65,7 +65,11 @@ export function LaunchFiguresTabScreen() {
         }
       />
       {data.figures ? (
-        <LaunchFiguresScreen figures={data.figures} coverage={data.coverage} />
+        // Deux colonnes sur un grand écran (ADR 0422) ; le chiffre héros et la couverture gardent
+        // toute la largeur.
+        <div className="grid items-start gap-6 min-[1800px]:grid-cols-2">
+          <LaunchFiguresScreen figures={data.figures} coverage={data.coverage} />
+        </div>
       ) : (
         <Alert tone="error">{tl.figures.error}</Alert>
       )}
