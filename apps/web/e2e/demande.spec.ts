@@ -97,6 +97,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const proPage = await pro.newPage();
   await proPage.goto("/connexion");
   await proPage.getByLabel("Adresse e-mail").fill("plombier-nice@example.test");
+  await proPage.getByRole("button", { name: "Continuer", exact: true }).click();
   await proPage.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await proPage.getByRole("button", { name: "Me connecter" }).click();
   await expect(proPage).toHaveURL(/\/pro\/tableau-de-bord$/);
@@ -934,6 +935,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const admin = await staff.newPage();
   await admin.goto("/connexion");
   await admin.getByLabel("Adresse e-mail").fill("admin3@example.test");
+  await admin.getByRole("button", { name: "Continuer", exact: true }).click();
   await admin.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await admin.getByRole("button", { name: "Me connecter" }).click();
   await expect(admin).toHaveURL(/\/admin\/mfa\/activer$/);

@@ -6,6 +6,7 @@ import { expect, test } from "./test";
 test("espace commercial : code, QR code, inscrits, guide terrain et cartes", async ({ page }) => {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("commercial@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   // Arrivée par « Bien démarrer » tant que le badge n'est pas obtenu (ADR 0394).

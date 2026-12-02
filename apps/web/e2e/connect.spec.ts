@@ -38,6 +38,7 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
   test.setTimeout(90_000);
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("paiement@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);

@@ -28,21 +28,27 @@ export function OAuthButtons({
   return (
     <div className="flex flex-col gap-4">
       {error && <Alert tone="error">{error}</Alert>}
-      <form action={action} className="flex flex-col gap-3" aria-label={t.group}>
+      <form action={action} className="flex flex-col gap-2" aria-label={t.group}>
         {next && <input type="hidden" name="next" value={next} />}
-        {providers.map((provider) => (
-          <ProviderButton key={provider} provider={provider} />
-        ))}
+        <p aria-hidden="true" className="text-sm font-semibold">
+          {t.continueWith}
+        </p>
+        <div className="flex gap-3">
+          {providers.map((provider) => (
+            <ProviderButton key={provider} provider={provider} />
+          ))}
+        </div>
       </form>
       <p className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        <span aria-hidden="true" className="h-px flex-1 bg-border-strong" />
         {t.orEmail}
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        <span aria-hidden="true" className="h-px flex-1 bg-border-strong" />
       </p>
     </div>
   );
 }
 
+/** Boutons côte à côte (ADR 0426) : nom court à l'écran, libellé complet pour les lecteurs d'écran. */
 function ProviderButton({ provider }: { provider: OAuthProvider }) {
   const { pending } = useFormStatus();
   const look =
@@ -55,10 +61,11 @@ function ProviderButton({ provider }: { provider: OAuthProvider }) {
       name="provider"
       value={provider}
       disabled={pending}
-      className={`inline-flex min-h-touch w-full items-center justify-center gap-3 rounded-button px-5 text-[0.9375rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${look} ${focusRing}`}
+      aria-label={t[provider]}
+      className={`inline-flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-full px-4 text-[0.9375rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${look} ${focusRing}`}
     >
       {provider === "google" ? <GoogleLogo /> : <AppleLogo />}
-      {t[provider]}
+      {t.short[provider]}
     </button>
   );
 }

@@ -144,6 +144,7 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await expect(page).toHaveURL(/\/connexion\?deconnexion=partout$/);
   await expect(page.getByText("Vous êtes déconnecté de tous vos appareils.")).toBeVisible();
   await page.getByLabel("Adresse e-mail").fill(newEmail);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill(newPassword);
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);

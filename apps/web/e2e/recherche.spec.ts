@@ -258,5 +258,5 @@ test("une session anonyme n'ouvre pas l'espace client", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}$`), { timeout: 30_000 });
   await page.goto("/mon-espace");
   await expect(page).toHaveURL(/\/connexion/);
-  await expect(page.getByRole("heading", { name: "Me connecter" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bon retour parmi nous" })).toBeVisible();
 });

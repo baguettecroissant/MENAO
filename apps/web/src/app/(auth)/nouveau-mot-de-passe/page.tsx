@@ -1,11 +1,11 @@
-import { PageShell } from "@/components/ui";
+import { AuthPage } from "@/components/auth/auth-page";
 import { fr } from "@/i18n/fr";
 import { NewPasswordForm } from "./new-password-form";
 
 export default function NewPasswordPage() {
   return (
-    <PageShell title={fr.resetPassword.title}>
+    <AuthPage title={fr.resetPassword.title} proLine={false}>
       <NewPasswordForm />
-    </PageShell>
+    </AuthPage>
   );
 }

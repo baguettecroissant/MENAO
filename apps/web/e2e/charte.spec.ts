@@ -8,6 +8,7 @@ test("artisan déjà inscrit : charte demandée à l'entrée de l'espace pro, pu
 }) => {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("charte@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/charte$/);

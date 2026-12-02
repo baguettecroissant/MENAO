@@ -10,6 +10,7 @@ test("parrainage : lien d'un artisan validé, code appliqué à l'inscription, s
   test.setTimeout(120_000);
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("valide@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
@@ -53,6 +54,7 @@ test("parrainage : lien d'un artisan validé, code appliqué à l'inscription, s
   const admin = await staff.newPage();
   await admin.goto("/connexion");
   await admin.getByLabel("Adresse e-mail").fill("admin5@example.test");
+  await admin.getByRole("button", { name: "Continuer", exact: true }).click();
   await admin.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await admin.getByRole("button", { name: "Me connecter" }).click();
   await expect(admin).toHaveURL(/\/admin\/mfa\/activer$/);

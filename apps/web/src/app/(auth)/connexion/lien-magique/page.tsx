@@ -1,15 +1,15 @@
-import { PageShell, TextLink } from "@/components/ui";
+import { AuthPage } from "@/components/auth/auth-page";
+import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { MagicLinkForm } from "./magic-link-form";
 
 export default function MagicLinkPage() {
   return (
-    <PageShell title={fr.magicLink.title}>
-      <p className="mb-4">{fr.magicLink.intro}</p>
+    <AuthPage title={fr.magicLink.title} intro={fr.magicLink.intro}>
       <MagicLinkForm />
-      <p className="mt-6 text-center">
+      <p className="text-center text-sm">
         <TextLink href="/connexion">{fr.magicLink.back}</TextLink>
       </p>
-    </PageShell>
+    </AuthPage>
   );
 }

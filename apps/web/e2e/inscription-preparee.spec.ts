@@ -12,6 +12,7 @@ test("inscription préparée : le conseiller prépare, l'artisan ouvre son lien 
   await mockCompanySearch(page, siret);
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("commercial@example.test");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/commercial\/demarrer\?arrivee=1$/);
