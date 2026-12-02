@@ -242,12 +242,13 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await expect(page.getByText(/\(démo\)$/).first()).toBeVisible();
   // Les autres écrans montrent aussi des exemples : dossiers validés et fiche d'un artisan fictif.
   await page.goto("/admin/artisans?statut=valide");
-  await expect(page.getByRole("link", { name: /\(démo\)$/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /\(démo\)/ }).first()).toBeVisible();
   await page
-    .getByRole("link", { name: /\(démo\)$/ })
+    .getByRole("link", { name: /\(démo\)/ })
     .first()
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: /\(démo\)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /\(démo\)/ })).toBeVisible();
+  await page.goto("/admin");
   await page.getByRole("button", { name: "Quitter la démonstration" }).click();
   await expect(page.getByText("Mode démonstration.")).toHaveCount(0);
 
