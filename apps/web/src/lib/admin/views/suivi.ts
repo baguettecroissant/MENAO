@@ -1,5 +1,5 @@
 import "server-only";
-import { parseChantierStage, parseProjectFilter, chantiersByStage } from "@menao/core";
+import { buildTower, chantiersByStage, parseChantierStage, parseProjectFilter } from "@menao/core";
 import {
   chantierCounts,
   getChantierDetail,
@@ -28,6 +28,8 @@ import {
   parseTicketFilter,
   ticketCounts,
 } from "../tickets";
+import { getControlTower } from "../control-tower";
+import { towerSummary } from "../control-tower-text";
 import type { AdminLoader, AdminSearch, AdminSpace } from "./types";
 
 /**
@@ -42,7 +44,7 @@ const queryOf = (search: AdminSearch) => search.q?.trim() || null;
 
 /** Accueil (F-58, ADR 0045) : vue d'ensemble ; le pôle (`?pole=`) est lu par l'écran. */
 async function loadHome({ supabase }: AdminSpace) {
-  const [overview, activity, todo, newArtisans, leads, paceAlerts] = await Promise.all([
+  const [overview, activity, todo, newArtisans, leads, paceAlerts, tower] = await Promise.all([
     getOverview(supabase),
     getActivity(supabase),
     getTodo(supabase),
@@ -51,6 +53,8 @@ async function loadHome({ supabase }: AdminSpace) {
     getLeadTargets(supabase),
     // Conseillers deux semaines sous la moitié de leur objectif (ADR 0381).
     getPaceAlerts(supabase),
+    // Tour de contrôle des demandes : résumé du mois (ADR 0422).
+    getControlTower(supabase),
   ]);
   return {
     overview,
@@ -59,6 +63,7 @@ async function loadHome({ supabase }: AdminSpace) {
     newArtisans,
     leadAlerts: leads?.artisans.filter((a) => a.alerts.length > 0).length ?? 0,
     paceAlerts,
+    tower: tower ? towerSummary(buildTower(tower)) : null,
   };
 }
 

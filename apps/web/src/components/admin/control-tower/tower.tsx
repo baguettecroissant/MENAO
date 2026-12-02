@@ -5,7 +5,6 @@ import {
   TOWER,
   buildTower,
   type Tower,
-  type TowerAction,
   type TowerActionKind,
   type TowerInput,
 } from "@menao/core";
@@ -30,15 +29,8 @@ import { FilterChips } from "@/components/admin/list-controls";
 import { Alert, Card, CardTitle, StatusBadge, TextLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { CampaignForm, SpendForm, TowerSettingsForm } from "./forms";
-import {
-  CampaignCard,
-  CellPanel,
-  TowerCurve,
-  TowerGrid,
-  sectorName,
-  tradeLabel,
-  type TowerLinks,
-} from "./parts";
+import { sectorName, towerActionText, tradeLabel } from "@/lib/admin/control-tower-text";
+import { CampaignCard, CellPanel, TowerCurve, TowerGrid, type TowerLinks } from "./parts";
 
 const t = fr.admin.tower;
 const months = fr.admin.leads;
@@ -113,27 +105,6 @@ function Kpi({
       <dd className="text-[0.8125rem] text-muted-foreground">{hint}</dd>
     </div>
   );
-}
-
-function actionText(action: TowerAction, tower: Tower): string {
-  const a = t.actions;
-  const campaign = tower.campaigns.find((c) => c.id === action.campaign);
-  switch (action.kind) {
-    case "couper":
-      return a.couper(campaign?.name ?? "", t.euros(campaign?.costPerRequest ?? 0));
-    case "creer":
-      return a.creer(t.euros(action.to));
-    case "activer":
-      return a.activer(t.euros(action.to));
-    case "monter":
-      return a.monter(t.euros(action.from), t.euros(action.to));
-    case "baisser":
-      return a.baisser(t.euros(action.from), t.euros(action.to));
-    case "saisir":
-      return a.saisir(campaign?.name ?? "");
-    case "pause":
-      return a.pause;
-  }
 }
 
 /**
@@ -330,7 +301,7 @@ export function ControlTower({
                                 {tradeLabel(tower, action.trade)} · {sectorName(action.sector)}
                               </span>
                               <span className="text-sm text-muted-foreground">
-                                {actionText(action, tower)}
+                                {towerActionText(action, tower)}
                               </span>
                             </span>
                             {action.behind > 0 && (
@@ -368,7 +339,7 @@ export function ControlTower({
             </Card>
           </div>
 
-          <Card className="xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto">
+          <Card className="xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6.5rem)] xl:overflow-y-auto">
             {selected ? (
               <CellPanel tower={tower} cell={selected} links={links} />
             ) : (
@@ -476,7 +447,7 @@ function CampaignsTab({ tower, links }: { tower: Tower; links: TowerLinks }) {
       </div>
 
       {!tower.closed && (
-        <Card className="flex flex-col gap-4 xl:sticky xl:top-6">
+        <Card className="flex flex-col gap-4 xl:sticky xl:top-20">
           <CardTitle title={t.spend.title} description={t.spend.lead} />
           <SpendForm
             campaigns={spendable}

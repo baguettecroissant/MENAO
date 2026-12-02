@@ -20,6 +20,7 @@ import { formatDay, formatDayTime } from "@/lib/format";
 import { DocumentsSection } from "@/app/admin/(app)/artisans/[id]/documents-section";
 import { DecisionForm } from "@/app/admin/(app)/artisans/[id]/review-forms";
 import { adminRefreshRge, verifyCertification } from "@/lib/admin/actions";
+import { SplitView, useListBeside } from "../split-view";
 import { useAdminView } from "../use-admin-view";
 import {
   CertificationRgeHint,
@@ -45,6 +46,27 @@ const docT = fr.pro.onboarding.documents;
 type RgeStatus = keyof typeof t.rgeStatus;
 
 export function ArtisanScreen({ params }: ScreenProps) {
+  const list = useListBeside("artisans", "/admin/artisans");
+  return (
+    <SplitView
+      wide={list.wide}
+      title={fr.admin.nav.artisans}
+      allHref={list.href}
+      activeId={params.id ?? ""}
+      items={list.view?.rows.map((row) => ({
+        id: row.id,
+        href: `/admin/artisans/${row.id}`,
+        title: row.name,
+        detail: row.detail,
+      }))}
+    >
+      <ArtisanFiche params={params} />
+    </SplitView>
+  );
+}
+
+/** Fiche d'un artisan ; sur un grand écran, la liste des dossiers reste à sa gauche (ADR 0422). */
+function ArtisanFiche({ params }: ScreenProps) {
   const search = useSearchParams();
   const { data: view } = useAdminView("artisans-fiche", params.id);
   if (view === undefined) return <PageLoading inMain />;

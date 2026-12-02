@@ -30,6 +30,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { TowerSummary } from "@/lib/admin/control-tower-text";
 import type { ActivityItem, NewArtisans, Overview, Todo } from "@/lib/admin/overview";
 import { formatDay, formatTimeAgo } from "@/lib/format";
 import { MoneyFigures } from "@/components/pro/money-figures";
@@ -237,6 +238,7 @@ export function OverviewScreen({
   newArtisans = null,
   leadAlerts = 0,
   paceAlerts = 0,
+  tower = null,
   now,
   pole = null,
   basePath = "/admin",
@@ -250,6 +252,8 @@ export function OverviewScreen({
   leadAlerts?: number;
   /** Conseillers en « point à prévoir » (ADR 0381). */
   paceAlerts?: number;
+  /** Résumé de la tour de contrôle des demandes (ADR 0422). */
+  tower?: TowerSummary | null;
   now: Date;
   /** Pôle choisi dans les filtres (`?pole=`), ou tous. */
   pole?: AdminPole | null;
@@ -359,7 +363,8 @@ export function OverviewScreen({
         ]}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      {/* Grand écran (ADR 0422) : trois colonnes, la tour de contrôle et les chiffres au milieu. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] min-[1800px]:grid-cols-[minmax(0,1fr)_25rem_22rem]">
         <section aria-labelledby="a-traiter" className="flex min-w-0 flex-col gap-3">
           <h2 id="a-traiter" className="text-xl">
             {todoT.title}
@@ -429,8 +434,11 @@ export function OverviewScreen({
           )}
         </section>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="activite" className={sheetCard}>
+        <div className="flex min-w-0 flex-col gap-6 min-[1800px]:contents">
+          <section
+            aria-labelledby="activite"
+            className={`${sheetCard} min-[1800px]:col-start-3 min-[1800px]:row-start-1`}
+          >
             <h2 id="activite" className="text-lg">
               {t.activity.title}
             </h2>
@@ -443,17 +451,82 @@ export function OverviewScreen({
               {t.activity.seeAll} →
             </Link>
           </section>
-          <section aria-labelledby="chiffres" className="flex flex-col gap-3">
-            <div className="flex flex-col gap-0.5">
-              <h2 id="chiffres" className="text-lg">
-                {t.figures.title}
-              </h2>
-              <p className="text-xs text-muted-foreground">{t.figures.intro}</p>
-            </div>
-            <KeyFigures overview={o} newArtisans={newArtisans} />
-          </section>
+          <div className="flex min-w-0 flex-col gap-6 min-[1800px]:col-start-2 min-[1800px]:row-start-1">
+            {tower && <TowerSummaryCard tower={tower} />}
+            <section aria-labelledby="chiffres" className="flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h2 id="chiffres" className="text-lg">
+                  {t.figures.title}
+                </h2>
+                <p className="text-xs text-muted-foreground">{t.figures.intro}</p>
+              </div>
+              <KeyFigures overview={o} newArtisans={newArtisans} />
+            </section>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Résumé de la tour de contrôle des demandes (ADR 0420, 0422) : artisans à l'heure, cases en
+ * retard, budget conseillé et premières actions du jour.
+ */
+function TowerSummaryCard({ tower }: { tower: TowerSummary }) {
+  const tt = fr.admin.tower;
+  const figures = [
+    [tt.summary.onTime, tt.grid.ratio(tt.count(tower.onTime), tt.count(tower.tracked))],
+    [tt.summary.cellsLate, tt.count(tower.cellsLate)],
+    [tt.summary.advised, tt.perDayShort(tt.eurosRound(tower.advisedDaily))],
+  ] as const;
+  return (
+    <section aria-labelledby="tour-de-controle" className={sheetCard}>
+      <h2 id="tour-de-controle" className="text-lg">
+        {tt.title}
+      </h2>
+      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-input border border-border bg-border">
+        {figures.map(([label, value], i) => (
+          <div key={label} className="flex flex-col gap-1 bg-surface px-3 py-2.5">
+            <dt className="text-xs leading-tight text-muted-foreground">{label}</dt>
+            <dd
+              className={`text-lg leading-none font-bold tabular-nums ${i === 1 && tower.cellsLate > 0 ? "text-warning" : ""}`}
+            >
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-col gap-1">
+        <h3 className="font-sans text-sm font-bold">{tt.summary.todo}</h3>
+        {tower.actions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{tt.actions.none}</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {tower.actions.map((action) => (
+              <li key={`${action.cell}:${action.text}`}>
+                <Link
+                  href={`/admin/tour-de-controle?case=${encodeURIComponent(action.cell)}` as Route}
+                  prefetch={false}
+                  className="flex flex-col gap-0.5 py-2 hover:underline"
+                >
+                  <span className="text-sm font-semibold">{action.place}</span>
+                  <span className="text-sm text-muted-foreground">{action.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {tower.more > 0 && (
+          <p className="text-xs text-muted-foreground">{tt.actions.more(tower.more)}</p>
+        )}
+      </div>
+      <Link
+        href={"/admin/tour-de-controle" as Route}
+        className="self-start text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
+      >
+        {tt.summary.open} →
+      </Link>
+    </section>
   );
 }

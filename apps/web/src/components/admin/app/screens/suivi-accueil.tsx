@@ -35,6 +35,7 @@ export function AdminHomeScreen() {
       newArtisans={data.newArtisans}
       leadAlerts={data.leadAlerts}
       paceAlerts={data.paceAlerts}
+      tower={data.tower}
       now={new Date(dataUpdatedAt)}
       pole={pole}
     />
