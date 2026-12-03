@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { QrSvg } from "@/components/pro/share-card";
 import { fr } from "@/i18n/fr";
+import type { QrData } from "@/lib/qr";
 
 const t = fr.commercialField.show;
 const calc = fr.pro.landing.calculator;
@@ -38,7 +39,7 @@ export function ShowArtisan({
   initialTab: ShowTab;
   plans: Plan[];
   link: string | null;
-  qr: { size: number; path: string } | null;
+  qr: QrData | null;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<ShowTab>(initialTab);

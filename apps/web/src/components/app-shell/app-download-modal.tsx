@@ -4,6 +4,8 @@ import { CalendarCheck, FileSignature, MessagesSquare, Smartphone, X } from "luc
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/brand/logo";
 import { fr } from "@/i18n/fr";
+import { BrandQr } from "@/components/brand/brand-qr";
+import type { QrData } from "@/lib/qr";
 
 const t = fr.appDownload;
 const SEEN_KEY = "menao-fenetre-application-vue";
@@ -27,7 +29,7 @@ export function AppDownloadModal({
   appStoreUrl,
   playStoreUrl,
 }: {
-  qr: { size: number; path: string };
+  qr: QrData;
   appStoreUrl: string | null;
   playStoreUrl: string | null;
 }) {
@@ -100,15 +102,11 @@ export function AppDownloadModal({
           </ul>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <figure className="flex flex-col items-center gap-1.5">
-              <svg
-                viewBox={`0 0 ${qr.size} ${qr.size}`}
-                role="img"
-                aria-label={t.qrAlt}
-                className="size-32 rounded-input border border-border bg-white"
-                shapeRendering="crispEdges"
-              >
-                <path d={qr.path} fill="#111728" />
-              </svg>
+              <BrandQr
+                qr={qr}
+                label={t.qrAlt}
+                className="size-32 rounded-input border border-border"
+              />
               <figcaption className="text-xs text-muted-foreground">{t.scan}</figcaption>
             </figure>
             <div className="flex flex-col gap-2">

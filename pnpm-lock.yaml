@@ -252,9 +252,9 @@ importers:
       server-only:
         specifier: 0.0.1
         version: 0.0.1
-      toqr:
-        specifier: 0.1.1
-        version: 0.1.1
+      uqr:
+        specifier: 0.1.2
+        version: 0.1.2
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -6858,6 +6858,9 @@ packages:
     peerDependencies:
       browserslist: '>= 4.21.0'
 
+  uqr@0.1.2:
+    resolution: {integrity: sha512-MJu7ypHq6QasgF5YRTjqscSzQp/W11zoUk6kvmlH+fmWEs63Y0Eib13hYFwAzagRJcVY8WVnlV+eBDUGMJ5IbA==}
+
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
 
@@ -11094,7 +11097,7 @@ snapshots:
 
   babel-plugin-react-compiler@1.0.0:
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.14
 
   babel-plugin-react-native-web@0.21.4: {}
 
@@ -14758,6 +14761,8 @@ snapshots:
       browserslist: 4.29.5
       escalade: 3.2.0
       picocolors: 1.1.1
+
+  uqr@0.1.2: {}
 
   uri-js@4.4.1:
     dependencies:

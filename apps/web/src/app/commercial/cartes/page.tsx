@@ -40,7 +40,7 @@ export default async function CommercialCardsPage() {
           host,
         }
       : null;
-  const qr = link ? qrSvg(link) : null;
+  const qr = link ? qrSvg(link, { withCompact: true }) : null;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:p-0">

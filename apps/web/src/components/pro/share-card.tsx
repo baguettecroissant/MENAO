@@ -12,13 +12,16 @@ import { useRef, useState } from "react";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { BrandQr } from "@/components/brand/brand-qr";
+import type { QrData } from "@/lib/qr";
 
 const h = fr.pro.hub;
 const s = h.share;
 const t = h.referral;
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
 
-type Qr = { size: number; path: string };
+type Qr = QrData;
+const EMPTY_QR: Qr = { size: 0, path: "", eyes: [], logo: { at: 0, side: 0 } };
 type Tab = "card" | "referral";
 
 const STEP_TONE: Record<ReferralStep, string> = {
@@ -145,7 +148,7 @@ export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProp
               {full === "card" ? card?.name : s.fullscreen.referral}
             </h3>
             <QrSvg
-              qr={(full === "card" ? card?.qr : referral?.qr) ?? { size: 0, path: "" }}
+              qr={(full === "card" ? card?.qr : referral?.qr) ?? EMPTY_QR}
               label={full === "card" ? s.card.qrAlt : t.qrAlt}
               className="aspect-square w-full max-w-[22rem]"
             />
@@ -359,17 +362,7 @@ function QrTile({ qr, label, onExpand }: { qr: Qr; label: string; onExpand: () =
 }
 
 export function QrSvg({ qr, label, className }: { qr: Qr; label: string; className: string }) {
-  return (
-    <svg
-      viewBox={`0 0 ${qr.size} ${qr.size}`}
-      role="img"
-      aria-label={label}
-      className={`bg-white ${className}`}
-      shapeRendering="crispEdges"
-    >
-      <path d={qr.path} fill="#111728" />
-    </svg>
-  );
+  return <BrandQr qr={qr} label={label} className={className} />;
 }
 
 /** « Copier le lien » ; le lien reste sélectionnable si le navigateur refuse la copie. */
