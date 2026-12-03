@@ -18,7 +18,8 @@ export function NotificationBell({
   collapsed = false,
 }: {
   /** « sidebar » : ligne du menu latéral, sur ordinateur (ADR 0262). */
-  variant?: "icon" | "sidebar";
+  /** « floating » : pastille posée sur la page, sans barre du haut (ADR 0428). */
+  variant?: "icon" | "sidebar" | "floating";
   collapsed?: boolean;
 } = {}) {
   const pathname = usePathname();
@@ -74,7 +75,7 @@ export function NotificationBell({
     <Link
       href="/notifications"
       aria-label={t.bell(count)}
-      className="relative inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+      className={`relative inline-flex size-11 items-center justify-center rounded-full text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${variant === "floating" ? "border border-border bg-surface/95 shadow-raised backdrop-blur" : "hover:bg-background"}`}
     >
       <Bell aria-hidden="true" className="size-5" />
       {count > 0 && (

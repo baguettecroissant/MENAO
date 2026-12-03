@@ -1,6 +1,7 @@
 "use client";
 
 import type { Route } from "next";
+import { Eye } from "lucide-react";
 import Link from "next/link";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { CommercialAlertSettingsCard } from "@/components/admin/commercial-alert-settings";
@@ -17,8 +18,9 @@ import {
 import { ProspectImport } from "@/components/admin/prospect-import";
 import { SettingsLink, settingEuros } from "@/components/admin/settings";
 import { PageLoading } from "@/components/page-loading";
-import { Alert, Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
+import { Alert, Card, CardTitle, StatusBadge, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { COMMERCIAL_DEMO_STAFF_PATH } from "@/lib/commercial/demo-cookie";
 import { formatDayTimeInline } from "@/lib/format";
 import { useAdminView } from "../use-admin-view";
 
@@ -48,6 +50,18 @@ export function CommercialsScreen() {
         current="commercials"
         intro={fr.admin.tabs.contributors.intro}
         lead={t.intro}
+        aside={
+          // Route qui pose le cookie de la démo : navigation complète, dans un nouvel onglet.
+          <a
+            href={COMMERCIAL_DEMO_STAFF_PATH}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClasses({ variant: "secondary", block: false })}
+          >
+            <Eye aria-hidden="true" className="size-4" />
+            {fr.commercialDemo.admin.staffOpen}
+          </a>
+        }
       />
       {v.amountsNotSet && <Alert tone="info">{tr.settings.notSet}</Alert>}
       {v.onboarding && <CommercialOnboardingCard rows={v.onboarding} />}

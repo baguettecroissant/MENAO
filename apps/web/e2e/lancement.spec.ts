@@ -113,6 +113,18 @@ test("lancement : vue d'équipe, import du plan, tableau d'un membre, chiffres e
   await expect(flyer.getByText(/\/p\/e2e-flyer\/pro$/).first()).toBeVisible();
   await expect(flyer.getByRole("button", { name: "Copier le lien" })).toBeVisible();
   await capture(page, "lancement-codes");
+
+  // Démo de l'espace commercial ouverte depuis le back-office (ADR 0428) : sans le lien public.
+  await page.goto("/admin/commerciaux");
+  const [demo] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page.getByRole("link", { name: "Voir l'espace commercial en démonstration" }).click(),
+  ]);
+  await expect(demo).toHaveURL(/\/commercial$/);
+  await expect(demo.getByText("Démo de l'espace conseiller MENAO.")).toBeVisible();
+  await demo.getByRole("link", { name: "Quitter la démo" }).click();
+  await expect(demo).toHaveURL(/\/admin\/commerciaux$/);
+  await demo.close();
 });
 
 test("mon planning : le commercial voit ses tâches et celles de l'équipe, et coche les siennes", async ({
