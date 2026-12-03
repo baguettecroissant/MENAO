@@ -3410,9 +3410,19 @@ export const fr = {
       open: "Vous ne savez pas comment décrire votre problème, ou vous avez une question ?",
       openAction: "Demandez à l'assistant",
       // Bulle sur les pages d'information du site.
-      bubbleLabel: "Poser une question à l'assistant MENAO",
+      bubbleLabel: "Poser une question à Clara, l'assistante MENAO",
       bubbleTitle: "Une question ?",
-      title: "Assistant MENAO",
+      // Message d'accroche de la bulle (ADR 0430) : une fois par visite, sur le site public.
+      teaser: {
+        name: "Clara · MENAO",
+        text: "Bonjour ! Besoin d'aide pour vos travaux ?",
+        // Les deux premiers raccourcis sont envoyés comme première question ; le dernier ouvre la fenêtre.
+        ask: ["Décrire mes travaux", "Trouver un artisan"],
+        open: "Poser une question",
+        close: "Fermer le message de Clara",
+        typing: "Clara écrit…",
+      },
+      title: "Clara",
       subtitle: "IA · répond en quelques secondes",
       close: "Fermer l'assistant",
       greeting:
@@ -7273,7 +7283,7 @@ export const fr = {
       title: "Aide et support",
       subtitle: "Posez votre question : l'assistant connaît votre espace et votre compte.",
       assistantTitle: "Posez votre question",
-      speaker: "Assistant MENAO",
+      speaker: "Clara",
       knows: "Connaît votre espace et votre compte",
       // Guides pas à pas de la colonne de droite (refonte « Nette », ADR 0253).
       guidesTitle: "Guides pas à pas",
@@ -10056,8 +10066,8 @@ export const fr = {
           "L'appel n'a pas pu démarrer. Vérifiez que le micro est autorisé pour ce site, puis réessayez.",
       },
       open: "Une question ?",
-      openLabel: "Poser une question à l'assistant MENAO",
-      title: "Assistant MENAO",
+      openLabel: "Poser une question à Clara, l'assistante MENAO",
+      title: "Clara",
       subtitle: "IA · répond en quelques secondes",
       close: "Fermer l'assistant",
       greeting:

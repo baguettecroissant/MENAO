@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, X } from "lucide-react";
-import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { focusRing, inputClasses } from "@/components/ui";
 import { AssistantAvatar } from "./assistant-avatar";
 
@@ -11,34 +11,158 @@ import { AssistantAvatar } from "./assistant-avatar";
  * questions à poser d'un toucher, points « en train d'écrire », champ de saisie, bulle d'ouverture.
  */
 
-/** Bulle ronde en bas à droite : l'avatar de l'assistant (ADR 0272), apparition douce, halo discret. */
+/** Message d'accroche de la bulle : nom, phrase et raccourcis (un toucher ouvre la fenêtre). */
+export type AssistantTeaser = {
+  name: string;
+  text: string;
+  chips: readonly string[];
+  closeLabel: string;
+  typingLabel: string;
+  onPick: (chip: string) => void;
+};
+
+const TEASER_SEEN = "menao-clara-accroche";
+
+/**
+ * Bulle de Clara en bas à droite (ADR 0430) : elle dépasse du cercle, monte, salue une fois, puis
+ * ne garde qu'une respiration légère. Avec `teaser`, elle écrit ensuite son message d'accroche,
+ * une seule fois par visite. Animations réduites : tout est affiché sans mouvement.
+ */
 export function AssistantBubble({
   label,
   title,
   onOpen,
+  teaser,
 }: {
   label: string;
   title: string;
   onOpen: () => void;
+  teaser?: AssistantTeaser;
 }) {
+  const [waving, setWaving] = useState(false);
+  const [teaserStep, setTeaserStep] = useState<"off" | "typing" | "text">("off");
+  const wantsTeaser = teaser !== undefined;
+
+  useEffect(() => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let seen = false;
+    try {
+      seen = window.sessionStorage.getItem(TEASER_SEEN) === "1";
+    } catch {
+      // Stockage indisponible : l'accroche s'affiche, sans mémoire.
+    }
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    if (!calm) {
+      later(() => setWaving(true), 1600);
+      later(() => setWaving(false), 3400);
+    }
+    if (wantsTeaser && !seen) {
+      later(() => setTeaserStep(calm ? "text" : "typing"), calm ? 1200 : 3600);
+      later(() => {
+        setTeaserStep("text");
+        try {
+          window.sessionStorage.setItem(TEASER_SEEN, "1");
+        } catch {
+          // Sans stockage, rien à retenir.
+        }
+      }, 4700);
+    }
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [wantsTeaser]);
+
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={label}
-      title={title}
-      className={`animate-menao-bubble-in group fixed right-4 bottom-4 z-40 inline-flex size-14 items-center justify-center rounded-pill bg-primary-soft shadow-[0_10px_28px_rgb(72_105_246/0.45)] ring-2 ring-white transition-transform duration-200 hover:scale-105 active:scale-95 sm:right-6 sm:bottom-6 ${focusRing}`}
-    >
-      {/* Halo discret : trois pulsations après l'arrivée, puis plus rien. */}
-      <span
-        aria-hidden="true"
-        className="animate-menao-halo pointer-events-none absolute inset-0 rounded-pill bg-primary"
-      />
-      <AssistantAvatar
-        blink
-        className="relative size-14 transition-transform duration-200 group-hover:-rotate-6"
-      />
-    </button>
+    <div className="pointer-events-none fixed right-4 bottom-4 z-40 flex items-end gap-3 sm:right-6 sm:bottom-6">
+      {teaser && teaserStep !== "off" && (
+        <div className="animate-menao-teaser pointer-events-auto relative mb-2 w-[min(18rem,calc(100vw-7.5rem))] rounded-[1.125rem] rounded-br-md bg-surface px-4 py-3.5 text-left shadow-[0_1px_2px_rgb(17_23_40/0.08),0_14px_36px_rgb(17_23_40/0.16)]">
+          <button
+            type="button"
+            onClick={() => setTeaserStep("off")}
+            aria-label={teaser.closeLabel}
+            className={`absolute -top-2.5 -left-2.5 inline-flex size-7 items-center justify-center rounded-pill bg-foreground text-white ${focusRing}`}
+          >
+            <X aria-hidden="true" className="size-3.5" />
+          </button>
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+            <span aria-hidden="true" className="size-1.5 rounded-pill bg-[#22c55e]" />
+            {teaser.name}
+          </p>
+          <div aria-live="polite" className="mt-1 min-h-[1.3125rem]">
+            {teaserStep === "typing" ? (
+              <Typing label={teaser.typingLabel} bare />
+            ) : (
+              <button
+                type="button"
+                onClick={onOpen}
+                className={`rounded-md text-left text-[0.9375rem] leading-snug font-medium ${focusRing}`}
+              >
+                {teaser.text}
+              </button>
+            )}
+          </div>
+          {teaserStep === "text" && teaser.chips.length > 0 && (
+            <div className="mt-2.5 hidden flex-wrap gap-1.5 sm:flex">
+              {teaser.chips.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => teaser.onPick(chip)}
+                  className={`animate-menao-fade-up rounded-pill bg-primary-soft px-3 py-1.5 text-[0.8125rem] font-semibold text-primary hover:bg-primary/15 ${focusRing}`}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={label}
+        title={title}
+        className={`animate-menao-bubble-in group pointer-events-auto relative size-16 shrink-0 rounded-pill transition-transform duration-200 active:scale-95 ${focusRing}`}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-pill shadow-[0_12px_30px_rgb(72_105_246/0.45)]"
+        />
+        <span aria-hidden="true" className="menao-clara-ring absolute -inset-1 rounded-pill" />
+        <span aria-hidden="true" className="absolute -inset-px rounded-pill bg-white" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0.5 rounded-pill bg-[radial-gradient(120%_120%_at_30%_15%,#7f98fa_0%,#4869f6_45%,#2f49c9_100%)]"
+        />
+        {/* Clara dépasse du cercle ; quand elle salue, elle monte et sa main sort à gauche. */}
+        <span
+          aria-hidden="true"
+          className="menao-clara-cut pointer-events-none absolute bottom-0.5 left-1/2 -ml-16 h-[8.375rem] w-32 overflow-hidden"
+        >
+          {/* eslint-disable @next/next/no-img-element -- petits fichiers statiques, sans optimisation. */}
+          <img
+            src="/assistant/clara.webp"
+            alt=""
+            width={276}
+            height={276}
+            className={`menao-clara-pose absolute -bottom-2.5 left-1/2 w-[5.75rem] max-w-none ${waving ? "invisible" : ""}`}
+          />
+          {waving && (
+            <img
+              src="/assistant/clara-salut.webp"
+              alt=""
+              width={336}
+              height={275}
+              className="menao-clara-wave absolute -bottom-2.5 left-1/2 -ml-2.5 w-28 max-w-none"
+            />
+          )}
+          {/* eslint-enable @next/next/no-img-element */}
+        </span>
+        <span
+          aria-hidden="true"
+          className="absolute right-0 bottom-0.5 size-4 rounded-pill border-[3px] border-white bg-[#22c55e]"
+        />
+      </button>
+    </div>
   );
 }
 export function AssistantDialog({
@@ -82,7 +206,7 @@ export function AssistantDialog({
       className="animate-menao-assistant fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-surface text-left sm:inset-auto sm:right-6 sm:bottom-6 sm:h-auto sm:max-h-[min(42rem,85dvh)] sm:w-[25rem] sm:rounded-card sm:border sm:border-border sm:shadow-raised"
     >
       <header className="flex items-center gap-3 bg-[linear-gradient(120deg,#0b1438_0%,#1a2b85_50%,#4869f6_100%)] px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white">
-        <AssistantAvatar blink className="size-10 shrink-0 ring-2 ring-white/25" />
+        <AssistantAvatar className="size-10 shrink-0 ring-2 ring-white/25" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 id={`${id}-title`} className="font-medium">
             {title}
@@ -173,11 +297,15 @@ export function Chips({
 }
 
 /** « L'assistant écrit… » : trois points qui s'animent (fixes si les animations sont réduites). */
-export function Typing({ label }: { label: string }) {
+export function Typing({ label, bare = false }: { label: string; bare?: boolean }) {
   return (
     <p
       role="status"
-      className="animate-menao-fade-up flex items-center gap-1 self-start rounded-card rounded-bl-md bg-background px-4 py-3.5"
+      className={
+        bare
+          ? "flex items-center gap-1 py-1.5"
+          : "animate-menao-fade-up flex items-center gap-1 self-start rounded-card rounded-bl-md bg-background px-4 py-3.5"
+      }
     >
       <span className="sr-only">{label}</span>
       {[0, 150, 300].map((delay) => (
