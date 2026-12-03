@@ -4,8 +4,10 @@ import {
   parisDay,
   parseAiAgents,
   parseClientReminders,
+  parseLaunchOffer,
   planChoiceOpen,
   planMonthlyRequests,
+  strikePriceCents,
   subscriptionTermSummary,
 } from "@menao/core";
 import type { Route } from "next";
@@ -51,7 +53,7 @@ async function PlanStepContent({ searchParams }: PageProps<"/pro/onboarding/form
   const { data: plans } = await supabase
     .from("plans")
     .select(
-      "code, nom, accroche, prix_mensuel_ht_centimes, avantages, ouverte, recommandee, limites",
+      "code, nom, accroche, prix_mensuel_ht_centimes, prix_reference_ht_centimes, avantages, ouverte, recommandee, limites",
     )
     .order("ordre");
 
@@ -280,6 +282,9 @@ async function PlanStepContent({ searchParams }: PageProps<"/pro/onboarding/form
   if (!paymentsOpen) return <PaymentsSoonCard />;
 
   const openPlans = (plans ?? []).filter((p) => p.ouverte);
+  // Offre de lancement (ADR 0431) : prix de référence barré tant qu'il reste des places.
+  const { data: launchOffer } = await supabase.rpc("launch_offer");
+  const offer = parseLaunchOffer(launchOffer);
   const chosenCode = openPlans.some((p) => p.code === artisan.plan_choisi)
     ? artisan.plan_choisi
     : (openPlans.find((p) => p.recommandee)?.code ?? null);
@@ -294,10 +299,16 @@ async function PlanStepContent({ searchParams }: PageProps<"/pro/onboarding/form
           nom: p.nom,
           accroche: p.accroche,
           monthlyCents: p.prix_mensuel_ht_centimes,
+          strikeCents: strikePriceCents(
+            p.prix_mensuel_ht_centimes,
+            p.prix_reference_ht_centimes,
+            offer,
+          ),
           featured: p.recommandee,
           requests: planMonthlyRequests(p.limites),
         }))}
         defaultCode={chosenCode}
+        offerPlaces={offer?.places ?? null}
       />
       <p className="text-sm text-muted-foreground">{t.vatNote}</p>
     </div>

@@ -136,7 +136,7 @@ function FeatureFragment({ index }: { index: number }) {
 }
 
 export default async function ProLandingPage() {
-  const [{ pricingPlans, baseCents }, { trades }] = await Promise.all([
+  const [{ pricingPlans, baseCents, offer }, { trades }] = await Promise.all([
     loadPricing(),
     seoCatalog(),
   ]);
@@ -483,7 +483,7 @@ export default async function ProLandingPage() {
               title={t.plansTitle}
               subtitle={t.plansSubtitle}
             />
-            <PricingPlans plans={pricingPlans} compact />
+            <PricingPlans plans={pricingPlans} offer={offer} compact />
             <ButtonLink href="/pro/formules" variant="secondary" size="lg" className="self-center">
               {t.plansCompare}
               <ArrowRight aria-hidden="true" className="size-4" />

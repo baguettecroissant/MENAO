@@ -1,4 +1,8 @@
 import type { PaymentTranche, PaymentTrigger } from "@menao/core";
+import { Lock } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { fr } from "@/i18n/fr";
 
 /**
  * Pièces de l'échéancier de paiement (F-146, maquette lot 40), communes à « Mes paiements », à
@@ -150,3 +154,32 @@ export const percentOf = (value: string) => {
   const n = Number(value);
   return Number.isInteger(n) ? n : 0;
 };
+
+/**
+ * Paiement au démarrage non compris dans la formule (F-233, ADR 0431) : la ligne reste visible,
+ * avec la formule qui la comprend. La base refuse de toute façon une tranche au démarrage.
+ */
+export function StartTrancheLocked({ title }: { title: string }) {
+  const t = fr.pro.payments.startLocked;
+  return (
+    <div className="flex items-center gap-3 border-t border-border py-3.5 sm:gap-3.5">
+      <TrancheDot trigger="demarrage" size="size-3" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[0.9375rem] font-bold">{title}</span>
+        <span className="text-[0.8125rem] text-muted-foreground">
+          {t.text}{" "}
+          <Link
+            href={"/pro/onboarding/formule" as Route}
+            className="font-semibold text-primary-strong underline underline-offset-2"
+          >
+            {t.cta}
+          </Link>
+        </span>
+      </span>
+      <span className="flex h-11 w-[5.75rem] shrink-0 items-center justify-end gap-1.5 rounded-input bg-background px-3 text-sm font-bold text-label">
+        <Lock aria-hidden="true" className="size-3.5" />
+        {t.badge}
+      </span>
+    </div>
+  );
+}

@@ -5286,7 +5286,9 @@ export type Database = {
           nom: string;
           ordre: number;
           ouverte: boolean;
+          points: NonNullable<Json>;
           prix_mensuel_ht_centimes: number;
+          prix_reference_ht_centimes: number | null;
           recommandee: boolean;
           stripe_lookup_key: string;
           stripe_lookup_key_annuel: string;
@@ -5303,7 +5305,9 @@ export type Database = {
           nom: string;
           ordre?: number;
           ouverte?: boolean;
+          points?: NonNullable<Json>;
           prix_mensuel_ht_centimes: number;
+          prix_reference_ht_centimes?: number | null;
           recommandee?: boolean;
           stripe_lookup_key: string;
           stripe_lookup_key_annuel: string;
@@ -5319,7 +5323,9 @@ export type Database = {
           nom?: string;
           ordre?: number;
           ouverte?: boolean;
+          points?: NonNullable<Json>;
           prix_mensuel_ht_centimes?: number;
+          prix_reference_ht_centimes?: number | null;
           recommandee?: boolean;
           stripe_lookup_key?: string;
           stripe_lookup_key_annuel?: string;
@@ -7107,6 +7113,43 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "tender_lines_tender_id_fkey";
+            columns: ["tender_id"];
+            isOneToOne: false;
+            referencedRelation: "tenders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tender_plan_readings: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          id: string;
+          tender_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          id?: string;
+          tender_id?: string | null;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          id?: string;
+          tender_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tender_plan_readings_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tender_plan_readings_tender_id_fkey";
             columns: ["tender_id"];
             isOneToOne: false;
             referencedRelation: "tenders";
@@ -8949,6 +8992,7 @@ export type Database = {
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };
       artisan_plan_chat_quota: { Args: Record<PropertyKey, never>; Returns: Json };
+      artisan_plan_reading_quota: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_plan_work_days: {
         Args: { p_chantier_id: string; p_days: string[]; p_end: string; p_start: string };
         Returns: number;
@@ -9021,6 +9065,7 @@ export type Database = {
         };
         Returns: string;
       };
+      artisan_record_plan_reading: { Args: { p_tender_id: string }; Returns: undefined };
       artisan_record_team_invite: {
         Args: { p_role: Database["public"]["Enums"]["team_role"]; p_user_id: string };
         Returns: undefined;
@@ -9634,6 +9679,7 @@ export type Database = {
         Returns: string;
       };
       invoice_document: { Args: { p_invoice_id: string }; Returns: Json };
+      launch_offer: { Args: Record<PropertyKey, never>; Returns: Json };
       launch_set_task_status: {
         Args: { p_statut: Database["public"]["Enums"]["launch_task_status"]; p_task: string };
         Returns: undefined;
@@ -9746,6 +9792,7 @@ export type Database = {
       };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_trial_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       my_unread_messages: { Args: Record<PropertyKey, never>; Returns: number };
       my_unread_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       my_voice_topups: { Args: Record<PropertyKey, never>; Returns: Json };

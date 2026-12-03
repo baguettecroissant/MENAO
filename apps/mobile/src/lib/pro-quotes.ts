@@ -275,6 +275,8 @@ export type QuoteSendContext = {
   defaultDeposit: number;
   /** Part par défaut payée au démarrage des travaux (F-146). */
   defaultStart: number;
+  /** Paiement au démarrage compris dans la formule (ADR 0431) ; sinon la ligne est verrouillée. */
+  startAllowed: boolean;
   data: QuotePdfData;
   model: QuoteDocumentModel;
   /** Assurance décennale complète et non échue : exigée par la base à l'envoi (F-20). */
@@ -324,6 +326,9 @@ export async function loadQuoteSendContext(chantierId: string): Promise<QuoteSen
       costCents: lineCostCents(costs[i]?.unitCostCents ?? null, l.quantity_milli),
     })),
   );
+  // Paiement au démarrage : formules Premium et Ultimate (ADR 0431) ; sans réponse, verrouillé.
+  const { data: agents } = await supabase.rpc("my_ai_agents");
+  const startAllowed = parseAiAgents(agents).agents.paymentSchedule;
   const lowMargin =
     alertBp !== null && margin.markupBp !== null && belowMarginAlert(margin.markupBp, alertBp)
       ? { markupBp: margin.markupBp, alertBp }
@@ -333,7 +338,8 @@ export async function loadQuoteSendContext(chantierId: string): Promise<QuoteSen
     lowMargin,
     totalTtcCents: draft.total_ttc_cents,
     defaultDeposit: artisan.default_deposit_percent,
-    defaultStart: artisan.default_start_percent,
+    defaultStart: startAllowed ? artisan.default_start_percent : 0,
+    startAllowed,
     data,
     model: quoteDocumentModel(data),
     // Activité non soumise à la décennale (audit du 31/10/2026) : rien à exiger.

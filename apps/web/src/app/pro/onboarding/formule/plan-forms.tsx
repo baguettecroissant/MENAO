@@ -25,6 +25,8 @@ export type CheckoutPlan = {
   nom: string;
   accroche: string | null;
   monthlyCents: number;
+  /** Prix de référence barré pendant l'offre de lancement (ADR 0431) ; null : rien à barrer. */
+  strikeCents?: number | null;
   /** Formule mise en avant (`plans.recommandee`) : encadré vert et badge. */
   featured: boolean;
   /** Demandes de chantier par mois (plafond), sous le nom de la formule. */
@@ -38,9 +40,12 @@ export type CheckoutPlan = {
 export function PlanCheckout({
   plans,
   defaultCode,
+  offerPlaces = null,
 }: {
   plans: CheckoutPlan[];
   defaultCode: string | null;
+  /** Places de l'offre de lancement en cours (ADR 0431) ; null sans offre. */
+  offerPlaces?: number | null;
 }) {
   const [state, action, pending] = useActionState(startCheckout, initialFormState);
   const [code, setCode] = useState(defaultCode ?? plans[0]?.code ?? "");
@@ -89,6 +94,17 @@ export function PlanCheckout({
                 )}
               </span>
               <span className="flex flex-col items-end">
+                {!yearly && p.strikeCents != null && (
+                  <span className="text-xs text-label">
+                    <span className="sr-only">
+                      {fr.pro.landing.offer.insteadOf(
+                        c.priceMonth(euros.format(p.strikeCents / 100)),
+                      )}
+                      .{" "}
+                    </span>
+                    <s aria-hidden="true">{c.priceMonth(euros.format(p.strikeCents / 100))}</s>
+                  </span>
+                )}
                 <span className="font-bold whitespace-nowrap">
                   {yearly
                     ? c.priceYear(euros.format(annualPriceCents(p.monthlyCents) / 100))
@@ -99,6 +115,11 @@ export function PlanCheckout({
             </label>
           ))}
           <p className="text-[0.8125rem] text-label">{c.requestsNote}</p>
+          {offerPlaces !== null && (
+            <p className="text-[0.8125rem] font-semibold text-success">
+              {fr.pro.landing.offer.title} : {fr.pro.landing.offer.text(String(offerPlaces))}
+            </p>
+          )}
         </fieldset>
         <fieldset className="flex gap-1 rounded-pill bg-border/60 p-1">
           <legend className="sr-only">{c.periodLegend}</legend>

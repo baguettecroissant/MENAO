@@ -1,4 +1,4 @@
-import { planComparison, planMonthlyRequests } from "@menao/core";
+import { parseLaunchOffer, planComparison, planMonthlyRequests, planCardPoints } from "@menao/core";
 import type { PricingPlan } from "@/components/pro-landing/pricing-plans";
 import { fr } from "@/i18n/fr";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -12,21 +12,26 @@ const avantagesOf = (value: unknown): string[] =>
  * /pro et /pro/formules (ADR 0265), avec la ligne des assistants IA de chaque formule.
  */
 export async function loadPricing() {
-  const [{ data: plans }, { data: features }] = await Promise.all([
+  const [{ data: plans }, { data: features }, { data: launchOffer }] = await Promise.all([
     createPublicClient()
       .from("plans")
       .select(
-        "code, nom, accroche, prix_mensuel_ht_centimes, avantages, ouverte, recommandee, limites",
+        "code, nom, accroche, prix_mensuel_ht_centimes, prix_reference_ht_centimes, avantages, points, ouverte, recommandee, limites",
       )
       .order("ordre"),
     createPublicClient().from("plan_features").select("categorie, libelle, detail, valeurs, ordre"),
+    // Offre de lancement (F-233, ADR 0431) : places restantes, relues à chaque régénération.
+    createPublicClient().rpc("launch_offer"),
   ]);
   const pricingPlans: PricingPlan[] = (plans ?? []).map((plan) => ({
     code: plan.code,
     nom: plan.nom,
     accroche: plan.accroche,
     monthlyCents: plan.prix_mensuel_ht_centimes,
+    referenceCents: plan.prix_reference_ht_centimes,
     avantages: avantagesOf(plan.avantages),
+    points: planCardPoints(plan.points),
+    scope: planScope(plan.limites),
     ouverte: plan.ouverte,
     recommandee: plan.recommandee,
     agents: planAgentsLine(plan.limites),
@@ -44,7 +49,19 @@ export async function loadPricing() {
     baseRequests: limitNumber(plans?.[0]?.limites, ["demandes_mois"]),
     accounts: limitNumber(recommended?.limites, ["comptes"]),
   };
-  return { pricingPlans, comparison, facts, baseCents: base?.prix_mensuel_ht_centimes ?? null };
+  return {
+    pricingPlans,
+    comparison,
+    facts,
+    baseCents: base?.prix_mensuel_ht_centimes ?? null,
+    offer: parseLaunchOffer(launchOffer),
+  };
+}
+
+/** Métiers (null : illimités) et comptes d'une formule, lus dans `limites`. */
+function planScope(limites: unknown): { trades: number | null; accounts: number } | null {
+  const accounts = limitNumber(limites, ["comptes"]);
+  return accounts === null ? null : { trades: limitNumber(limites, ["metiers"]), accounts };
 }
 
 /** Chiffres de la formule recommandée repris dans le comparatif (ADR 0368), lus dans `limites`. */

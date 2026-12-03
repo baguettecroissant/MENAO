@@ -10,7 +10,13 @@ import { Alert, Button, Field, FieldError, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendQuote } from "@/lib/artisan/quote-actions";
 import { initialFormState } from "@/lib/auth/form";
-import { ScheduleBar, ScheduleLines, TrancheRow, percentOf } from "./payment-schedule";
+import {
+  ScheduleBar,
+  ScheduleLines,
+  StartTrancheLocked,
+  TrancheRow,
+  percentOf,
+} from "./payment-schedule";
 
 const t = fr.pro.quote.send;
 const l = fr.pro.quote.library;
@@ -35,6 +41,7 @@ export function QuoteSendForm({
   totalTtcCents,
   defaultDeposit,
   defaultStart = 0,
+  startAllowed = true,
   minStartDate,
   margin = null,
   children,
@@ -49,6 +56,8 @@ export function QuoteSendForm({
   defaultDeposit: number;
   /** Part par défaut payée au démarrage des travaux (F-146). */
   defaultStart?: number;
+  /** Paiement au démarrage compris dans la formule (ADR 0431) ; sinon la ligne est verrouillée. */
+  startAllowed?: boolean;
   /** Lendemain (heure de Paris), au format AAAA-MM-JJ. */
   minStartDate: string;
   children: ReactNode;
@@ -59,7 +68,7 @@ export function QuoteSendForm({
   );
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [deposit, setDeposit] = useState(String(defaultDeposit));
-  const [start, setStart] = useState(String(defaultStart));
+  const [start, setStart] = useState(String(startAllowed ? defaultStart : 0));
   const errors = state.fieldErrors ?? {};
   const d = percentOf(deposit);
   const st = percentOf(start);
@@ -201,21 +210,28 @@ export function QuoteSendForm({
                       invalid: Boolean(errors.depositPercent),
                     }}
                   />
-                  <TrancheRow
-                    trigger="demarrage"
-                    title={t.customRows.demarrage.title}
-                    hint={t.customRows.demarrage.hint}
-                    percent={st}
-                    amount={amountOf("demarrage")}
-                    input={{
-                      id: "envoi-demarrage",
-                      name: "startPercent",
-                      value: start,
-                      label: fr.pro.payments.percentLabel(t.customRows.demarrage.title),
-                      onChange: setStart,
-                      invalid: Boolean(errors.startPercent) || balanceError !== null,
-                    }}
-                  />
+                  {startAllowed ? (
+                    <TrancheRow
+                      trigger="demarrage"
+                      title={t.customRows.demarrage.title}
+                      hint={t.customRows.demarrage.hint}
+                      percent={st}
+                      amount={amountOf("demarrage")}
+                      input={{
+                        id: "envoi-demarrage",
+                        name: "startPercent",
+                        value: start,
+                        label: fr.pro.payments.percentLabel(t.customRows.demarrage.title),
+                        onChange: setStart,
+                        invalid: Boolean(errors.startPercent) || balanceError !== null,
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <input type="hidden" name="startPercent" value="0" />
+                      <StartTrancheLocked title={t.customRows.demarrage.title} />
+                    </>
+                  )}
                   <TrancheRow
                     trigger="reception"
                     title={t.customRows.reception.title}

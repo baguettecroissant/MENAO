@@ -30,7 +30,7 @@ export const revalidate = 3600;
  * les objections et l'appel final. Page à partager par les commerciaux.
  */
 export default async function PlansPage() {
-  const { pricingPlans, comparison, facts } = await loadPricing();
+  const { pricingPlans, comparison, facts, offer } = await loadPricing();
   const objections = proObjections();
 
   return (
@@ -60,7 +60,7 @@ export default async function PlansPage() {
       {pricingPlans.length > 0 && (
         <section aria-label={t.plansTitle} className="px-4 pb-16 sm:px-6">
           <div className="mx-auto flex max-w-6xl flex-col gap-12">
-            <PricingPlans plans={pricingPlans} />
+            <PricingPlans plans={pricingPlans} offer={offer} />
           </div>
         </section>
       )}

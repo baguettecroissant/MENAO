@@ -169,6 +169,7 @@ export function PaymentsScreen() {
             key={`${data.deposit}-${data.start}`}
             deposit={data.deposit}
             start={data.start}
+            startAllowed={data.startAllowed}
           />
         </main>
       ) : (

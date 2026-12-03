@@ -178,3 +178,23 @@ export function planAddedFeatures(comparison: PlanComparison, from: number, to: 
   }
   return count;
 }
+
+/** Point d'une carte de formule (F-233) : début en gras, suite, ou fonction absente de la formule. */
+export type PlanCardPoint = { strong: string | null; text: string | null; absent: boolean };
+
+/**
+ * Points d'une carte de formule (`plans.points`, jsonb) : `{"fort": …, "texte": …, "absent": …}`.
+ * Lecture défensive : un point sans texte est ignoré.
+ */
+export function planCardPoints(raw: unknown): PlanCardPoint[] {
+  if (!Array.isArray(raw)) return [];
+  const clean = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : null;
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const r = item as Record<string, unknown>;
+    const strong = clean(r.fort);
+    const text = clean(r.texte);
+    return strong || text ? [{ strong, text, absent: r.absent === true }] : [];
+  });
+}

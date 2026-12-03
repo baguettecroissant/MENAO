@@ -1,4 +1,11 @@
-import { type PlanUsage, nextPlan, requestLimitLevel } from "@menao/core";
+import {
+  type PlanUsage,
+  type TrialSummary,
+  nextPlan,
+  requestLimitLevel,
+  trialSummaryDaysLeft,
+} from "@menao/core";
+import { Sparkles } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
@@ -38,6 +45,41 @@ export function PlanLimitBanner({ usage }: { usage: PlanUsage }) {
         className="shrink-0 font-semibold underline underline-offset-2"
       >
         {t.cta}
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * Bilan de l'essai (F-233, ADR 0431, maquette du lot 93) : dans les 15 derniers jours, ce que la
+ * formule a fait pour l'entreprise, avec ses propres chiffres. Site seulement, pour le patron.
+ */
+export function TrialSummaryBanner({ summary, now }: { summary: TrialSummary | null; now: Date }) {
+  const days = trialSummaryDaysLeft(summary, now);
+  if (!summary || days === null) return null;
+  const s = fr.pro.trialSummary;
+  const facts = [
+    summary.calls > 0 ? s.calls(summary.calls) : null,
+    summary.quotes > 0 ? s.quotes(summary.quotes) : null,
+    summary.reminders > 0 ? s.reminders(summary.reminders) : null,
+  ].filter((fact): fact is string => fact !== null);
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-3 rounded-card border border-success/30 bg-success-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex items-start gap-3">
+        <Sparkles aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-success" />
+        <p className="flex flex-col gap-0.5 text-sm">
+          <span className="font-bold">{s.title(days)}</span>
+          <span className="text-label">{facts.join(" ")}</span>
+        </p>
+      </div>
+      <Link
+        href={"/pro/onboarding/formule" as Route}
+        className="shrink-0 text-sm font-semibold underline underline-offset-2"
+      >
+        {s.cta(t.plans[summary.plan] ?? "")}
       </Link>
     </div>
   );

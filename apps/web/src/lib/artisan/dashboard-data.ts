@@ -16,6 +16,7 @@ import {
   levelProgress,
   monthToDateRevenue,
   parsePlanUsage,
+  parseTrialSummary,
   requestsAwaitingAnswer,
   revenueTrend,
   spaceExamplesShown,
@@ -62,6 +63,7 @@ export async function fetchDashboardData(
     { data: gift },
     { data: quotes },
     { data: usage },
+    { data: trial },
     { count: reviewsToAnswer },
   ] = await Promise.all([
     // Paiements (RLS : ceux des chantiers de l'artisan) : encaissé du mois, chiffre d'affaires.
@@ -76,6 +78,8 @@ export async function fetchDashboardData(
     supabase.rpc("artisan_quotes"),
     // Demandes du mois face à la limite de la formule (ADR 0290).
     supabase.rpc("my_plan_usage"),
+    // Bilan de l'essai (ADR 0431) : appels pris, devis préparés, impayés relancés.
+    supabase.rpc("my_trial_summary"),
     // Avis publiés sans réponse de l'artisan (F-28).
     supabase
       .from("reviews")
@@ -92,6 +96,7 @@ export async function fetchDashboardData(
     gift,
     quotes: quotes ?? [],
     usage: parsePlanUsage(usage),
+    trial: parseTrialSummary(trial),
     reviewsToAnswer: reviewsToAnswer ?? 0,
     // Rien reçu pour l'instant : carte vers les exemples (ADR 0184), pour le patron.
     examples:
