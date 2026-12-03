@@ -9,7 +9,7 @@ import { PageLoading } from "@/components/page-loading";
 import { ChantiersView } from "@/components/pro/chantiers-view";
 import { DashboardView, WorkerDashboardView } from "@/components/pro/dashboard-view";
 import { ExamplesCard, SpaceExamplesNotice } from "@/components/pro/examples";
-import { PlanLimitBanner } from "@/components/pro/plan-limit-banner";
+import { PlanLimitBanner, TrialSummaryBanner } from "@/components/pro/plan-limit-banner";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { RequestsView } from "@/components/pro/requests-view";
 import { fr } from "@/i18n/fr";
@@ -54,7 +54,14 @@ function OwnerDashboard() {
     <DashboardView
       {...dashboardModel(data, space, now, params.get("annee"))}
       banner={
-        data.examples ? <ExamplesCard /> : patron ? <PlanLimitBanner usage={data.usage} /> : null
+        data.examples ? (
+          <ExamplesCard />
+        ) : patron ? (
+          <>
+            <TrialSummaryBanner summary={data.trial} now={now} />
+            <PlanLimitBanner usage={data.usage} />
+          </>
+        ) : null
       }
     />
   );

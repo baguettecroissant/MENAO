@@ -102,7 +102,21 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   // Intl sépare le montant et « € » par une espace fine insécable.
   await expect(plans.getByText(/^150\s€$/)).toBeVisible();
   // Trois formules ouvertes, Premium mise en avant (ADR 0200).
-  await expect(plans.getByText("Essai gratuit de 2 mois")).toHaveCount(3);
+  await expect(plans.getByText(/^2 mois gratuits, puis /)).toHaveCount(3);
+  await expect(plans.getByText(/^2 mois gratuits, puis 150\s€ HT \/ mois$/)).toBeVisible();
+  // Offre de lancement (ADR 0431) : prix de référence barré, remise, places de l'offre.
+  await expect(plans.getByText("Offre de lancement")).toBeVisible();
+  await expect(
+    plans.getByText(
+      "Tarif réservé aux 500 premiers artisans, garanti tant que vous restez abonné.",
+    ),
+  ).toBeVisible();
+  await expect(plans.getByText(/^190\s€$/)).toBeVisible();
+  await expect(plans.getByText(/^−21 % · 40\s€ d'économie par mois$/)).toBeVisible();
+  // Formules tranchées : ce que chaque formule ajoute à la précédente.
+  await expect(plans.getByText("Tout Base, plus")).toBeVisible();
+  await expect(plans.getByText("Tout Premium, plus")).toBeVisible();
+  await expect(plans.getByRole("link", { name: "Essayer Premium" })).toBeVisible();
   // Les demandes de chantier en tête de chaque formule (plafond lu en base).
   await expect(plans.getByText("Jusqu'à 10 demandes de chantier par mois")).toBeVisible();
   await expect(plans.getByText("Demandes de chantier illimitées")).toBeVisible();

@@ -278,7 +278,12 @@ export async function sendQuote(
     p_start_percent: parsed.data.startPercent,
   });
   if (error) {
-    return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
+    // 42501 : paiement au démarrage non compris dans la formule (ADR 0431).
+    const planRefusal = error.code === "42501" && error.message.includes("formules");
+    return {
+      error: error.code === "22023" || planRefusal ? error.message : fr.errors.generic,
+      values,
+    };
   }
   await supabase.functions.invoke("generate-pdf", { body: { quoteId } });
   revalidatePath("/pro", "layout");

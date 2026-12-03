@@ -159,3 +159,43 @@ export function planHighlights(plan: PlanCode): readonly PlanHighlightKey[] {
   if (plan === "premium") return ["secretary", "requests", "quote", "money", "margin", "team"];
   return ["secretary", "requests", "tenders", "quote", "money", "team"];
 }
+
+/** Bilan de l'essai (F-233, ADR 0431) : ce que la formule a fait depuis la mise en ligne. */
+export type TrialSummary = {
+  plan: PlanCode;
+  /** Fin de l'essai (ISO). */
+  endsAt: string;
+  /** Appels pris par Manon. */
+  calls: number;
+  /** Devis préparés en conversation avec Manon. */
+  quotes: number;
+  /** Impayés relancés. */
+  reminders: number;
+};
+
+/** Le bilan s'affiche dans les 15 derniers jours de l'essai. */
+export const TRIAL_SUMMARY_DAYS = 15;
+
+export function parseTrialSummary(raw: unknown): TrialSummary | null {
+  const r = record(raw);
+  const plan = PLANS.find((p) => p === r.formule);
+  if (!plan || typeof r.fin !== "string" || Number.isNaN(Date.parse(r.fin))) return null;
+  return {
+    plan,
+    endsAt: r.fin,
+    calls: count(r.appels),
+    quotes: count(r.devis),
+    reminders: count(r.relances),
+  };
+}
+
+/**
+ * Jours d'essai restants si le bilan doit s'afficher : formule au-dessus de Base, fin de l'essai
+ * dans les 15 jours, et au moins un chiffre à montrer. Sinon null.
+ */
+export function trialSummaryDaysLeft(summary: TrialSummary | null, now: Date): number | null {
+  if (!summary || summary.plan === "base") return null;
+  if (summary.calls + summary.quotes + summary.reminders === 0) return null;
+  const left = Math.ceil((Date.parse(summary.endsAt) - now.getTime()) / 86_400_000);
+  return left >= 1 && left <= TRIAL_SUMMARY_DAYS ? left : null;
+}

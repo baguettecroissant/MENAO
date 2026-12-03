@@ -6992,6 +6992,12 @@ export const fr = {
       scheduleTitle: "Mon échéancier par défaut",
       scheduleHint: "Proposé à chaque devis, modifiable devis par devis",
       templatesLabel: "Modèles d'échéancier",
+      // Paiement au démarrage : formules Premium et Ultimate (F-233, ADR 0431).
+      startLocked: {
+        text: "Compris dans les formules Premium et Ultimate.",
+        cta: "Voir les formules",
+        badge: "Premium",
+      },
       templates: [
         { deposit: 30, start: 0, label: "30 / 70", hint: "Acompte et solde" },
         { deposit: 30, start: 40, label: "30 / 40 / 30", hint: "Avec le démarrage" },
@@ -8045,6 +8051,18 @@ export const fr = {
     },
     // « Recommander un partenaire » (ADR 0174) : réseau de parrainage, le client décide.
     // Limites des formules (F-139, ADR 0290) : prévenir sans bloquer.
+    // Bilan de l'essai (F-233, ADR 0431) : chiffres de l'entreprise, 15 derniers jours de l'essai.
+    trialSummary: {
+      title: (days: number) =>
+        days > 1
+          ? `Votre essai se termine dans ${days} jours. Pendant votre essai :`
+          : "Votre essai se termine demain. Pendant votre essai :",
+      calls: (n: number) => (n > 1 ? `Manon a pris ${n} appels.` : "Manon a pris 1 appel."),
+      quotes: (n: number) =>
+        n > 1 ? `${n} devis préparés avec elle.` : "1 devis préparé avec elle.",
+      reminders: (n: number) => (n > 1 ? `${n} impayés relancés.` : "1 impayé relancé."),
+      cta: (plan: string) => `Voir ma formule ${plan}`,
+    },
     planLimits: {
       plans: { base: "Base", premium: "Premium", entreprise: "Ultimate" } as Record<string, string>,
       proche: (received: number, limit: number, plan: string, next: string) =>
@@ -8195,6 +8213,9 @@ export const fr = {
           unavailable:
             "La lecture des plans est momentanément indisponible. Réessayez dans quelques minutes.",
           rate_limited: "Trop de lectures en peu de temps. Réessayez dans une heure.",
+          // Lectures de plans du mois (F-233, ADR 0431).
+          quota:
+            "Vous avez utilisé les lectures de plans comprises ce mois-ci. Elles reviennent le 1er du mois ; d'ici là, vous pouvez toujours importer un DPGF Excel ou PDF.",
           forbidden: "Les appels d'offres sont inclus dans la formule Ultimate.",
           error: "Les plans n'ont pas pu être lus. Réessayez.",
         } as Record<string, string>,
@@ -9891,6 +9912,33 @@ export const fr = {
       // « La plus choisie » avant le lancement (retour de l'utilisateur du 20/11/2026).
       recommended: "Meilleur rapport qualité-prix",
       start: "Essayer gratuitement",
+      // Offre de lancement (F-233, ADR 0431) : tarif des premiers artisans face au prix barré.
+      // TODO(legal) : annonce de réduction de prix et « garanti tant que vous restez abonné » à
+      // faire valider par l'avocat avant l'ouverture des paiements.
+      offer: {
+        title: "Offre de lancement",
+        text: (places: string) =>
+          `Tarif réservé aux ${places} premiers artisans, garanti tant que vous restez abonné.`,
+        remaining: (n: string) => (n === "1" ? "place restante" : "places restantes"),
+        gauge: (taken: string, places: string) => `${taken} places prises sur ${places}`,
+        insteadOf: (amount: string) => `au lieu de ${amount}`,
+        saving: (percent: number, amount: string) =>
+          `−${percent} % · ${amount} d'économie par mois`,
+        savingShort: (percent: number) => `−${percent} %`,
+        note: "Engagement d'un an à partir du premier paiement. Le tarif de lancement reste le vôtre tant que votre abonnement est actif.",
+      },
+      // Formules tranchées (F-233) : ce que chaque formule ajoute à la précédente.
+      essentials: "L'essentiel",
+      allOf: (plan: string) => `Tout ${plan}, plus`,
+      notIncluded: "Non compris :",
+      tryPlan: (plan: string) => `Essayer ${plan}`,
+      thenPrice: (amount: string) => `2 mois gratuits, puis ${amount} HT / mois`,
+      thenPriceYearly: (amount: string) => `2 mois gratuits, puis ${amount} HT / an`,
+      scope: {
+        trades: (n: number | null) =>
+          n === null ? "Métiers illimités" : n > 1 ? `${n} métiers` : "1 métier",
+        accounts: (n: number) => (n > 1 ? `${n} comptes` : "1 compte"),
+      },
       // Paiement au mois ou à l'année (ADR 0200).
       billing: {
         label: "Mode de paiement",

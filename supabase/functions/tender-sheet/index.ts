@@ -321,6 +321,16 @@ async function readTenderPlans(
   if (tender.source_kind !== "plan" || entries.length === 0) {
     return json({ status: "no_sheet" }, 422);
   }
+  // Lectures de plans du mois (F-233, ADR 0431) : vérifiées par la base, jeton de l'utilisateur.
+  const { data: quota, error: quotaError } = await supabase.rpc("artisan_plan_reading_quota");
+  if (quotaError) {
+    return json(
+      { status: quotaError.code === "42501" ? "forbidden" : "error" },
+      quotaError.code === "42501" ? 403 : 500,
+    );
+  }
+  const { used, limit } = quota as { used: number; limit: number };
+  if (used >= limit) return json({ status: "quota", used, limit });
   const { data: allowed } = await admin.rpc("consume_rate_limit", {
     p_key: `tender-pdf:${userId}`,
     p_max: MAX_PDF_PER_HOUR,
@@ -544,6 +554,11 @@ async function readTenderPlans(
       error.code === "42501" ? 403 : 500,
     );
   }
+  // Lecture réussie : comptée dans le mois (une lecture qui échoue ne l'est pas).
+  const { error: countError } = await supabase.rpc("artisan_record_plan_reading", {
+    p_tender_id: tender.id,
+  });
+  if (countError) console.error("tender-sheet : lecture non comptée", countError.code);
   // Mesure à l'échelle (ADR 0326, 0328) : photos et pages de PDF rendues en images. Les pages que
   // la lecture a reconnues comme plans de niveau sont tracées, dans le temps que la lecture a
   // laissé à la fonction ; un tracé en échec ou sans échelle sûre n'estime rien.

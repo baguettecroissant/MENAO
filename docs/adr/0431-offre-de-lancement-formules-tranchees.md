@@ -1,0 +1,59 @@
+# ADR 0431 — Offre de lancement et formules tranchées
+
+Date : 3 décembre 2026 · Fonctionnalité : F-233 · Complète les ADR 0200, 0290, 0363 et 0393
+
+## Contexte
+
+Demande du 3 décembre 2026 : afficher d'anciens prix barrés (offre de lancement), trancher entre
+les trois formules, pousser l'artisan vers la formule du dessus, et connaître le coût de chaque
+formule. Maquette du lot 93 validée (« ok pour les 4 ») : montants barrés, essai en Premium par
+défaut, fonctions Premium vraiment réservées, nombre de lectures de plans en Ultimate.
+
+## Décision
+
+- **Prix de référence barré** : `plans.prix_reference_ht_centimes` (190 / 500 / 1 500 € HT),
+  toujours supérieur au prix en vigueur (contrainte). À l'année, le prix ramené au mois est
+  comparé au même prix de référence mensuel.
+- **Offre de lancement** : réglage `platform_settings.offre_lancement` (`active`, `places` = 500).
+  `launch_offer()` (lisible par tous, des nombres seulement) renvoie les places restantes : une
+  place par abonnement en cours, essai compris. Sans offre (coupée ou épuisée), rien n'est barré
+  et le bandeau disparaît. Calculs dans `packages/core/src/launch-offer.ts`.
+- **Cartes tranchées** : `plans.points` (début en gras, suite, ou fonction non comprise). Chaque
+  carte dit « L'essentiel », « Tout Base, plus », « Tout Premium, plus », avec les métiers et les
+  comptes sous les demandes. Les points ne citent que des fonctions livrées. Les accroches en
+  place et le libellé « Meilleur rapport qualité-prix » ne changent pas (retour du 20/11/2026).
+- **Paiement au démarrage** (échéancier en plusieurs tranches) : droit
+  `plans.limites.agents.echeancier`, Premium et Ultimate. `set_payment_defaults` et
+  `artisan_send_quote` refusent une tranche au démarrage sans ce droit (après le contrôle des
+  pourcentages) ; les écrans du site et de l'application verrouillent la ligne. Les défauts
+  enregistrés en Base repassent à 0 %.
+- **Lectures de plans** : 30 par mois et par entreprise (`platform_settings.plan_lectures_mois`),
+  comptées dans `tender_plan_readings`. La limite est vérifiée avant la lecture ; seule une
+  lecture réussie est comptée.
+- **Essai en Premium par défaut** : déjà le cas (la formule recommandée est cochée à l'étape
+  « formule »). S'y ajoute le **bilan de l'essai** sur l'accueil du patron, dans les 15 derniers
+  jours : appels pris par Manon, devis préparés avec elle, impayés relancés
+  (`my_trial_summary()`), seulement s'il y a un chiffre à montrer.
+
+## Ce qui n'est pas fait
+
+- Trois lignes du comparatif annoncées en Premium n'existent pas dans le produit : brouillon de
+  devis prêt dès la demande, marge réelle par chantier, demande d'avis Google (ADR 0200 les
+  listait « à construire »). Rien à verrouiller : elles ne figurent pas sur les nouvelles cartes.
+  À construire ou à retirer du comparatif avant l'ouverture des paiements.
+- Le bandeau « appels manqués » de la maquette : en formule Base, MENAO ne voit pas les appels
+  de l'artisan. Aucun chiffre réel à montrer.
+- La limite de demandes par mois reste un avertissement (ADR 0290).
+
+## Points juridiques
+
+`TODO(legal)` : annonce d'une réduction de prix (prix de référence réellement pratiqué, durée de
+l'offre, tarif « garanti tant que vous restez abonné »), à faire valider par l'avocat avant
+l'ouverture des paiements. 500 € et 1 500 € ont été affichés du 27 octobre au 27 novembre 2026 ;
+190 € pour Base ne l'a jamais été. Les CGV ne sont pas modifiées par ce lot.
+
+## Conséquences
+
+- Retirer un prix barré : vider `prix_reference_ht_centimes`. Couper l'offre : `active` à faux.
+- Une entreprise en Base qui avait réglé une tranche au démarrage revient à acompte et solde.
+- Les prix restent en dur dans la FAQ, les CGV et les guides des commerciaux (inchangés).

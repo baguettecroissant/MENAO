@@ -3008,6 +3008,8 @@ export const fr = {
       customSchedule: "Échéancier personnalisé",
       customHint: "Acompte, démarrage et solde, pour ce devis",
       deposit: "Acompte à la signature (%)",
+      // Paiement au démarrage (ADR 0431) : formules Premium et Ultimate. Jamais de lien d'achat.
+      startLocked: "Paiement au démarrage : compris dans les formules Premium et Ultimate.",
       // Lot 40 (F-146) : trois tranches réglables, barre en direct.
       rows: {
         signature: { title: "Acompte", hint: "À la signature" },

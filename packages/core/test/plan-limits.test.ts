@@ -56,3 +56,49 @@ describe("limites des formules (ADR 0290)", () => {
     expect(canChangeTrades({ limit: null, current: [], next: ["a", "b", "c", "d"] })).toBe(true);
   });
 });
+
+describe("bilan de l'essai (F-233)", () => {
+  const raw = {
+    formule: "premium",
+    fin: "2027-06-01T08:00:00Z",
+    appels: 11,
+    devis: 2,
+    relances: 3,
+  };
+
+  it("lit le bilan renvoyé par la base", async () => {
+    const { parseTrialSummary } = await import("../src");
+    expect(parseTrialSummary(raw)).toEqual({
+      plan: "premium",
+      endsAt: "2027-06-01T08:00:00Z",
+      calls: 11,
+      quotes: 2,
+      reminders: 3,
+    });
+    expect(parseTrialSummary(null)).toBeNull();
+    expect(parseTrialSummary({ ...raw, fin: "bientôt" })).toBeNull();
+    expect(parseTrialSummary({ ...raw, formule: "autre" })).toBeNull();
+  });
+
+  it("ne s'affiche que dans les 15 derniers jours, au-dessus de Base, avec un chiffre", async () => {
+    const { parseTrialSummary, trialSummaryDaysLeft } = await import("../src");
+    const summary = parseTrialSummary(raw);
+    expect(trialSummaryDaysLeft(summary, new Date("2027-05-25T08:00:00Z"))).toBe(7);
+    expect(trialSummaryDaysLeft(summary, new Date("2027-05-17T08:00:00Z"))).toBe(15);
+    expect(trialSummaryDaysLeft(summary, new Date("2027-05-10T08:00:00Z"))).toBeNull();
+    expect(trialSummaryDaysLeft(summary, new Date("2027-06-02T08:00:00Z"))).toBeNull();
+    expect(
+      trialSummaryDaysLeft(
+        parseTrialSummary({ ...raw, formule: "base" }),
+        new Date("2027-05-25T08:00:00Z"),
+      ),
+    ).toBeNull();
+    expect(
+      trialSummaryDaysLeft(
+        parseTrialSummary({ ...raw, appels: 0, devis: 0, relances: 0 }),
+        new Date("2027-05-25T08:00:00Z"),
+      ),
+    ).toBeNull();
+    expect(trialSummaryDaysLeft(null, new Date("2027-05-25T08:00:00Z"))).toBeNull();
+  });
+});
