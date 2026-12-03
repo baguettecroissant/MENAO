@@ -77,7 +77,7 @@ select pg_temp.connecter('e1960000-0000-4000-8000-000000000002');
 select lives_ok($$ select public.set_payment_defaults(30, 40) $$, 'Premium : tranche au démarrage acceptée');
 reset role;
 select is(
-  (select default_start_percent from public.artisans where id = 'e1961000-0000-4000-8000-000000000002'),
+  (select default_start_percent::int from public.artisans where id = 'e1961000-0000-4000-8000-000000000002'),
   40, 'Premium : défaut enregistré');
 select ok(
   pg_catalog.pg_get_functiondef(
