@@ -204,6 +204,75 @@
       transform-origin: bottom right;
     }
   }
+  /* Bulle de Clara (ADR 0430) : anneau lumineux, Clara qui sort du cercle, monte, salue une fois. */
+  .menao-clara-ring {
+    background: conic-gradient(from 0deg, #4869f6, #9fb3ff, #f5b301, #9fb3ff, #4869f6);
+    animation: menao-clara-spin 6s linear infinite;
+  }
+  @keyframes menao-clara-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  /* Découpe : tout est visible au-dessus du centre du disque, seul le disque l'est en dessous. */
+  .menao-clara-cut {
+    -webkit-mask:
+      linear-gradient(#000, #000) top / 100% calc(100% - 2rem) no-repeat,
+      radial-gradient(circle 2rem at 50% calc(100% - 2rem), #000 98%, transparent 100%);
+    mask:
+      linear-gradient(#000, #000) top / 100% calc(100% - 2rem) no-repeat,
+      radial-gradient(circle 2rem at 50% calc(100% - 2rem), #000 98%, transparent 100%);
+  }
+  .menao-clara-pose {
+    transform: translate(-50%, 0);
+    transform-origin: 50% 100%;
+    animation:
+      menao-clara-rise 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) 0.85s backwards,
+      menao-clara-breathe 4.5s ease-in-out 1.6s infinite;
+  }
+  .menao-clara-wave {
+    transform: translate(-50%, 0);
+    transform-origin: 50% 100%;
+    animation: menao-clara-hello 1.8s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+  }
+  @keyframes menao-clara-rise {
+    from {
+      transform: translate(-50%, 110%);
+    }
+  }
+  @keyframes menao-clara-breathe {
+    50% {
+      transform: translate(-50%, -2px);
+    }
+  }
+  @keyframes menao-clara-hello {
+    0%,
+    100% {
+      transform: translate(-50%, 0) rotate(0);
+    }
+    18% {
+      transform: translate(-50%, -24px) rotate(-4deg);
+    }
+    40% {
+      transform: translate(-50%, -24px) rotate(3deg);
+    }
+    62% {
+      transform: translate(-50%, -24px) rotate(-3deg);
+    }
+    82% {
+      transform: translate(-50%, -22px) rotate(2deg);
+    }
+  }
+  .animate-menao-teaser {
+    animation: menao-teaser 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    transform-origin: 100% 100%;
+  }
+  @keyframes menao-teaser {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+    }
+  }
   /* Bulle de l'assistant : apparition douce, puis un halo qui s'élargit trois fois et s'arrête. */
   @keyframes menao-bubble-in {
     from {
@@ -368,6 +437,10 @@
     .animate-menao-typing,
     .animate-menao-bubble-in,
     .animate-menao-halo,
+    .menao-clara-ring,
+    .menao-clara-pose,
+    .menao-clara-wave,
+    .animate-menao-teaser,
     .animate-spin,
     .animate-pulse {
       animation: none;

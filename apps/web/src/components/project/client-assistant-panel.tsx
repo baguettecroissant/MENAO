@@ -36,10 +36,13 @@ type Message = ProAssistantMessage & {
  */
 export function ClientAssistantPanel({
   trades,
+  initialQuestion,
   onClose,
   onUseDraft,
 }: {
   trades: { code: string; label: string }[];
+  /** Première question envoyée à l'ouverture (raccourci du message d'accroche, ADR 0430). */
+  initialQuestion?: string;
   onClose: () => void;
   onUseDraft: (draft: ClientDraft) => void;
 }) {
@@ -93,6 +96,15 @@ export function ClientAssistantPanel({
       { role: "assistant", text: limited ? t.limit : t.unavailable, suggestHuman: true },
     ]);
   }
+
+  // Raccourci du message d'accroche : envoyé une seule fois, à l'ouverture.
+  const firstSent = useRef(false);
+  useEffect(() => {
+    if (!initialQuestion || firstSent.current) return;
+    firstSent.current = true;
+    void send(initialQuestion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'ouverture seulement.
+  }, []);
 
   const last = messages[messages.length - 1];
 
