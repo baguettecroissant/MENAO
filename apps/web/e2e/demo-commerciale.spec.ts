@@ -64,4 +64,8 @@ test("démo commerciale : lien secret, données fictives, rien d'envoyé", async
   await page.goto(`/commercial/demo/${KEY}`);
   await expect(page.getByRole("heading", { name: "Ce lien de démo ne marche plus" })).toBeVisible();
   await setDemo({ key: KEY, enabled: false });
+
+  // L'entrée réservée à l'équipe (ADR 0428) ne s'ouvre pas sans compte de l'équipe.
+  await page.goto("/commercial/demo/equipe");
+  await expect(page.getByRole("heading", { name: "Ce lien de démo ne marche plus" })).toBeVisible();
 });

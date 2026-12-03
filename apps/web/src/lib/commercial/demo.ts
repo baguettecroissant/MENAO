@@ -4,19 +4,30 @@ import { cache } from "react";
 import type { ShellAccount } from "@/lib/client/shell";
 import { createClient } from "@/lib/supabase/server";
 import { demoClient } from "./demo-data";
-import { COMMERCIAL_DEMO_COOKIE } from "./demo-cookie";
+import { isStaff, roleFromAppMetadata } from "@menao/core";
+import { COMMERCIAL_DEMO_COOKIE, COMMERCIAL_DEMO_STAFF } from "./demo-cookie";
 
 /**
  * Démo de l'espace commercial (F-65, lot 57, ADR 0344) : ouverte par le lien à clé secrète, qui
  * pose un cookie. Chaque page revérifie la clé (lien changé ou désactivé : la démo se ferme).
+ * L'équipe l'ouvre aussi depuis le back-office (ADR 0428) : sans clé, son rôle est revérifié.
  */
 export const commercialDemoActive = cache(async (): Promise<boolean> => {
   const key = (await cookies()).get(COMMERCIAL_DEMO_COOKIE)?.value;
+  if (key === COMMERCIAL_DEMO_STAFF) return staffSignedIn();
   if (!key || !/^[a-f0-9]{32}$/.test(key)) return false;
   const supabase = await createClient();
   const { data } = await supabase.rpc("commercial_demo_open", { p_key: key });
   return data === true;
 });
+
+/** Un compte de l'équipe (admin ou support) est-il connecté ? */
+export async function staffSignedIn(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data || data.claims.is_anonymous) return false;
+  return isStaff(roleFromAppMetadata(data.claims.app_metadata));
+}
 
 /** Compte affiché dans la démo : une conseillère fictive. */
 export const DEMO_ACCOUNT: ShellAccount = {

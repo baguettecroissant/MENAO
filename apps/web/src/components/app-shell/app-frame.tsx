@@ -42,7 +42,8 @@ const t = fr.appShell;
  * espaces pro, exemples et commercial (ADR 0262) où repli et cloche sont dans le menu. Mobile :
  * barre du haut (messages, cloche, compte) et le même menu latéral, en tiroir ; pas d'onglets en
  * bas d'écran, réservés aux applications iOS et Android (ADR 0043), sauf dans l'espace des
- * conseillers, outil de terrain utilisé au pouce (ADR 0394). Le contenu n'est pas enveloppé dans
+ * conseillers, outil de terrain utilisé au pouce (ADR 0394) : là, les onglets du bas remplacent la
+ * barre du haut, et la cloche flotte en haut à droite (ADR 0428). Le contenu n'est pas enveloppé dans
  * <main> : chaque page porte le sien.
  */
 export function AppFrame({
@@ -147,7 +148,7 @@ export function AppFrame({
       <div className="flex min-w-0 flex-1 flex-col">
         {topBanner}
         <header
-          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${sidebarTools ? "lg:hidden" : ""}`}
+          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : ""}`}
         >
           <button
             type="button"
@@ -280,6 +281,13 @@ export function AppFrame({
             )}
           </div>
         </header>
+        {space === "commercial" && (
+          // Téléphone du conseiller (ADR 0428) : pas de barre du haut, elle répétait le menu du bas.
+          // Seule la cloche reste, en pastille flottante ; le compte est dans « Outils ».
+          <div className="fixed top-[calc(0.625rem+env(safe-area-inset-top))] right-3 z-30 lg:hidden">
+            <NotificationBell variant="floating" />
+          </div>
+        )}
 
         <div
           id="contenu"

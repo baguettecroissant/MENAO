@@ -175,6 +175,7 @@ export const fr = {
     },
     admin: {
       title: "Lien de démo de l'espace commercial",
+      staffOpen: "Voir l'espace commercial en démonstration",
       lead: "À envoyer à un associé ou à un candidat : il voit l'espace d'un conseiller, avec des données fictives, sans compte ni mot de passe. Rien n'est enregistré.",
       label: "Lien de démo",
       copy: "Copier le lien",
