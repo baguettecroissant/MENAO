@@ -70,7 +70,7 @@ export default async function BusinessCardsPage({
     artisan?.status === "valide" && artisan.slug
       ? artisanPageUrl(env.NEXT_PUBLIC_SITE_URL, artisan.slug)
       : null;
-  const qr = url ? qrSvg(url) : null;
+  const qr = url ? qrSvg(url, { withCompact: true }) : null;
   const host = new URL(env.NEXT_PUBLIC_SITE_URL).host;
   const logoUrl = qr ? await documentLogoUrl(space.supabase, artisan?.logo_path) : null;
   const card: BusinessCardData = {

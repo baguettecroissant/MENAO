@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Check, Phone } from "lucide-react";
 import { fr } from "@/i18n/fr";
+import { BrandQr } from "@/components/brand/brand-qr";
+import type { QrData } from "@/lib/qr";
 
 const t = fr.pro.businessCards;
 
@@ -29,7 +31,7 @@ export type BusinessCardData = {
   verified?: boolean;
 };
 
-type Qr = { size: number; path: string };
+type Qr = QrData;
 
 // Couleurs fixes, pensées pour l'impression, quel que soit le thème de l'écran.
 const NUIT = "#0b1438";
@@ -175,30 +177,8 @@ function PhoneLine({ phone, color }: { phone: string | null; color: string }) {
   );
 }
 
-function QrCode({
-  qr,
-  alt,
-  size,
-  ink = NUIT,
-}: {
-  qr: Qr;
-  alt: string;
-  size: number;
-  ink?: string;
-}) {
-  return (
-    <svg
-      viewBox={`0 0 ${qr.size} ${qr.size}`}
-      role="img"
-      aria-label={alt}
-      width={size}
-      height={size}
-      shapeRendering="crispEdges"
-      style={{ display: "block" }}
-    >
-      <path d={qr.path} fill={ink} />
-    </svg>
-  );
+function QrCode({ qr, alt, size }: { qr: Qr; alt: string; size: number }) {
+  return <BrandQr qr={qr} label={alt} size={size} style={{ display: "block" }} />;
 }
 
 /** Petit QR code du recto (lien vers la fiche même imprimée sur une seule face). */
@@ -213,7 +193,7 @@ function SmallQr({ qr, alt, position }: { qr: Qr; alt: string; position: CSSProp
         ...position,
       }}
     >
-      <QrCode qr={qr} alt={alt} size={62} />
+      <QrCode qr={qr.compact ?? qr} alt={alt} size={62} />
     </div>
   );
 }

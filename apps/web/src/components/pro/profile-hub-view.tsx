@@ -37,6 +37,7 @@ import Link from "next/link";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { ButtonLink, StatusBadge, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { QrData } from "@/lib/qr";
 import { exampleHref } from "./examples";
 import { SheetChip } from "./sheet";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
@@ -172,7 +173,7 @@ export type ProfileHubData = {
   statuses: Record<ProfileHubRow, HubLineStatus>;
   subscriptionActive: boolean;
   /** Carte de visite (ADR 0191) : fiche publique d'un artisan validé. */
-  card?: { url: string; qr: { size: number; path: string } } | null;
+  card?: { url: string; qr: QrData } | null;
   /** Parrainage (F-60, ADR 0161) : artisans validés seulement. */
   referral: {
     link: string;
@@ -180,7 +181,7 @@ export type ProfileHubData = {
     joined: number;
     rewarded: number;
     monthsThisYear: number;
-    qr: { size: number; path: string };
+    qr: QrData;
     referrals: ReferralRow[];
   } | null;
   /** Cadeau de bienvenue du filleul (ADR 0154). */

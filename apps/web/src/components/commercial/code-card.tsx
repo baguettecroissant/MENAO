@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { QrSvg } from "@/components/pro/share-card";
 import { Button, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { QrData } from "@/lib/qr";
 
 const t = fr.commercialSpace.code;
 
@@ -14,15 +15,7 @@ const t = fr.commercialSpace.code;
  * Code du commercial (ADR 0205) : à saisir dans l'application, ou repris tout seul par le lien et
  * le QR code d'inscription. Le QR code s'agrandit pour être scanné par le téléphone de l'artisan.
  */
-export function CodeCard({
-  code,
-  link,
-  qr,
-}: {
-  code: string;
-  link: string;
-  qr: { size: number; path: string };
-}) {
+export function CodeCard({ code, link, qr }: { code: string; link: string; qr: QrData }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
 

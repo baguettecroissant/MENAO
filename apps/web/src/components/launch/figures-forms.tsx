@@ -11,6 +11,7 @@ import { useActionState, useId, useRef, useState } from "react";
 import { QrSvg } from "@/components/pro/share-card";
 import { Alert, Button, CheckboxField, Field, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { QrData } from "@/lib/qr";
 import { saveAcquisitionCode, saveLaunchSettings } from "@/lib/admin/launch-actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
 
@@ -199,7 +200,7 @@ export function AcquisitionCodeLink({
 }: {
   code: string;
   link: string;
-  qr: { size: number; path: string };
+  qr: QrData;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
