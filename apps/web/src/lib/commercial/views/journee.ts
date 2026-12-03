@@ -14,6 +14,8 @@ import type { TourStart } from "@/components/commercial/field/tour-planner";
 import type { Announcement } from "@/components/commercial/team/announcement-card";
 import { env } from "@/env";
 import { shownActions } from "@/lib/commercial/coach";
+import { getGains } from "@/lib/commercial/gains";
+import { getCommercialPace } from "@/lib/commercial/pace";
 import { parseChallenge } from "@/lib/commercial/team";
 import { getTour } from "@/lib/commercial/tour";
 import { parisInputValues } from "@/lib/format";
@@ -44,6 +46,8 @@ async function loadDay(space: CommercialSpace) {
     { data: announcements },
     { data: hotRows },
     { data: challengeData },
+    pace,
+    gains,
   ] = space.active
     ? await Promise.all([
         space.supabase.rpc("commercial_day"),
@@ -58,6 +62,9 @@ async function loadDay(space: CommercialSpace) {
         space.supabase.rpc("commercial_announcements"),
         space.supabase.rpc("commercial_hot_contacts"),
         space.supabase.rpc("commercial_current_challenge"),
+        // Bandeau de l'accueil (ADR 0427) : la semaine et les gains du mois.
+        getCommercialPace(space.supabase),
+        getGains(space.supabase),
       ])
     : [
         { data: null, error: null },
@@ -66,8 +73,21 @@ async function loadDay(space: CommercialSpace) {
         { data: null },
         { data: null },
         { data: null },
+        null,
+        null,
       ];
   const items = data ?? [];
+  const week = pace?.me.weeks.at(-1) ?? null;
+  // Tournée en cours, pour la carte de l'accueil (ADR 0427).
+  const { data: running } = space.active
+    ? await space.supabase
+        .from("commercial_tours")
+        .select("id")
+        .eq("status", "en_cours")
+        .maybeSingle()
+    : { data: null };
+  const tour = running ? await getTour(space.supabase, running.id) : null;
+  const nextStop = tour?.stops.find((s) => !s.visited_at) ?? null;
   const alerts: ArtisanAlert[] = sortCommercialAlerts(
     (alertRows ?? [])
       .filter((r) => ["fin_essai", "bloque", "lien"].includes(r.kind))
@@ -89,6 +109,15 @@ async function loadDay(space: CommercialSpace) {
     now,
     today,
     advisor: space.account.firstName ?? "",
+    week: week ? { done: week.valides, target: week.objectif || null } : null,
+    monthCents: gains ? gains.mois_centimes : null,
+    tour: tour
+      ? {
+          done: tour.stops.filter((s) => s.visited_at).length,
+          total: tour.stops.length,
+          next: nextStop ? { nom: nextStop.nom, commune: nextStop.commune } : null,
+        }
+      : null,
     alerts,
     unread: ((announcements ?? []) as Announcement[]).find((a) => !a.read) ?? null,
     hotCount: (hotRows ?? []).filter((r) => r.state !== "reserve_secteur").length,

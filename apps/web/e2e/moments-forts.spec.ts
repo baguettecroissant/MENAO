@@ -28,5 +28,5 @@ test("moments forts : préférences des notifications et « Aujourd'hui »", asy
 
   // « Aujourd'hui » s'affiche (sans artisan à relancer dans le seed).
   await page.goto("/commercial/journee");
-  await expect(page.getByRole("heading", { name: "Aujourd'hui", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour/, level: 1 })).toBeVisible();
 });

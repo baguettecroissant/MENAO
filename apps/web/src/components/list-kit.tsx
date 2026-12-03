@@ -142,14 +142,18 @@ export function ListRow({
   /** Pastille après le titre (« Exemple »). */
   badge?: ReactNode;
   /** Icône à gauche, sur fond de la couleur de l'état (ADR 0247). */
-  icon?: { icon: LucideIcon; tone: ListTone };
+  icon?: {
+    icon: LucideIcon;
+    tone: ListTone;
+    /** Masquée sur téléphone, où la place manque. */ wideOnly?: boolean;
+  };
 }) {
   const Icon = icon?.icon;
   const body = (
     <>
       {Icon && icon && (
         <span
-          className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${CHIPS[icon.tone]}`}
+          className={`size-11 shrink-0 items-center justify-center rounded-xl ${icon.wideOnly ? "hidden sm:flex" : "flex"} ${CHIPS[icon.tone]}`}
         >
           <Icon aria-hidden="true" className="size-5" />
         </span>

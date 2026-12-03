@@ -45,16 +45,22 @@ test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", as
   // Tournée depuis Nice : le plombier à recontacter est proposé.
   await page
     .getByRole("navigation", { name: "Navigation de l'espace commercial" })
-    .getByRole("link", { name: "Ma tournée" })
+    .getByRole("link", { name: "Terrain" })
     .click();
-  await expect(page.getByRole("heading", { name: "Ma tournée", level: 1 })).toBeVisible();
+  // Liste, carte et tournée : trois vues du terrain (ADR 0427).
+  await page
+    .getByRole("navigation", { name: "Vues du terrain" })
+    .getByRole("link", { name: "Tournée" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Ma tournée", level: 2 })).toBeVisible();
   await page.getByRole("button", { name: "Depuis une commune" }).click();
   await page.getByRole("combobox").selectOption("NICE");
   await page.getByRole("button", { name: "Chauffagistes" }).click();
   await page.getByRole("button", { name: "Électriciens" }).click();
   await page.getByRole("button", { name: "Proposer une tournée" }).click();
   await expect(page.getByRole("heading", { name: /arrêts? proposés?/ })).toBeVisible();
-  await expect(page.getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
+  // La liste du terrain reste en mémoire (onglet gardé) : on vise la page affichée.
+  await expect(page.getByRole("main").getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
   await page.getByRole("button", { name: "Commencer la tournée" }).click();
 
   // L'arrêt : intéressé, puis « Et maintenant ? ».

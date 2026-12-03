@@ -13,6 +13,7 @@ import { TourPlanner } from "@/components/commercial/field/tour-planner";
 import { TourStopView } from "@/components/commercial/field/tour-stop";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink } from "@/components/ui";
+import { TerrainTabs } from "@/components/commercial/terrain-tabs";
 import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
 import type { CommercialViews } from "@/lib/commercial/views";
@@ -65,10 +66,15 @@ export function TourScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex max-w-3xl flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {t.title}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
+            {fr.commercialField.terrain.title}
           </h1>
+          {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
+          <TerrainTabs active="tournee" />
+        </div>
+        <div className="flex max-w-3xl flex-col gap-1">
+          <h2 className="text-xl">{t.title}</h2>
           <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
         </div>
         <TourPlanner starts={view.starts} />

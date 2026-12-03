@@ -2,8 +2,18 @@
 
 import { preparedProgress } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, ShieldCheck, UserPlus, Video } from "lucide-react";
+import {
+  BookOpen,
+  ChevronRight,
+  QrCode,
+  Send,
+  ShieldCheck,
+  UserPlus,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
 import type { Route } from "next";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CodeCard } from "@/components/commercial/code-card";
 import { DemoWelcome } from "@/components/commercial/demo-welcome";
@@ -147,8 +157,46 @@ function Progress({ done, active }: { done: number; active: boolean }) {
  * (lien envoyé, ouvert, puis les étapes du dossier), avec la relance qui va avec ; puis tous les
  * inscrits avec le code. Relue toutes les 30 secondes (la page du serveur renvoie la vue au cache).
  */
+/** Une façon d'inscrire un artisan (ADR 0427) : la première, la plus directe, est mise en avant. */
+function HubChoice({
+  href,
+  icon: Icon,
+  title,
+  hint,
+  strong = false,
+}: {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+  strong?: boolean;
+}) {
+  return (
+    <Link
+      href={href as Route}
+      className={`flex items-center gap-3.5 rounded-[1.25rem] p-4 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${strong ? "bg-primary text-white shadow-[0_8px_20px_rgb(72_105_246/0.3)]" : "border border-border bg-surface"}`}
+    >
+      <span
+        className={`flex size-[3.25rem] shrink-0 items-center justify-center rounded-2xl ${strong ? "bg-white/20" : "bg-primary-soft text-primary-strong"}`}
+      >
+        <Icon aria-hidden="true" className="size-6" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <b className="text-[1.0625rem] leading-snug">{title}</b>
+        <span
+          className={`text-[0.84375rem] ${strong ? "text-[#dfe6ff]" : "text-muted-foreground"}`}
+        >
+          {hint}
+        </span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-[1.125rem] shrink-0" />
+    </Link>
+  );
+}
+
 export function SignupsScreen() {
   const t = fr.commercialField.signups;
+  const hub = fr.commercialField.hub;
   const steps = fr.admin.stalled.steps as Record<string, string>;
   const { data: view } = useQuery(commercialQuery("inscriptions"));
   if (!view) return <PageLoading />;
@@ -157,18 +205,47 @@ export function SignupsScreen() {
     <main className="bg-background">
       <AutoRefresh />
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-              {t.title}
-            </h1>
-            <p className="text-[0.9375rem] text-label">{t.intro}</p>
+        <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
+          {hub.title}
+        </h1>
+        {view.active && (
+          <div className="flex flex-col gap-3">
+            <HubChoice
+              href="/commercial/inscrire"
+              icon={UserPlus}
+              title={hub.choices.together.title}
+              hint={hub.choices.together.hint}
+              strong
+            />
+            <HubChoice
+              href="/commercial#mon-code"
+              icon={Send}
+              title={hub.choices.link.title}
+              hint={hub.choices.link.hint}
+            />
+            <HubChoice
+              href="/commercial#mon-code"
+              icon={QrCode}
+              title={hub.choices.qr.title}
+              hint={hub.choices.qr.hint}
+            />
+            {view.code && (
+              <Link
+                href={"/commercial#mon-code" as Route}
+                className="flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-white focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[0.78125rem] text-[#c5cce4]">{hub.code}</span>
+                  <b className="truncate font-display text-2xl tracking-[-0.01em]">{view.code}</b>
+                </span>
+                <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-sm font-semibold">
+                  {hub.codeOpen}
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </span>
+              </Link>
+            )}
           </div>
-          <ButtonLink href={"/commercial/inscrire" as Route} className="self-start">
-            <UserPlus aria-hidden="true" className="size-4" />
-            {fr.commercialField.prepare.cta}
-          </ButtonLink>
-        </div>
+        )}
         {!view.active ? (
           <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
         ) : (

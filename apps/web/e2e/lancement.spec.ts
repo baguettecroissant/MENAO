@@ -123,8 +123,9 @@ test("mon planning : le commercial voit ses tâches et celles de l'équipe, et c
   await expect(page).toHaveURL(/\/commercial\/demarrer\?arrivee=1$/);
   await page
     .getByRole("navigation", { name: "Navigation de l'espace commercial" })
-    .getByRole("link", { name: "Mon planning" })
+    .getByRole("link", { name: "Outils" })
     .click();
+  await page.getByRole("link", { name: /^Planning/ }).click();
   await expect(page).toHaveURL(/\/commercial\/planning$/);
   await expect(page.getByRole("heading", { name: "Mon planning", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Rémi Commercial" })).toBeVisible();

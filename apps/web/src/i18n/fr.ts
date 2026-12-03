@@ -1359,6 +1359,80 @@ export const fr = {
       prospects: "Prospects",
       gains: "Gains",
       more: "Plus",
+      // Cinq rubriques (ADR 0427).
+      home: "Accueil",
+      field: "Terrain",
+      tools: "Outils",
+      signup: "Inscrire un artisan",
+      signupShort: "Inscrire",
+    },
+    // Rubrique « Terrain » : trois vues d'un même endroit (ADR 0427).
+    terrain: {
+      title: "Terrain",
+      viewsLabel: "Vues du terrain",
+      views: { liste: "Liste", carte: "Carte", tournee: "Tournée" },
+    },
+    // Accueil du conseiller (ADR 0427).
+    home: {
+      greeting: (firstName: string) => (firstName ? `Bonjour ${firstName}` : "Bonjour"),
+      weekOf: (target: number) => `sur ${target} validés`,
+      weekDone: (done: number) => (done > 1 ? "validés" : "validé"),
+      thisWeek: "cette semaine",
+      earned: (month: string) => `gagnés en ${month}`,
+      tour: {
+        title: "Votre tournée du jour",
+        count: (done: number, total: number) => `${done} arrêt${done > 1 ? "s" : ""} sur ${total}`,
+        next: "Prochain arrêt",
+        finished: "Tous les arrêts sont faits.",
+        resume: "Y aller",
+        prepare: "Préparer ma tournée",
+        prepareHint: "Les prospects les plus proches, depuis votre position ou une commune",
+      },
+    },
+    // « Inscrire un artisan » : les trois façons de faire (ADR 0427).
+    hub: {
+      title: "Inscrire un artisan",
+      choices: {
+        together: {
+          title: "L'inscrire maintenant, avec lui",
+          hint: "Vous préparez, il valide sur son téléphone",
+        },
+        link: {
+          title: "Lui envoyer mon lien",
+          hint: "Par WhatsApp ou SMS, il s'inscrit seul",
+        },
+        qr: {
+          title: "Montrer mon QR code",
+          hint: "Il le scanne, votre code est déjà rempli",
+        },
+      },
+      code: "Votre code",
+      codeOpen: "Ouvrir",
+    },
+    // Rubrique « Outils » (ADR 0427) : tout ce qui n'est pas la journée, rangé par usage.
+    tools: {
+      title: "Outils",
+      groups: { sell: "Pour vendre", team: "L'équipe", me: "Moi" },
+      items: {
+        show: { title: "Montrer l'appli", hint: "La démo à faire voir à l'artisan" },
+        objection: {
+          title: "Répondre à une objection",
+          hint: "« C'est trop cher », « j'ai déjà du travail »",
+        },
+        training: { title: "M'entraîner", hint: "Un artisan joué par l'IA, noté sur 20" },
+        guide: { title: "Guide terrain", hint: "Les rubriques à connaître avant de partir" },
+        cards: { title: "Cartes à imprimer", hint: "Votre code et votre QR code sur papier" },
+        memo: { title: "Mémo pour l'artisan", hint: "La feuille à lui laisser" },
+        announcements: { title: "Annonces", hint: "Les nouvelles de l'équipe MENAO" },
+        challenge: { title: "Défi d'équipe", hint: "L'objectif commun du moment" },
+        planning: { title: "Planning", hint: "Lancement : les dates à retenir" },
+        hot: { title: "Contacts chauds", hint: "Des artisans qui ont déjà commencé seuls" },
+        start: { title: "Bien démarrer", hint: "Statut, formation et badge" },
+        billing: { title: "Ma facturation", hint: "SIRET, adresse et coordonnées bancaires" },
+        notifications: { title: "Notifications", hint: "Ce que vous recevez sur ce téléphone" },
+        account: { title: "Mon compte", hint: "Adresse e-mail et mot de passe" },
+        help: { title: "Aide et support", hint: "Une question, un problème" },
+      },
     },
     nav: { start: "Bien démarrer", tour: "Ma tournée" },
     start: {

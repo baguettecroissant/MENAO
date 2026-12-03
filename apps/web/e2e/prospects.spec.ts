@@ -16,14 +16,14 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   const nav = page.getByRole("navigation", { name: "Navigation de l'espace commercial" });
 
   // Aujourd'hui : la relance en retard du seed.
-  await nav.getByRole("link", { name: "Aujourd'hui" }).click();
-  await expect(page.getByRole("heading", { name: "Aujourd'hui", level: 1 })).toBeVisible();
+  await nav.getByRole("link", { name: "Accueil" }).click();
+  await expect(page.getByRole("heading", { name: /^Bonjour/, level: 1 })).toBeVisible();
   const followUps = page.getByRole("region", { name: "Relances à faire" });
   await expect(followUps.getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
 
   // Recherche, puis suivi d'un prospect libre avec un rendez-vous aujourd'hui.
-  await nav.getByRole("link", { name: "Prospects" }).click();
-  await expect(page.getByRole("heading", { name: "Prospects", level: 1 })).toBeVisible();
+  await nav.getByRole("link", { name: "Terrain" }).click();
+  await expect(page.getByRole("heading", { name: "Terrain", level: 1 })).toBeVisible();
   await page.getByRole("searchbox").fill("ELEC");
   await page.getByRole("button", { name: "Rechercher" }).click();
   const list = page.getByRole("list", { name: "Prospects" });
@@ -45,7 +45,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await expect(page.getByText("Suivi enregistré.")).toBeVisible();
   await capture(page, "prospects-fiche");
 
-  await nav.getByRole("link", { name: "Aujourd'hui" }).click();
+  await nav.getByRole("link", { name: "Accueil" }).click();
   await expect(
     page
       .getByRole("region", { name: "Rendez-vous aujourd'hui" })
@@ -53,7 +53,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   ).toBeVisible();
 
   // Ne plus contacter : confirmation, puis l'entreprise disparaît de la base.
-  await nav.getByRole("link", { name: "Prospects" }).click();
+  await nav.getByRole("link", { name: "Terrain" }).click();
   await page.getByRole("searchbox").fill("MACONNERIE");
   await page.getByRole("button", { name: "Rechercher" }).click();
   await page

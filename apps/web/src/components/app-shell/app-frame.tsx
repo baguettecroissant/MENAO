@@ -1,10 +1,18 @@
 "use client";
 
-import { Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
+import {
+  Menu,
+  MessageCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  UserPlus,
+  X,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { fr } from "@/i18n/fr";
@@ -14,6 +22,7 @@ import { useLiveUnreadMessages } from "@/lib/messages/use-live-unread";
 import { AccountMenu } from "./account-menu";
 import {
   accountLinksFor,
+  COMMERCIAL_SIGNUP,
   COMMERCIAL_TABS,
   isActive,
   MENU_COOKIE,
@@ -287,38 +296,38 @@ export function AppFrame({
           aria-label={fr.commercialField.tabs.label}
           className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface/95 px-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         >
-          {COMMERCIAL_TABS.map((tab) => {
+          {COMMERCIAL_TABS.map((tab, index) => {
             // Onglet touché allumé tout de suite, sans attendre la page (ADR 0396).
             const on = isActive(tab, tapped?.from === pathname ? tapped.href : pathname);
             const Icon = tab.icon;
             return (
-              <Link
-                key={tab.href}
-                href={tab.href as Route}
-                onClick={() => setTapped({ href: tab.href, from: pathname })}
-                aria-current={on ? "page" : undefined}
-                className={`flex min-h-[4.25rem] flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] ${on ? "font-bold text-foreground" : "font-medium text-muted-foreground"}`}
-              >
-                <span
-                  className={`flex h-7 w-12 items-center justify-center rounded-pill ${on ? "bg-primary-soft text-primary-strong" : ""}`}
+              <Fragment key={tab.href}>
+                {index === 2 && (
+                  // « Inscrire un artisan », au centre et au-dessus de la barre (ADR 0427).
+                  <Link
+                    href={COMMERCIAL_SIGNUP.href as Route}
+                    aria-label={COMMERCIAL_SIGNUP.label}
+                    aria-current={isActive(COMMERCIAL_SIGNUP, pathname) ? "page" : undefined}
+                    className="flex w-[4.5rem] shrink-0 flex-col items-center gap-0.5 text-[0.6875rem] font-semibold text-primary-strong"
+                  >
+                    <span className="-mt-6 flex size-[3.75rem] items-center justify-center rounded-full border-4 border-surface bg-primary text-white shadow-[0_8px_20px_rgb(72_105_246/0.45)]">
+                      <UserPlus aria-hidden="true" className="size-6" />
+                    </span>
+                    {fr.commercialField.tabs.signupShort}
+                  </Link>
+                )}
+                <Link
+                  href={tab.href as Route}
+                  onClick={() => setTapped({ href: tab.href, from: pathname })}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex min-h-[4.25rem] flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] ${on ? "font-bold text-primary-strong" : "font-medium text-muted-foreground"}`}
                 >
-                  <Icon aria-hidden="true" className="size-5" />
-                </span>
-                {tab.label}
-              </Link>
+                  <Icon aria-hidden="true" className="size-[1.4rem]" strokeWidth={on ? 2.3 : 1.9} />
+                  {tab.label}
+                </Link>
+              </Fragment>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setDrawerFor(pathname)}
-            aria-expanded={drawerOpen}
-            className="flex min-h-[4.25rem] flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-muted-foreground"
-          >
-            <span className="flex h-7 w-12 items-center justify-center rounded-pill">
-              <Menu aria-hidden="true" className="size-5" />
-            </span>
-            {fr.commercialField.tabs.more}
-          </button>
         </nav>
       )}
 

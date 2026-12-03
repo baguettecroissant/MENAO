@@ -214,7 +214,7 @@ export function GainsOverview({
         <span className="text-xs font-bold tracking-[0.06em] uppercase opacity-70">
           {h.earned(monthName)}
         </span>
-        <b className="font-display text-[2.75rem] leading-none font-bold tracking-[-0.03em] tabular-nums">
+        <b className="font-display text-[2.75rem] leading-none font-bold tracking-[-0.03em] text-[#f4b740] tabular-nums">
           {money(gains.mois_centimes)}
         </b>
         <span className="text-[0.84375rem] opacity-85">
