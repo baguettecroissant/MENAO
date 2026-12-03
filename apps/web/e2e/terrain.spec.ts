@@ -59,7 +59,8 @@ test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", as
   await page.getByRole("button", { name: "Électriciens" }).click();
   await page.getByRole("button", { name: "Proposer une tournée" }).click();
   await expect(page.getByRole("heading", { name: /arrêts? proposés?/ })).toBeVisible();
-  await expect(page.getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
+  // La liste du terrain reste en mémoire (onglet gardé) : on vise la page affichée.
+  await expect(page.getByRole("main").getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
   await page.getByRole("button", { name: "Commencer la tournée" }).click();
 
   // L'arrêt : intéressé, puis « Et maintenant ? ».
