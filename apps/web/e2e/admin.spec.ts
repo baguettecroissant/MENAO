@@ -249,7 +249,18 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
     .first()
     .click();
   await expect(page.getByRole("heading", { level: 1, name: /\(démo\)/ })).toBeVisible();
+  // Le mode démonstration reste actif d'une connexion à l'autre : il ne refuse pas le code de
+  // double authentification.
   await page.goto("/admin");
+  await page.getByRole("button", { name: "Mon compte" }).click();
+  await page.getByRole("button", { name: "Me déconnecter" }).click();
+  await expect(page).toHaveURL("/");
+  await signIn(page, "admin@example.test");
+  await expect(page).toHaveURL(/\/admin\/mfa\/verifier$/);
+  await page.getByLabel("Code à 6 chiffres").fill(totp(secret));
+  await page.getByRole("button", { name: "Vérifier" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByText("Mode démonstration.")).toBeVisible();
   await page.getByRole("button", { name: "Quitter la démonstration" }).click();
   await expect(page.getByText("Mode démonstration.")).toHaveCount(0);
 

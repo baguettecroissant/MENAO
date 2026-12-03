@@ -39,9 +39,16 @@ export async function requireTeam({
   }
   if (!roles.includes(role)) redirect(homePathForRole(role) as Route);
   // Mode démonstration (ADR 0423) : aucun enregistrement n'est accepté. Une action serveur renvoie
-  // sur l'écran d'où elle vient, avec un message.
+  // sur l'écran d'où elle vient, avec un message. Seulement une fois la double authentification
+  // passée : le cookie de démonstration dure 12 heures et ne doit pas refuser le code d'une
+  // nouvelle connexion (sinon l'admin reste bloqué devant l'écran de vérification).
   const request = await headers();
-  if (role === "admin" && request.has("next-action") && (await adminDemoActive())) {
+  if (
+    role === "admin" &&
+    aal === "aal2" &&
+    request.has("next-action") &&
+    (await adminDemoActive())
+  ) {
     redirect(demoBlockedPath(request.get("referer")) as Route);
   }
   return { supabase, userId: data.claims.sub, aal, role };
