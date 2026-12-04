@@ -196,6 +196,10 @@ select is(
   (select jsonb_path_query_array(points, '$[0 to 1].fort') from public.plans where code = 'base'),
   '["Devis et factures illimités", "IA écrite"]'::jsonb,
   'carte Base : devis et IA écrite en tête');
+select is(
+  (select count(*)::int from public.plans, jsonb_array_elements(points) p
+    where code = 'base' and (p ->> 'absent')::boolean),
+  0, 'carte Base : aucune ligne « non compris »');
 
 select * from finish();
 rollback;

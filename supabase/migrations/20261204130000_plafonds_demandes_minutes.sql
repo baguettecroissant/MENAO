@@ -44,8 +44,6 @@ update public.plans set points = '[
   {"fort": "Le client paie en ligne", "texte": ", directement sur votre compte : vous êtes payé plus vite"},
   {"fort": "Relances automatiques", "texte": "et envoi au comptable"},
   {"fort": "Suivi de chantier", "texte": ", agenda et récapitulatifs"},
-  {"texte": "Fiche publique et avis vérifiés"},
-  {"texte": "Manon, secrétaire au téléphone", "absent": true},
-  {"texte": "Rappels SMS à vos clients", "absent": true}
+  {"texte": "Fiche publique et avis vérifiés"}
 ]'::jsonb
 where code = 'base';
