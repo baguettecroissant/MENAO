@@ -171,7 +171,6 @@ export function QuoteSendScreen({ params }: ScreenProps) {
         totalTtcCents={view.totalTtcCents}
         defaultDeposit={view.defaultDeposit}
         defaultStart={view.defaultStart}
-        startAllowed={view.startAllowed}
         minStartDate={view.minStartDate}
         margin={view.margin}
       >

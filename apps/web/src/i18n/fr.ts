@@ -6992,12 +6992,6 @@ export const fr = {
       scheduleTitle: "Mon échéancier par défaut",
       scheduleHint: "Proposé à chaque devis, modifiable devis par devis",
       templatesLabel: "Modèles d'échéancier",
-      // Paiement au démarrage : formules Premium et Ultimate (F-233, ADR 0431).
-      startLocked: {
-        text: "Compris dans les formules Premium et Ultimate.",
-        cta: "Voir les formules",
-        badge: "Premium",
-      },
       templates: [
         { deposit: 30, start: 0, label: "30 / 70", hint: "Acompte et solde" },
         { deposit: 30, start: 40, label: "30 / 40 / 30", hint: "Avec le démarrage" },
@@ -9582,7 +9576,7 @@ export const fr = {
               },
               {
                 title: "Les gros chantiers en tranches",
-                text: "Avec Premium et Ultimate, un échéancier en plusieurs tranches pour les situations de travaux.",
+                text: "Un échéancier en plusieurs tranches, avec un paiement au démarrage, pour les situations de travaux.",
               },
               {
                 title: "Les factures suivent",

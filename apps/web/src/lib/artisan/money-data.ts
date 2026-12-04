@@ -79,20 +79,14 @@ export async function fetchMoneyOverview(supabase: AgendaClient) {
 export const paymentDefaultsKey = (artisanId: string) =>
   [...MONEY_KEY, "echeancier", artisanId] as const;
 export async function fetchPaymentDefaults(supabase: AgendaClient, artisanId: string) {
-  const [{ data }, { data: agents }] = await Promise.all([
-    supabase
-      .from("artisans")
-      .select("default_deposit_percent, default_start_percent")
-      .eq("id", artisanId)
-      .single(),
-    supabase.rpc("my_ai_agents"),
-  ]);
-  // Paiement au démarrage : formules Premium et Ultimate (ADR 0431).
-  const startAllowed = parseAiAgents(agents).agents.paymentSchedule;
+  const { data } = await supabase
+    .from("artisans")
+    .select("default_deposit_percent, default_start_percent")
+    .eq("id", artisanId)
+    .single();
   return {
     deposit: data?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
-    start: startAllowed ? (data?.default_start_percent ?? DEFAULT_START_PERCENT) : 0,
-    startAllowed,
+    start: data?.default_start_percent ?? DEFAULT_START_PERCENT,
   };
 }
 

@@ -21,13 +21,21 @@ défaut, fonctions Premium vraiment réservées, nombre de lectures de plans en 
   et le bandeau disparaît. Calculs dans `packages/core/src/launch-offer.ts`.
 - **Cartes tranchées** : `plans.points` (début en gras, suite, ou fonction non comprise). Chaque
   carte dit « L'essentiel », « Tout Base, plus », « Tout Premium, plus », avec les métiers et les
-  comptes sous les demandes. Les points ne citent que des fonctions livrées. Les accroches en
+  comptes sous les demandes. Les points ne citent que des fonctions livrées, sauf le paiement en plusieurs fois du client (voir plus bas). Les accroches en
   place et le libellé « Meilleur rapport qualité-prix » ne changent pas (retour du 20/11/2026).
-- **Paiement au démarrage** (échéancier en plusieurs tranches) : droit
-  `plans.limites.agents.echeancier`, Premium et Ultimate. `set_payment_defaults` et
-  `artisan_send_quote` refusent une tranche au démarrage sans ce droit (après le contrôle des
-  pourcentages) ; les écrans du site et de l'application verrouillent la ligne. Les défauts
-  enregistrés en Base repassent à 0 %.
+- **Paiement au démarrage** (échéancier en plusieurs tranches) : ouvert à toutes les formules.
+  C'est un réglage de l'artisan, pas un avantage de formule (décision du 4 décembre 2026) : le
+  droit `echeancier` et le verrou des écrans, posés la veille, sont retirés
+  (`20261204110000_echeancier_pour_tous.sql`).
+- **Carte Premium** (4 décembre 2026) : d'abord le devis généré par l'IA et la bibliothèque de
+  prix fournisseurs (catalogue importé, prix tenus à jour), puis Manon, les rappels SMS, le suivi
+  des paiements et le **paiement en plusieurs fois pour le client de l'artisan**. Ce dernier est
+  annoncé (carte et comparatif, Premium et Ultimate) mais pas encore construit : piste Alma par
+  Stripe Connect, de 50 à 5 000 €, l'artisan payé en une fois, sans commission pour MENAO.
+  `TODO(legal)` avant l'ouverture des paiements.
+- **Carte Ultimate** (4 décembre 2026) : explicite sur le parcours des plans. L'artisan dépose
+  les plans de l'architecte, MENAO relève pièces, surfaces et quantités (DPGF depuis un plan, ADR
+  0291), les chiffre avec ses prix, puis il crée son devis depuis le descriptif (ADR 0289).
 - **Lectures de plans** : 30 par mois et par entreprise (`platform_settings.plan_lectures_mois`),
   comptées dans `tender_plan_readings`. La limite est vérifiée avant la lecture ; seule une
   lecture réussie est comptée.
@@ -56,5 +64,5 @@ Base n'a pas de prix barré : 190 € n'a jamais été son prix (retiré le 4 d�
 ## Conséquences
 
 - Retirer un prix barré : vider `prix_reference_ht_centimes`. Couper l'offre : `active` à faux.
-- Une entreprise en Base qui avait réglé une tranche au démarrage revient à acompte et solde.
+- Les défauts de tranche au démarrage remis à 0 % en Base le 3 décembre ne sont pas rétablis : l'artisan les règle de nouveau.
 - Les prix restent en dur dans la FAQ, les CGV et les guides des commerciaux (inchangés).
