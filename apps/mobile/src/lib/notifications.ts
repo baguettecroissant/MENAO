@@ -1,4 +1,10 @@
-import { WEB_ONLY_NOTIFICATIONS, emailPreferences, type EmailPreferences } from "@menao/core";
+import {
+  WEB_ONLY_NOTIFICATIONS,
+  emailPreferences,
+  recapPreferences,
+  type EmailPreferences,
+  type RecapPreferences,
+} from "@menao/core";
 import { notificationContent, type NotificationType } from "@menao/emails/content";
 import { fr } from "@/i18n/fr";
 import { supabase } from "./supabase";
@@ -62,6 +68,21 @@ export async function saveEmailPreferences(prefs: EmailPreferences): Promise<str
   const { error } = await supabase.rpc("set_notification_preferences", {
     p_activite: prefs.activite,
     p_rappels: prefs.rappels,
+  });
+  return error ? fr.errors.generic : null;
+}
+
+/** Récapitulatifs du soir et du dimanche (F-234) : rien pour un compte qui n'en reçoit pas. */
+export async function loadRecapPreferences(): Promise<RecapPreferences | null> {
+  const { data } = await supabase.rpc("my_recap_preferences");
+  return recapPreferences(data);
+}
+
+export async function saveRecapPreferences(prefs: RecapPreferences): Promise<string | null> {
+  const { error } = await supabase.rpc("set_recap_preferences", {
+    p_soir: prefs.soir,
+    p_semaine: prefs.semaine,
+    p_heure: prefs.heure,
   });
   return error ? fr.errors.generic : null;
 }

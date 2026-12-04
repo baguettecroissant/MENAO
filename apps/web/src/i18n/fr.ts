@@ -4865,6 +4865,16 @@ export const fr = {
       "Rappels : rendez-vous de la veille, acompte à régler, avis à laisser, levée des réserves à confirmer, planning à mettre à jour",
     save: "Enregistrer mes préférences",
     saved: "Préférences enregistrées.",
+    /** Récapitulatifs de l'artisan (F-234, ADR 0432) : patron et chefs d'équipe. */
+    recapTitle: "Récapitulatifs",
+    recapIntro:
+      "Chaque soir, ce qui vous attend le lendemain. Le dimanche, votre semaine. Par notification et par e-mail.",
+    recapSoir: "Chaque soir : ma journée du lendemain",
+    recapSemaine: "Le dimanche : ma semaine",
+    recapHeure: "Heure d'envoi",
+    recapHour: (hour: number) => `${hour} h`,
+    recapSave: "Enregistrer",
+    recapSaved: "Récapitulatifs enregistrés.",
   },
   dispute: {
     reportTitle: "Signaler un problème",

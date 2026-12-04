@@ -1428,6 +1428,91 @@ describe("synthèse du mois de l'agent comptable (ADR 0237)", () => {
   });
 });
 
+describe("récapitulatifs de l'artisan (ADR 0432)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
+  const eur = (cents: number) =>
+    new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+  const events = [
+    {
+      jour: "2026-12-07",
+      debut: "2026-12-07T08:00:00+00:00",
+      genre: "rdv",
+      titre: "Salle de bain",
+      ville: "Nice",
+      client: "Camille",
+    },
+    { jour: "2026-12-07", debut: "2026-12-07T13:00:00+00:00", genre: "travaux", titre: "Cuisine" },
+    {
+      jour: "2026-12-09",
+      debut: "2026-12-09T07:30:00+00:00",
+      genre: "demarrage",
+      titre: "Toiture",
+    },
+  ];
+
+  it("le soir : la journée du lendemain, ce qui attend, les appels pris par Manon", () => {
+    const c = notificationContent(
+      "recap_demain",
+      {
+        jour: "2026-12-07",
+        evenements: events.slice(0, 2),
+        demandes: 2,
+        devis: 1,
+        a_encaisser: 1,
+        a_encaisser_cents: 120000,
+        appels: 3,
+      },
+      ctx,
+    );
+    expect(c.subject).toBe("Demain : 1 rendez-vous et 1 chantier");
+    expect(c.title).toBe("Demain, lundi 7 décembre");
+    expect(c.preview).toBe(
+      "09h00 · Rendez-vous chez Camille à Nice («\u00a0Salle de bain\u00a0»), puis 1 autre.",
+    );
+    expect(c.paragraphs).toContain("14h00 · Travaux («\u00a0Cuisine\u00a0»)");
+    expect(c.paragraphs).toContain(
+      `En attente : 2 demandes sans réponse, 1 devis envoyé sans réponse, 1 paiement à encaisser (${eur(120000)}).`,
+    );
+    expect(c.paragraphs).toContain("Aujourd'hui, Manon a pris 3 appels pour vous.");
+    expect(c.cta.url).toBe("https://menao.example/pro/agenda");
+  });
+
+  it("le soir : rien en attente, pas de ligne en trop ; données abîmées ignorées", () => {
+    const c = notificationContent(
+      "recap_demain",
+      { jour: "2026-12-07", evenements: [events[0], { genre: "inconnu" }, null, "x"] },
+      ctx,
+    );
+    expect(c.subject).toBe("Demain : 1 rendez-vous");
+    expect(c.paragraphs).toHaveLength(2);
+    expect(notificationContent("recap_demain", {}, ctx).subject).toBe("Votre journée de demain");
+  });
+
+  it("le dimanche : la semaine jour par jour et les jours sans rien de prévu", () => {
+    const c = notificationContent(
+      "recap_semaine",
+      { jour: "2026-12-07", evenements: events, devis: 2 },
+      ctx,
+    );
+    expect(c.subject).toBe("Votre semaine du 7 décembre au 13 décembre");
+    expect(c.preview).toBe("Cette semaine : 1 rendez-vous et 2 chantiers.");
+    expect(c.paragraphs[1]).toBe(
+      "Lundi 7 décembre : 09h00 · Rendez-vous chez Camille à Nice («\u00a0Salle de bain\u00a0») ; 14h00 · Travaux («\u00a0Cuisine\u00a0»).",
+    );
+    expect(c.paragraphs[2]).toBe(
+      "Mercredi 9 décembre : 08h30 · Démarrage des travaux («\u00a0Toiture\u00a0»).",
+    );
+    expect(c.paragraphs).toContain("Rien de prévu mardi, jeudi et vendredi.");
+    expect(c.paragraphs).toContain("En attente : 2 devis envoyés sans réponse.");
+  });
+
+  it("le dimanche : semaine vide, seulement ce qui attend", () => {
+    const c = notificationContent("recap_semaine", { jour: "2026-12-07", demandes: 1 }, ctx);
+    expect(c.paragraphs).toContain("Rien de prévu cette semaine pour l'instant.");
+    expect(c.preview).toBe("En attente : 1 demande sans réponse.");
+  });
+});
+
 describe("relance d'un paiement dû (ADR 0238)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Claire" };
   const eur = (cents: number) =>

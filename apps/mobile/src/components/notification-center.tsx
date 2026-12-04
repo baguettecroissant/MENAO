@@ -1,4 +1,4 @@
-import type { EmailPreferences } from "@menao/core";
+import { RECAP_HOURS, type EmailPreferences, type RecapPreferences } from "@menao/core";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import {
@@ -24,6 +24,7 @@ import {
   type FicheTone,
 } from "@/components/pro/fiche-kit";
 import { CheckRow, IconSquare } from "@/components/pro/tools-kit";
+import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import { env } from "@/lib/env";
 import { formatAgo, isParisToday } from "@/lib/format";
@@ -31,8 +32,10 @@ import { appRouteForSitePath } from "@/lib/links";
 import {
   loadEmailPreferences,
   loadNotifications,
+  loadRecapPreferences,
   markNotificationsRead,
   saveEmailPreferences,
+  saveRecapPreferences,
   type NotificationItem,
 } from "@/lib/notifications";
 import { useSession } from "@/lib/session";
@@ -121,6 +124,7 @@ export function NotificationCenter() {
           ) : null}
         </>
       )}
+      <RecapPreferencesCard />
       <Preferences />
     </FicheScreen>
   );
@@ -172,6 +176,52 @@ function NotificationGroup({
         );
       })}
     </View>
+  );
+}
+
+/** Récapitulatifs du soir et du dimanche (F-234) : patron et chefs d'équipe seulement. */
+function RecapPreferencesCard() {
+  const [initial] = useFocusData(loadRecapPreferences);
+  const [edited, setEdited] = useState<RecapPreferences | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const prefs = edited ?? initial;
+  if (!prefs) return null;
+
+  async function save() {
+    if (!prefs) return;
+    setFailed(false);
+    setPending(true);
+    const error = await saveRecapPreferences(prefs);
+    setPending(false);
+    setFailed(Boolean(error));
+    if (!error) toast.success(t.recapSaved);
+  }
+
+  return (
+    <FicheCard padding={4} gap={2.5}>
+      <CardHeading title={t.recapTitle} size={17} />
+      <Text style={styles.prefsIntro}>{t.recapIntro}</Text>
+      <CheckRow
+        label={t.recapSoir}
+        checked={prefs.soir}
+        onChange={(value) => setEdited({ ...prefs, soir: value })}
+      />
+      <CheckRow
+        label={t.recapSemaine}
+        checked={prefs.semaine}
+        onChange={(value) => setEdited({ ...prefs, semaine: value })}
+      />
+      <Text style={styles.prefsIntro}>{t.recapHeure}</Text>
+      <Segmented
+        label={t.recapHeure}
+        options={RECAP_HOURS.map((hour) => ({ value: hour, label: t.recapHour(hour) }))}
+        value={prefs.heure}
+        onChange={(value) => setEdited({ ...prefs, heure: value })}
+      />
+      {failed ? <Notice tone="error">{fr.errors.generic}</Notice> : null}
+      <FicheButton label={t.recapSave} variant="secondary" onPress={save} loading={pending} />
+    </FicheCard>
   );
 }
 

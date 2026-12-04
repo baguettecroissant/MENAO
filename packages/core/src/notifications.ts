@@ -41,6 +41,9 @@ export const OPTIONAL_NOTIFICATIONS = {
     "conseiller_relance",
     "conseiller_fin_essai",
     "conseiller_lien",
+    // Récapitulatif du soir et du dimanche de l'artisan (ADR 0432).
+    "recap_demain",
+    "recap_semaine",
   ],
 } as const;
 export type EmailPreferenceKey = keyof typeof OPTIONAL_NOTIFICATIONS;
@@ -82,4 +85,29 @@ export function emailPreferences(value: unknown): EmailPreferences {
       ? ((email as Record<string, unknown>)[key] as boolean)
       : true;
   return { activite: read("activite"), rappels: read("rappels") };
+}
+
+/**
+ * Récapitulatifs de l'artisan (F-234, ADR 0432) : le lendemain chaque soir, la semaine le
+ * dimanche. Réglages par personne (patron, chef d'équipe), activés par défaut. Mêmes règles en
+ * base (app.recap_preferences).
+ */
+export const RECAP_HOURS = [17, 18, 19, 20, 21] as const;
+export const RECAP_DEFAULT_HOUR = 18;
+export type RecapPreferences = { soir: boolean; semaine: boolean; heure: number };
+
+/** Réglages lus dans la réponse de `my_recap_preferences` ; rien pour un compte non concerné. */
+export function recapPreferences(value: unknown): RecapPreferences | null {
+  if (!value || typeof value !== "object") return null;
+  const recap = value as Record<string, unknown>;
+  const flag = (key: string) => (typeof recap[key] === "boolean" ? (recap[key] as boolean) : true);
+  const hour = recap["heure"];
+  return {
+    soir: flag("soir"),
+    semaine: flag("semaine"),
+    heure:
+      typeof hour === "number" && (RECAP_HOURS as readonly number[]).includes(hour)
+        ? hour
+        : RECAP_DEFAULT_HOUR,
+  };
 }

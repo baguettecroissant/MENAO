@@ -9773,6 +9773,7 @@ export type Database = {
       };
       my_plan_usage: { Args: Record<PropertyKey, never>; Returns: Json };
       my_public_profile: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_recap_preferences: { Args: Record<PropertyKey, never>; Returns: Json };
       my_referral: { Args: Record<PropertyKey, never>; Returns: Json };
       my_referrals: {
         Args: Record<PropertyKey, never>;
@@ -10256,6 +10257,10 @@ export type Database = {
         Returns: undefined;
       };
       set_push_preference: { Args: { p_on: boolean; p_type: string }; Returns: undefined };
+      set_recap_preferences: {
+        Args: { p_heure: number; p_semaine: boolean; p_soir: boolean };
+        Returns: undefined;
+      };
       set_team_member_active: {
         Args: { p_active: boolean; p_user_id: string };
         Returns: undefined;
@@ -10601,7 +10606,9 @@ export type Database = {
         | "conseiller_contact"
         | "conseiller_annonce"
         | "travaux_modifies"
-        | "artisan_en_route";
+        | "artisan_en_route"
+        | "recap_demain"
+        | "recap_semaine";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -10969,6 +10976,8 @@ export const Constants = {
         "conseiller_annonce",
         "travaux_modifies",
         "artisan_en_route",
+        "recap_demain",
+        "recap_semaine",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
