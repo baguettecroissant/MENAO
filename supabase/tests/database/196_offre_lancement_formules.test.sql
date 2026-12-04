@@ -212,5 +212,12 @@ select is(
         'Recommandé pour les entreprises de plus de 10 salariés'],
   'accroches : recommandé pour…');
 
+select is(
+  (select count(*)::int from public.plan_features where libelle = 'Devis pré-générés selon vos paramètres'), 0,
+  'comparatif : plus de devis pré-générés');
+select ok(
+  (select avantages ? 'Jusqu''à 15 demandes par mois, métiers illimités' from public.plans where code = 'premium'),
+  'résumé Premium : 15 demandes');
+
 select * from finish();
 rollback;

@@ -13,7 +13,6 @@ export const PRO_FEATURES = [
       "Signature électronique du client",
       "Brouillon de devis prêt dès la demande",
       "Devis préparé en conversation avec Manon",
-      "Devis pré-générés selon vos paramètres",
     ],
     faq: [
       "Comment fonctionne la dictée du devis ?",
