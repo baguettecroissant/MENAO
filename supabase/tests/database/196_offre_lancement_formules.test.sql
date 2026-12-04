@@ -31,7 +31,7 @@ $$;
 select is(
   (select jsonb_object_agg(code, prix_reference_ht_centimes) from public.plans
    where code in ('base', 'premium', 'entreprise')),
-  '{"base": 19000, "premium": 50000, "entreprise": 150000}'::jsonb, 'prix de référence des trois formules');
+  '{"base": null, "premium": 50000, "entreprise": 150000}'::jsonb, 'prix de référence : rien de barré sur Base');
 select is(
   (select count(*)::int from public.plans where prix_reference_ht_centimes <= prix_mensuel_ht_centimes),
   0, 'le prix de référence dépasse toujours le prix en vigueur');

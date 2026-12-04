@@ -11,7 +11,8 @@ défaut, fonctions Premium vraiment réservées, nombre de lectures de plans en 
 
 ## Décision
 
-- **Prix de référence barré** : `plans.prix_reference_ht_centimes` (190 / 500 / 1 500 € HT),
+- **Prix de référence barré** : `plans.prix_reference_ht_centimes` (500 € pour Premium, 1 500 € pour Ultimate ; vide pour
+  Base, dont le prix de référence est 150 € : rien n'y est barré, correction du 4 décembre 2026),
   toujours supérieur au prix en vigueur (contrainte). À l'année, le prix ramené au mois est
   comparé au même prix de référence mensuel.
 - **Offre de lancement** : réglage `platform_settings.offre_lancement` (`active`, `places` = 500).
@@ -50,7 +51,7 @@ défaut, fonctions Premium vraiment réservées, nombre de lectures de plans en 
 `TODO(legal)` : annonce d'une réduction de prix (prix de référence réellement pratiqué, durée de
 l'offre, tarif « garanti tant que vous restez abonné »), à faire valider par l'avocat avant
 l'ouverture des paiements. 500 € et 1 500 € ont été affichés du 27 octobre au 27 novembre 2026 ;
-190 € pour Base ne l'a jamais été. Les CGV ne sont pas modifiées par ce lot.
+Base n'a pas de prix barré : 190 € n'a jamais été son prix (retiré le 4 décembre 2026). Les CGV ne sont pas modifiées par ce lot.
 
 ## Conséquences
 
