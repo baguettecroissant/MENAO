@@ -192,5 +192,10 @@ select ok(
      from public.plans where code = 'entreprise'),
   'carte Ultimate : 500 minutes');
 
+select is(
+  (select jsonb_path_query_array(points, '$[0 to 1].fort') from public.plans where code = 'base'),
+  '["Devis et factures illimités", "IA écrite"]'::jsonb,
+  'carte Base : devis et IA écrite en tête');
+
 select * from finish();
 rollback;

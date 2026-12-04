@@ -35,3 +35,17 @@ where code = 'premium';
 update public.plans
 set points = replace(points::text, '"fort": "1 000 minutes"', '"fort": "500 minutes"')::jsonb
 where code = 'entreprise';
+
+-- Carte Base : mettre en avant ce que la formule comprend déjà (IA écrite, signature électronique,
+-- relances, suivi), décision de l'utilisateur du 04/12/2026.
+update public.plans set points = '[
+  {"fort": "Devis et factures illimités", "texte": ", signature électronique du client"},
+  {"fort": "IA écrite", "texte": ": dictée du devis, tickets de dépenses lus, aide dans votre espace"},
+  {"fort": "Le client paie en ligne", "texte": ", directement sur votre compte : vous êtes payé plus vite"},
+  {"fort": "Relances automatiques", "texte": "et envoi au comptable"},
+  {"fort": "Suivi de chantier", "texte": ", agenda et récapitulatifs"},
+  {"texte": "Fiche publique et avis vérifiés"},
+  {"texte": "Manon, secrétaire au téléphone", "absent": true},
+  {"texte": "Rappels SMS à vos clients", "absent": true}
+]'::jsonb
+where code = 'base';
