@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   emailPreferences,
   notificationCategory,
+  RECAP_HOURS,
+  recapPreferences,
   WEB_ONLY_NOTIFICATIONS,
 } from "../src/notifications";
 
@@ -54,5 +56,24 @@ describe("notifications réservées au web (règle 10)", () => {
       "abonnement_reconduction",
       "abonnement_arret",
     ]);
+  });
+});
+
+describe("récapitulatifs de l'artisan (F-234)", () => {
+  it("activés par défaut à 18 h ; valeurs inattendues ignorées ; rien pour un compte non concerné", () => {
+    expect(recapPreferences(null)).toBeNull();
+    expect(recapPreferences({})).toEqual({ soir: true, semaine: true, heure: 18 });
+    expect(recapPreferences({ soir: false, semaine: "non", heure: 20 })).toEqual({
+      soir: false,
+      semaine: true,
+      heure: 20,
+    });
+    expect(recapPreferences({ heure: 9 })?.heure).toBe(18);
+    expect(RECAP_HOURS).toEqual([17, 18, 19, 20, 21]);
+  });
+
+  it("des rappels : l'e-mail se coupe avec les autres rappels", () => {
+    expect(notificationCategory("recap_demain")).toBe("rappels");
+    expect(notificationCategory("recap_semaine")).toBe("rappels");
   });
 });

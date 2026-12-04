@@ -121,6 +121,9 @@ export const NOTIFICATION_TYPES = [
   "travaux_modifies",
   // « En route » : l'artisan arrive (ADR 0403).
   "artisan_en_route",
+  // Récapitulatif du soir (le lendemain) et du dimanche (la semaine) de l'artisan (ADR 0432).
+  "recap_demain",
+  "recap_semaine",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -306,6 +309,80 @@ function moment(iso: string | null): { day: string; time: string } | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   return { day: dayFormat.format(date), time: timeFormat.format(date).replace(":", "h") };
+}
+
+/** Un événement d'un récapitulatif (ADR 0432) : jour « AAAA-MM-JJ », heure, ligne à afficher. */
+type RecapEvent = { jour: string; genre: "rdv" | "chantier"; time: string; line: string };
+
+const RECAP_GENRES: Record<string, { genre: RecapEvent["genre"]; label: string }> = {
+  rdv: { genre: "rdv", label: "Rendez-vous" },
+  travaux: { genre: "chantier", label: "Travaux" },
+  demarrage: { genre: "chantier", label: "Démarrage des travaux" },
+};
+
+/** Événements d'un récapitulatif, lus sans rien supposer du contenu (au plus 60). */
+function recapEvents(data: Record<string, unknown>): RecapEvent[] {
+  const list = Array.isArray(data["evenements"]) ? (data["evenements"] as unknown[]) : [];
+  const events: RecapEvent[] = [];
+  for (const raw of list.slice(0, 60)) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    const jour = text(item, "jour");
+    const kind = RECAP_GENRES[text(item, "genre") ?? ""];
+    const start = moment(text(item, "debut"));
+    if (!jour || !/^\d{4}-\d{2}-\d{2}$/.test(jour) || !kind || !start) continue;
+    const client = text(item, "client");
+    const ville = text(item, "ville");
+    const titre = text(item, "titre");
+    events.push({
+      jour,
+      genre: kind.genre,
+      time: start.time,
+      line: `${start.time} · ${kind.label}${client ? ` chez ${client}` : ""}${ville ? ` à ${ville}` : ""}${titre ? ` (${quoted(titre)})` : ""}`,
+    });
+  }
+  return events;
+}
+
+/** « 2 rendez-vous et 1 chantier », ou rien si la liste est vide. */
+function recapCounts(events: RecapEvent[]): string | null {
+  const rdv = events.filter((e) => e.genre === "rdv").length;
+  const chantiers = events.length - rdv;
+  const parts = [
+    ...(rdv ? [`${rdv} rendez-vous`] : []),
+    ...(chantiers ? [`${chantiers} chantier${chantiers > 1 ? "s" : ""}`] : []),
+  ];
+  return parts.length ? parts.join(" et ") : null;
+}
+
+/** Ce qui attend l'artisan : demandes, devis, paiements. Rien si tout est à jour. */
+function recapPending(data: Record<string, unknown>): string | null {
+  const demandes = count(data, "demandes");
+  const devis = count(data, "devis");
+  const paiements = count(data, "a_encaisser");
+  const total = amount(data, "a_encaisser_cents");
+  const parts = [
+    ...(demandes ? [`${demandes} demande${demandes > 1 ? "s" : ""} sans réponse`] : []),
+    ...(devis ? [`${devis} devis envoyé${devis > 1 ? "s" : ""} sans réponse`] : []),
+    ...(paiements
+      ? [
+          `${paiements} paiement${paiements > 1 ? "s" : ""} à encaisser${total ? ` (${total})` : ""}`,
+        ]
+      : []),
+  ];
+  return parts.length ? `En attente : ${parts.join(", ")}.` : null;
+}
+
+/** Jour « AAAA-MM-JJ » décalé de n jours. */
+function shiftDay(jour: string, days: number): string {
+  const date = new Date(`${jour}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** « AAAA-MM-JJ » → « lundi 7 décembre ». */
+function recapDay(jour: string): string {
+  return dayFormat.format(new Date(`${jour}T12:00:00Z`));
 }
 
 const hello = (firstName: string | null) => (firstName ? `Bonjour ${firstName},` : "Bonjour,");
@@ -1123,6 +1200,79 @@ export function notificationContent(
         ],
         quote: null,
         cta: { label: "Voir mon suivi", url: link("/pro/suivi") },
+      };
+    }
+    case "recap_demain": {
+      // Récapitulatif du soir (ADR 0432) : le lendemain, puis ce qui attend. Calculé en base.
+      const jour = text(data, "jour");
+      const valid = jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : null;
+      const events = recapEvents(data).filter((e) => !valid || e.jour === valid);
+      const counts = recapCounts(events);
+      const pending = recapPending(data);
+      const calls = count(data, "appels");
+      const first = events[0];
+      return {
+        subject: counts ? `Demain : ${counts}` : "Votre journée de demain",
+        preview: first
+          ? `${first.line}${events.length > 1 ? `, puis ${events.length - 1} autre${events.length > 2 ? "s" : ""}` : ""}.`
+          : "Rien de prévu demain.",
+        title: valid ? `Demain, ${recapDay(valid)}` : "Votre journée de demain",
+        paragraphs: [
+          hello(ctx.firstName),
+          ...(events.length ? events.map((e) => e.line) : ["Rien de prévu demain."]),
+          ...(pending ? [pending] : []),
+          ...(calls
+            ? [`Aujourd'hui, Manon a pris ${calls} appel${calls > 1 ? "s" : ""} pour vous.`]
+            : []),
+        ],
+        quote: null,
+        cta: { label: "Voir mon agenda", url: link("/pro/agenda") },
+      };
+    }
+    case "recap_semaine": {
+      // Récapitulatif du dimanche (ADR 0432) : la semaine jour par jour, les jours sans rien de
+      // prévu du lundi au vendredi, ce qui attend.
+      const jour = text(data, "jour");
+      const monday = jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : null;
+      const events = recapEvents(data);
+      const counts = recapCounts(events);
+      const pending = recapPending(data);
+      const calls = count(data, "appels");
+      const days = monday ? Array.from({ length: 7 }, (_, i) => shiftDay(monday, i)) : [];
+      const byDay = days
+        .map((day) => ({ day, list: events.filter((e) => e.jour === day) }))
+        .filter((d) => d.list.length);
+      const free = days
+        .slice(0, 5)
+        .filter((day) => !events.some((e) => e.jour === day))
+        .map((day) => recapDay(day).split(" ")[0] ?? "");
+      const capital = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
+      const range = monday
+        ? `du ${recapDay(monday).split(" ").slice(1).join(" ")} au ${recapDay(shiftDay(monday, 6)).split(" ").slice(1).join(" ")}`
+        : null;
+      return {
+        subject: range ? `Votre semaine ${range}` : "Votre semaine",
+        preview: counts
+          ? `Cette semaine : ${counts}.`
+          : (pending ?? "Rien de prévu pour l'instant."),
+        title: "Votre semaine",
+        paragraphs: [
+          hello(ctx.firstName),
+          ...(byDay.length
+            ? byDay.map(
+                (d) => `${capital(recapDay(d.day))} : ${d.list.map((e) => e.line).join(" ; ")}.`,
+              )
+            : ["Rien de prévu cette semaine pour l'instant."]),
+          ...(byDay.length && free.length ? [`Rien de prévu ${listing(free)}.`] : []),
+          ...(pending ? [pending] : []),
+          ...(calls
+            ? [
+                `Ces sept derniers jours, Manon a pris ${calls} appel${calls > 1 ? "s" : ""} pour vous.`,
+              ]
+            : []),
+        ],
+        quote: null,
+        cta: { label: "Voir mon agenda", url: link("/pro/agenda") },
       };
     }
     case "agents_minutes_80":

@@ -1,9 +1,12 @@
-import { emailPreferences } from "@menao/core";
-import { notificationGroups } from "@menao/core";
+import { emailPreferences, notificationGroups, recapPreferences } from "@menao/core";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { EmailPreferencesForm, MarkAllRead } from "@/components/notifications/center-client";
+import {
+  EmailPreferencesForm,
+  MarkAllRead,
+  RecapPreferencesForm,
+} from "@/components/notifications/center-client";
 import { fr } from "@/i18n/fr";
 import { formatTimeAgo } from "@/lib/format";
 import { loadNotifications } from "@/lib/notifications/center";
@@ -22,14 +25,17 @@ export default async function NotificationsPage() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) redirect("/connexion?next=/notifications" as Route);
-  const [items, { data: profile }] = await Promise.all([
+  const [items, { data: profile }, { data: recapData }] = await Promise.all([
     loadNotifications(supabase),
     supabase
       .from("profiles")
       .select("notification_preferences")
       .eq("user_id", auth.claims.sub)
       .maybeSingle(),
+    // Récapitulatifs (F-234) : réglages du patron ou du chef d'équipe, vide pour les autres.
+    supabase.rpc("my_recap_preferences"),
   ]);
+  const recap = recapPreferences(recapData);
   const now = new Date();
 
   const groups = notificationGroups(items, now);
@@ -92,16 +98,30 @@ export default async function NotificationsPage() {
               <EmptyState illustration="notifications">{t.empty}</EmptyState>
             )}
           </div>
-          <section
-            aria-labelledby="prefs-title"
-            className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card lg:sticky lg:top-24"
-          >
-            <h2 id="prefs-title" className="text-[1.0625rem]">
-              {t.prefsTitle}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t.prefsIntro}</p>
-            <EmailPreferencesForm initial={emailPreferences(profile?.notification_preferences)} />
-          </section>
+          <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+            {recap && (
+              <section
+                aria-labelledby="recap-title"
+                className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+              >
+                <h2 id="recap-title" className="text-[1.0625rem]">
+                  {t.recapTitle}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t.recapIntro}</p>
+                <RecapPreferencesForm initial={recap} />
+              </section>
+            )}
+            <section
+              aria-labelledby="prefs-title"
+              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+            >
+              <h2 id="prefs-title" className="text-[1.0625rem]">
+                {t.prefsTitle}
+              </h2>
+              <p className="text-sm text-muted-foreground">{t.prefsIntro}</p>
+              <EmailPreferencesForm initial={emailPreferences(profile?.notification_preferences)} />
+            </section>
+          </div>
         </div>
       </div>
     </main>
