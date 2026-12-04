@@ -201,5 +201,10 @@ select is(
     where code = 'base' and (p ->> 'absent')::boolean),
   0, 'carte Base : aucune ligne « non compris »');
 
+select ok(
+  (select points @> '[{"fort": "Devis généré par l''IA", "texte": ": décrivez le chantier à Manon, votre assistante IA, il est chiffré"}]'::jsonb
+     from public.plans where code = 'premium'),
+  'carte Premium : Manon, votre assistante IA');
+
 select * from finish();
 rollback;

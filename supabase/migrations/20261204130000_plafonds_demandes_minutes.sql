@@ -47,3 +47,9 @@ update public.plans set points = '[
   {"texte": "Fiche publique et avis vérifiés"}
 ]'::jsonb
 where code = 'base';
+
+-- Carte Premium : Manon présentée comme l'assistante IA de l'artisan.
+update public.plans
+set points = replace(points::text, ': décrivez le chantier à Manon, il est chiffré',
+  ': décrivez le chantier à Manon, votre assistante IA, il est chiffré')::jsonb
+where code = 'premium';
