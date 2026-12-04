@@ -1,5 +1,5 @@
 -- Agents IA des formules, lot 1 (F-82, ADR 0231) : droits par formule (Base sans voix, Premium
--- 300 minutes), appels comptés une seule fois, dépassement débité des minutes rechargées, alertes à
+-- 200 minutes), appels comptés une seule fois, dépassement débité des minutes rechargées, alertes à
 -- 80 % puis à épuisement (une fois chacune), minutes offertes par un admin, accès réservés.
 -- Données fictives (identifiants c121…).
 begin;
@@ -23,15 +23,15 @@ insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, str
   ('c1211000-0000-4000-8000-000000000001', 'premium', 'cus_c121a', 'sub_c121a', 'trialing', now() + interval '30 days'),
   ('c1211000-0000-4000-8000-000000000002', 'base', 'cus_c121b', 'sub_c121b', 'active', null);
 
-select is((app.artisan_agents('c1211000-0000-4000-8000-000000000001') ->> 'secondes_incluses')::int, 18000,
-  'Premium à l''essai : 300 minutes');
+select is((app.artisan_agents('c1211000-0000-4000-8000-000000000001') ->> 'secondes_incluses')::int, 12000,
+  'Premium à l''essai : 200 minutes');
 select is((app.artisan_agents('c1211000-0000-4000-8000-000000000001') -> 'agents' ->> 'secretaire')::boolean, true,
   'Premium : secrétaire dédiée');
 select is((app.artisan_agents('c1211000-0000-4000-8000-000000000002') ->> 'secondes_incluses')::int, 0, 'Base : aucune minute');
 select is((app.artisan_agents('c1211000-0000-4000-8000-000000000002') -> 'agents' ->> 'secretaire')::boolean, false,
   'Base : pas de secrétaire');
-select is((select (limites -> 'agents' ->> 'voix_minutes')::int from public.plans where code = 'entreprise'), 1000,
-  'Entreprise : 1 000 minutes');
+select is((select (limites -> 'agents' ->> 'voix_minutes')::int from public.plans where code = 'entreprise'), 500,
+  'Entreprise : 500 minutes');
 
 -- ---------- Accès ----------
 set local role authenticated;
@@ -56,9 +56,9 @@ select lives_ok(
   'même appel rejoué : sans effet');
 select is((public.voice_artisan_agents('c1211000-0000-4000-8000-000000000001') ->> 'secondes_utilisees')::int, 120,
   'compté une seule fois');
--- 14 400 secondes en tout : 80 % des minutes incluses.
+-- 9 600 secondes en tout : 80 % des minutes incluses.
 select lives_ok(
-  $$ select public.voice_record_usage('c1211000-0000-4000-8000-000000000001', 'appel-c121-2', 14280, 'secretaire') $$,
+  $$ select public.voice_record_usage('c1211000-0000-4000-8000-000000000001', 'appel-c121-2', 9480, 'secretaire') $$,
   'appel qui atteint 80 %');
 reset role;
 select is((select count(*)::int from public.notifications
@@ -80,7 +80,7 @@ reset role;
 -- Dépassement : débité des minutes offertes.
 set local role service_role;
 select lives_ok(
-  $$ select public.voice_record_usage('c1211000-0000-4000-8000-000000000001', 'appel-c121-3', 4000, 'secretaire') $$,
+  $$ select public.voice_record_usage('c1211000-0000-4000-8000-000000000001', 'appel-c121-3', 2800, 'secretaire') $$,
   'appel au-delà des minutes incluses');
 select is((public.voice_artisan_agents('c1211000-0000-4000-8000-000000000001') ->> 'secondes_restantes')::int, 200,
   '400 secondes prises sur les 600 offertes');

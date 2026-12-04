@@ -7,13 +7,7 @@ import { Alert, Button, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { savePaymentDefaults } from "@/lib/artisan/money-actions";
 import { initialFormState } from "@/lib/auth/form";
-import {
-  ScheduleBar,
-  ScheduleLines,
-  StartTrancheLocked,
-  TrancheRow,
-  percentOf,
-} from "./payment-schedule";
+import { ScheduleBar, ScheduleLines, TrancheRow, percentOf } from "./payment-schedule";
 
 const t = fr.pro.payments;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -25,19 +19,16 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 export function PaymentDefaultsForm({
   deposit: initialDeposit,
   start: initialStart,
-  startAllowed = true,
   example = false,
 }: {
   deposit: number;
   start: number;
-  /** Paiement au démarrage compris dans la formule (ADR 0431) ; sinon la ligne est verrouillée. */
-  startAllowed?: boolean;
   /** Page d'exemple (ADR 0364) : les réglages se manipulent, rien ne s'enregistre. */
   example?: boolean;
 }) {
   const [state, action, pending] = useActionState(savePaymentDefaults, initialFormState);
   const [deposit, setDeposit] = useState(String(initialDeposit));
-  const [start, setStart] = useState(String(startAllowed ? initialStart : 0));
+  const [start, setStart] = useState(String(initialStart));
   const d = percentOf(deposit);
   const s = percentOf(start);
   const invalid = deposit === "" || start === "" || paymentScheduleError(d, s) !== null;
@@ -64,30 +55,28 @@ export function PaymentDefaultsForm({
             aria-label={t.templatesLabel}
             className="grid grid-cols-2 gap-2.5 @lg/form:grid-cols-4"
           >
-            {t.templates
-              .filter((model) => startAllowed || model.start === 0)
-              .map((model) => {
-                const active = d === model.deposit && s === model.start;
-                return (
-                  <button
-                    key={model.label}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setDeposit(String(model.deposit));
-                      setStart(String(model.start));
-                    }}
-                    className={`flex flex-col gap-0.5 rounded-input bg-surface px-3.5 py-3 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-                      active
-                        ? "border-2 border-foreground"
-                        : "border border-border hover:bg-background"
-                    }`}
-                  >
-                    <span className="text-[0.9375rem] font-bold tabular-nums">{model.label}</span>
-                    <span className="text-[0.78rem] text-muted-foreground">{model.hint}</span>
-                  </button>
-                );
-              })}
+            {t.templates.map((model) => {
+              const active = d === model.deposit && s === model.start;
+              return (
+                <button
+                  key={model.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setDeposit(String(model.deposit));
+                    setStart(String(model.start));
+                  }}
+                  className={`flex flex-col gap-0.5 rounded-input bg-surface px-3.5 py-3 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                    active
+                      ? "border-2 border-foreground"
+                      : "border border-border hover:bg-background"
+                  }`}
+                >
+                  <span className="text-[0.9375rem] font-bold tabular-nums">{model.label}</span>
+                  <span className="text-[0.78rem] text-muted-foreground">{model.hint}</span>
+                </button>
+              );
+            })}
           </div>
           <ScheduleBar tranches={tranches} />
           <div>
@@ -105,27 +94,20 @@ export function PaymentDefaultsForm({
                 invalid: Boolean(errors.depositPercent),
               }}
             />
-            {startAllowed ? (
-              <TrancheRow
-                trigger="demarrage"
-                title={t.rows.demarrage.title}
-                hint={t.rows.demarrage.hint}
-                percent={s}
-                input={{
-                  id: "paiement-demarrage",
-                  name: "startPercent",
-                  value: start,
-                  label: t.percentLabel(t.rows.demarrage.title),
-                  onChange: setStart,
-                  invalid: Boolean(errors.startPercent) || balanceError !== null,
-                }}
-              />
-            ) : (
-              <>
-                <input type="hidden" name="startPercent" value="0" />
-                <StartTrancheLocked title={t.rows.demarrage.title} />
-              </>
-            )}
+            <TrancheRow
+              trigger="demarrage"
+              title={t.rows.demarrage.title}
+              hint={t.rows.demarrage.hint}
+              percent={s}
+              input={{
+                id: "paiement-demarrage",
+                name: "startPercent",
+                value: start,
+                label: t.percentLabel(t.rows.demarrage.title),
+                onChange: setStart,
+                invalid: Boolean(errors.startPercent) || balanceError !== null,
+              }}
+            />
             <TrancheRow
               trigger="reception"
               title={t.rows.reception.title}

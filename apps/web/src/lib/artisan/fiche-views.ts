@@ -26,7 +26,6 @@ import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view
 import { expenseDocumentUrl, loadExpense } from "@/lib/artisan/expenses";
 import { loadExpensePriceChanges } from "@/lib/artisan/library-invoices";
 import { marginAlertBp, savedQuoteMargin } from "@/lib/artisan/library";
-import { planRights } from "@/lib/artisan/plan-rights";
 import { loadQuoteEditorView, type QuoteEditorView } from "@/lib/artisan/quote-editor-view";
 import { getRequestDetail } from "@/lib/artisan/requests";
 import { documentLogoUrl } from "@/lib/documents/logo";
@@ -101,7 +100,6 @@ export type QuoteSendView =
       totalTtcCents: number;
       defaultDeposit: number;
       defaultStart: number;
-      startAllowed: boolean;
       minStartDate: string;
       margin: { client: string; title: string; reviewHref: string } | null;
       client: { name: string; email: string | null; phone: string | null };
@@ -302,8 +300,6 @@ export async function loadQuoteSendView(
       .single(),
   ]);
   if (found.kind !== "draft") return found;
-  // Paiement au démarrage : formules Premium et Ultimate (ADR 0431).
-  const startAllowed = (await planRights(supabase)).paymentSchedule;
   const { c, draft, quote } = found;
   const t = fr.pro.quote;
   // Mêmes exigences que l'envoi en base (F-20) : assureur, numéro, couverture, non échue.
@@ -326,8 +322,7 @@ export async function loadQuoteSendView(
     quoteId: draft.id,
     totalTtcCents: draft.total_ttc_cents,
     defaultDeposit: artisan?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
-    defaultStart: startAllowed ? (artisan?.default_start_percent ?? 0) : 0,
-    startAllowed,
+    defaultStart: artisan?.default_start_percent ?? 0,
     minStartDate: nextDay(parisToday()),
     margin:
       lowMargin && margin.markupBp !== null && alertBp !== null

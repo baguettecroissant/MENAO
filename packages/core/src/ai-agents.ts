@@ -30,8 +30,6 @@ export type AiAgentsRights = {
   catalogImport: boolean;
   /** Prix à jour d'après les factures et hausse des prix (ADR 0363) : Premium et Ultimate. */
   priceUpdates: boolean;
-  /** Paiement au démarrage, échéancier en plusieurs tranches (ADR 0431) : Premium et Ultimate. */
-  paymentSchedule: boolean;
 };
 
 export type AiAgentsCall = { agent: string; seconds: number; at: string };
@@ -80,7 +78,6 @@ export function parseAiAgents(raw: unknown): AiAgentsState {
       tenders: bool(a.appels_offres),
       catalogImport: bool(a.import_catalogue),
       priceUpdates: bool(a.prix_a_jour),
-      paymentSchedule: bool(a.echeancier),
     },
     month: typeof r.mois === "string" ? r.mois : null,
     includedSeconds: int(r.secondes_incluses),
