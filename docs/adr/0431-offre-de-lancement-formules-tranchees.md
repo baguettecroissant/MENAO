@@ -104,3 +104,9 @@ La ligne Ultimate « Devis pré-générés selon vos paramètres » est retirée
 artisan, c'est le brouillon de devis prêt dès la demande, à construire avec les réglages de
 l'entreprise. Les résumés `plans.avantages` (assistant des pages Pro) sont remis d'accord avec
 les cartes et ne citent plus de fonction non construite.
+
+## Sans « Demande d'avis Google » (04/12/2026)
+
+La ligne « Demande d'avis Google après la réception » est retirée du comparatif à la demande de
+l'utilisateur. Les avis restent ceux de MENAO (« Fiche publique et avis vérifiés ») ; le relevé des
+avis Google par l'équipe pour le score (ADR 0155) n'est pas concerné.

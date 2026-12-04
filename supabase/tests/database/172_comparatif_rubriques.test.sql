@@ -10,8 +10,8 @@ select results_eq(
             ('Votre argent'), ('Chantiers, équipe et visibilité') $$,
   'cinq rubriques, dans l''ordre de la maquette');
 select is(
-  (select count(*)::int from public.plan_features), 49,
-  'aucune ligne perdue : 49 lignes');
+  (select count(*)::int from public.plan_features), 48,
+  'aucune ligne perdue : 48 lignes (sans devis pré-générés ni demande d''avis Google)');
 select is(
   (select categorie from public.plan_features where libelle = 'Assistants écrits'),
   'Devis et plans',
