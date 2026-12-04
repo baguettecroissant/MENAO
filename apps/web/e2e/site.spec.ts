@@ -120,7 +120,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await expect(plans.getByText("Tout Premium, plus")).toBeVisible();
   await expect(plans.getByRole("link", { name: "Essayer Premium" })).toBeVisible();
   // Les demandes de chantier en tête de chaque formule (plafond lu en base).
-  await expect(plans.getByText("Jusqu'à 10 demandes de chantier par mois")).toBeVisible();
+  await expect(plans.getByText("Jusqu'à 5 demandes de chantier par mois")).toBeVisible();
   await expect(plans.getByText("Demandes de chantier illimitées")).toBeVisible();
   await expect(plans.getByText("Bientôt disponible")).toHaveCount(0);
   await expect(plans.getByText("Meilleur rapport qualité-prix").first()).toBeVisible();

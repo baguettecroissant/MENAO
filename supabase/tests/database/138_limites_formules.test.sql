@@ -59,8 +59,8 @@ set local role authenticated;
 -- ---------- Base ----------
 select pg_temp.connecter('e1380000-0000-4000-8000-000000000001');
 select is(public.my_plan_usage(),
-  '{"formule": "base", "demandes": {"recues": 2, "limite": 10}, "metiers": {"nombre": 0, "limite": 2}}'::jsonb,
-  'Base : 2 demandes du mois (la directe ne compte pas), limites 10 et 2');
+  '{"formule": "base", "demandes": {"recues": 2, "limite": 5}, "metiers": {"nombre": 0, "limite": 2}}'::jsonb,
+  'Base : 2 demandes du mois (la directe ne compte pas), limites 5 et 2');
 select throws_ok(
   $$ select public.set_artisan_trades(array['plombier', 'chauffagiste', 'climaticien'], '{}', 5) $$,
   '22023', 'Votre formule permet 2 métiers au plus.', 'Base : 3 métiers refusés');
@@ -83,7 +83,7 @@ select pg_temp.connecter('e1380000-0000-4000-8000-000000000002');
 select lives_ok(
   $$ select public.set_artisan_trades(array['plombier', 'chauffagiste', 'climaticien', 'electricien'], '{}', 5) $$,
   'Premium : métiers illimités');
-select is(public.my_plan_usage() -> 'demandes' ->> 'limite', '25', 'Premium : 25 demandes par mois');
+select is(public.my_plan_usage() -> 'demandes' ->> 'limite', '15', 'Premium : 15 demandes par mois');
 
 -- ---------- Sans formule : limites de Base ----------
 select pg_temp.connecter('e1380000-0000-4000-8000-000000000006');
@@ -96,7 +96,7 @@ select pg_temp.connecter('e1380000-0000-4000-8000-000000000005', 'admin', 'aal2'
 select results_eq(
   $$ select formule, limite, recues from public.admin_plan_usage()
      where artisan_id = 'e1381000-0000-4000-8000-000000000001' $$,
-  $$ values ('base'::text, 10, 2) $$,
+  $$ values ('base'::text, 5, 2) $$,
   'admin : demandes du mois face à la limite');
 
 reset role;

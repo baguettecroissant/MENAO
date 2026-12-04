@@ -9532,7 +9532,7 @@ export const fr = {
               },
               {
                 title: "Des minutes incluses",
-                text: "300 minutes par mois avec Premium, 1 000 avec Ultimate, et des recharges si vous en voulez plus.",
+                text: "200 minutes par mois avec Premium, 500 avec Ultimate, et des recharges si vous en voulez plus.",
               },
               {
                 title: "Vos clients rappelés",

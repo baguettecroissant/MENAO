@@ -441,7 +441,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "list",
         items: [
           "**Il est content** : « Votre formule {formule} continue le 1er juin, vous n'avez rien à faire. »",
-          "**Il reçoit plus de demandes que sa formule n'en prévoit, ou veut plus de métiers** : montrez-lui le [comparatif des formules](/pro/formules) (Premium : jusqu'à 25 demandes par mois, métiers illimités), sans insister.",
+          "**Il reçoit plus de demandes que sa formule n'en prévoit, ou veut plus de métiers** : montrez-lui le [comparatif des formules](/pro/formules) (Premium : jusqu'à 15 demandes par mois, métiers illimités), sans insister.",
           "**Il hésite** : demandez ce qui lui manque ; proposez un rendez-vous d'aide au devis, ou revoyez avec lui sa zone, ses métiers et ses disponibilités.",
           "**Il veut arrêter** : « C'est votre choix : si vous arrêtez avant la fin de l'essai, il n'y a rien à payer. Qu'est-ce qui vous a manqué ? » Notez la raison.",
         ],
@@ -842,8 +842,8 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         caption: "Les limites de chaque formule, comme sur la page Espace Pro",
         head: ["Formule", "Demandes par mois", "Métiers"],
         rows: [
-          ["Base", "Jusqu'à 10", "2"],
-          ["Premium", "Jusqu'à 25", "Illimités"],
+          ["Base", "Jusqu'à 5", "2"],
+          ["Premium", "Jusqu'à 15", "Illimités"],
           ["Ultimate", "Illimitées", "Illimités"],
         ],
       },

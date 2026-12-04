@@ -69,3 +69,15 @@ Base n'a pas de prix barré : 190 € n'a jamais été son prix (retiré le 4 d�
 - Retirer un prix barré : vider `prix_reference_ht_centimes`. Couper l'offre : `active` à faux.
 - Les défauts de tranche au démarrage remis à 0 % en Base le 3 décembre ne sont pas rétablis : l'artisan les règle de nouveau.
 - Les prix restent en dur dans la FAQ, les CGV et les guides des commerciaux (inchangés).
+
+## Plafonds de demandes et minutes de voix (04/12/2026)
+
+Décision de l'utilisateur :
+
+- demandes reçues par mois : Base jusqu'à 5 (au lieu de 10), Premium jusqu'à 15 (au lieu de 25),
+  Ultimate sans plafond. Le plafond reste un maximum, jamais une promesse (ADR 0290) ;
+- minutes de voix incluses par mois (Manon) : Premium 200 (au lieu de 300), Ultimate 500 (au lieu
+  de 1 000). Les recharges restent en vente pour aller au-delà.
+
+Migration `20261204130000_plafonds_demandes_minutes.sql` : `plans.limites`, comparatif
+(`plan_features`) et points des cartes.
