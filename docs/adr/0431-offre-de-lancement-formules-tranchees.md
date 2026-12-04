@@ -88,3 +88,12 @@ Décision de l'utilisateur : jamais de barre ni de compteur des places restantes
 seulement « Tarif réservé aux 500 premiers artisans, garanti tant que vous restez abonné ».
 `launch_offer()` compte toujours les places, pour clore l'offre à la 500e, sans que le nombre soit
 affiché.
+
+## Cartes Premium et Ultimate réécrites (04/12/2026)
+
+Accroches « Recommandé pour… » ; bibliothèque de prix (« vos devis générés directement avec les prix
+fournisseurs tenus à jour ») ; Manon « répond au téléphone quand vous n'êtes pas disponible et
+organise vos rendez-vous » ; plans de l'architecte (PDF ou DWG) en option sur Premium ; rappels
+d'Ultimate explicites. Annoncés « à venir » car non construits : plans hors Ultimate, paiement en
+plusieurs fois. À construire avant l'ouverture des paiements : lecture du DWG (annoncé sur
+Ultimate à la demande de l'utilisateur), rappels par appel.

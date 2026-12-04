@@ -90,13 +90,13 @@ select is(
   (select valeurs from public.plan_features where libelle = 'Paiement en plusieurs fois pour vos clients'),
   '{"base": false, "premium": true, "entreprise": true}'::jsonb, 'comparatif : paiement en plusieurs fois du client, Premium et Ultimate');
 select ok(
-  (select points @> '[{"fort": "Paiement en plusieurs fois", "texte": "pour vos clients"}]'::jsonb
+  (select points @> '[{"fort": "Paiement en plusieurs fois", "texte": "pour vos clients · à venir"}]'::jsonb
      and not points @> '[{"texte": "Paiement en plusieurs tranches, dès le démarrage"}]'::jsonb
    from public.plans where code = 'premium'),
   'carte Premium : paiement en plusieurs fois à la place de la tranche au démarrage');
 select is(
-  (select jsonb_array_length(points) from public.plans where code = 'premium'), 6,
-  'carte Premium : toujours six points');
+  (select jsonb_array_length(points) from public.plans where code = 'premium'), 7,
+  'carte Premium : sept points, plans de l''architecte en option');
 select is(
   (select jsonb_path_query_array(points, '$[0 to 1].fort') from public.plans where code = 'premium'),
   '["Devis généré par l''IA", "Bibliothèque de prix fournisseurs"]'::jsonb,
@@ -184,11 +184,11 @@ select is(
   '{"base": "Jusqu''à 5", "premium": "Jusqu''à 15", "entreprise": "Illimitées"}'::jsonb,
   'comparatif : jusqu''à 5 et 15 demandes');
 select ok(
-  (select points @> '[{"fort": "Manon répond au téléphone", "texte": "et prend vos rendez-vous · 200 min"}]'::jsonb
+  (select points @> '[{"fort": "Manon répond au téléphone", "texte": "quand vous n''êtes pas disponible et organise vos rendez-vous · 200 min"}]'::jsonb
      from public.plans where code = 'premium'),
   'carte Premium : 200 minutes');
 select ok(
-  (select points @> '[{"fort": "500 minutes", "texte": "de Manon · 300 SMS"}]'::jsonb
+  (select points @> '[{"fort": "500 minutes", "texte": "de Manon, votre assistante IA au téléphone"}]'::jsonb
      from public.plans where code = 'entreprise'),
   'carte Ultimate : 500 minutes');
 
@@ -205,6 +205,12 @@ select ok(
   (select points @> '[{"fort": "Devis généré par l''IA", "texte": ": décrivez le chantier à Manon, votre assistante IA, il est chiffré"}]'::jsonb
      from public.plans where code = 'premium'),
   'carte Premium : Manon, votre assistante IA');
+
+select is(
+  (select array_agg(accroche order by ordre) from public.plans where code in ('premium', 'entreprise')),
+  array['Recommandé pour les auto-entrepreneurs et les entreprises jusqu''à 10 salariés',
+        'Recommandé pour les entreprises de plus de 10 salariés'],
+  'accroches : recommandé pour…');
 
 select * from finish();
 rollback;
