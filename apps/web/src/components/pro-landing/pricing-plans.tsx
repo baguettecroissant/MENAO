@@ -45,39 +45,20 @@ export type PricingPlan = {
   requests?: number | "illimite" | null;
 };
 
-/** Bandeau de l'offre de lancement (F-233, ADR 0431) : places de l'offre et places restantes. */
+/**
+ * Bandeau de l'offre de lancement (F-233, ADR 0431) : le nombre de places de l'offre, jamais de
+ * compteur ni de barre des places restantes (décision de l'utilisateur du 04/12/2026).
+ */
 export function LaunchOfferBanner({ offer }: { offer: LaunchOffer }) {
   return (
-    <div className="flex flex-col gap-4 rounded-[1.375rem] bg-[linear-gradient(120deg,#0b1438_0%,#16236e_60%,#2a3fb8_100%)] px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/12">
-          <Tag aria-hidden="true" className="size-5" />
-        </span>
-        <p className="flex flex-col gap-0.5">
-          <span className="font-display text-lg font-bold">{t.offer.title}</span>
-          <span className="text-sm text-white/80">{t.offer.text(count.format(offer.places))}</span>
-        </p>
-      </div>
-      <div className="flex min-w-48 flex-col gap-1.5">
-        <p className="flex items-baseline gap-1.5">
-          <span className="font-display text-2xl leading-none font-bold">
-            {count.format(offer.remaining)}
-          </span>
-          <span className="text-sm text-white/80">
-            {t.offer.remaining(String(offer.remaining))}
-          </span>
-        </p>
-        <div
-          role="img"
-          aria-label={t.offer.gauge(count.format(offer.taken), count.format(offer.places))}
-          className="h-1.5 overflow-hidden rounded-pill bg-white/20"
-        >
-          <div
-            className="h-full rounded-pill bg-[#7ee2b0]"
-            style={{ width: `${Math.max(2, Math.round((offer.remaining / offer.places) * 100))}%` }}
-          />
-        </div>
-      </div>
+    <div className="flex items-start gap-3 rounded-[1.375rem] bg-[linear-gradient(120deg,#0b1438_0%,#16236e_60%,#2a3fb8_100%)] px-5 py-4 text-white sm:px-6">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/12">
+        <Tag aria-hidden="true" className="size-5" />
+      </span>
+      <p className="flex flex-col gap-0.5">
+        <span className="font-display text-lg font-bold">{t.offer.title}</span>
+        <span className="text-sm text-white/80">{t.offer.text(count.format(offer.places))}</span>
+      </p>
     </div>
   );
 }

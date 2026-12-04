@@ -9913,8 +9913,6 @@ export const fr = {
         title: "Offre de lancement",
         text: (places: string) =>
           `Tarif réservé aux ${places} premiers artisans, garanti tant que vous restez abonné.`,
-        remaining: (n: string) => (n === "1" ? "place restante" : "places restantes"),
-        gauge: (taken: string, places: string) => `${taken} places prises sur ${places}`,
         insteadOf: (amount: string) => `au lieu de ${amount}`,
         saving: (percent: number, amount: string) =>
           `−${percent} % · ${amount} d'économie par mois`,

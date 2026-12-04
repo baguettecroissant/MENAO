@@ -81,3 +81,10 @@ Décision de l'utilisateur :
 
 Migration `20261204130000_plafonds_demandes_minutes.sql` : `plans.limites`, comparatif
 (`plan_features`) et points des cartes.
+
+## Pas de compteur de places (04/12/2026)
+
+Décision de l'utilisateur : jamais de barre ni de compteur des places restantes. Le bandeau dit
+seulement « Tarif réservé aux 500 premiers artisans, garanti tant que vous restez abonné ».
+`launch_offer()` compte toujours les places, pour clore l'offre à la 500e, sans que le nombre soit
+affiché.
