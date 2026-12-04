@@ -6992,12 +6992,6 @@ export const fr = {
       scheduleTitle: "Mon échéancier par défaut",
       scheduleHint: "Proposé à chaque devis, modifiable devis par devis",
       templatesLabel: "Modèles d'échéancier",
-      // Paiement au démarrage : formules Premium et Ultimate (F-233, ADR 0431).
-      startLocked: {
-        text: "Compris dans les formules Premium et Ultimate.",
-        cta: "Voir les formules",
-        badge: "Premium",
-      },
       templates: [
         { deposit: 30, start: 0, label: "30 / 70", hint: "Acompte et solde" },
         { deposit: 30, start: 40, label: "30 / 40 / 30", hint: "Avec le démarrage" },
@@ -9538,7 +9532,7 @@ export const fr = {
               },
               {
                 title: "Des minutes incluses",
-                text: "300 minutes par mois avec Premium, 1 000 avec Ultimate, et des recharges si vous en voulez plus.",
+                text: "200 minutes par mois avec Premium, 500 avec Ultimate, et des recharges si vous en voulez plus.",
               },
               {
                 title: "Vos clients rappelés",
@@ -9582,7 +9576,7 @@ export const fr = {
               },
               {
                 title: "Les gros chantiers en tranches",
-                text: "Avec Premium et Ultimate, un échéancier en plusieurs tranches pour les situations de travaux.",
+                text: "Un échéancier en plusieurs tranches, avec un paiement au démarrage, pour les situations de travaux.",
               },
               {
                 title: "Les factures suivent",
@@ -9919,8 +9913,6 @@ export const fr = {
         title: "Offre de lancement",
         text: (places: string) =>
           `Tarif réservé aux ${places} premiers artisans, garanti tant que vous restez abonné.`,
-        remaining: (n: string) => (n === "1" ? "place restante" : "places restantes"),
-        gauge: (taken: string, places: string) => `${taken} places prises sur ${places}`,
         insteadOf: (amount: string) => `au lieu de ${amount}`,
         saving: (percent: number, amount: string) =>
           `−${percent} % · ${amount} d'économie par mois`,

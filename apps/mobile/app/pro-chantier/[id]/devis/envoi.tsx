@@ -142,23 +142,19 @@ function QuoteSendScreen() {
               setErrors((prev) => ({ ...prev, depositPercent: undefined }));
             }}
           />
-          {ctx.startAllowed ? (
-            <TrancheRow
-              trigger="demarrage"
-              title={s.rows.demarrage.title}
-              hint={s.rows.demarrage.hint}
-              percent={st}
-              value={startValue}
-              label={s.percentLabel(s.rows.demarrage.title)}
-              invalid={Boolean(errors.startPercent) || balanceError !== null}
-              onChange={(value) => {
-                setStart(value);
-                setErrors((prev) => ({ ...prev, startPercent: undefined }));
-              }}
-            />
-          ) : (
-            <Text style={styles.locked}>{s.startLocked}</Text>
-          )}
+          <TrancheRow
+            trigger="demarrage"
+            title={s.rows.demarrage.title}
+            hint={s.rows.demarrage.hint}
+            percent={st}
+            value={startValue}
+            label={s.percentLabel(s.rows.demarrage.title)}
+            invalid={Boolean(errors.startPercent) || balanceError !== null}
+            onChange={(value) => {
+              setStart(value);
+              setErrors((prev) => ({ ...prev, startPercent: undefined }));
+            }}
+          />
           <TrancheRow
             trigger="reception"
             title={s.rows.reception.title}
@@ -232,7 +228,6 @@ function QuoteSendScreen() {
 
 const styles = StyleSheet.create({
   error: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.danger },
-  locked: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.label },
   total: { gap: spacing(1) },
   totalLabel: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   totalValue: {

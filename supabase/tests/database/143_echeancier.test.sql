@@ -22,9 +22,6 @@ insert into public.artisans (id, user_id, status, siret, raison_sociale, forme_j
   adresse_code_postal, adresse_commune, zone_mode, connect_charges_enabled, stripe_account_id, assujetti_tva) values
   ('e1464000-0000-4000-8000-000000000001', 'e1462000-0000-4000-8000-000000000001', 'valide', '00000002600013',
    'ARTISAN ECHEANCIER', '5710', '4 RUE DE LA PAIX', '75002', 'PARIS', 'communes', true, 'acct_ech', true);
--- Paiement au démarrage : formules Premium et Ultimate (ADR 0431).
-insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, stripe_subscription_id, status) values
-  ('e1464000-0000-4000-8000-000000000001', 'premium', 'cus_e143', 'sub_e143', 'active');
 insert into public.artisan_documents (artisan_id, type, storage_path, mime_type, size_bytes, date_fin, numero, assureur, couverture, status)
 values ('e1464000-0000-4000-8000-000000000001', 'decennale', 'e1464000-0000-4000-8000-000000000001/decennale.pdf',
   'application/pdf', 1000, current_date + 200, 'DEC-1', 'Assurances Exemple', 'France métropolitaine', 'valide');

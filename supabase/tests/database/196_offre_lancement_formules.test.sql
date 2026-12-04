@@ -1,5 +1,5 @@
 -- Offre de lancement et formules tranchées (F-233, ADR 0431) : prix de référence et places de
--- l'offre lisibles par tous, paiement au démarrage refusé en formule Base, lectures de plans
+-- l'offre lisibles par tous, paiement au démarrage ouvert à toutes les formules, lectures de plans
 -- comptées par mois et par entreprise, bilan de l'essai pour le patron. Données fictives (e196…).
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -31,7 +31,7 @@ $$;
 select is(
   (select jsonb_object_agg(code, prix_reference_ht_centimes) from public.plans
    where code in ('base', 'premium', 'entreprise')),
-  '{"base": 19000, "premium": 50000, "entreprise": 150000}'::jsonb, 'prix de référence des trois formules');
+  '{"base": null, "premium": 50000, "entreprise": 150000}'::jsonb, 'prix de référence : rien de barré sur Base');
 select is(
   (select count(*)::int from public.plans where prix_reference_ht_centimes <= prix_mensuel_ht_centimes),
   0, 'le prix de référence dépasse toujours le prix en vigueur');
@@ -42,9 +42,8 @@ select is(
   (select count(*)::int from public.plans where jsonb_array_length(points) = 0), 0,
   'chaque formule a ses points');
 select is(
-  (select jsonb_object_agg(code, limites -> 'agents' -> 'echeancier') from public.plans
-   where code in ('base', 'premium', 'entreprise')),
-  '{"base": false, "premium": true, "entreprise": true}'::jsonb, 'paiement au démarrage : Premium et Ultimate');
+  (select count(*)::int from public.plans where limites -> 'agents' ? 'echeancier'),
+  0, 'paiement au démarrage : plus de droit de formule');
 
 -- ---------- Offre de lancement : lisible par tous, places restantes ----------
 select set_config('test.prises',
@@ -65,25 +64,52 @@ update public.platform_settings set value = '{"active": true, "places": 2}' wher
 select is((public.launch_offer() ->> 'restantes')::int, 0, 'jamais moins de zéro place');
 update public.platform_settings set value = '{"active": true, "places": 500}' where key = 'offre_lancement';
 
--- ---------- Paiement au démarrage : refusé en Base ----------
+-- ---------- Paiement au démarrage : ouvert à toutes les formules ----------
 set local role authenticated;
 select pg_temp.connecter('e1960000-0000-4000-8000-000000000001');
-select throws_ok($$ select public.set_payment_defaults(30, 40) $$, '42501', null,
-  'Base : tranche au démarrage refusée');
-select lives_ok($$ select public.set_payment_defaults(30, 0) $$, 'Base : acompte et solde acceptés');
+select lives_ok($$ select public.set_payment_defaults(30, 40) $$, 'Base : tranche au démarrage acceptée');
 select throws_ok($$ select public.set_payment_defaults(60, 40) $$, '22023', null,
-  'Base : pourcentages invalides signalés d''abord');
+  'Base : pourcentages invalides toujours refusés');
 select pg_temp.connecter('e1960000-0000-4000-8000-000000000002');
 select lives_ok($$ select public.set_payment_defaults(30, 40) $$, 'Premium : tranche au démarrage acceptée');
 reset role;
 select is(
-  (select default_start_percent::int from public.artisans where id = 'e1961000-0000-4000-8000-000000000002'),
-  40, 'Premium : défaut enregistré');
+  (select default_start_percent::int from public.artisans where id = 'e1961000-0000-4000-8000-000000000001'),
+  40, 'Base : défaut enregistré');
 select ok(
   pg_catalog.pg_get_functiondef(
     'public.artisan_send_quote(uuid, integer, date, integer, boolean, integer)'::regprocedure)
-    like '%app.plan_right_artisan(q.artisan_id, ''echeancier'')%',
-  'envoi du devis : même contrôle de la formule');
+    not like '%''echeancier''%'
+  and pg_catalog.pg_get_functiondef('public.set_payment_defaults(integer, integer)'::regprocedure)
+    not like '%''echeancier''%',
+  'plus aucun contrôle de formule sur l''échéancier');
+select is(
+  (select valeurs from public.plan_features where libelle = 'Échéancier en plusieurs tranches'),
+  '{"base": true, "premium": true, "entreprise": true}'::jsonb, 'comparatif : échéancier dans les trois formules');
+select is(
+  (select valeurs from public.plan_features where libelle = 'Paiement en plusieurs fois pour vos clients'),
+  '{"base": false, "premium": true, "entreprise": true}'::jsonb, 'comparatif : paiement en plusieurs fois du client, Premium et Ultimate');
+select ok(
+  (select points @> '[{"fort": "Paiement en plusieurs fois", "texte": "pour vos clients · à venir"}]'::jsonb
+     and not points @> '[{"texte": "Paiement en plusieurs tranches, dès le démarrage"}]'::jsonb
+   from public.plans where code = 'premium'),
+  'carte Premium : paiement en plusieurs fois à la place de la tranche au démarrage');
+select is(
+  (select jsonb_array_length(points) from public.plans where code = 'premium'), 7,
+  'carte Premium : sept points, plans de l''architecte en option');
+select is(
+  (select jsonb_path_query_array(points, '$[0 to 1].fort') from public.plans where code = 'premium'),
+  '["Devis généré par l''IA", "Bibliothèque de prix fournisseurs"]'::jsonb,
+  'carte Premium : le devis par IA et les prix fournisseurs d''abord');
+select is(
+  (select points -> 0 ->> 'fort' from public.plans where code = 'entreprise'),
+  'Déposez les plans de l''architecte', 'carte Ultimate : les plans de l''architecte d''abord');
+select ok(
+  (select points @> '[{"fort": "Le client paie en ligne"}]'::jsonb from public.plans where code = 'base'),
+  'carte Base : le client paie en ligne, sur le compte de l''artisan');
+select is(
+  (select valeurs ->> 'entreprise' from public.plan_features where libelle = 'DPGF créé depuis un plan'),
+  '10 plans par mois', 'comparatif : 10 plans par mois');
 
 -- ---------- Lectures de plans : comptées par mois et par entreprise ----------
 set local role authenticated;
@@ -91,7 +117,7 @@ select pg_temp.connecter('e1960000-0000-4000-8000-000000000003');
 select lives_ok($$ select public.artisan_create_plan_tender('Maison 196',
   '[{"path":"e1961000-0000-4000-8000-000000000003/0b6f3c4e-1d2a-4b5c-8d9e-0f1a2b3c9601.jpg","name":"niveau.jpg"}]'::jsonb,
   array['plaquiste']) $$, 'création');
-select is(public.artisan_plan_reading_quota(), '{"used": 0, "limit": 30}'::jsonb, 'quota : 30 par défaut');
+select is(public.artisan_plan_reading_quota(), '{"used": 0, "limit": 10}'::jsonb, 'quota : 10 par défaut');
 select lives_ok($$ select public.artisan_record_plan_reading(
   (select id from public.tenders where name = 'Maison 196')) $$, 'lecture comptée');
 select is((public.artisan_plan_reading_quota() ->> 'used')::int, 1, 'une lecture ce mois-ci');
@@ -142,6 +168,49 @@ reset role;
 set local role anon;
 select throws_ok($$ select public.my_trial_summary() $$, '42501', null, 'visiteur : refusé');
 reset role;
+
+-- ---------- Plafonds de demandes et minutes de voix (04/12/2026) ----------
+select is(
+  (select jsonb_agg(jsonb_build_array(limites ->> 'demandes_mois', limites -> 'agents' ->> 'voix_minutes') order by ordre)
+     from public.plans),
+  '[["5", "0"], ["15", "200"], [null, "500"]]'::jsonb,
+  'demandes 5 / 15 / illimitées ; minutes 0 / 200 / 500');
+select is(
+  (select valeurs from public.plan_features where libelle = 'Minutes de voix incluses par mois'),
+  '{"base": false, "premium": "200", "entreprise": "500"}'::jsonb,
+  'comparatif : 200 et 500 minutes');
+select is(
+  (select valeurs from public.plan_features where libelle = 'Demandes reçues par mois'),
+  '{"base": "Jusqu''à 5", "premium": "Jusqu''à 15", "entreprise": "Illimitées"}'::jsonb,
+  'comparatif : jusqu''à 5 et 15 demandes');
+select ok(
+  (select points @> '[{"fort": "Manon répond au téléphone", "texte": "quand vous n''êtes pas disponible et organise vos rendez-vous · 200 min"}]'::jsonb
+     from public.plans where code = 'premium'),
+  'carte Premium : 200 minutes');
+select ok(
+  (select points @> '[{"fort": "500 minutes", "texte": "de Manon, votre assistante IA au téléphone"}]'::jsonb
+     from public.plans where code = 'entreprise'),
+  'carte Ultimate : 500 minutes');
+
+select is(
+  (select jsonb_path_query_array(points, '$[0 to 1].fort') from public.plans where code = 'base'),
+  '["Devis et factures illimités", "IA écrite"]'::jsonb,
+  'carte Base : devis et IA écrite en tête');
+select is(
+  (select count(*)::int from public.plans, jsonb_array_elements(points) p
+    where code = 'base' and (p ->> 'absent')::boolean),
+  0, 'carte Base : aucune ligne « non compris »');
+
+select ok(
+  (select points @> '[{"fort": "Devis généré par l''IA", "texte": ": décrivez le chantier à Manon, votre assistante IA, il est chiffré"}]'::jsonb
+     from public.plans where code = 'premium'),
+  'carte Premium : Manon, votre assistante IA');
+
+select is(
+  (select array_agg(accroche order by ordre) from public.plans where code in ('premium', 'entreprise')),
+  array['Recommandé pour les auto-entrepreneurs et les entreprises jusqu''à 10 salariés',
+        'Recommandé pour les entreprises de plus de 10 salariés'],
+  'accroches : recommandé pour…');
 
 select * from finish();
 rollback;

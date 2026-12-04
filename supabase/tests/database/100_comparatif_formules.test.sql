@@ -17,8 +17,8 @@ select is((select count(*)::int from public.plans where accroche is null), 0,
   'chaque formule a une accroche');
 select results_eq(
   $$ select limites ->> 'demandes_mois', limites ->> 'comptes' from public.plans order by ordre $$,
-  $$ values ('10'::text, '1'::text), ('25', '3'), (null, '10') $$,
-  'demandes par mois (10, 25, illimitées) et comptes (1, 3, 10)');
+  $$ values ('5'::text, '1'::text), ('15', '3'), (null, '10') $$,
+  'demandes par mois (5, 15, illimitées) et comptes (1, 3, 10)');
 select is(
   (select count(*)::int from public.plan_features where valeurs ->> 'base' = 'false'
    and categorie = 'Votre argent' and libelle = 'Acompte et solde payés en ligne'),

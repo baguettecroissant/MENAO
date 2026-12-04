@@ -111,14 +111,16 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
       "Tarif réservé aux 500 premiers artisans, garanti tant que vous restez abonné.",
     ),
   ).toBeVisible();
-  await expect(plans.getByText(/^190\s€$/)).toBeVisible();
-  await expect(plans.getByText(/^−21 % · 40\s€ d'économie par mois$/)).toBeVisible();
+  // Base n'a pas de prix de référence : rien n'est barré (seulement Premium et Ultimate).
+  await expect(plans.getByText(/^190\s€$/)).toHaveCount(0);
+  await expect(plans.getByText(/^500\s€$/)).toBeVisible();
+  await expect(plans.getByText(/^−30 % · 150\s€ d'économie par mois$/)).toBeVisible();
   // Formules tranchées : ce que chaque formule ajoute à la précédente.
   await expect(plans.getByText("Tout Base, plus")).toBeVisible();
   await expect(plans.getByText("Tout Premium, plus")).toBeVisible();
   await expect(plans.getByRole("link", { name: "Essayer Premium" })).toBeVisible();
   // Les demandes de chantier en tête de chaque formule (plafond lu en base).
-  await expect(plans.getByText("Jusqu'à 10 demandes de chantier par mois")).toBeVisible();
+  await expect(plans.getByText("Jusqu'à 5 demandes de chantier par mois")).toBeVisible();
   await expect(plans.getByText("Demandes de chantier illimitées")).toBeVisible();
   await expect(plans.getByText("Bientôt disponible")).toHaveCount(0);
   await expect(plans.getByText("Meilleur rapport qualité-prix").first()).toBeVisible();
