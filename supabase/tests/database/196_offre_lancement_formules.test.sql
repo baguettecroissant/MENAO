@@ -169,5 +169,28 @@ set local role anon;
 select throws_ok($$ select public.my_trial_summary() $$, '42501', null, 'visiteur : refusé');
 reset role;
 
+-- ---------- Plafonds de demandes et minutes de voix (04/12/2026) ----------
+select is(
+  (select jsonb_agg(jsonb_build_array(limites ->> 'demandes_mois', limites -> 'agents' ->> 'voix_minutes') order by ordre)
+     from public.plans),
+  '[["5", "0"], ["15", "200"], [null, "500"]]'::jsonb,
+  'demandes 5 / 15 / illimitées ; minutes 0 / 200 / 500');
+select is(
+  (select valeurs from public.plan_features where libelle = 'Minutes de voix incluses par mois'),
+  '{"base": false, "premium": "200", "entreprise": "500"}'::jsonb,
+  'comparatif : 200 et 500 minutes');
+select is(
+  (select valeurs from public.plan_features where libelle = 'Demandes reçues par mois'),
+  '{"base": "Jusqu''à 5", "premium": "Jusqu''à 15", "entreprise": "Illimitées"}'::jsonb,
+  'comparatif : jusqu''à 5 et 15 demandes');
+select ok(
+  (select points @> '[{"fort": "Manon répond au téléphone", "texte": "et prend vos rendez-vous · 200 min"}]'::jsonb
+     from public.plans where code = 'premium'),
+  'carte Premium : 200 minutes');
+select ok(
+  (select points @> '[{"fort": "500 minutes", "texte": "de Manon · 300 SMS"}]'::jsonb
+     from public.plans where code = 'entreprise'),
+  'carte Ultimate : 500 minutes');
+
 select * from finish();
 rollback;
