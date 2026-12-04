@@ -33,10 +33,13 @@ défaut, fonctions Premium vraiment réservées, nombre de lectures de plans en 
   annoncé (carte et comparatif, Premium et Ultimate) mais pas encore construit : piste Alma par
   Stripe Connect, de 50 à 5 000 €, l'artisan payé en une fois, sans commission pour MENAO.
   `TODO(legal)` avant l'ouverture des paiements.
-- **Carte Ultimate** (4 décembre 2026) : explicite sur le parcours des plans. L'artisan dépose
-  les plans de l'architecte, MENAO relève pièces, surfaces et quantités (DPGF depuis un plan, ADR
-  0291), les chiffre avec ses prix, puis il crée son devis depuis le descriptif (ADR 0289).
-- **Lectures de plans** : 30 par mois et par entreprise (`platform_settings.plan_lectures_mois`),
+- **Carte Ultimate** (4 décembre 2026) : une seule promesse, des plans au devis. L'artisan dépose
+  les plans de l'architecte (PDF), MENAO relève les quantités (ADR 0291), les chiffre avec ses prix
+  et il en fait son devis (ADR 0289). Les appels d'offres (DPGF de l'architecte rempli et rendu
+  dans son fichier) sont une ligne à part. Le DWG n'est pas lu : il n'est pas annoncé.
+- **Carte Base** (4 décembre 2026) : « Le client paie en ligne, directement sur votre compte :
+  vous êtes payé plus vite ».
+- **Lectures de plans** : 10 par mois et par entreprise (30 le 3 décembre, ramené à 10 le 4 ; un supplément payant viendra plus tard) (`platform_settings.plan_lectures_mois`),
   comptées dans `tender_plan_readings`. La limite est vérifiée avant la lecture ; seule une
   lecture réussie est comptée.
 - **Essai en Premium par défaut** : déjà le cas (la formule recommandée est cochée à l'étape

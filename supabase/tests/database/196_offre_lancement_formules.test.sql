@@ -104,6 +104,12 @@ select is(
 select is(
   (select points -> 0 ->> 'fort' from public.plans where code = 'entreprise'),
   'Déposez les plans de l''architecte', 'carte Ultimate : les plans de l''architecte d''abord');
+select ok(
+  (select points @> '[{"fort": "Le client paie en ligne"}]'::jsonb from public.plans where code = 'base'),
+  'carte Base : le client paie en ligne, sur le compte de l''artisan');
+select is(
+  (select valeurs ->> 'entreprise' from public.plan_features where libelle = 'DPGF créé depuis un plan'),
+  '10 plans par mois', 'comparatif : 10 plans par mois');
 
 -- ---------- Lectures de plans : comptées par mois et par entreprise ----------
 set local role authenticated;
@@ -111,7 +117,7 @@ select pg_temp.connecter('e1960000-0000-4000-8000-000000000003');
 select lives_ok($$ select public.artisan_create_plan_tender('Maison 196',
   '[{"path":"e1961000-0000-4000-8000-000000000003/0b6f3c4e-1d2a-4b5c-8d9e-0f1a2b3c9601.jpg","name":"niveau.jpg"}]'::jsonb,
   array['plaquiste']) $$, 'création');
-select is(public.artisan_plan_reading_quota(), '{"used": 0, "limit": 30}'::jsonb, 'quota : 30 par défaut');
+select is(public.artisan_plan_reading_quota(), '{"used": 0, "limit": 10}'::jsonb, 'quota : 10 par défaut');
 select lives_ok($$ select public.artisan_record_plan_reading(
   (select id from public.tenders where name = 'Maison 196')) $$, 'lecture comptée');
 select is((public.artisan_plan_reading_quota() ->> 'used')::int, 1, 'une lecture ce mois-ci');

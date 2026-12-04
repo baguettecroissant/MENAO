@@ -67,18 +67,54 @@ update public.plans set points = '[
 ]'::jsonb
 where code = 'premium';
 
--- Carte Ultimate (demande du 04/12/2026) : dire clairement que l'artisan dépose les plans de
--- l'architecte et que MENAO en tire le descriptif quantitatif, chiffré avec ses prix, puis le devis
--- (DPGF depuis un plan, ADR 0291 ; DPGF en devis, ADR 0289).
+-- Carte Ultimate (demande du 04/12/2026) : une seule promesse, des plans au devis (DPGF depuis un
+-- plan, ADR 0291 ; DPGF en devis, ADR 0289) ; les appels d'offres à part ; 10 plans par mois.
+-- Formats lus : PDF et images (le DWG n'est pas lu, il n'est donc pas annoncé).
 update public.plans set points = '[
-  {"fort": "Déposez les plans de l''architecte", "texte": ": MENAO relève pièces, surfaces et quantités"},
-  {"fort": "Descriptif quantitatif prêt", "texte": "(DPGF), chiffré avec vos prix · 30 plans par mois"},
-  {"fort": "Devis créé depuis le descriptif", "texte": ", à vérifier puis à envoyer"},
+  {"fort": "Déposez les plans de l''architecte", "texte": "(PDF) : MENAO en tire votre devis, chiffré avec vos prix · 10 plans par mois"},
+  {"fort": "Appels d''offres", "texte": ": le DPGF de l''architecte rempli avec vos prix, rendu dans son fichier"},
+  {"fort": "Questions sur vos plans", "texte": ", par exemple la surface de carrelage, avec le calcul"},
   {"fort": "1 000 minutes", "texte": "de Manon · 300 SMS"},
   {"texte": "Rappels à vos clients par appel et par SMS"}
 ]'::jsonb
 where code = 'entreprise';
 
+-- Lectures de plans : 10 par mois et par entreprise (au lieu de 30).
+update public.platform_settings set value = '10' where key = 'plan_lectures_mois';
+create or replace function app.plan_reading_quota(p_artisan uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'used', (
+      select count(*)::int from public.tender_plan_readings r
+      where r.artisan_id = p_artisan
+        and r.created_at >= (date_trunc('month', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris')
+    ),
+    'limit', coalesce((
+      select (s.value #>> '{}')::int from public.platform_settings s
+      where s.key = 'plan_lectures_mois' and jsonb_typeof(s.value) = 'number'
+    ), 10)
+  )
+$$;
+revoke execute on function app.plan_reading_quota(uuid) from public, anon, authenticated;
+
 update public.plan_features
-set detail = 'Déposez les plans de l''architecte : quantités relevées, chiffrées avec vos prix, puis votre devis.'
+set detail = 'Déposez les plans de l''architecte : quantités relevées, chiffrées avec vos prix, puis votre devis.',
+    valeurs = '{"base": false, "premium": false, "entreprise": "10 plans par mois"}'::jsonb
 where libelle = 'DPGF créé depuis un plan';
+
+-- Carte Base (demande du 04/12/2026) : dire que le client paie en ligne, sur le compte de
+-- l'artisan, pour qu'il soit payé plus vite.
+update public.plans set points = (
+  select jsonb_agg(
+    case when p ->> 'texte' = 'Acompte et solde payés en ligne'
+      then '{"fort": "Le client paie en ligne", "texte": ", directement sur votre compte : vous êtes payé plus vite"}'::jsonb
+      else p end
+    order by n)
+  from jsonb_array_elements(points) with ordinality as e(p, n)
+)
+where code = 'base';
