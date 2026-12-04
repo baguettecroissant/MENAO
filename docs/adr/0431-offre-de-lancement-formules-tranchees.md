@@ -97,3 +97,10 @@ organise vos rendez-vous » ; plans de l'architecte (PDF ou DWG) en option sur P
 d'Ultimate explicites. Annoncés « à venir » car non construits : plans hors Ultimate, paiement en
 plusieurs fois. À construire avant l'ouverture des paiements : lecture du DWG (annoncé sur
 Ultimate à la demande de l'utilisateur), rappels par appel.
+
+## Sans « Devis pré-générés » (04/12/2026)
+
+La ligne Ultimate « Devis pré-générés selon vos paramètres » est retirée du comparatif : pour un
+artisan, c'est le brouillon de devis prêt dès la demande, à construire avec les réglages de
+l'entreprise. Les résumés `plans.avantages` (assistant des pages Pro) sont remis d'accord avec
+les cartes et ne citent plus de fonction non construite.
