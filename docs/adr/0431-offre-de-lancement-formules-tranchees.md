@@ -110,3 +110,7 @@ les cartes et ne citent plus de fonction non construite.
 La ligne « Demande d'avis Google après la réception » est retirée du comparatif à la demande de
 l'utilisateur. Les avis restent ceux de MENAO (« Fiche publique et avis vérifiés ») ; le relevé des
 avis Google par l'équipe pour le score (ADR 0155) n'est pas concerné.
+
+Retirée en même temps : la ligne Ultimate « Plusieurs équipes sur un planning unifié », non
+construite (une entreprise n'a qu'une équipe). « Planning partagé entre vos comptes » reste : il
+existe (comptes d'équipe, ADR 0241 ; vue « Équipe » de l'agenda, ADR 0403).

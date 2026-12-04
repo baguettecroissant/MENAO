@@ -218,6 +218,12 @@ select is(
 select is(
   (select count(*)::int from public.plan_features where libelle = 'Demande d''avis Google après la réception'), 0,
   'comparatif : plus de demande d''avis Google');
+select is(
+  (select count(*)::int from public.plan_features where libelle = 'Plusieurs équipes sur un planning unifié'), 0,
+  'comparatif : plus de « plusieurs équipes »');
+select is(
+  (select count(*)::int from public.plan_features where libelle = 'Planning partagé entre vos comptes'), 1,
+  'comparatif : le planning partagé reste');
 select ok(
   (select avantages ? 'Jusqu''à 15 demandes par mois, métiers illimités' from public.plans where code = 'premium'),
   'résumé Premium : 15 demandes');
