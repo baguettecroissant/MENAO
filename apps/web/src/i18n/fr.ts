@@ -9599,7 +9599,7 @@ export const fr = {
           },
           {
             title: "Le devis se prépare tout seul",
-            text: "Brouillon prêt dès la demande, à partir des photos et de votre catalogue. Vous relisez, vous envoyez.",
+            text: "Brouillon prêt dès que vous acceptez la demande, à partir des photos et de votre catalogue. Vous relisez, vous envoyez.",
           },
           {
             title: "Vos tickets sont lus",
@@ -10204,7 +10204,7 @@ export const fr = {
           },
           quote: {
             title: "Le devis est prêt avant vous",
-            text: "Un brouillon préparé dès la demande, avec les photos et votre catalogue.",
+            text: "Un brouillon préparé dès que vous acceptez, avec les photos et votre catalogue.",
           },
           money: {
             title: "Plus aucun paiement oublié",

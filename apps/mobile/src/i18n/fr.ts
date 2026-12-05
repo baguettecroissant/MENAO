@@ -5077,7 +5077,7 @@ export const fr = {
       },
       quote: {
         title: "Le devis est prêt avant vous",
-        text: "Un brouillon dès la demande, avec les photos.",
+        text: "Un brouillon dès que vous acceptez, avec les photos.",
       },
       quotes: {
         title: "Devis et factures illimités",
