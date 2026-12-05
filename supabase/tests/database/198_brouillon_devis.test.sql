@@ -173,11 +173,15 @@ select is((select count(*)::int from public.quote_line_costs where unit_cost_cen
   1, 'ligne sans coût gardée pour son origine');
 reset role;
 
-select throws_ok($$ update public.quotes set status = 'envoye' where id = 'c1985000-0000-4000-8000-000000000001' $$,
+select throws_ok($$ update public.quotes set status = 'envoye', numero = 'DEVIS-2026-0198', sent_at = now(),
+  valid_until = current_date + 30, start_date = current_date + 10, duration_days = 2,
+  payment_schedule = '[]', document = '{}' where id = 'c1985000-0000-4000-8000-000000000001' $$,
   '22023', 'Chiffrez les lignes à 0 € avant d''envoyer le devis, ou retirez-les.', 'envoi bloqué : ligne à chiffrer à 0 €');
 update public.quote_line_costs set origin = origin || '{"verified": true}'
 where quote_id = 'c1985000-0000-4000-8000-000000000001' and position = 2;
-select lives_ok($$ update public.quotes set status = 'envoye' where id = 'c1985000-0000-4000-8000-000000000001' $$,
+select lives_ok($$ update public.quotes set status = 'envoye', numero = 'DEVIS-2026-0198', sent_at = now(),
+  valid_until = current_date + 30, start_date = current_date + 10, duration_days = 2,
+  payment_schedule = '[]', document = '{}' where id = 'c1985000-0000-4000-8000-000000000001' $$,
   'ligne relue par l''artisan : envoi possible');
 
 -- ---------- Journal de l'IA ----------
