@@ -4,6 +4,7 @@ import {
   QUOTE_VALIDITY_CHOICES,
   QUOTE_VALIDITY_MAX_DAYS,
   changeQuoteVat,
+  quoteExpired,
   quoteValidUntil,
   quoteValidityDays,
   quoteValidityError,
@@ -347,6 +348,13 @@ describe("présentation du devis (F-236)", () => {
     expect(quoteValidityError("2027-06-03", "2026-12-05")).toBeNull();
     expect(quoteValidityError("2027-06-04", "2026-12-05")).toBe("trop_loin");
     expect(quoteValidityError("demain", "2026-12-05")).toBe("invalide");
+  });
+
+  it("devis expiré : envoyé, fin de validité passée (dernier jour compris)", () => {
+    expect(quoteExpired({ status: "envoye", valid_until: "2026-12-04" }, "2026-12-05")).toBe(true);
+    expect(quoteExpired({ status: "envoye", valid_until: "2026-12-05" }, "2026-12-05")).toBe(false);
+    expect(quoteExpired({ status: "envoye", valid_until: null }, "2026-12-05")).toBe(false);
+    expect(quoteExpired({ status: "signe", valid_until: "2026-12-04" }, "2026-12-05")).toBe(false);
   });
 
   it("TVA du devis : le taux le plus fréquent, sinon celui des réglages", () => {

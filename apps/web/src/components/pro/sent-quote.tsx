@@ -1,4 +1,4 @@
-import { parisToday } from "@menao/core";
+import { parisToday, quoteExpired } from "@menao/core";
 import type { Database } from "@menao/db";
 import { FileText } from "lucide-react";
 import { fr } from "@/i18n/fr";
@@ -44,8 +44,7 @@ export function SentQuoteBlock({
   chantierId?: string | null;
 }) {
   // Passé sa date de validité, le client ne peut plus signer (contrôlé aussi en base).
-  const expired =
-    quote.status === "envoye" && quote.valid_until !== null && quote.valid_until < parisToday();
+  const expired = quoteExpired(quote, parisToday());
   return (
     <DetailBlock
       icon={<FileText />}

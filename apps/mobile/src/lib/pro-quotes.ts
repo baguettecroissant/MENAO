@@ -318,6 +318,8 @@ export type QuoteSendContext = {
   appointmentAt: string | null;
   /** Marge sous le seuil fixé par l'artisan (ADR 0294) : taux et seuil, sinon null. */
   lowMargin: { markupBp: number; alertBp: number } | null;
+  /** Dates des travaux de la version précédente (nouvelle version d'un devis), reprises à l'envoi. */
+  previousDates: { startDate: string | null; durationDays: string | null };
 };
 
 /** Brouillon à prévisualiser puis envoyer (F-20, F-21) ; null s'il n'y a pas encore de ligne. */
@@ -326,7 +328,7 @@ export async function loadQuoteSendContext(chantierId: string): Promise<QuoteSen
   const [{ data: draft }, artisan, { data: detail }] = await Promise.all([
     supabase
       .from("quotes")
-      .select("id, total_ttc_cents")
+      .select("id, total_ttc_cents, supersedes_id")
       .eq("chantier_id", chantierId)
       .eq("status", "brouillon")
       .maybeSingle(),
@@ -356,6 +358,14 @@ export async function loadQuoteSendContext(chantierId: string): Promise<QuoteSen
       costCents: lineCostCents(costs[i]?.unitCostCents ?? null, l.quantity_milli),
     })),
   );
+  // Nouvelle version d'un devis : dates de la précédente, sauf une date de début déjà passée.
+  const { data: previous } = draft.supersedes_id
+    ? await supabase
+        .from("quotes")
+        .select("start_date, duration_days")
+        .eq("id", draft.supersedes_id)
+        .maybeSingle()
+    : { data: null };
   const lowMargin =
     alertBp !== null && margin.markupBp !== null && belowMarginAlert(margin.markupBp, alertBp)
       ? { markupBp: margin.markupBp, alertBp }
@@ -380,6 +390,13 @@ export async function loadQuoteSendContext(chantierId: string): Promise<QuoteSen
     },
     chantier: { title: c.chantier.title, summary: c.summary },
     appointmentAt: c.appointment?.status === "planifie" ? c.appointment.starts_at : null,
+    previousDates: {
+      startDate:
+        previous?.start_date && !quoteStartDateError(previous.start_date, parisToday())
+          ? previous.start_date
+          : null,
+      durationDays: previous?.duration_days ? String(previous.duration_days) : null,
+    },
   };
 }
 

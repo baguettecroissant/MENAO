@@ -170,6 +170,17 @@ export function quoteValidityDays(validUntil: string, today: string): number | n
   return end === null || now === null ? null : end - now;
 }
 
+/**
+ * Devis expiré (F-236) : envoyé, non signé, et sa fin de validité est passée (le dernier jour
+ * compte encore) ; le client ne peut plus le signer.
+ */
+export function quoteExpired(
+  quote: { status: string; valid_until: string | null },
+  today: string,
+): boolean {
+  return quote.status === "envoye" && quote.valid_until !== null && quote.valid_until < today;
+}
+
 /** Fin de validité choisie à l'envoi : après aujourd'hui, dans les 6 mois (mêmes règles en base). */
 export function quoteValidityError(
   date: string,
