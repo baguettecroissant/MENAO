@@ -136,10 +136,14 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   const autoUsed = useRef(Boolean(draft.fromAutoDraft));
   const [autoBanner, setAutoBanner] = useState(Boolean(draft.fromAutoDraft));
   const [pendingAuto, setPendingAuto] = useState(draft.autoDraft ?? null);
+  // Brouillon ouvert tel quel : pas encore enregistré, il doit pouvoir l'être sans retouche. Ce
+  // n'est pas une modification à perdre (il reste prêt en base), d'où un état à part de `dirty`.
+  const [autoToSave, setAutoToSave] = useState(Boolean(draft.fromAutoDraft));
 
   const plain = lines.map(withoutKey);
   const costs = lines.map(lineCost);
   const dirty = JSON.stringify([plain, costs]) !== snapshot;
+  const unsaved = dirty || autoToSave;
   // Marge (ADR 0294) : sur les lignes dont le coût est connu ; écran réservé au droit « money ».
   const margin = quoteMargin(
     lines.map((l) => ({
@@ -192,6 +196,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
     }
     setSnapshot(JSON.stringify([toSave, toSaveCosts]));
     setHasSaved(true);
+    setAutoToSave(false);
     if (voiceUsed.current) {
       voiceUsed.current = false;
       void settleVoiceQuoteDrafts(chantierId);
@@ -208,6 +213,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
     const clear = () => {
       setLines((current) => current.filter((l) => !l.origin));
       setAutoBanner(false);
+      setAutoToSave(false);
       autoUsed.current = false;
       if (draft.requestId) void settleQuoteDraft(draft.requestId);
     };
@@ -250,7 +256,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   async function generate() {
     setError(null);
     setGenerating(true);
-    const ok = dirty ? await persist() : true;
+    const ok = unsaved ? await persist() : true;
     setGenerating(false);
     if (ok) router.push(`/pro-chantier/${chantierId}/devis/apercu`);
   }
@@ -339,7 +345,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   );
 
   // État d'enregistrement à droite de la barre du haut.
-  const saveState = dirty ? (
+  const saveState = unsaved ? (
     <Pressable
       role="button"
       aria-disabled={saving || example}
