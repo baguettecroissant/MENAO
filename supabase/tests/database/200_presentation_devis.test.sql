@@ -139,7 +139,7 @@ select is(public.artisan_renew_quote(current_setting('test.devis_a')::uuid)::tex
   'appelée deux fois : même brouillon');
 reset role;
 select results_eq(
-  $$ select q.status::text, q.version::int, q.supersedes_id::text, q.total_ttc_cents, c.status::text
+  $$ select q.status::text, q.version::int, q.supersedes_id::text, q.total_ttc_cents::int, c.status::text
      from public.quotes q join public.chantiers c on c.id = q.chantier_id
      where q.id = current_setting('test.v2')::uuid $$,
   $$ values ('brouillon'::text, 2, current_setting('test.devis_a'), 73205, 'devis_en_revision'::text) $$,
