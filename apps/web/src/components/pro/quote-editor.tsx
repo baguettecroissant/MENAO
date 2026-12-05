@@ -194,6 +194,9 @@ export function QuoteEditor({
   const autoUsed = useRef(fromAutoDraft);
   const [autoBanner, setAutoBanner] = useState(fromAutoDraft);
   const [pendingAuto, setPendingAuto] = useState(autoDraft?.length ? autoDraft : null);
+  // Brouillon ouvert tel quel : pas encore enregistré, il doit pouvoir l'être sans retouche. Ce
+  // n'est pas une modification à perdre (il reste prêt en base), d'où un état à part de `dirty`.
+  const [autoToSave, setAutoToSave] = useState(fromAutoDraft);
   // « D'où vient la ligne » : ligne inspectée.
   const [inspecting, setInspecting] = useState<string | null>(null);
 
@@ -201,6 +204,7 @@ export function QuoteEditor({
   const costs: LineCost[] = lines.map(lineCost);
   const content = editorContent(plain, costs);
   const dirty = content !== snapshot;
+  const unsaved = dirty || autoToSave;
   const marginOf = quoteMargin(
     lines.map((l) => ({
       totalHtCents: lineTotalHtCents(l.quantityMilli, l.unitPriceHtCents),
@@ -250,6 +254,7 @@ export function QuoteEditor({
       if (result.ok) {
         setSnapshot(editorContent(toSave, toSaveCosts));
         setHasSaved(true);
+        setAutoToSave(false);
         settleVoiceDraft();
         settleAutoDraft();
         onSaved?.();
@@ -265,7 +270,7 @@ export function QuoteEditor({
     const toSave = plain;
     const toSaveCosts = costs;
     startGenerating(async () => {
-      if (dirty) {
+      if (unsaved) {
         const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts);
         if (!result.ok) {
           setError(result.error);
@@ -273,6 +278,7 @@ export function QuoteEditor({
         }
         setSnapshot(editorContent(toSave, toSaveCosts));
         setHasSaved(true);
+        setAutoToSave(false);
         settleVoiceDraft();
         settleAutoDraft();
         onSaved?.();
@@ -358,6 +364,7 @@ export function QuoteEditor({
     if (!window.confirm(td.clearConfirm)) return;
     setLines((current) => current.filter((l) => !l.origin));
     setAutoBanner(false);
+    setAutoToSave(false);
     setInspecting(null);
     autoUsed.current = false;
     if (requestId) void settleQuoteDraft(requestId);
@@ -768,7 +775,7 @@ export function QuoteEditor({
               <button
                 type="button"
                 onClick={save}
-                disabled={!dirty || pending || generating}
+                disabled={!unsaved || pending || generating}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border border-border-strong bg-surface px-3 text-sm font-semibold text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:text-subtle-foreground disabled:hover:bg-surface sm:px-4 lg:order-last"
               >
                 <Save aria-hidden="true" className="size-4" />
