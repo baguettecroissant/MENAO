@@ -11,7 +11,7 @@ export const PRO_FEATURES = [
       "Devis et factures illimités",
       "Dictée intelligente du devis",
       "Signature électronique du client",
-      "Brouillon de devis prêt dès la demande",
+      "Brouillon de devis prêt dès que vous acceptez",
       "Devis préparé en conversation avec Manon",
     ],
     faq: [
