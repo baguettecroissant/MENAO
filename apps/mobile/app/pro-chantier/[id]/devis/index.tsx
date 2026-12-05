@@ -1,6 +1,8 @@
 import {
   allowedVatRates,
   belowMarginAlert,
+  blockingDraftLines,
+  verifiedOrigin,
   formatRateBp,
   type LibraryQuoteLine,
   lineCostCents,
@@ -50,6 +52,7 @@ import {
   settleVoiceQuoteDrafts,
   type QuoteDraft,
 } from "@/lib/pro-quotes";
+import { settleQuoteDraft } from "@/lib/quote-draft";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Button, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -57,6 +60,7 @@ import { ExampleLock } from "@/components/examples";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proQuote;
+const td = fr.proQuoteDraft;
 const { colors, font, radius, spacing } = theme;
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 
@@ -72,12 +76,16 @@ const withoutKey = ({
   generated: _generated,
   unitCostCents: _cost,
   workId: _work,
+  origin: _origin,
   ...line
 }: Line): QuoteLineInput => line;
-const lineCost = (l: Line): LineCost => ({
+const lineCost = (l: Partial<LineCost>): LineCost => ({
   unitCostCents: l.unitCostCents ?? null,
   workId: l.workId ?? null,
+  origin: l.origin ?? null,
 });
+/** « À vérifier » : proposée (dictée, Manon) ou préparée par MENAO et pas encore relue. */
+const toReview = (l: Line) => Boolean(l.generated) || (l.origin ? !l.origin.verified : false);
 
 /** Création ou modification du devis (F-19), une fois le brouillon chargé. */
 function QuoteEditorScreen() {
@@ -106,10 +114,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
     draft.lines.map((line, i) => ({ ...line, ...(draft.costs?.[i] ?? {}), key: newKey() })),
   );
   const [snapshot, setSnapshot] = useState(() =>
-    JSON.stringify([
-      draft.lines,
-      draft.lines.map((_, i) => draft.costs?.[i] ?? { unitCostCents: null, workId: null }),
-    ]),
+    JSON.stringify([draft.lines, draft.lines.map((_, i) => lineCost(draft.costs?.[i] ?? {}))]),
   );
   const [hasSaved, setHasSaved] = useState(draft.saved);
   // Ligne en cours de modification ; « new » : nouvelle ligne, ouverte depuis « Ajouter une
@@ -127,6 +132,10 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   const camille = useRef<Set<string>>(new Set());
   const voiceUsed = useRef(false);
   const [pendingDraft, setPendingDraft] = useState(draft.voiceDraft);
+  // Brouillon préparé par MENAO (ADR 0433) : repris à l'enregistrement, ou écarté.
+  const autoUsed = useRef(Boolean(draft.fromAutoDraft));
+  const [autoBanner, setAutoBanner] = useState(Boolean(draft.fromAutoDraft));
+  const [pendingAuto, setPendingAuto] = useState(draft.autoDraft ?? null);
 
   const plain = lines.map(withoutKey);
   const costs = lines.map(lineCost);
@@ -141,6 +150,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   const alertBp = draft.marginAlertBp ?? null;
   const lowMargin = belowMarginAlert(margin.markupBp, alertBp);
   const totals = quoteTotals(plain);
+  const blocking = blockingDraftLines(lines);
   const rates = allowedVatRates(draft.assujettiTva);
   // Taux proposé : celui de la dernière ligne, sinon le taux normal (ou 0 % en franchise).
   const defaultVat = plain.at(-1)?.vatRateBp ?? rates.at(-1) ?? 0;
@@ -186,7 +196,47 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
       voiceUsed.current = false;
       void settleVoiceQuoteDrafts(chantierId);
     }
+    if (autoUsed.current && draft.requestId) {
+      autoUsed.current = false;
+      void settleQuoteDraft(draft.requestId);
+    }
     return true;
+  }
+
+  /** « Tout effacer » : les lignes préparées par MENAO sont retirées, le brouillon écarté. */
+  function clearAutoDraft() {
+    const clear = () => {
+      setLines((current) => current.filter((l) => !l.origin));
+      setAutoBanner(false);
+      autoUsed.current = false;
+      if (draft.requestId) void settleQuoteDraft(draft.requestId);
+    };
+    if (Platform.OS === "web") {
+      clear();
+      return;
+    }
+    Alert.alert(td.clearTitle, td.clearText, [
+      { text: td.cancel, style: "cancel" },
+      { text: td.clear, style: "destructive", onPress: clear },
+    ]);
+  }
+
+  /** Brouillon de MENAO arrivé après un devis enregistré : ajouté au devis, ou écarté. */
+  function resumeAutoDraft(add: boolean) {
+    if (add && pendingAuto) {
+      setLines((current) => [
+        ...current,
+        ...pendingAuto.lines.map((line, i) => ({
+          ...line,
+          ...lineCost(pendingAuto.costs[i] ?? {}),
+          key: newKey(),
+        })),
+      ]);
+      autoUsed.current = true;
+    } else if (draft.requestId) {
+      void settleQuoteDraft(draft.requestId);
+    }
+    setPendingAuto(null);
   }
 
   async function save() {
@@ -209,7 +259,12 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
     setLines((current) =>
       key === null
         ? [...current, { ...line, ...cost, key: newKey() }]
-        : current.map((l) => (l.key === key ? { ...line, ...(cost ?? lineCost(l)), key } : l)),
+        : current.map((l) =>
+            l.key === key
+              ? // Ligne modifiée : relue par l'artisan, son origine reste (ADR 0433).
+                { ...line, ...(cost ?? lineCost(l)), origin: verifiedOrigin(l.origin), key }
+              : l,
+          ),
     );
     setEditing(null);
   }
@@ -322,7 +377,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
               tall
               onPress={generate}
               loading={generating}
-              disabled={lines.length === 0 || saving}
+              disabled={lines.length === 0 || blocking > 0 || saving}
             />
           </ExampleLock>
         </View>
@@ -341,6 +396,28 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
       <QuoteSteps current="lines" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="success">{notice}</Notice> : null}
+      {autoBanner && lines.some((l) => l.origin) ? (
+        <View style={styles.draft}>
+          <Text style={styles.draftText}>{td.banner}</Text>
+          <View style={styles.draftActions}>
+            <Button label={td.clear} variant="secondary" onPress={clearAutoDraft} />
+          </View>
+        </View>
+      ) : null}
+      {pendingAuto && !example ? (
+        <View style={styles.draft}>
+          <Text style={styles.draftText}>{td.pending(pendingAuto.lines.length)}</Text>
+          <View style={styles.draftActions}>
+            <Button label={td.pendingAdd} onPress={() => resumeAutoDraft(true)} />
+            <Button
+              label={td.pendingDiscard}
+              variant="secondary"
+              onPress={() => resumeAutoDraft(false)}
+            />
+          </View>
+        </View>
+      ) : null}
+      {blocking > 0 ? <Notice tone="info">{td.blocked(blocking)}</Notice> : null}
       {pendingDraft && !example ? (
         <View style={styles.draft}>
           <Text style={styles.draftText}>{t.conversation.draft(pendingDraft.length)}</Text>
@@ -424,7 +501,10 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
               ) : (
                 <LineCard
                   line={line}
-                  generated={line.generated}
+                  generated={toReview(line)}
+                  source={line.origin ? td.sources[line.origin.source] : null}
+                  sourceMissing={line.origin?.source === "a_chiffrer"}
+                  estimated={line.origin?.estimated ?? false}
                   assujettiTva={draft.assujettiTva}
                   costCents={
                     example

@@ -187,7 +187,8 @@ export type AiRun = {
     | "read-dpgf"
     | "read-plan"
     | "read-catalog"
-    | "plan-chat";
+    | "plan-chat"
+    | "quote-draft";
   model: string;
   outcome: "ok" | "invalide" | "peu_sur" | "refus" | "erreur";
   latency_ms: number;

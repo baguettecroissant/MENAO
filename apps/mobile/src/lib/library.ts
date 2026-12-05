@@ -4,6 +4,8 @@ import {
   isExampleId,
   type LibraryQuoteLine,
   type LibrarySettings,
+  type LineOrigin,
+  parseLineOrigin,
   type LibrarySupply,
   type PriceRange,
   type PricePick,
@@ -17,7 +19,12 @@ import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 
 /** Coût privé d'une ligne de devis (bibliothèque d'ouvrages, ADR 0294) : jamais montré au client. */
-export type LineCost = { unitCostCents: number | null; workId: string | null };
+/** Coût privé d'une ligne (ADR 0294) et origine d'une ligne du brouillon de MENAO (ADR 0433). */
+export type LineCost = {
+  unitCostCents: number | null;
+  workId: string | null;
+  origin?: LineOrigin | null;
+};
 
 export type AppWork = {
   id: string;
@@ -339,12 +346,15 @@ export async function loadQuoteCosts(
   const [{ data: costs }, { data: settings }] = await Promise.all([
     supabase
       .from("quote_line_costs")
-      .select("position, unit_cost_cents, work_id")
+      .select("position, unit_cost_cents, work_id, origin")
       .eq("quote_id", quoteId),
     supabase.from("artisan_pricing_settings").select("margin_alert_bp").maybeSingle(),
   ]);
   const byPosition = new Map(
-    (costs ?? []).map((c) => [c.position, { unitCostCents: c.unit_cost_cents, workId: c.work_id }]),
+    (costs ?? []).map((c) => [
+      c.position,
+      { unitCostCents: c.unit_cost_cents, workId: c.work_id, origin: parseLineOrigin(c.origin) },
+    ]),
   );
   return {
     costs: positions.map((p) => byPosition.get(p) ?? null),

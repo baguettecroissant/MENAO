@@ -6,6 +6,7 @@ import type { QuoteEditor } from "@/components/pro/quote-editor";
 import type { QuoteHeader } from "@/components/pro/quote-header";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { marginAlertBp, quoteLineCosts } from "@/lib/artisan/library";
+import { pendingDraftLines } from "@/lib/artisan/quote-auto-draft";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -36,6 +37,10 @@ export type QuoteEditorView =
           | "tenders"
           | "initialCosts"
           | "margin"
+          | "requestId"
+          | "autoDraft"
+          | "fromAutoDraft"
+          | "clientFirstName"
         >
       >;
     };
@@ -88,6 +93,8 @@ export async function loadQuoteEditorView(
       .order("created_at", { ascending: false })
       .limit(30),
   ]);
+  // Brouillon préparé dès l'acceptation (F-235, ADR 0433), pas encore repris ni écarté.
+  const autoLines = await pendingDraftLines(supabase, c.id);
   // Bibliothèque et marge (ADR 0294) : coût privé des lignes, seuil d'alerte de l'entreprise.
   const [costs, alertBp] = await Promise.all([
     draft ? quoteLineCosts(supabase, draft.id) : Promise.resolve(new Map()),
@@ -103,6 +110,8 @@ export async function loadQuoteEditorView(
     unitPriceHtCents: l.unit_price_ht_cents,
     vatRateBp: l.vat_rate_bp,
   }));
+  // Pas encore de devis enregistré : l'éditeur s'ouvre sur le brouillon de MENAO.
+  const fromAutoDraft = !draft && autoLines !== null;
   const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
   const logoUserId =
     patron && artisan && !artisan.logo_path
@@ -119,15 +128,36 @@ export async function loadQuoteEditorView(
     },
     logoUserId,
     editor: {
-      initialLines: lines,
+      initialLines: fromAutoDraft
+        ? autoLines.map((l) => ({
+            type: l.type,
+            designation: l.designation,
+            description: l.description,
+            quantityMilli: l.quantityMilli,
+            unit: l.unit,
+            unitPriceHtCents: l.unitPriceHtCents,
+            vatRateBp: l.vatRateBp,
+          }))
+        : lines,
       saved: Boolean(draft),
       assujettiTva: artisan?.assujetti_tva ?? true,
       savedDictation: dictation?.transcript ?? null,
       conversation: parseAiAgents(agents).agents.conversationalQuote,
       voiceDraft: voiceDraftLines(voiceDraft?.lines),
       tenders: tenders ?? [],
-      initialCosts: sorted.map((l) => costs.get(l.position) ?? null),
+      initialCosts: fromAutoDraft
+        ? autoLines.map((l) => ({
+            unitCostCents: l.unitCostCents,
+            workId: l.workId,
+            origin: l.origin,
+          }))
+        : sorted.map((l) => costs.get(l.position) ?? null),
       margin: { alertBp },
+      requestId: c.id,
+      // Devis déjà enregistré : le brouillon se propose à côté (« Ajouter au devis » ou « Écarter »).
+      autoDraft: draft ? autoLines : null,
+      fromAutoDraft,
+      clientFirstName: c.client.first_name ?? null,
     },
   };
 }

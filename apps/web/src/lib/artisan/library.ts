@@ -2,8 +2,10 @@ import "server-only";
 import {
   DEFAULT_LIBRARY_SETTINGS,
   lineCostCents,
+  parseLineOrigin,
   quoteMargin,
   type ComponentKind,
+  type LineOrigin,
   type LibrarySettings,
   type LibrarySupply,
   type PricePick,
@@ -244,17 +246,25 @@ export async function marginAlertBp(supabase: Client): Promise<number | null> {
   return data?.margin_alert_bp ?? null;
 }
 
-/** Coût privé des lignes d'un devis, par position (ADR 0294). */
+/**
+ * Coût privé des lignes d'un devis, par position (ADR 0294), et origine des lignes du brouillon
+ * préparé par MENAO (ADR 0433) : coût inconnu (null) quand seule l'origine est gardée.
+ */
 export async function quoteLineCosts(
   supabase: Client,
   quoteId: string,
-): Promise<Map<number, { unitCostCents: number; workId: string | null }>> {
+): Promise<
+  Map<number, { unitCostCents: number | null; workId: string | null; origin: LineOrigin | null }>
+> {
   const { data } = await supabase
     .from("quote_line_costs")
-    .select("position, unit_cost_cents, work_id")
+    .select("position, unit_cost_cents, work_id, origin")
     .eq("quote_id", quoteId);
   return new Map(
-    (data ?? []).map((c) => [c.position, { unitCostCents: c.unit_cost_cents, workId: c.work_id }]),
+    (data ?? []).map((c) => [
+      c.position,
+      { unitCostCents: c.unit_cost_cents, workId: c.work_id, origin: parseLineOrigin(c.origin) },
+    ]),
   );
 }
 

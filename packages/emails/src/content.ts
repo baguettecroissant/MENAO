@@ -124,6 +124,8 @@ export const NOTIFICATION_TYPES = [
   // Récapitulatif du soir (le lendemain) et du dimanche (la semaine) de l'artisan (ADR 0432).
   "recap_demain",
   "recap_semaine",
+  // Brouillon de devis prêt dès l'acceptation, au patron (ADR 0433).
+  "brouillon_devis_pret",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -785,6 +787,45 @@ export function notificationContent(
         cta: {
           label: "Voir le devis",
           url: link(quoteId ? `/mon-espace/devis/${quoteId}` : "/mon-espace"),
+        },
+      };
+    }
+    case "brouillon_devis_pret": {
+      // Brouillon préparé par MENAO dès l'acceptation (ADR 0433) : rien n'est envoyé au client.
+      const client = text(data, "client");
+      const lignes = integer(data, "lignes") ?? 0;
+      const aChiffrer = integer(data, "a_chiffrer") ?? 0;
+      const total = amount(data, "total_ht_centimes");
+      const demandeId = uuid(data, "demande_id");
+      const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+      const details = [
+        lignes > 0 ? plural(lignes, "ligne") : null,
+        total ? `${total} HT` : null,
+        aChiffrer > 0 ? `${plural(aChiffrer, "ligne")} à chiffrer` : null,
+      ].filter((d): d is string => d !== null);
+      return {
+        subject: "Votre devis est prêt à relire",
+        preview: [client ? `${titre}, ${client}` : titre, ...details].join(" · "),
+        title: "Votre devis est prêt à relire",
+        paragraphs: [
+          hello(ctx.firstName),
+          `MENAO a préparé le brouillon de votre devis pour ${quoted(titre)}${client ? ` (${client})` : ""}, d'après la demande et vos prix.`,
+          ...(details.length ? [`${details.join(" · ")}.`] : []),
+          aChiffrer > 0
+            ? "Les lignes à chiffrer sont à 0 € : indiquez votre prix ou retirez-les avant l'envoi."
+            : "Relisez chaque ligne pendant ou après la visite.",
+          `Rien n'est envoyé${client ? ` à ${client}` : " au client"} : vous relisez, ajustez, puis envoyez.`,
+        ],
+        quote: null,
+        cta: {
+          label: "Relire le brouillon",
+          url: link(
+            chantierId
+              ? `/pro/chantiers/${chantierId}`
+              : demandeId
+                ? `/pro/demandes/${demandeId}`
+                : "/pro/demandes",
+          ),
         },
       };
     }

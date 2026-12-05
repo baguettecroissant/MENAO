@@ -29,6 +29,7 @@ import {
   NextStepCard,
 } from "@/components/pro/fiche-kit";
 import { FollowUpView } from "@/components/pro/follow-up-view";
+import { QuoteDraftCard } from "@/components/pro/quote-draft-card";
 import { RequestBlocks } from "@/components/pro/request-blocks";
 import { SentQuoteBlock } from "@/components/pro/sent-quote-block";
 import { fr } from "@/i18n/fr";
@@ -197,6 +198,10 @@ export default function ArtisanChantierScreen() {
         </Notice>
       ) : null}
 
+      {/* Brouillon préparé par MENAO dès l'acceptation (F-235, ADR 0433). */}
+      {rights.money && status === "rdv_planifie" && !example ? (
+        <QuoteDraftCard requestId={c.id} chantierId={id} />
+      ) : null}
       {rights.assign && !example ? <ChantierTeamCard chantierId={id} /> : null}
       {rights.money && data.sentQuote ? (
         <ExampleLock locked={example}>

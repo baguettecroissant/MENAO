@@ -13,6 +13,7 @@ import type { FollowUpData } from "@/components/pro/chantier-follow-up";
 import { appointmentAgenda, type AppointmentAgenda } from "@/lib/artisan/agenda";
 import { getChantierDetail, getChantierTeam, type ChantierDetail } from "@/lib/artisan/chantiers";
 import { loadFollowUp } from "./chantier-follow-up-data";
+import { loadQuoteDraftCard, type QuoteDraftCardState } from "./quote-auto-draft";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -45,6 +46,8 @@ export type ChantierView =
       photoUrls: string[];
       trades: { code: string; label: string }[];
       hasDraft: boolean;
+      /** Brouillon préparé dès l'acceptation (F-235) : visite fixée, devis pas encore envoyé. */
+      draftCard: QuoteDraftCardState | null;
       sentQuote: AppointmentProps["sentQuote"];
       deposit: AppointmentProps["deposit"];
       invoice: AppointmentProps["invoice"];
@@ -67,7 +70,8 @@ export async function loadChantierView(
   if (FOLLOW_UP.includes(c.chantier.status)) {
     return { kind: "suivi", c, rights, team, data: await loadFollowUp(supabase, c) };
   }
-  const [{ data: signed }, { data: trades }, { data: draft }, { data: sentQuote }] =
+  const awaitingFirstQuote = rights.money && c.chantier.status === "rdv_planifie";
+  const [{ data: signed }, { data: trades }, { data: draft }, { data: sentQuote }, draftCard] =
     await Promise.all([
       c.photos.length
         ? supabase.storage.from("project-photos").createSignedUrls(c.photos, 3600)
@@ -90,6 +94,7 @@ export async function loadChantierView(
         .order("version", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      awaitingFirstQuote ? loadQuoteDraftCard(supabase, c.id) : Promise.resolve(null),
     ]);
   // F-31, F-35 : acompte du devis signé et sa facture.
   const [{ data: deposit }, { data: invoice }] =
@@ -119,6 +124,7 @@ export async function loadChantierView(
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     trades: trades ?? [],
     hasDraft: draft !== null,
+    draftCard,
     sentQuote,
     deposit,
     invoice,

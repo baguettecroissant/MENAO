@@ -17,10 +17,12 @@ import { Alert, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
 import type { ChantierDetail } from "@/lib/artisan/chantiers";
+import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay, formatDayLong, formatTime, parisInputValues } from "@/lib/format";
 import { ChantierHeaderActions, StepperCard } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
 import { ExpertiseButton } from "./expertise-button";
+import { QuoteDraftCard, QuoteDraftChecks } from "./quote-draft-card";
 import {
   RequestBrief,
   RequestClientCard,
@@ -55,6 +57,7 @@ export function ChantierAppointmentView({
   photoUrls,
   trades,
   hasDraft,
+  draftCard = null,
   sentQuote,
   deposit,
   invoice,
@@ -69,6 +72,8 @@ export function ChantierAppointmentView({
   photoUrls: string[];
   trades: readonly { code: string; label: string }[];
   hasDraft: boolean;
+  /** Brouillon préparé dès l'acceptation (F-235, maquette du lot 94). */
+  draftCard?: QuoteDraftCardState | null;
   sentQuote: SentQuote | null;
   deposit: DepositPayment | null;
   invoice: { id: string; numero: string } | null;
@@ -102,8 +107,14 @@ export function ChantierAppointmentView({
           : fr.pro.quote.create}
     </ButtonLink>
   );
+  // Brouillon préparé par MENAO (F-235) : sa carte remplace « Prochaine étape » tant qu'il attend
+  // d'être relu.
+  const draftShown =
+    draftCard !== null &&
+    status === "rdv_planifie" &&
+    !(draftCard.kind === "ready" && draftCard.settled);
   // Carte « Prochaine étape » (ADR 0246) selon l'état du chantier avant l'acompte.
-  const nextStep = awaitingQuote ? (
+  const nextStep = draftShown ? null : awaitingQuote ? (
     <NextStepCard
       title={
         status === "devis_en_revision" ? st.next.quoteRevision(clientFirstName) : st.next.quote
@@ -163,11 +174,23 @@ export function ChantierAppointmentView({
               )}
               <RequestBrief detail={c} />
               <RequestClientWords detail={c} photoUrls={photoUrls} title={t.reminder} />
+              {draftCard && status === "rdv_planifie" && <QuoteDraftChecks state={draftCard} />}
               <RequestDetails detail={c} />
             </>
           }
           aside={
             <>
+              {draftShown && (
+                <QuoteDraftCard
+                  state={draftCard}
+                  requestId={c.id}
+                  chantierId={c.chantier.id}
+                  clientFirstName={clientFirstName}
+                  refresh={{ kind: "chantier", id: c.chantier.id }}
+                  base={base}
+                  example={example}
+                />
+              )}
               {appointment && (
                 <SheetSection
                   id="rendez-vous"

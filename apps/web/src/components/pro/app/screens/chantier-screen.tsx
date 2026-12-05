@@ -66,6 +66,7 @@ export function ChantierScreen({ params }: ScreenProps) {
       photoUrls={view.photoUrls}
       trades={view.trades}
       hasDraft={view.hasDraft}
+      draftCard={view.draftCard}
       sentQuote={view.sentQuote}
       deposit={view.deposit}
       invoice={view.invoice}
