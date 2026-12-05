@@ -29,11 +29,14 @@ insert into public.projects (id, user_id, status, description, summary, trade_co
   code_postal, adresse, location, criteria_validated_at) values
   ('e2005000-0000-4000-8000-000000000001', 'e2001000-0000-4000-8000-000000000001', 'demande_envoyee',
    'Refaire la salle de bains.', 'Salle de bains', 'plombier', '06088', 'Nice', '06000',
+   '1 Rue de l''Exemple 06000 Nice', 'SRID=4326;POINT(7.26 43.70)', now()),
+  ('e2005000-0000-4000-8000-000000000002', 'e2001000-0000-4000-8000-000000000001', 'demande_envoyee',
+   'Repeindre le salon.', 'Peinture du salon', 'plombier', '06088', 'Nice', '06000',
    '1 Rue de l''Exemple 06000 Nice', 'SRID=4326;POINT(7.26 43.70)', now());
 insert into public.requests (id, project_id, artisan_id, particulier_id, contact_phone) values
   ('e2006000-0000-4000-8000-000000000001', 'e2005000-0000-4000-8000-000000000001',
    'e2004000-0000-4000-8000-000000000001', 'e2001000-0000-4000-8000-000000000001', '+33612345678'),
-  ('e2006000-0000-4000-8000-000000000002', 'e2005000-0000-4000-8000-000000000001',
+  ('e2006000-0000-4000-8000-000000000002', 'e2005000-0000-4000-8000-000000000002',
    'e2004000-0000-4000-8000-000000000001', 'e2001000-0000-4000-8000-000000000001', '+33612345678');
 
 -- ---------- Réglages « Présentation du devis » ----------
@@ -145,8 +148,7 @@ select results_eq(
   $$ select e.event::text, e.from_status::text, e.to_status::text, e.details ->> 'quote_id'
      from public.chantier_events e
      join public.quotes q on q.chantier_id = e.chantier_id
-     where q.id = current_setting('test.v2')::uuid
-     order by e.created_at desc limit 1 $$,
+     where q.id = current_setting('test.v2')::uuid and e.event = 'renouvellement_devis' $$,
   $$ values ('renouvellement_devis'::text, 'devis_envoye'::text, 'devis_en_revision'::text, current_setting('test.devis_a')) $$,
   'reprise journalisée');
 
