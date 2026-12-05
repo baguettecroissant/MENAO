@@ -46,3 +46,15 @@ l'application (sans les réglages).
   mentions obligatoires) et sur la mention du taux réduit, inchangée.
 - Les devis déjà envoyés ne changent pas : un nouveau réglage s'applique aux prochains devis.
 - Pas de réglages de présentation dans l'application ; ils se font sur le site.
+
+## Correctifs après l'essai du 5 décembre 2026
+
+- Le message « N lignes passées à X % · Annuler » s'affiche sous la barre « TVA du devis », là où
+  l'on vient de cliquer (il était sous toutes les lignes, hors de l'écran).
+- L'écran d'envoi est soumis à la main (`startTransition`) : avec `action`, React remettait le
+  formulaire à zéro après un envoi refusé, ce qui décochait en silence l'échéancier choisi.
+- Devis expiré (`quoteExpired`, `@menao/core`) : plus de carte « Prochaine étape » qui dit au
+  client de signer ; la carte « Devis expiré » suffit.
+- Nouvelle version d'un devis (renvoi ou révision) : la date de début et la durée de la version
+  précédente sont reprises à l'envoi, sur le site et dans l'application, sauf une date de début
+  déjà passée.

@@ -55,8 +55,9 @@ function QuoteSendScreen() {
   const [deposit, setDeposit] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
   const [saveDefault, setSaveDefault] = useState(false);
-  const [startDate, setStartDate] = useState<string | null>(null);
-  const [duration, setDuration] = useState("");
+  // Non touchées : dates de la version précédente (nouvelle version d'un devis), sinon vides.
+  const [startDateInput, setStartDate] = useState<string | null | undefined>(undefined);
+  const [durationInput, setDuration] = useState<string | null>(null);
   // Validité (F-236) : celle des réglages, une autre durée, ou une date choisie.
   const [validity, setValidity] = useState<number | "autre" | null>(null);
   const [otherDate, setOtherDate] = useState<string | null>(null);
@@ -68,6 +69,8 @@ function QuoteSendScreen() {
   if (context === null) return <Redirect href={`/pro-chantier/${id}/devis`} />;
 
   const ctx = context;
+  const startDate = startDateInput === undefined ? ctx.previousDates.startDate : startDateInput;
+  const duration = durationInput ?? ctx.previousDates.durationDays ?? "";
   const depositValue = deposit ?? String(ctx.defaultDeposit);
   const startValue = start ?? String(ctx.defaultStart);
   const d = Number(depositValue) || 0;

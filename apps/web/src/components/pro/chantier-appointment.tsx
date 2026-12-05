@@ -1,6 +1,8 @@
 import {
   ARTISAN_CANCELLABLE_STATUSES,
   chantierStepIndex,
+  parisToday,
+  quoteExpired,
   type ChantierRights,
   type ChantierStatus,
 } from "@menao/core";
@@ -113,7 +115,8 @@ export function ChantierAppointmentView({
     draftCard !== null &&
     status === "rdv_planifie" &&
     !(draftCard.kind === "ready" && draftCard.settled);
-  // Carte « Prochaine étape » (ADR 0246) selon l'état du chantier avant l'acompte.
+  // Carte « Prochaine étape » (ADR 0246) selon l'état du chantier avant l'acompte ; rien pour un devis
+  // expiré : la carte « Devis expiré » (F-236) dit quoi faire.
   const nextStep = draftShown ? null : awaitingQuote ? (
     <NextStepCard
       title={
@@ -126,7 +129,9 @@ export function ChantierAppointmentView({
       }
       action={quoteLink}
     />
-  ) : rights.money && status === "devis_envoye" ? (
+  ) : rights.money &&
+    status === "devis_envoye" &&
+    !(sentQuote && quoteExpired(sentQuote, parisToday())) ? (
     <NextStepCard title={st.next.quoteWaiting(clientFirstName)} text={st.next.quoteWaitingText} />
   ) : rights.money && status === "devis_signe" ? (
     <NextStepCard

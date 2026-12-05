@@ -692,6 +692,27 @@ export function QuoteEditor({
               </span>
             </div>
           )}
+          {undoShown && vatUndo && (
+            <div className="px-4 pt-3 sm:px-5">
+              <div
+                role="status"
+                className="flex items-center gap-3 rounded-card bg-foreground px-4 py-3 text-sm text-surface shadow-raised"
+              >
+                <Check aria-hidden="true" className="size-4 shrink-0 text-success-soft" />
+                <span className="flex-1">
+                  <strong>{t.quoteVat.changed(vatUndo.changed, vatLabel(vatUndo.to))}</strong>
+                  {vatUndo.kept > 0 && ` ${t.quoteVat.kept(vatUndo.kept)}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={undoVat}
+                  className="shrink-0 font-bold text-primary-soft hover:underline focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+                >
+                  {t.quoteVat.undo}
+                </button>
+              </div>
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2 sm:px-5">
             <h2 id="lignes-du-devis" className="text-lg sm:text-xl">
               {t.lines}
@@ -793,25 +814,6 @@ export function QuoteEditor({
             )}
           </div>
         </section>
-        {undoShown && vatUndo && (
-          <div
-            role="status"
-            className="flex items-center gap-3 rounded-card bg-foreground px-4 py-3 text-sm text-surface shadow-raised"
-          >
-            <Check aria-hidden="true" className="size-4 shrink-0 text-success-soft" />
-            <span className="flex-1">
-              <strong>{t.quoteVat.changed(vatUndo.changed, vatLabel(vatUndo.to))}</strong>
-              {vatUndo.kept > 0 && ` ${t.quoteVat.kept(vatUndo.kept)}`}
-            </span>
-            <button
-              type="button"
-              onClick={undoVat}
-              className="shrink-0 font-bold text-primary-soft hover:underline focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
-            >
-              {t.quoteVat.undo}
-            </button>
-          </div>
-        )}
         {showMargin && (
           <div className="lg:hidden">
             <MarginPanel margin={marginOf} alertBp={margin.alertBp} onAddCost={addCost} />
