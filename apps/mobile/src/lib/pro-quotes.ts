@@ -33,6 +33,7 @@ import { myArtisanKey } from "./team";
 import { isExampleId } from "@menao/core";
 import { exampleQuoteDraft } from "./example-data";
 import { loadQuoteCosts, type LineCost } from "./library";
+import { pendingDraftLines } from "./quote-draft";
 
 /** Erreur SQL : message des règles métier (code 22023), sinon message générique. */
 const sqlError = (error: { code?: string; message: string }) =>
@@ -70,6 +71,12 @@ export type QuoteDraft = {
   costs?: (LineCost | null)[];
   /** Seuil d'alerte de marge réglé par l'entreprise (null : pas d'alerte). */
   marginAlertBp?: number | null;
+  /** Demande du chantier : son brouillon préparé par MENAO (F-235, ADR 0433). */
+  requestId?: string | null;
+  /** L'éditeur s'ouvre sur le brouillon de MENAO (pas encore de devis enregistré). */
+  fromAutoDraft?: boolean;
+  /** Brouillon de MENAO arrivé alors qu'un devis est déjà enregistré : à ajouter ou écarter. */
+  autoDraft?: { lines: QuoteLineInput[]; costs: LineCost[] } | null;
 };
 
 /** « Marc Fabre · 06800 Cagnes-sur-Mer » à partir du détail du chantier. */
@@ -124,23 +131,39 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
   const pending = voiceDraftLines(voiceDraft?.lines);
   const chantier = parseArtisanChantierDetail(detail);
   const sorted = [...(draft?.quote_lines ?? [])].sort((a, b) => a.position - b.position);
-  const { costs, alertBp } = await loadQuoteCosts(
-    draft?.id ?? null,
-    sorted.map((l) => l.position),
-  );
+  const [{ costs, alertBp }, auto] = await Promise.all([
+    loadQuoteCosts(
+      draft?.id ?? null,
+      sorted.map((l) => l.position),
+    ),
+    chantier ? pendingDraftLines(chantier.id) : Promise.resolve(null),
+  ]);
+  const autoLines = auto?.map(({ unitCostCents, workId, origin, ...line }) => ({
+    line: line as QuoteLineInput,
+    cost: { unitCostCents, workId, origin },
+  }));
+  const fromAutoDraft = !draft && Boolean(autoLines?.length);
   return {
     appointmentAt: appointment?.starts_at ?? null,
-    costs,
+    costs: fromAutoDraft ? autoLines?.map((a) => a.cost) : costs,
     marginAlertBp: alertBp,
-    lines: sorted.map((l) => ({
-      type: l.type,
-      designation: l.designation,
-      description: l.description ?? "",
-      quantityMilli: l.quantity_milli,
-      unit: l.unit,
-      unitPriceHtCents: l.unit_price_ht_cents,
-      vatRateBp: l.vat_rate_bp,
-    })),
+    lines: fromAutoDraft
+      ? (autoLines ?? []).map((a) => a.line)
+      : sorted.map((l) => ({
+          type: l.type,
+          designation: l.designation,
+          description: l.description ?? "",
+          quantityMilli: l.quantity_milli,
+          unit: l.unit,
+          unitPriceHtCents: l.unit_price_ht_cents,
+          vatRateBp: l.vat_rate_bp,
+        })),
+    requestId: chantier?.id ?? null,
+    fromAutoDraft,
+    autoDraft:
+      draft && autoLines?.length
+        ? { lines: autoLines.map((a) => a.line), costs: autoLines.map((a) => a.cost) }
+        : null,
     saved: Boolean(draft),
     assujettiTva: artisan.assujetti_tva ?? true,
     conversation: parseAiAgents(agents).agents.conversationalQuote,

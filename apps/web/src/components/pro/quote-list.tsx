@@ -1,5 +1,7 @@
 import { quoteFigures } from "@menao/core";
-import { FileText } from "lucide-react";
+import { FileText, Settings2 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { Alert } from "@/components/ui";
@@ -91,7 +93,19 @@ export function QuoteList({
             },
           ]}
         />
-        <ListHeader title={t.list.title} level={2} />
+        <ListHeader
+          title={t.list.title}
+          level={2}
+          actions={
+            <Link
+              href={`${base}/devis/reglages` as Route}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline"
+            >
+              <Settings2 aria-hidden="true" className="size-4" />
+              {fr.pro.quoteSettings.link}
+            </Link>
+          }
+        />
         {justSentTo !== null && <Alert tone="success">{t.list.sentNotice(justSentTo)}</Alert>}
         <ListFilters
           label={t.list.filtersLabel}

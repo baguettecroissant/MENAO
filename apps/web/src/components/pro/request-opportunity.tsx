@@ -2,11 +2,13 @@ import type { RequestDetail } from "@menao/validation";
 import { OpportunityActions } from "@/app/pro/(espace)/demandes/[id]/opportunity-actions";
 import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
+import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay } from "@/lib/format";
 import { ExampleLock } from "./examples";
 import { ExpertiseButton } from "./expertise-button";
 import { FakeClientReport } from "./fake-client-report";
 import { PartnerRecommendations, type PartnerOption } from "./partner-recommendations";
+import { QuoteDraftCard, QuoteDraftChecks } from "./quote-draft-card";
 import {
   RequestBrief,
   RequestClientCard,
@@ -41,6 +43,7 @@ export function RequestOpportunityView({
   proposedSlots = null,
   clientReputation,
   partners,
+  draftCard = null,
   base = "/pro",
   example = false,
 }: {
@@ -55,6 +58,8 @@ export function RequestOpportunityView({
   proposedSlots?: readonly string[] | null;
   clientReputation: ClientReputation | null;
   partners: readonly PartnerOption[];
+  /** Brouillon de devis préparé dès l'acceptation (F-235, maquette du lot 94). */
+  draftCard?: QuoteDraftCardState | null;
   base?: string;
   example?: boolean;
 }) {
@@ -118,6 +123,7 @@ export function RequestOpportunityView({
             <>
               <RequestBrief detail={r} />
               <RequestClientWords detail={r} photoUrls={photoUrls} />
+              {draftCard && <QuoteDraftChecks state={draftCard} />}
               <RequestDetails detail={r} />
               {clientReputation && (
                 <SheetSection id="client-reputation" title={fr.pro.clientRating.reputationTitle}>
@@ -149,6 +155,17 @@ export function RequestOpportunityView({
           }
           aside={
             <>
+              {draftCard && draftCard.kind !== "locked" && (
+                <QuoteDraftCard
+                  state={draftCard}
+                  requestId={r.id}
+                  chantierId={null}
+                  clientFirstName={r.client.first_name ?? fr.pro.followUp.yourClientFallback}
+                  refresh={{ kind: "demande", id: r.id }}
+                  base={base}
+                  example={example}
+                />
+              )}
               <RequestClientCard detail={r} />
               {open && (
                 <ExampleLock locked={example}>

@@ -362,6 +362,13 @@ export const SCREENS: readonly ScreenDef[] = [
     load: moneyTools,
   },
   {
+    path: "/pro/devis/reglages",
+    title: titled(fr.pro.quoteSettings.title),
+    permission: "money",
+    Screen: lazy(() => moneyTools().then((m) => ({ default: m.QuoteSettingsScreen }))),
+    load: moneyTools,
+  },
+  {
     path: "/pro/depenses/nouvelle",
     title: titled(fr.pro.expenses.form.newTitle),
     permission: "money",

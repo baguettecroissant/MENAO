@@ -14,6 +14,7 @@ describe("agents IA des formules (ADR 0231)", () => {
       recharges: true,
       import_catalogue: true,
       prix_a_jour: true,
+      brouillon_devis: true,
     },
     mois: "2026-11-01",
     secondes_incluses: 18000,
@@ -39,10 +40,13 @@ describe("agents IA des formules (ADR 0231)", () => {
       // Import de catalogue et prix à jour : Premium et Ultimate (ADR 0363).
       catalogImport: true,
       priceUpdates: true,
+      // Brouillon de devis dès l'acceptation : Premium et Ultimate (ADR 0433).
+      quoteDraft: true,
     });
     // Formule Base, ou réponse sans ces droits : rien n'est accordé par défaut.
     expect(parseAiAgents({ agents: {} }).agents.catalogImport).toBe(false);
     expect(parseAiAgents({ agents: {} }).agents.priceUpdates).toBe(false);
+    expect(parseAiAgents({ agents: {} }).agents.quoteDraft).toBe(false);
     expect(parseAiAgents({ agents: { appels_offres: true } }).agents.tenders).toBe(true);
     expect(state.calls).toEqual([
       { agent: "secretaire", seconds: 125, at: "2026-11-06T10:00:00+00:00" },

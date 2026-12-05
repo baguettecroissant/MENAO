@@ -2835,6 +2835,43 @@ export const fr = {
     reminder: "Rappel du chantier",
   },
   /** Préparation et envoi du devis par l'artisan (F-19 à F-21) : mêmes textes que le site. */
+  // Brouillon de devis prêt dès l'acceptation (F-235, ADR 0433), maquette du lot 94. Pas de lien
+  // vers les formules dans l'application (CLAUDE.md règle 10).
+  proQuoteDraft: {
+    readyTitle: "Votre devis est prêt",
+    priced: (n: number) =>
+      n > 1 ? `${n} lignes chiffrées avec vos prix` : `${n} ligne chiffrée avec vos prix`,
+    toPrice: (n: number) => (n > 1 ? `${n} lignes à chiffrer` : "1 ligne à chiffrer"),
+    estimated: (n: number) =>
+      n > 1 ? `${n} quantités à mesurer sur place` : "1 quantité à mesurer sur place",
+    total: "Total provisoire",
+    totalHt: (amount: string) => `${amount} HT`,
+    review: "Relire le brouillon",
+    preparing: "Votre devis se prépare : une notification vous prévient dès qu'il est prêt.",
+    banner: "Préparé par MENAO. Chaque ligne reste « À vérifier » jusqu'à ce que vous la relisiez.",
+    clear: "Tout effacer",
+    clearTitle: "Effacer le brouillon ?",
+    clearText: "Les lignes préparées par MENAO seront retirées du devis.",
+    cancel: "Annuler",
+    pending: (n: number) =>
+      n > 1
+        ? `MENAO a préparé ${n} lignes d'après la demande, avec vos prix.`
+        : "MENAO a préparé 1 ligne d'après la demande, avec vos prix.",
+    pendingAdd: "Ajouter au devis",
+    pendingDiscard: "Écarter",
+    sources: {
+      bibliotheque: "Votre bibliothèque",
+      devis: "Vos anciens devis",
+      menao: "Bibliothèque MENAO",
+      reglages: "Vos réglages",
+      a_chiffrer: "À chiffrer",
+    } as Record<string, string>,
+    estimatedShort: "estimée",
+    blocked: (n: number) =>
+      n > 1
+        ? `${n} lignes à 0 €. Chiffrez-les ou retirez-les : l'envoi reste bloqué tant qu'une ligne est à 0 €.`
+        : "1 ligne à 0 €. Chiffrez-la ou retirez-la : l'envoi reste bloqué tant qu'une ligne est à 0 €.",
+  },
   proQuote: {
     // Bibliothèque d'ouvrages et marge dans le devis (ADR 0294) : pour l'artisan seul.
     library: {

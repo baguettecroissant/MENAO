@@ -33,14 +33,23 @@ const TYPE_TONE: Record<QuoteLineInput["type"], FicheTone> = {
 export function LineCard({
   line,
   generated = false,
+  source = null,
+  sourceMissing = false,
+  estimated = false,
   assujettiTva,
   costCents,
   onEdit,
   onDelete,
 }: {
   line: QuoteLineInput;
-  /** Proposée par la dictée, à vérifier. */
+  /** Proposée par la dictée ou préparée par MENAO, à vérifier. */
   generated?: boolean;
+  /** D'où vient le prix (brouillon préparé par MENAO, ADR 0433). */
+  source?: string | null;
+  /** Prix inconnu : « À chiffrer ». */
+  sourceMissing?: boolean;
+  /** Quantité estimée d'après la demande. */
+  estimated?: boolean;
   assujettiTva: boolean;
   /** Coût de la ligne (privé, ADR 0294) ; undefined : marge masquée, null : coût inconnu. */
   costCents?: number | null;
@@ -52,7 +61,9 @@ export function LineCard({
       ? null
       : markupRateBp(lineTotalHtCents(line.quantityMilli, line.unitPriceHtCents), costCents);
   const amount = t.lineAmount(
-    `${formatQuantity(line.quantityMilli)} ${t.unitsShort[line.unit]}`,
+    `${formatQuantity(line.quantityMilli)} ${t.unitsShort[line.unit]}${
+      estimated ? ` · ${fr.proQuoteDraft.estimatedShort}` : ""
+    }`,
     formatCents(line.unitPriceHtCents),
   );
   return (
@@ -60,6 +71,7 @@ export function LineCard({
       <View style={styles.main}>
         <View style={styles.tags}>
           <FicheTag text={t.types[line.type]} tone={TYPE_TONE[line.type]} />
+          {source ? <FicheTag text={source} tone={sourceMissing ? "danger" : "primary"} /> : null}
           {generated ? <FicheTag text={t.toReview} tone="warning" dot /> : null}
         </View>
         <Text style={styles.designation}>{line.designation}</Text>

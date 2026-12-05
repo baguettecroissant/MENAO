@@ -26,6 +26,7 @@ import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view
 import { expenseDocumentUrl, loadExpense } from "@/lib/artisan/expenses";
 import { loadExpensePriceChanges } from "@/lib/artisan/library-invoices";
 import { marginAlertBp, savedQuoteMargin } from "@/lib/artisan/library";
+import { loadQuoteDraftCard } from "@/lib/artisan/quote-auto-draft";
 import { loadQuoteEditorView, type QuoteEditorView } from "@/lib/artisan/quote-editor-view";
 import { getRequestDetail } from "@/lib/artisan/requests";
 import { documentLogoUrl } from "@/lib/documents/logo";
@@ -143,6 +144,7 @@ export async function loadRequestView(supabase: Client, id: string): Promise<Req
     { data: reputation },
     { data: partnerRows },
     { data: proposal },
+    draftCard,
   ] = await Promise.all([
     r.photos.length
       ? supabase.storage.from("project-photos").createSignedUrls(r.photos, 3600)
@@ -161,10 +163,13 @@ export async function loadRequestView(supabase: Client, id: string): Promise<Req
       .eq("request_id", r.id)
       .eq("status", "proposee")
       .maybeSingle(),
+    // Brouillon de devis préparé dès l'acceptation (F-235), avant même le choix du créneau.
+    r.status === "acceptee" ? loadQuoteDraftCard(supabase, r.id) : Promise.resolve(null),
   ]);
 
   return {
     kind: "request",
+    draftCard,
     r,
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     left,

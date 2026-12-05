@@ -842,6 +842,60 @@ export type Database = {
           },
         ];
       };
+      artisan_draft_lines: {
+        Row: {
+          active: boolean;
+          artisan_id: string;
+          created_at: string;
+          designation: string;
+          id: string;
+          line_type: Database["public"]["Enums"]["quote_line_type"];
+          position: number;
+          quantity_milli: number;
+          unit: Database["public"]["Enums"]["quote_unit"];
+          unit_cost_cents: number | null;
+          unit_price_ht_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          artisan_id: string;
+          created_at?: string;
+          designation: string;
+          id?: string;
+          line_type?: Database["public"]["Enums"]["quote_line_type"];
+          position: number;
+          quantity_milli?: number;
+          unit?: Database["public"]["Enums"]["quote_unit"];
+          unit_cost_cents?: number | null;
+          unit_price_ht_cents: number;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          artisan_id?: string;
+          created_at?: string;
+          designation?: string;
+          id?: string;
+          line_type?: Database["public"]["Enums"]["quote_line_type"];
+          position?: number;
+          quantity_milli?: number;
+          unit?: Database["public"]["Enums"]["quote_unit"];
+          unit_cost_cents?: number | null;
+          unit_price_ht_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_draft_lines_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_external_busy: {
         Row: {
           artisan_id: string;
@@ -1151,6 +1205,7 @@ export type Database = {
       artisan_pricing_settings: {
         Row: {
           artisan_id: string;
+          auto_draft: boolean;
           hour_cost_cents: number | null;
           hour_price_cents: number | null;
           library_onboarded_at: string | null;
@@ -1163,6 +1218,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           artisan_id: string;
+          auto_draft?: boolean;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
@@ -1174,6 +1230,7 @@ export type Database = {
         };
         Update: {
           artisan_id?: string;
+          auto_draft?: boolean;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
@@ -5918,6 +5975,76 @@ export type Database = {
         };
         Relationships: [];
       };
+      quote_auto_drafts: {
+        Row: {
+          artisan_id: string;
+          attempts: number;
+          checks: NonNullable<Json>;
+          created_at: string;
+          duration_ms: number | null;
+          failure: string | null;
+          lines: Json | null;
+          locked_at: string | null;
+          photos: number;
+          ready_at: string | null;
+          request_id: string;
+          runs: number;
+          settled_at: string | null;
+          status: Database["public"]["Enums"]["quote_auto_draft_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          attempts?: number;
+          checks?: NonNullable<Json>;
+          created_at?: string;
+          duration_ms?: number | null;
+          failure?: string | null;
+          lines?: Json | null;
+          locked_at?: string | null;
+          photos?: number;
+          ready_at?: string | null;
+          request_id: string;
+          runs?: number;
+          settled_at?: string | null;
+          status?: Database["public"]["Enums"]["quote_auto_draft_status"];
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          attempts?: number;
+          checks?: NonNullable<Json>;
+          created_at?: string;
+          duration_ms?: number | null;
+          failure?: string | null;
+          lines?: Json | null;
+          locked_at?: string | null;
+          photos?: number;
+          ready_at?: string | null;
+          request_id?: string;
+          runs?: number;
+          settled_at?: string | null;
+          status?: Database["public"]["Enums"]["quote_auto_draft_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_auto_drafts_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_auto_drafts_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: true;
+            referencedRelation: "requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       quote_dictations: {
         Row: {
           artisan_id: string;
@@ -5963,22 +6090,25 @@ export type Database = {
       };
       quote_line_costs: {
         Row: {
+          origin: Json | null;
           position: number;
           quote_id: string;
-          unit_cost_cents: number;
+          unit_cost_cents: number | null;
           work_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          origin?: Json | null;
           position: number;
           quote_id: string;
-          unit_cost_cents: number;
+          unit_cost_cents?: number | null;
           work_id?: string | null;
         };
         Update: {
+          origin?: Json | null;
           position?: number;
           quote_id?: string;
-          unit_cost_cents?: number;
+          unit_cost_cents?: number | null;
           work_id?: string | null;
         };
         Relationships: [
@@ -8997,6 +9127,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_days: string[]; p_end: string; p_start: string };
         Returns: number;
       };
+      artisan_prepare_quote_draft: { Args: { p_request_id: string }; Returns: undefined };
       artisan_previous_lines: {
         Args: { p_query: string };
         Returns: {
@@ -9112,6 +9243,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_transcript: string };
         Returns: undefined;
       };
+      artisan_save_draft_lines: { Args: { p_lines: Json }; Returns: undefined };
       artisan_save_expense: {
         Args: { p_expense: Json; p_expense_id: string; p_lines: Json };
         Returns: string;
@@ -9169,6 +9301,7 @@ export type Database = {
         };
         Returns: string;
       };
+      artisan_set_auto_draft: { Args: { p_on: boolean }; Returns: undefined };
       artisan_set_expense_paid: {
         Args: { p_expense_id: string; p_paid_on: string };
         Returns: boolean;
@@ -9178,6 +9311,7 @@ export type Database = {
         Returns: undefined;
       };
       artisan_set_work_prices: { Args: { p_prices: Json }; Returns: undefined };
+      artisan_settle_quote_draft: { Args: { p_request_id: string }; Returns: undefined };
       artisan_signal_reserves_lifted: {
         Args: { p_chantier_id: string; p_message: string };
         Returns: undefined;
@@ -9973,6 +10107,24 @@ export type Database = {
       };
       public_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       quote_document: { Args: { p_quote_id: string }; Returns: Json };
+      quote_draft_claim: {
+        Args: { p_limit: number };
+        Returns: {
+          artisan_id: string;
+          request_id: string;
+        }[];
+      };
+      quote_draft_finish: {
+        Args: {
+          p_checks: Json;
+          p_duration_ms: number;
+          p_failure: string;
+          p_lines: Json;
+          p_photos: number;
+          p_request_id: string;
+        };
+        Returns: undefined;
+      };
       reception_document: { Args: { p_reception_id: string }; Returns: Json };
       reception_status: { Args: Record<PropertyKey, never>; Returns: Json };
       recommend_partner: {
@@ -10608,7 +10760,8 @@ export type Database = {
         | "travaux_modifies"
         | "artisan_en_route"
         | "recap_demain"
-        | "recap_semaine";
+        | "recap_semaine"
+        | "brouillon_devis_pret";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -10621,6 +10774,7 @@ export type Database = {
       project_surface: "moins_10" | "10_20" | "20_50" | "plus_50";
       prospect_status: "a_contacter" | "rdv_pris" | "demo_faite" | "pas_interesse";
       push_platform: "ios" | "android";
+      quote_auto_draft_status: "a_preparer" | "en_cours" | "pret" | "echec";
       quote_line_type: "materiel" | "main_oeuvre" | "autre";
       quote_refusal_reason: "trop_cher" | "autre_artisan" | "projet_reporte" | "autre";
       quote_status: "brouillon" | "envoye" | "signe" | "refuse" | "revision_demandee" | "remplace";
@@ -10978,6 +11132,7 @@ export const Constants = {
         "artisan_en_route",
         "recap_demain",
         "recap_semaine",
+        "brouillon_devis_pret",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
@@ -10991,6 +11146,7 @@ export const Constants = {
       project_surface: ["moins_10", "10_20", "20_50", "plus_50"],
       prospect_status: ["a_contacter", "rdv_pris", "demo_faite", "pas_interesse"],
       push_platform: ["ios", "android"],
+      quote_auto_draft_status: ["a_preparer", "en_cours", "pret", "echec"],
       quote_line_type: ["materiel", "main_oeuvre", "autre"],
       quote_refusal_reason: ["trop_cher", "autre_artisan", "projet_reporte", "autre"],
       quote_status: ["brouillon", "envoye", "signe", "refuse", "revision_demandee", "remplace"],

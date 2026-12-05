@@ -6652,6 +6652,184 @@ export const fr = {
       yourReply: "Votre réponse",
       yourClientFallback: "votre client",
     },
+    // « Mes réglages de devis » (F-235, ADR 0433), maquette du lot 94.
+    quoteSettings: {
+      title: "Mes réglages de devis",
+      back: "Argent",
+      link: "Mes réglages de devis",
+      autoTitle: "Préparer un brouillon dès que j'accepte une demande",
+      autoText:
+        "Demandes reçues et demandes directes de vos clients. Inclus dans Premium et Ultimate.",
+      autoLocked: "Compris dans les formules Premium et Ultimate.",
+      plans: "Voir les formules",
+      autoSaved: (on: boolean) =>
+        on ? "Brouillon automatique activé." : "Brouillon automatique coupé.",
+      orderTitle: "Les prix utilisés, dans cet ordre",
+      order: [
+        {
+          title: "Votre bibliothèque d'ouvrages",
+          chip: "Bibliothèque",
+        },
+        {
+          title: "Vos anciens devis",
+          text: "Le dernier prix que vous avez donné, sur 12 mois",
+          chip: "Anciens devis",
+        },
+        {
+          title: "La bibliothèque MENAO, chiffrée avec vos réglages",
+          text: "Temps de pose × votre prix de l'heure, fournitures × votre coefficient",
+          chip: "Bibliothèque MENAO",
+        },
+        {
+          title: "Sinon : « À chiffrer », à 0 €",
+          text: "MENAO n'invente jamais un prix",
+          chip: "À chiffrer",
+        },
+      ],
+      works: (n: number) =>
+        n > 1 ? `${n} ouvrages` : n === 1 ? "1 ouvrage" : "Aucun ouvrage pour l'instant",
+      libraryLink: "Bibliothèque",
+      linesTitle: "Ajouté à chaque brouillon",
+      linesText: "Les lignes que vous mettez sur tous vos devis.",
+      lineDesignation: "Désignation",
+      linePrice: "Prix HT",
+      lineActive: (designation: string) => `Ajouter « ${designation} » à chaque brouillon`,
+      lineRemove: (designation: string) => `Retirer « ${designation} »`,
+      addLine: "Ajouter une ligne",
+      saveLines: "Enregistrer les lignes",
+      linesSaved: "Lignes enregistrées.",
+      linesInvalid: "Vérifiez les lignes : désignation et prix.",
+      max: "Dix lignes au plus.",
+    },
+    // Brouillon de devis prêt dès l'acceptation (F-235, ADR 0433), maquette du lot 94.
+    quoteDraft: {
+      checksTitle: "À vérifier pendant la visite",
+      checksHint: "Ce que la demande ne dit pas et qui change le prix. Repris dans le brouillon.",
+      readyTitle: "Votre devis est prêt à relire",
+      readyChip: "Brouillon",
+      readyIntro: (seconds: number | null, photos: number) =>
+        [
+          seconds ? `Préparé en ${seconds} seconde${seconds > 1 ? "s" : ""}` : "Préparé",
+          photos > 0
+            ? ` à partir de la demande, ${photos > 1 ? `des ${photos} photos` : "de la photo"} et de vos prix.`
+            : " à partir de la demande et de vos prix.",
+        ].join(""),
+      groups: (lines: number, groups: string[]) =>
+        `${lines} ligne${lines > 1 ? "s" : ""}${
+          groups.length > 1
+            ? ` en ${groups.length} parties : ${groups.map((g) => g.toLowerCase()).join(", ")}`
+            : ""
+        }`,
+      priced: (n: number) =>
+        n > 1 ? `${n} lignes chiffrées avec vos prix` : `${n} ligne chiffrée avec vos prix`,
+      pricedHint: "Votre bibliothèque, vos anciens devis et vos réglages",
+      pricedMenao: (n: number) =>
+        `${n} ligne${n > 1 ? "s" : ""} chiffrée${n > 1 ? "s" : ""} avec la bibliothèque MENAO et vos réglages`,
+      toPrice: (n: number) =>
+        n > 1
+          ? `${n} lignes à chiffrer : pas de prix chez vous pour elles`
+          : "1 ligne à chiffrer : pas de prix chez vous pour elle",
+      toPriceNew: (n: number) =>
+        n > 1
+          ? `${n} lignes à chiffrer : pas encore de prix chez vous`
+          : "1 ligne à chiffrer : pas encore de prix chez vous",
+      estimated: (n: number) =>
+        n > 1
+          ? `${n} quantités estimées d'après la demande, à mesurer sur place`
+          : "1 quantité estimée d'après la demande, à mesurer sur place",
+      hourPrice:
+        "Indiquez votre prix de l'heure (2 minutes) : MENAO chiffrera plus de lignes, sur vos prochains brouillons et si vous préparez celui-ci à nouveau.",
+      hourPriceLink: "Mes réglages de devis",
+      total: "Total provisoire",
+      totalHt: (amount: string) => `${amount} HT`,
+      review: "Relire le brouillon",
+      hide: "Masquer le brouillon",
+      manon: "Compléter avec Manon",
+      empty: "Devis vide",
+      nothingSent: (client: string) =>
+        `Rien n'est envoyé à ${client} : vous relisez, ajustez, puis envoyez.`,
+      afterVisit: "Vous l'ouvrirez dans l'éditeur dès que la visite est fixée.",
+      preparingTitle: "Votre devis se prépare",
+      preparingSteps: [
+        "Demande et photos lues",
+        "Lignes posées d'après la demande",
+        "Recherche de vos prix…",
+      ],
+      preparingHint:
+        "Environ 30 secondes. Vous pouvez fermer cette page : une notification vous prévient.",
+      failedTitle: "Le brouillon n'a pas pu être préparé",
+      failed: {
+        trop_court: "La demande est trop courte pour en tirer des lignes. Rien n'est perdu.",
+        vide: "Aucune ligne n'a pu être tirée de la demande. Rien n'est perdu.",
+        indisponible: "La préparation a échoué. Rien n'est perdu.",
+      } as Record<string, string>,
+      retry: "Réessayer",
+      idleTitle: "Préparer le devis",
+      idleText: "MENAO pose les lignes d'après la demande et les chiffre avec vos prix.",
+      prepare: "Préparer le brouillon",
+      lockedText: "Dictez-le en 2 minutes : MENAO pose les lignes, vous mettez les prix.",
+      dictate: "Dicter mon devis",
+      createEmpty: "Créer un devis vide",
+      lockedUpsell: "Avec Premium, ce devis serait déjà prêt, chiffré avec vos prix.",
+      plans: "Voir les formules",
+      // Éditeur du devis.
+      banner: (client: string) =>
+        `Brouillon préparé par MENAO d'après la demande de ${client} et vos prix. Chaque ligne reste « À vérifier » jusqu'à ce que vous la relisiez.`,
+      bannerChip: "Brouillon préparé par MENAO",
+      clear: "Tout effacer",
+      clearConfirm: "Effacer toutes les lignes du brouillon ?",
+      pending: (n: number) =>
+        n > 1
+          ? `MENAO a préparé ${n} lignes d'après la demande, avec vos prix.`
+          : "MENAO a préparé 1 ligne d'après la demande, avec vos prix.",
+      pendingAdd: "Ajouter au devis",
+      pendingDiscard: "Écarter",
+      sources: {
+        bibliotheque: "Votre bibliothèque",
+        devis: "Vos anciens devis",
+        menao: "Bibliothèque MENAO",
+        reglages: "Vos réglages",
+        a_chiffrer: "À chiffrer",
+      } as Record<string, string>,
+      estimatedShort: "estimée",
+      originTitle: (position: number, designation: string) =>
+        `D'où vient la ligne ${position} ${designation}`,
+      originShow: "D'où vient la ligne",
+      originRequest: (extract: string) => `La demande : « ${extract} »`,
+      originQuantity: (quantity: string, note: string | null) =>
+        `Quantité estimée : ${quantity}.${note ? ` ${note}` : ""} À mesurer pendant la visite.`,
+      originPrice: {
+        bibliotheque: (ref: string, price: string) =>
+          `Prix : votre ouvrage « ${ref} », ${price}, dans votre bibliothèque.`,
+        devis: (ref: string, price: string) =>
+          `Prix : le dernier que vous avez donné pour « ${ref} », ${price}, dans vos anciens devis.`,
+        menao: (ref: string, price: string) =>
+          `Prix : l'ouvrage MENAO « ${ref} », ${price}, chiffré avec votre prix de l'heure et votre coefficient.`,
+        reglages: (_ref: string, price: string) =>
+          `Prix : ${price}, ligne ajoutée à chaque brouillon dans vos réglages de devis.`,
+      },
+      originNoPrice: "Prix : MENAO ne le connaît pas. Indiquez le vôtre, ou retirez la ligne.",
+      originVerified: "Ligne relue.",
+      pricePer: (price: string, unit: string) => `${price} ${unit}`,
+      perUnit: {
+        u: "l'unité",
+        h: "l'heure",
+        jour: "le jour",
+        m: "le mètre",
+        ml: "le mètre linéaire",
+        m2: "le m²",
+        m3: "le m³",
+        kg: "le kilo",
+        l: "le litre",
+        forfait: "le forfait",
+      } as Record<string, string>,
+      edit: "Modifier",
+      blocked: (n: number) =>
+        n > 1
+          ? `${n} lignes à 0 €. Chiffrez-les ou retirez-les : l'envoi reste bloqué tant qu'une ligne est à 0 €.`
+          : "1 ligne à 0 €. Chiffrez-la ou retirez-la : l'envoi reste bloqué tant qu'une ligne est à 0 €.",
+      groupFallback: "Divers",
+    },
     quote: {
       title: "Envoyer un devis",
       // Bibliothèque d'ouvrages et marge dans le devis (ADR 0294) : pour l'artisan seul.

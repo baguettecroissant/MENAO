@@ -6,6 +6,7 @@ import {
   QUOTE_UNITS,
   allowedVatRates,
   belowMarginAlert,
+  blockingDraftLines,
   formatQuantity,
   formatRateBp,
   lineCostCents,
@@ -16,6 +17,9 @@ import {
   parseEuros,
   parseQuantity,
   quoteTotals,
+  verifiedOrigin,
+  type DraftLine,
+  type LineOrigin,
   type QuoteLineType,
   type QuoteUnit,
 } from "@menao/core";
@@ -23,6 +27,7 @@ import { quoteLineFormSchema, type QuoteLineInput } from "@menao/validation";
 import {
   BookOpen,
   Check,
+  CircleAlert,
   EyeOff,
   Euro,
   Headset,
@@ -45,6 +50,7 @@ import {
   saveQuoteDraft,
   searchLibraryWorks,
   searchPreviousLines,
+  settleQuoteDraft,
   settleVoiceQuoteDrafts,
   type PreviousLine,
 } from "@/lib/artisan/quote-actions";
@@ -53,14 +59,18 @@ import { QuoteConversation } from "./quote-conversation";
 import { QuoteDictation } from "./quote-dictation";
 
 const t = fr.pro.quote;
+const td = fr.pro.quoteDraft;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const money = (cents: number) => euros.format(cents / 100);
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 const priceInput = (cents: number) =>
   (cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, useGrouping: false });
 
-/** Coût privé d'une ligne (bibliothèque d'ouvrages, ADR 0294) : jamais montré au client. */
-type LineCost = { unitCostCents: number | null; workId: string | null };
+/**
+ * Coût privé d'une ligne (bibliothèque d'ouvrages, ADR 0294) et origine d'une ligne du brouillon
+ * préparé par MENAO (ADR 0433) : jamais montrés au client.
+ */
+type LineCost = { unitCostCents: number | null; workId: string | null; origin?: LineOrigin | null };
 
 /** `generated` : ligne proposée par la dictée, à vérifier (non enregistré). */
 type Line = QuoteLineInput & { key: string; generated?: boolean } & Partial<LineCost>;
@@ -68,7 +78,11 @@ type Line = QuoteLineInput & { key: string; generated?: boolean } & Partial<Line
 const lineCost = (l: Line): LineCost => ({
   unitCostCents: l.unitCostCents ?? null,
   workId: l.workId ?? null,
+  origin: l.origin ?? null,
 });
+
+/** Ligne encore « À vérifier » : proposée (dictée, Manon) ou préparée par MENAO et pas relue. */
+const toReview = (l: Line) => Boolean(l.generated) || (l.origin ? !l.origin.verified : false);
 
 const withoutKey = (l: QuoteLineInput): QuoteLineInput => ({
   type: l.type,
@@ -94,6 +108,7 @@ export function editorContent(
     lines.map((_, i) => ({
       unitCostCents: costs[i]?.unitCostCents ?? null,
       workId: costs[i]?.workId ?? null,
+      origin: costs[i]?.origin ?? null,
     })),
   ]);
 }
@@ -114,6 +129,10 @@ export function QuoteEditor({
   tenders = [],
   initialCosts = [],
   margin = null,
+  requestId = null,
+  autoDraft = null,
+  fromAutoDraft = false,
+  clientFirstName = null,
   onStateChange,
   onSaved,
   onPreview,
@@ -135,6 +154,14 @@ export function QuoteEditor({
   initialCosts?: readonly (LineCost | null)[];
   /** Marge affichée (patron et chef d'équipe) et seuil d'alerte facultatif ; null : masquée. */
   margin?: { alertBp: number | null } | null;
+  /** Demande du chantier : son brouillon préparé par MENAO (F-235, ADR 0433). */
+  requestId?: string | null;
+  /** Brouillon de MENAO arrivé alors qu'un devis est déjà enregistré : à ajouter ou écarter. */
+  autoDraft?: DraftLine[] | null;
+  /** L'éditeur s'ouvre sur le brouillon de MENAO (pas encore de devis enregistré). */
+  fromAutoDraft?: boolean;
+  /** Prénom du client, pour le bandeau du brouillon. */
+  clientFirstName?: string | null;
   /** Contenu affiché et modifications en cours, à chaque changement (mode appli, ADR 0411). */
   onStateChange?: (state: { dirty: boolean; content: string }) => void;
   /** Brouillon enregistré : les autres écrans en cache se relisent. */
@@ -163,6 +190,12 @@ export function QuoteEditor({
   const voiceUsed = useRef(false);
   const [pendingDraft, setPendingDraft] = useState(voiceDraft?.length ? voiceDraft : null);
   const [tenderId, setTenderId] = useState(tenders[0]?.id ?? "");
+  // Brouillon préparé par MENAO (ADR 0433) : repris à l'enregistrement, ou écarté.
+  const autoUsed = useRef(fromAutoDraft);
+  const [autoBanner, setAutoBanner] = useState(fromAutoDraft);
+  const [pendingAuto, setPendingAuto] = useState(autoDraft?.length ? autoDraft : null);
+  // « D'où vient la ligne » : ligne inspectée.
+  const [inspecting, setInspecting] = useState<string | null>(null);
 
   const plain: QuoteLineInput[] = lines.map(withoutKey);
   const costs: LineCost[] = lines.map(lineCost);
@@ -175,6 +208,8 @@ export function QuoteEditor({
     })),
   );
   const totals = quoteTotals(plain);
+  const blocking = blockingDraftLines(lines);
+  const inspected = lines.find((l) => l.key === inspecting && l.origin) ?? null;
   const showMargin = margin !== null && lines.length > 0;
   /** « Ajouter leur coût » : ouvre la première ligne dont le coût manque. */
   const addCost = () => {
@@ -216,6 +251,7 @@ export function QuoteEditor({
         setSnapshot(editorContent(toSave, toSaveCosts));
         setHasSaved(true);
         settleVoiceDraft();
+        settleAutoDraft();
         onSaved?.();
       } else {
         setError(result.error);
@@ -238,6 +274,7 @@ export function QuoteEditor({
         setSnapshot(editorContent(toSave, toSaveCosts));
         setHasSaved(true);
         settleVoiceDraft();
+        settleAutoDraft();
         onSaved?.();
       }
       const href = `/pro/chantiers/${chantierId}/devis/apercu`;
@@ -309,12 +346,66 @@ export function QuoteEditor({
     void settleVoiceQuoteDrafts(chantierId);
   }
 
+  /** Brouillon de MENAO repris dans le devis enregistré. */
+  function settleAutoDraft() {
+    if (!autoUsed.current || !requestId) return;
+    autoUsed.current = false;
+    void settleQuoteDraft(requestId);
+  }
+
+  /** « Tout effacer » : les lignes du brouillon de MENAO disparaissent, le brouillon est écarté. */
+  function clearAutoDraft() {
+    if (!window.confirm(td.clearConfirm)) return;
+    setLines((current) => current.filter((l) => !l.origin));
+    setAutoBanner(false);
+    setInspecting(null);
+    autoUsed.current = false;
+    if (requestId) void settleQuoteDraft(requestId);
+  }
+
+  /** Brouillon de MENAO arrivé après un devis enregistré : ajouté au devis, ou écarté. */
+  function resumeAutoDraft(add: boolean) {
+    if (add && pendingAuto) {
+      const added = pendingAuto.map((l) => ({
+        type: l.type,
+        designation: l.designation,
+        description: l.description,
+        quantityMilli: l.quantityMilli,
+        unit: l.unit,
+        unitPriceHtCents: l.unitPriceHtCents,
+        vatRateBp: l.vatRateBp,
+        unitCostCents: l.unitCostCents,
+        workId: l.workId,
+        origin: l.origin,
+        key: `l${counter.current++}`,
+      }));
+      setLines((current) => [...current, ...added]);
+      autoUsed.current = true;
+      if (added[0]) setReveal({ key: added[0].key });
+    } else if (requestId) {
+      void settleQuoteDraft(requestId);
+    }
+    setPendingAuto(null);
+  }
+
+  /** « Valider la ligne » : la ligne relue n'est plus « À vérifier » ni bloquante. */
+  function validateLine(key: string) {
+    setLines((current) =>
+      current.map((l) => (l.key === key ? { ...l, origin: verifiedOrigin(l.origin) } : l)),
+    );
+  }
+
   function upsert(key: string | null, line: QuoteLineInput, cost?: LineCost) {
     const target = key ?? `l${counter.current++}`;
     setLines((current) =>
       key === null
         ? [...current, { ...line, ...cost, key: target }]
-        : current.map((l) => (l.key === key ? { ...line, ...(cost ?? lineCost(l)), key } : l)),
+        : current.map((l) =>
+            l.key === key
+              ? // Ligne modifiée : relue par l'artisan, son origine reste (ADR 0433).
+                { ...line, ...(cost ?? lineCost(l)), origin: verifiedOrigin(l.origin), key }
+              : l,
+          ),
     );
     setEditing(null);
     setReveal({ key: target });
@@ -449,6 +540,43 @@ export function QuoteEditor({
             </div>
           </div>
         )}
+        {autoBanner && lines.some((l) => l.origin) && (
+          <div className="flex flex-col gap-2 rounded-card border border-primary/30 bg-primary-softer px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-start gap-2 text-sm text-primary-strong">
+              <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>{td.banner(clientFirstName ?? fr.pro.followUp.yourClientFallback)}</span>
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              block={false}
+              className="shrink-0 self-start sm:self-auto"
+              onClick={clearAutoDraft}
+            >
+              {td.clear}
+            </Button>
+          </div>
+        )}
+        {pendingAuto && (
+          <div className="flex flex-col gap-3 rounded-card border border-primary/30 bg-primary-softer px-4 py-3">
+            <p className="text-sm text-primary-strong">{td.pending(pendingAuto.length)}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" block={false} onClick={() => resumeAutoDraft(true)}>
+                {td.pendingAdd}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                block={false}
+                onClick={() => resumeAutoDraft(false)}
+              >
+                {td.pendingDiscard}
+              </Button>
+            </div>
+          </div>
+        )}
         {error && <Alert tone="error">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
         {pendingDraft && (
@@ -484,40 +612,70 @@ export function QuoteEditor({
           </div>
           {lines.length > 0 && (
             <ul className="divide-y divide-border">
-              {lines.map((line) => (
-                <li key={line.key} id={`ligne-${line.key}`} className="scroll-mt-24">
-                  {editing === line.key ? (
-                    <div className="p-3 sm:p-4">
-                      <LineForm
-                        title={t.editLine}
-                        initial={line}
-                        initialCost={lineCost(line)}
-                        rates={rates}
-                        defaultVat={defaultVat}
-                        library={margin !== null}
-                        onSubmit={(next, cost) => upsert(line.key, next, cost)}
-                        onSubmitMany={addMany}
-                        onCancel={() => setEditing(null)}
-                      />
-                    </div>
-                  ) : (
-                    <LineCard
-                      line={line}
-                      generated={line.generated}
-                      assujettiTva={assujettiTva}
-                      costCents={
-                        margin === null
-                          ? undefined
-                          : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
-                      }
-                      onEdit={() => setEditing(line.key)}
-                      onDelete={() =>
-                        setLines((current) => current.filter((l) => l.key !== line.key))
-                      }
-                    />
-                  )}
-                </li>
-              ))}
+              {lines.map((line, index) => {
+                const group = line.origin?.group ?? null;
+                const previousGroup = index > 0 ? (lines[index - 1]?.origin?.group ?? null) : null;
+                const header = group !== null && (index === 0 || group !== previousGroup);
+                return (
+                  <li key={line.key} id={`ligne-${line.key}`} className="scroll-mt-24">
+                    {header && (
+                      <p className="bg-background px-4 py-1.5 text-xs font-bold tracking-[0.06em] text-muted-foreground uppercase sm:px-5">
+                        {group}
+                      </p>
+                    )}
+                    {editing === line.key ? (
+                      <div className="p-3 sm:p-4">
+                        <LineForm
+                          title={t.editLine}
+                          initial={line}
+                          initialCost={lineCost(line)}
+                          rates={rates}
+                          defaultVat={defaultVat}
+                          library={margin !== null}
+                          onSubmit={(next, cost) => upsert(line.key, next, cost)}
+                          onSubmitMany={addMany}
+                          onCancel={() => setEditing(null)}
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <LineCard
+                          line={line}
+                          position={index + 1}
+                          generated={toReview(line)}
+                          origin={line.origin ?? null}
+                          inspected={inspecting === line.key}
+                          onInspect={() =>
+                            setInspecting((current) => (current === line.key ? null : line.key))
+                          }
+                          assujettiTva={assujettiTva}
+                          costCents={
+                            margin === null
+                              ? undefined
+                              : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
+                          }
+                          onEdit={() => setEditing(line.key)}
+                          onDelete={() =>
+                            setLines((current) => current.filter((l) => l.key !== line.key))
+                          }
+                        />
+                        {inspecting === line.key && line.origin && (
+                          <div className="px-4 pb-4 sm:px-5 lg:hidden">
+                            <OriginPanel
+                              line={line}
+                              origin={line.origin}
+                              position={index + 1}
+                              onValidate={() => validateLine(line.key)}
+                              onEdit={() => setEditing(line.key)}
+                              onClose={() => setInspecting(null)}
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
           <div className="border-t border-border p-3 sm:p-4">
@@ -555,6 +713,18 @@ export function QuoteEditor({
 
       {/* Colonne de droite (maquette du lot 36) : « Votre marge », puis le total et les boutons. */}
       <div className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-4">
+        {inspected?.origin && (
+          <div className="hidden lg:block">
+            <OriginPanel
+              line={inspected}
+              origin={inspected.origin}
+              position={lines.indexOf(inspected) + 1}
+              onValidate={() => validateLine(inspected.key)}
+              onEdit={() => setEditing(inspected.key)}
+              onClose={() => setInspecting(null)}
+            />
+          </div>
+        )}
         {showMargin && (
           <div className="hidden lg:block">
             <MarginPanel margin={marginOf} alertBp={margin.alertBp} onAddCost={addCost} />
@@ -610,12 +780,21 @@ export function QuoteEditor({
                 block={false}
                 className="lg:w-full"
                 onClick={generate}
-                disabled={lines.length === 0 || pending || generating}
+                disabled={lines.length === 0 || blocking > 0 || pending || generating}
               >
                 {generating ? t.generating : t.generate}
               </Button>
             </div>
           </div>
+          {blocking > 0 && (
+            <p
+              role="status"
+              className="mt-2 flex items-start gap-2 rounded-input bg-warning-soft px-3 py-2 text-[0.8125rem] text-warning lg:mt-0"
+            >
+              <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>{td.blocked(blocking)}</span>
+            </p>
+          )}
           {!assujettiTva && (
             <p className="hidden text-xs text-muted-foreground lg:block">{t.vatExempt}</p>
           )}
@@ -646,14 +825,23 @@ export function QuoteEditor({
 
 function LineCard({
   line,
+  position,
   generated = false,
+  origin = null,
+  inspected = false,
+  onInspect,
   assujettiTva,
   costCents,
   onEdit,
   onDelete,
 }: {
   line: QuoteLineInput;
+  position: number;
   generated?: boolean;
+  /** Origine du prix (brouillon préparé par MENAO, ADR 0433). */
+  origin?: LineOrigin | null;
+  inspected?: boolean;
+  onInspect?: () => void;
   assujettiTva: boolean;
   /** Coût de la ligne (privé) ; undefined : marge masquée, null : coût inconnu. */
   costCents?: number | null;
@@ -672,9 +860,25 @@ function LineCard({
     <article className="flex items-start gap-4 px-4 py-4 sm:px-5">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap gap-1.5">
+          <span className="text-xs font-bold text-muted-foreground tabular-nums">{position}</span>
           <span className={`rounded-chip px-2 py-0.5 text-xs font-bold ${typeTone}`}>
             {t.types[line.type]}
           </span>
+          {origin && (
+            <button
+              type="button"
+              onClick={onInspect}
+              aria-expanded={inspected}
+              aria-label={`${td.originShow} : ${td.sources[origin.source]}`}
+              className={`rounded-chip px-2 py-0.5 text-xs font-bold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                origin.source === "a_chiffrer"
+                  ? "bg-danger-soft text-danger"
+                  : "bg-primary-soft text-primary-strong"
+              } ${inspected ? "ring-2 ring-primary" : ""}`}
+            >
+              {td.sources[origin.source]}
+            </button>
+          )}
           {generated && (
             <span className="inline-flex items-center gap-1.5 rounded-chip bg-warning-soft px-2 py-0.5 text-xs font-bold text-warning">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
@@ -685,8 +889,8 @@ function LineCard({
         <p className="text-base font-semibold">{line.designation}</p>
         {line.description && <p className="text-sm text-muted-foreground">{line.description}</p>}
         <p className="text-sm text-label">
-          {formatQuantity(line.quantityMilli)} {t.unitsShort[line.unit]} ×{" "}
-          {money(line.unitPriceHtCents)} HT
+          {formatQuantity(line.quantityMilli)} {t.unitsShort[line.unit]}
+          {origin?.estimated ? ` · ${td.estimatedShort}` : ""} × {money(line.unitPriceHtCents)} HT
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
@@ -734,6 +938,85 @@ function LineCard({
         </div>
       </div>
     </article>
+  );
+}
+
+/**
+ * « D'où vient la ligne » (maquette du lot 94) : mots de la demande, quantité estimée et son
+ * calcul, référence du prix. « Valider la ligne » la sort de « À vérifier ».
+ */
+function OriginPanel({
+  line,
+  origin,
+  position,
+  onValidate,
+  onEdit,
+  onClose,
+}: {
+  line: QuoteLineInput;
+  origin: LineOrigin;
+  position: number;
+  onValidate: () => void;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  const unit = t.unitsShort[line.unit];
+  const price = td.pricePer(money(line.unitPriceHtCents), td.perUnit[line.unit] ?? unit);
+  return (
+    <section
+      aria-label={td.originShow}
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[0.8125rem] font-bold tracking-[0.04em] text-primary-strong uppercase">
+            {td.originShow}
+          </span>
+          <span className="font-semibold">
+            {position} {line.designation}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t.closeSearch}
+          className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-background"
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+      <ul className="flex flex-col gap-2 text-sm text-label">
+        {origin.extract && <li>{td.originRequest(origin.extract)}</li>}
+        {origin.estimated && (
+          <li>
+            {td.originQuantity(
+              `${formatQuantity(line.quantityMilli)} ${unit}`,
+              origin.quantityNote,
+            )}
+          </li>
+        )}
+        <li>
+          {origin.source === "a_chiffrer" || line.unitPriceHtCents === 0
+            ? td.originNoPrice
+            : td.originPrice[origin.source](origin.priceRef ?? line.designation, price)}
+        </li>
+      </ul>
+      {origin.verified ? (
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
+          <Check aria-hidden="true" className="size-4" />
+          {td.originVerified}
+        </p>
+      ) : (
+        <div className="flex gap-2">
+          <Button type="button" size="sm" block={false} onClick={onValidate}>
+            {t.validate}
+          </Button>
+          <Button type="button" size="sm" variant="secondary" block={false} onClick={onEdit}>
+            {fr.pro.quoteDraft.edit}
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 

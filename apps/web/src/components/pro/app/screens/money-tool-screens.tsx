@@ -12,10 +12,12 @@ import { type InvoiceChangeView, InvoicePrices } from "@/components/pro/invoice-
 import { LibraryImport } from "@/components/pro/library-import";
 import { LibraryRaise } from "@/components/pro/library-raise";
 import { LockedPage, PlanLocked } from "@/components/pro/plan-locked";
+import { QuoteSettings } from "@/components/pro/quote-settings";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { ficheQuery } from "@/lib/artisan/fiche-queries";
 import { libraryQuery } from "@/lib/artisan/library-queries";
+import { quoteSettingsQuery } from "@/lib/artisan/quote-settings-queries";
 import { agendaActivityQuery } from "@/lib/artisan/agenda-queries";
 import { expenseChantierOptions } from "@/lib/artisan/money-data";
 import { createClient } from "@/lib/supabase/client";
@@ -273,5 +275,29 @@ export function EditExpenseScreen({ params }: ScreenProps) {
         chantiers={chantiers}
       />
     </ExpensePage>
+  );
+}
+
+/**
+ * « Mes réglages de devis » (F-235, ADR 0433, maquette du lot 94) : brouillon automatique, ordre
+ * des prix, lignes ajoutées à chaque brouillon, réglages de chiffrage.
+ */
+export function QuoteSettingsScreen() {
+  const t = fr.pro.quoteSettings;
+  const { data } = useQuery(quoteSettingsQuery);
+  if (!data) return <PageLoading />;
+  return (
+    <main className="flex-1">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+        <Link
+          href={"/pro/devis" as Route}
+          className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
+        >
+          ← {t.back}
+        </Link>
+        <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{t.title}</h1>
+        <QuoteSettings view={data} />
+      </div>
+    </main>
   );
 }

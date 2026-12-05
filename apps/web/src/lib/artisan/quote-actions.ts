@@ -3,6 +3,7 @@
 import {
   type LibraryQuoteLine,
   parisToday,
+  parseLineOrigin,
   quoteStartDateError,
   workQuoteLines,
 } from "@menao/core";
@@ -31,14 +32,20 @@ const lineCosts = z
     z.object({
       unitCostCents: z.number().int().min(0).max(100_000_000).nullable(),
       workId: z.uuid().nullable(),
+      // Origine de la ligne du brouillon (F-235, ADR 0433), contrôlée champ par champ.
+      origin: z
+        .unknown()
+        .optional()
+        .transform((value) => parseLineOrigin(value)),
     }),
   )
   .max(200);
 
 /**
  * F-19 « Enregistrer » : remplace les lignes du brouillon ; totaux calculés en base. `costs` :
- * coût unitaire privé de chaque ligne (bibliothèque d'ouvrages, ADR 0294), dans le même ordre ;
- * enregistré à part, jamais lisible par le client.
+ * coût unitaire privé de chaque ligne (bibliothèque d'ouvrages, ADR 0294) et son origine (brouillon
+ * préparé par MENAO, ADR 0433), dans le même ordre ; enregistrés à part, jamais lisibles par le
+ * client.
  */
 export async function saveQuoteDraft(
   chantierId: string,
@@ -131,6 +138,33 @@ export async function searchLibraryWorks(query: string): Promise<LibrarySearchRe
         : [];
     })
     .slice(0, 6);
+}
+
+// ---------------------------------------------------------------------------
+// Brouillon préparé dès l'acceptation (F-235, ADR 0433)
+// ---------------------------------------------------------------------------
+
+/** « Réessayer » ou « Préparer le brouillon » : la préparation repart (cinq au plus). */
+export async function prepareQuoteDraft(requestId: string): Promise<SaveQuoteResult> {
+  if (!z.uuid().safeParse(requestId).success) return { ok: false, error: fr.errors.generic };
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_prepare_quote_draft", {
+    p_request_id: requestId,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+    };
+  }
+  return { ok: true };
+}
+
+/** Brouillon repris dans le devis enregistré, ou écarté (« Devis vide », « Tout effacer »). */
+export async function settleQuoteDraft(requestId: string): Promise<void> {
+  if (!z.uuid().safeParse(requestId).success) return;
+  const { supabase } = await requireArtisan();
+  await supabase.rpc("artisan_settle_quote_draft", { p_request_id: requestId });
 }
 
 // ---------------------------------------------------------------------------

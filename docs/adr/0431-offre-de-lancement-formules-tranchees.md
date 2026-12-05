@@ -52,7 +52,8 @@ défaut, fonctions Premium vraiment réservées, nombre de lectures de plans en 
 - Trois lignes du comparatif annoncées en Premium n'existent pas dans le produit : brouillon de
   devis prêt dès la demande, marge réelle par chantier, demande d'avis Google (ADR 0200 les
   listait « à construire »). Rien à verrouiller : elles ne figurent pas sur les nouvelles cartes.
-  À construire ou à retirer du comparatif avant l'ouverture des paiements.
+  À construire ou à retirer du comparatif avant l'ouverture des paiements. Le brouillon de devis
+  est construit depuis (ADR 0433).
 - Le bandeau « appels manqués » de la maquette : en formule Base, MENAO ne voit pas les appels
   de l'artisan. Aucun chiffre réel à montrer.
 - La limite de demandes par mois reste un avertissement (ADR 0290).

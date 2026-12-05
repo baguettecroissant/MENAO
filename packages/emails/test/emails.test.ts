@@ -1747,3 +1747,50 @@ describe("bonne réception d'une candidature (ADR 0382)", () => {
     expect(email.text).not.toContain("compte MENAO");
   });
 });
+
+describe("brouillon de devis prêt (ADR 0433)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Ludovic" };
+  const eur = (cents: number) =>
+    new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+
+  it("avant le choix du créneau : lignes, à chiffrer, total HT, lien vers la demande", () => {
+    const c = notificationContent(
+      "brouillon_devis_pret",
+      {
+        demande_id: "11111111-1111-4111-8111-111111111111",
+        chantier_id: null,
+        titre: "Salle de bains",
+        client: "Camille",
+        lignes: 10,
+        a_chiffrer: 2,
+        total_ht_centimes: 388050,
+      },
+      ctx,
+    );
+    expect(c.subject).toBe("Votre devis est prêt à relire");
+    expect(c.preview).toBe(
+      `Salle de bains, Camille · 10 lignes · ${eur(388050)} HT · 2 lignes à chiffrer`,
+    );
+    expect(c.paragraphs).toContain(
+      "Rien n'est envoyé à Camille : vous relisez, ajustez, puis envoyez.",
+    );
+    expect(c.cta).toEqual({
+      label: "Relire le brouillon",
+      url: "https://menao.example/pro/demandes/11111111-1111-4111-8111-111111111111",
+    });
+  });
+
+  it("visite fixée : lien vers le chantier ; données absentes sans casse", () => {
+    const c = notificationContent(
+      "brouillon_devis_pret",
+      { chantier_id: "22222222-2222-4222-8222-222222222222", lignes: 1 },
+      ctx,
+    );
+    expect(c.cta.url).toBe(
+      "https://menao.example/pro/chantiers/22222222-2222-4222-8222-222222222222",
+    );
+    expect(notificationContent("brouillon_devis_pret", {}, ctx).cta.url).toBe(
+      "https://menao.example/pro/demandes",
+    );
+  });
+});
