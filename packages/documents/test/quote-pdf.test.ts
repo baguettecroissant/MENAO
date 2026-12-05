@@ -244,3 +244,15 @@ describe("logo de l'entreprise (ADR 0038)", () => {
     expect(await drawnImages(await renderQuotePdf(base, { logo: mislabeled }))).toEqual([]);
   });
 });
+
+describe("note du devis (F-236)", () => {
+  it("sur une ligne, après l'échéancier ; absente si vide", async () => {
+    expect(quoteDocumentModel({ ...base, note: "Fournitures\n  garanties 2 ans." }).note).toBe(
+      "Note : Fournitures garanties 2 ans.",
+    );
+    expect(quoteDocumentModel({ ...base, note: "   " }).note).toBeNull();
+    expect(quoteDocumentModel(base).note).toBeNull();
+    const pdf = await PDFDocument.load(await renderQuotePdf({ ...base, note: "Garantie 2 ans." }));
+    expect(pdf.getPageCount()).toBe(1);
+  });
+});

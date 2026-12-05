@@ -12,6 +12,6 @@ export const metadata: Metadata = { title: `${fr.pro.quoteSettings.title} — ME
  * l'écran est affiché par le navigateur (ADR 0416), le serveur envoie les réglages au cache.
  */
 export default async function QuoteSettingsPage() {
-  const { supabase } = await requireTeamPermission("money");
-  return <Seed queryKey={QUOTE_SETTINGS_KEY} seed={loadQuoteSettingsView(supabase)} />;
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  return <Seed queryKey={QUOTE_SETTINGS_KEY} seed={loadQuoteSettingsView(supabase, artisanId)} />;
 }

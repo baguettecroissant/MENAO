@@ -42,6 +42,8 @@ export const CHANTIER_EVENTS = [
   "litige_resolu",
   "litige_annule",
   "annulation",
+  // Devis expiré repris par l'artisan en nouvelle version (F-236, ADR 0434).
+  "renouvellement_devis",
 ] as const;
 export type ChantierEvent = (typeof CHANTIER_EVENTS)[number];
 
@@ -94,6 +96,7 @@ export const CHANTIER_TRANSITIONS: readonly (readonly [
   ["rdv_planifie", "devis_envoye", "devis_envoye"],
   ["devis_envoye", "devis_refuse", "devis_refuse"],
   ["devis_envoye", "revision_demandee", "devis_en_revision"],
+  ["devis_envoye", "renouvellement_devis", "devis_en_revision"],
   ["devis_en_revision", "devis_envoye", "devis_envoye"],
   ["devis_envoye", "devis_signe", "devis_signe"],
   ["devis_signe", "acompte_paye", "acompte_paye"],

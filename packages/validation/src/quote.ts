@@ -2,6 +2,7 @@ import {
   QUOTE_DURATION_MAX_DAYS,
   QUOTE_LIMITS,
   QUOTE_LINE_TYPES,
+  QUOTE_NOTE_MAX_LENGTH,
   QUOTE_REFUSAL_REASONS,
   QUOTE_REVISION_MESSAGE_LIMITS,
   QUOTE_UNITS,
@@ -141,8 +142,24 @@ export const sendQuoteSchema = z
     saveDefault: z.boolean(),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: messages.startDateRequired }),
     durationDays: integerField(1, QUOTE_DURATION_MAX_DAYS, messages.durationInvalid),
+    /** Fin de validité choisie à l'envoi (F-236) ; absente = validité des réglages. */
+    validUntil: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: messages.validUntilInvalid })
+      .optional(),
   })
   .refine(keepsBalance, { error: messages.scheduleNoBalance, path: ["startPercent"] });
+
+/** F-236 « Mes réglages de devis › Présentation » : TVA proposée, validité et note. */
+export const quotePresentationSchema = z.object({
+  defaultVatBp: z
+    .union([z.literal(""), z.enum(["1000", "550", "2000"])])
+    .transform((v) => (v ? Number(v) : null)),
+  validityDays: z
+    .enum(["15", "30", "60", "90"], { error: messages.quoteValidityInvalid })
+    .transform(Number),
+  note: z.string().trim().max(QUOTE_NOTE_MAX_LENGTH, { error: messages.quoteNoteTooLong }),
+});
 
 /** F-146 « Mes paiements » : échéancier par défaut de l'artisan. */
 export const paymentDefaultsSchema = z

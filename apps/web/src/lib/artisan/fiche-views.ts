@@ -102,6 +102,9 @@ export type QuoteSendView =
       defaultDeposit: number;
       defaultStart: number;
       minStartDate: string;
+      /** Validité par défaut de l'entreprise (F-236) et date du jour (Paris), AAAA-MM-JJ. */
+      validityDays: number;
+      today: string;
       margin: { client: string; title: string; reviewHref: string } | null;
       client: { name: string; email: string | null; phone: string | null };
       chantier: { title: string; summary: string | null };
@@ -329,6 +332,8 @@ export async function loadQuoteSendView(
     defaultDeposit: artisan?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
     defaultStart: artisan?.default_start_percent ?? 0,
     minStartDate: nextDay(parisToday()),
+    validityDays: quote.validityDays,
+    today: parisToday(),
     margin:
       lowMargin && margin.markupBp !== null && alertBp !== null
         ? {

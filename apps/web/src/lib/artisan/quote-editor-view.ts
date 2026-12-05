@@ -41,6 +41,7 @@ export type QuoteEditorView =
           | "autoDraft"
           | "fromAutoDraft"
           | "clientFirstName"
+          | "proposedVatBp"
         >
       >;
     };
@@ -96,9 +97,15 @@ export async function loadQuoteEditorView(
   // Brouillon préparé dès l'acceptation (F-235, ADR 0433), pas encore repris ni écarté.
   const autoLines = await pendingDraftLines(supabase, c.id);
   // Bibliothèque et marge (ADR 0294) : coût privé des lignes, seuil d'alerte de l'entreprise.
-  const [costs, alertBp] = await Promise.all([
+  const [costs, alertBp, { data: presentation }] = await Promise.all([
     draft ? quoteLineCosts(supabase, draft.id) : Promise.resolve(new Map()),
     marginAlertBp(supabase),
+    // TVA proposée par « Mes réglages de devis » (F-236, ADR 0434).
+    supabase
+      .from("artisan_pricing_settings")
+      .select("default_vat_bp")
+      .eq("artisan_id", artisanId)
+      .maybeSingle(),
   ]);
   const sorted = [...(draft?.quote_lines ?? [])].sort((a, b) => a.position - b.position);
   const lines: QuoteLineInput[] = sorted.map((l) => ({
@@ -158,6 +165,7 @@ export async function loadQuoteEditorView(
       autoDraft: draft ? autoLines : null,
       fromAutoDraft,
       clientFirstName: c.client.first_name ?? null,
+      proposedVatBp: presentation?.default_vat_bp ?? null,
     },
   };
 }

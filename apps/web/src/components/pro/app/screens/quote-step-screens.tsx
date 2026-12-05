@@ -172,6 +172,8 @@ export function QuoteSendScreen({ params }: ScreenProps) {
         defaultDeposit={view.defaultDeposit}
         defaultStart={view.defaultStart}
         minStartDate={view.minStartDate}
+        validityDays={view.validityDays}
+        today={view.today}
         margin={view.margin}
       >
         <DetailBlock icon={<User />} title={t.send.client}>

@@ -183,6 +183,10 @@ export async function renderQuotePdf(
   c.paragraph(winAnsi(T.scheduleTitle), 9.5, { bold: true });
   for (const line of m.scheduleLines) c.paragraph(`• ${line}`, 8.5);
   if (m.scheduleNote) c.paragraph(m.scheduleNote, 8.5);
+  if (m.note) {
+    c.y -= 4;
+    c.paragraph(m.note, 8.5);
+  }
   c.y -= 4;
   for (const mention of m.mentions) c.paragraph(mention, 8, { color: COLOR.muted });
 

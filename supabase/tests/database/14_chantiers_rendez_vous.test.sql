@@ -53,6 +53,7 @@ select results_eq(
        ('devis_envoye', 'devis_refuse', 'devis_refuse'),
        ('devis_envoye', 'devis_signe', 'devis_signe'),
        ('devis_envoye', 'litige_ouvert', 'en_litige'),
+       ('devis_envoye', 'renouvellement_devis', 'devis_en_revision'),
        ('devis_envoye', 'revision_demandee', 'devis_en_revision'),
        ('devis_signe', 'acompte_paye', 'acompte_paye'),
        ('devis_signe', 'annulation', 'annule'),
@@ -243,7 +244,7 @@ set local role anon;
 select throws_ok('select 1 from public.chantiers', '42501', null, 'visiteur : aucun accès aux chantiers');
 select throws_ok('select 1 from public.chantier_events', '42501', null, 'visiteur : aucun accès aux journaux');
 select throws_ok('select 1 from public.appointments', '42501', null, 'visiteur : aucun accès aux rendez-vous');
-select is((select count(*)::int from public.chantier_transitions), 30, 'visiteur : référentiel des transitions lisible');
+select is((select count(*)::int from public.chantier_transitions), 31, 'visiteur : référentiel des transitions lisible');
 select throws_ok(
   $$ select public.artisan_fix_appointment('e6000000-0000-4000-8000-000000000001', current_date + 2, '10:00') $$,
   '42501', null, 'visiteur : aucune fonction de chantier');

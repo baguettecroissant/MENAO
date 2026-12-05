@@ -91,7 +91,7 @@ describe("machine à états du chantier (spec §9)", () => {
     const keys = CHANTIER_TRANSITIONS.map(([from, event]) => `${from}:${event}`);
     expect(new Set(keys).size).toBe(keys.length);
     // 14 transitions du parcours, 5 annulations, 10 ouvertures de litige, 1 clôture de litige.
-    expect(CHANTIER_TRANSITIONS).toHaveLength(30);
+    expect(CHANTIER_TRANSITIONS).toHaveLength(31);
   });
 
   it("l'artisan annule un chantier tant qu'aucun devis n'est signé", () => {

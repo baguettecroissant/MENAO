@@ -35,6 +35,8 @@ export type QuotePdfData = {
   site: { title: string; addressLines: string[] };
   startDate: string | null;
   duration: string | null;
+  /** Note en bas du devis (F-236), réglée par l'entreprise. */
+  note?: string | null;
   schedule: {
     percent: number;
     trigger: "signature" | "demarrage" | "reception";
@@ -85,6 +87,8 @@ export type QuoteDocumentModel = {
   scheduleLines: string[];
   /** Échéancier pas encore choisi (aperçu d'un brouillon). */
   scheduleNote: string | null;
+  /** Note de l'entreprise (F-236), après l'échéancier. */
+  note: string | null;
   mentions: string[];
   footer: string;
   /**
@@ -138,6 +142,7 @@ export const QUOTE_TEXTS = {
   received: "Devis reçu avant l'exécution des travaux.",
   reducedVat:
     "Taux réduit de TVA : travaux dans un logement achevé depuis plus de deux ans ; le client atteste remplir les conditions d'application.",
+  note: (text: string) => `Note : ${text}`,
   agreement: "Bon pour accord",
   agreementDate: "Date :",
   agreementSignature: "Signature du client :",
@@ -229,6 +234,8 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
       winAnsi(T.tranche(s.percent, s.trigger, money(s.amountCents))),
     ),
     scheduleNote: d.schedule.length ? null : winAnsi(T.schedulePending),
+    // Sur une ligne : les retours à la ligne de la note deviennent des espaces (PDF en WinAnsi).
+    note: d.note?.trim() ? winAnsi(T.note(d.note.replace(/\s+/g, " ").trim())) : null,
     mentions: [
       T.payment,
       T.received,

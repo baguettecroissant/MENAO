@@ -69,6 +69,10 @@ export type QuoteDocument = {
     code_postal: string | null;
     ville_nom: string | null;
   };
+  /** Note en bas des devis (F-236), figée à l'envoi ; absente des devis d'avant. */
+  note?: string | null;
+  /** Validité des réglages (F-236), pour l'aperçu d'un brouillon. */
+  validity_days?: number | null;
   /** Modalités fixées à l'envoi (F-21) ; null pour un brouillon. */
   terms: {
     valid_until: string;
@@ -148,7 +152,8 @@ export function quotePdfData(doc: QuoteDocument): QuotePdfData {
     numero: quote.numero,
     issuedOn: quote.issued_on,
     validUntil: terms?.valid_until ?? null,
-    validityDays: QUOTE_VALIDITY_DAYS,
+    validityDays: doc.validity_days ?? QUOTE_VALIDITY_DAYS,
+    note: doc.note ?? null,
     issuer: issuerData(doc.issuer, quote.issued_on),
     ...partiesData(doc.client, doc.chantier),
     startDate: terms?.start_date ?? null,

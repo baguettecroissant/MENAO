@@ -1,8 +1,14 @@
 "use client";
 
-import { QUOTE_VALIDITY_DAYS, paymentSchedule, paymentScheduleError } from "@menao/core";
+import {
+  QUOTE_VALIDITY_CHOICES,
+  QUOTE_VALIDITY_MAX_DAYS,
+  paymentSchedule,
+  paymentScheduleError,
+  quoteValidUntil,
+} from "@menao/core";
 import { messages } from "@menao/validation";
-import { Send, TriangleAlert } from "lucide-react";
+import { CalendarDays, Send, TriangleAlert } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useRef, useState, type ReactNode } from "react";
@@ -10,12 +16,20 @@ import { Alert, Button, Field, FieldError, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendQuote } from "@/lib/artisan/quote-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { formatDayFull } from "@/lib/format";
 import { ScheduleBar, ScheduleLines, TrancheRow, percentOf } from "./payment-schedule";
 
 const t = fr.pro.quote.send;
 const l = fr.pro.quote.library;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 type Schedule = "defaut" | "personnalise";
+
+const chipClasses = (selected: boolean) =>
+  `min-h-10 rounded-pill border px-3.5 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+    selected
+      ? "border-primary bg-primary-softer text-primary-strong in-[.app-nette]:border-foreground in-[.app-nette]:bg-foreground in-[.app-nette]:text-surface"
+      : "border-border bg-surface hover:bg-background"
+  }`;
 
 const optionClasses = (selected: boolean) =>
   `flex cursor-pointer items-start gap-3 rounded-card border p-4 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
@@ -28,7 +42,7 @@ const optionClasses = (selected: boolean) =>
  * « Envoi du devis » (F-21, maquettes « Envoi du devis » et lot 40) : échéancier par défaut ou
  * personnalisé (acompte à la signature, 0 % possible, paiement facultatif au démarrage, solde
  * calculé à la réception ; montants de @menao/core, barre en direct), dates des travaux (F-20),
- * puis envoi. Le rattachement au chantier est passé en `children`.
+ * puis envoi. Validité du devis (F-236, lot 95) : celle des réglages, ou changée pour ce devis. Le rattachement au chantier est passé en `children`.
  */
 export function QuoteSendForm({
   quoteId,
@@ -36,6 +50,8 @@ export function QuoteSendForm({
   defaultDeposit,
   defaultStart = 0,
   minStartDate,
+  validityDays,
+  today,
   margin = null,
   children,
 }: {
@@ -51,6 +67,10 @@ export function QuoteSendForm({
   defaultStart?: number;
   /** Lendemain (heure de Paris), au format AAAA-MM-JJ. */
   minStartDate: string;
+  /** Validité par défaut de l'entreprise, en jours (« Mes réglages de devis »). */
+  validityDays: number;
+  /** Date du jour (heure de Paris), AAAA-MM-JJ. */
+  today: string;
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(
@@ -61,6 +81,9 @@ export function QuoteSendForm({
   const [deposit, setDeposit] = useState(String(defaultDeposit));
   const [start, setStart] = useState(String(defaultStart));
   const errors = state.fieldErrors ?? {};
+  const [validity, setValidity] = useState<number | "autre">(validityDays);
+  const [otherDate, setOtherDate] = useState("");
+  const validUntil = validity === "autre" ? otherDate : quoteValidUntil(today, validity);
   const d = percentOf(deposit);
   const st = percentOf(start);
   const customInvalid = deposit === "" || start === "" || paymentScheduleError(d, st) !== null;
@@ -146,6 +169,65 @@ export function QuoteSendForm({
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:[grid-template-areas:'main_side'_'main_send']">
         <div className="flex flex-col gap-6 lg:[grid-area:main]">
           {state.error && <Alert tone="error">{state.error}</Alert>}
+
+          <fieldset className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+            <legend className="float-left mb-3 w-full font-display text-[1.0625rem] font-bold">
+              {t.validityTitle}
+            </legend>
+            {validUntil && (
+              <div className="flex items-center gap-3 rounded-input border-2 border-primary bg-surface px-4 py-3 in-[.app-nette]:border-foreground">
+                <CalendarDays aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />
+                <span className="flex flex-col gap-0.5" aria-live="polite">
+                  <span className="font-semibold">{t.validUntil(formatDayFull(validUntil))}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {validity === "autre"
+                      ? t.validityCustom
+                      : validity === validityDays
+                        ? t.validityFromSettings(t.validityLabel(validity))
+                        : t.validityChosen(t.validityLabel(validity))}
+                  </span>
+                </span>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {QUOTE_VALIDITY_CHOICES.map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={validity === days}
+                  onClick={() => setValidity(days)}
+                  className={chipClasses(validity === days)}
+                >
+                  {t.validityLabel(days)}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={validity === "autre"}
+                onClick={() => setValidity("autre")}
+                className={chipClasses(validity === "autre")}
+              >
+                {t.validityOther}
+              </button>
+            </div>
+            {validity === "autre" && (
+              <Field
+                label={t.validityDate}
+                name="validUntilDate"
+                type="date"
+                min={quoteValidUntil(today, 1)}
+                max={quoteValidUntil(today, QUOTE_VALIDITY_MAX_DAYS)}
+                value={otherDate}
+                onChange={(e) => setOtherDate(e.currentTarget.value)}
+                errors={errors.validUntil}
+              />
+            )}
+            {validity !== "autre" && errors.validUntil?.[0] && (
+              <FieldError>{errors.validUntil[0]}</FieldError>
+            )}
+            <input type="hidden" name="validUntil" value={validUntil} />
+            <Hint>{t.validityHint}</Hint>
+          </fieldset>
 
           <fieldset className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
             <legend className="float-left mb-3 w-full font-display text-[1.0625rem] font-bold">
@@ -271,7 +353,6 @@ export function QuoteSendForm({
               />
             </div>
             <Hint>{t.datesHint}</Hint>
-            <p className="text-xs text-muted-foreground">{t.validity(QUOTE_VALIDITY_DAYS)}</p>
           </fieldset>
         </div>
 
@@ -303,7 +384,10 @@ export function QuoteSendForm({
             type="submit"
             size="lg"
             disabled={
-              schedule === null || pending || (schedule === "personnalise" && customInvalid)
+              schedule === null ||
+              pending ||
+              (schedule === "personnalise" && customInvalid) ||
+              !validUntil
             }
           >
             {pending ? t.sending : t.submit}

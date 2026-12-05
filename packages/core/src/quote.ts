@@ -43,6 +43,17 @@ export const QUOTE_LIMITS = {
 /** Durée de validité proposée pour un devis, en jours (maquette : « Devis valable 1 mois »). */
 export const QUOTE_VALIDITY_DAYS = 30;
 
+/**
+ * Présentation du devis (F-236, ADR 0434) : validités proposées dans « Mes réglages de devis »
+ * (mêmes valeurs en base) ; à l'envoi, une autre date reste possible, dans les 6 mois.
+ */
+export const QUOTE_VALIDITY_CHOICES = [15, 30, 60, 90] as const;
+export const QUOTE_VALIDITY_MAX_DAYS = 180;
+/** Note en bas des devis (réglage de l'entreprise). */
+export const QUOTE_NOTE_MAX_LENGTH = 500;
+/** Taux proposés pour un devis, dans l'ordre des réglages : rénovation, énergie, taux normal. */
+export const QUOTE_PRESENTATION_VAT_BP = [1000, 550, 2000] as const;
+
 // ---------------------------------------------------------------------------
 // Envoi du devis (F-20, F-21) : échéancier, date de début et durée estimée. Mêmes règles en base
 // (artisan_send_quote).
@@ -138,6 +149,85 @@ function dayNumber(date: string): number | null {
   const value = new Date(Date.UTC(year, month - 1, day));
   if (value.getUTCMonth() !== month - 1 || value.getUTCDate() !== day) return null;
   return value.getTime() / 86_400_000;
+}
+
+/** Date AAAA-MM-JJ d'un numéro de jour (UTC). */
+function isoDay(day: number): string {
+  return new Date(day * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Fin de validité d'un devis envoyé aujourd'hui (AAAA-MM-JJ, heure de Paris) pour une durée en jours. */
+export function quoteValidUntil(today: string, days: number): string {
+  const now = dayNumber(today);
+  if (now === null) throw new Error(`Date invalide : ${today}`);
+  return isoDay(now + days);
+}
+
+/** Nombre de jours entre aujourd'hui et la fin de validité (null si une date est invalide). */
+export function quoteValidityDays(validUntil: string, today: string): number | null {
+  const end = dayNumber(validUntil);
+  const now = dayNumber(today);
+  return end === null || now === null ? null : end - now;
+}
+
+/** Fin de validité choisie à l'envoi : après aujourd'hui, dans les 6 mois (mêmes règles en base). */
+export function quoteValidityError(
+  date: string,
+  today: string,
+): "invalide" | "passee" | "trop_loin" | null {
+  const days = quoteValidityDays(date, today);
+  if (days === null) return "invalide";
+  if (days <= 0) return "passee";
+  if (days > QUOTE_VALIDITY_MAX_DAYS) return "trop_loin";
+  return null;
+}
+
+/**
+ * « TVA du devis » (F-236) : le taux le plus fréquent parmi les lignes, sinon le taux proposé
+ * (réglages), sinon le premier taux permis. En cas d'égalité, le taux de la première ligne.
+ */
+export function quoteVatBp(
+  lines: readonly { vatRateBp: number }[],
+  rates: readonly number[],
+  proposed: number | null,
+): number {
+  const counts = new Map<number, number>();
+  for (const l of lines) {
+    if (rates.includes(l.vatRateBp)) counts.set(l.vatRateBp, (counts.get(l.vatRateBp) ?? 0) + 1);
+  }
+  let best: number | null = null;
+  let bestCount = 0;
+  for (const [rate, n] of counts) {
+    if (n > bestCount) {
+      best = rate;
+      bestCount = n;
+    }
+  }
+  if (best !== null) return best;
+  if (proposed !== null && rates.includes(proposed)) return proposed;
+  return rates[0] ?? VAT_EXEMPT_BP;
+}
+
+/**
+ * Change la TVA du devis : les lignes au taux du devis passent au nouveau taux, les autres
+ * (changées à la main : fourniture sans pose, partie énergétique…) gardent le leur.
+ */
+export function changeQuoteVat<T extends { vatRateBp: number }>(
+  lines: readonly T[],
+  from: number,
+  to: number,
+): { lines: T[]; changed: number; kept: number } {
+  let changed = 0;
+  let kept = 0;
+  const next = lines.map((l) => {
+    if (l.vatRateBp === from) {
+      if (from !== to) changed += 1;
+      return from === to ? l : { ...l, vatRateBp: to };
+    }
+    kept += 1;
+    return l;
+  });
+  return { lines: next, changed, kept };
 }
 
 /** Date de début prévisionnelle : après aujourd'hui (AAAA-MM-JJ, heure de Paris), dans l'année. */

@@ -78,7 +78,7 @@ select is(
   40, 'Base : défaut enregistré');
 select ok(
   pg_catalog.pg_get_functiondef(
-    'public.artisan_send_quote(uuid, integer, date, integer, boolean, integer)'::regprocedure)
+    'public.artisan_send_quote(uuid, integer, date, integer, boolean, integer, date)'::regprocedure)
     not like '%''echeancier''%'
   and pg_catalog.pg_get_functiondef('public.set_payment_defaults(integer, integer)'::regprocedure)
     not like '%''echeancier''%',

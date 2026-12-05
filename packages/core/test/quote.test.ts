@@ -1,6 +1,13 @@
 import { Constants } from "@menao/db";
 import { describe, expect, it } from "vitest";
 import {
+  QUOTE_VALIDITY_CHOICES,
+  QUOTE_VALIDITY_MAX_DAYS,
+  changeQuoteVat,
+  quoteValidUntil,
+  quoteValidityDays,
+  quoteValidityError,
+  quoteVatBp,
   DEFAULT_DEPOSIT_PERCENT,
   DEFAULT_UNIT,
   QUOTE_LINE_TYPES,
@@ -318,5 +325,49 @@ describe("envoi du devis : échéancier et dates (F-20, F-21)", () => {
     expect(isValidDurationDays(1)).toBe(true);
     expect(isValidDurationDays(365)).toBe(true);
     for (const value of [0, 366, 1.5]) expect(isValidDurationDays(value)).toBe(false);
+  });
+});
+
+describe("présentation du devis (F-236)", () => {
+  it("validités proposées et limite de 6 mois (mêmes valeurs en base)", () => {
+    expect(QUOTE_VALIDITY_CHOICES).toEqual([15, 30, 60, 90]);
+    expect(QUOTE_VALIDITY_MAX_DAYS).toBe(180);
+  });
+
+  it("fin de validité : jours ajoutés à la date du jour, changement d'année compris", () => {
+    expect(quoteValidUntil("2026-12-05", 30)).toBe("2027-01-04");
+    expect(quoteValidUntil("2027-02-20", 15)).toBe("2027-03-07");
+    expect(quoteValidityDays("2027-01-04", "2026-12-05")).toBe(30);
+    expect(quoteValidityDays("2027-02-31", "2026-12-05")).toBeNull();
+  });
+
+  it("validité choisie à l'envoi : à venir, dans les 6 mois", () => {
+    expect(quoteValidityError("2026-12-06", "2026-12-05")).toBeNull();
+    expect(quoteValidityError("2026-12-05", "2026-12-05")).toBe("passee");
+    expect(quoteValidityError("2027-06-03", "2026-12-05")).toBeNull();
+    expect(quoteValidityError("2027-06-04", "2026-12-05")).toBe("trop_loin");
+    expect(quoteValidityError("demain", "2026-12-05")).toBe("invalide");
+  });
+
+  it("TVA du devis : le taux le plus fréquent, sinon celui des réglages", () => {
+    const rates = [550, 1000, 2000];
+    const lignes = [{ vatRateBp: 1000 }, { vatRateBp: 2000 }, { vatRateBp: 1000 }];
+    expect(quoteVatBp(lignes, rates, 550)).toBe(1000);
+    expect(quoteVatBp([{ vatRateBp: 2000 }, { vatRateBp: 550 }], rates, null)).toBe(2000);
+    expect(quoteVatBp([], rates, 550)).toBe(550);
+    expect(quoteVatBp([], rates, null)).toBe(550);
+    expect(quoteVatBp([], [0], 1000)).toBe(0);
+  });
+
+  it("changer la TVA du devis : les lignes à un autre taux gardent le leur", () => {
+    const lignes = [
+      { id: 1, vatRateBp: 1000 },
+      { id: 2, vatRateBp: 2000 },
+      { id: 3, vatRateBp: 1000 },
+    ];
+    const r = changeQuoteVat(lignes, 1000, 550);
+    expect(r.lines.map((l) => l.vatRateBp)).toEqual([550, 2000, 550]);
+    expect([r.changed, r.kept]).toEqual([2, 1]);
+    expect(changeQuoteVat(lignes, 1000, 1000).changed).toBe(0);
   });
 });
