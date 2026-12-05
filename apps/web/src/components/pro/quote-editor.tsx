@@ -5,6 +5,8 @@ import {
   QUOTE_LINE_TYPES,
   QUOTE_UNITS,
   allowedVatRates,
+  changeQuoteVat,
+  quoteVatBp,
   belowMarginAlert,
   blockingDraftLines,
   formatQuantity,
@@ -133,6 +135,7 @@ export function QuoteEditor({
   autoDraft = null,
   fromAutoDraft = false,
   clientFirstName = null,
+  proposedVatBp = null,
   onStateChange,
   onSaved,
   onPreview,
@@ -162,6 +165,8 @@ export function QuoteEditor({
   fromAutoDraft?: boolean;
   /** Prénom du client, pour le bandeau du brouillon. */
   clientFirstName?: string | null;
+  /** TVA proposée par « Mes réglages de devis » (F-236) ; null : aucun taux proposé. */
+  proposedVatBp?: number | null;
   /** Contenu affiché et modifications en cours, à chaque changement (mode appli, ADR 0411). */
   onStateChange?: (state: { dirty: boolean; content: string }) => void;
   /** Brouillon enregistré : les autres écrans en cache se relisent. */
@@ -199,6 +204,18 @@ export function QuoteEditor({
   const [autoToSave, setAutoToSave] = useState(fromAutoDraft);
   // « D'où vient la ligne » : ligne inspectée.
   const [inspecting, setInspecting] = useState<string | null>(null);
+  // « TVA du devis » (F-236, lot 95) : taux de tout le devis ; une ligne peut en garder un autre.
+  const [quoteVat, setQuoteVat] = useState(() =>
+    quoteVatBp(initialLines, allowedVatRates(assujettiTva), proposedVatBp),
+  );
+  const [vatUndo, setVatUndo] = useState<{
+    lines: Line[];
+    vat: number;
+    to: number;
+    changed: number;
+    kept: number;
+    content: string;
+  } | null>(null);
 
   const plain: QuoteLineInput[] = lines.map(withoutKey);
   const costs: LineCost[] = lines.map(lineCost);
@@ -226,8 +243,37 @@ export function QuoteEditor({
     }
   };
   const rates = allowedVatRates(assujettiTva);
-  // Taux proposé : celui de la dernière ligne, sinon le taux normal (ou 0 % en franchise).
-  const defaultVat = plain.at(-1)?.vatRateBp ?? rates.at(-1) ?? 0;
+  // Taux d'une nouvelle ligne : la TVA du devis (ou 0 % en franchise).
+  const defaultVat = rates.includes(quoteVat) ? quoteVat : (rates.at(-1) ?? 0);
+  // « Annuler » reste proposé tant que rien d'autre n'a changé depuis.
+  const undoShown = vatUndo !== null && vatUndo.content === content;
+
+  /** Change la TVA du devis : les lignes à ce taux suivent, les autres gardent le leur. */
+  function changeVat(to: number) {
+    if (to === quoteVat) return;
+    const result = changeQuoteVat(lines, quoteVat, to);
+    setVatUndo(
+      result.changed > 0
+        ? {
+            lines,
+            vat: quoteVat,
+            to,
+            changed: result.changed,
+            kept: result.kept,
+            content: editorContent(result.lines.map(withoutKey), result.lines.map(lineCost)),
+          }
+        : null,
+    );
+    setLines(result.lines);
+    setQuoteVat(to);
+  }
+
+  function undoVat() {
+    if (!vatUndo) return;
+    setLines(vatUndo.lines);
+    setQuoteVat(vatUndo.vat);
+    setVatUndo(null);
+  }
   const status = dirty ? "dirty" : hasSaved ? "saved" : "draft";
 
   useEffect(() => {
@@ -611,6 +657,41 @@ export function QuoteEditor({
           aria-labelledby="lignes-du-devis"
           className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
         >
+          {rates.length > 1 && (
+            <div className="flex flex-col gap-3 border-b border-border bg-background px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+              <span className="flex flex-col gap-0.5">
+                <span id="tva-du-devis" className="font-semibold">
+                  {t.quoteVat.title}
+                </span>
+                {proposedVatBp === quoteVat && (
+                  <span className="text-[0.8125rem] text-muted-foreground">
+                    {t.quoteVat.fromSettings}
+                  </span>
+                )}
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="tva-du-devis"
+                className="grid grid-cols-3 gap-1 rounded-pill border border-border bg-surface p-1 sm:w-64"
+              >
+                {[...rates].reverse().map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    role="radio"
+                    aria-checked={quoteVat === rate}
+                    onClick={() => changeVat(rate)}
+                    className="min-h-9 rounded-pill text-sm font-medium whitespace-nowrap hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-checked:bg-foreground aria-checked:font-semibold aria-checked:text-surface"
+                  >
+                    {vatLabel(rate)}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[0.8125rem] text-muted-foreground sm:flex-1">
+                {t.quoteVat.hint}
+              </span>
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2 sm:px-5">
             <h2 id="lignes-du-devis" className="text-lg sm:text-xl">
               {t.lines}
@@ -656,6 +737,7 @@ export function QuoteEditor({
                             setInspecting((current) => (current === line.key ? null : line.key))
                           }
                           assujettiTva={assujettiTva}
+                          otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
                           costCents={
                             margin === null
                               ? undefined
@@ -711,6 +793,25 @@ export function QuoteEditor({
             )}
           </div>
         </section>
+        {undoShown && vatUndo && (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-card bg-foreground px-4 py-3 text-sm text-surface shadow-raised"
+          >
+            <Check aria-hidden="true" className="size-4 shrink-0 text-success-soft" />
+            <span className="flex-1">
+              <strong>{t.quoteVat.changed(vatUndo.changed, vatLabel(vatUndo.to))}</strong>
+              {vatUndo.kept > 0 && ` ${t.quoteVat.kept(vatUndo.kept)}`}
+            </span>
+            <button
+              type="button"
+              onClick={undoVat}
+              className="shrink-0 font-bold text-primary-soft hover:underline focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+            >
+              {t.quoteVat.undo}
+            </button>
+          </div>
+        )}
         {showMargin && (
           <div className="lg:hidden">
             <MarginPanel margin={marginOf} alertBp={margin.alertBp} onAddCost={addCost} />
@@ -838,6 +939,7 @@ function LineCard({
   inspected = false,
   onInspect,
   assujettiTva,
+  otherVat = false,
   costCents,
   onEdit,
   onDelete,
@@ -850,6 +952,8 @@ function LineCard({
   inspected?: boolean;
   onInspect?: () => void;
   assujettiTva: boolean;
+  /** Taux différent de la TVA du devis (F-236) : affiché sur la ligne. */
+  otherVat?: boolean;
   /** Coût de la ligne (privé) ; undefined : marge masquée, null : coût inconnu. */
   costCents?: number | null;
   onEdit: () => void;
@@ -885,6 +989,15 @@ function LineCard({
             >
               {td.sources[origin.source]}
             </button>
+          )}
+          {otherVat && (
+            <span
+              title={t.quoteVat.lineOther}
+              className="rounded-chip bg-violet-soft px-2 py-0.5 text-xs font-bold text-violet"
+            >
+              {t.vat} {vatLabel(line.vatRateBp)}
+              <span className="sr-only"> : {t.quoteVat.lineOther}</span>
+            </span>
           )}
           {generated && (
             <span className="inline-flex items-center gap-1.5 rounded-chip bg-warning-soft px-2 py-0.5 text-xs font-bold text-warning">

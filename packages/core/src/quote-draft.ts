@@ -222,7 +222,12 @@ const allowedVat = (rate: number | null): rate is number =>
 export function resolveDraftLines(
   raw: readonly RawDraftLine[],
   refs: readonly DraftReference[],
-  options: { assujettiTva: boolean; standard?: readonly StandardLine[] },
+  options: {
+    assujettiTva: boolean;
+    standard?: readonly StandardLine[];
+    /** « TVA proposée » des réglages (F-236) : le taux de tout le brouillon quand il est choisi. */
+    defaultVatBp?: number | null;
+  },
 ): DraftLine[] {
   const byId = new Map(refs.map((r) => [r.id.toUpperCase(), r]));
   const lines: (DraftLine & { vatFromRef: boolean })[] = [];
@@ -307,9 +312,17 @@ export function resolveDraftLines(
 
   const all = [...grouped, ...standard];
   const fallbackVat = options.assujettiTva ? dominantVat(all.filter((l) => l.vatFromRef)) : 0;
+  // Le taux tient au chantier (logement, énergie), pas à l'ouvrage : celui des réglages l'emporte.
+  const proposed = allowedVat(options.defaultVatBp ?? null) ? options.defaultVatBp : null;
   return all.map(({ vatFromRef, ...l }) => ({
     ...l,
-    vatRateBp: !options.assujettiTva ? 0 : vatFromRef ? l.vatRateBp : fallbackVat,
+    vatRateBp: !options.assujettiTva
+      ? 0
+      : proposed != null
+        ? proposed
+        : vatFromRef
+          ? l.vatRateBp
+          : fallbackVat,
   }));
 }
 

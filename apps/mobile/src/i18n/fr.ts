@@ -1913,7 +1913,7 @@ export const fr = {
       demande_envoyee: "Demande envoyée",
       rdv_planifie: "Rendez-vous planifié",
       devis_envoye: "Devis à signer",
-      devis_en_revision: "Modification du devis demandée",
+      devis_en_revision: "Nouvelle version du devis en préparation",
       devis_refuse: "Devis refusé",
       devis_signe: "Acompte à payer",
       acompte_paye: "Date de démarrage à confirmer",
@@ -2261,6 +2261,7 @@ export const fr = {
       signe: "Signé",
       refuse: "Refusé",
       revision_demandee: "Modification demandée",
+      renouvellement_devis: "Nouvelle version du devis",
       remplace: "Remplacé",
     },
     validUntil: (date: string) => `Valable jusqu'au ${date}`,
@@ -3048,6 +3049,22 @@ export const fr = {
       draftAdd: "Ajouter au devis",
       draftDiscard: "Écarter",
     },
+    // « TVA du devis » en tête des lignes (F-236, lot 95).
+    quoteVat: {
+      title: "TVA du devis",
+      sheetText: "Toutes les lignes passent à ce taux, sauf celles changées à la main.",
+      options: {
+        1000: { title: "Rénovation d'un logement", text: "Logement achevé depuis plus de 2 ans" },
+        550: { title: "Rénovation énergétique", text: "Isolation, chauffage performant…" },
+        2000: { title: "Taux normal", text: "Neuf, moins de 2 ans, locaux pro" },
+      } as Record<number, { title: string; text: string }>,
+      apply: "Appliquer",
+      close: "Fermer",
+      changed: (n: number, rate: string) =>
+        n > 1 ? `${n} lignes passées à ${rate}.` : `1 ligne passée à ${rate}.`,
+      kept: (n: number) => (n > 1 ? `${n} lignes gardent leur taux.` : "1 ligne garde son taux."),
+      open: (rate: string) => `TVA du devis : ${rate}. Changer le taux`,
+    },
     send: {
       title: "Envoi du devis",
       scheduleTitle: "Échéancier de paiement",
@@ -3076,7 +3093,18 @@ export const fr = {
       duration: "Durée estimée (en jours)",
       datesHint:
         "Indiquées sur le devis. Vous confirmerez la date de démarrage après le paiement de l'acompte.",
-      validity: (days: number) => `Le devis sera valable ${days} jours à compter de son envoi.`,
+      // Lot 95 (F-236) : la validité se change pour un devis, à l'envoi.
+      validityTitle: "Validité du devis",
+      validityLabel: (days: number) =>
+        days === 60 ? "2 mois" : days === 90 ? "3 mois" : `${days} jours`,
+      validityOther: "Autre",
+      validUntil: (day: string) => `Valable jusqu'au ${day}`,
+      validityFromSettings: (label: string) => `${label}, comme dans vos réglages`,
+      validityChosen: (label: string) => `${label} à compter de l'envoi`,
+      validityCustom: "Date choisie pour ce devis",
+      validityDate: "Fin de validité",
+      validityHint:
+        "Si le devis n'est pas signé, MENAO relance votre client 3 jours avant la fin de la validité.",
       attachTitle: "Ce devis sera rattaché au chantier suivant",
       client: "Client",
       clientNotice:
@@ -3469,6 +3497,7 @@ export const fr = {
       signe: "Signé",
       refuse: "Refusé",
       revision_demandee: "Modification demandée",
+      renouvellement_devis: "Nouvelle version du devis",
       remplace: "Remplacé",
     },
     openQuote: (title: string) => `Ouvrir le devis ${title}`,
@@ -4459,7 +4488,7 @@ export const fr = {
       demande_envoyee: "Demande reçue",
       rdv_planifie: "Rendez-vous planifié",
       devis_envoye: "Devis envoyé",
-      devis_en_revision: "Modification demandée",
+      devis_en_revision: "Devis à revoir",
       devis_refuse: "Devis refusé",
       devis_signe: "Devis signé",
       acompte_paye: "Acompte payé",

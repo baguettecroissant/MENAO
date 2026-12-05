@@ -5,6 +5,7 @@ import {
   parisToday,
   parseLineOrigin,
   quoteStartDateError,
+  quoteValidityError,
   workQuoteLines,
 } from "@menao/core";
 import {
@@ -161,6 +162,23 @@ export async function prepareQuoteDraft(requestId: string): Promise<SaveQuoteRes
 }
 
 /** Brouillon repris dans le devis enregistré, ou écarté (« Devis vide », « Tout effacer »). */
+/**
+ * Devis expiré (F-236, ADR 0434) : nouvelle version en brouillon, mêmes lignes ; le chantier
+ * repasse en préparation du devis. L'envoi suit le parcours habituel (numéro « -v2 »).
+ */
+export async function renewQuote(
+  quoteId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!z.uuid().safeParse(quoteId).success) return { ok: false, error: fr.errors.generic };
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_renew_quote", { p_quote_id: quoteId });
+  if (error) {
+    return { ok: false, error: error.code === "22023" ? error.message : fr.errors.generic };
+  }
+  revalidatePath("/pro", "layout");
+  return { ok: true };
+}
+
 export async function settleQuoteDraft(requestId: string): Promise<void> {
   if (!z.uuid().safeParse(requestId).success) return;
   const { supabase } = await requireArtisan();
@@ -292,15 +310,21 @@ export async function sendQuote(
     depositPercent: text(formData, "depositPercent") ?? "",
     startDate: text(formData, "startDate") ?? "",
     durationDays: text(formData, "durationDays") ?? "",
+    validUntil: text(formData, "validUntil") ?? "",
   };
   const parsed = sendQuoteSchema.safeParse({
     ...values,
+    validUntil: values.validUntil || undefined,
     startPercent: text(formData, "startPercent") ?? undefined,
     saveDefault: checkbox(formData, "saveDefault"),
   });
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   const dateError = quoteStartDateError(parsed.data.startDate, parisToday());
   if (dateError) return { fieldErrors: { startDate: [START_DATE_ERRORS[dateError]] }, values };
+  const { validUntil } = parsed.data;
+  if (validUntil && quoteValidityError(validUntil, parisToday())) {
+    return { fieldErrors: { validUntil: [messages.validUntilInvalid] }, values };
+  }
 
   const { supabase } = await requireArtisan();
   const { error } = await supabase.rpc("artisan_send_quote", {
@@ -310,6 +334,7 @@ export async function sendQuote(
     p_duration_days: parsed.data.durationDays,
     p_save_default: parsed.data.saveDefault,
     p_start_percent: parsed.data.startPercent,
+    ...(validUntil ? { p_valid_until: validUntil } : {}),
   });
   if (error) {
     return { error: error.code === "22023" ? error.message : fr.errors.generic, values };

@@ -5,8 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { LibrarySettingsForm } from "@/components/pro/library-settings-form";
+import { QuotePresentation } from "@/components/pro/quote-presentation";
 import { Alert, Button, Card, CardTitle, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { QUOTE_SETTINGS_KEY } from "@/lib/artisan/quote-settings-queries";
@@ -200,57 +201,93 @@ function StandardLines({ initial }: { initial: StandardDraftLine[] }) {
   );
 }
 
+const TABS = ["brouillon", "chiffrage", "presentation"] as const;
+type Tab = (typeof TABS)[number];
+
 /**
- * « Mes réglages de devis » (F-235, ADR 0433, maquette du lot 94) : un seul écran pour ce qui sert
- * à préparer les devis ; le brouillon automatique se coupe ici.
+ * « Mes réglages de devis » (F-235, ADR 0433 ; onglets du lot 95, F-236, ADR 0434) : brouillon
+ * automatique, chiffrage, présentation du devis.
  */
 export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
+  const id = useId();
+  const [tab, setTab] = useState<Tab>("brouillon");
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="flex min-w-0 flex-col gap-5">
-        <AutoDraftSwitch allowed={view.allowed} initial={view.autoDraft} />
-        <Card className="flex flex-col gap-4">
-          <CardTitle title={t.orderTitle} />
-          <ol className="flex flex-col gap-3">
-            {t.order.map((step, i) => (
-              <li key={step.title} className="flex items-start gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-strong">
-                  {i + 1}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-semibold">{step.title}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {"text" in step ? step.text : t.works(view.works)}
-                  </span>
-                </span>
-                {i === 0 ? (
-                  <Link
-                    href={"/pro/bibliotheque" as Route}
-                    className="shrink-0 rounded-chip bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary-strong hover:underline"
-                  >
-                    {step.chip}
-                  </Link>
-                ) : (
-                  <span
-                    className={`shrink-0 rounded-chip px-2 py-0.5 text-xs font-bold ${
-                      i === 3 ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary-strong"
-                    }`}
-                  >
-                    {step.chip}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </Card>
-        <StandardLines initial={view.standard} />
+    <div className="flex flex-col gap-5">
+      <div
+        role="tablist"
+        aria-label={t.tabsLabel}
+        className="grid grid-cols-3 gap-1 self-start rounded-pill border border-border bg-surface p-1 max-sm:w-full"
+      >
+        {TABS.map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            id={`${id}-${value}`}
+            aria-selected={tab === value}
+            aria-controls={`${id}-panneau`}
+            onClick={() => setTab(value)}
+            className="min-h-10 rounded-pill px-4 text-sm font-medium whitespace-nowrap hover:bg-background aria-selected:bg-foreground aria-selected:font-semibold aria-selected:text-surface max-sm:px-2 max-sm:text-[0.8125rem] max-sm:whitespace-normal"
+          >
+            {t.tabs[value]}
+          </button>
+        ))}
       </div>
-      <LibrarySettingsForm
-        hourCostCents={view.settings.hourCostCents}
-        hourPriceCents={view.settings.hourPriceCents}
-        coef={view.settings.coef}
-        alertBp={view.settings.alertBp}
-      />
+      <div role="tabpanel" id={`${id}-panneau`} aria-labelledby={`${id}-${tab}`}>
+        {tab === "brouillon" && (
+          <div className="flex max-w-3xl min-w-0 flex-col gap-5">
+            <AutoDraftSwitch allowed={view.allowed} initial={view.autoDraft} />
+            <Card className="flex flex-col gap-4">
+              <CardTitle title={t.orderTitle} />
+              <ol className="flex flex-col gap-3">
+                {t.order.map((step, i) => (
+                  <li key={step.title} className="flex items-start gap-3">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-strong">
+                      {i + 1}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="font-semibold">{step.title}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {"text" in step ? step.text : t.works(view.works)}
+                      </span>
+                    </span>
+                    {i === 0 ? (
+                      <Link
+                        href={"/pro/bibliotheque" as Route}
+                        className="shrink-0 rounded-chip bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary-strong hover:underline"
+                      >
+                        {step.chip}
+                      </Link>
+                    ) : (
+                      <span
+                        className={`shrink-0 rounded-chip px-2 py-0.5 text-xs font-bold ${
+                          i === 3
+                            ? "bg-danger-soft text-danger"
+                            : "bg-primary-soft text-primary-strong"
+                        }`}
+                      >
+                        {step.chip}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </Card>
+            <StandardLines initial={view.standard} />
+          </div>
+        )}
+        {tab === "chiffrage" && (
+          <div className="max-w-xl">
+            <LibrarySettingsForm
+              hourCostCents={view.settings.hourCostCents}
+              hourPriceCents={view.settings.hourPriceCents}
+              coef={view.settings.coef}
+              alertBp={view.settings.alertBp}
+            />
+          </div>
+        )}
+        {tab === "presentation" && <QuotePresentation initial={view.presentation} />}
+      </div>
     </div>
   );
 }

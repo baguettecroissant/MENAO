@@ -142,14 +142,20 @@ async function loadReferences(
   admin: SupabaseClient,
   artisanId: string,
   trades: readonly string[],
-): Promise<{ refs: DraftReference[]; settings: LibrarySettings; standard: StandardLine[] }> {
+): Promise<{
+  refs: DraftReference[];
+  settings: LibrarySettings;
+  standard: StandardLine[];
+  /** TVA proposée des nouveaux devis (F-236), null = taux de la ligne. */
+  defaultVatBp: number | null;
+}> {
   const since = new Date(Date.now() - 365 * 86_400_000).toISOString();
   const [{ data: s }, { data: works }, { data: supplies }, { data: previous }, { data: extra }] =
     await Promise.all([
       admin
         .from("artisan_pricing_settings")
         .select(
-          "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months",
+          "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months, default_vat_bp",
         )
         .eq("artisan_id", artisanId)
         .maybeSingle(),
@@ -371,7 +377,7 @@ async function loadReferences(
     unitPriceHtCents: l.unit_price_ht_cents as number,
     unitCostCents: l.unit_cost_cents as number | null,
   }));
-  return { refs, settings, standard };
+  return { refs, settings, standard, defaultVatBp: s?.default_vat_bp ?? null };
 }
 
 type Outcome =
@@ -426,7 +432,7 @@ async function prepare(
   const trades = [
     ...new Set([...requestTrades, ...(ownTrades ?? []).map((t) => t.trade_code as string)]),
   ];
-  const { refs, standard } = await loadReferences(admin, artisanId, trades);
+  const { refs, standard, defaultVatBp } = await loadReferences(admin, artisanId, trades);
 
   const names = (people ?? []).flatMap((p) => [
     p.first_name as string | null,
@@ -507,6 +513,7 @@ async function prepare(
     const lines = resolveDraftLines(parsed.data.lignes as RawDraftLine[], refs, {
       assujettiTva: artisan?.assujetti_tva !== false,
       standard,
+      defaultVatBp,
     });
     run.outcome = "ok";
     if (!lines.some((l) => l.origin.source !== "reglages")) {

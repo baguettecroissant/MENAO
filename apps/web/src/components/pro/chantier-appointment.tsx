@@ -169,7 +169,12 @@ export function ChantierAppointmentView({
             <>
               {rights.money && sentQuote && (
                 <ExampleLock locked={example}>
-                  <SentQuoteBlock quote={sentQuote} deposit={deposit} invoice={invoice} />
+                  <SentQuoteBlock
+                    quote={sentQuote}
+                    deposit={deposit}
+                    invoice={invoice}
+                    chantierId={example ? null : c.chantier.id}
+                  />
                 </ExampleLock>
               )}
               <RequestBrief detail={c} />

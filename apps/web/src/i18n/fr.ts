@@ -4461,7 +4461,7 @@ export const fr = {
       demande_envoyee: "Demande envoyée",
       rdv_planifie: "Rendez-vous planifié",
       devis_envoye: "Devis à signer",
-      devis_en_revision: "Modification du devis demandée",
+      devis_en_revision: "Nouvelle version du devis en préparation",
       devis_refuse: "Devis refusé",
       devis_signe: "Acompte à payer",
       acompte_paye: "Date de démarrage à confirmer",
@@ -4985,6 +4985,7 @@ export const fr = {
       signe: "Signé",
       refuse: "Refusé",
       revision_demandee: "Modification demandée",
+      renouvellement_devis: "Nouvelle version du devis",
       remplace: "Remplacé",
     },
     validUntil: (date: string) => `Valable jusqu'au ${date}`,
@@ -5848,7 +5849,7 @@ export const fr = {
         demande_envoyee: "Demande reçue",
         rdv_planifie: "Rendez-vous planifié",
         devis_envoye: "Devis envoyé",
-        devis_en_revision: "Modification demandée",
+        devis_en_revision: "Devis à revoir",
         devis_refuse: "Devis refusé",
         devis_signe: "Devis signé",
         acompte_paye: "Acompte payé",
@@ -6700,6 +6701,62 @@ export const fr = {
       linesSaved: "Lignes enregistrées.",
       linesInvalid: "Vérifiez les lignes : désignation et prix.",
       max: "Dix lignes au plus.",
+      // Lot 95 (F-236, ADR 0434) : trois onglets et la présentation du devis.
+      tabsLabel: "Rubriques des réglages de devis",
+      tabs: {
+        brouillon: "Brouillon automatique",
+        chiffrage: "Chiffrage",
+        presentation: "Présentation",
+      },
+      presentation: {
+        title: "Présentation du devis",
+        intro: "Ce que vos clients lisent sur chaque devis. Toutes les formules.",
+        vatTitle: "TVA proposée sur vos devis",
+        vatOptions: [
+          {
+            bp: 1000,
+            title: "Rénovation d'un logement",
+            text: "Amélioration, aménagement et entretien d'un logement achevé depuis plus de 2 ans.",
+          },
+          {
+            bp: 550,
+            title: "Rénovation énergétique",
+            text: "Isolation, chauffage performant… dans un logement de plus de 2 ans.",
+          },
+          {
+            bp: 2000,
+            title: "Taux normal",
+            text: "Construction neuve, logement de moins de 2 ans, locaux professionnels.",
+          },
+        ],
+        vatNone: "Pas de taux proposé",
+        vatNoneText: "Chaque ligne garde le taux de votre bibliothèque.",
+        vatHint:
+          "Le taux de départ de chaque nouveau devis et du brouillon préparé par MENAO. Vous le changez pour un devis ou pour une ligne.",
+        vatExempt: "Votre entreprise ne facture pas la TVA.",
+        vatExemptText: "Vos devis portent la mention « TVA non applicable, art. 293 B du CGI ».",
+        vatExemptSource: "D'après vos informations d'entreprise.",
+        vatExemptLink: "Modifier dans Mon profil",
+        validityTitle: "Validité de vos devis",
+        validityHint:
+          "Écrite sur le devis : « Valable jusqu'au … ». Passé cette date, le client ne peut plus signer. Vous pouvez la changer à l'envoi.",
+        scheduleTitle: "Échéancier de paiement",
+        scheduleSource: "Réglé dans Argent › Mes paiements",
+        scheduleLink: "Modifier",
+        noteTitle: "Note en bas de vos devis",
+        optional: "Facultatif",
+        noteLabel: "Note en bas de vos devis",
+        noteHint: "Vos conditions habituelles : garanties, accès au chantier, fournitures.",
+        noteCount: (n: number, max: number) => `${n} / ${max}`,
+        footer: "S'applique aux prochains devis, pas à ceux déjà envoyés.",
+        save: "Enregistrer",
+        saving: "Enregistrement…",
+        saved: "Présentation enregistrée.",
+        previewTitle: "Aperçu de votre devis",
+        previewHint: "Mis à jour pendant que vous réglez. Exemple avec un devis fictif.",
+        previewLabel: "Exemple de devis avec vos réglages",
+        sampleCompany: "Votre entreprise",
+      },
     },
     // Brouillon de devis prêt dès l'acceptation (F-235, ADR 0433), maquette du lot 94.
     quoteDraft: {
@@ -6942,6 +6999,17 @@ export const fr = {
         send: "Envoi du devis",
       },
       next: "Suivant",
+      // « TVA du devis » en tête de l'éditeur (F-236, lot 95).
+      quoteVat: {
+        title: "TVA du devis",
+        fromSettings: "Proposée par vos réglages",
+        hint: "Change toutes les lignes d'un coup. Les lignes à un autre taux le gardent.",
+        changed: (n: number, rate: string) =>
+          n > 1 ? `${n} lignes passées à ${rate}.` : `1 ligne passée à ${rate}.`,
+        kept: (n: number) => (n > 1 ? `${n} lignes gardent leur taux.` : "1 ligne garde son taux."),
+        undo: "Annuler",
+        lineOther: "Taux changé pour cette ligne",
+      },
       send: {
         title: "Envoi du devis",
         scheduleTitle: "Échéancier de paiement",
@@ -6970,7 +7038,18 @@ export const fr = {
         duration: "Durée estimée (en jours)",
         datesHint:
           "Indiquées sur le devis. Vous confirmerez la date de démarrage après le paiement de l'acompte (dès la signature pour un devis sans acompte).",
-        validity: (days: number) => `Le devis sera valable ${days} jours à compter de son envoi.`,
+        // Lot 95 (F-236) : la validité se change pour un devis, à l'envoi.
+        validityTitle: "Validité du devis",
+        validityLabel: (days: number) =>
+          days === 60 ? "2 mois" : days === 90 ? "3 mois" : `${days} jours`,
+        validUntil: (day: string) => `Valable jusqu'au ${day}`,
+        validityFromSettings: (label: string) => `${label}, comme dans vos réglages`,
+        validityChosen: (label: string) => `${label} à compter de l'envoi`,
+        validityCustom: "Date choisie pour ce devis",
+        validityOther: "Autre date…",
+        validityDate: "Fin de validité",
+        validityHint:
+          "Si le devis n'est pas signé, MENAO relance votre client 3 jours avant la fin de la validité.",
         attachTitle: "Ce devis sera rattaché au chantier suivant",
         client: "Client",
         clientNotice:
@@ -6988,6 +7067,14 @@ export const fr = {
         summary: (numero: string, amount: string) => `N° ${numero} · ${amount} TTC`,
         sentOn: (day: string, until: string) => `Envoyé le ${day}, valable jusqu'au ${until}`,
         waiting: "En attente de la réponse du client.",
+        // Lot 95 (F-236) : après la date de validité.
+        expiredTitle: "Devis expiré",
+        expiredOn: (day: string) => `Expiré le ${day}`,
+        expiredText:
+          "Le devis n'a pas été signé à temps : votre client ne peut plus le signer. Renvoyez le même devis avec une nouvelle date, ou revoyez vos prix avant.",
+        renew: "Renvoyer avec une nouvelle date",
+        review: "Revoir le devis",
+        renewing: "Préparation…",
         revision: "Le client demande une modification :",
         edit: "Modifier le devis",
         refused: (reason: string) => `Le client a refusé le devis : ${reason}.`,
@@ -7127,6 +7214,7 @@ export const fr = {
           signe: "Signé",
           refuse: "Refusé",
           revision_demandee: "Modification demandée",
+          renouvellement_devis: "Nouvelle version du devis",
           remplace: "Remplacé par une nouvelle version",
         },
         sentNotice: (client: string | null) =>
@@ -13382,6 +13470,7 @@ export const fr = {
           rdv_fixe: "Rendez-vous fixé",
           devis_envoye: "Devis envoyé",
           revision_demandee: "Modification du devis demandée",
+          renouvellement_devis: "Nouvelle version du devis",
           devis_refuse: "Devis refusé",
           devis_signe: "Devis signé",
           acompte_paye: "Acompte payé",
@@ -13816,6 +13905,7 @@ export const fr = {
           signe: "Signé",
           refuse: "Refusé",
           revision_demandee: "Modification demandée",
+          renouvellement_devis: "Nouvelle version du devis",
           remplace: "Remplacé par une nouvelle version",
         } as Record<string, string>,
         sentOn: (date: string) => `envoyé le ${date}`,

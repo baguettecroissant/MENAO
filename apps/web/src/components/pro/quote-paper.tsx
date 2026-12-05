@@ -3,6 +3,18 @@ import { DocumentLogo } from "@/components/document-logo";
 
 const t = QUOTE_TEXTS;
 
+/** Pastille qui relie un réglage à sa place sur le devis (F-236, maquette du lot 95). */
+function Marker({ n }: { n: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="ml-1 inline-flex size-4 items-center justify-center rounded-full bg-primary align-middle text-[0.625rem] font-bold text-white not-italic"
+    >
+      {n}
+    </span>
+  );
+}
+
 /**
  * Le devis en HTML, issu du même modèle que le PDF. Miniature (maquette « Aperçu du devis ») :
  * coupée en bas, le document complet s'ouvre avec « Voir le PDF ». Sinon, en entier.
@@ -12,14 +24,18 @@ export function QuotePaper({
   label,
   clipped = true,
   logoUrl = null,
+  markers = false,
 }: {
   model: QuoteDocumentModel;
   label: string;
   clipped?: boolean;
   /** Logo de l'entreprise (URL signée), s'il y en a un. */
   logoUrl?: string | null;
+  /** Pastilles 1 à 4 : TVA, validité, échéancier, note (« Mes réglages de devis »). */
+  markers?: boolean;
 }) {
   const last = model.totals.length - 1;
+  const mark = (n: number) => (markers ? <Marker n={n} /> : null);
   return (
     <figure
       className={`relative w-full overflow-hidden rounded-chip border border-border bg-surface shadow-card ${clipped ? "max-w-md" : "max-w-2xl"}`}
@@ -43,7 +59,10 @@ export function QuotePaper({
             <p className="text-lg font-semibold text-primary">{model.title}</p>
             <p>{model.numberLine}</p>
             <p>{model.dateLine}</p>
-            <p className="text-muted-foreground">{model.validityLine}</p>
+            <p className="text-muted-foreground">
+              {model.validityLine}
+              {mark(2)}
+            </p>
           </div>
         </div>
 
@@ -106,19 +125,31 @@ export function QuotePaper({
                 i === last ? "rounded-chip bg-primary-softer py-1 font-semibold" : ""
               }`}
             >
-              <dt>{name}</dt>
+              <dt>
+                {name}
+                {i === 1 && !model.vatExempt && mark(1)}
+              </dt>
               <dd className="whitespace-nowrap">{value}</dd>
             </div>
           ))}
         </dl>
 
         <div>
-          <p className="font-semibold">{t.scheduleTitle}</p>
+          <p className="font-semibold">
+            {t.scheduleTitle}
+            {mark(3)}
+          </p>
           {model.scheduleLines.map((line, i) => (
             <p key={i}>• {line}</p>
           ))}
           {model.scheduleNote && <p>{model.scheduleNote}</p>}
         </div>
+        {model.note && (
+          <p>
+            {model.note}
+            {mark(4)}
+          </p>
+        )}
         <div className="text-muted-foreground">
           {model.mentions.map((mention, i) => (
             <p key={i}>{mention}</p>

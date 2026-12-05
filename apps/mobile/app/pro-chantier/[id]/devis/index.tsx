@@ -2,6 +2,8 @@ import {
   allowedVatRates,
   belowMarginAlert,
   blockingDraftLines,
+  changeQuoteVat,
+  quoteVatBp,
   verifiedOrigin,
   formatRateBp,
   type LibraryQuoteLine,
@@ -16,7 +18,7 @@ import {
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
-import { FileText, Headset, Plus, Save, Sparkles } from "lucide-react-native";
+import { ChevronRight, FileText, Headset, Plus, Save, Sparkles } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -61,6 +63,7 @@ import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proQuote;
 const td = fr.proQuoteDraft;
+const tv = fr.proQuote.quoteVat;
 const { colors, font, radius, spacing } = theme;
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 
@@ -139,6 +142,12 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   // Brouillon ouvert tel quel : pas encore enregistré, il doit pouvoir l'être sans retouche. Ce
   // n'est pas une modification à perdre (il reste prêt en base), d'où un état à part de `dirty`.
   const [autoToSave, setAutoToSave] = useState(Boolean(draft.fromAutoDraft));
+  // « TVA du devis » (F-236, lot 95) : taux de tout le devis, choisi dans une feuille.
+  const [quoteVat, setQuoteVat] = useState(() =>
+    quoteVatBp(draft.lines, allowedVatRates(draft.assujettiTva), draft.proposedVatBp ?? null),
+  );
+  const [vatSheet, setVatSheet] = useState(false);
+  const [vatChoice, setVatChoice] = useState(quoteVat);
 
   const plain = lines.map(withoutKey);
   const costs = lines.map(lineCost);
@@ -156,8 +165,27 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   const totals = quoteTotals(plain);
   const blocking = blockingDraftLines(lines);
   const rates = allowedVatRates(draft.assujettiTva);
-  // Taux proposé : celui de la dernière ligne, sinon le taux normal (ou 0 % en franchise).
-  const defaultVat = plain.at(-1)?.vatRateBp ?? rates.at(-1) ?? 0;
+  // Taux d'une nouvelle ligne : la TVA du devis (ou 0 % en franchise).
+  const defaultVat = rates.includes(quoteVat) ? quoteVat : (rates.at(-1) ?? 0);
+
+  /** Les lignes au taux du devis suivent ; celles changées à la main gardent le leur. */
+  function applyVat() {
+    setVatSheet(false);
+    if (vatChoice === quoteVat) return;
+    const result = changeQuoteVat(lines, quoteVat, vatChoice);
+    setLines(result.lines);
+    setQuoteVat(vatChoice);
+    if (result.changed > 0) {
+      setNotice(
+        [
+          tv.changed(result.changed, vatLabel(vatChoice)),
+          result.kept > 0 ? tv.kept(result.kept) : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+    }
+  }
   // Acompte prévu : échéancier par défaut de l'artisan (modifiable à l'étape « Envoi »).
   const deposit = paymentSchedule(totals.totalTtcCents, draft.defaultDeposit).find(
     (tranche) => tranche.trigger === "signature",
@@ -481,6 +509,26 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
 
       <ExampleLock locked={example}>
         <FicheCard padding={0} gap={0}>
+          {rates.length > 1 ? (
+            <Pressable
+              role="button"
+              aria-label={tv.open(vatLabel(quoteVat))}
+              onPress={() => {
+                setVatChoice(quoteVat);
+                setVatSheet(true);
+              }}
+              style={({ pressed }) => [styles.vatRow, pressed && styles.addPressed]}
+            >
+              <View style={styles.vatText}>
+                <Text style={styles.vatTitle}>{tv.title}</Text>
+                {tv.options[quoteVat] ? (
+                  <Text style={styles.count}>{tv.options[quoteVat].title}</Text>
+                ) : null}
+              </View>
+              <Text style={styles.vatTitle}>{vatLabel(quoteVat)}</Text>
+              <ChevronRight size={18} color={colors["muted-foreground"]} />
+            </Pressable>
+          ) : null}
           <View style={styles.linesHead}>
             <CardHeading
               title={t.lines}
@@ -512,6 +560,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
                   sourceMissing={line.origin?.source === "a_chiffrer"}
                   estimated={line.origin?.estimated ?? false}
                   assujettiTva={draft.assujettiTva}
+                  otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
                   costCents={
                     example
                       ? undefined
@@ -599,6 +648,42 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
         </FicheCard>
       ) : null}
 
+      {/* Maquette du lot 95 : « Changer le taux pour tout le devis ». */}
+      <BottomSheet
+        visible={vatSheet}
+        onClose={() => setVatSheet(false)}
+        title={tv.title}
+        closeLabel={tv.close}
+      >
+        <Text style={styles.count}>{tv.sheetText}</Text>
+        <View role="radiogroup" aria-label={tv.title}>
+          {[...rates].reverse().map((rate) => {
+            const option = tv.options[rate];
+            const on = vatChoice === rate;
+            return (
+              <Pressable
+                key={rate}
+                role="radio"
+                aria-checked={on}
+                onPress={() => setVatChoice(rate)}
+                style={styles.vatOption}
+              >
+                <View style={[styles.radio, on && styles.radioOn]}>
+                  {on ? <View style={styles.radioDot} /> : null}
+                </View>
+                <View style={styles.vatText}>
+                  <Text style={styles.vatTitle}>
+                    {option ? `${vatLabel(rate)} · ${option.title}` : vatLabel(rate)}
+                  </Text>
+                  {option ? <Text style={styles.count}>{option.text}</Text> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Button label={tv.apply} onPress={applyVat} />
+      </BottomSheet>
+
       {/* Maquette « Dictez votre devis » : feuille au-dessus de l'éditeur. */}
       <BottomSheet
         visible={dictating}
@@ -636,6 +721,37 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   linesHead: { paddingHorizontal: spacing(4), paddingTop: spacing(4.5), paddingBottom: spacing(1) },
+  vatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(3.5),
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  vatText: { flex: 1, gap: 2 },
+  vatTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  vatOption: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing(3),
+    paddingVertical: spacing(3.5),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    marginTop: 1,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colors["border-strong"],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioOn: { borderColor: colors.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
   count: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
   separator: { borderTopWidth: 1, borderTopColor: colors.border },
   inset: { padding: spacing(4) },

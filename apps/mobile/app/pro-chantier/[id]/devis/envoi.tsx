@@ -1,9 +1,10 @@
 import {
-  QUOTE_VALIDITY_DAYS,
+  QUOTE_VALIDITY_CHOICES,
   formatRateBp,
   parisToday,
   paymentSchedule,
   paymentScheduleError,
+  quoteValidUntil,
 } from "@menao/core";
 import { messages, sendQuoteSchema } from "@menao/validation";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -11,6 +12,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { DateTimeFields } from "@/components/date-time-fields";
+import { Segmented } from "@/components/segmented";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { ScheduleBar, TrancheRow } from "@/components/pro/payment-schedule";
 import {
@@ -23,7 +25,7 @@ import {
 import { QuoteSteps } from "@/components/pro/quote-kit";
 import { CheckRow, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
-import { formatCents } from "@/lib/format";
+import { formatCents, formatCivilDay } from "@/lib/format";
 import { loadQuoteSendContext, sendQuote } from "@/lib/pro-quotes";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, celebrate } from "@/ui";
@@ -33,7 +35,7 @@ import { withTeamPermission } from "@/components/team-gate";
 const t = fr.proQuote;
 const s = t.send;
 const { colors, font, radius, spacing } = theme;
-type Field = "depositPercent" | "startPercent" | "startDate" | "durationDays";
+type Field = "depositPercent" | "startPercent" | "startDate" | "durationDays" | "validUntil";
 
 /** Lendemain d'une date AAAA-MM-JJ : premier jour de début possible. */
 const nextDay = (date: string) =>
@@ -55,6 +57,9 @@ function QuoteSendScreen() {
   const [saveDefault, setSaveDefault] = useState(false);
   const [startDate, setStartDate] = useState<string | null>(null);
   const [duration, setDuration] = useState("");
+  // Validité (F-236) : celle des réglages, une autre durée, ou une date choisie.
+  const [validity, setValidity] = useState<number | "autre" | null>(null);
+  const [otherDate, setOtherDate] = useState<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -70,6 +75,10 @@ function QuoteSendScreen() {
   const invalid = depositValue === "" || startValue === "" || paymentScheduleError(d, st) !== null;
   const tranches = paymentSchedule(ctx.totalTtcCents, invalid ? 0 : d, invalid ? 0 : st);
   const balanceError = invalid && d + st > 99 ? messages.scheduleNoBalance : null;
+  const today = parisToday();
+  const validityChoice = validity ?? ctx.data.validityDays;
+  const validUntil =
+    validityChoice === "autre" ? otherDate : quoteValidUntil(today, validityChoice);
 
   async function submit() {
     const parsed = sendQuoteSchema.safeParse({
@@ -78,6 +87,7 @@ function QuoteSendScreen() {
       saveDefault,
       startDate: startDate ?? "",
       durationDays: duration,
+      validUntil: validUntil ?? undefined,
     });
     if (!parsed.success) {
       const fields = z.flattenError(parsed.error).fieldErrors;
@@ -86,6 +96,7 @@ function QuoteSendScreen() {
         startPercent: fields.startPercent?.[0],
         startDate: fields.startDate?.[0],
         durationDays: fields.durationDays?.[0],
+        validUntil: fields.validUntil?.[0],
       });
       return;
     }
@@ -95,6 +106,7 @@ function QuoteSendScreen() {
     const result = await sendQuote(ctx.quoteId, parsed.data);
     setPending(false);
     if (result && "startDate" in result) return setErrors({ startDate: result.startDate });
+    if (result && "validUntil" in result) return setErrors({ validUntil: result.validUntil });
     if (result) return setFailure(result.error);
     // Moment de réussite (ADR 0197).
     celebrate(fr.moments.quoteSent);
@@ -105,7 +117,13 @@ function QuoteSendScreen() {
     <FicheScreen
       title={t.barTitle}
       footer={
-        <FicheButton label={s.submit} tall onPress={submit} loading={pending} disabled={invalid} />
+        <FicheButton
+          label={s.submit}
+          tall
+          onPress={submit}
+          loading={pending}
+          disabled={invalid || !validUntil}
+        />
       }
     >
       <QuoteSteps current="send" />
@@ -181,6 +199,52 @@ function QuoteSendScreen() {
       </FicheCard>
 
       <FicheCard padding={4}>
+        <CardHeading title={s.validityTitle} size={17} />
+        {validUntil ? (
+          <View style={styles.validity}>
+            <Text style={styles.strong}>{s.validUntil(formatCivilDay(validUntil))}</Text>
+            <Text style={styles.small}>
+              {validityChoice === "autre"
+                ? s.validityCustom
+                : validityChoice === ctx.data.validityDays
+                  ? s.validityFromSettings(s.validityLabel(validityChoice))
+                  : s.validityChosen(s.validityLabel(validityChoice))}
+            </Text>
+          </View>
+        ) : null}
+        <Segmented<number | "autre">
+          label={s.validityTitle}
+          options={[
+            ...QUOTE_VALIDITY_CHOICES.map((days) => ({
+              value: days as number | "autre",
+              label: s.validityLabel(days),
+            })),
+            { value: "autre", label: s.validityOther },
+          ]}
+          value={validityChoice}
+          onChange={(value) => {
+            setValidity(value);
+            setErrors((prev) => ({ ...prev, validUntil: undefined }));
+          }}
+        />
+        {validityChoice === "autre" ? (
+          <DateTimeFields
+            date={otherDate}
+            minDate={nextDay(today)}
+            dateLabel={s.validityDate}
+            onDate={(value) => {
+              setOtherDate(value);
+              setErrors((prev) => ({ ...prev, validUntil: undefined }));
+            }}
+            error={errors.validUntil}
+          />
+        ) : errors.validUntil ? (
+          <Text style={styles.error}>{errors.validUntil}</Text>
+        ) : null}
+        <Text style={styles.small}>{s.validityHint}</Text>
+      </FicheCard>
+
+      <FicheCard padding={4}>
         <CardHeading title={s.datesTitle} size={17} />
         <DateTimeFields
           date={startDate}
@@ -204,7 +268,6 @@ function QuoteSendScreen() {
           error={errors.durationDays}
         />
         <Text style={styles.small}>{s.datesHint}</Text>
-        <Text style={styles.small}>{s.validity(QUOTE_VALIDITY_DAYS)}</Text>
       </FicheCard>
 
       <FicheCard padding={4}>
@@ -229,6 +292,14 @@ function QuoteSendScreen() {
 const styles = StyleSheet.create({
   error: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.danger },
   total: { gap: spacing(1) },
+  validity: {
+    gap: 2,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    borderRadius: radius.input,
+    paddingVertical: spacing(2.5),
+    paddingHorizontal: spacing(3),
+  },
   totalLabel: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   totalValue: {
     fontFamily: font.display,

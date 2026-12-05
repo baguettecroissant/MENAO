@@ -7,6 +7,7 @@ import {
   quoteMargin,
   parisToday,
   quoteStartDateError,
+  quoteValidityError,
   type MoneyOverview,
   type PaymentKind,
   type VoiceLine,
@@ -77,6 +78,8 @@ export type QuoteDraft = {
   fromAutoDraft?: boolean;
   /** Brouillon de MENAO arrivé alors qu'un devis est déjà enregistré : à ajouter ou écarter. */
   autoDraft?: { lines: QuoteLineInput[]; costs: LineCost[] } | null;
+  /** TVA proposée par « Mes réglages de devis » (F-236) ; null : aucun taux proposé. */
+  proposedVatBp?: number | null;
 };
 
 /** « Marc Fabre · 06800 Cagnes-sur-Mer » à partir du détail du chantier. */
@@ -131,12 +134,17 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
   const pending = voiceDraftLines(voiceDraft?.lines);
   const chantier = parseArtisanChantierDetail(detail);
   const sorted = [...(draft?.quote_lines ?? [])].sort((a, b) => a.position - b.position);
-  const [{ costs, alertBp }, auto] = await Promise.all([
+  const [{ costs, alertBp }, auto, { data: presentation }] = await Promise.all([
     loadQuoteCosts(
       draft?.id ?? null,
       sorted.map((l) => l.position),
     ),
     chantier ? pendingDraftLines(chantier.id) : Promise.resolve(null),
+    supabase
+      .from("artisan_pricing_settings")
+      .select("default_vat_bp")
+      .eq("artisan_id", artisan.id)
+      .maybeSingle(),
   ]);
   const autoLines = auto?.map(({ unitCostCents, workId, origin, ...line }) => ({
     line: line as QuoteLineInput,
@@ -171,6 +179,7 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
     chantierTitle: chantier?.chantier.title ?? null,
     clientLine: chantier ? quoteClientLine(chantier) : null,
     defaultDeposit: artisan.default_deposit_percent,
+    proposedVatBp: presentation?.default_vat_bp ?? null,
   };
 }
 
@@ -381,6 +390,8 @@ export type SendQuoteInput = {
   saveDefault: boolean;
   startDate: string;
   durationDays: number;
+  /** Fin de validité choisie à l'envoi (F-236) ; absente : validité des réglages. */
+  validUntil?: string;
 };
 
 /**
@@ -391,7 +402,10 @@ export type SendQuoteInput = {
 export async function sendQuote(
   quoteId: string,
   input: SendQuoteInput,
-): Promise<{ startDate: string } | { error: string } | null> {
+): Promise<{ startDate: string } | { validUntil: string } | { error: string } | null> {
+  if (input.validUntil && quoteValidityError(input.validUntil, parisToday())) {
+    return { validUntil: messages.validUntilInvalid };
+  }
   const dateError = quoteStartDateError(input.startDate, parisToday());
   if (dateError) {
     return {
@@ -410,6 +424,7 @@ export async function sendQuote(
     p_duration_days: input.durationDays,
     p_save_default: input.saveDefault,
     p_start_percent: input.startPercent ?? 0,
+    ...(input.validUntil ? { p_valid_until: input.validUntil } : {}),
   });
   if (error) return { error: sqlError(error) };
   await supabase.functions.invoke("generate-pdf", { body: { quoteId } });

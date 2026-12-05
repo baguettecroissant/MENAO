@@ -1206,39 +1206,48 @@ export type Database = {
         Row: {
           artisan_id: string;
           auto_draft: boolean;
+          default_vat_bp: number | null;
           hour_cost_cents: number | null;
           hour_price_cents: number | null;
           library_onboarded_at: string | null;
           margin_alert_bp: number | null;
           price_max_age_months: number;
+          quote_note: string | null;
           seeded_at: string | null;
           supply_coef_bp: number;
           updated_at: string;
+          validity_days: number;
         };
         ComputedFields: never;
         Insert: {
           artisan_id: string;
           auto_draft?: boolean;
+          default_vat_bp?: number | null;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
           margin_alert_bp?: number | null;
           price_max_age_months?: number;
+          quote_note?: string | null;
           seeded_at?: string | null;
           supply_coef_bp?: number;
           updated_at?: string;
+          validity_days?: number;
         };
         Update: {
           artisan_id?: string;
           auto_draft?: boolean;
+          default_vat_bp?: number | null;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
           margin_alert_bp?: number | null;
           price_max_age_months?: number;
+          quote_note?: string | null;
           seeded_at?: string | null;
           supply_coef_bp?: number;
           updated_at?: string;
+          validity_days?: number;
         };
         Relationships: [
           {
@@ -9202,6 +9211,7 @@ export type Database = {
         Returns: undefined;
       };
       artisan_remove_logo: { Args: Record<PropertyKey, never>; Returns: string };
+      artisan_renew_quote: { Args: { p_quote_id: string }; Returns: string };
       artisan_reply_review: { Args: { p_reply: string; p_review_id: string }; Returns: undefined };
       artisan_report_expertise: {
         Args: { p_message: string; p_request_id: string; p_trade_code: string };
@@ -9298,6 +9308,7 @@ export type Database = {
           p_save_default?: boolean;
           p_start_date: string;
           p_start_percent?: number;
+          p_valid_until?: string;
         };
         Returns: string;
       };
@@ -9308,6 +9319,10 @@ export type Database = {
       };
       artisan_set_plan_trades: {
         Args: { p_tender_id: string; p_trades: string[] };
+        Returns: undefined;
+      };
+      artisan_set_quote_presentation: {
+        Args: { p_default_vat_bp: number; p_note: string; p_validity_days: number };
         Returns: undefined;
       };
       artisan_set_work_prices: { Args: { p_prices: Json }; Returns: undefined };
@@ -10622,7 +10637,8 @@ export type Database = {
         | "litige_ouvert"
         | "litige_resolu"
         | "litige_annule"
-        | "annulation";
+        | "annulation"
+        | "renouvellement_devis";
       chantier_status:
         | "demande_envoyee"
         | "rdv_planifie"
@@ -10978,6 +10994,7 @@ export const Constants = {
         "litige_resolu",
         "litige_annule",
         "annulation",
+        "renouvellement_devis",
       ],
       chantier_status: [
         "demande_envoyee",

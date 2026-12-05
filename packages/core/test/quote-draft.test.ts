@@ -358,3 +358,27 @@ describe("lecture en base", () => {
     expect(parseDraftLines("non")).toEqual([]);
   });
 });
+
+describe("TVA proposée des réglages (F-236)", () => {
+  it("le taux des réglages l'emporte sur celui des références", () => {
+    const lines = resolveDraftLines([raw({ ref: "B1" }), raw({ ref: "D1" })], refs, {
+      assujettiTva: true,
+      defaultVatBp: 550,
+    });
+    expect(lines.map((l) => l.vatRateBp)).toEqual([550, 550]);
+  });
+
+  it("taux inconnu ou franchise : comportement d'avant", () => {
+    const sans = resolveDraftLines([raw({ ref: "B1" })], refs, { assujettiTva: true });
+    const inconnu = resolveDraftLines([raw({ ref: "B1" })], refs, {
+      assujettiTva: true,
+      defaultVatBp: 800,
+    });
+    expect(inconnu.map((l) => l.vatRateBp)).toEqual(sans.map((l) => l.vatRateBp));
+    const franchise = resolveDraftLines([raw({ ref: "B1" })], refs, {
+      assujettiTva: false,
+      defaultVatBp: 1000,
+    });
+    expect(franchise.map((l) => l.vatRateBp)).toEqual([0]);
+  });
+});

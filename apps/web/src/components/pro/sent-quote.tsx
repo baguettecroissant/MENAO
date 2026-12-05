@@ -1,8 +1,10 @@
+import { parisToday } from "@menao/core";
 import type { Database } from "@menao/db";
 import { FileText } from "lucide-react";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
 import { DetailBlock } from "./detail";
+import { ExpiredQuoteActions } from "./expired-quote";
 
 const t = fr.pro.quote.sent;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -33,11 +35,17 @@ export function SentQuoteBlock({
   quote,
   deposit,
   invoice,
+  chantierId = null,
 }: {
   quote: SentQuote;
   deposit: DepositPayment | null;
   invoice: { id: string; numero: string } | null;
+  /** Chantier du devis : un devis expiré se renvoie depuis sa fiche (F-236). */
+  chantierId?: string | null;
 }) {
+  // Passé sa date de validité, le client ne peut plus signer (contrôlé aussi en base).
+  const expired =
+    quote.status === "envoye" && quote.valid_until !== null && quote.valid_until < parisToday();
   return (
     <DetailBlock
       icon={<FileText />}
@@ -64,7 +72,19 @@ export function SentQuoteBlock({
           {t.sentOn(formatDay(quote.sent_at), formatDay(quote.valid_until))}
         </p>
       )}
-      {quote.status === "envoye" && <p className="text-sm">{t.waiting}</p>}
+      {quote.status === "envoye" && !expired && <p className="text-sm">{t.waiting}</p>}
+      {expired && quote.valid_until && (
+        <div className="flex flex-col gap-2 rounded-input border border-warning/30 bg-warning-soft/40 p-3">
+          <p className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold">{t.expiredTitle}</span>
+            <span className="rounded-chip bg-warning-soft px-2 py-0.5 text-xs font-bold text-warning">
+              {t.expiredOn(formatDay(quote.valid_until))}
+            </span>
+          </p>
+          <p className="text-sm text-muted-foreground">{t.expiredText}</p>
+          {chantierId && <ExpiredQuoteActions quoteId={quote.id} chantierId={chantierId} />}
+        </div>
+      )}
       {quote.status === "signe" && quote.signed_at && (
         <p className="text-sm font-medium text-success">{t.signed(formatDay(quote.signed_at))}</p>
       )}

@@ -1,5 +1,11 @@
 import "server-only";
-import { formatCoefficient, type QuoteLineType, type QuoteUnit } from "@menao/core";
+import {
+  DEFAULT_DEPOSIT_PERCENT,
+  QUOTE_VALIDITY_DAYS,
+  formatCoefficient,
+  type QuoteLineType,
+  type QuoteUnit,
+} from "@menao/core";
 import { planRights } from "@/lib/artisan/plan-rights";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -31,14 +37,31 @@ export type QuoteSettingsView = {
     coef: string;
     alertBp: number | null;
   };
+  /** Onglet « Présentation » (F-236, ADR 0434) : ce que les clients lisent sur chaque devis. */
+  presentation: {
+    /** Franchise en base de TVA : pas de choix de taux. */
+    vatExempt: boolean;
+    defaultVatBp: number | null;
+    validityDays: number;
+    note: string;
+    depositPercent: number;
+    startPercent: number;
+    /** Nom de l'entreprise, pour l'aperçu. */
+    companyName: string;
+  };
 };
 
-export async function loadQuoteSettingsView(supabase: Client): Promise<QuoteSettingsView> {
-  const [rights, { data: s }, { count }, { data: lines }] = await Promise.all([
+export async function loadQuoteSettingsView(
+  supabase: Client,
+  artisanId: string,
+): Promise<QuoteSettingsView> {
+  const [rights, { data: s }, { count }, { data: lines }, { data: artisan }] = await Promise.all([
     planRights(supabase),
     supabase
       .from("artisan_pricing_settings")
-      .select("auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp")
+      .select(
+        "auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, default_vat_bp, validity_days, quote_note",
+      )
       .maybeSingle(),
     supabase.from("artisan_works").select("id", { count: "exact", head: true }),
     supabase
@@ -47,6 +70,11 @@ export async function loadQuoteSettingsView(supabase: Client): Promise<QuoteSett
         "designation, line_type, unit, quantity_milli, unit_price_ht_cents, unit_cost_cents, active",
       )
       .order("position"),
+    supabase
+      .from("artisans")
+      .select("raison_sociale, assujetti_tva, default_deposit_percent, default_start_percent")
+      .eq("id", artisanId)
+      .maybeSingle(),
   ]);
   return {
     allowed: rights.quoteDraft,
@@ -66,6 +94,15 @@ export async function loadQuoteSettingsView(supabase: Client): Promise<QuoteSett
       hourPriceCents: s?.hour_price_cents ?? null,
       coef: formatCoefficient(s?.supply_coef_bp ?? 10_000),
       alertBp: s?.margin_alert_bp ?? null,
+    },
+    presentation: {
+      vatExempt: artisan?.assujetti_tva === false,
+      defaultVatBp: s?.default_vat_bp ?? null,
+      validityDays: s?.validity_days ?? QUOTE_VALIDITY_DAYS,
+      note: s?.quote_note ?? "",
+      depositPercent: artisan?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
+      startPercent: artisan?.default_start_percent ?? 0,
+      companyName: artisan?.raison_sociale ?? "",
     },
   };
 }

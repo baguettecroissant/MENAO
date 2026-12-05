@@ -37,6 +37,7 @@ export function LineCard({
   sourceMissing = false,
   estimated = false,
   assujettiTva,
+  otherVat = false,
   costCents,
   onEdit,
   onDelete,
@@ -51,6 +52,8 @@ export function LineCard({
   /** Quantité estimée d'après la demande. */
   estimated?: boolean;
   assujettiTva: boolean;
+  /** Taux différent de la TVA du devis (F-236) : en violet. */
+  otherVat?: boolean;
   /** Coût de la ligne (privé, ADR 0294) ; undefined : marge masquée, null : coût inconnu. */
   costCents?: number | null;
   onEdit: () => void;
@@ -77,7 +80,12 @@ export function LineCard({
         <Text style={styles.designation}>{line.designation}</Text>
         {line.description ? <Text style={styles.description}>{line.description}</Text> : null}
         <Text style={styles.amount}>
-          {assujettiTva ? `${amount} · ${t.vat} ${vatLabel(line.vatRateBp)}` : amount}
+          {amount}
+          {assujettiTva ? (
+            <Text style={otherVat ? styles.otherVat : undefined}>
+              {` · ${t.vat} ${vatLabel(line.vatRateBp)}`}
+            </Text>
+          ) : null}
         </Text>
       </View>
       <View style={styles.side}>
@@ -145,6 +153,7 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   amount: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
+  otherVat: { fontFamily: font.semibold, color: colors.violet },
   side: { alignItems: "flex-end", gap: spacing(1) },
   total: {
     fontFamily: font.display,
