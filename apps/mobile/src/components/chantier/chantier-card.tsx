@@ -1,10 +1,4 @@
-import {
-  chantierStepIndex,
-  clientChantierAction,
-  isChantierFinished,
-  nextIntervention,
-  type ChantierStatus,
-} from "@menao/core";
+import { clientChantierAction, isChantierFinished, type ChantierStatus } from "@menao/core";
 import { router } from "expo-router";
 import { MapPin } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -12,15 +6,7 @@ import { fr } from "@/i18n/fr";
 import { chantierAddress, type ClientChantier } from "@/lib/chantiers";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
-import {
-  ActionCard,
-  ChantierCover,
-  ChantierStepper,
-  NextInterventionCard,
-  PersonRow,
-  StatusPill,
-  chantierTag,
-} from "./parts";
+import { ChantierCover, StatusPill, chantierTag } from "./parts";
 
 const { colors, font, radius, spacing } = theme;
 
@@ -49,7 +35,7 @@ export const actionOf = (c: ClientChantier) =>
     startStatus: c.start_payment_status,
   });
 
-const open = (c: ClientChantier) =>
+const open = (c: Pick<ClientChantier, "chantier_id">) =>
   router.push({ pathname: "/chantier/[id]", params: { id: c.chantier_id } });
 
 /**
@@ -63,71 +49,17 @@ export const rehire = (c: Pick<ClientChantier, "artisan_id" | "chantier_id" | "a
   });
 
 /**
- * Carte d'un chantier en cours (maquette « Mes chantiers ») : photo, état, titre, adresse,
- * stepper, artisan, puis l'action attendue ou la prochaine intervention.
+ * Carte d'un chantier terminé, annulé ou au devis refusé. Chantier clôturé sans avis : « Donner
+ * mon avis » d'abord, puis « Redemander un devis ».
  */
-export function ChantierCard({
-  c,
-  photoUrl,
-  avatarUrl,
-}: {
-  c: ClientChantier;
-  photoUrl: string | null;
-  avatarUrl: string | null;
-}) {
-  const status = c.status as ChantierStatus;
-  const step = chantierStepIndex(status);
-  const action = actionOf(c);
-  const next = nextIntervention({ status, appointmentAt: c.appointment_at, startAt: c.start_at });
-  const tag = tagOf(c);
-  return (
-    <View style={styles.card}>
-      <Pressable role="link" onPress={() => open(c)} aria-label={c.title}>
-        <ChantierCover url={photoUrl} trade={c.trade_label} />
-        <View style={styles.body}>
-          <StatusPill {...tag} />
-          <Text style={styles.title}>{c.title}</Text>
-          {addressOf(c) && (
-            <View style={styles.address}>
-              <MapPin size={14} color={colors["muted-foreground"]} />
-              <Text style={styles.meta}>{addressOf(c)}</Text>
-            </View>
-          )}
-          {c.description ? (
-            <Text style={styles.meta} numberOfLines={3}>
-              {c.description}
-            </Text>
-          ) : null}
-          {step !== null && (
-            <View style={styles.stepper}>
-              <ChantierStepper current={step} />
-            </View>
-          )}
-        </View>
-      </Pressable>
-      <View style={styles.side}>
-        <PersonRow name={c.artisan_name} detail={c.trade_label} photoUrl={avatarUrl} />
-        {action ? (
-          <ActionCard
-            action={action}
-            totalTtcCents={c.quote_total_ttc_cents}
-            chantierId={c.chantier_id}
-          />
-        ) : next ? (
-          <NextInterventionCard next={next} />
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-/** Carte d'un chantier terminé, annulé ou au devis refusé. */
 export function FinishedChantierCard({
   c,
   photoUrl,
+  reviewPending = false,
 }: {
   c: ClientChantier;
   photoUrl: string | null;
+  reviewPending?: boolean;
 }) {
   return (
     <Pressable role="link" onPress={() => open(c)} style={styles.finished}>
@@ -152,6 +84,12 @@ export function FinishedChantierCard({
           <Text style={styles.meta}>{c.artisan_name}</Text>
         )}
         <StatusPill {...tagOf(c)} />
+        {reviewPending ? (
+          <LinkText
+            label={fr.chantier.reviewInvite.cta(c.artisan_name)}
+            onPress={() => router.push(`/chantier/${c.chantier_id}/avis`)}
+          />
+        ) : null}
         {c.status === "cloture" ? (
           <LinkText label={fr.chantier.rehire(c.artisan_name)} onPress={() => rehire(c)} />
         ) : isChantierFinished(c.status as ChantierStatus) ? (
@@ -168,16 +106,6 @@ export function FinishedChantierCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    overflow: "hidden",
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    boxShadow: "0 1px 3px rgba(17, 23, 40, 0.06)",
-  },
-  body: { gap: spacing(2.5), padding: spacing(4) },
-  title: { fontFamily: font.display, fontSize: 18, lineHeight: 24, color: colors.foreground },
   address: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
   meta: {
     flexShrink: 1,
@@ -185,14 +113,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: colors["muted-foreground"],
-  },
-  stepper: { paddingTop: spacing(2) },
-  side: {
-    gap: spacing(3),
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.background,
-    padding: spacing(4),
   },
   finished: {
     flexDirection: "row",

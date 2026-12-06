@@ -107,11 +107,14 @@ export function LogementScreen({ kind }: { kind: LogementKind }) {
               [1, colors.surface],
             ]}
           />
-          <HouseIllustration
-            width={96}
-            stroke={LOGEMENT_COLORS.fg}
-            fill="rgba(124, 58, 237, 0.08)"
-          />
+          {/* Dans une vue : sur le web, un <svg> seul passait sous le dégradé (positionné). */}
+          <View>
+            <HouseIllustration
+              width={96}
+              stroke={LOGEMENT_COLORS.fg}
+              fill="rgba(124, 58, 237, 0.08)"
+            />
+          </View>
           <Text style={styles.introText}>{kind === "principale" ? t.lead : t.secondaryLead}</Text>
         </View>
         {logements === null ? <Notice tone="error">{t.unavailable}</Notice> : null}

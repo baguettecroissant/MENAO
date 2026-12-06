@@ -1279,9 +1279,7 @@ export const fr = {
     },
     ttc: (amount: string) => `${amount} TTC`,
     moreTodos: (n: number) =>
-      n === 1
-        ? "Et 1 autre chose à faire, sur vos chantiers."
-        : `Et ${n} autres choses à faire, sur vos chantiers.`,
+      n === 1 ? "Voir 1 autre chose à faire" : `Voir ${n} autres choses à faire`,
     // Carte d'un chantier : jauge en quatre étapes, artisan, prochain passage.
     gauge: {
       devis: "Devis",
@@ -1307,7 +1305,6 @@ export const fr = {
       title: "Mes artisans",
       lead: "Les artisans avec qui vous avez travaillé : redemandez-leur un devis ou écrivez-leur.",
       line: (title: string, state: string) => `${title} · ${state}`,
-      notRated: "Vous ne l'avez pas encore noté",
       rated: (stars: number) => `Votre note : ${stars} / 5`,
       rehire: "Redemander un devis",
       emptyTitle: "Vos artisans apparaîtront ici",
@@ -1983,8 +1980,17 @@ export const fr = {
     },
     verificationHint:
       "L'équipe MENAO vérifie votre demande avant de la transmettre à l'artisan : vous serez prévenu de sa réponse.",
-    timeLeft: (h: number, m: number) =>
-      `Réponse attendue sous ${h} h ${String(m).padStart(2, "0")}`,
+    // Plus d'un jour : en jours arrondis ; sinon en heures, puis en minutes.
+    timeLeft: (h: number, m: number) => {
+      if (h >= 24) {
+        const days = Math.round((h + m / 60) / 24);
+        return `Réponse attendue d'ici ${days} jour${days > 1 ? "s" : ""}`;
+      }
+      if (h >= 1) return `Réponse attendue d'ici ${h} h`;
+      return `Réponse attendue d'ici ${Math.max(m, 1)} min`;
+    },
+    slotsWaiting: (artisan: string) =>
+      `${artisan} vous propose des créneaux : choisissez-en un dans «\u00a0Rendez-vous à choisir\u00a0».`,
     yourArtisans: "Vos artisans",
     chooseAnother: "Choisir un autre artisan",
     cancelledByArtisan: "L'artisan a annulé le rendez-vous.",
@@ -4531,7 +4537,6 @@ export const fr = {
     subtitle: "Devis signés, factures et procès-verbaux de vos chantiers.",
     empty: "Vos documents (devis signés, factures, PV de réception) apparaîtront ici.",
     error: "Vos documents n'ont pas pu être chargés. Tirez vers le bas pour réessayer.",
-    kinds: { devis: "Devis", facture: "Facture", pv: "PV" },
     count: (n: number) => (n <= 1 ? `${n} document` : `${n} documents`),
   },
   /** Bouton (+) de l'artisan (ADR 0084) : actions rapides et choix du chantier. */

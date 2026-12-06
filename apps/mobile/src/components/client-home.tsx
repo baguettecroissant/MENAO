@@ -9,25 +9,21 @@ import { router } from "expo-router";
 import {
   Building2,
   ChevronRight,
-  ClipboardCheck,
   Clock,
-  CreditCard,
-  FilePen,
   FileSearch,
   Flower2,
   Leaf,
   MessageCircle,
-  ShieldCheck,
   Snowflake,
-  Star,
   Sun,
   type LucideIcon,
 } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import {
   ClientChantierCard,
+  TODO_ICONS,
   openTodo,
   todoAmount,
   type HomeTodo,
@@ -43,51 +39,25 @@ import {
   TradeRow,
 } from "@/components/home-kit";
 import { GroupTitle, ListGroup, ListRow } from "@/components/list-kit";
-import { FicheCard } from "@/components/pro/fiche-kit";
 import { ProgressBar } from "@/components/pro/tools-kit";
 import { PushPrompt } from "@/components/push-prompt";
+import { SlotProposals } from "@/components/slot-proposals";
 import { fr } from "@/i18n/fr";
+import { projectTitles } from "@/lib/chantiers";
 import { loadClientHome, type ClientHome } from "@/lib/client-home";
 import { tradePhotoUrl } from "@/lib/client-space";
-import {
-  formatCents,
-  formatCentsWhole,
-  formatDateNumeric,
-  formatDayMonthShort,
-  formatMonthName,
-  formatTime,
-} from "@/lib/format";
+import { formatCents, formatCentsWhole, formatDateNumeric, formatMonthName } from "@/lib/format";
 import { openTab } from "@/lib/navigation";
-import { chooseSlot } from "@/lib/requests";
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
-import {
-  Body,
-  Chip,
-  LinkText,
-  Notice,
-  Skeleton,
-  Tappable,
-  celebrate,
-  useCountUp,
-  useReveal,
-} from "@/ui";
+import { LinkText, Notice, Skeleton, Tappable, useCountUp, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.clientSpace;
 const d = fr.home.dashboard;
+/** Choses à faire montrées en cartes jaunes ; au-delà, lien vers l'onglet « Chantiers ». */
+const SHOWN_TODOS = 3;
 const { colors, font, radius, spacing } = theme;
-
-/** Icône de la chose à faire, blanche sur le carré ambré de la carte jaune. */
-const TODO_ICONS: Record<HomeTodo["kind"], LucideIcon> = {
-  signer_devis: FilePen,
-  payer_acompte: CreditCard,
-  payer_demarrage: CreditCard,
-  valider_reception: ClipboardCheck,
-  confirmer_levee: ShieldCheck,
-  payer_solde: CreditCard,
-  donner_avis: Star,
-};
 
 /** Icône de la saison, devant « Idées pour {mois} » (janvier = 0). */
 const SEASON_ICONS: readonly LucideIcon[] = [
@@ -309,28 +279,29 @@ function DraftRow({ home }: { home: ClientHome }) {
 }
 
 /**
- * Particulier avec des chantiers ou des demandes : la chose à faire en tête (carte jaune), trois
+ * Particulier avec des chantiers ou des demandes : les choses à faire en tête (cartes jaunes, trois
+ * au plus, puis un lien vers l'onglet « Chantiers »), trois
  * chiffres, les rendez-vous proposés à accepter en un toucher et les chantiers en cours.
  */
 function ActiveContent({ home }: { home: ClientHome }) {
   const { mine } = home;
-  const [slotError, setSlotError] = useState<string | null>(null);
   const todoByChantier = new Map(home.todos.map((todo) => [todo.row.c.chantier_id, todo]));
   const photoOf = (path: string | null) => (path ? (mine.photoByPath.get(path) ?? null) : null);
-  const first = home.todos[0];
-
-  /** Accepter en un toucher (ADR 0222) : un toucher fixe le rendez-vous. */
-  async function choose(proposalId: string, slot: string) {
-    setSlotError(null);
-    const result = await chooseSlot(proposalId, slot);
-    if ("error" in result) return setSlotError(result.error);
-    celebrate(fr.moments.appointment);
-    router.push(`/chantier/${result.chantierId}`);
-  }
+  const shown = home.todos.slice(0, SHOWN_TODOS);
+  const more = home.todos.length - shown.length;
 
   return (
     <View style={styles.active}>
-      {first ? <TodoCard todo={first} more={home.todos.length - 1} /> : null}
+      {shown.length > 0 ? (
+        <View style={styles.stackTight}>
+          {shown.map((todo) => (
+            <TodoCard key={`${todo.kind}-${todo.row.c.chantier_id}`} todo={todo} />
+          ))}
+          {more > 0 ? (
+            <LinkText label={t.moreTodos(more)} onPress={() => openTab("/chantiers")} />
+          ) : null}
+        </View>
+      ) : null}
       {mine.chantiers.length > 0 ? (
         <Figures
           active={home.figures.active}
@@ -339,27 +310,7 @@ function ActiveContent({ home }: { home: ClientHome }) {
         />
       ) : null}
 
-      {home.proposals.length > 0 ? (
-        <>
-          <GroupTitle title={fr.myChantiers.slots.title} count={home.proposals.length} />
-          {slotError ? <Notice tone="error">{slotError}</Notice> : null}
-          {home.proposals.map((p) => (
-            <FicheCard key={p.id} padding={4} gap={0}>
-              <Text style={styles.slotsFrom}>{fr.myChantiers.slots.from(p.artisan)}</Text>
-              <View style={styles.slotsChips}>
-                {p.slots.map((iso) => (
-                  <Chip
-                    key={iso}
-                    label={fr.proAppointment.suggestion(formatDayMonthShort(iso), formatTime(iso))}
-                    onPress={() => choose(p.id, iso)}
-                  />
-                ))}
-              </View>
-              <Body muted>{fr.myChantiers.slots.hint}</Body>
-            </FicheCard>
-          ))}
-        </>
-      ) : null}
+      <SlotProposals proposals={home.proposals} projectTitle={projectTitles(mine.requests)} />
 
       {home.active.length > 0 ? (
         <>
@@ -382,7 +333,7 @@ function ActiveContent({ home }: { home: ClientHome }) {
 }
 
 /** Carte jaune de la chose à faire, en tête de l'accueil. */
-function TodoCard({ todo, more }: { todo: HomeTodo; more: number }) {
+function TodoCard({ todo }: { todo: HomeTodo }) {
   const Icon = TODO_ICONS[todo.kind];
   const amount = todoAmount(todo);
   const title = t.todo[todo.kind](todo.row.c.artisan_name);
@@ -397,36 +348,33 @@ function TodoCard({ todo, more }: { todo: HomeTodo; more: number }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <View style={styles.stackTight}>
-      <Tappable
-        role="link"
-        aria-label={`${title}, ${detail}`}
-        onPress={() => openTodo(todo)}
-        scaleTo={0.985}
-        style={styles.todo}
-      >
-        <LinearFill
-          horizontal
-          stops={[
-            [0, CLIENT_TODO_COLORS.from],
-            [1, colors.surface],
-          ]}
-        />
-        <View style={styles.todoIcon}>
-          <Icon size={18} strokeWidth={2.2} color={colors["primary-foreground"]} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={styles.todoTitle} numberOfLines={2}>
-            {title}
-          </Text>
-          <Text style={styles.todoDetail} numberOfLines={1}>
-            {detail}
-          </Text>
-        </View>
-        <ChevronRight size={18} color={colors.foreground} />
-      </Tappable>
-      {more > 0 ? <Text style={styles.more}>{t.moreTodos(more)}</Text> : null}
-    </View>
+    <Tappable
+      role="link"
+      aria-label={`${title}, ${detail}`}
+      onPress={() => openTodo(todo)}
+      scaleTo={0.985}
+      style={styles.todo}
+    >
+      <LinearFill
+        horizontal
+        stops={[
+          [0, CLIENT_TODO_COLORS.from],
+          [1, colors.surface],
+        ]}
+      />
+      <View style={styles.todoIcon}>
+        <Icon size={18} strokeWidth={2.2} color={colors["primary-foreground"]} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.todoTitle} numberOfLines={2}>
+          {title}
+        </Text>
+        <Text style={styles.todoDetail} numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+      <ChevronRight size={18} color={colors.foreground} />
+    </Tappable>
   );
 }
 
@@ -549,12 +497,6 @@ const styles = StyleSheet.create({
   },
   todoTitle: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
   todoDetail: { fontFamily: font.regular, fontSize: 12.5, color: colors.label },
-  more: {
-    paddingHorizontal: spacing(1),
-    fontFamily: font.regular,
-    fontSize: 12.5,
-    color: colors["muted-foreground"],
-  },
   figures: { flexDirection: "row", gap: spacing(2.5) },
   figure: {
     flex: 1,
@@ -577,11 +519,4 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: colors["muted-foreground"],
   },
-  slotsFrom: {
-    fontFamily: font.semibold,
-    fontSize: 15,
-    color: colors["primary-strong"],
-    marginBottom: spacing(2),
-  },
-  slotsChips: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2), marginBottom: spacing(2) },
 });

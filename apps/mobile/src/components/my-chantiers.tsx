@@ -4,16 +4,18 @@ import { FileText, HardHat } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChantierCard, FinishedChantierCard } from "@/components/chantier/chantier-card";
+import { FinishedChantierCard } from "@/components/chantier/chantier-card";
 import { RequestGroup } from "@/components/chantier/request-group";
+import { ClientChantierCard } from "@/components/client-chantier-card";
 import { GroupTitle } from "@/components/list-kit";
 import { CardHeading, FicheCard, FicheTag } from "@/components/pro/fiche-kit";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
-import { artisanAvatar, loadMyChantiers, type MyChantiers } from "@/lib/chantiers";
-import { chooseSlot, loadSlotProposals, type SlotProposal } from "@/lib/requests";
-import { formatDateNumeric, formatDayMonthShort, formatTime } from "@/lib/format";
-import { Body, Chip, LinkText, Notice, ScreenSkeleton, celebrate } from "@/ui";
+import { SlotProposals } from "@/components/slot-proposals";
+import { projectTitles } from "@/lib/chantiers";
+import { loadClientHome, type ClientHome } from "@/lib/client-home";
+import { formatDateNumeric } from "@/lib/format";
+import { Body, LinkText, Notice, ScreenSkeleton } from "@/ui";
 import { theme } from "@/ui/theme";
 import { EmptyState } from "@/components/empty-state";
 
@@ -27,25 +29,12 @@ const { colors, font, radius, spacing } = theme;
  * (lot 11) : titres de groupe avec leur nombre, cartes blanches bordées, pastilles d'état.
  */
 export function MyChantiersScreen() {
-  const [data, setData] = useState<MyChantiers | null | undefined>(undefined);
+  // Mêmes données que l'accueil (F-239) : choses à faire, avis à donner, métiers, créneaux.
+  const [home, setHome] = useState<ClientHome | null | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
-
-  const [proposals, setProposals] = useState<SlotProposal[]>([]);
-  const [slotError, setSlotError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const [chantiers, slots] = await Promise.all([loadMyChantiers(), loadSlotProposals()]);
-    setData(chantiers);
-    setProposals(slots);
+    setHome(await loadClientHome());
   }, []);
-
-  /** Accepter en un toucher (ADR 0222) : un toucher fixe le rendez-vous. */
-  async function choose(proposalId: string, slot: string) {
-    setSlotError(null);
-    const result = await chooseSlot(proposalId, slot);
-    if ("error" in result) return setSlotError(result.error);
-    celebrate(fr.moments.appointment);
-    router.push(`/chantier/${result.chantierId}`);
-  }
   // Rechargé à chaque retour sur l'onglet (demande annulée, devis signé sur le site…).
   useFocusEffect(
     useCallback(() => {
@@ -53,7 +42,10 @@ export function MyChantiersScreen() {
     }, [load]),
   );
 
-  if (data === undefined) return <ScreenSkeleton />;
+  if (home === undefined) return <ScreenSkeleton />;
+  const data = home?.mine ?? null;
+  const proposals = home?.proposals ?? [];
+  const todoByChantier = new Map((home?.todos ?? []).map((todo) => [todo.row.c.chantier_id, todo]));
   const chantiers = data?.chantiers ?? [];
   const requests = data?.requests ?? [];
   const active = chantiers.filter((c) => !isChantierFinished(c.status as ChantierStatus));
@@ -117,30 +109,7 @@ export function MyChantiersScreen() {
 
         {data === null && <Notice tone="error">{t.error}</Notice>}
 
-        {proposals.length > 0 && (
-          <View style={styles.slots}>
-            <GroupTitle title={t.slots.title} count={proposals.length} />
-            {slotError ? <Notice tone="error">{slotError}</Notice> : null}
-            {proposals.map((p) => (
-              <FicheCard key={p.id} padding={4} gap={0}>
-                <Text style={styles.slotsFrom}>{t.slots.from(p.artisan)}</Text>
-                <View style={styles.slotsChips}>
-                  {p.slots.map((iso) => (
-                    <Chip
-                      key={iso}
-                      label={fr.proAppointment.suggestion(
-                        formatDayMonthShort(iso),
-                        formatTime(iso),
-                      )}
-                      onPress={() => choose(p.id, iso)}
-                    />
-                  ))}
-                </View>
-                <Body muted>{t.slots.hint}</Body>
-              </FicheCard>
-            ))}
-          </View>
-        )}
+        <SlotProposals proposals={proposals} projectTitle={projectTitles(requests)} />
 
         {empty && data !== null ? (
           <EmptyState illustration="demandes" title={t.empty}>
@@ -154,11 +123,12 @@ export function MyChantiersScreen() {
               <EmptyState illustration="chantiers">{t.noActive}</EmptyState>
             ) : (
               active.map((c) => (
-                <ChantierCard
+                <ClientChantierCard
                   key={c.chantier_id}
                   c={c}
                   photoUrl={photoOf(c.photo_path)}
-                  avatarUrl={artisanAvatar(c.artisan_avatar_path)}
+                  tradeCode={home?.tradeCodes[c.project_id] ?? null}
+                  todo={todoByChantier.get(c.chantier_id) ?? null}
                 />
               ))
             )}
@@ -172,6 +142,7 @@ export function MyChantiersScreen() {
                 photoUrl={data?.photoByProject.get(projectId) ?? null}
                 now={now}
                 cancelledByClient={data?.cancelledByClient ?? new Set()}
+                slotsWaiting={new Set(proposals.map((p) => p.requestId))}
                 chantier={data?.chantierOf.get(projectId) ?? null}
               />
             ))}
@@ -207,7 +178,12 @@ export function MyChantiersScreen() {
           <>
             <GroupTitle title={t.finished} count={finished.length} />
             {finished.map((c) => (
-              <FinishedChantierCard key={c.chantier_id} c={c} photoUrl={photoOf(c.photo_path)} />
+              <FinishedChantierCard
+                key={c.chantier_id}
+                c={c}
+                photoUrl={photoOf(c.photo_path)}
+                reviewPending={todoByChantier.get(c.chantier_id)?.kind === "donner_avis"}
+              />
             ))}
           </>
         ) : null}
@@ -217,14 +193,6 @@ export function MyChantiersScreen() {
 }
 
 const styles = StyleSheet.create({
-  slots: { gap: spacing(3) },
-  slotsFrom: {
-    fontFamily: font.semibold,
-    fontSize: 15,
-    color: colors["primary-strong"],
-    marginBottom: spacing(2),
-  },
-  slotsChips: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2), marginBottom: spacing(2) },
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing(5), gap: spacing(4), paddingBottom: spacing(10) },
   counts: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },

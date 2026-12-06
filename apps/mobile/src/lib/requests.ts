@@ -348,13 +348,25 @@ export async function sendRequests(
 }
 
 /** Accepter en un toucher (ADR 0222) : créneaux proposés par les artisans, à choisir. */
-export type SlotProposal = { id: string; artisan: string; slots: string[] };
+export type SlotProposal = {
+  id: string;
+  artisan: string;
+  slots: string[];
+  requestId: string;
+  projectId: string;
+};
 
 export async function loadSlotProposals(): Promise<SlotProposal[]> {
   const { data } = await supabase.rpc("particulier_slot_proposals");
   return (data ?? [])
     .filter((p) => p.slots.length > 0)
-    .map((p) => ({ id: p.proposal_id, artisan: p.artisan_name, slots: p.slots }));
+    .map((p) => ({
+      id: p.proposal_id,
+      artisan: p.artisan_name,
+      slots: p.slots,
+      requestId: p.request_id,
+      projectId: p.project_id,
+    }));
 }
 
 /** Le client choisit l'un des créneaux : le rendez-vous est fixé, le chantier s'ouvre. */

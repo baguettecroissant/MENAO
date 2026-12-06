@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import type { ChantierDocument } from "@/lib/chantiers";
 import { formatDateNumeric } from "@/lib/format";
-import { Body, Card } from "@/ui";
+import { CardHeading, FicheCard } from "@/components/pro/fiche-kit";
+import { Body } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.chantier;
@@ -19,19 +20,16 @@ export function DocumentsCard({
   /** Titre de la carte : « Documents liés », ou le chantier dans « Mes documents ». */
   title?: string;
 }) {
+  // Même carte et même titre que « Argent du chantier » juste au-dessus.
   return (
-    <Card>
-      <View style={styles.card}>
-        <Text role="heading" style={styles.heading}>
-          {title}
-        </Text>
-        {documents.length === 0 ? (
-          <Body muted>{t.dossier.noDocuments}</Body>
-        ) : (
-          documents.map((d) => <DocumentRow key={`${d.kind}-${d.id}`} document={d} />)
-        )}
-      </View>
-    </Card>
+    <FicheCard gap={3}>
+      <CardHeading title={title} size={17} />
+      {documents.length === 0 ? (
+        <Body muted>{t.dossier.noDocuments}</Body>
+      ) : (
+        documents.map((d) => <DocumentRow key={`${d.kind}-${d.id}`} document={d} />)
+      )}
+    </FicheCard>
   );
 }
 
@@ -77,8 +75,6 @@ function DocumentRow({ document: d }: { document: ChantierDocument }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing(3) },
-  heading: { fontFamily: font.medium, fontSize: 17, color: colors.foreground },
   meta: {
     flexShrink: 1,
     fontFamily: font.regular,

@@ -108,15 +108,15 @@ export function TabHeader({
       </View>
     );
   }
+  // Titre et boutons sur une ligne ; le sous-titre dessous, sur toute la largeur : un long
+  // sous-titre (« Documents ») ne repousse plus la cloche et la photo vers le bas.
   return (
     <View style={styles.header}>
       <View style={styles.top}>
-        <View style={styles.texts}>
-          {heading}
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-        </View>
+        <View style={styles.texts}>{heading}</View>
         {actions}
       </View>
+      {subtitle ? <Text style={[styles.subtitle, styles.subtitleBelow]}>{subtitle}</Text> : null}
       {children}
     </View>
   );
@@ -136,6 +136,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   subtitle: { fontFamily: font.regular, fontSize: 15, color: colors["muted-foreground"] },
+  subtitleBelow: { marginTop: -spacing(1.5) },
   pressed: { opacity: 0.85 },
   bell: {
     width: theme.touchTarget,

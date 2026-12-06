@@ -1,3 +1,4 @@
+import { formatFrenchPhone, normalizeFrenchPhone } from "@menao/core";
 import { fr } from "@/i18n/fr";
 
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -218,4 +219,46 @@ export function formatAgo(iso: string, now: Date = new Date()): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return fr.ago.hours(hours);
   return fr.ago.days(Math.floor(hours / 24));
+}
+
+/** Numéro français, avec ou sans +33 → « 06 12 34 56 78 » ; autres numéros tels quels. */
+export function formatPhone(phone: string): string {
+  const e164 = normalizeFrenchPhone(phone);
+  return e164 ? formatFrenchPhone(e164) : phone;
+}
+
+const weekdayShort = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "short",
+  timeZone: "Europe/Paris",
+});
+const dayMonthNoWeekday = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Europe/Paris",
+});
+
+/**
+ * Date d'une ligne de liste (messages), comme dans les messageries : l'heure aujourd'hui, « Hier »,
+ * le jour de la semaine (« ven. ») jusqu'à 6 jours, puis « 2 déc. », et la date complète une autre
+ * année.
+ */
+export function formatListDate(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  const label = formatDayLabel(iso, now);
+  if (label === fr.ago.today) return formatTime(iso);
+  if (label === fr.ago.yesterday) return label;
+  const days = (Date.parse(parisDay.format(now)) - Date.parse(parisDay.format(at))) / 86_400_000;
+  if (days > 0 && days < 7) return weekdayShort.format(at);
+  if (parisDay.format(at).slice(0, 4) !== parisDay.format(now).slice(0, 4)) {
+    return formatDateNumeric(iso);
+  }
+  return dayMonthNoWeekday.format(at);
+}
+
+/**
+ * Trait d'union insécable entre deux lettres (« chauffe‑eau ») : le titre ne se coupe plus en
+ * « chauffe- / eau » en bout de ligne.
+ */
+export function keepHyphens(text: string): string {
+  return text.replace(/(\p{L})-(?=\p{L})/gu, "$1‑");
 }

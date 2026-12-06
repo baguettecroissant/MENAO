@@ -88,6 +88,8 @@ export function FicheScreen({
         contentContainerStyle={[
           styles.content,
           band ? styles.contentBand : floatingBack ? null : !back ? styles.contentBare : null,
+          // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
+          wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -103,6 +105,7 @@ export function FicheScreen({
           ) : undefined
         }
       >
+        {wash ? <BlueWash /> : null}
         {children}
       </ScrollView>
       {footer ? (
@@ -111,8 +114,10 @@ export function FicheScreen({
     </>
   );
   return (
-    <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
-      {wash ? <BlueWash /> : null}
+    <SafeAreaView
+      style={styles.safe}
+      edges={band || wash ? ["left", "right"] : ["top", "left", "right"]}
+    >
       {band}
       {band || !back || floatingBack ? null : (
         <View style={styles.bar}>
@@ -623,7 +628,8 @@ const styles = StyleSheet.create({
   floatingBack: {
     position: "absolute",
     left: spacing(2),
-    backgroundColor: "rgba(255, 255, 255, 0.72)",
+    backgroundColor: colors.surface,
+    boxShadow: "0 6px 16px -4px rgba(17, 23, 40, 0.22)",
   },
   footer: {
     flexDirection: "column",

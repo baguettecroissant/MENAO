@@ -1,10 +1,11 @@
 import { timeLeft } from "@menao/core";
 import { router } from "expo-router";
-import { Mail, MapPin, Phone } from "lucide-react-native";
+import { CalendarClock, Mail, MapPin, Phone } from "lucide-react-native";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
 import { artisanAvatar, type RequestRow } from "@/lib/chantiers";
+import { formatPhone, keepHyphens } from "@/lib/format";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
 import { ChantierCover, StatusPill, type Tone } from "./parts";
@@ -29,12 +30,15 @@ export function RequestGroup({
   photoUrl,
   now,
   cancelledByClient,
+  slotsWaiting,
   chantier = null,
 }: {
   items: RequestRow[];
   photoUrl: string | null;
   now: Date;
   cancelledByClient: ReadonlySet<string>;
+  /** Demandes acceptées dont l'artisan a proposé des créneaux pas encore choisis (ADR 0222). */
+  slotsWaiting: ReadonlySet<string>;
   /** Lot d'un chantier à plusieurs métiers (ADR 0168) : nom du chantier. */
   chantier?: string | null;
 }) {
@@ -49,15 +53,17 @@ export function RequestGroup({
       <ChantierCover url={photoUrl} trade={head.trade_label} height={120} />
       <View style={styles.body}>
         <StatusPill text={t.status[lead.status]} tone={TONE[lead.status]} />
-        <Text style={styles.title}>{head.trade_label}</Text>
+        {/* Le sujet de la demande en titre ; le métier passe sur la ligne de la ville. */}
+        <Text style={styles.title}>{keepHyphens(head.summary ?? head.trade_label)}</Text>
         {chantier ? <Text style={styles.meta}>{fr.myChantiers.lotOf(chantier)}</Text> : null}
-        {head.ville_nom ? (
+        {head.ville_nom || head.summary ? (
           <View style={styles.row}>
             <MapPin size={14} color={colors["muted-foreground"]} />
-            <Text style={styles.meta}>{head.ville_nom}</Text>
+            <Text style={styles.meta}>
+              {[head.summary ? head.trade_label : null, head.ville_nom].filter(Boolean).join(" · ")}
+            </Text>
           </View>
         ) : null}
-        {head.summary ? <Text style={styles.meta}>{head.summary}</Text> : null}
         {canChoose && (
           <LinkText
             label={t.chooseAnother}
@@ -96,6 +102,16 @@ export function RequestGroup({
                 </View>
               </View>
               {left && <Text style={styles.meta}>{t.timeLeft(left.hours, left.minutes)}</Text>}
+              {r.status === "acceptee" && slotsWaiting.has(r.request_id) ? (
+                <View style={[styles.row, styles.rowTop]}>
+                  <CalendarClock
+                    size={14}
+                    color={colors["primary-strong"]}
+                    style={styles.rowIcon}
+                  />
+                  <Text style={styles.contact}>{t.slotsWaiting(r.artisan_name)}</Text>
+                </View>
+              ) : null}
               {r.status === "a_verifier" && <Text style={styles.meta}>{t.verificationHint}</Text>}
               {(r.status === "envoyee" || r.status === "a_verifier") && (
                 <LinkText
@@ -120,7 +136,7 @@ export function RequestGroup({
                   onPress={() => Linking.openURL(`tel:${r.artisan_phone}`)}
                 >
                   <Phone size={14} color={colors["primary-strong"]} />
-                  <Text style={styles.contact}>{r.artisan_phone}</Text>
+                  <Text style={styles.contact}>{formatPhone(r.artisan_phone)}</Text>
                 </Pressable>
               ) : null}
               {r.status === "acceptee" && r.artisan_email ? (
@@ -163,6 +179,9 @@ const styles = StyleSheet.create({
   body: { gap: spacing(2.5), padding: spacing(4) },
   title: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
   row: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
+  // Texte sur plusieurs lignes : l'icône reste à sa taille, en face de la première ligne.
+  rowTop: { alignItems: "flex-start" },
+  rowIcon: { flexShrink: 0, marginTop: 2 },
   meta: {
     flexShrink: 1,
     fontFamily: font.regular,
@@ -195,5 +214,10 @@ const styles = StyleSheet.create({
   avatarText: { fontFamily: font.medium, fontSize: 15, color: colors["primary-strong"] },
   flex: { flex: 1 },
   name: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
-  contact: { fontFamily: font.medium, fontSize: 13, color: colors["primary-strong"] },
+  contact: {
+    flexShrink: 1,
+    fontFamily: font.medium,
+    fontSize: 13,
+    color: colors["primary-strong"],
+  },
 });

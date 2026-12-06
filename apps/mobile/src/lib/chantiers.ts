@@ -405,3 +405,13 @@ export async function cancelRequest(
   if (!error) return null;
   return error.code === "22023" ? error.message : fr.errors.generic;
 }
+
+/** Nom de chaque projet des demandes (sujet, sinon métier) : « Rendez-vous à choisir ». */
+export function projectTitles(requests: readonly RequestRow[]): Map<string, string> {
+  const titles = new Map<string, string>();
+  for (const r of requests) {
+    const title = r.summary ?? r.trade_label;
+    if (title && !titles.has(r.project_id)) titles.set(r.project_id, title);
+  }
+  return titles;
+}

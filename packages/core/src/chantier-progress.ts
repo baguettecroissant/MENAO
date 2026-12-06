@@ -155,3 +155,24 @@ export function nextIntervention(c: {
   if (c.status === "planifie" && c.startAt) return { kind: "demarrage", startsAt: c.startAt };
   return null;
 }
+
+/**
+ * Prochain passage à annoncer au client (carte et fiche du chantier) : la prochaine intervention
+ * du stade du chantier, sinon le rendez-vous ou le démarrage à venir le plus proche, quel que soit
+ * le stade (une visite peut être fixée chantier commencé). Rien pour un chantier terminé.
+ */
+export function upcomingIntervention(
+  c: { status: ChantierStatus; appointmentAt: string | null; startAt: string | null },
+  now: Date,
+): NextIntervention | null {
+  const current = nextIntervention(c);
+  if (current) return current;
+  if (isChantierFinished(c.status)) return null;
+  const future = [
+    c.appointmentAt ? { kind: "rendez_vous" as const, startsAt: c.appointmentAt } : null,
+    c.startAt ? { kind: "demarrage" as const, startsAt: c.startAt } : null,
+  ]
+    .filter((e): e is NextIntervention => e !== null && Date.parse(e.startsAt) >= now.getTime())
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  return future[0] ?? null;
+}
