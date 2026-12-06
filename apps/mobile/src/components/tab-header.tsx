@@ -14,8 +14,7 @@ const { colors, font, radius, spacing } = theme;
 /**
  * En-tête des onglets, comme les maquettes (« Dashboard », « Mes chantiers », « Devis ») : grand
  * titre et sous-titre, cloche des notifications avec sa pastille, photo du compte qui ouvre
- * « Mon compte » (sauf pour le particulier, qui a l'onglet « Compte » : F-237). Artisan : les
- * messages, qui n'ont plus d'onglet (ADR 0188), avec leur pastille.
+ * « Mon compte ». Artisan : les messages, qui n'ont plus d'onglet (ADR 0188), avec leur pastille.
  * `children` : contenu sous le sous-titre (compteurs, lien).
  */
 export function TabHeader({
@@ -71,23 +70,20 @@ export function TabHeader({
           </View>
         ) : null}
       </Pressable>
-      {/* Particulier : le compte a son onglet (F-237), plus de photo dans l'en-tête. */}
-      {space === "client" ? null : (
-        <Pressable
-          role="link"
-          aria-label={fr.account.title}
-          onPress={() => router.push("/compte")}
-          style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
-        >
-          {profile?.avatarUrl ? (
-            <AvatarImage uri={profile.avatarUrl} style={styles.avatarImage} />
-          ) : profile?.initials ? (
-            <Text style={styles.initial}>{profile.initials}</Text>
-          ) : (
-            <UserRound size={22} color={colors["primary-foreground"]} />
-          )}
-        </Pressable>
-      )}
+      <Pressable
+        role="link"
+        aria-label={fr.account.title}
+        onPress={() => router.push("/compte")}
+        style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
+      >
+        {profile?.avatarUrl ? (
+          <AvatarImage uri={profile.avatarUrl} style={styles.avatarImage} />
+        ) : profile?.initials ? (
+          <Text style={styles.initial}>{profile.initials}</Text>
+        ) : (
+          <UserRound size={22} color={colors["primary-foreground"]} />
+        )}
+      </Pressable>
     </>
   );
   const heading = (
@@ -112,15 +108,15 @@ export function TabHeader({
       </View>
     );
   }
+  // Titre et boutons sur une ligne ; le sous-titre dessous, sur toute la largeur : un long
+  // sous-titre (« Documents ») ne repousse plus la cloche et la photo vers le bas.
   return (
     <View style={styles.header}>
       <View style={styles.top}>
-        <View style={styles.texts}>
-          {heading}
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-        </View>
+        <View style={styles.texts}>{heading}</View>
         {actions}
       </View>
+      {subtitle ? <Text style={[styles.subtitle, styles.subtitleBelow]}>{subtitle}</Text> : null}
       {children}
     </View>
   );
@@ -140,6 +136,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   subtitle: { fontFamily: font.regular, fontSize: 15, color: colors["muted-foreground"] },
+  subtitleBelow: { marginTop: -spacing(1.5) },
   pressed: { opacity: 0.85 },
   bell: {
     width: theme.touchTarget,

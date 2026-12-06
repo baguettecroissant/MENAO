@@ -1,12 +1,21 @@
 import {
   clientChantierGauge,
-  nextIntervention,
   tradeDomain,
+  upcomingIntervention,
   type ChantierStatus,
   type ClientTodo,
 } from "@menao/core";
 import { router } from "expo-router";
-import { CalendarDays, MessageCircle } from "lucide-react-native";
+import {
+  CalendarDays,
+  ClipboardCheck,
+  CreditCard,
+  FilePen,
+  MessageCircle,
+  ShieldCheck,
+  Star,
+  type LucideIcon,
+} from "lucide-react-native";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { tagOf } from "@/components/chantier/chantier-card";
 import { ChantierCover, StatusPill } from "@/components/chantier/parts";
@@ -20,7 +29,7 @@ import {
 import { fr } from "@/i18n/fr";
 import { artisanAvatar, type ClientChantier } from "@/lib/chantiers";
 import { tradePhotoUrl } from "@/lib/client-space";
-import { formatCents, formatDayMonthShort, formatTime } from "@/lib/format";
+import { formatCents, formatDayMonthShort, formatTime, keepHyphens } from "@/lib/format";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -28,6 +37,17 @@ const t = fr.clientSpace;
 const { colors, font, radius, spacing } = theme;
 
 export type HomeTodo = ClientTodo<{ c: ClientChantier }>;
+
+/** Icône de chaque chose à faire : carte jaune de l'accueil et ligne du bas de la carte. */
+export const TODO_ICONS: Record<HomeTodo["kind"], LucideIcon> = {
+  signer_devis: FilePen,
+  payer_acompte: CreditCard,
+  payer_demarrage: CreditCard,
+  valider_reception: ClipboardCheck,
+  confirmer_levee: ShieldCheck,
+  payer_solde: CreditCard,
+  donner_avis: Star,
+};
 
 /** Montant de la chose à faire : total TTC du devis à signer, acompte ou solde à payer. */
 export function todoAmount(todo: HomeTodo): number | null {
@@ -61,30 +81,39 @@ export function openTodo(todo: HomeTodo) {
   }
 }
 
-/** Ligne du bas de la carte : prochain passage, sinon la chose à faire, sinon le démarrage. */
-function bottomLine(c: ClientChantier, todo: HomeTodo | null) {
+/**
+ * Lignes du bas de la carte : la chose à faire (avec son icône), puis le prochain passage (même
+ * chantier commencé), sinon la date de démarrage.
+ */
+function bottomLines(c: ClientChantier, todo: HomeTodo | null) {
   const status = c.status as ChantierStatus;
-  const next = nextIntervention({ status, appointmentAt: c.appointment_at, startAt: c.start_at });
-  if (next) {
-    return {
-      lead: t.next[next.kind],
-      strong: t.when(formatDayMonthShort(next.startsAt), formatTime(next.startsAt)),
-    };
-  }
+  const lines: { icon: LucideIcon; lead: string; strong: string | null }[] = [];
   if (todo) {
     const amount = todoAmount(todo);
-    return {
+    lines.push({
+      icon: TODO_ICONS[todo.kind],
       lead: t.todo[todo.kind](c.artisan_name),
       strong: amount !== null ? formatCents(amount) : null,
-    };
+    });
   }
-  if (status === "en_cours" && c.start_at) {
-    return {
+  const next = upcomingIntervention(
+    { status, appointmentAt: c.appointment_at, startAt: c.start_at },
+    new Date(),
+  );
+  if (next) {
+    lines.push({
+      icon: CalendarDays,
+      lead: t.next[next.kind],
+      strong: t.when(formatDayMonthShort(next.startsAt), formatTime(next.startsAt)),
+    });
+  } else if (status === "en_cours" && c.start_at) {
+    lines.push({
+      icon: CalendarDays,
       lead: fr.home.dashboard.cardDate.started(formatDayMonthShort(c.start_at)),
       strong: null,
-    };
+    });
   }
-  return null;
+  return lines;
 }
 
 /**
@@ -105,7 +134,7 @@ export function ClientChantierCard({
 }) {
   const tag = tagOf(c);
   const step = clientChantierGauge(c.status as ChantierStatus);
-  const line = bottomLine(c, todo);
+  const lines = bottomLines(c, todo);
   const cover = photoUrl ?? tradePhotoUrl(tradeCode);
   const domain = tradeDomain(tradeCode) ?? c.trade_label;
   return (
@@ -116,7 +145,7 @@ export function ClientChantierCard({
         domain,
         tag.text,
         c.artisan_name,
-        line ? [line.lead, line.strong].filter(Boolean).join(" ") : null,
+        ...lines.map((line) => [line.lead, line.strong].filter(Boolean).join(" ")),
       ]
         .filter(Boolean)
         .join(", ")}
@@ -145,7 +174,7 @@ export function ClientChantierCard({
           </View>
         </View>
         <Text style={styles.title} numberOfLines={2}>
-          {c.title}
+          {keepHyphens(c.title)}
         </Text>
       </View>
       <View style={styles.body}>
@@ -164,18 +193,22 @@ export function ClientChantierCard({
           />
         </View>
         {step !== null ? <ClientGauge step={step} /> : null}
-        {line ? (
-          <View style={styles.next}>
-            <CalendarDays size={17} color={colors["primary-strong"]} />
-            <Text style={styles.nextText} numberOfLines={2}>
-              {line.lead}
-              {line.strong ? (
-                <>
-                  {" · "}
-                  <Text style={styles.nextStrong}>{line.strong}</Text>
-                </>
-              ) : null}
-            </Text>
+        {lines.length > 0 ? (
+          <View style={styles.lines}>
+            {lines.map(({ icon: Icon, lead, strong }) => (
+              <View key={lead} style={styles.next}>
+                <Icon size={17} color={colors["primary-strong"]} />
+                <Text style={styles.nextText} numberOfLines={2}>
+                  {lead}
+                  {strong ? (
+                    <>
+                      {" · "}
+                      <Text style={styles.nextStrong}>{strong}</Text>
+                    </>
+                  ) : null}
+                </Text>
+              </View>
+            ))}
           </View>
         ) : null}
       </View>
@@ -220,6 +253,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing(4.5),
   },
   artisan: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
+  lines: { gap: spacing(2) },
   flex: { flex: 1, minWidth: 0 },
   name: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
   meta: { fontFamily: font.regular, fontSize: 12.5, color: colors["muted-foreground"] },

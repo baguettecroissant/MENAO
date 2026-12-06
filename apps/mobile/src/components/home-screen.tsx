@@ -1,46 +1,16 @@
-import { router, useFocusEffect } from "expo-router";
-import {
-  ArrowRight,
-  Bell,
-  Camera,
-  Check,
-  ChevronRight,
-  Mic,
-  ShieldCheck,
-  Siren,
-  type LucideIcon,
-} from "lucide-react-native";
-import { useCallback, type ReactNode } from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { Check, ChevronRight, ShieldCheck } from "lucide-react-native";
+import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import { ClientHomeScreen } from "@/components/client-home";
-import { Logo } from "@/components/logo";
-import { tradeIcon } from "@/components/trade-icon";
+import { HomeFrame, NeedEntry, Steps, TradeRow } from "@/components/home-kit";
 import { fr } from "@/i18n/fr";
 import { useSession } from "@/lib/session";
-import { useTrades } from "@/lib/trades";
-import { useUnread } from "@/lib/unread";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
-const { colors, font, radius, spacing } = theme;
-/** Métiers de la rangée qui défile ; les autres par « Tous les métiers ». */
-const SHORTCUTS = 8;
-// Photos du site (personnages fictifs), réduites pour l'application.
+const { colors, font, spacing } = theme;
+// Photo du site (personnages fictifs), réduite pour l'application.
 const HERO: ImageSourcePropType = require("../../assets/home/accueil.jpg");
-const STEP_IMAGES: ImageSourcePropType[] = [
-  require("../../assets/home/etape-projet.jpg"),
-  require("../../assets/home/etape-artisans.jpg"),
-  require("../../assets/home/etape-suivi.jpg"),
-];
 
 const h = fr.home;
 
@@ -49,8 +19,8 @@ const h = fr.home;
  * maquettes « AccueilAppVisiteur » et « AccueilAppConnecte ») : ambiance claire avec photo, une
  * promesse en titre, la saisie comme élément principal (exemples, photo, dictée, urgence), les
  * contrôles faits sur chaque artisan, les métiers en une rangée et « Comment ça marche » illustré.
- * Un client connecté y trouve son accueil « vivant » (F-237, lot 96), remis à zéro au changement
- * de compte.
+ * Un client connecté y trouve son accueil (« ancienne + bleu », F-239, lot 98), remis à zéro au
+ * changement de compte.
  */
 export function HomeScreen() {
   const { signedIn, session } = useSession();
@@ -109,221 +79,7 @@ function GuestHome() {
   );
 }
 
-/** Fond clair, marque et cloche, puis le contenu (le compte a son onglet, F-237). */
-function HomeFrame({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  const { notifications, refresh } = useUnread();
-
-  // Retour sur l'accueil : pastille de la cloche à jour.
-  useFocusEffect(
-    useCallback(() => {
-      refresh();
-    }, [refresh]),
-  );
-
-  return (
-    <ScrollView
-      style={styles.page}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
-    >
-      <View style={styles.top}>
-        <View style={styles.brand}>
-          <Logo size={28} />
-        </View>
-        <Pressable
-          role="button"
-          aria-label={fr.notificationCenter.bell(notifications)}
-          onPress={() => router.push("/notifications")}
-          style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}
-        >
-          <Bell size={21} color={colors.foreground} />
-          {notifications > 0 ? (
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>{notifications > 9 ? "9+" : notifications}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-      </View>
-      {children}
-    </ScrollView>
-  );
-}
-
-/**
- * Entrée de la demande (maquette du lot 65) : la carte ouvre l'écran de saisie ; « Photo »,
- * « Dicter » et « Urgent » l'ouvrent avec l'action déjà lancée, un exemple avec son texte.
- */
-function NeedEntry() {
-  const open = (params: { texte?: string; urgent?: string; action?: string } = {}) =>
-    router.push({ pathname: "/recherche", params });
-  const tool = (Icon: LucideIcon, label: string, onPress: () => void) => (
-    <Pressable
-      role="button"
-      aria-label={label}
-      onPress={onPress}
-      hitSlop={4}
-      style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
-    >
-      <Icon size={17} color={colors.foreground} />
-      <Text style={styles.toolText}>{label}</Text>
-    </Pressable>
-  );
-  return (
-    <>
-      <View style={styles.entry}>
-        <Pressable
-          role="button"
-          aria-label={h.tools.go}
-          onPress={() => open()}
-          style={styles.entryField}
-        >
-          <Text style={styles.entryPlaceholder}>{h.searchPlaceholder}</Text>
-        </Pressable>
-        <View style={styles.tools}>
-          {tool(Camera, h.tools.photo, () => open({ action: "photo" }))}
-          {tool(Mic, h.tools.dictate, () => open({ action: "dictee" }))}
-          <Pressable
-            role="button"
-            aria-label={h.tools.urgent}
-            onPress={() => open({ urgent: "1" })}
-            hitSlop={4}
-            style={({ pressed }) => [styles.tool, styles.toolUrgent, pressed && styles.pressed]}
-          >
-            <Siren size={16} color={colors.warning} />
-            <Text style={[styles.toolText, styles.toolUrgentText]}>{h.tools.urgent}</Text>
-          </Pressable>
-          <View style={styles.spacer} />
-          <Pressable
-            role="button"
-            aria-label={h.tools.go}
-            onPress={() => open()}
-            style={({ pressed }) => [styles.go, pressed && styles.pressed]}
-          >
-            <ArrowRight size={22} color={colors["primary-foreground"]} />
-          </Pressable>
-        </View>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        aria-label={h.examplesLabel}
-        style={styles.bleed}
-        contentContainerStyle={styles.bleedContent}
-      >
-        {h.examples.map((example) => (
-          <Pressable
-            key={example}
-            role="button"
-            onPress={() => open({ texte: example })}
-            style={({ pressed }) => [styles.example, pressed && styles.pressed]}
-          >
-            <Text style={styles.exampleText}>{example}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </>
-  );
-}
-
-/** Métiers en une rangée qui défile, vers la recherche. */
-function TradeRow() {
-  const trades = useTrades();
-  if (trades.length === 0) return null;
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Text role="heading" style={styles.sectionTitle}>
-          {h.tradesTitle}
-        </Text>
-        <Pressable role="link" onPress={() => router.push("/recherche")} hitSlop={8}>
-          <Text style={styles.link}>{h.allTrades}</Text>
-        </Pressable>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.bleed}
-        contentContainerStyle={styles.bleedContent}
-      >
-        {trades.slice(0, SHORTCUTS).map((trade) => {
-          const Icon = tradeIcon(trade.code);
-          return (
-            <Pressable
-              key={trade.code}
-              role="button"
-              onPress={() =>
-                router.push({ pathname: "/recherche", params: { metier: trade.code } })
-              }
-              style={({ pressed }) => [styles.trade, pressed && styles.pressed]}
-            >
-              <View style={styles.tradeIcon}>
-                <Icon size={26} color={colors.primary} />
-              </View>
-              <Text style={styles.tradeLabel} numberOfLines={1}>
-                {trade.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
-
-/** « Comment ça marche », en trois étapes illustrées. */
-function Steps() {
-  return (
-    <View style={styles.section}>
-      <Text role="heading" style={styles.sectionTitle}>
-        {h.stepsTitle}
-      </Text>
-      {h.illustratedSteps.map((step, i) => (
-        <View key={step.title} style={styles.step}>
-          <Image source={STEP_IMAGES[i]} style={styles.stepImage} alt="" />
-          <View style={styles.proofText}>
-            <Text style={styles.stepLabel}>{h.stepLabel(i + 1)}</Text>
-            <Text style={styles.proofTitle}>{step.title}</Text>
-            <Text style={styles.muted}>{step.text}</Text>
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-const GUTTER = spacing(4);
-
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: GUTTER, paddingBottom: spacing(10), gap: spacing(4.5) },
-  top: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
-  brand: { flex: 1, alignItems: "flex-start" },
-  roundButton: {
-    width: theme.touchTarget,
-    height: theme.touchTarget,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bellBadge: {
-    position: "absolute",
-    top: 2,
-    right: 2,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: colors.danger,
-    borderWidth: 2,
-    borderColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bellBadgeText: { fontFamily: font.bold, fontSize: 10, color: colors["primary-foreground"] },
-  pressed: { opacity: 0.8 },
   photo: { height: 216, borderRadius: 26, overflow: "hidden", backgroundColor: colors.border },
   photoImage: { width: "100%", height: "100%" },
   photoBadge: {
@@ -348,58 +104,6 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   subtitle: { fontFamily: font.regular, fontSize: 16, lineHeight: 23, color: colors.label },
-  entry: {
-    gap: spacing(3.5),
-    padding: spacing(4),
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    boxShadow: "0 14px 34px rgba(17, 23, 40, 0.08)",
-  },
-  entryField: { minHeight: 66 },
-  entryPlaceholder: {
-    fontFamily: font.regular,
-    fontSize: 17,
-    lineHeight: 24,
-    color: colors["muted-foreground"],
-  },
-  // Trois outils et le bouton d'envoi sur une ligne, même sur un petit iPhone (375 points).
-  tools: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tool: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    height: 40,
-    paddingHorizontal: 10,
-    borderRadius: 20,
-    backgroundColor: colors.background,
-  },
-  toolText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
-  toolUrgent: { backgroundColor: colors["warning-soft"] },
-  toolUrgentText: { fontFamily: font.bold, color: colors.warning },
-  spacer: { flex: 1 },
-  go: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  // Rangées qui défilent jusqu'au bord droit de l'écran.
-  bleed: { marginHorizontal: -GUTTER, flexGrow: 0 },
-  bleedContent: { paddingHorizontal: GUTTER, gap: spacing(2) },
-  example: {
-    height: 38,
-    paddingHorizontal: spacing(3.5),
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-  },
-  exampleText: { fontFamily: font.medium, fontSize: 13.5, color: colors.foreground },
   card: {
     gap: spacing(3.5),
     padding: spacing(4.5),
@@ -408,15 +112,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  section: { gap: spacing(3) },
-  sectionHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
   sectionTitle: {
     fontFamily: font.display,
     fontSize: 20,
     letterSpacing: -0.4,
     color: colors.foreground,
   },
-  link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   proof: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
   proofIcon: {
     width: 34,
@@ -433,40 +134,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 19,
     color: colors["muted-foreground"],
-  },
-  trade: { width: 78, alignItems: "center", gap: spacing(2) },
-  tradeIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tradeLabel: {
-    fontFamily: font.medium,
-    fontSize: 12.5,
-    color: colors.foreground,
-    textAlign: "center",
-  },
-  step: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(3),
-    padding: spacing(2.5),
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  stepImage: { width: 84, height: 84, borderRadius: 12 },
-  stepLabel: {
-    fontFamily: font.bold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors["primary-strong"],
   },
   artisan: {
     flexDirection: "row",

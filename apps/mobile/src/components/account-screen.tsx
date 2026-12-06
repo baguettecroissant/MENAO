@@ -16,12 +16,16 @@ import {
   ShieldCheck,
   Trash2,
   UserRound,
+  Users,
 } from "lucide-react-native";
+import { CLIENT_HOME_BLUE, CLIENT_NAV_COLORS } from "@menao/ui-tokens";
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { LightMark } from "@/components/light-mark";
 import { PageHead } from "@/components/pro/dossier-kit";
-import { FicheScreen, FicheTag } from "@/components/pro/fiche-kit";
+import { FicheScreen, FicheTag, TAG_TONES } from "@/components/pro/fiche-kit";
 import { SettingsRow, SettingsSection, SettingsSwitch } from "@/components/settings-list";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
@@ -48,16 +52,11 @@ const { colors, font, radius, spacing } = theme;
  * suppression du compte, Apple 5.1.1 v), informations légales et déconnexion. Pour l'artisan,
  * c'est « Identité et connexion », ouvert depuis « Mon profil » (ADR 0129). Refonte « Nette »
  * (lot 13, maquette « CompteApp ») : grand titre, carte d'identité, rubriques en listes façon
- * iPhone (carrés d'icône colorés), « Me déconnecter » en rouge centré.
+ * iPhone (carrés d'icône colorés), « Me déconnecter » en rouge centré. Particulier : version
+ * « Centré » du lot 99 (F-240, ADR 0438), lavis bleu, grande photo devant le logo en verre, trois
+ * raccourcis (Mes artisans, Mon logement et son avancement, Aide) et rubriques titrées.
  */
-export function AccountScreen({
-  title = t.title,
-  back = true,
-}: {
-  title?: string;
-  /** `false` : onglet « Compte » du particulier (F-237), sans bouton de retour. */
-  back?: boolean;
-}) {
+export function AccountScreen({ title = t.title }: { title?: string }) {
   const { session, role } = useSession();
   const summary = useProfileSummary();
   const [account] = useFocusData(loadAccount);
@@ -138,21 +137,43 @@ export function AccountScreen({
   }
 
   const avatar = summary?.avatarUrl ? (
-    <AvatarImage uri={summary.avatarUrl} style={styles.avatarImage} />
+    <AvatarImage
+      uri={summary.avatarUrl}
+      style={artisan ? styles.avatarImage : styles.avatarImageLarge}
+    />
   ) : summary?.initials || name ? (
-    <Text style={styles.initials}>{summary?.initials || name.charAt(0)}</Text>
+    <Text style={[styles.initials, !artisan && styles.initialsLarge]}>
+      {summary?.initials || name.charAt(0)}
+    </Text>
   ) : (
     <UserRound size={26} color={colors["primary-foreground"]} />
   );
 
   return (
-    <FicheScreen back={back}>
-      <PageHead title={title} />
-      <View style={styles.identity}>
-        {artisan ? (
-          <View style={styles.avatar}>{avatar}</View>
-        ) : (
-          // Particulier : le rond ouvre le choix de la photo (un artisan règle son image dans sa fiche).
+    <FicheScreen wash={!artisan} floatingBack={!artisan}>
+      {artisan ? (
+        <>
+          <PageHead title={title} />
+          <View style={styles.identity}>
+            <View style={styles.avatar}>{avatar}</View>
+            <View style={styles.identityText}>
+              {name ? (
+                <Text style={styles.name} numberOfLines={1}>
+                  {name}
+                </Text>
+              ) : null}
+              <Text style={styles.email} numberOfLines={1}>
+                {email}
+              </Text>
+              <View style={styles.badge}>
+                <FicheTag text={roleLabel} tone="primary" />
+              </View>
+            </View>
+          </View>
+        </>
+      ) : (
+        // Particulier (lot 99) : grande photo devant le logo en verre, nom, e-mail, « Particulier ».
+        <View style={styles.profile}>
           <Pressable
             role="button"
             aria-label={summary?.avatarUrl ? t.photo.change : t.photo.add}
@@ -161,30 +182,39 @@ export function AccountScreen({
             onPress={() => setPhotoSheet(true)}
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <View style={styles.avatar}>
+            <View style={styles.halo} aria-hidden pointerEvents="none">
+              <LightMark mood="accueil" width={HALO} />
+            </View>
+            <View style={[styles.avatar, styles.avatarLarge]}>
               {photoBusy ? <ActivityIndicator color={colors["primary-foreground"]} /> : avatar}
             </View>
-            <View style={styles.camera}>
-              <Camera size={13} strokeWidth={2.4} color={colors["primary-foreground"]} />
+            <View style={[styles.camera, styles.cameraLarge]}>
+              <Camera size={14} strokeWidth={2.4} color={colors["primary-foreground"]} />
             </View>
           </Pressable>
-        )}
-        <View style={styles.identityText}>
-          {name ? (
-            <Text style={styles.name} numberOfLines={1}>
-              {name}
+          <View style={styles.profileText}>
+            {/* Pas de barre de titre (lot 99) : VoiceOver annonce « Mon compte » sur le nom. */}
+            <Text
+              role="heading"
+              aria-level={1}
+              aria-label={name ? `${title}, ${name}` : title}
+              style={styles.profileName}
+              numberOfLines={1}
+            >
+              {name || email}
             </Text>
-          ) : null}
-          <Text style={styles.email} numberOfLines={1}>
-            {email}
-          </Text>
-          <View style={styles.badge}>
+            {name ? (
+              <Text style={styles.email} numberOfLines={1}>
+                {email}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.roleTag}>
             <FicheTag text={roleLabel} tone="primary" />
           </View>
+          <Text style={[styles.privacy, styles.center]}>{t.photo.privacy}</Text>
         </View>
-      </View>
-
-      {artisan ? null : <Text style={styles.privacy}>{t.photo.privacy}</Text>}
+      )}
       {photoError ? <Notice tone="error">{photoError}</Notice> : null}
       <BottomSheet
         visible={photoSheet}
@@ -222,26 +252,32 @@ export function AccountScreen({
         </View>
       </BottomSheet>
 
-      {artisan ? null : <LogementSection />}
+      {artisan ? null : <Shortcuts />}
 
-      <SettingsSection>
+      {/* Particulier : nom et e-mail déjà en haut, pas répétés à droite des lignes (lot 99). */}
+      <SettingsSection title={artisan ? undefined : t.sections.profile}>
         <SettingsRow
           icon={UserRound}
           label={t.rows.profile}
-          value={name || undefined}
+          value={artisan ? name || undefined : undefined}
           href="/compte-informations"
         />
         <SettingsRow
           icon={Mail}
           label={t.rows.email}
-          value={account?.pendingEmail ? t.rows.emailPending : email || undefined}
+          value={
+            account?.pendingEmail ? t.rows.emailPending : artisan ? email || undefined : undefined
+          }
           tone={account?.pendingEmail ? "warning" : "neutral"}
           href="/compte-email"
         />
         <SettingsRow icon={KeyRound} label={t.rows.password} href="/compte-mot-de-passe" />
       </SettingsSection>
 
-      <SettingsSection hint={t.communications.marketingHint}>
+      <SettingsSection
+        title={artisan ? undefined : t.sections.preferences}
+        hint={t.communications.marketingHint}
+      >
         <SettingsRow
           icon={Bell}
           iconTone="warning"
@@ -262,14 +298,9 @@ export function AccountScreen({
         // CLAUDE.md règle 10 : aucun bouton ni lien d'achat de l'abonnement artisan.
         <Notice tone="info">{t.subscriptionText}</Notice>
       ) : (
-        <SettingsSection>
-          {/* Questions, contact et assistant dans l'application (ADR 0361) : plus de renvoi au site. */}
-          <SettingsRow
-            icon={CircleHelp}
-            iconTone="success"
-            label={fr.clientHelp.row}
-            href="/aide"
-          />
+        // Questions, contact et assistant dans l'application (ADR 0361) : « Aide » est un raccourci
+        // sous la photo (lot 99), les échanges restent ici.
+        <SettingsSection title={t.sections.help}>
           <SettingsRow
             icon={MessageSquare}
             iconTone="success"
@@ -279,7 +310,10 @@ export function AccountScreen({
         </SettingsSection>
       )}
 
-      <SettingsSection hint={t.security.signOutAllHint}>
+      <SettingsSection
+        title={artisan ? undefined : t.sections.data}
+        hint={t.security.signOutAllHint}
+      >
         <SettingsRow
           icon={Download}
           iconTone="neutral"
@@ -308,7 +342,7 @@ export function AccountScreen({
       </SettingsSection>
       {exportFailed ? <Notice tone="error">{t.data.error}</Notice> : null}
 
-      <SettingsSection>
+      <SettingsSection title={artisan ? undefined : t.legal}>
         <SettingsRow
           icon={FileText}
           iconTone="neutral"
@@ -344,22 +378,65 @@ export function AccountScreen({
   );
 }
 
-/** « Mon logement » (F-237) : saisi une fois, repris dans chaque demande ; avancement à droite. */
-function LogementSection() {
+/** Largeur du logo en verre derrière la photo du particulier (lot 99). */
+const HALO = 170;
+
+/**
+ * Raccourcis ronds sous la photo du particulier (lot 99) : « Mes artisans » (F-237), « Mon
+ * logement » avec son avancement en pastille tant qu'il n'est pas complet, et « Aide ».
+ */
+function Shortcuts() {
   const [progress] = useFocusData(loadLogementProgress);
-  const l = fr.clientSpace.logement;
+  const l = fr.clientSpace;
+  const incomplete = progress && progress.done < progress.total ? progress : null;
+  const items: {
+    icon: typeof Users;
+    label: string;
+    spoken?: string;
+    href: Href;
+    tone: { fg: string; bg: string };
+    badge?: string;
+  }[] = [
+    { icon: Users, label: l.artisans.title, href: "/artisans", tone: TAG_TONES.primary },
+    {
+      icon: Building2,
+      label: l.logement.accountRow,
+      spoken: incomplete ? l.logementCardLabel(incomplete.done, incomplete.total) : undefined,
+      href: "/mon-logement",
+      tone: CLIENT_NAV_COLORS.logement,
+      badge: incomplete ? t.shortcuts.logementBadge(incomplete.done, incomplete.total) : undefined,
+    },
+    { icon: CircleHelp, label: fr.clientHelp.row, href: "/aide", tone: TAG_TONES.success },
+  ];
   return (
-    <SettingsSection>
-      <SettingsRow
-        icon={Building2}
-        label={l.accountRow}
-        value={progress ? l.accountValue(progress.done, progress.total) : undefined}
-        tone={progress && progress.done === progress.total ? "success" : "neutral"}
-        href="/mon-logement"
-      />
-    </SettingsSection>
+    <View role="list" aria-label={t.shortcuts.label} style={styles.shortcuts}>
+      {items.map(({ icon: Icon, label, spoken, href, tone, badge }) => (
+        <Pressable
+          key={label}
+          role="link"
+          aria-label={spoken ?? label}
+          onPress={() => router.push(href)}
+          style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}
+        >
+          <View style={[styles.shortcutIcon, { backgroundColor: tone.bg }]}>
+            <Icon size={24} color={tone.fg} />
+            {badge ? (
+              <View style={[styles.shortcutBadge, { backgroundColor: tone.fg }]}>
+                <Text style={styles.shortcutBadgeText}>{badge}</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={styles.shortcutLabel} numberOfLines={1}>
+            {label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
+
+/** Photo du particulier (lot 99). */
+const AVATAR = 84;
 
 const styles = StyleSheet.create({
   // Carte d'identité (maquette « CompteApp ») : avatar bleu nuit, nom, e-mail.
@@ -383,6 +460,66 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarImage: { width: 56, height: 56 },
+  // Particulier (lot 99) : photo de 84 points cerclée de blanc, logo en verre derrière.
+  profile: { alignItems: "center", gap: spacing(2.5), paddingTop: spacing(2) },
+  avatarLarge: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
+    borderWidth: 3,
+    borderColor: colors.surface,
+  },
+  avatarImageLarge: { width: AVATAR, height: AVATAR },
+  initialsLarge: { fontSize: 29 },
+  halo: {
+    position: "absolute",
+    left: (AVATAR - HALO) / 2,
+    top: (AVATAR - HALO * (381 / 420)) / 2,
+    opacity: 0.55,
+  },
+  cameraLarge: { right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15 },
+  profileText: { alignItems: "center", gap: 2, maxWidth: "100%" },
+  profileName: {
+    fontFamily: font.display,
+    fontSize: 26,
+    letterSpacing: -0.7,
+    color: colors.foreground,
+  },
+  center: { textAlign: "center", paddingHorizontal: spacing(2) },
+  roleTag: { alignItems: "center" },
+  shortcuts: {
+    flexDirection: "row",
+    paddingVertical: spacing(4),
+    paddingHorizontal: spacing(1.5),
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: CLIENT_HOME_BLUE.ring,
+    backgroundColor: colors.surface,
+    boxShadow: "0 18px 36px -20px rgba(72, 105, 246, 0.55)",
+  },
+  shortcut: { flex: 1, alignItems: "center", gap: spacing(2) },
+  shortcutIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shortcutBadge: {
+    position: "absolute",
+    top: -6,
+    right: -10,
+    minWidth: 30,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shortcutBadgeText: { fontFamily: font.bold, fontSize: 11, color: colors["primary-foreground"] },
+  shortcutLabel: { fontFamily: font.semibold, fontSize: 13.5, color: colors.foreground },
   camera: {
     position: "absolute",
     right: -4,

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
-import { formatDateNumeric, formatDayLabel, formatTime } from "@/lib/format";
+import { formatListDate } from "@/lib/format";
 import type { ConversationItem } from "@/lib/messages";
 import { prefetchConversation } from "@/lib/prefetch";
 import { useSession } from "@/lib/session";
@@ -23,8 +23,7 @@ export function ConversationRow({ row, now }: { row: ConversationItem; now: Date
       : row.last_kind === "fichier"
         ? t.file
         : row.last_body;
-  const today = formatDayLabel(row.last_at, now) === fr.ago.today;
-  const time = today ? formatTime(row.last_at) : formatDateNumeric(row.last_at);
+  const time = formatListDate(row.last_at, now);
   const unread = row.unread > 0;
   const artisan = useSession().space === "artisan";
   return (

@@ -1,12 +1,13 @@
 import { REVIEW_REPORT_LIMITS } from "@menao/core";
 import { messageReportSchema } from "@menao/validation";
 import * as WebBrowser from "expo-web-browser";
-import { FileText, Flag } from "lucide-react-native";
+import { FileText } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { fr } from "@/i18n/fr";
+import { haptic } from "@/lib/haptics";
 import { reportMessage, type ConversationMessage } from "@/lib/messages";
 import { Button, Notice, TextField } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -19,6 +20,10 @@ const { colors, font, radius, spacing } = theme;
  * « Lu » sous son dernier message lu. Les photos s'ouvrent en grand, les PDF dans le navigateur
  * (URL signées). Refonte « Nette » (lot 4) : ses bulles en bleu nuit (coin bas droit moins
  * arrondi), les bulles reçues blanches bordées (coin bas gauche), photos en vignettes arrondies.
+ * « Signaler ce message » s'ouvre d'un appui long sur une bulle reçue (action VoiceOver
+ * « Signaler ce message ») au lieu d'un lien sous chaque bulle (F-239).
+ * TODO(legal) : vérifier qu'un signalement par appui long reste « facile d'accès » au sens du DSA
+ * (art. 16) ; sinon, remettre un lien visible.
  */
 export function MessageBubble({
   message: m,
@@ -28,15 +33,34 @@ export function MessageBubble({
   /** Son dernier message lu par l'artisan. */
   showRead: boolean;
 }) {
+  const [reporting, setReporting] = useState(false);
+  const reportable = !m.mine && !m.hidden;
+  const openReport = () => {
+    haptic.tap();
+    setReporting(true);
+  };
   return (
     <View style={[styles.item, m.mine ? styles.mine : styles.theirs]}>
       {m.author ? <Text style={styles.author}>{m.author}</Text> : null}
-      <Content message={m} />
+      {reportable ? (
+        <Pressable
+          onLongPress={openReport}
+          delayLongPress={350}
+          accessibilityActions={[{ name: "report", label: t.report }]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === "report") openReport();
+          }}
+        >
+          <Content message={m} />
+        </Pressable>
+      ) : (
+        <Content message={m} />
+      )}
       <Text style={styles.time}>
         {m.time}
         {showRead ? ` · ${t.read}` : ""}
       </Text>
-      {!m.mine && !m.hidden ? <ReportMessage messageId={m.id} /> : null}
+      {reporting ? <ReportMessage messageId={m.id} onCancel={() => setReporting(false)} /> : null}
     </View>
   );
 }
@@ -94,8 +118,7 @@ function PhotoMessage({ url }: { url: string }) {
 }
 
 /** « Signaler ce message » : motif transmis à l'équipe MENAO (ticket « Message signalé »). */
-function ReportMessage({ messageId }: { messageId: string }) {
-  const [open, setOpen] = useState(false);
+function ReportMessage({ messageId, onCancel }: { messageId: string; onCancel: () => void }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
@@ -118,16 +141,9 @@ function ReportMessage({ messageId }: { messageId: string }) {
   }
 
   if (sent) return <Notice tone="success">{t.reportSent}</Notice>;
-  if (!open) {
-    return (
-      <Pressable role="button" hitSlop={8} onPress={() => setOpen(true)} style={styles.reportLink}>
-        <Flag size={12} color={colors["muted-foreground"]} />
-        <Text style={styles.time}>{t.report}</Text>
-      </Pressable>
-    );
-  }
   return (
     <View style={styles.report}>
+      <Text style={styles.reportTitle}>{t.report}</Text>
       <TextField
         label={t.reportLabel}
         hint={t.reportHint}
@@ -142,7 +158,7 @@ function ReportMessage({ messageId }: { messageId: string }) {
       />
       {failure ? <Notice tone="error">{failure}</Notice> : null}
       <Button label={t.reportSubmit} onPress={submit} loading={pending} />
-      <Button label={t.reportCancel} variant="ghost" onPress={() => setOpen(false)} />
+      <Button label={t.reportCancel} variant="ghost" onPress={onCancel} />
     </View>
   );
 }
@@ -190,7 +206,7 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   time: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },
-  reportLink: { flexDirection: "row", alignItems: "center", gap: spacing(1) },
+  reportTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   report: {
     width: 288,
     maxWidth: "100%",

@@ -1,18 +1,18 @@
+import { isChantierFinished, type ChantierStatus } from "@menao/core";
 import { CLIENT_NAV_COLORS } from "@menao/ui-tokens";
 import { router } from "expo-router";
-import { MessageCircle, Search, Star, UserPlus, Users } from "lucide-react-native";
-import { useState } from "react";
-import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { MessageCircle, Search, Star, Users } from "lucide-react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { rehire, tagOf } from "@/components/chantier/chantier-card";
 import { ArtisanAvatar, LinearFill, RoundButton, TradePill } from "@/components/client-space-kit";
-import { FicheButton } from "@/components/pro/fiche-kit";
-import { TabHeader } from "@/components/tab-header";
+import { InviteCard } from "@/components/home-kit";
+import { PageHead } from "@/components/pro/dossier-kit";
+import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { loadMyArtisans, type MyArtisan } from "@/lib/client-space";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Notice, ScreenSkeleton, useReveal } from "@/ui";
+import { LinkText, Notice, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.clientSpace.artisans;
@@ -22,49 +22,42 @@ const STAR_ON = "#f59e0b";
 /**
  * « Mes artisans » (F-237, lot 96, ADR 0435) : les artisans avec qui le particulier a travaillé,
  * une carte chacun (photo, avatar, métier, dernier chantier, note laissée), « Redemander un devis »
- * (demande envoyée à cet artisan seul, ADR 0198) et « Écrire » vers la conversation du chantier ;
- * puis l'invitation d'un artisan de confiance. Pas de favoris.
+ * une fois le chantier terminé (demande envoyée à cet artisan seul, ADR 0198), sinon « Voir le
+ * chantier », et « Écrire » vers la conversation du chantier ; puis l'invitation d'un artisan de
+ * confiance, la même carte en dégradé que sur l'accueil (F-239). Pas de favoris.
  */
 export function MyArtisansScreen() {
   const [artisans, reload] = useFocusData(loadMyArtisans);
-  const [refreshing, setRefreshing] = useState(false);
   const reveal = useReveal(artisans !== undefined);
-  if (artisans === undefined) return <ScreenSkeleton />;
+  if (artisans === undefined) return <FicheSkeleton />;
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={colors.primary}
-            accessibilityLabel={fr.nav.refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await reload();
-              setRefreshing(false);
-            }}
-          />
-        }
-      >
-        <TabHeader title={t.title} subtitle={t.lead} />
-        <Animated.View entering={reveal} style={styles.stack}>
-          {artisans === null ? (
-            <Notice tone="error">{t.error}</Notice>
-          ) : artisans.length === 0 ? (
-            <Empty />
-          ) : (
-            artisans.map((a) => <ArtisanCard key={a.artisanId} artisan={a} />)
-          )}
-          <InviteCard />
-        </Animated.View>
-      </ScrollView>
-    </SafeAreaView>
+    // Ouvert depuis « Mon compte » (photo de l'en-tête, F-239) : bouton de retour.
+    <FicheScreen onRefresh={reload}>
+      <PageHead title={t.title} lead={t.lead} />
+      <Animated.View entering={reveal} style={styles.stack}>
+        {artisans === null ? (
+          <Notice tone="error">{t.error}</Notice>
+        ) : artisans.length === 0 ? (
+          <Empty />
+        ) : (
+          artisans.map((a) => <ArtisanCard key={a.artisanId} artisan={a} />)
+        )}
+        <InviteCard />
+      </Animated.View>
+    </FicheScreen>
   );
 }
 
+/**
+ * Carte d'un artisan. « Redemander un devis » seulement chantier terminé ; avant, « Voir le
+ * chantier ». La note n'apparaît qu'une fois le chantier clôturé (ou s'il y a déjà un avis).
+ */
 function ArtisanCard({ artisan: a }: { artisan: MyArtisan }) {
   const tag = tagOf(a.chantier);
+  const status = a.chantier.status as ChantierStatus;
+  const finished = isChantierFinished(status);
+  const openChantier = () =>
+    router.push({ pathname: "/chantier/[id]", params: { id: a.chantier.chantier_id } });
   return (
     <View style={styles.card}>
       <View style={styles.photo}>
@@ -94,19 +87,30 @@ function ArtisanCard({ artisan: a }: { artisan: MyArtisan }) {
         <Text style={styles.line} numberOfLines={2}>
           {t.line(a.chantier.title, tag.text)}
         </Text>
-        <Stars value={a.stars} />
-        <View style={styles.actions}>
-          <FicheButton
-            label={t.rehire}
-            grow
-            onPress={() =>
-              rehire({
-                artisan_id: a.artisanId,
-                chantier_id: a.chantier.chantier_id,
-                artisan_name: a.name,
-              })
-            }
+        {a.stars !== null ? (
+          <Stars value={a.stars} />
+        ) : status === "cloture" ? (
+          <LinkText
+            label={fr.chantier.reviewInvite.cta(a.name)}
+            onPress={() => router.push(`/chantier/${a.chantier.chantier_id}/avis`)}
           />
+        ) : null}
+        <View style={styles.actions}>
+          {finished ? (
+            <FicheButton
+              label={t.rehire}
+              grow
+              onPress={() =>
+                rehire({
+                  artisan_id: a.artisanId,
+                  chantier_id: a.chantier.chantier_id,
+                  artisan_name: a.name,
+                })
+              }
+            />
+          ) : (
+            <FicheButton label={fr.myRequests.seeChantier} grow onPress={openChantier} />
+          )}
           <RoundButton
             icon={MessageCircle}
             label={fr.clientSpace.write(a.name)}
@@ -118,13 +122,13 @@ function ArtisanCard({ artisan: a }: { artisan: MyArtisan }) {
   );
 }
 
-/** Note laissée à l'artisan (étoiles du dernier avis), sinon l'invitation discrète à le noter. */
-function Stars({ value }: { value: number | null }) {
-  const label = value === null ? t.notRated : t.rated(value);
+/** Note laissée à l'artisan : étoiles du dernier avis. */
+function Stars({ value }: { value: number }) {
+  const label = t.rated(value);
   return (
     <View style={styles.stars} accessible aria-label={label}>
       {[1, 2, 3, 4, 5].map((n) => {
-        const on = value !== null && n <= value;
+        const on = n <= value;
         return (
           <Star
             key={n}
@@ -135,29 +139,6 @@ function Stars({ value }: { value: number | null }) {
         );
       })}
       <Text style={styles.starsText}>{label}</Text>
-    </View>
-  );
-}
-
-/** « Invitez votre artisan de confiance » (ADR 0162), vers l'écran d'invitation. */
-function InviteCard() {
-  const { fg, bg } = CLIENT_NAV_COLORS.artisans;
-  return (
-    <View style={[styles.card, styles.invite]}>
-      <View style={styles.inviteHead}>
-        <View style={[styles.square, { backgroundColor: bg }]}>
-          <UserPlus size={22} color={fg} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={styles.inviteTitle}>{fr.inviteArtisan.title}</Text>
-          <Text style={styles.meta}>{fr.inviteArtisan.cardText}</Text>
-        </View>
-      </View>
-      <FicheButton
-        label={fr.inviteArtisan.cardAction}
-        variant="secondary"
-        onPress={() => router.push("/inviter-artisan")}
-      />
     </View>
   );
 }
@@ -180,8 +161,6 @@ function Empty() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing(5), gap: spacing(4), paddingBottom: spacing(10) },
   stack: { gap: spacing(4) },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   card: {
@@ -218,16 +197,6 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   actions: { flexDirection: "row", alignItems: "center", gap: spacing(2), paddingTop: spacing(1) },
-  invite: { gap: spacing(3.5), padding: spacing(4) },
-  inviteHead: { flexDirection: "row", alignItems: "center", gap: spacing(3.5) },
-  square: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  inviteTitle: { fontFamily: font.bold, fontSize: 15.5, color: colors.foreground },
   empty: { alignItems: "center", gap: spacing(3), padding: spacing(6) },
   emptyIcon: {
     width: 64,

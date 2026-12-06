@@ -254,3 +254,52 @@ describe("nextIntervention", () => {
     ).toBeNull();
   });
 });
+
+describe("upcomingIntervention", () => {
+  const now = new Date("2026-12-06T10:00:00Z");
+  it("garde la prochaine intervention du stade du chantier", async () => {
+    const { upcomingIntervention } = await import("../src/chantier-progress");
+    const at = "2026-12-10T08:00:00Z";
+    expect(
+      upcomingIntervention({ status: "rdv_planifie", appointmentAt: at, startAt: null }, now),
+    ).toEqual({ kind: "rendez_vous", startsAt: at });
+  });
+  it("montre un rendez-vous à venir même chantier commencé, le plus proche d'abord", async () => {
+    const { upcomingIntervention } = await import("../src/chantier-progress");
+    expect(
+      upcomingIntervention(
+        {
+          status: "en_cours",
+          appointmentAt: "2026-12-09T08:00:00Z",
+          startAt: "2026-12-02T08:00:00Z",
+        },
+        now,
+      ),
+    ).toEqual({ kind: "rendez_vous", startsAt: "2026-12-09T08:00:00Z" });
+    expect(
+      upcomingIntervention(
+        {
+          status: "devis_envoye",
+          appointmentAt: "2026-12-20T08:00:00Z",
+          startAt: "2026-12-12T08:00:00Z",
+        },
+        now,
+      ),
+    ).toEqual({ kind: "demarrage", startsAt: "2026-12-12T08:00:00Z" });
+  });
+  it("ignore le passé et les chantiers terminés", async () => {
+    const { upcomingIntervention } = await import("../src/chantier-progress");
+    expect(
+      upcomingIntervention(
+        { status: "en_cours", appointmentAt: "2026-12-01T08:00:00Z", startAt: null },
+        now,
+      ),
+    ).toBeNull();
+    expect(
+      upcomingIntervention(
+        { status: "annule", appointmentAt: "2026-12-09T08:00:00Z", startAt: null },
+        now,
+      ),
+    ).toBeNull();
+  });
+});

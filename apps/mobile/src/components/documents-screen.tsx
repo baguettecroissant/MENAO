@@ -5,18 +5,22 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import { documentInfo } from "@/components/chantier/dossier";
 import { EmptyState } from "@/components/empty-state";
-import { FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
+import { type FicheTone } from "@/components/pro/fiche-kit";
 import { IconSquare } from "@/components/pro/tools-kit";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import { loadMyDocuments, type ChantierDocument, type DocumentSection } from "@/lib/chantiers";
+import { keepHyphens } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, ScreenSkeleton, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.clientDocuments;
 const { colors, font, radius, spacing } = theme;
-/** Pastille de chaque type de document, comme la maquette « DocumentsClientApp ». */
+/**
+ * Couleur du carré d'icône de chaque type de document. Plus de pastille « Devis » ou « Facture » à
+ * droite : le titre (« Devis signé », « Facture d'acompte ») le dit déjà (F-239).
+ */
 const KIND: Record<"devis" | "facture" | "pv", FicheTone> = {
   devis: "primary",
   facture: "success",
@@ -26,7 +30,7 @@ const KIND: Record<"devis" | "facture" | "pv", FicheTone> = {
 /**
  * « Mes documents » du client (onglet Documents des maquettes), comme sur le site : devis signés,
  * factures et PV, par chantier ; chacun s'ouvre en aperçu, puis se télécharge en PDF. Refonte
- * « Nette » (lot 11) : un groupe en carte par chantier, lignes avec carré d'icône et pastille.
+ * « Nette » (lot 11) : un groupe en carte par chantier, lignes avec carré d'icône coloré selon le type.
  */
 export function DocumentsScreen() {
   const [sections, reload] = useFocusData(loadMyDocuments);
@@ -69,7 +73,7 @@ function DocumentGroup({ section }: { section: DocumentSection }) {
       <View style={styles.groupHead}>
         <View style={styles.flex}>
           <Text role="heading" style={styles.groupTitle}>
-            {section.title}
+            {keepHyphens(section.title)}
           </Text>
           {section.artisan ? <Text style={styles.meta}>{section.artisan}</Text> : null}
         </View>
@@ -85,20 +89,18 @@ function DocumentGroup({ section }: { section: DocumentSection }) {
 /** Un document : un appui ouvre son aperçu, d'où il se télécharge en PDF. */
 function DocumentLine({ document: d }: { document: ChantierDocument }) {
   const { title, type, meta } = documentInfo(d);
-  const kind = t.kinds[type];
   return (
     <Tappable
       role="link"
-      aria-label={`${fr.documentPreview.open(title, meta)}, ${kind}`}
+      aria-label={fr.documentPreview.open(title, meta)}
       onPress={() => router.push(`/document/${type}/${d.id}`)}
       style={styles.row}
     >
-      <IconSquare icon={FileText} tone="neutral" size={38} />
+      <IconSquare icon={FileText} tone={KIND[type]} size={38} />
       <View style={styles.flex}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.meta}>{meta}</Text>
       </View>
-      <FicheTag text={kind} tone={KIND[type]} />
     </Tappable>
   );
 }

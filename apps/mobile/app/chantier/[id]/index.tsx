@@ -25,7 +25,7 @@ export default function ChantierScreen() {
   );
   const [detail, reload] = useFocusData(load, waiting, `chantier:${id}`);
 
-  if (detail === undefined) return <FicheSkeleton title={fr.chantier.fiche.title} />;
+  if (detail === undefined) return <FicheSkeleton />;
   if (detail === null) {
     return (
       <FicheScreen title={fr.chantier.fiche.title} onRefresh={reload}>

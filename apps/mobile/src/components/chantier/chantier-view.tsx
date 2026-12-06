@@ -1,20 +1,21 @@
 import {
   CLIENT_CANCELLABLE_STATUSES,
-  chantierStepIndex,
-  nextIntervention,
+  clientChantierGauge,
   parisToday,
   paymentProgress,
   reviewInvited,
+  upcomingIntervention,
   type ChantierStatus,
 } from "@menao/core";
 import { router } from "expo-router";
-import { CircleCheck, CircleX, ShieldAlert } from "lucide-react-native";
+import { CalendarDays, CircleCheck, CircleX, ShieldAlert } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { actionOf, addressOf, rehire, tagOf } from "./chantier-card";
-import { ArtisanCard, ClientMoneyCard, ClientNextStep, ClientStepper } from "./client-fiche";
+import { ArtisanCard, ClientMoneyCard, ClientNextStep } from "./client-fiche";
 import { DocumentsCard } from "./dossier";
 import { ReceptionBlocks } from "./reception-blocks";
 import { WarrantyCard } from "./warranty-card";
+import { ClientGauge } from "@/components/client-space-kit";
 import { JournalTimeline } from "@/components/journal-timeline";
 import {
   CardHeading,
@@ -27,7 +28,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { ChantierDetail } from "@/lib/chantiers";
-import { formatDateNumeric, formatDayMonthShort } from "@/lib/format";
+import { formatDateNumeric, formatDayAndTime, formatDayMonthShort } from "@/lib/format";
 import { Body, LinkText, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -47,8 +48,8 @@ const RECEIVED: readonly ChantierStatus[] = ["receptionne", "cloture"];
 
 /**
  * Fiche d'un chantier côté client (F-12), refonte « Nette » (lot 6, maquette
- * « ClientChantierApp ») : barre « Chantier », pastilles métier et état, titre, adresse, frise des
- * 5 étapes, « Prochaine étape » (action attendue avec son bouton, prochaine intervention, ou
+ * « ClientChantierApp ») : retour sans titre de barre, pastilles métier et état, titre, adresse,
+ * prochain rendez-vous, jauge en 4 étapes (comme la carte, F-239), « Prochaine étape » (action attendue avec son bouton, prochaine intervention, ou
  * réception), carte de l'artisan (« Appeler », « Message »), fil du suivi, « Argent du chantier »
  * (toujours calculé), documents et garanties, puis avis, signalement et annulation.
  * `retour` : fin de la signature du PV ou du paiement du solde ; `onChanged` recharge le chantier
@@ -65,9 +66,23 @@ export function ChantierView({
 }) {
   const { c } = detail;
   const status = c.status as ChantierStatus;
-  const step = chantierStepIndex(status);
+  // Même jauge en quatre étapes que la carte du chantier (accueil, onglet « Chantiers »).
+  const step = clientChantierGauge(status);
   const action = actionOf(c);
-  const next = nextIntervention({ status, appointmentAt: c.appointment_at, startAt: c.start_at });
+  const next = upcomingIntervention(
+    { status, appointmentAt: c.appointment_at, startAt: c.start_at },
+    new Date(),
+  );
+  // Une action attendue prend la carte « Prochaine étape » : le rendez-vous reste en ligne.
+  const nextLine =
+    action && next
+      ? (() => {
+          const { day, time } = formatDayAndTime(next.startsAt);
+          return next.kind === "rendez_vous"
+            ? t.next.appointmentOn(day, time)
+            : t.next.startOn(day, time);
+        })()
+      : null;
   const progress =
     c.quote_total_ttc_cents !== null && c.quote_status === "signe"
       ? paymentProgress(c.quote_total_ttc_cents, detail.payments)
@@ -82,7 +97,7 @@ export function ChantierView({
   const tag = tagOf(c);
 
   return (
-    <FicheScreen title={t.fiche.title} onRefresh={async () => onChanged()}>
+    <FicheScreen onRefresh={async () => onChanged()}>
       <FicheHead
         tags={
           <>
@@ -101,7 +116,17 @@ export function ChantierView({
         </View>
       ) : null}
 
-      {step !== null ? <ClientStepper current={step} /> : null}
+      {nextLine ? (
+        <View style={styles.row}>
+          <CalendarDays size={16} color={colors["primary-strong"]} />
+          <Text style={styles.next}>{nextLine}</Text>
+        </View>
+      ) : null}
+      {step !== null ? (
+        <FicheCard padding={4} gap={0}>
+          <ClientGauge step={step} />
+        </FicheCard>
+      ) : null}
 
       <ClientNextStep
         status={status}
@@ -225,6 +250,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors["muted-foreground"],
   },
+  next: { flexShrink: 1, fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   description: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
   dispute: { gap: spacing(2) },
   footerLinks: { gap: spacing(1), paddingTop: spacing(1) },

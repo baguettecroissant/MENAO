@@ -13,7 +13,9 @@ import {
   formatDayMonthShort,
   formatDuration,
   formatHour,
+  formatListDate,
   formatMonthName,
+  formatPhone,
   formatTime,
   formatWeekShort,
   formatWeekdayDay,
@@ -117,5 +119,17 @@ describe("dates de l'agenda", () => {
     expect(formatHour("10:30")).toBe("10\u00a0h\u00a030");
     expect(formatWeekShort("2026-11-09", "2026-11-15")).toBe("9 – 15 nov.");
     expect(formatWeekShort("2026-10-26", "2026-11-01")).toBe("26 oct. – 1 nov.");
+  });
+
+  it("date d'une ligne de messages et numéro de téléphone", () => {
+    const now = new Date("2026-12-06T10:00:00Z"); // dimanche
+    expect(formatListDate("2026-12-06T08:05:00Z", now)).toBe(formatTime("2026-12-06T08:05:00Z"));
+    expect(formatListDate("2026-12-05T18:00:00Z", now)).toBe("Hier");
+    expect(formatListDate("2026-12-04T18:00:00Z", now)).toBe("ven.");
+    expect(formatListDate("2026-11-20T18:00:00Z", now)).toBe("20 nov.");
+    expect(formatListDate("2025-11-20T18:00:00Z", now)).toBe("20/11/2025");
+    expect(formatPhone("+33612345678")).toBe("06 12 34 56 78");
+    expect(formatPhone("0612345678")).toBe("06 12 34 56 78");
+    expect(formatPhone("+41 21 000 00 00")).toBe("+41 21 000 00 00");
   });
 });

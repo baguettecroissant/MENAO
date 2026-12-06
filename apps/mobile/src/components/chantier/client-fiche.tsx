@@ -1,12 +1,11 @@
 import {
   APPOINTMENT_DURATION_MINUTES,
-  CHANTIER_STEPS,
   type ChantierStatus,
   type ClientChantierAction,
   type NextIntervention,
 } from "@menao/core";
 import { router } from "expo-router";
-import { Check, MessageCircle, Phone } from "lucide-react-native";
+import { MessageCircle, Phone } from "lucide-react-native";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { AddToCalendar } from "./add-to-calendar";
 import { Avatar } from "@/components/avatar";
@@ -28,68 +27,9 @@ const { colors, font, radius, spacing } = theme;
 
 /**
  * Briques de la fiche d'un chantier côté particulier, refonte « Nette » (lot 6, maquette
- * « ClientChantierApp ») : frise des 5 étapes, carte « Prochaine étape », carte de l'artisan et
+ * « ClientChantierApp ») : carte « Prochaine étape », carte de l'artisan et
  * « Argent du chantier ». Cartes et boutons repris des fiches de l'artisan (fiche-kit).
  */
-
-/**
- * Frise des 5 étapes (spec §9) : pastilles vertes cochées pour les étapes franchies, bleu nuit
- * numérotée pour l'étape en cours, contour gris pour les suivantes ; `current` vient de
- * chantierStepIndex (CHANTIER_STEPS.length : tout est franchi).
- */
-export function ClientStepper({ current }: { current: number }) {
-  const n = CHANTIER_STEPS.length;
-  const now = CHANTIER_STEPS[Math.min(current, n - 1)] ?? "signature";
-  return (
-    <FicheCard padding={3} gap={0}>
-      <View
-        style={styles.stepper}
-        accessible
-        aria-label={
-          current >= n
-            ? `${t.stepsLabel} : ${t.clientStatus.cloture}`
-            : `${t.stepsLabel} : ${t.steps[now]}, ${current + 1}/${n}`
-        }
-      >
-        {CHANTIER_STEPS.map((step, i) => {
-          const state = i < current ? "done" : i === current ? "now" : "next";
-          return (
-            <View key={step} style={styles.step}>
-              <View
-                style={[
-                  styles.dot,
-                  state === "done" && styles.dotDone,
-                  state === "now" && styles.dotNow,
-                  state === "next" && styles.dotNext,
-                ]}
-              >
-                {state === "done" ? (
-                  <Check size={14} color={colors["primary-foreground"]} strokeWidth={3} />
-                ) : (
-                  <Text style={[styles.dotText, state === "next" && styles.dotTextNext]}>
-                    {i + 1}
-                  </Text>
-                )}
-              </View>
-              <View style={styles.stepLabelBox}>
-                <Text
-                  style={[
-                    styles.stepLabel,
-                    state === "now" && styles.stepLabelNow,
-                    state === "next" && styles.stepLabelNext,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {t.steps[step]}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
-    </FicheCard>
-  );
-}
 
 /**
  * « Prochaine étape » : action attendue du client (devis à signer, acompte ou solde à payer, avec
@@ -321,32 +261,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     color: colors.foreground,
   },
-  stepper: { flexDirection: "row", alignItems: "flex-start" },
-  step: { flex: 1, minWidth: 0, alignItems: "center", gap: spacing(1.5) },
-  dot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dotDone: { backgroundColor: colors.success },
-  dotNow: { backgroundColor: colors.foreground },
-  dotNext: { borderWidth: 2, borderColor: colors["border-strong"] },
-  dotText: { fontFamily: font.bold, fontSize: 13, color: colors["primary-foreground"] },
-  dotTextNext: { color: colors["muted-foreground"] },
-  // Libellé un peu plus large que sa colonne (« Planification ») : il déborde sur les marges.
-  stepLabelBox: { width: 80, alignItems: "center" },
-  stepLabel: {
-    textAlign: "center",
-    fontFamily: font.medium,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: -0.1,
-    color: colors.foreground,
-  },
-  stepLabelNow: { fontFamily: font.bold },
-  stepLabelNext: { color: colors["muted-foreground"] },
   artisan: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   artisanText: { flex: 1, minWidth: 0, gap: 3 },
   artisanName: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },

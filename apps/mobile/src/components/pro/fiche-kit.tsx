@@ -14,6 +14,7 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { BlueWash } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { goBack } from "@/lib/navigation";
@@ -48,6 +49,8 @@ export function FicheScreen({
   back = true,
   footer,
   keyboard = false,
+  wash = false,
+  floatingBack = false,
   onRefresh,
   children,
 }: {
@@ -57,6 +60,13 @@ export function FicheScreen({
   back?: boolean;
   footer?: ReactNode;
   keyboard?: boolean;
+  /** Lavis bleu derrière le haut de l'écran (« Mon compte » du particulier, lot 99). */
+  wash?: boolean;
+  /**
+   * Retour en bouton rond posé sur le contenu, sans barre qui prend de la place (« Mon compte »
+   * du particulier, lot 99).
+   */
+  floatingBack?: boolean;
   onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }) {
@@ -77,7 +87,9 @@ export function FicheScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          band ? styles.contentBand : !back ? styles.contentBare : null,
+          band ? styles.contentBand : floatingBack ? null : !back ? styles.contentBare : null,
+          // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
+          wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -93,6 +105,7 @@ export function FicheScreen({
           ) : undefined
         }
       >
+        {wash ? <BlueWash /> : null}
         {children}
       </ScrollView>
       {footer ? (
@@ -101,9 +114,12 @@ export function FicheScreen({
     </>
   );
   return (
-    <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
+    <SafeAreaView
+      style={styles.safe}
+      edges={band || wash ? ["left", "right"] : ["top", "left", "right"]}
+    >
       {band}
-      {band || !back ? null : (
+      {band || !back || floatingBack ? null : (
         <View style={styles.bar}>
           <Pressable
             role="button"
@@ -134,6 +150,22 @@ export function FicheScreen({
       ) : (
         content
       )}
+      {floatingBack && back && !band ? (
+        <Pressable
+          role="button"
+          aria-label={fr.nav.back}
+          onPress={goBack}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.barButton,
+            styles.floatingBack,
+            { top: insets.top + spacing(1) },
+            pressed && styles.barPressed,
+          ]}
+        >
+          <ChevronLeft size={26} color={colors.foreground} strokeWidth={2.2} />
+        </Pressable>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -593,6 +625,12 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing(4), paddingTop: spacing(1.5), gap: spacing(4) },
   contentBand: { paddingTop: spacing(5) },
   contentBare: { paddingTop: spacing(10) },
+  floatingBack: {
+    position: "absolute",
+    left: spacing(2),
+    backgroundColor: colors.surface,
+    boxShadow: "0 6px 16px -4px rgba(17, 23, 40, 0.22)",
+  },
   footer: {
     flexDirection: "column",
     gap: spacing(2.5),
