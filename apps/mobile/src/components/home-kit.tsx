@@ -10,7 +10,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react-native";
-import { useCallback, useId, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import {
   Image,
   Pressable,
@@ -22,9 +22,8 @@ import {
   type ImageSourcePropType,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { AvatarImage } from "@/components/avatar";
-import { HeroFill, LinearFill } from "@/components/client-space-kit";
+import { BlueWash, HeroFill } from "@/components/client-space-kit";
 import { LightMark } from "@/components/light-mark";
 import { Logo } from "@/components/logo";
 import { tradeIcon } from "@/components/trade-icon";
@@ -39,8 +38,6 @@ const h = fr.home;
 export const HOME_GUTTER = spacing(4);
 /** Métiers de la rangée qui défile ; les autres par « Tous les métiers ». */
 const SHORTCUTS = 8;
-/** Hauteur du lavis bleu en haut de l'accueil (maquette du lot 98 : 430 px). */
-const WASH_HEIGHT = 430;
 const STEP_IMAGES: ImageSourcePropType[] = [
   require("../../assets/home/etape-projet.jpg"),
   require("../../assets/home/etape-artisans.jpg"),
@@ -92,37 +89,10 @@ export function HomeFrame({
         ) : undefined
       }
     >
-      {wash ? <Wash /> : null}
+      {wash ? <BlueWash /> : null}
       <HomeHeader />
       {children}
     </ScrollView>
-  );
-}
-
-/** Lavis bleu (#dbe3ff → #e9edfb → transparent) et lueur ronde en haut à droite. */
-function Wash() {
-  const id = `glow${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  return (
-    <View style={styles.wash} aria-hidden pointerEvents="none">
-      {/* Même bleu au-dessus de la page quand on la tire vers le bas. */}
-      <View style={styles.washOverscroll} />
-      <LinearFill
-        stops={[
-          [0, CLIENT_HOME_BLUE.washTop],
-          [0.45, CLIENT_HOME_BLUE.washMid],
-          [1, colors.background, 0],
-        ]}
-      />
-      <Svg width={260} height={260} style={styles.glow}>
-        <Defs>
-          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset={0} stopColor={CLIENT_HOME_BLUE.glow} stopOpacity={0.35} />
-            <Stop offset={1} stopColor={CLIENT_HOME_BLUE.glow} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
   );
 }
 
@@ -376,22 +346,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: HOME_GUTTER, paddingBottom: spacing(10), gap: spacing(4.5) },
   pressed: { opacity: 0.8 },
-  wash: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: WASH_HEIGHT,
-  },
-  washOverscroll: {
-    position: "absolute",
-    top: -1000,
-    left: 0,
-    right: 0,
-    height: 1000,
-    backgroundColor: CLIENT_HOME_BLUE.washTop,
-  },
-  glow: { position: "absolute", top: 40, right: -40, width: 260, height: 260 },
   top: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   brand: { flex: 1, alignItems: "flex-start" },
   roundButton: {

@@ -1,5 +1,5 @@
 import { CLIENT_GAUGE_STEPS, tradeDomain } from "@menao/core";
-import { tradeColor } from "@menao/ui-tokens";
+import { CLIENT_HOME_BLUE, tradeColor } from "@menao/ui-tokens";
 import type { LucideIcon } from "lucide-react-native";
 import { useId } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
@@ -189,6 +189,36 @@ export function LinearFill({
 }
 
 /**
+ * Lavis bleu du haut de l'accueil et de « Mon compte » (F-239, lots 98-99) : #dbe3ff → #e9edfb →
+ * transparent sur 430 points, lueur ronde en haut à droite, même bleu au-dessus quand on tire la
+ * page vers le bas. Se place en premier dans son conteneur, en position absolue.
+ */
+export function BlueWash() {
+  const id = `glow${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <View style={styles.wash} aria-hidden pointerEvents="none">
+      <View style={styles.washOverscroll} />
+      <LinearFill
+        stops={[
+          [0, CLIENT_HOME_BLUE.washTop],
+          [0.45, CLIENT_HOME_BLUE.washMid],
+          [1, colors.background, 0],
+        ]}
+      />
+      <Svg width={260} height={260} style={styles.glow}>
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset={0} stopColor={CLIENT_HOME_BLUE.glow} stopOpacity={0.35} />
+            <Stop offset={1} stopColor={CLIENT_HOME_BLUE.glow} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/**
  * `radial-gradient(120% 140% at 100% 0%, a 0%, b 38%, c 100%)` du site : bandeau d'accueil du
  * nouveau particulier (`CLIENT_HERO_GRADIENT`).
  */
@@ -216,6 +246,16 @@ export function HeroFill({ colors: [a, b, c] }: { colors: readonly [string, stri
 }
 
 const styles = StyleSheet.create({
+  wash: { position: "absolute", top: 0, left: 0, right: 0, height: 430 },
+  washOverscroll: {
+    position: "absolute",
+    top: -1000,
+    left: 0,
+    right: 0,
+    height: 1000,
+    backgroundColor: CLIENT_HOME_BLUE.washTop,
+  },
+  glow: { position: "absolute", top: 40, right: -40, width: 260, height: 260 },
   pill: {
     flexDirection: "row",
     alignItems: "center",

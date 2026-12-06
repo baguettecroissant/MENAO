@@ -14,6 +14,7 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { BlueWash } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { goBack } from "@/lib/navigation";
@@ -48,6 +49,7 @@ export function FicheScreen({
   back = true,
   footer,
   keyboard = false,
+  wash = false,
   onRefresh,
   children,
 }: {
@@ -57,6 +59,8 @@ export function FicheScreen({
   back?: boolean;
   footer?: ReactNode;
   keyboard?: boolean;
+  /** Lavis bleu derrière le haut de l'écran (« Mon compte » du particulier, lot 99). */
+  wash?: boolean;
   onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }) {
@@ -102,6 +106,7 @@ export function FicheScreen({
   );
   return (
     <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
+      {wash ? <BlueWash /> : null}
       {band}
       {band || !back ? null : (
         <View style={styles.bar}>

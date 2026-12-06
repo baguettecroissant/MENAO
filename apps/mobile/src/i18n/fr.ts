@@ -5524,6 +5524,14 @@ export const fr = {
       account: "Mon compte",
       help: "Aide",
       data: "Données et sécurité",
+      // « Mon compte » du particulier (lot 99, F-240).
+      profile: "Mon profil",
+      preferences: "Préférences",
+    },
+    /** Raccourcis ronds sous la photo du particulier (lot 99, F-240). */
+    shortcuts: {
+      label: "Raccourcis",
+      logementBadge: (done: number, total: number) => `${done}/${total}`,
     },
     rows: {
       profile: "Mes informations",
