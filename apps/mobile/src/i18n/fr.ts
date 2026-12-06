@@ -1099,6 +1099,9 @@ export const fr = {
     documents: "Documents",
     quotes: "Devis",
     messages: "Messages",
+    // Espace du particulier (F-237, lot 96).
+    artisans: "Artisans",
+    account: "Compte",
     search: "Nouvelle recherche",
     quickActions: "Actions rapides",
     // Onglet « Argent » de l'artisan (ADR 0188) : devis, factures et dépenses.
@@ -1252,6 +1255,139 @@ export const fr = {
         "Choisissez un m\u00e9tier ou d\u00e9crivez vos travaux : MENAO vous pr\u00e9sente des artisans v\u00e9rifi\u00e9s.",
       error:
         "Impossible d'afficher votre tableau de bord pour le moment. Tirez vers le bas pour r\u00e9essayer.",
+    },
+  },
+  /**
+   * Espace du particulier « vivant » (F-237, lot 96, ADR 0435) : accueil avec bandeau ou avec
+   * cartes de chantier, « Mes artisans » et « Mon logement ».
+   */
+  clientSpace: {
+    hello: (firstName: string | null) => (firstName ? `Bonjour ${firstName}` : "Bonjour"),
+    heroQuestion: "Quels travaux pour votre logement ?",
+    describe: "Décrivez vos travaux…",
+    describeLabel: "Décrire mes travaux",
+    photo: "Ajouter une photo",
+    dictate: "Dicter mes travaux",
+    ideasTitle: (month: string) => `Idées pour ${month}`,
+    ideaLabel: (title: string, domain: string) => `${title}, ${domain}`,
+    newProject: "Un nouveau projet ?",
+    figures: {
+      label: "Vos chantiers en bref",
+      active: "En cours",
+      todo: "À faire",
+      paid: "Payé",
+    },
+    // Carte jaune de la chose à faire, en tête de l'accueil.
+    todo: {
+      signer_devis: (artisan: string) => `Devis de ${artisan} à signer`,
+      payer_acompte: (artisan: string) => `Acompte à régler à ${artisan}`,
+      payer_demarrage: (artisan: string) => `Paiement du démarrage pour ${artisan}`,
+      valider_reception: () => "Travaux terminés : à réceptionner",
+      confirmer_levee: () => "Réserves levées : à confirmer",
+      payer_solde: (artisan: string) => `Solde à régler à ${artisan}`,
+      donner_avis: (artisan: string) => `Notez ${artisan}`,
+    },
+    ttc: (amount: string) => `${amount} TTC`,
+    moreTodos: (n: number) =>
+      n === 1
+        ? "Et 1 autre chose à faire, sur vos chantiers."
+        : `Et ${n} autres choses à faire, sur vos chantiers.`,
+    // Carte d'un chantier : jauge en quatre étapes, artisan, prochain passage.
+    gauge: {
+      devis: "Devis",
+      signe: "Signé",
+      travaux: "Travaux",
+      reception: "Réception",
+    },
+    gaugeLabel: (step: string, n: number) => `Avancement : ${step}, étape ${n} sur 4`,
+    gaugeDone: "Avancement : chantier terminé",
+    verified: "Artisan vérifié",
+    write: (artisan: string) => `Écrire à ${artisan}`,
+    next: {
+      rendez_vous: "Rendez-vous",
+      demarrage: "Démarrage",
+    },
+    when: (day: string, time: string) => `${day} · ${time}`,
+    pendingTitle: "Demandes en attente",
+    finishedTitle: "Chantiers terminés",
+    error: "Impossible d'afficher votre accueil pour le moment. Tirez vers le bas pour réessayer.",
+    logementCard: (done: number, total: number) => `Mon logement · ${done} sur ${total}`,
+    logementCardLabel: (done: number, total: number) =>
+      `Mon logement, ${done} rubriques sur ${total} renseignées`,
+    // « Mes artisans » (onglet Artisans).
+    artisans: {
+      tab: "Artisans",
+      title: "Mes artisans",
+      lead: "Les artisans avec qui vous avez travaillé : redemandez-leur un devis ou écrivez-leur.",
+      line: (title: string, state: string) => `${title} · ${state}`,
+      notRated: "Vous ne l'avez pas encore noté",
+      rated: (stars: number) => `Votre note : ${stars} / 5`,
+      rehire: "Redemander un devis",
+      emptyTitle: "Vos artisans apparaîtront ici",
+      emptyText:
+        "Dès qu'un artisan travaille pour vous, retrouvez-le ici pour lui redemander un devis ou lui écrire.",
+      emptyAction: "Décrire mes travaux",
+      error: "Impossible d'afficher vos artisans pour le moment. Tirez vers le bas pour réessayer.",
+    },
+    // « Mon logement » : saisi une fois, repris dans chaque demande.
+    logement: {
+      title: "Mon logement",
+      secondaryTitle: "Résidence secondaire",
+      lead: "Repris dans chaque demande : plus besoin de le répéter.",
+      secondaryLead: "Repris dans les demandes faites pour cette adresse.",
+      addSecondary: "Plusieurs logements ? Ajoutez une résidence secondaire.",
+      editSecondary: "Ma résidence secondaire",
+      empty: "À compléter",
+      rows: {
+        adresse: "Adresse",
+        type: "Type",
+        surface: "Surface",
+        annee: "Construit en",
+        chauffage: "Chauffage",
+        statut: "Statut",
+      },
+      edit: (row: string) => `Modifier : ${row}`,
+      fields: {
+        adresse: "Adresse",
+        codePostal: "Code postal",
+        ville: "Ville",
+        type: "Type de logement",
+        etage: "Étage",
+        etageHint: "0 pour le rez-de-chaussée",
+        ascenseur: "Ascenseur",
+        surface: "Surface (m²)",
+        pieces: "Nombre de pièces",
+        annee: "Année de construction",
+        anneeHint: "Une estimation suffit (par exemple 1985).",
+        chauffage: "Chauffage",
+        statut: "Vous êtes",
+      },
+      types: { appartement: "Appartement", maison: "Maison" },
+      chauffages: {
+        gaz_individuel: "Chaudière gaz individuelle",
+        gaz_collectif: "Chauffage collectif au gaz",
+        electrique: "Électrique",
+        pompe_a_chaleur: "Pompe à chaleur",
+        fioul: "Fioul",
+        bois_granules: "Bois ou granulés",
+        reseau_chaleur: "Réseau de chaleur",
+        autre: "Autre",
+      } as Record<string, string>,
+      statuts: {
+        proprietaire_occupant: "Propriétaire occupant",
+        proprietaire_bailleur: "Propriétaire bailleur",
+        locataire: "Locataire",
+      } as Record<string, string>,
+      floor: (n: number) => (n === 0 ? "rez-de-chaussée" : n === 1 ? "1er étage" : `${n}e étage`),
+      withLift: "avec ascenseur",
+      surface: (m2: number) => `${m2} m²`,
+      rooms: (n: number) => (n === 1 ? "1 pièce" : `${n} pièces`),
+      save: "Enregistrer",
+      saved: "Mon logement est à jour.",
+      error: "L'enregistrement n'a pas abouti. Réessayez.",
+      unavailable: "Impossible d'afficher votre logement pour le moment.",
+      accountRow: "Mon logement",
+      accountValue: (done: number, total: number) => `${done} sur ${total}`,
     },
   },
   // Recherche (F-05 à F-07) : textes repris de la recherche du site.
@@ -4647,6 +4783,10 @@ export const fr = {
     notifications: {
       title: "Restez informé",
       text: "Avec un compte, vous êtes prévenu des réponses des artisans, des devis et des paiements.",
+    },
+    artisans: {
+      title: "Retrouvez vos artisans",
+      text: "Avec un compte, les artisans qui ont travaillé pour vous sont rangés ici : redemandez-leur un devis en un toucher.",
     },
     artisanTitle: "Vous êtes artisan ?",
     // Règle 10 : l'inscription pro se fait dans l'application, jamais l'abonnement (ADR 0113).

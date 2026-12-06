@@ -18,13 +18,14 @@ const menu = () => import("./screens/menu-screens");
 const chantier = () => import("./screens/chantier-screen");
 const quote = () => import("./screens/quote-screen");
 const steps = () => import("./screens/step-screens");
+const space = () => import("./screens/space-screens");
 const titled = (name: string) => `${name} — MENAO`;
 
 export const CLIENT_SCREENS: readonly ClientScreenDef[] = [
   // Menu de l'espace client : lu à l'ouverture.
   {
     path: "/mon-espace",
-    title: titled(fr.myChantiers.title),
+    title: titled(fr.clientSpace.nav.home),
     Screen: lazy(() => home().then((m) => ({ default: m.HomeScreen }))),
     load: home,
     view: "accueil",
@@ -42,6 +43,37 @@ export const CLIENT_SCREENS: readonly ClientScreenDef[] = [
     Screen: lazy(() => menu().then((m) => ({ default: m.DocumentsScreen }))),
     load: menu,
     view: "documents",
+  },
+  // Espace vivant (F-237, ADR 0435) : rubriques du menu, lues à l'ouverture.
+  {
+    path: "/mon-espace/artisans",
+    title: titled(fr.clientSpace.artisans.title),
+    Screen: lazy(() => space().then((m) => ({ default: m.ArtisansScreen }))),
+    load: space,
+    view: "artisans",
+  },
+  {
+    path: "/mon-espace/logement",
+    title: titled(fr.clientSpace.logement.title),
+    Screen: lazy(() => space().then((m) => ({ default: m.LogementScreen }))),
+    load: space,
+    view: "logement",
+  },
+  {
+    path: "/mon-espace/aide",
+    title: titled(fr.clientSpace.help.title),
+    Screen: lazy(() => space().then((m) => ({ default: m.HelpScreen }))),
+    load: space,
+    view: "aide",
+    onSight: true,
+  },
+  {
+    path: "/mon-espace/application",
+    title: titled(fr.clientSpace.app.title),
+    Screen: lazy(() => space().then((m) => ({ default: m.AppScreen }))),
+    load: space,
+    view: "application",
+    onSight: true,
   },
   // Lus quand leur lien est à l'écran.
   {

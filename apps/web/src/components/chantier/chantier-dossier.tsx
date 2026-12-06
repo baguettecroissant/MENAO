@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 
 const t = fr.chantier.dossier;
@@ -11,6 +12,8 @@ export type ChantierDocument = {
   meta: string;
   /** Pastille du type (Mes documents, refonte « Nette », ADR 0256). */
   kind?: "devis" | "facture" | "pv";
+  /** Devis signé (pastille « Signé » de Mes documents, F-237). */
+  signed?: boolean;
 };
 
 const kindTone = {
@@ -27,17 +30,23 @@ export function ChantierDocuments({
   documents,
   title = t.documents,
   headingId = "documents-title",
+  badge,
 }: {
   documents: ChantierDocument[];
   title?: string;
   headingId?: string;
+  /** Pastille à côté du titre (métier du chantier dans « Mes documents », F-237). */
+  badge?: ReactNode;
 }) {
   return (
     <section aria-labelledby={headingId} className={card}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id={headingId} className="text-[1.0625rem] font-medium">
-          {title}
-        </h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h2 id={headingId} className="text-[1.0625rem] font-medium">
+            {title}
+          </h2>
+          {badge}
+        </div>
         {documents.length > 0 && (
           <span className="text-sm font-semibold whitespace-nowrap text-muted-foreground">
             {t.count(documents.length)}
@@ -70,6 +79,11 @@ export function ChantierDocuments({
                     {d.meta}
                   </span>
                 </span>
+                {d.signed && (
+                  <span className="shrink-0 rounded-chip bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
+                    {fr.clientSpace.documents.signed}
+                  </span>
+                )}
                 {d.kind && (
                   <span
                     className={`shrink-0 rounded-chip px-2.5 py-1 text-xs font-bold ${kindTone[d.kind]}`}

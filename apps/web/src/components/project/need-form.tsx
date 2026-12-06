@@ -17,6 +17,7 @@ import {
 } from "@menao/core";
 import {
   ArrowRight,
+  Camera,
   Check,
   Clock,
   House,
@@ -33,7 +34,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { ensureSession, invokeFunction } from "@/lib/project/client";
@@ -71,6 +72,8 @@ export function NeedForm({
   rehire = null,
   fromPage = null,
   partnerCode = null,
+  variant = "page",
+  chips,
 }: {
   trades: { code: string; label: string }[];
   initialText?: string;
@@ -81,7 +84,14 @@ export function NeedForm({
   fromPage?: { artisanId: string; name: string } | null;
   /** Programme Partenaires (F-59) : code lu dans l'adresse (`?p=`), transmis avec la demande. */
   partnerCode?: string | null;
+  /**
+   * « hero » : saisie du bandeau d'accueil du particulier (F-237, ADR 0435) : la carte seule, avec
+   * « Trouver mon artisan » dans sa barre ; les pastilles de métiers fournies par `chips`.
+   */
+  variant?: "page" | "hero";
+  chips?: (selected: string | null, toggle: (code: string) => void) => ReactNode;
 }) {
+  const hero = variant === "hero";
   const router = useRouter();
   const [text, setText] = useState(initialText);
   const [tradeHint, setTradeHint] = useState<string | null>(initialTrade);
@@ -392,7 +402,7 @@ export function NeedForm({
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 placeholder={dictation === "listening" ? t.listening : t.placeholder}
-                aria-describedby="description-help"
+                aria-describedby={hero ? undefined : "description-help"}
                 aria-autocomplete="list"
                 aria-controls={showProposals ? "need-proposals" : undefined}
                 aria-activedescendant={
@@ -408,7 +418,11 @@ export function NeedForm({
                 }`}
                 title={t.photos.hint}
               >
-                <Paperclip aria-hidden="true" className="size-4" />
+                {hero ? (
+                  <Camera aria-hidden="true" className="size-[1.125rem]" />
+                ) : (
+                  <Paperclip aria-hidden="true" className="size-4" />
+                )}
                 <span className="sr-only">{t.attach}</span>
                 <input
                   ref={fileInput}
@@ -463,6 +477,16 @@ export function NeedForm({
                   onStateChange={setDictation}
                 />
               </div>
+              {hero && (
+                <button
+                  type="submit"
+                  disabled={!text.trim() || phase !== "idle"}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:px-5"
+                >
+                  <Search aria-hidden="true" className="size-4" />
+                  {fr.clientSpace.hero.submit}
+                </button>
+              )}
             </div>
           </div>
 
@@ -529,7 +553,9 @@ export function NeedForm({
                 </div>
               </div>
             )}
-            <p className="flex items-start gap-2 text-[0.8125rem] leading-snug text-muted-foreground">
+            <p
+              className={`flex items-start gap-2 text-[0.8125rem] leading-snug ${hero ? "text-white/90" : "text-muted-foreground"}`}
+            >
               <TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
               {ur.danger}
             </p>
@@ -559,7 +585,11 @@ export function NeedForm({
             ) : (
               <p
                 className={`flex items-start gap-1.5 text-xs ${
-                  photoDraft.step === "failed" ? "text-muted-foreground" : "text-primary-strong"
+                  hero
+                    ? "text-white/90"
+                    : photoDraft.step === "failed"
+                      ? "text-muted-foreground"
+                      : "text-primary-strong"
                 }`}
               >
                 <Sparkles
@@ -574,7 +604,7 @@ export function NeedForm({
           </div>
         )}
 
-        {(understoodItems.length > 0 || question) && (
+        {!hero && (understoodItems.length > 0 || question) && (
           <div className="flex w-full animate-menao-fade-up flex-col gap-2.5 text-left">
             {understoodItems.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs" aria-live="polite">
@@ -616,7 +646,7 @@ export function NeedForm({
           </div>
         )}
 
-        {ideas.length > 0 && (
+        {!hero && ideas.length > 0 && (
           <div
             role="group"
             aria-label={s.ideasAria}
@@ -639,38 +669,44 @@ export function NeedForm({
           </div>
         )}
 
-        <div id="description-help" aria-live="polite" className="w-full">
-          {help === "suffisant" ? (
-            <p className="flex items-start gap-1.5 text-xs text-primary-strong">
-              <Sparkles aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-              {t.helpEnough}
-            </p>
-          ) : (
-            <Hint>{help === "vide" ? t.helpEmpty : t.helpShort}</Hint>
-          )}
-        </div>
+        {hero ? (
+          chips?.(tradeHint, (code) => setTradeHint((current) => (current === code ? null : code)))
+        ) : (
+          <>
+            <div id="description-help" aria-live="polite" className="w-full">
+              {help === "suffisant" ? (
+                <p className="flex items-start gap-1.5 text-xs text-primary-strong">
+                  <Sparkles aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+                  {t.helpEnough}
+                </p>
+              ) : (
+                <Hint>{help === "vide" ? t.helpEmpty : t.helpShort}</Hint>
+              )}
+            </div>
 
-        <TradeChips
-          trades={trades}
-          selected={tradeHint}
-          onToggle={(code) => setTradeHint((current) => (current === code ? null : code))}
-        />
+            <TradeChips
+              trades={trades}
+              selected={tradeHint}
+              onToggle={(code) => setTradeHint((current) => (current === code ? null : code))}
+            />
 
-        <Button
-          type="submit"
-          size="lg"
-          block={false}
-          disabled={!text.trim() || phase !== "idle"}
-          className="mt-2"
-        >
-          {t.submit}
-          <Search aria-hidden="true" className="size-4" />
-        </Button>
-        <p className="max-w-xl text-center text-xs text-muted-foreground">{t.privacy}</p>
+            <Button
+              type="submit"
+              size="lg"
+              block={false}
+              disabled={!text.trim() || phase !== "idle"}
+              className="mt-2"
+            >
+              {t.submit}
+              <Search aria-hidden="true" className="size-4" />
+            </Button>
+            <p className="max-w-xl text-center text-xs text-muted-foreground">{t.privacy}</p>
+          </>
+        )}
       </form>
 
       {/* Assistant des particuliers (ADR 0220) : sa demande préparée remplit le champ. */}
-      {phase === "idle" && (
+      {phase === "idle" && !hero && (
         <ClientAssistant
           trades={trades}
           onUseDraft={(draft) => {

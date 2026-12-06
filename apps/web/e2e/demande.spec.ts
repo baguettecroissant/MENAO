@@ -223,10 +223,15 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
 
   // Le particulier voit son chantier (rendez-vous, agenda) et les coordonnées de l'artisan.
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Mes chantiers" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
   await expect(page.getByText("Acceptée").first()).toBeVisible();
-  await expect(page.getByText(/Rendez-vous le .+ à 16h30/)).toBeVisible();
   await expect(page.getByRole("link", { name: "plombier-nice@example.test" })).toBeVisible();
+  // Carte du chantier (lot 96, ADR 0435) : « Prochain passage » ; le rendez-vous détaillé et
+  // « Ajouter à mon agenda » sont sur la fiche du chantier.
+  await expect(page.getByText(/^Prochain passage .+ · 16h30$/)).toBeVisible();
+  await page.getByRole("link", { name: "Voir le chantier" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/mon-espace/chantiers/${UUID}$`));
+  await expect(page.getByText(/Rendez-vous le .+ à 16h30/)).toBeVisible();
   await page.getByRole("button", { name: "Ajouter à mon agenda" }).click();
   const calendar = page.getByRole("dialog", { name: "Ajouter à mon agenda" });
   await expect(calendar.getByRole("link", { name: /Ajouter à Google Agenda/ })).toHaveAttribute(
@@ -271,11 +276,15 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(proPage.getByText(/N° DEVIS-\d{4}-0001/)).toBeVisible();
 
   // Devis reçu (F-21) : contenu figé, PDF numéroté, demande de modification.
-  await page.reload();
+  // Accueil (lot 96, ADR 0435) : la chose à faire en tête, « Devis reçu le … » sur la carte.
+  await page.goto("/mon-espace");
   await expect(page.getByRole("button", { name: "Ajouter à mon agenda" })).toHaveCount(0);
-  await expect(page.getByText("1 devis à signer")).toBeVisible();
-  await expect(page.getByText("Votre devis est prêt")).toBeVisible();
-  await page.getByRole("link", { name: "Voir et signer le devis" }).click();
+  await expect(page.getByText("Une chose à faire aujourd'hui.")).toBeVisible();
+  await expect(page.getByText(/^Devis reçu le /)).toBeVisible();
+  await page
+    .getByRole("region", { name: "À faire maintenant" })
+    .getByRole("link", { name: /^Signer le devis, / })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/mon-espace/devis/${UUID}$`));
   await expect(page.getByRole("heading", { name: "Devis de Noé Plomberie" })).toBeVisible();
   await expect(page.getByText(/N° DEVIS-\d{4}-0001/)).toBeVisible();
@@ -326,7 +335,10 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
       .getByRole("region", { name: "À faire maintenant" })
       .getByRole("link", { name: /^Signer le devis, / }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Voir et signer le devis" }).click();
+  await page
+    .getByRole("region", { name: "À faire maintenant" })
+    .getByRole("link", { name: /^Signer le devis, / })
+    .click();
   await expect(page.getByText(/N° DEVIS-\d{4}-0001-v2/)).toBeVisible();
   await page.getByRole("link", { name: "Signer le devis" }).click();
   await expect(page).toHaveURL(new RegExp(`/mon-espace/devis/${UUID}/signature$`));
@@ -458,7 +470,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // « Mes chantiers » (F-12) : démarrage prévu, prochaine intervention.
   await page.goto("/mon-espace");
   await expect(page.getByText(/^Démarrage prévu le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
-  await expect(page.getByText(/Démarrage le .+ à 08h30/)).toBeVisible();
+  // Carte du chantier (lot 96, ADR 0435) : « Prochain passage » avec le jour et l'heure.
+  await expect(page.getByText(/^Prochain passage .+ · 08h30$/)).toBeVisible();
   await capture(page, "client-mes-chantiers");
 
   // Demande restée sans réponse (F-11) : le client l'annule, avec un motif ; Inès est prévenue.
@@ -701,9 +714,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await proPage.reload();
   await expect(ratingSummary).toBeVisible();
   await page.goto("/mon-espace");
-  await expect(
-    page.getByRole("region", { name: "Mes chantiers terminés" }).getByText(/^Terminé le /),
-  ).toBeVisible();
+  // Onglet « Terminés » de l'accueil (lot 96, ADR 0435).
+  await page.getByRole("tab", { name: /^Terminés/ }).click();
+  await expect(page.getByRole("tabpanel").getByText(/^Terminé le /)).toBeVisible();
 
   // « Démarrer un chantier » (ADR 0042) : la saisie s'ouvre dans l'espace client.
   await page.getByRole("link", { name: "Démarrer un chantier", exact: true }).click();
@@ -716,10 +729,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
 
   // « Redemander un devis » (F-12, ADR 0198) : demande directe à Noé seul, présélectionné ; la
   // recherche non envoyée reste dans l'espace, puis est supprimée.
-  await page
-    .getByRole("region", { name: "Mes chantiers terminés" })
-    .getByRole("link", { name: "Redemander un devis à Noé" })
-    .click();
+  await page.getByRole("tab", { name: /^Terminés/ }).click();
+  await page.getByRole("tabpanel").getByRole("link", { name: "Redemander un devis à Noé" }).click();
   await expect(page).toHaveURL(/\/mon-espace\/nouvelle-demande\?artisan=/);
   await expect(clientNav).toBeVisible();
   await expect(page.getByText(/^Nouvelle demande pour Noé/)).toBeVisible();
@@ -745,6 +756,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await capture(page, "client-recherche-artisans");
   await expect(page.getByRole("button", { name: "Envoyer ma demande à Noé" })).toBeEnabled();
   await page.goto("/mon-espace");
+  await page.getByRole("tab", { name: /^Demandes/ }).click();
   const drafts = page.getByRole("region", { name: "Recherches non envoyées" });
   await expect(drafts.getByRole("link", { name: "Reprendre" })).toHaveAttribute(
     "href",

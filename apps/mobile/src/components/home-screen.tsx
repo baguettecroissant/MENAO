@@ -1,4 +1,3 @@
-import type { ClientHomeSummary } from "@menao/core";
 import { router, useFocusEffect } from "expo-router";
 import {
   ArrowRight,
@@ -6,19 +5,15 @@ import {
   Camera,
   Check,
   ChevronRight,
-  Clock,
-  MessageCircle,
   Mic,
   ShieldCheck,
   Siren,
-  UserRound,
   type LucideIcon,
 } from "lucide-react-native";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import {
   Image,
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,20 +21,14 @@ import {
   type ImageSourcePropType,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AvatarImage } from "@/components/avatar";
-import { ClientDashboard } from "@/components/client-dashboard";
+import { ClientHomeScreen } from "@/components/client-home";
 import { Logo } from "@/components/logo";
-import { PushPrompt } from "@/components/push-prompt";
 import { tradeIcon } from "@/components/trade-icon";
 import { fr } from "@/i18n/fr";
-import { loadClientHome } from "@/lib/client-home";
-import { openTab } from "@/lib/navigation";
-import { useProfileSummary } from "@/lib/profile-summary";
 import { useSession } from "@/lib/session";
 import { useTrades } from "@/lib/trades";
 import { useUnread } from "@/lib/unread";
-import { useFocusData } from "@/lib/use-focus-data";
-import { Notice, Skeleton, Tappable } from "@/ui";
+import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -53,7 +42,6 @@ const STEP_IMAGES: ImageSourcePropType[] = [
   require("../../assets/home/etape-suivi.jpg"),
 ];
 
-const t = fr.home.dashboard;
 const h = fr.home;
 
 /**
@@ -61,11 +49,12 @@ const h = fr.home;
  * maquettes « AccueilAppVisiteur » et « AccueilAppConnecte ») : ambiance claire avec photo, une
  * promesse en titre, la saisie comme élément principal (exemples, photo, dictée, urgence), les
  * contrôles faits sur chaque artisan, les métiers en une rangée et « Comment ça marche » illustré.
- * Un client connecté y trouve son tableau de bord (ADR 0082), remis à zéro au changement de compte.
+ * Un client connecté y trouve son accueil « vivant » (F-237, lot 96), remis à zéro au changement
+ * de compte.
  */
 export function HomeScreen() {
   const { signedIn, session } = useSession();
-  if (signedIn && session) return <ClientHome key={session.user.id} />;
+  if (signedIn && session) return <ClientHomeScreen key={session.user.id} />;
   return <GuestHome />;
 }
 
@@ -120,106 +109,10 @@ function GuestHome() {
   );
 }
 
-const summaryText = (summary: ClientHomeSummary) => {
-  switch (summary.kind) {
-    case "actions":
-      return t.summary.actions(summary.count);
-    case "a_jour":
-      return t.summary.a_jour;
-    case "demandes":
-      return t.summary.demandes(summary.count);
-    default:
-      return t.newProjectTitle;
-  }
-};
-
-/**
- * Tableau de bord du client connecté (ADR 0082) : message personnalisé, la saisie d'un nouveau
- * projet, ce qui l'attend, prochains rendez-vous et chantiers en cours, puis les métiers. Sans
- * chantier ni demande, l'accueil garde « Comment ça marche ».
- */
-function ClientHome() {
-  const [home, reload] = useFocusData(loadClientHome);
-  const { messages } = useUnread();
-  const counters: { icon: LucideIcon; label: string; onPress: () => void }[] = home
-    ? [
-        ...(home.awaitingRequests > 0
-          ? [
-              {
-                icon: Clock,
-                label: t.counts.requests(home.awaitingRequests),
-                onPress: () => openTab("/chantiers"),
-              },
-            ]
-          : []),
-        ...(messages > 0
-          ? [
-              {
-                icon: MessageCircle,
-                label: fr.messages.unread(messages),
-                onPress: () => openTab("/messages"),
-              },
-            ]
-          : []),
-      ]
-    : [];
-  const fresh = home?.summary.kind === "accueil" && !home.draft;
-
-  return (
-    <HomeFrame onRefresh={reload}>
-      <View style={styles.head}>
-        <Text role="heading" aria-level={1} style={styles.hello}>
-          {t.hello(home?.firstName ?? null)}
-        </Text>
-        <Text style={styles.subtitle}>{home ? summaryText(home.summary) : t.newProjectTitle}</Text>
-        {counters.length > 0 ? (
-          <View style={styles.counters}>
-            {counters.map(({ icon: Icon, label, onPress }) => (
-              <Tappable key={label} role="link" onPress={onPress} style={styles.counter}>
-                <Icon size={14} color={colors["primary-strong"]} />
-                <Text style={styles.counterText}>{label}</Text>
-              </Tappable>
-            ))}
-          </View>
-        ) : null}
-      </View>
-      <NeedEntry compact />
-      <PushPrompt />
-      {home === undefined ? (
-        // Premier chargement : la forme de l'accueil plutôt qu'un rond qui tourne (ADR 0128).
-        <View aria-busy role="progressbar" aria-label={fr.nav.loading} style={styles.skeleton}>
-          <Skeleton width="45%" height={20} />
-          <Skeleton height={64} />
-          <Skeleton height={64} />
-          <Skeleton width="55%" height={20} />
-          <Skeleton height={96} />
-        </View>
-      ) : home === null ? (
-        <Notice tone="error">{t.error}</Notice>
-      ) : (
-        <ClientDashboard home={home} />
-      )}
-      <TradeRow />
-      {fresh ? <Steps /> : null}
-    </HomeFrame>
-  );
-}
-
-/**
- * Fond clair, marque, cloche et compte, puis le contenu. Tirer vers le bas relit les données
- * (`onRefresh`) et les compteurs de la cloche.
- */
-function HomeFrame({
-  onRefresh,
-  children,
-}: {
-  onRefresh?: () => Promise<void>;
-  children: ReactNode;
-}) {
+/** Fond clair, marque et cloche, puis le contenu (le compte a son onglet, F-237). */
+function HomeFrame({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { notifications, refresh } = useUnread();
-  const profile = useProfileSummary();
-  const [refreshing, setRefreshing] = useState(false);
 
   // Retour sur l'accueil : pastille de la cloche à jour.
   useFocusEffect(
@@ -232,20 +125,6 @@ function HomeFrame({
     <ScrollView
       style={styles.page}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={colors.primary}
-            onRefresh={async () => {
-              setRefreshing(true);
-              refresh();
-              await onRefresh();
-              setRefreshing(false);
-            }}
-          />
-        ) : undefined
-      }
     >
       <View style={styles.top}>
         <View style={styles.brand}>
@@ -264,26 +143,6 @@ function HomeFrame({
             </View>
           ) : null}
         </Pressable>
-        {/* Photo du compte, comme l'en-tête des onglets (maquettes) : ouvre « Mon compte ». */}
-        <Pressable
-          role="link"
-          aria-label={fr.account.title}
-          onPress={() => router.push("/compte")}
-          style={({ pressed }) => [
-            styles.roundButton,
-            styles.avatar,
-            profile?.initials && !profile.avatarUrl ? styles.avatarFilled : null,
-            pressed && styles.pressed,
-          ]}
-        >
-          {profile?.avatarUrl ? (
-            <AvatarImage uri={profile.avatarUrl} style={styles.avatarImage} />
-          ) : profile?.initials ? (
-            <Text style={styles.avatarInitial}>{profile.initials}</Text>
-          ) : (
-            <UserRound size={21} color={colors.foreground} />
-          )}
-        </Pressable>
       </View>
       {children}
     </ScrollView>
@@ -294,7 +153,7 @@ function HomeFrame({
  * Entrée de la demande (maquette du lot 65) : la carte ouvre l'écran de saisie ; « Photo »,
  * « Dicter » et « Urgent » l'ouvrent avec l'action déjà lancée, un exemple avec son texte.
  */
-function NeedEntry({ compact = false }: { compact?: boolean }) {
+function NeedEntry() {
   const open = (params: { texte?: string; urgent?: string; action?: string } = {}) =>
     router.push({ pathname: "/recherche", params });
   const tool = (Icon: LucideIcon, label: string, onPress: () => void) => (
@@ -316,7 +175,7 @@ function NeedEntry({ compact = false }: { compact?: boolean }) {
           role="button"
           aria-label={h.tools.go}
           onPress={() => open()}
-          style={[styles.entryField, compact && styles.entryFieldCompact]}
+          style={styles.entryField}
         >
           <Text style={styles.entryPlaceholder}>{h.searchPlaceholder}</Text>
         </Pressable>
@@ -435,7 +294,6 @@ function Steps() {
 const GUTTER = spacing(4);
 
 const styles = StyleSheet.create({
-  skeleton: { gap: spacing(3) },
   page: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: GUTTER, paddingBottom: spacing(10), gap: spacing(4.5) },
   top: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
@@ -465,10 +323,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bellBadgeText: { fontFamily: font.bold, fontSize: 10, color: colors["primary-foreground"] },
-  avatar: { overflow: "hidden" },
-  avatarFilled: { backgroundColor: colors.foreground, borderColor: colors.foreground },
-  avatarImage: { width: theme.touchTarget, height: theme.touchTarget },
-  avatarInitial: { fontFamily: font.bold, fontSize: 15, color: colors["primary-foreground"] },
   pressed: { opacity: 0.8 },
   photo: { height: 216, borderRadius: 26, overflow: "hidden", backgroundColor: colors.border },
   photoImage: { width: "100%", height: "100%" },
@@ -493,25 +347,7 @@ const styles = StyleSheet.create({
     letterSpacing: -1.1,
     color: colors.foreground,
   },
-  hello: {
-    fontFamily: font.display,
-    fontSize: 32,
-    lineHeight: 35,
-    letterSpacing: -1,
-    color: colors.foreground,
-  },
   subtitle: { fontFamily: font.regular, fontSize: 16, lineHeight: 23, color: colors.label },
-  counters: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2), marginTop: spacing(1) },
-  counter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(1.5),
-    borderRadius: radius.pill,
-    backgroundColor: colors["primary-soft"],
-    paddingHorizontal: spacing(3),
-    paddingVertical: spacing(1.5),
-  },
-  counterText: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-strong"] },
   entry: {
     gap: spacing(3.5),
     padding: spacing(4),
@@ -522,7 +358,6 @@ const styles = StyleSheet.create({
     boxShadow: "0 14px 34px rgba(17, 23, 40, 0.08)",
   },
   entryField: { minHeight: 66 },
-  entryFieldCompact: { minHeight: 44 },
   entryPlaceholder: {
     fontFamily: font.regular,
     fontSize: 17,

@@ -178,6 +178,8 @@ export type ExampleRequestDetail = {
   rooms: string[];
   work_types: string[];
   urgence: boolean;
+  /** Logement du client (« Mon logement », F-237) : aucun dans les exemples. */
+  logement: null;
   date_mode: DateMode;
   date_souhaitee: string | null;
   ville_nom: string | null;
@@ -272,6 +274,7 @@ export function exampleRequests(now: Date = new Date()): ExampleRequestDetail[] 
       rooms: ["Salle de bains"],
       work_types: ["Douche à l'italienne", "Remplacement de sanitaires"],
       urgence: false,
+      logement: null,
       date_mode: "des_que_possible",
       date_souhaitee: null,
       ...PLACE.nice,
@@ -304,6 +307,7 @@ export function exampleRequests(now: Date = new Date()): ExampleRequestDetail[] 
       rooms: ["Cuisine"],
       work_types: ["Recherche de fuite"],
       urgence: true,
+      logement: null,
       date_mode: "des_que_possible",
       date_souhaitee: null,
       ...PLACE.antibes,
@@ -358,6 +362,7 @@ export function exampleChantiers(now: Date = new Date()): ExampleChantierDetail[
       rooms: ["Buanderie"],
       work_types: ["Chauffe-eau"],
       urgence: false,
+      logement: null,
       date_mode: "des_que_possible",
       ...accepted(CLIENTS.marc, PLACE.cagnes, "8 rue de l'Exemple", EXAMPLE_IDS.chantierChauffeEau),
       chantier: {
@@ -391,6 +396,7 @@ export function exampleChantiers(now: Date = new Date()): ExampleChantierDetail[
       rooms: ["Cuisine"],
       work_types: ["Raccordements", "Déplacement d'évier"],
       urgence: false,
+      logement: null,
       date_mode: "date",
       ...accepted(
         CLIENTS.nathalie,
@@ -429,6 +435,7 @@ export function exampleChantiers(now: Date = new Date()): ExampleChantierDetail[
       rooms: ["Salle d'eau"],
       work_types: ["Création de salle d'eau"],
       urgence: false,
+      logement: null,
       date_mode: "des_que_possible",
       ...accepted(
         CLIENTS.thomas,

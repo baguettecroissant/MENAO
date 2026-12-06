@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -132,6 +132,36 @@ export function useReveal(ready: boolean) {
   const reduced = useReducedMotion();
   const [startedEmpty] = useState(!ready);
   return startedEmpty && !reduced ? FadeIn.duration(250) : undefined;
+}
+
+/**
+ * Chiffre qui défile jusqu'à sa valeur (0,6 s, ralenti à la fin) à l'ouverture de l'écran, puis à
+ * chaque changement (F-237) ; aussitôt à sa valeur si « Réduire les animations » est activé.
+ */
+export function useCountUp(value: number, duration = 600): number {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(() => (reduced ? value : 0));
+  const current = useRef(shown);
+  useEffect(() => {
+    const from = current.current;
+    if (reduced || from === value) {
+      current.current = value;
+      setShown(value);
+      return;
+    }
+    const start = Date.now();
+    let frame = 0;
+    const tick = () => {
+      const progress = Math.min(1, (Date.now() - start) / duration);
+      const next = Math.round(from + (value - from) * (1 - Math.pow(1 - progress, 3)));
+      current.current = next;
+      setShown(next);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, reduced, duration]);
+  return shown;
 }
 
 const styles = StyleSheet.create({

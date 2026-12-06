@@ -14,7 +14,8 @@ const { colors, font, radius, spacing } = theme;
 /**
  * En-tête des onglets, comme les maquettes (« Dashboard », « Mes chantiers », « Devis ») : grand
  * titre et sous-titre, cloche des notifications avec sa pastille, photo du compte qui ouvre
- * « Mon compte ». Artisan : les messages, qui n'ont plus d'onglet (ADR 0188), avec leur pastille.
+ * « Mon compte » (sauf pour le particulier, qui a l'onglet « Compte » : F-237). Artisan : les
+ * messages, qui n'ont plus d'onglet (ADR 0188), avec leur pastille.
  * `children` : contenu sous le sous-titre (compteurs, lien).
  */
 export function TabHeader({
@@ -70,20 +71,23 @@ export function TabHeader({
           </View>
         ) : null}
       </Pressable>
-      <Pressable
-        role="link"
-        aria-label={fr.account.title}
-        onPress={() => router.push("/compte")}
-        style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
-      >
-        {profile?.avatarUrl ? (
-          <AvatarImage uri={profile.avatarUrl} style={styles.avatarImage} />
-        ) : profile?.initials ? (
-          <Text style={styles.initial}>{profile.initials}</Text>
-        ) : (
-          <UserRound size={22} color={colors["primary-foreground"]} />
-        )}
-      </Pressable>
+      {/* Particulier : le compte a son onglet (F-237), plus de photo dans l'en-tête. */}
+      {space === "client" ? null : (
+        <Pressable
+          role="link"
+          aria-label={fr.account.title}
+          onPress={() => router.push("/compte")}
+          style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
+        >
+          {profile?.avatarUrl ? (
+            <AvatarImage uri={profile.avatarUrl} style={styles.avatarImage} />
+          ) : profile?.initials ? (
+            <Text style={styles.initial}>{profile.initials}</Text>
+          ) : (
+            <UserRound size={22} color={colors["primary-foreground"]} />
+          )}
+        </Pressable>
+      )}
     </>
   );
   const heading = (

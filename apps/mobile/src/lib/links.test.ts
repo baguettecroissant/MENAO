@@ -13,7 +13,7 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath(`/mon-espace/messages/${ID}`)).toBe(`/conversation/${ID}`);
     expect(appRouteForSitePath("/mon-espace/documents")).toBe("/documents");
     expect(appRouteForSitePath("/compte")).toBe("/compte");
-    expect(appRouteForSitePath("/mon-espace")).toBe("/chantiers");
+    expect(appRouteForSitePath("/mon-espace")).toBe("/accueil");
     expect(appRouteForSitePath("/notifications")).toBe("/notifications");
     expect(appRouteForSitePath(`/signalements/${ID}`)).toBe(`/signalement/${ID}`);
   });

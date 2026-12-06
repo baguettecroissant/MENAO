@@ -10,12 +10,14 @@ import {
   type ClientHomeFigures,
   type ClientHomeSummary,
   type ClientTodo,
+  type LogementProgress,
 } from "@menao/core";
-import { loadMyChantiers, type ClientChantier, type Draft } from "./chantiers";
+import { loadMyChantiers, type ClientChantier, type Draft, type MyChantiers } from "./chantiers";
+import { loadTradeCodes } from "./client-space";
+import { loadLogementProgress } from "./logement";
+import { loadSlotProposals, type SlotProposal } from "./requests";
 import { supabase } from "./supabase";
 
-/** Chantiers affichés sur l'accueil (les autres restent dans « Mes chantiers »). */
-const SHOWN_CHANTIERS = 3;
 const SHOWN_APPOINTMENTS = 3;
 
 export type ClientHome = {
@@ -32,18 +34,27 @@ export type ClientHome = {
   /** Dernière recherche commencée sans demande envoyée. */
   draft: Draft | null;
   photoByPath: Map<string, string>;
+  /**
+   * Espace « vivant » (F-237) : l'ancien onglet « Mes chantiers » fusionné dans l'accueil
+   * (demandes en attente, chantiers terminés), code du métier par projet, rendez-vous proposés
+   * et avancement de « Mon logement ».
+   */
+  mine: MyChantiers;
+  tradeCodes: Record<string, string>;
+  proposals: SlotProposal[];
+  logement: LogementProgress;
 };
 
 /**
- * Accueil du client connecté (ADR 0082) : prénom, ce qui l'attend, prochains rendez-vous,
- * chantiers en cours et demandes en attente de réponse. Mêmes données que « Mes chantiers », règles
+ * Accueil du client connecté (ADR 0082, F-237) : prénom, ce qui l'attend, prochains rendez-vous,
+ * chantiers en cours, demandes en attente de réponse et chantiers terminés. Mêmes données que « Mes chantiers », règles
  * de `@menao/core`, lectures avec les droits du compte (RLS).
  */
 export async function loadClientHome(): Promise<ClientHome | null> {
   const { data: session } = await supabase.auth.getSession();
   const userId = session.session?.user.id;
   if (!userId) return null;
-  const [mine, profile, reviews, lifts] = await Promise.all([
+  const [mine, profile, reviews, lifts, proposals, logement] = await Promise.all([
     loadMyChantiers(),
     supabase.from("profiles").select("first_name").eq("user_id", userId).maybeSingle(),
     supabase.from("reviews").select("chantier_id").eq("particulier_id", userId),
@@ -53,8 +64,11 @@ export async function loadClientHome(): Promise<ClientHome | null> {
       .select("chantier_id")
       .not("lift_signaled_at", "is", null)
       .is("lifted_at", null),
+    loadSlotProposals(),
+    loadLogementProgress(),
   ]);
   if (!mine) return null;
+  const tradeCodes = await loadTradeCodes(mine.chantiers.map((c) => c.project_id));
   const reviewed = new Set((reviews.data ?? []).map((r) => r.chantier_id));
   const liftSignaled = new Set((lifts.data ?? []).map((r) => r.chantier_id));
   const now = new Date();
@@ -94,10 +108,14 @@ export async function loadClientHome(): Promise<ClientHome | null> {
       at,
       c: row.c,
     })),
-    active: active.slice(0, SHOWN_CHANTIERS),
+    active,
     activeCount: active.length,
     awaitingRequests,
     draft: mine.drafts[0] ?? null,
     photoByPath: mine.photoByPath,
+    mine,
+    tradeCodes,
+    proposals,
+    logement,
   };
 }

@@ -23,7 +23,7 @@ export type ClientTodoRow = {
   quote_total_ttc_cents: number | null;
 };
 
-const ICONS: Record<ClientTodoKind, LucideIcon> = {
+export const CLIENT_TODO_ICONS: Record<ClientTodoKind, LucideIcon> = {
   signer_devis: FilePen,
   payer_acompte: CreditCard,
   payer_demarrage: CreditCard,
@@ -34,7 +34,7 @@ const ICONS: Record<ClientTodoKind, LucideIcon> = {
 };
 
 /** Même page que depuis « Mes chantiers » : devis, paiement, réception, avis, ou le chantier. */
-function hrefOf(todo: ClientTodo<ClientTodoRow>): string {
+export function clientTodoHref(todo: ClientTodo<ClientTodoRow>): string {
   const id = todo.row.chantier_id;
   switch (todo.kind) {
     case "signer_devis":
@@ -55,7 +55,7 @@ function hrefOf(todo: ClientTodo<ClientTodoRow>): string {
 }
 
 /** Montant affiché : total TTC du devis à signer, acompte ou solde à payer. */
-function amountOf(todo: ClientTodo<ClientTodoRow>): number | null {
+export function clientTodoAmount(todo: ClientTodo<ClientTodoRow>): number | null {
   if (
     todo.kind === "payer_acompte" ||
     todo.kind === "payer_demarrage" ||
@@ -99,20 +99,20 @@ export function ClientTodoList({
       </h2>
       <ul className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
         {todos.map((todo) => {
-          const Icon = ICONS[todo.kind];
+          const Icon = CLIENT_TODO_ICONS[todo.kind];
           const label =
             todo.kind === "donner_avis"
               ? t.todo.donner_avis(todo.row.artisan_name)
               : t.todo[todo.kind];
           const detail = t.todoDetail(todo.row.title, todo.row.artisan_name);
-          const amount = amountOf(todo);
+          const amount = clientTodoAmount(todo);
           return (
             <li
               key={`${todo.kind}-${todo.row.chantier_id}`}
               className="border-t border-border first:border-t-0"
             >
               <Link
-                href={hrefOf(todo) as Route}
+                href={clientTodoHref(todo) as Route}
                 aria-label={[label, detail, amount !== null ? euros.format(amount / 100) : null]
                   .filter(Boolean)
                   .join(", ")}

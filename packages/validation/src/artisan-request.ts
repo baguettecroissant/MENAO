@@ -1,5 +1,6 @@
 import { CHANTIER_STATUSES } from "@menao/core";
 import { z } from "zod";
+import { logementSnapshotSchema } from "./logement";
 
 /**
  * Détail d'une demande vu par l'artisan (fonction artisan_request_detail, F-17) : coordonnées et
@@ -34,6 +35,8 @@ export const requestDetailSchema = z.object({
   rooms: z.array(z.string()),
   work_types: z.array(z.string()),
   urgence: z.boolean(),
+  // Logement du particulier joint à la demande (F-237, ADR 0435), absent des anciennes réponses.
+  logement: logementSnapshotSchema.nullable().catch(null),
   date_mode: z.enum(["des_que_possible", "date", "inconnue"]),
   date_souhaitee: z.string().nullable(),
   ville_nom: z.string().nullable(),

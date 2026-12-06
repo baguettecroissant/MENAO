@@ -4,7 +4,8 @@ const UUID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
 
 /** Pages des espaces client et artisan du site qui ont leur écran dans l'application. */
 const ROUTES: readonly [RegExp, (id: string) => Href][] = [
-  [/^\/mon-espace$/, () => "/chantiers"],
+  // Accueil du particulier, qui regroupe chantiers et demandes depuis F-237.
+  [/^\/mon-espace$/, () => "/accueil"],
   [new RegExp(`^/mon-espace/chantiers/${UUID}$`), (id) => `/chantier/${id}`],
   [new RegExp(`^/mon-espace/chantiers/${UUID}/reception$`), (id) => `/chantier/${id}/reception`],
   [new RegExp(`^/mon-espace/chantiers/${UUID}/solde$`), (id) => `/chantier/${id}/solde`],

@@ -2636,6 +2636,64 @@ export type Database = {
           },
         ];
       };
+      client_logements: {
+        Row: {
+          adresse: string | null;
+          annee_construction: number | null;
+          ascenseur: boolean | null;
+          chauffage: string | null;
+          code_postal: string | null;
+          created_at: string;
+          etage: number | null;
+          id: string;
+          kind: string;
+          pieces: number | null;
+          statut: string | null;
+          surface_m2: number | null;
+          type: string | null;
+          updated_at: string;
+          user_id: string;
+          ville_nom: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          adresse?: string | null;
+          annee_construction?: number | null;
+          ascenseur?: boolean | null;
+          chauffage?: string | null;
+          code_postal?: string | null;
+          created_at?: string;
+          etage?: number | null;
+          id?: string;
+          kind?: string;
+          pieces?: number | null;
+          statut?: string | null;
+          surface_m2?: number | null;
+          type?: string | null;
+          updated_at?: string;
+          user_id: string;
+          ville_nom?: string | null;
+        };
+        Update: {
+          adresse?: string | null;
+          annee_construction?: number | null;
+          ascenseur?: boolean | null;
+          chauffage?: string | null;
+          code_postal?: string | null;
+          created_at?: string;
+          etage?: number | null;
+          id?: string;
+          kind?: string;
+          pieces?: number | null;
+          statut?: string | null;
+          surface_m2?: number | null;
+          type?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          ville_nom?: string | null;
+        };
+        Relationships: [];
+      };
       client_ratings: {
         Row: {
           artisan_id: string;
@@ -5623,6 +5681,7 @@ export type Database = {
           id: string;
           lieu_type: Database["public"]["Enums"]["project_lieu_type"] | null;
           location: unknown;
+          logement: Json | null;
           lot_dates: NonNullable<Json>;
           lot_trades: string[];
           parent_project_id: string | null;
@@ -5660,6 +5719,7 @@ export type Database = {
           id?: string;
           lieu_type?: Database["public"]["Enums"]["project_lieu_type"] | null;
           location?: unknown;
+          logement?: Json | null;
           lot_dates?: NonNullable<Json>;
           lot_trades?: string[];
           parent_project_id?: string | null;
@@ -5696,6 +5756,7 @@ export type Database = {
           id?: string;
           lieu_type?: Database["public"]["Enums"]["project_lieu_type"] | null;
           location?: unknown;
+          logement?: Json | null;
           lot_dates?: NonNullable<Json>;
           lot_trades?: string[];
           parent_project_id?: string | null;

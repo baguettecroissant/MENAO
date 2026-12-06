@@ -5,11 +5,13 @@ import {
   MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Search,
   UserPlus,
   X,
 } from "lucide-react";
 import type { Route } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -196,14 +198,28 @@ export function AppFrame({
           )}
 
           {space === "client" && (
-            <Link
-              href="/mon-espace/nouvelle-demande"
-              aria-label={fr.clientApp.searchLabel}
-              className="mx-auto hidden min-h-11 w-full max-w-md items-center justify-between gap-3 rounded-pill border border-border bg-background px-4 text-sm text-subtle-foreground transition-colors hover:border-primary/40 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none md:flex"
+            // Espace vivant (ADR 0435) : la recherche démarre une demande avec le texte saisi.
+            <Form
+              action="/mon-espace/nouvelle-demande"
+              role="search"
+              className="relative mx-auto hidden w-full max-w-md md:block"
             >
-              {fr.clientApp.search}
-              <Search aria-hidden="true" className="size-4 text-foreground" />
-            </Link>
+              <label htmlFor="client-besoin" className="sr-only">
+                {fr.clientSpace.top.searchLabel}
+              </label>
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-label"
+              />
+              <input
+                id="client-besoin"
+                type="search"
+                name="q"
+                maxLength={500}
+                placeholder={fr.clientApp.search}
+                className="min-h-11 w-full rounded-pill border border-border bg-background pr-4 pl-11 text-sm text-foreground placeholder:text-label hover:border-primary/40 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              />
+            </Form>
           )}
           {space === "admin" && (
             // Recherche globale du back-office (ADR 0047) : personnes, artisans, devis, factures.
@@ -243,13 +259,15 @@ export function AppFrame({
               </Link>
             )}
             {space === "client" && (
-              // Petits écrans : la barre de recherche cède la place à une icône (ADR 0043).
+              // « Démarrer un chantier », toujours visible (ADR 0435) ; libellé court sur téléphone.
               <Link
                 href="/mon-espace/nouvelle-demande"
-                aria-label={fr.clientApp.searchLabel}
-                className="inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none md:hidden"
+                aria-label={fr.clientSpace.top.start}
+                className="mr-1 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-[0_6px_16px_rgb(72_105_246/0.28)] transition-colors hover:bg-primary-strong focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:min-h-11 sm:px-5 sm:text-[0.9375rem]"
               >
-                <Search aria-hidden="true" className="size-5" />
+                <Plus aria-hidden="true" className="size-4" />
+                <span className="sm:hidden">{fr.clientSpace.top.startShort}</span>
+                <span className="max-sm:hidden">{fr.clientSpace.top.start}</span>
               </Link>
             )}
             {messagesHref && (

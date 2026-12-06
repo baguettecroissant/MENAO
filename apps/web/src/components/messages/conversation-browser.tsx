@@ -21,12 +21,14 @@ export function ConversationBrowser({
   now,
   activeId,
   base = "/pro/messages",
+  tradeCodes,
 }: {
   base?: "/pro/messages" | "/pro/decouvrir/messages" | "/mon-espace/messages";
   rows: readonly ConversationRow[];
   avatarUrls: ReadonlyMap<string, string>;
   now: Date;
   activeId?: string;
+  tradeCodes?: Readonly<Record<string, string>>;
 }) {
   const [query, setQuery] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -84,6 +86,7 @@ export function ConversationBrowser({
             now={now}
             activeId={activeId}
             framed={false}
+            tradeCodes={tradeCodes}
           />
         )}
       </div>

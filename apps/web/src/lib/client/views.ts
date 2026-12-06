@@ -1,5 +1,12 @@
 import "server-only";
-import { clientTodos, canReview, type ChantierStatus, type PaymentStatus } from "@menao/core";
+import {
+  CLIENT_FAQ,
+  clientArtisans,
+  clientTodos,
+  canReview,
+  type ChantierStatus,
+  type PaymentStatus,
+} from "@menao/core";
 import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/documents";
 import type { ChantierDocument } from "@/components/chantier/chantier-dossier";
 import type { ConversationMessage } from "@/components/messages/conversation";
@@ -8,7 +15,7 @@ import { fr } from "@/i18n/fr";
 import { avatarUrl, signedUrlMap } from "@/lib/chantier/storage";
 import { documentLogoUrl } from "@/lib/documents/logo";
 import { formatDateNumeric } from "@/lib/format";
-import { loadConversation } from "@/lib/messages/conversation";
+import { dayLabel, loadConversation } from "@/lib/messages/conversation";
 import { qrSvg } from "@/lib/qr";
 import { seoCatalog } from "@/lib/site/catalog";
 import type { createClient } from "@/lib/supabase/server";
@@ -23,6 +30,30 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 type Session = { supabase: Client; userId: string };
 
 const record = (map: Map<string, string>) => Object.fromEntries(map);
+
+/** Code du métier de chaque projet (pastilles de couleur, F-237). */
+async function projectTradeCodes(supabase: Client, ids: readonly string[]) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return {} as Record<string, string>;
+  const { data } = await supabase.from("projects").select("id, trade_code").in("id", unique);
+  return Object.fromEntries(
+    (data ?? []).flatMap((p) => (p.trade_code ? [[p.id, p.trade_code] as const] : [])),
+  );
+}
+
+/** Logement principal du particulier (F-237), ou null. */
+const LOGEMENT_COLUMNS =
+  "kind, adresse, code_postal, ville_nom, type, etage, ascenseur, surface_m2, pieces, annee_construction, chauffage, statut, updated_at";
+
+/** Prénom du particulier, pour « Bonjour … ». */
+async function firstName(supabase: Client, userId: string) {
+  const { data } = await supabase
+    .from("profiles")
+    .select("first_name")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data?.first_name?.trim() || null;
+}
 
 /** « Mes chantiers » (F-12) : chantiers, demandes, recherches commencées, créneaux proposés. */
 export async function loadHomeView({ supabase, userId }: Session) {
@@ -59,6 +90,29 @@ export async function loadHomeView({ supabase, userId }: Session) {
     supabase.rpc("particulier_slot_proposals"),
   ]);
   const chantiers = chantierRows ?? [];
+  // Accueil vivant (F-237) : prénom, logement, métiers, dates du devis à signer.
+  const [name, { data: logement }, tradeCodes, { data: sentQuotes }, { trades }] =
+    await Promise.all([
+      firstName(supabase, userId),
+      supabase
+        .from("client_logements")
+        .select(LOGEMENT_COLUMNS)
+        .eq("kind", "principale")
+        .maybeSingle(),
+      projectTradeCodes(supabase, [
+        ...chantiers.map((c) => c.project_id),
+        ...(requestRows ?? []).map((r) => r.project_id),
+      ]),
+      supabase
+        .from("quotes")
+        .select("chantier_id, sent_at, valid_until")
+        .eq("status", "envoye")
+        .in(
+          "chantier_id",
+          chantiers.map((c) => c.chantier_id),
+        ),
+      seoCatalog(),
+    ]);
   const requests = requestRows ?? [];
   const pending = requests.filter((r) => !r.chantier_id);
   // Mêmes règles que l'accueil de l'application (`clientTodos`, @menao/core).
@@ -128,6 +182,16 @@ export async function loadHomeView({ supabase, userId }: Session) {
   const appStore = env.NEXT_PUBLIC_APP_STORE_URL ?? null;
   const playStore = env.NEXT_PUBLIC_PLAY_STORE_URL ?? null;
   return {
+    firstName: name,
+    logement: logement ?? null,
+    tradeCodes,
+    quoteDates: Object.fromEntries(
+      (sentQuotes ?? []).map((q) => [
+        q.chantier_id,
+        { sentAt: q.sent_at, validUntil: q.valid_until },
+      ]),
+    ),
+    trades,
     chantiers,
     requests,
     drafts: draftRows ?? [],
@@ -163,7 +227,27 @@ export async function loadMessagesView({ supabase }: Session) {
       return r.other_avatar_path && url ? [[r.other_avatar_path, url] as const] : [];
     }),
   );
-  return { rows, avatars };
+  // Couleur du métier sur chaque conversation (F-237).
+  const { data: links } = rows.length
+    ? await supabase
+        .from("chantiers")
+        .select("id, project_id")
+        .in(
+          "id",
+          rows.map((r) => r.chantier_id),
+        )
+    : { data: [] };
+  const byProject = await projectTradeCodes(
+    supabase,
+    (links ?? []).map((l) => l.project_id),
+  );
+  const tradeCodes = Object.fromEntries(
+    (links ?? []).flatMap((l) => {
+      const code = byProject[l.project_id];
+      return code ? [[l.id, code] as const] : [];
+    }),
+  );
+  return { rows, avatars, tradeCodes };
 }
 
 export type MessagesView = Awaited<ReturnType<typeof loadMessagesView>>;
@@ -199,6 +283,7 @@ export async function loadDocumentsView({ supabase }: Session) {
               href: `/devis/${quote.id}/pdf`,
               title: quote.status === "signe" ? d.signedQuote : d.quote,
               kind: "devis" as const,
+              signed: quote.status === "signe",
               meta: d.meta(
                 quote.numero,
                 formatDateNumeric(quote.signed_at ?? quote.sent_at ?? c.created_at),
@@ -223,10 +308,16 @@ export async function loadDocumentsView({ supabase }: Session) {
           meta: d.meta(r.numero, formatDateNumeric(r.signed_at ?? c.created_at)),
         })),
     ];
-    return documents.length ? [{ id: c.chantier_id, title: c.title, documents }] : [];
+    return documents.length
+      ? [{ id: c.chantier_id, projectId: c.project_id, title: c.title, documents }]
+      : [];
   });
   return {
     sections,
+    tradeCodes: await projectTradeCodes(
+      supabase,
+      sections.map((section) => section.projectId),
+    ),
     signedQuotes: (quotes ?? []).filter((q) => q.status === "signe").length,
     invoices: (invoices ?? []).length,
     receptions: (receptions ?? []).length,
@@ -249,6 +340,89 @@ export async function loadInviteView({ supabase, userId }: Session) {
 }
 
 export type InviteView = Awaited<ReturnType<typeof loadInviteView>>;
+
+/**
+ * « Mes artisans » (F-237) : les artisans des chantiers du particulier, une carte chacun
+ * (`clientArtisans`), avec la note qu'il leur a donnée.
+ */
+export async function loadArtisansView({ supabase, userId }: Session) {
+  const [{ data: chantierRows }, { data: reviews }] = await Promise.all([
+    supabase.rpc("particulier_chantiers"),
+    supabase.from("reviews").select("chantier_id, artisan_id, score").eq("particulier_id", userId),
+  ]);
+  const artisans = clientArtisans(
+    (chantierRows ?? []).map((c) => ({ ...c, status: c.status as ChantierStatus })),
+  );
+  const [tradeCodes, photos] = await Promise.all([
+    projectTradeCodes(
+      supabase,
+      artisans.map((a) => a.project_id),
+    ),
+    signedUrlMap(
+      supabase,
+      "project-photos",
+      artisans.map((a) => a.photo_path),
+    ),
+  ]);
+  // Note la plus récente laissée à chaque artisan.
+  const scores = new Map<string, number>();
+  for (const r of reviews ?? []) scores.set(r.artisan_id, Math.round(r.score));
+  return {
+    artisans: artisans.map((a) => ({
+      artisanId: a.artisan_id,
+      name: a.artisan_name,
+      chantierId: a.chantier_id,
+      title: a.title,
+      status: a.status,
+      tradeCode: tradeCodes[a.project_id] ?? null,
+      tradeLabel: a.trade_label,
+      city: a.ville_nom,
+      year: (a.closed_at ?? a.finished_at ?? a.created_at).slice(0, 4),
+      photoUrl: a.photo_path ? (photos.get(a.photo_path) ?? null) : null,
+      avatarUrl: avatarUrl(supabase, a.artisan_avatar_path),
+      score: scores.get(a.artisan_id) ?? null,
+    })),
+  };
+}
+
+export type ArtisansView = Awaited<ReturnType<typeof loadArtisansView>>;
+
+/** « Mon logement » (F-237) : résidence principale et secondaire. */
+export async function loadLogementView({ supabase }: Session) {
+  const { data } = await supabase.from("client_logements").select(LOGEMENT_COLUMNS);
+  const rows = data ?? [];
+  return {
+    principale: rows.find((r) => r.kind === "principale") ?? null,
+    secondaire: rows.find((r) => r.kind === "secondaire") ?? null,
+  };
+}
+
+export type LogementView = Awaited<ReturnType<typeof loadLogementView>>;
+
+/** « Application MENAO » (F-237) : code à scanner et liens des magasins, une fois publiés. */
+export async function loadAppView() {
+  return {
+    qr: qrSvg(`${env.NEXT_PUBLIC_SITE_URL}/application`),
+    appStoreUrl: env.NEXT_PUBLIC_APP_STORE_URL ?? null,
+    playStoreUrl: env.NEXT_PUBLIC_PLAY_STORE_URL ?? null,
+  };
+}
+
+export type AppView = Awaited<ReturnType<typeof loadAppView>>;
+
+/** « Aide et support » (F-237) : questions fréquentes des particuliers (CLIENT_FAQ). */
+export async function loadHelpView() {
+  const { trades } = await seoCatalog();
+  return {
+    trades,
+    sections: Object.values(CLIENT_FAQ).map((section) => ({
+      title: section.title,
+      items: section.items.map((item) => ({ q: item.q, a: item.a })),
+    })),
+  };
+}
+
+export type HelpView = Awaited<ReturnType<typeof loadHelpView>>;
 
 /** « Démarrer un chantier » (F-05) : les métiers du catalogue (mis en cache par le serveur). */
 export async function loadNewRequestView() {
@@ -394,13 +568,37 @@ export type QuoteView = Awaited<ReturnType<typeof loadQuoteView>>;
 
 /** Conversation du client avec l'artisan de son chantier (F-40). */
 export async function loadConversationView({ supabase }: Session, id: string) {
-  const [c, messages] = await Promise.all([
+  const [c, messages, { data: quotes }] = await Promise.all([
     clientChantier(supabase, id),
     loadConversation(supabase, id),
+    // Le devis dans le fil (F-237) : dernière version envoyée.
+    supabase
+      .from("quotes")
+      .select("id, numero, status, sent_at, valid_until, total_ttc_cents")
+      .eq("chantier_id", id)
+      .in("status", ["envoye", "signe"])
+      .order("version", { ascending: false })
+      .limit(1),
   ]);
   if (!c) return { kind: "absent" as const };
+  const quote = quotes?.[0];
+  const tradeCodes = await projectTradeCodes(supabase, [c.project_id]);
   return {
     kind: "conversation" as const,
+    tradeCode: tradeCodes[c.project_id] ?? null,
+    tradeLabel: c.trade_label,
+    quote:
+      quote?.numero && quote.sent_at
+        ? {
+            id: quote.id,
+            numero: quote.numero,
+            signed: quote.status === "signe",
+            at: quote.sent_at,
+            day: dayLabel(quote.sent_at, new Date()),
+            validUntil: quote.valid_until,
+            totalCents: quote.total_ttc_cents,
+          }
+        : null,
     title: c.title,
     artisanName: c.artisan_name,
     avatar: avatarUrl(supabase, c.artisan_avatar_path),
@@ -463,6 +661,10 @@ export type ClientViews = {
   documents: DocumentsView;
   inviter: InviteView;
   "nouvelle-demande": NewRequestView;
+  artisans: ArtisansView;
+  logement: LogementView;
+  aide: HelpView;
+  application: AppView;
   chantier: ChantierView;
   devis: QuoteView;
   conversation: ConversationView;
@@ -479,6 +681,10 @@ export const CLIENT_MENU_VIEWS = new Set<ClientViewKind>([
   "documents",
   "inviter",
   "nouvelle-demande",
+  "artisans",
+  "logement",
+  "aide",
+  "application",
 ]);
 
 /** Vues à identifiant (fiches). */
@@ -502,6 +708,10 @@ export function loadClientView<K extends ClientViewKind>(
     documents: () => loadDocumentsView(session),
     inviter: () => loadInviteView(session),
     "nouvelle-demande": () => loadNewRequestView(),
+    artisans: () => loadArtisansView(session),
+    logement: () => loadLogementView(session),
+    aide: () => loadHelpView(),
+    application: () => loadAppView(),
     chantier: () => loadChantierView(session, id ?? ""),
     devis: () => loadQuoteView(session, id ?? ""),
     conversation: () => loadConversationView(session, id ?? ""),
