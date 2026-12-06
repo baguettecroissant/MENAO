@@ -126,9 +126,9 @@ const summaryText = (summary: ClientHomeSummary) => {
 /**
  * Accueil du particulier connecté, « ancienne + bleu » (F-239, lot 98, ADR 0437) : la structure
  * de l'accueil d'avant le lot 96 (marque, cloche et photo du compte, « Bonjour {prénom} ! », la
- * saisie avec Photo, Dicter et Urgent, les exemples) avec un lavis bleu en haut, le petit logo en
- * verre (lot 97), la saisie cerclée de bleu, l'invitation d'un artisan en dégradé MENAO et les
- * métiers sur fond bleu clair. Puis, s'il y en a, la chose à faire, les chiffres et les chantiers
+ * saisie avec Photo, Dicter et Urgent, les exemples) avec un lavis bleu en haut, la saisie
+ * cerclée de bleu, l'invitation d'un artisan en dégradé MENAO (avec le logo en verre du lot 97) et
+ * les métiers sur fond bleu clair. Puis, s'il y en a, la chose à faire, les chiffres et les chantiers
  * en cours (demandes en attente et chantiers terminés : onglet « Chantiers ») ; plus bas, les idées
  * du mois et « Mon logement ». Fondu court à l'ouverture, chiffres qui défilent : rien d'autre.
  */
@@ -169,7 +169,6 @@ export function ClientHomeScreen() {
       <HomeHello
         title={d.hello(home?.firstName ?? null)}
         subtitle={home ? summaryText(home.summary) : d.newProjectTitle}
-        mood={home?.heroMood ?? "accueil"}
       >
         {counters.length > 0 ? (
           <View style={styles.counters}>

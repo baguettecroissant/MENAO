@@ -1,5 +1,4 @@
 import {
-  clientHeroMood,
   clientHomeFigures,
   clientHomeSummary,
   clientTodos,
@@ -8,7 +7,6 @@ import {
   upcomingAgenda,
   type AgendaKind,
   type ChantierStatus,
-  type ClientHeroMood,
   type ClientHomeFigures,
   type ClientHomeSummary,
   type ClientTodo,
@@ -45,8 +43,6 @@ export type ClientHome = {
   tradeCodes: Record<string, string>;
   proposals: SlotProposal[];
   logement: LogementProgress;
-  /** Lumière du logo dans le bandeau (lot 97, `clientHeroMood`). */
-  heroMood: ClientHeroMood;
 };
 
 /**
@@ -99,12 +95,6 @@ export async function loadClientHome(): Promise<ClientHome | null> {
     now,
   );
   const awaitingRequests = awaiting.length;
-  // Demandes urgentes encore sans réponse : lueur orangée du bandeau (lot 97).
-  const awaitingProjects = [...new Set(awaiting.map((r) => r.project_id))];
-  const { data: urgentRows } = awaitingProjects.length
-    ? await supabase.from("projects").select("id").in("id", awaitingProjects).eq("urgence", true)
-    : { data: [] };
-  const urgentProjects = new Set((urgentRows ?? []).map((p) => p.id));
   return {
     firstName: profile.data?.first_name ?? null,
     summary: clientHomeSummary({
@@ -128,11 +118,5 @@ export async function loadClientHome(): Promise<ClientHome | null> {
     tradeCodes,
     proposals,
     logement,
-    heroMood: clientHeroMood({
-      chantiers: mine.chantiers.length,
-      requests: mine.requests.length,
-      urgentAwaiting: awaiting.filter((r) => urgentProjects.has(r.project_id)).length,
-      todoKinds: todos.map((todo) => todo.kind),
-    }),
   };
 }

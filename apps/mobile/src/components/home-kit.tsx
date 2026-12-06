@@ -172,31 +172,23 @@ function HomeHeader() {
   );
 }
 
-/**
- * « Bonjour {prénom} ! » et la question en dessous ; à droite, le petit logo en verre dont la
- * lumière suit la situation (lot 97, ADR 0436).
- */
+/** « Bonjour {prénom} ! » et la question en dessous (le logo en verre est sur l'invitation). */
 export function HomeHello({
   title,
   subtitle,
-  mood,
   children,
 }: {
   title: string;
   subtitle: string;
-  mood: Parameters<typeof LightMark>[0]["mood"];
   children?: ReactNode;
 }) {
   return (
     <View style={styles.hello}>
-      <View style={styles.helloTexts}>
-        <Text role="heading" aria-level={1} style={styles.helloTitle}>
-          {title}
-        </Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
-        {children}
-      </View>
-      <LightMark mood={mood} width={84} style={styles.helloMark} />
+      <Text role="heading" aria-level={1} style={styles.helloTitle}>
+        {title}
+      </Text>
+      <Text style={styles.subtitle}>{subtitle}</Text>
+      {children}
     </View>
   );
 }
@@ -431,8 +423,7 @@ const styles = StyleSheet.create({
   avatarFilled: { backgroundColor: colors.foreground, borderColor: colors.foreground },
   avatarImage: { width: theme.touchTarget, height: theme.touchTarget },
   avatarInitial: { fontFamily: font.bold, fontSize: 15, color: colors["primary-foreground"] },
-  hello: { flexDirection: "row", alignItems: "center", marginRight: -spacing(2) },
-  helloTexts: { flex: 1, gap: spacing(1.5) },
+  hello: { gap: spacing(1.5) },
   helloTitle: {
     fontFamily: font.display,
     fontSize: 32,
@@ -440,7 +431,6 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     color: colors.foreground,
   },
-  helloMark: { marginTop: -spacing(4), marginBottom: -spacing(5) },
   subtitle: { fontFamily: font.regular, fontSize: 16, lineHeight: 23, color: colors.label },
   entry: {
     gap: spacing(3.5),

@@ -37,8 +37,6 @@ S'y ajoutent les touches de bleu de la planche (jetons `CLIENT_HOME_BLUE`) :
 
 - un lavis bleu sur les 430 premiers points de la page (#dbe3ff → #e9edfb → transparent), avec une
   lueur ronde en haut à droite ;
-- le petit logo en verre du lot 97 (84 points) à côté de « Bonjour ». Sa lumière suit toujours
-  `clientHeroMood` ;
 - la carte de saisie cerclée de bleu, avec une ombre bleutée ;
 - la carte d'invitation dans le dégradé MENAO, avec le logo en verre en haut à droite, une pastille
   d'icône blanche et un bouton blanc ;
@@ -80,6 +78,10 @@ connecte, puisque l'onglet « Compte » a disparu.
   un grand bandeau ; l'application va droit à la saisie.
 - Les pièces communes aux deux accueils de l'application sont rassemblées dans `home-kit.tsx` :
   cadre, en-tête, saisie, métiers, étapes et invitation.
+- Pas de logo en verre à côté de « Bonjour », contrairement à la planche : il faisait doublon avec
+  celui de la carte d'invitation, juste en dessous (retiré à la demande de l'utilisateur, le 6
+  décembre). L'application ne calcule donc plus `clientHeroMood`, ce qui supprime aussi la requête
+  sur l'urgence des projets. Le site, lui, la calcule toujours.
 - `LinearFill` et `HeroFill` remplissent maintenant leur zone aussi sur le web
   (`width`/`height` à 100 %). Sans cela, l'aperçu web les affichait en 300 × 150.
 - Rien ne change dans la base ni dans `@menao/core`.
