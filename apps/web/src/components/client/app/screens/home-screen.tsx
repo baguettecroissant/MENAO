@@ -54,12 +54,7 @@ import {
 } from "@/components/chantier/client-todo-list";
 import { CountUp } from "@/components/client/space/count-up";
 import { LightBackdrop, LightMark } from "@/components/client/space/light-hero";
-import {
-  ChantierGauge,
-  IconChip,
-  TradePill,
-  tradePhoto,
-} from "@/components/client/space/parts";
+import { ChantierGauge, IconChip, TradePill, tradePhoto } from "@/components/client/space/parts";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
@@ -531,10 +526,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
               {todos.length > 0 ? t.todoCount(todos.length) : t.upToDate}
             </p>
           </div>
-          <LightMark
-            mood={data.heroMood}
-            className="-my-6 -mr-4 w-32 sm:-my-8 sm:-mr-2 sm:w-48"
-          />
+          <LightMark mood={data.heroMood} className="-my-6 -mr-4 w-32 sm:-my-8 sm:-mr-2 sm:w-48" />
         </div>
         {moodPill && (
           <span className="relative mt-3 inline-flex rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[0.8125rem] font-semibold whitespace-nowrap sm:-mt-6">
