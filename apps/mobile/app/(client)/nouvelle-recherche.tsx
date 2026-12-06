@@ -1,6 +1,4 @@
-import { Redirect } from "expo-router";
-
-/** Ancienne place de la loupe (cachée de la barre depuis F-237) : renvoie à la saisie. */
+/** Place du bouton de recherche dans la barre d'onglets : il ouvre la recherche, sans écran. */
 export default function NewSearchTab() {
-  return <Redirect href="/recherche" />;
+  return null;
 }

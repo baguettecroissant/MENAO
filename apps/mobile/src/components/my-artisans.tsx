@@ -1,18 +1,16 @@
 import { CLIENT_NAV_COLORS } from "@menao/ui-tokens";
 import { router } from "expo-router";
 import { MessageCircle, Search, Star, UserPlus, Users } from "lucide-react-native";
-import { useState } from "react";
-import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { rehire, tagOf } from "@/components/chantier/chantier-card";
 import { ArtisanAvatar, LinearFill, RoundButton, TradePill } from "@/components/client-space-kit";
-import { FicheButton } from "@/components/pro/fiche-kit";
-import { TabHeader } from "@/components/tab-header";
+import { PageHead } from "@/components/pro/dossier-kit";
+import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { loadMyArtisans, type MyArtisan } from "@/lib/client-space";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Notice, ScreenSkeleton, useReveal } from "@/ui";
+import { Notice, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.clientSpace.artisans;
@@ -27,39 +25,23 @@ const STAR_ON = "#f59e0b";
  */
 export function MyArtisansScreen() {
   const [artisans, reload] = useFocusData(loadMyArtisans);
-  const [refreshing, setRefreshing] = useState(false);
   const reveal = useReveal(artisans !== undefined);
-  if (artisans === undefined) return <ScreenSkeleton />;
+  if (artisans === undefined) return <FicheSkeleton />;
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={colors.primary}
-            accessibilityLabel={fr.nav.refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await reload();
-              setRefreshing(false);
-            }}
-          />
-        }
-      >
-        <TabHeader title={t.title} subtitle={t.lead} />
-        <Animated.View entering={reveal} style={styles.stack}>
-          {artisans === null ? (
-            <Notice tone="error">{t.error}</Notice>
-          ) : artisans.length === 0 ? (
-            <Empty />
-          ) : (
-            artisans.map((a) => <ArtisanCard key={a.artisanId} artisan={a} />)
-          )}
-          <InviteCard />
-        </Animated.View>
-      </ScrollView>
-    </SafeAreaView>
+    // Ouvert depuis « Mon compte » (photo de l'en-tête, F-239) : bouton de retour.
+    <FicheScreen onRefresh={reload}>
+      <PageHead title={t.title} lead={t.lead} />
+      <Animated.View entering={reveal} style={styles.stack}>
+        {artisans === null ? (
+          <Notice tone="error">{t.error}</Notice>
+        ) : artisans.length === 0 ? (
+          <Empty />
+        ) : (
+          artisans.map((a) => <ArtisanCard key={a.artisanId} artisan={a} />)
+        )}
+        <InviteCard />
+      </Animated.View>
+    </FicheScreen>
   );
 }
 
@@ -180,8 +162,6 @@ function Empty() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing(5), gap: spacing(4), paddingBottom: spacing(10) },
   stack: { gap: spacing(4) },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   card: {

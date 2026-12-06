@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Trash2,
   UserRound,
+  Users,
 } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -50,14 +51,7 @@ const { colors, font, radius, spacing } = theme;
  * (lot 13, maquette « CompteApp ») : grand titre, carte d'identité, rubriques en listes façon
  * iPhone (carrés d'icône colorés), « Me déconnecter » en rouge centré.
  */
-export function AccountScreen({
-  title = t.title,
-  back = true,
-}: {
-  title?: string;
-  /** `false` : onglet « Compte » du particulier (F-237), sans bouton de retour. */
-  back?: boolean;
-}) {
+export function AccountScreen({ title = t.title }: { title?: string }) {
   const { session, role } = useSession();
   const summary = useProfileSummary();
   const [account] = useFocusData(loadAccount);
@@ -146,7 +140,7 @@ export function AccountScreen({
   );
 
   return (
-    <FicheScreen back={back}>
+    <FicheScreen>
       <PageHead title={title} />
       <View style={styles.identity}>
         {artisan ? (
@@ -344,12 +338,16 @@ export function AccountScreen({
   );
 }
 
-/** « Mon logement » (F-237) : saisi une fois, repris dans chaque demande ; avancement à droite. */
+/**
+ * « Mes artisans » (F-237, ouvert d'ici depuis F-239) et « Mon logement » : saisi une fois, repris
+ * dans chaque demande ; avancement à droite.
+ */
 function LogementSection() {
   const [progress] = useFocusData(loadLogementProgress);
   const l = fr.clientSpace.logement;
   return (
     <SettingsSection>
+      <SettingsRow icon={Users} label={fr.clientSpace.artisans.title} href="/artisans" />
       <SettingsRow
         icon={Building2}
         label={l.accountRow}

@@ -1,5 +1,13 @@
-import { Redirect, Tabs } from "expo-router";
-import { FileText, House, MessageCircle, UserRound, Users } from "lucide-react-native";
+import { Redirect, router, Tabs } from "expo-router";
+import {
+  ClipboardList,
+  Files,
+  House,
+  LayoutGrid,
+  MessageCircle,
+  Search,
+} from "lucide-react-native";
+import { CenterTabButton } from "@/components/center-tab-button";
 import { useTabBarOptions } from "@/components/tab-bar";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
@@ -8,13 +16,14 @@ import { useUnread } from "@/lib/unread";
 import { theme } from "@/ui/theme";
 
 /**
- * Espace client, ouvert sans compte (ADR 0055). Espace « vivant » du lot 96 (F-237, ADR 0435) :
- * Accueil (chantiers et demandes compris), Messages, Documents, Artisans, Compte. L'ancien onglet
- * « Chantiers » et la loupe centrale restent des routes, cachées de la barre (liens, notifications).
- * Un artisan ou un membre de l'équipe qui se connecte est renvoyé vers son espace.
+ * Espace client, ouvert sans compte (ADR 0055), barre d'onglets de la maquette « Mes chantiers -
+ * Mobile » (ADR 0084) : tableau de bord, chantiers, (loupe) nouvelle recherche, documents,
+ * messages. Barre reprise telle quelle avec l'accueil « ancienne + bleu » (F-239, ADR 0437) après
+ * l'essai du lot 96 : le compte, « Mes artisans » et Mon logement s'ouvrent depuis la photo de
+ * l'en-tête. Un artisan ou un membre de l'équipe qui se connecte est renvoyé vers son espace.
  */
 export default function ClientLayout() {
-  const { space } = useSession();
+  const { space, signedIn } = useSession();
   const { messages } = useUnread();
   const tabBarOptions = useTabBarOptions();
   if (space === "artisan") return <Redirect href="/pro" />;
@@ -24,8 +33,41 @@ export default function ClientLayout() {
       <Tabs.Screen
         name="accueil"
         options={{
+          // Libellé court sous l'icône : l'écran s'appelle « Tableau de bord » une fois connecté.
           title: fr.tabs.home,
-          tabBarIcon: ({ color, size }) => <House color={color} size={size} />,
+          tabBarIcon: ({ color, size }) =>
+            signedIn ? (
+              <LayoutGrid color={color} size={size} />
+            ) : (
+              <House color={color} size={size} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="chantiers"
+        options={{
+          title: fr.tabs.chantiers,
+          tabBarIcon: ({ color, size }) => <ClipboardList color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="nouvelle-recherche"
+        options={{
+          title: fr.tabs.search,
+          tabBarButton: () => (
+            <CenterTabButton
+              icon={Search}
+              label={fr.tabs.search}
+              onPress={() => router.push("/recherche")}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="documents"
+        options={{
+          title: fr.tabs.documents,
+          tabBarIcon: ({ color, size }) => <Files color={color} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -40,31 +82,6 @@ export default function ClientLayout() {
             messages > 0 ? `${fr.tabs.messages}, ${fr.messages.unread(messages)}` : undefined,
         }}
       />
-      <Tabs.Screen
-        name="documents"
-        options={{
-          title: fr.tabs.documents,
-          tabBarIcon: ({ color, size }) => <FileText color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="artisans"
-        options={{
-          title: fr.tabs.artisans,
-          tabBarIcon: ({ color, size }) => <Users color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="mon-compte"
-        options={{
-          title: fr.tabs.account,
-          tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} />,
-        }}
-      />
-      {/* Ancien onglet « Mes chantiers », fusionné dans l'accueil (F-237). */}
-      <Tabs.Screen name="chantiers" options={{ href: null }} />
-      {/* Ancienne loupe centrale : la saisie s'ouvre depuis l'accueil. */}
-      <Tabs.Screen name="nouvelle-recherche" options={{ href: null }} />
     </Tabs>
   );
 }

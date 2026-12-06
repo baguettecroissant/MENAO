@@ -163,7 +163,13 @@ export function LinearFill({
 }) {
   const id = `lin${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
-    <Svg style={[StyleSheet.absoluteFill, style]} aria-hidden pointerEvents="none">
+    <Svg
+      width="100%"
+      height="100%"
+      style={[StyleSheet.absoluteFill, style]}
+      aria-hidden
+      pointerEvents="none"
+    >
       <Defs>
         <LinearGradient
           id={id}
@@ -189,7 +195,13 @@ export function LinearFill({
 export function HeroFill({ colors: [a, b, c] }: { colors: readonly [string, string, string] }) {
   const id = `hero${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
-    <Svg style={StyleSheet.absoluteFill} aria-hidden pointerEvents="none">
+    <Svg
+      width="100%"
+      height="100%"
+      style={StyleSheet.absoluteFill}
+      aria-hidden
+      pointerEvents="none"
+    >
       <Defs>
         <RadialGradient id={id} cx="100%" cy="0%" fx="100%" fy="0%" rx="120%" ry="140%">
           <Stop offset={0} stopColor={a} />

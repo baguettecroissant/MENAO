@@ -1099,9 +1099,6 @@ export const fr = {
     documents: "Documents",
     quotes: "Devis",
     messages: "Messages",
-    // Espace du particulier (F-237, lot 96).
-    artisans: "Artisans",
-    account: "Compte",
     search: "Nouvelle recherche",
     quickActions: "Actions rapides",
     // Onglet « Argent » de l'artisan (ADR 0188) : devis, factures et dépenses.
@@ -1262,21 +1259,8 @@ export const fr = {
    * cartes de chantier, « Mes artisans » et « Mon logement ».
    */
   clientSpace: {
-    hello: (firstName: string | null) => (firstName ? `Bonjour ${firstName}` : "Bonjour"),
-    heroQuestion: "Quels travaux pour votre logement ?",
-    /** Pastille du bandeau selon la lumière du logo (lot 97, `clientHeroMood`). */
-    heroMood: {
-      active: (n: number) => (n === 1 ? "1 chantier en cours" : `${n} chantiers en cours`),
-      urgent: "Demande urgente envoyée",
-      finished: "Chantier terminé",
-    },
-    describe: "Décrivez vos travaux…",
-    describeLabel: "Décrire mes travaux",
-    photo: "Ajouter une photo",
-    dictate: "Dicter mes travaux",
     ideasTitle: (month: string) => `Idées pour ${month}`,
     ideaLabel: (title: string, domain: string) => `${title}, ${domain}`,
-    newProject: "Un nouveau projet ?",
     figures: {
       label: "Vos chantiers en bref",
       active: "En cours",
@@ -1314,15 +1298,12 @@ export const fr = {
       demarrage: "Démarrage",
     },
     when: (day: string, time: string) => `${day} · ${time}`,
-    pendingTitle: "Demandes en attente",
-    finishedTitle: "Chantiers terminés",
     error: "Impossible d'afficher votre accueil pour le moment. Tirez vers le bas pour réessayer.",
     logementCard: (done: number, total: number) => `Mon logement · ${done} sur ${total}`,
     logementCardLabel: (done: number, total: number) =>
       `Mon logement, ${done} rubriques sur ${total} renseignées`,
-    // « Mes artisans » (onglet Artisans).
+    // « Mes artisans » (ouvert depuis « Mon compte »).
     artisans: {
-      tab: "Artisans",
       title: "Mes artisans",
       lead: "Les artisans avec qui vous avez travaillé : redemandez-leur un devis ou écrivez-leur.",
       line: (title: string, state: string) => `${title} · ${state}`,
