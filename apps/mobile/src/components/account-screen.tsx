@@ -2,6 +2,7 @@ import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 import {
   Bell,
+  Building2,
   Camera,
   CircleHelp,
   Download,
@@ -28,6 +29,7 @@ import { loadAccount, saveMarketingOptIn, shareAccountData } from "@/lib/account
 import { signOut, signOutEverywhere } from "@/lib/auth";
 import { siteLinks } from "@/lib/env";
 import { formatDay } from "@/lib/format";
+import { loadLogementProgress } from "@/lib/logement";
 import { pickAvatar, removeAvatar, uploadPhoto } from "@/lib/photos";
 import { forgetProfileSummary, useProfileSummary } from "@/lib/profile-summary";
 import { useSession } from "@/lib/session";
@@ -48,7 +50,14 @@ const { colors, font, radius, spacing } = theme;
  * (lot 13, maquette « CompteApp ») : grand titre, carte d'identité, rubriques en listes façon
  * iPhone (carrés d'icône colorés), « Me déconnecter » en rouge centré.
  */
-export function AccountScreen({ title = t.title }: { title?: string }) {
+export function AccountScreen({
+  title = t.title,
+  back = true,
+}: {
+  title?: string;
+  /** `false` : onglet « Compte » du particulier (F-237), sans bouton de retour. */
+  back?: boolean;
+}) {
   const { session, role } = useSession();
   const summary = useProfileSummary();
   const [account] = useFocusData(loadAccount);
@@ -137,7 +146,7 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
   );
 
   return (
-    <FicheScreen>
+    <FicheScreen back={back}>
       <PageHead title={title} />
       <View style={styles.identity}>
         {artisan ? (
@@ -212,6 +221,8 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
           ) : null}
         </View>
       </BottomSheet>
+
+      {artisan ? null : <LogementSection />}
 
       <SettingsSection>
         <SettingsRow
@@ -330,6 +341,23 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
       </Pressable>
       <Text style={styles.version}>{t.version(Constants.expoConfig?.version ?? "")}</Text>
     </FicheScreen>
+  );
+}
+
+/** « Mon logement » (F-237) : saisi une fois, repris dans chaque demande ; avancement à droite. */
+function LogementSection() {
+  const [progress] = useFocusData(loadLogementProgress);
+  const l = fr.clientSpace.logement;
+  return (
+    <SettingsSection>
+      <SettingsRow
+        icon={Building2}
+        label={l.accountRow}
+        value={progress ? l.accountValue(progress.done, progress.total) : undefined}
+        tone={progress && progress.done === progress.total ? "success" : "neutral"}
+        href="/mon-logement"
+      />
+    </SettingsSection>
   );
 }
 

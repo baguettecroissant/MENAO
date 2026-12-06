@@ -27,9 +27,9 @@ const BENEFIT_ICONS = [ClipboardList, MessageCircle, FileText];
  * « Nette » (lot 13) : grand titre, carte bleu clair des avantages, aide et informations légales
  * en listes façon iPhone.
  */
-export function GuestAccount() {
+export function GuestAccount({ back = true }: { back?: boolean }) {
   return (
-    <FicheScreen>
+    <FicheScreen back={back}>
       <PageHead title={fr.account.title} />
       <View style={styles.space}>
         <Text role="heading" style={styles.heading}>
