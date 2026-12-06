@@ -411,7 +411,9 @@ export function NeedForm({
                 className="relative block min-h-36 w-full resize-none bg-transparent px-5 pt-5 pb-2 text-[1.0625rem] leading-relaxed text-foreground placeholder:text-subtle-foreground focus:outline-none sm:min-h-28 sm:text-lg"
               />
             </div>
-            <div className="flex items-center gap-2.5 border-t border-border px-3.5 py-3">
+            <div
+              className={`flex items-center gap-2.5 border-t border-border px-3.5 py-3 ${hero ? "flex-wrap" : ""}`}
+            >
               <label
                 className={`inline-flex size-11 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
                   canAddPhotos ? "cursor-pointer" : "cursor-not-allowed opacity-50"
@@ -481,7 +483,8 @@ export function NeedForm({
                 <button
                   type="submit"
                   disabled={!text.trim() || phase !== "idle"}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:px-5"
+                  // Téléphone : sur sa propre ligne, toute la largeur (la barre ne déborde plus).
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 max-sm:basis-full sm:px-5"
                 >
                   <Search aria-hidden="true" className="size-4" />
                   {fr.clientSpace.hero.submit}
