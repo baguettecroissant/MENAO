@@ -150,7 +150,7 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
   );
 
   return (
-    <FicheScreen title={artisan ? undefined : title} wash={!artisan}>
+    <FicheScreen wash={!artisan} floatingBack={!artisan}>
       {artisan ? (
         <>
           <PageHead title={title} />
@@ -193,7 +193,14 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
             </View>
           </Pressable>
           <View style={styles.profileText}>
-            <Text style={styles.profileName} numberOfLines={1}>
+            {/* Pas de barre de titre (lot 99) : VoiceOver annonce « Mon compte » sur le nom. */}
+            <Text
+              role="heading"
+              aria-level={1}
+              aria-label={name ? `${title}, ${name}` : title}
+              style={styles.profileName}
+              numberOfLines={1}
+            >
               {name || email}
             </Text>
             {name ? (

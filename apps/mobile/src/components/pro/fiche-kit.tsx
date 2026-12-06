@@ -50,6 +50,7 @@ export function FicheScreen({
   footer,
   keyboard = false,
   wash = false,
+  floatingBack = false,
   onRefresh,
   children,
 }: {
@@ -61,6 +62,11 @@ export function FicheScreen({
   keyboard?: boolean;
   /** Lavis bleu derrière le haut de l'écran (« Mon compte » du particulier, lot 99). */
   wash?: boolean;
+  /**
+   * Retour en bouton rond posé sur le contenu, sans barre qui prend de la place (« Mon compte »
+   * du particulier, lot 99).
+   */
+  floatingBack?: boolean;
   onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }) {
@@ -81,7 +87,7 @@ export function FicheScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          band ? styles.contentBand : !back ? styles.contentBare : null,
+          band ? styles.contentBand : floatingBack ? null : !back ? styles.contentBare : null,
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -108,7 +114,7 @@ export function FicheScreen({
     <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
       {wash ? <BlueWash /> : null}
       {band}
-      {band || !back ? null : (
+      {band || !back || floatingBack ? null : (
         <View style={styles.bar}>
           <Pressable
             role="button"
@@ -139,6 +145,22 @@ export function FicheScreen({
       ) : (
         content
       )}
+      {floatingBack && back && !band ? (
+        <Pressable
+          role="button"
+          aria-label={fr.nav.back}
+          onPress={goBack}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.barButton,
+            styles.floatingBack,
+            { top: insets.top + spacing(1) },
+            pressed && styles.barPressed,
+          ]}
+        >
+          <ChevronLeft size={26} color={colors.foreground} strokeWidth={2.2} />
+        </Pressable>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -598,6 +620,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing(4), paddingTop: spacing(1.5), gap: spacing(4) },
   contentBand: { paddingTop: spacing(5) },
   contentBare: { paddingTop: spacing(10) },
+  floatingBack: {
+    position: "absolute",
+    left: spacing(2),
+    backgroundColor: "rgba(255, 255, 255, 0.72)",
+  },
   footer: {
     flexDirection: "column",
     gap: spacing(2.5),

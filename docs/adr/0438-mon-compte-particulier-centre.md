@@ -16,8 +16,9 @@ Pour le particulier seulement. L'écran « Identité et connexion » de l'artisa
 
 - **Lavis bleu** de l'accueil derrière le haut de l'écran : `BlueWash`, partagé avec l'accueil, et
   `FicheScreen wash`.
-- **Petit titre « Mon compte »** centré dans la barre, à côté du retour, à la place du grand titre.
-  On sait où l'on est, et VoiceOver annonce l'écran.
+- **Pas de barre de titre** : elle prenait de la place pour rien (demande de l'utilisateur, le 6
+  décembre). Le retour est un bouton rond posé sur le dégradé (`FicheScreen floatingBack`).
+  VoiceOver annonce « Mon compte » sur le nom, qui sert de titre.
 - **Photo de 84 points**, cerclée de blanc, devant le logo en verre du lot 97 (170 points, opacité
   0,55). Toucher la photo ouvre toujours le choix de la photo de profil.
 - **Nom, e-mail et pastille « Particulier »** centrés, puis la phrase sur la confidentialité de la
