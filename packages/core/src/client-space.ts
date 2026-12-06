@@ -258,7 +258,7 @@ const BY_MONTH: readonly (readonly [IdeaId, IdeaId, IdeaId, IdeaId])[] = [
 ];
 
 export function seasonIdeas(month: number): SeasonIdea[] {
-  const ids = BY_MONTH[((month % 12) + 12) % 12] ?? BY_MONTH[0]!;
+  const ids = BY_MONTH[((month % 12) + 12) % 12] ?? [];
   return ids.map((id) => SEASON_IDEAS[id]);
 }
 

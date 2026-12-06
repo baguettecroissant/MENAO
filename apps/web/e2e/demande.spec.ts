@@ -225,8 +225,13 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
   await expect(page.getByText("Acceptée").first()).toBeVisible();
-  await expect(page.getByText(/Rendez-vous le .+ à 16h30/)).toBeVisible();
   await expect(page.getByRole("link", { name: "plombier-nice@example.test" })).toBeVisible();
+  // Carte du chantier (lot 96, ADR 0435) : « Prochain passage » ; le rendez-vous détaillé et
+  // « Ajouter à mon agenda » sont sur la fiche du chantier.
+  await expect(page.getByText(/^Prochain passage .+ · 16h30$/)).toBeVisible();
+  await page.getByRole("link", { name: "Voir le chantier" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/mon-espace/chantiers/${UUID}$`));
+  await expect(page.getByText(/Rendez-vous le .+ à 16h30/)).toBeVisible();
   await page.getByRole("button", { name: "Ajouter à mon agenda" }).click();
   const calendar = page.getByRole("dialog", { name: "Ajouter à mon agenda" });
   await expect(calendar.getByRole("link", { name: /Ajouter à Google Agenda/ })).toHaveAttribute(
