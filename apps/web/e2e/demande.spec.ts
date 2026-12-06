@@ -276,11 +276,15 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(proPage.getByText(/N° DEVIS-\d{4}-0001/)).toBeVisible();
 
   // Devis reçu (F-21) : contenu figé, PDF numéroté, demande de modification.
-  await page.reload();
+  // Accueil (lot 96, ADR 0435) : la chose à faire en tête, « Devis reçu le … » sur la carte.
+  await page.goto("/mon-espace");
   await expect(page.getByRole("button", { name: "Ajouter à mon agenda" })).toHaveCount(0);
-  await expect(page.getByText("1 devis à signer")).toBeVisible();
-  await expect(page.getByText("Votre devis est prêt")).toBeVisible();
-  await page.getByRole("link", { name: "Voir et signer le devis" }).click();
+  await expect(page.getByText("Une chose à faire aujourd'hui.")).toBeVisible();
+  await expect(page.getByText(/^Devis reçu le /)).toBeVisible();
+  await page
+    .getByRole("region", { name: "À faire maintenant" })
+    .getByRole("link", { name: /^Signer le devis, / })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/mon-espace/devis/${UUID}$`));
   await expect(page.getByRole("heading", { name: "Devis de Noé Plomberie" })).toBeVisible();
   await expect(page.getByText(/N° DEVIS-\d{4}-0001/)).toBeVisible();
