@@ -11,7 +11,7 @@ import { messages } from "@menao/validation";
 import { CalendarDays, Send, TriangleAlert } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useActionState, useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Field, FieldError, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendQuote } from "@/lib/artisan/quote-actions";
@@ -52,6 +52,7 @@ export function QuoteSendForm({
   minStartDate,
   validityDays,
   today,
+  previousDates = null,
   margin = null,
   children,
 }: {
@@ -71,6 +72,8 @@ export function QuoteSendForm({
   validityDays: number;
   /** Date du jour (heure de Paris), AAAA-MM-JJ. */
   today: string;
+  /** Dates de la version précédente, reprises pour une nouvelle version du devis. */
+  previousDates?: { startDate: string | null; durationDays: string | null } | null;
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(
@@ -106,10 +109,15 @@ export function QuoteSendForm({
       ref={formRef}
       action={formAction}
       onSubmit={(e) => {
+        // Envoi à la main : avec `action`, React remet le formulaire à zéro après chaque envoi,
+        // ce qui décochait en silence l'échéancier choisi quand l'envoi était refusé.
+        e.preventDefault();
         if (margin && !confirmed.current) {
-          e.preventDefault();
           setAsking(true);
+          return;
         }
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => formAction(formData));
       }}
       noValidate
       className="flex flex-1 flex-col"
@@ -341,14 +349,16 @@ export function QuoteSendForm({
                 name="startDate"
                 type="date"
                 min={minStartDate}
-                defaultValue={state.values?.startDate}
+                defaultValue={state.values?.startDate ?? previousDates?.startDate ?? undefined}
                 errors={errors.startDate}
               />
               <Field
                 label={t.duration}
                 name="durationDays"
                 inputMode="numeric"
-                defaultValue={state.values?.durationDays}
+                defaultValue={
+                  state.values?.durationDays ?? previousDates?.durationDays ?? undefined
+                }
                 errors={errors.durationDays}
               />
             </div>

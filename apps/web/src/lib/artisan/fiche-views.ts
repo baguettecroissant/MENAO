@@ -5,6 +5,7 @@ import {
   DEFAULT_DEPOSIT_PERCENT,
   formatRateBp,
   parisToday,
+  quoteStartDateError,
   timeLeft,
   type ChantierStatus,
   type TeamPosition,
@@ -105,6 +106,8 @@ export type QuoteSendView =
       /** Validité par défaut de l'entreprise (F-236) et date du jour (Paris), AAAA-MM-JJ. */
       validityDays: number;
       today: string;
+      /** Dates des travaux de la version précédente (nouvelle version d'un devis), reprises à l'envoi. */
+      previousDates: { startDate: string | null; durationDays: string | null };
       margin: { client: string; title: string; reviewHref: string } | null;
       client: { name: string; email: string | null; phone: string | null };
       chantier: { title: string; summary: string | null };
@@ -254,7 +257,7 @@ async function quoteDraft(supabase: Client, id: string) {
   }
   const { data: draft } = await supabase
     .from("quotes")
-    .select("id, total_ttc_cents")
+    .select("id, total_ttc_cents, supersedes_id")
     .eq("chantier_id", id)
     .eq("status", "brouillon")
     .maybeSingle();
@@ -317,9 +320,16 @@ export async function loadQuoteSendView(
     quote.issuer.insuranceExempt === true ||
     Boolean(insurance?.insurer && insurance.policy && insurance.coverage);
   // Alerte avant l'envoi (ADR 0294) : seulement si l'artisan a fixé un seuil ; l'envoi reste libre.
-  const [margin, alertBp] = await Promise.all([
+  const [margin, alertBp, { data: previous }] = await Promise.all([
     savedQuoteMargin(supabase, draft.id),
     marginAlertBp(supabase),
+    draft.supersedes_id
+      ? supabase
+          .from("quotes")
+          .select("start_date, duration_days")
+          .eq("id", draft.supersedes_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   const lowMargin = belowMarginAlert(margin.markupBp, alertBp);
   const clientName = [c.client.first_name, c.client.last_name].filter(Boolean).join(" ");
@@ -334,6 +344,14 @@ export async function loadQuoteSendView(
     minStartDate: nextDay(parisToday()),
     validityDays: quote.validityDays,
     today: parisToday(),
+    // Une date de début déjà passée n'est pas reprise : l'envoi la refuserait.
+    previousDates: {
+      startDate:
+        previous?.start_date && !quoteStartDateError(previous.start_date, parisToday())
+          ? previous.start_date
+          : null,
+      durationDays: previous?.duration_days ? String(previous.duration_days) : null,
+    },
     margin:
       lowMargin && margin.markupBp !== null && alertBp !== null
         ? {
