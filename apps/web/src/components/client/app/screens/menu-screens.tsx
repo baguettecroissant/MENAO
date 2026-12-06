@@ -2,12 +2,15 @@
 
 import { conversationClosed } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Euro, ShieldCheck } from "lucide-react";
+import { Euro, FileSignature, ShieldCheck } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { InviteArtisanForm } from "@/app/mon-espace/inviter-un-artisan/invite-form";
 import type { ScreenProps } from "@/components/app/screens";
-import { ChantierDocuments } from "@/components/chantier/chantier-dossier";
+import { ChantierDocuments, type ChantierDocument } from "@/components/chantier/chantier-dossier";
+import { TradePill } from "@/components/client/space/parts";
 import { EmptyState } from "@/components/empty-state";
 import { Conversation } from "@/components/messages/conversation";
 import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
@@ -19,7 +22,9 @@ import { NeedFormFromQuery } from "@/components/project/need-form-from-query";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { clientKey, clientQuery } from "@/lib/client/queries";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatDayMonth } from "@/lib/format";
+
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
 /**
  * Écrans du menu de l'espace client, affichés par le navigateur (navigation sans serveur,
@@ -41,6 +46,7 @@ export function MessagesScreen() {
       rows={data.rows}
       avatarUrls={avatars}
       now={now}
+      tradeCodes={data.tradeCodes}
       empty={
         data.rows.length === 0 ? (
           <EmptyState illustration="messages">{t.emptyClient}</EmptyState>
@@ -69,6 +75,7 @@ export function ConversationScreen({ params }: ScreenProps) {
       avatarUrls={avatars}
       now={now}
       activeId={id}
+      tradeCodes={list.tradeCodes}
     >
       <ProConversationPane
         backHref="/mon-espace/messages"
@@ -77,12 +84,21 @@ export function ConversationScreen({ params }: ScreenProps) {
         otherName={view.artisanName}
         avatar={view.avatar}
         phone={null}
+        badge={<TradePill code={view.tradeCode} label={view.tradeLabel} small />}
+        chantierButton={fr.clientSpace.messages.seeChantier}
       >
         <Conversation
           chantierId={id}
           otherName={view.artisanName}
           messages={view.messages}
           closed={conversationClosed(view.status)}
+          insert={
+            view.quote && {
+              at: view.quote.at,
+              day: view.quote.day,
+              node: <QuoteInThread quote={view.quote} />,
+            }
+          }
           onChange={() => {
             void queryClient.invalidateQueries({ queryKey: clientKey("conversation", id) });
             void queryClient.invalidateQueries({ queryKey: clientKey("messages") });
@@ -93,15 +109,73 @@ export function ConversationScreen({ params }: ScreenProps) {
   );
 }
 
+const DOC_FILTERS = ["all", "devis", "facture", "pv"] as const;
+type DocFilter = (typeof DOC_FILTERS)[number];
+
+/** Devis du chantier dans le fil de la conversation (lot 96, F-237). */
+function QuoteInThread({
+  quote,
+}: {
+  quote: {
+    id: string;
+    numero: string;
+    signed: boolean;
+    validUntil: string | null;
+    totalCents: number | null;
+  };
+}) {
+  const m = fr.clientSpace.messages;
+  const amount = euros.format((quote.totalCents ?? 0) / 100);
+  return (
+    <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-3.5 shadow-card">
+      <span
+        aria-hidden="true"
+        className="flex size-11 shrink-0 items-center justify-center rounded-input bg-primary-soft text-primary-strong"
+      >
+        <FileSignature className="size-5" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p className="truncate text-sm font-bold">{m.quoteTitle(quote.numero)}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {quote.signed
+            ? m.quoteSigned(amount)
+            : m.quoteDetail(amount, quote.validUntil ? formatDayMonth(quote.validUntil) : null)}
+        </p>
+      </div>
+      <Link
+        href={`/mon-espace/devis/${quote.id}` as Route}
+        className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+          quote.signed
+            ? "border border-border bg-surface hover:bg-background"
+            : "bg-primary text-primary-foreground hover:bg-primary-strong"
+        }`}
+      >
+        {quote.signed ? m.quoteSee : m.quoteOpen}
+      </Link>
+    </div>
+  );
+}
+
 /**
  * « Mes documents » (maquette « Mes chantiers - Mobile », onglet Documents) : devis, factures et
  * PV de réception de tous les chantiers du client, servis après contrôle d'accès.
  */
 export function DocumentsScreen() {
   const t = fr.clientDocuments;
+  const f = fr.clientSpace.documents;
   const { data } = useQuery(clientQuery("documents"));
+  const [filter, setFilter] = useState<DocFilter>("all");
   if (!data) return <PageLoading />;
-  // Refonte « Nette » (ADR 0256) : grand titre, chiffres, une carte par chantier.
+  const keep = (d: ChantierDocument) => filter === "all" || d.kind === filter;
+  const all = data.sections.flatMap((s) => s.documents);
+  const count = (k: DocFilter) =>
+    k === "all" ? all.length : all.filter((d) => d.kind === k).length;
+  const label = { all: f.all, devis: f.quotes, facture: f.invoices, pv: f.pv } as const;
+  const sections = data.sections
+    .map((s) => ({ ...s, documents: s.documents.filter(keep) }))
+    .filter((s) => s.documents.length > 0);
+  // Refonte « Nette » (ADR 0256) : grand titre, chiffres, une carte par chantier ; lot 96
+  // (F-237) : filtres par type et couleur du métier de chaque chantier.
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -122,17 +196,48 @@ export function DocumentsScreen() {
             ]}
           />
         )}
-        {data.sections.length ? (
-          data.sections.map((section) => (
+        {data.sections.length > 0 && (
+          <div role="group" aria-label={f.filtersLabel} className="flex flex-wrap gap-2">
+            {DOC_FILTERS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={filter === k}
+                onClick={() => setFilter(k)}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                  filter === k
+                    ? "border-foreground bg-foreground text-surface"
+                    : "border-border bg-surface text-label hover:bg-background"
+                }`}
+              >
+                {label[k]}
+                <span
+                  className={`rounded-full px-1.5 text-xs ${filter === k ? "bg-surface/20" : "bg-background"}`}
+                >
+                  {count(k)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {data.sections.length === 0 ? (
+          <EmptyState illustration="documents">{t.empty}</EmptyState>
+        ) : sections.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{f.none}</p>
+        ) : (
+          sections.map((section) => (
             <ChantierDocuments
               key={section.id}
               title={section.title}
               headingId={`documents-${section.id}`}
               documents={section.documents}
+              badge={
+                section.projectId ? (
+                  <TradePill code={data.tradeCodes[section.projectId]} small />
+                ) : null
+              }
             />
           ))
-        ) : (
-          <EmptyState illustration="documents">{t.empty}</EmptyState>
         )}
       </div>
     </main>

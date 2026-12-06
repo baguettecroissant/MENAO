@@ -91,16 +91,13 @@ export function exampleChantierList(now = new Date()): ArtisanChantierRow[] {
 }
 
 export function exampleOpportunity(id: string, now = new Date()): Opportunity | null {
-  const example = exampleRequest(id, now);
-  // Exemples du socle sans logement joint (F-237) : aucun logement pour une demande fictive.
-  const detail = example ? { ...example, logement: null } : null;
+  const detail = exampleRequest(id, now);
   return detail ? { detail, photoUrls: [], reputation: null, partners: [] } : null;
 }
 
 export function exampleArtisanChantier(id: string, now = new Date()): ArtisanChantier | null {
-  const example = exampleChantier(id, now);
-  if (!example) return null;
-  const detail = { ...example, logement: null };
+  const detail = exampleChantier(id, now);
+  if (!detail) return null;
   return {
     detail,
     photoUrls: [],

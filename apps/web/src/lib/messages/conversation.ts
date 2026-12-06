@@ -43,5 +43,6 @@ export async function loadConversation(
     day: dayLabel(r.created_at, now),
     time: formatTime(r.created_at),
     author: r.author_name,
+    at: r.created_at,
   }));
 }

@@ -1,6 +1,7 @@
 import type { Database } from "@menao/db";
 import type { Route } from "next";
 import Link from "next/link";
+import { TradePill } from "@/components/client/space/parts";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
 import { formatDateNumeric, formatTime } from "@/lib/format";
@@ -17,6 +18,7 @@ export function ConversationList({
   now,
   activeId,
   framed = true,
+  tradeCodes,
 }: {
   rows: readonly ConversationRow[];
   basePath: "/mon-espace/messages" | "/pro/messages" | "/pro/decouvrir/messages";
@@ -26,6 +28,8 @@ export function ConversationList({
   activeId?: string;
   /** Cadre de carte autour de la liste ; sans cadre dans la colonne de gauche. */
   framed?: boolean;
+  /** Métier de chaque conversation (espace du particulier, F-237) : pastille de couleur. */
+  tradeCodes?: Readonly<Record<string, string>>;
 }) {
   return (
     <ul
@@ -64,10 +68,15 @@ export function ConversationList({
                     {today ? formatTime(row.last_at) : formatDateNumeric(row.last_at)}
                   </span>
                 </div>
-                <p className="truncate text-xs text-muted-foreground">
-                  {row.title}
-                  {row.closed && ` · ${t.closedTag}`}
-                </p>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  {tradeCodes?.[row.chantier_id] && (
+                    <TradePill code={tradeCodes[row.chantier_id]} small />
+                  )}
+                  <p className="truncate text-xs text-muted-foreground">
+                    {row.title}
+                    {row.closed && ` · ${t.closedTag}`}
+                  </p>
+                </div>
                 <div className="flex items-center justify-between gap-3">
                   <p
                     className={`truncate text-sm ${row.unread ? "font-medium text-foreground" : "text-muted-foreground"}`}

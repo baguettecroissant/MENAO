@@ -259,6 +259,7 @@ export function RequestDetails({ detail: r }: { detail: RequestDetail }) {
           </div>
         ))}
       </dl>
+      {r.logement && <RequestHome home={r.logement} />}
       {r.autres_metiers.length > 0 && (
         // Chantier à plusieurs métiers (ADR 0167) : phrase complète, bien visible.
         <p className="rounded-input bg-primary-softer px-4 py-3 text-sm text-primary-strong">
@@ -266,6 +267,42 @@ export function RequestDetails({ detail: r }: { detail: RequestDetail }) {
         </p>
       )}
     </SheetSection>
+  );
+}
+
+/** Logement du client (« Mon logement », F-237) : copie jointe à la demande, sans l'adresse. */
+function RequestHome({ home }: { home: NonNullable<RequestDetail["logement"]> }) {
+  const h = st.home;
+  const l = fr.clientSpace.logement;
+  const type = home.type
+    ? [
+        l.types[home.type] ?? home.type,
+        home.type === "appartement" && home.etage != null ? l.floor(home.etage) : null,
+        home.type === "appartement" && home.ascenseur ? l.withLift : null,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : null;
+  const items = [
+    [h.type, type],
+    [h.surface, l.surfaceValue(home.surface_m2 ?? null, home.pieces ?? null) || null],
+    [h.year, home.annee_construction ? String(home.annee_construction) : null],
+    [h.heating, home.chauffage ? (l.chauffages[home.chauffage] ?? null) : null],
+    [h.status, home.statut ? (l.statuts[home.statut] ?? null) : null],
+  ].filter((item): item is [string, string] => Boolean(item[1]));
+  if (!items.length) return null;
+  return (
+    <div className="flex flex-col gap-3 rounded-input bg-background px-4 py-3.5">
+      <p className="text-sm font-bold">{h.title}</p>
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3">
+        {items.map(([label, value]) => (
+          <div key={label} className="flex min-w-0 flex-col gap-0.5">
+            <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
+            <dd className="text-sm font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

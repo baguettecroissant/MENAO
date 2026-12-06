@@ -41,7 +41,12 @@ export type ConversationMessage = {
    * « Prénom (Entreprise) » d'un membre de l'équipe vu par le client.
    */
   author?: string | null;
+  /** Date ISO d'envoi, pour placer le devis dans le fil (F-237). */
+  at?: string;
 };
+
+/** Carte glissée dans le fil à sa date (le devis du chantier, F-237). */
+export type ConversationInsert = { at: string; day: string; node: ReactNode };
 
 /**
  * Conversation d'un chantier (F-40) : messages du plus ancien au plus récent, mis à jour en temps
@@ -54,6 +59,7 @@ export function Conversation({
   messages,
   closed,
   example = false,
+  insert,
   onChange,
 }: {
   chantierId: string;
@@ -62,6 +68,8 @@ export function Conversation({
   closed: boolean;
   /** Exemple (ADR 0184) : ni temps réel, ni lecture enregistrée ; saisie et signalement inactifs. */
   example?: boolean;
+  /** Carte placée dans le fil à sa date (devis à signer ou signé, F-237). */
+  insert?: ConversationInsert | null;
   /**
    * Nouveau message ou pièce jointe : relecture des messages. Par défaut, la page du serveur est
    * relue ; l'écran du navigateur (ADR 0415) relit seulement la conversation.
@@ -106,7 +114,7 @@ export function Conversation({
 
   return (
     <div className="flex flex-col">
-      {messages.length === 0 ? (
+      {messages.length === 0 && !insert ? (
         <p className="px-4 py-10 text-center text-sm text-muted-foreground sm:px-6">
           {t.noMessages(otherName)}
         </p>
@@ -115,30 +123,43 @@ export function Conversation({
           aria-label={t.conversation(otherName)}
           className="flex flex-col gap-3 px-4 py-5 sm:px-6"
         >
-          {messages.map((m, i) => (
-            <Fragment key={m.id}>
-              {(i === 0 || messages[i - 1]?.day !== m.day) && (
-                <li className="self-center rounded-pill border border-border bg-surface px-3 py-1 text-xs font-semibold text-muted-foreground">
-                  {m.day}
-                </li>
-              )}
-              <li
-                className={`flex max-w-[85%] flex-col gap-1 ${
-                  m.mine ? "items-end self-end" : "items-start self-start"
-                }`}
-              >
-                {m.author && (
-                  <span className="text-xs font-medium text-muted-foreground">{m.author}</span>
-                )}
-                <Bubble message={m} />
-                <span className="text-[0.6875rem] text-muted-foreground">
-                  {m.time}
-                  {m.id === lastReadMine && ` · ${t.read}`}
-                </span>
-                {!m.mine && !m.hidden && !example && <ReportMessage messageId={m.id} />}
+          {withInsert(messages, insert).map((item, i, items) => {
+            const prev = items[i - 1];
+            const dayChip = (i === 0 || prev?.day !== item.day) && (
+              <li className="self-center rounded-pill border border-border bg-surface px-3 py-1 text-xs font-semibold text-muted-foreground">
+                {item.day}
               </li>
-            </Fragment>
-          ))}
+            );
+            if (!("id" in item)) {
+              return (
+                <Fragment key="insert">
+                  {dayChip}
+                  <li className="w-full max-w-md self-center">{item.node}</li>
+                </Fragment>
+              );
+            }
+            const m = item;
+            return (
+              <Fragment key={m.id}>
+                {dayChip}
+                <li
+                  className={`flex max-w-[85%] flex-col gap-1 ${
+                    m.mine ? "items-end self-end" : "items-start self-start"
+                  }`}
+                >
+                  {m.author && (
+                    <span className="text-xs font-medium text-muted-foreground">{m.author}</span>
+                  )}
+                  <Bubble message={m} />
+                  <span className="text-[0.6875rem] text-muted-foreground">
+                    {m.time}
+                    {m.id === lastReadMine && ` · ${t.read}`}
+                  </span>
+                  {!m.mine && !m.hidden && !example && <ReportMessage messageId={m.id} />}
+                </li>
+              </Fragment>
+            );
+          })}
         </ol>
       )}
       <div ref={endRef} />
@@ -158,6 +179,17 @@ export function Conversation({
       )}
     </div>
   );
+}
+
+/** Messages avec la carte insérée avant le premier message plus récent qu'elle. */
+function withInsert(
+  messages: ConversationMessage[],
+  insert: ConversationInsert | null | undefined,
+): (ConversationMessage | ConversationInsert)[] {
+  if (!insert) return messages;
+  const at = messages.findIndex((m) => m.at !== undefined && m.at > insert.at);
+  const index = at === -1 ? messages.length : at;
+  return [...messages.slice(0, index), insert, ...messages.slice(index)];
 }
 
 function Bubble({ message: m }: { message: ConversationMessage }) {

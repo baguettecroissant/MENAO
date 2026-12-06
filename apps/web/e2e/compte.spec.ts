@@ -41,8 +41,9 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
     .getByRole("link", { name: "Mes documents" })
     .click();
   await expect(page).toHaveURL(/\/mon-espace\/documents$/);
+  // « Démarrer un chantier », toujours visible dans la barre du haut (ADR 0435).
   await expect(
-    page.getByRole("link", { name: "Démarrer un chantier : décrivez votre besoin" }),
+    page.getByRole("link", { name: "Démarrer un chantier", exact: true }),
   ).toHaveAttribute("href", "/mon-espace/nouvelle-demande");
   if (viewport) await page.setViewportSize(viewport);
 

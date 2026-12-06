@@ -24,6 +24,7 @@ export function ProMessagesLayout({
   children,
   base = "/pro/messages",
   subtitle = t.subtitlePro,
+  tradeCodes,
 }: {
   /** Pages d'exemples (ADR 0184) : /pro/decouvrir/messages ; particulier (ADR 0256). */
   base?: "/pro/messages" | "/pro/decouvrir/messages" | "/mon-espace/messages";
@@ -36,6 +37,8 @@ export function ProMessagesLayout({
   empty?: ReactNode;
   /** Conversation ouverte. */
   children?: ReactNode;
+  /** Métier de chaque conversation (particulier, F-237). */
+  tradeCodes?: Readonly<Record<string, string>>;
 }) {
   const open = Boolean(activeId);
   return (
@@ -58,6 +61,7 @@ export function ProMessagesLayout({
                 now={now}
                 activeId={activeId}
                 base={base}
+                tradeCodes={tradeCodes}
               />
             </div>
             <div
@@ -88,8 +92,14 @@ export function ProConversationPane({
   otherName,
   avatar,
   phone,
+  badge,
+  chantierButton,
   children,
 }: {
+  /** Pastille à côté du nom (métier du chantier, F-237). */
+  badge?: ReactNode;
+  /** Bouton « Voir le chantier » en plus du lien (espace du particulier, F-237). */
+  chantierButton?: string;
   chantierHref: string;
   title: string;
   otherName: string;
@@ -115,9 +125,12 @@ export function ProConversationPane({
           initialsClassName="text-sm"
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 id="conversation-title" className="truncate font-sans text-base font-bold">
-            {otherName}
-          </h2>
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 id="conversation-title" className="truncate font-sans text-base font-bold">
+              {otherName}
+            </h2>
+            {badge}
+          </div>
           <Link
             href={chantierHref as Route}
             className="truncate text-[0.8125rem] font-semibold text-primary-strong hover:underline"
@@ -125,6 +138,14 @@ export function ProConversationPane({
             {title} ›<span className="sr-only"> — {t.seeChantier}</span>
           </Link>
         </div>
+        {chantierButton && (
+          <Link
+            href={chantierHref as Route}
+            className="hidden min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:inline-flex"
+          >
+            {chantierButton}
+          </Link>
+        )}
         {phone && (
           <a
             href={`tel:${phone}`}

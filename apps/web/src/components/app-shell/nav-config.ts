@@ -1,8 +1,9 @@
 import {
+  Building2,
   CalendarClock,
+  CircleHelp,
   Cpu,
   CalendarDays,
-  ClipboardList,
   FileText,
   Handshake,
   HardHat,
@@ -21,6 +22,7 @@ import {
   Send,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Store,
   Target,
   TrendingUp,
@@ -32,6 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { teamCan, type TeamPermission, type TeamPosition } from "@menao/core";
+import { CLIENT_NAV_COLORS } from "@menao/ui-tokens";
 import { fr } from "@/i18n/fr";
 
 // « exemples » : aperçu de l'espace pro rempli d'exemples (ADR 0184). « commercial » : commerciaux
@@ -67,6 +70,10 @@ export type NavItem = {
   roles?: readonly ("support" | "verification")[];
   /** Espace pro : rubrique réservée aux places qui ont ce droit (ADR 0241). */
   team?: TeamPermission;
+  /** Espace du particulier (ADR 0435) : icône dans une pastille de cette couleur. */
+  color?: { fg: string; bg: string };
+  /** Pastille « Nouveau », jusqu'à la première visite de la rubrique. */
+  isNew?: boolean;
 };
 export type NavSection = { label?: string; items: readonly NavItem[] };
 
@@ -200,13 +207,15 @@ const PRO_NAV: readonly NavSection[] = [
  * cloche de la barre du haut et par le menu du compte.
  */
 export const NAV: Record<Space, readonly NavSection[]> = {
+  // Espace vivant (lot 96, ADR 0435) : icônes dans des pastilles de couleur, deux rubriques
+  // nouvelles ; aide et application en bas du menu (`CLIENT_FOOTER_LINKS`).
   client: [
     {
       items: [
         {
           href: "/mon-espace",
-          label: fr.clientApp.chantiers,
-          icon: ClipboardList,
+          label: fr.clientSpace.nav.home,
+          icon: House,
           badge: "actions",
           exact: true,
           also: [
@@ -215,14 +224,36 @@ export const NAV: Record<Space, readonly NavSection[]> = {
             "/mon-espace/nouvelle-demande",
             "/recherche",
           ],
+          color: CLIENT_NAV_COLORS.accueil,
         },
         {
           href: "/mon-espace/messages",
-          label: fr.clientApp.messagesLink,
+          label: fr.clientSpace.nav.messages,
           icon: MessageCircle,
           badge: "messages",
+          color: CLIENT_NAV_COLORS.messages,
         },
-        { href: "/mon-espace/documents", label: fr.clientApp.documents, icon: FileText },
+        {
+          href: "/mon-espace/documents",
+          label: fr.clientSpace.nav.documents,
+          icon: FileText,
+          color: CLIENT_NAV_COLORS.documents,
+        },
+        {
+          href: "/mon-espace/artisans",
+          label: fr.clientSpace.nav.artisans,
+          icon: Users,
+          also: ["/mon-espace/inviter-un-artisan"],
+          color: CLIENT_NAV_COLORS.artisans,
+          isNew: true,
+        },
+        {
+          href: "/mon-espace/logement",
+          label: fr.clientSpace.nav.logement,
+          icon: Building2,
+          color: CLIENT_NAV_COLORS.logement,
+          isNew: true,
+        },
       ],
     },
   ],
@@ -346,6 +377,12 @@ export const NAV: Record<Space, readonly NavSection[]> = {
   commercial: [{ items: COMMERCIAL_TABS }],
 };
 
+/** Bas du menu du particulier (ADR 0435) : aide et application. */
+export const CLIENT_FOOTER_LINKS: readonly NavItem[] = [
+  { href: "/mon-espace/aide", label: fr.clientSpace.nav.help, icon: CircleHelp },
+  { href: "/mon-espace/application", label: fr.clientSpace.nav.app, icon: Smartphone },
+];
+
 /** Liens du menu du compte (en plus de la déconnexion). */
 export const ACCOUNT_LINKS: Record<
   Space,
@@ -355,7 +392,7 @@ export const ACCOUNT_LINKS: Record<
     { href: "/compte", label: fr.account.title },
     { href: "/notifications", label: fr.clientApp.notifications },
     { href: "/echanges", label: fr.exchanges.title },
-    { href: "/contact", label: fr.appShell.help },
+    { href: "/mon-espace/aide", label: fr.clientSpace.nav.help },
   ],
   pro: [
     { href: "/pro/mon-profil", label: fr.pro.space.myProfile },
