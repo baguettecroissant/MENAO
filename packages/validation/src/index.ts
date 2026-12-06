@@ -31,3 +31,4 @@ export * from "./launch-plan";
 export * from "./pro-callback";
 export * from "./commercial-application";
 export * from "./reception";
+export * from "./logement";
