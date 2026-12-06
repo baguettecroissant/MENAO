@@ -19,6 +19,13 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "@eslint/js"
         update-types: [version-update:semver-major]
+      # Next 16.5 + OpenNext 1.20.19 : le worker plante au démarrage (instrumentation, « module
+      # factory is not available »), erreurs 500 en ligne le 06/12/2026. Rester en 16.4.x tant
+      # qu'un essai local avec `wrangler dev` n'a pas montré que c'est réglé.
+      - dependency-name: "next"
+        update-types: [version-update:semver-minor]
+      - dependency-name: "eslint-config-next"
+        update-types: [version-update:semver-minor]
       # Les types Node suivent la version de Node du projet (.nvmrc : 22).
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
