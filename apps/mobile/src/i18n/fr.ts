@@ -1264,6 +1264,12 @@ export const fr = {
   clientSpace: {
     hello: (firstName: string | null) => (firstName ? `Bonjour ${firstName}` : "Bonjour"),
     heroQuestion: "Quels travaux pour votre logement ?",
+    /** Pastille du bandeau selon la lumière du logo (lot 97, `clientHeroMood`). */
+    heroMood: {
+      active: (n: number) => (n === 1 ? "1 chantier en cours" : `${n} chantiers en cours`),
+      urgent: "Demande urgente envoyée",
+      finished: "Chantier terminé",
+    },
     describe: "Décrivez vos travaux…",
     describeLabel: "Décrire mes travaux",
     photo: "Ajouter une photo",

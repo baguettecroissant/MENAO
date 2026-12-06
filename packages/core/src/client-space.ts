@@ -4,6 +4,7 @@
  * Règles partagées par le site et l'application. Fichier autonome (types importés seulement).
  */
 import type { ChantierStatus } from "./chantier-state";
+import type { ClientTodoKind } from "./client-home";
 
 // ---------- Mon logement ----------
 
@@ -292,4 +293,30 @@ export function clientArtisans<T extends ClientArtisanRow>(
     }
   }
   return [...byArtisan.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+// ---------- Lumière du bandeau (F-238, lot 97) ----------
+
+/**
+ * Lumière du logo MENAO en verre, dans le bandeau de l'accueil (lot 97, ADR 0436) :
+ * `accueil` pour un nouveau particulier, `urgent` (lueur orangée) tant qu'une demande urgente
+ * attend la réponse d'un artisan, `termine` (éclats dorés) quand il ne reste qu'à noter
+ * l'artisan d'un chantier fini, sinon `en_cours` (lumière douce).
+ */
+export const CLIENT_HERO_MOODS = ["accueil", "en_cours", "urgent", "termine"] as const;
+export type ClientHeroMood = (typeof CLIENT_HERO_MOODS)[number];
+
+export function clientHeroMood(input: {
+  /** Nombre de chantiers et de demandes du particulier (tous statuts). */
+  chantiers: number;
+  requests: number;
+  /** Demandes urgentes encore ouvertes, sans réponse de l'artisan (`requestsAwaitingAnswer`). */
+  urgentAwaiting: number;
+  /** Choses à faire, dans l'ordre de `clientTodos`. */
+  todoKinds: readonly ClientTodoKind[];
+}): ClientHeroMood {
+  if (input.chantiers === 0 && input.requests === 0) return "accueil";
+  if (input.urgentAwaiting > 0) return "urgent";
+  if (input.todoKinds[0] === "donner_avis") return "termine";
+  return "en_cours";
 }

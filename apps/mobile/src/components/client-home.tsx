@@ -44,7 +44,7 @@ import {
   type HomeTodo,
 } from "@/components/client-chantier-card";
 import { HeroFill, LinearFill, RoundButton } from "@/components/client-space-kit";
-import { HouseIllustration } from "@/components/house-illustration";
+import { LightMark } from "@/components/light-mark";
 import { GroupTitle, ListGroup, ListRow } from "@/components/list-kit";
 import { FicheCard } from "@/components/pro/fiche-kit";
 import { ProgressBar } from "@/components/pro/tools-kit";
@@ -220,7 +220,7 @@ function NewClientHome({ home, onRefresh, reveal }: HomeProps & { home: ClientHo
             </Text>
             <Text style={styles.heroQuestion}>{t.heroQuestion}</Text>
           </View>
-          <HouseIllustration width={118} />
+          <LightMark mood={home.heroMood} width={136} style={styles.heroMark} />
         </View>
         <DescribeCard hero />
       </View>
@@ -364,24 +364,50 @@ function DraftRow({ home }: { home: ClientHome }) {
  * Particulier avec des chantiers ou des demandes : la chose à faire en tête (carte jaune), trois
  * chiffres, les chantiers en cours en grandes cartes, puis demandes, terminés et Mon logement.
  */
+/**
+ * Accueil avec chantiers : bandeau bleu bas (date, « Bonjour », pastille de l'état) et le logo en
+ * verre dont la lumière suit la situation (lot 97, ADR 0436), puis le contenu.
+ */
 function ActiveClientHome({ home, onRefresh, reveal }: HomeProps & { home: ClientHome | null }) {
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const mood = home?.heroMood ?? "en_cours";
+  const pill =
+    home === null
+      ? null
+      : mood === "urgent"
+        ? t.heroMood.urgent
+        : mood === "termine"
+          ? t.heroMood.finished
+          : home.figures.active > 0
+            ? t.heroMood.active(home.figures.active)
+            : null;
   return (
-    <HomeScroll
-      onRefresh={onRefresh}
-      style={[styles.content, { paddingTop: insets.top + spacing(2) }]}
-    >
-      <View style={styles.top}>
-        <Text style={styles.date}>{formatToday()}</Text>
-        <HomeBell />
+    <HomeScroll onRefresh={onRefresh} light style={styles.freshContent}>
+      {focused ? <StatusBar style="light" /> : null}
+      <View style={[styles.hero, styles.heroActive, { paddingTop: insets.top + spacing(3) }]}>
+        <HeroFill colors={CLIENT_HERO_GRADIENT.stops} />
+        <View style={styles.heroOverscroll} />
+        <View style={styles.heroTop}>
+          <Text style={styles.heroDate}>{formatToday()}</Text>
+          <HomeBell light />
+        </View>
+        <View style={styles.heroHead}>
+          <View style={styles.heroTexts}>
+            <Text role="heading" aria-level={1} style={styles.heroHello}>
+              {t.hello(home?.firstName ?? null)}
+            </Text>
+            {pill ? <Text style={styles.heroPill}>{pill}</Text> : null}
+          </View>
+          <LightMark mood={mood} width={136} style={styles.heroMark} />
+        </View>
       </View>
-      <Text role="heading" aria-level={1} style={styles.hello}>
-        {t.hello(home?.firstName ?? null)}
-      </Text>
       {home === null ? (
-        <Notice tone="error">{t.error}</Notice>
+        <View style={styles.activeBody}>
+          <Notice tone="error">{t.error}</Notice>
+        </View>
       ) : (
-        <Animated.View entering={reveal} style={styles.stack}>
+        <Animated.View entering={reveal} style={styles.activeBody}>
           <PushPrompt />
           <ActiveContent home={home} />
         </Animated.View>
@@ -607,25 +633,9 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: GUTTER, paddingBottom: spacing(10), gap: spacing(3) },
   freshContent: { paddingBottom: spacing(10) },
-  stack: { gap: spacing(3) },
   stackTight: { gap: spacing(1.5) },
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.8 },
-  top: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
-  date: {
-    flex: 1,
-    fontFamily: font.semibold,
-    fontSize: 12.5,
-    color: colors["muted-foreground"],
-  },
-  hello: {
-    marginTop: -spacing(1),
-    fontFamily: font.display,
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -0.8,
-    color: colors.foreground,
-  },
   bell: {
     width: 40,
     height: 40,
@@ -675,6 +685,22 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.85)",
   },
   heroHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2) },
+  heroActive: { paddingBottom: spacing(5) },
+  heroMark: { marginTop: -spacing(3), marginRight: -spacing(3), marginBottom: -spacing(4) },
+  heroPill: {
+    alignSelf: "flex-start",
+    overflow: "hidden",
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(1),
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    fontFamily: font.semibold,
+    fontSize: 12.5,
+    color: colors["primary-foreground"],
+  },
+  activeBody: { gap: spacing(3), paddingHorizontal: GUTTER, paddingTop: spacing(4.5) },
   heroTexts: { flex: 1, gap: spacing(3) },
   heroHello: {
     fontFamily: font.display,

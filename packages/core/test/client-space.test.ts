@@ -4,6 +4,7 @@ import {
   SEASON_IDEAS,
   clientChantierGauge,
   clientArtisans,
+  clientHeroMood,
   logementProgress,
   seasonIdeas,
   tradeDomain,
@@ -139,5 +140,28 @@ describe("clientArtisans (Mes artisans)", () => {
       row({ artisan_id: "a2", chantier_id: "c2", created_at: "2026-11-01T10:00:00Z" }),
     ]);
     expect(list.map((a) => a.artisan_id)).toEqual(["a2", "a1"]);
+  });
+});
+
+describe("clientHeroMood (lot 97)", () => {
+  const base = { chantiers: 1, requests: 0, urgentAwaiting: 0, todoKinds: [] as const };
+  it("nouveau particulier : accueil", () => {
+    expect(clientHeroMood({ ...base, chantiers: 0 })).toBe("accueil");
+  });
+  it("une demande seule suffit à quitter l'accueil", () => {
+    expect(clientHeroMood({ ...base, chantiers: 0, requests: 1 })).toBe("en_cours");
+  });
+  it("demande urgente en attente : urgent, avant tout le reste", () => {
+    expect(clientHeroMood({ ...base, urgentAwaiting: 1, todoKinds: ["donner_avis"] })).toBe(
+      "urgent",
+    );
+  });
+  it("il ne reste qu'à noter l'artisan : terminé", () => {
+    expect(clientHeroMood({ ...base, todoKinds: ["donner_avis"] })).toBe("termine");
+  });
+  it("une autre chose à faire passe avant l'avis : en cours", () => {
+    expect(clientHeroMood({ ...base, todoKinds: ["signer_devis", "donner_avis"] })).toBe(
+      "en_cours",
+    );
   });
 });

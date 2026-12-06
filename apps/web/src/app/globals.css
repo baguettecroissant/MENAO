@@ -175,6 +175,35 @@
   .animate-menao-fade-up {
     animation: menao-fade-up 0.45s ease-out both;
   }
+  /* Bandeau « lumière » de l'accueil client (lot 97, ADR 0436) : le visuel se pose, puis la lueur
+     sous le toit s'allume et redescend. Une seule fois, en 1,6 s. */
+  @keyframes menao-light-settle {
+    from {
+      opacity: 0.35;
+      transform: scale(1.06);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes menao-light-glow {
+    0% {
+      opacity: 0;
+    }
+    45% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.35;
+    }
+  }
+  .animate-menao-light-settle {
+    animation: menao-light-settle 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .animate-menao-light-glow {
+    animation: menao-light-glow 1.6s ease-out 0.3s both;
+  }
   /* Assistant des pages Pro (ADR 0218) : feuille qui monte sur mobile, fenêtre qui apparaît sur
      grand écran, points « en train d'écrire ». Animations discrètes, sans rebond. */
   @keyframes menao-sheet {
@@ -433,6 +462,8 @@
     .animate-menao-scan,
     .animate-menao-pop,
     .animate-menao-fade-up,
+    .animate-menao-light-settle,
+    .animate-menao-light-glow,
     .animate-menao-assistant,
     .animate-menao-typing,
     .animate-menao-bubble-in,
