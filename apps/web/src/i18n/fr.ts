@@ -4835,6 +4835,12 @@ export const fr = {
     todoCount: (n: number) =>
       n === 1 ? "Une chose à faire aujourd'hui." : `${n} choses à faire aujourd'hui.`,
     upToDate: "Tout est à jour : votre artisan avance.",
+    /** Pastille du bandeau selon la lumière du logo (lot 97, `clientHeroMood`). */
+    heroMood: {
+      active: (n: number) => (n === 1 ? "1 chantier en cours" : `${n} chantiers en cours`),
+      urgent: "Demande urgente envoyée",
+      finished: "Chantier terminé",
+    },
     todoHeadline: {
       signer_devis: (artisan: string) => `${artisan} vous a envoyé son devis`,
       payer_acompte: () => "Acompte à régler pour démarrer",

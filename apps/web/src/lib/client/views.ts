@@ -2,8 +2,10 @@ import "server-only";
 import {
   CLIENT_FAQ,
   clientArtisans,
+  clientHeroMood,
   clientTodos,
   canReview,
+  requestsAwaitingAnswer,
   type ChantierStatus,
   type PaymentStatus,
 } from "@menao/core";
@@ -138,7 +140,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
 
   // Photos : première photo du projet de chaque chantier et de chaque demande en attente.
   const pendingProjects = [...new Set(pending.map((r) => r.project_id))];
-  const [{ data: projectPhotos }, { data: lotRows }] = pendingProjects.length
+  const [{ data: projectPhotos }, { data: lotRows }, { data: urgentRows }] = pendingProjects.length
     ? await Promise.all([
         supabase
           .from("project_photos")
@@ -151,8 +153,19 @@ export async function loadHomeView({ supabase, userId }: Session) {
           .select("id, parent:parent_project_id(summary, trades(label))")
           .in("id", pendingProjects)
           .not("parent_project_id", "is", null),
+        // Lumière du bandeau (lot 97) : demandes urgentes encore sans réponse.
+        supabase.from("projects").select("id").in("id", pendingProjects).eq("urgence", true),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  const urgentProjects = new Set((urgentRows ?? []).map((p) => p.id));
+  const heroMood = clientHeroMood({
+    chantiers: chantiers.length,
+    requests: requests.length,
+    urgentAwaiting: requestsAwaitingAnswer(pending, new Date()).filter((r) =>
+      urgentProjects.has(r.project_id),
+    ).length,
+    todoKinds: todos.map((todo) => todo.kind),
+  });
   const chantierOf = Object.fromEntries(
     (lotRows ?? []).flatMap((lot) => {
       const label = lot.parent?.summary ?? lot.parent?.trades?.label;
@@ -183,6 +196,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
   const playStore = env.NEXT_PUBLIC_PLAY_STORE_URL ?? null;
   return {
     firstName: name,
+    heroMood,
     logement: logement ?? null,
     tradeCodes,
     quoteDates: Object.fromEntries(

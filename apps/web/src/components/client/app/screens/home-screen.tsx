@@ -53,13 +53,8 @@ import {
   type ClientTodoRow,
 } from "@/components/chantier/client-todo-list";
 import { CountUp } from "@/components/client/space/count-up";
-import {
-  ChantierGauge,
-  HouseIllustration,
-  IconChip,
-  TradePill,
-  tradePhoto,
-} from "@/components/client/space/parts";
+import { LightBackdrop, LightMark } from "@/components/client/space/light-hero";
+import { ChantierGauge, IconChip, TradePill, tradePhoto } from "@/components/client/space/parts";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
@@ -158,18 +153,11 @@ function Hero({ data, now }: { data: HomeView; now: Date }) {
     <section
       aria-labelledby="bonjour"
       style={{ background: CLIENT_HERO_GRADIENT.css }}
-      className="relative overflow-hidden rounded-[1.75rem] px-5 py-7 text-white sm:px-10 sm:py-10"
+      className="relative overflow-hidden rounded-[1.75rem] px-5 py-7 text-white sm:px-10 sm:py-10 lg:min-h-[30rem] lg:py-12"
     >
-      <span
-        aria-hidden="true"
-        className="absolute -top-24 -right-16 size-72 rounded-full bg-white/10"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute -bottom-28 left-[45%] size-56 rounded-full bg-white/[0.06]"
-      />
-      <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_14rem]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <LightBackdrop mood={data.heroMood} />
+      <div className="relative flex items-center lg:min-h-[24rem]">
+        <div className="flex w-full min-w-0 flex-col gap-4 lg:max-w-[38rem]">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-2">
               <span className="text-sm font-semibold text-white/85">{formatToday(now)}</span>
@@ -180,13 +168,13 @@ function Hero({ data, now }: { data: HomeView; now: Date }) {
                 {t.hello(data.firstName)}
               </h1>
             </div>
-            <HouseIllustration className="w-28 shrink-0 lg:hidden" />
+            <LightMark mood={data.heroMood} className="-my-3 -mr-3 w-32 lg:hidden" />
           </div>
           <p className="max-w-2xl text-[0.9375rem] leading-relaxed text-white/90 sm:text-[1.0625rem]">
             <span className="sm:hidden">{t.hero.introShort}</span>
             <span className="max-sm:hidden">{t.hero.intro}</span>
           </p>
-          <div className="max-w-3xl">
+          <div>
             <NeedForm
               trades={data.trades}
               variant="hero"
@@ -215,7 +203,6 @@ function Hero({ data, now }: { data: HomeView; now: Date }) {
             />
           </div>
         </div>
-        <HouseIllustration className="hidden w-full lg:block" />
       </div>
     </section>
   );
@@ -488,6 +475,14 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
     chantiers.map((c) => ({ ...c, status: c.status as ChantierStatus })),
     now,
   );
+  const moodPill =
+    data.heroMood === "urgent"
+      ? t.heroMood.urgent
+      : data.heroMood === "termine"
+        ? t.heroMood.finished
+        : figures.active > 0
+          ? t.heroMood.active(figures.active)
+          : null;
   const tabs: [Tab, string, number][] = [
     ["active", t.filters.active, active.length],
     ["requests", t.filters.requests, pending.length],
@@ -513,15 +508,32 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-muted-foreground">{formatToday(now)}</span>
-        <h1 className="font-display text-[2rem] leading-[1.05] font-bold tracking-tight sm:text-[2.5rem]">
-          {t.hello(data.firstName)}
-        </h1>
-        <p className="text-[0.9375rem] text-label sm:text-base">
-          {todos.length > 0 ? t.todoCount(todos.length) : t.upToDate}
-        </p>
-      </div>
+      <section
+        aria-labelledby="bonjour"
+        style={{ background: CLIENT_HERO_GRADIENT.css }}
+        className="relative overflow-hidden rounded-[1.75rem] px-5 py-6 text-white sm:min-h-48 sm:px-8 sm:py-7"
+      >
+        <div className="relative flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="text-sm font-semibold text-white/85">{formatToday(now)}</span>
+            <h1
+              id="bonjour"
+              className="font-display text-[2rem] leading-[1.05] font-bold tracking-tight sm:text-[2.5rem]"
+            >
+              {t.hello(data.firstName)}
+            </h1>
+            <p className="text-[0.9375rem] text-white/90 sm:text-base">
+              {todos.length > 0 ? t.todoCount(todos.length) : t.upToDate}
+            </p>
+          </div>
+          <LightMark mood={data.heroMood} className="-my-6 -mr-4 w-32 sm:-my-8 sm:-mr-2 sm:w-48" />
+        </div>
+        {moodPill && (
+          <span className="relative mt-3 inline-flex rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[0.8125rem] font-semibold whitespace-nowrap sm:-mt-6">
+            {moodPill}
+          </span>
+        )}
+      </section>
 
       {todos.length > 0 && (
         <section aria-labelledby="a-faire">
