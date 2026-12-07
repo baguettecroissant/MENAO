@@ -64,6 +64,56 @@ export const signUpSchema = z.object({
 export type SignUpInput = z.input<typeof signUpSchema>;
 export type SignUp = z.output<typeof signUpSchema>;
 
+/**
+ * Inscription allégée de l'application (F-244, lot 100) : prénom, e-mail et mot de passe. Le nom et
+ * le téléphone sont demandés à la première demande de devis (`requestLastNameSchema`).
+ */
+export const quickSignUpSchema = signUpSchema.pick({
+  firstName: true,
+  email: true,
+  password: true,
+  acceptTerms: true,
+  marketingOptIn: true,
+});
+export type QuickSignUpInput = z.input<typeof quickSignUpSchema>;
+export type QuickSignUp = z.output<typeof quickSignUpSchema>;
+
+/** Nom demandé à la première demande de devis, quand l'inscription allégée ne l'a pas pris. */
+export const requestLastNameSchema = name;
+
+/** Connexion en deux temps (F-244) : l'adresse d'abord. */
+export const emailStepSchema = z.object({ email });
+
+/**
+ * « Être prévenu à l'ouverture » (F-244) : notification sur le téléphone et/ou e-mail. L'e-mail est
+ * facultatif ; s'il est donné, la case d'accord est obligatoire.
+ */
+export const launchAlertSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => (value ? value.toLowerCase() : undefined))
+      .pipe(z.email({ error: messages.emailInvalid }).optional()),
+    emailConsent: z.boolean().default(false),
+    push: z.boolean().default(false),
+  })
+  .superRefine((value, ctx) => {
+    if (value.email && !value.emailConsent) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["emailConsent"],
+        message: messages.launchConsentRequired,
+      });
+    }
+    if (!value.email && !value.push) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: messages.launchChannelRequired });
+    }
+  });
+export type LaunchAlertInput = z.input<typeof launchAlertSchema>;
+export type LaunchAlert = z.output<typeof launchAlertSchema>;
+
 /** « Finaliser mon compte » après Google ou Apple (ADR 0108) : l'adresse vient du fournisseur. */
 export const completeSignupSchema = signUpSchema.pick({
   firstName: true,

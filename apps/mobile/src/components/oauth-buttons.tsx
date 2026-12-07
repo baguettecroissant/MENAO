@@ -1,6 +1,6 @@
 import type { OAuthProvider } from "@menao/core";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { fr } from "@/i18n/fr";
 import { oauthProviders } from "@/lib/env";
@@ -30,6 +30,11 @@ export function OAuthButtons({
   const [busy, setBusy] = useState<OAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (oauthProviders.length === 0) return null;
+  // Apple d'abord sur iPhone, Google d'abord ailleurs (lot 100, F-244).
+  const ordered =
+    Platform.OS === "ios"
+      ? [...oauthProviders].sort((a, b) => Number(b === "apple") - Number(a === "apple"))
+      : oauthProviders;
 
   async function start(provider: OAuthProvider) {
     setError(null);
@@ -48,7 +53,7 @@ export function OAuthButtons({
   return (
     <View style={styles.wrap}>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {oauthProviders.map((provider) => {
+      {ordered.map((provider) => {
         const google = provider === "google";
         return (
           <Pressable

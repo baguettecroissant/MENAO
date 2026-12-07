@@ -10,7 +10,12 @@ import { FieldPair, ToolField } from "@/components/pro/tools-kit";
 import { ArtisanAvatar } from "@/components/request-kit";
 import { fr } from "@/i18n/fr";
 import type { MatchedArtisan, NeedSummary } from "@/lib/project";
-import { sendRequests, type RequestValues, type SendContext } from "@/lib/requests";
+import {
+  saveRequestLastName,
+  sendRequests,
+  type RequestValues,
+  type SendContext,
+} from "@/lib/requests";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -43,6 +48,10 @@ export function RequestForm({
     callbackTo: "",
   });
   const [errors, setErrors] = useState<Partial<Record<keyof RequestValues, string>>>({});
+  // Nom absent après l'inscription allégée (F-244) : demandé ici, il figure sur les devis.
+  const askLastName = !context.lastName.trim();
+  const [lastName, setLastName] = useState("");
+  const [lastNameError, setLastNameError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const set = (patch: Partial<RequestValues>) => setValues((current) => ({ ...current, ...patch }));
@@ -52,6 +61,11 @@ export function RequestForm({
   async function submit() {
     setFailure(null);
     setPending(true);
+    if (askLastName) {
+      const error = await saveRequestLastName(lastName);
+      setLastNameError(error ?? undefined);
+      if (error) return setPending(false);
+    }
     const outcome = await sendRequests(
       projectId,
       context.artisans.map((a) => a.id),
@@ -148,6 +162,17 @@ export function RequestForm({
       <FicheCard padding={4.5} gap={3}>
         <CardHeading title={r.contactTitle} />
         <Text style={styles.text}>{r.contactIntro}</Text>
+        {askLastName ? (
+          <ToolField
+            label={r.lastName}
+            hint={r.lastNameHint}
+            value={lastName}
+            onChangeText={setLastName}
+            error={lastNameError}
+            autoComplete="family-name"
+            textContentType="familyName"
+          />
+        ) : null}
         <View style={styles.readonly}>
           <Text style={styles.label}>{r.email}</Text>
           <Text style={styles.value}>{context.email}</Text>

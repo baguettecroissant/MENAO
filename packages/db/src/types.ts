@@ -4288,6 +4288,37 @@ export type Database = {
           },
         ];
       };
+      launch_alerts: {
+        Row: {
+          created_at: string;
+          email: string | null;
+          email_consent_at: string | null;
+          id: string;
+          notified_at: string | null;
+          platform: Database["public"]["Enums"]["push_platform"] | null;
+          push_token: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email?: string | null;
+          email_consent_at?: string | null;
+          id?: string;
+          notified_at?: string | null;
+          platform?: Database["public"]["Enums"]["push_platform"] | null;
+          push_token?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          email?: string | null;
+          email_consent_at?: string | null;
+          id?: string;
+          notified_at?: string | null;
+          platform?: Database["public"]["Enums"]["push_platform"] | null;
+          push_token?: string | null;
+        };
+        Relationships: [];
+      };
       launch_members: {
         Row: {
           active: boolean;
@@ -10528,6 +10559,15 @@ export type Database = {
         }[];
       };
       submit_artisan_onboarding: { Args: Record<PropertyKey, never>; Returns: undefined };
+      subscribe_launch_alert: {
+        Args: {
+          p_email?: string;
+          p_email_consent?: boolean;
+          p_platform?: Database["public"]["Enums"]["push_platform"];
+          p_push_token?: string;
+        };
+        Returns: undefined;
+      };
       subscription_trial_start_candidates: {
         Args: { p_limit?: number };
         Returns: {

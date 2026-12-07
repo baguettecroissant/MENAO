@@ -75,6 +75,7 @@ export function ToolField({
   hint,
   error,
   style,
+  trailing,
   onFocus,
   onBlur,
   ...input
@@ -86,30 +87,43 @@ export function ToolField({
   error?: string;
   /** Bloc du champ (largeur partagée dans une rangée). */
   style?: StyleProp<ViewStyle>;
+  /** Bouton dans le champ, à droite (œil du mot de passe, F-244). */
+  trailing?: ReactNode;
 }) {
   const [focused, setFocused] = useState(false);
+  const field = (
+    <TextInput
+      aria-label={label}
+      accessibilityHint={error ?? hint}
+      placeholderTextColor={colors["subtle-foreground"]}
+      onFocus={(event) => {
+        setFocused(true);
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
+      style={[
+        styles.input,
+        input.multiline && styles.multiline,
+        focused && styles.focused,
+        error ? styles.invalid : null,
+        trailing ? styles.withTrailing : null,
+      ]}
+      {...input}
+    />
+  );
   return (
     <FieldFrame label={label} labelRight={labelRight} hint={hint} error={error} style={style}>
-      <TextInput
-        aria-label={label}
-        accessibilityHint={error ?? hint}
-        placeholderTextColor={colors["subtle-foreground"]}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-        style={[
-          styles.input,
-          input.multiline && styles.multiline,
-          focused && styles.focused,
-          error ? styles.invalid : null,
-        ]}
-        {...input}
-      />
+      {trailing ? (
+        <View>
+          {field}
+          <View style={styles.trailing}>{trailing}</View>
+        </View>
+      ) : (
+        field
+      )}
     </FieldFrame>
   );
 }
@@ -517,6 +531,16 @@ const styles = StyleSheet.create({
     // 16 points au moins : pas de zoom automatique sur iPhone (version web).
     fontSize: 16,
     color: colors.foreground,
+  },
+  withTrailing: { paddingRight: 52 },
+  trailing: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: 48,
+    alignItems: "center",
+    justifyContent: "center",
   },
   multiline: {
     minHeight: 110,

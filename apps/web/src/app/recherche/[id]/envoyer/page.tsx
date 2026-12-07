@@ -140,7 +140,11 @@ export default async function SendRequestPage({
     form = <Alert tone="error">{t.notParticulier}</Alert>;
   } else {
     const [{ data: profile }, chantier] = await Promise.all([
-      supabase.from("profiles").select("phone").eq("user_id", auth.claims.sub).maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("phone, last_name")
+        .eq("user_id", auth.claims.sub)
+        .maybeSingle(),
       getChantierProjects(supabase, id),
     ]);
     // Chantier à plusieurs métiers (ADR 0168) : le message déjà écrit pour un autre métier.
@@ -164,6 +168,7 @@ export default async function SendRequestPage({
         names={names}
         email={auth.claims.email ?? ""}
         phone={profile?.phone ?? null}
+        lastName={profile?.last_name ?? null}
         defaultMessage={lastMessage?.message ?? null}
       />
     );

@@ -43,6 +43,9 @@ export const siteLinks = {
   privacy: `${env.siteUrl}/confidentialite`,
   cgvArtisans: `${env.siteUrl}/cgv-artisans`,
   faq: `${env.siteUrl}/faq`,
+  /** Écran « C'est noté ! » avant l'ouverture (lot 100) : vérification des artisans, métiers. */
+  guarantees: `${env.siteUrl}/garanties`,
+  trades: `${env.siteUrl}/metiers`,
   contact: `${env.siteUrl}/contact`,
   resetPassword: confirmUrl("/nouveau-mot-de-passe"),
   emailConfirmed: confirmUrl("/mon-espace"),

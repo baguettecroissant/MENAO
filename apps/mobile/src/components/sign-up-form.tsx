@@ -1,9 +1,16 @@
-import { PASSWORD_MIN_LENGTH, signUpSchema, type SignUp } from "@menao/validation";
+import {
+  PASSWORD_MIN_LENGTH,
+  quickSignUpSchema,
+  signUpSchema,
+  type QuickSignUp,
+  type SignUp,
+} from "@menao/validation";
 import * as WebBrowser from "expo-web-browser";
 import { CircleCheck, ShieldCheck } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
+import { PasswordField } from "@/components/password-field";
 import { FicheButton, FicheCard } from "@/components/pro/fiche-kit";
 import { CheckRow, FieldPair, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
@@ -192,6 +199,97 @@ export function SignUpForm({
       {password}
       {consents}
       {submitButton}
+    </View>
+  );
+}
+
+/**
+ * Inscription allégée de l'application (lot 100, F-244) : prénom, e-mail et mot de passe (avec
+ * l'œil et la jauge), puis la case des conditions. Le nom et le téléphone sont demandés à la
+ * première demande de devis.
+ */
+export function QuickSignUpForm({
+  submitLabel,
+  onSubmit,
+}: {
+  submitLabel: string;
+  onSubmit: (input: QuickSignUp) => Promise<string | null>;
+}) {
+  const [values, setValues] = useState({ firstName: "", email: "", password: "" });
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [errors, setErrors] = useState<
+    Partial<Record<"firstName" | "email" | "password" | "acceptTerms", string>>
+  >({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const set = (field: keyof typeof values) => (text: string) =>
+    setValues((current) => ({ ...current, [field]: text }));
+
+  async function submit() {
+    const parsed = quickSignUpSchema.safeParse({ ...values, acceptTerms });
+    if (!parsed.success) {
+      const fields = z.flattenError(parsed.error).fieldErrors;
+      setErrors(
+        Object.fromEntries(Object.entries(fields).map(([key, messages]) => [key, messages?.[0]])),
+      );
+      return;
+    }
+    setErrors({});
+    setFailure(null);
+    setPending(true);
+    const error = await onSubmit(parsed.data);
+    setPending(false);
+    if (error) setFailure(error);
+  }
+
+  return (
+    <View style={styles.form}>
+      {failure && <Notice tone="error">{failure}</Notice>}
+      <ToolField
+        label={fr.auth.firstName}
+        value={values.firstName}
+        onChangeText={set("firstName")}
+        error={errors.firstName}
+        autoComplete="given-name"
+        textContentType="givenName"
+      />
+      <ToolField
+        label={fr.auth.email}
+        value={values.email}
+        onChangeText={set("email")}
+        error={errors.email}
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+      />
+      <PasswordField
+        label={fr.auth.password}
+        value={values.password}
+        onChangeText={set("password")}
+        error={errors.password}
+        hint={values.password ? undefined : fr.auth.passwordHint(PASSWORD_MIN_LENGTH)}
+        autoComplete="new-password"
+        textContentType="newPassword"
+        meter
+      />
+      <CheckRow
+        label={fr.auth.acceptTerms}
+        checked={acceptTerms}
+        onChange={setAcceptTerms}
+        error={errors.acceptTerms}
+      />
+      <View style={styles.links}>
+        <LinkText
+          label={fr.auth.readTerms}
+          onPress={() => WebBrowser.openBrowserAsync(siteLinks.terms)}
+        />
+        <LinkText
+          label={fr.auth.readPrivacy}
+          onPress={() => WebBrowser.openBrowserAsync(siteLinks.privacy)}
+        />
+      </View>
+      <FicheButton label={submitLabel} onPress={submit} tall loading={pending} />
     </View>
   );
 }

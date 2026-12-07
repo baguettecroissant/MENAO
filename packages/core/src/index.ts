@@ -145,3 +145,4 @@ export * from "./launch";
 export * from "./commercial-coach";
 export * from "./commercial-team";
 export * from "./client-space";
+export * from "./discovery";

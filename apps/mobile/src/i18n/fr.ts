@@ -74,6 +74,27 @@ export const fr = {
       "Indiquez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.",
     resetSubmit: "Recevoir le lien",
     resetSent: "Si un compte existe pour cette adresse, un e-mail vient de vous être envoyé.",
+    // Connexion en deux temps et inscription allégée (F-244, lot 100), comme le site (F-228).
+    continue: "Continuer",
+    editEmail: "Modifier",
+    passwordTitle: "Votre mot de passe",
+    passwordText: "Ou recevez un code par e-mail, sans mot de passe.",
+    or: "ou",
+    sendCode: "Recevoir un code par e-mail",
+    keychainHint: "iOS propose le mot de passe enregistré dans le trousseau.",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    codeTitle: "Votre code de connexion",
+    codeText: (email: string) =>
+      `Si un compte existe pour ${email}, un code à 6 chiffres vient d'y être envoyé. ${SPAM_HINT}`,
+    codeLabel: "Code reçu par e-mail",
+    codeSubmit: "Me connecter",
+    codeResend: "Renvoyer le code",
+    codeResent: "Un nouveau code vient d'être envoyé.",
+    codeInvalid: "Ce code n'est pas valable ou a expiré. Vérifiez-le, ou demandez-en un nouveau.",
+    codeUsePassword: "Utiliser mon mot de passe",
+    strength: ["Trop court", "Moyen", "Bon", "Solide", "Très solide"],
+    strengthLabel: (level: string) => `Solidité du mot de passe : ${level}`,
   },
   /** Connexion avec Google ou Apple, pour les clients (ADR 0108) : mêmes textes que le site. */
   oauth: {
@@ -641,6 +662,28 @@ export const fr = {
       "Votre compte de paiement s'ouvrira au lancement. Rien à faire pour l'instant : nous vous préviendrons par e-mail.",
     paymentsClosed: "Le paiement en ligne ouvrira au lancement de MENAO.",
     soon: "Au lancement",
+    // Avant l'ouverture (F-244, lot 100) : pastille de l'accueil et projet gardé.
+    opening: "Ouverture des demandes au printemps 2027",
+    keptTitle: "Votre projet est gardé",
+    keptPhotos: (n: number) => (n <= 1 ? "1 photo" : `${n} photos`),
+    keptUrgent: "Urgent",
+    alertTitle: "Être prévenu à l'ouverture",
+    alertPush: "Notification sur ce téléphone",
+    alertPushDenied:
+      "Les notifications sont désactivées pour MENAO dans les réglages du téléphone : indiquez plutôt votre adresse e-mail.",
+    alertEmail: "E-mail (facultatif)",
+    alertConsent: "J'accepte de recevoir un e-mail de MENAO à l'ouverture, puis plus rien.",
+    alertSubmit: "Me prévenir à l'ouverture",
+    alertFailed: "L'inscription n'a pas abouti. Vérifiez votre connexion et réessayez.",
+    artisanQuestion: "Vous êtes artisan ?",
+    artisanLink: "Rejoindre MENAO",
+    doneTitle: "C'est noté !",
+    doneText:
+      "Vous serez prévenu dès l'ouverture. Votre projet sera prêt : il ne restera qu'à l'envoyer.",
+    doneVerify: "Comment on vérifie un artisan",
+    doneTrades: "Voir les métiers",
+    doneAccount: "Créer mon compte",
+    doneHome: "Revenir à l'accueil",
   },
   /** Compte de paiement Stripe (ADR 0124), comme l'étape « Paiements » du site. */
   proPayments: {
@@ -1868,6 +1911,8 @@ export const fr = {
     personalIntro:
       "MENAO a besoin d'en savoir un peu plus sur vous avant de vous mettre en relation avec un artisan.",
     phoneHint: "Recommandé pour être rappelé rapidement par l'artisan.",
+    lastName: "Nom",
+    lastNameHint: "Il figure sur les devis des artisans.",
     spaceTitle: "Créer mon espace client MENAO",
     spaceIntro:
       "Votre espace client MENAO vous permettra de rechercher des artisans, d'échanger avec eux, de suivre vos chantiers et de recevoir vos devis.",
@@ -4756,7 +4801,49 @@ export const fr = {
     "15000_50000": "15\u00a0000 à 50\u00a0000\u00a0€",
     plus_50000: "Plus de 50\u00a0000\u00a0€",
   },
+  /** Pages de bienvenue de la première ouverture (F-244, lot 100). */
+  welcome: {
+    skip: "Passer",
+    client: "Je cherche un artisan",
+    artisan: "Je suis artisan",
+    haveAccount: "Déjà un compte ?",
+    signIn: "Me connecter",
+    page: (n: number) => `Page ${n} sur 3`,
+    verifyBadge: "Chaque artisan est vérifié par MENAO",
+    verifyTitle: "Comment on vérifie\nun artisan",
+    stepsTitle: "Comment ça marche",
+  },
   guest: {
+    // Aperçus fictifs, toujours floutés, derrière le voile des onglets sans compte (F-244).
+    previews: {
+      chantiers: [
+        { title: "Rénovation de la salle de bain", artisan: "Yanis", status: "Travaux en cours" },
+        { title: "Peinture du séjour", artisan: "Nathalie", status: "Devis signé" },
+      ],
+      conversation: "Yanis · Carrelage",
+      bubbles: [
+        { mine: false, text: "Bonjour, je passe jeudi à 9 h pour prendre les mesures." },
+        { mine: true, text: "Parfait, merci ! Le code de l'immeuble est dans la demande." },
+        { mine: false, text: "Voici le devis, avec la faïence choisie ensemble." },
+      ],
+      quoteFile: "Devis · Salle de bain",
+      documents: [
+        { title: "Devis signé", text: "Salle de bain · 3 293,51 €", kind: "devis" },
+        { title: "Facture d'acompte", text: "Salle de bain · 988,05 €", kind: "facture" },
+        { title: "Procès-verbal de réception", text: "Peinture du séjour", kind: "pv" },
+        { title: "Facture de solde", text: "Peinture du séjour · 1 240 €", kind: "facture" },
+      ],
+      notifications: [
+        { title: "Nouveau devis de Yanis", text: "Rénovation de la salle de bain" },
+        { title: "Nathalie a répondu", text: "Peinture du séjour" },
+        { title: "Rendez-vous confirmé", text: "Jeudi à 9 h" },
+      ],
+      artisans: [
+        { name: "Yanis", trade: "Carreleur" },
+        { name: "Nathalie", trade: "Peintre" },
+        { name: "Karim", trade: "Plombier" },
+      ],
+    },
     spaceTitle: "Votre espace MENAO",
     spaceText: "Gratuit, il vous accompagne de la demande jusqu'à la réception du chantier.",
     benefits: [
@@ -4767,6 +4854,7 @@ export const fr = {
     createAccount: "Créer mon compte",
     haveAccount: "Vous avez déjà un compte ?",
     signIn: "Me connecter",
+    artisansTitle: "Mes artisans",
     chantiers: {
       title: "Suivez vos chantiers",
       text: "Créez votre compte pour retrouver vos demandes, vos devis et l'avancement de vos travaux.",

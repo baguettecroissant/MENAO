@@ -44,13 +44,13 @@ import { choosePhotoSource, pickPhotos, uploadPhoto, type PickedPhoto } from "@/
 import { useNeedSuggestions } from "@/lib/need-suggestions";
 import { haptic } from "@/lib/haptics";
 import { describeProjectPhoto } from "@/lib/photo-description";
+import { forgetLaunchDraft, keepLaunchDraft, loadLaunchDraft } from "@/lib/launch-alert";
 import { analyzeNeed } from "@/lib/project";
 import { useTrades } from "@/lib/trades";
 import { uploadBatch } from "@/lib/uploads";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 import { REQUESTS_OPEN } from "@menao/core";
-import { RequestsSoonScreen } from "@/components/launch-notice";
 
 const { colors, font, radius, spacing } = theme;
 const s = fr.search.suggestions;
@@ -82,12 +82,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * « Redemander un devis » (`artisan`, `depuis`, `nom`) : la demande ne part qu'à l'artisan d'un
  * chantier précédent (ADR 0198) ; le nom ne sert qu'au bandeau, le serveur vérifie le chantier commun.
  */
-/** Demandes fermées jusqu'au lancement (ADR 0387) : l'écran « Bientôt » à la place de la saisie. */
+/**
+ * Demandes fermées jusqu'au lancement (ADR 0387) : la saisie reste ouverte, et le projet décrit est
+ * gardé sur le téléphone, avec l'alerte d'ouverture (lot 100, F-244, écran « projet-garde »).
+ */
 export default function Recherche() {
-  return REQUESTS_OPEN ? <RechercheForm /> : <RequestsSoonScreen />;
-}
-
-function RechercheForm() {
   const params = useLocalSearchParams<{
     metier?: string;
     artisan?: string;
@@ -236,6 +235,11 @@ function RechercheForm() {
 
   async function submit() {
     if (!ready || phase !== "idle") return;
+    if (!REQUESTS_OPEN) {
+      // Rien n'est analysé ni envoyé : le projet attend l'ouverture sur le téléphone.
+      await keepLaunchDraft({ text: description.trim(), photos: photos.length, urgent });
+      return router.push("/projet-garde");
+    }
     setFailure(null);
     setPhase("analyzing");
     const result = await analyzeNeed(
@@ -256,6 +260,7 @@ function RechercheForm() {
       const sent = await uploadBatch(photos, (photo) => uploadPhoto(project, photo));
       failed = sent.added < photos.length;
     }
+    void forgetLaunchDraft();
     router.replace({
       pathname: "/projet/[id]",
       params: failed ? { id: result.projectId, photos: "erreur" } : { id: result.projectId },
@@ -270,6 +275,20 @@ function RechercheForm() {
   const detectedUrgency = useMemo(() => detectUrgency(description), [description]);
   const urgent = resolveUrgency(urgencyChoice, detectedUrgency !== null);
   const urgencyDetected = urgent && urgencyChoice === "auto" ? detectedUrgency : null;
+  // Projet gardé avant l'ouverture (F-244) : repris tel quel dans la saisie, prêt à envoyer.
+  useEffect(() => {
+    if (!REQUESTS_OPEN || params.texte || rehire) return;
+    let active = true;
+    loadLaunchDraft().then((draft) => {
+      if (!active || !draft) return;
+      setDescription((current) => current || draft.text.slice(0, PROJECT_TEXT_MAX_LENGTH));
+      if (draft.urgent) setUrgencyChoice("oui");
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée seulement
+  }, []);
   // Le bouton s'allume tout seul : un léger retour au toucher, une fois par motif repéré.
   const lastReason = useRef<string | null>(null);
   useEffect(() => {
