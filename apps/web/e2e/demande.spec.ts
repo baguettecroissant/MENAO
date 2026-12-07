@@ -496,7 +496,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
 
   // Journal : message et photo, puis fin des travaux.
   await proPage.goto(chantierUrl);
-  await expect(proPage.getByText("Chantier en cours")).toBeVisible();
+  // Fiche du lot 102 : l'étape se lit dans la carte « Prochaine étape ».
+  await expect(proPage.getByText("Travaux finis ? Déclarez le chantier terminé.")).toBeVisible();
   const journal = proPage.getByRole("region", { name: "Suivi du chantier" });
   await expect(
     journal.getByText(
