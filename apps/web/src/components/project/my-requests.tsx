@@ -1,6 +1,6 @@
 import { timeLeft } from "@menao/core";
 import type { Database } from "@menao/db";
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight, CalendarClock, Mail, MapPin, Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ChantierCover } from "@/components/chantier/chantier-parts";
@@ -8,6 +8,7 @@ import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { CancelRequestButton } from "@/components/project/cancel-buttons";
 import { StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { formatPhone, keepHyphens } from "@/lib/format";
 
 const t = fr.myRequests;
 export type RequestRow = Database["public"]["Functions"]["particulier_requests"]["Returns"][number];
@@ -32,6 +33,7 @@ export function PendingRequests({
   now,
   cancelledByClient = new Set(),
   chantierOf = new Map(),
+  slotsWaiting = new Set(),
 }: {
   rows: RequestRow[];
   /** Première photo de chaque projet, par identifiant de projet. */
@@ -42,6 +44,8 @@ export function PendingRequests({
   cancelledByClient?: ReadonlySet<string>;
   /** Lots d'un chantier à plusieurs métiers (ADR 0168) : nom du chantier, par projet. */
   chantierOf?: ReadonlyMap<string, string>;
+  /** Demandes acceptées dont les créneaux proposés attendent un choix (ADR 0222, 0439). */
+  slotsWaiting?: ReadonlySet<string>;
 }) {
   const projectIds = [...new Set(rows.filter((r) => !r.chantier_id).map((r) => r.project_id))];
   return (
@@ -68,19 +72,23 @@ export function PendingRequests({
               <div>
                 <StatusBadge tone={tone[lead.status]}>{t.status[lead.status]}</StatusBadge>
               </div>
-              <h3 className="text-lg font-medium">{head.trade_label}</h3>
+              {/* Le sujet en titre ; le métier passe sur la ligne de la ville (ADR 0439). */}
+              <h3 className="text-lg font-medium">
+                {keepHyphens(head.summary ?? head.trade_label)}
+              </h3>
               {chantierOf.has(projectId) && (
                 <p className="text-xs text-muted-foreground">
                   {t.lotOf(chantierOf.get(projectId) ?? "")}
                 </p>
               )}
-              {head.ville_nom && (
+              {(head.ville_nom || head.summary) && (
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <MapPin aria-hidden="true" className="size-3.5" />
-                  {head.ville_nom}
+                  {[head.summary ? head.trade_label : null, head.ville_nom]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               )}
-              {head.summary && <p className="text-sm text-muted-foreground">{head.summary}</p>}
               {canChoose && (
                 <TextLink
                   href={`/recherche/${projectId}/artisans` as Route}
@@ -122,6 +130,12 @@ export function PendingRequests({
                           {t.timeLeft(left.hours, left.minutes)}
                         </p>
                       )}
+                      {r.status === "acceptee" && slotsWaiting.has(r.request_id) && (
+                        <p className="flex items-start gap-1.5 text-xs font-medium text-primary-strong">
+                          <CalendarClock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                          {t.slotsWaiting(r.artisan_name)}
+                        </p>
+                      )}
                       {r.status === "a_verifier" && (
                         <p className="text-xs text-muted-foreground">{t.verificationHint}</p>
                       )}
@@ -147,7 +161,7 @@ export function PendingRequests({
                               className="inline-flex items-center gap-1.5 font-medium text-primary-strong hover:underline"
                             >
                               <Phone aria-hidden="true" className="size-3.5" />
-                              {r.artisan_phone}
+                              {formatPhone(r.artisan_phone)}
                             </a>
                           )}
                           {r.artisan_email && (

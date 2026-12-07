@@ -5,11 +5,23 @@ import { revalidatePath } from "next/cache";
 import { fr } from "@/i18n/fr";
 import { checkbox, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
+import { loadNotifications, type NotificationCursor, type NotificationPage } from "./center";
 
 /** Centre de notifications affiché (F-41) : toutes les notifications sont marquées lues. */
 export async function markAllNotificationsRead(): Promise<void> {
   const supabase = await createClient();
   await supabase.rpc("mark_notifications_read", {});
+}
+
+/** Page suivante du centre de notifications (ADR 0441) : les plus anciennes après le curseur. */
+export async function loadOlderNotifications(
+  cursor: NotificationCursor,
+): Promise<NotificationPage> {
+  if (!cursor || typeof cursor.before !== "string" || typeof cursor.beforeId !== "string") {
+    return { items: [], next: null };
+  }
+  if (Number.isNaN(Date.parse(cursor.before))) return { items: [], next: null };
+  return loadNotifications(await createClient(), cursor);
 }
 
 /** F-41 : préférences d'e-mail (activité du chantier, rappels). */

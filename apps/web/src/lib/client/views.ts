@@ -6,6 +6,7 @@ import {
   clientTodos,
   canReview,
   requestsAwaitingAnswer,
+  reviewStars,
   type ChantierStatus,
   type PaymentStatus,
 } from "@menao/core";
@@ -211,13 +212,25 @@ export async function loadHomeView({ supabase, userId }: Session) {
     drafts: draftRows ?? [],
     cancelledByClient: (cancelled ?? []).map((r) => r.id),
     todos,
+    // Chantiers déjà notés : « Noter {artisan} » sur les autres chantiers clôturés (ADR 0439).
+    reviewedChantiers: [...reviewed],
     photoUrls: record(signed),
     projectPhotoUrls,
     avatars,
     chantierOf,
+    // Nom du projet au-dessus des créneaux, comme dans l'appli (ADR 0439) : sujet, sinon métier.
     proposals: (proposalRows ?? [])
       .filter((p) => p.slots.length > 0)
-      .map((p) => ({ id: p.proposal_id, artisan: p.artisan_name, slots: p.slots })),
+      .map((p) => {
+        const request = requests.find((r) => r.project_id === p.project_id);
+        return {
+          id: p.proposal_id,
+          requestId: p.request_id,
+          artisan: p.artisan_name,
+          project: request?.summary ?? request?.trade_label ?? null,
+          slots: p.slots,
+        };
+      }),
     appDownload:
       appStore || playStore
         ? {
@@ -362,7 +375,11 @@ export type InviteView = Awaited<ReturnType<typeof loadInviteView>>;
 export async function loadArtisansView({ supabase, userId }: Session) {
   const [{ data: chantierRows }, { data: reviews }] = await Promise.all([
     supabase.rpc("particulier_chantiers"),
-    supabase.from("reviews").select("chantier_id, artisan_id, score").eq("particulier_id", userId),
+    supabase
+      .from("reviews")
+      .select("chantier_id, artisan_id, score")
+      .eq("particulier_id", userId)
+      .order("created_at", { ascending: false }),
   ]);
   const artisans = clientArtisans(
     (chantierRows ?? []).map((c) => ({ ...c, status: c.status as ChantierStatus })),
@@ -378,9 +395,11 @@ export async function loadArtisansView({ supabase, userId }: Session) {
       artisans.map((a) => a.photo_path),
     ),
   ]);
-  // Note la plus récente laissée à chaque artisan.
+  // Note la plus récente laissée à chaque artisan, en étoiles (score sur 100, comme l'appli).
   const scores = new Map<string, number>();
-  for (const r of reviews ?? []) scores.set(r.artisan_id, Math.round(r.score));
+  for (const r of reviews ?? []) {
+    if (!scores.has(r.artisan_id)) scores.set(r.artisan_id, reviewStars(r.score));
+  }
   return {
     artisans: artisans.map((a) => ({
       artisanId: a.artisan_id,

@@ -2,13 +2,14 @@
 
 import {
   CLIENT_CANCELLABLE_STATUSES,
-  chantierStepIndex,
   clientChantierAction,
+  clientChantierGauge,
   decennaleInsurer,
   journalSummary,
   parisToday,
   paymentProgress,
   reviewInvited,
+  upcomingIntervention,
   type ChantierStatus,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
@@ -26,9 +27,9 @@ import {
 } from "@/components/chantier/chantier-dossier";
 import { ChantierTabs, PersonCard, ReportProblemLink } from "@/components/chantier/chantier-parts";
 import { ChantierStatusTag } from "@/components/chantier/chantier-status-tag";
-import { ChantierStepper } from "@/components/chantier/chantier-stepper";
 import { JournalCard } from "@/components/chantier/journal-card";
 import { NextIntervention } from "@/components/chantier/next-intervention";
+import { ChantierGauge } from "@/components/client/space/parts";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";
 import { PageLoading } from "@/components/page-loading";
@@ -38,9 +39,9 @@ import { ReviewInvite } from "@/components/review/review-invite";
 import { Alert, ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { updateAuthorMap } from "@/lib/chantier/authors";
-import { chantierTag, nextIntervention } from "@/lib/chantier/view";
+import { chantierTag } from "@/lib/chantier/view";
 import { clientQuery } from "@/lib/client/queries";
-import { formatDateNumeric } from "@/lib/format";
+import { formatDateNumeric, keepHyphens } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
 
 const t = fr.chantier;
@@ -128,7 +129,8 @@ export function ChantierScreen({ params }: ScreenProps) {
             .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
         )
       : null;
-  const step = chantierStepIndex(status);
+  // Même jauge en quatre étapes que la carte du chantier et que l'appli (ADR 0439).
+  const step = clientChantierGauge(status);
   const action = clientChantierAction({
     status,
     quoteId: c.quote_id,
@@ -140,7 +142,10 @@ export function ChantierScreen({ params }: ScreenProps) {
     startCents: c.start_payment_cents,
     startStatus: c.start_payment_status,
   });
-  const next = nextIntervention({ status, appointmentAt: c.appointment_at, startAt: c.start_at });
+  const next = upcomingIntervention(
+    { status, appointmentAt: c.appointment_at, startAt: c.start_at },
+    now,
+  );
   const started = STARTED.includes(status);
   const empty = journal.photos.length === 0 && journal.messages.length === 0;
 
@@ -168,12 +173,12 @@ export function ChantierScreen({ params }: ScreenProps) {
             {tag}
           </>
         }
-        title={c.title}
+        title={keepHyphens(c.title)}
         meta={addressOf(c) ?? undefined}
       />
       {step !== null && (
         <section className={`${sheetCard} gap-3`}>
-          <ChantierStepper current={step} />
+          <ChantierGauge status={status} />
           {status === "cloture" && c.closed_at && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />

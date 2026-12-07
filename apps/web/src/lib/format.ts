@@ -147,3 +147,37 @@ export function formatTimeAgo(iso: string, now: Date = new Date()): string {
 export function formatPhone(e164: string): string {
   return e164.replace(/^\+33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "0$1 $2 $3 $4 $5");
 }
+
+const weekdayShort = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: PARIS });
+const dayMonthNoWeekday = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  timeZone: PARIS,
+});
+
+/**
+ * Date d'une conversation dans une liste, comme dans une messagerie (même règle que l'appli,
+ * ADR 0439) : l'heure aujourd'hui, « Hier », le jour de la semaine (« ven. ») les six jours
+ * d'avant, puis « 20 nov. » ; la date en chiffres pour une autre année.
+ */
+export function formatListDate(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  const days = Math.round(
+    (Date.parse(isoDay.format(now)) - Date.parse(isoDay.format(at))) / 86_400_000,
+  );
+  if (days <= 0) return formatTime(iso);
+  if (days === 1) return "Hier";
+  if (days < 7) return weekdayShort.format(at);
+  if (isoDay.format(at).slice(0, 4) !== isoDay.format(now).slice(0, 4)) {
+    return formatDateNumeric(iso);
+  }
+  return dayMonthNoWeekday.format(at);
+}
+
+/**
+ * Trait d'union insécable entre deux lettres (« chauffe‑eau ») : le titre ne se coupe plus en
+ * « chauffe- / eau » en bout de ligne (ADR 0439).
+ */
+export function keepHyphens(text: string): string {
+  return text.replace(/(\p{L})-(?=\p{L})/gu, "$1‑");
+}

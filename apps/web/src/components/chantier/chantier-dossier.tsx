@@ -16,12 +16,6 @@ export type ChantierDocument = {
   signed?: boolean;
 };
 
-const kindTone = {
-  devis: "bg-primary-soft text-primary-strong",
-  facture: "bg-success-soft text-success",
-  pv: "bg-background text-label",
-} as const;
-
 /**
  * « Documents liés » (maquette « Dossier du chantier ») : devis et factures en PDF. Dans « Mes
  * documents », une section par chantier, titrée par le chantier.
@@ -82,13 +76,6 @@ export function ChantierDocuments({
                 {d.signed && (
                   <span className="shrink-0 rounded-chip bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
                     {fr.clientSpace.documents.signed}
-                  </span>
-                )}
-                {d.kind && (
-                  <span
-                    className={`shrink-0 rounded-chip px-2.5 py-1 text-xs font-bold ${kindTone[d.kind]}`}
-                  >
-                    {t.kinds[d.kind]}
                   </span>
                 )}
                 <span className="sr-only"> ({t.openPdf})</span>

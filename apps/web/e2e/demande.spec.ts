@@ -90,7 +90,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   ).toBeVisible();
   await page.getByRole("link", { name: "Suivre ma demande depuis mon espace" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
-  await expect(page.getByText(/Réponse attendue sous/)).toHaveCount(2);
+  await expect(page.getByText(/Réponse attendue d'ici/)).toHaveCount(2);
 
   // L'artisan reçoit la demande : coordonnées masquées jusqu'au rendez-vous.
   const pro = await browser.newContext();

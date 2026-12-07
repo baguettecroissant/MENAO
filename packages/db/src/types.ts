@@ -9972,7 +9972,7 @@ export type Database = {
       my_menao_score: { Args: Record<PropertyKey, never>; Returns: Json };
       my_money_overview: { Args: { p_now?: string }; Returns: Json };
       my_notifications: {
-        Args: { p_limit?: number };
+        Args: { p_before?: string; p_before_id?: string; p_limit?: number };
         Returns: {
           created_at: string;
           data: Json;

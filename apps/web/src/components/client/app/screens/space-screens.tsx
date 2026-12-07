@@ -5,6 +5,7 @@ import {
   LOGEMENT_STATUTS,
   LOGEMENT_TYPES,
   clientChantierGauge,
+  isChantierFinished,
   logementProgress,
   type LogementKind,
 } from "@menao/core";
@@ -44,7 +45,7 @@ import {
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
-import { Alert, Button, ButtonLink, Field, SelectField } from "@/components/ui";
+import { Alert, Button, ButtonLink, Field, SelectField, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { saveLogement } from "@/lib/client/logement-actions";
@@ -132,27 +133,48 @@ export function ArtisansScreen() {
                   <p className="text-sm text-label">
                     {artisan.title} · {state}
                   </p>
-                  <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-                    <span aria-hidden="true" className="flex gap-0.5">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <Star
-                          key={n}
-                          className={`size-3.5 ${artisan.score && n <= artisan.score ? "fill-[#f5b400] text-[#f5b400]" : "text-border-strong"}`}
-                        />
-                      ))}
-                    </span>
-                    {artisan.score ? a.rated(artisan.score) : a.notRated}
-                  </p>
-                  <div className="mt-auto flex items-center gap-2 pt-2">
-                    <ButtonLink
-                      href={
-                        rehirePath(artisan.artisanId, artisan.chantierId, artisan.name) as Route
-                      }
-                      size="md"
-                      className="flex-1"
+                  {/* Note : seulement après la clôture, comme dans l'appli (ADR 0439). */}
+                  {artisan.score !== null ? (
+                    <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                      <span aria-hidden="true" className="flex gap-0.5">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star
+                            key={n}
+                            className={`size-3.5 ${artisan.score && n <= artisan.score ? "fill-[#f5b400] text-[#f5b400]" : "text-border-strong"}`}
+                          />
+                        ))}
+                      </span>
+                      {a.rated(artisan.score)}
+                    </p>
+                  ) : artisan.status === "cloture" ? (
+                    <TextLink
+                      href={`/mon-espace/chantiers/${artisan.chantierId}/avis` as Route}
+                      className="self-start text-sm font-semibold"
                     >
-                      {a.rehire}
-                    </ButtonLink>
+                      {fr.chantier.reviewInvite.cta(artisan.name)}
+                    </TextLink>
+                  ) : null}
+                  <div className="mt-auto flex items-center gap-2 pt-2">
+                    {isChantierFinished(artisan.status) ? (
+                      <ButtonLink
+                        href={
+                          rehirePath(artisan.artisanId, artisan.chantierId, artisan.name) as Route
+                        }
+                        size="md"
+                        className="flex-1"
+                      >
+                        {a.rehire}
+                      </ButtonLink>
+                    ) : (
+                      <ButtonLink
+                        href={`/mon-espace/chantiers/${artisan.chantierId}` as Route}
+                        size="md"
+                        variant="secondary"
+                        className="flex-1"
+                      >
+                        {fr.myRequests.seeChantier}
+                      </ButtonLink>
+                    )}
                     <Link
                       href={`/mon-espace/messages/${artisan.chantierId}` as Route}
                       aria-label={a.write(artisan.name)}
