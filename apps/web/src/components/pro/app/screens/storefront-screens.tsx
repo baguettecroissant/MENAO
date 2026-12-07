@@ -8,10 +8,15 @@ import { PageLoading } from "@/components/page-loading";
 import { GradeScreen } from "@/components/pro/grade/grade-screen";
 import { ReviewsScreen } from "@/components/pro/reviews-screen";
 import { SectionTabs } from "@/components/pro/section-tabs";
-import { WebPresence } from "@/components/pro/web-presence";
+import { SharePanel } from "@/components/pro/share-panel";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { gradeQuery, reviewsQuery, storefrontProfileQuery } from "@/lib/artisan/menu-queries";
+import {
+  gradeQuery,
+  reviewsQuery,
+  shareQuery,
+  storefrontProfileQuery,
+} from "@/lib/artisan/menu-queries";
 
 /**
  * Écrans de la rubrique « Ma vitrine » (ADR 0188), affichés par le navigateur (navigation sans
@@ -59,7 +64,6 @@ export function StorefrontProfileScreen() {
         structurallyVisible={data.structurallyVisible}
         availability={data.availability}
         publicHref={data.publicHref}
-        webPresence={data.webPresence && <WebPresence {...data.webPresence} />}
       />
     </StorefrontFrame>
   );
@@ -106,6 +110,43 @@ export function GradeProgressScreen() {
   return (
     <StorefrontFrame>
       <GradeScreen grade={data.grade} delivery={data.delivery} />
+    </StorefrontFrame>
+  );
+}
+
+/**
+ * « Partager » (lot 104, ADR 0447) : carte de visite, cartes à imprimer, fiche sur internet et
+ * parrainage. `#parrainage` (anciens liens de « Mon profil ») met le parrainage en avant.
+ */
+export function ShareScreen() {
+  const { data } = useQuery(shareQuery);
+  const params = useSearchParams();
+  if (!data) {
+    return (
+      <StorefrontFrame>
+        <PageLoading />
+      </StorefrontFrame>
+    );
+  }
+  if (data.kind === "unavailable") {
+    return (
+      <StorefrontFrame>
+        <main className="flex-1">
+          <p className="mx-auto max-w-3xl px-4 py-10 text-muted-foreground sm:px-6">
+            {fr.pro.publicProfile.unavailable}
+          </p>
+        </main>
+      </StorefrontFrame>
+    );
+  }
+  return (
+    <StorefrontFrame>
+      <SharePanel
+        card={data.card}
+        referral={data.referral}
+        webPresence={data.webPresence}
+        focus={params.get("onglet") === "parrainage" ? "referral" : "card"}
+      />
     </StorefrontFrame>
   );
 }

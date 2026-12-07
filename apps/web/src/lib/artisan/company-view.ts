@@ -1,0 +1,142 @@
+import "server-only";
+import {
+  FORMES_JURIDIQUES,
+  companyDocumentLines,
+  daysUntil,
+  documentsToRenew,
+  insuranceUpToDate,
+  parseAiAgents,
+  parseTeam,
+  profileHubStatuses,
+  teamCan,
+  voiceGauge,
+} from "@menao/core";
+import { parseWelcomeGift } from "@menao/validation";
+import type { CompanyData } from "@/components/pro/company-view";
+import { documentLogoUrl } from "@/lib/documents/logo";
+import { getOnboardingContext } from "./context";
+import { subscriptionStatus } from "./plan-status";
+import { hubStatusTexts } from "./profile-hub";
+import { requireProSpace } from "./space";
+
+export type CompanyView = { kind: "company"; company: CompanyData };
+
+/**
+ * « Mon entreprise » (lot 104, ADR 0447), à la place de « Mon profil » : identité de
+ * l'entreprise, activité, dossier, paiements, formule et équipe. Chaque carte selon la place
+ * dans l'équipe (ADR 0241). Lu au premier affichage et à chaque relecture (ADR 0413).
+ */
+export async function loadCompanyView(): Promise<CompanyView> {
+  const space = await requireProSpace();
+  const can = (permission: Parameters<typeof teamCan>[1]) =>
+    teamCan(space.teamPosition, permission);
+  const ctx = await getOnboardingContext(true);
+  const { artisan, snapshot, subscription } = ctx;
+  const showPlan = can("subscription");
+  const [logoUrl, { data: teamData }, { data: giftData }, { data: plan }, { data: agents }] =
+    await Promise.all([
+      documentLogoUrl(space.supabase, artisan.logo_path),
+      can("team") ? space.supabase.rpc("my_team") : Promise.resolve({ data: null }),
+      // Cadeau de bienvenue du filleul (ADR 0154), en haut de la page comme avant.
+      space.teamPosition === "patron"
+        ? space.supabase.rpc("my_welcome_gift")
+        : Promise.resolve({ data: null }),
+      showPlan && subscription?.plan_code
+        ? space.supabase
+            .from("plans")
+            .select("nom, prix_mensuel_ht_centimes, avantages")
+            .eq("code", subscription.plan_code)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      showPlan && subscription
+        ? space.supabase.rpc("my_ai_agents")
+        : Promise.resolve({ data: null }),
+    ]);
+
+  const now = new Date();
+  const validated = artisan.status === "valide" || artisan.status === "suspendu";
+  const statuses = hubStatusTexts(
+    profileHubStatuses({
+      snapshot,
+      validated,
+      documents: ctx.documents,
+      photoCount: 0,
+      reviewsToAnswer: 0,
+      reviewCount: 0,
+      level: null,
+      hasRge: false,
+      paused: space.paused,
+      availableFrom: space.availableFrom,
+      today: space.today,
+    }),
+  );
+  const documents = companyDocumentLines(ctx.documents, {
+    decennaleExempt: snapshot.decennaleExempt,
+    registryVerified: snapshot.siretVerified && snapshot.sireneActive,
+    today: now,
+  });
+  // Une seule alerte à la fois : le premier document surveillé qui arrive à échéance.
+  const renewType = can("dossier") ? documentsToRenew(ctx.documents, now)[0] : undefined;
+  const renewDoc = renewType
+    ? ctx.documents.find((d) => d.type === renewType && d.status === "valide" && d.date_fin)
+    : undefined;
+  const team = parseTeam(teamData);
+  const state = subscription ? subscriptionStatus(subscription, now) : null;
+  const gauge = agents ? voiceGauge(parseAiAgents(agents)) : null;
+  const perks = Array.isArray(plan?.avantages)
+    ? plan.avantages.filter((p): p is string => typeof p === "string").slice(0, 3)
+    : [];
+  const name =
+    artisan.nom_commercial ||
+    artisan.raison_sociale ||
+    [space.firstName, space.lastName].filter(Boolean).join(" ") ||
+    "";
+
+  return {
+    kind: "company",
+    company: {
+      name,
+      owner: [space.firstName, space.lastName].filter(Boolean).join(" ") || null,
+      legalForm: artisan.forme_juridique_code
+        ? (FORMES_JURIDIQUES[artisan.forme_juridique_code] ?? null)
+        : null,
+      city: artisan.adresse_commune,
+      siret: artisan.siret,
+      logoUrl,
+      verified: snapshot.siretVerified && snapshot.sireneActive,
+      insured: insuranceUpToDate(documents),
+      planName: showPlan ? (plan?.nom ?? null) : null,
+      canEditLogo: can("storefront"),
+      renewal:
+        renewType && renewDoc?.date_fin
+          ? {
+              type: renewType,
+              dateFin: renewDoc.date_fin,
+              daysLeft: daysUntil(renewDoc.date_fin, now),
+            }
+          : null,
+      activity: can("storefront")
+        ? { company: statuses.company, trades: statuses.trades, zone: statuses.zone }
+        : null,
+      documents: can("dossier") ? documents : null,
+      charter: can("dossier") ? statuses.charter : null,
+      payments: can("subscription") ? statuses.payments : null,
+      moneySettings: can("money"),
+      plan: showPlan
+        ? {
+            name: plan?.nom ?? null,
+            status: state ? { label: state.label, short: state.short } : null,
+            healthy: snapshot.subscriptionActive && subscription?.status !== "past_due",
+            monthlyCents: plan?.prix_mensuel_ht_centimes ?? null,
+            perks,
+            voice:
+              gauge && gauge.level !== "sans_voix"
+                ? { used: gauge.usedMinutes, included: gauge.includedMinutes, ratio: gauge.ratio }
+                : null,
+          }
+        : null,
+      team: team ? { used: team.used, seats: team.seats } : null,
+      welcomeGift: parseWelcomeGift(giftData),
+    },
+  };
+}

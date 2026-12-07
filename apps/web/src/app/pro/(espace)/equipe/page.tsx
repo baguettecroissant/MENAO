@@ -14,6 +14,6 @@ export const metadata: Metadata = { title: `${fr.pro.team.title} — MENAO` };
  */
 export default async function TeamPage() {
   const space = await requireProSpace();
-  if (space.teamPosition !== "patron") redirect("/pro/mon-profil");
+  if (space.teamPosition !== "patron") redirect("/pro/entreprise");
   return <Seed queryKey={TEAM_KEY} seed={loadTeamView()} />;
 }

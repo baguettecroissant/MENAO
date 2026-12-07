@@ -432,7 +432,7 @@ export function dashboardModel(
       shortcuts: {
         quote: awaitingQuote ? `/pro/chantiers/${awaitingQuote.chantier_id}/devis` : "/pro/devis",
         block: "/pro/agenda",
-        share: patron ? "/pro/profil" : undefined,
+        share: patron ? "/pro/partager" : undefined,
       },
     },
   };

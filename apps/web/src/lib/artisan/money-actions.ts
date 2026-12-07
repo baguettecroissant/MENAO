@@ -9,7 +9,8 @@ import { checkbox, text, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.pro.moneyOverview;
-const PATH = "/pro/suivi";
+// Lot 104 (ADR 0447) : le suivi est dans la Vue d'ensemble d'Argent.
+const PATH = "/pro/argent";
 
 const reminderSchema = z.object({
   chantierId: z.uuid(),

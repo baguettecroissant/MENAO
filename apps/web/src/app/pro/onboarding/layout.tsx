@@ -16,13 +16,13 @@ import { OnboardingHeader } from "./onboarding-header";
 
 /**
  * Titre de l'onglet : « Mon inscription » pendant l'inscription ; une fois l'artisan validé, ces
- * pages s'ouvrent depuis « Mon profil » (lot A, ADR 0446).
+ * pages s'ouvrent depuis « Mon entreprise » (lot A, ADR 0446 ; lot 104, ADR 0447).
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { artisan } = await getOnboardingContext();
   const validated = artisan.status === "valide" || artisan.status === "suspendu";
   return {
-    title: `${validated ? fr.pro.space.myProfile : fr.pro.onboarding.title} — MENAO`,
+    title: `${validated ? fr.pro.space.myCompany : fr.pro.onboarding.title} — MENAO`,
   };
 }
 

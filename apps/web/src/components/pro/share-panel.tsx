@@ -1,0 +1,70 @@
+import { QrCode } from "lucide-react";
+import type { Route } from "next";
+import type { ComponentProps } from "react";
+import { ButtonLink } from "@/components/ui";
+import { fr } from "@/i18n/fr";
+import { ShareCard } from "./share-card";
+import { WebPresence } from "./web-presence";
+
+const t = fr.pro.share;
+
+/**
+ * Ma vitrine › « Partager » (lot 104, F-249, ADR 0447) : tout ce qui sert à se faire connaître.
+ * À gauche, la carte « Nuit » (QR de la fiche, lien, WhatsApp) et les cartes de visite à
+ * imprimer ; à droite, la fiche sur internet (Google, badge) et le parrainage d'un confrère.
+ */
+export function SharePanel({
+  card,
+  referral,
+  webPresence,
+  focus = "card",
+}: {
+  card: ComponentProps<typeof ShareCard>["card"];
+  referral: ComponentProps<typeof ShareCard>["referral"];
+  webPresence: ComponentProps<typeof WebPresence> | null;
+  /** Arrivée depuis un lien « parrainage » : la carte du parrainage d'abord sur téléphone. */
+  focus?: "card" | "referral";
+}) {
+  return (
+    <main className="flex-1">
+      <div className="mx-auto grid w-full max-w-app items-start gap-4 px-4 pt-5 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {card ? (
+            <ShareCard card={card} referral={null} printLink={false} />
+          ) : (
+            <p className="rounded-card border border-border bg-surface p-5 text-sm text-label shadow-card">
+              {t.unavailable}
+            </p>
+          )}
+          {card && (
+            <section
+              aria-labelledby="partager-cartes"
+              className="flex flex-wrap items-center gap-4 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
+            >
+              <span aria-hidden="true" className="flex shrink-0">
+                <span className="h-[3.6rem] w-24 -rotate-6 rounded-lg bg-foreground shadow-[0_10px_20px_-12px_rgb(17_23_40/0.6)]" />
+                <span className="-ml-14 h-[3.6rem] w-24 rotate-3 rounded-lg border border-border bg-surface" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <h2 id="partager-cartes" className="font-sans text-[0.97rem] font-semibold">
+                  {t.cardsTitle}
+                </h2>
+                <span className="text-[0.84rem] text-muted-foreground">{t.cardsText}</span>
+              </span>
+              <ButtonLink href={"/pro/cartes-de-visite" as Route} variant="secondary" block={false}>
+                <QrCode aria-hidden="true" className="size-4" />
+                {t.cardsAction}
+              </ButtonLink>
+            </section>
+          )}
+        </div>
+        <div
+          className={`flex min-w-0 flex-col gap-4 ${focus === "referral" ? "max-lg:order-first" : ""}`}
+        >
+          {webPresence && <WebPresence {...webPresence} />}
+          {referral && <ShareCard card={null} referral={referral} />}
+        </div>
+      </div>
+    </main>
+  );
+}

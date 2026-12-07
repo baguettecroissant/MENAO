@@ -304,6 +304,8 @@ export const proShellBadges = cache(async () => {
     messages: unread ?? 0,
     reviews: reviewsToAnswer ?? 0,
     secretary: secretaryToHandle ?? 0,
+    // « Mon entreprise » (ADR 0447) : documents à renouveler, pour qui gère le dossier.
+    company: teamCan(space.teamPosition, "dossier") ? space.documentsToRenew.length : 0,
   };
 });
 

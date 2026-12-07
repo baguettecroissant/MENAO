@@ -9,6 +9,7 @@ export * from "./onboarding";
 export * from "./onboarding-guide";
 export * from "./files";
 export * from "./expiry";
+export * from "./company-documents";
 export * from "./billing";
 export * from "./plans";
 export * from "./launch-offer";

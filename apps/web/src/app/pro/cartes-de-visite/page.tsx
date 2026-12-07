@@ -90,7 +90,7 @@ export default async function BusinessCardsPage({
       <style>{"@page { size: A4; margin: 10mm; }"}</style>
       <div className="flex flex-col gap-4 print:hidden">
         <Link
-          href="/pro/mon-profil"
+          href="/pro/partager"
           className="inline-flex items-center gap-1 self-start rounded-md text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />

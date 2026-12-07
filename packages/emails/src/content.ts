@@ -631,10 +631,10 @@ export function notificationContent(
         paragraphs: [
           hello(ctx.firstName),
           `Bonne nouvelle : ${filleul}, que vous avez parrainé, vient d'être validé par l'équipe MENAO.`,
-          "Merci de faire grandir le réseau MENAO ! Retrouvez le suivi de vos parrainages dans votre profil.",
+          "Merci de faire grandir le réseau MENAO ! Retrouvez le suivi de vos parrainages dans Ma vitrine, onglet Partager.",
         ],
         quote: null,
-        cta: { label: "Voir mes parrainages", url: link("/pro/mon-profil#parrainage") },
+        cta: { label: "Voir mes parrainages", url: link("/pro/partager?onglet=parrainage") },
       };
     }
     case "nouvelle_demande": {
@@ -1240,7 +1240,7 @@ export function notificationContent(
           "Montants TTC, tirés de votre espace MENAO : ils ne remplacent pas votre comptabilité.",
         ],
         quote: null,
-        cta: { label: "Voir mon suivi", url: link("/pro/suivi") },
+        cta: { label: "Voir la vue d'ensemble", url: link("/pro/argent") },
       };
     }
     case "recap_demain": {
@@ -2041,7 +2041,7 @@ export function notificationContent(
           "Pour décrocher vos premiers chantiers : complétez votre fiche (photos, présentation, diplômes), répondez vite aux demandes et envoyez vos devis sous 72 heures. Besoin d'un coup de main ? Écrivez-nous depuis la page Contact.",
         ],
         quote: null,
-        cta: { label: "Compléter ma fiche", url: link("/pro/mon-profil") },
+        cta: { label: "Compléter ma fiche", url: link("/pro/profil") },
       };
     }
     // Partenaire recommandé par un artisan du chantier (ADR 0174) : le particulier décide de le
@@ -2093,7 +2093,7 @@ export function notificationContent(
           "Pour vous, 1 mois d'abonnement offert dès son premier paiement, jusqu'à 12 par an.",
         ],
         quote: null,
-        cta: { label: "Parrainer un confrère", url: link("/pro/mon-profil#parrainage") },
+        cta: { label: "Parrainer un confrère", url: link("/pro/partager?onglet=parrainage") },
       };
     }
     // Aucune demande sans réponse (ADR 0156) : relances de l'artisan à 24 h et 48 h.

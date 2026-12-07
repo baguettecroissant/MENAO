@@ -27,7 +27,6 @@ import {
   Target,
   TrendingUp,
   UserPlus,
-  UserRound,
   Users,
   Wallet,
   Wrench,
@@ -50,7 +49,8 @@ export type BadgeKey =
   | "conformite"
   | "tickets"
   | "candidates"
-  | "secretary";
+  | "secretary"
+  | "company";
 export type Badges = Partial<Record<BadgeKey, number>>;
 
 export type NavItem = {
@@ -77,7 +77,12 @@ export type NavItem = {
   /** Exemples de l'espace pro (ADR 0184) : adresse à la place de `href` (page absente des exemples). */
   examplesHref?: string;
 };
-export type NavSection = { label?: string; items: readonly NavItem[] };
+export type NavSection = {
+  label?: string;
+  items: readonly NavItem[];
+  /** Rubriques en bas du menu, sous la visibilité de la fiche (lot 104, ADR 0447). */
+  footer?: boolean;
+};
 
 /** Menu replié ou déplié, mémorisé dans un cookie pour un premier affichage sans saut. */
 export const MENU_COOKIE = "menao_menu";
@@ -143,8 +148,8 @@ export const SPACE_MESSAGES: Partial<Record<Space, string>> = {
 };
 
 // Menu regroupé (ADR 0188) : huit rubriques depuis la Secrétaire (ADR 0244). « Argent » réunit devis,
-// factures et dépenses ; « Ma vitrine », fiche, avis et grade (onglets en haut de ces pages).
-// « Mon profil » (entreprise, documents, paiements) en dessous.
+// factures et dépenses ; « Ma vitrine », fiche, avis, niveau et partage (onglets en haut de ces
+// pages). Lot 104 (ADR 0447) : « Mon entreprise » en bas, sans section « Compte » d'une ligne.
 const PRO_NAV: readonly NavSection[] = [
   {
     items: [
@@ -185,7 +190,6 @@ const PRO_NAV: readonly NavSection[] = [
           "/pro/depenses",
           "/pro/comptable",
           "/pro/bibliotheque",
-          "/pro/suivi",
           "/pro/paiements",
         ],
         team: "money",
@@ -195,20 +199,21 @@ const PRO_NAV: readonly NavSection[] = [
         label: fr.pro.space.storefront,
         icon: Store,
         badge: "reviews",
-        also: ["/pro/avis", "/pro/grade"],
+        also: ["/pro/avis", "/pro/grade", "/pro/partager", "/pro/cartes-de-visite"],
         team: "storefront",
       },
     ],
   },
   {
-    label: fr.appShell.sections.proAccount,
+    footer: true,
     items: [
-      // « Mon profil » regroupe entreprise, métiers, zone, documents et paiements (ADR 0131).
+      // « Mon entreprise » : activité, dossier, paiements, formule et équipe (ADR 0447).
       {
-        href: "/pro/mon-profil",
-        label: fr.pro.space.myProfile,
-        icon: UserRound,
-        also: ["/pro/onboarding"],
+        href: "/pro/entreprise",
+        label: fr.pro.space.myCompany,
+        icon: Building2,
+        badge: "company",
+        also: ["/pro/onboarding", "/pro/equipe"],
       },
     ],
   },

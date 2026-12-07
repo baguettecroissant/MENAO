@@ -25,7 +25,6 @@ import type { PublicReview } from "@/components/review/review-list";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { ExampleLock } from "@/components/pro/examples";
 import { Ring } from "@/components/pro/live/live-kit";
-import { ShareProfileButton } from "@/components/pro/share-profile-button";
 import { ButtonLink, TextLink, VerifiedBadge, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDuration } from "@/lib/format";
@@ -65,7 +64,6 @@ export function PublicProfileScreen({
   tips,
   structurallyVisible,
   availability,
-  webPresence,
   publicHref = null,
   example = false,
   strength,
@@ -81,9 +79,7 @@ export function PublicProfileScreen({
   /** Validé, abonné, paiements actifs (hors pause et congés). */
   structurallyVisible: boolean;
   availability: AvailabilityStatus;
-  /** « Votre fiche sur internet » (ADR 0144), sous l'aperçu. */
-  webPresence?: ReactNode;
-  /** Adresse de la fiche publique, quand elle est en ligne : « Voir » et « Partager ma fiche ». */
+  /** Adresse de la fiche publique, quand elle est en ligne : « Voir ma fiche » (le partage est dans l'onglet Partager, ADR 0447). */
   publicHref?: string | null;
   /** Exemple (ADR 0184) : liens « Modifier » inactifs. */
   example?: boolean;
@@ -188,7 +184,6 @@ export function PublicProfileScreen({
                 </div>
                 {visible && publicHref && (
                   <span className="flex flex-wrap gap-2">
-                    <ShareProfileButton href={publicHref} />
                     <ButtonLink
                       href={publicHref as Route}
                       target="_blank"
@@ -345,7 +340,6 @@ export function PublicProfileScreen({
                 </ul>
               </div>
             </section>
-            {webPresence}
           </div>
 
           {/* Téléphone : les étapes avant l'aperçu, comme la maquette du lot 5. */}
