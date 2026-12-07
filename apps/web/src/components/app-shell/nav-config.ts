@@ -74,6 +74,8 @@ export type NavItem = {
   color?: { fg: string; bg: string };
   /** Pastille « Nouveau », jusqu'à la première visite de la rubrique. */
   isNew?: boolean;
+  /** Exemples de l'espace pro (ADR 0184) : adresse à la place de `href` (page absente des exemples). */
+  examplesHref?: string;
 };
 export type NavSection = { label?: string; items: readonly NavItem[] };
 
@@ -171,11 +173,21 @@ const PRO_NAV: readonly NavSection[] = [
         team: "secretary",
       },
       {
-        href: "/pro/devis",
+        // Lot 102 (ADR 0444) : la rubrique s'ouvre sur sa « Vue d'ensemble ».
+        href: "/pro/argent",
+        examplesHref: "/pro/devis",
         label: fr.pro.space.money,
         icon: Wallet,
         badge: "quotes",
-        also: ["/pro/factures", "/pro/depenses", "/pro/comptable"],
+        also: [
+          "/pro/devis",
+          "/pro/factures",
+          "/pro/depenses",
+          "/pro/comptable",
+          "/pro/bibliotheque",
+          "/pro/suivi",
+          "/pro/paiements",
+        ],
         team: "money",
       },
       {
@@ -263,7 +275,7 @@ export const NAV: Record<Space, readonly NavSection[]> = {
     ...section,
     items: section.items.map((item) => ({
       ...item,
-      href: item.href.replace(/^\/pro\//, "/pro/decouvrir/"),
+      href: (item.examplesHref ?? item.href).replace(/^\/pro\//, "/pro/decouvrir/"),
       also: item.also?.map((href) => href.replace(/^\/pro\//, "/pro/decouvrir/")),
     })),
   })),

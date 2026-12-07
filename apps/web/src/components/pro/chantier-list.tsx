@@ -1,10 +1,18 @@
-import { CHANTIER_STEPS, chantierNext, chantierStepIndex, type ChantierStatus } from "@menao/core";
+import {
+  CHANTIER_STEPS,
+  artisanStage,
+  chantierNext,
+  chantierStepIndex,
+  type ChantierStatus,
+} from "@menao/core";
+import { STAGE_COLORS } from "@menao/ui-tokens";
 import { CalendarDays, ChevronRight, Clock, HardHat } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
 import { formatDayInline, formatTime } from "@/lib/format";
 import { ExampleBadge } from "./examples";
+import { STAGE_COUNT, StageBars, StageTag, TradeTile, stageNumber } from "./live/live-kit";
 import { SheetChip } from "./sheet";
 
 const t = fr.pro.chantiers;
@@ -45,6 +53,8 @@ export type ChantierListItem = {
   client_last_name: string | null;
   appointment_at: string | null;
   start_at: string | null;
+  /** Métier : tuile de la carte quand il n'y a pas de photo (lot 102). */
+  trade_code?: string | null;
 };
 
 /** Prochaine étape d'un chantier (`chantierNext`) : date à venir, devis à envoyer, ou l'attendu. */
@@ -168,5 +178,124 @@ export function ChantierList({
         })}
       </ul>
     </div>
+  );
+}
+
+const roundEuros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+
+/**
+ * Chantiers en cartes (lot 102, F-246, ADR 0444), comme dans l'appli : dernière photo du fil (sinon
+ * la tuile du métier) avec le liseré et la pastille de l'étape, « Étape n sur 6 », titre, lieu et
+ * client, barres d'étapes, prochaine étape et, pour qui voit l'argent, la part payée du devis signé.
+ */
+export function ChantierCards({
+  rows,
+  photos = {},
+  money = {},
+  base = "/pro",
+  example = false,
+  label,
+}: {
+  rows: readonly ChantierListItem[];
+  /** Chantier → photo signée. */
+  photos?: Readonly<Record<string, string>>;
+  /** Chantier → payé et total du devis signé (centimes) ; vide sans droit sur l'argent. */
+  money?: Readonly<Record<string, { paidCents: number; totalCents: number }>>;
+  base?: string;
+  example?: boolean;
+  label?: string;
+}) {
+  const now = new Date();
+  const lc = fr.proLive.chantiers;
+  return (
+    <ul aria-label={label} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
+      {rows.map((r) => {
+        const stage = artisanStage(r.status);
+        const tone = stage ? STAGE_COLORS[stage] : null;
+        const client = [r.client_first_name, r.client_last_name].filter(Boolean).join(" ");
+        const next = nextStep(r, now);
+        const NextIcon = next.dated ? CalendarDays : Clock;
+        const paid = money[r.chantier_id];
+        const share =
+          paid && paid.totalCents > 0 ? Math.min(1, paid.paidCents / paid.totalCents) : 0;
+        return (
+          <li key={r.chantier_id}>
+            <Link
+              href={`${base}/chantiers/${r.chantier_id}` as Route}
+              className="group flex h-full flex-col overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            >
+              <span className="relative block h-32">
+                {photos[r.chantier_id] ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire, sans optimisation payante (règle 13)
+                  <img
+                    src={photos[r.chantier_id]}
+                    alt=""
+                    className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <TradeTile
+                    trade={r.trade_code}
+                    className="size-full rounded-none!"
+                    iconClassName="size-10"
+                  />
+                )}
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-1"
+                  style={{ backgroundColor: tone?.fg ?? "var(--color-border-strong)" }}
+                />
+                <span className="absolute top-2.5 left-2.5">
+                  {stage ? (
+                    <StageTag stage={stage} short onImage />
+                  ) : (
+                    <SheetChip tone={chantierTone(r.status)} dot>
+                      {t.status[r.status]}
+                    </SheetChip>
+                  )}
+                </span>
+              </span>
+              <span className="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4">
+                {stage && (
+                  <span className="text-[0.8125rem] font-semibold text-muted-foreground">
+                    {lc.stageOf(stageNumber(stage), STAGE_COUNT)}
+                  </span>
+                )}
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-[0.9375rem] leading-snug font-bold">{r.title}</span>
+                  {example && <ExampleBadge />}
+                </span>
+                <span className="-mt-1 truncate text-[0.8125rem] text-muted-foreground">
+                  {[r.ville_nom || r.code_postal, client].filter(Boolean).join(" · ")}
+                </span>
+                {stage && <StageBars stage={stage} />}
+                <span className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
+                  <NextIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                  {next.text}
+                </span>
+                {paid && paid.totalCents > 0 && (
+                  <span className="mt-auto flex flex-col gap-1.5 pt-1">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 overflow-hidden rounded-pill bg-background"
+                    >
+                      <span
+                        className="block h-full rounded-pill bg-success"
+                        style={{ width: `${Math.round(share * 100)}%` }}
+                      />
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {lc.paid(
+                        roundEuros.format(paid.paidCents / 100),
+                        roundEuros.format(paid.totalCents / 100),
+                      )}
+                    </span>
+                  </span>
+                )}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

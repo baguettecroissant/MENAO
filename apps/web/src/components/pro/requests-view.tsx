@@ -1,18 +1,25 @@
+"use client";
+
 import { inboxGroups, requestFigures } from "@menao/core";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 import { formatDuration } from "@/lib/format";
-import { InboxList, type InboxItem } from "./inbox-list";
+import { InboxList, type InboxItem, type InboxOpen } from "./inbox-list";
 import { ListGroupTitle } from "./list-group-title";
 import { MoneyFigures } from "./money-figures";
 
 const t = fr.pro.onboarding.requests;
 const l = fr.pro.worklists;
 
+/** Grand écran (xl de Tailwind) : la demande choisie s'affiche à côté de la liste. */
+const WIDE = "(min-width: 80rem)";
+
 /**
  * Page « Demandes » (F-16, F-17), refonte « Nette » (ADR 0248) : grand titre, chiffres clés
  * (à traiter, reçues ce mois, temps de réponse), puis les demandes à traiter (échéance la plus
  * proche en tête) et celles déjà traitées. Même vue pour les vraies demandes et les exemples.
+ * Lot 102 (ADR 0444) : avec `preview`, en grand écran, la liste reste à gauche et la demande
+ * choisie s'affiche à droite sans changer de page ; sur un écran plus petit, le clic ouvre la fiche.
  */
 export function RequestsView({
   rows,
@@ -23,6 +30,7 @@ export function RequestsView({
   notice,
   empty,
   tabs,
+  preview,
 }: {
   rows: readonly InboxItem[];
   now: Date;
@@ -36,9 +44,33 @@ export function RequestsView({
   empty?: ReactNode;
   /** Onglets « Demandes » et « Appels d'offres » (ADR 0287). */
   tabs?: ReactNode;
+  /** Aperçu d'une demande à côté de la liste en grand écran (espace pro, hors exemples). */
+  preview?: (id: string) => ReactNode;
 }) {
   const figures = requestFigures(rows, now);
   const { open, done } = inboxGroups(rows, now);
+  const [chosen, setChosen] = useState<string | null>(null);
+  // Demande affichée : celle choisie si elle est toujours là, sinon la plus pressée.
+  const selected =
+    (chosen && rows.some((r) => r.request_id === chosen) ? chosen : null) ??
+    open[0]?.request_id ??
+    done[0]?.request_id ??
+    null;
+  const onOpen: InboxOpen | undefined = preview
+    ? (id, event) => {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (window.matchMedia(WIDE).matches) {
+          setChosen(id);
+          return;
+        }
+        // Fiche affichée par le navigateur (ADR 0415), comme les autres liens de l'espace.
+        window.history.pushState(null, "", event.currentTarget.href);
+        window.scrollTo(0, 0);
+      }
+    : undefined;
+  const aside = preview && selected && !empty;
   const urgent = figures.mostUrgent ? fr.pro.sheet.hoursLeft(figures.mostUrgent.hours) : null;
   const response = responseMinutes === null ? "—" : formatDuration(responseMinutes);
   return (
@@ -58,20 +90,12 @@ export function RequestsView({
               label: l.open,
               short: l.openShort,
               value: String(figures.openCount),
-              hint: l.openHint(urgent),
             },
             {
-              label: l.month,
-              value: String(figures.monthCount),
-              hint: l.monthHint(figures.monthAccepted),
-              desktopOnly: true,
-            },
-            {
-              label: l.urgentShort,
-              short: l.urgentShort,
+              label: fr.proLive.requests.mostUrgent,
+              short: fr.proLive.requests.mostUrgentShort,
               value: urgent ?? "—",
               tone: figures.mostUrgent && figures.mostUrgent.hours < 24 ? "danger" : undefined,
-              phoneOnly: true,
             },
             {
               label: fr.pro.dashboard.responseTime,
@@ -83,20 +107,59 @@ export function RequestsView({
         />
         {empty ??
           (open.length > 0 || done.length > 0 ? (
-            <>
-              {open.length > 0 && (
-                <section aria-labelledby="demandes-a-traiter" className="flex flex-col gap-3">
-                  <ListGroupTitle id="demandes-a-traiter" title={l.openGroup} count={open.length} />
-                  <InboxList rows={open} now={now} base={base} example={example} />
-                </section>
+            <div
+              className={
+                aside
+                  ? "grid items-start gap-6 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] 3xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]"
+                  : "flex flex-col gap-6"
+              }
+            >
+              <div className="flex min-w-0 flex-col gap-6">
+                {open.length > 0 && (
+                  <section aria-labelledby="demandes-a-traiter" className="flex flex-col gap-3">
+                    <ListGroupTitle
+                      id="demandes-a-traiter"
+                      title={l.openGroup}
+                      count={open.length}
+                    />
+                    <InboxList
+                      rows={open}
+                      now={now}
+                      base={base}
+                      example={example}
+                      onOpen={onOpen}
+                      selectedId={aside ? selected : null}
+                    />
+                  </section>
+                )}
+                {done.length > 0 && (
+                  <section aria-labelledby="demandes-traitees" className="flex flex-col gap-3">
+                    <ListGroupTitle
+                      id="demandes-traitees"
+                      title={l.doneGroup}
+                      count={done.length}
+                    />
+                    <InboxList
+                      rows={done}
+                      now={now}
+                      variant="done"
+                      base={base}
+                      example={example}
+                      onOpen={onOpen}
+                      selectedId={aside ? selected : null}
+                    />
+                  </section>
+                )}
+              </div>
+              {aside && (
+                <aside
+                  aria-label={fr.proLive.requests.preview}
+                  className="sticky top-6 hidden min-w-0 xl:block"
+                >
+                  {preview(selected)}
+                </aside>
               )}
-              {done.length > 0 && (
-                <section aria-labelledby="demandes-traitees" className="flex flex-col gap-3">
-                  <ListGroupTitle id="demandes-traitees" title={l.doneGroup} count={done.length} />
-                  <InboxList rows={done} now={now} variant="done" base={base} example={example} />
-                </section>
-              )}
-            </>
+            </div>
           ) : null)}
       </div>
     </main>

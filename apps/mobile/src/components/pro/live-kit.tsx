@@ -1,4 +1,4 @@
-import { tradeColor } from "@menao/ui-tokens";
+import { STAGE_COLORS, tradeColor } from "@menao/ui-tokens";
 import {
   ARTISAN_STAGES,
   RESPONSE_URGENT_HOURS,
@@ -41,14 +41,7 @@ const { colors, font, spacing } = theme;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** Une couleur par étape, la même dans la liste, la fiche, l'accueil et l'agenda. */
-export const STAGE_TONES: Record<ArtisanStage, { fg: string; bg: string }> = {
-  visite: { fg: "#7c3aed", bg: "#efe8ff" },
-  devis: { fg: colors["primary-strong"], bg: colors["primary-soft"] },
-  signe: { fg: "#b45309", bg: "#fdf0c8" },
-  travaux: { fg: "#ea580c", bg: "#ffedd5" },
-  reception: { fg: colors.success, bg: colors["success-soft"] },
-  clos: { fg: "#6b7280", bg: "#eceae4" },
-};
+export const STAGE_TONES: Record<ArtisanStage, { fg: string; bg: string }> = STAGE_COLORS;
 
 /** Pastille d'étape : point et nom, dans la couleur de l'étape. */
 export function StageTag({ stage }: { stage: ArtisanStage }) {

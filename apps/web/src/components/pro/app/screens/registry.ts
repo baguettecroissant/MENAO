@@ -18,9 +18,11 @@ import {
   fetchAdvancedAccounting,
   fetchExpenses,
   fetchInvoices,
+  fetchMoneyEnsemble,
   fetchPaymentDefaults,
   fetchQuotes,
   invoicesKey,
+  moneyEnsembleKey,
   paymentDefaultsKey,
   quotesKey,
 } from "@/lib/artisan/money-data";
@@ -174,6 +176,24 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => profile().then((m) => ({ default: m.ProfileScreen }))),
     load: profile,
     view: "profil",
+  },
+  {
+    path: "/pro/argent",
+    title: titled(fr.proLive.money.title),
+    permission: "money",
+    Screen: lazy(() => money().then((m) => ({ default: m.MoneyEnsembleScreen }))),
+    load: money,
+    preload: ({ queryClient, supabase, space }) => {
+      void queryClient.prefetchQuery({
+        queryKey: moneyEnsembleKey(space.artisanId),
+        queryFn: () => fetchMoneyEnsemble(supabase, space.artisanId),
+      });
+      void queryClient.prefetchQuery({
+        queryKey: advancedAccountingKey,
+        queryFn: () => fetchAdvancedAccounting(supabase),
+        staleTime: 10 * 60_000,
+      });
+    },
   },
   {
     path: "/pro/devis",

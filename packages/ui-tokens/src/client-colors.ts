@@ -63,3 +63,16 @@ export const CLIENT_TODO_COLORS = { from: "#fff7e0", border: "#f5d98a", icon: "#
 
 /** Mon logement : violet, et fenêtres éclairées de l'illustration. */
 export const LOGEMENT_COLORS = { fg: "#6d28d9", bar: "#7c3aed", light: "#ffd66b" } as const;
+
+/**
+ * Espace artisan « vivant » (lot 101, F-245, ADR 0443 ; site au lot 102, ADR 0444) : une couleur
+ * par étape du chantier, la même dans l'application et sur le site (liste, fiche, accueil, agenda).
+ */
+export const STAGE_COLORS = {
+  visite: { fg: "#7c3aed", bg: "#efe8ff" },
+  devis: { fg: "#3451d1", bg: "#e4eafd" },
+  signe: { fg: "#a14a07", bg: "#fdf0c8" },
+  travaux: { fg: "#c2410c", bg: "#ffedd5" },
+  reception: { fg: "#0f7a55", bg: "#dcf5ea" },
+  clos: { fg: "#4b5366", bg: "#eceae4" },
+} as const satisfies Record<string, SoftColor>;

@@ -1,10 +1,11 @@
 import {
   DEFAULT_CHANTIER_START_TIME,
+  artisanStage,
   canDeclareFinished,
-  chantierStepIndex,
   isJournalOpen,
   paymentProgress,
   type ChantierRights,
+  type ScheduleTrancheStatus,
 } from "@menao/core";
 import type { Database } from "@menao/db";
 import { CircleCheck, ShieldCheck } from "lucide-react";
@@ -53,6 +54,7 @@ import {
   RequestClientWords,
   RequestDetails,
 } from "./request-blocks";
+import { StageTag } from "./live/live-kit";
 import { ReviewSection, type ChantierReview } from "./review-section";
 import { NextStepCard, SheetColumns, SheetHeader, SheetPage } from "./sheet";
 
@@ -81,6 +83,10 @@ export type FollowUpData = {
   invoices: Pick<Tables["invoices"]["Row"], "id" | "numero" | "kind" | "issued_on">[];
   /** Paiement au démarrage prévu par le devis signé (F-146). */
   startTrancheCents?: number;
+  /** Échéancier du devis signé, tranche par tranche (lot 102, ADR 0444). */
+  schedule?: ScheduleTrancheStatus[];
+  /** Dernière photo du fil, en bandeau de la fiche (lot 102). */
+  coverUrl?: string | null;
   updates: Pick<
     Tables["chantier_updates"]["Row"],
     "id" | "kind" | "message" | "storage_path" | "created_at"
@@ -187,7 +193,7 @@ export function ArtisanFollowUpView({
       : null;
   // Solde restant (réceptionné) : total du devis − paiements reçus.
   const balanceCents = progress?.remainingCents ?? 0;
-  const step = chantierStepIndex(status);
+  const stage = artisanStage(status);
   const open = isJournalOpen(status);
   const next = nextIntervention({ status, appointmentAt: null, startAt });
   const quoteStart = quote?.start_date ?? null;
@@ -242,17 +248,22 @@ export function ArtisanFollowUpView({
       <SheetHeader
         backHref={`${base}/chantiers`}
         backLabel={fr.pro.appointment.back}
+        cover={data.coverUrl ?? null}
         chips={
           <>
-            <ChantierStatusTag
-              tag={chantierTag({
-                status,
-                startAt,
-                finishedAt: data.finishedAt,
-                closedAt: status === "cloture" ? (balancePayment?.paid_at ?? null) : null,
-                receivedAt: data.receivedAt,
-              })}
-            />
+            {stage && <StageTag stage={stage} onImage={Boolean(data.coverUrl)} />}
+            {/* En travaux ou acompte reçu, l'étape suffit ; sinon l'état dit la date (démarrage, réception…). */}
+            {!(stage && (status === "en_cours" || status === "acompte_paye")) && (
+              <ChantierStatusTag
+                tag={chantierTag({
+                  status,
+                  startAt,
+                  finishedAt: data.finishedAt,
+                  closedAt: status === "cloture" ? (balancePayment?.paid_at ?? null) : null,
+                  receivedAt: data.receivedAt,
+                })}
+              />
+            )}
             {rights.money && depositPaid && (
               <span className="inline-flex items-center gap-1 rounded-chip bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
                 <ShieldCheck aria-hidden="true" className="size-3.5" />
@@ -282,7 +293,7 @@ export function ArtisanFollowUpView({
           )}
         </Alert>
       )}
-      {step !== null && <StepperCard current={step} />}
+      {stage && <StepperCard stage={stage} />}
       {nextStep}
       <div className="pb-6 lg:pb-0">
         <SheetColumns
@@ -457,6 +468,7 @@ export function ArtisanFollowUpView({
                     paid: balancePayment !== null,
                   }}
                   quoteHref={quote.numero ? `/devis/${quote.id}/pdf` : null}
+                  schedule={data.schedule}
                   links={invoices.map((i) => ({
                     href: `/factures/${i.id}/pdf`,
                     label: t.dossier.invoice[i.kind],

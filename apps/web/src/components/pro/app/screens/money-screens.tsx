@@ -9,6 +9,8 @@ import { ExpenseList } from "@/components/pro/expense-list";
 import { InvoiceList } from "@/components/pro/invoice-list";
 import { LibraryView } from "@/components/pro/library-view";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
+import { MoneyEnsembleView } from "@/components/pro/live/money-ensemble-view";
+import { PaymentMoment } from "@/components/pro/live/payment-moment";
 import { MoneyOverviewView } from "@/components/pro/money-overview-view";
 import { PaymentDefaultsForm } from "@/components/pro/payment-defaults-form";
 import { QuoteList } from "@/components/pro/quote-list";
@@ -22,14 +24,17 @@ import {
   fetchAdvancedAccounting,
   fetchExpenses,
   fetchInvoices,
+  fetchMoneyEnsemble,
   fetchMoneyOverview,
   fetchPaymentDefaults,
   fetchQuotes,
   invoicesKey,
+  moneyEnsembleKey,
   moneyOverviewKey,
   paymentDefaultsKey,
   quotesKey,
 } from "@/lib/artisan/money-data";
+import { moneyEnsembleModel } from "@/lib/artisan/money-ensemble-model";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
@@ -55,6 +60,39 @@ function MoneyFrame({ children }: { children: ReactNode }) {
       <SectionTabs section="argent" hidden={advanced ? [] : ["suivi"]} />
       {children}
     </>
+  );
+}
+
+/**
+ * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444) : le mois, ce qui est à venir, la marge,
+ * les devis récents et le chiffre d'affaires ; carte « Paiement reçu » quand un paiement arrive.
+ */
+export function MoneyEnsembleScreen() {
+  const { artisanId } = useProSpace();
+  const params = useSearchParams();
+  const [supabase] = useState(createClient);
+  const [now] = useState(() => new Date());
+  const { data, isError } = useQuery({
+    queryKey: moneyEnsembleKey(artisanId),
+    queryFn: () => fetchMoneyEnsemble(supabase, artisanId),
+  });
+  useLiveRefresh("argent", artisanId, LIVE, MONEY_KEY);
+  const model = data ? moneyEnsembleModel(data, now, params.get("annee")) : null;
+  return (
+    <MoneyFrame>
+      {model ? (
+        <>
+          <MoneyEnsembleView model={model} />
+          <PaymentMoment artisanId={artisanId} payment={model.lastPayment} />
+        </>
+      ) : isError ? (
+        <p className="mx-auto w-full max-w-app px-4 pt-6 text-sm text-danger sm:px-6">
+          {fr.proLive.money.error}
+        </p>
+      ) : (
+        <PageLoading />
+      )}
+    </MoneyFrame>
   );
 }
 

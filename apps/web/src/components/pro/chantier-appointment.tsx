@@ -1,6 +1,6 @@
 import {
   ARTISAN_CANCELLABLE_STATUSES,
-  chantierStepIndex,
+  artisanStage,
   parisToday,
   quoteExpired,
   type ChantierRights,
@@ -23,6 +23,7 @@ import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay, formatDayLong, formatTime, parisInputValues } from "@/lib/format";
 import { ChantierHeaderActions, StepperCard } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
+import { StageTag } from "./live/live-kit";
 import { ExpertiseButton } from "./expertise-button";
 import { QuoteDraftCard, QuoteDraftChecks } from "./quote-draft-card";
 import {
@@ -99,7 +100,9 @@ export function ChantierAppointmentView({
 
   const st = fr.pro.sheet;
   const clientFirstName = c.client.first_name ?? fr.pro.followUp.yourClientFallback;
-  const step = status === "annule" ? null : chantierStepIndex(status);
+  const stage = artisanStage(status);
+  // Bandeau photo : la première photo du projet envoyée par le client (lot 102, ADR 0444).
+  const cover = photoUrls[0] ?? null;
   const quoteLink = awaitingQuote && (
     <ButtonLink href={`${base}/chantiers/${c.chantier.id}/devis` as Route} size="lg" block>
       {status === "devis_en_revision"
@@ -145,10 +148,17 @@ export function ChantierAppointmentView({
       <SheetHeader
         backHref={`${base}/chantiers`}
         backLabel={t.back}
+        cover={cover}
         chips={
-          <SheetChip tone={status === "annule" ? "neutral" : "primary"} dot>
-            {fr.pro.chantiers.status[status]}
-          </SheetChip>
+          <>
+            {stage && <StageTag stage={stage} onImage={cover !== null} />}
+            {/* L'étape remplace l'état (« Étape 3 sur 6 · Signé ») ; l'état reste hors des étapes. */}
+            {!stage && (
+              <SheetChip tone={status === "annule" ? "neutral" : "primary"} dot>
+                {fr.pro.chantiers.status[status]}
+              </SheetChip>
+            )}
+          </>
         }
         title={c.chantier.title}
         meta={[c.client.first_name, [c.code_postal, c.ville_nom].filter(Boolean).join(" ")]
@@ -166,7 +176,7 @@ export function ChantierAppointmentView({
           {t.cancelled(formatDay(c.chantier.cancelled_at ?? c.chantier.created_at))}
         </Alert>
       )}
-      {step !== null && <StepperCard current={step} />}
+      {stage && <StepperCard stage={stage} />}
       {nextStep}
       <div className="pb-6 lg:pb-0">
         <SheetColumns

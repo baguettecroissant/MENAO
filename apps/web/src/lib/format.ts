@@ -62,6 +62,12 @@ const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "U
 export const formatMonthName = (month: string) =>
   monthName.format(new Date(`${month}-15T12:00:00Z`));
 
+const monthShort = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
+
+/** Mois AAAA-MM → « sept. », sous les barres des encaissements (lot 102). */
+export const formatMonthShort = (month: string) =>
+  monthShort.format(new Date(`${month}-15T12:00:00Z`));
+
 /** Durée en minutes → « 35 min », « 2 h 15 », « 1 j 3 h » (espaces insécables). */
 export function formatDuration(minutes: number): string {
   const m = Math.max(0, Math.round(minutes));
