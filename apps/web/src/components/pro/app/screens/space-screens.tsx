@@ -92,7 +92,7 @@ export function TeamScreen() {
   // Refonte « Nette » (ADR 0253) : jauge des comptes, membres à gauche, invitation à droite.
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-[0.9375rem] text-label sm:text-base">{t.lead}</p>
@@ -236,7 +236,7 @@ export function HelpScreen() {
   // Refonte « Nette » (ADR 0253) : l'assistant à gauche, guides et contact à droite.
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-[0.9375rem] text-label sm:text-base">{t.subtitle}</p>
@@ -313,7 +313,7 @@ export function AccountantScreen() {
   // Refonte « Nette » (ADR 0253) : chiffres, réglages à gauche, derniers envois à droite.
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <Link
           href="/pro/factures"
           className="inline-flex items-center gap-1 self-start rounded-md text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
@@ -451,7 +451,7 @@ export function TendersScreen() {
   if (!data || data.kind === "refused") return <PageLoading />;
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
             {fr.pro.onboarding.requests.title}

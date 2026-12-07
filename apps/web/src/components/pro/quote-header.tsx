@@ -47,7 +47,7 @@ export function QuoteHeader({
   return (
     <div
       className={`mx-auto flex w-full flex-col gap-4 px-4 pt-5 sm:px-6 sm:pt-8 ${
-        wide ? "max-w-6xl lg:px-10" : "max-w-3xl"
+        wide ? "max-w-app lg:px-10" : "max-w-3xl"
       }`}
     >
       <Link

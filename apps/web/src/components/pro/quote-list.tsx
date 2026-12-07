@@ -76,7 +76,7 @@ export function QuoteList({
   );
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
         <MoneyFigures
           label={fig.quotesLabel}
           cells={[

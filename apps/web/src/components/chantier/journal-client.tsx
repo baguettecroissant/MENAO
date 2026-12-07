@@ -18,20 +18,20 @@ export function PhotoMosaic({ urls }: { urls: string[] }) {
   const shown = urls.slice(0, 3);
   return (
     <>
-      <div className="relative grid grid-cols-2 gap-1.5 overflow-hidden rounded-card">
+      <div className="relative grid grid-cols-2 gap-1.5 overflow-hidden rounded-card 3xl:grid-cols-3">
         {shown.map((url, i) => (
           <a
             key={url}
             href={url}
             target="_blank"
             rel="noreferrer"
-            className={`block ${linkRing} ${i === 0 || shown.length === 2 ? "col-span-2" : ""}`}
+            className={`block ${linkRing} ${i === 0 || shown.length === 2 ? "col-span-2 3xl:col-span-1" : ""}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire */}
             <img
               src={url}
               alt={t.photoAlt(i + 1, urls.length)}
-              className={`w-full object-cover ${i === 0 ? "aspect-[16/10] max-h-80" : "aspect-[4/3] max-h-48"}`}
+              className={`w-full object-cover ${i === 0 ? "aspect-[16/10] max-h-80" : "aspect-[4/3] max-h-48"} 3xl:aspect-[4/3] 3xl:max-h-72`}
             />
           </a>
         ))}

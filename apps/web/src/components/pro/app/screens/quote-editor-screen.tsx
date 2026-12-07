@@ -88,7 +88,7 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
         wide
       />
       {view.logoUserId && (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-10">
+        <div className="mx-auto w-full max-w-app px-4 pt-6 sm:px-6 lg:px-10">
           <LogoPrompt userId={view.logoUserId} />
         </div>
       )}

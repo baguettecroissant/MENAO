@@ -508,7 +508,7 @@ export function QuoteEditor({
   // Refonte « Nette » (ADR 0247) : cartes pour créer vite, lignes dans une carte, total à droite
   // en grand écran et collé en bas de l'écran sur téléphone (un seul bloc, déplacé en CSS).
   return (
-    <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-6 px-4 pt-6 pb-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:px-10 lg:pb-12">
+    <div className="mx-auto grid w-full max-w-app flex-1 items-start gap-6 px-4 pt-6 pb-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:px-10 lg:pb-12">
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center gap-3">{statusChip}</div>
         <div className={`grid gap-3 ${conversation ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>

@@ -174,7 +174,7 @@ export function QuoteSendForm({
       )}
       {/* Refonte « Nette » (ADR 0255) : l'échéancier et les dates à gauche ; le total, le rappel
           et l'envoi à droite (l'envoi reste collé en bas sur téléphone). */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:[grid-template-areas:'main_side'_'main_send']">
+      <div className="mx-auto flex w-full max-w-app flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:[grid-template-areas:'main_side'_'main_send']">
         <div className="flex flex-col gap-6 lg:[grid-area:main]">
           {state.error && <Alert tone="error">{state.error}</Alert>}
 

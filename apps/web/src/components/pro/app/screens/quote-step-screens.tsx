@@ -73,7 +73,7 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
         chantierId={id}
         wide
       />
-      <div className="mx-auto grid w-full max-w-6xl items-start gap-6 px-4 py-6 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:px-10">
+      <div className="mx-auto grid w-full max-w-app items-start gap-6 px-4 py-6 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:px-10">
         <div className="flex justify-center rounded-card bg-[linear-gradient(160deg,#f4f1ea,#e6e1d4)] p-4 sm:p-8">
           <QuotePaper model={view.model} label={t.preview.miniature} logoUrl={view.logoUrl} />
         </div>

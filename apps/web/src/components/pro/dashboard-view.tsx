@@ -267,7 +267,7 @@ export function DashboardView({
   if (activity) {
     return (
       <main className={`flex-1 ${appTheme}`}>
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
+        <div className="mx-auto flex w-full max-w-app flex-col gap-7 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
           <header className="flex flex-wrap items-end justify-between gap-5">
             {greeting}
             <DashboardActions links={activity.shortcuts} />
@@ -280,7 +280,8 @@ export function DashboardView({
             }}
             activity={activity.data}
           />
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          {/* Grand écran (ADR 0440) : les cartes de droite sur deux colonnes. */}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_46rem]">
             <div className="flex min-w-0 flex-col gap-6">
               {todoList}
               <RevenueCard
@@ -323,7 +324,7 @@ export function DashboardView({
                 ]}
               />
             </div>
-            <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6 3xl:grid 3xl:grid-cols-2 3xl:items-start">
               <InProgressCard
                 activity={activity.data}
                 base={base}
@@ -499,7 +500,7 @@ export function WorkerDashboardView({
 }) {
   return (
     <main className={`flex-1 ${appTheme}`}>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-7 px-4 py-8 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <p className="text-sm font-semibold text-muted-foreground">{formatToday(new Date())}</p>
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.greeting(firstName)}</h1>
