@@ -1,8 +1,16 @@
 import { CLIENT_GAUGE_STEPS, tradeDomain } from "@menao/core";
 import { CLIENT_HOME_BLUE, tradeColor } from "@menao/ui-tokens";
 import type { LucideIcon } from "lucide-react-native";
-import { useId } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { useId, useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
@@ -151,6 +159,20 @@ export function ClientGauge({ step }: { step: number }) {
   );
 }
 
+/**
+ * Taille du cadre d'un fond, mesurée. Un `Svg` en « 100 % » garde sur iOS la taille de son premier
+ * affichage quand la carte grandit ensuite (polices, texte sur deux lignes) : le dégradé ne
+ * couvrait plus qu'un rectangle dans le haut de la carte. On dessine donc à la taille mesurée.
+ */
+function useFrameSize() {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setSize((s) => (s && s.width === width && s.height === height ? s : { width, height }));
+  };
+  return { size, onLayout };
+}
+
 /** Dégradé linéaire en fond (vertical par défaut), sous le contenu de son cadre. */
 export function LinearFill({
   stops,
@@ -162,29 +184,33 @@ export function LinearFill({
   style?: StyleProp<ViewStyle>;
 }) {
   const id = `lin${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const { size, onLayout } = useFrameSize();
   return (
-    <Svg
-      width="100%"
-      height="100%"
+    <View
       style={[StyleSheet.absoluteFill, style]}
+      onLayout={onLayout}
       aria-hidden
       pointerEvents="none"
     >
-      <Defs>
-        <LinearGradient
-          id={id}
-          x1="0"
-          y1="0"
-          x2={horizontal ? "1" : "0"}
-          y2={horizontal ? "0" : "1"}
-        >
-          {stops.map(([offset, color, opacity = 1]) => (
-            <Stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
-          ))}
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+      {size ? (
+        <Svg width={size.width} height={size.height}>
+          <Defs>
+            <LinearGradient
+              id={id}
+              x1="0"
+              y1="0"
+              x2={horizontal ? "1" : "0"}
+              y2={horizontal ? "0" : "1"}
+            >
+              {stops.map(([offset, color, opacity = 1]) => (
+                <Stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect width={size.width} height={size.height} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
+    </View>
   );
 }
 
@@ -224,24 +250,27 @@ export function BlueWash() {
  */
 export function HeroFill({ colors: [a, b, c] }: { colors: readonly [string, string, string] }) {
   const id = `hero${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const { size, onLayout } = useFrameSize();
   return (
-    <Svg
-      width="100%"
-      height="100%"
-      style={StyleSheet.absoluteFill}
+    <View
+      style={[StyleSheet.absoluteFill, { backgroundColor: c }]}
+      onLayout={onLayout}
       aria-hidden
       pointerEvents="none"
     >
-      <Defs>
-        <RadialGradient id={id} cx="100%" cy="0%" fx="100%" fy="0%" rx="120%" ry="140%">
-          <Stop offset={0} stopColor={a} />
-          <Stop offset={0.38} stopColor={b} />
-          <Stop offset={1} stopColor={c} />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={c} />
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+      {size ? (
+        <Svg width={size.width} height={size.height}>
+          <Defs>
+            <RadialGradient id={id} cx="100%" cy="0%" fx="100%" fy="0%" rx="120%" ry="140%">
+              <Stop offset={0} stopColor={a} />
+              <Stop offset={0.38} stopColor={b} />
+              <Stop offset={1} stopColor={c} />
+            </RadialGradient>
+          </Defs>
+          <Rect width={size.width} height={size.height} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
+    </View>
   );
 }
 
