@@ -6105,6 +6105,9 @@ export const fr = {
         shortcuts: {
           title: "Raccourcis",
           quote: "Préparer un devis",
+          /** Menu du bouton : les chantiers qui attendent un devis, puis tous les devis. */
+          quoteMenu: "Chantiers en attente de devis",
+          allQuotes: "Tous mes devis",
           block: "Bloquer un créneau",
           share: "Partager ma fiche",
         },

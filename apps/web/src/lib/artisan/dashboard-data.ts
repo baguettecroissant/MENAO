@@ -263,7 +263,7 @@ export function dashboardModel(
   const years = activityYears(activityInput.payments, now);
   const year = activityYear(yearParam, years);
   const rows = agendaRows(chantiers);
-  const awaitingQuote = rows.find((c) => isAwaitingQuote(c.status as ChantierStatus));
+  const awaitingQuote = rows.filter((c) => isAwaitingQuote(c.status as ChantierStatus));
   const appointments = upcomingAgenda(rows, now, 8).map(({ kind, at, row }) => ({
     kind,
     chantierId: row.chantier_id,
@@ -280,13 +280,11 @@ export function dashboardModel(
         place: [r.code_postal, r.ville_nom].filter(Boolean).join(" "),
       })),
       appointments: appointments.map((a) => ({ ...a, at: a.startsAt })),
-      quotesToSend: rows
-        .filter((c) => isAwaitingQuote(c.status as ChantierStatus))
-        .map((c) => ({
-          chantierId: c.chantier_id,
-          title: c.title,
-          place: [c.code_postal, c.ville_nom].filter(Boolean).join(" "),
-        })),
+      quotesToSend: awaitingQuote.map((c) => ({
+        chantierId: c.chantier_id,
+        title: c.title,
+        place: [c.code_postal, c.ville_nom].filter(Boolean).join(" "),
+      })),
       documentsToRenew: patron ? space.documentsToRenew : [],
       urssafMissing: patron && space.urssafMissing && space.status !== "radie",
       // Paiements fermés jusqu'au lancement (ADR 0387) : rien à activer pour l'instant.
@@ -430,7 +428,13 @@ export function dashboardModel(
       currentMonth: activityCurrentMonth(year, now),
       chantierHref: (id: string) => `/pro/chantiers/${id}`,
       shortcuts: {
-        quote: awaitingQuote ? `/pro/chantiers/${awaitingQuote.chantier_id}/devis` : "/pro/devis",
+        // Le chantier se choisit dans le menu du bouton, jamais d'office (07/12/2026).
+        quote: "/pro/devis",
+        quoteChoices: awaitingQuote.map((c) => ({
+          href: `/pro/chantiers/${c.chantier_id}/devis`,
+          title: c.title,
+          place: [c.code_postal, c.ville_nom].filter(Boolean).join(" "),
+        })),
         block: "/pro/agenda",
         share: patron ? "/pro/partager" : undefined,
       },
