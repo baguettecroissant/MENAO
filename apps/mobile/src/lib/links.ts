@@ -57,13 +57,13 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/equipe$/, () => "/pro-equipe"],
   [/^\/pro\/avis$/, () => "/pro-avis"],
   [/^\/pro\/grade$/, () => "/pro-grade"],
-  // « Mon profil » du site (parrainage, ADR 0161) : « Mon profil » de l'application. Depuis le
-  // lot 104 (ADR 0447), le site le range dans « Mon entreprise » et Ma vitrine › « Partager ».
+  // Rangement du site (lot 104, ADR 0447), repris par l'appli (lot 105, ADR 0449) : « Mon
+  // entreprise », Ma vitrine › Ma fiche et › Partager. L'ancien « Mon profil » ouvre la page de la
+  // photo.
   [/^\/pro\/mon-profil$/, () => "/compte"],
-  [/^\/pro\/entreprise$/, () => "/compte"],
-  [/^\/pro\/partager$/, () => "/compte"],
-  // « Ma fiche publique » du site : « Voir ma fiche » de l'application (ADR 0129).
-  [/^\/pro\/profil$/, () => "/pro-ma-fiche"],
+  [/^\/pro\/entreprise$/, () => "/pro-mon-entreprise"],
+  [/^\/pro\/partager$/, () => "/pro-partager"],
+  [/^\/pro\/profil$/, () => "/pro-vitrine"],
   [/^\/pro\/agenda$/, () => "/pro-agenda"],
   [/^\/pro\/agenda\/disponibilites$/, () => "/pro-disponibilites"],
   // Messages de l'artisan : écran ouvert depuis la bulle de l'en-tête (ADR 0188).

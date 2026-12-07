@@ -102,6 +102,48 @@ export async function loadMyPlan(): Promise<MyPlan | null> {
   };
 }
 
+/** Carte « Ma formule » de « Mon entreprise » (lot 105, ADR 0449) : ni prix ni achat (règle 10). */
+export type PlanCard = {
+  name: string;
+  /** Essai, engagement ou arrêt en cours : la ligne sous le nom. */
+  state: string | null;
+  voice: { used: number; included: number; ratio: number } | null;
+  /** Trois avantages de la formule, comme sur le site. */
+  perks: string[];
+};
+
+/** Formule en cours pour « Mon entreprise » ; null sans formule, en exemple ou en cas d'erreur. */
+export async function loadPlanCard(): Promise<PlanCard | null> {
+  if (examplesActive()) return null;
+  const { data, error } = await supabase.rpc("my_ai_agents");
+  if (error) return null;
+  const agents = parseAiAgents(data);
+  const code = PLAN_CODES.find((p) => p === agents.plan);
+  if (!code) return null;
+  const [plan, subscription] = await Promise.all([
+    supabase.from("plans").select("nom, avantages").eq("code", code).maybeSingle(),
+    supabase
+      .from("subscriptions")
+      .select(SUBSCRIPTION_TERM_COLUMNS)
+      .eq("artisan_id", await myArtisanKey())
+      .maybeSingle(),
+  ]);
+  const sub = subscription.data as TermSubscription | null;
+  const gauge = voiceGauge(agents);
+  const perks = Array.isArray(plan.data?.avantages)
+    ? plan.data.avantages.filter((p): p is string => typeof p === "string").slice(0, 3)
+    : [];
+  return {
+    name: plan.data?.nom ?? t.names[code],
+    state: sub ? termView(sub, parisToday()).state : null,
+    voice:
+      gauge.level === "sans_voix"
+        ? null
+        : { used: gauge.usedMinutes, included: gauge.includedMinutes, ratio: gauge.ratio },
+    perks,
+  };
+}
+
 /** Nom de la formule, pour la ligne « Ma formule » de « Mon profil » ; null sans formule. */
 export async function loadPlanName(): Promise<string | null> {
   if (examplesActive()) return null;

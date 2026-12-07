@@ -1,5 +1,5 @@
 /** Documents de l'entreprise dans « Mon entreprise » (lot 104, ADR 0447). */
-import { daysUntil, expiryStatus } from "./expiry";
+import { daysUntil, documentsToRenew, expiryStatus, type MonitoredDocumentType } from "./expiry";
 import { requiredDocumentTypes, type RequiredDocumentType } from "./onboarding";
 
 /**
@@ -55,4 +55,36 @@ export function insuranceUpToDate(lines: readonly CompanyDocumentLine[]): boolea
   return (["decennale", "rc_pro"] as const).every(
     (type) => lines.find((l) => l.type === type)?.state === "ok",
   );
+}
+
+export type CompanyCompliance = {
+  lines: CompanyDocumentLine[];
+  /** Badge « Décennale et RC Pro à jour ». */
+  insured: boolean;
+  /** Une seule alerte à la fois : le premier document surveillé qui arrive à échéance. */
+  renewal: { type: MonitoredDocumentType; dateFin: string; daysLeft: number } | null;
+};
+
+/**
+ * Dossier de « Mon entreprise » en une fois (appli, lot 105, ADR 0449) : les lignes des
+ * documents, le badge des assurances et l'alerte d'échéance, mêmes règles que le site (ADR 0447).
+ */
+export function companyCompliance(
+  documents: readonly { type: string; status: string; date_fin: string | null }[],
+  options: { decennaleExempt: boolean; registryVerified: boolean; today?: Date },
+): CompanyCompliance {
+  const today = options.today ?? new Date();
+  const lines = companyDocumentLines(documents, { ...options, today });
+  const type = documentsToRenew(documents, today)[0];
+  const doc = type
+    ? documents.find((d) => d.type === type && d.status === "valide" && d.date_fin)
+    : undefined;
+  return {
+    lines,
+    insured: insuranceUpToDate(lines),
+    renewal:
+      type && doc?.date_fin
+        ? { type, dateFin: doc.date_fin, daysLeft: daysUntil(doc.date_fin, today) }
+        : null,
+  };
 }

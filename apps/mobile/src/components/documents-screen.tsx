@@ -14,6 +14,7 @@ import { keepHyphens } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, ScreenSkeleton, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
+import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.clientDocuments;
 const { colors, font, radius, spacing } = theme;
@@ -39,6 +40,7 @@ export function DocumentsScreen() {
   if (sections === undefined) return <ScreenSkeleton />;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <BlueWash />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

@@ -36,6 +36,7 @@ import { readScreenPreview } from "@/lib/screen-cache";
 import { Notice, Screen, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { ExampleLock } from "@/components/examples";
+import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.messages;
 const { colors, font, radius, spacing } = theme;
@@ -97,6 +98,7 @@ export default function ConversationScreen() {
   const phone = conversation.phone;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <BlueWash />
       <View style={styles.header}>
         <View style={styles.person}>
           <Pressable

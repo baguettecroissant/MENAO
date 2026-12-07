@@ -16,6 +16,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { MenaoScoreCard } from "@/components/pro/menao-score-card";
 import { IconSquare, ProgressBar } from "@/components/pro/tools-kit";
+import { StorefrontTabs } from "@/components/pro/storefront";
 import { fr } from "@/i18n/fr";
 import { formatDateNumeric } from "@/lib/format";
 import { loadGrade, type GradeView } from "@/lib/grade";
@@ -41,10 +42,11 @@ function GradeScreen() {
   const [grade] = useFocusData(loadGrade);
   const [open, setOpen] = useState<Badge | null>(null);
 
-  if (grade === undefined) return <FicheSkeleton title={t.title} />;
+  if (grade === undefined) return <FicheSkeleton title={fr.proStorefront.title} />;
   if (grade === null) {
     return (
-      <FicheScreen title={t.title}>
+      <FicheScreen title={fr.proStorefront.title}>
+        <StorefrontTabs value="niveau" />
         <Notice tone="error">{t.error}</Notice>
       </FicheScreen>
     );
@@ -57,7 +59,8 @@ function GradeScreen() {
   const earned = grade.badges.filter((b) => b.unlocked_at);
 
   return (
-    <FicheScreen title={t.title}>
+    <FicheScreen title={fr.proStorefront.title}>
+      <StorefrontTabs value="niveau" />
       <LevelCard xp={grade.xp} levels={grade.levels} />
       {claimable ? (
         <NextStepCard title={t.rewardReady} text={claimable.reward}>

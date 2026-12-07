@@ -18,6 +18,7 @@ import { formatDateNumeric } from "@/lib/format";
 import { Body, LinkText, Notice, ScreenSkeleton } from "@/ui";
 import { theme } from "@/ui/theme";
 import { EmptyState } from "@/components/empty-state";
+import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.myChantiers;
 const { colors, font, radius, spacing } = theme;
@@ -75,6 +76,7 @@ export function MyChantiersScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <BlueWash />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

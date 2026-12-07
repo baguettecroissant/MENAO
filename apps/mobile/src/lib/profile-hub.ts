@@ -1,8 +1,11 @@
 import {
+  FORMES_JURIDIQUES,
   artisanPageUrl,
+  companyCompliance,
   parisToday,
   profileStrength,
   teamIncluded,
+  type CompanyCompliance,
   type ProfileTip,
   type TeamPosition,
 } from "@menao/core";
@@ -66,6 +69,18 @@ export type ProfileHub = {
   team?: { used: number; seats: number } | null;
   /** Place dans l'entreprise (ADR 0241) ; patron par défaut (exemples). */
   teamPosition?: TeamPosition;
+  /** « Mon entreprise » (lot 105, ADR 0449) : l'entreprise, pas la personne, et son dossier. */
+  business: Business;
+};
+
+export type Business = {
+  /** Nom commercial, sinon raison sociale, sinon le nom de l'artisan. */
+  name: string;
+  legalForm: string | null;
+  siret: string | null;
+  /** Entreprise contrôlée au registre et active. */
+  registryVerified: boolean;
+  compliance: CompanyCompliance;
 };
 
 /** Comptes de l'équipe pour « Mon profil » : patron seulement, formule qui les inclut. */
@@ -129,7 +144,7 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     supabase.rpc("my_referrals"),
     supabase
       .from("artisans")
-      .select("slug, logo_path")
+      .select("slug, logo_path, siret, forme_juridique_code, nom_commercial, raison_sociale")
       .eq("id", await myArtisanKey())
       .maybeSingle(),
     teamSummary(),
@@ -200,6 +215,18 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     welcomeGift,
     team,
     teamPosition: context?.position ?? "patron",
+    business: {
+      name: artisan?.nom_commercial || artisan?.raison_sociale || profile.company_name || name,
+      legalForm: artisan?.forme_juridique_code
+        ? (FORMES_JURIDIQUES[artisan.forme_juridique_code] ?? null)
+        : null,
+      siret: artisan?.siret ?? null,
+      registryVerified: dossier.snapshot.siretVerified && dossier.snapshot.sireneActive,
+      compliance: companyCompliance(dossier.documents, {
+        decennaleExempt: dossier.snapshot.decennaleExempt,
+        registryVerified: dossier.snapshot.siretVerified && dossier.snapshot.sireneActive,
+      }),
+    },
   };
 }
 
