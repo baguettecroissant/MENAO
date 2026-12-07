@@ -1,5 +1,4 @@
 import {
-  EXAMPLE_IDS,
   activityCurrentMonth,
   activityYear,
   activityYears,
@@ -147,7 +146,7 @@ export default async function ExampleDashboardPage({
         chantierHref: (id) =>
           exampleChantier(id, now) ? `${EXAMPLES_BASE}/chantiers/${id}` : null,
         shortcuts: {
-          quote: `${EXAMPLES_BASE}/chantiers/${EXAMPLE_IDS.chantierChauffeEau}/devis`,
+          quote: `${EXAMPLES_BASE}/devis`,
           block: `${EXAMPLES_BASE}/agenda`,
           share: `${EXAMPLES_BASE}/profil`,
         },

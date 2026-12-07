@@ -1,11 +1,12 @@
 import { revenueTicks, type DashboardActivity } from "@menao/core";
-import { CalendarX2, ChevronRight, Plus, Share2 } from "lucide-react";
+import { CalendarX2, ChevronRight, Share2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
+import { QuoteShortcut, type QuoteChoice } from "./quote-shortcut";
 
 const t = fr.pro.dashboard.activity;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -49,7 +50,10 @@ function Row({ href, children }: { href: string | null; children: ReactNode }) {
 export type ChantierHref = (chantierId: string) => string | null;
 
 export type DashboardShortcutLinks = {
+  /** Tous les devis. */
   quote: string;
+  /** Chantiers qui attendent un devis, au choix dans le menu du bouton. */
+  quoteChoices?: readonly QuoteChoice[];
   block: string;
   /** Partager la fiche : le patron seulement (ADR 0241). */
   share?: string;
@@ -61,7 +65,7 @@ const pillSecondary = `${pill} min-h-11 border border-border-strong bg-surface p
 
 /**
  * Actions de l'accueil (ADR 0185, refonte « Nette » ADR 0245) : « Préparer un devis » en bouton
- * principal, « Bloquer un créneau » et « Partager ma fiche » à côté. Téléphone : le bouton principal
+ * principal (menu des chantiers en attente de devis), « Bloquer un créneau » et « Partager ma fiche » à côté. Téléphone : le bouton principal
  * sur toute la largeur, les deux autres côte à côte en dessous.
  */
 export function DashboardActions({ links }: { links: DashboardShortcutLinks }) {
@@ -70,13 +74,11 @@ export function DashboardActions({ links }: { links: DashboardShortcutLinks }) {
       aria-label={t.shortcuts.title}
       className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
     >
-      <Link
-        href={links.quote as Route}
+      <QuoteShortcut
+        href={links.quote}
+        choices={links.quoteChoices ?? []}
         className={`${pill} col-span-2 min-h-[3.125rem] bg-primary px-5 text-base text-primary-foreground hover:bg-primary-hover sm:order-last sm:min-h-11 sm:text-sm`}
-      >
-        <Plus aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2.4} />
-        {t.shortcuts.quote}
-      </Link>
+      />
       <Link
         href={links.block as Route}
         className={`${pillSecondary} ${links.share ? "" : "col-span-2"}`}
