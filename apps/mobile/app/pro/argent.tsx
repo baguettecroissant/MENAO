@@ -3,22 +3,26 @@ import { useState } from "react";
 import { ArtisanExpensesScreen } from "@/components/pro/expenses-screen";
 import { ArtisanInvoicesScreen } from "@/components/pro/invoices-screen";
 import { LibraryScreen } from "@/components/pro/library-screen";
+import { MoneyFollowUp } from "@/components/pro/money-follow-up";
 import { MONEY_VIEWS, MoneySwitcher, type MoneyView } from "@/components/pro/money-switcher";
 import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
-import { MoneyOverviewScreen } from "@/components/pro/money-overview-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
 import { loadMoneyOverview } from "@/lib/pro-quotes";
 import { useFocusData } from "@/lib/use-focus-data";
 import { withTeamPermission } from "@/components/team-gate";
 
-const asView = (value: string | undefined): MoneyView =>
-  MONEY_VIEWS.find((view) => view === value) ?? "ensemble";
+/** Vue demandée ; l'ancien « Suivi » est sous la vue d'ensemble depuis l'ADR 0447. */
+const asView = (value: string | undefined): MoneyView => {
+  const view = MONEY_VIEWS.find((v) => v === value) ?? "ensemble";
+  return view === "suivi" ? "ensemble" : view;
+};
 
 /**
- * Onglet « Argent » de l'artisan (ADR 0188), comme la rubrique du site : vue d'ensemble d'abord
- * (lot 101, ADR 0443), puis devis, factures et
- * dépenses et bibliothèque d'ouvrages (ADR 0293), d'une puce, et « Suivi » si la formule comprend l'agent comptable avancé (ADR 0237).
- * `?vue=factures`, `?vue=depenses` ou `?vue=suivi` ouvre directement la liste voulue.
+ * Onglet « Argent » de l'artisan (ADR 0188), comme la rubrique du site (ADR 0447) : Vue d'ensemble
+ * (lot 101, ADR 0443), Devis, Factures, Dépenses. Sous la vue d'ensemble, le suivi (à encaisser,
+ * relances) si la formule comprend l'agent comptable avancé (ADR 0237) ; « Mes ouvrages » (ADR 0293)
+ * s'ouvre depuis Devis. `?vue=factures`, `?vue=depenses` ou `?vue=bibliotheque` ouvre directement
+ * la vue voulue ; `?vue=suivi` mène à la vue d'ensemble.
  */
 function MoneyTab() {
   const { vue } = useLocalSearchParams<{ vue?: string }>();
@@ -30,19 +34,25 @@ function MoneyTab() {
     setLastVue(vue);
     setView(asView(vue));
   }
-  const included = overview?.included === true;
-  const shown: MoneyView = view === "suivi" && overview !== undefined && !included ? "devis" : view;
-  const switcher = <MoneySwitcher value={shown} onChange={setView} overview={included} />;
-  if (shown === "suivi" && overview !== undefined) {
+  const switcher = <MoneySwitcher value={view} onChange={setView} />;
+  if (view === "ensemble" || view === "suivi") {
     return (
-      <MoneyOverviewScreen overview={overview} switcher={switcher} onRefresh={reloadOverview} />
+      <MoneyEnsembleScreen
+        switcher={switcher}
+        onOpen={setView}
+        followUp={
+          overview?.included ? (
+            <MoneyFollowUp overview={overview} onRefresh={reloadOverview} />
+          ) : null
+        }
+        onRefreshFollowUp={reloadOverview}
+      />
     );
   }
-  if (shown === "ensemble") return <MoneyEnsembleScreen switcher={switcher} onOpen={setView} />;
-  if (shown === "factures") return <ArtisanInvoicesScreen switcher={switcher} />;
-  if (shown === "depenses") return <ArtisanExpensesScreen switcher={switcher} />;
-  if (shown === "bibliotheque") return <LibraryScreen switcher={switcher} />;
-  return <ArtisanQuotesScreen switcher={switcher} />;
+  if (view === "factures") return <ArtisanInvoicesScreen switcher={switcher} />;
+  if (view === "depenses") return <ArtisanExpensesScreen switcher={switcher} />;
+  if (view === "bibliotheque") return <LibraryScreen switcher={switcher} />;
+  return <ArtisanQuotesScreen switcher={switcher} onLibrary={() => setView("bibliotheque")} />;
 }
 
 // Réservé selon la place dans l'entreprise (ADR 0241).

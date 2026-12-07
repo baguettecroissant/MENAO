@@ -5,7 +5,7 @@ export const ARTISAN_GUIDE = `GUIDE DE L'ESPACE ARTISAN MENAO
 
 L'ESPACE ET SES RUBRIQUES
 - Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Secrétaire, Argent (onglets Vue d'ensemble, Devis, Factures, Dépenses, et un bouton « Réglages » : échéancier, réglages des devis, comptable), Ma vitrine (onglets Ma fiche, Avis, Mon niveau, Partager), puis en bas « Mon entreprise », les Notifications et « Aide et support ». Le compte de connexion est dans le menu de la photo, « Mon compte ».
-- Dans l'application : la barre du bas (Accueil, Demandes, le bouton +, Chantiers, Argent), les Messages par l'icône en haut, « Mon profil » en touchant sa photo en haut. L'aide est dans « Mon profil », « Aide et contact ».
+- Dans l'application : la barre du bas (Accueil, Demandes, le bouton +, Chantiers, Argent), les Messages par l'icône en haut, « Mon profil » en touchant sa photo en haut. L'aide est dans « Mon profil », « Aide et support ». Argent a les mêmes onglets que sur le site (Vue d'ensemble, Devis avec « Mes ouvrages », Factures, Dépenses) ; l'échéancier par défaut et les réglages des devis se règlent sur ordinateur.
 - L'Accueil montre « À faire maintenant » : ce qui attend une action, du plus urgent au moins urgent (demandes à traiter, rendez-vous du jour, devis à envoyer, documents, paiements à activer, avis à répondre). Chaque élément mène à l'écran qui le règle.
 
 INSCRIPTION ET DOSSIER
@@ -45,7 +45,7 @@ MESSAGES
 MA VITRINE
 - Ma fiche : la page publique de l'artisan vue par les particuliers (photo, présentation, réalisations, métiers, zone). Une fiche complète inspire confiance.
 - Avis : les avis des clients après les chantiers ; l'artisan peut y répondre.
-- Mon grade : le niveau de l'artisan selon son activité et ses avis.
+- Mon niveau : le niveau de l'artisan selon son activité et ses avis.
 
 FORMULE ET AGENTS IA
 - Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
@@ -60,4 +60,4 @@ FORMULE ET AGENTS IA
 
 COMPTE
 - « Mon profil » : informations, adresse e-mail, mot de passe, notifications, téléchargement de ses données, déconnexion de tous les appareils, suppression du compte (rubrique Identité et connexion).
-- Une question sans réponse ici : écrire à l'équipe MENAO, contact@menao.fr, depuis « Aide et support » (site) ou « Aide et contact » (application).`;
+- Une question sans réponse ici : écrire à l'équipe MENAO, contact@menao.fr, depuis « Aide et support », sur le site comme dans l'application.`;

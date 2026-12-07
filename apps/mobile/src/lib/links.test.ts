@@ -47,6 +47,15 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath("/pro/onboarding/entreprise")).toBe("/pro-entreprise");
     expect(appRouteForSitePath("/pro/onboarding/metiers")).toBe("/pro-metiers");
     expect(appRouteForSitePath("/pro/onboarding/zone")).toBe("/pro-zone");
+    expect(appRouteForSitePath("/pro/onboarding/attestations")).toBe("/pro-documents");
+    // Argent rangé comme sur le site (ADR 0447) : suivi sous la vue d'ensemble, ouvrages dans Devis.
+    expect(appRouteForSitePath("/pro/argent")).toBe("/pro/argent");
+    expect(appRouteForSitePath("/pro/suivi")).toBe("/pro/argent");
+    expect(appRouteForSitePath("/pro/bibliotheque")).toBe("/pro/argent?vue=bibliotheque");
+    expect(appRouteForSitePath("/pro/comptable")).toBe("/pro-comptable");
+    expect(appRouteForSitePath("/pro/secretaire")).toBe("/pro-secretaire");
+    expect(appRouteForSitePath("/pro/equipe")).toBe("/pro-equipe");
+    expect(appRouteForSitePath(`/echanges/${ID}`)).toBe(`/echanges/${ID}`);
   });
 
   it("ignore les paramètres et la barre finale", () => {

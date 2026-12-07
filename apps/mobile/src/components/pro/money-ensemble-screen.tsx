@@ -75,11 +75,17 @@ function FigureCard({
 export function MoneyEnsembleScreen({
   switcher,
   onOpen,
+  followUp,
+  onRefreshFollowUp,
 }: {
   switcher?: ReactNode;
   onOpen: (view: "devis" | "depenses") => void;
+  /** Sous la vue d'ensemble : le suivi (à encaisser, relances), selon la formule (ADR 0447). */
+  followUp?: ReactNode;
+  onRefreshFollowUp?: () => Promise<unknown>;
 }) {
-  const [data, reload] = useFocusData(loadMoneyEnsemble, undefined, "tab:ensemble");
+  const [data, reloadEnsemble] = useFocusData(loadMoneyEnsemble, undefined, "tab:ensemble");
+  const reload = () => Promise.all([reloadEnsemble(), onRefreshFollowUp?.()]);
   const reveal = useReveal(data !== undefined);
   const shown = useCountUp(data?.ensemble.monthCents ?? 0, 900);
 
@@ -185,6 +191,7 @@ export function MoneyEnsembleScreen({
           ) : null}
         </View>
       </Animated.View>
+      {followUp}
     </Screen>
   );
 }

@@ -1378,7 +1378,7 @@ describe("messages de la secrétaire dédiée (ADR 0232)", () => {
     expect(c.title).toBe("Nouveau rendez-vous");
     expect(c.paragraphs[1]).toContain("avec Léa, Antibes");
     expect(c.quote).toBe("Fuite sous l'évier");
-    expect(c.cta.url).toBe("https://menao.example/pro/onboarding/formule#secretaire");
+    expect(c.cta.url).toBe("https://menao.example/pro/secretaire");
   });
 
   it("message urgent", () => {

@@ -7160,7 +7160,7 @@ export const fr = {
         vatExempt: "Votre entreprise ne facture pas la TVA.",
         vatExemptText: "Vos devis portent la mention « TVA non applicable, art. 293 B du CGI ».",
         vatExemptSource: "D'après vos informations d'entreprise.",
-        vatExemptLink: "Modifier dans Mon profil",
+        vatExemptLink: "Modifier dans Mon entreprise",
         validityTitle: "Validité de vos devis",
         validityHint:
           "Écrite sur le devis : « Valable jusqu'au … ». Passé cette date, le client ne peut plus signer. Vous pouvez la changer à l'envoi.",
@@ -8046,8 +8046,8 @@ export const fr = {
         zone: "Ouvrir ma zone",
         metiers: "Ouvrir mes métiers",
         avis: "Ouvrir mes avis",
-        grade: "Ouvrir mon grade",
-        profil: "Ouvrir mon profil",
+        grade: "Ouvrir mon niveau",
+        profil: "Ouvrir Mon entreprise",
         formule: "Ouvrir ma formule",
       } as Record<string, string>,
     },
@@ -11270,7 +11270,7 @@ export const fr = {
             },
             {
               q: "Comment joindre l'équipe MENAO ?",
-              a: "Depuis « Aide et support » en bas du menu de votre espace (« Aide et contact » dans l'application), ou par le formulaire de contact du site : l'équipe MENAO répond sous 7 jours. Sur les pages Pro, vous pouvez aussi demander à être rappelé.",
+              a: "Depuis « Aide et support », en bas du menu de votre espace ou dans l'application, ou par le formulaire de contact du site : l'équipe MENAO répond sous 7 jours. Sur les pages Pro, vous pouvez aussi demander à être rappelé.",
             },
           ],
         },

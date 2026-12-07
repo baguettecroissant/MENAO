@@ -205,7 +205,6 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
             <MoreButton
               items={[
                 ...(list.length > 0 ? [{ label: t.export, onPress: exportCsv }] : []),
-                { label: fr.proAccountant.title, onPress: () => router.push("/pro-comptable") },
                 { label: t.einvoice.button, soon: t.einvoice.soon, note: t.einvoice.text },
               ]}
             />
