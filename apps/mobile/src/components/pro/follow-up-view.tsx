@@ -123,12 +123,12 @@ export function FollowUpView({
   const actionBar =
     open && tab === "suivi" ? (
       <ExampleLock locked={example}>
+        {/* « Photo » garde sa largeur : « Donner des nouvelles » prend le reste, sans coupure. */}
         <View style={styles.row}>
           <FicheButton
             label={fr.proLiveChantiers.photo}
             icon={Camera}
             variant="dark"
-            grow
             loading={upload.progress !== null}
             onPress={upload.add}
           />

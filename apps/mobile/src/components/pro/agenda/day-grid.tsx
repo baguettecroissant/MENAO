@@ -80,10 +80,12 @@ export function DayGrid({
   const ranges = rangesOn(hours, weekdayOf(date));
   const nowAt = parisDateTime(now);
   const showNow = date === today && nowAt.minutes >= span.start && nowAt.minutes <= span.end;
+  // La première heure a aussi sa marque : un rendez-vous tout en haut de la grille (08h00) doit
+  // se lire sans deviner l'heure.
   const hourMarks = Array.from(
     { length: (span.end - span.start) / 60 },
     (_, i) => span.start / 60 + i,
-  ).slice(1);
+  );
 
   return (
     <View style={styles.wrap}>
@@ -92,7 +94,7 @@ export function DayGrid({
           // L'heure en cours remplace la marque d'heure qu'elle recouvrirait (lot 101).
           .filter((h) => !showNow || Math.abs(h * 60 - nowAt.minutes) > 12)
           .map((h) => (
-            <Text key={h} style={[styles.hour, { top: yOf(h * 60) - 7 }]}>
+            <Text key={h} style={[styles.hour, { top: Math.max(0, yOf(h * 60) - 7) }]}>
               {String(h).padStart(2, "0")}h00
             </Text>
           ))}

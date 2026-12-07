@@ -107,7 +107,8 @@ export type PlanCard = {
   name: string;
   /** Essai, engagement ou arrêt en cours : la ligne sous le nom. */
   state: string | null;
-  voice: { used: number; included: number; ratio: number } | null;
+  /** Minutes du forfait, et recharges à part (valables 12 mois), comme sur le site. */
+  voice: { used: number; included: number; ratio: number; topUp: number } | null;
   /** Trois avantages de la formule, comme sur le site. */
   perks: string[];
 };
@@ -139,7 +140,12 @@ export async function loadPlanCard(): Promise<PlanCard | null> {
     voice:
       gauge.level === "sans_voix"
         ? null
-        : { used: gauge.usedMinutes, included: gauge.includedMinutes, ratio: gauge.ratio },
+        : {
+            used: gauge.usedMinutes,
+            included: gauge.includedMinutes,
+            ratio: gauge.ratio,
+            topUp: gauge.topUpMinutes,
+          },
     perks,
   };
 }

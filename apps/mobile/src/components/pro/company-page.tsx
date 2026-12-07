@@ -328,6 +328,9 @@ function PlanSummary({ plan }: { plan: PlanCard }) {
               {p.voice(plan.voice.used, plan.voice.included)} · {p.voiceHint}
             </Text>
           ) : null}
+          {plan.voice && plan.voice.topUp > 0 ? (
+            <Text style={styles.details}>{p.topUp(plan.voice.topUp)}</Text>
+          ) : null}
         </View>
       </View>
       {plan.perks.map((perk) => (
