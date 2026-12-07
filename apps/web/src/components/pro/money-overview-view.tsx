@@ -151,7 +151,7 @@ export function MoneyOverviewView({
 
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
         <section aria-labelledby="mois" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="mois" className="text-xl leading-tight sm:text-[1.375rem]">

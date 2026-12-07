@@ -52,7 +52,7 @@ export function GradeScreen({
   return (
     <main className="flex-1">
       {/* Sous l'en-tête « Ma vitrine » (ADR 0250) : titre de niveau 2. */}
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-6 pb-10 sm:px-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-xl">{t.title}</h2>
           <p className="text-sm text-muted-foreground">{t.subtitle}</p>

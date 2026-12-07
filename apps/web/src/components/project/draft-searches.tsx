@@ -37,7 +37,7 @@ export function DraftSearches({ drafts }: { drafts: readonly DraftSearch[] }) {
         </h2>
         <p className="text-sm text-muted-foreground">{t.intro}</p>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2 3xl:grid-cols-3 4xl:grid-cols-4">
         {drafts.map((draft) => {
           const title = titleOf(draft);
           const href =

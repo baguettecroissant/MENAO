@@ -44,14 +44,14 @@ export function ProMessagesLayout({
   return (
     <main className="flex-1">
       <div
-        className={`mx-auto flex w-full max-w-6xl flex-col gap-6 sm:px-6 lg:px-10 lg:py-10 ${open ? "max-lg:px-0 max-lg:py-0" : "px-4 py-6 sm:py-10"}`}
+        className={`mx-auto flex w-full max-w-app flex-col gap-6 sm:px-6 lg:px-10 lg:py-10 ${open ? "max-lg:px-0 max-lg:py-0" : "px-4 py-6 sm:py-10"}`}
       >
         <div className={`flex flex-col gap-1.5 ${open ? "max-lg:sr-only" : ""}`}>
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-[0.9375rem] text-label sm:text-base">{subtitle}</p>
         </div>
         {empty ?? (
-          <div className="lg:grid lg:h-[calc(100dvh-14rem)] lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card">
+          <div className="lg:grid lg:h-[calc(100dvh-14rem)] lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card">
             <div
               className={`flex min-h-0 flex-col lg:border-r lg:border-border ${open ? "max-lg:hidden" : ""}`}
             >

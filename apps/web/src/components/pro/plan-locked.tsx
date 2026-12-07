@@ -33,7 +33,7 @@ export function PlanLocked({ title, text }: { title: string; text: string }) {
 export function LockedPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
           href={"/pro/bibliotheque" as Route}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"

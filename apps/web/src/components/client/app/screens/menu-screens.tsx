@@ -178,7 +178,7 @@ export function DocumentsScreen() {
   // (F-237) : filtres par type et couleur du métier de chaque chantier.
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-2">
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
             {t.title}
@@ -225,19 +225,22 @@ export function DocumentsScreen() {
         ) : sections.length === 0 ? (
           <p className="text-sm text-muted-foreground">{f.none}</p>
         ) : (
-          sections.map((section) => (
-            <ChantierDocuments
-              key={section.id}
-              title={section.title}
-              headingId={`documents-${section.id}`}
-              documents={section.documents}
-              badge={
-                section.projectId ? (
-                  <TradePill code={data.tradeCodes[section.projectId]} small />
-                ) : null
-              }
-            />
-          ))
+          // Grand écran (ADR 0440) : les chantiers sur deux colonnes.
+          <div className="grid items-start gap-6 3xl:grid-cols-2">
+            {sections.map((section) => (
+              <ChantierDocuments
+                key={section.id}
+                title={section.title}
+                headingId={`documents-${section.id}`}
+                documents={section.documents}
+                badge={
+                  section.projectId ? (
+                    <TradePill code={data.tradeCodes[section.projectId]} small />
+                  ) : null
+                }
+              />
+            ))}
+          </div>
         )}
       </div>
     </main>
@@ -257,7 +260,7 @@ export function NewRequestScreen() {
   // Refonte « Nette » (lot 48, ADR 0317) : la saisie du lot 12 à gauche, « Comment ça marche » et
   // les garanties à droite, dans l'espace client.
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{t.start}</h1>
         <p className="text-base text-label">{n.intro}</p>
@@ -330,7 +333,7 @@ export function InviteScreen() {
   const hasList = invitations.length > 0;
   // Refonte « Nette » (ADR 0256) : le formulaire à gauche, les invitations à droite.
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex max-w-3xl flex-col gap-2">
         <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
           {t.title}

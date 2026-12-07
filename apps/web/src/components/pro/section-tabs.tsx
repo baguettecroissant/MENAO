@@ -16,7 +16,7 @@ const SECTIONS = {
     label: t.money,
     tabs: t.moneyTabs,
     intro: t.moneyIntro,
-    width: "max-w-5xl",
+    width: "max-w-app",
     action: t.moneyAction,
   },
   // « Ma vitrine » : même en-tête (ADR 0250).
@@ -24,7 +24,7 @@ const SECTIONS = {
     label: t.storefront,
     tabs: t.storefrontTabs,
     intro: t.storefrontIntro,
-    width: "max-w-6xl",
+    width: "max-w-app",
     action: null,
   },
 } as const;

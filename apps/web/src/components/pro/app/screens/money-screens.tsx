@@ -163,7 +163,7 @@ export function PaymentsScreen() {
   return (
     <MoneyFrame>
       {data ? (
-        <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-6 pb-10 sm:px-6">
+        <main className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 pt-6 pb-10 sm:px-6">
           <h2 className="text-2xl font-bold">{fr.pro.payments.title}</h2>
           <PaymentDefaultsForm
             key={`${data.deposit}-${data.start}`}
@@ -204,7 +204,7 @@ export function LibraryScreen() {
     return (
       <MoneyFrame>
         <main className="flex-1">
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
+          <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
             <MenaoLibraryStart
               trades={data.trades}
               devisCount={data.devisCount}

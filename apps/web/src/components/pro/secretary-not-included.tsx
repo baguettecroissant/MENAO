@@ -14,7 +14,7 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
   const icons = [Phone, CalendarDays, Send];
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{t.title}</h1>
         <div className="grid items-stretch gap-6 lg:grid-cols-[1.15fr_1fr]">
           <Card className="flex flex-col items-start gap-4 sm:p-7">

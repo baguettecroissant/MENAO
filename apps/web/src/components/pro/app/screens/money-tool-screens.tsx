@@ -42,7 +42,7 @@ function ToolPage({
 }) {
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
           href={back as Route}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
@@ -184,7 +184,7 @@ function ExpensePage({
 }) {
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
           href={back as Route}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
@@ -288,7 +288,7 @@ export function QuoteSettingsScreen() {
   if (!data) return <PageLoading />;
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
           href={"/pro/devis" as Route}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"

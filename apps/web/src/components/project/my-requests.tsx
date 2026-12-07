@@ -45,7 +45,7 @@ export function PendingRequests({
 }) {
   const projectIds = [...new Set(rows.filter((r) => !r.chantier_id).map((r) => r.project_id))];
   return (
-    <ul className="flex flex-col gap-5">
+    <ul className="grid gap-5 3xl:grid-cols-2">
       {projectIds.map((projectId) => {
         const items = rows.filter((r) => r.project_id === projectId);
         const head = items[0];

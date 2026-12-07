@@ -83,14 +83,14 @@ export function ArtisansScreen() {
   if (!data) return <PageLoading />;
   const a = t.artisans;
   return (
-    <main className="mx-auto flex w-full max-w-6xl animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
+    <main className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
       <PageTitle title={a.title} intro={a.intro} />
       {data.artisans.length === 0 ? (
         <EmptyState illustration="chantiers" title={a.emptyTitle} className="py-12">
           {a.empty}
         </EmptyState>
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
           {data.artisans.map((artisan) => {
             const cover = artisan.photoUrl ?? tradePhoto(artisan.tradeCode);
             const step = clientChantierGauge(artisan.status);
@@ -246,7 +246,7 @@ export function LogementScreen() {
   const progress = logementProgress(logement);
   const complete = progress.done === progress.total;
   return (
-    <main className="mx-auto flex w-full max-w-6xl animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
+    <main className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
       <section
         aria-labelledby="logement-titre"
         className="overflow-hidden rounded-card border border-border bg-surface shadow-card"

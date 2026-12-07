@@ -118,7 +118,7 @@ export function HomeScreen() {
           playStoreUrl={data.appDownload.playStoreUrl}
         />
       )}
-      <div className="mx-auto flex w-full max-w-6xl animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 motion-reduce:animate-none">
+      <div className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 motion-reduce:animate-none">
         {isNew ? <NewClientHome data={data} now={now} /> : <ActiveHome data={data} now={now} />}
       </div>
     </main>
@@ -279,7 +279,7 @@ function Ideas({ month, now }: { month: number; now: Date }) {
           {t.ideas.all}
         </Link>
       </div>
-      <ul className="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+      <ul className="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 4xl:grid-cols-6">
         {seasonIdeas(month).map((idea) => {
           const photo = tradePhoto(idea.trade);
           return (
@@ -540,7 +540,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
           <h2 id="a-faire" className="sr-only">
             {fr.myChantiers.todoTitle}
           </h2>
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-3 3xl:grid-cols-[repeat(auto-fit,minmax(34rem,1fr))]">
             {todos.slice(0, 3).map((todo) => (
               <li key={`${todo.kind}-${todo.row.chantier_id}`}>
                 <TodoCard
@@ -622,7 +622,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
         {tab === "active" && (
           <div className="flex flex-col gap-8">
             {shownActive.length > 0 ? (
-              <ul className="grid gap-5 lg:grid-cols-2">
+              <ul className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3 4xl:grid-cols-4">
                 {shownActive.map((c) => (
                   <li key={c.chantier_id} className="flex">
                     <ChantierTile
@@ -656,7 +656,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
         )}
         {tab === "finished" &&
           (shownFinished.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
               {shownFinished.map((c) => (
                 <li key={c.chantier_id}>
                   <FinishedChantierCard c={c} photoUrl={photoOf(c.photo_path)} />
