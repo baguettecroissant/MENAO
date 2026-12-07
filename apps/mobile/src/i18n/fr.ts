@@ -4766,7 +4766,8 @@ export const fr = {
   },
   /** Onglet Argent « vivant » (lot 101, F-245, ADR 0443) : vue d'ensemble, devis, paiement reçu. */
   proLiveMoney: {
-    tab: "Vue d'ensemble",
+    // « Vue d'ensemble » sur le site : trop long pour l'onglet sur un iPhone.
+    tab: "Aperçu",
     error: "Impossible d'afficher votre argent pour le moment. Réessayez dans quelques instants.",
     collectedIn: (month: string) => `Encaissé en ${month}`,
     against: (kind: "depasse" | "en_cours", percent: number, month: string) =>
