@@ -1,4 +1,5 @@
-import type { AgendaItemKind } from "@menao/core";
+import type { AgendaItemKind, ArtisanStage } from "@menao/core";
+import { STAGE_COLORS } from "@menao/ui-tokens";
 import {
   CalendarOff,
   Clock,
@@ -36,24 +37,28 @@ type Look = {
   icon: LucideIcon;
 };
 
-/** Couleur par type, comme la maquette lot 89 : visite bleue, chantier vert, Manon violette. */
+/**
+ * Couleur par type (lot 103, F-247, ADR 0445), comme l'accueil et les chantiers : visite violette,
+ * chantier dans la couleur de son étape (orange « Travaux » à défaut, voir `chantierTone`), Manon
+ * en rose, perso et bureau en gris, créneau proposé en pointillés bleus.
+ */
 export const LOOKS: Record<Layer, Look> = {
   visite: {
-    block: "bg-primary-soft text-primary-strong border-l-primary",
-    dot: "bg-primary",
-    chip: "bg-primary-soft text-primary-strong",
+    block: "bg-[#efe8ff] text-[#7c3aed] border-l-[#7c3aed]",
+    dot: "bg-[#7c3aed]",
+    chip: "bg-[#efe8ff] text-[#7c3aed]",
     icon: UserRound,
   },
   chantier: {
-    block: "bg-success-soft text-success border-l-success",
-    dot: "bg-success",
-    chip: "bg-success-soft text-success",
+    block: "bg-[#ffedd5] text-[#c2410c] border-l-[#c2410c]",
+    dot: "bg-[#c2410c]",
+    chip: "bg-[#ffedd5] text-[#c2410c]",
     icon: HardHat,
   },
   secretaire: {
-    block: "bg-[#ede9fe] text-[#6d28d9] border-l-[#6d28d9]",
-    dot: "bg-[#6d28d9]",
-    chip: "bg-[#ede9fe] text-[#6d28d9]",
+    block: "bg-[#fce7f3] text-[#db2777] border-l-[#db2777]",
+    dot: "bg-[#db2777]",
+    chip: "bg-[#fce7f3] text-[#db2777]",
     icon: Headset,
   },
   creneau: {
@@ -77,6 +82,26 @@ export const LOOKS: Record<Layer, Look> = {
 };
 
 export const lookOf = (item: AgendaItem) => LOOKS[layerOf(item)];
+
+/** Étape, métier et photo de chaque chantier (lot 103) : couleur des jours et des bandes. */
+export type AgendaChantierLook = {
+  stage: ArtisanStage | null;
+  trade: string | null;
+  photo: string | null;
+};
+
+/**
+ * Couleur d'un jour de travaux ou d'un démarrage dans la couleur de l'étape du chantier ; null
+ * pour les autres éléments (classes de `LOOKS`).
+ */
+export function chantierTone(
+  item: AgendaItem,
+  chantiers: Readonly<Record<string, AgendaChantierLook>> | undefined,
+): { fg: string; bg: string } | null {
+  if (layerOf(item) !== "chantier" || !item.chantierId) return null;
+  const stage = chantiers?.[item.chantierId]?.stage;
+  return stage ? STAGE_COLORS[stage] : null;
+}
 
 /** Icône du démarrage simple (chantier sans jours de travaux). */
 export const START_ICON = HardHat;

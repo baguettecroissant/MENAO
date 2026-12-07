@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { Ring } from "@/components/pro/live/live-kit";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { ButtonLink, StatusBadge, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -145,13 +146,36 @@ const TIP_HREF: Record<ProfileTip, string> = {
   certifications: "/pro/onboarding/metiers",
 };
 
-/** Couleur des icônes de chaque rubrique (refonte « Nette », ADR 0250). */
-const SECTION_ICON: Record<keyof typeof t.sections, string> = {
-  profile: "bg-primary-soft text-primary-strong",
-  company: "bg-success-soft text-success",
-  compliance: "bg-border/70 text-label",
-  money: "bg-primary-soft text-primary-strong",
-  account: "bg-border/70 text-label",
+/** Tuile de couleur de chaque rubrique (lot 103, ADR 0445), comme sur la maquette. */
+const TILE = {
+  blue: "bg-primary-soft text-primary-strong",
+  green: "bg-success-soft text-success",
+  orange: "bg-[#ffedd5] text-[#c2410c]",
+  gold: "bg-[#fef3c7] text-[#b45309]",
+  violet: "bg-[#efe8ff] text-[#7c3aed]",
+  grey: "bg-background text-label",
+};
+const ROW_TONE: Record<RowKey, string> = {
+  photo: TILE.blue,
+  portfolio: TILE.orange,
+  reviews: TILE.gold,
+  grade: TILE.gold,
+  businessCards: TILE.grey,
+  company: TILE.blue,
+  logo: TILE.violet,
+  trades: TILE.orange,
+  zone: TILE.green,
+  availability: TILE.blue,
+  team: TILE.violet,
+  documents: TILE.green,
+  charter: TILE.blue,
+  payments: TILE.green,
+  subscription: TILE.blue,
+  invoices: TILE.grey,
+  identity: TILE.grey,
+  notifications: TILE.grey,
+  help: TILE.grey,
+  examples: TILE.violet,
 };
 
 const CHIP_TONE: Record<ProfileHubTone, "success" | "warning" | "danger" | "neutral"> = {
@@ -193,8 +217,9 @@ export type ProfileHubData = {
 };
 
 /**
- * « Mon profil » sur le site (ADR 0131), comme dans l'application (ADR 0129) : en-tête, jauge de
- * la fiche, « Voir ma fiche » et toutes les rubriques avec leur état.
+ * « Mon profil » sur le site (ADR 0131), comme dans l'application (ADR 0129). Lot 103 (F-247,
+ * ADR 0445) : carte d'identité avec bandeau et badges, « Prochaine étape », cinq rubriques en
+ * cartes (tuile de couleur et état coloré par ligne) et, à droite, la carte de visite « Nuit ».
  */
 export function ProfileHubView({
   hub,
@@ -223,70 +248,96 @@ export function ProfileHubView({
     <ArtisanPhoto
       url={hub.avatarUrl}
       name={hub.name}
-      className="size-[4.25rem] rounded-full sm:size-[5.25rem]"
+      className="size-20 rounded-full sm:size-24"
       initialsClassName="text-2xl"
     />
   );
+  const share = Boolean(hub.card || hub.referral);
+  const level = hub.statuses.grade;
+  const column = (keys: readonly (keyof typeof t.sections)[]) =>
+    sections
+      .filter((section) => keys.includes(section.key))
+      .map((section) => (
+        <HubSection key={section.key} section={section} hub={hub} example={example} link={link} />
+      ));
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-7 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-5">
-          <div className="flex min-w-0 items-center gap-5">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Carte d'identité (lot 103, F-247, ADR 0445) : bandeau, photo, badges, deux gestes. */}
+        <section
+          aria-label={hub.name}
+          className="overflow-hidden rounded-[1.625rem] border border-border bg-surface"
+        >
+          <div
+            aria-hidden="true"
+            className="h-20 bg-background sm:h-24"
+            style={{
+              backgroundImage:
+                "radial-gradient(70% 160% at 10% 0%, #c9d6ff 0%, rgb(201 214 255 / 0) 70%), radial-gradient(50% 160% at 100% 0%, #ffe7c2 0%, rgb(255 231 194 / 0) 70%)",
+            }}
+          />
+          <div className="-mt-10 flex flex-wrap items-end gap-4 px-5 pb-5 sm:-mt-12 sm:gap-5 sm:px-6">
             {example || !patron ? (
-              <span className="shrink-0">{photo}</span>
+              <span className="shrink-0 rounded-full border-4 border-surface">{photo}</span>
             ) : (
               <Link
                 href="/pro/onboarding/profil"
                 aria-label={t.changePhoto}
-                className="relative shrink-0 rounded-full focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                className="relative shrink-0 rounded-full border-4 border-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
               >
                 {photo}
-                <span className="absolute -right-0.5 -bottom-0.5 flex size-7 items-center justify-center rounded-full border border-border bg-surface text-label">
+                <span className="absolute right-0 bottom-0 flex size-7 items-center justify-center rounded-full border border-border bg-surface text-label">
                   <Camera aria-hidden="true" className="size-3.5" />
                 </span>
               </Link>
             )}
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <h1 className="text-[1.875rem] leading-[1.05] sm:text-[2.5rem]">{hub.name}</h1>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 pb-1">
+              <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{hub.name}</h1>
               {(hub.company || hub.city) && (
-                <p className="truncate text-[0.9375rem] text-label">
+                <p className="truncate text-[0.9rem] text-label">
                   {[hub.company, hub.city].filter(Boolean).join(" · ")}
                 </p>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {hub.verified && <VerifiedBadge>{t.verified}</VerifiedBadge>}
                 {statusLabel && <StatusBadge tone="warning">{statusLabel}</StatusBadge>}
                 {hub.score && (
-                  <span className="inline-flex items-center gap-1 rounded-chip bg-primary-soft px-2 py-1 text-xs font-bold text-primary-strong">
+                  <span className="inline-flex items-center gap-1 rounded-chip bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#b45309]">
                     <Star aria-hidden="true" className="size-3.5" />
                     {t.score(hub.score.percent, hub.score.count)}
                   </span>
                 )}
+                {level && (
+                  <span className="inline-flex items-center gap-1 rounded-chip bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#b45309]">
+                    <Award aria-hidden="true" className="size-3.5" />
+                    {level.text}
+                  </span>
+                )}
               </div>
             </div>
-          </div>
-          {patron && (
-            <div className="flex flex-wrap gap-2">
-              <ButtonLink
-                href={(link("/pro/profil") ?? "/pro/profil") as Route}
-                variant="secondary"
-                block={false}
-              >
-                <Eye aria-hidden="true" className="size-4" />
-                {t.seeProfile}
-              </ButtonLink>
-              {link("/pro/cartes-de-visite") && (
-                <Link
-                  href={link("/pro/cartes-de-visite") as Route}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-foreground px-5 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            {patron && (
+              <div className="flex flex-wrap gap-2 pb-1">
+                <ButtonLink
+                  href={(link("/pro/profil") ?? "/pro/profil") as Route}
+                  variant="secondary"
+                  block={false}
                 >
-                  <QrCode aria-hidden="true" className="size-4" />
-                  {t.businessCard}
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
+                  <Eye aria-hidden="true" className="size-4" />
+                  {t.seeProfile}
+                </ButtonLink>
+                {link("/pro/cartes-de-visite") && (
+                  <Link
+                    href={link("/pro/cartes-de-visite") as Route}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-foreground px-5 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  >
+                    <QrCode aria-hidden="true" className="size-4" />
+                    {t.businessCard}
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
 
         {/* Maquette du lot 37 : le cadeau du filleul en haut de « Mon profil ». */}
         {hub.welcomeGift && <WelcomeGiftCard gift={hub.welcomeGift} />}
@@ -294,55 +345,75 @@ export function ProfileHubView({
         {patron && (
           <Strength percent={percent} next={next} href={next ? link(TIP_HREF[next]) : null} />
         )}
-        {(hub.card || hub.referral) && (
-          <ShareCard
-            initialTab={shareTab}
-            card={
-              hub.card
-                ? {
-                    ...hub.card,
-                    name: hub.name,
-                    company: hub.company,
-                    city: hub.city,
-                    avatarUrl: hub.avatarUrl,
-                    verified: hub.verified,
-                    score: hub.score,
-                  }
-                : null
-            }
-            referral={hub.referral}
-          />
-        )}
 
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          {sections.map((section) => (
-            <section
-              key={section.key}
-              aria-labelledby={`hub-${section.key}`}
-              className="flex flex-col gap-2"
-            >
-              <h2 id={`hub-${section.key}`} className="text-[1.0625rem]">
-                {t.sections[section.key]}
-              </h2>
-              <ul className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-                {section.rows
-                  .filter((row) => !(example && row.key === "examples"))
-                  .filter((row) => row.key !== "team" || Boolean(hub.team))
-                  .map((row) => (
-                    <HubLine
-                      key={row.key}
-                      row={row}
-                      iconTone={SECTION_ICON[section.key]}
-                      href={link(row.href)}
-                      status={statusOf(row.key, hub)}
-                    />
-                  ))}
-              </ul>
-            </section>
-          ))}
+        <div
+          className={`grid items-start gap-4 md:grid-cols-2 ${share ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19.5rem]" : ""}`}
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            {column(["profile", "compliance", "account"])}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">{column(["company", "money"])}</div>
+          {share && (
+            <div className="flex min-w-0 flex-col gap-4 md:col-span-2 xl:col-span-1">
+              <ShareCard
+                initialTab={shareTab}
+                card={
+                  hub.card
+                    ? {
+                        ...hub.card,
+                        name: hub.name,
+                        company: hub.company,
+                        city: hub.city,
+                        avatarUrl: hub.avatarUrl,
+                        verified: hub.verified,
+                        score: hub.score,
+                      }
+                    : null
+                }
+                referral={hub.referral}
+              />
+            </div>
+          )}
         </div>
       </div>
     </main>
+  );
+}
+
+function HubSection({
+  section,
+  hub,
+  example,
+  link,
+}: {
+  section: { key: keyof typeof t.sections; rows: Row[] };
+  hub: ProfileHubData;
+  example: boolean;
+  link: (href: string) => string | null;
+}) {
+  return (
+    <section
+      aria-labelledby={`hub-${section.key}`}
+      className="rounded-card border border-border bg-surface px-4 pt-4 pb-1.5 shadow-card sm:px-[1.125rem]"
+    >
+      <h2 id={`hub-${section.key}`} className="pb-2 font-sans text-[0.97rem] font-semibold">
+        {t.sections[section.key]}
+      </h2>
+      <ul>
+        {section.rows
+          .filter((row) => !(example && row.key === "examples"))
+          .filter((row) => row.key !== "team" || Boolean(hub.team))
+          .map((row) => (
+            <HubLine
+              key={row.key}
+              row={row}
+              iconTone={ROW_TONE[row.key]}
+              href={link(row.href)}
+              status={statusOf(row.key, hub)}
+            />
+          ))}
+      </ul>
+    </section>
   );
 }
 
@@ -380,56 +451,31 @@ function Strength({
   next: ProfileTip | null;
   href: string | null;
 }) {
-  const radius = 22;
-  const circumference = 2 * Math.PI * radius;
   const done = percent >= 100;
-  const color = done ? "var(--color-success)" : "var(--color-primary)";
   const title = next ? t.strength(percent) : t.complete;
   const hint = next ? t.tips[next] : t.completeHint;
-  // Carte « Prochaine étape » (refonte « Nette », ADR 0250) : anneau, conseil et son bouton.
+  // « Prochaine étape » (lot 103) : anneau, conseil et un seul bouton, sur un dégradé doux.
   return (
     <section
       aria-label={t.nextStep}
-      className={`flex flex-col gap-4 rounded-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 ${done ? "bg-success-soft" : "bg-primary-soft"}`}
+      className={`flex flex-col gap-4 rounded-[1.375rem] px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${done ? "bg-success-soft" : "bg-[linear-gradient(90deg,var(--color-primary-soft),#f3efff)]"}`}
     >
       <div className="flex items-center gap-4">
-        <span className="relative flex size-14 shrink-0 items-center justify-center">
-          <svg aria-hidden="true" viewBox="0 0 56 56" className="absolute inset-0 -rotate-90">
-            <circle
-              cx="28"
-              cy="28"
-              r={radius}
-              fill="none"
-              strokeWidth="6"
-              className="stroke-surface"
-            />
-            <circle
-              cx="28"
-              cy="28"
-              r={radius}
-              fill="none"
-              strokeWidth="6"
-              strokeLinecap="round"
-              stroke={color}
-              strokeDasharray={circumference}
-              strokeDashoffset={circumference * (1 - Math.min(percent, 100) / 100)}
-            />
-          </svg>
-          <span
-            aria-hidden="true"
-            className={`font-display text-[0.8125rem] font-bold ${done ? "text-success" : "text-primary-strong"}`}
-          >
-            {percent}%
-          </span>
-        </span>
+        <Ring
+          share={Math.min(percent, 100) / 100}
+          label={`${percent}%`}
+          color={done ? "var(--color-success)" : "var(--color-primary)"}
+          size={54}
+          stroke={5}
+        />
         <span className="flex min-w-0 flex-col gap-0.5">
           {next && (
-            <span className="text-[0.8125rem] font-bold tracking-[0.04em] text-primary-strong uppercase">
+            <span className="text-xs font-bold tracking-[0.08em] text-primary-strong uppercase">
               {t.nextStep}
             </span>
           )}
           <span className="font-semibold">{title}</span>
-          <span className="text-sm text-label">{hint}</span>
+          <span className="text-[0.84rem] text-label">{hint}</span>
         </span>
       </div>
       {next && href && (
@@ -457,17 +503,25 @@ function HubLine({
   const content = (
     <>
       <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] ${iconTone}`}
+        aria-hidden="true"
+        className={`flex size-9 shrink-0 items-center justify-center rounded-[0.7rem] ${iconTone}`}
       >
         <row.icon aria-hidden="true" className="size-[18px]" />
       </span>
-      <span className="min-w-0 flex-1 font-semibold">{label}</span>
-      {status && <SheetChip tone={CHIP_TONE[status.tone]}>{status.text}</SheetChip>}
+      <span className="min-w-0 flex-1 text-[0.9rem] font-medium">{label}</span>
+      {status &&
+        (row.key === "grade" ? (
+          <span className="rounded-chip bg-[#fef3c7] px-2.5 py-1 text-xs font-bold whitespace-nowrap text-[#b45309]">
+            {status.text}
+          </span>
+        ) : (
+          <SheetChip tone={CHIP_TONE[status.tone]}>{status.text}</SheetChip>
+        ))}
     </>
   );
-  const line = "flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-5";
+  const line = "-mx-2 flex min-h-[3.25rem] items-center gap-3 rounded-xl px-2 py-2";
   return (
-    <li className="border-t border-border first:border-t-0">
+    <li className="border-t border-border">
       {href ? (
         <Link
           href={href as Route}

@@ -20,7 +20,7 @@ import {
   type PlanPage,
   type PlanTrace,
 } from "@menao/core";
-import { CheckCircle2, Layers, Ruler, Sparkles, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Layers, Ruler, Send, Sparkles, TriangleAlert } from "lucide-react";
 import { CopySnippet } from "@/components/copy-snippet";
 import { PlanDpgfEditor } from "@/components/pro/plan-dpgf-editor";
 import { PlanFinishes } from "@/components/pro/plan-finishes";
@@ -34,6 +34,7 @@ import { PlanSteps, type PlanStep } from "@/components/pro/plan-steps";
 import { QuantitiesCheck } from "@/components/pro/quantities-check";
 import { RereadPlansForm } from "@/components/pro/reread-plans-form";
 import { TenderEditor } from "@/components/pro/tender-editor";
+import { TenderHeader } from "@/components/pro/tender-header";
 import {
   Alert,
   Button,
@@ -41,7 +42,6 @@ import {
   Card,
   CardTitle,
   Field,
-  StatusBadge,
   inputClasses,
 } from "@/components/ui";
 import { env } from "@/env";
@@ -56,7 +56,6 @@ import {
   planSymbolPages,
   planSymbols,
 } from "@/lib/artisan/tenders";
-import { formatDay } from "@/lib/format";
 
 const t = fr.pro.tenders;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -176,42 +175,34 @@ export default async function TenderPage({
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <Link
-          href={"/pro/demandes/appels-offres" as Route}
-          className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          ← {t.back}
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            {(tender.client_name || tender.due_on || isPlan) && (
-              <p className="text-sm font-semibold text-muted-foreground">
-                {[
-                  tender.client_name,
-                  tender.due_on ? t.dueOn(formatDay(`${tender.due_on}T12:00:00Z`)) : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-            <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.25rem]">{tender.name}</h1>
-          </div>
-          {plan ? (
-            <span className="flex flex-wrap items-center gap-2.5">
-              <GuidePoints count={plan.points} href={verifying ? undefined : verifyHref} />
-              {/* « Demander à MENAO » (ADR 0347) : à chaque étape de l'appel d'offres. */}
-              <Link
-                href={`${base}/demander` as Route}
-                className={`${buttonClasses({ variant: "dark", block: false })} gap-2`}
-              >
-                <Sparkles aria-hidden="true" className="size-4" />
-                {t.plan.chat.open}
-              </Link>
-            </span>
-          ) : (
-            <StatusBadge tone="primary">{t.plan.planBadge}</StatusBadge>
-          )}
-        </div>
+        <TenderHeader
+          backHref="/pro/demandes/appels-offres"
+          name={tender.name}
+          clientName={tender.client_name}
+          dueOn={tender.due_on}
+          status={tender.status}
+          sourceKind={tender.source_kind}
+          actions={
+            plan ? (
+              <>
+                <GuidePoints count={plan.points} href={verifying ? undefined : verifyHref} />
+                {/* « Demander à MENAO » (ADR 0347) : à chaque étape de l'appel d'offres. */}
+                <Link
+                  href={`${base}/demander` as Route}
+                  className={`${buttonClasses({ variant: "dark", block: false })} gap-2`}
+                >
+                  <Sparkles aria-hidden="true" className="size-4" />
+                  {t.plan.chat.open}
+                </Link>
+              </>
+            ) : lines.length > 0 ? (
+              <a href="#rendre" className={`${buttonClasses({ block: false })} gap-2`}>
+                <Send aria-hidden="true" className="size-4" />
+                {t.board.handIn}
+              </a>
+            ) : null
+          }
+        />
         {plan && step && !verifying && (
           <PlanSteps
             tenderId={tender.id}

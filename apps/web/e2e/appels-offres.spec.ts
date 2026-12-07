@@ -63,6 +63,7 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
 
   await setPlan("entreprise");
   await page.reload();
+  await page.getByRole("radio", { name: /J'ai le DPGF de l'architecte/ }).click();
   await page.getByLabel("Nom du projet").fill(house);
   await page.getByLabel("Architecte ou maître d'œuvre").fill("Atelier fictif");
   await page.getByLabel("DPGF de l'architecte", { exact: true }).setInputFiles(DPGF);
@@ -109,6 +110,7 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
   await expect(page.getByRole("link", { name: new RegExp(`${house}.*Envoyé`) })).toBeVisible();
 
   // DPGF en PDF (ADR 0288) : lu par l'IA (faux serveur en CI), à vérifier, rendu en classeur MENAO.
+  await page.getByRole("radio", { name: /J'ai le DPGF de l'architecte/ }).click();
   await page.getByLabel("Nom du projet").fill(offices);
   await page
     .getByLabel("DPGF de l'architecte", { exact: true })

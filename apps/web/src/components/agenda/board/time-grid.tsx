@@ -17,17 +17,19 @@ import {
   type HoursRange,
   type Route,
 } from "@menao/core";
-import { Car, HardHat, MapPin, Palmtree } from "lucide-react";
+import { Car, MapPin, Palmtree } from "lucide-react";
 import {
   useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { STAGE_COLORS } from "@menao/ui-tokens";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda";
 import { formatClock } from "@/lib/format";
-import { kindLabel, lookOf, placeOf, titleOf } from "./look";
+import { Thumb } from "@/components/pro/live/live-kit";
+import { chantierTone, kindLabel, lookOf, placeOf, titleOf, type AgendaChantierLook } from "./look";
 
 const t = fr.pro.agenda;
 const tb = t.board;
@@ -52,6 +54,11 @@ type Drag = {
 const HATCH: CSSProperties = {
   backgroundImage:
     "repeating-linear-gradient(135deg, var(--color-background) 0 6px, var(--color-border) 6px 12px)",
+};
+/** Week-end hachuré (lot 103). */
+const WEEKEND: CSSProperties = {
+  backgroundImage:
+    "repeating-linear-gradient(135deg, rgb(17 23 40 / 0.03) 0 8px, transparent 8px 16px)",
 };
 const ABSENCE: CSSProperties = {
   backgroundImage:
@@ -93,6 +100,7 @@ export function TimeGrid({
   routes,
   lanes,
   bare = false,
+  chantiers,
 }: {
   days: readonly string[];
   hours: readonly HoursRange[];
@@ -120,8 +128,15 @@ export function TimeGrid({
   }[];
   /** Dans une carte (téléphone, F-204) : sans cadre ni en-tête du jour. */
   bare?: boolean;
+  /** Étape, métier et photo des chantiers (lot 103) : couleurs et bandes. */
+  chantiers?: Readonly<Record<string, AgendaChantierLook>>;
 }) {
-  const placed = place(items).filter((p) => days.includes(p.date));
+  // Semaine (lot 103) : un chantier de plusieurs jours n'occupe que sa bande en haut, la grille
+  // garde la place pour les rendez-vous.
+  const banded = days.length > 1 && !lanes && !bare;
+  const placed = place(items).filter(
+    (p) => days.includes(p.date) && !(banded && p.kind === "chantier" && p.chantierId),
+  );
   // Colonnes : un jour chacune, ou une personne chacune (même jour) en vue « Équipe ».
   const cols = lanes
     ? lanes.map((l) => ({ key: l.key, date: days[0] ?? "", lane: l }))
@@ -297,13 +312,11 @@ export function TimeGrid({
               className="flex min-w-0 flex-1 flex-col gap-0.5 border-l border-border px-2.5 py-2"
             >
               <span className="flex items-center gap-1.5">
-                <span
-                  className={`text-xs font-bold tracking-wide uppercase ${isToday ? "text-danger" : "text-muted-foreground"}`}
-                >
+                <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
                   {weekdayLabels[weekdayOf(date) - 1]}
                 </span>
                 <span
-                  className={`inline-flex size-7 items-center justify-center rounded-full font-display text-lg font-bold ${isToday ? "bg-danger text-white" : ""}`}
+                  className={`inline-flex size-8 items-center justify-center rounded-full font-display text-lg font-extrabold ${isToday ? "bg-foreground text-surface" : ""}`}
                 >
                   {Number(date.slice(8, 10))}
                 </span>
@@ -323,29 +336,57 @@ export function TimeGrid({
           <div
             className="relative flex-1 border-l border-border"
             style={{
-              minHeight: 8 + 28 * Math.max(1, spans.length + (absentCols.some(Boolean) ? 1 : 0)),
+              minHeight: 10 + 38 * spans.length + (absentCols.some(Boolean) ? 30 : 0) || 38,
             }}
           >
-            {spans.map((s, i) => (
-              <div
-                key={`${s.chantierId}-${s.from}`}
-                className="absolute flex h-6 items-center gap-1.5 overflow-hidden rounded-[0.4375rem] bg-success px-2.5 text-xs font-bold text-white"
-                style={{
-                  left: `calc(${(s.from / days.length) * 100}% + 4px)`,
-                  width: `calc(${((s.to - s.from + 1) / days.length) * 100}% - 8px)`,
-                  top: 5 + i * 28,
-                }}
-                title={[s.title, s.place].filter(Boolean).join(" · ")}
-              >
-                <HardHat aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="truncate">{[s.title, s.place].filter(Boolean).join(" · ")}</span>
-                {multi && (
-                  <span className="ml-auto shrink-0 font-semibold opacity-85">
-                    {tb.daysCount(s.days)}
+            {spans.map((s, i) => {
+              const look = chantiers?.[s.chantierId];
+              const tone = (look?.stage && STAGE_COLORS[look.stage]) || STAGE_COLORS.travaux;
+              // Jour montré : celui d'aujourd'hui s'il est dans la bande, sinon le premier visible.
+              const shown = items
+                .filter((it) => it.kind === "chantier" && it.chantierId === s.chantierId)
+                .map((it) => ({ it, date: parisDateTime(new Date(it.start)).date }))
+                .filter(({ date }) => days.includes(date))
+                .sort((x, y) => x.it.start.localeCompare(y.it.start));
+              const pick = (shown.find(({ date }) => date === today) ?? shown[0])?.it;
+              const day = pick?.workDay
+                ? tb.workDayLong(pick.workDay.index, pick.workDay.count)
+                : tb.daysCount(s.days);
+              const label = [s.title, s.place, day].filter(Boolean).join(" · ");
+              return (
+                <button
+                  key={`${s.chantierId}-${s.from}`}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  onClick={() => pick && onSelect(pick)}
+                  className={`absolute flex h-[2.125rem] items-center gap-2 overflow-hidden rounded-[0.625rem] pr-2.5 pl-1 text-left text-[0.8125rem] whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                    pick && selectedId === pick.id
+                      ? "shadow-raised ring-2 ring-current"
+                      : "hover:shadow-raised"
+                  }`}
+                  style={{
+                    left: `calc(${(s.from / days.length) * 100}% + 4px)`,
+                    width: `calc(${((s.to - s.from + 1) / days.length) * 100}% - 8px)`,
+                    top: 5 + i * 38,
+                    backgroundColor: tone.bg,
+                    color: tone.fg,
+                    boxShadow: `inset 3px 0 0 ${tone.fg}`,
+                  }}
+                >
+                  <Thumb
+                    url={look?.photo}
+                    trade={look?.trade}
+                    className="size-[1.625rem] rounded-lg"
+                    iconClassName="size-3.5"
+                  />
+                  <b className="truncate">{s.title}</b>
+                  <span className="truncate text-label">
+                    {[s.place, multi ? day : null].filter(Boolean).join(" · ")}
                   </span>
-                )}
-              </div>
-            ))}
+                </button>
+              );
+            })}
             {absentCols.map((a, col) =>
               a ? (
                 <div
@@ -354,7 +395,7 @@ export function TimeGrid({
                   style={{
                     left: `calc(${(col / days.length) * 100}% + 4px)`,
                     width: `calc(${(1 / days.length) * 100}% - 8px)`,
-                    top: 5 + spans.length * 28,
+                    top: 5 + spans.length * 38,
                   }}
                 >
                   <Palmtree aria-hidden="true" className="size-3.5 shrink-0" />
@@ -406,6 +447,19 @@ export function TimeGrid({
                 backgroundPositionY: `${yOf(Math.ceil(span.start / 60) * 60)}px`,
               }}
             >
+              {date === today && multi && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-primary/[0.05]"
+                />
+              )}
+              {weekdayOf(date) >= 6 && multi && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={WEEKEND}
+                />
+              )}
               {/* Horaires de travail en clair. */}
               {ranges.map((r) => (
                 <div
@@ -454,6 +508,7 @@ export function TimeGrid({
               {dayItems.map(({ item, column, columns: n }) => {
                 const isDragged = drag?.item.id === item.id;
                 const look = lookOf(item);
+                const tone = chantierTone(item, chantiers);
                 const Icon = look.icon;
                 const top = yOf(item.startMinutes);
                 const h = Math.max(yOf(item.endMinutes) - top - 2, 20);
@@ -491,6 +546,9 @@ export function TimeGrid({
                       left: `calc(${(column / n) * 100}% + 3px)`,
                       width: `calc(${100 / n}% - 6px)`,
                       ...(item.kind === "occupe" ? HATCH : {}),
+                      ...(tone
+                        ? { backgroundColor: tone.bg, color: tone.fg, borderLeftColor: tone.fg }
+                        : {}),
                     }}
                   >
                     <span className="flex min-w-0 items-center gap-1 font-bold">

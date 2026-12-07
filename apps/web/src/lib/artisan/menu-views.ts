@@ -14,14 +14,12 @@ import { formatProfileDay } from "@/components/artisan-profile/profile-view";
 import type { PublicProfileScreen } from "@/components/artisan-profile/public-profile-screen";
 import type { GradeScreen } from "@/components/pro/grade/grade-screen";
 import type { ReviewsScreen } from "@/components/pro/reviews-screen";
-import type { MenaoScoreCard } from "@/components/pro/score/menao-score-card";
 import type { SecretaryView } from "@/components/pro/secretary-view";
 import type { WebPresence } from "@/components/pro/web-presence";
 import type { PublicReview } from "@/components/review/review-list";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { agendaBoardData, agendaContext, artisanHours } from "@/lib/artisan/agenda";
-import { myMenaoScore } from "@/lib/artisan/score";
 import { artisanActivity, requireProSpace, requireTeamPermission } from "@/lib/artisan/space";
 import { parseArtisanProfile, publicUrl } from "@/lib/project/artisans";
 
@@ -224,7 +222,7 @@ export async function loadStorefrontProfileView(): Promise<StorefrontProfileView
 /** « Mes avis » (F-28) : tous les avis reçus, le score détaillé, le titre de chaque chantier. */
 export type ReviewsView = Pick<
   ComponentProps<typeof ReviewsScreen>,
-  "reviews" | "score" | "chantierTitles"
+  "reviews" | "score" | "chantierTitles" | "chantierPhotos"
 >;
 
 export async function loadReviewsView(): Promise<ReviewsView> {
@@ -245,24 +243,42 @@ export async function loadReviewsView(): Promise<ReviewsView> {
       .maybeSingle(),
     artisanActivity(),
   ]);
+  // Lot 103 (ADR 0445) : la dernière photo de chaque chantier noté, en vignette sur sa carte
+  // (bucket privé, URL signées d'une heure).
+  const reviewed = new Set((rows ?? []).map((r) => r.chantier_id));
+  const paths = [
+    ...new Set(
+      chantiers.flatMap((c) => (reviewed.has(c.chantier_id) && c.photo_path ? [c.photo_path] : [])),
+    ),
+  ];
+  const { data: signed } = paths.length
+    ? await supabase.storage.from("chantier-photos").createSignedUrls(paths, 3600)
+    : { data: [] };
+  const byPath = new Map(
+    (signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])),
+  );
   return {
     reviews: rows ?? [],
     score,
     chantierTitles: Object.fromEntries(chantiers.map((c) => [c.chantier_id, c.title])),
+    chantierPhotos: Object.fromEntries(
+      chantiers.flatMap((c) => {
+        const url = c.photo_path ? byPath.get(c.photo_path) : undefined;
+        return url ? [[c.chantier_id, url]] : [];
+      }),
+    ),
   };
 }
 
 /** « Mon grade MENAO » (F-24) ; `error` : progression illisible. */
 export type GradeView =
   | { kind: "error" }
-  | ({ kind: "grade" } & Pick<ComponentProps<typeof GradeScreen>, "grade" | "delivery"> & {
-        score: ComponentProps<typeof MenaoScoreCard>["score"] | null;
-      });
+  | ({ kind: "grade" } & Pick<ComponentProps<typeof GradeScreen>, "grade" | "delivery">);
 
 export async function loadGradeView(): Promise<GradeView> {
   const { supabase, artisanId, firstName } = await requireTeamPermission("storefront");
   const { data: claims } = await supabase.auth.getClaims();
-  const [{ data }, { data: artisan }, { data: profile }, score] = await Promise.all([
+  const [{ data }, { data: artisan }, { data: profile }] = await Promise.all([
     supabase.rpc("artisan_grade"),
     supabase
       .from("artisans")
@@ -274,14 +290,12 @@ export async function loadGradeView(): Promise<GradeView> {
       .select("phone")
       .eq("user_id", claims?.claims.sub ?? "")
       .maybeSingle(),
-    myMenaoScore(supabase),
   ]);
   const grade = parseGrade(data);
   if (!grade) return { kind: "error" };
   return {
     kind: "grade",
     grade,
-    score: score ?? null,
     delivery: {
       firstName,
       address: artisan?.adresse_ligne ?? "",

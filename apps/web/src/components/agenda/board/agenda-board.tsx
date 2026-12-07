@@ -47,7 +47,7 @@ import {
 import { ItemEditor, type EditorOpen } from "./item-editor";
 import { ItemPanel } from "./item-panel";
 import { ListView } from "./list-view";
-import { LAYERS, layerOf, type Layer } from "./look";
+import { LAYERS, layerOf, type AgendaChantierLook, type Layer } from "./look";
 import { MobileDay } from "./mobile-day";
 import { MonthView } from "./month-view";
 import { NavLink, useAgendaNavigate } from "./nav";
@@ -136,6 +136,7 @@ export function AgendaBoard({
   requests,
   chantiers,
   chantierInfo,
+  chantierLooks,
   monthStats,
   availability,
   canEdit,
@@ -157,6 +158,8 @@ export function AgendaBoard({
   requests: AgendaChoice[];
   chantiers: AgendaChoice[];
   chantierInfo: Record<string, AgendaChantierInfo>;
+  /** Étape, métier et photo des chantiers (lot 103) : couleurs et bandes de la semaine. */
+  chantierLooks?: Record<string, AgendaChantierLook>;
   monthStats: MonthStats | null;
   availability: AvailabilityStatus;
   /** Patron et chef d'équipe (ADR 0241) ; l'ouvrier voit, en lecture. */
@@ -455,6 +458,7 @@ export function AgendaBoard({
       onMove={onMove}
       weekdayLabels={t.weekdaysShort}
       routes={routes}
+      chantiers={chantierLooks}
       lanes={gridDays.length === 1 && !bare ? lanes : undefined}
       bare={bare}
     />

@@ -19,25 +19,43 @@ const t = fr.pro.onboarding.plans.secretary;
  * Appel d'essai de la secrétaire. `compact` : bouton plein « L'essayer » de la carte de la
  * secrétaire (refonte « Nette », ADR 0249), au lieu du bouton avec sa précision.
  */
-export function SecretaryTestCall({ compact = false }: { compact?: boolean }) {
+export function SecretaryTestCall({
+  compact = false,
+  soft,
+}: {
+  compact?: boolean;
+  /** Bouton blanc avec ce texte (lot 103 : carte « Entendre Manon »). */
+  soft?: string;
+}) {
   return (
     <VoiceCall
       assistant="secretary"
       session={prepareSecretaryCall}
       labels={{ start: t.testStart, hint: t.testHint, live: t.live, speaking: t.speaking }}
       trigger={
-        compact
+        soft
           ? (start) => (
               <button
                 type="button"
                 onClick={start}
-                className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
               >
                 <Play aria-hidden="true" className="size-4" />
-                {t.testTitle}
+                {soft}
               </button>
             )
-          : undefined
+          : compact
+            ? (start) => (
+                <button
+                  type="button"
+                  onClick={start}
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  <Play aria-hidden="true" className="size-4" />
+                  {t.testTitle}
+                </button>
+              )
+            : undefined
       }
     />
   );

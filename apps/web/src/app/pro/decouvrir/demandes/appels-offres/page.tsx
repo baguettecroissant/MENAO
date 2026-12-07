@@ -1,4 +1,4 @@
-import { exampleTenders } from "@menao/core";
+import { exampleTenders, tenderCardProgress } from "@menao/core";
 import type { Metadata } from "next";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { TenderList } from "@/components/pro/tender-list";
@@ -15,10 +15,22 @@ export const metadata: Metadata = { title: `${t.title} — MENAO` };
  */
 export default async function ExampleTendersPage() {
   await requireExampleViewer();
-  const { tenders } = exampleTenders();
+  const { tenders, lines } = exampleTenders();
+  // Lot 103 (ADR 0445) : le premier dossier montre son avancement et son total, comme en vrai.
+  const progress = tenderCardProgress(
+    lines.map((l) => ({
+      kind: l.kind,
+      lot: l.lot,
+      designation: l.designation,
+      quantityMilli: l.quantity_milli,
+      architectQuantityMilli: l.architect_quantity_milli,
+      unitPriceHtCents: l.unit_price_ht_cents,
+    })),
+    1000,
+  );
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
             {fr.pro.onboarding.requests.title}
@@ -27,7 +39,7 @@ export default async function ExampleTendersPage() {
         </div>
         <RequestsTabs current="appels" base={EXAMPLES_BASE} />
         <TenderList
-          tenders={tenders}
+          tenders={tenders.map((tender, i) => (i === 0 ? { ...tender, progress } : tender))}
           base={EXAMPLES_BASE}
           example
           openable={tenders.slice(0, 1).map((tender) => tender.id)}

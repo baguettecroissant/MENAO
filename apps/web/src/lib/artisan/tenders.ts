@@ -1,5 +1,12 @@
 import "server-only";
-import { parseAiAgents, SYMBOL_KINDS, type PlanSymbol } from "@menao/core";
+import {
+  parseAiAgents,
+  SYMBOL_KINDS,
+  tenderCardProgress,
+  type PlanSymbol,
+  type TenderLineAmounts,
+  type TenderLotLine,
+} from "@menao/core";
 import type { createClient } from "@/lib/supabase/server";
 import type { PlanFileLink } from "@/components/pro/plan-viewer";
 
@@ -18,16 +25,47 @@ export type TenderRow = {
   due_on: string | null;
   status: string;
   created_at: string;
+  /** Lot 103 (ADR 0445) : origine du DPGF, avancement et total HT, pour les cartes de la liste. */
+  source_kind?: "xlsx" | "pdf" | "plan" | null;
+  progress?: { posts: number; priced: number; totalHtCents: number; lots: string[] };
 };
 
 /** Appels d'offres de l'entreprise, les plus récents d'abord (lecture : RLS). */
 export async function listTenders(supabase: Client): Promise<TenderRow[]> {
   const { data } = await supabase
     .from("tenders")
-    .select("id, name, client_name, due_on, status, created_at")
+    .select("id, name, client_name, due_on, status, created_at, source_kind, vat_rate_bp")
     .order("created_at", { ascending: false })
     .limit(100);
-  return (data ?? []) as TenderRow[];
+  const rows = (data ?? []) as (TenderRow & { vat_rate_bp: number })[];
+  if (rows.length === 0) return [];
+  // Lignes des dossiers listés (lecture : RLS) pour l'avancement, le total et les lots de chaque carte.
+  const { data: lines } = await supabase
+    .from("tender_lines")
+    .select("tender_id, kind, lot, designation, quantity_milli, unit_price_ht_cents")
+    .in(
+      "tender_id",
+      rows.map((r) => r.id),
+    )
+    .order("position")
+    .limit(20000);
+  const byTender = new Map<string, (TenderLineAmounts & TenderLotLine)[]>();
+  for (const l of lines ?? []) {
+    const list = byTender.get(l.tender_id) ?? [];
+    list.push({
+      kind: l.kind === "titre" ? "titre" : "poste",
+      lot: l.lot,
+      designation: l.designation,
+      quantityMilli: l.quantity_milli,
+      architectQuantityMilli: null,
+      unitPriceHtCents: l.unit_price_ht_cents,
+    });
+    byTender.set(l.tender_id, list);
+  }
+  return rows.map(({ vat_rate_bp, ...r }) => ({
+    ...r,
+    progress: tenderCardProgress(byTender.get(r.id) ?? [], vat_rate_bp),
+  }));
 }
 
 export type TenderLine = {

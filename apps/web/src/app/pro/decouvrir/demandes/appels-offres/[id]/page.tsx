@@ -1,12 +1,11 @@
 import { exampleTenders } from "@menao/core";
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExampleBadge } from "@/components/pro/examples";
 import { TenderEditor } from "@/components/pro/tender-editor";
+import { TenderHeader } from "@/components/pro/tender-header";
 import { fr } from "@/i18n/fr";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
-import { formatDay } from "@/lib/format";
 
 const t = fr.pro.tenders;
 
@@ -27,27 +26,16 @@ export default async function ExampleTenderPage({
   if (!tender || tender.id !== id) notFound();
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <Link
-          href={`${EXAMPLES_BASE}/demandes/appels-offres` as Route}
-          className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          ← {t.back}
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-semibold text-muted-foreground">
-              {[
-                tender.client_name,
-                tender.due_on ? t.dueOn(formatDay(`${tender.due_on}T12:00:00Z`)) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.25rem]">{tender.name}</h1>
-          </div>
-          <ExampleBadge />
-        </div>
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+        <TenderHeader
+          backHref={`${EXAMPLES_BASE}/demandes/appels-offres`}
+          name={tender.name}
+          clientName={tender.client_name}
+          dueOn={tender.due_on}
+          status={tender.status}
+          sourceKind="xlsx"
+          actions={<ExampleBadge />}
+        />
         <TenderEditor
           tenderId={tender.id}
           lines={lines}

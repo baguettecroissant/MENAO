@@ -5670,7 +5670,7 @@ export const fr = {
       title: "Mon niveau",
       subtitle: "Vos objectifs, vos badges et vos récompenses.",
       xp: (xp: number, next: number | null) =>
-        next === null ? `${xp}\u00a0XP` : `${xp} / ${next}\u00a0XP`,
+        next === null ? `${xp}\u00a0points` : `${xp} / ${next}\u00a0points`,
       level: (n: number) => `Niv. ${n}`,
       levelLong: (n: number) => `Niveau ${n}`,
       yourLevel: "Votre niveau",
@@ -5689,7 +5689,20 @@ export const fr = {
       noObjective: "Tous vos objectifs sont atteints. Bravo\u00a0!",
       achievedTitle: "Objectifs atteints",
       achievedOn: (date: string) => `Objectif atteint le ${date}`,
-      xpGain: (xp: number) => `+${xp}\u00a0XP`,
+      xpGain: (xp: number) => `+${xp}\u00a0pts`,
+      // Lot 103 (F-247, ADR 0445) : bandeau doré, paliers, objectifs en cartes, badges en grille.
+      board: {
+        points: (n: number) => `${n.toLocaleString("fr-FR")}\u00a0points`,
+        toNext: (n: number, level: number) =>
+          `Encore ${n.toLocaleString("fr-FR")}\u00a0points pour le niveau ${level}`,
+        levelsLabel: "Paliers des niveaux",
+        threshold: (n: number) => `${n.toLocaleString("fr-FR")}\u00a0pts`,
+        rewardOf: (level: number) => `Récompense du niveau ${level}`,
+        unlockedAt: (level: number) => `Débloquée au niveau ${level}`,
+        howTitle: "Comment gagner des points",
+        badgesTitle: "Mes badges",
+        badgesCount: (earned: number, total: number) => `${earned} sur ${total}`,
+      },
       progress: (done: number, target: number) => `${done}/${target}`,
       badgesToEarn: "Badges MENAO à obtenir",
       badgesEarned: "Badges MENAO obtenus",
@@ -5846,6 +5859,12 @@ export const fr = {
         referral: {
           hint: "Votre confrère scanne ce code pour créer son compte MENAO, votre code déjà rempli. Ou il saisit le code à l'inscription.",
           orCode: "ou le code",
+        },
+        whatsApp: "WhatsApp",
+        invite: {
+          title: "Parrainer un confrère",
+          hint: "Il s'inscrit avec votre lien",
+          action: "Inviter",
         },
         fullscreen: {
           referral: "Rejoignez MENAO",
@@ -6194,6 +6213,7 @@ export const fr = {
         allDay: "Journée",
         workDay: (index: number, count: number) => `J${index}/${count}`,
         daysCount: (n: number) => (n === 1 ? "1 jour" : `${n} jours`),
+        workDayLong: (index: number, count: number) => `jour ${index} sur ${count}`,
         absent: "Absent",
         now: "Maintenant",
         freeSlot: "Cliquer ou glisser pour ajouter",
@@ -6619,6 +6639,7 @@ export const fr = {
         save: "Enregistrer",
         saved: "Choix enregistré.",
         badgeTitle: "Badge pour votre site",
+        badgeShow: "Voir le code",
         badgeLead:
           "Collez ce code sur votre site : le badge renvoie vers votre fiche et se met à jour tout seul.",
         badgeVerified:
@@ -6713,6 +6734,34 @@ export const fr = {
       },
       tipDone: "Fait",
       previewStrip: "Aperçu : votre fiche telle que la voient les particuliers",
+      // Lot 103 (F-247, ADR 0445) : la fiche en grand, modifiable sur l'aperçu, et le Score MENAO.
+      board: {
+        completion: "Fiche complète",
+        score: "Score MENAO",
+        scoreValue: (n: number) => `${n} / 100`,
+        scoreHint: "votre place dans les résultats",
+        noScore: "calculé dès votre fiche en ligne",
+        view: "Voir ma fiche",
+        share: "Partager ma fiche",
+        shared: "Lien copié",
+        bannerEdit: "Bandeau : une de vos réalisations",
+        bannerAdd: "Ajouter des réalisations",
+        presentationEdit: "Modifier",
+        presentationShort: (n: number) =>
+          `Présentation trop courte : ${n} caractère${n > 1 ? "s" : ""} sur 300 conseillés`,
+        presentationEmpty:
+          "Pas encore de présentation : quelques lignes sur vous, vos spécialités et votre secteur.",
+        zone: "Zone",
+        zoneEdit: "Modifier ma zone",
+        respondsIn: "Répond en",
+        photos: (n: number) => `Réalisations · ${n} photo${n > 1 ? "s" : ""}`,
+        addPhotos: "Ajouter",
+        reviewsLine: (n: number) => `${n} avis vérifié${n > 1 ? "s" : ""}`,
+        stepsLeft: (n: number) =>
+          n === 0 ? "Fiche complète" : n === 1 ? "Encore 1 étape" : `Encore ${n} étapes`,
+        stepsLead: "Une fiche complète reçoit plus de demandes",
+        scoreHow: "Comment est-il calculé ?",
+      },
     },
     reviews: {
       title: "Mes avis",
@@ -6760,6 +6809,15 @@ export const fr = {
       noneUnanswered: "Aucun avis n'attend votre réponse.",
       filterLow: "4 étoiles ou moins",
       noneLow: "Aucun avis à 4 étoiles ou moins.",
+      // Lot 103 (F-247, ADR 0445) : avis en cartes, chantier en vignette, critères en barres.
+      received: "Chantier réceptionné",
+      short: {
+        quality: "Qualité",
+        delays: "Délais",
+        communication: "Communication",
+        cleanliness: "Propreté",
+      } as Record<string, string>,
+      valueForMoney: (value: string) => `Qualité/prix : ${value}`,
     },
     appointment: {
       // Accepter en un toucher (ADR 0222) : créneaux proposés au client, qui en choisit un.
@@ -6919,6 +6977,7 @@ export const fr = {
       replyLabel: "Votre réponse publique",
       replyHint: "Une seule réponse possible, visible sur votre fiche MENAO sous l'avis.",
       replySubmit: "Publier ma réponse",
+      replyPlaceholder: (name: string) => `Répondre à ${name}, une seule fois, en public…`,
       replySent: "Réponse publiée sur votre fiche.",
       yourReply: "Votre réponse",
       yourClientFallback: "votre client",
@@ -7704,6 +7763,25 @@ export const fr = {
       settingsLink: "Réglages",
       rdvTaken: (when: string) => `Rendez-vous pris : ${when}`,
       toCallBack: "Message à rappeler",
+      // Lot 103 (F-247, ADR 0445) : messages en cartes, la secrétaire à droite.
+      board: {
+        generic: "votre secrétaire",
+        tryName: (name: string) => `Essayer ${name}`,
+        canDo: (name: string) => `Ce que ${name} sait faire`,
+        edit: "Modifier",
+        displayName: "Nom affiché",
+        instructions: "Vos consignes",
+        hearTitle: (name: string) => `Entendre ${name}`,
+        hearHint: "Appelez-la depuis le site, comme un client",
+        tryShort: "Essayer",
+        minutesLeft: "Minutes restantes",
+        minutesValue: (n: number) => `${n}\u00a0min`,
+        minutesOf: (total: number) => `sur ${total} ce mois-ci`,
+        rdvTag: "Rendez-vous pris",
+        callBackTag: "À rappeler",
+        visitAdded: (duration: string) => `visite de ${duration} ajoutée à votre agenda`,
+        messagesLabel: "Messages de la secrétaire",
+      },
       notIncluded: {
         title: "Une secrétaire qui répond pour vous",
         text: "Elle décroche quand vous êtes sur un chantier, prend un rendez-vous dans votre agenda ou un message, et vous le transmet tout de suite. Incluse dans les formules Premium et Ultimate.",
@@ -9569,6 +9647,71 @@ export const fr = {
       } as Record<string, string>,
       listLabel: "Vos appels d'offres",
       empty: "Aucun appel d'offres pour l'instant.",
+      // Lot 103 (F-247, ADR 0445) : dossiers en cartes, chiffres et filtres de la liste.
+      board: {
+        figuresLabel: "Vos appels d'offres en chiffres",
+        toSubmit: "à rendre",
+        nextDue: "avant la prochaine remise",
+        noNextDue: "aucune remise prévue",
+        won: (won: number, submitted: number) => `${won} sur ${submitted}`,
+        wonLabel: "dossiers rendus retenus",
+        filtersLabel: "Filtrer les appels d'offres",
+        all: "Tous",
+        filters: {
+          en_cours: "En cours",
+          envoye: "Envoyés",
+          retenu: "Retenus",
+          perdu: "Non retenus",
+        } as Record<string, string>,
+        days: (n: number) => `${n} j`,
+        daysLabel: (n: number) =>
+          n <= 0 ? "Remise aujourd'hui" : n === 1 ? "Remise demain" : `Remise dans ${n} jours`,
+        late: "Date de remise passée",
+        source: { xlsx: "DPGF Excel", pdf: "DPGF PDF", plan: "Depuis les plans" } as Record<
+          string,
+          string
+        >,
+        progress: (priced: number, posts: number) =>
+          `${priced} poste${priced > 1 ? "s" : ""} chiffré${priced > 1 ? "s" : ""} sur ${posts}`,
+        noPosts: "DPGF pas encore lu",
+        totalHt: "Total HT",
+        dueShort: (date: string) => `Remise le ${date}`,
+        sent: "En attente de l'architecte",
+        toQuote: "Passer en devis",
+        lost: "Dossier clos",
+        none: "Aucun dossier dans ce filtre.",
+        // En-tête de la fiche : « remise le 16 décembre, dans 9 jours ».
+        dueLeft: (n: number) =>
+          n < 0 ? "date passée" : n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${n} jours`,
+        handIn: "Rendre le DPGF",
+        // Fiche d'un appel d'offres : bandeau, lots, filtres et barre du bas.
+        sheet: {
+          progress: "Avancement",
+          progressValue: (priced: number, posts: number) => `${priced} / ${posts}`,
+          progressHint: "postes chiffrés",
+          lotsLabel: "Lots",
+          allLots: "Tous les lots",
+          lotPriced: (priced: number, posts: number) => `${priced} sur ${posts} chiffrés`,
+          lotPosts: (n: number) => `${n} poste${n > 1 ? "s" : ""}`,
+          filtersLabel: "Filtrer les postes",
+          all: "Tous",
+          toPrice: "À chiffrer",
+          gaps: "Écarts",
+          none: "Aucun poste dans ce filtre.",
+          subtotal: "Sous-total HT",
+          totalHt: (value: string) => `${value} HT`,
+          missing: (toPrice: number, gaps: number) =>
+            [
+              toPrice > 0
+                ? `${toPrice} poste${toPrice > 1 ? "s" : ""} à chiffrer`
+                : "tout est chiffré",
+              gaps > 0 ? `${gaps} écart${gaps > 1 ? "s" : ""}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+        },
+      },
+      newChoose: "Choisissez ce que l'architecte vous a envoyé : le formulaire s'ouvre ici.",
       columns: { project: "Projet", status: "Suivi", due: "Remise", total: "Total HT" },
       dueOn: (date: string) => `remise le ${date}`,
       status: {
