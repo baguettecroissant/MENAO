@@ -1,4 +1,9 @@
-import { RECAP_HOURS, type EmailPreferences, type RecapPreferences } from "@menao/core";
+import {
+  RECAP_HOURS,
+  notificationGroups,
+  type EmailPreferences,
+  type RecapPreferences,
+} from "@menao/core";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import {
@@ -27,7 +32,7 @@ import { CheckRow, IconSquare } from "@/components/pro/tools-kit";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import { env } from "@/lib/env";
-import { formatAgo, isParisToday } from "@/lib/format";
+import { formatAgo } from "@/lib/format";
 import { appRouteForSitePath } from "@/lib/links";
 import {
   loadEmailPreferences,
@@ -37,6 +42,7 @@ import {
   saveEmailPreferences,
   saveRecapPreferences,
   type NotificationItem,
+  type NotificationPage,
 } from "@/lib/notifications";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
@@ -91,37 +97,96 @@ function iconOf(type: string): { icon: LucideIcon; tone: FicheTone } {
 /**
  * Centre de notifications (F-41), comme sur le site : mêmes textes que les e-mails, non lues
  * signalées pendant la visite (toutes sont marquées lues à l'affichage), préférences d'e-mail.
- * Refonte « Nette » (lot 13, maquette « NotificationsApp ») : groupes « Aujourd'hui » et
- * « Plus tôt » en cartes, carré d'icône coloré, titre en gras et point bleu si non lue.
+ * Refonte « Nette » (lot 13, maquette « NotificationsApp ») : groupes en cartes, carré d'icône
+ * coloré, titre en gras et point bleu si non lue. Par pages, comme le site (ADR 0441) : les 20
+ * plus récentes, rangées en « Aujourd'hui », « Hier », « Cette semaine » et « Plus tôt », puis
+ * « Afficher les notifications plus anciennes » ajoute les 20 suivantes.
  */
 export function NotificationCenter() {
   const { refresh } = useUnread();
   const artisan = useSession().space === "artisan";
-  const [items, reload] = useFocusData(loadNotifications);
+  const [first, reload] = useFocusData(loadNotifications);
+  // Pages plus anciennes chargées à la demande ; gardées au retour sur l'écran, oubliées quand
+  // on tire la liste vers le bas.
+  const [older, setOlder] = useState<NotificationPage | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
 
   useEffect(() => {
-    if (items) markNotificationsRead().then(refresh);
-  }, [items, refresh]);
+    if (first) markNotificationsRead().then(refresh);
+  }, [first, refresh]);
 
-  if (items === undefined) return <FicheSkeleton title={t.title} />;
+  const refreshAll = useCallback(async () => {
+    setOlder(null);
+    setMoreFailed(false);
+    await reload();
+  }, [reload]);
+
+  if (first === undefined) return <FicheSkeleton title={t.title} />;
+  const items = first
+    ? [
+        ...first.items,
+        ...(older?.items ?? []).filter((item) => !first.items.some((f) => f.id === item.id)),
+      ]
+    : [];
+  const next = older ? older.next : (first?.next ?? null);
+
+  async function loadMore() {
+    if (!next || loadingMore) return;
+    setMoreFailed(false);
+    setLoadingMore(true);
+    const page = await loadNotifications(next);
+    setLoadingMore(false);
+    if (!page) {
+      setMoreFailed(true);
+      return;
+    }
+    setOlder((current) => ({
+      items: [...(current?.items ?? []), ...page.items],
+      next: page.next,
+    }));
+  }
+
   const now = new Date();
-  const today = items?.filter((item) => isParisToday(item.createdAt, now)) ?? [];
-  const earlier = items?.filter((item) => !isParisToday(item.createdAt, now)) ?? [];
+  const groups = notificationGroups(items, now);
   return (
-    <FicheScreen title={t.title} onRefresh={reload}>
+    <FicheScreen title={t.title} onRefresh={refreshAll}>
       <Text style={styles.lead}>{t.subtitle}</Text>
-      {items === null ? (
+      {first === null ? (
         <Notice tone="error">{t.error}</Notice>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !next ? (
         <EmptyState illustration="notifications">{t.empty}</EmptyState>
       ) : (
         <>
-          {today.length > 0 ? (
-            <NotificationGroup title={t.today} items={today} now={now} artisan={artisan} />
+          {(
+            [
+              [t.today, groups.today],
+              [t.yesterday, groups.yesterday],
+              [t.week, groups.week],
+              [t.earlier, groups.earlier],
+            ] as const
+          ).map(([title, list]) =>
+            list.length > 0 ? (
+              <NotificationGroup
+                key={title}
+                title={title}
+                items={list}
+                now={now}
+                artisan={artisan}
+              />
+            ) : null,
+          )}
+          {next ? (
+            <FicheButton
+              label={loadingMore ? t.loadingMore : t.more}
+              variant="secondary"
+              onPress={loadMore}
+              loading={loadingMore}
+            />
+          ) : older ? (
+            <Text style={styles.allShown}>{t.allShown}</Text>
           ) : null}
-          {earlier.length > 0 ? (
-            <NotificationGroup title={t.earlier} items={earlier} now={now} artisan={artisan} />
-          ) : null}
+          {moreFailed ? <Notice tone="error">{t.moreError}</Notice> : null}
         </>
       )}
       <RecapPreferencesCard />
@@ -325,6 +390,12 @@ const styles = StyleSheet.create({
     marginTop: 6,
     backgroundColor: colors.primary,
     flexShrink: 0,
+  },
+  allShown: {
+    textAlign: "center",
+    fontFamily: font.regular,
+    fontSize: 14,
+    color: colors["muted-foreground"],
   },
   prefsIntro: {
     fontFamily: font.regular,

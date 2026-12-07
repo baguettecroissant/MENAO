@@ -21,15 +21,32 @@ export type NotificationItem = {
   unread: boolean;
 };
 
+/** Notifications chargées à la fois (ADR 0441) : la suite s'affiche à la demande. */
+export const NOTIFICATIONS_PAGE = 20;
+
+/** Repère de la page suivante : date et identifiant de la dernière notification reçue. */
+export type NotificationCursor = { before: string; beforeId: string };
+
+export type NotificationPage = { items: NotificationItem[]; next: NotificationCursor | null };
+
 /**
  * Centre de notifications (F-41), avec les mêmes textes que les e-mails (`@menao/emails`) :
- * objet, aperçu et lien vers la page concernée.
+ * objet, aperçu et lien vers la page concernée. Par pages de 20, comme le site (ADR 0441) :
+ * sans repère, les plus récentes ; avec, celles d'avant. null si la base ne répond pas.
  */
-export async function loadNotifications(): Promise<NotificationItem[] | null> {
-  const { data, error } = await supabase.rpc("my_notifications", { p_limit: 50 });
+export async function loadNotifications(
+  cursor: NotificationCursor | null = null,
+): Promise<NotificationPage | null> {
+  const { data, error } = await supabase.rpc("my_notifications", {
+    p_limit: NOTIFICATIONS_PAGE + 1,
+    ...(cursor ? { p_before: cursor.before, p_before_id: cursor.beforeId } : {}),
+  });
   if (error) return null;
-  // Paiement de l'abonnement : jamais dans l'application (règle 10).
-  return (data ?? [])
+  const rows = (data ?? []).slice(0, NOTIFICATIONS_PAGE);
+  const last = rows.at(-1);
+  // Paiement de l'abonnement : jamais dans l'application (règle 10). Le repère suit la dernière
+  // ligne reçue, même masquée, pour ne rien sauter.
+  const items = rows
     .filter((n) => !WEB_ONLY_NOTIFICATIONS.includes(n.type))
     .map((n) => {
       const content = notificationContent(
@@ -47,6 +64,13 @@ export async function loadNotifications(): Promise<NotificationItem[] | null> {
         unread: n.read_at === null,
       };
     });
+  return {
+    items,
+    next:
+      (data ?? []).length > NOTIFICATIONS_PAGE && last
+        ? { before: last.created_at, beforeId: last.notification_id }
+        : null,
+  };
 }
 
 /** Centre affiché : toutes les notifications sont marquées lues (elles restent signalées à l'écran). */
