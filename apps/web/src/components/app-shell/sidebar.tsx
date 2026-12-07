@@ -82,6 +82,7 @@ export function SidebarContent({
   onToggle?: () => void;
 }) {
   const pathname = usePathname();
+  const sections = navFor(space, role, teamPosition);
   return (
     <div className="flex h-full flex-col">
       <div
@@ -140,33 +141,56 @@ export function SidebarContent({
             {!collapsed && COMMERCIAL_SIGNUP.label}
           </Link>
         )}
-        {navFor(space, role, teamPosition).map((section, index) => (
-          <div key={section.label ?? index} className="mb-4 last:mb-0">
-            {section.label &&
-              (collapsed ? (
-                index > 0 && <hr className="mx-3 mb-3 border-border" />
-              ) : (
-                <p className="px-3 pb-2 text-xs font-bold tracking-[0.08em] text-muted-foreground uppercase">
-                  {section.label}
-                </p>
-              ))}
-            <ul className="flex flex-col gap-1">
-              {section.items.map((item) => (
-                <li key={item.href}>
-                  <NavLink
-                    item={item}
-                    active={isActive(item, pathname)}
-                    count={item.badge ? (badges[item.badge] ?? 0) : 0}
-                    collapsed={collapsed}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {sections
+          .filter((section) => !section.footer)
+          .map((section, index) => (
+            <div key={section.label ?? index} className="mb-4 last:mb-0">
+              {section.label &&
+                (collapsed ? (
+                  index > 0 && <hr className="mx-3 mb-3 border-border" />
+                ) : (
+                  <p className="px-3 pb-2 text-xs font-bold tracking-[0.08em] text-muted-foreground uppercase">
+                    {section.label}
+                  </p>
+                ))}
+              <ul className="flex flex-col gap-1">
+                {section.items.map((item) => (
+                  <li key={item.href}>
+                    <NavLink
+                      item={item}
+                      active={isActive(item, pathname)}
+                      count={item.badge ? (badges[item.badge] ?? 0) : 0}
+                      collapsed={collapsed}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
       </nav>
 
       {visibility && !collapsed && <VisibilityCard visibility={visibility} />}
+
+      {/* Bas du menu (lot 104, ADR 0447) : « Mon entreprise », au-dessus des notifications. */}
+      {sections
+        .filter((section) => section.footer)
+        .map((section, index) => (
+          <ul
+            key={section.label ?? `bas-${index}`}
+            className="flex shrink-0 flex-col gap-1 px-2.5 pb-1"
+          >
+            {section.items.map((item) => (
+              <li key={item.href}>
+                <NavLink
+                  item={item}
+                  active={isActive(item, pathname)}
+                  count={item.badge ? (badges[item.badge] ?? 0) : 0}
+                  collapsed={collapsed}
+                />
+              </li>
+            ))}
+          </ul>
+        ))}
 
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2.5">
         {onToggle && <NotificationBell variant="sidebar" collapsed={collapsed} />}
@@ -338,7 +362,8 @@ function VisibilityCard({ visibility }: { visibility: Visibility }) {
       >
         <span className="flex items-center gap-2">
           <Eye aria-hidden="true" className="size-4 shrink-0" />
-          {t.visibility.visible}
+          {/* « Disponible · fiche visible » (lot 104) ; « Fiche visible » si dispo plus tard. */}
+          {availability?.kind === "a_partir_du" ? t.visibility.visibleShort : t.visibility.visible}
         </span>
         {availability?.kind === "a_partir_du" && (
           <span className="flex items-center gap-2 font-normal text-foreground/75">

@@ -4,13 +4,14 @@ import {
   accountantPeriodRange,
   accountantRangeLabel,
   nextAccountantSendLabel,
+  teamCan,
   teamIncluded,
   teamMemberName,
   teamSeatsLeft,
   type AccountantPeriod,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CircleAlert, CircleCheck, Mail } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, Eye, Mail } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -67,14 +68,14 @@ const initials = (name: string) =>
     .toUpperCase();
 
 /**
- * « Mon équipe » du patron (F-89, ADR 0240), depuis « Mon profil » : places de la formule (patron
+ * « Mon équipe » du patron (F-89, ADR 0240), depuis « Mon entreprise » (ADR 0447) : places de la formule (patron
  * compris), membres et leur état, invitation par e-mail. Formule Base : « Avec Premium et
  * Ultimate ».
  */
 export function TeamScreen() {
   const t = fr.pro.team;
   const { data } = useQuery(teamQuery);
-  useReplace(data?.kind === "none" ? "/pro/mon-profil" : null);
+  useReplace(data?.kind === "none" ? "/pro/entreprise" : null);
   if (!data || data.kind === "none") return <PageLoading />;
   const { team, you } = data;
   const percent =
@@ -217,6 +218,7 @@ export function TeamScreen() {
  */
 export function HelpScreen() {
   const t = fr.pro.helpCenter;
+  const { teamPosition } = useProSpace();
   // Refonte « Nette » (ADR 0253) : l'assistant à gauche, le contact à droite.
   return (
     <main className="flex-1">
@@ -253,6 +255,17 @@ export function HelpScreen() {
                 </Link>
               </div>
             </section>
+            {/* Données d'exemple à tout moment (ADR 0190), rangées ici depuis le lot 104
+                (ADR 0447) : le patron seulement, comme avant dans « Mon profil ». */}
+            {teamCan(teamPosition, "storefront") && (
+              <Link
+                href="/pro/decouvrir"
+                className="inline-flex items-center gap-2 self-start rounded-md px-1 text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              >
+                <Eye aria-hidden="true" className="size-4" />
+                {fr.pro.hub.rows.examples}
+              </Link>
+            )}
           </div>
         </div>
       </div>

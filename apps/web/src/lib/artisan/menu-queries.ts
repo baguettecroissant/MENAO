@@ -7,12 +7,13 @@ import { LIBRARY_KEY } from "./library-queries";
 import {
   refreshAgendaFrame,
   refreshGradeView,
+  refreshCompanyView,
   refreshReviewsView,
   refreshSecretaryView,
+  refreshShareView,
   refreshStorefrontProfileView,
   type MenuViewName,
 } from "./menu-views-actions";
-import { PROFILE_HUB_KEY } from "./profile-hub-queries";
 import { fetchRequestsData, requestsKey, type RequestsSpace } from "./requests-data";
 import { ACCOUNTANT_KEY, AVAILABILITY_KEY, TEAM_KEY, TENDERS_KEY } from "./space-queries";
 
@@ -74,6 +75,12 @@ export const REVIEWS_KEY = [...STOREFRONT_KEY, "avis"] as const;
 export const reviewsQuery = { queryKey: REVIEWS_KEY, queryFn: () => refreshReviewsView() };
 export const GRADE_KEY = [...STOREFRONT_KEY, "grade"] as const;
 export const gradeQuery = { queryKey: GRADE_KEY, queryFn: () => refreshGradeView() };
+export const SHARE_KEY = [...STOREFRONT_KEY, "partager"] as const;
+export const shareQuery = { queryKey: SHARE_KEY, queryFn: () => refreshShareView() };
+
+/** « Mon entreprise » (lot 104, ADR 0447), à la place de « Mon profil ». */
+export const COMPANY_KEY = [...PRO_KEY, "entreprise"] as const;
+export const companyQuery = { queryKey: COMPANY_KEY, queryFn: () => refreshCompanyView() };
 
 /** Clé de cache de chaque vue lue d'avance en une fois (`refreshMenuViews`). */
 export const MENU_VIEW_KEYS: Record<MenuViewName, readonly string[]> = {
@@ -82,8 +89,9 @@ export const MENU_VIEW_KEYS: Record<MenuViewName, readonly string[]> = {
   fiche: STOREFRONT_PROFILE_KEY,
   avis: REVIEWS_KEY,
   grade: GRADE_KEY,
+  partager: SHARE_KEY,
   bibliotheque: LIBRARY_KEY,
-  profil: PROFILE_HUB_KEY,
+  entreprise: COMPANY_KEY,
   equipe: TEAM_KEY,
   comptable: ACCOUNTANT_KEY,
   disponibilites: AVAILABILITY_KEY,

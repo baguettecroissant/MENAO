@@ -63,7 +63,7 @@ const messages = () => import("./messages-screen");
 const secretary = () => import("./secretary-screen");
 const storefront = () => import("./storefront-screens");
 const money = () => import("./money-screens");
-const profile = () => import("./profile-screen");
+const company = () => import("./company-screen");
 const chantier = () => import("./chantier-screen");
 const fiches = () => import("./fiche-screens");
 const quoteEditor = () => import("./quote-editor-screen");
@@ -170,12 +170,22 @@ export const SCREENS: readonly ScreenDef[] = [
     load: storefront,
     view: "grade",
   },
+  // Onglet « Partager » de Ma vitrine (lot 104, ADR 0447).
   {
-    path: "/pro/mon-profil",
-    title: titled(fr.pro.hub.title),
-    Screen: lazy(() => profile().then((m) => ({ default: m.ProfileScreen }))),
-    load: profile,
-    view: "profil",
+    path: "/pro/partager",
+    title: titled(fr.pro.space.storefront),
+    permission: "storefront",
+    Screen: lazy(() => storefront().then((m) => ({ default: m.ShareScreen }))),
+    load: storefront,
+    view: "partager",
+  },
+  // « Mon entreprise » remplace « Mon profil » (lot 104, ADR 0447).
+  {
+    path: "/pro/entreprise",
+    title: titled(fr.pro.company.title),
+    Screen: lazy(() => company().then((m) => ({ default: m.CompanyScreen }))),
+    load: company,
+    view: "entreprise",
   },
   {
     path: "/pro/argent",
@@ -244,13 +254,6 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => money().then((m) => ({ default: m.LibraryScreen }))),
     load: money,
     view: "bibliotheque",
-  },
-  {
-    path: "/pro/suivi",
-    title: titled(fr.pro.moneyOverview.title),
-    permission: "money",
-    Screen: lazy(() => money().then((m) => ({ default: m.MoneyOverviewScreen }))),
-    load: money,
   },
   {
     path: "/pro/paiements",

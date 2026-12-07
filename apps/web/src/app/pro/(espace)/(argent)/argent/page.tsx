@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { fetchMoneyEnsemble, moneyEnsembleKey } from "@/lib/artisan/money-data";
+import {
+  fetchMoneyEnsemble,
+  fetchMoneyOverview,
+  moneyEnsembleKey,
+  moneyOverviewKey,
+} from "@/lib/artisan/money-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { Seed } from "@/lib/query/seed";
 
 export const metadata: Metadata = { title: `${fr.proLive.money.title} — MENAO` };
 
 /**
- * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444), premier onglet de la rubrique. L'écran
+ * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444 ; lot 104, ADR 0447), premier onglet. L'écran
  * est affiché par le navigateur (ADR 0413) ; le serveur vérifie le droit et envoie les données.
  */
 export default async function MoneyEnsemblePage() {
   const { supabase, artisanId } = await requireTeamPermission("money");
   return (
-    <Seed queryKey={moneyEnsembleKey(artisanId)} seed={fetchMoneyEnsemble(supabase, artisanId)} />
+    <>
+      <Seed queryKey={moneyEnsembleKey(artisanId)} seed={fetchMoneyEnsemble(supabase, artisanId)} />
+      {/* À encaisser et relances, venus de l'ancien onglet « Suivi » (lot 104, ADR 0447). */}
+      <Seed queryKey={moneyOverviewKey} seed={fetchMoneyOverview(supabase)} />
+    </>
   );
 }

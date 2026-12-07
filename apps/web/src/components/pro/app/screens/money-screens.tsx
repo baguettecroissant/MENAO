@@ -3,7 +3,7 @@
 import { parseExpenseFilter, parisToday, teamCan } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ExpenseList } from "@/components/pro/expense-list";
 import { InvoiceList } from "@/components/pro/invoice-list";
@@ -11,7 +11,7 @@ import { LibraryView } from "@/components/pro/library-view";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import { MoneyEnsembleView } from "@/components/pro/live/money-ensemble-view";
 import { PaymentMoment } from "@/components/pro/live/payment-moment";
-import { MoneyOverviewView } from "@/components/pro/money-overview-view";
+import { MoneyFollowUp } from "@/components/pro/money-follow-up";
 import { PaymentDefaultsForm } from "@/components/pro/payment-defaults-form";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
@@ -48,16 +48,10 @@ const LIVE: readonly LiveTable[] = [{ table: "chantier_events" }];
  * remplacent ensuite celles du cache.
  */
 function MoneyFrame({ children }: { children: ReactNode }) {
-  const [supabase] = useState(createClient);
-  // « Suivi » seulement si la formule le comprend (ADR 0237) ; rarement modifié.
-  const { data: advanced } = useQuery({
-    queryKey: advancedAccountingKey,
-    queryFn: () => fetchAdvancedAccounting(supabase),
-    staleTime: 10 * 60_000,
-  });
+  const { teamPosition } = useProSpace();
   return (
     <>
-      <SectionTabs section="argent" hidden={advanced ? [] : ["suivi"]} />
+      <SectionTabs section="argent" accounting={teamCan(teamPosition, "accounting")} />
       {children}
     </>
   );
@@ -66,6 +60,8 @@ function MoneyFrame({ children }: { children: ReactNode }) {
 /**
  * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444) : le mois, ce qui est à venir, la marge,
  * les devis récents et le chiffre d'affaires ; carte « Paiement reçu » quand un paiement arrive.
+ * Lot 104 (ADR 0447) : l'ancien onglet « Suivi » y vient, avec ce qui reste à encaisser et les
+ * relances automatiques, quand la formule comprend l'agent comptable avancé (ADR 0237).
  */
 export function MoneyEnsembleScreen() {
   const { artisanId } = useProSpace();
@@ -76,13 +72,25 @@ export function MoneyEnsembleScreen() {
     queryKey: moneyEnsembleKey(artisanId),
     queryFn: () => fetchMoneyEnsemble(supabase, artisanId),
   });
+  const { data: advanced } = useQuery({
+    queryKey: advancedAccountingKey,
+    queryFn: () => fetchAdvancedAccounting(supabase),
+    staleTime: 10 * 60_000,
+  });
+  const { data: overview } = useQuery({
+    queryKey: moneyOverviewKey,
+    queryFn: () => fetchMoneyOverview(supabase),
+    enabled: advanced === true,
+  });
   useLiveRefresh("argent", artisanId, LIVE, MONEY_KEY);
   const model = data ? moneyEnsembleModel(data, now, params.get("annee")) : null;
   return (
     <MoneyFrame>
       {model ? (
         <>
-          <MoneyEnsembleView model={model} />
+          <MoneyEnsembleView model={model}>
+            {overview?.included && <MoneyFollowUp overview={overview} now={now} />}
+          </MoneyEnsembleView>
           <PaymentMoment artisanId={artisanId} payment={model.lastPayment} />
         </>
       ) : isError ? (
@@ -167,29 +175,9 @@ export function ExpensesScreen() {
   );
 }
 
-/** « Suivi » de la rubrique Argent (F-87, ADR 0237 ; maquette du lot 37). */
-export function MoneyOverviewScreen() {
-  const [supabase] = useState(createClient);
-  const [now] = useState(() => new Date());
-  const { data: overview, isSuccess } = useQuery({
-    queryKey: moneyOverviewKey,
-    queryFn: () => fetchMoneyOverview(supabase),
-  });
-  const excluded = isSuccess && !overview?.included;
-  useEffect(() => {
-    // Hors formule : retour aux devis, comme le faisait la page.
-    if (excluded) window.history.replaceState(null, "", "/pro/devis");
-  }, [excluded]);
-  return (
-    <MoneyFrame>
-      {overview?.included ? <MoneyOverviewView overview={overview} now={now} /> : <PageLoading />}
-    </MoneyFrame>
-  );
-}
-
 /**
- * Argent › « Mes paiements » (F-146, maquette lot 40) : échéancier par défaut proposé à chaque
- * devis.
+ * Argent › Réglages › « Échéancier » (F-146, maquette lot 40) : échéancier par défaut proposé à
+ * chaque devis.
  */
 export function PaymentsScreen() {
   const { artisanId } = useProSpace();

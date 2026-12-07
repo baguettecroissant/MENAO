@@ -65,7 +65,8 @@ test("fiche publique : l'artisan la retire de Google, puis l'y remet", async ({ 
   // Google passe en « noindex, follow » (ses liens restent suivis).
   const robots = page.locator('meta[name="robots"]');
   const setGoogle = async (on: boolean) => {
-    await page.goto("/pro/profil");
+    // Onglet « Partager » de Ma vitrine (lot 104, ADR 0447).
+    await page.goto("/pro/partager");
     const section = page.getByRole("region", { name: "Votre fiche sur internet" });
     await expect(section.getByLabel("Adresse de votre fiche")).toHaveValue(
       /\/artisans\/plomberie-dispo-exemple$/,

@@ -1,6 +1,7 @@
 import { Receipt } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { RevenueCard } from "@/components/pro/dashboard-activity";
 import { fr } from "@/i18n/fr";
 import type { moneyEnsembleModel, RecentQuoteState } from "@/lib/artisan/money-ensemble-model";
@@ -36,7 +37,16 @@ type Model = ReturnType<typeof moneyEnsembleModel>;
  * entier et ses barres, ce qui est à venir, en attente de signature ou à réclamer, la marge du mois,
  * les devis récents, puis le chiffre d'affaires de l'année (déplacé depuis l'accueil).
  */
-export function MoneyEnsembleView({ model, base = "/pro" }: { model: Model; base?: string }) {
+export function MoneyEnsembleView({
+  model,
+  base = "/pro",
+  children,
+}: {
+  model: Model;
+  base?: string;
+  /** Sous la vue d'ensemble : le suivi (à encaisser, relances), selon la formule (ADR 0447). */
+  children?: ReactNode;
+}) {
   const { ensemble, figures, quoteCounts, recentQuotes, revenue } = model;
   const month = formatMonthName(ensemble.month);
   const previous = formatMonthName(ensemble.previousMonth);
@@ -264,6 +274,7 @@ export function MoneyEnsembleView({ model, base = "/pro" }: { model: Model; base
             },
           ]}
         />
+        {children}
       </div>
     </main>
   );

@@ -910,7 +910,7 @@ describe("contenu des notifications (F-41)", () => {
       expect(c.subject).toBe("Plomberie Fictive a rejoint MENAO");
       const all = [c.subject, c.preview, ...c.paragraphs].join(" ");
       expect(all).not.toMatch(/abonnement|mois offert/i);
-      expect(c.cta.url).toBe("https://menao.example/pro/mon-profil#parrainage");
+      expect(c.cta.url).toBe("https://menao.example/pro/partager?onglet=parrainage");
     });
   });
 
@@ -1417,7 +1417,7 @@ describe("synthèse du mois de l'agent comptable (ADR 0237)", () => {
     expect(c.paragraphs).toContain(`Encaissé : ${eur(123400)}.`);
     expect(c.paragraphs).toContain(`Devis signés : 2, pour ${eur(450000)}.`);
     expect(c.paragraphs).toContain(`À encaisser aujourd'hui : 1 paiement, pour ${eur(70000)}.`);
-    expect(c.cta.url).toBe("https://menao.example/pro/suivi");
+    expect(c.cta.url).toBe("https://menao.example/pro/argent");
   });
 
   it("mois sans activité : formulations neutres", () => {

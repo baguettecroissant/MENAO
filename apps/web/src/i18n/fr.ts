@@ -5066,8 +5066,6 @@ export const fr = {
       activity: "Activité",
       profile: "Profil",
       account: "Mon compte",
-      // Rubrique « Mon profil » de l'espace pro, sous les autres (ADR 0188).
-      proAccount: "Compte",
       tools: "Pilotage",
       // Back-office par pôle (ADR 0133), rangé en six sections (ADR 0283).
       verification: "Vérification",
@@ -5083,7 +5081,8 @@ export const fr = {
     toDo: (n: number) => (n === 1 ? "1 élément à traiter" : `${n} éléments à traiter`),
     badge: (n: number) => (n > 99 ? "99+" : String(n)),
     visibility: {
-      visible: "Profil visible",
+      visible: "Disponible · fiche visible",
+      visibleShort: "Fiche visible",
       visibleText: "Les particuliers de votre zone peuvent vous envoyer leurs demandes.",
       hidden: "Profil masqué",
       hiddenText: "Pour apparaître dans les recherches, il reste :",
@@ -5760,6 +5759,8 @@ export const fr = {
       reviews: "Avis",
       publicProfile: "Ma fiche",
       myProfile: "Mon profil",
+      // Lot B (lot 104, ADR 0447) : « Mon profil » devient « Mon entreprise », en bas du menu.
+      myCompany: "Mon entreprise",
       quotes: "Devis",
       messages: "Messages",
       file: "Mon dossier",
@@ -5776,14 +5777,35 @@ export const fr = {
         devis: "Devis",
         factures: "Factures",
         depenses: "Dépenses",
-        bibliotheque: "Bibliothèque",
-        suivi: "Suivi",
       },
-      moneyIntro: "Vos devis, factures, dépenses et vos prix, au même endroit.",
-      // Lot 40 (F-146) : réglage de l'échéancier par défaut, depuis l'en-tête d'Argent.
-      // Lot A (ADR 0446) : « Mes paiements » se lisait « l'argent reçu » ; c'est l'échéancier.
-      moneyAction: { label: "Mon échéancier", slug: "paiements" },
-      storefrontTabs: { profil: "Ma fiche", avis: "Avis", grade: "Mon niveau" },
+      moneyIntro: "Vos encaissements, vos devis, vos factures et vos dépenses.",
+      // Lot B (lot 104, ADR 0447) : un seul bouton « Réglages » pour l'échéancier (lot 40), les
+      // réglages de devis et l'envoi au comptable, rangés avant à trois endroits.
+      moneySettings: {
+        label: "Réglages",
+        items: [
+          {
+            slug: "paiements",
+            label: "Échéancier",
+            hint: "Proposé à chaque devis, modifiable devis par devis",
+          },
+          { slug: "devis/reglages", label: "Devis", hint: "Brouillon, prix, TVA et présentation" },
+          {
+            slug: "comptable",
+            label: "Comptable",
+            hint: "Factures et dépenses envoyées à votre comptable",
+          },
+        ],
+      },
+      moneyAddExpense: { label: "Ajouter une dépense", slug: "depenses/nouvelle" },
+      // La bibliothèque quitte les onglets : elle s'ouvre depuis les devis.
+      library: "Mes ouvrages",
+      storefrontTabs: {
+        profil: "Ma fiche",
+        avis: "Avis",
+        grade: "Mon niveau",
+        partager: "Partager",
+      },
       storefrontIntro: "Ce que voient les particuliers quand ils vous cherchent.",
     },
     /** Exemples de l'espace (ADR 0184) : données fictives, en lecture seule. */
@@ -6007,6 +6029,66 @@ export const fr = {
         team: (used: number, seats: number) => `${used} sur ${seats}`,
         teamNotIncluded: "Premium et Ultimate",
       },
+    },
+    /** « Mon entreprise » (lot 104, ADR 0447), à la place de « Mon profil ». */
+    company: {
+      title: "Mon entreprise",
+      intro: "Votre entreprise en règle, vos paiements, votre formule et votre équipe.",
+      changeLogo: "Changer le logo",
+      addLogo: "Ajouter mon logo",
+      siret: (siret: string) => `SIRET ${siret}`,
+      verified: "Entreprise vérifiée",
+      insured: "Décennale et RC Pro à jour",
+      plan: (name: string) => `Formule ${name}`,
+      activity: {
+        title: "Mon activité",
+        hint: "Ce qui décide des demandes que vous recevez",
+      },
+      compliance: {
+        title: "Dossier et conformité",
+        hint: "Vérifié par l'équipe MENAO, surveillé à chaque échéance",
+        until: (date: string) => `Jusqu'au ${date}`,
+        expiresIn: (days: number) =>
+          days < 0 ? "Expiré" : `Expire dans ${days} jour${days > 1 ? "s" : ""}`,
+        verified: "Vérifié",
+        inReview: "En vérification",
+        refused: "Refusé",
+        missing: "À déposer",
+        registry: "Vérifiée au registre",
+        names: {
+          kbis: "Kbis",
+          decennale: "Décennale",
+          rc_pro: "RC Pro",
+          identite: "Pièce d'identité",
+          urssaf: "Attestation URSSAF ou MSA",
+        } as Record<string, string>,
+      },
+      money: {
+        title: "Être payé",
+        hint: "L'argent des chantiers va directement sur votre compte",
+        online: "Paiement en ligne",
+        onlineHint: "Compte Stripe à votre nom",
+        settings: "Réglages de l'argent",
+        settingsHint: "Échéancier, devis et comptable : dans Argent",
+      },
+      planCard: {
+        title: "Ma formule",
+        none: "Aucune formule choisie pour l'instant.",
+        choose: "Choisir ma formule",
+        see: "Voir les formules",
+        price: (euros: string) => `${euros} € HT par mois`,
+      },
+      teamCard: {
+        invite: "Inviter un membre",
+      },
+    },
+    /** Ma vitrine › « Partager » (lot 104, ADR 0447) : se faire connaître, au même endroit. */
+    share: {
+      title: "Partager",
+      cardsTitle: "Mes cartes de visite",
+      cardsText: "Le QR code de votre fiche sur des cartes à imprimer, pour chaque client.",
+      cardsAction: "Choisir un modèle",
+      unavailable: "Le partage s'ouvre quand votre fiche est visible des particuliers.",
     },
     dashboard: {
       title: "Tableau de bord",
@@ -6607,7 +6689,7 @@ export const fr = {
       screenTitle: "Ou montrez-la à l'écran",
       screenText:
         "Dans l'application, Mon profil puis Carte de visite : votre client scanne le QR code avec son téléphone.",
-      back: "Mon profil",
+      back: "Partager",
       unavailable: "Vos cartes seront disponibles quand votre fiche sera visible des particuliers.",
       qrAlt: "QR code de votre fiche MENAO",
       scan: "Mes réalisations et mes avis vérifiés",
@@ -7080,7 +7162,7 @@ export const fr = {
         validityHint:
           "Écrite sur le devis : « Valable jusqu'au … ». Passé cette date, le client ne peut plus signer. Vous pouvez la changer à l'envoi.",
         scheduleTitle: "Échéancier de paiement",
-        scheduleSource: "Réglé dans Argent › Mon échéancier",
+        scheduleSource: "Réglé dans Argent › Réglages › Échéancier",
         scheduleLink: "Modifier",
         noteTitle: "Note en bas de vos devis",
         optional: "Facultatif",
@@ -11013,7 +11095,7 @@ export const fr = {
             },
             {
               q: "Comment fixer l'acompte demandé au client ?",
-              a: "Dans Argent, le bouton « Mon échéancier » règle votre échéancier par défaut : acompte à la signature (0 % pour un devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception. À l'envoi de chaque devis, vous gardez cet échéancier ou vous le personnalisez. MENAO propose 30 % d'acompte par défaut. Au-delà de 30 %, MENAO conseille au client de ne pas verser plus de 30 % avant le début des travaux, sans rien bloquer.",
+              a: "Dans Argent, le bouton « Réglages » puis « Échéancier » règle votre échéancier par défaut : acompte à la signature (0 % pour un devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception. À l'envoi de chaque devis, vous gardez cet échéancier ou vous le personnalisez. MENAO propose 30 % d'acompte par défaut. Au-delà de 30 %, MENAO conseille au client de ne pas verser plus de 30 % avant le début des travaux, sans rien bloquer.",
             },
             {
               q: "Comment mon client signe-t-il le devis, et combien de temps est-il valable ?",
@@ -11185,7 +11267,7 @@ export const fr = {
             },
             {
               q: "Comment joindre l'équipe MENAO ?",
-              a: "Depuis « Aide et contact » dans « Mon profil », ou par le formulaire de contact du site : l'équipe MENAO répond sous 7 jours. Sur les pages Pro, vous pouvez aussi demander à être rappelé.",
+              a: "Depuis « Aide et support » en bas du menu de votre espace (« Aide et contact » dans l'application), ou par le formulaire de contact du site : l'équipe MENAO répond sous 7 jours. Sur les pages Pro, vous pouvez aussi demander à être rappelé.",
             },
           ],
         },

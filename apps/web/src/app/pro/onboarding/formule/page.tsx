@@ -1,14 +1,12 @@
 import { GuideStepBar } from "@/components/pro/guide-step-bar";
 import {
   annualPriceCents,
-  parisDay,
   parseAiAgents,
   parseClientReminders,
   parseLaunchOffer,
   planChoiceOpen,
   planMonthlyRequests,
   strikePriceCents,
-  subscriptionTermSummary,
 } from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
@@ -22,14 +20,13 @@ import { ClientRemindersCard } from "@/components/pro/client-reminders-card";
 import { Alert, Card, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
+import { civilDay as civil, subscriptionStatus } from "@/lib/artisan/plan-status";
 import { ManageSubscription, PlanCheckout } from "./plan-forms";
 import { PaymentsSoonCard } from "@/components/site/launch-notice";
 import { paymentsOpen } from "@/lib/launch";
 
 const t = fr.pro.onboarding.plans;
 const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
-/** Jour civil (AAAA-MM-JJ) écrit en toutes lettres. */
-const civil = (d: string) => day.format(new Date(`${d}T12:00:00Z`));
 const euros = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
 /**
@@ -92,32 +89,8 @@ async function PlanStepContent({ searchParams }: PageProps<"/pro/onboarding/form
         ? await supabase.rpc("my_client_reminders")
         : { data: null };
     const remindersState = reminders ? parseClientReminders(reminders) : null;
-    const status = subscription.status as keyof typeof t.status;
-    // Engagement d'un an (ADR 0383) : les dates qui comptent, calculées dans le cœur.
-    const term = subscriptionTermSummary({
-      engaged: Boolean(subscription.engagement_version),
-      status: subscription.status,
-      trialEnd: subscription.trial_end,
-      goLiveAt: subscription.essai_demarre_le,
-      stopLastDay: subscription.arret_effet_le,
-      today: parisDay(new Date()),
-    });
-    const label =
-      term.phase === "awaitingGoLive"
-        ? t.term.awaitingStatus
-        : term.phase === "trial"
-          ? t.term.trialStatus(civil(term.trialLastDay))
-          : status === "trialing"
-            ? t.status.trialing(
-                subscription.trial_end ? day.format(new Date(subscription.trial_end)) : "—",
-              )
-            : status === "active"
-              ? t.status.active(
-                  subscription.current_period_end
-                    ? day.format(new Date(subscription.current_period_end))
-                    : "—",
-                )
-              : t.status[status];
+    // État et dates d'engagement (ADR 0383), partagés avec « Mon entreprise » (ADR 0447).
+    const { status, term, label } = subscriptionStatus(subscription);
     const termRows: [string, string][] =
       term.phase === "awaitingGoLive"
         ? [[t.term.engagementRow, t.term.awaitingEngagement]]

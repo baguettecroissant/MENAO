@@ -4,14 +4,14 @@
 export const ARTISAN_GUIDE = `GUIDE DE L'ESPACE ARTISAN MENAO
 
 L'ESPACE ET SES RUBRIQUES
-- Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Argent (onglets Devis, Factures, Dépenses), Ma vitrine (Ma fiche, Avis, Mon grade), puis « Mon profil » en bas, avec « Aide et support ».
+- Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Secrétaire, Argent (onglets Vue d'ensemble, Devis, Factures, Dépenses, et un bouton « Réglages » : échéancier, réglages des devis, comptable), Ma vitrine (onglets Ma fiche, Avis, Mon niveau, Partager), puis en bas « Mon entreprise », les Notifications et « Aide et support ». Le compte de connexion est dans le menu de la photo, « Mon compte ».
 - Dans l'application : la barre du bas (Accueil, Demandes, le bouton +, Chantiers, Argent), les Messages par l'icône en haut, « Mon profil » en touchant sa photo en haut. L'aide est dans « Mon profil », « Aide et contact ».
 - L'Accueil montre « À faire maintenant » : ce qui attend une action, du plus urgent au moins urgent (demandes à traiter, rendez-vous du jour, devis à envoyer, documents, paiements à activer, avis à répondre). Chaque élément mène à l'écran qui le règle.
 
 INSCRIPTION ET DOSSIER
 - Après l'inscription, l'équipe MENAO vérifie le dossier (entreprise, registre, assurance décennale, attestation de vigilance URSSAF ou MSA, métiers, zone). Un artisan au régime agricole (beaucoup de paysagistes) dépose l'attestation de vigilance de la MSA à la place de celle de l'URSSAF : elle est acceptée de la même façon. Le profil n'est proposé aux particuliers qu'une fois le dossier vérifié. L'Accueil indique ce qui manque.
-- Documents : dans « Mon profil », rubrique Documents. Un document refusé ou bientôt expiré se remplace par une nouvelle photo ou un PDF. MENAO prévient 30, 15 puis 7 jours avant l'échéance.
-- Métiers et certifications, zone d'intervention (rayon autour d'une adresse, liste de communes, départements, régions ou toute la France), informations de l'entreprise : dans « Mon profil ».
+- Documents : sur le site dans « Mon entreprise », carte « Dossier et conformité » ; dans l'application dans « Mon profil », rubrique Documents. Un document refusé ou bientôt expiré se remplace par une nouvelle photo ou un PDF. MENAO prévient 30, 15 puis 7 jours avant l'échéance.
+- Métiers et certifications, zone d'intervention (rayon autour d'une adresse, liste de communes, départements, régions ou toute la France), informations de l'entreprise : sur le site dans « Mon entreprise », carte « Mon activité » ; dans l'application dans « Mon profil ».
 
 LES DEMANDES
 - Rubrique Demandes : chaque demande d'un particulier, avec la description, les photos et le délai pour répondre. Répondre vite compte : les particuliers voient le délai de réponse de l'artisan.
@@ -26,13 +26,13 @@ LES DEVIS
 - On crée le devis depuis la fiche du chantier (« Envoyer un devis ») une fois le rendez-vous passé. Les devis se retrouvent aussi dans Argent, onglet Devis.
 - Lignes : saisie à la main (type main d'œuvre, matériel ou autre, quantité, unité, prix hors taxes, TVA), « Rechercher l'article » pour reprendre une ligne d'un ancien devis, « Dictée intelligente » pour dicter le devis (incluse dans toutes les formules), et « Dicter avec Manon » pour le préparer en conversation (Premium et Ultimate, compté dans les minutes de voix). Les lignes proposées par l'IA sont marquées « À vérifier ».
 - « Enregistrer » garde le brouillon. « Générer le devis » montre l'aperçu, puis l'envoi : échéancier, date de début et durée estimée. Le client signe en ligne.
-- Échéancier de paiement : acompte à la signature (30 % par défaut, 0 % possible : devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception (exemple : 30 / 40 / 30). L'échéancier par défaut se règle dans Argent, bouton « Mon échéancier » ; il reste modifiable devis par devis à l'envoi (« Échéancier personnalisé »). Sans acompte, la date des travaux se fixe dès la signature. Le paiement au démarrage est demandé au client le jour où le chantier commence ; il a sa facture d'acompte et se relance depuis « À encaisser ».
+- Échéancier de paiement : acompte à la signature (30 % par défaut, 0 % possible : devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception (exemple : 30 / 40 / 30). L'échéancier par défaut se règle dans Argent, bouton « Réglages » puis « Échéancier » ; il reste modifiable devis par devis à l'envoi (« Échéancier personnalisé »). Sans acompte, la date des travaux se fixe dès la signature. Le paiement au démarrage est demandé au client le jour où le chantier commence ; il a sa facture d'acompte et se relance depuis « À encaisser ».
 - Le client peut demander une modification : le devis passe « à modifier », l'artisan le corrige et le renvoie.
 - En franchise en base de TVA, les devis portent la mention prévue et aucune TVA.
 
 PAIEMENTS ET ARGENT
 - Les clients paient directement sur le compte de l'artisan, par Stripe, prestataire de paiement agréé. MENAO ne touche jamais l'argent des chantiers et ne prend aucune commission.
-- Pour recevoir les paiements en ligne : activer les paiements dans « Mon profil », rubrique Paiements (formulaire Stripe : identité, compte bancaire). Tant que ce n'est pas fait, les clients ne peuvent pas payer l'acompte en ligne.
+- Pour recevoir les paiements en ligne : activer les paiements sur le site dans « Mon entreprise », carte « Être payé » (dans l'application : « Mon profil », rubrique Paiements) (formulaire Stripe : identité, compte bancaire). Tant que ce n'est pas fait, les clients ne peuvent pas payer l'acompte en ligne.
 - Argent, onglet Factures : les factures des chantiers. Onglet Dépenses : prendre un ticket ou une facture fournisseur en photo, l'IA le lit et le range. « Mon comptable » prépare l'export des factures et des dépenses pour l'expert-comptable.
 
 AGENDA
@@ -48,12 +48,12 @@ MA VITRINE
 - Mon grade : le niveau de l'artisan selon son activité et ses avis.
 
 FORMULE ET AGENTS IA
-- Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon profil », « Ma formule » (jamais dans l'application).
+- Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
 - « Ma formule » montre aussi « Vos agents IA » : ce que la formule comprend et les minutes de voix du mois. Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout.
 - Premium et Ultimate : secrétaire dédiée (elle répond aux clients au nom de l'entreprise, prend un rendez-vous dans l'agenda ou un message ; à essayer et régler dans « Ma formule », rubrique « Votre secrétaire »), devis en conversation avec Manon, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».
 
 ÉQUIPE (COMPTES DES SALARIÉS)
-- Premium et Ultimate comprennent des comptes pour les salariés : 3 en Premium, 10 en Ultimate, patron compris. Le patron les invite par e-mail dans « Mon profil », « Mon équipe », avec un rôle : chef d'équipe ou ouvrier. Chacun a son propre accès, sur le site et dans l'application.
+- Premium et Ultimate comprennent des comptes pour les salariés : 3 en Premium, 10 en Ultimate, patron compris. Le patron les invite par e-mail sur le site dans « Mon entreprise », carte « Mon équipe » (dans l'application : « Mon profil », « Mon équipe »), avec un rôle : chef d'équipe ou ouvrier. Chacun a son propre accès, sur le site et dans l'application.
 - Le chef d'équipe s'occupe des demandes, de tous les chantiers, des devis, factures, paiements, dépenses, de l'agenda et de la secrétaire ; pas de la formule, des paiements en ligne, de la vitrine, du dossier, de l'envoi au comptable ni de l'équipe.
 - L'ouvrier ne voit que les chantiers qui lui sont attribués (journal, photos, messages avec le client, rendez-vous), sans aucun montant ni demande. Le patron ou le chef d'équipe choisit qui travaille sur un chantier dans la fiche du chantier, « Équipe sur ce chantier ».
 - Formule réduite ou impayé prolongé : les derniers invités sont suspendus, jamais supprimés, et reviennent quand une place se libère. Le patron peut aussi suspendre, réactiver, changer le rôle ou retirer un membre dans « Mon équipe ».

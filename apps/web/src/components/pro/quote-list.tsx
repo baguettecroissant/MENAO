@@ -1,5 +1,5 @@
 import { quoteFigures } from "@menao/core";
-import { FileText, Settings2 } from "lucide-react";
+import { FileText, Layers } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
@@ -97,12 +97,14 @@ export function QuoteList({
           title={t.list.title}
           level={2}
           actions={
+            // Lot 104 (ADR 0447) : la bibliothèque s'ouvre depuis les devis ; les réglages de
+            // devis sont dans le bouton « Réglages » d'Argent.
             <Link
-              href={`${base}/devis/reglages` as Route}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline"
+              href={`${base}/bibliotheque` as Route}
+              className="inline-flex min-h-10 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
             >
-              <Settings2 aria-hidden="true" className="size-4" />
-              {fr.pro.quoteSettings.link}
+              <Layers aria-hidden="true" className="size-4" />
+              {fr.pro.space.library}
             </Link>
           }
         />

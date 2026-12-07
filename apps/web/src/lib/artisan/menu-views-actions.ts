@@ -9,7 +9,8 @@ import {
   loadSecretaryView,
   loadStorefrontProfileView,
 } from "./menu-views";
-import { loadProfileHubView } from "./profile-hub-view";
+import { loadShareView } from "./share-view";
+import { loadCompanyView } from "./company-view";
 import { requireProSpace } from "./space";
 import {
   loadAccountantView,
@@ -42,6 +43,16 @@ export async function refreshGradeView() {
   return loadGradeView();
 }
 
+/** Ma vitrine › « Partager » (lot 104, ADR 0447). */
+export async function refreshShareView() {
+  return loadShareView();
+}
+
+/** « Mon entreprise » (lot 104, ADR 0447). */
+export async function refreshCompanyView() {
+  return loadCompanyView();
+}
+
 /** Vues lues d'avance en une fois, par nom, avec le droit que chacune demande. */
 const VIEW_PERMISSIONS = {
   agenda: null,
@@ -49,8 +60,9 @@ const VIEW_PERMISSIONS = {
   fiche: "storefront",
   avis: "storefront",
   grade: "storefront",
+  partager: "storefront",
   bibliotheque: "money",
-  profil: null,
+  entreprise: null,
   // Lot C (ADR 0416) : lues quand leur lien est à l'écran.
   equipe: "team",
   comptable: "accounting",
@@ -66,11 +78,12 @@ const LOADERS = {
   fiche: loadStorefrontProfileView,
   avis: loadReviewsView,
   grade: loadGradeView,
+  partager: loadShareView,
   bibliotheque: async () => {
     const { supabase, artisanId } = await requireProSpace();
     return loadLibraryPageView(supabase, artisanId);
   },
-  profil: loadProfileHubView,
+  entreprise: loadCompanyView,
   equipe: loadTeamView,
   comptable: loadAccountantView,
   disponibilites: loadAvailabilityView,

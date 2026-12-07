@@ -128,7 +128,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
         title: t.todo.cadeau,
         detail: t.todo.cadeauHint,
         accessory: t.todo.choose,
-        href: "/pro/mon-profil#cadeau",
+        href: "/pro/entreprise",
       };
   }
 }

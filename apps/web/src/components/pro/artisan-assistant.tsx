@@ -37,7 +37,7 @@ const SCREEN_HREF: Record<AssistantScreen, string> = {
   metiers: "/pro/onboarding/metiers",
   avis: "/pro/avis",
   grade: "/pro/grade",
-  profil: "/pro/mon-profil",
+  profil: "/pro/entreprise",
   formule: "/pro/onboarding/formule",
 };
 

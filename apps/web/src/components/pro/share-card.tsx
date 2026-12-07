@@ -8,7 +8,7 @@ import {
 } from "@menao/core";
 import { Check, Copy, MessageCircle, Printer, ShieldCheck, Users, X } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -60,17 +60,27 @@ export type ShareCardProps = {
   } | null;
   /** Onglet ouvert à l'arrivée (`?onglet=parrainage` depuis le tableau de bord). */
   initialTab?: Tab;
+  /** Lien « Imprimer mes cartes de visite » sous la carte (sauf quand une carte voisine y mène). */
+  printLink?: boolean;
 };
 
 /**
- * Carte de visite et parrainage dans « Mon profil » sur le site (ADR 0191), comme dans
+ * Carte de visite et parrainage sur le site (ADR 0191), dans l'onglet Partager de Ma vitrine
+ * depuis le lot 104 (ADR 0447), comme dans
  * l'application : deux onglets, un « ticket » avec le QR code, et un plein écran pour le montrer.
  * Lot 103 (F-247, ADR 0445) : carte « Nuit » en colonne, parrainage annoncé par une petite carte.
  * Le site garde son lien à copier, WhatsApp, les mois offerts de l'année (12 au plus), le score
  * de fidélité et le suivi de chaque filleul. Le site peut parler du mois offert ; l'application,
  * jamais (CLAUDE.md règle 10).
  */
-export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProps) {
+export function ShareCard({
+  card,
+  referral,
+  initialTab = "card",
+  printLink = true,
+}: ShareCardProps) {
+  // Deux cartes sur la même page (onglet Partager, ADR 0447) : identifiants propres à chacune.
+  const uid = useId();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [full, setFull] = useState<Tab | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -85,14 +95,20 @@ export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProp
   return (
     <>
       <section
-        id="parrainage"
-        aria-labelledby="hub-share"
+        id={referral ? "parrainage" : undefined}
+        aria-labelledby={`${uid}-titre`}
         className="flex scroll-mt-24 flex-col gap-4 rounded-[1.625rem] bg-foreground p-5 text-white shadow-[0_30px_50px_-30px_rgb(17_23_40/0.8)]"
       >
-        <h2 id="hub-share" className="sr-only">
-          {s.label}
-        </h2>
-        {card && !referral && <p className="text-[0.97rem] font-semibold">{s.tabs.card}</p>}
+        {card && referral && (
+          <h2 id={`${uid}-titre`} className="sr-only">
+            {s.label}
+          </h2>
+        )}
+        {card && !referral && (
+          <h2 id={`${uid}-titre`} className="text-[0.97rem] font-semibold">
+            {s.tabs.card}
+          </h2>
+        )}
         {card && referral && (
           <div
             role="tablist"
@@ -104,9 +120,9 @@ export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProp
                 key={value}
                 type="button"
                 role="tab"
-                id={`partage-${value}`}
+                id={`${uid}-${value}`}
                 aria-selected={current === value}
-                aria-controls="partage-panneau"
+                aria-controls={`${uid}-panneau`}
                 onClick={() => setTab(value)}
                 className="flex min-h-9 flex-1 items-center justify-center rounded-pill px-2 text-[0.8125rem] whitespace-nowrap font-semibold text-white/70 transition-colors hover:text-white focus-visible:ring-4 focus-visible:ring-white/30 focus-visible:outline-none aria-selected:bg-white aria-selected:text-foreground"
               >
@@ -117,21 +133,25 @@ export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProp
         )}
 
         <div
-          id="partage-panneau"
+          id={`${uid}-panneau`}
           role={card && referral ? "tabpanel" : undefined}
-          aria-labelledby={card && referral ? `partage-${current}` : undefined}
+          aria-labelledby={card && referral ? `${uid}-${current}` : undefined}
           className="flex flex-col gap-4"
         >
           {current === "card" && card ? (
-            <CardPanel card={card} onExpand={() => open("card")} />
+            <CardPanel card={card} onExpand={() => open("card")} printLink={printLink} />
           ) : referral ? (
-            <ReferralPanel referral={referral} onExpand={() => open("referral")} />
+            <ReferralPanel
+              referral={referral}
+              headingId={card ? undefined : `${uid}-titre`}
+              onExpand={() => open("referral")}
+            />
           ) : null}
         </div>
 
         <dialog
           ref={dialog}
-          aria-labelledby="partage-plein-ecran"
+          aria-labelledby={`${uid}-plein-ecran`}
           onClose={() => setFull(null)}
           onClick={(event) => {
             if (event.target === event.currentTarget) event.currentTarget.close();
@@ -148,7 +168,7 @@ export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProp
               >
                 <X aria-hidden="true" className="size-5" />
               </button>
-              <h3 id="partage-plein-ecran" className="text-2xl font-medium tracking-tight">
+              <h3 id={`${uid}-plein-ecran`} className="text-2xl font-medium tracking-tight">
                 {full === "card" ? card?.name : s.fullscreen.referral}
               </h3>
               <QrSvg
@@ -191,7 +211,7 @@ export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProp
             block={false}
             onClick={() => {
               setTab("referral");
-              document.getElementById("partage-referral")?.focus();
+              document.getElementById(`${uid}-referral`)?.focus();
             }}
           >
             {s.invite.action}
@@ -205,9 +225,11 @@ export function ShareCard({ card, referral, initialTab = "card" }: ShareCardProp
 function CardPanel({
   card,
   onExpand,
+  printLink,
 }: {
   card: NonNullable<ShareCardProps["card"]>;
   onExpand: () => void;
+  printLink: boolean;
 }) {
   return (
     <div className="flex flex-col gap-3.5">
@@ -239,22 +261,27 @@ function CardPanel({
         <CopyButton text={card.url} />
         <WhatsAppLink href={whatsAppShareUrl(s.card.shareMessage(card.name, card.url))} />
       </div>
-      <Link
-        href="/pro/cartes-de-visite"
-        className="inline-flex items-center justify-center gap-1.5 text-[0.8125rem] font-semibold text-white/90 underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-      >
-        <Printer aria-hidden="true" className="size-4" />
-        {s.card.print}
-      </Link>
+      {printLink && (
+        <Link
+          href="/pro/cartes-de-visite"
+          className="inline-flex items-center justify-center gap-1.5 text-[0.8125rem] font-semibold text-white/90 underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+        >
+          <Printer aria-hidden="true" className="size-4" />
+          {s.card.print}
+        </Link>
+      )}
     </div>
   );
 }
 
 function ReferralPanel({
   referral,
+  headingId,
   onExpand,
 }: {
   referral: NonNullable<ShareCardProps["referral"]>;
+  /** Parrainage seul (onglet « Partager ») : son titre est celui de la section. */
+  headingId?: string;
   onExpand: () => void;
 }) {
   const progress = referralProgress(referral.monthsThisYear);
@@ -262,7 +289,13 @@ function ReferralPanel({
   return (
     <>
       <div className="flex flex-col gap-1">
-        <span className="text-[0.95rem] font-semibold">{t.title}</span>
+        {headingId ? (
+          <h2 id={headingId} className="text-[0.95rem] font-semibold">
+            {t.title}
+          </h2>
+        ) : (
+          <span className="text-[0.95rem] font-semibold">{t.title}</span>
+        )}
         <p className="text-[0.78rem] text-white/75">{t.lead}</p>
       </div>
       <QrTile qr={referral.qr} label={t.qrAlt} onExpand={onExpand} />

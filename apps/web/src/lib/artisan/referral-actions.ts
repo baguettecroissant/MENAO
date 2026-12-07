@@ -37,7 +37,7 @@ export async function chooseWelcomeGift(_prev: FormState, formData: FormData): P
       values,
     };
   }
-  revalidatePath("/pro/mon-profil");
+  revalidatePath("/pro/partager");
   revalidatePath("/pro/tableau-de-bord");
   return { success: fr.pro.hub.welcomeGift.done };
 }

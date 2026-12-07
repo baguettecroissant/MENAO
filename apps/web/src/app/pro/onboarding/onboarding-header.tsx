@@ -138,14 +138,24 @@ export function OnboardingHeader({
       ) : (
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
           {step ? (
-            // Artisan validé : ces étapes s'ouvrent depuis « Mon profil », le retour y mène
-            // (lot A, ADR 0446).
+            // Artisan validé : ces étapes s'ouvrent depuis « Mon entreprise », la fiche depuis
+            // « Ma vitrine » ; le retour y mène (lot A, ADR 0446 ; lot 104, ADR 0447).
             <Link
-              href={inProSpace ? "/pro/mon-profil" : "/pro/onboarding"}
+              href={
+                !inProSpace
+                  ? "/pro/onboarding"
+                  : step === "profil"
+                    ? "/pro/profil"
+                    : "/pro/entreprise"
+              }
               className={`inline-flex min-h-touch items-center gap-1.5 rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`}
             >
               <ArrowLeft aria-hidden="true" className="size-4" />
-              {inProSpace ? fr.pro.space.myProfile : t.dossier.back}
+              {!inProSpace
+                ? t.dossier.back
+                : step === "profil"
+                  ? fr.pro.space.storefront
+                  : fr.pro.space.myCompany}
             </Link>
           ) : (
             <span />

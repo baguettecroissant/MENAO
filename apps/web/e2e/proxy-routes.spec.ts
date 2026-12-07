@@ -17,7 +17,8 @@ test("chaque page de l'espace pro passe par le filtre de session", () => {
         entry.name.startsWith("(") ? pages(`${dir}/${entry.name}`) : [entry.name],
       );
   const routes = pages("app/pro/(espace)").map((name) => `/pro/${name}`);
-  expect(routes).toContain("/pro/mon-profil");
+  expect(routes).toContain("/pro/entreprise");
+  expect(routes).toContain("/pro/partager");
   expect(routes).toContain("/pro/depenses");
 
   const proxy = readFileSync(app("proxy.ts"), "utf8");

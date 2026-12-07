@@ -1,0 +1,234 @@
+import {
+  canRemindNow,
+  daysSince,
+  nextAutoReminder,
+  openItemLevel,
+  openTotalCents,
+  type MoneyOpenItem,
+  type MoneyOverview,
+} from "@menao/core";
+import type { Route } from "next";
+import Link from "next/link";
+import { ExampleLock } from "@/components/pro/examples";
+import { AutoRemindersForm, RemindButton } from "@/components/pro/money-reminders";
+import { Card, StatusBadge } from "@/components/ui";
+import { fr } from "@/i18n/fr";
+import { formatDay } from "@/lib/format";
+
+const t = fr.pro.moneyOverview;
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const money = (cents: number) => euros.format(cents / 100);
+
+function ReminderTrail({ sent }: { sent: number }) {
+  const done = Math.min(3, sent);
+  return (
+    <span
+      role="img"
+      aria-label={t.remindersDone(done)}
+      className="inline-flex items-center gap-1.5"
+    >
+      {t.autoSteps.map(([step], i) => (
+        <span key={step} className="inline-flex items-center gap-1.5">
+          {i > 0 && (
+            <span
+              aria-hidden="true"
+              className={`h-0.5 w-4 sm:w-5 ${i < done ? "bg-foreground" : "bg-border"}`}
+            />
+          )}
+          <span
+            className={`inline-flex items-center gap-1 text-xs font-semibold ${i < done ? "text-foreground" : "text-muted-foreground"}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-2.5 rounded-full ${i < done ? "bg-foreground" : "border-2 border-border-strong bg-surface"}`}
+            />
+            {step}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Ce qui reste à encaisser, les relances automatiques et les paiements sans facture : partie du
+ * « Suivi » (F-87, ADR 0237) affichée dans la Vue d'ensemble d'Argent (lot 104, ADR 0447) pour
+ * les formules qui comprennent l'agent comptable avancé.
+ */
+export function MoneyFollowUp({
+  overview,
+  now,
+  base = "/pro",
+  example = false,
+}: {
+  overview: MoneyOverview;
+  now: Date;
+  base?: string;
+  example?: boolean;
+}) {
+  const info = (item: MoneyOpenItem) => {
+    if (item.lastReminder) return t.lastReminder(formatDay(item.lastReminder), item.reminders);
+    const next = overview.autoReminders ? nextAutoReminder(item.since, now) : null;
+    return next ? t.nextAuto(formatDay(next)) : null;
+  };
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <section
+        aria-labelledby="a-encaisser"
+        className="@container overflow-hidden rounded-card border border-border bg-surface shadow-card"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-3 sm:px-5">
+          <h2 id="a-encaisser" className="text-lg font-semibold">
+            {t.openTitle}
+          </h2>
+          {overview.open.length > 0 && (
+            <span className="text-sm text-muted-foreground">
+              {t.openTotal(money(openTotalCents(overview.open)), overview.open.length)}
+            </span>
+          )}
+        </div>
+        {overview.open.length === 0 ? (
+          <p className="border-t border-border px-4 py-5 text-sm text-muted-foreground sm:px-5">
+            {t.openEmpty}
+          </p>
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
+              className="hidden gap-4 bg-background px-5 py-2 text-xs font-bold text-muted-foreground @2xl:flex"
+            >
+              <span className="flex-1">{t.columns.item}</span>
+              <span className="w-52 text-center">{t.columns.reminders}</span>
+              <span className="w-36 text-right">{t.columns.amount}</span>
+            </div>
+            <ul className="flex flex-col">
+              {overview.open.map((item) => {
+                const days = daysSince(item.since, now);
+                const level = openItemLevel(days);
+                const line = info(item);
+                return (
+                  <li
+                    key={`${item.chantierId}-${item.kind}`}
+                    className="flex flex-col gap-2.5 border-t border-border px-4 py-4 sm:px-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="flex min-w-0 flex-col">
+                          <Link
+                            href={`${base}/chantiers/${item.chantierId}` as Route}
+                            className="truncate font-semibold hover:underline"
+                          >
+                            {item.chantier}
+                          </Link>
+                          <span className="text-[0.8125rem] text-muted-foreground">
+                            {t.kinds[item.kind]}
+                          </span>
+                        </span>
+                        <span className="font-semibold whitespace-nowrap tabular-nums @2xl:hidden">
+                          {money(item.amountCents)}
+                        </span>
+                      </div>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        {days !== null && (
+                          <StatusBadge
+                            tone={
+                              level === "en_retard"
+                                ? "danger"
+                                : level === "a_relancer"
+                                  ? "warning"
+                                  : "neutral"
+                            }
+                          >
+                            {t.dueSince(days)}
+                          </StatusBadge>
+                        )}
+                        {item.failed && <StatusBadge tone="danger">{t.failed}</StatusBadge>}
+                      </span>
+                      {line && <span className="text-xs text-muted-foreground">{line}</span>}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 @2xl:contents">
+                      <span className="@2xl:flex @2xl:w-52 @2xl:justify-center">
+                        <ReminderTrail sent={item.reminders} />
+                      </span>
+                      <span className="flex flex-col items-end gap-2 @2xl:w-36">
+                        <span className="font-display hidden text-lg font-bold whitespace-nowrap tabular-nums @2xl:block">
+                          {money(item.amountCents)}
+                        </span>
+                        <ExampleLock locked={example}>
+                          <RemindButton
+                            chantierId={item.chantierId}
+                            kind={item.kind}
+                            allowed={canRemindNow(item.lastReminder, now)}
+                          />
+                        </ExampleLock>
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+        <Card className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">{t.autoTitle}</h2>
+            <ExampleLock locked={example}>
+              <AutoRemindersForm enabled={overview.autoReminders} />
+            </ExampleLock>
+          </div>
+          <p className="text-sm text-muted-foreground">{t.autoShort}</p>
+          <ul className="flex flex-col gap-2.5">
+            {t.autoSteps.map(([step, label]) => (
+              <li key={step} className="flex items-center gap-3 text-sm text-label">
+                <span className="inline-flex h-7 w-12 shrink-0 items-center justify-center rounded-lg bg-background text-xs font-bold text-foreground">
+                  {step}
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
+          <p className="text-[0.8125rem] text-muted-foreground">{t.autoManual}</p>
+        </Card>
+
+        {overview.withoutInvoice.length > 0 && (
+          <Card className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{t.checkTitle}</h2>
+            <ul className="flex flex-col divide-y divide-border">
+              {overview.withoutInvoice.map((item) => (
+                <li
+                  key={`${item.chantierId}-${item.kind}-${item.paidAt}`}
+                  className="flex items-start justify-between gap-3 py-2.5 first:pt-0"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <Link
+                      href={`${base}/chantiers/${item.chantierId}` as Route}
+                      className="truncate text-sm font-semibold hover:underline"
+                    >
+                      {item.chantier}
+                    </Link>
+                    <span className="text-[0.8125rem] text-muted-foreground">
+                      {t.withoutInvoice(t.kinds[item.kind] ?? "")}
+                      {item.paidAt ? ` · ${formatDay(item.paidAt)}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
+                    {money(item.amountCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t.withoutInvoiceHint}{" "}
+              <Link href="/pro/aide" className="font-semibold text-primary-strong hover:underline">
+                {t.help}
+              </Link>
+            </p>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

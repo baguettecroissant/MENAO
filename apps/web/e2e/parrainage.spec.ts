@@ -15,21 +15,21 @@ test("parrainage : lien d'un artisan validé, code appliqué à l'inscription, s
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
 
-  await page.goto("/pro/mon-profil");
-  // Carte de visite et parrainage (ADR 0191) : la carte de visite d'abord, puis l'onglet.
-  const card = page.getByRole("region", { name: "Montrer ma fiche ou parrainer un confrère" });
-  await expect(card).toBeVisible();
+  // Ma vitrine › « Partager » (lot 104, ADR 0447) : la carte de visite, puis le parrainage.
+  // L'ancien lien des e-mails (« Mon profil », #parrainage) y mène.
+  await page.goto("/pro/mon-profil#parrainage");
+  await expect(page).toHaveURL(/\/pro\/partager\?onglet=parrainage$/);
+  const businessCard = page.getByRole("region", { name: "Ma carte de visite" });
   await expect(
-    card.getByRole("button", { name: "QR code de votre fiche MENAO, Agrandir" }),
+    businessCard.getByRole("button", { name: "QR code de votre fiche MENAO, Agrandir" }),
   ).toBeVisible();
-  await card.getByRole("tab", { name: "Parrainage" }).click();
+  const card = page.getByRole("region", { name: "Parrainez un confrère" });
+  await expect(card).toBeVisible();
   await expect(
     card.getByText(
       "Un mois offert pour vous dès son premier paiement, jusqu'à 12 par an. Votre confrère reçoit un cadeau de bienvenue.",
     ),
   ).toBeVisible();
-  // Inscrit sans parrain : aucun cadeau de bienvenue à choisir.
-  await expect(page.getByRole("region", { name: "Votre cadeau de bienvenue" })).toHaveCount(0);
   const link = await card.getByLabel("Votre lien de parrainage").inputValue();
   expect(link).toMatch(/\/p\/[a-z0-9]{8}\/pro$/);
   const code = link.split("/").at(-2) ?? "";

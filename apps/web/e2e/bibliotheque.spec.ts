@@ -17,12 +17,10 @@ test("bibliothèque : réglages, fourniture, ouvrage composé, prix et marge", a
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
 
-  // Onglet « Bibliothèque » d'Argent, remplie avec les anciens devis.
+  // « Mes ouvrages », dans l'onglet Devis d'Argent (lot 104, ADR 0447), rempli avec les anciens
+  // devis.
   await page.goto("/pro/devis");
-  await page
-    .getByRole("navigation", { name: "Argent" })
-    .getByRole("link", { name: "Bibliothèque" })
-    .click();
+  await page.getByRole("link", { name: "Mes ouvrages" }).click();
   await expect(page).toHaveURL(/\/pro\/bibliotheque$/);
 
   // Premier passage (F-147, ADR 0307) : bibliothèque MENAO pour le carrelage, et les deux réglages.

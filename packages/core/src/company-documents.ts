@@ -1,0 +1,58 @@
+/** Documents de l'entreprise dans « Mon entreprise » (lot 104, ADR 0447). */
+import { daysUntil, expiryStatus } from "./expiry";
+import { requiredDocumentTypes, type RequiredDocumentType } from "./onboarding";
+
+/**
+ * État d'un document : à jour, à renouveler (30 jours ou moins), expiré, renouvellement en
+ * vérification, refusé, à déposer, ou Kbis remplacé par la vérification au registre (ADR 0217).
+ */
+export type CompanyDocumentState =
+  "ok" | "renew" | "expired" | "inReview" | "refused" | "missing" | "registry";
+
+export type CompanyDocumentLine = {
+  type: RequiredDocumentType;
+  state: CompanyDocumentState;
+  /** Date de fin du document en cours (AAAA-MM-JJ), s'il en a une. */
+  dateFin: string | null;
+  daysLeft: number | null;
+};
+
+/**
+ * Une ligne par document exigé (sans la décennale pour un artisan « non soumis », ADR 0116).
+ * Le document validé fait foi ; un renouvellement déposé le fait passer « en vérification ».
+ * Les documents archivés (« remplace ») ne comptent pas.
+ */
+export function companyDocumentLines(
+  documents: readonly { type: string; status: string; date_fin: string | null }[],
+  options: { decennaleExempt: boolean; registryVerified: boolean; today?: Date },
+): CompanyDocumentLine[] {
+  const today = options.today ?? new Date();
+  return requiredDocumentTypes({ decennaleExempt: options.decennaleExempt }).map((type) => {
+    const ofType = documents.filter((d) => d.type === type);
+    const current = ofType.find((d) => d.status === "valide");
+    const pending = ofType.some((d) => d.status === "en_attente");
+    const line = (state: CompanyDocumentState): CompanyDocumentLine => ({
+      type,
+      state,
+      dateFin: current?.date_fin ?? null,
+      daysLeft: current?.date_fin ? daysUntil(current.date_fin, today) : null,
+    });
+    if (current) {
+      const expiry = expiryStatus(current.date_fin, today);
+      if (expiry === "ok") return line("ok");
+      if (pending) return line("inReview");
+      return line(expiry === "expire" ? "expired" : "renew");
+    }
+    if (pending) return line("inReview");
+    if (ofType.some((d) => d.status === "refuse")) return line("refused");
+    if (type === "kbis" && options.registryVerified) return line("registry");
+    return line("missing");
+  });
+}
+
+/** Badge « Décennale et RC Pro à jour » : les deux validés, sans échéance proche. */
+export function insuranceUpToDate(lines: readonly CompanyDocumentLine[]): boolean {
+  return (["decennale", "rc_pro"] as const).every(
+    (type) => lines.find((l) => l.type === type)?.state === "ok",
+  );
+}
