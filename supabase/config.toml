@@ -252,7 +252,7 @@ subject = "Confirmez votre adresse e-mail MENAO"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.magic_link]
-subject = "Votre lien de connexion MENAO"
+subject = "Votre code de connexion MENAO"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.recovery]

@@ -4,6 +4,7 @@ import {
   lotSelectionSchema,
   parseArtisanProfile,
   requestFormSchema,
+  requestLastNameSchema,
   type LotSelection,
   type ArtisanProfile,
   type SignIn,
@@ -107,6 +108,11 @@ export type SendContext = {
   names: string;
   email: string;
   phone: string;
+  /**
+   * Nom du compte : vide après l'inscription allégée (F-244), demandé alors avec la demande (il
+   * figure sur les devis).
+   */
+  lastName: string;
   /** Message déjà écrit pour un autre métier du même chantier (ADR 0168), repris. */
   message: string;
 };
@@ -155,7 +161,7 @@ export async function loadSendContext(
   const user = session.session?.user;
   if ((!artisans.length && !lotChoices.length) || !user) return null;
   const [{ data: profile }, chantier] = await Promise.all([
-    supabase.from("profiles").select("phone").eq("user_id", user.id).maybeSingle(),
+    supabase.from("profiles").select("phone, last_name").eq("user_id", user.id).maybeSingle(),
     loadChantierProjects(projectId),
   ]);
   const { data: last } =
@@ -180,6 +186,7 @@ export async function loadSendContext(
     ]),
     email: user.email ?? "",
     phone: profile?.phone ?? "",
+    lastName: profile?.last_name ?? "",
     message: last?.message ?? "",
   };
 }
@@ -303,6 +310,22 @@ export type SendOutcome =
   | { ok: false; fieldErrors?: Partial<Record<keyof RequestValues, string>>; error?: string };
 
 /** Envoi aux artisans choisis (F-11) : règles et éligibilité vérifiées en base. */
+/**
+ * Nom demandé avec la première demande après l'inscription allégée (F-244) : enregistré sur le
+ * profil avant l'envoi. Renvoie le message d'erreur du champ, ou null.
+ */
+export async function saveRequestLastName(lastName: string): Promise<string | null> {
+  const parsed = requestLastNameSchema.safeParse(lastName);
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? fr.errors.generic;
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return fr.errors.generic;
+  const { error } = await supabase
+    .from("profiles")
+    .update({ last_name: parsed.data })
+    .eq("user_id", data.user.id);
+  return error ? fr.errors.generic : null;
+}
+
 export async function sendRequests(
   projectId: string,
   artisanIds: string[],

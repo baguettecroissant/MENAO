@@ -57,12 +57,8 @@ export async function registerDevice(): Promise<void> {
   try {
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== "granted") return;
-    await ensureAndroidChannel();
-    const projectId =
-      (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId ??
-      Constants.easConfig?.projectId;
-    if (!projectId) return;
-    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const token = await expoPushToken();
+    if (!token) return;
     const { error } = await supabase.rpc("register_push_token", {
       p_token: token,
       p_platform: Platform.OS === "ios" ? "ios" : "android",
@@ -85,6 +81,37 @@ export async function enablePush(): Promise<PushPermission> {
     if (status !== "granted") return status === "denied" ? "denied" : "undetermined";
     await registerDevice();
     return "granted";
+  } catch {
+    return "unsupported";
+  }
+}
+
+/** Jeton Expo de l'appareil (autorisation déjà donnée), ou null (simulateur, Expo Go Android…). */
+async function expoPushToken(): Promise<string | null> {
+  await ensureAndroidChannel();
+  const projectId =
+    (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId ??
+    Constants.easConfig?.projectId;
+  if (!projectId) return null;
+  const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+  return data;
+}
+
+/**
+ * Notification d'ouverture pour un visiteur sans compte (F-244) : autorisation demandée au
+ * téléphone, puis jeton de l'appareil, gardé seulement pour cette alerte.
+ */
+export async function launchPushToken(): Promise<
+  { token: string; platform: "ios" | "android" } | PushPermission
+> {
+  if (!pushSupported) return "unsupported";
+  try {
+    await ensureAndroidChannel();
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status !== "granted") return status === "denied" ? "denied" : "undetermined";
+    const token = await expoPushToken();
+    if (!token) return "unsupported";
+    return { token, platform: Platform.OS === "ios" ? "ios" : "android" };
   } catch {
     return "unsupported";
   }

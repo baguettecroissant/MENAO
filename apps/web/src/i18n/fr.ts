@@ -3912,6 +3912,8 @@ export const fr = {
       personalIntro:
         "MENAO a besoin d'en savoir un peu plus sur vous avant de vous mettre en relation avec un artisan.",
       phoneHint: "Recommandé pour être rappelé rapidement par l'artisan.",
+      lastName: "Nom",
+      lastNameHint: "Il figure sur les devis des artisans.",
       spaceTitle: "Créer mon espace client MENAO",
       spaceIntro:
         "Votre espace client MENAO vous permettra de rechercher des artisans, d'échanger avec eux, de suivre vos chantiers et de recevoir vos devis.",

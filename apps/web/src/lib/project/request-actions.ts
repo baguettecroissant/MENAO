@@ -12,6 +12,7 @@ import {
   encodeLotSelection,
   lotSelectionSchema,
   requestFormSchema,
+  requestLastNameSchema,
   signInSchema,
   signUpSchema,
   type LotSelection,
@@ -233,10 +234,35 @@ export async function sendRequest(
     callbackTo: text(formData, "callbackTo") ?? "",
   };
   const parsed = requestFormSchema.safeParse(values);
-  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  // Nom absent après l'inscription allégée de l'application (F-244) : demandé avec la demande, il
+  // figure sur les devis.
+  const askLastName = formData.get("askLastName") === "1";
+  const lastNameValue = text(formData, "lastName") ?? "";
+  const lastName = askLastName ? requestLastNameSchema.safeParse(lastNameValue) : null;
+  if (!parsed.success || (lastName && !lastName.success)) {
+    return {
+      fieldErrors: {
+        ...(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors),
+        ...(lastName && !lastName.success
+          ? { lastName: lastName.error.issues.map((issue) => issue.message) }
+          : {}),
+      },
+      values: { ...values, lastName: lastNameValue },
+    };
+  }
   const r = parsed.data;
 
   const supabase = await createClient();
+  if (lastName?.success) {
+    const { data: claims } = await supabase.auth.getClaims();
+    const userId = claims?.claims.sub;
+    if (!userId) return { error: fr.errors.generic, values };
+    const { error: nameError } = await supabase
+      .from("profiles")
+      .update({ last_name: lastName.data })
+      .eq("user_id", userId);
+    if (nameError) return { error: fr.errors.generic, values };
+  }
   const contact = {
     p_message: r.message,
     p_phone: r.phone,

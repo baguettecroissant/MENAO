@@ -6,6 +6,8 @@ import {
   normalizePhone,
   signInSchema,
   signUpSchema,
+  launchAlertSchema,
+  quickSignUpSchema,
 } from "../src/auth";
 import { messages } from "../src/messages";
 
@@ -128,5 +130,48 @@ describe("newPasswordSchema", () => {
   it("applique les mêmes règles que l'inscription", () => {
     expect(newPasswordSchema.safeParse({ password: "court" }).success).toBe(false);
     expect(newPasswordSchema.safeParse({ password: "un-mot-de-passe-long" }).success).toBe(true);
+  });
+});
+
+describe("découverte de l'application (F-244)", () => {
+  it("inscription allégée : prénom, e-mail, mot de passe et conditions", () => {
+    const ok = quickSignUpSchema.safeParse({
+      firstName: " Camille ",
+      email: "Camille@Exemple.fr",
+      password: "motdepasse",
+      acceptTerms: true,
+    });
+    expect(ok.success && ok.data).toEqual({
+      firstName: "Camille",
+      email: "camille@exemple.fr",
+      password: "motdepasse",
+      acceptTerms: true,
+      marketingOptIn: false,
+    });
+    expect(
+      quickSignUpSchema.safeParse({
+        firstName: "Camille",
+        email: "camille@exemple.fr",
+        password: "motdepasse",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("alerte d'ouverture : notification seule, ou e-mail avec accord", () => {
+    expect(launchAlertSchema.parse({ push: true })).toEqual({
+      email: undefined,
+      emailConsent: false,
+      push: true,
+    });
+    expect(launchAlertSchema.parse({ email: " Camille@Exemple.fr ", emailConsent: true })).toEqual({
+      email: "camille@exemple.fr",
+      emailConsent: true,
+      push: false,
+    });
+    expect(launchAlertSchema.safeParse({ email: "camille@exemple.fr" }).success).toBe(false);
+    expect(launchAlertSchema.safeParse({ email: "", push: false }).success).toBe(false);
+    expect(
+      launchAlertSchema.safeParse({ email: "pas-une-adresse", emailConsent: true }).success,
+    ).toBe(false);
   });
 });

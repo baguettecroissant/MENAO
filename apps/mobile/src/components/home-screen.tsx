@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { Check, ChevronRight, ShieldCheck } from "lucide-react-native";
+import { REQUESTS_OPEN } from "@menao/core";
+import { Check, ChevronRight, Clock, ShieldCheck } from "lucide-react-native";
 import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import { ClientHomeScreen } from "@/components/client-home";
 import { HomeFrame, NeedEntry, Steps, TradeRow } from "@/components/home-kit";
@@ -39,6 +40,13 @@ function GuestHome() {
         </View>
       </View>
       <View style={styles.head}>
+        {/* Avant l'ouverture des demandes (ADR 0387), la date tout de suite (lot 100, F-244). */}
+        {REQUESTS_OPEN ? null : (
+          <View style={styles.opening}>
+            <Clock size={15} color={colors.warning} />
+            <Text style={styles.openingText}>{fr.launch.opening}</Text>
+          </View>
+        )}
         <Text role="heading" aria-level={1} style={styles.title}>
           {h.title}
         </Text>
@@ -96,6 +104,18 @@ const styles = StyleSheet.create({
   },
   photoBadgeText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
   head: { gap: spacing(1.5) },
+  opening: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(1.5),
+    marginBottom: spacing(1),
+    paddingVertical: spacing(1.5),
+    paddingHorizontal: spacing(3),
+    borderRadius: 999,
+    backgroundColor: colors["warning-soft"],
+  },
+  openingText: { fontFamily: font.bold, fontSize: 13, color: colors.warning },
   title: {
     fontFamily: font.display,
     fontSize: 34,

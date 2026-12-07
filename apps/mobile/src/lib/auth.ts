@@ -1,5 +1,5 @@
 import { authErrorKind, LEGAL_DOCUMENT_VERSIONS, SIGNUP_REQUIRED_DOCUMENTS } from "@menao/core";
-import type { SignIn, SignUp } from "@menao/validation";
+import type { QuickSignUp, SignIn, SignUp } from "@menao/validation";
 import { fr } from "@/i18n/fr";
 import { unregisterDevice } from "./push";
 import { supabase } from "./supabase";
@@ -10,7 +10,8 @@ import { supabase } from "./supabase";
  * vit dans app_metadata, fixé côté base. Renvoie le message d'erreur, ou null.
  */
 export async function signUpParticulier(
-  input: SignUp,
+  // Inscription allégée (F-244) : sans nom ni téléphone, demandés à la première demande de devis.
+  input: QuickSignUp & Partial<Pick<SignUp, "lastName" | "phone">>,
   emailRedirectTo: string,
 ): Promise<string | null> {
   const { error } = await supabase.auth.signUp({
@@ -20,7 +21,7 @@ export async function signUpParticulier(
       emailRedirectTo,
       data: {
         first_name: input.firstName,
-        last_name: input.lastName,
+        last_name: input.lastName ?? null,
         phone: input.phone ?? null,
         marketing_opt_in: input.marketingOptIn,
         legal: Object.fromEntries(
@@ -30,6 +31,30 @@ export async function signUpParticulier(
     },
   });
   return error ? fr.errors[authErrorKind(error.code)] : null;
+}
+
+/**
+ * Connexion sans mot de passe (F-244) : code à 6 chiffres envoyé par e-mail, pour un compte qui
+ * existe déjà (jamais de création ici). Même réponse que le compte existe ou non. Renvoie le
+ * message d'erreur à afficher (limite d'envoi atteinte), ou null.
+ */
+export async function sendSignInCode(email: string): Promise<string | null> {
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  });
+  if (
+    error &&
+    (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")
+  )
+    return fr.errors[authErrorKind(error.code)];
+  return null;
+}
+
+/** Code reçu par e-mail : ouvre la session. Renvoie le message d'erreur, ou null. */
+export async function verifySignInCode(email: string, code: string): Promise<string | null> {
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+  return error ? fr.auth.codeInvalid : null;
 }
 
 /** Connexion par e-mail et mot de passe. Renvoie le message d'erreur, ou null. */

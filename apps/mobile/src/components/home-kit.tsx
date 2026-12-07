@@ -1,4 +1,5 @@
 import { CLIENT_HERO_GRADIENT, CLIENT_HOME_BLUE } from "@menao/ui-tokens";
+import { BlurView } from "expo-blur";
 import { router, useFocusEffect } from "expo-router";
 import {
   ArrowRight,
@@ -70,29 +71,39 @@ export function HomeFrame({
   );
 
   return (
-    <ScrollView
-      style={styles.page}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={colors.primary}
-            accessibilityLabel={fr.nav.refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              refresh();
-              await onRefresh();
-              setRefreshing(false);
-            }}
-          />
-        ) : undefined
-      }
-    >
-      {wash ? <BlueWash /> : null}
-      <HomeHeader />
-      {children}
-    </ScrollView>
+    <View style={styles.page}>
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={colors.primary}
+              accessibilityLabel={fr.nav.refreshing}
+              onRefresh={async () => {
+                setRefreshing(true);
+                refresh();
+                await onRefresh();
+                setRefreshing(false);
+              }}
+            />
+          ) : undefined
+        }
+      >
+        {wash ? <BlueWash /> : null}
+        <HomeHeader />
+        {children}
+      </ScrollView>
+      {/* Sous l'heure, un voile crème flouté : le texte ne passe plus dessous en défilant (lot 100). */}
+      <BlurView
+        intensity={24}
+        tint="light"
+        style={[styles.statusVeil, wash && styles.statusVeilBlue, { height: insets.top }]}
+        pointerEvents="none"
+        aria-hidden
+      />
+    </View>
   );
 }
 
@@ -343,6 +354,15 @@ export function InviteCard() {
 }
 
 const styles = StyleSheet.create({
+  statusVeil: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(249, 247, 240, 0.82)",
+  },
+  // Accueil connecté : même bleu que le haut du lavis (#dbe3ff).
+  statusVeilBlue: { backgroundColor: "rgba(219, 227, 255, 0.82)" },
   page: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: HOME_GUTTER, paddingBottom: spacing(10), gap: spacing(4.5) },
   pressed: { opacity: 0.8 },

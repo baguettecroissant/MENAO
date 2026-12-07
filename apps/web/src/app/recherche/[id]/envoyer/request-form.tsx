@@ -25,12 +25,15 @@ export function RequestForm({
   names,
   email,
   phone,
+  lastName = "",
   defaultMessage = null,
 }: {
   context: RequestContext;
   names: string;
   email: string;
   phone: string | null;
+  /** Nom du compte : vide après l'inscription allégée de l'application (F-244), demandé alors. */
+  lastName?: string | null;
   /** Message déjà écrit pour un autre métier du même chantier (ADR 0168), repris. */
   defaultMessage?: string | null;
 }) {
@@ -100,6 +103,21 @@ export function RequestForm({
 
       <Card className="flex flex-col gap-4">
         <CardTitle title={t.contactTitle} description={t.contactIntro} />
+        {lastName?.trim() ? null : (
+          <>
+            <input type="hidden" name="askLastName" value="1" />
+            <Field
+              id="contact-last-name"
+              label={t.lastName}
+              name="lastName"
+              hint={t.lastNameHint}
+              required
+              autoComplete="family-name"
+              defaultValue={state.values?.lastName ?? ""}
+              errors={errors.lastName}
+            />
+          </>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="contact-email" label={t.email} name="emailDisplay" value={email} readOnly />
           <PhoneField

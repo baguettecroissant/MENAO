@@ -124,6 +124,8 @@ export const messages = {
   hoursInvalid: "Vérifiez les heures saisies.",
   termsRequired:
     "Vous devez accepter les conditions générales d'utilisation et la politique de confidentialité.",
+  launchConsentRequired: "Cochez la case pour recevoir l'e-mail d'ouverture.",
+  launchChannelRequired: "Activez la notification ou indiquez votre adresse e-mail.",
   passwordUnchanged: "Choisissez un mot de passe différent de l'actuel.",
   deletionConfirmRequired: "Cochez la case pour confirmer votre demande.",
   cancelReasonRequired: "Choisissez le motif de votre annulation.",
