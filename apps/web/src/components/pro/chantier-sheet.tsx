@@ -1,11 +1,23 @@
-import { CHANTIER_STEPS, journalTimeline, type ChantierUpdate } from "@menao/core";
+import {
+  journalTimeline,
+  type ArtisanStage,
+  type ChantierUpdate,
+  type ScheduleTrancheStatus,
+} from "@menao/core";
 import { Check, MessageCircle, Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { formatDayInline, formatDayLong, formatTime, formatTimeAgo } from "@/lib/format";
+import {
+  formatDayInline,
+  formatDayLong,
+  formatDayMonth,
+  formatTime,
+  formatTimeAgo,
+} from "@/lib/format";
+import { StageTrack } from "./live/live-kit";
 import { SheetSection, sheetCard } from "./sheet";
 
 /**
@@ -45,61 +57,16 @@ export function ChantierHeaderActions({
 }
 
 /**
- * Frise des 5 étapes (spec §5 et §9) en grand : étapes franchies pleines, étape en cours cerclée.
- * `current` vient de chantierStepIndex (@menao/core).
+ * Frise des six étapes du chantier vues par l'artisan (lot 102, ADR 0444), chacune dans sa couleur :
+ * étape de artisanStage (@menao/core). Le particulier garde sa propre frise (CHANTIER_STEPS).
  */
-export function StepperCard({ current }: { current: number }) {
+export function StepperCard({ stage }: { stage: ArtisanStage }) {
   return (
-    <section className={`${sheetCard} px-3 sm:px-6`}>
-      <ol aria-label={t.stepsLabel} className="flex items-start">
-        {CHANTIER_STEPS.map((step, i) => {
-          const state = i < current ? "done" : i === current ? "current" : "upcoming";
-          return (
-            <li
-              key={step}
-              aria-current={state === "current" ? "step" : undefined}
-              className="relative flex min-w-0 flex-1 flex-col items-center gap-2 text-center"
-            >
-              {i > 0 && (
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-3.5 right-1/2 h-[3px] w-full -translate-y-1/2 ${
-                    i <= current ? "bg-primary" : "bg-border-strong"
-                  }`}
-                />
-              )}
-              <span
-                aria-hidden="true"
-                className={`relative z-10 flex size-7 items-center justify-center rounded-full ${
-                  state === "done"
-                    ? "bg-primary text-primary-foreground"
-                    : state === "current"
-                      ? "border-[3px] border-primary bg-surface"
-                      : "border-2 border-border-strong bg-surface"
-                }`}
-              >
-                {state === "done" ? (
-                  <Check className="size-3.5" strokeWidth={3} />
-                ) : state === "current" ? (
-                  <span className="size-2.5 rounded-full bg-primary" />
-                ) : null}
-              </span>
-              <span
-                className={`text-xs leading-tight sm:text-sm ${
-                  state === "upcoming"
-                    ? "font-semibold text-muted-foreground"
-                    : state === "current"
-                      ? "font-bold"
-                      : "font-semibold"
-                }`}
-              >
-                {t.steps[step]}
-                <span className="sr-only"> ({t.stepState[state]})</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+    <section aria-labelledby="avancement" className={sheetCard}>
+      <h2 id="avancement" className="text-base sm:text-lg">
+        {fr.proLive.chantiers.progress}
+      </h2>
+      <StageTrack stage={stage} />
     </section>
   );
 }
@@ -166,6 +133,7 @@ export function ChantierMoneyCard({
   balance,
   quoteHref,
   links,
+  schedule = null,
 }: {
   totalCents: number;
   signed: boolean;
@@ -177,8 +145,14 @@ export function ChantierMoneyCard({
   quoteHref: string | null;
   /** Factures et autres documents (PDF). */
   links?: readonly { href: string; label: string }[];
+  /**
+   * Échéancier du devis signé avec l'état de chaque tranche (scheduleStatus, @menao/core) : en
+   * barres à la place de la jauge et des lignes (lot 102, ADR 0444).
+   */
+  schedule?: readonly ScheduleTrancheStatus[] | null;
 }) {
   const share = totalCents > 0 ? Math.min(1, paidCents / totalCents) : 0;
+  const bars = signed && schedule && schedule.length > 0 ? schedule : null;
   return (
     <SheetSection
       id="argent-du-chantier"
@@ -204,7 +178,8 @@ export function ChantierMoneyCard({
           {euro(totalCents)}
         </span>
       </div>
-      {signed && (
+      {bars && <ScheduleBars tranches={bars} paidCents={paidCents} />}
+      {signed && !bars && (
         <span
           role="meter"
           aria-label={fr.pro.dashboard.activity.inProgress.paid(euro(paidCents), euro(totalCents))}
@@ -219,7 +194,7 @@ export function ChantierMoneyCard({
           />
         </span>
       )}
-      {(deposit || start || balance) && (
+      {!bars && (deposit || start || balance) && (
         <dl className="flex flex-col">
           {deposit && (
             <MoneyLine
@@ -274,6 +249,70 @@ export function ChantierMoneyCard({
         </ul>
       )}
     </SheetSection>
+  );
+}
+
+/**
+ * Échéancier en barres : largeur selon la part de chaque tranche, vert plein une fois payée, vert
+ * clair tant qu'elle est à venir ; montant, part et état sous chaque barre.
+ */
+function ScheduleBars({
+  tranches,
+  paidCents,
+}: {
+  tranches: readonly ScheduleTrancheStatus[];
+  paidCents: number;
+}) {
+  const s = fr.proLive.schedule;
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold">{s.title}</h3>
+      <ol className="flex gap-1.5">
+        {tranches.map((tr) => {
+          const name = s.tranches[tr.trigger];
+          const amount = euro(tr.amountCents);
+          const state = tr.paidAt
+            ? s.paidOn(formatDayMonth(tr.paidAt))
+            : tr.paidAt === ""
+              ? s.paidUndated
+              : s.due[tr.trigger];
+          return (
+            <li
+              key={tr.trigger}
+              className="flex min-w-0 flex-col gap-1.5"
+              style={{ flex: Math.max(tr.percent, 12) }}
+            >
+              <span className="sr-only">
+                {s.spoken(name, amount, tr.paidAt !== null ? s.paid : s.notPaid)}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`h-3 rounded-pill bg-success ${tr.paidAt !== null ? "" : "opacity-30"}`}
+              />
+              <span aria-hidden="true" className="flex flex-col gap-0.5">
+                <span className="text-[0.8125rem] font-semibold">
+                  {name}{" "}
+                  <span className="font-medium text-muted-foreground">{tr.percent}&nbsp;%</span>
+                </span>
+                <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                  {amount}
+                </span>
+                <span
+                  className={`text-xs font-semibold ${tr.paidAt !== null ? "text-success" : "text-label"}`}
+                >
+                  {state}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-sm text-label">
+        <strong className="font-bold text-foreground tabular-nums">
+          {s.collected(euro(paidCents))}
+        </strong>
+      </p>
+    </div>
   );
 }
 

@@ -12,8 +12,10 @@ import { ExamplesCard, SpaceExamplesNotice } from "@/components/pro/examples";
 import { PlanLimitBanner, TrialSummaryBanner } from "@/components/pro/plan-limit-banner";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { RequestsView } from "@/components/pro/requests-view";
+import { RequestPreview } from "@/components/pro/live/request-preview";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY, agendaActivityQuery } from "@/lib/artisan/agenda-queries";
+import { chantierCardsKey, fetchChantierCards } from "@/lib/artisan/chantier-cards-data";
 import { dashboardModel } from "@/lib/artisan/dashboard-data";
 import { EXAMPLES_BASE } from "@/lib/artisan/examples-base";
 import { dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
@@ -126,6 +128,19 @@ export function RequestsScreen() {
       // Appels d'offres (ADR 0287) : pour qui gère l'argent (patron, chef d'équipe).
       tabs={teamCan(space.teamPosition, "money") ? <RequestsTabs current="demandes" /> : undefined}
       empty={data.empty ? <EmptyState illustration="demandes">{t.empty}</EmptyState> : undefined}
+      // Lot 102 (ADR 0444) : en grand écran, la demande choisie à côté de la liste (hors exemples).
+      preview={
+        data.examples
+          ? undefined
+          : (id) => (
+              <RequestPreview
+                key={id}
+                id={id}
+                row={data.rows.find((r) => r.request_id === id)}
+                now={now}
+              />
+            )
+      }
     />
   );
 }
@@ -136,6 +151,14 @@ export function ChantiersScreen() {
   const [supabase] = useState(createClient);
   const [now] = useState(() => new Date());
   const { data: activity } = useQuery(agendaActivityQuery(supabase, space.artisanId));
+  // Photos et argent des cartes (lot 102) : lus après la liste, qui s'affiche avec les tuiles.
+  const money = teamCan(space.teamPosition, "money");
+  const { data: cards } = useQuery({
+    queryKey: chantierCardsKey(space.artisanId, money),
+    queryFn: () =>
+      activity ? fetchChantierCards(supabase, activity, money) : { photos: {}, money: {} },
+    enabled: Boolean(activity),
+  });
   useLiveRefresh("chantiers", space.artisanId, LIVE, PRO_KEY);
   if (!activity) return <PageLoading />;
   // Exemples pour le patron qui n'a encore rien reçu (ADR 0184).
@@ -150,7 +173,8 @@ export function ChantiersScreen() {
   return (
     <ChantiersView
       rows={examples ? exampleChantierRows(now) : rows}
-      now={now}
+      photos={examples ? undefined : cards?.photos}
+      money={examples ? undefined : cards?.money}
       base={examples ? EXAMPLES_BASE : undefined}
       example={examples}
       notice={examples ? <SpaceExamplesNotice /> : undefined}

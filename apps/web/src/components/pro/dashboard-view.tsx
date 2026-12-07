@@ -1,4 +1,10 @@
-import type { DashboardActivity, RevenueTrend, TodoItem } from "@menao/core";
+import type {
+  DashboardActivity,
+  MonitoredDocumentType,
+  MonthAgainstPrevious,
+  RevenueTrend,
+  TodoItem,
+} from "@menao/core";
 import {
   ArrowRight,
   CalendarDays,
@@ -17,27 +23,26 @@ import { ChantierList } from "@/components/pro/chantier-list";
 import { BadgeIcon } from "@/components/pro/grade/badge-icon";
 import {
   DashboardActions,
-  InProgressCard,
-  MoneyBand,
-  QuotesCard,
-  ReceivablesCard,
-  RevenueCard,
   type ChantierHref,
   type DashboardShortcutLinks,
 } from "@/components/pro/dashboard-activity";
+import {
+  DayCard,
+  HeroCard,
+  HomeSectionTitle,
+  MonthCard,
+  TodoCards,
+  WatchColumn,
+} from "@/components/pro/live/home-blocks";
 import { TodoList } from "@/components/pro/todo-list";
 import { Alert, StatusBadge, Tag, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { DashboardDayItem, DashboardHero } from "@/lib/artisan/dashboard-data";
 import { appTheme } from "@/lib/fonts";
 import { formatDayLong, formatDuration, formatTime, formatToday } from "@/lib/format";
 
 const t = fr.pro.dashboard;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-const roundEuros = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
 const cardLink =
   "rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
@@ -74,6 +79,7 @@ export function DashboardView({
   agendaHref = "/pro/agenda",
   banner = null,
   activity = null,
+  live = null,
 }: {
   firstName: string | null;
   /** Alertes du dossier (documents à renouveler, suspension), comme dans « Mon dossier ». */
@@ -99,6 +105,7 @@ export function DashboardView({
     progress: number;
     badge: string | null;
     newBadge: boolean;
+    reward?: { label: string; points: number } | null;
   } | null;
   /** Pas encore de photo de profil : carte d'invitation à en ajouter une. */
   missingPhoto?: boolean;
@@ -119,6 +126,27 @@ export function DashboardView({
     currentMonth: number | null;
     chantierHref: ChantierHref;
     shortcuts: DashboardShortcutLinks;
+  } | null;
+  /**
+   * Accueil « ma journée » (lot 102, ADR 0444) : carte du jour, journée, mois en cours en barres,
+   * documents à renouveler et dernier avis. Avec `activity`.
+   */
+  live?: {
+    now: Date;
+    day: { items: DashboardDayItem[]; currentId: string | null };
+    hero: DashboardHero | null;
+    month: {
+      month: string;
+      cents: number;
+      previousMonth: string;
+      previousCents: number;
+      against: MonthAgainstPrevious;
+      bars: { month: string; cents: number; current: boolean }[];
+      since: { month: string; cents: number } | null;
+    };
+    renewals: { type: MonitoredDocumentType; dateFin: string; daysLeft: number }[];
+    latestReview: { id: string; authorName: string; score: number; comment: string } | null;
+    requestWindows: Record<string, { createdAt: string; expiresAt: string }>;
   } | null;
 }) {
   const appointmentSection = (
@@ -262,9 +290,10 @@ export function DashboardView({
     </>
   );
 
-  // Refonte « Nette » (F-91, ADR 0245) : salutation et actions, bandeau des trois chiffres de
-  // l'argent, puis deux colonnes (à faire et chiffre d'affaires ; chantiers, devis, soldes, à venir).
-  if (activity) {
+  // Lot 102 (F-246, ADR 0444) : accueil « ma journée » comme l'appli (lot 101) : carte du jour et
+  // journée, « À faire » en cartes, puis « Ce mois-ci » et « À surveiller ». Les chantiers en cours,
+  // devis en attente et chiffre d'affaires de l'année vivent dans leurs pages (Chantiers, Argent).
+  if (activity && live) {
     return (
       <main className={`flex-1 ${appTheme}`}>
         <div className="mx-auto flex w-full max-w-app flex-col gap-7 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
@@ -273,73 +302,39 @@ export function DashboardView({
             <DashboardActions links={activity.shortcuts} />
           </header>
           {alerts}
-          <MoneyBand
-            revenue={{
-              cents: revenue.cents,
-              trend: <Trend trend={revenue.trend} month={revenue.previousMonth} chip />,
-            }}
-            activity={activity.data}
-          />
-          {/* Grand écran (ADR 0440) : les cartes de droite sur deux colonnes. */}
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_46rem]">
-            <div className="flex min-w-0 flex-col gap-6">
-              {todoList}
-              <RevenueCard
-                activity={activity.data}
-                years={activity.years}
-                yearHref={activity.yearHref}
-                currentMonth={activity.currentMonth}
-                stats={[
-                  {
-                    label: t.awaitingQuote,
-                    value: t.clients(awaitingClients),
-                    href: `${base}/chantiers`,
-                  },
-                  {
-                    label: fr.pro.dashboard.activity.quotes.signRate,
-                    value:
-                      activity.data.quotes.signRate === null
-                        ? "—"
-                        : fr.review.percent(activity.data.quotes.signRate),
-                  },
-                  {
-                    label: fr.pro.dashboard.activity.quotes.average,
-                    value:
-                      activity.data.quotes.averageSignedCents === null
-                        ? "—"
-                        : roundEuros.format(
-                            Math.round(activity.data.quotes.averageSignedCents / 100),
-                          ),
-                  },
-                  {
-                    label: t.responseTime,
-                    value:
-                      responseTime.minutes === null ? "—" : formatDuration(responseTime.minutes),
-                    hint:
-                      responseTime.minutes === null
-                        ? t.noResponse
-                        : t.responseDetail(responseTime.responses),
-                    href: `${base}/demandes`,
-                  },
-                ]}
+          <div className="grid grid-cols-1 gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <HeroCard hero={live.hero} base={base} now={live.now} />
+            <DayCard
+              items={live.day.items}
+              currentId={live.day.currentId}
+              now={live.now}
+              base={base}
+              agendaHref={agendaHref}
+            />
+          </div>
+          {todo && (
+            <TodoCards items={todo} base={base} windows={live.requestWindows} now={live.now} />
+          )}
+          <div className="grid grid-cols-1 items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <section aria-labelledby="ce-mois" className="flex min-w-0 flex-col gap-3">
+              <HomeSectionTitle id="ce-mois" title={fr.proLive.home.monthTitle} />
+              <MonthCard
+                month={live.month}
+                upcomingCents={activity.data.upcomingCents}
+                toCollectCents={activity.data.toCollectCents}
+                moneyHref={base === "/pro" ? "/pro/argent" : null}
               />
-            </div>
-            <div className="flex min-w-0 flex-col gap-6 3xl:grid 3xl:grid-cols-2 3xl:items-start">
-              <InProgressCard
-                activity={activity.data}
-                base={base}
-                chantierHref={activity.chantierHref}
+            </section>
+            <section aria-labelledby="a-surveiller" className="flex min-w-0 flex-col gap-3">
+              <HomeSectionTitle id="a-surveiller" title={fr.proLive.home.watchTitle} />
+              <WatchColumn
+                renewals={live.renewals}
+                grade={grade ? { ...grade, reward: grade.reward ?? null } : null}
+                review={live.latestReview}
+                missingPhoto={missingPhoto}
+                extra={appointments.length > 0 ? appointmentSection : null}
               />
-              <QuotesCard
-                activity={activity.data}
-                base={base}
-                chantierHref={activity.chantierHref}
-              />
-              <ReceivablesCard activity={activity.data} chantierHref={activity.chantierHref} />
-              {appointmentSection}
-              {photoCard}
-              {gradeCard}
-            </div>
+            </section>
           </div>
         </div>
       </main>

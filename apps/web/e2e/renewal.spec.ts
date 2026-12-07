@@ -17,7 +17,12 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
   // Artisan : rappel, échéance, dépôt du document à jour
   await signIn(page, "valide@example.test");
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
-  // Accueil « À faire maintenant » (ADR 0131) : le document à renouveler y figure.
+  // Accueil « À faire maintenant » (ADR 0131) : le document à renouveler y figure. Lot 102
+  // (ADR 0444) : quatre cartes, puis « Tout voir » pour la suite.
+  const todo = page.getByRole("region", { name: "À faire maintenant" });
+  await expect(todo.getByRole("link").first()).toBeVisible();
+  const seeAll = todo.getByRole("button", { name: "Tout voir" });
+  if (await seeAll.isVisible()) await seeAll.click();
   await expect(
     page.getByRole("link", { name: /^À renouveler, Attestation d'assurance décennale/ }),
   ).toBeVisible();

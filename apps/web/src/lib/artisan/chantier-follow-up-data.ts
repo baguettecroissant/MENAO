@@ -1,5 +1,5 @@
 import "server-only";
-import { journalSummary, trancheAmount } from "@menao/core";
+import { journalSummary, scheduleStatus, trancheAmount } from "@menao/core";
 import type { FollowUpData } from "@/components/pro/chantier-follow-up";
 import { appointmentAgenda } from "@/lib/artisan/agenda";
 import type { ChantierDetail } from "@/lib/artisan/chantiers";
@@ -118,8 +118,27 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
       ? appointmentAgenda({ excludeChantierId: id, withSuggestions: false })
       : undefined,
   ]);
+  // Dernière photo du fil : bandeau de la fiche (lot 102, ADR 0444).
+  const coverPath = [...(updates ?? [])]
+    .filter((u) => u.storage_path && journalPhotoUrls.has(u.storage_path))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.storage_path;
   return {
     quote,
+    // Échéancier du devis signé et état de chaque tranche (scheduleStatus, @menao/core).
+    schedule:
+      quote?.status === "signe"
+        ? scheduleStatus(
+            (quote.payment_schedule ?? []) as {
+              trigger: string;
+              percent?: number;
+              amount_cents?: number;
+            }[],
+            (payments ?? [])
+              .filter((p) => p.quote_id === quote.id)
+              .map((p) => ({ kind: p.kind, status: p.status, paidAt: p.paid_at })),
+          )
+        : [],
+    coverUrl: coverPath ? (journalPhotoUrls.get(coverPath) ?? null) : null,
     // Paiement au démarrage prévu par le devis (F-146), 0 s'il n'y en a pas.
     startTrancheCents: trancheAmount(
       (quote?.payment_schedule ?? []) as { trigger: string; amount_cents: number }[],

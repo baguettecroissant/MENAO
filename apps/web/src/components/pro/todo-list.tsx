@@ -19,8 +19,8 @@ import { formatTime } from "@/lib/format";
 
 const t = fr.pro.dashboard;
 
-type Tone = "danger" | "warning" | "primary";
-type Line = {
+export type Tone = "danger" | "warning" | "primary";
+export type TodoLine = {
   key: string;
   icon: LucideIcon;
   tone: Tone;
@@ -33,7 +33,7 @@ type Line = {
   href: string;
 };
 
-const ICON_TONE: Record<Tone, string> = {
+export const ICON_TONE: Record<Tone, string> = {
   danger: "bg-danger-soft text-danger",
   warning: "bg-warning-soft text-warning",
   primary: "bg-primary-soft text-primary-strong",
@@ -42,7 +42,7 @@ const ICON_TONE: Record<Tone, string> = {
 const place = (...parts: string[]) => parts.filter(Boolean).join(" · ");
 
 /** Ligne affichée pour chaque élément de `artisanTodo` (@menao/core), comme dans l'application. */
-function line(item: TodoItem, base: string): Line {
+export function todoLine(item: TodoItem, base: string): TodoLine {
   switch (item.kind) {
     case "demande":
       return {
@@ -175,7 +175,7 @@ export function TodoList({
       </div>
       <ul className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
         {items.map((item, index) => {
-          const l = line(item, base);
+          const l = todoLine(item, base);
           const button = !l.clock;
           return (
             <li key={l.key} className="border-t border-border first:border-t-0">

@@ -12,7 +12,12 @@ import {
   exampleInbox,
   examplePayments,
   laterAppointments,
+  monthAgainstPrevious,
+  monthBefore,
   monthToDateRevenue,
+  parisMonth,
+  previousMonthCents,
+  revenueBars,
   requestsAwaitingAnswer,
   revenueTrend,
   upcomingAgenda,
@@ -74,6 +79,15 @@ export default async function ExampleDashboardPage({
     now,
   );
   const revenue = monthToDateRevenue(examplePayments(now), now);
+  // Lot 102 (ADR 0444) : même accueil « ma journée », la demande la plus pressée en haut.
+  const inbox = exampleInbox(now);
+  const pressing = requestsAwaitingAnswer(inbox, now).sort(
+    (x, y) => Date.parse(x.expires_at) - Date.parse(y.expires_at),
+  )[0];
+  const bars = revenueBars(examplePayments(now), now);
+  const monthCents = bars.find((b) => b.current)?.cents ?? 0;
+  const previousCents = previousMonthCents(examplePayments(now), now);
+  const month = parisMonth(now);
 
   return (
     <DashboardView
@@ -93,6 +107,38 @@ export default async function ExampleDashboardPage({
       todo={todo}
       base={EXAMPLES_BASE}
       agendaHref={null}
+      live={{
+        now,
+        day: { items: [], currentId: null },
+        hero: pressing
+          ? {
+              kind: "demande",
+              requestId: pressing.request_id,
+              title: pressing.summary || pressing.trade_label,
+              place: [pressing.code_postal, pressing.ville_nom].filter(Boolean).join(" "),
+              tradeCode: pressing.trade_code,
+              createdAt: pressing.created_at,
+              expiresAt: pressing.expires_at,
+            }
+          : null,
+        month: {
+          month,
+          cents: monthCents,
+          previousMonth: formatMonthName(monthBefore(month, 1)),
+          previousCents,
+          against: monthAgainstPrevious(monthCents, previousCents),
+          bars,
+          since:
+            bars.length > 1
+              ? { month: bars[0]!.month, cents: bars.reduce((sum, b) => sum + b.cents, 0) }
+              : null,
+        },
+        renewals: [],
+        latestReview: null,
+        requestWindows: Object.fromEntries(
+          inbox.map((r) => [r.request_id, { createdAt: r.created_at, expiresAt: r.expires_at }]),
+        ),
+      }}
       activity={{
         data: dashboardActivity(activityInput, year, now),
         years,

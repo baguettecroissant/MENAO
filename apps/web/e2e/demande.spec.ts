@@ -445,7 +445,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // travaux.
   const chantierId = chantierUrl.split("/").pop() ?? "";
   await proPage.goto(chantierUrl);
-  await expect(proPage.getByText("Date de démarrage à confirmer")).toBeVisible();
+  // Lot 102 (ADR 0444) : l'étape du chantier suffit, la carte « prochaine étape » demande la date.
+  await expect(proPage.getByText("Confirmez la date de démarrage des travaux.")).toBeVisible();
   await expect(proPage.getByText("Acompte reçu")).toBeVisible();
   const lockedJournal = proPage.getByRole("region", { name: "Suivi du chantier" });
   await expect(
@@ -495,7 +496,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
 
   // Journal : message et photo, puis fin des travaux.
   await proPage.goto(chantierUrl);
-  await expect(proPage.getByText("Chantier en cours")).toBeVisible();
+  // Fiche du lot 102 : l'étape se lit dans la carte « Prochaine étape ».
+  await expect(proPage.getByText("Travaux finis ? Déclarez le chantier terminé.")).toBeVisible();
   const journal = proPage.getByRole("region", { name: "Suivi du chantier" });
   await expect(
     journal.getByText(

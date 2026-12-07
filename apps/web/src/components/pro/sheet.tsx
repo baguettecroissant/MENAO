@@ -32,6 +32,7 @@ export function SheetHeader({
   title,
   meta,
   aside,
+  cover = null,
 }: {
   backHref: string;
   backLabel: string;
@@ -39,7 +40,43 @@ export function SheetHeader({
   title: string;
   meta?: ReactNode;
   aside?: ReactNode;
+  /**
+   * Photo du chantier (URL signée) : l'en-tête devient un bandeau photo, texte en blanc sur un
+   * dégradé sombre, boutons en bas à droite (lot 102, ADR 0444). Sans photo, l'en-tête habituel.
+   */
+  cover?: string | null;
 }) {
+  if (cover) {
+    return (
+      <div className="relative isolate flex min-h-[15rem] flex-col overflow-hidden rounded-[1.625rem] text-white shadow-raised sm:min-h-[14.5rem]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire, sans optimisation payante (règle 13) */}
+        <img src={cover} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,14,26,0.35)_0%,rgba(10,14,26,0.85)_100%)] sm:bg-[linear-gradient(90deg,rgba(10,14,26,0.85)_0%,rgba(10,14,26,0.3)_75%)]"
+        />
+        <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+          <Link
+            href={backHref as Route}
+            className="inline-flex items-center gap-1 self-start rounded-md text-sm font-semibold text-white/85 hover:text-white focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            {backLabel}
+          </Link>
+          <header className="mt-auto flex flex-wrap items-end justify-between gap-5">
+            <div className="flex min-w-0 max-w-2xl flex-col gap-2.5">
+              {chips && <div className="flex flex-wrap items-center gap-2">{chips}</div>}
+              <h1 className="text-[1.875rem] leading-[1.08] text-white sm:text-[2.25rem] sm:leading-[1.05]">
+                {title}
+              </h1>
+              {meta && <p className="text-[0.9375rem] text-white/90 sm:text-base">{meta}</p>}
+            </div>
+            {aside}
+          </header>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <Link

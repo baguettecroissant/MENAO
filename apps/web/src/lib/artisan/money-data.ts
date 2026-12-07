@@ -102,3 +102,68 @@ export function expenseChantierOptions(
     return { id: c.chantier_id, label: client ? `${c.title} — ${client}` : c.title };
   });
 }
+
+/**
+ * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444) : paiements, devis, chantiers, factures et
+ * dépenses de l'artisan (droits du compte, RLS), et photos des chantiers des derniers devis.
+ */
+export const moneyEnsembleKey = (artisanId: string) =>
+  [...MONEY_KEY, "ensemble", artisanId] as const;
+
+/** Nombre de devis récents affichés sur la vue d'ensemble. */
+export const RECENT_QUOTES = 4;
+
+export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: string) {
+  const [
+    { data: payments },
+    { data: quotes },
+    { data: chantiers },
+    { data: invoices },
+    { data: expenses },
+  ] = await Promise.all([
+    supabase
+      .from("payments")
+      .select("id, chantier_id, quote_id, kind, status, amount_cents, paid_at"),
+    supabase.rpc("artisan_quotes"),
+    supabase.rpc("artisan_chantiers"),
+    supabase.from("invoices").select("issued_on, total_ht_cents").eq("artisan_id", artisanId),
+    supabase.from("expenses").select("issued_on, total_ht_cents"),
+  ]);
+  const quoteRows = (quotes ?? []).filter((q) => q.status !== "remplace");
+  const chantierRows = (chantiers ?? []).map((c) => ({
+    chantier_id: c.chantier_id,
+    status: c.status,
+    title: c.title,
+    client_first_name: c.client_first_name,
+    client_last_name: c.client_last_name,
+    start_at: c.start_at,
+    trade_code: c.trade_code,
+    photo_path: c.photo_path,
+  }));
+  // Photos privées des chantiers des derniers devis (bucket chantier-photos, liens d'une heure).
+  const byId = new Map(chantierRows.map((c) => [c.chantier_id, c]));
+  const paths = [
+    ...new Set(
+      quoteRows
+        .slice(0, RECENT_QUOTES)
+        .map((q) => byId.get(q.chantier_id)?.photo_path)
+        .filter((p): p is string => Boolean(p)),
+    ),
+  ];
+  const { data: signed } = paths.length
+    ? await supabase.storage.from("chantier-photos").createSignedUrls(paths, 3600)
+    : { data: [] };
+  const photoUrls: Record<string, string> = {};
+  for (const s of signed ?? []) {
+    if (s.path && s.signedUrl) photoUrls[s.path] = s.signedUrl;
+  }
+  return {
+    payments: payments ?? [],
+    quotes: quotes ?? [],
+    chantiers: chantierRows,
+    invoices: invoices ?? [],
+    expenses: expenses ?? [],
+    photoUrls,
+  };
+}
+export type MoneyEnsembleData = Awaited<ReturnType<typeof fetchMoneyEnsemble>>;

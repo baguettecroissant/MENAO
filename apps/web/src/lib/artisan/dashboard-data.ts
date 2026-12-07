@@ -5,6 +5,16 @@
 import type { documentsToRenew } from "@menao/core";
 import {
   activityCurrentMonth,
+  artisanDay,
+  artisanStage,
+  daysUntil,
+  monthAgainstPrevious,
+  monthBefore,
+  parisMonth,
+  previousMonthCents,
+  revenueBars,
+  type AgendaItem,
+  type ArtisanStage,
   activityInputFromRows,
   activityYear,
   activityYears,
@@ -15,6 +25,7 @@ import {
   laterAppointments,
   levelProgress,
   monthToDateRevenue,
+  nextReward,
   parsePlanUsage,
   parseTrialSummary,
   requestsAwaitingAnswer,
@@ -26,7 +37,7 @@ import {
 } from "@menao/core";
 import { parseGrade, parseWelcomeGift } from "@menao/validation";
 import { formatMonthName } from "@/lib/format";
-import type { AgendaActivity, AgendaClient } from "./agenda-data";
+import { fetchAgendaItems, type AgendaActivity, type AgendaClient } from "./agenda-data";
 import { PRO_KEY } from "./agenda-queries";
 
 export type DashboardSpace = {
@@ -56,6 +67,7 @@ export async function fetchDashboardData(
   space: Pick<DashboardSpace, "artisanId" | "teamPosition" | "examplesHiddenAt">,
   activity: AgendaActivity,
 ) {
+  const now = new Date();
   const [
     { data: payments },
     { data: response },
@@ -88,6 +100,39 @@ export async function fetchDashboardData(
       .eq("status", "publie")
       .is("reply", null),
   ]);
+  // Lot 102 (ADR 0444) : journée (agenda d'hier à demain, filtré sur aujourd'hui), dernier avis
+  // sans réponse, dates de fin des documents surveillés.
+  const [agenda, { data: latestReview }, { data: documents }] = await Promise.all([
+    fetchAgendaItems(
+      supabase,
+      space.artisanId,
+      new Date(now.getTime() - 86_400_000),
+      new Date(now.getTime() + 86_400_000),
+      undefined,
+      activity,
+    ).catch(() => [] as AgendaItem[]),
+    supabase
+      .from("reviews")
+      .select("id, author_name, score, comment")
+      .eq("artisan_id", space.artisanId)
+      .eq("status", "publie")
+      .is("reply", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("artisan_documents")
+      .select("type, status, date_fin")
+      .eq("artisan_id", space.artisanId)
+      .eq("status", "valide"),
+  ]);
+  // Photo du chantier du jour (sinon du prochain rendez-vous) : bucket privé, lien signé (règle 8).
+  const heroChantierId = heroCandidate(agenda, activity, now);
+  const heroPath = activity.chantiers.find((c) => c.chantier_id === heroChantierId)?.photo_path;
+  const heroPhotoUrl = heroPath
+    ? ((await supabase.storage.from("chantier-photos").createSignedUrl(heroPath, 3600)).data
+        ?.signedUrl ?? null)
+    : null;
   return {
     activity,
     payments: payments ?? [],
@@ -98,6 +143,18 @@ export async function fetchDashboardData(
     usage: parsePlanUsage(usage),
     trial: parseTrialSummary(trial),
     reviewsToAnswer: reviewsToAnswer ?? 0,
+    agenda,
+    latestReview: latestReview
+      ? {
+          id: latestReview.id,
+          authorName: latestReview.author_name,
+          score: latestReview.score,
+          comment: latestReview.comment,
+        }
+      : null,
+    documents: documents ?? [],
+    heroPhoto:
+      heroChantierId && heroPhotoUrl ? { chantierId: heroChantierId, url: heroPhotoUrl } : null,
     // Rien reçu pour l'instant : carte vers les exemples (ADR 0184), pour le patron.
     examples:
       space.teamPosition === "patron" &&
@@ -108,6 +165,67 @@ export async function fetchDashboardData(
       }),
   };
 }
+
+type ChantierRow = AgendaActivity["chantiers"][number];
+
+const agendaRows = (chantiers: readonly ChantierRow[]) =>
+  chantiers.map((c) => ({
+    ...c,
+    appointmentAt: c.appointment_at as string | null,
+    startAt: c.start_at as string | null,
+    particulierId: c.particulier_id,
+  }));
+
+/**
+ * Chantier de la carte du haut (lot 102) : celui du jour (jour de travaux, sinon démarrage), sinon
+ * celui du prochain rendez-vous ; null s'il n'y en a pas (la carte montre alors une demande).
+ */
+function heroCandidate(agenda: readonly AgendaItem[], activity: AgendaActivity, now: Date) {
+  const { focus } = artisanDay(agenda, now);
+  if (focus?.chantierId) return focus.chantierId;
+  return upcomingAgenda(agendaRows(activity.chantiers), now, 1)[0]?.row.chantier_id ?? null;
+}
+
+const clientName = (c: ChantierRow) =>
+  [c.client_first_name, c.client_last_name].filter(Boolean).join(" ") || null;
+
+/** Élément de la journée (accueil « ma journée ») avec l'étape de son chantier. */
+export type DashboardDayItem = AgendaItem & { stage: ArtisanStage | null };
+
+/** Carte du haut : chantier du jour, prochain rendez-vous ou demande la plus pressée. */
+export type DashboardHero =
+  | {
+      kind: "chantier";
+      chantierId: string;
+      title: string;
+      place: string;
+      client: string | null;
+      photoUrl: string | null;
+      tradeCode: string | null;
+      stage: ArtisanStage | null;
+      workDay: { index: number; count: number } | null;
+    }
+  | {
+      kind: "rdv";
+      chantierId: string;
+      appointment: "visite" | "demarrage";
+      startsAt: string;
+      title: string;
+      place: string;
+      client: string | null;
+      photoUrl: string | null;
+      tradeCode: string | null;
+      stage: ArtisanStage | null;
+    }
+  | {
+      kind: "demande";
+      requestId: string;
+      title: string;
+      place: string;
+      tradeCode: string | null;
+      createdAt: string;
+      expiresAt: string;
+    };
 
 /** Contenu de l'accueil (chiffres, « À faire maintenant », rendez-vous, activité de l'année). */
 export function dashboardModel(
@@ -144,12 +262,7 @@ export function dashboardModel(
   });
   const years = activityYears(activityInput.payments, now);
   const year = activityYear(yearParam, years);
-  const rows = chantiers.map((c) => ({
-    ...c,
-    appointmentAt: c.appointment_at as string | null,
-    startAt: c.start_at as string | null,
-    particulierId: c.particulier_id,
-  }));
+  const rows = agendaRows(chantiers);
   const awaitingQuote = rows.find((c) => isAwaitingQuote(c.status as ChantierStatus));
   const appointments = upcomingAgenda(rows, now, 8).map(({ kind, at, row }) => ({
     kind,
@@ -183,7 +296,97 @@ export function dashboardModel(
     },
     now,
   );
+  // Lot 102 (ADR 0444) : journée, carte du haut, encaissements en barres, documents à renouveler.
+  const byId = new Map(chantiers.map((c) => [c.chantier_id, c]));
+  const stageOf = (id: string | null) => {
+    const c = id ? byId.get(id) : undefined;
+    return c ? artisanStage(c.status as ChantierStatus) : null;
+  };
+  const day = artisanDay(data.agenda, now);
+  const heroId = heroCandidate(data.agenda, data.activity, now);
+  const heroRow = heroId ? byId.get(heroId) : undefined;
+  const photoUrl = data.heroPhoto?.chantierId === heroId ? data.heroPhoto.url : null;
+  const nextAppointment = appointments[0];
+  const pressing = requestsAwaitingAnswer(inbox, now).sort(
+    (x, y) => Date.parse(x.expires_at) - Date.parse(y.expires_at),
+  )[0];
+  const hero: DashboardHero | null =
+    heroRow && day.focus?.chantierId === heroId
+      ? {
+          kind: "chantier",
+          chantierId: heroRow.chantier_id,
+          title: heroRow.title,
+          place: heroRow.ville_nom ?? "",
+          client: clientName(heroRow),
+          photoUrl,
+          tradeCode: heroRow.trade_code,
+          stage: stageOf(heroRow.chantier_id),
+          workDay: day.focus.workDay ?? null,
+        }
+      : heroRow && nextAppointment && nextAppointment.chantierId === heroId
+        ? {
+            kind: "rdv",
+            chantierId: heroRow.chantier_id,
+            appointment: nextAppointment.kind,
+            startsAt: nextAppointment.startsAt,
+            title: heroRow.title,
+            place: heroRow.ville_nom ?? nextAppointment.place,
+            client: clientName(heroRow),
+            photoUrl,
+            tradeCode: heroRow.trade_code,
+            stage: stageOf(heroRow.chantier_id),
+          }
+        : pressing
+          ? {
+              kind: "demande",
+              requestId: pressing.request_id,
+              title: pressing.summary || pressing.trade_label,
+              place: [pressing.code_postal, pressing.ville_nom].filter(Boolean).join(" "),
+              tradeCode: pressing.trade_code,
+              createdAt: pressing.created_at,
+              expiresAt: pressing.expires_at,
+            }
+          : null;
+  const paid = data.payments
+    .filter((p) => p.status === "paye")
+    .map((p) => ({ amountCents: p.amount_cents, paidAt: p.paid_at }));
+  const bars = revenueBars(paid, now);
+  const previousCents = previousMonthCents(paid, now);
+  const month = parisMonth(now);
+  const renewals = patron
+    ? space.documentsToRenew.flatMap((type) => {
+        const doc = data.documents.find((d) => d.type === type && d.date_fin);
+        return doc?.date_fin
+          ? [{ type, dateFin: doc.date_fin, daysLeft: daysUntil(doc.date_fin, now) }]
+          : [];
+      })
+    : [];
   return {
+    live: {
+      now,
+      day: {
+        items: day.items.map((i) => ({ ...i, stage: stageOf(i.chantierId) })),
+        currentId: day.current?.id ?? null,
+      },
+      hero,
+      month: {
+        month,
+        cents: bars.find((b) => b.current)?.cents ?? 0,
+        previousMonth: formatMonthName(monthBefore(month, 1)),
+        previousCents,
+        against: monthAgainstPrevious(bars.find((b) => b.current)?.cents ?? 0, previousCents),
+        bars,
+        since:
+          bars.length > 1
+            ? { month: bars[0]!.month, cents: bars.reduce((s, b) => s + b.cents, 0) }
+            : null,
+      },
+      renewals,
+      latestReview: patron ? data.latestReview : null,
+      requestWindows: Object.fromEntries(
+        inbox.map((r) => [r.request_id, { createdAt: r.created_at, expiresAt: r.expires_at }]),
+      ),
+    },
     grade:
       patron && grade && gradeProgress
         ? {
@@ -193,6 +396,12 @@ export function dashboardModel(
             progress: gradeProgress.progress,
             badge: lastBadge?.code ?? null,
             newBadge: grade.badges.some((b) => b.unlocked_at && !b.seen),
+            reward: (() => {
+              const next = nextReward(gradeLevels, grade.level);
+              return next?.reward
+                ? { label: next.reward, points: Math.max(0, next.xpMin - grade.xp) }
+                : null;
+            })(),
           }
         : null,
     firstName: space.firstName,
