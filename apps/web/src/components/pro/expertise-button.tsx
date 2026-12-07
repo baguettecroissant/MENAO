@@ -12,7 +12,7 @@ import { useActionSuccess } from "@/lib/use-action-success";
 const t = fr.pro.expertise;
 
 /**
- * « Ce chantier a besoin d'une expertise » (maquettes F-17, F-18) : signalement à l'équipe MENAO.
+ * « Il faut un autre métier ? » (maquettes F-17, F-18) : signalement à l'équipe MENAO.
  * `card` : carte de la colonne de droite des fiches (refonte « Nette », ADR 0246).
  */
 export function ExpertiseButton({

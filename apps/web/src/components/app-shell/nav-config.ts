@@ -406,13 +406,11 @@ export const ACCOUNT_LINKS: Record<
     { href: "/echanges", label: fr.exchanges.title },
     { href: "/mon-espace/aide", label: fr.clientSpace.nav.help },
   ],
+  // Lot A (ADR 0446) : rien de ce que le menu de gauche montre déjà (profil, fiche, notifications,
+  // aide) ; restent le compte de connexion et les échanges avec l'équipe.
   pro: [
-    { href: "/pro/mon-profil", label: fr.pro.space.myProfile },
-    { href: "/pro/profil", label: fr.pro.space.publicProfile, team: "storefront" },
-    { href: "/compte", label: fr.pro.hub.rows.identity },
-    { href: "/notifications", label: fr.clientApp.notifications },
+    { href: "/compte", label: fr.account.title },
     { href: "/echanges", label: fr.exchanges.title },
-    { href: "/pro/aide", label: fr.appShell.help },
   ],
   admin: [],
   commercial: [

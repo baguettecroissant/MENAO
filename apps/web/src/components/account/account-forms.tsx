@@ -141,7 +141,14 @@ export function PasswordForm() {
 }
 
 /** Communications marketing : consentement libre, retirable à tout moment. */
-export function CommunicationsForm({ marketingOptIn }: { marketingOptIn: boolean }) {
+export function CommunicationsForm({
+  marketingOptIn,
+  notificationsLink = true,
+}: {
+  marketingOptIn: boolean;
+  /** Lien vers les e-mails de suivi, inutile dans la page Notifications. */
+  notificationsLink?: boolean;
+}) {
   const [state, action, pending] = useActionState(saveCommunications, initialFormState);
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -158,9 +165,11 @@ export function CommunicationsForm({ marketingOptIn }: { marketingOptIn: boolean
         <Button type="submit" disabled={pending} block={false} variant="secondary">
           {t.communications.save}
         </Button>
-        <TextLink href="/notifications" className="text-sm">
-          {t.communications.notifications}
-        </TextLink>
+        {notificationsLink && (
+          <TextLink href="/notifications" className="text-sm">
+            {t.communications.notifications}
+          </TextLink>
+        )}
       </div>
     </form>
   );

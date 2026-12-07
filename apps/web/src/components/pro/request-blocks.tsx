@@ -310,7 +310,14 @@ function RequestHome({ home }: { home: NonNullable<RequestDetail["logement"]> })
  * Carte du client : prénom, créneau de rappel préféré, lieu (adresse exacte et coordonnées une
  * fois le rendez-vous fixé, décision C de l'ADR 0014).
  */
-export function RequestClientCard({ detail: r }: { detail: RequestDetail }) {
+export function RequestClientCard({
+  detail: r,
+  callInHeader = false,
+}: {
+  detail: RequestDetail;
+  /** Fiche chantier : « Appeler » est déjà dans l'en-tête, la carte ne montre que le numéro. */
+  callInHeader?: boolean;
+}) {
   const accepted = r.status === "acceptee" || r.chantier_id !== null;
   const name = [r.client.first_name, accepted ? r.client.last_name : null]
     .filter(Boolean)
@@ -355,7 +362,13 @@ export function RequestClientCard({ detail: r }: { detail: RequestDetail }) {
       )}
       {accepted ? (
         <div className="flex flex-col gap-2">
-          {r.client.phone && (
+          {r.client.phone && callInHeader && (
+            <p className="inline-flex items-center gap-2 text-sm">
+              <PhoneCall aria-hidden="true" className="size-4 text-primary" />
+              {r.client.phone}
+            </p>
+          )}
+          {r.client.phone && !callInHeader && (
             <a
               href={`tel:${r.client.phone}`}
               className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong hover:underline"

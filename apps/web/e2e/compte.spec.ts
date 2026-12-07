@@ -63,18 +63,18 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await expect(infos.getByLabel("Prénom")).toHaveValue("Camille-Marie");
   await expect(infos.getByLabel(/Téléphone/)).toHaveValue("0639980002");
 
-  // Communications : consentement donné, puis modifiable.
-  const communications = page.getByRole("region", { name: "Communications" });
-  await communications
-    .getByLabel("Recevoir par e-mail les actualités et conseils de MENAO")
-    .check();
-  await communications.getByRole("button", { name: "Enregistrer mes choix" }).click();
+  // Communications : les choix d'e-mails sont réunis dans Notifications (lot A, ADR 0446).
   await expect(
-    communications.getByText("C'est noté : vous recevrez les actualités de MENAO."),
-  ).toBeVisible();
-  await expect(
-    communications.getByRole("link", { name: "Choisir les e-mails de suivi" }),
-  ).toHaveAttribute("href", "/notifications");
+    page.getByRole("region", { name: "Communications" }).getByRole("link", {
+      name: "Choisir mes e-mails",
+    }),
+  ).toHaveAttribute("href", "/notifications#emails");
+  await page.goto("/notifications");
+  const news = page.getByRole("region", { name: "Actualités de MENAO" });
+  await news.getByLabel("Recevoir par e-mail les actualités et conseils de MENAO").check();
+  await news.getByRole("button", { name: "Enregistrer mes choix" }).click();
+  await expect(news.getByText("C'est noté : vous recevrez les actualités de MENAO.")).toBeVisible();
+  await page.goto("/compte");
 
   // Mot de passe : l'actuel est vérifié.
   const passwordSection = page.getByRole("region", { name: "Mot de passe" });

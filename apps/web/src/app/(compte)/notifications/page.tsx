@@ -6,6 +6,7 @@ import {
   MarkAllRead,
   RecapPreferencesForm,
 } from "@/components/notifications/center-client";
+import { CommunicationsForm } from "@/components/account/account-forms";
 import { NotificationFeed } from "@/components/notifications/feed";
 import { fr } from "@/i18n/fr";
 import { loadNotifications } from "@/lib/notifications/center";
@@ -28,7 +29,7 @@ export default async function NotificationsPage() {
     loadNotifications(supabase),
     supabase
       .from("profiles")
-      .select("notification_preferences")
+      .select("notification_preferences, marketing_opt_in")
       .eq("user_id", auth.claims.sub)
       .maybeSingle(),
     // Récapitulatifs (F-234) : réglages du patron ou du chef d'équipe, vide pour les autres.
@@ -71,6 +72,7 @@ export default async function NotificationsPage() {
               </section>
             )}
             <section
+              id="emails"
               aria-labelledby="prefs-title"
               className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
             >
@@ -79,6 +81,19 @@ export default async function NotificationsPage() {
               </h2>
               <p className="text-sm text-muted-foreground">{t.prefsIntro}</p>
               <EmailPreferencesForm initial={emailPreferences(profile?.notification_preferences)} />
+            </section>
+            {/* Lot A (ADR 0446) : tous les choix d'e-mails au même endroit. */}
+            <section
+              aria-labelledby="news-title"
+              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+            >
+              <h2 id="news-title" className="text-[1.0625rem]">
+                {t.newsTitle}
+              </h2>
+              <CommunicationsForm
+                marketingOptIn={profile?.marketing_opt_in ?? false}
+                notificationsLink={false}
+              />
             </section>
           </div>
         </div>

@@ -144,7 +144,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // Texte exact : les créneaux libres proposés (« Lun. 12 oct. à 16h30 ») contiennent aussi l'heure.
   await expect(rdv.getByText("16h30", { exact: true })).toBeVisible();
   await expect(rdv.getByText("Dominique Test")).toBeVisible();
-  await expect(rdv.getByRole("link", { name: "Appeler Dominique" })).toBeVisible();
+  // Un seul « Appeler », dans l'en-tête (lot A, ADR 0446) : la carte du client montre le numéro.
+  await expect(rdv.getByRole("link", { name: "Appeler", exact: true })).toBeVisible();
   await expect(rdv.getByRole("link", { name: email })).toBeVisible();
   await rdv.getByRole("button", { name: "Ajouter des notes" }).click();
   await rdv.getByLabel("Notes privées").fill("Code portail 1234");
@@ -451,10 +452,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const lockedJournal = proPage.getByRole("region", { name: "Suivi du chantier" });
   await expect(
     lockedJournal.getByText(
-      "Vous pourrez ajouter des photos et des messages sur ce chantier une fois celui-ci en cours.",
+      "Vous pourrez ajouter des photos et des nouvelles sur ce chantier une fois celui-ci en cours.",
     ),
   ).toBeVisible();
-  await expect(lockedJournal.getByRole("button", { name: "Ajouter un message" })).toBeDisabled();
+  await expect(
+    lockedJournal.getByRole("button", { name: "Donner des nouvelles du chantier" }),
+  ).toBeDisabled();
   await capture(proPage, "artisan-date-a-confirmer");
   await expect(proPage.getByLabel("Date de démarrage")).toHaveValue(day(12));
   await proPage.getByLabel("Heure de démarrage").fill("08:30");
@@ -501,13 +504,15 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const journal = proPage.getByRole("region", { name: "Suivi du chantier" });
   await expect(
     journal.getByText(
-      "Ajoutez des photos et des messages pour que Dominique puisse suivre son chantier.",
+      "Ajoutez des photos et des nouvelles pour que Dominique puisse suivre son chantier.",
     ),
   ).toBeVisible();
-  await journal.getByRole("button", { name: "Ajouter un message" }).click();
-  await journal.getByLabel("Message pour votre client").fill("Matériel commandé, livraison lundi.");
-  await journal.getByRole("button", { name: "Publier le message" }).click();
-  await expect(journal.getByText("Message publié.")).toBeVisible();
+  await journal.getByRole("button", { name: "Donner des nouvelles du chantier" }).click();
+  await journal
+    .getByLabel("Nouvelles pour votre client")
+    .fill("Matériel commandé, livraison lundi.");
+  await journal.getByRole("button", { name: "Publier dans le suivi" }).click();
+  await expect(journal.getByText("Publié dans le suivi du chantier.")).toBeVisible();
   await expect(journal.getByText("Matériel commandé, livraison lundi.")).toBeVisible();
   await journal.getByLabel("Ajouter une photo").setInputFiles(files.png);
   await expect(journal.getByText("Photo ajoutée au suivi du chantier.")).toBeVisible();

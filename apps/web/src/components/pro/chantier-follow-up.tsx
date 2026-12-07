@@ -277,7 +277,11 @@ export function ArtisanFollowUpView({
           .filter(Boolean)
           .join(" · ")}
         aside={
-          <ChantierHeaderActions messageHref={`${base}/messages/${id}`} phone={c.client.phone} />
+          <ChantierHeaderActions
+            messageHref={`${base}/messages/${id}`}
+            phone={c.client.phone}
+            unread={conversation?.unread ?? 0}
+          />
         }
       />
       {(status === "en_litige" || data.openTicketId) && (
@@ -363,12 +367,7 @@ export function ArtisanFollowUpView({
                     visibleToNetwork={data.ratingsVisible}
                   />
                 ))}
-              <ChantierPillTabs
-                base={`${base}/chantiers/${id}`}
-                active={tab}
-                messagesHref={`${base}/messages/${id}`}
-                unread={conversation?.unread ?? 0}
-              />
+              <ChantierPillTabs base={`${base}/chantiers/${id}`} active={tab} />
               {tab === "suivi" ? (
                 <>
                   <JournalTimelineCard
@@ -475,7 +474,7 @@ export function ArtisanFollowUpView({
                   }))}
                 />
               )}
-              <RequestClientCard detail={c} />
+              <RequestClientCard detail={c} callInHeader />
               {teamCard}
               {c.appointment && (
                 <ExampleLock locked={example}>

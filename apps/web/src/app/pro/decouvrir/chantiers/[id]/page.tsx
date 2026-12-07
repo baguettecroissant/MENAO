@@ -6,7 +6,7 @@ import { ArtisanFollowUpView } from "@/components/pro/chantier-follow-up";
 import { fr } from "@/i18n/fr";
 import { EXAMPLES_BASE, examplePhotoUrl, requireExampleViewer } from "@/lib/artisan/examples";
 
-export const metadata: Metadata = { title: `${fr.pro.appointment.title} — MENAO` };
+export const metadata: Metadata = { title: `${fr.pro.appointment.pageTitle} — MENAO` };
 
 /**
  * Chantier d'exemple (ADR 0184) : vue du rendez-vous et du devis envoyé, ou suivi des travaux en

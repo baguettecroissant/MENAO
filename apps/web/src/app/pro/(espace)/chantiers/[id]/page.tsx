@@ -8,7 +8,7 @@ import { Seed } from "@/lib/query/seed";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export const metadata: Metadata = { title: `${fr.pro.appointment.title} — MENAO` };
+export const metadata: Metadata = { title: `${fr.pro.appointment.pageTitle} — MENAO` };
 
 /**
  * Vue d'un rendez-vous (F-18) jusqu'à l'acompte, puis vue du chantier (F-22). Affichée par le

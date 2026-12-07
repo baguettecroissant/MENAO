@@ -116,6 +116,7 @@ export async function saveCommunications(_prev: FormState, formData: FormData): 
     .eq("user_id", user.id);
   if (error) return { error: t.errors.unavailable };
   revalidatePath("/compte");
+  revalidatePath("/notifications");
   return { success: optIn ? t.communications.subscribed : t.communications.unsubscribed };
 }
 

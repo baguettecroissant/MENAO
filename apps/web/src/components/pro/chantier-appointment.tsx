@@ -255,7 +255,7 @@ export function ChantierAppointmentView({
                   )}
                 </SheetSection>
               )}
-              <RequestClientCard detail={c} />
+              <RequestClientCard detail={c} callInHeader />
               {teamCard}
               {c.appointment && (
                 <ExampleLock locked={example}>

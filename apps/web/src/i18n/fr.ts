@@ -4501,9 +4501,9 @@ export const fr = {
       clientEmpty: (artisan: string) =>
         `Les photos et messages du chantier laissés par ${artisan} seront affichés ici.`,
       artisanIntro: (client: string) =>
-        `Ajoutez des photos et des messages pour que ${client} puisse suivre son chantier.`,
+        `Ajoutez des photos et des nouvelles pour que ${client} puisse suivre son chantier.`,
       artisanLocked:
-        "Vous pourrez ajouter des photos et des messages sur ce chantier une fois celui-ci en cours.",
+        "Vous pourrez ajouter des photos et des nouvelles sur ce chantier une fois celui-ci en cours.",
       seePhotos: (n: number) => (n <= 1 ? "Voir la photo" : `Voir les ${n} photos`),
       photosTitle: "Photos du chantier",
       photoAlt: (i: number, n: number) => `Photo du chantier ${i} sur ${n}`,
@@ -5135,6 +5135,8 @@ export const fr = {
     save: "Enregistrer mes préférences",
     saved: "Préférences enregistrées.",
     /** Récapitulatifs de l'artisan (F-234, ADR 0432) : patron et chefs d'équipe. */
+    // Lot A (ADR 0446) : le consentement aux actualités rejoint les autres choix d'e-mails.
+    newsTitle: "Actualités de MENAO",
     recapTitle: "Récapitulatifs",
     recapIntro:
       "Chaque soir, ce qui vous attend le lendemain. Le dimanche, votre semaine. Par notification et par e-mail.",
@@ -5524,6 +5526,10 @@ export const fr = {
       subscribed: "C'est noté : vous recevrez les actualités de MENAO.",
       unsubscribed: "C'est noté : vous ne recevrez plus les actualités de MENAO.",
       notifications: "Choisir les e-mails de suivi",
+      // Particulier et artisan : tous les choix d'e-mails sont dans Notifications (lot A, ADR 0446).
+      elsewhere:
+        "Tous vos choix d'e-mails, suivi des chantiers et actualités de MENAO, sont réunis dans Notifications.",
+      elsewhereLink: "Choisir mes e-mails",
     },
     data: {
       title: "Mes données",
@@ -5775,7 +5781,8 @@ export const fr = {
       },
       moneyIntro: "Vos devis, factures, dépenses et vos prix, au même endroit.",
       // Lot 40 (F-146) : réglage de l'échéancier par défaut, depuis l'en-tête d'Argent.
-      moneyAction: { label: "Mes paiements", slug: "paiements" },
+      // Lot A (ADR 0446) : « Mes paiements » se lisait « l'argent reçu » ; c'est l'échéancier.
+      moneyAction: { label: "Mon échéancier", slug: "paiements" },
       storefrontTabs: { profil: "Ma fiche", avis: "Avis", grade: "Mon niveau" },
       storefrontIntro: "Ce que voient les particuliers quand ils vous cherchent.",
     },
@@ -6841,6 +6848,8 @@ export const fr = {
         name ? `En attente du choix de ${name}.` : "En attente du choix de votre client.",
       proposeOther: "Proposer d'autres créneaux",
       title: "Informations du rendez-vous",
+      // Titre de l'onglet du navigateur : la même page sert au rendez-vous puis au chantier.
+      pageTitle: "Fiche du chantier",
       back: "Mes chantiers",
       client: "Client",
       place: "Lieu du rendez-vous",
@@ -6931,11 +6940,12 @@ export const fr = {
         limit: "Ce chantier a atteint 100 photos.",
         rate_limited: "Trop de photos envoyées en peu de temps : réessayez dans un moment.",
       },
-      addMessage: "Ajouter un message",
-      messageLabel: "Message pour votre client",
-      messageSubmit: "Publier le message",
+      // Fil du suivi, visible par le client : distinct de la conversation (lot A, ADR 0446).
+      addMessage: "Donner des nouvelles du chantier",
+      messageLabel: "Nouvelles pour votre client",
+      messageSubmit: "Publier dans le suivi",
       messageCancel: "Annuler",
-      messageSent: "Message publié.",
+      messageSent: "Publié dans le suivi du chantier.",
       finish: "Déclarer le chantier terminé",
       finishTitle: "Ce chantier est-il terminé ?",
       finishClose: "Fermer",
@@ -7070,7 +7080,7 @@ export const fr = {
         validityHint:
           "Écrite sur le devis : « Valable jusqu'au … ». Passé cette date, le client ne peut plus signer. Vous pouvez la changer à l'envoi.",
         scheduleTitle: "Échéancier de paiement",
-        scheduleSource: "Réglé dans Argent › Mes paiements",
+        scheduleSource: "Réglé dans Argent › Mon échéancier",
         scheduleLink: "Modifier",
         noteTitle: "Note en bas de vos devis",
         optional: "Facultatif",
@@ -7592,8 +7602,8 @@ export const fr = {
     // Suivi de l'argent, agent comptable avancé (F-87, ADR 0237).
     /** « Mes paiements » (F-146, maquette lot 40) : échéancier par défaut de l'artisan. */
     payments: {
-      title: "Mes paiements",
-      metaTitle: "Mes paiements — MENAO",
+      title: "Mon échéancier de paiement",
+      metaTitle: "Mon échéancier de paiement — MENAO",
       scheduleTitle: "Mon échéancier par défaut",
       scheduleHint: "Proposé à chaque devis, modifiable devis par devis",
       templatesLabel: "Modèles d'échéancier",
@@ -7909,20 +7919,15 @@ export const fr = {
       assistantTitle: "Posez votre question",
       speaker: "Clara",
       knows: "Connaît votre espace et votre compte",
-      // Guides pas à pas de la colonne de droite (refonte « Nette », ADR 0253).
-      guidesTitle: "Guides pas à pas",
-      guides: {
-        devis: "Envoyer mon premier devis",
-        paiements: "Être payé en ligne",
-        agenda: "Brancher mon agenda",
-        secretaire: "Ma secrétaire",
-      },
       you: "Vous",
+      // Lot A (ADR 0446) : les anciens « Guides pas à pas » menaient à des listes ; leurs sujets
+      // deviennent des questions à Clara, qui répond étape par étape.
       quick: [
         "Qu'est-ce que je dois faire maintenant ?",
-        "Comment envoyer un devis ?",
+        "Comment envoyer mon premier devis ?",
         "Comment être payé en ligne ?",
-        "Comment synchroniser mon agenda ?",
+        "Comment brancher mon agenda ?",
+        "Comment régler ma secrétaire ?",
       ],
       quickLabel: "Questions fréquentes",
       suggestionsLabel: "Vous pourriez aussi demander",
@@ -9988,8 +9993,8 @@ export const fr = {
       },
     },
     expertise: {
-      open: "Ce chantier a besoin d'une expertise",
-      title: "Ce chantier a besoin d'une expertise",
+      open: "Il faut un autre métier ?",
+      title: "Il faut un autre métier ?",
       intro:
         "Indiquez le corps de métier nécessaire : l'équipe MENAO proposera un artisan adapté au client.",
       trade: "Corps de métier nécessaire",
@@ -10966,7 +10971,7 @@ export const fr = {
             },
             {
               q: "Comment refuser une demande ?",
-              a: "Avec le bouton « Refuser le chantier » et un motif : planning complet, hors de votre domaine d'expertise, hors de votre zone ou autre. La charte qualité vous demande de répondre à chaque demande sous 24 h et de refuser vite celles que vous ne pouvez pas prendre, pour que le client puisse choisir un autre artisan.",
+              a: "Avec le bouton « Refuser » de la demande et un motif : planning complet, hors de votre domaine d'expertise, hors de votre zone ou autre. La charte qualité vous demande de répondre à chaque demande sous 24 h et de refuser vite celles que vous ne pouvez pas prendre, pour que le client puisse choisir un autre artisan.",
             },
             {
               q: "Comment suis-je prévenu d'une nouvelle demande ?",
@@ -11008,7 +11013,7 @@ export const fr = {
             },
             {
               q: "Comment fixer l'acompte demandé au client ?",
-              a: "Dans Argent, le bouton « Mes paiements » règle votre échéancier par défaut : acompte à la signature (0 % pour un devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception. À l'envoi de chaque devis, vous gardez cet échéancier ou vous le personnalisez. MENAO propose 30 % d'acompte par défaut. Au-delà de 30 %, MENAO conseille au client de ne pas verser plus de 30 % avant le début des travaux, sans rien bloquer.",
+              a: "Dans Argent, le bouton « Mon échéancier » règle votre échéancier par défaut : acompte à la signature (0 % pour un devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception. À l'envoi de chaque devis, vous gardez cet échéancier ou vous le personnalisez. MENAO propose 30 % d'acompte par défaut. Au-delà de 30 %, MENAO conseille au client de ne pas verser plus de 30 % avant le début des travaux, sans rien bloquer.",
             },
             {
               q: "Comment mon client signe-t-il le devis, et combien de temps est-il valable ?",
@@ -12200,10 +12205,10 @@ export const fr = {
         photoAlt: (i: number) => `Photo ${i} du chantier`,
         fixAppointment: "Fixer un rendez-vous",
         refuseShort: "Refuser",
-        refuse: "Refuser le chantier",
-        refusalLegend: "Pour quelle raison souhaitez-vous refuser ce chantier ?",
+        refuse: "Refuser la demande",
+        refusalLegend: "Pour quelle raison souhaitez-vous refuser cette demande ?",
         refusalDetail: "Précisez la raison",
-        confirmRefuse: "Refuser le chantier",
+        confirmRefuse: "Refuser la demande",
         reasons: {
           planning_complet: "Planning complet",
           hors_expertise: "Hors de mon domaine d'expertise",
