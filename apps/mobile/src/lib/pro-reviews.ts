@@ -132,6 +132,30 @@ export async function loadMyReviews(): Promise<MyReviews | null> {
   };
 }
 
+/** Dernier avis publié sans réponse (accueil « ma journée », lot 101). Null s'il n'y en a pas. */
+export async function loadLatestReviewToAnswer(): Promise<{
+  id: string;
+  authorName: string;
+  score: number;
+  comment: string;
+} | null> {
+  if (examplesActive()) return null;
+  const artisanId = await myArtisanId();
+  if (!artisanId) return null;
+  const { data } = await supabase
+    .from("reviews")
+    .select("id, author_name, score, comment")
+    .eq("artisan_id", artisanId)
+    .eq("status", "publie")
+    .is("reply", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data
+    ? { id: data.id, authorName: data.author_name, score: data.score, comment: data.comment }
+    : null;
+}
+
 /** Nombre d'avis publiés sans réponse de l'artisan (tableau de bord, comme le menu du site). */
 export async function countReviewsToAnswer(): Promise<number> {
   if (examplesActive()) return 1;

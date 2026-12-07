@@ -227,6 +227,10 @@ export type ExampleInboxRow = {
   date_souhaitee: string | null;
   urgence: boolean;
   photo_path: string | null;
+  budget: Budget | null;
+  /** Distance fictive depuis la base de l'artisan (km). */
+  distance_km: number;
+  trade_code: string;
 };
 
 /** Ligne de la liste des chantiers (forme de artisan_chantiers). */
@@ -244,6 +248,9 @@ export type ExampleChantierRow = {
   ville_nom: string;
   client_first_name: string;
   client_last_name: string;
+  /** Métier des exemples : plombier (tuile du métier, pas de photo). */
+  trade_code: string;
+  photo_path: string | null;
 };
 
 /** Demandes reçues, en attente de réponse. */
@@ -462,7 +469,7 @@ export function exampleChantiers(now: Date = new Date()): ExampleChantierDetail[
 
 /** Liste des demandes (artisan_inbox). */
 export function exampleInbox(now: Date = new Date()): ExampleInboxRow[] {
-  return exampleRequests(now).map((r) => ({
+  return exampleRequests(now).map((r, i) => ({
     request_id: r.id,
     status: "envoyee",
     created_at: r.created_at,
@@ -476,6 +483,9 @@ export function exampleInbox(now: Date = new Date()): ExampleInboxRow[] {
     date_souhaitee: r.date_souhaitee,
     urgence: r.urgence,
     photo_path: null,
+    budget: r.budget,
+    distance_km: [6, 12, 19, 8, 24][i % 5] ?? 10,
+    trade_code: "plombier",
   }));
 }
 
@@ -497,6 +507,8 @@ export function exampleChantierRows(now: Date = new Date()): ExampleChantierRow[
     ville_nom: c.ville_nom ?? "",
     client_first_name: c.client.first_name ?? "",
     client_last_name: c.client.last_name ?? "",
+    trade_code: "plombier",
+    photo_path: null,
   }));
 }
 

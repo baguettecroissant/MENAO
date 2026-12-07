@@ -149,6 +149,11 @@ export type PushMessage = {
   body: string;
   /** Chemin de la page concernée sur le site : l'application ouvre l'écran correspondant. */
   link: string;
+  /**
+   * Données de plus pour l'application (moment « paiement reçu », lot 101, ADR 0443) :
+   * identifiant et type de la notification, champs utiles à l'écran.
+   */
+  extra?: Record<string, unknown>;
 };
 
 /**
@@ -202,7 +207,7 @@ export class ExpoPushProvider implements PushProvider {
             to: m.to,
             title: m.title,
             body: m.body,
-            data: { link: m.link },
+            data: { ...m.extra, link: m.link },
             sound: "default",
             priority: "high",
           })),

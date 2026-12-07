@@ -1,7 +1,7 @@
 import {
   ARTISAN_CANCELLABLE_STATUSES,
+  artisanStage,
   chantierRights,
-  chantierStepIndex,
   type ChantierStatus,
   isExampleId,
 } from "@menao/core";
@@ -19,6 +19,7 @@ import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
+import { StageNextCard } from "@/components/pro/chantier-live";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import {
   FicheButton,
@@ -26,7 +27,6 @@ import {
   FicheScreen,
   FicheSkeleton,
   FicheTag,
-  NextStepCard,
 } from "@/components/pro/fiche-kit";
 import { FollowUpView } from "@/components/pro/follow-up-view";
 import { QuoteDraftCard } from "@/components/pro/quote-draft-card";
@@ -129,34 +129,39 @@ export default function ArtisanChantierScreen() {
       />
     ) : null;
 
+  // Couleur de l'étape en cours (lot 101) pour la carte « Prochaine étape ».
+  const stage = artisanStage(status);
   const nextStep = (() => {
     switch (status) {
       case "rdv_planifie": {
         const when = appointment ? formatDayAndTime(appointment.starts_at) : null;
         return (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={when ? CalendarDays : FilePen}
             title={when ? fr.chantier.next.appointmentOn(when.day, when.time) : tf.next.quoteTitle}
             text={tf.next.appointmentText}
           >
             {quoteButton}
             {reschedule}
-          </NextStepCard>
+          </StageNextCard>
         );
       }
       case "devis_en_revision":
         return (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={FilePen}
             title={fr.chantier.clientStatus.devis_en_revision}
             text={tf.next.revisionText}
           >
             {quoteButton}
-          </NextStepCard>
+          </StageNextCard>
         );
       case "devis_envoye":
         return (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={Hourglass}
             title={tf.next.sentTitle}
             text={tf.next.sentText(client)}
@@ -164,7 +169,8 @@ export default function ArtisanChantierScreen() {
         );
       case "devis_signe":
         return (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={CircleCheck}
             title={tf.next.signedTitle}
             text={tf.next.signedText(client)}
@@ -185,7 +191,8 @@ export default function ArtisanChantierScreen() {
           dot={status !== "annule" && status !== "devis_refuse"}
         />
       }
-      step={chantierStepIndex(status)}
+      photoUrl={data.photoUrls[0] ?? null}
+      reference={data.sentQuote?.numero ?? null}
       nextStep={nextStep}
       onRefresh={reload}
     >

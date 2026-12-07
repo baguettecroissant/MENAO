@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AgendaItem } from "../src/agenda";
 import { preferFreeDays } from "../src/agenda";
-import { dayRoutes, dayTravel, travelMinutes } from "../src/agenda-travel";
+import { dayRoutes, dayTravel, roadMinutes, travelMinutes } from "../src/agenda-travel";
+import { distanceMeters } from "../src/commercial-tour";
 
 // Antibes, Vallauris, Juan-les-Pins, Nice (centres approximatifs).
 const ANTIBES = { lat: 43.5808, lng: 7.1251 };
@@ -99,5 +100,18 @@ describe("jours libres en priorité (F-203)", () => {
     expect(
       preferFreeDays(slots, busy, 1, new Date("2026-11-30T08:00:00Z")).map((d) => d.toISOString()),
     ).toEqual(["2026-12-01T07:00:00.000Z"]);
+  });
+});
+
+describe("temps de route depuis une distance (fiche d'une demande, lot 101)", () => {
+  it("compte les mêmes vitesses que le trajet entre deux points", () => {
+    expect(roadMinutes(0.1)).toBe(0);
+    expect(roadMinutes(5)).toBe(15);
+    expect(roadMinutes(12)).toBe(20);
+    expect(roadMinutes(140)).toBe(205);
+  });
+  it("rend le même résultat que travelMinutes pour la même distance", () => {
+    const km = distanceMeters(ANTIBES, NICE) / 1000;
+    expect(roadMinutes(km)).toBe(travelMinutes(ANTIBES, NICE));
   });
 });

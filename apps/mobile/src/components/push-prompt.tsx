@@ -1,6 +1,6 @@
 import { BellRing } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { kv } from "@/lib/kv";
 import { enablePush, pushPermission, type PushPermission } from "@/lib/push";
@@ -16,7 +16,7 @@ const DISMISSED = "menao.push-prompt";
  * Invitation à activer les notifications (F-41), sur l'accueil d'un compte connecté, tant que le
  * téléphone ne les a ni autorisées ni refusées : l'autorisation n'est demandée qu'à l'appui.
  */
-export function PushPrompt() {
+export function PushPrompt({ compact = false }: { compact?: boolean } = {}) {
   const { signedIn } = useSession();
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [dismissed, setDismissed] = useState(true);
@@ -36,6 +36,27 @@ export function PushPrompt() {
   }, [signedIn]);
 
   if (!signedIn || permission !== "undetermined" || dismissed) return null;
+  // Accueil de l'artisan (lot 101) : une seule ligne, en bas de l'écran.
+  if (compact) {
+    return (
+      <View style={styles.compact}>
+        <BellRing size={18} color={theme.colors["primary-strong"]} />
+        <Text style={styles.compactText}>{fr.proLiveHome.push}</Text>
+        <Pressable
+          role="button"
+          hitSlop={8}
+          disabled={pending}
+          onPress={async () => {
+            setPending(true);
+            setPermission(await enablePush());
+            setPending(false);
+          }}
+        >
+          <Text style={styles.compactAction}>{fr.proLiveHome.pushEnable}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <Card tone="soft">
       <View style={styles.titleRow}>
@@ -91,6 +112,29 @@ export function PushDeniedNotice() {
 }
 
 const styles = StyleSheet.create({
+  compact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing(3),
+    borderRadius: 18,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing(4),
+    paddingVertical: theme.spacing(3.5),
+  },
+  compactText: {
+    flex: 1,
+    fontFamily: theme.font.regular,
+    fontSize: 14,
+    lineHeight: 19,
+    color: theme.colors.label,
+  },
+  compactAction: {
+    fontFamily: theme.font.semibold,
+    fontSize: 15,
+    color: theme.colors["primary-strong"],
+  },
   denied: { gap: theme.spacing(1) },
   deniedText: {
     fontFamily: theme.font.regular,

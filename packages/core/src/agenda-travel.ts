@@ -17,7 +17,14 @@ const PARKING_MINUTES = 5;
 
 /** Minutes de route estimées entre deux points, arrondies à 5 minutes (0 sur place). */
 export function travelMinutes(a: GeoPoint, b: GeoPoint): number {
-  const km = distanceMeters(a, b) / 1000;
+  return roadMinutes(distanceMeters(a, b) / 1000);
+}
+
+/**
+ * Minutes de route estimées pour une distance à vol d'oiseau en kilomètres (trajet affiché sur la
+ * fiche d'une demande, lot 101), arrondies à 5 minutes (0 sur place).
+ */
+export function roadMinutes(km: number): number {
   if (km < 0.3) return 0;
   const road = km * ROAD_FACTOR;
   const minutes = (road / (road <= TOWN_KM ? TOWN_KMH : ROAD_KMH)) * 60 + PARKING_MINUTES;

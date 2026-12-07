@@ -53,7 +53,7 @@ import { MonthGrid } from "./month-grid";
 const { colors, font } = theme;
 const t = fr.proAgenda;
 const tb = t.board;
-const INITIALS = ["L", "M", "M", "J", "V", "S", "D"];
+const INITIALS = fr.proLive.weekdays;
 /** Glissé horizontal minimal (points) pour changer de jour. */
 const SWIPE = 60;
 
@@ -536,13 +536,23 @@ const styles = StyleSheet.create({
   top: { gap: 10 },
   month: { fontFamily: font.display, fontSize: 28, letterSpacing: -0.6, color: colors.foreground },
   tabs: { width: 200 },
-  stripRow: { flexDirection: "row", alignItems: "center", gap: 2 },
+  // Lot 101 : la semaine dans une carte blanche, sur une ligne.
+  stripRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingVertical: 6,
+  },
   arrow: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
   strip: { flex: 1, flexDirection: "row", gap: 2 },
   stripDay: { flex: 1, alignItems: "center", gap: 3, paddingVertical: 8, borderRadius: 14 },
   stripAway: { backgroundColor: colors["warning-soft"] },
   stripOn: { backgroundColor: colors.foreground },
-  stripInitial: { fontFamily: font.bold, fontSize: 11.5, color: colors["muted-foreground"] },
+  stripInitial: { fontFamily: font.semibold, fontSize: 11.5, color: colors["muted-foreground"] },
   stripNumber: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
   todayText: { color: colors.danger },
   onText: { color: colors.surface },

@@ -1,19 +1,18 @@
 import {
-  CHANTIER_PHASES,
-  chantierFigures,
-  chantierPhase,
-  isChantierFinished,
-  type ChantierPhase,
+  CHANTIER_FILTERS,
+  chantierFilterCounts,
+  chantierMatchesFilter,
+  type ChantierFilter,
   type ChantierStatus,
 } from "@menao/core";
 import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { RefreshControl, ScrollView, StyleSheet } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/empty-state";
 import { SpaceExamplesNotice } from "@/components/examples";
-import { FigureStrip, GroupTitle, ListFilters, ListGroup } from "@/components/list-kit";
+import { ListFilters } from "@/components/list-kit";
 import { ChantierListRow } from "@/components/pro/chantier-row";
 import { ChantierCardsSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
@@ -28,15 +27,14 @@ import { Notice, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proChantiers;
+const tl = fr.proLiveChantiers;
 const { colors, spacing } = theme;
 
-type Filter = "tous" | ChantierPhase;
-
 /**
- * Onglet « Chantiers » de l'artisan (F-18), refonte « Nette » (lot 3) comme sur le site : trois
- * chiffres (rendez-vous, attente client, en travaux), filtres par phase en pastilles, puis une
- * ligne par chantier avec sa prochaine étape et son avancement. « Tous » : les chantiers en cours,
- * puis les terminés.
+ * Onglet « Chantiers » de l'artisan (F-18), espace artisan « vivant » (lot 101, ADR 0443) :
+ * filtres en pastilles qui défilent (« En cours », « Aujourd'hui », « Attente client », « Travaux »,
+ * « Terminés »), chacun compté comme la liste qu'il affiche, puis une carte par chantier avec sa
+ * vignette, son étape en couleur et sa prochaine action.
  */
 export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const [rows, reload] = useFocusData(loadArtisanChantiers, undefined, "tab:chantiers");
@@ -44,7 +42,7 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const [examples, reloadExamples] = useFocusData(loadSpaceExamplesShown);
   const position = useTeamPosition();
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<Filter>("tous");
+  const [filter, setFilter] = useState<ChantierFilter>("en_cours");
   // Squelette pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(rows !== undefined);
   // Premiers chantiers chargés d'avance : les ouvrir est instantané (ADR 0193).
@@ -58,20 +56,19 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
 
   const showExamples = rows?.length === 0 && Boolean(examples);
   const list: ArtisanChantierRow[] = showExamples ? exampleChantierList() : (rows ?? []);
-  const statusOf = (r: ArtisanChantierRow) => r.status as ChantierStatus;
-  const figures = chantierFigures(
-    list.map((r) => ({ status: statusOf(r), appointment_at: r.appointment_at })),
-  );
-  const counts = Object.fromEntries(
-    CHANTIER_PHASES.map((p) => [p, list.filter((r) => chantierPhase(statusOf(r)) === p).length]),
-  ) as Record<ChantierPhase, number>;
-  // Filtre vidé entre deux chargements : retour à « Tous ».
-  const active: Filter = filter !== "tous" && counts[filter] === 0 ? "tous" : filter;
-  const shown =
-    active === "tous"
-      ? list.filter((r) => !isChantierFinished(statusOf(r)))
-      : list.filter((r) => chantierPhase(statusOf(r)) === active);
-  const finished = active === "tous" ? list.filter((r) => isChantierFinished(statusOf(r))) : [];
+  const now = new Date();
+  const filterable = (r: ArtisanChantierRow) => ({
+    status: r.status as ChantierStatus,
+    appointment_at: r.appointment_at,
+    start_at: r.start_at,
+  });
+  const counts = chantierFilterCounts(list.map(filterable), now);
+  // « En cours » toujours proposé ; les autres filtres seulement s'ils ont des chantiers.
+  const filters = CHANTIER_FILTERS.filter((f) => f === "en_cours" || counts[f] > 0);
+  // Filtre vidé entre deux chargements : premier filtre qui a des chantiers.
+  const active: ChantierFilter =
+    counts[filter] > 0 ? filter : (filters.find((f) => counts[f] > 0) ?? "en_cours");
+  const shown = list.filter((r) => chantierMatchesFilter(filterable(r), active, now));
   const line = (r: ArtisanChantierRow) => (
     <ChantierListRow
       key={r.chantier_id}
@@ -111,41 +108,19 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
               </EmptyState>
             ) : null}
             {list.length > 0 ? (
-              <>
-                <FigureStrip
-                  label={t.figures.label}
-                  figures={[
-                    { label: t.figures.appointments, value: String(figures.appointmentCount) },
-                    {
-                      label: t.figures.waiting,
-                      value: String(figures.quotesToSign + figures.depositsDue),
-                    },
-                    { label: t.figures.works, value: String(figures.planned + figures.ongoing) },
-                  ]}
-                />
-                <ListFilters
-                  chips
-                  label={t.filtersLabel}
-                  value={active}
-                  onChange={setFilter}
-                  items={[
-                    { value: "tous", label: t.filters.tous, detail: String(list.length) },
-                    ...CHANTIER_PHASES.filter((p) => counts[p] > 0).map((p) => ({
-                      value: p,
-                      label: t.filters[p],
-                      detail: String(counts[p]),
-                    })),
-                  ]}
-                />
-              </>
+              <ListFilters
+                chips
+                label={t.filtersLabel}
+                value={active}
+                onChange={setFilter}
+                items={filters.map((f) => ({
+                  value: f,
+                  label: tl.filters[f],
+                  detail: String(counts[f]),
+                }))}
+              />
             ) : null}
-            {shown.length > 0 ? <ListGroup>{shown.map(line)}</ListGroup> : null}
-            {finished.length > 0 ? (
-              <>
-                <GroupTitle title={t.finishedTitle} count={finished.length} />
-                <ListGroup>{finished.map(line)}</ListGroup>
-              </>
-            ) : null}
+            {shown.length > 0 ? <View style={styles.cards}>{shown.map(line)}</View> : null}
           </Animated.View>
         )}
       </ScrollView>
@@ -157,4 +132,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing(5), gap: spacing(4), paddingBottom: spacing(10) },
   list: { gap: spacing(4) },
+  cards: { gap: spacing(3) },
 });

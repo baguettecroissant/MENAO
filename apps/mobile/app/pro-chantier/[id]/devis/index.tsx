@@ -92,7 +92,7 @@ const toReview = (l: Line) => Boolean(l.generated) || (l.origin ? !l.origin.veri
 
 /** Création ou modification du devis (F-19), une fois le brouillon chargé. */
 function QuoteEditorScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, dicter } = useLocalSearchParams<{ id: string; dicter?: string }>();
   const load = useCallback(() => loadQuoteDraft(id), [id]);
   const [draft] = useFocusData(load);
   if (draft === undefined) return <FicheSkeleton title={t.barTitle} />;
@@ -103,7 +103,7 @@ function QuoteEditorScreen() {
       </FicheScreen>
     );
   }
-  return <QuoteEditor chantierId={id} draft={draft} />;
+  return <QuoteEditor chantierId={id} draft={draft} dictate={dicter === "1"} />;
 }
 
 /**
@@ -112,7 +112,16 @@ function QuoteEditorScreen() {
  * chiffrés), lignes typées modifiées dans l'écran, totaux en direct (calculs de @menao/core) et
  * barre du bas avec le total TTC. La base recalcule les totaux à l'enregistrement.
  */
-function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDraft }) {
+function QuoteEditor({
+  chantierId,
+  draft,
+  dictate = false,
+}: {
+  chantierId: string;
+  draft: QuoteDraft;
+  /** « Dicter un devis » du bouton central (lot 101) : la dictée s'ouvre d'emblée. */
+  dictate?: boolean;
+}) {
   const [lines, setLines] = useState<Line[]>(() =>
     draft.lines.map((line, i) => ({ ...line, ...(draft.costs?.[i] ?? {}), key: newKey() })),
   );
@@ -124,7 +133,7 @@ function QuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDr
   // ligne » (sous les lignes) ou depuis « Mes articles » (sous les cartes, recherche ouverte).
   const [editing, setEditing] = useState<string | null>(null);
   const [fromArticles, setFromArticles] = useState(false);
-  const [dictating, setDictating] = useState(false);
+  const [dictating, setDictating] = useState(dictate);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

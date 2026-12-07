@@ -123,8 +123,11 @@ function ClientWordsCard({ detail: r, photoUrls }: { detail: RequestDetail; phot
   );
 }
 
-/** « Détails du chantier » en grille de 2 colonnes, à partir des critères de la demande. */
-function DetailsCard({ detail: r }: { detail: RequestDetail }) {
+/**
+ * « Détails du chantier » en grille de 2 colonnes, à partir des critères de la demande. `compact` :
+ * sans le lieu, la surface ni le budget, déjà en cases en tête de la fiche (lot 101).
+ */
+function DetailsCard({ detail: r, compact = false }: { detail: RequestDetail; compact?: boolean }) {
   const surface = r.surface ? fr.surfaces[r.surface] : null;
   const wished =
     r.date_mode === "date" && r.date_souhaitee
@@ -133,21 +136,23 @@ function DetailsCard({ detail: r }: { detail: RequestDetail }) {
         ? t.dateAsap
         : t.dateUnknown;
   const cells: { label: string; value: string; note?: string }[] = [
-    ...(r.rooms.length > 0
-      ? [
-          {
-            label: t.details.room,
-            value: [r.rooms.join(", "), surface].filter(Boolean).join(" · "),
-          },
-        ]
-      : surface
-        ? [{ label: t.details.surface, value: surface }]
-        : []),
-    ...(r.lieu_type ? [{ label: t.details.place, value: fr.lieux[r.lieu_type] }] : []),
+    ...(compact
+      ? []
+      : r.rooms.length > 0
+        ? [
+            {
+              label: t.details.room,
+              value: [r.rooms.join(", "), surface].filter(Boolean).join(" · "),
+            },
+          ]
+        : surface
+          ? [{ label: t.details.surface, value: surface }]
+          : []),
+    ...(r.lieu_type && !compact ? [{ label: t.details.place, value: fr.lieux[r.lieu_type] }] : []),
     ...(r.work_types.length > 0
       ? [{ label: t.details.works, value: r.work_types.join(", ") }]
       : []),
-    ...(r.budget ? [{ label: t.details.budget, value: fr.budgets[r.budget] }] : []),
+    ...(r.budget && !compact ? [{ label: t.details.budget, value: fr.budgets[r.budget] }] : []),
     { label: t.details.start, value: wished },
     ...(r.autres_metiers.length > 0
       ? [
@@ -293,7 +298,9 @@ function ClientCard({
  * « La demande en bref », « Ce que dit le client », « Détails du chantier » et le client (en fin
  * de fiche pour une demande, en tête pour un chantier). `contactActions` : boutons « Écrire au
  * client » et « Appeler » dans la carte du client, inutiles quand la fiche a sa rangée
- * Message / Appeler / Itinéraire.
+ * Message / Appeler / Itinéraire. `compact` (fiche « vivante » d'une demande, lot 101) : le résumé
+ * et les cases lieu, surface et budget sont déjà en tête de la fiche ; les photos sont dans le
+ * bandeau.
  */
 export function RequestBlocks({
   detail: r,
@@ -301,12 +308,14 @@ export function RequestBlocks({
   variant,
   onMessage,
   contactActions = true,
+  compact = false,
 }: {
   detail: RequestDetail;
   photoUrls: string[];
   variant: "opportunite" | "rendez-vous";
   onMessage?: () => void;
   contactActions?: boolean;
+  compact?: boolean;
 }) {
   const client = (
     <ClientCard
@@ -319,9 +328,9 @@ export function RequestBlocks({
   return (
     <>
       {variant === "rendez-vous" ? client : null}
-      {r.artisan_brief ? <BriefCard brief={r.artisan_brief} /> : null}
-      <ClientWordsCard detail={r} photoUrls={photoUrls} />
-      <DetailsCard detail={r} />
+      {r.artisan_brief && !compact ? <BriefCard brief={r.artisan_brief} /> : null}
+      <ClientWordsCard detail={r} photoUrls={compact ? [] : photoUrls} />
+      <DetailsCard detail={r} compact={compact} />
       {variant === "opportunite" ? client : null}
     </>
   );

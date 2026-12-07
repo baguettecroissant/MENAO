@@ -2,6 +2,8 @@ import { FileText } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { DetailBlock } from "./request-blocks";
+import { QUOTE_STATUS_TONE } from "./quote-status";
+import { listToneColors } from "@/components/list-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDay } from "@/lib/format";
 import { sharePdf } from "@/lib/pdf";
@@ -14,7 +16,8 @@ const { colors, font, radius, spacing } = theme;
 
 /**
  * Dernier devis envoyé du chantier (F-21), comme sur le site : numéro, montant, réponse du client,
- * PDF envoyé ou signé, puis acompte (F-31) et sa facture.
+ * PDF envoyé ou signé, puis acompte (F-31) et sa facture. État en pastille, de la même couleur
+ * que dans la liste des devis (lot 101, ADR 0443).
  */
 export function SentQuoteBlock({
   quote,
@@ -30,8 +33,12 @@ export function SentQuoteBlock({
     setFailed(false);
     setFailed(!(await sharePdf(target, name)));
   }
+  const tone = listToneColors(QUOTE_STATUS_TONE[quote.status]);
   return (
-    <DetailBlock icon={<FileText size={18} color={colors.primary} />} title={t.title}>
+    <DetailBlock icon={<FileText size={18} color={tone.fg} />} title={t.title}>
+      <Text style={[styles.status, { color: tone.fg, backgroundColor: tone.bg }]}>
+        {fr.proQuotes.statuses[quote.status]}
+      </Text>
       {quote.numero ? (
         <Text style={styles.strong}>
           {t.summary(quote.numero, formatCents(quote.total_ttc_cents))}
@@ -86,6 +93,15 @@ export function SentQuoteBlock({
 
 const styles = StyleSheet.create({
   group: { gap: spacing(1.5) },
+  status: {
+    alignSelf: "flex-start",
+    overflow: "hidden",
+    borderRadius: 999,
+    paddingHorizontal: spacing(2.5),
+    paddingVertical: spacing(0.5),
+    fontFamily: font.semibold,
+    fontSize: 12,
+  },
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.foreground },
   strong: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
   meta: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },

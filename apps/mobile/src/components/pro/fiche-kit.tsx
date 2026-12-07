@@ -13,6 +13,7 @@ import {
   View,
   type ScrollViewInstance,
 } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueWash } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
@@ -30,6 +31,9 @@ const { colors, font, radius, spacing } = theme;
  * en-tête (puces, grand titre, ligne d'informations), cartes blanches, boutons en pilule, frise
  * des étapes, carte « Prochaine étape », onglets en pilule et barre d'actions fixée en bas.
  */
+
+/** Défilement au-delà duquel la barre d'état reçoit son fond (bandeau photo de 250 points). */
+const SHADE_AFTER = 240;
 
 /** Première lettre en majuscule (« votre client » en début de phrase). */
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -72,6 +76,10 @@ export function FicheScreen({
 }) {
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
+  // Écran sous la barre d'état (lavis) : un fond crème la couvre dès que le contenu passe dessous,
+  // pour que l'heure ne se lise pas sur le texte (fiche d'une demande, lot 101).
+  const underStatus = wash && !band;
+  const [shaded, setShaded] = useState(false);
   async function refresh() {
     if (!onRefresh) return;
     setRefreshing(true);
@@ -93,6 +101,15 @@ export function FicheScreen({
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={underStatus ? 32 : undefined}
+        onScroll={
+          underStatus
+            ? (e) => {
+                const next = e.nativeEvent.contentOffset.y > SHADE_AFTER;
+                if (next !== shaded) setShaded(next);
+              }
+            : undefined
+        }
         refreshControl={
           onRefresh ? (
             <RefreshControl
@@ -150,6 +167,14 @@ export function FicheScreen({
       ) : (
         content
       )}
+      {underStatus && shaded ? (
+        <Animated.View
+          entering={FadeIn.duration(160)}
+          exiting={FadeOut.duration(160)}
+          pointerEvents="none"
+          style={[styles.statusShade, { height: insets.top }]}
+        />
+      ) : null}
       {floatingBack && back && !band ? (
         <Pressable
           role="button"
@@ -595,6 +620,15 @@ export function PillTabs<V extends string>({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  statusShade: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   flex: { flex: 1 },
   bar: {
     flexDirection: "row",

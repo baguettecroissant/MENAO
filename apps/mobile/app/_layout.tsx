@@ -70,7 +70,10 @@ function Root({ ready }: { ready: boolean }) {
           <View style={rootStyles.fill}>
             {examples ? <ExamplesBanner /> : null}
             <BelowExamplesBanner active={examples}>
-              <Stack screenOptions={{ headerShown: false }} />
+              <Stack screenOptions={{ headerShown: false }}>
+                {/* Moment « paiement reçu » en plein écran (lot 101) : déclaré ici, une seule fois. */}
+                <Stack.Screen name="pro-paiement-recu" options={PAYMENT_MOMENT_OPTIONS} />
+              </Stack>
             </BelowExamplesBanner>
           </View>
           <PushNotifications />
@@ -114,3 +117,5 @@ function SignupGate() {
 const SIGNUP_SCREENS = ["/finaliser-compte", "/pro-inscription"];
 
 const rootStyles = StyleSheet.create({ fill: { flex: 1 } });
+
+const PAYMENT_MOMENT_OPTIONS = { presentation: "fullScreenModal", gestureEnabled: true } as const;

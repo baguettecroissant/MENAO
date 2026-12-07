@@ -1,8 +1,8 @@
-import { isExampleId, timeLeft } from "@menao/core";
+import { isExampleId, roadMinutes, timeLeft } from "@menao/core";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { CalendarDays, CircleHelp, Flag } from "lucide-react-native";
-import { useCallback } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { CalendarDays, Check, CircleHelp, Flag } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import { ClientReputationCard } from "@/components/pro/client-reputation-card";
 import {
@@ -11,13 +11,19 @@ import {
   FicheLink,
   FicheScreen,
   FicheSkeleton,
-  FicheTag,
 } from "@/components/pro/fiche-kit";
 import { PartnerRecommendations } from "@/components/pro/partner-recommendations";
-import { RequestBlocks, RequestCountdown } from "@/components/pro/request-blocks";
+import { RequestBlocks } from "@/components/pro/request-blocks";
+import {
+  EssentialCard,
+  HeroTag,
+  InfoCells,
+  ProposeSlotsSheet,
+  RequestHero,
+} from "@/components/pro/request-live";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
-import { formatDayMonth } from "@/lib/format";
+import { formatDayLabel, formatTime } from "@/lib/format";
 import { loadOpportunity, opportunityScreenKey } from "@/lib/pro-requests";
 import { readScreenPreview } from "@/lib/screen-cache";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -25,20 +31,24 @@ import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proRequests;
-const { colors, font, spacing } = theme;
+const live = fr.proLiveRequests;
+const { spacing } = theme;
 
 /**
- * Fiche d'une demande (F-17), refonte « Nette » (F-92) : puces, titre, compte à rebours de la
- * réponse, « La demande en bref » (IA), ce que dit le client, détails du chantier, client,
- * réputation (F-23) et partenaires à recommander (ADR 0174) ; « Ce chantier a besoin d'une
- * expertise » et « Faux particulier » en liens discrets ; « Refuser » et « Fixer un rendez-vous »
- * (ou « Proposer des créneaux », ADR 0222) dans la barre fixée en bas. Une fois le rendez-vous
- * fixé, la demande s'ouvre sur la fiche du chantier (F-18).
+ * Fiche d'une demande (F-17), refonte « Nette » (F-92) puis espace « vivant » (lot 101) : photo en
+ * grand avec l'anneau du délai de réponse, titre, « L'essentiel » (résumé de l'analyse) en quatre
+ * cases (lieu, surface, budget, trajet), ce que dit le client, autres détails, client, réputation
+ * (F-23) et partenaires à recommander (ADR 0174) ; « Ce chantier a besoin d'une expertise » et
+ * « Faux particulier » en liens discrets. « Refuser » et « Accepter » dans la barre du bas :
+ * accepter ouvre « Proposez un passage » (créneaux libres de l'agenda, ADR 0222). Une fois le
+ * rendez-vous fixé, la demande s'ouvre sur la fiche du chantier (F-18).
  */
 function OpportunityScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Distance et métier transmis par la liste (case « Trajet », tuile sans photo).
+  const { id, km, metier } = useLocalSearchParams<{ id: string; km?: string; metier?: string }>();
   const load = useCallback(() => loadOpportunity(id), [id]);
   const [opportunity] = useFocusData(load, undefined, opportunityScreenKey(id));
+  const [proposing, setProposing] = useState(false);
 
   if (opportunity === undefined) {
     return (
@@ -63,11 +73,30 @@ function OpportunityScreen() {
   const client = r.client.first_name ?? "";
   const meta = [
     r.client.first_name,
-    [r.code_postal, r.ville_nom].filter(Boolean).join(" "),
-    t.receivedOn(formatDayMonth(r.created_at)),
+    [r.ville_nom, r.code_postal ? `(${r.code_postal})` : null].filter(Boolean).join(" "),
+    live.receivedAt(formatDayLabel(r.created_at).toLowerCase(), formatTime(r.created_at)),
   ]
     .filter(Boolean)
     .join(" · ");
+  const distance = km !== undefined && km !== "" && Number.isFinite(Number(km)) ? Number(km) : null;
+  const cells = [
+    ...(r.lieu_type || r.rooms.length > 0
+      ? [
+          {
+            label: live.cells.place,
+            value: [r.lieu_type ? fr.lieux[r.lieu_type] : null, r.rooms.join(", ") || null]
+              .filter(Boolean)
+              .join(" · "),
+          },
+        ]
+      : []),
+    ...(r.surface ? [{ label: live.cells.surface, value: fr.surfaces[r.surface] }] : []),
+    ...(r.budget ? [{ label: live.cells.budget, value: fr.budgets[r.budget] }] : []),
+    ...(distance !== null
+      ? [{ label: live.cells.travel, value: live.travel(distance, roadMinutes(distance)) }]
+      : []),
+  ];
+  const essential = r.artisan_brief ?? r.summary;
 
   const appointment = () =>
     router.push({ pathname: "/opportunite/[id]/rendez-vous", params: { id, client } });
@@ -83,24 +112,21 @@ function OpportunityScreen() {
   return (
     <FicheScreen
       title={t.detailTitle}
+      wash
+      floatingBack
       footer={
         open ? (
           <ExampleLock locked={example} note>
             {r.status === "envoyee" ? (
-              <View style={styles.decision}>
-                <Pressable role="button" hitSlop={6} onPress={propose} style={styles.propose}>
-                  <Text style={styles.proposeText}>{fr.proAppointment.propose}</Text>
-                </Pressable>
-                <View style={styles.row}>
-                  <FicheButton label={t.refuseShort} variant="secondary" tall onPress={refuse} />
-                  <FicheButton
-                    label={t.fixAppointment}
-                    icon={CalendarDays}
-                    tall
-                    grow
-                    onPress={appointment}
-                  />
-                </View>
+              <View style={styles.row}>
+                <FicheButton label={t.refuseShort} variant="secondary" tall onPress={refuse} />
+                <FicheButton
+                  label={live.accept}
+                  icon={Check}
+                  tall
+                  grow
+                  onPress={() => setProposing(true)}
+                />
               </View>
             ) : (
               <View style={styles.decision}>
@@ -122,23 +148,21 @@ function OpportunityScreen() {
         ) : undefined
       }
     >
-      <FicheHead
+      <RequestHero
+        photoUrls={photoUrls}
+        tradeCode={metier ?? null}
+        deadline={left ? { createdAt: r.created_at, expiresAt: r.expires_at } : null}
         tags={
           <>
-            {r.trade ? <FicheTag text={r.trade} tone="neutral" /> : null}
-            <FicheTag
-              text={t.status[r.status]}
-              tone={r.status === "envoyee" ? "primary" : "neutral"}
-              dot={r.status === "envoyee"}
-            />
-            {r.urgence ? <FicheTag text={t.urgent} tone="danger" /> : null}
+            {r.urgence ? <HeroTag text={t.urgent} danger /> : null}
+            {r.status !== "envoyee" ? <HeroTag text={t.status[r.status]} /> : null}
           </>
         }
-        title={r.summary || r.trade || t.detailTitle}
-        meta={meta}
       />
-      {left ? <RequestCountdown left={left} /> : null}
-      <RequestBlocks detail={r} photoUrls={photoUrls} variant="opportunite" />
+      <FicheHead tags={null} title={r.summary || r.trade || t.detailTitle} meta={meta} />
+      {essential ? <EssentialCard text={essential} /> : null}
+      <InfoCells cells={cells} />
+      <RequestBlocks detail={r} photoUrls={photoUrls} variant="opportunite" compact />
       {reputation ? <ClientReputationCard reputation={reputation} /> : null}
       {partners.length > 0 ? (
         <PartnerRecommendations
@@ -165,6 +189,21 @@ function OpportunityScreen() {
           />
         </ExampleLock>
       </View>
+      <ProposeSlotsSheet
+        visible={proposing}
+        requestId={r.id}
+        client={r.client.first_name}
+        phone={r.status === "acceptee" ? r.client.phone : null}
+        onClose={() => setProposing(false)}
+        onDone={() => {
+          setProposing(false);
+          router.back();
+        }}
+        onFixDate={() => {
+          setProposing(false);
+          appointment();
+        }}
+      />
     </FicheScreen>
   );
 }
@@ -172,8 +211,6 @@ function OpportunityScreen() {
 const styles = StyleSheet.create({
   decision: { gap: spacing(2.5) },
   row: { flexDirection: "row", gap: spacing(2.5) },
-  propose: { alignSelf: "center", paddingVertical: spacing(0.5) },
-  proposeText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   links: { gap: spacing(2) },
 });
 

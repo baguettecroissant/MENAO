@@ -44,6 +44,7 @@ import {
   type NotificationItem,
   type NotificationPage,
 } from "@/lib/notifications";
+import { paymentMomentHref } from "@/lib/payment-moment";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -54,10 +55,17 @@ const t = fr.notificationCenter;
 const { colors, font, radius, spacing } = theme;
 
 /**
- * Ouvre l'écran concerné dans l'application, sinon la page du site (contact…). Jamais de renvoi
+ * Ouvre l'écran concerné dans l'application (le moment « paiement reçu » pour un paiement reçu par
+ * l'artisan), sinon la page du site (contact…). Jamais de renvoi
  * vers le site pour un artisan (règle 10) : la notification reste alors affichée ici.
  */
 function open(item: NotificationItem, artisan: boolean) {
+  // Paiement reçu par l'artisan : son moment en plein écran (lot 101, ADR 0443).
+  const moment = artisan ? paymentMomentHref(item.id, item.type, item.data) : null;
+  if (moment) {
+    router.push(moment);
+    return;
+  }
   const route = appRouteForSitePath(item.link);
   if (route) router.push(route);
   else if (!artisan) WebBrowser.openBrowserAsync(`${env.siteUrl}${item.link}`);

@@ -5,6 +5,7 @@ import {
   cancelReport,
   directRequest,
   inboxGroups,
+  isNewRequest,
   CLIENT_CANCEL_REASONS,
   joinNames,
   MAX_ARTISANS_PER_REQUEST,
@@ -165,5 +166,17 @@ describe("délai de réponse habituel communiqué au particulier (ADR 0221)", ()
     expect(responseBand(360, 5)).toBe("journee");
     expect(responseBand(1439, 5)).toBe("journee");
     expect(responseBand(1440, 5)).toBeNull();
+  });
+});
+
+describe("demande nouvelle (liste des demandes, lot 101)", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+  it("est nouvelle pendant les 24 heures qui suivent son arrivée", () => {
+    expect(isNewRequest("2026-12-07T07:00:00Z", now)).toBe(true);
+    expect(isNewRequest("2026-12-06T12:00:01Z", now)).toBe(true);
+    expect(isNewRequest("2026-12-06T12:00:00Z", now)).toBe(false);
+  });
+  it("ne l'est pas avec une date illisible", () => {
+    expect(isNewRequest("x", now)).toBe(false);
   });
 });

@@ -74,7 +74,7 @@ function GradeScreen() {
       ) : null}
       <MenaoScoreCard />
 
-      <GroupTitle title={t.objectivesTitle} count={current.length} />
+      <GroupTitle title={t.howToEarn} count={current.length} />
       {current.length === 0 ? (
         <Notice tone="success">{t.noObjective}</Notice>
       ) : (
@@ -83,7 +83,7 @@ function GradeScreen() {
             <View key={o.code} style={styles.objective}>
               <View style={styles.objectiveHead}>
                 <Text style={styles.objectiveTitle}>{o.title}</Text>
-                <FicheTag text={t.xpGain(o.xp)} tone="primary" />
+                <FicheTag text={t.xpGain(o.xp)} tone="warning" />
               </View>
               <Text style={styles.small}>{o.description}</Text>
               <ProgressBar
