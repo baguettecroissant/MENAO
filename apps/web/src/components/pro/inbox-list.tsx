@@ -158,7 +158,7 @@ function OpenCard({
   // Choisie (aperçu à côté, grand écran seulement) : cerclée de bleu ; urgente : de rouge clair.
   const ring = [
     r.urgence ? "ring-2 ring-danger/25" : "",
-    selected ? "xl:ring-2 xl:ring-primary xl:shadow-raised" : "",
+    selected ? "2xl:ring-2 2xl:ring-primary 2xl:shadow-raised" : "",
   ].join(" ");
   return (
     <Link
@@ -232,7 +232,7 @@ function DoneRow({
     <Link
       {...linkProps(r, base, onOpen)}
       aria-current={selected ? "true" : undefined}
-      className={`${rowLink} ${selected ? "xl:bg-primary-soft/60" : ""} grid-cols-[auto_minmax(0,1fr)_auto] py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]`}
+      className={`${rowLink} ${selected ? "2xl:bg-primary-soft/60" : ""} grid-cols-[auto_minmax(0,1fr)_auto] py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]`}
     >
       <span className="flex size-11 items-center justify-center rounded-xl bg-border/70 text-label">
         <Inbox aria-hidden="true" className="size-5" />

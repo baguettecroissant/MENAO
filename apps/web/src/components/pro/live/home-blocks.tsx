@@ -378,6 +378,9 @@ export function TodoCards({
             <li key={l.key}>
               <Link
                 href={l.href as Route}
+                aria-label={[l.title, l.detail, l.accessoryLabel ?? l.accessory]
+                  .filter(Boolean)
+                  .join(", ")}
                 className={`group flex h-full min-h-[11.875rem] flex-col gap-2.5 p-4 transition-shadow hover:shadow-raised ${card} ${focusRing}`}
               >
                 <span className="flex items-start justify-between gap-3">

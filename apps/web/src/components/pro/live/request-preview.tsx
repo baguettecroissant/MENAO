@@ -168,6 +168,12 @@ export function RequestPreview({ id, row, now }: { id: string; row?: InboxItem; 
           </figure>
         )}
 
+        {r.autres_metiers.length > 0 && (
+          <p className="rounded-input bg-primary-softer px-4 py-3 text-sm text-primary-strong">
+            {fr.pro.onboarding.requests.otherTrades(r.autres_metiers.join(", "))}
+          </p>
+        )}
+
         {view.open && (
           <div className="flex flex-col gap-2 border-t border-border pt-4">
             <OpportunityActions

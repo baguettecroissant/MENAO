@@ -27,7 +27,7 @@ photo, et pas de vue d'ensemble de l'argent. Deux espaces pour le même artisan,
    et « À surveiller » (document qui expire avec sa date, niveau et récompense suivante, dernier
    avis sans réponse). Chantiers en cours, devis en attente et chiffre d'affaires de l'année
    quittent l'accueil pour leurs pages. « Mon grade MENAO » devient « Mon niveau ».
-5. **Demandes** : cartes avec vignette, budget, distance et anneau ; en très grand écran, la liste
+5. **Demandes** : cartes avec vignette, budget, distance et anneau ; en très grand écran (1 536 px et plus), la liste
    et l'aperçu de la demande côte à côte, avec les boutons de réponse.
 6. **Chantiers** : cartes photo, filtres comptés ; fiche avec bandeau photo, frise des six étapes
    et échéancier en barres.

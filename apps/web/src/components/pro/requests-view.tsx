@@ -12,7 +12,7 @@ const t = fr.pro.onboarding.requests;
 const l = fr.pro.worklists;
 
 /** Grand écran (xl de Tailwind) : la demande choisie s'affiche à côté de la liste. */
-const WIDE = "(min-width: 80rem)";
+const WIDE = "(min-width: 96rem)";
 
 /**
  * Page « Demandes » (F-16, F-17), refonte « Nette » (ADR 0248) : grand titre, chiffres clés
@@ -110,7 +110,7 @@ export function RequestsView({
             <div
               className={
                 aside
-                  ? "grid items-start gap-6 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] 3xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]"
+                  ? "grid items-start gap-6 2xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] 3xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]"
                   : "flex flex-col gap-6"
               }
             >
@@ -154,7 +154,7 @@ export function RequestsView({
               {aside && (
                 <aside
                   aria-label={fr.proLive.requests.preview}
-                  className="sticky top-6 hidden min-w-0 xl:block"
+                  className="sticky top-6 hidden min-w-0 2xl:block"
                 >
                   {preview(selected)}
                 </aside>
