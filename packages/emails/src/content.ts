@@ -1206,7 +1206,7 @@ export function notificationContent(
           "Le numéro du client est dans votre espace, avec le détail de sa demande.",
         ],
         quote: text(data, "motif"),
-        cta: { label: "Voir le message", url: link("/pro/onboarding/formule#secretaire") },
+        cta: { label: "Voir le message", url: link("/pro/secretaire") },
       };
     }
     case "synthese_mois": {

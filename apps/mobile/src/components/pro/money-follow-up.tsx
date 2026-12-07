@@ -2,32 +2,23 @@ import {
   MONEY_REMINDER_DAYS,
   canRemindNow,
   daysSince,
-  lateOpenCount,
-  moneyMonthDeltas,
-  moneyMonthLabel,
   nextAutoReminder,
   openItemLevel,
   openTotalCents,
   type MoneyOverview,
 } from "@menao/core";
 import { router, type Href } from "expo-router";
-import { CircleHelp, Send, TrendingDown, TrendingUp } from "lucide-react-native";
-import { Fragment, useState, type ReactNode } from "react";
+import { CircleHelp, Send } from "lucide-react-native";
+import { Fragment, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import { CardHeading, FicheButton, FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
 import { ToolSwitch } from "@/components/pro/tools-kit";
-import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
-import {
-  formatCents,
-  formatCentsWhole,
-  formatDayMonth,
-  formatSignedCentsWhole,
-} from "@/lib/format";
+import { formatCents, formatDayMonth } from "@/lib/format";
 import { sendPaymentReminder, setAutoReminders } from "@/lib/pro-quotes";
-import { Notice, Screen, toast } from "@/ui";
+import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.moneyOverview;
@@ -41,22 +32,19 @@ const LEVEL_TONES: Record<ReturnType<typeof openItemLevel>, FicheTone> = {
 };
 
 /**
- * « Suivi » de l'onglet Argent (F-87, ADR 0237), agent comptable avancé, refonte « Nette » (lot 37,
- * maquette « SuiviMobile ») : le mois en bref en 4 tuiles avec l'écart sur le mois précédent, ce
- * qui reste à encaisser avec l'ancienneté, la frise des relances et « Relancer », la carte des
- * relances automatiques, puis ce qui cloche. Calculs dans @menao/core (règle 4).
+ * Suivi de l'argent (F-87, ADR 0237), agent comptable avancé, sous la vue d'ensemble d'Argent comme
+ * sur le site (ADR 0447) : ce qui reste à encaisser avec l'ancienneté, la frise des relances et
+ * « Relancer », la carte des relances automatiques, puis ce qui cloche. Les chiffres du mois sont
+ * déjà dans la vue d'ensemble. Calculs dans @menao/core (règle 4).
  */
-export function MoneyOverviewScreen({
+export function MoneyFollowUp({
   overview,
-  switcher,
   onRefresh,
 }: {
-  overview: MoneyOverview | null;
-  switcher: ReactNode;
+  overview: MoneyOverview;
   onRefresh: () => Promise<unknown>;
 }) {
-  const header = <TabHeader title={fr.tabs.money}>{switcher}</TabHeader>;
-  const [auto, setAuto] = useState(overview?.autoReminders ?? false);
+  const [auto, setAuto] = useState(overview.autoReminders);
   const [savingAuto, setSavingAuto] = useState(false);
   const examples = useExamplesActive();
 
@@ -96,57 +84,11 @@ export function MoneyOverviewScreen({
       toast.error(failed);
     } else toast.success(next ? t.autoOn : t.autoOff);
   }
-  if (!overview) {
-    return (
-      <Screen onRefresh={onRefresh}>
-        {header}
-        <Notice tone="error">{t.error}</Notice>
-      </Screen>
-    );
-  }
   const now = new Date();
-  const month = moneyMonthLabel(overview.current.month);
-  const previousMonth = moneyMonthLabel(overview.previous.month);
-  const deltas = moneyMonthDeltas(overview);
   const openTotal = openTotalCents(overview.open);
-  const delta = (cents: number, goodWhenUp: boolean) => (
-    <Delta cents={cents} goodWhenUp={goodWhenUp} month={previousMonth} />
-  );
 
   return (
-    <Screen onRefresh={onRefresh}>
-      {header}
-      <Text role="heading" style={styles.monthTitle}>
-        {month ? t.monthTitle(month) : t.title}
-      </Text>
-      <View style={styles.grid}>
-        <View style={styles.gridRow}>
-          <Tile label={t.collected} value={formatCentsWhole(overview.current.collectedCents)}>
-            {delta(deltas.collectedCents, true)}
-          </Tile>
-          <Tile label={t.signed} value={formatCentsWhole(overview.current.signedCents)} left>
-            <View style={styles.hintRow}>
-              <Text style={styles.hint}>
-                {deltas.signedCents === 0
-                  ? t.signedCount(overview.current.signedQuotes)
-                  : t.signedHint(overview.current.signedQuotes)}
-              </Text>
-              {delta(deltas.signedCents, true)}
-            </View>
-          </Tile>
-        </View>
-        <View style={[styles.gridRow, styles.gridRowTop]}>
-          <Tile label={t.open} value={formatCentsWhole(openTotal)}>
-            <Text style={styles.hint}>
-              {t.openSummary(overview.open.length, lateOpenCount(overview.open, now))}
-            </Text>
-          </Tile>
-          <Tile label={t.expenses} value={formatCentsWhole(overview.current.expensesCents)} left>
-            {delta(deltas.expensesCents, false)}
-          </Tile>
-        </View>
-      </View>
-
+    <>
       <View style={styles.list}>
         <View style={styles.listHead}>
           <CardHeading
@@ -229,57 +171,7 @@ export function MoneyOverviewScreen({
         </View>
       ) : null}
       <Text style={styles.ttc}>{t.ttc}</Text>
-    </Screen>
-  );
-}
-
-/** Tuile du mois en bref : intitulé, chiffre en grand (Inter Tight), précision dessous. */
-function Tile({
-  label,
-  value,
-  left = false,
-  children,
-}: {
-  label: string;
-  value: string;
-  /** Tuile de droite : trait de séparation à gauche. */
-  left?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <View style={[styles.tile, left && styles.tileLeft]}>
-      <Text style={styles.tileLabel}>{label}</Text>
-      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-/**
- * Écart sur le mois précédent, flèche comprise : vert si c'est bon (encaissé ou devis en hausse,
- * dépenses en baisse), rouge sinon. Rien quand il n'y a pas d'écart.
- */
-function Delta({
-  cents,
-  goodWhenUp,
-  month,
-}: {
-  cents: number;
-  goodWhenUp: boolean;
-  month: string;
-}) {
-  if (cents === 0) return null;
-  const up = cents > 0;
-  const color = up === goodWhenUp ? colors.success : colors.danger;
-  const Icon = up ? TrendingUp : TrendingDown;
-  const text = formatSignedCentsWhole(cents);
-  return (
-    <View accessible aria-label={t.deltaLabel(text, month)} style={styles.delta}>
-      <Icon size={15} color={color} strokeWidth={2.4} />
-      <Text style={[styles.deltaText, { color }]}>{text}</Text>
-    </View>
+    </>
   );
 }
 
@@ -363,42 +255,6 @@ function ReminderTrack({ sent }: { sent: number }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
-  monthTitle: {
-    fontFamily: font.display,
-    fontSize: 18,
-    lineHeight: 23,
-    letterSpacing: -0.36,
-    color: colors.foreground,
-  },
-  grid: {
-    overflow: "hidden",
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  gridRow: { flexDirection: "row" },
-  gridRowTop: { borderTopWidth: 1, borderTopColor: colors.border },
-  tile: { flex: 1, minWidth: 0, gap: 5, padding: 14 },
-  tileLeft: { borderLeftWidth: 1, borderLeftColor: colors.border },
-  tileLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.label },
-  tileValue: {
-    fontFamily: font.display,
-    fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: -0.72,
-    fontVariant: ["tabular-nums"],
-    color: colors.foreground,
-  },
-  hintRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
-  hint: {
-    fontFamily: font.regular,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors["muted-foreground"],
-  },
-  delta: { flexDirection: "row", alignItems: "center", gap: 5 },
-  deltaText: { fontFamily: font.semibold, fontSize: 13, lineHeight: 16 },
   list: {
     overflow: "hidden",
     borderRadius: radius.card,

@@ -34,6 +34,7 @@ import { RequestBlocks } from "@/components/pro/request-blocks";
 import { SentQuoteBlock } from "@/components/pro/sent-quote-block";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatDayAndTime } from "@/lib/format";
+import { loadConversationPreview } from "@/lib/messages";
 import { chantierScreenKey, loadArtisanChantierScreen } from "@/lib/pro-chantiers";
 import { readScreenPreview } from "@/lib/screen-cache";
 import { useTeamPosition } from "@/lib/team";
@@ -61,6 +62,8 @@ export default function ArtisanChantierScreen() {
   }>();
   const load = useCallback(() => loadArtisanChantierScreen(id), [id]);
   const [loaded, reload] = useFocusData(load, undefined, chantierScreenKey(id));
+  // Non-lus sur « Message » en haut de la fiche, avant l'acompte comme après (ADR 0446).
+  const [conversation] = useFocusData(useCallback(() => loadConversationPreview(id), [id]));
   // Place dans l'équipe (ADR 0241) : argent, décisions et attribution selon les droits.
   const rights = chantierRights(useTeamPosition() ?? "patron");
 
@@ -193,6 +196,7 @@ export default function ArtisanChantierScreen() {
       }
       photoUrl={data.photoUrls[0] ?? null}
       reference={data.sentQuote?.numero ?? null}
+      unread={conversation?.unread ?? 0}
       nextStep={nextStep}
       onRefresh={reload}
     >

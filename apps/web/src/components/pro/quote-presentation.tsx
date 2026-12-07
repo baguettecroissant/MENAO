@@ -182,7 +182,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
               <p className="text-[0.8125rem] text-muted-foreground">
                 {t.vatExemptSource}{" "}
                 <Link
-                  href={"/pro/profil" as Route}
+                  href={"/pro/onboarding/entreprise" as Route}
                   className="font-semibold text-primary-strong hover:underline"
                 >
                   {t.vatExemptLink}

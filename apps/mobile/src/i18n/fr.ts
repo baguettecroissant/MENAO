@@ -1148,24 +1148,12 @@ export const fr = {
     money: "Argent",
     invoices: "Factures",
     expenses: "Dépenses",
-    // Bibliothèque d'ouvrages et marge (F-141, ADR 0293).
-    library: "Bibliothèque",
-    // Suivi de l'argent, agent comptable avancé (ADR 0237).
-    overview: "Suivi",
+    // Bibliothèque d'ouvrages et marge (F-141, ADR 0293) : « Mes ouvrages », comme sur le site.
+    library: "Mes ouvrages",
   },
   // Suivi de l'argent (F-87, ADR 0237), comme sur le site.
   moneyOverview: {
-    title: "Suivi",
-    monthTitle: (month: string) => `${month.charAt(0).toUpperCase()}${month.slice(1)} en bref`,
     ttc: "Montants TTC, tirés de votre espace : ils ne remplacent pas votre comptabilité.",
-    inMonth: (label: string, month: string) => `${label} en ${month}`,
-    collected: "Encaissé",
-    signed: "Devis signés",
-    signedCount: (n: number) => `${n} devis`,
-    open: "À encaisser",
-    openCount: (n: number) => (n <= 1 ? `${n} paiement` : `${n} paiements`),
-    expenses: "Dépenses",
-    previous: (month: string, value: string) => `${month} : ${value}`,
     openTitle: "À encaisser",
     openEmpty: "Rien à encaisser : tous vos paiements sont à jour.",
     kinds: { acompte: "Acompte", demarrage: "Démarrage", solde: "Solde" } as Record<string, string>,
@@ -1175,8 +1163,7 @@ export const fr = {
     checkTitle: "À vérifier",
     withoutInvoice: (kind: string) => `${kind} reçu sans facture`,
     withoutInvoiceHint:
-      "La facture n'a pas pu être émise : écrivez à l'équipe MENAO depuis « Aide et contact ».",
-    error: "Le suivi n'a pas pu être chargé. Tirez pour réessayer.",
+      "La facture n'a pas pu être émise : écrivez à l'équipe MENAO depuis « Aide et support ».",
     // Relance des impayés (ADR 0238).
     remind: "Relancer le client",
     openChantier: "Ouvrir le chantier",
@@ -1193,11 +1180,6 @@ export const fr = {
     autoOn: "Relances automatiques activées.",
     autoOff: "Relances automatiques désactivées.",
     // Refonte « Nette », lot 37 (maquettes « SuiviMobile »).
-    openSummary: (n: number, late: number) =>
-      `${n <= 1 ? `${n} paiement` : `${n} paiements`}${late > 0 ? `, dont ${late} en retard` : ""}`,
-    signedHint: (n: number) => `${n} devis · `,
-    deltaLabel: (value: string, month: string) =>
-      month ? `${value} par rapport à ${month}` : value,
     remindShort: "Relancer",
     remindersLabel: (n: number) => `${n} ${n > 1 ? "relances" : "relance"} sur 3`,
     nextAuto: (date: string) => `Premier rappel automatique le ${date}`,
@@ -2697,12 +2679,6 @@ export const fr = {
     title: "Tableau de bord",
     /** Activité de l'artisan (ADR 0185), comme sur le site. */
     activity: {
-      shortcuts: {
-        quote: "Préparer un devis",
-        block: "Bloquer un créneau",
-        share: "Partager ma fiche",
-        invite: "Inviter un artisan",
-      },
       revenue: {
         title: "Chiffre d'affaires",
         previousYear: "Année précédente",
@@ -2756,7 +2732,6 @@ export const fr = {
           : `Vous avez ${n} choses à faire.`,
     /** Bandeau des trois chiffres de l'argent, en haut de l'accueil (ADR 0245). */
     money: "Argent",
-    quotesTitle: "Vos devis",
     // Accueil « À faire maintenant » (ADR 0130).
     todoTitle: "À faire maintenant",
     allDone: "Tout est à jour",
@@ -2825,10 +2800,6 @@ export const fr = {
     allRequests: "Toutes mes demandes",
     seeAll: "Tout voir",
     shortcuts: "Raccourcis",
-    myDocuments: "Mes documents",
-    myProfile: "Ma photo et ma présentation",
-    myPayments: "Paiements",
-    myCompany: "Mon entreprise",
     // Visibilité (ADR 0124) : sans parler d'abonnement ni de prix (règles d'Apple, règle 10).
     visible: "Votre profil est visible des particuliers : vous recevez leurs demandes.",
     hiddenTitle: "Votre profil n'est pas encore visible des particuliers",
@@ -2899,12 +2870,12 @@ export const fr = {
     dateUnknown: "Date inconnue",
     photo: (i: number) => `Photo ${i} du chantier : l'ouvrir`,
     fixAppointment: "Fixer un rendez-vous",
-    refuse: "Refuser le chantier",
-    refusalLegend: "Pour quelle raison souhaitez-vous refuser ce chantier ?",
+    refuse: "Refuser la demande",
+    refusalLegend: "Pour quelle raison souhaitez-vous refuser cette demande ?",
     // Écran « Nette » du refus (lot 10) : la question en grand titre.
-    refuseQuestion: "Pourquoi refusez-vous ce chantier ?",
+    refuseQuestion: "Pourquoi refusez-vous cette demande ?",
     refusalDetail: "Précisez la raison",
-    confirmRefuse: "Refuser le chantier",
+    confirmRefuse: "Refuser la demande",
     reasons: {
       planning_complet: "Planning complet",
       hors_expertise: "Hors de mon domaine d'expertise",
@@ -3343,11 +3314,11 @@ export const fr = {
       passe: "Choisissez une date et une heure à venir.",
       trop_loin: "Le démarrage doit avoir lieu dans les 12 prochains mois.",
     },
-    addMessage: "Ajouter un message",
-    messageLabel: "Message pour votre client",
-    messageSubmit: "Publier le message",
+    // Fil du suivi, visible par le client : distinct de la conversation (ADR 0446).
+    messageLabel: "Nouvelles pour votre client",
+    messageSubmit: "Publier dans le suivi",
     messageCancel: "Annuler",
-    messageSent: "Message publié.",
+    messageSent: "Publié dans le suivi du chantier.",
     finish: "Déclarer le chantier terminé",
     finishTitle: "Ce chantier est-il terminé ?",
     finishIntro: (client: string) =>
@@ -3403,13 +3374,12 @@ export const fr = {
     title: "Chantier",
     quick: { message: "Message", call: "Appeler", route: "Itinéraire" },
     nextStep: "Prochaine étape",
-    tabs: { label: "Partie du chantier", suivi: "Suivi", dossier: "Dossier", messages: "Messages" },
+    tabs: { label: "Partie du chantier", suivi: "Suivi", dossier: "Dossier" },
     clientSees: (client: string) => `${client} voit ce fil`,
     photo: "Photo",
     message: "Message",
     entry: (when: string, author: string | null) => (author ? `${when} · ${author}` : when),
     you: "Vous",
-    openConversation: "Ouvrir la conversation",
     money: {
       title: "Argent du chantier",
       viewQuote: "Voir le devis",
@@ -3603,7 +3573,7 @@ export const fr = {
     rewardReady: "Votre récompense vous attend\u00a0!",
     claim: "Réclamer ma récompense",
     claimed: "Récompense demandée : l'équipe MENAO prépare son envoi.",
-    tabs: { label: "Mon grade", objectives: "Mes objectifs", badges: "Mes badges MENAO" },
+    tabs: { label: "Mon niveau", objectives: "Mes objectifs", badges: "Mes badges MENAO" },
     objectivesTitle: "Mes objectifs",
     noObjective: "Tous vos objectifs sont atteints. Bravo\u00a0!",
     achievedTitle: "Objectifs atteints",
@@ -3843,7 +3813,7 @@ export const fr = {
     manual: "saisi",
     imported: "importé",
     editOnComputer:
-      "Les ouvrages, fournitures et réglages de chiffrage se modifient sur ordinateur, dans Argent › Bibliothèque.",
+      "Les ouvrages, fournitures et réglages de chiffrage se modifient sur ordinateur, dans Argent › Devis › Mes ouvrages.",
     failed: "La bibliothèque n'a pas pu être chargée. Réessayez.",
     // Bibliothèque MENAO (F-147, ADR 0306-0307) : liste, filtre par métier, fourchettes.
     chip: "MENAO",
@@ -4158,9 +4128,9 @@ export const fr = {
       "Après votre refus, vous pourrez recommander un de vos partenaires à votre place.",
   },
   proExpertise: {
-    open: "Ce chantier a besoin d'une expertise",
-    bar: "Expertise",
-    title: "Ce chantier a besoin d'une expertise",
+    open: "Il faut un autre métier ?",
+    bar: "Autre métier",
+    title: "Il faut un autre métier ?",
     intro:
       "Indiquez le corps de métier nécessaire : l'équipe MENAO proposera un artisan adapté au client.",
     trade: "Corps de métier nécessaire",
@@ -4791,7 +4761,8 @@ export const fr = {
         `${name} : ${amount}, ${percent} %, ${state}`,
     },
     photo: "Photo",
-    dictate: "Dicter une note",
+    // Le fil du suivi, visible par le client (pas une note privée) : comme sur le site.
+    dictate: "Donner des nouvelles",
   },
   /** Onglet Argent « vivant » (lot 101, F-245, ADR 0443) : vue d'ensemble, devis, paiement reçu. */
   proLiveMoney: {
@@ -5373,8 +5344,8 @@ export const fr = {
     rows: {
       photo: "Photo et présentation",
       portfolio: "Réalisations",
-      reviews: "Avis clients",
-      grade: "Mon grade",
+      reviews: "Avis",
+      grade: "Mon niveau",
       company: "Entreprise et SIRET",
       logo: "Logo sur vos documents",
       trades: "Métiers et certifications",
@@ -5391,7 +5362,7 @@ export const fr = {
       plan: "Ma formule",
       identity: "Identité et connexion",
       notifications: "Notifications",
-      help: "Aide et contact",
+      help: "Aide et support",
       examples: "Afficher des données d'exemple",
     },
     values: {
@@ -5426,7 +5397,7 @@ export const fr = {
       active: "Activés",
       toActivate: "À activer",
     },
-    signOut: "Se déconnecter",
+    signOut: "Me déconnecter",
     loadError: "Votre profil n'a pas pu être chargé. Tirez vers le bas pour réessayer.",
   },
   /** « Voir ma fiche » : la fiche telle que la voient les particuliers (ADR 0129). */
@@ -5752,20 +5723,21 @@ export const fr = {
     },
   },
   help: {
-    title: "Aide et contact",
+    title: "Aide et support",
     lead: "Les réponses aux questions les plus courantes. Une autre question ? Écrivez-nous.",
     // Assistant de l'espace artisan (F-86, ADR 0236), comme sur le site.
     assistant: {
       title: "Posez votre question",
       // En-tête de la carte (refonte « Nette », lot 8).
-      name: "Assistant MENAO",
+      name: "Clara",
       knows: "Connaît votre espace et votre compte",
       quickTitle: "Questions fréquentes",
       quick: [
         "Qu'est-ce que je dois faire maintenant ?",
-        "Comment envoyer un devis ?",
+        "Comment envoyer mon premier devis ?",
         "Comment être payé en ligne ?",
-        "Comment synchroniser mon agenda ?",
+        "Comment brancher mon agenda ?",
+        "Comment régler ma secrétaire ?",
       ],
       placeholder: "Votre question…",
       label: "Votre question à l'assistant",
@@ -5793,7 +5765,7 @@ export const fr = {
         zone: "Ouvrir ma zone",
         metiers: "Ouvrir mes métiers",
         avis: "Ouvrir mes avis",
-        grade: "Ouvrir mon grade",
+        grade: "Ouvrir mon niveau",
         profil: "Ouvrir mon profil",
       } as Record<string, string>,
     },

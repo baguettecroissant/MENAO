@@ -17,6 +17,8 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/compte$/, () => "/compte"],
   [new RegExp(`^/mon-espace/messages/${UUID}$`), (id) => `/conversation/${id}`],
   [/^\/notifications$/, () => "/notifications"],
+  // Réponse de l'équipe MENAO à un échange (ADR 0361), particulier comme artisan.
+  [new RegExp(`^/echanges/${UUID}$`), (id) => `/echanges/${id}`],
   [new RegExp(`^/signalements/${UUID}$`), (id) => `/signalement/${id}`],
   // Demande sans réponse (ADR 0156) : choisir d'autres artisans pour le projet.
   [new RegExp(`^/recherche/${UUID}/artisans$`), (id) => `/projet/${id}/artisans`],
@@ -26,6 +28,8 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/onboarding$/, () => "/pro"],
   // Documents (relances avant échéance) et fiche de l'artisan (ADR 0123).
   [/^\/pro\/onboarding\/documents$/, () => "/pro-documents"],
+  // Attestations encore attendues (ADR 0376) : les mêmes documents, dans « Mes documents ».
+  [/^\/pro\/onboarding\/attestations$/, () => "/pro-documents"],
   // Message prêt pour l'assureur (ADR 0348).
   [/^\/pro\/onboarding\/documents\/assureur$/, () => "/pro-assureur"],
   [/^\/pro\/onboarding\/profil$/, () => "/pro-profil-public"],
@@ -40,10 +44,17 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/chantiers$/, () => "/pro/chantiers"],
   [new RegExp(`^/pro/chantiers/${UUID}$`), (id) => `/pro-chantier/${id}`],
   [new RegExp(`^/pro/chantiers/${UUID}/devis$`), (id) => `/pro-chantier/${id}/devis`],
-  // Onglet Argent (ADR 0188) : devis, factures et dépenses.
+  // Onglet Argent (ADR 0188) : vue d'ensemble, devis, factures et dépenses. Le suivi est sous la
+  // vue d'ensemble et les ouvrages dans Devis, comme sur le site (ADR 0447).
+  [/^\/pro\/argent$/, () => "/pro/argent"],
+  [/^\/pro\/suivi$/, () => "/pro/argent"],
+  [/^\/pro\/bibliotheque$/, () => "/pro/argent?vue=bibliotheque"],
   [/^\/pro\/devis$/, () => "/pro/argent?vue=devis"],
   [/^\/pro\/factures$/, () => "/pro/argent?vue=factures"],
   [/^\/pro\/depenses$/, () => "/pro/argent?vue=depenses"],
+  [/^\/pro\/comptable$/, () => "/pro-comptable"],
+  [/^\/pro\/secretaire$/, () => "/pro-secretaire"],
+  [/^\/pro\/equipe$/, () => "/pro-equipe"],
   [/^\/pro\/avis$/, () => "/pro-avis"],
   [/^\/pro\/grade$/, () => "/pro-grade"],
   // « Mon profil » du site (parrainage, ADR 0161) : « Mon profil » de l'application. Depuis le

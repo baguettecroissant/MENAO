@@ -1,6 +1,6 @@
 import { isExampleId, quoteFigures } from "@menao/core";
 import { router } from "expo-router";
-import { FileText } from "lucide-react-native";
+import { FileText, Layers } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
@@ -9,7 +9,8 @@ import { FiguresSkeleton, FiltersSkeleton, ListRowsSkeleton } from "@/components
 import { ExampleBadge } from "@/components/examples";
 import { ListGroup, ListRow, listToneColors } from "@/components/list-kit";
 import { Thumb } from "@/components/pro/live-kit";
-import { MoneyFigures } from "@/components/pro/money-kit";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { MoneyActions, MoneyFigures } from "@/components/pro/money-kit";
 import {
   QUOTE_GROUPS,
   QUOTE_STATUS_TONE,
@@ -113,7 +114,14 @@ const byRecent = (a: ArtisanQuote, b: ArtisanQuote) =>
  * envoyés ensuite (vers le chantier), avec la vignette du chantier et une seule couleur par état.
  * Dans l'onglet Argent (ADR 0188), sous les onglets de l'argent (`switcher`).
  */
-export function ArtisanQuotesScreen({ switcher }: { switcher?: ReactNode }) {
+export function ArtisanQuotesScreen({
+  switcher,
+  onLibrary,
+}: {
+  switcher?: ReactNode;
+  /** « Mes ouvrages » (ADR 0293), rangé dans Devis comme sur le site (ADR 0447). */
+  onLibrary?: () => void;
+}) {
   const [rows, reload] = useFocusData(loadArtisanQuotes, undefined, "tab:devis");
   const [thumbs] = useFocusData(loadChantierThumbs);
   const [group, setGroup] = useState<QuoteGroup | null>(null);
@@ -171,6 +179,17 @@ export function ArtisanQuotesScreen({ switcher }: { switcher?: ReactNode }) {
               },
             ]}
           />
+        ) : null}
+        {onLibrary ? (
+          <MoneyActions>
+            <FicheButton
+              label={fr.tabs.library}
+              variant="secondary"
+              icon={Layers}
+              grow
+              onPress={onLibrary}
+            />
+          </MoneyActions>
         ) : null}
         {rows && rows.length > 0 ? (
           <GroupChips counts={counts} value={group} onChange={setGroup} />

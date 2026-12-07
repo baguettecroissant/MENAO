@@ -29,7 +29,6 @@ import { DocumentsCard } from "@/components/chantier/dossier";
 import { chantierTag } from "@/components/chantier/parts";
 import { ExampleLock } from "@/components/examples";
 import { JournalTimeline } from "@/components/journal-timeline";
-import { ConversationCard } from "@/components/messages/conversation-card";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ChantierFrame, MoneyCard, NotesCard, PlanningCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
@@ -72,7 +71,7 @@ const FULL_RIGHTS: ChantierRights = {
   assign: true,
 };
 
-type Tab = "suivi" | "dossier" | "messages";
+type Tab = "suivi" | "dossier";
 
 /**
  * Fiche d'un chantier côté artisan après l'acompte (F-22), refonte « Nette » (F-92) : frise des
@@ -80,7 +79,8 @@ type Tab = "suivi" | "dossier" | "messages";
  * le chantier terminé, signaler la levée des réserves…), avis du client et réponse publique
  * (F-28), note de l'artisan sur son client (F-23), puis les onglets Suivi (fil chronologique,
  * photos et messages, argent, planning, équipe, notes privées), Dossier (documents, demande
- * d'origine, client) et Messages (conversation, F-40). Aucun lien vers le site (règle 10).
+ * d'origine, client). La conversation (F-40) s'ouvre par « Message » en haut, avec les non-lus,
+ * comme sur le site (ADR 0446). Aucun lien vers le site (règle 10).
  */
 export function FollowUpView({
   data,
@@ -107,8 +107,6 @@ export function FollowUpView({
   const id = c.chantier.id;
   const status = c.chantier.status;
   const startAt = c.chantier.start_at;
-  const clientName =
-    [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || t.yourClientFallback;
   const client = c.client.first_name ?? t.yourClientFallback;
   const open = isJournalOpen(status);
   const start = startAt ? formatDayAndTime(startAt) : null;
@@ -365,7 +363,6 @@ export function FollowUpView({
         options={[
           { value: "suivi", label: tf.tabs.suivi },
           { value: "dossier", label: tf.tabs.dossier },
-          { value: "messages", label: tf.tabs.messages, badge: conversation?.unread ?? 0 },
         ]}
         value={tab}
         onChange={setTab}
@@ -427,7 +424,7 @@ export function FollowUpView({
             <NotesCard chantierId={id} notes={c.appointment.notes} example={example} />
           ) : null}
         </>
-      ) : tab === "dossier" ? (
+      ) : (
         <>
           {rights.money ? (
             <ExampleLock locked={example}>
@@ -439,15 +436,6 @@ export function FollowUpView({
             photoUrls={data.photoUrls}
             variant="rendez-vous"
             contactActions={false}
-          />
-        </>
-      ) : (
-        <>
-          <ConversationCard chantierId={id} name={clientName} example={example} />
-          <FicheButton
-            label={tf.openConversation}
-            variant="secondary"
-            onPress={() => router.push(`/conversation/${id}`)}
           />
         </>
       )}
