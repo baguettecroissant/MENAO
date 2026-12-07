@@ -1,15 +1,32 @@
 "use client";
 
-import { agendaLoadRange, agendaViewFrom, shiftAgendaDate, type HoursRange } from "@menao/core";
+import {
+  agendaLoadRange,
+  agendaViewFrom,
+  artisanStage,
+  shiftAgendaDate,
+  type HoursRange,
+} from "@menao/core";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { FREE_DAYS_HORIZON, monthStatsOf } from "@/lib/artisan/agenda-month-stats";
-import { PRO_KEY, agendaAbsencesQuery, agendaItemsQuery } from "@/lib/artisan/agenda-queries";
+import {
+  PRO_KEY,
+  agendaAbsencesQuery,
+  agendaActivityQuery,
+  agendaItemsQuery,
+} from "@/lib/artisan/agenda-queries";
+import {
+  chantierCardsKey,
+  fetchChantierCards,
+  type ChantierCardsData,
+} from "@/lib/artisan/chantier-cards-data";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { AgendaBoard } from "./agenda-board";
+import type { AgendaChantierLook } from "./look";
 import { AgendaNavigateContext } from "./nav";
 
 /** Tables dont les changements relisent l'agenda (visites, jours de travaux, créneaux). */
@@ -66,6 +83,30 @@ export function AgendaApp({
     enabled: range.upcoming !== null,
   });
 
+  // Couleur de l'étape, métier et photo de chaque chantier (lot 103) : la liste des chantiers
+  // est partagée avec l'accueil ; les photos (URL signées) arrivent après, comme sur la liste.
+  const { data: activity } = useQuery(agendaActivityQuery(supabase, artisanId));
+  const { data: cards } = useQuery({
+    queryKey: chantierCardsKey(artisanId, false),
+    queryFn: async (): Promise<ChantierCardsData> =>
+      activity ? fetchChantierCards(supabase, activity, false) : { photos: {}, money: {} },
+    enabled: Boolean(activity),
+  });
+  const chantierLooks = useMemo(
+    () =>
+      Object.fromEntries(
+        (activity?.chantiers ?? []).map((c): [string, AgendaChantierLook] => [
+          c.chantier_id,
+          {
+            stage: artisanStage(c.status),
+            trade: c.trade_code,
+            photo: cards?.photos[c.chantier_id] ?? null,
+          },
+        ]),
+      ),
+    [activity, cards],
+  );
+
   // Périodes voisines lues d'avance : précédent et suivant s'affichent sans attendre.
   useEffect(() => {
     for (const step of [-1, 1] as const) {
@@ -111,6 +152,7 @@ export function AgendaApp({
     <AgendaNavigateContext.Provider value={navigate}>
       <AgendaBoard
         {...board}
+        chantierLooks={chantierLooks}
         view={view}
         date={date}
         today={today}

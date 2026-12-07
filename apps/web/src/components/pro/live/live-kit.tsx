@@ -283,3 +283,70 @@ export function RevenueBars({
     </ul>
   );
 }
+
+/**
+ * Anneau générique (lot 103, ADR 0445) : part remplie de 0 à 1, texte court au centre, couleur
+ * CSS. Sert aux jours avant une remise, à l'avancement d'un DPGF, aux minutes de la secrétaire.
+ */
+export function Ring({
+  share,
+  label,
+  color = "var(--color-primary)",
+  size = 48,
+  stroke = 4,
+  ariaLabel,
+  className = "",
+}: {
+  share: number;
+  label?: string;
+  color?: string;
+  size?: number;
+  stroke?: number;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const filled = Math.min(1, Math.max(0, share));
+  return (
+    <span
+      role={ariaLabel ? "img" : undefined}
+      aria-label={ariaLabel}
+      aria-hidden={ariaLabel ? undefined : true}
+      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--color-border)"
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - filled)}
+          className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700"
+        />
+      </svg>
+      {label && (
+        <span
+          aria-hidden="true"
+          className="absolute text-[0.75rem] font-bold tabular-nums"
+          style={{ color }}
+        >
+          {label}
+        </span>
+      )}
+    </span>
+  );
+}

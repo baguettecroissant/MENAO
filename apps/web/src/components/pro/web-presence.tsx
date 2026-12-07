@@ -33,12 +33,13 @@ export function WebPresence({
   return (
     <section
       aria-labelledby="sur-internet"
-      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card"
+      className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
     >
-      <h2 id="sur-internet" className="flex items-center gap-2.5 text-lg">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-primary-soft text-primary-strong">
-          <Globe aria-hidden="true" className="size-[1.125rem]" />
-        </span>
+      <h2
+        id="sur-internet"
+        className="flex items-center gap-2 font-sans text-[0.9375rem] font-semibold"
+      >
+        <Globe aria-hidden="true" className="size-4 text-muted-foreground" />
         {t.title}
       </h2>
       {badge ? (
@@ -56,28 +57,36 @@ export function WebPresence({
         <p className="text-sm text-muted-foreground">{t.hidden}</p>
       )}
       <GoogleListingForm indexable={indexable} />
+      {/* Lot 103 (ADR 0445) : le badge pour son site se déplie à la demande. */}
       {badge && (
-        <div className="flex flex-col gap-3 border-t border-border pt-4">
-          <h3 className="font-semibold">{t.badgeTitle}</h3>
-          <p className="text-sm text-foreground/85">
-            {t.badgeLead} {verified ? t.badgeVerified : t.badgeNeutral}
-          </p>
-          {/* Aperçu généré ici, à l'état du jour (l'image servie est gardée une heure en cache). */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- SVG en ligne, sans optimisation (spec §4.4) */}
-          <img
-            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(artisanBadgeSvg(verified))}`}
-            alt={t.badgePreview}
-            width={ARTISAN_BADGE_SIZE.width}
-            height={ARTISAN_BADGE_SIZE.height}
-          />
-          <CopySnippet
-            id="code-badge"
-            label={t.badgeCode}
-            value={badge.snippet}
-            copyLabel={t.copy}
-            copiedLabel={t.copied}
-          />
-        </div>
+        <details className="group border-t border-border pt-3.5">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold marker:content-none">
+            {t.badgeTitle}
+            <span className="text-[0.8125rem] text-primary-strong group-open:hidden">
+              {t.badgeShow}
+            </span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
+            <p className="text-sm text-foreground/85">
+              {t.badgeLead} {verified ? t.badgeVerified : t.badgeNeutral}
+            </p>
+            {/* Aperçu généré ici, à l'état du jour (l'image servie est gardée une heure en cache). */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- SVG en ligne, sans optimisation (spec §4.4) */}
+            <img
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(artisanBadgeSvg(verified))}`}
+              alt={t.badgePreview}
+              width={ARTISAN_BADGE_SIZE.width}
+              height={ARTISAN_BADGE_SIZE.height}
+            />
+            <CopySnippet
+              id="code-badge"
+              label={t.badgeCode}
+              value={badge.snippet}
+              copyLabel={t.copy}
+              copiedLabel={t.copied}
+            />
+          </div>
+        </details>
       )}
     </section>
   );

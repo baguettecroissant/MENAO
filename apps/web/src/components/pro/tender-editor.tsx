@@ -7,18 +7,31 @@ import {
   parseEuros,
   parseQuantity,
   tenderGaps,
+  tenderLotProgress,
   tenderTotals,
 } from "@menao/core";
-import { Download, FileSpreadsheet, FileText, TriangleAlert } from "lucide-react";
+import { Check, Download, FileSpreadsheet, FileText, Send, TriangleAlert } from "lucide-react";
 import { type ReactNode, useActionState, useMemo, useState } from "react";
-import { MoneyFigures } from "@/components/pro/money-figures";
-import { Alert, Button, Card, CardTitle, StatusBadge, inputClasses } from "@/components/ui";
+import { Ring } from "@/components/pro/live/live-kit";
+import {
+  Alert,
+  Button,
+  Card,
+  CardTitle,
+  StatusBadge,
+  buttonClasses,
+  inputClasses,
+} from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveTender } from "@/lib/artisan/tender-actions";
 import type { TenderLine } from "@/lib/artisan/tenders";
 import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.tenders;
+const sh = t.board.sheet;
+const ORANGE = "#c2410c";
+const lotKey = (lot: string | null) => lot?.trim() || "";
+type Filter = "toPrice" | "gaps";
 const QUANTITY_TONES = {
   plan: "success",
   calcul: "primary",
@@ -115,6 +128,88 @@ export function TenderEditor({
       ((drafts[p.line.id]?.quantity.trim() && p.quantityMilli === null) ||
         (drafts[p.line.id]?.price.trim() && p.unitPriceHtCents === null)),
   );
+  // Lot 103 (ADR 0445) : avancement par lot, lot affiché et filtres « À chiffrer » / « Écarts ».
+  const lots = tenderLotProgress(
+    parsed.map((p) => ({
+      kind: p.line.kind,
+      lot: p.line.lot,
+      designation: p.line.designation,
+      quantityMilli: p.quantityMilli,
+      unitPriceHtCents: p.unitPriceHtCents,
+    })),
+  );
+  const [lot, setLot] = useState<string | null>(null);
+  // Les postes d'un filtre sont fixés au clic : un poste qu'on chiffre ne disparaît pas sous les doigts.
+  const [filter, setFilter] = useState<{ kind: Filter; ids: ReadonlySet<string> } | null>(null);
+  const isChanged = (p: (typeof parsed)[number]) =>
+    p.quantityMilli !== null &&
+    p.line.architect_quantity_milli !== null &&
+    p.quantityMilli !== p.line.architect_quantity_milli;
+  const pick = (kind: Filter | null) =>
+    setFilter(
+      kind === null
+        ? null
+        : {
+            kind,
+            ids: new Set(
+              parsed
+                .filter(
+                  (p) =>
+                    p.line.kind === "poste" &&
+                    (kind === "toPrice"
+                      ? p.quantityMilli === null || p.unitPriceHtCents === null
+                      : isChanged(p)),
+                )
+                .map((p) => p.line.id),
+            ),
+          },
+    );
+  const shownPosts = new Set(
+    parsed
+      .filter(
+        (p) =>
+          p.line.kind === "poste" &&
+          (lot === null || lotKey(p.line.lot) === lot) &&
+          (!filter || filter.ids.has(p.line.id)),
+      )
+      .map((p) => p.line.id),
+  );
+  const shownLots = new Set(
+    parsed.filter((p) => shownPosts.has(p.line.id)).map((p) => lotKey(p.line.lot)),
+  );
+  const rows = parsed.filter((p) =>
+    p.line.kind === "poste" ? shownPosts.has(p.line.id) : shownLots.has(lotKey(p.line.lot)),
+  );
+  const current = lot === null ? null : lots.find((l) => l.lot === lot);
+  const subtotal =
+    lot === null
+      ? null
+      : parsed.reduce(
+          (sum, p) =>
+            p.line.kind === "poste" &&
+            lotKey(p.line.lot) === lot &&
+            p.quantityMilli !== null &&
+            p.unitPriceHtCents !== null
+              ? sum + lineTotalHtCents(p.quantityMilli, p.unitPriceHtCents)
+              : sum,
+          0,
+        );
+  const share = totals.posts > 0 ? totals.priced / totals.posts : 0;
+  const thirdCell = fromPlan
+    ? {
+        label: t.plan.figureMissing,
+        value: String(missingQuantities),
+        hint: t.plan.figureMissingHint,
+        warn: missingQuantities > 0,
+      }
+    : {
+        label: t.figures.gaps,
+        value: String(gaps.changed),
+        hint: t.figures.gapsHint(
+          gaps.underestimatedHtCents > 0 ? money(gaps.underestimatedHtCents) : null,
+        ),
+        warn: gaps.changed > 0,
+      };
 
   const change = (id: string, field: keyof Draft, value: string) => {
     setDrafts((current) => ({ ...current, [id]: { ...current[id]!, [field]: value } }));
@@ -130,59 +225,63 @@ export function TenderEditor({
       })),
   );
   const base = `/pro/demandes/appels-offres/${tenderId}`;
+  const showLots = lots.length > 1;
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Bandeau de quatre repères (lot 103) : avancement en anneau, à chiffrer, total, écarts. */}
+      <section
+        aria-label={t.figuresLabel}
+        className="grid gap-px overflow-hidden rounded-[1.375rem] border border-border bg-border shadow-card sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <Figure
+          visual={
+            <Ring
+              share={share}
+              label={`${Math.round(share * 100)} %`}
+              color={totals.toPrice === 0 ? "var(--color-success)" : ORANGE}
+              size={54}
+              stroke={5}
+            />
+          }
+          label={sh.progress}
+          value={sh.progressValue(totals.priced, totals.posts)}
+          hint={sh.progressHint}
+        />
+        <Figure
+          label={t.figures.toPrice}
+          value={String(totals.toPrice)}
+          hint={t.figures.toPriceHint(totals.toPrice)}
+          color={totals.toPrice > 0 ? ORANGE : undefined}
+        />
+        <Figure
+          label={t.figures.totalHt}
+          value={money(totals.totalHtCents)}
+          hint={t.figures.totalTtc(money(totals.totalTtcCents))}
+        />
+        <Figure
+          label={thirdCell.label}
+          value={thirdCell.value}
+          hint={thirdCell.hint}
+          color={thirdCell.warn ? ORANGE : undefined}
+        />
+      </section>
       {/* Refonte « Nette » (lot 51, maquette DpgfTableau) : le risque d'un forfait sous-estimé. */}
       {!fromPlan && gaps.underestimatedHtCents > 0 && (
         <p
           role="status"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card bg-warning-soft px-5 py-4 text-[0.90625rem]"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[1.125rem] border border-[#fed7aa] bg-[#fff7ed] px-5 py-3.5 text-[0.90625rem]"
         >
-          <TriangleAlert aria-hidden="true" className="size-5 shrink-0 text-warning" />
+          <TriangleAlert aria-hidden="true" className="size-5 shrink-0" style={{ color: ORANGE }} />
           <span className="min-w-0 flex-1">
-            <b>{t.riskTitle(gaps.underestimated)}</b> {t.riskText}
+            <b>{t.riskTitle(gaps.underestimated)}</b>{" "}
+            <span className="text-label">{t.riskText}</span>
           </span>
-          <b className="text-warning tabular-nums">
+          <b className="tabular-nums" style={{ color: ORANGE }}>
             {t.riskAmount(money(gaps.underestimatedHtCents))}
           </b>
         </p>
       )}
-      <MoneyFigures
-        label={t.figuresLabel}
-        cells={[
-          {
-            label: t.figures.posts,
-            value: String(totals.posts),
-            hint: t.figures.priced(totals.priced),
-          },
-          {
-            label: t.figures.toPrice,
-            value: String(totals.toPrice),
-            hint: t.figures.toPriceHint(totals.toPrice),
-            tone: totals.toPrice > 0 ? "danger" : undefined,
-          },
-          {
-            label: t.figures.totalHt,
-            value: money(totals.totalHtCents),
-            hint: t.figures.totalTtc(money(totals.totalTtcCents)),
-          },
-          fromPlan
-            ? {
-                label: t.plan.figureMissing,
-                value: String(missingQuantities),
-                hint: t.plan.figureMissingHint,
-                tone: missingQuantities > 0 ? "danger" : undefined,
-              }
-            : {
-                label: t.figures.gaps,
-                value: String(gaps.changed),
-                hint: t.figures.gapsHint(
-                  gaps.underestimatedHtCents > 0 ? money(gaps.underestimatedHtCents) : null,
-                ),
-              },
-        ]}
-      />
 
       <form
         action={(formData) => {
@@ -193,188 +292,300 @@ export function TenderEditor({
       >
         <input type="hidden" name="tenderId" value={tenderId} />
         <input type="hidden" name="lines" value={payload} />
-        <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
-          <table className="w-full min-w-[56rem] text-left text-sm">
-            <caption className="sr-only">{t.table.label}</caption>
-            <thead className="border-b border-border bg-background text-[0.8125rem] text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  {t.table.code}
-                </th>
-                <th scope="col" className="px-2 py-3 font-semibold">
-                  {t.table.designation}
-                </th>
-                <th scope="col" className="px-2 py-3 font-semibold">
-                  {t.table.unit}
-                </th>
-                <th
-                  scope="col"
-                  className={`px-2 py-3 font-semibold ${fromPlan ? "text-left" : "text-right"}`}
-                >
-                  {fromPlan ? t.plan.origin : t.table.architectQuantity}
-                </th>
-                <th scope="col" className="px-2 py-3 text-right font-semibold">
-                  {t.table.quantity}
-                </th>
-                <th scope="col" className="px-2 py-3 text-right font-semibold">
-                  {t.table.unitPrice}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">
-                  {t.table.total}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {parsed.map(({ line, quantityMilli, unitPriceHtCents }) => {
-                if (line.kind === "titre") {
-                  return (
-                    <tr key={line.id} className="border-t border-border bg-background">
-                      <th
-                        scope="colgroup"
-                        colSpan={7}
-                        className="px-4 py-2.5 text-left font-semibold"
-                      >
-                        {[line.code, line.designation].filter(Boolean).join(" ")}
-                      </th>
-                    </tr>
-                  );
-                }
-                const d = drafts[line.id]!;
-                const changed =
-                  quantityMilli !== null &&
-                  line.architect_quantity_milli !== null &&
-                  quantityMilli !== line.architect_quantity_milli;
-                const fromQuote =
-                  (line.price_source === "devis" || line.price_source === "bibliotheque") &&
-                  unitPriceHtCents === line.unit_price_ht_cents;
-                const total =
-                  quantityMilli !== null && unitPriceHtCents !== null
-                    ? lineTotalHtCents(quantityMilli, unitPriceHtCents)
-                    : null;
-                return (
-                  <tr
-                    key={line.id}
-                    className={`border-t border-border align-top ${changed ? "bg-warning-soft/60" : ""}`}
+        <div
+          className={
+            showLots
+              ? "grid items-start gap-4 xl:grid-cols-[14.5rem_minmax(0,1fr)]"
+              : "flex flex-col"
+          }
+        >
+          {showLots && (
+            <nav aria-label={sh.lotsLabel} className="flex flex-col gap-2">
+              <span className="hidden px-1 text-[0.9375rem] font-semibold xl:block">
+                {sh.lotsLabel}
+              </span>
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 xl:mx-0 xl:flex-col xl:overflow-visible xl:px-0 xl:pb-0">
+                <LotButton
+                  active={lot === null}
+                  onClick={() => setLot(null)}
+                  name={sh.allLots}
+                  priced={totals.priced}
+                  posts={totals.posts}
+                />
+                {lots.map((l) => (
+                  <LotButton
+                    key={l.lot}
+                    active={lot === l.lot}
+                    onClick={() => setLot(l.lot)}
+                    name={l.name || "—"}
+                    priced={l.priced}
+                    posts={l.posts}
+                  />
+                ))}
+              </div>
+            </nav>
+          )}
+
+          <div className="min-w-0 overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5">
+              <p className="text-[0.97rem] font-semibold">
+                {current ? current.name || "—" : sh.allLots}{" "}
+                <span className="font-medium text-muted-foreground">
+                  · {sh.lotPosts(current ? current.posts : totals.posts)}
+                </span>
+              </p>
+              <span className="flex flex-wrap items-center gap-2">
+                <span role="group" aria-label={sh.filtersLabel} className="flex gap-1.5">
+                  <Pill active={filter === null} onClick={() => pick(null)}>
+                    {sh.all}
+                  </Pill>
+                  <Pill
+                    active={filter?.kind === "toPrice"}
+                    onClick={() => pick("toPrice")}
+                    count={totals.toPrice}
+                    color="#b45309"
+                    bg="#fdf0c8"
                   >
-                    <td className="px-4 py-3 text-muted-foreground tabular-nums">{line.code}</td>
-                    <td className="px-2 py-3">
-                      <span className="font-medium">{line.designation}</span>
-                      {fromPlan && line.quantity_detail && (
-                        <details className="mt-1 text-xs text-muted-foreground">
-                          <summary className="cursor-pointer font-semibold text-primary-strong">
-                            {t.plan.detail}
-                          </summary>
-                          <p className="mt-1 max-w-md leading-relaxed">{line.quantity_detail}</p>
-                        </details>
-                      )}
-                      <span className="mt-1 flex">
-                        {unitPriceHtCents === null ? (
-                          <StatusBadge tone="warning">{t.source.none}</StatusBadge>
-                        ) : fromQuote ? (
-                          <span
-                            title={
-                              line.price_reference
-                                ? t.source.reference(line.price_reference)
-                                : undefined
-                            }
+                    {sh.toPrice}
+                  </Pill>
+                  {!fromPlan && (
+                    <Pill
+                      active={filter?.kind === "gaps"}
+                      onClick={() => pick("gaps")}
+                      count={gaps.changed}
+                      color={ORANGE}
+                      bg="#fff7ed"
+                    >
+                      {sh.gaps}
+                    </Pill>
+                  )}
+                </span>
+                <label className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
+                  {t.vat}
+                  <select
+                    name="vat"
+                    value={vat}
+                    onChange={(e) => {
+                      setVat(Number(e.target.value));
+                      setDirty(true);
+                    }}
+                    className={`${inputClasses} !min-h-9 !w-auto !py-1`}
+                  >
+                    {vatOptions.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {t.vatOptions[rate]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[46rem] text-left text-sm">
+                <caption className="sr-only">{t.table.label}</caption>
+                <thead className="border-b border-border text-xs tracking-[0.04em] text-muted-foreground uppercase">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-semibold">
+                      {t.table.code}
+                    </th>
+                    <th scope="col" className="px-2 py-3 font-semibold">
+                      {t.table.designation}
+                    </th>
+                    <th scope="col" className="px-2 py-3 font-semibold">
+                      {t.table.unit}
+                    </th>
+                    <th
+                      scope="col"
+                      className={`px-2 py-3 font-semibold ${fromPlan ? "text-left" : "text-right"}`}
+                    >
+                      {fromPlan ? t.plan.origin : t.table.architectQuantity}
+                    </th>
+                    <th scope="col" className="px-2 py-3 text-right font-semibold">
+                      {t.table.quantity}
+                    </th>
+                    <th scope="col" className="px-2 py-3 text-right font-semibold">
+                      {t.table.unitPrice}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">
+                      {t.table.total}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(({ line, quantityMilli, unitPriceHtCents }) => {
+                    if (line.kind === "titre") {
+                      return (
+                        <tr key={line.id} className="border-t border-border bg-background">
+                          <th
+                            scope="colgroup"
+                            colSpan={7}
+                            className="px-4 py-2.5 text-left font-semibold"
                           >
-                            {line.price_source === "bibliotheque" ? (
-                              <StatusBadge tone="primary">{t.source.bibliotheque}</StatusBadge>
+                            {[line.code, line.designation].filter(Boolean).join(" ")}
+                          </th>
+                        </tr>
+                      );
+                    }
+                    const d = drafts[line.id]!;
+                    const changed =
+                      quantityMilli !== null &&
+                      line.architect_quantity_milli !== null &&
+                      quantityMilli !== line.architect_quantity_milli;
+                    const fromQuote =
+                      (line.price_source === "devis" || line.price_source === "bibliotheque") &&
+                      unitPriceHtCents === line.unit_price_ht_cents;
+                    const total =
+                      quantityMilli !== null && unitPriceHtCents !== null
+                        ? lineTotalHtCents(quantityMilli, unitPriceHtCents)
+                        : null;
+                    return (
+                      <tr
+                        key={line.id}
+                        className={`border-t border-border align-top ${changed ? "bg-[#fff7ed]" : ""}`}
+                      >
+                        <td className="px-4 py-3 text-muted-foreground tabular-nums">
+                          {line.code}
+                        </td>
+                        <td className="px-2 py-3">
+                          <span className="font-medium">{line.designation}</span>
+                          {fromPlan && line.quantity_detail && (
+                            <details className="mt-1 text-xs text-muted-foreground">
+                              <summary className="cursor-pointer font-semibold text-primary-strong">
+                                {t.plan.detail}
+                              </summary>
+                              <p className="mt-1 max-w-md leading-relaxed">
+                                {line.quantity_detail}
+                              </p>
+                            </details>
+                          )}
+                          <span className="mt-1 flex">
+                            {unitPriceHtCents === null ? (
+                              <StatusBadge tone="warning">{t.source.none}</StatusBadge>
+                            ) : fromQuote ? (
+                              <span
+                                title={
+                                  line.price_reference
+                                    ? t.source.reference(line.price_reference)
+                                    : undefined
+                                }
+                              >
+                                {line.price_source === "bibliotheque" ? (
+                                  <StatusBadge tone="primary">{t.source.bibliotheque}</StatusBadge>
+                                ) : (
+                                  <StatusBadge tone="success">{t.source.devis}</StatusBadge>
+                                )}
+                              </span>
                             ) : (
-                              <StatusBadge tone="success">{t.source.devis}</StatusBadge>
+                              <StatusBadge tone="neutral">{t.source.manuel}</StatusBadge>
                             )}
                           </span>
+                        </td>
+                        <td className="px-2 py-3 text-muted-foreground">{line.unit_label}</td>
+                        {fromPlan ? (
+                          <td className="px-2 py-3 whitespace-nowrap">
+                            {(() => {
+                              const source =
+                                quantityMilli !== line.quantity_milli
+                                  ? "saisi"
+                                  : (line.quantity_source ?? "manque");
+                              return (
+                                <StatusBadge tone={QUANTITY_TONES[source]}>
+                                  {t.plan.quantitySource[source]}
+                                </StatusBadge>
+                              );
+                            })()}
+                          </td>
                         ) : (
-                          <StatusBadge tone="primary">{t.source.manuel}</StatusBadge>
+                          <td className="px-2 py-3 text-right text-muted-foreground tabular-nums">
+                            {line.architect_quantity_milli === null
+                              ? "—"
+                              : formatQuantity(line.architect_quantity_milli)}
+                          </td>
                         )}
-                      </span>
-                    </td>
-                    <td className="px-2 py-3 text-muted-foreground">{line.unit_label}</td>
-                    {fromPlan ? (
-                      <td className="px-2 py-3 whitespace-nowrap">
-                        {(() => {
-                          const source =
-                            quantityMilli !== line.quantity_milli
-                              ? "saisi"
-                              : (line.quantity_source ?? "manque");
-                          return (
-                            <StatusBadge tone={QUANTITY_TONES[source]}>
-                              {t.plan.quantitySource[source]}
-                            </StatusBadge>
-                          );
-                        })()}
-                      </td>
-                    ) : (
-                      <td className="px-2 py-3 text-right text-muted-foreground tabular-nums">
-                        {line.architect_quantity_milli === null
-                          ? "—"
-                          : formatQuantity(line.architect_quantity_milli)}
-                      </td>
-                    )}
-                    <td className="px-2 py-2 text-right">
-                      <input
-                        inputMode="decimal"
-                        aria-label={t.table.quantityOf(line.designation)}
-                        value={d.quantity}
-                        onChange={(e) => change(line.id, "quantity", e.target.value)}
-                        aria-invalid={
-                          d.quantity.trim() !== "" && quantityMilli === null ? true : undefined
-                        }
-                        className={`${inputClasses} !min-h-10 !w-24 text-right tabular-nums ${changed ? "font-semibold text-warning" : ""}`}
-                      />
-                    </td>
-                    <td className="px-2 py-2 text-right">
-                      <input
-                        inputMode="decimal"
-                        aria-label={t.table.priceOf(line.designation)}
-                        value={d.price}
-                        onChange={(e) => change(line.id, "price", e.target.value)}
-                        aria-invalid={
-                          d.price.trim() !== "" && unitPriceHtCents === null ? true : undefined
-                        }
-                        className={`${inputClasses} !min-h-10 !w-28 text-right tabular-nums`}
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                      {total === null ? "—" : money(total)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-3 text-sm font-semibold whitespace-nowrap">
-            {t.vat}
-            <select
-              name="vat"
-              value={vat}
-              onChange={(e) => {
-                setVat(Number(e.target.value));
-                setDirty(true);
-              }}
-              className={`${inputClasses} !min-h-10 !w-auto`}
-            >
-              {vatOptions.map((rate) => (
-                <option key={rate} value={rate}>
-                  {t.vatOptions[rate]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-center gap-3">
-            {dirty && <span className="text-sm text-warning">{t.unsaved}</span>}
-            <Button type="submit" disabled={pending || invalid || example} block={false}>
-              {t.save}
-            </Button>
+                        <td className="px-2 py-2 text-right">
+                          <input
+                            inputMode="decimal"
+                            aria-label={t.table.quantityOf(line.designation)}
+                            value={d.quantity}
+                            onChange={(e) => change(line.id, "quantity", e.target.value)}
+                            aria-invalid={
+                              d.quantity.trim() !== "" && quantityMilli === null ? true : undefined
+                            }
+                            className={`${inputClasses} !min-h-10 !w-24 text-right tabular-nums ${
+                              changed
+                                ? "!border-[1.5px] !border-[#f97316] font-bold text-[#c2410c]"
+                                : ""
+                            }`}
+                          />
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          <input
+                            inputMode="decimal"
+                            aria-label={t.table.priceOf(line.designation)}
+                            placeholder={t.source.none}
+                            value={d.price}
+                            onChange={(e) => change(line.id, "price", e.target.value)}
+                            aria-invalid={
+                              d.price.trim() !== "" && unitPriceHtCents === null ? true : undefined
+                            }
+                            className={`${inputClasses} !min-h-10 !w-28 text-right tabular-nums ${
+                              d.price.trim() === ""
+                                ? "!border-[1.5px] !border-dashed !border-[#b45309]"
+                                : ""
+                            }`}
+                          />
+                        </td>
+                        <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                          {total === null ? "—" : money(total)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {rows.length === 0 && (
+                <p className="px-4 py-6 text-sm text-muted-foreground">{sh.none}</p>
+              )}
+            </div>
+            {subtotal !== null && (
+              <p className="flex justify-end gap-2.5 border-t border-border bg-background px-4 py-3 text-sm">
+                {sh.subtotal} <b className="tabular-nums">{money(subtotal)}</b>
+              </p>
+            )}
           </div>
         </div>
         {state.error && <Alert tone="error">{state.error}</Alert>}
         {state.success && !dirty && <Alert tone="success">{state.success}</Alert>}
+
+        {/* Barre du bas toujours visible (lot 103) : total, ce qui manque, enregistrer et rendre. */}
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] bg-foreground px-5 py-3.5 text-surface shadow-[0_20px_40px_-20px_rgb(17_23_40/0.7)]">
+          <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <b className="font-display text-[1.375rem] font-extrabold tabular-nums">
+              {sh.totalHt(money(totals.totalHtCents))}
+            </b>
+            <span className="text-sm opacity-75">
+              {sh.missing(totals.toPrice, fromPlan ? 0 : gaps.changed)}
+            </span>
+            {dirty && <span className="text-sm font-semibold text-[#fdba74]">{t.unsaved}</span>}
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={pending || invalid || example}
+              block={false}
+            >
+              {t.save}
+            </Button>
+            <a href="#rendre" className={`${buttonClasses({ block: false })} gap-2`}>
+              <Send aria-hidden="true" className="size-4" />
+              {t.board.handIn}
+            </a>
+          </span>
+        </div>
       </form>
 
-      <Card className="flex flex-col gap-4">
+      <Card id="rendre" className="flex scroll-mt-6 flex-col gap-4">
         <CardTitle
           title={fromPlan ? t.plan.check.title : t.exportTitle}
           description={dirty ? t.saveFirst : undefined}
@@ -431,5 +642,112 @@ export function TenderEditor({
         </p>
       </Card>
     </div>
+  );
+}
+
+/** Un repère du bandeau : visuel facultatif, libellé, valeur en grand et précision. */
+function Figure({
+  visual,
+  label,
+  value,
+  hint,
+  color,
+}: {
+  visual?: ReactNode;
+  label: string;
+  value: string;
+  hint: string;
+  color?: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 bg-surface px-[1.125rem] py-3.5">
+      {visual}
+      <dl className="flex min-w-0 flex-col gap-0.5">
+        <dt className="text-[0.78rem] font-semibold text-label">{label}</dt>
+        <dd
+          className="font-display text-2xl leading-tight font-extrabold tabular-nums"
+          style={color ? { color } : undefined}
+        >
+          {value}
+        </dd>
+        <dd className="text-[0.78rem] text-muted-foreground">{hint}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function LotButton({
+  active,
+  onClick,
+  name,
+  priced,
+  posts,
+}: {
+  active: boolean;
+  onClick: () => void;
+  name: string;
+  priced: number;
+  posts: number;
+}) {
+  const done = posts > 0 && priced === posts;
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`flex min-w-44 shrink-0 flex-col gap-1.5 rounded-2xl border border-border px-3.5 py-3 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none xl:min-w-0 ${
+        active ? "bg-foreground text-surface" : "bg-surface hover:bg-background"
+      }`}
+    >
+      <span className="flex items-center justify-between gap-2">
+        <b className="truncate text-sm">{name}</b>
+        {done && <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={3} />}
+      </span>
+      <span className={`text-[0.78rem] ${active ? "opacity-70" : "text-muted-foreground"}`}>
+        {sh.lotPriced(priced, posts)}
+      </span>
+      <span
+        className={`block h-[5px] overflow-hidden rounded-pill ${active ? "bg-white/25" : "bg-background"}`}
+      >
+        <span
+          className="block h-full rounded-pill"
+          style={{
+            width: `${posts > 0 ? Math.round((100 * priced) / posts) : 0}%`,
+            backgroundColor: done ? "var(--color-success)" : ORANGE,
+          }}
+        />
+      </span>
+    </button>
+  );
+}
+
+function Pill({
+  active,
+  onClick,
+  count,
+  color,
+  bg,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  count?: number;
+  color?: string;
+  bg?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+        active ? "bg-foreground text-surface" : color ? "" : "border border-border bg-surface"
+      }`}
+      style={!active && color ? { color, backgroundColor: bg } : undefined}
+    >
+      {children}
+      {count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}
+    </button>
   );
 }

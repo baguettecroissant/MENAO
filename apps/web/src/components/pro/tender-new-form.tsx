@@ -2,12 +2,15 @@
 
 import {
   Check,
+  ChevronRight,
   FileSpreadsheet,
   FolderOpen,
   HelpCircle,
   Image as ImageIcon,
   Map as MapIcon,
   Plus,
+  Ruler,
+  Sheet,
   Sparkles,
   X,
 } from "lucide-react";
@@ -51,34 +54,47 @@ export function TenderNewForm({
   /** Métiers de l'entreprise, cochés d'office. */
   myTrades?: readonly string[];
 }) {
-  const [mode, setMode] = useState<Mode>("dpgf");
+  // Lot 103 (ADR 0445) : deux grandes tuiles d'abord ; le formulaire s'ouvre dessous après le choix.
+  const [mode, setMode] = useState<Mode | null>(null);
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <section className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-        <h2 className="text-xl font-semibold">{t.newTitle}</h2>
-        <div role="radiogroup" aria-label={t.modes.legend} className="grid gap-3 sm:grid-cols-2">
-          <ModeCard
-            selected={mode === "dpgf"}
-            title={t.modes.dpgf}
-            hint={t.modes.dpgfHint}
-            onSelect={() => setMode("dpgf")}
-          />
-          <ModeCard
-            selected={mode === "plans"}
-            title={t.modes.plans}
-            hint={t.modes.plansHint}
-            badge={t.modes.new}
-            onSelect={() => setMode("plans")}
-          />
+    <section aria-labelledby="ao-nouveau" className="flex flex-col gap-3">
+      <h2 id="ao-nouveau" className="text-[0.9375rem] font-semibold">
+        {t.newTitle}
+      </h2>
+      <div role="radiogroup" aria-label={t.modes.legend} className="grid gap-3.5 sm:grid-cols-2">
+        <ModeCard
+          selected={mode === "dpgf"}
+          title={t.modes.dpgf}
+          hint={t.modes.dpgfHint}
+          icon={<Sheet className="size-[1.375rem]" />}
+          tone="success"
+          onSelect={() => setMode("dpgf")}
+        />
+        <ModeCard
+          selected={mode === "plans"}
+          title={t.modes.plans}
+          hint={t.modes.plansHint}
+          badge={t.modes.new}
+          icon={<Ruler className="size-[1.375rem]" />}
+          tone="violet"
+          onSelect={() => setMode("plans")}
+        />
+      </div>
+      {mode === null ? (
+        <p className="text-sm text-muted-foreground">{t.newChoose}</p>
+      ) : (
+        <div className="grid items-start gap-6 motion-safe:animate-menao-fade-up lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+            {mode === "dpgf" ? (
+              <DpgfTenderForm artisanId={artisanId} />
+            ) : (
+              <PlanTenderForm artisanId={artisanId} trades={trades} myTrades={myTrades} />
+            )}
+          </div>
+          <HowItWorks mode={mode} />
         </div>
-        {mode === "dpgf" ? (
-          <DpgfTenderForm artisanId={artisanId} />
-        ) : (
-          <PlanTenderForm artisanId={artisanId} trades={trades} myTrades={myTrades} />
-        )}
-      </section>
-      <HowItWorks mode={mode} />
-    </div>
+      )}
+    </section>
   );
 }
 
@@ -87,12 +103,16 @@ function ModeCard({
   title,
   hint,
   badge,
+  icon,
+  tone,
   onSelect,
 }: {
   selected: boolean;
   title: string;
   hint: string;
   badge?: string;
+  icon: ReactNode;
+  tone: "success" | "violet";
   onSelect: () => void;
 }) {
   return (
@@ -101,29 +121,35 @@ function ModeCard({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={`flex items-start gap-3 rounded-card p-4 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+      className={`flex items-center gap-3.5 rounded-[1.25rem] p-4 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-[1.125rem] ${
         selected
           ? "border-2 border-primary bg-primary-soft"
-          : "border border-border bg-surface hover:bg-background"
+          : "border-[1.5px] border-dashed border-border-strong bg-surface hover:border-primary/50 hover:bg-background"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`mt-0.5 size-5 shrink-0 rounded-full bg-surface ${
-          selected ? "border-[6px] border-primary" : "border-[1.5px] border-border-strong"
+        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${
+          tone === "success" ? "bg-success-soft text-success" : "bg-[#efe8ff] text-[#6d28d9]"
         }`}
-      />
-      <span className="flex flex-col gap-1">
+      >
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[0.9375rem] font-semibold">{title}</span>
+          <span className="text-[0.97rem] font-semibold">{title}</span>
           {badge && (
-            <span className="rounded-chip bg-surface px-2 py-0.5 text-xs font-bold text-primary-strong">
+            <span className="rounded-chip bg-[#efe8ff] px-2 py-0.5 text-xs font-bold text-[#6d28d9]">
               {badge}
             </span>
           )}
         </span>
         <span className="text-sm text-muted-foreground">{hint}</span>
       </span>
+      <ChevronRight
+        aria-hidden="true"
+        className={`size-5 shrink-0 transition-transform ${selected ? "rotate-90 text-primary" : "text-muted-foreground"}`}
+      />
     </button>
   );
 }
@@ -133,7 +159,7 @@ function HowItWorks({ mode }: { mode: Mode }) {
   const steps = mode === "plans" ? t.how.plans : t.how.dpgf;
   return (
     <aside className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card">
-      <h2 className="text-lg font-semibold">{t.how.title}</h2>
+      <h3 className="text-lg font-semibold">{t.how.title}</h3>
       <ol className="flex flex-col gap-3 text-sm">
         {steps.map((step, i) => (
           <li key={step} className="flex gap-3">

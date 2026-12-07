@@ -125,6 +125,7 @@ export * from "./artisan-tools";
 export * from "./notification-groups";
 export * from "./dpgf";
 export * from "./dpgf-totals";
+export * from "./tender-board";
 export * from "./plan-reading";
 export * from "./plan-works";
 export * from "./plan-notes";

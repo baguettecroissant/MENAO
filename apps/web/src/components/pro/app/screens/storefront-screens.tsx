@@ -7,7 +7,6 @@ import { PublicProfileScreen } from "@/components/artisan-profile/public-profile
 import { PageLoading } from "@/components/page-loading";
 import { GradeScreen } from "@/components/pro/grade/grade-screen";
 import { ReviewsScreen } from "@/components/pro/reviews-screen";
-import { MenaoScoreCard } from "@/components/pro/score/menao-score-card";
 import { SectionTabs } from "@/components/pro/section-tabs";
 import { WebPresence } from "@/components/pro/web-presence";
 import { Alert } from "@/components/ui";
@@ -106,11 +105,7 @@ export function GradeProgressScreen() {
   }
   return (
     <StorefrontFrame>
-      <GradeScreen
-        grade={data.grade}
-        scoreCard={data.score ? <MenaoScoreCard score={data.score} /> : null}
-        delivery={data.delivery}
-      />
+      <GradeScreen grade={data.grade} delivery={data.delivery} />
     </StorefrontFrame>
   );
 }
