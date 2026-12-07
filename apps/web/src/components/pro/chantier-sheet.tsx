@@ -31,13 +31,18 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 const euro = (cents: number) => euros.format(cents / 100);
 const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
 
-/** Boutons de l'en-tête : écrire au client (F-40) et l'appeler. */
+/**
+ * Boutons de l'en-tête : écrire au client (F-40, avec ses non-lus) et l'appeler. Seule porte vers
+ * la conversation et seul bouton « Appeler » de la fiche (lot A, ADR 0446).
+ */
 export function ChantierHeaderActions({
   messageHref,
   phone,
+  unread = 0,
 }: {
   messageHref: string;
   phone: string | null;
+  unread?: number;
 }) {
   const secondary = `${buttonClasses({ variant: "secondary", block: false })} flex-1 sm:flex-none`;
   return (
@@ -45,6 +50,12 @@ export function ChantierHeaderActions({
       <Link href={messageHref as Route} className={secondary}>
         <MessageCircle aria-hidden="true" className="size-4" />
         {fr.messages.button}
+        {unread > 0 && (
+          <span className="flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">
+            {unread > 9 ? "9+" : unread}
+            <span className="sr-only"> {fr.messages.unread(unread)}</span>
+          </span>
+        )}
       </Link>
       {phone && (
         <a href={`tel:${phone}`} className={secondary}>
@@ -72,20 +83,10 @@ export function StepperCard({ stage }: { stage: ArtisanStage }) {
 }
 
 /**
- * Onglets Suivi / Dossier (chaque onglet a son adresse) et Messages (la conversation, avec ses
- * non-lus) : pilules, l'onglet actif en bleu nuit.
+ * Onglets Suivi / Dossier (chaque onglet a son adresse) : pilules, l'onglet actif en bleu nuit. La
+ * conversation s'ouvre par le bouton « Message » de l'en-tête (lot A, ADR 0446).
  */
-export function ChantierPillTabs({
-  base,
-  active,
-  messagesHref,
-  unread = 0,
-}: {
-  base: string;
-  active: "suivi" | "dossier";
-  messagesHref: string;
-  unread?: number;
-}) {
+export function ChantierPillTabs({ base, active }: { base: string; active: "suivi" | "dossier" }) {
   const tab =
     "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap transition-colors focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:flex-none";
   return (
@@ -107,15 +108,6 @@ export function ChantierPillTabs({
           {name === "suivi" ? fr.pro.sheet.tabSuivi : fr.pro.sheet.tabDossier}
         </Link>
       ))}
-      <Link href={messagesHref as Route} className={`${tab} hover:bg-background`}>
-        {st.messages}
-        {unread > 0 && (
-          <span className="flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">
-            {unread > 9 ? "9+" : unread}
-            <span className="sr-only"> {fr.messages.unread(unread)}</span>
-          </span>
-        )}
-      </Link>
     </nav>
   );
 }

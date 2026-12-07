@@ -10,17 +10,7 @@ import {
   type AccountantPeriod,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  CalendarDays,
-  ChevronRight,
-  CircleAlert,
-  CircleCheck,
-  FileText,
-  Headset,
-  Mail,
-  Wallet,
-} from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, Mail } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -227,13 +217,7 @@ export function TeamScreen() {
  */
 export function HelpScreen() {
   const t = fr.pro.helpCenter;
-  const guides = [
-    { href: "/pro/chantiers", label: t.guides.devis, Icon: FileText },
-    { href: "/pro/onboarding/paiements", label: t.guides.paiements, Icon: Wallet },
-    { href: "/pro/agenda/disponibilites#calendrier", label: t.guides.agenda, Icon: CalendarDays },
-    { href: "/pro/secretaire", label: t.guides.secretaire, Icon: Headset },
-  ];
-  // Refonte « Nette » (ADR 0253) : l'assistant à gauche, guides et contact à droite.
+  // Refonte « Nette » (ADR 0253) : l'assistant à gauche, le contact à droite.
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -244,27 +228,6 @@ export function HelpScreen() {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <ArtisanAssistant />
           <div className="flex flex-col gap-4">
-            <section aria-labelledby="guides" className={sheetCard}>
-              <h2 id="guides" className="text-lg">
-                {t.guidesTitle}
-              </h2>
-              <ul className="flex flex-col divide-y divide-border">
-                {guides.map(({ href, label, Icon }) => (
-                  <li key={href}>
-                    <Link
-                      href={href as Route}
-                      className="flex items-center gap-3 py-3 text-sm font-semibold hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-                    >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-border/70 text-label">
-                        <Icon aria-hidden="true" className="size-4" />
-                      </span>
-                      <span className="flex-1">{label}</span>
-                      <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
             <section aria-labelledby="ecrire" className={sheetCard}>
               <div className="flex items-center gap-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-success-soft text-success">

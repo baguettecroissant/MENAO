@@ -27,7 +27,7 @@ const a = fr.pro.appointment;
 
 /**
  * Barre d'actions de l'opportunité (F-17) : « Proposer 3 créneaux » (accepter en un toucher,
- * ADR 0222), « Fixer un rendez-vous » ou « Refuser le chantier ».
+ * ADR 0222), « Fixer un rendez-vous » ou « Refuser la demande ».
  */
 export function OpportunityActions({
   requestId,

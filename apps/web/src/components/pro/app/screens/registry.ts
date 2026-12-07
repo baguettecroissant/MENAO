@@ -267,7 +267,7 @@ export const SCREENS: readonly ScreenDef[] = [
   // Fiches à identifiant (ADR 0415).
   {
     path: "/pro/chantiers/[id]",
-    title: titled(fr.pro.appointment.title),
+    title: titled(fr.pro.appointment.pageTitle),
     Screen: lazy(() => chantier().then((m) => ({ default: m.ChantierScreen }))),
     load: chantier,
     fiche: "chantier",

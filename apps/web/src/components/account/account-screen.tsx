@@ -10,6 +10,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   CommunicationsForm,
@@ -54,6 +55,7 @@ export function AccountScreen({
   deletionRequestedAt,
   emailConfirmed,
   phoneHint,
+  emailsInNotifications = false,
 }: {
   profile: {
     first_name: string | null;
@@ -74,6 +76,8 @@ export function AccountScreen({
   emailConfirmed: boolean;
   /** Texte sous le téléphone propre au rôle (conseiller, ADR 0394). */
   phoneHint?: string;
+  /** Particulier et artisan : le choix des actualités vit dans Notifications (ADR 0446). */
+  emailsInNotifications?: boolean;
 }) {
   const rubrics = [
     { id: "informations", label: t.profile.title, Icon: UserRound },
@@ -148,7 +152,19 @@ export function AccountScreen({
           </Section>
 
           <Section id="communications" title={t.communications.title}>
-            <CommunicationsForm marketingOptIn={profile?.marketing_opt_in ?? false} />
+            {emailsInNotifications ? (
+              <>
+                <p className="text-sm text-muted-foreground">{t.communications.elsewhere}</p>
+                <Link
+                  href="/notifications#emails"
+                  className={`${buttonClasses({ variant: "outline", block: false })} self-start`}
+                >
+                  {t.communications.elsewhereLink}
+                </Link>
+              </>
+            ) : (
+              <CommunicationsForm marketingOptIn={profile?.marketing_opt_in ?? false} />
+            )}
           </Section>
 
           <Section id="mes-donnees" title={t.data.title}>

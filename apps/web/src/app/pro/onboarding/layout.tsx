@@ -14,7 +14,17 @@ import { getShellAccount } from "@/lib/client/shell";
 import { appTheme } from "@/lib/fonts";
 import { OnboardingHeader } from "./onboarding-header";
 
-export const metadata: Metadata = { title: `${fr.pro.onboarding.title} — MENAO` };
+/**
+ * Titre de l'onglet : « Mon inscription » pendant l'inscription ; une fois l'artisan validé, ces
+ * pages s'ouvrent depuis « Mon profil » (lot A, ADR 0446).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const { artisan } = await getOnboardingContext();
+  const validated = artisan.status === "valide" || artisan.status === "suspendu";
+  return {
+    title: `${validated ? fr.pro.space.myProfile : fr.pro.onboarding.title} — MENAO`,
+  };
+}
 
 export default async function OnboardingLayout({ children }: { children: ReactNode }) {
   const context = await getOnboardingContext();

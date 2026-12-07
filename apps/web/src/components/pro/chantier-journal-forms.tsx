@@ -99,7 +99,7 @@ export function PhotoUpload({
   );
 }
 
-/** « Ajouter un message + » (maquette) : le bouton ouvre le champ du message. */
+/** « Donner des nouvelles du chantier + » (maquette) : le bouton ouvre le champ du message. */
 export function MessageComposer({ chantierId }: { chantierId: string }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(

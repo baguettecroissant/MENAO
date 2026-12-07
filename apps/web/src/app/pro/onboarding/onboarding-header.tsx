@@ -138,12 +138,14 @@ export function OnboardingHeader({
       ) : (
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
           {step ? (
+            // Artisan validé : ces étapes s'ouvrent depuis « Mon profil », le retour y mène
+            // (lot A, ADR 0446).
             <Link
-              href="/pro/onboarding"
+              href={inProSpace ? "/pro/mon-profil" : "/pro/onboarding"}
               className={`inline-flex min-h-touch items-center gap-1.5 rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`}
             >
               <ArrowLeft aria-hidden="true" className="size-4" />
-              {t.dossier.back}
+              {inProSpace ? fr.pro.space.myProfile : t.dossier.back}
             </Link>
           ) : (
             <span />

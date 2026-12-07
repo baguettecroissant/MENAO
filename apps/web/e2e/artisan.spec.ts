@@ -418,7 +418,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
     ["suivi", "Plomberie d'une cuisine"],
     ["bibliotheque", "Pose d'un WC suspendu"],
     ["bibliotheque?vue=fournitures", "Tube cuivre 16 mm"],
-    ["paiements", "Mes paiements"],
+    ["paiements", "Mon échéancier de paiement"],
     ["demandes/appels-offres", "Rénovation de quatre salles de bains"],
     ["secretaire", "Sophie Lambert"],
     ["mon-profil", "Votre entreprise"],
