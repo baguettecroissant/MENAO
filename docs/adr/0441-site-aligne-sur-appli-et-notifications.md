@@ -40,3 +40,7 @@ notifications affichait jusqu'à 50 notifications d'un seul bloc, sans suite pos
   test pgTAP `202_notifications_par_pages`. L'appli appelle toujours `my_notifications` avec la
   seule limite : rien ne change pour elle.
 - La page suivante en échec affiche un message au lieu d'une fin de liste.
+- Appli (F-243, 07/12/2026) : même liste par pages dans le centre de notifications (20 à la
+  fois, mêmes quatre groupes, même bouton). Le repère suit la dernière ligne reçue, même quand
+  elle est masquée dans l'appli (paiement de l'abonnement, règle 10). Les pages plus anciennes
+  restent au retour sur l'écran et sont oubliées quand on tire la liste vers le bas.

@@ -2587,7 +2587,14 @@ export const fr = {
     unread: "Non lue",
     /** Groupes de la liste (refonte « Nette », lot 13). */
     today: "Aujourd'hui",
+    yesterday: "Hier",
+    week: "Cette semaine",
     earlier: "Plus tôt",
+    /** Liste par pages, comme le site (ADR 0441). */
+    more: "Afficher les notifications plus anciennes",
+    loadingMore: "Chargement…",
+    moreError: "Impossible de charger la suite. Réessayez.",
+    allShown: "Vous avez tout vu.",
     prefsTitle: "Préférences d'e-mails",
     prefsIntro:
       "Les e-mails importants (devis, paiements, réception, litiges, avis reçus) sont toujours envoyés. Les autres peuvent être désactivés ; ils restent visibles ici.",
