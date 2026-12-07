@@ -19,6 +19,8 @@ export type NotificationItem = {
   link: string;
   createdAt: string;
   unread: boolean;
+  /** Données de la notification (moment « paiement reçu », lot 101). */
+  data: Record<string, unknown>;
 };
 
 /** Notifications chargées à la fois (ADR 0441) : la suite s'affiche à la demande. */
@@ -62,6 +64,7 @@ export async function loadNotifications(
         link: content.cta.url || "/",
         createdAt: n.created_at,
         unread: n.read_at === null,
+        data: (n.data ?? {}) as Record<string, unknown>,
       };
     });
   return {

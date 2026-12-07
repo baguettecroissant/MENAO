@@ -1,4 +1,6 @@
-import type { PaymentTrigger } from "@menao/core";
+import type { PaymentTrigger, ScheduleTrancheStatus } from "@menao/core";
+import { fr } from "@/i18n/fr";
+import { formatCents } from "@/lib/format";
 import { Check } from "lucide-react-native";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { theme } from "@/ui/theme";
@@ -38,6 +40,41 @@ export function ScheduleBar({
             style={{ flex: tranche.percent, backgroundColor: TRANCHE_COLORS[tranche.trigger] }}
           />
         ))}
+    </View>
+  );
+}
+
+/**
+ * Échéancier d'un chantier en barres (fiche de l'artisan, lot 101) : une barre par tranche, large
+ * comme sa part, verte une fois reçue ; dessous le nom, le pourcentage et l'état. Montants et parts
+ * venus de l'échéancier enregistré (@menao/core).
+ */
+export function TrancheBars({ tranches }: { tranches: readonly ScheduleTrancheStatus[] }) {
+  const ts = fr.proLiveChantiers.schedule;
+  return (
+    <View style={styles.tranches} role="list">
+      {tranches.map((tranche) => {
+        const name = ts.tranches[tranche.trigger];
+        const state = tranche.paidAt !== null ? ts.received : ts.when[tranche.trigger];
+        return (
+          <View
+            key={tranche.trigger}
+            role="listitem"
+            aria-label={ts.spoken(name, formatCents(tranche.amountCents), tranche.percent, state)}
+            style={[styles.tranche, { flex: Math.max(tranche.percent, 22) }]}
+          >
+            <View
+              style={[styles.trancheBar, tranche.paidAt !== null ? styles.trancheBarPaid : null]}
+            />
+            <Text style={styles.trancheName} numberOfLines={1}>
+              {name}
+            </Text>
+            <Text style={styles.trancheDetail} numberOfLines={2}>
+              {ts.detail(tranche.percent, state)}
+            </Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -124,6 +161,12 @@ export function PaymentTimeline({
 }
 
 const styles = StyleSheet.create({
+  tranches: { flexDirection: "row", gap: spacing(2) },
+  tranche: { gap: 4, minWidth: 0 },
+  trancheBar: { height: 8, borderRadius: 4, backgroundColor: colors.border, marginBottom: 4 },
+  trancheBarPaid: { backgroundColor: colors.success },
+  trancheName: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
+  trancheDetail: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },
   bar: { flexDirection: "row", gap: 3, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing(3), paddingVertical: spacing(3) },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },

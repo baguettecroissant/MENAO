@@ -9088,10 +9088,12 @@ export type Database = {
           code_postal: string;
           created_at: string;
           particulier_id: string;
+          photo_path: string;
           request_id: string;
           start_at: string;
           status: Database["public"]["Enums"]["chantier_status"];
           title: string;
+          trade_code: string;
           ville_nom: string;
         }[];
       };
@@ -9204,16 +9206,19 @@ export type Database = {
       artisan_inbox: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          budget: Database["public"]["Enums"]["project_budget"];
           client_first_name: string;
           code_postal: string;
           created_at: string;
           date_mode: Database["public"]["Enums"]["project_date_mode"];
           date_souhaitee: string;
+          distance_km: number;
           expires_at: string;
           photo_path: string;
           request_id: string;
           status: Database["public"]["Enums"]["request_status"];
           summary: string;
+          trade_code: string;
           trade_label: string;
           urgence: boolean;
           ville_nom: string;

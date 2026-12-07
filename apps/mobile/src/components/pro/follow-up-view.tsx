@@ -1,8 +1,8 @@
 import {
   CHANTIER_MESSAGE_MAX_LENGTH,
   LIFT_MESSAGE_MAX_LENGTH,
+  artisanStage,
   canDeclareFinished,
-  chantierStepIndex,
   isJournalOpen,
   type ChantierRights,
   type JournalDay,
@@ -17,7 +17,7 @@ import {
   CircleCheck,
   Flag,
   Hourglass,
-  PenLine,
+  Mic,
   ShieldAlert,
   Wrench,
 } from "lucide-react-native";
@@ -32,6 +32,8 @@ import { JournalTimeline } from "@/components/journal-timeline";
 import { ConversationCard } from "@/components/messages/conversation-card";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ChantierFrame, MoneyCard, NotesCard, PlanningCard } from "@/components/pro/chantier-fiche";
+import { StageNextCard } from "@/components/pro/chantier-live";
+import { DictationButton } from "@/components/dictation-button";
 import { ClientRatingForm } from "@/components/pro/client-rating-form";
 import {
   CardHeading,
@@ -39,7 +41,6 @@ import {
   FicheCard,
   FicheLink,
   FicheTag,
-  NextStepCard,
   PillTabs,
   capitalize,
 } from "@/components/pro/fiche-kit";
@@ -113,13 +114,46 @@ export function FollowUpView({
   const start = startAt ? formatDayAndTime(startAt) : null;
   const showConfirmed = (confirmed || justConfirmed) && status === "planifie" && start;
   const [conversation] = useFocusData(useCallback(() => loadConversationPreview(id), [id]));
-  const quoteId = f.documents.find((d) => d.kind === "devis")?.id ?? null;
+  const quoteDocument = f.documents.find((d) => d.kind === "devis") ?? null;
+  const quoteId = quoteDocument?.id ?? null;
+  // Couleur de l'étape en cours (lot 101) pour la carte « Prochaine étape ».
+  const stage = artisanStage(status);
+  // Photo et note du fil, toujours à portée de pouce en bas de l'écran (lot 101).
+  const upload = usePhotoUpload({ chantierId: id, onAdded: onChanged });
+  const [composer, setComposer] = useState<"closed" | "write" | "dictate">("closed");
+  const [sent, setSent] = useState(false);
+  const actionBar =
+    open && tab === "suivi" ? (
+      <ExampleLock locked={example}>
+        <View style={styles.row}>
+          <FicheButton
+            label={fr.proLiveChantiers.photo}
+            icon={Camera}
+            variant="dark"
+            grow
+            loading={upload.progress !== null}
+            onPress={upload.add}
+          />
+          <FicheButton
+            label={fr.proLiveChantiers.dictate}
+            variant="secondary"
+            icon={Mic}
+            grow
+            onPress={() => {
+              setComposer("dictate");
+              setSent(false);
+            }}
+          />
+        </View>
+      </ExampleLock>
+    ) : undefined;
 
   const nextStep = (() => {
     switch (status) {
       case "acompte_paye":
         return rights.decisions ? (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={CalendarCheck}
             title={tf.next.startTitle}
             text={tf.next.startText(capitalize(client))}
@@ -138,11 +172,12 @@ export function FollowUpView({
                 }}
               />
             )}
-          </NextStepCard>
+          </StageNextCard>
         ) : null;
       case "planifie":
         return start ? (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={CalendarDays}
             title={fr.chantier.next.startOn(start.day, start.time)}
             text={fr.chantier.journal.artisanLocked}
@@ -150,7 +185,8 @@ export function FollowUpView({
         ) : null;
       case "en_cours":
         return canDeclareFinished(status) ? (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={Flag}
             title={tf.next.finishTitle}
             text={tf.next.finishText(
@@ -168,11 +204,12 @@ export function FollowUpView({
                 />
               </ExampleLock>
             ) : null}
-          </NextStepCard>
+          </StageNextCard>
         ) : null;
       case "travaux_termines":
         return (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={Hourglass}
             title={tf.next.receptionTitle}
             text={t.awaitingReception(client)}
@@ -180,7 +217,12 @@ export function FollowUpView({
         );
       case "reserves_a_lever":
         return (
-          <NextStepCard icon={Wrench} title={t.reservesTitle(client)} text={t.reservesNext}>
+          <StageNextCard
+            stage={stage}
+            icon={Wrench}
+            title={t.reservesTitle(client)}
+            text={t.reservesNext}
+          >
             {f.reception?.reserves ? (
               <Text style={styles.reserves}>{f.reception.reserves}</Text>
             ) : null}
@@ -192,11 +234,12 @@ export function FollowUpView({
             {rights.decisions && !example ? (
               <LiftPanel chantierId={id} client={client} onDone={onChanged} />
             ) : null}
-          </NextStepCard>
+          </StageNextCard>
         );
       case "receptionne":
         return (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={CircleCheck}
             title={tf.next.receivedTitle}
             text={
@@ -212,7 +255,8 @@ export function FollowUpView({
         );
       case "cloture":
         return (
-          <NextStepCard
+          <StageNextCard
+            stage={stage}
             icon={CircleCheck}
             title={tf.next.closedTitle}
             text={
@@ -224,14 +268,19 @@ export function FollowUpView({
         );
       case "en_litige":
         return (
-          <NextStepCard icon={ShieldAlert} title={tf.next.disputeTitle} text={fr.dispute.ongoing}>
+          <StageNextCard
+            stage={stage}
+            icon={ShieldAlert}
+            title={tf.next.disputeTitle}
+            text={fr.dispute.ongoing}
+          >
             {f.openTicketId ? (
               <LinkText
                 label={fr.dispute.follow}
                 onPress={() => router.push(`/signalement/${f.openTicketId}`)}
               />
             ) : null}
-          </NextStepCard>
+          </StageNextCard>
         );
       default:
         return null;
@@ -258,8 +307,11 @@ export function FollowUpView({
           ) : null}
         </>
       }
-      step={chantierStepIndex(status)}
+      photoUrl={f.photoUrls[0] ?? f.coverUrl ?? data.photoUrls[0] ?? null}
+      reference={quoteDocument?.numero ?? null}
+      unread={conversation?.unread ?? 0}
       nextStep={nextStep}
+      footer={actionBar}
     >
       {showConfirmed ? (
         <View style={styles.group}>
@@ -324,11 +376,18 @@ export function FollowUpView({
             chantierId={id}
             client={client}
             open={open}
-            example={example}
+            upload={upload}
+            composer={composer}
+            sent={sent}
+            onComposerClosed={() => setComposer("closed")}
+            onSent={() => {
+              setComposer("closed");
+              setSent(true);
+              onChanged();
+            }}
             days={f.timeline}
             photoUrlByPath={f.photoUrlByPath}
             authors={f.journalAuthors}
-            onChanged={onChanged}
           />
           {rights.money && f.quote ? (
             <MoneyCard
@@ -347,6 +406,7 @@ export function FollowUpView({
                   ? { cents: f.startCents ?? 0, paidAt: f.startPaidAt ?? null }
                   : null
               }
+              schedule={f.schedule}
               example={example}
             />
           ) : null}
@@ -418,31 +478,35 @@ export function FollowUpView({
 }
 
 /**
- * « Suivi du chantier » : « Photo » et « Message » (pendant les travaux, F-22), puis le fil
- * chronologique par jour, le plus récent en tête (point bleu), avec auteur, textes et photos.
+ * « Suivi du chantier » : fil chronologique par jour, le plus récent en tête, avec auteur, textes
+ * et photos. « Photo » et « Dicter une note » sont dans la barre du bas (lot 101) : ici l'état de
+ * l'envoi d'une photo et la note en cours d'écriture.
  */
 function JournalTimelineCard({
   chantierId,
   client,
   open,
-  example,
+  upload,
+  composer,
+  sent,
+  onComposerClosed,
+  onSent,
   days,
   photoUrlByPath,
   authors,
-  onChanged,
 }: {
   chantierId: string;
   client: string;
   open: boolean;
-  example: boolean;
+  upload: ReturnType<typeof usePhotoUpload>;
+  composer: "closed" | "write" | "dictate";
+  sent: boolean;
+  onComposerClosed: () => void;
+  onSent: () => void;
   days: JournalDay[];
   photoUrlByPath: Readonly<Record<string, string>>;
   authors: Readonly<Record<string, string>>;
-  onChanged: () => void;
 }) {
-  const upload = usePhotoUpload({ chantierId, onAdded: onChanged });
-  const [composing, setComposing] = useState(false);
-  const [sent, setSent] = useState(false);
   return (
     <FicheCard padding={4.5}>
       <CardHeading
@@ -451,38 +515,14 @@ function JournalTimelineCard({
       />
       {open ? (
         <View style={styles.group}>
-          <ExampleLock locked={example}>
-            <View style={styles.row}>
-              <FicheButton
-                label={tf.photo}
-                icon={Camera}
-                grow
-                loading={upload.progress !== null}
-                onPress={upload.add}
-              />
-              <FicheButton
-                label={tf.message}
-                variant="secondary"
-                icon={PenLine}
-                grow
-                onPress={() => {
-                  setComposing(true);
-                  setSent(false);
-                }}
-              />
-            </View>
-          </ExampleLock>
           <PhotoUploadStatus progress={upload.progress} notice={upload.notice} />
           {sent ? <Notice tone="success">{t.messageSent}</Notice> : null}
-          {composing ? (
+          {composer !== "closed" ? (
             <MessageForm
               chantierId={chantierId}
-              onCancel={() => setComposing(false)}
-              onDone={() => {
-                setComposing(false);
-                setSent(true);
-                onChanged();
-              }}
+              dictate={composer === "dictate"}
+              onCancel={onComposerClosed}
+              onDone={onSent}
             />
           ) : null}
         </View>
@@ -508,10 +548,13 @@ function JournalTimelineCard({
 /** F-22 « Ajouter un message » au journal, visible par le client. */
 function MessageForm({
   chantierId,
+  dictate,
   onDone,
   onCancel,
 }: {
   chantierId: string;
+  /** « Dicter une note » (lot 101) : l'écoute démarre dès l'ouverture. */
+  dictate: boolean;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -545,8 +588,17 @@ function MessageForm({
         }}
         maxLength={CHANTIER_MESSAGE_MAX_LENGTH}
         multiline
-        autoFocus
+        autoFocus={!dictate}
         error={error}
+      />
+      <DictationButton
+        autoStart={dictate}
+        onText={(text) =>
+          setMessage((current) =>
+            (current ? `${current} ${text}` : text).slice(0, CHANTIER_MESSAGE_MAX_LENGTH),
+          )
+        }
+        onError={(failure) => setError(failure ?? undefined)}
       />
       <Button label={t.messageSubmit} onPress={submit} loading={pending} />
       <Button label={t.messageCancel} variant="ghost" onPress={onCancel} />

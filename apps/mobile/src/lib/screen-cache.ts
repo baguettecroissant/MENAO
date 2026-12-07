@@ -19,7 +19,11 @@ let owner: string | null = null;
 
 /** Écrans gardés sur le téléphone d'une ouverture à l'autre : les onglets. */
 const PERSISTED_PREFIX = "tab:";
-const STORE_VERSION = 1;
+/**
+ * Version du contenu gardé : à augmenter quand la forme des données d'un onglet change (lot 101 :
+ * accueil « ma journée », Argent, Chantiers), sinon l'ancien contenu s'afficherait au démarrage.
+ */
+const STORE_VERSION = 2;
 /** Écrit sur le téléphone une seconde après la dernière mise à jour. */
 const SAVE_DELAY_MS = 1000;
 /** Préchargement encore frais : l'écran ouvert juste après ne recharge pas une seconde fois. */

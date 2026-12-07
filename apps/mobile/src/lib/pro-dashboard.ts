@@ -1,6 +1,13 @@
 import {
   activityInputFromRows,
+  artisanDay,
+  artisanStage,
   artisanTodo,
+  daysUntil,
+  previousMonthCents,
+  revenueBars,
+  type AgendaItem,
+  type ArtisanStage,
   artisanVisibility,
   clientsAwaitingQuote,
   isAwaitingQuote,
@@ -21,12 +28,44 @@ import {
 } from "@menao/core";
 import { exampleDashboard } from "./example-data";
 import { examplesActive } from "./examples";
+import { loadUpcomingAgendaItems } from "./pro-agenda";
 import { loadInbox, loadResponseStats, type InboxItem } from "./pro-requests";
-import { countReviewsToAnswer } from "./pro-reviews";
+import { countReviewsToAnswer, loadLatestReviewToAnswer } from "./pro-reviews";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 import { loadWelcomeGift } from "./welcome-gift";
 import { PAYMENTS_OPEN } from "@menao/core";
+
+/** Élément de la journée (accueil « ma journée », lot 101) : agenda du jour, dans l'ordre. */
+export type DayItem = AgendaItem & { client?: string | null; stage: ArtisanStage | null };
+
+/**
+ * Carte du haut de l'accueil (lot 101) : le chantier du jour en photo ; sans chantier aujourd'hui,
+ * le prochain rendez-vous, sinon la demande la plus pressée.
+ */
+export type DayHero =
+  | {
+      kind: "chantier";
+      chantierId: string;
+      title: string;
+      place: string;
+      client: string | null;
+      photoUrl: string | null;
+      tradeCode: string | null;
+      stage: ArtisanStage | null;
+      workDay: { index: number; count: number } | null;
+    }
+  | {
+      kind: "rdv";
+      chantierId: string;
+      appointment: AgendaKind;
+      startsAt: string;
+      title: string;
+      place: string;
+      photoUrl: string | null;
+      tradeCode: string | null;
+    }
+  | { kind: "demande"; request: InboxItem };
 
 export type Dashboard = {
   firstName: string | null;
@@ -66,7 +105,94 @@ export type Dashboard = {
    * chantier et ne les a pas masqués.
    */
   examplesShown: boolean;
+  /** Lot 101 : documents à renouveler avec leur date de fin (alerte qui dit la cause). */
+  renewals: { type: MonitoredDocumentType; dateFin: string; daysLeft: number }[];
+  /** Encaissements des derniers mois en barres, et mois précédent entier. */
+  bars: ReturnType<typeof revenueBars>;
+  previousMonthCents: number;
+  /** Journée de l'artisan (agenda du jour) et carte du haut. */
+  day: DayItem[];
+  currentDayItemId: string | null;
+  hero: DayHero | null;
+  /** Dernier avis publié sans réponse (« Nouvel avis de Camille »). */
+  latestReview: { id: string; authorName: string; score: number; comment: string } | null;
 };
+
+type ChantierRow = {
+  chantier_id: string;
+  status: string;
+  title: string;
+  client_first_name: string | null;
+  client_last_name: string | null;
+  code_postal: string | null;
+  ville_nom: string | null;
+  trade_code: string | null;
+  photo_path: string | null;
+};
+
+/** Photo privée d'un chantier (bucket chantier-photos), par lien signé d'une heure. */
+async function signedChantierPhoto(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  const { data } = await supabase.storage.from("chantier-photos").createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
+
+/**
+ * Journée et carte du haut de l'accueil (lot 101) : éléments du jour (artisanDay, @menao/core),
+ * chantier du jour avec sa dernière photo, sinon prochain rendez-vous, sinon demande la plus pressée.
+ */
+export async function dayAndHero(
+  agenda: readonly (AgendaItem & { client?: string | null })[] | null,
+  chantiers: readonly ChantierRow[],
+  appointments: Dashboard["appointments"],
+  awaiting: readonly InboxItem[],
+  now: Date,
+): Promise<Pick<Dashboard, "day" | "currentDayItemId" | "hero">> {
+  const byId = new Map(chantiers.map((c) => [c.chantier_id, c]));
+  const stageOf = (id: string | null) => {
+    const c = id ? byId.get(id) : undefined;
+    return c ? artisanStage(c.status as ChantierStatus) : null;
+  };
+  const { items, focus, current } = artisanDay(agenda ?? [], now);
+  const day = items.map((i) => ({ ...i, stage: stageOf(i.chantierId) }));
+  const place = (c: ChantierRow) => [c.ville_nom].filter(Boolean).join(" ");
+  const client = (c: ChantierRow) =>
+    [c.client_first_name, c.client_last_name].filter(Boolean).join(" ") || null;
+  let hero: DayHero | null = null;
+  const focusRow = focus?.chantierId ? byId.get(focus.chantierId) : undefined;
+  if (focus && focusRow) {
+    hero = {
+      kind: "chantier",
+      chantierId: focusRow.chantier_id,
+      title: focusRow.title,
+      place: place(focusRow),
+      client: client(focusRow),
+      photoUrl: await signedChantierPhoto(focusRow.photo_path),
+      tradeCode: focusRow.trade_code,
+      stage: stageOf(focusRow.chantier_id),
+      workDay: focus.workDay ?? null,
+    };
+  } else if (appointments[0]) {
+    const a = appointments[0];
+    const row = byId.get(a.chantierId);
+    hero = {
+      kind: "rdv",
+      chantierId: a.chantierId,
+      appointment: a.kind,
+      startsAt: a.startsAt,
+      title: a.title,
+      place: row ? place(row) : a.place,
+      photoUrl: await signedChantierPhoto(row?.photo_path ?? null),
+      tradeCode: row?.trade_code ?? null,
+    };
+  } else {
+    const pressing = [...awaiting].sort(
+      (x, y) => Date.parse(x.expires_at) - Date.parse(y.expires_at),
+    )[0];
+    if (pressing) hero = { kind: "demande", request: pressing };
+  }
+  return { day, currentDayItemId: current?.id ?? null, hero };
+}
 
 /**
  * Tableau de bord de l'artisan (F-16), comme sur le site : prénom, clients en attente de devis,
@@ -118,14 +244,20 @@ export async function loadDashboard(): Promise<Dashboard | null> {
     // Devis (ADR 0185) : en attente de réponse, taux de signature, montant des devis signés.
     supabase.rpc("artisan_quotes"),
   ]);
-  if (inbox === null) return null;
   const now = new Date();
-  const revenue = monthToDateRevenue(
-    (payments ?? [])
-      .filter((p) => p.status === "paye")
-      .map((p) => ({ amountCents: p.amount_cents, paidAt: p.paid_at })),
-    now,
-  );
+  // Journée (lot 101) : agenda d'hier à demain, filtré sur aujourd'hui (heure de Paris).
+  const [agenda, latestReview] = await Promise.all([
+    loadUpcomingAgendaItems(
+      new Date(now.getTime() - 86_400_000),
+      new Date(now.getTime() + 86_400_000),
+    ),
+    loadLatestReviewToAnswer(),
+  ]);
+  if (inbox === null) return null;
+  const paid = (payments ?? [])
+    .filter((p) => p.status === "paye")
+    .map((p) => ({ amountCents: p.amount_cents, paidAt: p.paid_at }));
+  const revenue = monthToDateRevenue(paid, now);
   const rows = (chantiers ?? []).map((c) => ({
     ...c,
     status: c.status as ChantierStatus,
@@ -222,6 +354,18 @@ export async function loadDashboard(): Promise<Dashboard | null> {
       quotes: quotes ?? [],
       chantiers: chantiers ?? [],
     }),
+    renewals: renew.flatMap((type) => {
+      const doc = (artisan.data?.artisan_documents ?? []).find(
+        (d) => d.type === type && d.status === "valide",
+      );
+      return doc?.date_fin
+        ? [{ type, dateFin: doc.date_fin, daysLeft: daysUntil(doc.date_fin, now) }]
+        : [];
+    }),
+    bars: revenueBars(paid, now),
+    previousMonthCents: previousMonthCents(paid, now),
+    ...(await dayAndHero(agenda, chantiers ?? [], appointments, awaiting, now)),
+    latestReview,
     quoteChantierId: rows.find((c) => isAwaitingQuote(c.status))?.chantier_id ?? null,
     examplesShown:
       status === "valide" &&

@@ -49,6 +49,11 @@ insert into public.projects (id, user_id, status, description, summary, trade_co
 insert into storage.objects (bucket_id, name) values
   ('project-photos', 'd4000000-0000-4000-8000-000000000001/a.jpg');
 
+-- Boîte vivante (lot 101) : budget annoncé et distance depuis la base de X1, à 10 km au nord.
+update public.projects set budget = '1000_5000' where id = 'd4000000-0000-4000-8000-000000000001';
+update public.artisans set base_location = 'SRID=4326;POINT(7.2655 43.7931)'
+where id = 'd3000000-0000-4000-8000-000000000001';
+
 -- ---------- Visiteur anonyme : jeton de transfert ----------
 select pg_temp.connecter('d1000000-0000-4000-8000-000000000001', 'particulier');
 set local role authenticated;
@@ -110,6 +115,8 @@ select pg_temp.connecter('d2000000-0000-4000-8000-000000000001', 'artisan');
 set local role authenticated;
 select results_eq($$ select client_first_name, status::text from public.artisan_inbox() $$,
   $$ values ('Camille'::text, 'envoyee'::text) $$, 'demande dans la boîte de réception');
+select results_eq($$ select budget::text, distance_km from public.artisan_inbox() $$,
+  $$ values ('1000_5000'::text, 10) $$, 'budget et distance dans la boîte de réception');
 select set_config('test.demande', (select request_id::text from public.artisan_inbox()), true);
 select results_eq(
   $$ select d #>> '{client,phone}', d #>> '{client,email}', d #>> '{client,last_name}', d ->> 'adresse',

@@ -1,4 +1,6 @@
 import {
+  paymentSchedule,
+  scheduleStatus,
   EXAMPLE_HOURS,
   EXAMPLE_IDS,
   artisanTodo,
@@ -39,6 +41,8 @@ import {
   upcomingAgenda,
   weekdayOf,
   type ExamplePhoto,
+  previousMonthCents,
+  revenueBars,
 } from "@menao/core";
 import type { ArtisanProfile, Grade } from "@menao/validation";
 import { env } from "./env";
@@ -153,6 +157,15 @@ export function exampleArtisanFollowUp(now = new Date()): ArtisanFollowUp {
         : []),
     ],
     quote: { totalTtcCents: f.quote.total_ttc_cents, startDate: f.quote.start_date },
+    // Échéancier d'exemple : 30 % à la signature, le solde à la réception (lot 101).
+    schedule: scheduleStatus(
+      paymentSchedule(f.quote.total_ttc_cents, 30).map((t) => ({
+        trigger: t.trigger,
+        percent: t.percent,
+        amount_cents: t.amountCents,
+      })),
+      f.payments.map((p) => ({ kind: p.kind, status: p.status, paidAt: p.paid_at })),
+    ),
     progress: paymentProgress(
       f.quote.total_ttc_cents,
       f.payments.map((p) => ({ status: p.status, amountCents: p.amount_cents })),
@@ -464,5 +477,12 @@ export function exampleDashboard(firstName: string | null, now = new Date()): Da
     activityInput: exampleActivityInput(now),
     quoteChantierId: EXAMPLE_IDS.chantierChauffeEau,
     examplesShown: false,
+    renewals: [],
+    bars: revenueBars(examplePayments(now), now),
+    previousMonthCents: previousMonthCents(examplePayments(now), now),
+    day: [],
+    currentDayItemId: null,
+    hero: awaiting[0] ? { kind: "demande", request: awaiting[0] } : null,
+    latestReview: null,
   };
 }

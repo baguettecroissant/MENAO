@@ -96,6 +96,15 @@ export function timeLeft(deadline: Date, now: Date): { hours: number; minutes: n
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
 
+/** Une demande reste « nouvelle » dans la liste de l'artisan pendant 24 heures (lot 101). */
+export const NEW_REQUEST_HOURS = 24;
+
+/** Demande arrivée depuis moins de 24 heures : pastille « Nouvelle » dans la liste. */
+export function isNewRequest(createdAt: string, now: Date): boolean {
+  const at = Date.parse(createdAt);
+  return Number.isFinite(at) && now.getTime() - at < NEW_REQUEST_HOURS * 3_600_000;
+}
+
 /** Demandes envoyées à l'artisan et encore ouvertes (non expirées) : à accepter ou à refuser. */
 export function requestsAwaitingAnswer<T extends { status: string; expires_at: string }>(
   rows: readonly T[],

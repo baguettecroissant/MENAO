@@ -88,11 +88,19 @@ export function DayGrid({
   return (
     <View style={styles.wrap}>
       <View style={[styles.gutter, { height }]}>
-        {hourMarks.map((h) => (
-          <Text key={h} style={[styles.hour, { top: yOf(h * 60) - 7 }]}>
-            {String(h).padStart(2, "0")}h00
+        {hourMarks
+          // L'heure en cours remplace la marque d'heure qu'elle recouvrirait (lot 101).
+          .filter((h) => !showNow || Math.abs(h * 60 - nowAt.minutes) > 12)
+          .map((h) => (
+            <Text key={h} style={[styles.hour, { top: yOf(h * 60) - 7 }]}>
+              {String(h).padStart(2, "0")}h00
+            </Text>
+          ))}
+        {showNow ? (
+          <Text style={[styles.hour, styles.nowLabel, { top: yOf(nowAt.minutes) - 7 }]}>
+            {`${Math.floor(nowAt.minutes / 60)} h ${String(nowAt.minutes % 60).padStart(2, "0")}`}
           </Text>
-        ))}
+        ) : null}
       </View>
       <Pressable
         accessibilityHint={canEdit ? tb.tapToAdd : undefined}
@@ -242,6 +250,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors["muted-foreground"],
   },
+  nowLabel: { fontFamily: font.bold, color: colors.danger },
   column: { flex: 1, position: "relative" },
   closed: { backgroundColor: colors.background },
   open: { position: "absolute", left: 0, right: 0, backgroundColor: colors.surface },

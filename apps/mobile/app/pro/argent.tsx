@@ -4,6 +4,7 @@ import { ArtisanExpensesScreen } from "@/components/pro/expenses-screen";
 import { ArtisanInvoicesScreen } from "@/components/pro/invoices-screen";
 import { LibraryScreen } from "@/components/pro/library-screen";
 import { MONEY_VIEWS, MoneySwitcher, type MoneyView } from "@/components/pro/money-switcher";
+import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
 import { MoneyOverviewScreen } from "@/components/pro/money-overview-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
 import { loadMoneyOverview } from "@/lib/pro-quotes";
@@ -11,10 +12,11 @@ import { useFocusData } from "@/lib/use-focus-data";
 import { withTeamPermission } from "@/components/team-gate";
 
 const asView = (value: string | undefined): MoneyView =>
-  MONEY_VIEWS.find((view) => view === value) ?? "devis";
+  MONEY_VIEWS.find((view) => view === value) ?? "ensemble";
 
 /**
- * Onglet « Argent » de l'artisan (ADR 0188), comme la rubrique du site : devis, factures et
+ * Onglet « Argent » de l'artisan (ADR 0188), comme la rubrique du site : vue d'ensemble d'abord
+ * (lot 101, ADR 0443), puis devis, factures et
  * dépenses et bibliothèque d'ouvrages (ADR 0293), d'une puce, et « Suivi » si la formule comprend l'agent comptable avancé (ADR 0237).
  * `?vue=factures`, `?vue=depenses` ou `?vue=suivi` ouvre directement la liste voulue.
  */
@@ -36,6 +38,7 @@ function MoneyTab() {
       <MoneyOverviewScreen overview={overview} switcher={switcher} onRefresh={reloadOverview} />
     );
   }
+  if (shown === "ensemble") return <MoneyEnsembleScreen switcher={switcher} onOpen={setView} />;
   if (shown === "factures") return <ArtisanInvoicesScreen switcher={switcher} />;
   if (shown === "depenses") return <ArtisanExpensesScreen switcher={switcher} />;
   if (shown === "bibliotheque") return <LibraryScreen switcher={switcher} />;

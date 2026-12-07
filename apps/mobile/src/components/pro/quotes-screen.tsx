@@ -2,32 +2,34 @@ import { isExampleId, quoteFigures } from "@menao/core";
 import { router } from "expo-router";
 import { FileText } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { StyleSheet } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
 import { EmptyState } from "@/components/empty-state";
 import { FiguresSkeleton, FiltersSkeleton, ListRowsSkeleton } from "@/components/skeletons";
 import { ExampleBadge } from "@/components/examples";
-import { ListFilters, ListGroup, ListRow, type ListTone } from "@/components/list-kit";
+import { ListGroup, ListRow, listToneColors } from "@/components/list-kit";
+import { Thumb } from "@/components/pro/live-kit";
 import { MoneyFigures } from "@/components/pro/money-kit";
+import {
+  QUOTE_GROUPS,
+  QUOTE_STATUS_TONE,
+  quoteGroup,
+  type QuoteGroup,
+} from "@/components/pro/quote-status";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDayMonthNumeric, formatTime } from "@/lib/format";
+import { haptic } from "@/lib/haptics";
 import { loadArtisanQuotes, type ArtisanQuote } from "@/lib/pro-documents";
+import { loadChantierThumbs } from "@/lib/pro-money-ensemble";
 import { prefetchChantier } from "@/lib/prefetch";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Screen, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuotes;
-
-const STATUS_TONE: Record<ArtisanQuote["status"], ListTone> = {
-  brouillon: "neutral",
-  envoye: "primary",
-  signe: "success",
-  refuse: "danger",
-  revision_demandee: "warning",
-  remplace: "neutral",
-};
+const live = fr.proLiveMoney;
+const { font, spacing } = theme;
 
 /** État du devis en quelques mots, comme sur le site. */
 function statusText(q: ArtisanQuote): string {
@@ -42,19 +44,79 @@ function statusText(q: ArtisanQuote): string {
   return t.statuses[q.status];
 }
 
-/** Icône de la ligne : verte une fois signé, rouge si refusé, bleue sinon (maquette « Nette »). */
-const iconTone = (status: ArtisanQuote["status"]): ListTone =>
-  status === "signe" ? "success" : status === "refuse" ? "danger" : "primary";
+/**
+ * Compteurs par état (lot 101) : une pastille par état dans sa couleur ; un toucher ne garde que
+ * les devis de cet état, un second les montre tous.
+ */
+function GroupChips({
+  counts,
+  value,
+  onChange,
+}: {
+  counts: Record<QuoteGroup, number>;
+  value: QuoteGroup | null;
+  onChange: (value: QuoteGroup | null) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      role="tablist"
+      aria-label={live.quoteGroupsLabel}
+      style={styles.chips}
+      contentContainerStyle={styles.chipsContent}
+    >
+      {QUOTE_GROUPS.map((group) => {
+        const c = listToneColors(GROUP_TONE[group]);
+        const active = value === group;
+        return (
+          <Pressable
+            key={group}
+            role="tab"
+            aria-selected={active}
+            hitSlop={{ top: 6, bottom: 6 }}
+            onPress={() => {
+              haptic.select();
+              onChange(active ? null : group);
+            }}
+            style={[
+              styles.chip,
+              { backgroundColor: c.bg, borderColor: active ? c.fg : "transparent" },
+            ]}
+          >
+            <Text style={[styles.chipText, { color: c.fg }]}>
+              {live.quoteGroups[group](counts[group])}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const GROUP_TONE = {
+  brouillon: QUOTE_STATUS_TONE.brouillon,
+  envoye: QUOTE_STATUS_TONE.envoye,
+  signe: QUOTE_STATUS_TONE.signe,
+  refuse: QUOTE_STATUS_TONE.refuse,
+} as const;
+
+/** Brouillons d'abord, puis les plus récemment envoyés. */
+const byRecent = (a: ArtisanQuote, b: ArtisanQuote) =>
+  Number(b.status === "brouillon") - Number(a.status === "brouillon") ||
+  (b.sent_at ?? b.updated_at).localeCompare(a.sent_at ?? a.updated_at);
 
 /**
  * Devis de l'artisan, en lignes comme sur le site (ADR 0189) : chiffres clés (en attente de
- * signature, à envoyer, taux de signature, calculs de @menao/core), puis « À envoyer »
- * (brouillons, vers la préparation du devis) et « Envoyés » (vers le chantier). Dans l'onglet
- * Argent (ADR 0188), sous les onglets Devis · Factures · Dépenses (`switcher`).
+ * signature, à envoyer, taux de signature, calculs de @menao/core), puis compteurs par état en
+ * pastilles (lot 101, ADR 0443) et la liste, brouillons d'abord (vers la préparation du devis),
+ * envoyés ensuite (vers le chantier), avec la vignette du chantier et une seule couleur par état.
+ * Dans l'onglet Argent (ADR 0188), sous les onglets de l'argent (`switcher`).
  */
 export function ArtisanQuotesScreen({ switcher }: { switcher?: ReactNode }) {
   const [rows, reload] = useFocusData(loadArtisanQuotes, undefined, "tab:devis");
-  const [tab, setTab] = useState<"a-envoyer" | "envoyes">("a-envoyer");
+  const [thumbs] = useFocusData(loadChantierThumbs);
+  const [group, setGroup] = useState<QuoteGroup | null>(null);
   // Squelette des lignes pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(rows !== undefined);
 
@@ -68,9 +130,14 @@ export function ArtisanQuotesScreen({ switcher }: { switcher?: ReactNode }) {
       </Screen>
     );
   }
-  const drafts = (rows ?? []).filter((q) => q.status === "brouillon");
-  const sent = (rows ?? []).filter((q) => q.status !== "brouillon");
-  const list = tab === "a-envoyer" ? drafts : sent;
+  const counts: Record<QuoteGroup, number> = { brouillon: 0, envoye: 0, signe: 0, refuse: 0 };
+  for (const q of rows ?? []) {
+    const g = quoteGroup(q.status);
+    if (g) counts[g] += 1;
+  }
+  const list = (rows ?? [])
+    .filter((q) => (group ? quoteGroup(q.status) === group : true))
+    .sort(byRecent);
   const figures = quoteFigures(
     (rows ?? []).map((q) => ({
       status: q.status,
@@ -105,19 +172,11 @@ export function ArtisanQuotesScreen({ switcher }: { switcher?: ReactNode }) {
             ]}
           />
         ) : null}
-        <ListFilters
-          label={t.filtersLabel}
-          value={tab}
-          onChange={setTab}
-          items={[
-            { value: "a-envoyer", label: t.filterToSend, detail: String(drafts.length) },
-            { value: "envoyes", label: t.filterSent, detail: String(sent.length) },
-          ]}
-        />
+        {rows && rows.length > 0 ? (
+          <GroupChips counts={counts} value={group} onChange={setGroup} />
+        ) : null}
         {list.length === 0 ? (
-          <EmptyState illustration="devis">
-            {tab === "a-envoyer" ? t.emptyToSend : t.emptySent}
-          </EmptyState>
+          <EmptyState illustration="devis">{group ? live.emptyGroup : t.emptySent}</EmptyState>
         ) : (
           <ListGroup>
             {list.map((q) => (
@@ -147,9 +206,19 @@ export function ArtisanQuotesScreen({ switcher }: { switcher?: ReactNode }) {
                   .filter(Boolean)
                   .join(" · ")}
                 badge={isExampleId(q.quote_id) ? <ExampleBadge /> : undefined}
-                icon={{ icon: FileText, tone: iconTone(q.status) }}
+                icon={{ icon: FileText, tone: QUOTE_STATUS_TONE[q.status] }}
+                leading={
+                  thumbs?.has(q.chantier_id) ? (
+                    <Thumb
+                      url={thumbs.get(q.chantier_id)?.url}
+                      code={thumbs.get(q.chantier_id)?.tradeCode}
+                      size={44}
+                      radius={12}
+                    />
+                  ) : undefined
+                }
                 value={q.line_count > 0 ? formatCents(q.total_ttc_cents) : undefined}
-                status={{ text: statusText(q), tone: STATUS_TONE[q.status] }}
+                status={{ text: statusText(q), tone: QUOTE_STATUS_TONE[q.status] }}
                 statusBelow
               />
             ))}
@@ -160,4 +229,15 @@ export function ArtisanQuotesScreen({ switcher }: { switcher?: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({ revealed: { gap: theme.spacing(4) } });
+const styles = StyleSheet.create({
+  revealed: { gap: spacing(4) },
+  chips: { marginHorizontal: -spacing(5), flexGrow: 0 },
+  chipsContent: { gap: spacing(2), paddingHorizontal: spacing(5) },
+  chip: {
+    borderRadius: 999,
+    borderWidth: 1.5,
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(1.5),
+  },
+  chipText: { fontFamily: font.semibold, fontSize: 13 },
+});

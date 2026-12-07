@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { appRouteForSitePath } from "@/lib/links";
+import { paymentMomentHref } from "@/lib/payment-moment";
 import { isVisibleConversationLink, pushSupported, registerDevice } from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
@@ -22,9 +23,22 @@ if (pushSupported) {
   });
 }
 
-/** Écran concerné par la notification touchée (lien de l'e-mail), sinon le centre de notifications. */
+/**
+ * Écran concerné par la notification touchée : le moment « paiement reçu » pour un paiement reçu
+ * par l'artisan, sinon le lien de l'e-mail, sinon le centre de notifications.
+ */
 function openNotification(response: Notifications.NotificationResponse) {
-  const link = response.notification.request.content.data?.link;
+  const data = response.notification.request.content.data;
+  // Paiement reçu par l'artisan : son moment en plein écran (lot 101, ADR 0443).
+  const moment =
+    typeof data?.notificationId === "string"
+      ? paymentMomentHref(data.notificationId, data.type, data.moment as Record<string, unknown>)
+      : null;
+  if (moment) {
+    router.push(moment);
+    return;
+  }
+  const link = data?.link;
   const route = typeof link === "string" ? appRouteForSitePath(link) : null;
   router.push(route ?? "/notifications");
 }

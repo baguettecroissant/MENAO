@@ -239,6 +239,15 @@ select throws_ok(format('select public.record_chantier_photo(%L, %L, %L)', curre
   '42501', null, 'artisan : photo enregistrée par le serveur seulement');
 reset role;
 
+-- Liste des chantiers (lot 101) : métier et dernière photo du journal pour la vignette.
+select pg_temp.connecter('af200000-0000-4000-8000-000000000001', 'artisan');
+set local role authenticated;
+select results_eq(
+  format($$ select trade_code, photo_path like %L from public.artisan_chantiers() where chantier_id = %L $$,
+    current_setting('test.chantier') || '/%', current_setting('test.chantier')),
+  $$ values ('electricien'::text, true) $$, 'liste des chantiers : métier et dernière photo');
+reset role;
+
 -- ---------- Lecture du journal et des photos ----------
 insert into storage.objects (bucket_id, name) values ('chantier-photos', current_setting('test.chantier') || '/p1.jpg');
 select pg_temp.connecter('af100000-0000-4000-8000-000000000001', 'particulier');

@@ -4,7 +4,9 @@ import {
   journalSummary,
   journalTimeline,
   paymentProgress,
+  scheduleStatus,
   trancheAmount,
+  type ScheduleTrancheStatus,
   type ArtisanCancelReason,
   type ChantierStatus,
   type JournalDay,
@@ -36,13 +38,25 @@ async function signedUrls(bucket: string, paths: readonly string[]) {
 
 type Tables = Database["public"]["Tables"];
 export type ArtisanChantierRow =
-  Database["public"]["Functions"]["artisan_chantiers"]["Returns"][number];
+  Database["public"]["Functions"]["artisan_chantiers"]["Returns"][number] & {
+    /** Dernière photo du journal, par lien signé (vignette de la liste, lot 101). */
+    photoUrl?: string | null;
+  };
 
-/** Chantiers de l'artisan (F-18), comme sur le site (`artisan_chantiers`). */
+/** Chantiers de l'artisan (F-18), comme sur le site (`artisan_chantiers`), avec leur vignette. */
 export async function loadArtisanChantiers(): Promise<ArtisanChantierRow[] | null> {
   if (examplesActive()) return exampleChantierList();
   const { data, error } = await supabase.rpc("artisan_chantiers");
-  return error ? null : (data ?? []);
+  if (error) return null;
+  const rows = data ?? [];
+  const photos = await signedUrls(
+    "chantier-photos",
+    rows.flatMap((r) => (r.photo_path ? [r.photo_path] : [])),
+  );
+  return rows.map((r) => ({
+    ...r,
+    photoUrl: r.photo_path ? (photos.get(r.photo_path) ?? null) : null,
+  }));
 }
 
 export type SentQuote = Pick<
@@ -195,6 +209,8 @@ export type ArtisanFollowUp = {
   receivedAt: string | null;
   balancePaidAt: string | null;
   balanceCents: number | null;
+  /** Échéancier du devis signé, tranche par tranche, reçue ou non (lot 101). */
+  schedule?: ScheduleTrancheStatus[];
   /** Paiement au démarrage prévu (F-146) : montant (0 : aucun) et date de paiement. */
   startCents?: number;
   startPaidAt?: string | null;
@@ -365,6 +381,18 @@ export async function loadArtisanFollowUp(
     receivedAt: received?.created_at ?? null,
     balancePaidAt: balance?.paid_at ?? null,
     balanceCents: balance?.amount_cents ?? null,
+    schedule: signed
+      ? scheduleStatus(
+          (signed.payment_schedule ?? []) as {
+            trigger: string;
+            percent?: number;
+            amount_cents?: number;
+          }[],
+          (payments ?? [])
+            .filter((p) => p.quote_id === signed.id)
+            .map((p) => ({ kind: p.kind, status: p.status, paidAt: p.paid_at })),
+        )
+      : [],
     startCents: signed
       ? trancheAmount(
           (signed.payment_schedule ?? []) as { trigger: string; amount_cents: number }[],

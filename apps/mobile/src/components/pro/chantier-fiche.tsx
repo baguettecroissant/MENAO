@@ -1,22 +1,17 @@
+import { artisanStageIndex, referenceCode, type ScheduleTrancheStatus } from "@menao/core";
 import type { ArtisanChantierDetail } from "@menao/validation";
 import { router } from "expo-router";
-import { Check, Lock, MessageCircle, Navigation, Phone } from "lucide-react-native";
+import { Check, Lock } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { ExampleLock } from "@/components/examples";
-import {
-  CardHeading,
-  FicheButton,
-  FicheCard,
-  FicheHead,
-  FicheRow,
-  FicheScreen,
-  FicheStepper,
-} from "@/components/pro/fiche-kit";
+import { ChantierBanner, StageStepper } from "@/components/pro/chantier-live";
+import { CardHeading, FicheCard, FicheRow, FicheScreen } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDayAndTime, formatDayMonth } from "@/lib/format";
 import type { DepositPayment } from "@/lib/pro-chantiers";
+import { TrancheBars } from "@/components/pro/payment-schedule";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -24,15 +19,18 @@ const t = fr.proChantierFiche;
 const { colors, font, spacing } = theme;
 
 /**
- * Cadre de la fiche d'un chantier côté artisan, refonte « Nette » (F-92), commun aux états avant
- * l'acompte (rendez-vous, devis) et au suivi (F-22) : barre « Chantier », puces, titre, ligne
- * « Client · lieu · résumé », rangée Message / Appeler / Itinéraire (selon les données), frise des
- * étapes, carte « Prochaine étape », puis le contenu de l'état.
+ * Cadre de la fiche d'un chantier côté artisan, commun aux états avant l'acompte (rendez-vous,
+ * devis) et au suivi (F-22). Espace artisan « vivant » (lot 101, ADR 0443) : bandeau photo (dernière
+ * photo, sinon la tuile du métier) avec retour, message et appel, « Ville · Client · Devis » et le
+ * titre ; frise des six étapes en couleurs ; carte « Prochaine étape » ; puis le contenu de l'état.
+ * Les pastilles d'état ne s'affichent que hors des six étapes (annulé, refusé, litige).
  */
 export function ChantierFrame({
   detail: c,
   tags,
-  step,
+  photoUrl,
+  reference = null,
+  unread = 0,
   nextStep,
   footer,
   onRefresh,
@@ -40,7 +38,12 @@ export function ChantierFrame({
 }: {
   detail: ArtisanChantierDetail;
   tags: ReactNode;
-  step: number | null;
+  /** Dernière photo du chantier (journal, sinon photo de la demande). */
+  photoUrl: string | null;
+  /** Numéro du devis envoyé ou signé. */
+  reference?: string | null;
+  /** Messages non lus de la conversation du chantier. */
+  unread?: number;
   nextStep?: ReactNode;
   footer?: ReactNode;
   onRefresh?: () => Promise<unknown>;
@@ -48,56 +51,38 @@ export function ChantierFrame({
 }) {
   const id = c.chantier.id;
   const clientName = [c.client.first_name, c.client.last_name].filter(Boolean).join(" ");
-  // Résumé de la demande, sauf s'il redit le titre du chantier.
-  const summary =
-    c.summary && c.summary.trim().toLowerCase() !== c.chantier.title.trim().toLowerCase()
-      ? c.summary
-      : null;
-  const meta = [clientName, [c.code_postal, c.ville_nom].filter(Boolean).join(" "), summary]
-    .filter(Boolean)
-    .join(" · ");
+  const meta = [c.ville_nom || c.code_postal, clientName, reference].filter(Boolean).join(" · ");
   const phone = c.client.phone;
   const route = c.lat !== null && c.lon !== null ? { lat: c.lat, lon: c.lon } : null;
+  const stage = artisanStageIndex(c.chantier.status);
 
   return (
-    <FicheScreen title={t.title} footer={footer} onRefresh={onRefresh}>
-      <FicheHead tags={tags} title={c.chantier.title} meta={meta || null} />
-      <View style={styles.quick}>
-        <FicheButton
-          label={t.quick.message}
-          variant="secondary"
-          icon={MessageCircle}
-          grow
-          onPress={() => router.push(`/conversation/${id}`)}
-        />
-        {phone ? (
-          <FicheButton
-            label={t.quick.call}
-            variant="secondary"
-            icon={Phone}
-            grow
-            onPress={() => Linking.openURL(`tel:${phone}`)}
-          />
-        ) : null}
-        {route ? (
-          <FicheButton
-            label={t.quick.route}
-            variant="secondary"
-            icon={Navigation}
-            grow
-            onPress={() =>
-              WebBrowser.openBrowserAsync(
-                `https://www.openstreetmap.org/?mlat=${route.lat}&mlon=${route.lon}#map=17/${route.lat}/${route.lon}`,
-              )
-            }
-          />
-        ) : null}
-      </View>
-      {step !== null ? (
-        <FicheCard padding={3} gap={0}>
-          <FicheStepper current={step} />
-        </FicheCard>
-      ) : null}
+    <FicheScreen
+      title={t.title}
+      // Le bandeau photo défile avec la fiche et passe sous la barre d'état.
+      band={<View />}
+      footer={footer}
+      onRefresh={onRefresh}
+    >
+      <ChantierBanner
+        photoUrl={photoUrl}
+        tradeCode={c.trade ? referenceCode(c.trade) : null}
+        meta={meta}
+        title={c.chantier.title}
+        tags={stage === null ? tags : null}
+        unread={unread}
+        onMessage={() => router.push(`/conversation/${id}`)}
+        onCall={phone ? () => Linking.openURL(`tel:${phone}`) : null}
+        onRoute={
+          route
+            ? () =>
+                WebBrowser.openBrowserAsync(
+                  `https://www.openstreetmap.org/?mlat=${route.lat}&mlon=${route.lon}#map=17/${route.lat}/${route.lon}`,
+                )
+            : null
+        }
+      />
+      {stage !== null ? <StageStepper index={stage} /> : null}
       {nextStep}
       {children}
     </FicheScreen>
@@ -117,6 +102,7 @@ export function MoneyCard({
   quoteId,
   balance,
   start = null,
+  schedule,
   example,
 }: {
   totalCents: number;
@@ -128,8 +114,45 @@ export function MoneyCard({
   balance: { paidAt: string; cents: number } | null;
   /** Paiement au démarrage des travaux (F-146), s'il est prévu. */
   start?: { cents: number; paidAt: string | null } | null;
+  /** Échéancier du devis signé, tranche par tranche (lot 101) : barres de l'échéancier. */
+  schedule?: readonly ScheduleTrancheStatus[];
   example: boolean;
 }) {
+  const links = (
+    <>
+      {quoteId ? (
+        <ExampleLock locked={example}>
+          <LinkText
+            label={t.money.viewQuote}
+            onPress={() => router.push(`/document/devis/${quoteId}`)}
+          />
+        </ExampleLock>
+      ) : null}
+      {depositInvoiceId ? (
+        <ExampleLock locked={example}>
+          <LinkText
+            label={t.money.depositInvoice}
+            onPress={() => router.push(`/document/facture/${depositInvoiceId}`)}
+          />
+        </ExampleLock>
+      ) : null}
+    </>
+  );
+  // Espace artisan « vivant » (lot 101) : l'échéancier en barres, vert quand c'est reçu.
+  if (schedule && schedule.length > 0) {
+    return (
+      <FicheCard gap={3}>
+        <View style={styles.scheduleHead}>
+          <Text role="heading" style={styles.scheduleTitle}>
+            {fr.proLiveChantiers.schedule.title}
+          </Text>
+          <Text style={styles.scheduleTotal}>{formatCents(totalCents)}</Text>
+        </View>
+        <TrancheBars tranches={schedule} />
+        <View style={styles.links}>{links}</View>
+      </FicheCard>
+    );
+  }
   const paid = progress?.paidCents ?? 0;
   const share = totalCents > 0 ? Math.min(1, Math.max(0, paid / totalCents)) : 0;
   const depositPaid = deposit?.status === "paye" ? deposit : null;
@@ -301,7 +324,6 @@ export function NotesCard({
 }
 
 const styles = StyleSheet.create({
-  quick: { flexDirection: "row", gap: spacing(2) },
   tight: { gap: spacing(1) },
   flex: { flex: 1 },
   meta: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
@@ -339,6 +361,15 @@ const styles = StyleSheet.create({
   },
   lineLabel: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   lineAmount: { fontFamily: font.display, fontSize: 16, color: colors.foreground },
+  scheduleHead: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: spacing(3),
+  },
+  scheduleTitle: { fontFamily: font.bold, fontSize: 17, color: colors.foreground },
+  scheduleTotal: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
+  links: { flexDirection: "row", flexWrap: "wrap", gap: spacing(4) },
   notes: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   lockRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing(1.5) },
 });

@@ -1,6 +1,7 @@
 import type { TodoItem } from "@menao/core";
 import { router, type Href } from "expo-router";
 import {
+  ArrowRight,
   CalendarCheck,
   ChevronRight,
   Clock,
@@ -13,7 +14,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from "react-native-reanimated";
 import { fr } from "@/i18n/fr";
 import { formatDayAndTime } from "@/lib/format";
@@ -47,7 +48,7 @@ const PALETTE: Record<Tone, { bg: string; fg: string }> = {
 };
 
 /** Ligne affichée pour chaque élément de `artisanTodo` (@menao/core). */
-function line(item: TodoItem): Line {
+export function line(item: TodoItem): Line {
   switch (item.kind) {
     case "demande":
       return {
@@ -235,7 +236,113 @@ export function TodoList({ items }: { items: TodoItem[] }) {
   );
 }
 
+/** Bouton de chaque carte « À faire » glissée (lot 101). */
+const BUTTON_LABEL: Record<TodoItem["kind"], string> = fr.proLiveHome.todoButtons;
+
+/**
+ * « À faire » en cartes glissées à l'horizontale (accueil « ma journée », lot 101, ADR 0443) :
+ * chaque carte avec son bouton (répondre, relire, renouveler…), la plus urgente en rouge.
+ */
+export function TodoCarousel({ items }: { items: TodoItem[] }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={CARD_WIDTH + spacing(3)}
+      decelerationRate="fast"
+      contentContainerStyle={styles.carousel}
+      style={styles.carouselBleed}
+    >
+      {items.map((item, index) => {
+        const l = line(item);
+        const palette = PALETTE[l.tone];
+        const detail = [l.detail, l.clock ? fr.proLiveHome.left(l.accessory) : null]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <Animated.View
+            key={l.key}
+            entering={FadeInDown.delay(60 * index)
+              .duration(300)
+              .reduceMotion(ReduceMotion.System)}
+          >
+            <Tappable
+              role="link"
+              aria-label={[l.title, l.detail, l.accessoryLabel ?? l.accessory]
+                .filter(Boolean)
+                .join(", ")}
+              onPress={() => router.push(l.href)}
+              scaleTo={0.98}
+              style={[styles.slide, l.urgent && styles.slideUrgent]}
+            >
+              <View style={[styles.icon, { backgroundColor: palette.bg }]}>
+                <l.icon size={20} color={palette.fg} />
+              </View>
+              <Text style={styles.slideTitle} numberOfLines={2}>
+                {l.title}
+              </Text>
+              <Text style={styles.slideDetail} numberOfLines={2}>
+                {detail}
+              </Text>
+              <View
+                style={[
+                  styles.slideButton,
+                  {
+                    backgroundColor:
+                      l.tone === "danger"
+                        ? colors.danger
+                        : l.tone === "warning"
+                          ? colors.warning
+                          : colors.primary,
+                  },
+                ]}
+              >
+                <Text style={styles.slideButtonText}>{BUTTON_LABEL[item.kind]}</Text>
+                <ArrowRight size={15} color={colors["primary-foreground"]} />
+              </View>
+            </Tappable>
+          </Animated.View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const CARD_WIDTH = 252;
+
 const styles = StyleSheet.create({
+  carouselBleed: { marginHorizontal: -spacing(4) },
+  carousel: { gap: spacing(3), paddingHorizontal: spacing(4), paddingBottom: spacing(1) },
+  slide: {
+    width: CARD_WIDTH,
+    minHeight: 188,
+    gap: spacing(2),
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: spacing(4),
+    boxShadow: "0 1px 3px rgba(17, 23, 40, 0.06)",
+  },
+  slideUrgent: { borderColor: "#fecaca" },
+  slideTitle: { fontFamily: font.bold, fontSize: 16, lineHeight: 21, color: colors.foreground },
+  slideDetail: {
+    flex: 1,
+    fontFamily: font.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors["muted-foreground"],
+  },
+  slideButton: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(1.5),
+    borderRadius: 999,
+    paddingHorizontal: spacing(3.5),
+    paddingVertical: spacing(2),
+  },
+  slideButtonText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-foreground"] },
   section: { gap: spacing(2.5) },
   // Refonte « Nette » (ADR 0245) : titre en Inter Tight et nombre en pastille bleu nuit.
   headingRow: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },

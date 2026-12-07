@@ -307,6 +307,11 @@ const SOFT_TONES: Record<ListTone, string> = {
   primary: colors["primary-soft"],
 };
 
+/** Couleurs d'un ton (texte et fond clair), pour les pastilles faites à côté de la liste. */
+export function listToneColors(tone: ListTone): { fg: string; bg: string } {
+  return { fg: TONES[tone], bg: SOFT_TONES[tone] };
+}
+
 /**
  * Une ligne : titre (deux lignes au plus) et détail à gauche ; montant et état à droite, état en
  * un mot et une couleur. `onPress` : ouvre la fiche (chevron) ; `busy` : roue à la place du chevron (PDF en préparation).
@@ -323,6 +328,7 @@ export function ListRow({
   status,
   badge,
   icon,
+  leading,
   statusBelow = false,
   busy = false,
   disabled = false,
@@ -339,6 +345,8 @@ export function ListRow({
   /** Pastille sous le titre (« Exemple »). */
   badge?: ReactNode;
   icon?: { icon: LucideIcon; tone: ListTone };
+  /** Vignette à la place de l'icône (photo du chantier ou tuile du métier, lot 101). */
+  leading?: ReactNode;
   statusBelow?: boolean;
   busy?: boolean;
   disabled?: boolean;
@@ -355,17 +363,20 @@ export function ListRow({
       onPressIn={onPressIn}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      {icon && Icon ? (
+      {leading ? (
+        leading
+      ) : icon && Icon ? (
         <View style={[styles.rowIcon, { backgroundColor: SOFT_TONES[icon.tone] }]}>
           <Icon size={20} color={TONES[icon.tone]} />
         </View>
       ) : null}
       <View style={[styles.texts, pill && styles.textsPill]}>
-        <Text style={styles.rowTitle} numberOfLines={2}>
+        {/* Avec une vignette (devis, lot 101), le titre et la ligne d'infos gardent plus de place. */}
+        <Text style={styles.rowTitle} numberOfLines={leading ? 3 : 2}>
           {title}
         </Text>
         {detail ? (
-          <Text style={styles.detail} numberOfLines={1}>
+          <Text style={styles.detail} numberOfLines={leading ? 2 : 1}>
             {detail}
           </Text>
         ) : null}

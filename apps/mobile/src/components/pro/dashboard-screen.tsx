@@ -1,15 +1,5 @@
 import { router, type Href } from "expo-router";
-import {
-  ArrowRight,
-  CalendarDays,
-  ChevronRight,
-  Clock,
-  MapPin,
-  Minus,
-  Phone,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react-native";
+import { ArrowRight, CalendarDays, ChevronRight, Clock, MapPin, Phone } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
   RefreshControl,
@@ -23,37 +13,27 @@ import {
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import {
-  activityCurrentMonth,
-  activityYears,
-  dashboardActivity,
-  teamCan,
-  todoForPosition,
-} from "@menao/core";
-import { GradeCard } from "@/components/grade/grade-card";
-import {
-  ActivityShortcuts,
-  InProgressCard,
-  MoneyCard,
-  QuotesCard,
-  ReceivablesCard,
-  RevenueCard,
-} from "@/components/pro/dashboard-activity";
+import { dashboardActivity, teamCan, todoForPosition } from "@menao/core";
 import { NewBadgeModal } from "@/components/grade/new-badge-modal";
 import { PhotoNudge } from "@/components/pro/photo-nudge";
-import { TodoList } from "@/components/pro/todo-list";
+import { TodoCarousel, TodoList } from "@/components/pro/todo-list";
+import {
+  Cascade,
+  DayHeroCard,
+  DayTimeline,
+  DocumentAlert,
+  LevelCard,
+  LiveSectionHead,
+  MonthMoneyCard,
+  ReviewCard,
+} from "@/components/pro/day-kit";
+import { BlueWash } from "@/components/client-space-kit";
 import { ExamplesCard } from "@/components/examples";
 import { PushPrompt } from "@/components/push-prompt";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
-import {
-  formatCents,
-  formatDayAndTime,
-  formatDuration,
-  formatMonthName,
-  formatToday,
-} from "@/lib/format";
+import { formatDayAndTime, formatToday } from "@/lib/format";
 import { loadGrade, markBadgesSeen } from "@/lib/grade";
 import { useExamplesActive } from "@/lib/examples";
 import { loadDashboard, type Dashboard } from "@/lib/pro-dashboard";
@@ -66,6 +46,7 @@ import { Notice, Tappable, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proDashboard;
+const live = fr.proLiveHome;
 const { colors, font, spacing } = theme;
 
 /** Arc décoratif bleu clair des cartes de la maquette « Dashboard », comme sur le site. */
@@ -120,28 +101,6 @@ function Kpi({
     </Tappable>
   ) : (
     <View style={style}>{body}</View>
-  );
-}
-
-/** Évolution de l'encaissé : hausse en vert, baisse et stabilité en gris, comme sur le site. */
-function Trend({ revenue }: { revenue: Dashboard["revenue"] }) {
-  const { trend } = revenue;
-  if (!trend) return null;
-  const month = formatMonthName(revenue.previousMonth);
-  const [Icon, up, text] =
-    trend.kind === "nouveau"
-      ? [TrendingUp, true, t.trend.nouveau(formatCents(trend.deltaCents), month)]
-      : trend.kind === "hausse"
-        ? [TrendingUp, true, t.trend.hausse(trend.percent, month)]
-        : trend.kind === "baisse"
-          ? [TrendingDown, false, t.trend.baisse(trend.percent, month)]
-          : [Minus, false, t.trend.stable(month)];
-  // Pastille du bandeau de l'argent (ADR 0245) : verte en hausse, grise sinon.
-  return (
-    <View style={[styles.trend, up ? styles.trendUp : styles.trendFlat]}>
-      <Icon size={14} color={up ? colors.success : colors["muted-foreground"]} />
-      <Text style={[styles.trendText, up && styles.success]}>{text}</Text>
-    </View>
   );
 }
 
@@ -255,8 +214,6 @@ export function DashboardScreen() {
   // tout sauf ce qui revient au patron (dossier, paiements en ligne, avis, grade, parrainage).
   const position = useTeamPosition() ?? "patron";
   const patron = position === "patron";
-  // Année du chiffre d'affaires (ADR 0185) : l'année en cours, puis celle choisie.
-  const [year, setYear] = useState<number | null>(null);
   // Squelette du tableau de bord pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(data !== undefined);
   const newBadge = celebrated
@@ -270,18 +227,22 @@ export function DashboardScreen() {
   }
 
   const now = new Date();
-  const years = data ? activityYears(data.activityInput.payments, now) : [];
-  const shownYear = year !== null && years.includes(year) ? year : (years[0] ?? now.getFullYear());
-  const activity = data ? dashboardActivity(data.activityInput, shownYear, now) : null;
-  // Rendez-vous des jours suivants : ceux du jour sont dans « À faire maintenant ».
-  const appointments = data ? <Upcoming appointments={data.later} /> : null;
+  // Encours de l'année : à venir sur les devis signés et soldes à réclamer (ADR 0185).
+  const activity = data ? dashboardActivity(data.activityInput, now.getFullYear(), now) : null;
   const todo = data ? todoForPosition(data.todo, position) : [];
   const [secretaryTodo] = useFocusData(loadSecretaryTodo);
+  // « Tout voir » : la liste entière des choses à faire à la place des cartes glissées.
+  const [allTodo, setAllTodo] = useState(false);
+  const watch =
+    data &&
+    ((patron && (data.renewals.length > 0 || grade || data.latestReview)) ||
+      (profile && !profile.avatarUrl));
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <ScrollView
         contentContainerStyle={styles.content}
+        style={styles.scroll}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -295,6 +256,8 @@ export function DashboardScreen() {
           />
         }
       >
+        {/* Voile bleu et crème du haut, comme côté particulier (lot 101). */}
+        <BlueWash />
         <TabHeader
           eyebrow={formatToday(now)}
           title={t.greeting(data?.firstName ?? null)}
@@ -313,7 +276,10 @@ export function DashboardScreen() {
           </Animated.View>
         ) : (
           <Animated.View entering={reveal} style={styles.revealed}>
-            {data.suspended ? <Notice tone="error">{t.suspended}</Notice> : null}
+            {/* Compte suspendu sans document en cause : l'alerte générique reste. */}
+            {data.suspended && !data.renewals.some((r) => r.daysLeft < 0) ? (
+              <Notice tone="error">{t.suspended}</Notice>
+            ) : null}
             {data.radiated ? (
               <Notice tone="error">{t.radiated(data.radiated.reason)}</Notice>
             ) : null}
@@ -330,14 +296,15 @@ export function DashboardScreen() {
                 onHide={() => void reload()}
               />
             ) : null}
-            {examples ? null : <PushPrompt />}
-            {activity ? (
-              <MoneyCard
-                monthCents={data.revenue.cents}
-                trend={<Trend revenue={data.revenue} />}
-                activity={activity}
-              />
+            {/* Lot 101 : le chantier du jour en photo, puis la journée dans l'ordre. */}
+            {data.hero ? (
+              <Cascade index={0}>
+                <DayHeroCard hero={data.hero} />
+              </Cascade>
             ) : null}
+            <Cascade index={1}>
+              <DayTimeline items={data.day} currentId={data.currentDayItemId} />
+            </Cascade>
             {/* Appels pris par la secrétaire, encore à traiter (ADR 0362) : patron et chef d'équipe. */}
             {secretaryTodo && secretaryTodo.count > 0 && teamCan(position, "secretary") ? (
               <Tappable
@@ -360,48 +327,44 @@ export function DashboardScreen() {
                 <ChevronRight size={18} color={colors.label} />
               </Tappable>
             ) : null}
-            <TodoList items={todo} />
-            <ActivityShortcuts
-              example={examples}
-              patron={patron}
-              quoteHref={
-                data.quoteChantierId
-                  ? `/pro-chantier/${data.quoteChantierId}/devis`
-                  : { pathname: "/pro/argent", params: { vue: "devis" } }
-              }
-            />
-            {profile && !profile.avatarUrl ? <PhotoNudge /> : null}
-            {activity ? (
-              <>
-                <InProgressCard activity={activity} />
-                <QuotesCard
-                  activity={activity}
-                  extraStats={[
-                    { label: t.awaitingQuote, value: t.clients(data.awaitingClients) },
-                    {
-                      label: t.responseTime,
-                      value:
-                        data.responseTime.minutes === null
-                          ? "—"
-                          : formatDuration(data.responseTime.minutes),
-                      hint:
-                        data.responseTime.minutes === null
-                          ? t.noResponse
-                          : t.responseDetail(data.responseTime.responses),
-                    },
-                  ]}
+            {/* « À faire » : cartes glissées, ou la liste entière avec « Tout voir ». */}
+            {todo.length === 0 || allTodo ? (
+              <View style={styles.todoBlock}>
+                <TodoList items={todo} />
+                {allTodo ? (
+                  <Tappable role="button" onPress={() => setAllTodo(false)} hitSlop={8}>
+                    <Text style={styles.sectionLinkText}>{live.seeLess}</Text>
+                  </Tappable>
+                ) : null}
+              </View>
+            ) : (
+              <View style={styles.todoBlock}>
+                <LiveSectionHead
+                  title={live.todoTitle}
+                  count={todo.length}
+                  link={{ label: live.seeAll, onPress: () => setAllTodo(true) }}
                 />
-                <RevenueCard
-                  activity={activity}
-                  years={years}
-                  onYear={setYear}
-                  currentMonth={activityCurrentMonth(shownYear, now)}
-                />
-                <ReceivablesCard activity={activity} />
-              </>
+                <TodoCarousel items={todo} />
+              </View>
+            )}
+            {activity && teamCan(position, "money") ? (
+              <MonthMoneyCard
+                data={data}
+                upcomingCents={activity.upcomingCents}
+                toCollectCents={activity.toCollectCents}
+              />
             ) : null}
-            {appointments}
-            {patron && grade ? <GradeCard grade={grade} /> : null}
+            {/* « À surveiller » : ce qui peut bloquer, le niveau expliqué, le dernier avis. */}
+            {watch ? (
+              <View style={styles.todoBlock}>
+                <LiveSectionHead title={live.watchTitle} />
+                {patron ? data.renewals.map((r) => <DocumentAlert key={r.type} {...r} />) : null}
+                {patron && grade ? <LevelCard grade={grade} /> : null}
+                {patron && data.latestReview ? <ReviewCard review={data.latestReview} /> : null}
+                {profile && !profile.avatarUrl ? <PhotoNudge /> : null}
+              </View>
+            ) : null}
+            {examples ? null : <PushPrompt compact />}
           </Animated.View>
         )}
       </ScrollView>
@@ -438,6 +401,8 @@ const styles = StyleSheet.create({
   secretaryTitle: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
   secretaryHint: { fontFamily: font.regular, fontSize: 13, color: colors.label },
   safe: { flex: 1, backgroundColor: colors.background },
+  scroll: { backgroundColor: "transparent" },
+  todoBlock: { gap: spacing(3) },
   content: { padding: spacing(4), gap: spacing(6), paddingBottom: spacing(10) },
   revealed: { gap: spacing(6) },
   kpi: {
@@ -459,26 +424,6 @@ const styles = StyleSheet.create({
   kpiArc: { position: "absolute", right: -4, bottom: 6, width: 56, height: 36 },
   // Le détail s'arrête avant l'arc, comme sur le site.
   kpiDetailBox: { paddingRight: spacing(10) },
-  // Évolution de l'encaissé en pastille (ADR 0245).
-  trend: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing(1.5),
-    borderRadius: 14,
-    paddingHorizontal: spacing(2.5),
-    paddingVertical: spacing(1),
-  },
-  trendUp: { backgroundColor: colors["success-soft"] },
-  trendFlat: { backgroundColor: colors.background },
-  trendText: {
-    flexShrink: 1,
-    fontFamily: font.semibold,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors["muted-foreground"],
-  },
-  success: { color: colors.success },
   sectionHead: {
     flexDirection: "row",
     alignItems: "baseline",

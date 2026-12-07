@@ -2936,6 +2936,34 @@ export const fr = {
     individual: "Particulier",
     refuseShort: "Refuser",
   },
+  /** Onglet Demandes « vivant » (lot 101, F-245, ADR 0443) : liste, fiche et créneaux proposés. */
+  proLiveRequests: {
+    figureResponse: "votre délai moyen",
+    newTag: "Nouvelle",
+    distance: (km: number) => `${km}\u00a0km`,
+    budgetLabel: (label: string) => `Budget : ${label}`,
+    photos: (n: number) => (n > 1 ? `${n} photos` : "1 photo"),
+    photoOf: (i: number, n: number) => `Photo ${i} sur ${n} : l'ouvrir en grand`,
+    receivedAt: (day: string, time: string) => `reçue ${day} à ${time}`,
+    essential: "L'essentiel",
+    cells: { place: "Lieu", surface: "Surface", budget: "Budget", travel: "Trajet" },
+    travel: (km: number, minutes: number) =>
+      minutes > 0 ? `${km}\u00a0km · ${minutes}\u00a0min` : `${km}\u00a0km`,
+    accept: "Accepter",
+    sheet: {
+      title: "Proposez un passage",
+      close: "Fermer",
+      lead: (name: string | null) =>
+        `Vos créneaux libres, pris dans votre agenda. ${name ?? "Votre client"} choisit celui qui lui convient : le rendez-vous est fixé aussitôt.`,
+      range: (from: string, to: string) => `${from} – ${to}`,
+      submit: (n: number, name: string | null) =>
+        name ? `Proposer ${n} créneaux à ${name}` : `Proposer ${n} créneaux`,
+      call: (name: string | null) => (name ? `Appeler ${name} plutôt` : "Appeler plutôt"),
+      otherDate: "Fixer une autre date",
+      slotLabel: (day: string, range: string, checked: boolean) =>
+        `${day}, ${range}${checked ? ", choisi" : ""}`,
+    },
+  },
   /** Rendez-vous fixé par l'artisan (F-17) : mêmes textes et mêmes contrôles que le site. */
   proAppointment: {
     // Accepter en un toucher (ADR 0222) : créneaux proposés au client, qui en choisit un.
@@ -3544,8 +3572,16 @@ export const fr = {
   },
   /** Gamification artisan (F-24) : maquettes « Mon grade Menao », badges et récompense. */
   grade: {
-    title: "Mon grade MENAO",
+    // Lot 101 : « Mon niveau », les points expliqués.
+    title: "Mon niveau",
     subtitle: "Vos objectifs, vos badges et vos récompenses.",
+    points: (n: number) => `${n.toLocaleString("fr-FR")} points`,
+    pointsForReward: (n: number, reward: string) =>
+      `Encore ${n.toLocaleString("fr-FR")} points pour la récompense : ${reward}`,
+    pointsForLevel: (n: number, level: number) =>
+      `Encore ${n.toLocaleString("fr-FR")} points pour le niveau ${level}`,
+    stepPoints: (n: number) => n.toLocaleString("fr-FR"),
+    howToEarn: "Comment gagner des points",
     // Carte de niveau bleu nuit (refonte « Nette », lot 8).
     levelEyebrow: "VOTRE NIVEAU",
     levelBig: (n: number) => `Niveau ${n}`,
@@ -3572,7 +3608,7 @@ export const fr = {
     noObjective: "Tous vos objectifs sont atteints. Bravo\u00a0!",
     achievedTitle: "Objectifs atteints",
     achievedOn: (date: string) => `Objectif atteint le ${date}`,
-    xpGain: (xp: number) => `+${xp}\u00a0XP`,
+    xpGain: (xp: number) => `+${xp}`,
     progress: (done: number, target: number) => `${done}/${target}`,
     badgesToEarn: "Badges MENAO à obtenir",
     badgesEarned: "Badges MENAO obtenus",
@@ -4593,7 +4629,26 @@ export const fr = {
   },
   /** Bouton (+) de l'artisan (ADR 0084) : actions rapides et choix du chantier. */
   proQuickActions: {
-    title: "Actions rapides",
+    // Lot 101 : six grandes tuiles, la première pour le chantier du jour.
+    title: "Que voulez-vous faire ?",
+    today: "Chantier du jour : ",
+    at: " à ",
+    tiles: {
+      photo: "Photo de chantier",
+      photoDetail: "Dans le fil d'un chantier en cours",
+      photoToday: "Va dans le fil du chantier du jour",
+      dicter: "Dicter un devis",
+      dicterDetail: "Parlez, MENAO écrit les lignes",
+      devis: "Nouveau devis",
+      devisDetail: "Pour un chantier qui attend votre devis",
+      depense: "Dépense",
+      depenseDetail: "Photo du ticket ou de la facture",
+      rdv: "Rendez-vous",
+      rdvDetail: "Dans l'agenda, avec rappel",
+      bloquer: "Bloquer un créneau",
+      bloquerDetail: "Formation, congé, autre chantier",
+    },
+    chooseDictationTitle: "Pour quel chantier ?",
     quote: "Créer un devis",
     quoteDetail: "Pour un chantier qui attend votre devis",
     block: "Bloquer un créneau",
@@ -4614,6 +4669,181 @@ export const fr = {
       "Vos chantiers en cours : les photos s'ajoutent au suivi que voit votre client.",
     emptyQuote: "Aucun chantier n'attend de devis pour le moment.",
     emptyPhoto: "Aucun chantier en cours pour le moment.",
+  },
+  /** Espace artisan « vivant » (lot 101, F-245, ADR 0443) : éléments communs aux onglets. */
+  proLive: {
+    stages: {
+      visite: "Visite",
+      devis: "Devis",
+      signe: "Signé",
+      travaux: "Travaux",
+      reception: "Réception",
+      clos: "Clôture",
+    },
+    stageOf: (n: number, total: number) => `Étape ${n} sur ${total}`,
+    /** Bande de la semaine de l'agenda. */
+    weekdays: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
+    /** Anneau du délai de réponse : « 21h », puis « Expirée ». */
+    hoursLeft: (h: number) => `${h}h`,
+    expired: "Expirée",
+    hoursLeftLabel: (h: number) =>
+      h > 0 ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre` : "Délai de réponse dépassé",
+    /** Barres des encaissements : un toucher affiche le mois. */
+    barLabel: (month: string, amount: string) => `${month} : ${amount} encaissés`,
+  },
+  /** Accueil « ma journée » de l'artisan (lot 101, F-245, ADR 0443). */
+  proLiveHome: {
+    heroChantier: "Votre chantier du jour",
+    heroAppointment: "Votre prochain rendez-vous",
+    heroRequest: "La demande la plus pressée",
+    workDay: (stage: string, index: number, count: number) =>
+      `${stage} · jour ${index} sur ${count}`,
+    openChantier: (title: string) => `Ouvrir le chantier ${title}`,
+    openRequest: (title: string) => `Ouvrir la demande ${title}`,
+    dayTitle: "Votre journée",
+    agenda: "Agenda",
+    now: "Maintenant",
+    emptyDay: "Rien de prévu aujourd'hui dans votre agenda.",
+    kinds: {
+      visite: "Visite",
+      demarrage: "Démarrage",
+      chantier: "Chantier",
+      creneau: "Créneau bloqué",
+      propose: "Créneau proposé",
+      occupe: "Occupé",
+    },
+    todoTitle: "À faire",
+    todoButtons: {
+      demande: "Voir la demande",
+      rdv: "Ouvrir",
+      devis: "Préparer le devis",
+      documents: "Renouveler",
+      urssaf: "Ajouter",
+      paiements: "Activer",
+      avis: "Répondre",
+      cadeau: "Choisir",
+    },
+    left: (time: string) => `encore ${time}`,
+    seeAll: "Tout voir",
+    seeLess: "Réduire",
+    moneyTitle: (month: string) => `Encaissé en ${month}`,
+    money: "Argent",
+    against: {
+      depasse: (month: string, amount: string) =>
+        `${month.charAt(0).toUpperCase()}${month.slice(1)} entier déjà dépassé (${amount})`,
+      en_cours: (percent: number, month: string) => `${percent} % de ${month} entier`,
+    },
+    upcoming: "À venir sur les devis signés",
+    toCollect: "À réclamer",
+    watchTitle: "À surveiller",
+    documentNames: {
+      decennale: "décennale",
+      rc_pro: "RC Pro",
+      identite: "pièce d'identité",
+      urssaf: "attestation URSSAF",
+    },
+    documentAlert: (name: string, days: number) =>
+      days < 0
+        ? `Votre ${name} a expiré`
+        : days === 0
+          ? `Votre ${name} expire aujourd'hui`
+          : `Votre ${name} expire dans ${days} jour${days > 1 ? "s" : ""}`,
+    documentAlertText: (date: string, expired: boolean) =>
+      expired
+        ? "Déposez un nouveau document pour rester visible des particuliers."
+        : `Déposez le nouveau document avant le ${date} pour rester visible des particuliers.`,
+    documentAction: "Mettre à jour",
+    insurerMessage: "Message pour l'assureur",
+    level: (level: number, points: number) => `Niveau ${level} · ${points} points`,
+    toNext: (points: number, level: number) => `Encore ${points} points pour le niveau ${level}`,
+    reward: (level: number, reward: string) => `Au niveau ${level} : ${reward}`,
+    maxLevel: "Dernier niveau atteint",
+    review: (name: string) => `Nouvel avis de ${name}`,
+    reviewScore: (score: number) => `Note ${score} sur 100`,
+    respond: "Répondre",
+    push: "Recevoir les demandes urgentes même appli fermée",
+    pushEnable: "Activer",
+  },
+  /** Onglet Chantiers « vivant » (lot 101, F-245, ADR 0443) : liste, fiche et fil du chantier. */
+  proLiveChantiers: {
+    filters: {
+      en_cours: "En cours",
+      aujourdhui: "Aujourd'hui",
+      attente_client: "Attente client",
+      travaux: "Travaux",
+      termines: "Terminés",
+    },
+    rowSpoken: (stage: string, step: string) => `${stage}, ${step}`,
+    stepsLabel: "Étapes du chantier",
+    stepState: { done: "terminée", now: "en cours", next: "à venir" },
+    stepSpoken: (name: string, state: string) => `${name}, ${state}`,
+    message: "Message au client",
+    messageUnread: (n: number) => `Message au client, ${n} non lu${n > 1 ? "s" : ""}`,
+    call: "Appeler le client",
+    route: "Itinéraire",
+    schedule: {
+      title: "Échéancier",
+      tranches: { signature: "Acompte", demarrage: "Démarrage", reception: "Solde" },
+      received: "reçu",
+      when: { signature: "à la signature", demarrage: "au démarrage", reception: "à la réception" },
+      detail: (percent: number, state: string) => `${percent} % · ${state}`,
+      spoken: (name: string, amount: string, percent: number, state: string) =>
+        `${name} : ${amount}, ${percent} %, ${state}`,
+    },
+    photo: "Photo",
+    dictate: "Dicter une note",
+  },
+  /** Onglet Argent « vivant » (lot 101, F-245, ADR 0443) : vue d'ensemble, devis, paiement reçu. */
+  proLiveMoney: {
+    tab: "Vue d'ensemble",
+    error: "Impossible d'afficher votre argent pour le moment. Réessayez dans quelques instants.",
+    collectedIn: (month: string) => `Encaissé en ${month}`,
+    against: (kind: "depasse" | "en_cours", percent: number, month: string) =>
+      kind === "en_cours"
+        ? `${percent} % de ${month} entier`
+        : percent > 100
+          ? `+${percent - 100} % sur ${month} entier`
+          : `${month.charAt(0).toUpperCase()}${month.slice(1)} entier égalé`,
+    since: (month: string, amount: string, count: number) =>
+      `Depuis ${month} : ${amount} encaissés sur ${count} paiement${count > 1 ? "s" : ""}`,
+    upcoming: "À venir",
+    upcomingHint: (n: number) =>
+      n === 0
+        ? "Rien à venir sur vos devis signés"
+        : `Reste dû sur ${n} devis signé${n > 1 ? "s" : ""}`,
+    pending: "En attente de signature",
+    pendingHint: (n: number) =>
+      n === 0 ? "Aucun devis en attente" : n === 1 ? "1 devis envoyé" : `${n} devis envoyés`,
+    expensesOf: (month: string) => `Dépenses de ${month}`,
+    expensesHint: (n: number) =>
+      n === 0 ? "Aucune pièce ce mois-ci · HT" : `${n} pièce${n > 1 ? "s" : ""} · HT`,
+    margin: "Marge du mois",
+    marginHint: "Facturé − dépenses (HT)",
+    openQuotes: "Voir les devis",
+    openExpenses: "Voir les dépenses",
+    /** Compteurs des devis par état (pastilles, un toucher filtre la liste). */
+    quoteGroups: {
+      brouillon: (n: number) => `Brouillon${n > 1 ? "s" : ""} ${n}`,
+      envoye: (n: number) => `Envoyé${n > 1 ? "s" : ""} ${n}`,
+      signe: (n: number) => `Signé${n > 1 ? "s" : ""} ${n}`,
+      refuse: (n: number) => `Refusé${n > 1 ? "s" : ""} ${n}`,
+    },
+    quoteGroupsLabel: "Filtrer les devis par état",
+    emptyGroup: "Aucun devis dans cet état.",
+    /** Moment « paiement reçu », plein écran à l'ouverture de la notification. */
+    received: {
+      title: "Paiement reçu",
+      amount: (amount: string) => `+${amount}`,
+      text: (client: string, what: string, chantier: string) =>
+        `${client} a réglé ${what} de ${chantier}.`,
+      what: { acompte_paye: "l'acompte", demarrage_paye: "le démarrage", solde_paye: "le solde" },
+      someone: "Votre client",
+      invoice: "Facture",
+      invoiceSent: (numero: string) => `${numero} envoyée`,
+      monthTotal: (month: string) => `Encaissé en ${month}`,
+      openChantier: "Voir le chantier",
+      close: "Fermer",
+    },
   },
   proChantiers: {
     title: "Chantiers",

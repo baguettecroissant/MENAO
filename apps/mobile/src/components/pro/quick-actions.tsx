@@ -1,89 +1,130 @@
 import { router, type Href } from "expo-router";
+import { artisanDay, teamCan, type TeamPermission } from "@menao/core";
 import {
-  CalendarDays,
-  CalendarClock,
+  CalendarPlus,
   Camera,
-  CalendarX,
-  ChevronRight,
   FilePen,
-  ShoppingCart,
+  Hand,
+  HardHat,
+  Mic,
+  ReceiptEuro,
   X,
   type LucideIcon,
 } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fr } from "@/i18n/fr";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
-import { teamCan, type TeamPermission } from "@menao/core";
 import { ExampleLock } from "@/components/examples";
 import { useExamplesActive } from "@/lib/examples";
 import { useTeamPosition } from "@/lib/team";
+import { loadUpcomingAgendaItems } from "@/lib/pro-agenda";
+import { loadArtisanChantiers } from "@/lib/pro-chantiers";
 import { TAG_TONES } from "./fiche-kit";
+import { STAGE_TONES } from "./live-kit";
 
 const t = fr.proQuickActions;
 const { colors, font, spacing } = theme;
 
-/** `team` : action réservée aux places qui ont ce droit (ADR 0241). */
-const ACTIONS: {
+type Action = {
+  key: "photo" | "dicter" | "devis" | "depense" | "rdv" | "bloquer";
   icon: LucideIcon;
-  label: string;
-  detail: string;
+  /** Teinte de la tuile : couleur de l'étape ou du domaine (lot 101). */
+  tone: { fg: string; bg: string };
   href: Href;
+  /** Action réservée aux places qui ont ce droit (ADR 0241). */
   team?: TeamPermission;
-}[] = [
+};
+
+const ACTIONS: Action[] = [
   {
+    key: "photo",
+    icon: Camera,
+    tone: STAGE_TONES.travaux,
+    href: { pathname: "/pro-choisir", params: { action: "photo" } },
+  },
+  {
+    key: "dicter",
+    icon: Mic,
+    tone: STAGE_TONES.visite,
+    href: { pathname: "/pro-choisir", params: { action: "dicter" } },
+    team: "money",
+  },
+  {
+    key: "devis",
     icon: FilePen,
-    label: t.quote,
-    detail: t.quoteDetail,
+    tone: STAGE_TONES.devis,
     href: { pathname: "/pro-choisir", params: { action: "devis" } },
     team: "money",
   },
   {
-    icon: CalendarX,
-    label: t.block,
-    detail: t.blockDetail,
-    href: "/pro-agenda/bloquer",
-    team: "agenda",
-  },
-  {
-    icon: Camera,
-    label: t.photo,
-    detail: t.photoDetail,
-    href: { pathname: "/pro-choisir", params: { action: "photo" } },
-  },
-  {
-    icon: ShoppingCart,
-    label: t.expense,
-    detail: t.expenseDetail,
+    key: "depense",
+    icon: ReceiptEuro,
+    tone: STAGE_TONES.signe,
     href: "/pro-depense/nouvelle",
     team: "money",
   },
   {
-    icon: CalendarClock,
-    label: t.availability,
-    detail: t.availabilityDetail,
-    href: "/pro-disponibilites",
+    key: "rdv",
+    icon: CalendarPlus,
+    tone: STAGE_TONES.reception,
+    href: "/pro-agenda/nouveau",
     team: "agenda",
   },
-  { icon: CalendarDays, label: t.agenda, detail: t.agendaDetail, href: "/pro-agenda" },
+  {
+    key: "bloquer",
+    icon: Hand,
+    tone: STAGE_TONES.clos,
+    href: "/pro-agenda/bloquer",
+    team: "agenda",
+  },
 ];
 
-/**
- * Menu du bouton (+) de l'artisan, comme la barre d'onglets des maquettes : créer un devis,
- * bloquer un créneau, ajouter une photo au suivi d'un chantier, ajouter une dépense (F-62), gérer
- * ses disponibilités, ouvrir l'agenda (ADR 0130). Montée simple de la feuille, sans effet ajouté
- * (choix de l'utilisateur). Refonte « Nette » (lot 10) : grand titre et rond de fermeture, lignes
- * avec carré d'icône de 44 px, le premier en bleu nuit.
- */
-/** Actions qui ont leurs exemples (ADR 0184). */
-const EXAMPLE_ACTIONS: readonly string[] = [t.quote, t.agenda];
+/** Actions qui ont leurs exemples (ADR 0184) : le devis, sur un chantier d'exemple, et l'agenda. */
+const EXAMPLE_ACTIONS: readonly Action["key"][] = ["devis", "dicter", "rdv"];
 
+/** Chantier du jour (jour de travaux, sinon démarrage), pour la première tuile. */
+function useTodayChantier(open: boolean): { id: string; title: string; place: string } | null {
+  const [today, setToday] = useState<{ id: string; title: string; place: string } | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    const now = new Date();
+    void Promise.all([
+      loadUpcomingAgendaItems(
+        new Date(now.getTime() - 86_400_000),
+        new Date(now.getTime() + 86_400_000),
+      ),
+      loadArtisanChantiers(),
+    ]).then(([items, rows]) => {
+      if (!active) return;
+      const focus = artisanDay(items ?? [], now).focus;
+      const row = focus?.chantierId
+        ? (rows ?? []).find((r) => r.chantier_id === focus.chantierId)
+        : undefined;
+      setToday(row ? { id: row.chantier_id, title: row.title, place: row.ville_nom ?? "" } : null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
+  return today;
+}
+
+/**
+ * Bouton central (+) de l'artisan (lot 101, F-245, ADR 0443) : « Que voulez-vous faire ? » en six
+ * grandes tuiles qui arrivent en cascade ; la photo va d'abord au chantier du jour. Actions
+ * existantes seulement, aucun achat d'abonnement (règle 10).
+ */
 export function QuickActions({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   // Exemples (ADR 0184) : seuls le devis (sur un chantier d'exemple) et l'agenda s'ouvrent.
   const example = useExamplesActive();
   const position = useTeamPosition();
+  const today = useTodayChantier(open && !example);
   const actions = ACTIONS.filter(({ team }) => !team || !position || teamCan(position, team));
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
@@ -104,31 +145,49 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
             <X size={18} color={colors.foreground} strokeWidth={2.2} />
           </Pressable>
         </View>
-        <View>
-          {actions.map(({ icon: Icon, label, detail, href }, i) => {
-            // « Créer un devis » en bleu nuit, les autres en gris clair.
-            const first = label === t.quote;
+        {today ? (
+          <View style={styles.today}>
+            <HardHat size={18} color={STAGE_TONES.travaux.fg} />
+            <Text style={styles.todayText} numberOfLines={1}>
+              {t.today}
+              <Text style={styles.todayStrong}>
+                {[today.title, today.place].filter(Boolean).join(t.at)}
+              </Text>
+            </Text>
+          </View>
+        ) : null}
+        <View style={styles.grid}>
+          {actions.map(({ key, icon: Icon, tone, href }, i) => {
+            const label = t.tiles[key];
+            const detail = key === "photo" && today ? t.tiles.photoToday : t.tiles[`${key}Detail`];
+            const target: Href = key === "photo" && today ? `/pro-chantier/${today.id}` : href;
             return (
-              <ExampleLock key={label} locked={example && !EXAMPLE_ACTIONS.includes(label)}>
-                <Tappable
-                  role="link"
-                  aria-label={`${label}, ${detail}`}
-                  onPress={() => {
-                    onClose();
-                    router.push(href);
-                  }}
-                  style={[styles.row, i > 0 && styles.rowBorder]}
-                >
-                  <View style={[styles.icon, first && styles.iconFirst]}>
-                    <Icon size={20} color={first ? colors["primary-foreground"] : colors.label} />
-                  </View>
-                  <View style={styles.texts}>
+              <Animated.View
+                key={key}
+                style={styles.cell}
+                entering={FadeInDown.delay(40 * i)
+                  .springify()
+                  .damping(16)
+                  .reduceMotion(ReduceMotion.System)}
+              >
+                <ExampleLock locked={example && !EXAMPLE_ACTIONS.includes(key)}>
+                  <Tappable
+                    role="link"
+                    aria-label={`${label}, ${detail}`}
+                    onPress={() => {
+                      onClose();
+                      router.push(target);
+                    }}
+                    style={styles.tile}
+                  >
+                    <View style={[styles.icon, { backgroundColor: tone.bg }]}>
+                      <Icon size={20} color={tone.fg} />
+                    </View>
                     <Text style={styles.label}>{label}</Text>
                     <Text style={styles.detail}>{detail}</Text>
-                  </View>
-                  <ChevronRight size={16} color={colors["muted-foreground"]} />
-                </Tappable>
-              </ExampleLock>
+                  </Tappable>
+                </ExampleLock>
+              </Animated.View>
             );
           })}
         </View>
@@ -140,12 +199,12 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: `${colors.foreground}73` },
   sheet: {
-    gap: spacing(1.5),
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing(5),
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing(4),
     paddingTop: spacing(2.5),
+    gap: spacing(3),
   },
   handle: {
     alignSelf: "center",
@@ -177,24 +236,36 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pressed: { opacity: 0.7 },
-  row: {
+  today: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: spacing(2.5),
+    borderRadius: 14,
+    backgroundColor: STAGE_TONES.travaux.bg,
+    paddingHorizontal: spacing(4),
     paddingVertical: spacing(3),
   },
-  rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
+  todayText: { flex: 1, fontFamily: font.regular, fontSize: 14, color: colors.label },
+  todayStrong: { fontFamily: font.bold, color: colors.foreground },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing(3), paddingTop: spacing(1) },
+  cell: { width: "48%", flexGrow: 1 },
+  tile: {
+    gap: spacing(2),
+    minHeight: 136,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: spacing(4),
+  },
   icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: TAG_TONES.neutral.bg,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  iconFirst: { backgroundColor: colors.foreground },
-  texts: { flex: 1, gap: 2 },
-  label: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
+  label: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
   detail: {
     fontFamily: font.regular,
     fontSize: 13,

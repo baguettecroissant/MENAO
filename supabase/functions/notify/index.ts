@@ -117,6 +117,20 @@ async function pushBatch(
   return { pushed, pushFailed };
 }
 
+/** Paiements reçus par l'artisan : l'application ouvre leur moment en plein écran (lot 101). */
+const PAYMENT_MOMENTS = ["acompte_paye", "demarrage_paye", "solde_paye"];
+
+function paymentMomentExtra(n: ClaimedPush): Record<string, unknown> | undefined {
+  const data = (n.data ?? {}) as Record<string, unknown>;
+  if (!PAYMENT_MOMENTS.includes(n.type) || data.destinataire !== "artisan") return undefined;
+  const { destinataire, chantier_id, titre, client, montant } = data;
+  return {
+    notificationId: n.id,
+    type: n.type,
+    moment: { destinataire, chantier_id, titre, client, montant },
+  };
+}
+
 /** Pushes en attente : mêmes textes que le centre de notifications (objet, aperçu et page de l'e-mail). */
 async function sendPushes(admin: ReturnType<typeof adminClient>) {
   const { data, error } = await admin.rpc("claim_push_notifications", { p_limit: PUSH_BATCH_SIZE });
@@ -127,7 +141,12 @@ async function sendPushes(admin: ReturnType<typeof adminClient>) {
       id: n.id,
       tokens: n.tokens,
       web: n.web,
-      message: { title: content.subject, body: content.preview, link: content.cta.url || "/" },
+      message: {
+        title: content.subject,
+        body: content.preview,
+        link: content.cta.url || "/",
+        extra: paymentMomentExtra(n),
+      },
     };
   });
   return pushBatch(admin, targets, "complete_push_notification");
