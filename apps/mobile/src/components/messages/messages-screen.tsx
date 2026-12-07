@@ -16,6 +16,7 @@ import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Title, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 import { EmptyState } from "@/components/empty-state";
+import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.messages;
 const { colors, font, spacing } = theme;
@@ -55,6 +56,7 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
   const shown = rows ? filterConversations(rows, { query, unreadOnly: filter === "unread" }) : [];
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <BlueWash />
       {standalone ? (
         <View style={styles.header}>
           <TopBar />

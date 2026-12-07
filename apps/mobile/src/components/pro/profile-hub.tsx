@@ -3,31 +3,21 @@ import type { WelcomeGift } from "@menao/validation";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
 import {
-  Award,
   BadgeCheck,
   Bell,
   Building2,
-  CalendarClock,
   Camera,
   ChevronRight,
-  Euro,
   Eye,
   FileText,
   Gift,
   Headset,
-  ImageIcon,
   LifeBuoy,
   ListChecks,
-  MapPin,
   PenLine,
-  ReceiptText,
-  Send,
-  ShieldCheck,
-  ShoppingCart,
-  Star,
+  Store,
+  TriangleAlert,
   UserRound,
-  Users,
-  Wrench,
   type LucideIcon,
 } from "lucide-react-native";
 import { useState } from "react";
@@ -43,17 +33,15 @@ import {
   TAG_TONES,
   type FicheTone,
 } from "@/components/pro/fiche-kit";
-import { ShareCard } from "@/components/pro/share-card";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
 import { signOut } from "@/lib/auth";
 import { formatDay } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { choosePhotoSource, pickAvatar, uploadPhoto } from "@/lib/photos";
-import { loadPlanName } from "@/lib/plan";
 import { loadProfileHub, type ProfileHub } from "@/lib/profile-hub";
 import { loadSecretaryTodo } from "@/lib/secretary";
-import type { HubRow, HubStatus } from "@/lib/profile-hub-status";
+import type { HubStatus } from "@/lib/profile-hub-status";
 import { forgetProfileSummary } from "@/lib/profile-summary";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Body, Button, Notice, Tappable, toast } from "@/ui";
@@ -62,109 +50,35 @@ import { ExampleLock } from "@/components/examples";
 import { setExamplesActive, useExamplesActive } from "@/lib/examples";
 
 const t = fr.proHub;
+const m = fr.proMe;
 const { colors, font, radius, spacing } = theme;
 
 type Row = {
-  key:
-    | HubRow
-    | "team"
-    | "invoices"
-    | "expenses"
-    | "accountant"
-    | "identity"
-    | "notifications"
-    | "help"
-    | "secretary"
-    | "plan";
+  key: "identity" | "notifications" | "help" | "secretary";
   icon: LucideIcon;
   /** Couleur du carré de l'icône (maquette « ProfilApp »). */
   tone: FicheTone;
   href: Href;
 };
 
-/**
- * Droit nécessaire pour chaque rubrique (ADR 0241), comme sur le site : un membre de l'équipe ne
- * voit que les siennes (compte, notifications, aide ; disponibilités, factures et dépenses pour le
- * chef d'équipe).
- */
-const ROW_PERMISSION: Partial<Record<Row["key"], TeamPermission>> = {
-  photo: "storefront",
-  portfolio: "storefront",
-  reviews: "storefront",
-  grade: "storefront",
-  company: "storefront",
-  trades: "storefront",
-  zone: "storefront",
-  availability: "agenda",
-  secretary: "secretary",
-  team: "team",
-  documents: "dossier",
-  charter: "dossier",
-  payments: "subscription",
-  plan: "subscription",
-  invoices: "money",
-  expenses: "money",
-  accountant: "accounting",
-};
-
-/** Rubriques de « Mon profil », dans l'ordre des maquettes de la refonte (ADR 0129). */
-const SECTIONS: { key: keyof typeof t.sections; rows: Row[] }[] = [
-  {
-    key: "profile",
-    rows: [
-      { key: "photo", icon: ImageIcon, tone: "primary", href: "/pro-profil-public" },
-      { key: "portfolio", icon: Camera, tone: "primary", href: "/pro-profil-public" },
-      { key: "reviews", icon: Star, tone: "warning", href: "/pro-avis" },
-      { key: "grade", icon: Award, tone: "neutral", href: "/pro-grade" },
-    ],
-  },
-  {
-    key: "company",
-    rows: [
-      { key: "company", icon: Building2, tone: "success", href: "/pro-entreprise" },
-      // Logo des devis, factures et DPGF (ADR 0300), déposé dans « Entreprise ».
-      { key: "logo", icon: ImageIcon, tone: "neutral", href: "/pro-entreprise" },
-      { key: "trades", icon: Wrench, tone: "success", href: "/pro-metiers" },
-      { key: "zone", icon: MapPin, tone: "success", href: "/pro-zone" },
-      { key: "availability", icon: CalendarClock, tone: "success", href: "/pro-disponibilites" },
-      // Secrétaire (ADR 0362) : appels à traiter, historique et réglages.
-      { key: "secretary", icon: Headset, tone: "primary", href: "/pro-secretaire" },
-      // Comptes d'équipe (ADR 0240) : patron d'une formule qui les inclut.
-      { key: "team", icon: Users, tone: "success", href: "/pro-equipe" },
-    ],
-  },
-  {
-    key: "compliance",
-    rows: [
-      { key: "documents", icon: FileText, tone: "neutral", href: "/pro-documents" },
-      { key: "charter", icon: ShieldCheck, tone: "neutral", href: "/pro-charte" },
-    ],
-  },
-  {
-    key: "money",
-    // Paiements des clients (Stripe Connect), factures, dépenses, comptable : aucun abonnement
-    // (règle 10).
-    rows: [
-      // Ma formule (ADR 0363) : ce qu'elle comprend, sans prix ni achat (règle 10).
-      { key: "plan", icon: Award, tone: "primary", href: "/pro-formule" },
-      { key: "payments", icon: Euro, tone: "primary", href: "/pro-paiements" },
-      { key: "invoices", icon: ReceiptText, tone: "primary", href: "/pro-factures" },
-      { key: "expenses", icon: ShoppingCart, tone: "primary", href: "/pro-depenses" },
-      { key: "accountant", icon: Send, tone: "primary", href: "/pro-comptable" },
-    ],
-  },
-  {
-    key: "account",
-    rows: [
-      { key: "identity", icon: UserRound, tone: "neutral", href: "/compte-reglages" },
-      { key: "notifications", icon: Bell, tone: "neutral", href: "/notifications" },
-      { key: "help", icon: LifeBuoy, tone: "neutral", href: "/aide" },
-    ],
-  },
+/** Réglages personnels de la page de la photo (lot 105, ADR 0449). */
+const ROWS: Row[] = [
+  // Secrétaire (ADR 0362) : appels à traiter, historique et réglages.
+  { key: "secretary", icon: Headset, tone: "primary", href: "/pro-secretaire" },
+  { key: "notifications", icon: Bell, tone: "neutral", href: "/notifications" },
+  { key: "help", icon: LifeBuoy, tone: "neutral", href: "/aide" },
+  { key: "identity", icon: UserRound, tone: "neutral", href: "/compte-reglages" },
 ];
 
-/** Rubriques qui ont leurs exemples (ADR 0184). */
-const EXAMPLE_ROWS: readonly Row["key"][] = ["reviews", "grade", "invoices", "expenses"];
+/** Où mène le conseil de la jauge. */
+export const TIP_HREF: Record<ProfileTip, Href> = {
+  assure_verifie: "/pro-documents",
+  photo_profil: "/pro-profil-public",
+  realisations: "/pro-profil-public",
+  presentation: "/pro-profil-public",
+  specialites: "/pro-metiers",
+  certifications: "/pro-metiers",
+};
 
 /** Icône du bouton de la carte « Prochaine étape ». */
 const TIP_ICON: Record<ProfileTip, LucideIcon> = {
@@ -176,28 +90,26 @@ const TIP_ICON: Record<ProfileTip, LucideIcon> = {
   certifications: BadgeCheck,
 };
 
-/** Où mène le conseil de la jauge. */
-const TIP_HREF: Record<ProfileTip, Href> = {
-  assure_verifie: "/pro-documents",
-  photo_profil: "/pro-profil-public",
-  realisations: "/pro-profil-public",
-  presentation: "/pro-profil-public",
-  specialites: "/pro-metiers",
-  certifications: "/pro-metiers",
-};
+/** Cartes de « Mon entreprise » : la porte s'affiche si l'une d'elles est permise (ADR 0241). */
+const COMPANY_PERMISSIONS: readonly TeamPermission[] = [
+  "storefront",
+  "dossier",
+  "subscription",
+  "team",
+  "money",
+];
 
 /**
- * « Mon profil » de l'artisan (ADR 0129), ouvert par la photo de l'en-tête des onglets : tout
- * l'essentiel de la fiche, de l'entreprise, de la conformité, de l'argent et du compte, avec
- * l'état de chaque rubrique, à deux touchers au plus. Refonte « Nette » (lot 5) : en-tête à grande
- * photo, carte « Prochaine étape » avec l'anneau de la fiche, rubriques en listes façon iPhone.
+ * Page ouverte par la photo de l'en-tête des onglets (lot 105, ADR 0449), à la place de « Mon
+ * profil » (ADR 0129), comme le site rangé (ADR 0447) : la photo et le nom, la disponibilité, deux
+ * portes (Ma vitrine, Mon entreprise) qui disent ce qui attend, puis les réglages personnels.
  * Aucun abonnement ni lien vers le site (CLAUDE.md règle 10).
  */
 export function ProfileHubScreen() {
   const [hub, reload] = useFocusData(loadProfileHub);
-  if (hub === undefined) return <FicheSkeleton title={t.title} />;
+  if (hub === undefined) return <FicheSkeleton title={m.title} />;
   return (
-    <FicheScreen title={t.title} onRefresh={reload}>
+    <FicheScreen title={m.title} onRefresh={reload}>
       {hub === null ? (
         <Notice tone="error">{t.loadError}</Notice>
       ) : (
@@ -208,41 +120,29 @@ export function ProfileHubScreen() {
 }
 
 /** Apparition en cascade des blocs à l'ouverture (désactivée avec « Réduire les animations »). */
-const enter = (index: number) =>
+export const enter = (index: number) =>
   FadeInDown.delay(60 * index)
     .duration(320)
     .reduceMotion(ReduceMotion.System);
 
-export function ProfileHubContent({
-  hub,
-  onChange,
-}: {
-  hub: ProfileHub;
-  onChange: () => Promise<void>;
-}) {
+function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () => Promise<void> }) {
   const [leaving, setLeaving] = useState(false);
   // Appels pris par la secrétaire et encore à traiter (ADR 0362) : pastille de sa ligne.
   const [secretaryTodo] = useFocusData(loadSecretaryTodo);
-  // Nom de la formule en cours (ADR 0363) : pastille de sa ligne.
-  const [planName] = useFocusData(loadPlanName);
-  // Exemples (ADR 0184) : « Mon profil » d'exemple ; seules les rubriques qui ont leurs exemples
-  // (avis, grade, factures, fiche) s'ouvrent, les vrais réglages restent fermés.
+  // Exemples (ADR 0184) : les portes s'ouvrent sur leurs exemples, les vrais réglages restent
+  // fermés.
   const example = useExamplesActive();
   // Place dans l'entreprise (ADR 0241) : un membre ne voit que ses rubriques.
   const position = hub.teamPosition ?? "patron";
   const patron = position === "patron";
-  const sections = SECTIONS.map((section) => ({
-    ...section,
-    rows: section.rows.filter((row) => {
-      const permission = ROW_PERMISSION[row.key];
-      return (
-        (!permission || teamCan(position, permission)) && (row.key !== "team" || Boolean(hub.team))
-      );
-    }),
-  })).filter((section) => section.rows.length > 0);
+  const can = (permission: TeamPermission) => teamCan(position, permission);
+  const rows = ROWS.filter((row) => row.key !== "secretary" || can("secretary"));
+  const reviews = hub.statuses.reviews;
+  const renewal = hub.business.compliance.renewal;
+  const documents = hub.statuses.documents;
 
   // Interrupteur « Afficher des données d'exemple » (ADR 0190), à tout moment : l'espace
-  // s'ouvre rempli d'exemples ; à l'arrêt, « Mon profil » relit les vraies données.
+  // s'ouvre rempli d'exemples ; à l'arrêt, la page relit les vraies données.
   function toggleExamples(on: boolean) {
     setExamplesActive(on);
     if (on) router.dismissTo("/pro");
@@ -271,73 +171,87 @@ export function ProfileHubContent({
       ) : hub.status === "en_verification" ? (
         <Notice tone="info">{t.dossierSent}</Notice>
       ) : null}
-      {patron ? (
-        <>
-          <Animated.View entering={enter(2)}>
-            <NextStep hub={hub} example={example} />
-          </Animated.View>
-          <Animated.View entering={enter(3)}>
-            <FicheButton
-              label={t.seeProfile}
-              icon={Eye}
-              variant="secondary"
-              onPress={() => router.push("/pro-ma-fiche")}
-            />
-          </Animated.View>
-        </>
+      {can("agenda") ? (
+        <Animated.View entering={enter(2)}>
+          <ExampleLock locked={example}>
+            <Availability status={hub.statuses.availability} />
+          </ExampleLock>
+        </Animated.View>
       ) : null}
       {patron && hub.welcomeGift ? (
-        <Animated.View entering={enter(4)}>
+        <Animated.View entering={enter(3)}>
           <WelcomeGiftCard gift={hub.welcomeGift} />
         </Animated.View>
       ) : null}
-      {hub.pageUrl || hub.referral ? (
-        <Animated.View entering={enter(4)}>
-          <ShareCard hub={hub} />
+      {can("storefront") ? (
+        <Animated.View entering={enter(3)}>
+          <Door
+            icon={Store}
+            tone="primary"
+            title={m.storefront.title}
+            hint={m.storefront.hint}
+            href="/pro-vitrine"
+            tags={[
+              { text: m.strength(hub.strength.percent), tone: "neutral" },
+              ...(reviews && (reviews.tone === "warning" || reviews.tone === "danger")
+                ? [{ text: reviews.text, tone: "danger" as const }]
+                : []),
+            ]}
+          />
         </Animated.View>
       ) : null}
-      {sections.map((section, index) => (
-        <Animated.View key={section.key} entering={enter(5 + index)} style={styles.section}>
-          <Text role="heading" style={styles.sectionTitle}>
-            {t.sections[section.key]}
-          </Text>
-          <ListGroup>
-            {section.rows.map((row) => {
-              const line = (
-                <HubLine
-                  key={row.key}
-                  row={row}
-                  status={
-                    row.key === "plan"
-                      ? planName
-                        ? { text: planName, tone: "neutral" }
-                        : null
-                      : row.key === "secretary"
-                        ? secretaryTodo && secretaryTodo.count > 0
-                          ? {
-                              text: t.values.secretary(secretaryTodo.count),
-                              tone: secretaryTodo.urgent > 0 ? "danger" : "warning",
-                            }
-                          : null
-                        : statusOf(row.key, hub)
-                  }
-                  detail={row.key === "identity" ? hub.email : null}
-                />
-              );
-              return example && !EXAMPLE_ROWS.includes(row.key) ? (
-                <ExampleLock key={row.key} locked>
-                  {line}
-                </ExampleLock>
-              ) : (
-                line
-              );
-            })}
-            {patron && section.key === "account" ? (
-              <ExamplesSwitch key="examples" value={example} onChange={toggleExamples} />
-            ) : null}
-          </ListGroup>
+      {COMPANY_PERMISSIONS.some(can) ? (
+        <Animated.View entering={enter(4)}>
+          <Door
+            icon={Building2}
+            tone="warning"
+            title={m.company.title}
+            hint={m.company.hint}
+            href="/pro-mon-entreprise"
+            tags={
+              can("dossier") && renewal
+                ? [{ text: m.toRenew, tone: "warning", icon: TriangleAlert }]
+                : can("dossier") && documents && documents.tone !== "success"
+                  ? [{ text: documents.text, tone: documents.tone }]
+                  : []
+            }
+          />
         </Animated.View>
-      ))}
+      ) : null}
+      <Animated.View entering={enter(5)}>
+        <ListGroup>
+          {rows.map((row) => {
+            const line = (
+              <LinkLine
+                key={row.key}
+                icon={row.icon}
+                tone={row.tone}
+                label={t.rows[row.key]}
+                href={row.href}
+                status={
+                  row.key === "secretary" && secretaryTodo && secretaryTodo.count > 0
+                    ? {
+                        text: t.values.secretary(secretaryTodo.count),
+                        tone: secretaryTodo.urgent > 0 ? "danger" : "warning",
+                      }
+                    : null
+                }
+                detail={row.key === "identity" ? hub.email : null}
+              />
+            );
+            return example && row.key !== "help" ? (
+              <ExampleLock key={row.key} locked>
+                {line}
+              </ExampleLock>
+            ) : (
+              line
+            );
+          })}
+          {patron ? (
+            <ExamplesSwitch key="examples" value={example} onChange={toggleExamples} />
+          ) : null}
+        </ListGroup>
+      </Animated.View>
       {example ? null : (
         <Button
           label={t.signOut}
@@ -355,30 +269,80 @@ export function ProfileHubContent({
   );
 }
 
-function statusOf(key: Row["key"], hub: ProfileHub): HubStatus {
-  if (key === "team") {
-    return hub.team
-      ? { text: t.values.team(hub.team.used, hub.team.seats), tone: "neutral" }
-      : null;
-  }
-  if (
-    key === "identity" ||
-    key === "invoices" ||
-    key === "expenses" ||
-    key === "accountant" ||
-    key === "notifications" ||
-    key === "help" ||
-    // La secrétaire a son propre compteur (appels à traiter), lu à part ; la formule, son nom.
-    key === "secretary" ||
-    key === "plan"
-  ) {
-    return null;
-  }
-  return hub.statuses[key];
+/**
+ * Disponibilité en tête (lot 105) : « Disponible · fiche visible » avec son point vert, ou l'état
+ * de la pause ; « Modifier » ouvre « Mes disponibilités ».
+ */
+function Availability({ status }: { status: HubStatus }) {
+  const on = status?.tone === "success";
+  const title = on ? m.availability.on : (status?.text ?? m.availability.on);
+  const hint = on ? m.availability.onHint : m.availability.offHint;
+  return (
+    <Tappable
+      role="link"
+      aria-label={`${title}. ${hint}. ${m.availability.edit}`}
+      onPress={() => router.push("/pro-disponibilites")}
+      scaleTo={0.985}
+      style={styles.availability}
+    >
+      <View style={[styles.availabilityDot, on ? styles.dotOn : styles.dotOff]} />
+      <View style={styles.rowText}>
+        <Text style={styles.rowLabel}>{title}</Text>
+        <Text style={styles.rowDetail}>{hint}</Text>
+      </View>
+      <Text style={styles.availabilityEdit}>{m.availability.edit}</Text>
+    </Tappable>
+  );
+}
+
+type DoorTag = { text: string; tone: FicheTone; icon?: LucideIcon };
+
+/** Grande porte de la page de la photo : icône, titre, phrase, ce qui attend, chevron. */
+function Door({
+  icon: Icon,
+  tone,
+  title,
+  hint,
+  href,
+  tags,
+}: {
+  icon: LucideIcon;
+  tone: FicheTone;
+  title: string;
+  hint: string;
+  href: Href;
+  tags: DoorTag[];
+}) {
+  const c = TAG_TONES[tone];
+  return (
+    <Tappable
+      role="link"
+      aria-label={[title, hint, ...tags.map((tag) => tag.text)].join(", ")}
+      onPress={() => router.push(href)}
+      scaleTo={0.985}
+      style={styles.door}
+    >
+      <View style={[styles.doorIcon, { backgroundColor: c.bg }]}>
+        <Icon size={22} color={c.fg} />
+      </View>
+      <View style={styles.doorText}>
+        <Text style={styles.doorTitle}>{title}</Text>
+        <Text style={styles.rowDetail}>{hint}</Text>
+        {tags.length > 0 ? (
+          <View style={styles.pills}>
+            {tags.map((tag) => (
+              <FicheTag key={tag.text} text={tag.text} tone={tag.tone} />
+            ))}
+          </View>
+        ) : null}
+      </View>
+      <ChevronRight size={20} color={colors["muted-foreground"]} />
+    </Tappable>
+  );
 }
 
 /** Carré d'icône coloré de 36 px des lignes et de l'interrupteur. */
-function RowIcon({ icon: Icon, tone }: { icon: LucideIcon; tone: FicheTone }) {
+export function RowIcon({ icon: Icon, tone }: { icon: LucideIcon; tone: FicheTone }) {
   const c = TAG_TONES[tone];
   return (
     <View style={[styles.rowIcon, { backgroundColor: c.bg }]}>
@@ -388,41 +352,54 @@ function RowIcon({ icon: Icon, tone }: { icon: LucideIcon; tone: FicheTone }) {
 }
 
 /**
- * Ligne d'une rubrique, façon iPhone : icône, libellé, pastille d'état, chevron. L'e-mail du
- * compte s'affiche sous « Identité et connexion ».
+ * Ligne façon iPhone (refonte « Nette », lot 5) : icône, libellé, détail, pastille d'état,
+ * chevron. Partagée par la page de la photo, Ma vitrine et Mon entreprise (lot 105).
  */
-function HubLine({ row, status, detail }: { row: Row; status: HubStatus; detail?: string | null }) {
-  const label = t.rows[row.key];
+export function LinkLine({
+  icon,
+  tone,
+  label,
+  status,
+  detail,
+  href,
+}: {
+  icon: LucideIcon;
+  tone: FicheTone;
+  label: string;
+  status?: { text: string; tone: FicheTone } | null;
+  detail?: string | null;
+  href: Href;
+}) {
+  // Une pastille longue (« 2 départements ») passe sous le libellé pour ne pas le couper.
+  const stacked = (status?.text.length ?? 0) > 12;
+  const tag = status ? <FicheTag text={status.text} tone={status.tone} /> : null;
   return (
     <Tappable
       role="link"
       aria-label={[label, status?.text, detail].filter(Boolean).join(", ")}
-      onPress={() => router.push(row.href)}
+      onPress={() => router.push(href)}
       scaleTo={0.985}
       style={styles.row}
     >
-      <RowIcon icon={row.icon} tone={row.tone} />
+      <RowIcon icon={icon} tone={tone} />
       <View style={styles.rowText}>
         <Text style={styles.rowLabel} numberOfLines={2}>
           {label}
         </Text>
         {detail ? (
-          <Text style={styles.rowDetail} numberOfLines={1}>
+          <Text style={styles.rowDetail} numberOfLines={2}>
             {detail}
           </Text>
         ) : null}
+        {stacked ? <View style={styles.rowStatusStacked}>{tag}</View> : null}
       </View>
-      {status ? (
-        <View style={styles.rowStatus}>
-          <FicheTag text={status.text} tone={status.tone} />
-        </View>
-      ) : null}
+      {tag && !stacked ? <View style={styles.rowStatus}>{tag}</View> : null}
       <ChevronRight size={17} color={colors["muted-foreground"]} />
     </Tappable>
   );
 }
 
-/** « Afficher des données d'exemple » (ADR 0190), dernière ligne de « Mon compte ». */
+/** « Afficher des données d'exemple » (ADR 0190), dernière ligne des réglages. */
 function ExamplesSwitch({ value, onChange }: { value: boolean; onChange: (on: boolean) => void }) {
   return (
     <View style={styles.row}>
@@ -528,7 +505,7 @@ function Header({
  * Carte « Prochaine étape » sur fond bleu clair (refonte « Nette », lot 5) : anneau de la fiche
  * (`profileStrength`), le conseil suivant et son bouton ; « Votre fiche est complète » sinon.
  */
-function NextStep({ hub, example }: { hub: ProfileHub; example: boolean }) {
+export function NextStep({ hub, example }: { hub: ProfileHub; example: boolean }) {
   const { percent, next } = hub.strength;
   const title = next ? t.tips[next] : t.complete;
   const hint = next ? t.tipHints[next] : t.completeHint;
@@ -687,14 +664,7 @@ const styles = StyleSheet.create({
   },
   nextTitle: { fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: colors.foreground },
   nextHint: { fontFamily: font.regular, fontSize: 14, lineHeight: 19, color: colors.label },
-  // Rubriques en listes façon iPhone.
-  section: { gap: spacing(2.5) },
-  sectionTitle: {
-    fontFamily: font.display,
-    fontSize: 17,
-    letterSpacing: -0.2,
-    color: colors.foreground,
-  },
+  // Lignes façon iPhone.
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -715,4 +685,39 @@ const styles = StyleSheet.create({
   rowLabel: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   rowDetail: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   rowStatus: { flexShrink: 1, maxWidth: "45%" },
+  rowStatusStacked: { alignSelf: "flex-start", marginTop: spacing(1) },
+  // Disponibilité et portes de la page de la photo (lot 105).
+  availability: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    padding: spacing(3.5),
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  availabilityDot: { width: 12, height: 12, borderRadius: 6, marginHorizontal: spacing(1) },
+  dotOn: { backgroundColor: colors.success, boxShadow: `0 0 0 5px ${colors["success-soft"]}` },
+  dotOff: { backgroundColor: colors.warning, boxShadow: `0 0 0 5px ${colors["warning-soft"]}` },
+  availabilityEdit: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
+  door: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    padding: spacing(3.5),
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  doorIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  doorText: { flex: 1, minWidth: 0, gap: spacing(1) },
+  doorTitle: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
 });

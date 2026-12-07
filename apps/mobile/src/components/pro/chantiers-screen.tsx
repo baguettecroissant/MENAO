@@ -25,6 +25,7 @@ import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
+import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.proChantiers;
 const tl = fr.proLiveChantiers;
@@ -79,6 +80,7 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <BlueWash />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

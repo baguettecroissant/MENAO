@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyDocumentLines } from "../src/company-documents";
+import { companyCompliance, companyDocumentLines } from "../src/company-documents";
 
 const today = new Date("2026-12-07T10:00:00Z");
 const base = { decennaleExempt: false, registryVerified: false, today };
@@ -87,5 +87,34 @@ describe("documents de « Mon entreprise » (lot 104)", () => {
       { ...base, decennaleExempt: true },
     );
     expect(insuranceUpToDate(exempt)).toBe(false);
+  });
+});
+
+describe("conformité de « Mon entreprise » dans l'appli (lot 105)", () => {
+  it("lignes, badge des assurances et une seule alerte : le premier document à renouveler", () => {
+    const view = companyCompliance(
+      [
+        { type: "decennale", status: "valide", date_fin: "2027-12-31" },
+        { type: "rc_pro", status: "valide", date_fin: "2027-06-30" },
+        { type: "urssaf", status: "valide", date_fin: "2026-12-19" },
+      ],
+      base,
+    );
+    expect(view.lines).toHaveLength(5);
+    expect(view.insured).toBe(true);
+    expect(view.renewal).toEqual({ type: "urssaf", dateFin: "2026-12-19", daysLeft: 12 });
+  });
+
+  it("pas d'alerte quand le renouvellement est déjà déposé, pas de badge sans RC Pro", () => {
+    const view = companyCompliance(
+      [
+        { type: "decennale", status: "valide", date_fin: "2027-12-31" },
+        { type: "urssaf", status: "valide", date_fin: "2026-12-19" },
+        { type: "urssaf", status: "en_attente", date_fin: "2027-06-19" },
+      ],
+      base,
+    );
+    expect(view.renewal).toBeNull();
+    expect(view.insured).toBe(false);
   });
 });

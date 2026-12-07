@@ -29,6 +29,7 @@ import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Title } from "@/ui";
 import { theme } from "@/ui/theme";
+import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.proRequests;
 const { colors, font, spacing } = theme;
@@ -150,6 +151,7 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
   };
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <BlueWash />
       {tab ? null : (
         <View style={styles.topBar}>
           <TopBar />

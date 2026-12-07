@@ -6,7 +6,6 @@ import { Modal, Pressable, Share, StyleSheet, Text, useWindowDimensions, View } 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BusinessCardViewer } from "@/components/pro/business-card";
 import { QrCode } from "@/components/qr-code";
-import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import { businessCardInfo, siteDomain } from "@/lib/business-card";
 import { env } from "@/lib/env";
@@ -19,44 +18,71 @@ const s = t.share;
 const r = t.referral;
 const { colors, font, radius, spacing } = theme;
 
-type Tab = "card" | "referral";
+const v = fr.proStorefront.share;
+
+type Full = "card" | "referral";
 
 /**
- * Carte de visite et parrainage (ADR 0191), à montrer sur un chantier : deux onglets.
- * - « Ma carte de visite » : carte de visite aux couleurs de MENAO (lot 17, `BusinessCardViewer`),
- *   verso d'abord avec le QR code de la fiche publique, que le client scanne avec l'appareil photo
- *   de son téléphone ; recto au balayage ; trois modèles ; et « Partager ma fiche ».
- * - « Parrainer un confrère » : QR code de l'inscription artisan avec le code déjà rempli, et le
- *   code à saisir, au choix du confrère ; « Partager mon code » reste du texte seul (ADR 0137).
- * Un toucher sur la carte ou le QR code (ou « Agrandir ») affiche le QR code en plein écran. Aucune mention de
+ * Ma vitrine › Partager (lot 105, ADR 0449), comme sur le site (ADR 0447) : tout ce qui sert à se
+ * faire connaître, en trois cartes.
+ * - Le code QR de la fiche publique, que le client scanne avec l'appareil photo de son téléphone,
+ *   avec l'adresse, « Partager ma fiche » et « Agrandir ».
+ * - « Ma carte de visite » aux couleurs de MENAO (lot 17, `BusinessCardViewer`), verso d'abord,
+ *   recto au balayage, plusieurs modèles.
+ * - « Parrainer un confrère » (ADR 0137) : le code et son QR code d'inscription ; « Partager »
+ *   reste du texte seul ; le suivi des filleuls (ADR 0161).
+ * Un toucher sur un QR code (ou « Agrandir ») l'affiche en plein écran. Aucune mention de
  * l'abonnement (CLAUDE.md règle 10).
  */
-export function ShareCard({ hub }: { hub: ProfileHub }) {
+export function SharePanel({ hub }: { hub: ProfileHub }) {
   const { pageUrl, referral } = hub;
-  const [tab, setTab] = useState<Tab>(pageUrl ? "card" : "referral");
-  const [full, setFull] = useState<Tab | null>(null);
-  if (!pageUrl && !referral) return null;
-  const current: Tab = tab === "card" && pageUrl ? "card" : "referral";
+  const [full, setFull] = useState<Full | null>(null);
   const code = referral?.code ?? "";
   // Lien court du site (ADR 0137) : il ouvre l'inscription artisan avec le code rempli.
   const referralUrl = referral ? partnerLinks(env.siteUrl, code.toLowerCase()).pros : "";
 
   return (
-    <View style={styles.card}>
-      {pageUrl && referral ? (
-        <Segmented
-          label={s.label}
-          options={[
-            { value: "card", label: s.tabs.card },
-            { value: "referral", label: s.tabs.referral },
-          ]}
-          value={current}
-          onChange={setTab}
-        />
+    <>
+      {pageUrl ? (
+        <View style={styles.card}>
+          <View style={styles.qrHead}>
+            <QrTile
+              value={pageUrl}
+              label={s.card.qrLabel}
+              size={124}
+              onPress={() => setFull("card")}
+            />
+            <View style={styles.qrText}>
+              <Text style={styles.cardTitle}>{v.qrTitle}</Text>
+              <Text style={styles.hint}>{v.qrText}</Text>
+              <Text style={styles.url} selectable>
+                {pageUrl.replace(/^https?:\/\//, "")}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.actions}>
+            <View style={styles.action}>
+              <Button
+                label={v.shareFiche}
+                icon={Share2}
+                onPress={() => Share.share({ message: s.card.shareMessage(hub.name, pageUrl) })}
+              />
+            </View>
+            <Button
+              label={s.expand}
+              icon={Maximize2}
+              variant="secondary"
+              onPress={() => setFull("card")}
+            />
+          </View>
+        </View>
       ) : null}
 
-      {current === "card" && pageUrl ? (
-        <>
+      {pageUrl ? (
+        <View style={styles.card}>
+          <Text role="heading" style={styles.cardTitle}>
+            {v.cardTitle}
+          </Text>
           <BusinessCardViewer
             info={businessCardInfo(hub)}
             pageUrl={pageUrl}
@@ -65,29 +91,18 @@ export function ShareCard({ hub }: { hub: ProfileHub }) {
             logoUrl={hub.logoUrl}
             onExpand={() => setFull("card")}
           />
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <Button
-                label={s.expand}
-                icon={Maximize2}
-                variant="secondary"
-                onPress={() => setFull("card")}
-              />
-            </View>
-            <View style={styles.action}>
-              <Button
-                label={s.share}
-                icon={Share2}
-                variant="secondary"
-                onPress={() => Share.share({ message: s.card.shareMessage(hub.name, pageUrl) })}
-              />
-            </View>
+        </View>
+      ) : null}
+
+      {referral ? (
+        <View style={styles.card}>
+          <View style={styles.qrText}>
+            <Text role="heading" style={styles.cardTitle}>
+              {v.referralTitle}
+            </Text>
+            <Text style={styles.hint}>{v.referralHint}</Text>
           </View>
-        </>
-      ) : referral ? (
-        <>
           <View style={styles.ticket}>
-            <Text style={styles.ticketTitle}>{r.title}</Text>
             <QrTile
               value={referralUrl}
               label={s.referral.qrLabel}
@@ -128,7 +143,7 @@ export function ShareCard({ hub }: { hub: ProfileHub }) {
             rewarded={referral.rewarded}
             referrals={hub.referrals}
           />
-        </>
+        </View>
       ) : null}
 
       <FullScreenQr
@@ -140,12 +155,22 @@ export function ShareCard({ hub }: { hub: ProfileHub }) {
         label={full === "card" ? s.card.qrLabel : s.referral.qrLabel}
         code={full === "referral" ? code.toUpperCase() : null}
       />
-    </View>
+    </>
   );
 }
 
 /** QR code sur sa tuile blanche ; un toucher l'agrandit. */
-function QrTile({ value, label, onPress }: { value: string; label: string; onPress: () => void }) {
+function QrTile({
+  value,
+  label,
+  size = 172,
+  onPress,
+}: {
+  value: string;
+  label: string;
+  size?: number;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       role="button"
@@ -153,7 +178,7 @@ function QrTile({ value, label, onPress }: { value: string; label: string; onPre
       onPress={onPress}
       style={({ pressed }) => [styles.qrTile, pressed && styles.pressed]}
     >
-      <QrCode value={value} size={172} label={label} />
+      <QrCode value={value} size={size} label={label} />
     </Pressable>
   );
 }
@@ -259,7 +284,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.hero,
     backgroundColor: colors["primary-softer"],
   },
-  ticketTitle: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
+  cardTitle: { fontFamily: font.display, fontSize: 17, color: colors.foreground },
+  qrHead: { flexDirection: "row", alignItems: "center", gap: spacing(3.5) },
+  qrText: { flex: 1, gap: spacing(1) },
+  url: { fontFamily: font.semibold, fontSize: 12.5, color: colors["primary-strong"] },
   qrTile: {
     padding: spacing(2),
     borderRadius: radius.card,

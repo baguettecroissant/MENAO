@@ -55,6 +55,7 @@ export function FicheScreen({
   keyboard = false,
   wash = false,
   floatingBack = false,
+  voile = true,
   onRefresh,
   children,
 }: {
@@ -71,6 +72,11 @@ export function FicheScreen({
    * du particulier, lot 99).
    */
   floatingBack?: boolean;
+  /**
+   * Voile bleu fixe derrière la barre et le haut du contenu, comme sur le site (ADR 0449) :
+   * partout par défaut, sauf sous un bandeau ou avec le lavis qui défile (`wash`).
+   */
+  voile?: boolean;
   onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }) {
@@ -135,6 +141,7 @@ export function FicheScreen({
       style={styles.safe}
       edges={band || wash ? ["left", "right"] : ["top", "left", "right"]}
     >
+      {voile && !band && !wash ? <BlueWash /> : null}
       {band}
       {band || !back || floatingBack ? null : (
         <View style={styles.bar}>

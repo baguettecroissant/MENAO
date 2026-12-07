@@ -13,6 +13,7 @@ import {
   exampleConversations,
   exampleFollowUp,
   exampleGrade,
+  companyCompliance,
   exampleHubFacts,
   exampleInbox,
   exampleInvoices,
@@ -414,6 +415,17 @@ export function exampleProfileHub(
     referral: null,
     referrals: [],
     welcomeGift: null,
+    business: {
+      name: profile.company_name ?? profile.display_name,
+      legalForm: null,
+      siret: null,
+      registryVerified: true,
+      compliance: companyCompliance(facts.documents, {
+        decennaleExempt: false,
+        registryVerified: true,
+        today: now,
+      }),
+    },
   };
 }
 

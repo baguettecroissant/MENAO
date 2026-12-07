@@ -6,6 +6,7 @@ import { FigureStrip, ListFilters, ListGroup } from "@/components/list-kit";
 import { CardHeading, FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { ReviewItem } from "@/components/pro/review-item";
 import { ScoreBreakdown } from "@/components/score-breakdown";
+import { StorefrontTabs } from "@/components/pro/storefront";
 import { fr } from "@/i18n/fr";
 import { loadMyReviews } from "@/lib/pro-reviews";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -31,12 +32,13 @@ function MyReviews() {
   const examples = useExamplesActive();
   const [filter, setFilter] = useState<ReviewFilter>("tous");
 
-  if (data === undefined) return <FicheSkeleton title={t.screenTitle} />;
+  if (data === undefined) return <FicheSkeleton title={fr.proStorefront.title} />;
   const reviews = data?.reviews ?? [];
   const figures = reviewFigures(reviews, data?.score?.global ?? null);
   const shown = reviews.filter((review) => reviewMatches(review, filter));
   return (
-    <FicheScreen title={t.screenTitle} onRefresh={reload}>
+    <FicheScreen title={fr.proStorefront.title} onRefresh={reload}>
+      <StorefrontTabs value="avis" />
       {data === null ? <Notice tone="error">{t.error}</Notice> : null}
       {reviews.length > 0 ? (
         <>

@@ -11,7 +11,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { BlurView } from "expo-blur";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { dashboardActivity, teamCan, todoForPosition } from "@menao/core";
 import { NewBadgeModal } from "@/components/grade/new-badge-modal";
@@ -208,6 +209,7 @@ export function DashboardScreen() {
   // Photo de profil : carte d'invitation tant qu'il n'y en a pas.
   const profile = useProfileSummary();
   const { refresh } = useUnread();
+  const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const examples = useExamplesActive();
   // Place dans l'entreprise (ADR 0241) : l'ouvrier voit ses rendez-vous et ses chantiers ; le chef,
@@ -239,9 +241,10 @@ export function DashboardScreen() {
       (profile && !profile.avatarUrl));
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={["left", "right"]}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        // Le voile passe sous l'heure, comme l'accueil du particulier (lot 100) : pas de coupure.
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(4) }]}
         style={styles.scroll}
         refreshControl={
           <RefreshControl
@@ -373,6 +376,14 @@ export function DashboardScreen() {
         onClose={() => closeBadge()}
         onCollection={() => closeBadge(() => router.push("/pro-grade"))}
       />
+      {/* Sous l'heure, un voile bleu flouté : le texte ne passe pas dessous en défilant. */}
+      <BlurView
+        intensity={24}
+        tint="light"
+        style={[styles.statusVeil, { height: insets.top }]}
+        pointerEvents="none"
+        aria-hidden
+      />
     </SafeAreaView>
   );
 }
@@ -402,6 +413,13 @@ const styles = StyleSheet.create({
   secretaryHint: { fontFamily: font.regular, fontSize: 13, color: colors.label },
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { backgroundColor: "transparent" },
+  statusVeil: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(219, 227, 255, 0.82)",
+  },
   todoBlock: { gap: spacing(3) },
   content: { padding: spacing(4), gap: spacing(6), paddingBottom: spacing(10) },
   revealed: { gap: spacing(6) },

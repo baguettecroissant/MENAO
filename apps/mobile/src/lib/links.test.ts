@@ -24,7 +24,10 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath(`/pro/demandes/${ID}`)).toBe(`/opportunite/${ID}`);
     expect(appRouteForSitePath("/pro/chantiers")).toBe("/pro/chantiers");
     expect(appRouteForSitePath("/pro/devis")).toBe("/pro/argent?vue=devis");
-    expect(appRouteForSitePath("/pro/profil")).toBe("/pro-ma-fiche");
+    expect(appRouteForSitePath("/pro/profil")).toBe("/pro-vitrine");
+    expect(appRouteForSitePath("/pro/partager")).toBe("/pro-partager");
+    expect(appRouteForSitePath("/pro/entreprise")).toBe("/pro-mon-entreprise");
+    expect(appRouteForSitePath("/pro/mon-profil")).toBe("/compte");
     expect(appRouteForSitePath("/pro/agenda")).toBe("/pro-agenda");
     expect(appRouteForSitePath(`/pro/chantiers/${ID}`)).toBe(`/pro-chantier/${ID}`);
     expect(appRouteForSitePath(`/pro/chantiers/${ID}/devis`)).toBe(`/pro-chantier/${ID}/devis`);

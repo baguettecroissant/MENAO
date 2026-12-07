@@ -13,6 +13,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { BlueWash } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { Skeleton, Tappable } from "./motion";
@@ -47,6 +48,7 @@ export function Screen({
   footer,
   onRefresh,
   scroll,
+  voile = true,
 }: {
   children: ReactNode;
   centered?: boolean;
@@ -62,6 +64,11 @@ export function Screen({
    * et celle du contenu à chaque changement, et la liste pour la faire défiler.
    */
   scroll?: ScreenScroll;
+  /**
+   * Voile bleu derrière le haut de l'écran, comme sur le site (ADR 0449) : partout par défaut,
+   * sauf sous un bandeau.
+   */
+  voile?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
@@ -82,6 +89,7 @@ export function Screen({
   }
   return (
     <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
+      {voile && !band ? <BlueWash /> : null}
       {band}
       {header && !band ? <View style={styles.header}>{header}</View> : null}
       <ScrollView

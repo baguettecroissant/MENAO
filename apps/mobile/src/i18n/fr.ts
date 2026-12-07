@@ -5286,8 +5286,6 @@ export const fr = {
       unavailable: "Aucun cadeau de bienvenue à choisir pour le moment.",
       back: "Retour",
     },
-    title: "Mon profil",
-    seeProfile: "Voir ma fiche",
     changePhoto: "Changer ma photo de profil",
     photoTitle: "Photo de profil",
     photoDone: "Photo de profil mise à jour.",
@@ -5334,32 +5332,12 @@ export const fr = {
     dossier: "Faire vérifier mon entreprise",
     dossierLeft: (n: number) => (n === 1 ? "1 étape restante" : `${n} étapes restantes`),
     dossierSent: "Dossier envoyé : l'équipe MENAO le vérifie.",
-    sections: {
-      profile: "Ma fiche",
-      company: "Mon entreprise",
-      compliance: "Conformité",
-      money: "Argent",
-      account: "Mon compte",
-    },
     rows: {
-      photo: "Photo et présentation",
-      portfolio: "Réalisations",
-      reviews: "Avis",
-      grade: "Mon niveau",
       company: "Entreprise et SIRET",
-      logo: "Logo sur vos documents",
       trades: "Métiers et certifications",
       zone: "Zone d'intervention",
-      availability: "Disponibilités",
-      team: "Mon équipe",
-      documents: "Documents",
       charter: "Charte qualité",
-      payments: "Paiements",
-      invoices: "Factures",
-      expenses: "Dépenses",
-      accountant: "Envoi au comptable",
       secretary: "Secrétaire",
-      plan: "Ma formule",
       identity: "Identité et connexion",
       notifications: "Notifications",
       help: "Aide et support",
@@ -5399,6 +5377,109 @@ export const fr = {
     },
     signOut: "Me déconnecter",
     loadError: "Votre profil n'a pas pu être chargé. Tirez vers le bas pour réessayer.",
+  },
+  /**
+   * Page ouverte par la photo de l'en-tête (lot 105, ADR 0449), à la place de « Mon profil » : la
+   * disponibilité, deux portes (Ma vitrine, Mon entreprise), puis les réglages personnels.
+   */
+  proMe: {
+    title: "Moi",
+    availability: {
+      on: "Disponible · fiche visible",
+      onHint: "Vous recevez des demandes près de chez vous",
+      offHint: "Vous ne recevez pas de nouvelles demandes",
+      edit: "Modifier",
+    },
+    storefront: {
+      title: "Ma vitrine",
+      hint: "Ce que voient les clients : fiche, avis, niveau, partage",
+    },
+    company: { title: "Mon entreprise", hint: "Dossier, paiements, formule et équipe" },
+    strength: (percent: number) => `Fiche complète à ${percent} %`,
+    toAnswer: (n: number) => (n === 1 ? "1 avis à répondre" : `${n} avis à répondre`),
+    toRenew: "1 document à renouveler",
+  },
+  /** « Ma vitrine » (lot 105, ADR 0449) : quatre onglets, comme sur le site (ADR 0447). */
+  proStorefront: {
+    title: "Ma vitrine",
+    lead: "Ce que voient les clients",
+    tabsLabel: "Rubriques de Ma vitrine",
+    tabs: { fiche: "Ma fiche", avis: "Avis", niveau: "Mon niveau", partager: "Partager" },
+    seeAsClient: "Voir ma fiche comme un client",
+    rows: {
+      photo: "Photo et présentation",
+      portfolio: "Réalisations",
+      trades: "Spécialités et certifications",
+    },
+    share: {
+      qrTitle: "Votre client scanne ce code",
+      qrText: "Il voit votre fiche et vos avis vérifiés, et peut vous demander un devis.",
+      shareFiche: "Partager ma fiche",
+      cardTitle: "Ma carte de visite",
+      referralTitle: "Parrainer un confrère",
+      referralHint: "Il saisit votre code en créant son compte MENAO",
+      unavailable: "Le partage s'ouvre quand votre fiche est visible des particuliers.",
+    },
+  },
+  /**
+   * « Mon entreprise » dans l'appli (lot 105, ADR 0449), comme sur le site (ADR 0447) : tout ce
+   * qui ne se voit pas. Ni prix ni achat de formule (règle 10).
+   */
+  proCompanyPage: {
+    title: "Mon entreprise",
+    lead: "Tout ce qui ne se voit pas",
+    siret: (siret: string) => `SIRET ${siret}`,
+    verified: "Entreprise vérifiée",
+    insured: "Décennale et RC Pro à jour",
+    planBadge: (name: string) => `Formule ${name}`,
+    changeLogo: "Changer le logo (devis et factures)",
+    addLogo: "Ajouter mon logo (devis et factures)",
+    takePhoto: "Prendre en photo",
+    activity: { title: "Mon activité", hint: "Ce qui décide des demandes que vous recevez" },
+    money: {
+      title: "Être payé",
+      hint: "L'argent des chantiers va directement sur votre compte",
+      online: "Paiement en ligne",
+      onlineHint: "Compte Stripe à votre nom",
+      settings: "Factures, dépenses, comptable",
+      settingsHint: "Dans l'onglet Argent",
+    },
+    compliance: {
+      title: "Dossier et conformité",
+      hint: "Vérifié par l'équipe MENAO, surveillé à chaque échéance",
+      until: (date: string) => `Jusqu'au ${date}`,
+      expiresIn: (days: number) =>
+        days < 0 ? "Expiré" : `Expire dans ${days} jour${days > 1 ? "s" : ""}`,
+      verified: "Vérifié",
+      inReview: "En vérification",
+      refused: "Refusé",
+      missing: "À déposer",
+      registry: "Vérifiée au registre",
+      names: {
+        kbis: "Kbis",
+        decennale: "Décennale",
+        rc_pro: "RC Pro",
+        identite: "Pièce d'identité",
+        urssaf: "Attestation URSSAF ou MSA",
+      } as Record<string, string>,
+    },
+    team: {
+      title: "Mon équipe",
+      seats: (used: number, seats: number) => `${used} sur ${seats}`,
+      you: (name: string) => `${name} · vous`,
+      patron: "Patron · tous les droits",
+      note: "Les ouvriers ne voient que les chantiers qui leur sont attribués, sans aucun montant.",
+      invite: "Inviter un membre",
+    },
+    plan: {
+      title: "Ma formule",
+      voice: (used: number, included: number) => `${used} / ${included} minutes de voix`,
+      voiceHint: "Secrétaire, devis dictés · remises à zéro le 1er",
+      voiceLabel: (used: number, included: number) =>
+        `${used} minutes de voix utilisées sur ${included}`,
+      see: "Voir ma formule",
+    },
+    loadError: "Votre entreprise n'a pas pu être chargée. Tirez vers le bas pour réessayer.",
   },
   /** « Voir ma fiche » : la fiche telle que la voient les particuliers (ADR 0129). */
   proMyPage: {
@@ -5784,15 +5865,15 @@ export const fr = {
       },
       {
         q: "Un document arrive à échéance : que faire ?",
-        a: "Prenez le nouveau document en photo depuis « Mon profil », rubrique Documents. Nous vous prévenons 30, 15 puis 7 jours avant l'échéance.",
+        a: "Touchez votre photo en haut, puis « Mon entreprise », carte « Dossier et conformité » : prenez le nouveau document en photo. Nous vous prévenons 30, 15 puis 7 jours avant l'échéance.",
       },
       {
         q: "Comment changer ma zone ou mes métiers ?",
-        a: "Depuis « Mon profil » : Zone d'intervention, ou Métiers et certifications.",
+        a: "Touchez votre photo en haut, puis « Mon entreprise », carte « Mon activité » : Zone d'intervention, ou Métiers et certifications.",
       },
       {
         q: "Comment supprimer mon compte ?",
-        a: "Depuis « Mon profil » : Identité et connexion, puis Supprimer mon compte.",
+        a: "Touchez votre photo en haut : Identité et connexion, puis Supprimer mon compte.",
       },
     ],
     contactTitle: "Écrire à l'équipe MENAO",

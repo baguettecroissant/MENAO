@@ -34,13 +34,13 @@ const SCREEN_HREF: Partial<Record<AssistantScreen, string>> = {
   depenses: "/pro-depenses",
   comptable: "/pro-comptable",
   paiements: "/pro-paiements",
-  fiche: "/pro-ma-fiche",
+  fiche: "/pro-vitrine",
   documents: "/pro-documents",
   zone: "/pro-zone",
   metiers: "/pro-metiers",
   avis: "/pro-avis",
   grade: "/pro-grade",
-  profil: "/compte",
+  profil: "/pro-mon-entreprise",
 };
 
 type Message = ArtisanAssistantMessage & {
