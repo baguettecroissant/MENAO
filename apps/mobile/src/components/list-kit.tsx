@@ -330,6 +330,7 @@ export function ListRow({
   icon,
   leading,
   statusBelow = false,
+  valueBelow = false,
   busy = false,
   disabled = false,
 }: {
@@ -348,11 +349,17 @@ export function ListRow({
   /** Vignette à la place de l'icône (photo du chantier ou tuile du métier, lot 101). */
   leading?: ReactNode;
   statusBelow?: boolean;
+  /**
+   * Montant sur la ligne de la pastille, à droite, avec `statusBelow` : le titre garde toute la
+   * largeur (liste des devis, où la vignette en prend déjà).
+   */
+  valueBelow?: boolean;
   busy?: boolean;
   disabled?: boolean;
 }) {
   const Icon = icon?.icon;
   const pill = statusBelow && status;
+  const below = valueBelow && pill && value !== undefined;
   return (
     <Pressable
       role={onPress ? "button" : undefined}
@@ -381,7 +388,7 @@ export function ListRow({
           </Text>
         ) : null}
         {pill ? (
-          <View style={styles.pills}>
+          <View style={[styles.pills, below && styles.pillsWithValue]}>
             <Text
               style={[
                 styles.pill,
@@ -391,14 +398,15 @@ export function ListRow({
               {status.text}
             </Text>
             {badge}
+            {below ? <Text style={[styles.value, styles.valueBelow]}>{value}</Text> : null}
           </View>
         ) : (
           badge
         )}
       </View>
-      {value !== undefined || (status && !pill) ? (
+      {(value !== undefined && !below) || (status && !pill) ? (
         <View style={styles.side}>
-          {value !== undefined ? <Text style={styles.value}>{value}</Text> : null}
+          {value !== undefined && !below ? <Text style={styles.value}>{value}</Text> : null}
           {status && !pill ? (
             <Text style={[styles.status, { color: TONES[status.tone] }]}>{status.text}</Text>
           ) : null}
@@ -688,6 +696,8 @@ const styles = StyleSheet.create({
   },
   textsPill: { gap: spacing(1) },
   pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(1.5) },
+  pillsWithValue: { alignSelf: "stretch" },
+  valueBelow: { marginLeft: "auto" },
   pill: {
     overflow: "hidden",
     borderRadius: radius.chip,

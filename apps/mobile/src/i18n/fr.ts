@@ -491,7 +491,8 @@ export const fr = {
   },
   /** Entreprise et logo (ADR 0125), comme l'étape « Entreprise » du site. */
   proCompany: {
-    title: "Mon entreprise",
+    // Ouvert depuis « Mon entreprise » (lot 105) : le titre reprend la ligne qui y mène.
+    title: "Entreprise et SIRET",
     lead: "Vos informations d'entreprise, vos métiers et votre zone d'intervention.",
     siret: "Numéro SIRET",
     siretHint: "14 chiffres, sur votre Kbis ou votre avis de situation INSEE.",
@@ -3589,7 +3590,7 @@ export const fr = {
     remaining: (n: number) => `Plus que ${n} pour obtenir ce badge\u00a0!`,
     continue: "Continuer mes quêtes",
     close: "Fermer",
-    error: "Votre grade n'a pas pu être chargé. Réessayez dans un instant.",
+    error: "Votre niveau n'a pas pu être chargé. Réessayez dans un instant.",
     card: (level: number) => `Niveau ${level}`,
     newBadge: {
       title: "Nouveau badge MENAO débloqué\u00a0!",
@@ -3625,7 +3626,7 @@ export const fr = {
       deliveryShort: "Livraison",
       companyAddress: "Adresse de votre entreprise",
       edit: "Modifier",
-      back: "Retour à mon grade",
+      back: "Retour à mon niveau",
       unavailable: "Aucune récompense à réclamer pour le moment.",
     },
   },
@@ -5475,6 +5476,7 @@ export const fr = {
     plan: {
       title: "Ma formule",
       voice: (used: number, included: number) => `${used} / ${included} minutes de voix`,
+      topUp: (minutes: number) => `+ ${minutes} min de recharge`,
       voiceHint: "Secrétaire, devis dictés · remises à zéro le 1er",
       voiceLabel: (used: number, included: number) =>
         `${used} minutes de voix utilisées sur ${included}`,
@@ -5848,7 +5850,7 @@ export const fr = {
         metiers: "Ouvrir mes métiers",
         avis: "Ouvrir mes avis",
         grade: "Ouvrir mon niveau",
-        profil: "Ouvrir mon profil",
+        profil: "Ouvrir Mon entreprise",
       } as Record<string, string>,
     },
     faq: [

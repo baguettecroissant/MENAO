@@ -67,7 +67,7 @@ export type CompanyData = {
     healthy: boolean;
     monthlyCents: number | null;
     perks: string[];
-    voice: { used: number; included: number; ratio: number } | null;
+    voice: { used: number; included: number; ratio: number; topUp: number } | null;
   } | null;
   team: { used: number; seats: number } | null;
   welcomeGift: WelcomeGift | null;
@@ -471,6 +471,11 @@ function PlanCard({
                   {plan.voice.used} {minutes.minutesOf(plan.voice.included)}
                 </span>
                 <span className="text-[0.78rem] text-muted-foreground">{minutes.minutesTitle}</span>
+                {plan.voice.topUp > 0 && (
+                  <span className="text-[0.78rem] text-muted-foreground">
+                    {minutes.minutesTopUp(plan.voice.topUp)}
+                  </span>
+                )}
               </span>
             </div>
           )}

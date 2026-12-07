@@ -239,6 +239,7 @@ export function ArtisanQuotesScreen({
                 value={q.line_count > 0 ? formatCents(q.total_ttc_cents) : undefined}
                 status={{ text: statusText(q), tone: QUOTE_STATUS_TONE[q.status] }}
                 statusBelow
+                valueBelow
               />
             ))}
           </ListGroup>

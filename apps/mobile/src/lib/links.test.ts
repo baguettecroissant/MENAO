@@ -16,6 +16,8 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath("/mon-espace")).toBe("/accueil");
     expect(appRouteForSitePath("/notifications")).toBe("/notifications");
     expect(appRouteForSitePath(`/signalements/${ID}`)).toBe(`/signalement/${ID}`);
+    expect(appRouteForSitePath("/finaliser-compte")).toBe("/finaliser-compte");
+    expect(appRouteForSitePath("/contact")).toBe("/contact");
   });
 
   it("ouvre les écrans de l'espace artisan, sans renvoi vers le site", () => {
@@ -35,6 +37,7 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath(`/pro/messages/${ID}`)).toBe(`/conversation/${ID}`);
     expect(appRouteForSitePath("/pro/avis")).toBe("/pro-avis");
     expect(appRouteForSitePath("/pro/grade")).toBe("/pro-grade");
+    expect(appRouteForSitePath("/pro/onboarding/formule#agents")).toBe("/pro-formule");
     expect(appRouteForSitePath("/recherche/22222222-2222-4222-8222-222222222222/artisans")).toBe(
       "/projet/22222222-2222-4222-8222-222222222222/artisans",
     );

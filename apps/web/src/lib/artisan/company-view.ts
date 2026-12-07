@@ -131,7 +131,12 @@ export async function loadCompanyView(): Promise<CompanyView> {
             perks,
             voice:
               gauge && gauge.level !== "sans_voix"
-                ? { used: gauge.usedMinutes, included: gauge.includedMinutes, ratio: gauge.ratio }
+                ? {
+                    used: gauge.usedMinutes,
+                    included: gauge.includedMinutes,
+                    ratio: gauge.ratio,
+                    topUp: gauge.topUpMinutes,
+                  }
                 : null,
           }
         : null,

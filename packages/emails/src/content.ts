@@ -909,7 +909,7 @@ export function notificationContent(
           badge
             ? `Félicitations : vous avez débloqué le badge ${quoted(badge)}.`
             : "Félicitations : vous avez débloqué un nouveau badge MENAO.",
-          "Retrouvez votre collection de badges et vos prochains objectifs dans « Mon grade MENAO ».",
+          "Retrouvez votre collection de badges et vos prochains objectifs dans « Mon niveau ».",
         ],
         quote: null,
         cta: { label: "Voir mes badges", url: link("/pro/grade") },
@@ -1397,7 +1397,7 @@ export function notificationContent(
           : "Vous avez atteint un nouveau niveau !",
         preview: recompense
           ? `Votre récompense vous attend : ${recompense}.`
-          : "Découvrez vos prochains objectifs dans « Mon grade MENAO ».",
+          : "Découvrez vos prochains objectifs dans « Mon niveau ».",
         title: niveau ? `Niveau ${niveau} atteint !` : "Nouveau niveau atteint !",
         paragraphs: [
           hello(ctx.firstName),
@@ -1405,12 +1405,12 @@ export function notificationContent(
             ? `Bravo : vous avez atteint le niveau ${niveau} sur MENAO.`
             : "Bravo : vous avez atteint un nouveau niveau sur MENAO.",
           recompense
-            ? `Votre récompense vous attend : ${recompense}. Réclamez-la depuis « Mon grade MENAO ».`
+            ? `Votre récompense vous attend : ${recompense}. Réclamez-la depuis « Mon niveau ».`
             : "Continuez vos objectifs pour débloquer les prochaines récompenses.",
         ],
         quote: null,
         cta: {
-          label: recompense ? "Réclamer ma récompense" : "Voir mon grade",
+          label: recompense ? "Réclamer ma récompense" : "Voir mon niveau",
           url: link("/pro/grade"),
         },
       };

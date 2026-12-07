@@ -17,6 +17,9 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/compte$/, () => "/compte"],
   [new RegExp(`^/mon-espace/messages/${UUID}$`), (id) => `/conversation/${id}`],
   [/^\/notifications$/, () => "/notifications"],
+  // Compte à terminer (relances du particulier) et contact de l'équipe (réponse, compte suspendu).
+  [/^\/finaliser-compte$/, () => "/finaliser-compte"],
+  [/^\/contact$/, () => "/contact"],
   // Réponse de l'équipe MENAO à un échange (ADR 0361), particulier comme artisan.
   [new RegExp(`^/echanges/${UUID}$`), (id) => `/echanges/${id}`],
   [new RegExp(`^/signalements/${UUID}$`), (id) => `/signalement/${id}`],
@@ -34,6 +37,10 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/onboarding\/documents\/assureur$/, () => "/pro-assureur"],
   [/^\/pro\/onboarding\/profil$/, () => "/pro-profil-public"],
   [/^\/pro\/onboarding\/paiements$/, () => "/pro-paiements"],
+  // Minutes de la secrétaire (agents_minutes_*) : « Ma formule » de l'appli, qui montre l'état et
+  // les minutes sans prix ni achat (règle 10, accord du 07/12/2026). Les autres liens vers cette
+  // page viennent de notifications réservées au site.
+  [/^\/pro\/onboarding\/formule$/, () => "/pro-formule"],
   // Entreprise, métiers et zone (ADR 0125).
   [/^\/pro\/onboarding\/entreprise$/, () => "/pro-entreprise"],
   [/^\/pro\/onboarding\/metiers$/, () => "/pro-metiers"],

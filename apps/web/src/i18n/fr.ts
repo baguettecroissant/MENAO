@@ -6691,7 +6691,7 @@ export const fr = {
       printTitle: "Imprimer",
       screenTitle: "Ou montrez-la à l'écran",
       screenText:
-        "Dans l'application, Mon profil puis Carte de visite : votre client scanne le QR code avec son téléphone.",
+        "Dans l'application, Ma vitrine puis Partager : votre client scanne le QR code avec son téléphone.",
       back: "Partager",
       unavailable: "Vos cartes seront disponibles quand votre fiche sera visible des particuliers.",
       qrAlt: "QR code de votre fiche MENAO",
@@ -11038,7 +11038,7 @@ export const fr = {
             },
             {
               q: "Comment fonctionne le parrainage d'un confrère ?",
-              a: "Partagez votre lien, votre QR code ou votre code de parrainage depuis « Mon profil ». Vous gagnez un mois offert dès le premier paiement de votre confrère, jusqu'à 12 mois par an, et il reçoit un cadeau de bienvenue (t-shirt ou casquette MENAO) à la validation de son dossier.",
+              a: "Partagez votre lien, votre QR code ou votre code de parrainage depuis « Ma vitrine › Partager ». Vous gagnez un mois offert dès le premier paiement de votre confrère, jusqu'à 12 mois par an, et il reçoit un cadeau de bienvenue (t-shirt ou casquette MENAO) à la validation de son dossier.",
             },
           ],
         },
@@ -11244,7 +11244,7 @@ export const fr = {
             },
             {
               q: "À quoi servent les cartes de visite MENAO ?",
-              a: "Vous imprimez une planche de 10 cartes depuis « Mon profil » ; leur QR code mène à votre fiche, avec vos réalisations et vos avis vérifiés. Un client, même rencontré hors de MENAO, qui lance sa demande depuis votre fiche vous l'envoie à vous seul.",
+              a: "Vous imprimez une planche de 10 cartes depuis « Ma vitrine › Partager » ; leur QR code mène à votre fiche, avec vos réalisations et vos avis vérifiés. Un client, même rencontré hors de MENAO, qui lance sa demande depuis votre fiche vous l'envoie à vous seul.",
             },
             {
               q: "Puis-je découvrir mon espace avant de recevoir des demandes ?",
@@ -12406,6 +12406,7 @@ export const fr = {
           minutesTitle: "Minutes de voix ce mois-ci",
           minutesUsed: (used: number, included: number) => `${used} / ${included} minutes`,
           minutesOf: (included: number) => `/ ${included} minutes`,
+          minutesTopUp: (topUp: number) => `+ ${topUp} min de recharge`,
           minutesLeft: (left: number, topUp: number) =>
             topUp > 0
               ? `Il vous reste ${left} minute${left > 1 ? "s" : ""}, dont ${topUp} rechargée${topUp > 1 ? "s" : ""}.`
