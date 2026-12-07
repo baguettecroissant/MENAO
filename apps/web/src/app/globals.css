@@ -33,6 +33,15 @@
   .bg-cream {
     background-color: var(--color-background);
   }
+  /* Voile de l'espace pro (maquettes des lots 102 à 104) : bleu à gauche, crème doré à droite, en
+     haut de chaque écran, sur le fond crème. Défile avec la page. */
+  .bg-voile-pro {
+    background-color: var(--color-background);
+    background-image:
+      radial-gradient(60% 260px at 18% 0%, rgb(201 214 255 / 0.75) 0%, rgb(201 214 255 / 0) 100%),
+      radial-gradient(40% 220px at 100% 0%, rgb(255 231 194 / 0.8) 0%, rgb(255 231 194 / 0) 100%);
+    background-repeat: no-repeat;
+  }
   @keyframes menao-pulse {
     0%,
     100% {

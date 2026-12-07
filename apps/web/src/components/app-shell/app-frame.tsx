@@ -310,7 +310,7 @@ export function AppFrame({
         <div
           id="contenu"
           tabIndex={-1}
-          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : ""}`}
+          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : ""} ${sidebarTools && space !== "commercial" ? "bg-voile-pro" : ""}`}
         >
           {children}
         </div>
