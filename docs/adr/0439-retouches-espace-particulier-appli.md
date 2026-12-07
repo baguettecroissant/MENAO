@@ -52,3 +52,13 @@ L'utilisateur a demandé de tout corriger directement (« ok corrige tout direct
   `chantier_messages` ne renvoie pas d'auteur pour ses propres messages. Rien n'est changé là.
 - TODO(legal) : vérifier qu'un signalement ouvert par un appui long reste « facile d'accès »
   (DSA, article 16). Sinon, remettre un lien visible.
+
+## Complément du 7 décembre 2026
+
+- **Fonds en dégradé** (`LinearFill`, `HeroFill`) : sur iOS, un `Svg` en « 100 % » gardait la taille
+  de son premier affichage quand la carte grandissait ensuite. Le dégradé ne couvrait plus qu'un
+  rectangle dans le haut des cartes « à faire » et de l'invitation. Le fond mesure désormais son
+  cadre (`onLayout`) et se dessine à cette taille. Défaut reproduit puis corrigé dans le simulateur
+  iOS.
+- **Rendez-vous à choisir** : le bloc se confondait avec les chantiers en cours. Carte bleutée cerclée
+  de bleu, icône calendrier pleine, créneaux en boutons pleine largeur avec une horloge.
