@@ -4,11 +4,10 @@ import Link from "next/link";
 import { TradePill } from "@/components/client/space/parts";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
-import { formatDateNumeric, formatTime } from "@/lib/format";
+import { formatListDate } from "@/lib/format";
 
 const t = fr.messages;
 type ConversationRow = Database["public"]["Functions"]["my_conversations"]["Returns"][number];
-const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
 
 /** Liste « Messages » (F-40) : interlocuteur, chantier, dernier message, heure, non lus. */
 export function ConversationList({
@@ -45,7 +44,6 @@ export function ConversationList({
             : row.last_kind === "fichier"
               ? t.file
               : row.last_body;
-        const today = parisDay.format(new Date(row.last_at)) === parisDay.format(now);
         return (
           <li key={row.chantier_id}>
             <Link
@@ -65,7 +63,7 @@ export function ConversationList({
                     {row.other_name}
                   </p>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {today ? formatTime(row.last_at) : formatDateNumeric(row.last_at)}
+                    {formatListDate(row.last_at, now)}
                   </span>
                 </div>
                 <div className="flex min-w-0 items-center gap-1.5">

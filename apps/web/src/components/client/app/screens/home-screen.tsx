@@ -4,7 +4,7 @@ import {
   clientHomeFigures,
   isChantierFinished,
   logementProgress,
-  nextIntervention,
+  upcomingIntervention,
   seasonIdeas,
   tradeDomain,
   type ChantierStatus,
@@ -73,6 +73,7 @@ import {
   formatDayShort,
   formatTime,
   formatToday,
+  keepHyphens,
 } from "@/lib/format";
 
 const t = fr.clientSpace;
@@ -451,10 +452,13 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
       avatars: asMap(data.avatars),
       chantierOf: asMap(data.chantierOf),
       cancelled: new Set(data.cancelledByClient),
+      reviewed: new Set(data.reviewedChantiers),
+      slotsWaiting: new Set(data.proposals.map((p) => p.requestId)),
     }),
     [data],
   );
   const [tab, setTab] = useState<Tab>("active");
+  const [allTodos, setAllTodos] = useState(false);
   const [query, setQuery] = useState("");
   const { chantiers, requests, todos } = data;
   const active = chantiers.filter((c) => !isChantierFinished(c.status as ChantierStatus));
@@ -502,6 +506,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
         now={now}
         cancelledByClient={maps.cancelled}
         chantierOf={maps.chantierOf}
+        slotsWaiting={maps.slotsWaiting}
       />
     </section>
   );
@@ -541,7 +546,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
             {fr.myChantiers.todoTitle}
           </h2>
           <ul className="grid gap-3 3xl:grid-cols-[repeat(auto-fit,minmax(34rem,1fr))]">
-            {todos.slice(0, 3).map((todo) => (
+            {(allTodos ? todos : todos.slice(0, 3)).map((todo) => (
               <li key={`${todo.kind}-${todo.row.chantier_id}`}>
                 <TodoCard
                   todo={todo}
@@ -550,6 +555,16 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
               </li>
             ))}
           </ul>
+          {todos.length > 3 && (
+            <button
+              type="button"
+              aria-expanded={allTodos}
+              onClick={() => setAllTodos((v) => !v)}
+              className="mt-3 rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            >
+              {allTodos ? t.fewerTodos : t.moreTodos(todos.length - 3)}
+            </button>
+          )}
         </section>
       )}
 
@@ -659,7 +674,11 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
               {shownFinished.map((c) => (
                 <li key={c.chantier_id}>
-                  <FinishedChantierCard c={c} photoUrl={photoOf(c.photo_path)} />
+                  <FinishedChantierCard
+                    c={c}
+                    photoUrl={photoOf(c.photo_path)}
+                    reviewed={maps.reviewed.has(c.chantier_id)}
+                  />
                 </li>
               ))}
             </ul>
@@ -781,7 +800,11 @@ function ChantierTile({
   const status = c.status as ChantierStatus;
   const href = `/mon-espace/chantiers/${c.chantier_id}` as Route;
   const cover = photoUrl ?? tradePhoto(tradeCode);
-  const next = nextIntervention({ status, appointmentAt: c.appointment_at, startAt: c.start_at });
+  // Même règle que l'appli (ADR 0439) : un rendez-vous à venir s'affiche même chantier commencé.
+  const next = upcomingIntervention(
+    { status, appointmentAt: c.appointment_at, startAt: c.start_at },
+    now,
+  );
   const toSign = status === "devis_envoye" && quoteDates?.sentAt;
   const upcoming = next && new Date(next.startsAt) >= now;
   return (
@@ -817,7 +840,7 @@ function ChantierTile({
           />
         </span>
         <h3 className="absolute right-4 bottom-3 left-4 font-display text-xl leading-tight font-bold tracking-tight text-white drop-shadow-sm sm:text-[1.375rem]">
-          {c.title}
+          {keepHyphens(c.title)}
         </h3>
       </Link>
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">

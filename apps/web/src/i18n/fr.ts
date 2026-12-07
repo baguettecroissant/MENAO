@@ -4268,8 +4268,17 @@ export const fr = {
     lotOf: (chantier: string) => `Un des métiers de votre chantier : ${chantier}`,
     verificationHint:
       "L'équipe MENAO vérifie votre demande avant de la transmettre à l'artisan : vous serez prévenu de sa réponse.",
-    timeLeft: (h: number, m: number) =>
-      `Réponse attendue sous ${h} h ${String(m).padStart(2, "0")}`,
+    // Comme dans l'appli (ADR 0439) : en jours au-delà de 24 h, sinon en heures, puis en minutes.
+    timeLeft: (h: number, m: number) => {
+      if (h >= 24) {
+        const days = Math.round((h + m / 60) / 24);
+        return `Réponse attendue d'ici ${days} jour${days > 1 ? "s" : ""}`;
+      }
+      if (h >= 1) return `Réponse attendue d'ici ${h} h`;
+      return `Réponse attendue d'ici ${Math.max(m, 1)} min`;
+    },
+    slotsWaiting: (artisan: string) =>
+      `${artisan} vous propose des créneaux : choisissez-en un dans «\u00a0Rendez-vous à choisir\u00a0».`,
     yourArtisans: "Vos artisans",
     chooseAnother: "Choisir un autre artisan",
     cancelledByArtisan: "L'artisan a annulé le rendez-vous.",
@@ -4892,6 +4901,10 @@ export const fr = {
       signBefore: (date: string) => `à signer avant le ${date}`,
     },
     pending: "Demandes en attente",
+    // Au-delà de trois choses à faire (ADR 0439) : la liste se déplie.
+    moreTodos: (n: number) =>
+      n === 1 ? "Voir 1 autre chose à faire" : `Voir ${n} autres choses à faire`,
+    fewerTodos: "Voir moins",
     artisans: {
       title: "Mes artisans",
       intro:
@@ -4900,7 +4913,6 @@ export const fr = {
       rehire: "Redemander un devis",
       write: (name: string) => `Écrire à ${name}`,
       rated: (n: number) => `Votre note : ${n} / 5`,
-      notRated: "Vous ne l'avez pas encore noté",
       state: {
         0: "devis en cours",
         1: "devis signé",
@@ -5101,7 +5113,14 @@ export const fr = {
     empty: "Aucune notification pour le moment.",
     // Refonte « Nette » (ADR 0258).
     today: "Aujourd'hui",
+    // Par pages (ADR 0441).
+    yesterday: "Hier",
+    week: "Cette semaine",
     earlier: "Plus tôt",
+    more: "Afficher les notifications plus anciennes",
+    loadingMore: "Chargement…",
+    moreError: "Impossible de charger la suite. Réessayez.",
+    allShown: "Vous avez tout vu.",
     bell: (n: number) =>
       n === 0 ? "Notifications" : `Notifications : ${n} non lue${n > 1 ? "s" : ""}`,
     unread: "Non lue",

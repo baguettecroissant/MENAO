@@ -2,6 +2,7 @@ import {
   chantierStepIndex,
   clientChantierAction,
   isChantierFinished,
+  reviewInvited,
   type ChantierStatus,
 } from "@menao/core";
 import type { Database } from "@menao/db";
@@ -11,6 +12,7 @@ import Link from "next/link";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { chantierTag, nextIntervention } from "@/lib/chantier/view";
+import { keepHyphens } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
 import { ChantierActionBlock } from "./chantier-action";
 import { ChantierCover, PersonCard } from "./chantier-parts";
@@ -74,7 +76,7 @@ export function ChantierCard({
             href={hrefOf(c)}
             className="rounded-sm hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            {c.title}
+            {keepHyphens(c.title)}
           </Link>
         </h3>
         {addressOf(c) && (
@@ -126,9 +128,12 @@ export function ChantierCard({
 export function FinishedChantierCard({
   c,
   photoUrl,
+  reviewed = true,
 }: {
   c: ClientChantier;
   photoUrl: string | null;
+  /** Avis déjà laissé : sinon « Noter {artisan} » une fois le chantier clôturé (ADR 0439). */
+  reviewed?: boolean;
 }) {
   const status = c.status as ChantierStatus;
   return (
@@ -145,7 +150,7 @@ export function FinishedChantierCard({
             href={hrefOf(c)}
             className="rounded-sm hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            {c.title}
+            {keepHyphens(c.title)}
           </Link>
         </h3>
         {addressOf(c) && (
@@ -160,6 +165,14 @@ export function FinishedChantierCard({
         {isChantierFinished(status) && status !== "cloture" && (
           <TextLink href={`/recherche/${c.project_id}/artisans` as Route} className="text-xs">
             {t.chooseAnother}
+          </TextLink>
+        )}
+        {reviewInvited(status, reviewed) && (
+          <TextLink
+            href={`/mon-espace/chantiers/${c.chantier_id}/avis` as Route}
+            className="text-xs font-semibold"
+          >
+            {fr.chantier.reviewInvite.cta(c.artisan_name)}
           </TextLink>
         )}
         {status === "cloture" && (

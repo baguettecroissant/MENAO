@@ -70,7 +70,7 @@ test("salle de bains : plombier et carreleur contactés en un seul envoi", async
   ).toBeVisible();
   await page.getByRole("link", { name: "Suivre ma demande depuis mon espace" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
-  await expect(page.getByText(/Réponse attendue sous/)).toHaveCount(2);
+  await expect(page.getByText(/Réponse attendue d'ici/)).toHaveCount(2);
   await expect(page.getByText(/^Un des métiers de votre chantier : /)).toBeVisible();
 
   // La carreleuse voit les autres métiers prévus, sans les coordonnées des autres artisans.
