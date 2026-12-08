@@ -48,7 +48,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await nav.getByRole("link", { name: "Accueil" }).click();
   await expect(
     page
-      .getByRole("region", { name: "Rendez-vous aujourd'hui" })
+      .getByRole("list", { name: "Rendez-vous aujourd'hui" })
       .getByText("ELEC PROSPECT EXEMPLE"),
   ).toBeVisible();
 
