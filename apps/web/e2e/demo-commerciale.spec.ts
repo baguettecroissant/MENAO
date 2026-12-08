@@ -48,7 +48,9 @@ test("démo commerciale : lien secret, données fictives, rien d'envoyé", async
 
   // Résultats fictifs, puis la démo de l'espace artisan.
   await page.goto("/commercial/resultats");
-  await expect(page.getByText("440,00 €").first()).toBeVisible();
+  // Gains centrés sur l'argent (lot 106, ADR 0453) : le mois en grand.
+  await expect(page.getByRole("heading", { name: "Gains", exact: true })).toBeVisible();
+  await expect(page.getByText("680 €", { exact: true }).first()).toBeVisible();
   // Gains du mois et primes à venir (ADR 0397).
   await expect(page.getByText("jusqu'à 660 €").filter({ visible: true })).toBeVisible();
   await page.goto("/commercial/resultats/a-venir");
