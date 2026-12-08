@@ -225,8 +225,11 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // Le particulier voit son chantier (rendez-vous, agenda) et les coordonnées de l'artisan.
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
+  // Demandes sous leur onglet seulement (lot 107, ADR 0455).
+  await page.getByRole("tab", { name: /^Demandes/ }).click();
   await expect(page.getByText("Acceptée").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "plombier-nice@example.test" })).toBeVisible();
+  await page.getByRole("tab", { name: /^En cours/ }).click();
   // Carte du chantier (lot 96, ADR 0435) : « Prochain passage » ; le rendez-vous détaillé et
   // « Ajouter à mon agenda » sont sur la fiche du chantier.
   await expect(page.getByText(/^Prochain passage .+ · 16h30$/)).toBeVisible();
@@ -479,6 +482,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await capture(page, "client-mes-chantiers");
 
   // Demande restée sans réponse (F-11) : le client l'annule, avec un motif ; Inès est prévenue.
+  // Demandes sous leur onglet (lot 107, ADR 0455).
+  await page.getByRole("tab", { name: /^Demandes/ }).click();
   await page.getByRole("button", { name: "Annuler ma demande à Inès" }).click();
   const cancelRequest = page.getByRole("dialog", { name: "Annuler votre demande ?" });
   await cancelRequest.getByRole("button", { name: "Annuler ma demande" }).click();
