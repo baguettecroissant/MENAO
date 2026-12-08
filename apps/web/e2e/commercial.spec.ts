@@ -43,7 +43,11 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
     "yes",
   );
   const manifest = await (await page.request.get("/commercial.webmanifest")).json();
-  expect(manifest).toMatchObject({ start_url: "/commercial", display: "standalone", scope: "/" });
+  expect(manifest).toMatchObject({
+    start_url: "/commercial/journee",
+    display: "standalone",
+    scope: "/",
+  });
 
   // Guide terrain : liste des rubriques, puis une rubrique.
   await page
