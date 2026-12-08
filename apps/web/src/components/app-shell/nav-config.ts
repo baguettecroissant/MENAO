@@ -401,10 +401,20 @@ export const NAV: Record<Space, readonly NavSection[]> = {
   commercial: [{ items: COMMERCIAL_TABS }],
 };
 
-/** Bas du menu du particulier (ADR 0435) : aide et application. */
+/** L'application est publiée dès qu'un lien de magasin est configuré (même règle que l'accueil). */
+const APP_PUBLISHED = Boolean(
+  process.env.NEXT_PUBLIC_APP_STORE_URL || process.env.NEXT_PUBLIC_PLAY_STORE_URL,
+);
+
+/**
+ * Bas du menu du particulier (ADR 0435) : aide, et l'application seulement une fois publiée
+ * (lot 107) : avant, la rubrique ne menait qu'à « Bientôt ».
+ */
 export const CLIENT_FOOTER_LINKS: readonly NavItem[] = [
   { href: "/mon-espace/aide", label: fr.clientSpace.nav.help, icon: CircleHelp },
-  { href: "/mon-espace/application", label: fr.clientSpace.nav.app, icon: Smartphone },
+  ...(APP_PUBLISHED
+    ? [{ href: "/mon-espace/application", label: fr.clientSpace.nav.app, icon: Smartphone }]
+    : []),
 ];
 
 /** Liens du menu du compte (en plus de la déconnexion). */

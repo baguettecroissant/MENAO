@@ -3501,8 +3501,9 @@ export const fr = {
       project: "Votre demande",
       expiredTitle: "Ce lien n'est plus valable",
       expired:
-        "Il a peut-être déjà servi, ou il date de plus de 7 jours. Si vous avez déjà envoyé votre demande, retrouvez-la dans votre espace MENAO ; sinon, faites une nouvelle demande en quelques minutes.",
-      newRequest: "Faire une demande",
+        "Il a peut-être déjà servi, ou il date de plus de 7 jours. Si vous avez déjà envoyé votre demande, retrouvez-la dans votre espace MENAO ; sinon, démarrez un chantier en quelques minutes.",
+      // Un seul nom pour démarrer : « Démarrer un chantier » (lot 107).
+      newRequest: "Démarrer un chantier",
       signIn: "Me connecter",
     },
     rehire: (name: string) =>
@@ -4649,6 +4650,21 @@ export const fr = {
       paid: "Déjà payé",
       remaining: "Restant à payer",
       noSchedule: "L'échéancier de paiement apparaîtra avec le devis signé.",
+      /** Échéancier daté du particulier (lot 107) : chaque tranche, payée ou à venir. */
+      tranche: {
+        signature: "Acompte à la signature",
+        demarrage: "Paiement au démarrage",
+        reception: "Solde à la réception",
+      },
+      paidOn: (date: string) => `Payé le ${date}`,
+      paidUndated: "Payé",
+      due: {
+        signature: "À payer à la signature du devis",
+        demarrage: "À payer au démarrage des travaux",
+        reception: "À payer après la signature du PV",
+      },
+      dueStart: (date: string) => `À payer au démarrage, prévu le ${date}`,
+      totalTtc: (amount: string) => `${amount} TTC`,
     },
     action: {
       signTitle: "Votre devis est prêt",
@@ -4880,7 +4896,6 @@ export const fr = {
   },
   clientApp: {
     home: "MENAO, mes chantiers",
-    search: "Décrivez votre besoin de travaux…",
     searchLabel: "Démarrer un chantier : décrivez votre besoin",
     account: "Mon compte",
     chantiers: "Mes chantiers",
@@ -4903,7 +4918,6 @@ export const fr = {
       app: "Application MENAO",
     },
     top: {
-      searchLabel: "Décrivez votre besoin de travaux",
       start: "Démarrer un chantier",
       startShort: "Démarrer",
     },
@@ -4954,38 +4968,36 @@ export const fr = {
     todoCount: (n: number) =>
       n === 1 ? "Une chose à faire aujourd'hui." : `${n} choses à faire aujourd'hui.`,
     upToDate: "Tout est à jour : votre artisan avance.",
-    /** Pastille du bandeau selon la lumière du logo (lot 97, `clientHeroMood`). */
-    heroMood: {
-      active: (n: number) => (n === 1 ? "1 chantier en cours" : `${n} chantiers en cours`),
-      urgent: "Demande urgente envoyée",
-      finished: "Chantier terminé",
-    },
+    /** « À faire » en lignes compactes, l'argent d'abord (lot 107) : quoi faire, et pour qui. */
     todoHeadline: {
-      signer_devis: (artisan: string) => `${artisan} vous a envoyé son devis`,
-      payer_acompte: () => "Acompte à régler pour démarrer",
-      payer_demarrage: () => "Paiement au démarrage des travaux",
-      valider_reception: (artisan: string) => `${artisan} a terminé les travaux`,
-      confirmer_levee: (artisan: string) => `${artisan} a levé les réserves`,
-      payer_solde: () => "Solde à régler",
-      donner_avis: (artisan: string) => `Comment s'est passé votre chantier avec ${artisan} ?`,
+      signer_devis: (artisan: string) => `Signer le devis de ${artisan}`,
+      payer_acompte: (artisan: string) => `Payer l'acompte de ${artisan}`,
+      payer_demarrage: (artisan: string) => `Payer le démarrage des travaux de ${artisan}`,
+      valider_reception: (artisan: string) => `Réceptionner les travaux de ${artisan}`,
+      confirmer_levee: (artisan: string) => `Confirmer la levée des réserves de ${artisan}`,
+      payer_solde: (artisan: string) => `Payer le solde à ${artisan}`,
+      donner_avis: (artisan: string) => `Donner votre avis sur ${artisan}`,
     },
     todoAction: {
       signer_devis: "Lire et signer",
-      payer_acompte: "Payer l'acompte",
+      payer_acompte: "Payer",
       payer_demarrage: "Payer",
-      valider_reception: "Réceptionner",
-      confirmer_levee: "Confirmer",
-      payer_solde: "Payer le solde",
-      donner_avis: "Donner mon avis",
+      valider_reception: "Voir",
+      confirmer_levee: "Voir",
+      payer_solde: "Payer",
+      donner_avis: "Noter",
     },
+    /** Action courte sur téléphone, quand elle diffère (lot 107). */
+    todoActionShort: { signer_devis: "Lire" } as Partial<Record<string, string>>,
+    todoTitle: "À faire",
+    finishedOn: (date: string) => `terminés le ${date}`,
     figures: {
       label: "Vos chantiers en chiffres",
-      active: "Chantiers en cours",
-      toDo: "À faire",
       next: "Prochain passage",
       today: "Aujourd'hui",
       tomorrow: "Demain",
       paid: "Déjà payé",
+      paidHint: "à vos artisans",
     },
     filters: {
       label: "Afficher",
@@ -5013,10 +5025,6 @@ export const fr = {
       signBefore: (date: string) => `à signer avant le ${date}`,
     },
     pending: "Demandes en attente",
-    // Au-delà de trois choses à faire (ADR 0439) : la liste se déplie.
-    moreTodos: (n: number) =>
-      n === 1 ? "Voir 1 autre chose à faire" : `Voir ${n} autres choses à faire`,
-    fewerTodos: "Voir moins",
     artisans: {
       title: "Mes artisans",
       intro:
@@ -5024,6 +5032,7 @@ export const fr = {
       verified: "Vérifié",
       rehire: "Redemander un devis",
       write: (name: string) => `Écrire à ${name}`,
+      chantier: "Chantier",
       rated: (n: number) => `Votre note : ${n} / 5`,
       state: {
         0: "devis en cours",
@@ -5211,12 +5220,8 @@ export const fr = {
   },
   clientDocuments: {
     title: "Mes documents",
-    subtitle: "Devis signés, factures et procès-verbaux de vos chantiers.",
-    empty: "Vos documents (devis signés, factures, PV de réception) apparaîtront ici.",
-    figuresLabel: "Vos documents en chiffres",
-    figQuotes: "Devis signés",
-    figInvoices: "Factures",
-    figReceptions: "PV de réception",
+    subtitle: "Devis, factures et procès-verbaux de vos chantiers.",
+    empty: "Vos documents (devis, factures, PV de réception) apparaîtront ici.",
   },
   notificationCenter: {
     title: "Notifications",
@@ -5240,13 +5245,16 @@ export const fr = {
     bell: (n: number) =>
       n === 0 ? "Notifications" : `Notifications : ${n} non lue${n > 1 ? "s" : ""}`,
     unread: "Non lue",
-    prefsTitle: "Préférences d'e-mails",
+    count: (n: number) => `${n} notifications`,
+    prefsTitle: "Mes e-mails",
     prefsIntro:
-      "Les e-mails importants (devis, paiements, réception, litiges, avis reçus) sont toujours envoyés. Les autres peuvent être désactivés ; ils restent visibles ici.",
+      "Devis, paiements, réception, litiges et avis reçus sont toujours envoyés. Le reste peut être désactivé ; tout reste visible ici.",
     activite: "Activité du chantier : nouvelles photos et nouveaux messages",
     rappels:
       "Rappels : rendez-vous de la veille, acompte à régler, avis à laisser, levée des réserves à confirmer, planning à mettre à jour",
-    save: "Enregistrer mes préférences",
+    /** Actualités, dans le même formulaire que les e-mails de suivi (lot 107). */
+    news: "Actualités et conseils de MENAO",
+    save: "Enregistrer",
     saved: "Préférences enregistrées.",
     /** Récapitulatifs de l'artisan (F-234, ADR 0432) : patron et chefs d'équipe. */
     // Lot A (ADR 0446) : le consentement aux actualités rejoint les autres choix d'e-mails.
@@ -5361,7 +5369,8 @@ export const fr = {
     seeProfile: (artisan: string) => `Voir la fiche de ${artisan}`,
   },
   clientQuote: {
-    back: "Mon espace",
+    // Un seul nom pour la page d'accueil du particulier : « Accueil » (lot 107).
+    back: "Accueil",
     title: (artisan: string) => `Devis de ${artisan}`,
     titleFallback: "Votre devis",
     statuses: {

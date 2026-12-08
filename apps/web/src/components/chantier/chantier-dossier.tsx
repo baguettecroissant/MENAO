@@ -1,6 +1,8 @@
-import { FileText } from "lucide-react";
+import type { ScheduleTrancheStatus } from "@menao/core";
+import { Check, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import { formatDayMonth } from "@/lib/format";
 
 const t = fr.chantier.dossier;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -135,6 +137,77 @@ export function PaymentSchedule({
       ) : (
         <p className="text-sm text-muted-foreground">{t.noSchedule}</p>
       )}
+    </section>
+  );
+}
+
+/**
+ * Échéancier daté du particulier (lot 107) : chaque tranche du devis signé, avec sa part, son
+ * montant et la date du paiement, ou ce qui le déclenche (date de démarrage prévue si connue).
+ */
+export function DatedPaymentSchedule({
+  tranches,
+  totalTtcCents,
+  startAt,
+}: {
+  tranches: readonly ScheduleTrancheStatus[];
+  totalTtcCents: number | null;
+  startAt: string | null;
+}) {
+  return (
+    <section aria-labelledby="schedule-title" className={card}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="schedule-title" className="text-[1.0625rem] font-medium">
+          {t.schedule}
+        </h2>
+        {totalTtcCents !== null && (
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {t.totalTtc(euros.format(totalTtcCents / 100))}
+          </span>
+        )}
+      </div>
+      <ol className="flex flex-col">
+        {tranches.map((tr, i) => {
+          const paid = tr.paidAt !== null;
+          const state = tr.paidAt
+            ? t.paidOn(formatDayMonth(tr.paidAt))
+            : paid
+              ? t.paidUndated
+              : tr.trigger === "demarrage" && startAt
+                ? t.dueStart(formatDayMonth(startAt))
+                : t.due[tr.trigger];
+          return (
+            <li
+              key={tr.trigger}
+              className={`flex items-center gap-3 py-3 ${i > 0 ? "border-t border-border" : "pt-0"}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
+                  paid
+                    ? "bg-success text-white"
+                    : "border-[1.5px] border-dashed border-border-strong"
+                }`}
+              >
+                {paid && <Check className="size-4" />}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <b className="text-sm font-semibold">
+                  {t.tranche[tr.trigger]} · {tr.percent}&nbsp;%
+                </b>
+                <span
+                  className={`text-[0.8125rem] ${paid ? "font-semibold text-success" : "text-muted-foreground"}`}
+                >
+                  {state}
+                </span>
+              </span>
+              <b className="text-sm font-semibold whitespace-nowrap tabular-nums">
+                {euros.format(tr.amountCents / 100)}
+              </b>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

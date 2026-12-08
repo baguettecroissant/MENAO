@@ -5,7 +5,7 @@ import { clientPageSession } from "@/lib/client/session";
 import { loadHomeView } from "@/lib/client/views";
 import { Seed } from "@/lib/query/seed";
 
-export const metadata: Metadata = { title: `${fr.myChantiers.title} — MENAO` };
+export const metadata: Metadata = { title: `${fr.clientSpace.nav.home} — MENAO` };
 
 /**
  * « Mes chantiers » (F-12). Affiché par le navigateur (`HomeScreen`, ADR 0417) : la page vérifie

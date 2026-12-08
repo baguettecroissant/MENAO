@@ -14,6 +14,8 @@ export type ClientHomeFigureRow = {
   appointment_at: string | null;
   start_at: string | null;
   artisan_name: string;
+  /** Titre du chantier, sous le prochain passage (lot 107) ; absent des anciennes lignes. */
+  title?: string;
   deposit_cents: number | null;
   deposit_status: PaymentStatus | null;
   balance_cents: number | null;
@@ -29,7 +31,7 @@ export type ClientHomeFigures = {
   /** Devis envoyés qui attendent la signature du particulier. */
   toSign: number;
   /** Prochaine visite ou prochain démarrage à venir, sur un chantier en cours. */
-  next: { kind: AgendaKind; at: string; artisan: string } | null;
+  next: { kind: AgendaKind; at: string; artisan: string; title: string | null } | null;
   /** Acomptes, paiements au démarrage et soldes payés, en centimes entiers (règle 5), versés
    * directement aux artisans. */
   paidCents: number;
@@ -50,6 +52,7 @@ export function clientHomeFigures(
       appointmentAt: r.appointment_at,
       startAt: r.start_at,
       artisan: r.artisan_name,
+      title: r.title ?? null,
     })),
     now,
     1,
@@ -57,7 +60,9 @@ export function clientHomeFigures(
   return {
     active: active.length,
     toSign: rows.filter((r) => r.status === "devis_envoye" && r.quote_status === "envoye").length,
-    next: first ? { kind: first.kind, at: first.at, artisan: first.row.artisan } : null,
+    next: first
+      ? { kind: first.kind, at: first.at, artisan: first.row.artisan, title: first.row.title }
+      : null,
     paidCents: rows.reduce(
       (sum, r) =>
         sum +

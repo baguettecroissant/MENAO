@@ -61,6 +61,14 @@ export const CLIENT_HOME_BLUE = {
 /** Carte « à faire » en tête de l'accueil. */
 export const CLIENT_TODO_COLORS = { from: "#fff7e0", border: "#f5d98a", icon: "#f59e0b" } as const;
 
+/** Lignes « À faire » du site (lot 107) : argent, signature, réception, avis. */
+export const CLIENT_TODO_TONES = {
+  argent: { fg: "#3451d1", bg: "#e4eafd" },
+  signature: { fg: "#b45309", bg: "#fef3c7" },
+  reception: { fg: "#0f5132", bg: "#e8f4ee" },
+  avis: { fg: "#7c3aed", bg: "#f3efff" },
+} as const;
+
 /** Mon logement : violet, et fenêtres éclairées de l'illustration. */
 export const LOGEMENT_COLORS = { fg: "#6d28d9", bar: "#7c3aed", light: "#ffd66b" } as const;
 

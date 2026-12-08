@@ -17,19 +17,19 @@ const chantier = (id: string, status: ChantierStatus, more: Record<string, unkno
 });
 
 describe("accueil du client connecté : ce qui l'attend (ADR 0082)", () => {
-  it("reprend l'action attendue de « Mes chantiers » : devis à signer, acompte, solde", () => {
+  it("reprend l'action attendue de « Mes chantiers » : l'argent d'abord, puis le devis (lot 107)", () => {
     const todos = clientTodos([
       chantier("a", "devis_envoye", { quoteStatus: "envoye" }),
       chantier("b", "devis_signe"),
       chantier("c", "receptionne"),
     ]);
     expect(todos.map((t) => [t.kind, t.row.id])).toEqual([
-      ["signer_devis", "a"],
       ["payer_acompte", "b"],
       ["payer_solde", "c"],
+      ["signer_devis", "a"],
     ]);
-    expect(todos[1]).toMatchObject({ quoteId: "q-b", amountCents: 30000 });
-    expect(todos[2]).toMatchObject({ quoteId: "q-c", amountCents: 70000 });
+    expect(todos[0]).toMatchObject({ quoteId: "q-b", amountCents: 30000 });
+    expect(todos[1]).toMatchObject({ quoteId: "q-c", amountCents: 70000 });
   });
 
   it("ajoute la fin de chantier : réception à valider, levée des réserves signalée, avis", () => {
@@ -61,14 +61,14 @@ describe("accueil du client connecté : ce qui l'attend (ADR 0082)", () => {
     ).toEqual([]);
   });
 
-  it("dans l'ordre du parcours, l'avis en dernier ; l'ordre des chantiers est gardé pour un même type", () => {
+  it("les paiements d'abord, l'avis en dernier ; l'ordre des chantiers est gardé pour un même type", () => {
     expect(CLIENT_TODO_KINDS).toEqual([
-      "signer_devis",
       "payer_acompte",
       "payer_demarrage",
+      "payer_solde",
+      "signer_devis",
       "valider_reception",
       "confirmer_levee",
-      "payer_solde",
       "donner_avis",
     ]);
     const todos = clientTodos([
@@ -78,7 +78,7 @@ describe("accueil du client connecté : ce qui l'attend (ADR 0082)", () => {
       chantier("s", "cloture"),
       chantier("t", "devis_envoye", { quoteStatus: "envoye" }),
     ]);
-    expect(todos.map((t) => t.row.id)).toEqual(["r", "t", "q", "p", "s"]);
+    expect(todos.map((t) => t.row.id)).toEqual(["q", "r", "t", "p", "s"]);
   });
 });
 

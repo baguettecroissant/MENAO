@@ -65,6 +65,7 @@ describe("clientHomeFigures (accueil du particulier, lot 6)", () => {
       kind: "visite",
       at: "2026-11-10T08:00:00Z",
       artisan: "Atelier Durand",
+      title: null,
     });
   });
 
@@ -77,6 +78,7 @@ describe("clientHomeFigures (accueil du particulier, lot 6)", () => {
       kind: "demarrage",
       at: "2026-11-09T07:00:00Z",
       artisan: "Atelier B",
+      title: null,
     });
   });
 

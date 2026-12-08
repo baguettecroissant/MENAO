@@ -183,6 +183,10 @@ export function ReceptionForm({
           <form action={formAction} noValidate className="flex flex-col gap-4">
             {state.error && <Alert tone="error">{state.error}</Alert>}
             <input type="hidden" name="reserves" value={withReserves ? reserves : ""} />
+            {/* TODO(legal): quatre cases à cocher avant de signer le PV (check-up particulier, lot
+                107). Lesquelles sont exigées par la loi ou par le prestataire de signature, et
+                lesquelles pourraient être regroupées en une seule attestation ? À trancher par
+                l'avocat ; rien n'est retiré d'ici là. */}
             <div className="flex flex-col gap-3">
               {items.map((item) => {
                 const error = errors[item.name]?.[0];

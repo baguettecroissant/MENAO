@@ -57,7 +57,7 @@ export function ReviewScreen({ params }: ScreenProps) {
   if (view.kind === "absent") notFound();
 
   return (
-    <main className="bg-background">
+    <main>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
           href={chantierHref}

@@ -15,7 +15,6 @@ import { EmptyState } from "@/components/empty-state";
 import { Conversation } from "@/components/messages/conversation";
 import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
 import { PageLoading } from "@/components/page-loading";
-import { MoneyFigures } from "@/components/pro/money-figures";
 import { sheetCard } from "@/components/pro/sheet";
 import { NeedForm } from "@/components/project/need-form";
 import { NeedFormFromQuery } from "@/components/project/need-form-from-query";
@@ -174,10 +173,10 @@ export function DocumentsScreen() {
   const sections = data.sections
     .map((s) => ({ ...s, documents: s.documents.filter(keep) }))
     .filter((s) => s.documents.length > 0);
-  // Refonte « Nette » (ADR 0256) : grand titre, chiffres, une carte par chantier ; lot 96
-  // (F-237) : filtres par type et couleur du métier de chaque chantier.
+  // Refonte « Nette » (ADR 0256) : grand titre, une carte par chantier ; lot 96 (F-237) : filtres
+  // par type et couleur du métier de chaque chantier.
   return (
-    <main className="bg-background">
+    <main>
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-2">
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
@@ -185,17 +184,7 @@ export function DocumentsScreen() {
           </h1>
           <p className="text-[0.9375rem] text-label sm:text-base">{t.subtitle}</p>
         </div>
-        {data.sections.length > 0 && (
-          <MoneyFigures
-            label={t.figuresLabel}
-            dense
-            cells={[
-              { label: t.figQuotes, value: String(data.signedQuotes) },
-              { label: t.figInvoices, value: String(data.invoices) },
-              { label: t.figReceptions, value: String(data.receptions) },
-            ]}
-          />
-        )}
+        {/* Lot 107 : plus de compteurs au-dessus, les filtres portent déjà le nombre de chaque type. */}
         {data.sections.length > 0 && (
           <div role="group" aria-label={f.filtersLabel} className="flex flex-wrap gap-2">
             {DOC_FILTERS.map((k) => (
