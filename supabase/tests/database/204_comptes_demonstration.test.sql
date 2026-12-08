@@ -15,10 +15,10 @@ insert into public.artisans (id, user_id, status, siret, raison_sociale, forme_j
   masque_public)
 values
   ('c2041000-0000-4000-8000-000000000001', 'c2040000-0000-4000-8000-000000000001', 'valide',
-   '00000020400001', 'ARTISAN DEMO', '5710', '1 RUE DE LA PAIX', '06000', 'NICE', 'communes', true,
+   '00000020400008', 'ARTISAN DEMO', '5710', '1 RUE DE LA PAIX', '06000', 'NICE', 'communes', true,
    'acct_demo_204', true, true),
   ('c2041000-0000-4000-8000-000000000002', 'c2040000-0000-4000-8000-000000000002', 'valide',
-   '00000020400002', 'ARTISAN MASQUE', '5710', '2 RUE DE LA PAIX', '06000', 'NICE', 'communes', true,
+   '00000020400016', 'ARTISAN MASQUE', '5710', '2 RUE DE LA PAIX', '06000', 'NICE', 'communes', true,
    'acct_reel_204', true, true);
 insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, stripe_subscription_id, status, trial_end)
 values
