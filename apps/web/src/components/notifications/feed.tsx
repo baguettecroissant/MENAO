@@ -1,6 +1,6 @@
 "use client";
 
-import { notificationGroups } from "@menao/core";
+import { collapseSameLink, notificationGroups } from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -47,7 +47,7 @@ export function NotificationFeed({
     });
   };
 
-  const row = (item: CenterItem) => (
+  const row = (item: CenterItem & { count: number }) => (
     <li key={item.id}>
       <Link
         href={item.href as Route}
@@ -63,6 +63,12 @@ export function NotificationFeed({
           <span className={`text-[0.9375rem] ${item.unread ? "font-bold" : "font-semibold"}`}>
             {item.title}
             {item.unread && <span className="sr-only"> ({t.unread})</span>}
+            {/* Même page, plusieurs notifications (lot 107) : une ligne, avec leur nombre. */}
+            {item.count > 1 && (
+              <span className="ml-2 inline-flex rounded-full bg-background px-2 py-0.5 align-middle text-xs font-semibold text-label">
+                {t.count(item.count)}
+              </span>
+            )}
           </span>
           <span className="text-sm text-muted-foreground">{item.preview}</span>
         </span>
@@ -83,7 +89,7 @@ export function NotificationFeed({
           {title}
         </h2>
         <ul className="flex flex-col divide-y divide-border border-t border-border">
-          {list.map(row)}
+          {collapseSameLink(list).map(row)}
         </ul>
       </section>
     );

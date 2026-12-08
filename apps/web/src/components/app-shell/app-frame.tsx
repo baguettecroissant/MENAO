@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 import type { Route } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -147,10 +146,12 @@ export function AppFrame({
         />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Voile bleu et crème en haut des écrans (F-250) ; espace particulier aussi depuis le lot 107,
+          sous sa barre du haut, transparente sur ordinateur. */}
+      <div className={`flex min-w-0 flex-1 flex-col ${space === "client" ? "bg-voile-pro" : ""}`}>
         {topBanner}
         <header
-          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : ""}`}
+          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : space === "client" ? "lg:static lg:border-transparent lg:bg-transparent lg:backdrop-blur-none" : ""}`}
         >
           <button
             type="button"
@@ -189,38 +190,23 @@ export function AppFrame({
                   <PanelLeftClose aria-hidden="true" className="size-5" />
                 )}
               </button>
-              <span aria-hidden="true" className="hidden h-6 w-px bg-border lg:block" />
-              <p className="hidden min-w-0 items-center gap-2 text-sm font-medium lg:flex">
-                {CurrentIcon && <CurrentIcon aria-hidden="true" className="size-4 text-primary" />}
-                <span className="truncate">{current?.label ?? t.spaces[space]}</span>
-              </p>
+              {/* Particulier (lot 107) : pas de rubrique, le titre de la page la porte déjà. */}
+              {space !== "client" && (
+                <>
+                  <span aria-hidden="true" className="hidden h-6 w-px bg-border lg:block" />
+                  <p className="hidden min-w-0 items-center gap-2 text-sm font-medium lg:flex">
+                    {CurrentIcon && (
+                      <CurrentIcon aria-hidden="true" className="size-4 text-primary" />
+                    )}
+                    <span className="truncate">{current?.label ?? t.spaces[space]}</span>
+                  </p>
+                </>
+              )}
             </>
           )}
 
-          {space === "client" && (
-            // Espace vivant (ADR 0435) : la recherche démarre une demande avec le texte saisi.
-            <Form
-              action="/mon-espace/nouvelle-demande"
-              role="search"
-              className="relative mx-auto hidden w-full max-w-md md:block"
-            >
-              <label htmlFor="client-besoin" className="sr-only">
-                {fr.clientSpace.top.searchLabel}
-              </label>
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-label"
-              />
-              <input
-                id="client-besoin"
-                type="search"
-                name="q"
-                maxLength={500}
-                placeholder={fr.clientApp.search}
-                className="min-h-11 w-full rounded-pill border border-border bg-background pr-4 pl-11 text-sm text-foreground placeholder:text-label hover:border-primary/40 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-              />
-            </Form>
-          )}
+          {/* Particulier (lot 107) : plus de recherche en haut, une seule façon de démarrer un
+              chantier, le bouton « Démarrer un chantier » ci-dessous. */}
           {space === "admin" && (
             // Recherche globale du back-office (ADR 0047) : personnes, artisans, devis, factures.
             <form
@@ -310,7 +296,7 @@ export function AppFrame({
         <div
           id="contenu"
           tabIndex={-1}
-          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : ""} ${sidebarTools && space !== "commercial" ? "bg-voile-pro" : ""}`}
+          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : ""} ${space === "pro" || space === "exemples" ? "bg-voile-pro" : ""}`}
         >
           {children}
         </div>

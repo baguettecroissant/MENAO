@@ -7,6 +7,7 @@ import {
   canReview,
   requestsAwaitingAnswer,
   reviewStars,
+  scheduleStatus,
   type ChantierStatus,
   type PaymentStatus,
 } from "@menao/core";
@@ -348,9 +349,6 @@ export async function loadDocumentsView({ supabase }: Session) {
       supabase,
       sections.map((section) => section.projectId),
     ),
-    signedQuotes: (quotes ?? []).filter((q) => q.status === "signe").length,
-    invoices: (invoices ?? []).length,
-    receptions: (receptions ?? []).length,
   };
 }
 
@@ -474,6 +472,24 @@ async function clientChantier(supabase: Client, id: string) {
   return data?.[0] ?? null;
 }
 
+/** Tranches du devis signé et date de chaque paiement reçu (vide avant la signature). */
+function scheduleOf(
+  quote: { id: string; status: string; payment_schedule: unknown } | null,
+  payments: readonly { quote_id: string; kind: string; status: string; paid_at: string | null }[],
+) {
+  if (quote?.status !== "signe") return [];
+  return scheduleStatus(
+    (quote.payment_schedule ?? []) as {
+      trigger: string;
+      percent?: number;
+      amount_cents?: number;
+    }[],
+    payments
+      .filter((p) => p.quote_id === quote.id)
+      .map((p) => ({ kind: p.kind, status: p.status, paidAt: p.paid_at })),
+  );
+}
+
 /** Vue d'un chantier (F-12) : suivi et dossier, rien pour les autres comptes. */
 export async function loadChantierView({ supabase }: Session, id: string) {
   const c = await clientChantier(supabase, id);
@@ -495,13 +511,16 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     supabase
       .from("quotes")
       .select(
-        "id, status, numero, sent_at, signed_at, total_ttc_cents, decennale:document->issuer->decennale",
+        "id, status, numero, sent_at, signed_at, total_ttc_cents, payment_schedule, decennale:document->issuer->decennale",
       )
       .eq("chantier_id", id)
       .neq("status", "brouillon")
       .order("version", { ascending: false })
       .limit(1),
-    supabase.from("payments").select("quote_id, status, amount_cents").eq("chantier_id", id),
+    supabase
+      .from("payments")
+      .select("quote_id, kind, status, amount_cents, paid_at")
+      .eq("chantier_id", id),
     supabase
       .from("invoices")
       .select("id, numero, kind, issued_on")
@@ -544,6 +563,8 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     photoUrls: record(photos),
     quote: quotes?.[0] ?? null,
     payments: payments ?? [],
+    // Échéancier daté (lot 107), même calcul que la fiche de l'artisan (scheduleStatus).
+    schedule: scheduleOf(quotes?.[0] ?? null, payments ?? []),
     invoices: invoices ?? [],
     reception: reception ?? null,
     reviewed: review !== null,

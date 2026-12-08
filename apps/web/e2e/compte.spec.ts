@@ -70,10 +70,13 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
     }),
   ).toHaveAttribute("href", "/notifications#emails");
   await page.goto("/notifications");
-  const news = page.getByRole("region", { name: "Actualités de MENAO" });
-  await news.getByLabel("Recevoir par e-mail les actualités et conseils de MENAO").check();
-  await news.getByRole("button", { name: "Enregistrer mes choix" }).click();
-  await expect(news.getByText("C'est noté : vous recevrez les actualités de MENAO.")).toBeVisible();
+  // Lot 107 : actualités dans le même formulaire que les e-mails de suivi, un seul bouton.
+  const emails = page.getByRole("region", { name: "Mes e-mails" });
+  await emails.getByLabel("Actualités et conseils de MENAO").check();
+  await emails.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(emails.getByText("Préférences enregistrées.")).toBeVisible();
+  await page.reload();
+  await expect(emails.getByLabel("Actualités et conseils de MENAO")).toBeChecked();
   await page.goto("/compte");
 
   // Mot de passe : l'actuel est vérifié.

@@ -283,7 +283,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(page.getByText("Une chose à faire aujourd'hui.")).toBeVisible();
   await expect(page.getByText(/^Devis reçu le /)).toBeVisible();
   await page
-    .getByRole("region", { name: "À faire maintenant" })
+    .getByRole("region", { name: "À faire", exact: true })
     .getByRole("link", { name: /^Signer le devis, / })
     .click();
   await expect(page).toHaveURL(new RegExp(`/mon-espace/devis/${UUID}$`));
@@ -333,11 +333,11 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // « À faire maintenant » (ADR 0132) : le devis à signer, avec son montant.
   await expect(
     page
-      .getByRole("region", { name: "À faire maintenant" })
+      .getByRole("region", { name: "À faire", exact: true })
       .getByRole("link", { name: /^Signer le devis, / }),
   ).toBeVisible();
   await page
-    .getByRole("region", { name: "À faire maintenant" })
+    .getByRole("region", { name: "À faire", exact: true })
     .getByRole("link", { name: /^Signer le devis, / })
     .click();
   await expect(page.getByText(/N° DEVIS-\d{4}-0001-v2/)).toBeVisible();
@@ -545,6 +545,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const schedule = page.getByRole("region", { name: "Échéancier de paiement" });
   await expect(schedule.getByText(/27,55\s€/)).toBeVisible();
   await expect(schedule.getByText(/64,30\s€/)).toBeVisible();
+  // Échéancier daté (lot 107) : acompte payé à sa date, solde après le PV.
+  await expect(schedule.getByText(/^Payé le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
+  await expect(schedule.getByText("À payer après la signature du PV")).toBeVisible();
   await capture(page, "client-chantier-dossier");
 
   // Réception avec réserves (F-25, F-26) : « Tout est conforme ? » (solde), puis réserves saisies,
@@ -680,8 +683,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   expect(balancePdf.status()).toBe(200);
   expect(balancePdf.headers()["content-disposition"]).toMatch(/FAC-\d{4}-0002\.pdf/);
   const paidSchedule = page.getByRole("region", { name: "Échéancier de paiement" });
-  await expect(paidSchedule.getByText(/91,85\s€/)).toBeVisible();
-  await expect(paidSchedule.getByText(/0,00\s€/)).toBeVisible();
+  await expect(paidSchedule.getByText(/91,85\s€ TTC/)).toBeVisible();
+  await expect(paidSchedule.getByText(/^Payé le /)).toHaveCount(2);
   // Garanties après la réception (ADR 0041) : échéances calculées, assureur décennal du devis.
   const guarantees = page.getByRole("region", { name: "Vos garanties après la réception" });
   const nextYear = new Date().getFullYear() + 1;
@@ -913,7 +916,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const solde = page.getByRole("link", { name: /Votre chantier est terminé/ });
   await expect(solde).toHaveAttribute("href", `/mon-espace/chantiers/${chantierId}/avis`);
   await page.getByLabel(/Activité du chantier/).uncheck();
-  await page.getByRole("button", { name: "Enregistrer mes préférences" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Préférences enregistrées.")).toBeVisible();
   await capture(page, "client-notifications");
   await page.reload();

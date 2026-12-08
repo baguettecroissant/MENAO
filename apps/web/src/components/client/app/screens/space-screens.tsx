@@ -5,7 +5,6 @@ import {
   LOGEMENT_STATUTS,
   LOGEMENT_TYPES,
   clientChantierGauge,
-  isChantierFinished,
   logementProgress,
   type LogementKind,
 } from "@menao/core";
@@ -154,33 +153,29 @@ export function ArtisansScreen() {
                       {fr.chantier.reviewInvite.cta(artisan.name)}
                     </TextLink>
                   ) : null}
+                  {/* Lot 107 : « Redemander un devis » sur chaque carte, comme le promet la page. */}
                   <div className="mt-auto flex items-center gap-2 pt-2">
-                    {isChantierFinished(artisan.status) ? (
-                      <ButtonLink
-                        href={
-                          rehirePath(artisan.artisanId, artisan.chantierId, artisan.name) as Route
-                        }
-                        size="md"
-                        className="flex-1"
-                      >
-                        {a.rehire}
-                      </ButtonLink>
-                    ) : (
-                      <ButtonLink
-                        href={`/mon-espace/chantiers/${artisan.chantierId}` as Route}
-                        size="md"
-                        variant="secondary"
-                        className="flex-1"
-                      >
-                        {fr.myRequests.seeChantier}
-                      </ButtonLink>
-                    )}
+                    <ButtonLink
+                      href={
+                        rehirePath(artisan.artisanId, artisan.chantierId, artisan.name) as Route
+                      }
+                      size="md"
+                      className="flex-1"
+                    >
+                      {a.rehire}
+                    </ButtonLink>
                     <Link
                       href={`/mon-espace/messages/${artisan.chantierId}` as Route}
                       aria-label={a.write(artisan.name)}
                       className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                     >
                       <MessageCircle aria-hidden="true" className="size-5" />
+                    </Link>
+                    <Link
+                      href={`/mon-espace/chantiers/${artisan.chantierId}` as Route}
+                      className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                    >
+                      {a.chantier}
                     </Link>
                   </div>
                 </div>

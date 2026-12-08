@@ -23,6 +23,7 @@ import { ChantierActionBlock } from "@/components/chantier/chantier-action";
 import { addressOf } from "@/components/chantier/chantier-card";
 import {
   ChantierDocuments,
+  DatedPaymentSchedule,
   PaymentSchedule,
   type ChantierDocument,
 } from "@/components/chantier/chantier-dossier";
@@ -167,7 +168,7 @@ export function ChantierScreen({ params }: ScreenProps) {
     <SheetPage>
       <SheetHeader
         backHref="/mon-espace"
-        backLabel={fr.myChantiers.title}
+        backLabel={fr.clientSpace.nav.home}
         chips={
           <>
             {(tradeDomain(view.tradeCode) ?? c.trade_label) && (
@@ -275,25 +276,35 @@ export function ChantierScreen({ params }: ScreenProps) {
               </>
             ) : (
               <>
+                {/* Lot 107 : l'échéancier daté d'abord, les documents ensuite (maquette). */}
+                {view.schedule.length > 0 ? (
+                  <DatedPaymentSchedule
+                    tranches={view.schedule}
+                    totalTtcCents={quote?.total_ttc_cents ?? null}
+                    startAt={c.start_at}
+                  />
+                ) : (
+                  <PaymentSchedule progress={progress} />
+                )}
                 <ChantierDocuments documents={documents} />
-                <PaymentSchedule progress={progress} />
                 {c.received_at && (
                   <WarrantyCard
                     receivedOn={parisToday(new Date(c.received_at))}
                     insurer={decennaleInsurer(quote?.decennale)}
                   />
                 )}
+                {/* « Votre projet » une seule fois, dans le dossier (lot 107). */}
+                {c.description && (
+                  <section aria-labelledby="projet" className={sheetCard}>
+                    <h2 id="projet" className="text-lg">
+                      {t.yourProject}
+                    </h2>
+                    <p className="text-sm leading-relaxed whitespace-pre-line text-label">
+                      {c.description}
+                    </p>
+                  </section>
+                )}
               </>
-            )}
-            {c.description && (
-              <section aria-labelledby="projet" className={sheetCard}>
-                <h2 id="projet" className="text-lg">
-                  {t.yourProject}
-                </h2>
-                <p className="text-sm leading-relaxed whitespace-pre-line text-label">
-                  {c.description}
-                </p>
-              </section>
             )}
           </>
         }

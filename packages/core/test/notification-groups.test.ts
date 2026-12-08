@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationGroups } from "../src/notification-groups";
+import { collapseSameLink, notificationGroups } from "../src/notification-groups";
 
 describe("notificationGroups (ADR 0258, 0441)", () => {
   const now = new Date("2026-11-08T21:30:00Z"); // dimanche 8 nov., 22 h 30 à Paris
@@ -27,5 +27,28 @@ describe("notificationGroups (ADR 0258, 0441)", () => {
       week: [],
       earlier: [],
     });
+  });
+});
+
+describe("notifications vers la même page (lot 107)", () => {
+  it("une seule ligne, la plus récente, avec leur nombre ; non lue si l'une l'est", () => {
+    const rows = collapseSameLink([
+      { id: "1", href: "/mon-espace/devis/q1", unread: false, title: "Rappel" },
+      { id: "2", href: "/mon-espace/chantiers/c1", unread: false, title: "Message" },
+      { id: "3", href: "/mon-espace/devis/q1", unread: true, title: "Nouveau devis" },
+    ]);
+    expect(rows.map((r) => [r.id, r.count, r.unread])).toEqual([
+      ["1", 2, true],
+      ["2", 1, false],
+    ]);
+  });
+
+  it("ne touche pas à la liste d'origine", () => {
+    const items = [
+      { href: "/a", unread: false },
+      { href: "/a", unread: true },
+    ];
+    collapseSameLink(items);
+    expect(items[0]).toEqual({ href: "/a", unread: false });
   });
 });

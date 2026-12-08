@@ -10,13 +10,14 @@ import type { PaymentStatus } from "./payment";
 import { reviewInvited } from "./review";
 
 /** Dans l'ordre du parcours du chantier ; l'avis vient en dernier (il ne conditionne rien, F-27). */
+/** Ordre de « À faire » : l'argent d'abord (lot 107), puis signature, réception et avis. */
 export const CLIENT_TODO_KINDS = [
-  "signer_devis",
   "payer_acompte",
   "payer_demarrage",
+  "payer_solde",
+  "signer_devis",
   "valider_reception",
   "confirmer_levee",
-  "payer_solde",
   "donner_avis",
 ] as const;
 export type ClientTodoKind = (typeof CLIENT_TODO_KINDS)[number];

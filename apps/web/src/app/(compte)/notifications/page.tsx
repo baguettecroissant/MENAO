@@ -42,7 +42,7 @@ export default async function NotificationsPage() {
   // Refonte « Nette » (ADR 0258) : notifications rangées par jour et par pages (ADR 0441),
   // préférences à droite.
   return (
-    <main className="bg-background">
+    <main>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
@@ -102,24 +102,28 @@ export default async function NotificationsPage() {
                   {t.prefsTitle}
                 </h2>
                 <p className="text-sm text-muted-foreground">{t.prefsIntro}</p>
+                {/* Lot 107 : actualités dans le même formulaire, un seul « Enregistrer ». */}
                 <EmailPreferencesForm
                   initial={emailPreferences(profile?.notification_preferences)}
+                  marketingOptIn={profile?.marketing_opt_in ?? false}
                 />
               </section>
             )}
-            {/* Lot A (ADR 0446) : tous les choix d'e-mails au même endroit. */}
-            <section
-              aria-labelledby="news-title"
-              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
-            >
-              <h2 id="news-title" className="text-[1.0625rem]">
-                {t.newsTitle}
-              </h2>
-              <CommunicationsForm
-                marketingOptIn={profile?.marketing_opt_in ?? false}
-                notificationsLink={false}
-              />
-            </section>
+            {/* Lot A (ADR 0446) : tous les choix d'e-mails au même endroit (conseiller). */}
+            {commercial && (
+              <section
+                aria-labelledby="news-title"
+                className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+              >
+                <h2 id="news-title" className="text-[1.0625rem]">
+                  {t.newsTitle}
+                </h2>
+                <CommunicationsForm
+                  marketingOptIn={profile?.marketing_opt_in ?? false}
+                  notificationsLink={false}
+                />
+              </section>
+            )}
           </div>
         </div>
       </div>

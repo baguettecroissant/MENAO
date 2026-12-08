@@ -9,12 +9,13 @@ import {
   tradeDomain,
   type ChantierStatus,
   type ClientTodo,
+  type ClientTodoKind,
   type LogementItem,
 } from "@menao/core";
 import {
   CLIENT_HERO_GRADIENT,
   CLIENT_NAV_COLORS,
-  CLIENT_TODO_COLORS,
+  CLIENT_TODO_TONES,
   LOGEMENT_COLORS,
 } from "@menao/ui-tokens";
 import { useQuery } from "@tanstack/react-query";
@@ -22,11 +23,9 @@ import {
   BadgeCheck,
   Building2,
   CalendarDays,
-  ChevronRight,
   CircleCheck,
   FileText,
   Flower2,
-  HardHat,
   Heart,
   Leaf,
   MessageCircle,
@@ -112,7 +111,7 @@ export function HomeScreen() {
   if (!data) return <PageLoading />;
   const isNew = data.chantiers.length === 0 && data.requests.length === 0;
   return (
-    <main className="bg-background">
+    <main>
       {data.appDownload && (
         <AppDownloadModal
           qr={data.appDownload.qr}
@@ -459,7 +458,6 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
     [data],
   );
   const [tab, setTab] = useState<Tab>("active");
-  const [allTodos, setAllTodos] = useState(false);
   const [query, setQuery] = useState("");
   const { chantiers, requests, todos } = data;
   const active = chantiers.filter((c) => !isChantierFinished(c.status as ChantierStatus));
@@ -476,40 +474,40 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
   const shownPending = shownRequests.filter((r) => !r.chantier_id);
   const photoOf = (path: string | null) => (path ? (maps.photos.get(path) ?? null) : null);
   // Chiffres de l'accueil (ADR 0251), mêmes règles que l'application (`clientHomeFigures`).
+  // Lot 107 : seuls le prochain passage et le total payé restent, le reste doublait le bandeau
+  // (choses à faire) ou les onglets (chantiers en cours).
   const figures = clientHomeFigures(
     chantiers.map((c) => ({ ...c, status: c.status as ChantierStatus })),
     now,
   );
-  const moodPill =
-    data.heroMood === "urgent"
-      ? t.heroMood.urgent
-      : data.heroMood === "termine"
-        ? t.heroMood.finished
-        : figures.active > 0
-          ? t.heroMood.active(figures.active)
-          : null;
   const tabs: [Tab, string, number][] = [
     ["active", t.filters.active, active.length],
     ["requests", t.filters.requests, pending.length],
     ["finished", t.filters.finished, finished.length],
   ];
+  const finishedOn = new Map(chantiers.map((c) => [c.chantier_id, c.finished_at]));
 
-  const pendingSection = shownPending.length > 0 && (
-    <section aria-labelledby="demandes" className="flex flex-col gap-4">
-      <h2 id="demandes" className="flex items-baseline gap-2 text-lg font-bold tracking-tight">
-        {t.pending}
-        <span className="text-sm font-semibold text-muted-foreground">{shownPending.length}</span>
-      </h2>
-      <PendingRequests
-        rows={shownRequests}
-        photoUrls={maps.projectPhotos}
-        avatarUrls={maps.avatars}
-        now={now}
-        cancelledByClient={maps.cancelled}
-        chantierOf={maps.chantierOf}
-        slotsWaiting={maps.slotsWaiting}
+  const figureTiles = (
+    <dl className={`grid grid-cols-2 gap-3 ${todos.length > 0 ? "lg:grid-cols-1" : ""}`}>
+      <Figure
+        label={t.figures.next}
+        value={
+          figures.next
+            ? `${formatDayRelative(figures.next.at, t.figures)} · ${formatTime(figures.next.at)}`
+            : "—"
+        }
+        hint={
+          figures.next
+            ? [figures.next.artisan, figures.next.title].filter(Boolean).join(" · ")
+            : null
+        }
       />
-    </section>
+      <Figure
+        label={t.figures.paid}
+        value={<CountUp value={Math.round(figures.paidCents / 100)} format={eurosRound.format} />}
+        hint={t.figures.paidHint}
+      />
+    </dl>
   );
 
   return (
@@ -517,7 +515,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
       <section
         aria-labelledby="bonjour"
         style={{ background: CLIENT_HERO_GRADIENT.css }}
-        className="relative overflow-hidden rounded-[1.75rem] px-5 py-6 text-white sm:min-h-48 sm:px-8 sm:py-7"
+        className="relative overflow-hidden rounded-[1.75rem] px-5 py-6 text-white sm:px-8 sm:py-7"
       >
         <div className="relative flex items-center gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -532,73 +530,42 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
               {todos.length > 0 ? t.todoCount(todos.length) : t.upToDate}
             </p>
           </div>
-          <LightMark mood={data.heroMood} className="-my-6 -mr-4 w-32 sm:-my-8 sm:-mr-2 sm:w-48" />
+          <LightMark mood={data.heroMood} className="-my-6 -mr-4 w-28 sm:-my-8 sm:-mr-2 sm:w-40" />
         </div>
-        {moodPill && (
-          <span className="relative mt-3 inline-flex rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[0.8125rem] font-semibold whitespace-nowrap sm:-mt-6">
-            {moodPill}
-          </span>
-        )}
       </section>
 
-      {todos.length > 0 && (
-        <section aria-labelledby="a-faire">
-          <h2 id="a-faire" className="sr-only">
-            {fr.myChantiers.todoTitle}
-          </h2>
-          <ul className="grid gap-3 3xl:grid-cols-[repeat(auto-fit,minmax(34rem,1fr))]">
-            {(allTodos ? todos : todos.slice(0, 3)).map((todo) => (
-              <li key={`${todo.kind}-${todo.row.chantier_id}`}>
-                <TodoCard
-                  todo={todo}
-                  validUntil={data.quoteDates[todo.row.chantier_id]?.validUntil}
-                />
-              </li>
-            ))}
-          </ul>
-          {todos.length > 3 && (
-            <button
-              type="button"
-              aria-expanded={allTodos}
-              onClick={() => setAllTodos((v) => !v)}
-              className="mt-3 rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+      {todos.length > 0 ? (
+        <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-5">
+          <section
+            aria-labelledby="a-faire"
+            className="overflow-hidden rounded-card border border-border bg-surface shadow-card lg:col-span-2"
+          >
+            <h2
+              id="a-faire"
+              className="px-4 pt-4 pb-1.5 font-display text-[1.1875rem] font-bold tracking-tight sm:px-5 sm:text-xl"
             >
-              {allTodos ? t.fewerTodos : t.moreTodos(todos.length - 3)}
-            </button>
-          )}
-        </section>
+              {t.todoTitle}
+            </h2>
+            <ul>
+              {todos.map((todo, i) => (
+                <li
+                  key={`${todo.kind}-${todo.row.chantier_id}`}
+                  className={i > 0 ? "border-t border-border" : undefined}
+                >
+                  <TodoRow
+                    todo={todo}
+                    validUntil={data.quoteDates[todo.row.chantier_id]?.validUntil}
+                    finishedAt={finishedOn.get(todo.row.chantier_id) ?? null}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+          {figureTiles}
+        </div>
+      ) : (
+        figureTiles
       )}
-
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Figure
-          icon={HardHat}
-          color={CLIENT_NAV_COLORS.accueil}
-          label={t.figures.active}
-          value={<CountUp value={figures.active} format={String} />}
-        />
-        <Figure
-          icon={FileText}
-          color={CLIENT_NAV_COLORS.documents}
-          label={t.figures.toDo}
-          value={<CountUp value={todos.length} format={String} />}
-        />
-        <Figure
-          icon={CalendarDays}
-          color={CLIENT_NAV_COLORS.messages}
-          label={t.figures.next}
-          value={
-            figures.next
-              ? `${formatDayRelative(figures.next.at, t.figures)} · ${formatTime(figures.next.at)}`
-              : "—"
-          }
-        />
-        <Figure
-          icon={Wallet}
-          color={CLIENT_NAV_COLORS.logement}
-          label={t.figures.paid}
-          value={<CountUp value={Math.round(figures.paidCents / 100)} format={eurosRound.format} />}
-        />
-      </dl>
 
       {data.proposals.length > 0 && <SlotProposals proposals={data.proposals} />}
 
@@ -635,34 +602,43 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
       </div>
 
       <div role="tabpanel" aria-label={tabs.find(([key]) => key === tab)?.[1]}>
-        {tab === "active" && (
-          <div className="flex flex-col gap-8">
-            {shownActive.length > 0 ? (
-              <ul className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3 4xl:grid-cols-4">
-                {shownActive.map((c) => (
-                  <li key={c.chantier_id} className="flex">
-                    <ChantierTile
-                      c={c}
-                      tradeCode={data.tradeCodes[c.project_id] ?? null}
-                      photoUrl={photoOf(c.photo_path)}
-                      avatarUrl={maps.avatars.get(c.artisan_id) ?? null}
-                      quoteDates={data.quoteDates[c.chantier_id] ?? null}
-                      now={now}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState illustration="chantiers" className="py-8">
-                {needle ? t.filters.none : t.filters.empty.active}
-              </EmptyState>
-            )}
-            {pendingSection}
-          </div>
-        )}
+        {tab === "active" &&
+          (shownActive.length > 0 ? (
+            <ul className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3 4xl:grid-cols-4">
+              {shownActive.map((c) => (
+                <li key={c.chantier_id} className="flex">
+                  <ChantierTile
+                    c={c}
+                    tradeCode={data.tradeCodes[c.project_id] ?? null}
+                    photoUrl={photoOf(c.photo_path)}
+                    avatarUrl={maps.avatars.get(c.artisan_id) ?? null}
+                    quoteDates={data.quoteDates[c.chantier_id] ?? null}
+                    now={now}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState illustration="chantiers" className="py-8">
+              {needle ? t.filters.none : t.filters.empty.active}
+            </EmptyState>
+          ))}
+        {/* Demandes en attente : seulement sous leur onglet (lot 107), plus sous les chantiers. */}
         {tab === "requests" && (
           <div className="flex flex-col gap-8">
-            {pendingSection || (
+            {shownPending.length > 0 ? (
+              <section aria-label={t.pending}>
+                <PendingRequests
+                  rows={shownRequests}
+                  photoUrls={maps.projectPhotos}
+                  avatarUrls={maps.avatars}
+                  now={now}
+                  cancelledByClient={maps.cancelled}
+                  chantierOf={maps.chantierOf}
+                  slotsWaiting={maps.slotsWaiting}
+                />
+              </section>
+            ) : (
               <EmptyState illustration="demandes" className="py-8">
                 {needle ? t.filters.none : t.filters.empty.requests}
               </EmptyState>
@@ -693,47 +669,52 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
   );
 }
 
-function Figure({
-  icon: Icon,
-  color,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  color: { fg: string; bg: string };
-  label: string;
-  value: ReactNode;
-}) {
+function Figure({ label, value, hint }: { label: string; value: ReactNode; hint: string | null }) {
   return (
-    <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5">
-      <IconChip color={color} className="size-10 rounded-xl max-sm:hidden">
-        <Icon className="size-5" />
-      </IconChip>
-      <div className="flex min-w-0 flex-col-reverse">
-        <dt className="text-[0.8125rem] font-semibold text-label">{label}</dt>
-        <dd className="font-display text-[1.375rem] leading-tight font-bold tracking-tight text-balance tabular-nums sm:text-[1.75rem]">
-          {value}
-        </dd>
-      </div>
+    <div className="flex min-w-0 flex-col-reverse gap-1 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5">
+      {hint && <span className="truncate text-[0.8125rem] text-muted-foreground">{hint}</span>}
+      <dd className="font-display text-[1.25rem] leading-tight font-bold tracking-tight text-balance tabular-nums sm:text-[1.5rem]">
+        {value}
+      </dd>
+      <dt className="text-[0.8125rem] font-semibold text-label">{label}</dt>
     </div>
   );
 }
 
-/** Chose à faire, en carte jaune en tête de l'accueil (lot 96). */
-function TodoCard({
+/** Couleurs des lignes « À faire » (lot 107) : argent, signature, réception, avis. */
+const TODO_TONES: Record<ClientTodoKind, { fg: string; bg: string }> = {
+  payer_acompte: CLIENT_TODO_TONES.argent,
+  payer_demarrage: CLIENT_TODO_TONES.argent,
+  payer_solde: CLIENT_TODO_TONES.argent,
+  signer_devis: CLIENT_TODO_TONES.signature,
+  valider_reception: CLIENT_TODO_TONES.reception,
+  confirmer_levee: CLIENT_TODO_TONES.reception,
+  donner_avis: CLIENT_TODO_TONES.avis,
+};
+
+/** Ligne « À faire » (lot 107) : quoi faire et pour qui, le détail, et l'action. */
+function TodoRow({
   todo,
   validUntil,
+  finishedAt,
 }: {
   todo: ClientTodo<ClientTodoRow>;
   validUntil: string | null | undefined;
+  finishedAt: string | null;
 }) {
   const Icon = CLIENT_TODO_ICONS[todo.kind];
   const amount = clientTodoAmount(todo);
+  const tone = TODO_TONES[todo.kind];
+  const money =
+    todo.kind === "payer_acompte" || todo.kind === "payer_demarrage" || todo.kind === "payer_solde";
   const detail = [
-    todo.kind === "signer_devis" ? todo.row.title : null,
-    amount !== null ? `${euros.format(amount / 100)} TTC` : null,
+    todo.row.title,
+    amount !== null ? euros.format(amount / 100) : null,
     todo.kind === "signer_devis" && validUntil
       ? t.card.signBefore(formatDayInline(validUntil))
+      : null,
+    (todo.kind === "valider_reception" || todo.kind === "confirmer_levee") && finishedAt
+      ? t.finishedOn(formatDayMonth(finishedAt))
       : null,
   ]
     .filter(Boolean)
@@ -747,40 +728,42 @@ function TodoCard({
   ]
     .filter(Boolean)
     .join(", ");
+  const short = t.todoActionShort[todo.kind];
   return (
     <Link
       href={clientTodoHref(todo) as Route}
       aria-label={label}
-      style={{
-        backgroundImage: `linear-gradient(90deg, ${CLIENT_TODO_COLORS.from}, #fff)`,
-        borderColor: CLIENT_TODO_COLORS.border,
-      }}
-      className="group flex flex-col gap-4 rounded-card border p-4 shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:flex-row sm:items-center sm:p-5"
+      className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:gap-3.5 sm:px-5"
     >
-      <span className="flex min-w-0 flex-1 items-center gap-4">
-        <span
-          aria-hidden="true"
-          style={{ backgroundColor: CLIENT_TODO_COLORS.icon }}
-          className="flex size-12 shrink-0 items-center justify-center rounded-[0.875rem] text-white"
-        >
-          <Icon className="size-[1.375rem]" />
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <b className="text-[0.96875rem] leading-snug font-bold sm:text-base">
-            {t.todoHeadline[todo.kind](todo.row.artisan_name)}
-          </b>
-          <span className="text-[0.84375rem] text-label">
-            {detail ||
-              // Le titre nomme déjà l'artisan (« Nathalie a terminé les travaux ») : pas deux fois.
-              (t.todoHeadline[todo.kind](todo.row.artisan_name).includes(todo.row.artisan_name)
-                ? todo.row.title
-                : fr.myChantiers.todoDetail(todo.row.title, todo.row.artisan_name))}
-          </span>
-        </span>
+      <span
+        aria-hidden="true"
+        style={{ color: tone.fg, backgroundColor: tone.bg }}
+        className="flex size-10 shrink-0 items-center justify-center rounded-[0.875rem]"
+      >
+        <Icon className="size-5" />
       </span>
-      <span className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 self-stretch rounded-full bg-foreground px-5 text-sm font-semibold text-white transition-colors group-hover:bg-foreground/90 sm:self-auto">
-        <ChevronRight aria-hidden="true" className="size-4" />
-        {t.todoAction[todo.kind]}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <b className="text-[0.9375rem] leading-snug font-bold">
+          {t.todoHeadline[todo.kind](todo.row.artisan_name)}
+        </b>
+        <span className="text-[0.8125rem] leading-snug text-muted-foreground">{detail}</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-sm font-bold transition-colors sm:px-4 ${
+          money
+            ? "bg-primary text-primary-foreground group-hover:bg-primary-strong"
+            : "bg-primary-soft text-primary-strong group-hover:bg-primary/15"
+        }`}
+      >
+        {short ? (
+          <>
+            <span className="sm:hidden">{short}</span>
+            <span className="max-sm:hidden">{t.todoAction[todo.kind]}</span>
+          </>
+        ) : (
+          t.todoAction[todo.kind]
+        )}
       </span>
     </Link>
   );

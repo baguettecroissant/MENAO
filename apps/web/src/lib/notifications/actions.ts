@@ -24,7 +24,10 @@ export async function loadOlderNotifications(
   return loadNotifications(await createClient(), cursor);
 }
 
-/** F-41 : préférences d'e-mail (activité du chantier, rappels). */
+/**
+ * F-41 : préférences d'e-mail (activité du chantier, rappels) ; avec le lot 107, les actualités
+ * de MENAO dans le même formulaire (un seul « Enregistrer »), quand le champ est présent.
+ */
 export async function saveNotificationPreferences(
   _prev: FormState,
   formData: FormData,
@@ -35,6 +38,16 @@ export async function saveNotificationPreferences(
     p_rappels: checkbox(formData, "rappels"),
   });
   if (error) return { error: fr.errors.generic };
+  if (formData.has("withMarketing")) {
+    const { data: auth } = await supabase.auth.getClaims();
+    if (!auth) return { error: fr.errors.generic };
+    const { error: optInError } = await supabase
+      .from("profiles")
+      .update({ marketing_opt_in: checkbox(formData, "marketingOptIn") })
+      .eq("user_id", auth.claims.sub);
+    if (optInError) return { error: fr.errors.generic };
+    revalidatePath("/compte");
+  }
   revalidatePath("/notifications");
   return { success: fr.notificationCenter.saved };
 }

@@ -27,3 +27,27 @@ export function notificationGroups<T extends { createdAt: string }>(
   }
   return groups;
 }
+
+/**
+ * Notifications qui mènent à la même page dans un même groupe (devis reçu puis rappel du même
+ * devis, par exemple) : une seule ligne, la plus récente, avec leur nombre ; non lue si l'une
+ * l'est (lot 107). L'ordre d'arrivée est conservé.
+ */
+export function collapseSameLink<T extends { href: string; unread: boolean }>(
+  items: readonly T[],
+): (T & { count: number })[] {
+  const byHref = new Map<string, T & { count: number }>();
+  const out: (T & { count: number })[] = [];
+  for (const item of items) {
+    const first = byHref.get(item.href);
+    if (first) {
+      first.count += 1;
+      first.unread ||= item.unread;
+      continue;
+    }
+    const entry = { ...item, count: 1 };
+    byHref.set(item.href, entry);
+    out.push(entry);
+  }
+  return out;
+}

@@ -21,8 +21,17 @@ export function MarkAllRead() {
   return null;
 }
 
-/** Préférences d'e-mail (F-41) : activité du chantier et rappels, désactivables. */
-export function EmailPreferencesForm({ initial }: { initial: EmailPreferences }) {
+/**
+ * Préférences d'e-mail (F-41) : activité du chantier et rappels, désactivables ; actualités de
+ * MENAO dans le même formulaire quand `marketingOptIn` est fourni (lot 107, un seul bouton).
+ */
+export function EmailPreferencesForm({
+  initial,
+  marketingOptIn,
+}: {
+  initial: EmailPreferences;
+  marketingOptIn?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(
     saveNotificationPreferences,
     initialFormState,
@@ -42,6 +51,18 @@ export function EmailPreferencesForm({ initial }: { initial: EmailPreferences })
           <span>{t[key]}</span>
         </label>
       ))}
+      {marketingOptIn !== undefined && (
+        <label className="flex items-start gap-3 text-sm">
+          <input type="hidden" name="withMarketing" value="1" />
+          <input
+            type="checkbox"
+            name="marketingOptIn"
+            defaultChecked={marketingOptIn}
+            className="mt-0.5 size-4 shrink-0 accent-primary in-[.app-nette]:size-[1.125rem] in-[.app-nette]:accent-foreground"
+          />
+          <span>{t.news}</span>
+        </label>
+      )}
       <Button type="submit" block={false} disabled={pending} className="self-start">
         {t.save}
       </Button>
