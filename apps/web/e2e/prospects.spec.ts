@@ -47,9 +47,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
 
   await nav.getByRole("link", { name: "Accueil" }).click();
   await expect(
-    page
-      .getByRole("list", { name: "Rendez-vous aujourd'hui" })
-      .getByText("ELEC PROSPECT EXEMPLE"),
+    page.getByRole("list", { name: "Rendez-vous aujourd'hui" }).getByText("ELEC PROSPECT EXEMPLE"),
   ).toBeVisible();
 
   // Ne plus contacter : confirmation, puis l'entreprise disparaît de la base.
