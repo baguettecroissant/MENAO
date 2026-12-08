@@ -1,8 +1,10 @@
 import { router, type Href } from "expo-router";
 import { artisanDay, teamCan, type TeamPermission } from "@menao/core";
 import {
+  CalendarDays,
   CalendarPlus,
   Camera,
+  ChevronRight,
   FilePen,
   Hand,
   HardHat,
@@ -12,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fr } from "@/i18n/fr";
@@ -117,7 +119,8 @@ function useTodayChantier(open: boolean): { id: string; title: string; place: st
 /**
  * Bouton central (+) de l'artisan (lot 101, F-245, ADR 0443) : « Que voulez-vous faire ? » en six
  * grandes tuiles qui arrivent en cascade ; la photo va d'abord au chantier du jour. Actions
- * existantes seulement, aucun achat d'abonnement (règle 10).
+ * existantes seulement, aucun achat d'abonnement (règle 10). En tête, « Mon agenda » ouvre l'agenda,
+ * qui n'a pas d'onglet (F-259).
  */
 export function QuickActions({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -145,52 +148,83 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
             <X size={18} color={colors.foreground} strokeWidth={2.2} />
           </Pressable>
         </View>
-        {today ? (
-          <View style={styles.today}>
-            <HardHat size={18} color={STAGE_TONES.travaux.fg} />
-            <Text style={styles.todayText} numberOfLines={1}>
-              {t.today}
-              <Text style={styles.todayStrong}>
-                {[today.title, today.place].filter(Boolean).join(t.at)}
+        {/* Sept entrées : le menu défile sur les petits écrans (iPhone SE). */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <Animated.View
+            entering={FadeInDown.springify().damping(16).reduceMotion(ReduceMotion.System)}
+          >
+            <Tappable
+              role="link"
+              aria-label={`${t.agenda}, ${t.agendaDetail}`}
+              onPress={() => {
+                onClose();
+                router.push("/pro-agenda");
+              }}
+              style={styles.agenda}
+            >
+              <View style={[styles.icon, { backgroundColor: STAGE_TONES.visite.bg }]}>
+                <CalendarDays size={20} color={STAGE_TONES.visite.fg} />
+              </View>
+              <View style={styles.agendaText}>
+                <Text style={styles.label}>{t.agenda}</Text>
+                <Text style={styles.detail}>{t.agendaDetail}</Text>
+              </View>
+              <ChevronRight size={18} color={colors["muted-foreground"]} />
+            </Tappable>
+          </Animated.View>
+          {today ? (
+            <View style={styles.today}>
+              <HardHat size={18} color={STAGE_TONES.travaux.fg} />
+              <Text style={styles.todayText} numberOfLines={1}>
+                {t.today}
+                <Text style={styles.todayStrong}>
+                  {[today.title, today.place].filter(Boolean).join(t.at)}
+                </Text>
               </Text>
-            </Text>
+            </View>
+          ) : null}
+          <View style={styles.grid}>
+            {actions.map(({ key, icon: Icon, tone, href }, i) => {
+              const label = t.tiles[key];
+              const detail =
+                key === "photo" && today ? t.tiles.photoToday : t.tiles[`${key}Detail`];
+              const target: Href = key === "photo" && today ? `/pro-chantier/${today.id}` : href;
+              return (
+                <Animated.View
+                  key={key}
+                  style={styles.cell}
+                  entering={FadeInDown.delay(40 * (i + 1))
+                    .springify()
+                    .damping(16)
+                    .reduceMotion(ReduceMotion.System)}
+                >
+                  <ExampleLock locked={example && !EXAMPLE_ACTIONS.includes(key)}>
+                    <Tappable
+                      role="link"
+                      aria-label={`${label}, ${detail}`}
+                      onPress={() => {
+                        onClose();
+                        router.push(target);
+                      }}
+                      style={styles.tile}
+                    >
+                      <View style={[styles.icon, { backgroundColor: tone.bg }]}>
+                        <Icon size={20} color={tone.fg} />
+                      </View>
+                      <Text style={styles.label}>{label}</Text>
+                      <Text style={styles.detail}>{detail}</Text>
+                    </Tappable>
+                  </ExampleLock>
+                </Animated.View>
+              );
+            })}
           </View>
-        ) : null}
-        <View style={styles.grid}>
-          {actions.map(({ key, icon: Icon, tone, href }, i) => {
-            const label = t.tiles[key];
-            const detail = key === "photo" && today ? t.tiles.photoToday : t.tiles[`${key}Detail`];
-            const target: Href = key === "photo" && today ? `/pro-chantier/${today.id}` : href;
-            return (
-              <Animated.View
-                key={key}
-                style={styles.cell}
-                entering={FadeInDown.delay(40 * i)
-                  .springify()
-                  .damping(16)
-                  .reduceMotion(ReduceMotion.System)}
-              >
-                <ExampleLock locked={example && !EXAMPLE_ACTIONS.includes(key)}>
-                  <Tappable
-                    role="link"
-                    aria-label={`${label}, ${detail}`}
-                    onPress={() => {
-                      onClose();
-                      router.push(target);
-                    }}
-                    style={styles.tile}
-                  >
-                    <View style={[styles.icon, { backgroundColor: tone.bg }]}>
-                      <Icon size={20} color={tone.fg} />
-                    </View>
-                    <Text style={styles.label}>{label}</Text>
-                    <Text style={styles.detail}>{detail}</Text>
-                  </Tappable>
-                </ExampleLock>
-              </Animated.View>
-            );
-          })}
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -205,7 +239,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(4),
     paddingTop: spacing(2.5),
     gap: spacing(3),
+    maxHeight: "94%",
   },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  scrollContent: { gap: spacing(3) },
   handle: {
     alignSelf: "center",
     width: 40,
@@ -258,6 +295,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: spacing(4),
   },
+  agenda: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: spacing(4),
+  },
+  agendaText: { flex: 1, gap: spacing(0.5) },
   icon: {
     width: 40,
     height: 40,
