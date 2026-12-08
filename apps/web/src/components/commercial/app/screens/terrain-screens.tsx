@@ -5,8 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   ChevronRight,
-  QrCode,
-  Send,
   ShieldCheck,
   UserPlus,
   Video,
@@ -14,6 +12,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { ShareSheets } from "@/components/commercial/share-sheets";
 import { useSearchParams } from "next/navigation";
 import { CodeCard } from "@/components/commercial/code-card";
 import { DemoWelcome } from "@/components/commercial/demo-welcome";
@@ -217,32 +216,8 @@ export function SignupsScreen() {
               hint={hub.choices.together.hint}
               strong
             />
-            <HubChoice
-              href="/commercial#mon-code"
-              icon={Send}
-              title={hub.choices.link.title}
-              hint={hub.choices.link.hint}
-            />
-            <HubChoice
-              href="/commercial#mon-code"
-              icon={QrCode}
-              title={hub.choices.qr.title}
-              hint={hub.choices.qr.hint}
-            />
-            {view.code && (
-              <Link
-                href={"/commercial#mon-code" as Route}
-                className="flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-white focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
-              >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[0.78125rem] text-[#c5cce4]">{hub.code}</span>
-                  <b className="truncate font-display text-2xl tracking-[-0.01em]">{view.code}</b>
-                </span>
-                <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-sm font-semibold">
-                  {hub.codeOpen}
-                  <ChevronRight aria-hidden="true" className="size-4" />
-                </span>
-              </Link>
+            {view.code && view.link && view.qr && (
+              <ShareSheets code={view.code} link={view.link} qr={view.qr} />
             )}
           </div>
         )}

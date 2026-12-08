@@ -12,6 +12,7 @@ import { env } from "@/env";
 import { baseTradesLimit } from "@/lib/artisan/plan-limits";
 import { DEMO_COPILOT_PROSPECT } from "@/lib/commercial/demo-data";
 import { preparedSignupLink } from "@/lib/commercial/prepared-signup-actions";
+import { signupLink } from "@/lib/commercial/space";
 import { qrSvg } from "@/lib/qr";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types";
@@ -23,6 +24,8 @@ import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const signupLinkOf = (space: CommercialSpace) => signupLink(space, env.NEXT_PUBLIC_SITE_URL);
 
 /** Accueil (F-65, ADR 0205) : code, lien et QR code d'inscription, puis les inscrits. */
 async function loadHome(space: CommercialSpace) {
@@ -79,6 +82,12 @@ async function loadSignups(space: CommercialSpace) {
     active: space.active,
     advisor: space.account.firstName ?? "",
     code: space.commercial?.code ?? null,
+    // Lien et QR code ouverts dans une feuille (ADR 0452), sans passer par une autre page.
+    link: signupLinkOf(space),
+    qr: (() => {
+      const link = signupLinkOf(space);
+      return link ? qrSvg(link) : null;
+    })(),
     rows,
     all: all ?? [],
   };

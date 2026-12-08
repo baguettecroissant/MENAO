@@ -155,11 +155,14 @@ export function CompanyFinder({
   onPick,
   onManual,
   initialQuery = "",
+  notListedLabel,
 }: {
   onPick: (company: CompanySuggestion) => void;
   onManual: (siret: string) => void;
   /** Recherche de départ (inscription préparée depuis un prospect, ADR 0395). */
   initialQuery?: string;
+  /** Conseiller (ADR 0452) : « Son entreprise n'apparaît pas ». */
+  notListedLabel?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState<SearchState>({ status: "idle" });
@@ -266,7 +269,7 @@ export function CompanyFinder({
           ))}
         </ul>
       )}
-      <LinkButton onClick={() => setManual(true)}>{t.notListed}</LinkButton>
+      <LinkButton onClick={() => setManual(true)}>{notListedLabel ?? t.notListed}</LinkButton>
     </div>
   );
 }

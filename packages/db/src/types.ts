@@ -9739,7 +9739,15 @@ export type Database = {
         Returns: number;
       };
       commercial_prospects: {
-        Args: { p_filter?: string; p_limit?: number; p_offset?: number; p_search?: string };
+        Args: {
+          p_ape?: string[];
+          p_filter?: string;
+          p_lat?: number;
+          p_limit?: number;
+          p_lng?: number;
+          p_offset?: number;
+          p_search?: string;
+        };
         Returns: {
           ape_code: string;
           code_postal: string;

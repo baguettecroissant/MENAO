@@ -2,7 +2,8 @@
 
 import { FORMES_JURIDIQUES, apeLabel, directionsUrl } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Navigation } from "lucide-react";
+import { ArrowLeft, MessageSquare, Navigation, Phone, UserPlus } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ScreenProps } from "@/components/app/screens";
@@ -16,7 +17,7 @@ import {
   ReleaseProspectForm,
 } from "@/components/commercial/prospect-forms";
 import { PageLoading } from "@/components/page-loading";
-import { Alert, Card, CardTitle, StatusBadge } from "@/components/ui";
+import { Alert, ButtonLink, Card, CardTitle, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import { formatDay, formatDayTime, parisInputValues } from "@/lib/format";
@@ -36,6 +37,9 @@ function localInput(iso: string | null): string {
   const { date, time } = parisInputValues(iso);
   return `${date}T${time}`;
 }
+
+const quickAction =
+  "inline-flex min-h-11 items-center gap-2 rounded-button border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 function Back() {
   return (
@@ -147,6 +151,29 @@ export function ProspectScreen({ params }: ScreenProps) {
             {p.rge && <StatusBadge tone="neutral">{d.rge}</StatusBadge>}
             {p.est_siege && <StatusBadge tone="neutral">{d.headOffice}</StatusBadge>}
           </div>
+          {/* Actions d'abord (ADR 0452) : l'inscrire avec son SIRET déjà rempli, l'appeler, lui écrire. */}
+          {!p.followed_by_other && (!p.stage || p.phone) && (
+            <div className="flex flex-wrap gap-2 pt-2">
+              {!p.stage && (
+                <ButtonLink href={`/commercial/inscrire?prospect=${p.id}` as Route}>
+                  <UserPlus aria-hidden="true" className="size-4" />
+                  {d.signUp}
+                </ButtonLink>
+              )}
+              {p.phone && (
+                <>
+                  <a href={`tel:${p.phone}`} className={quickAction}>
+                    <Phone aria-hidden="true" className="size-4" />
+                    {t.day.call}
+                  </a>
+                  <a href={`sms:${p.phone}`} className={quickAction}>
+                    <MessageSquare aria-hidden="true" className="size-4" />
+                    {d.sms}
+                  </a>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Refonte « Nette » (ADR 0260) : le copilote et l'historique à gauche ; l'entreprise et le suivi à droite. */}

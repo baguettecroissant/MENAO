@@ -158,6 +158,21 @@ select results_eq(
   $$ values ('ENSEIGNE C107 TROIS'::text), ('PEINTURE C107 QUATRE') $$,
   'recherche : début du code postal');
 select is((select count(*)::int from public.commercial_prospects('porto-VECCHIO')), 2, 'recherche : commune, casse ignorée');
+-- Métier et « près de moi » (ADR 0452).
+select results_eq(
+  $$ select nom from public.commercial_prospects('c107', 'tous', 50, 0, array['43.22A', '4322A', '43.21A', '4321A']) $$,
+  $$ values ('ELEC C107 DEUX'::text), ('PLOMBERIE C107 UN') $$,
+  'métier : seulement les codes APE choisis');
+select is((select count(*)::int from public.commercial_prospects('c107', 'tous', 50, 0, array[]::text[])), 5,
+  'métier vide : tous');
+select results_eq(
+  $$ select nom from public.commercial_prospects('c107', 'tous', 2, 0, null, 41.9265, 8.7401) $$,
+  $$ values ('ELEC C107 DEUX'::text), ('PLOMBERIE C107 UN') $$,
+  'près de moi : le plus proche d''abord, sans position à la fin');
+select results_eq(
+  $$ select nom from public.commercial_prospects('c107', 'tous', 2, 0, null, 999, 8.7401) $$,
+  $$ values ('CARRELAGE C107 CINQ'::text), ('ELEC C107 DEUX') $$,
+  'position impossible : ordre habituel');
 select results_eq(
   $$ select stage, rge, round(lon::numeric, 4), round(lat::numeric, 4) from public.commercial_prospects('plomberie c107') $$,
   $$ values ('abonne'::text, true, 8.7369, 41.9192) $$,

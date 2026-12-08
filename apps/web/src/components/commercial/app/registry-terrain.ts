@@ -53,7 +53,7 @@ export const terrainScreens: readonly CommercialScreenDef[] = [
   },
   {
     path: "/commercial/prospects/[id]",
-    title: titled(fr.commercialProspects.list.title),
+    title: titled(fr.commercialProspects.detail.pageTitle),
     Screen: lazy(() => prospect().then((m) => ({ default: m.ProspectScreen }))),
     load: prospect,
     view: "prospect",

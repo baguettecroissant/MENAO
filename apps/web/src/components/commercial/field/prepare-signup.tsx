@@ -383,6 +383,7 @@ export function PrepareSignupWizard({
       ) : (
         <CompanyFinder
           initialQuery={initialQuery}
+          notListedLabel={t.notListed}
           onPick={(c) => pick(toDraftCompany(c))}
           onManual={(siret) =>
             pick({

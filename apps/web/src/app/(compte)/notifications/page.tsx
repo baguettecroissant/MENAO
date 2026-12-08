@@ -1,5 +1,6 @@
-import { emailPreferences, recapPreferences } from "@menao/core";
+import { emailPreferences, recapPreferences, roleFromAppMetadata } from "@menao/core";
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   EmailPreferencesForm,
@@ -36,6 +37,8 @@ export default async function NotificationsPage() {
     supabase.rpc("my_recap_preferences"),
   ]);
   const recap = recapPreferences(recapData);
+  // Conseiller (ADR 0452) : ni chantier ni demande ; ses alertes se règlent sur son téléphone.
+  const commercial = roleFromAppMetadata(auth.claims.app_metadata) === "commercial";
   // Refonte « Nette » (ADR 0258) : notifications rangées par jour et par pages (ADR 0441),
   // préférences à droite.
   return (
@@ -46,7 +49,9 @@ export default async function NotificationsPage() {
             <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
               {t.title}
             </h1>
-            <p className="text-[0.9375rem] text-label sm:text-base">{t.subtitle}</p>
+            <p className="text-[0.9375rem] text-label sm:text-base">
+              {commercial ? t.subtitleCommercial : t.subtitle}
+            </p>
           </div>
           <MarkAllRead />
         </div>
@@ -71,17 +76,37 @@ export default async function NotificationsPage() {
                 <RecapPreferencesForm initial={recap} />
               </section>
             )}
-            <section
-              id="emails"
-              aria-labelledby="prefs-title"
-              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
-            >
-              <h2 id="prefs-title" className="text-[1.0625rem]">
-                {t.prefsTitle}
-              </h2>
-              <p className="text-sm text-muted-foreground">{t.prefsIntro}</p>
-              <EmailPreferencesForm initial={emailPreferences(profile?.notification_preferences)} />
-            </section>
+            {commercial ? (
+              <section
+                aria-labelledby="phone-title"
+                className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+              >
+                <h2 id="phone-title" className="text-[1.0625rem]">
+                  {t.commercialPhoneTitle}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t.commercialPhoneIntro}</p>
+                <Link
+                  href={"/commercial/notifications" as Route}
+                  className="self-start text-sm font-semibold text-primary-strong underline-offset-4 hover:underline"
+                >
+                  {t.commercialPhoneLink} →
+                </Link>
+              </section>
+            ) : (
+              <section
+                id="emails"
+                aria-labelledby="prefs-title"
+                className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+              >
+                <h2 id="prefs-title" className="text-[1.0625rem]">
+                  {t.prefsTitle}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t.prefsIntro}</p>
+                <EmailPreferencesForm
+                  initial={emailPreferences(profile?.notification_preferences)}
+                />
+              </section>
+            )}
             {/* Lot A (ADR 0446) : tous les choix d'e-mails au même endroit. */}
             <section
               aria-labelledby="news-title"
