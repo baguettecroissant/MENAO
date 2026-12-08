@@ -1120,7 +1120,7 @@ describe("dossier et documents de l'artisan (F-50, F-51)", () => {
       pro,
     );
     expect(hot.subject).toBe("Contact chaud : RIQUIER");
-    expect(hot.preview).toContain("50 €");
+    expect(hot.preview).toContain("prime publicité");
     expect(hot.cta.url).toBe("https://menao.example/commercial/contacts-chauds");
     expect(notificationContent("conseiller_annonce", { titre: "Nouveaux prix" }, pro).subject).toBe(
       "Annonce MENAO : Nouveaux prix",

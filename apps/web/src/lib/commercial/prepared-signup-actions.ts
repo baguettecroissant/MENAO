@@ -50,9 +50,9 @@ export async function prepareSignup(input: unknown): Promise<PrepareResult> {
       field === "consent"
         ? t.consentRequired
         : field === "email"
-          ? "Adresse e-mail invalide."
+          ? t.invalidEmail
           : field === "firstName"
-            ? "Indiquez son prénom."
+            ? t.firstNameRequired
             : t.errors.unavailable;
     return { status: "error", message, field };
   }
@@ -64,7 +64,7 @@ export async function prepareSignup(input: unknown): Promise<PrepareResult> {
   if (!phone) {
     return {
       status: "error",
-      message: "Téléphone invalide : un portable, par exemple 06 12 34 56 78.",
+      message: t.invalidPhone,
       field: "phone",
     };
   }

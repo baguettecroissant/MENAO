@@ -50,7 +50,9 @@ export function ObjectionCoach() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col items-center gap-3.5 py-2">
+      {/* En démo (ADR 0344), la dictée, les objections proposées et l'envoi s'arrêtent avant le
+          coach, avec un message : la démo n'a pas de compte. Sans démo, ces attributs ne font rien. */}
+      <div className="flex flex-col items-center gap-3.5 py-2" data-demo-block="coach">
         <DictationButton
           labels={labels}
           onText={(heard) => {
@@ -79,6 +81,7 @@ export function ObjectionCoach() {
       </div>
       <form
         className="flex flex-col gap-3"
+        data-demo-submit="coach"
         onSubmit={(e) => {
           e.preventDefault();
           void ask(text);

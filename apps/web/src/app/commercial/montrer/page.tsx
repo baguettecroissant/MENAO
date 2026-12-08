@@ -1,9 +1,8 @@
-import { partnerLinks } from "@menao/core";
 import type { Metadata } from "next";
 import { ShowArtisan, type ShowTab } from "@/components/commercial/field/show-artisan";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
-import { getCommercialSpace } from "@/lib/commercial/space";
+import { getCommercialSpace, signupLink } from "@/lib/commercial/space";
 import { qrSvg } from "@/lib/qr";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -26,10 +25,7 @@ export default async function ShowArtisanPage({ searchParams }: PageProps<"/comm
     .from("plans")
     .select("code, nom, prix_mensuel_ht_centimes, accroche, ouverte")
     .order("ordre");
-  const link =
-    space.commercial && space.active
-      ? partnerLinks(env.NEXT_PUBLIC_SITE_URL, space.commercial.code).pros
-      : null;
+  const link = signupLink(space, env.NEXT_PUBLIC_SITE_URL);
   return (
     <ShowArtisan
       initialTab={TABS.find((x) => x === tab) ?? "calcul"}

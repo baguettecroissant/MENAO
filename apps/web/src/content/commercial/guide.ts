@@ -247,7 +247,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           [
             "Les relances",
             "Dans les 48 heures",
-            "Un artisan relancé vite s'inscrit plus souvent : MENAO vous les remet dans « Aujourd'hui »",
+            "Un artisan relancé vite s'inscrit plus souvent : MENAO vous les remet sur votre Accueil",
           ],
         ],
       },
@@ -264,7 +264,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "menao",
         title: "Un repère, pas une consigne",
-        text: "Repère de l'équipe MENAO : pour environ 7 validés par semaine, comptez une trentaine d'artisans vus sur 4 jours. Certains travaillent à temps partiel : le rythme s'adapte à vous. Notez une suite après chaque visite ou appel : c'est ce qui fait revenir le prospect dans « Aujourd'hui ».",
+        text: "Repère de l'équipe MENAO : pour environ 7 validés par semaine, comptez une trentaine d'artisans vus sur 4 jours. Certains travaillent à temps partiel : le rythme s'adapte à vous. Notez une suite après chaque visite ou appel : c'est ce qui fait revenir le prospect sur votre Accueil.",
       },
     ],
   },
@@ -284,7 +284,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "warning",
         title: "Toujours l'espace d'exemples",
-        text: "La démo se fait dans [l'espace d'exemples](/pro/decouvrir/tableau-de-bord) (« Démo » dans votre menu) : des données fictives, rien n'est lu ni écrit, et les boutons sont désactivés. On montre, on ne fait pas. Jamais les données d'un vrai client.",
+        text: "La démo se fait dans [l'espace d'exemples](/pro/decouvrir/tableau-de-bord) (Outils › Montrer l'appli) : des données fictives, rien n'est lu ni écrit, et les boutons sont désactivés. On montre, on ne fait pas. Jamais les données d'un vrai client.",
       },
       {
         type: "list",
@@ -305,7 +305,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "menao",
         title: "Le plus simple : « Inscrire un artisan »",
-        text: "Dans votre espace, « Inscrire un artisan » (ou « Inscrire maintenant » pendant la tournée) : vous saisissez avec lui son entreprise, ses métiers, sa zone et son contact, avec son accord. Il reçoit un lien personnel (QR code sur place, SMS ou e-mail depuis votre téléphone) qui porte déjà votre code, puis il finit lui-même : dirigeant, TVA, mot de passe, conditions, code reçu par e-mail. Vous suivez son avancement dans « Inscriptions ». Jamais son mot de passe ni son code, aucun document reçu, aucun appel enregistré.",
+        text: "Dans votre espace, « Inscrire un artisan » (ou « Inscrire maintenant » pendant la tournée) : vous saisissez avec lui son entreprise, ses métiers, sa zone et son contact, avec son accord. Il reçoit un lien personnel (QR code sur place, SMS ou e-mail depuis votre téléphone) qui porte déjà votre code, puis il finit lui-même : dirigeant, TVA, mot de passe, conditions, code reçu par e-mail. Vous suivez son avancement dans « Inscrire un artisan ». Jamais son mot de passe ni son code, aucun document reçu, aucun appel enregistré.",
       },
       {
         type: "p",
@@ -316,7 +316,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         items: [
           "**Créer le compte**, dans l'application MENAO ou sur le site avec votre lien : métiers, entreprise (nom ou SIRET), zone, e-mail professionnel et téléphone portable, puis le code à 6 chiffres reçu par e-mail.",
           "**Votre code** : dans l'application, à l'étape « Créez votre compte », il touche « J'ai un code (parrain ou conseiller MENAO) », sous le téléphone portable, et saisit votre code dans ce champ. Sur le site, votre QR code ou votre lien (menao.fr/p/{votre code}/pro) l'apporte tout seul. Sans code, l'inscription ne vous est pas rattachée, et le code ne s'ajoute pas après la création du compte.",
-          "**Vérifier le rattachement** : l'artisan apparaît dans « Vos inscriptions », sur votre page [Mon code](/commercial).",
+          "**Vérifier le rattachement** : l'artisan apparaît dans [« Inscrire un artisan »](/commercial/inscriptions), avec vos inscrits.",
           "**Signer la charte qualité MENAO** : les règles à cocher, puis la signature.",
           "**Photographier les documents** : Kbis ou extrait INSEE/RNE de moins de 3 mois, attestation d'assurance décennale en cours de validité (sauf métiers non soumis), attestation de RC Pro en cours de validité, pièce d'identité du dirigeant, attestation de vigilance URSSAF de moins de 6 mois. MENAO lit chaque document et pré-remplit les champs ; l'artisan vérifie avant l'envoi.",
           "**Ajouter sa photo et sa présentation** (100 caractères au moins), et si possible des photos de réalisations.",

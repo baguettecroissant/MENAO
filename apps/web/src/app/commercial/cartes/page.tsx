@@ -1,4 +1,3 @@
-import { partnerLinks } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,7 +5,7 @@ import { BusinessCard, BusinessCardSheet } from "@/components/pro/business-card-
 import { Alert } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
-import { getCommercialSpace } from "@/lib/commercial/space";
+import { getCommercialSpace, signupLink } from "@/lib/commercial/space";
 import { formatPhone } from "@/lib/format";
 import { qrSvg } from "@/lib/qr";
 import { PrintButton } from "@/app/pro/cartes-de-visite/print-button";
@@ -22,9 +21,8 @@ export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { ind
  */
 export default async function CommercialCardsPage() {
   const space = await getCommercialSpace("/commercial/cartes");
-  const { commercial, active } = space;
-  const link =
-    commercial && active ? partnerLinks(env.NEXT_PUBLIC_SITE_URL, commercial.code).pros : null;
+  const { commercial } = space;
+  const link = signupLink(space, env.NEXT_PUBLIC_SITE_URL);
   const name =
     [space.account.firstName, space.account.lastName].filter(Boolean).join(" ").trim() ||
     commercial?.nom ||
@@ -47,7 +45,7 @@ export default async function CommercialCardsPage() {
       <style>{"@page { size: A4; margin: 10mm; }"}</style>
       <div className="flex flex-col gap-5 print:hidden">
         <Link
-          href="/commercial"
+          href="/commercial/outils"
           className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />

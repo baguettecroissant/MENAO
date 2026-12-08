@@ -50,7 +50,7 @@ export function DemoWelcome({ copilotHref }: { copilotHref: string }) {
           </Link>
         </div>
       </section>
-      <ul className="grid overflow-hidden rounded-card border border-border bg-surface shadow-card sm:grid-cols-3">
+      <ul className="grid grid-cols-1 overflow-hidden rounded-card border border-border bg-surface shadow-card sm:grid-cols-3">
         {t.figures.map(([label, value, hint]) => (
           <li
             key={label}
@@ -64,7 +64,7 @@ export function DemoWelcome({ copilotHref }: { copilotHref: string }) {
       </ul>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t.seeTitle}</h2>
-        <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {tiles.map(({ icon: Icon, text: [title, detail], href }) => (
             <li key={title}>
               <Link

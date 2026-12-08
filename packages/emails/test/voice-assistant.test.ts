@@ -132,7 +132,7 @@ describe("rendez-vous avec le conseiller (ADR 0226)", () => {
     ).toContain("Manon");
   });
 
-  it("e-mail au commercial : jamais de coordonnées, lien vers Ma journée", () => {
+  it("e-mail au commercial : jamais de coordonnées, lien vers l'Accueil", () => {
     const content = notificationContent(
       "rdv_commercial",
       {

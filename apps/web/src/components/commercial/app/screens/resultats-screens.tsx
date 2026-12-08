@@ -136,7 +136,7 @@ function ResultsBody({ view }: { view: ResultsView }) {
         />
       )}
       {pace ? <PacePanel pace={pace} /> : <Alert tone="error">{t.pace.unavailable}</Alert>}
-      <dl className="grid gap-px overflow-hidden rounded-card border border-border bg-border shadow-card sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-card border border-border bg-border shadow-card sm:grid-cols-3">
         <Tile
           label={t.figures.signups}
           value={t.figures.thisMonth(data.signups_month)}
@@ -589,7 +589,7 @@ export function BillingScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link href={"/commercial/demarrer" as Route} className={backLink}>
+        <Link href={"/commercial/outils" as Route} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>

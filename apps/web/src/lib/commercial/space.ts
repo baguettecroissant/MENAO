@@ -1,5 +1,5 @@
 import "server-only";
-import { homePathForRole, roleFromAppMetadata } from "@menao/core";
+import { homePathForRole, partnerLinks, roleFromAppMetadata } from "@menao/core";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -55,3 +55,18 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     demo: false,
   };
 });
+
+/**
+ * Lien d'inscription des artisans porté par le QR code (montrer, cartes, mémo) : avec le code du
+ * conseiller actif. En démo, le code est fictif : le QR mène à la page des artisans, sans code,
+ * pour qu'un artisan qui le scanne ne soit rattaché à personne (ADR 0451).
+ */
+export function signupLink(
+  space: { commercial: { code: string } | null; active: boolean; demo: boolean },
+  siteUrl: string,
+): string | null {
+  if (space.demo) return `${siteUrl.replace(/\/+$/, "")}/pro`;
+  return space.commercial && space.active
+    ? partnerLinks(siteUrl, space.commercial.code).pros
+    : null;
+}

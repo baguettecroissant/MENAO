@@ -5,9 +5,11 @@ import { getCommercialSpace } from "@/lib/commercial/space";
 import { terrainLoaders } from "@/lib/commercial/views/terrain";
 import { Seed } from "@/lib/query/seed";
 
-const t = fr.commercialField.signups;
-
-export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { index: false } };
+// Titre de l'onglet : celui de la page, « Inscrire un artisan » (ADR 0427).
+export const metadata: Metadata = {
+  title: `${fr.commercialField.hub.title} — MENAO`,
+  robots: { index: false },
+};
 
 /**
  * « Mes inscriptions » (F-195, lot 84, ADR 0395) : les inscriptions préparées et leur avancement,

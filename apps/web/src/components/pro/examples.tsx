@@ -82,7 +82,7 @@ export function ExamplesBanner({
     <Link
       href={
         (commercial
-          ? "/commercial"
+          ? "/commercial/outils"
           : validated
             ? "/pro/tableau-de-bord"
             : "/pro/onboarding") as Route

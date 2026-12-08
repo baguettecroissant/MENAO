@@ -317,7 +317,7 @@ export function AppFrame({
       </div>
 
       {space === "commercial" && (
-        // Onglets du conseiller sur téléphone (ADR 0394) ; « Plus » ouvre le menu complet.
+        // Onglets du conseiller sur téléphone (ADR 0394), les cinq rubriques depuis l'ADR 0427.
         <nav
           aria-label={fr.commercialField.tabs.label}
           className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface/95 px-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"

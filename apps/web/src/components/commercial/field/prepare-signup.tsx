@@ -299,7 +299,7 @@ export function PrepareSignupWizard({
         </label>
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-3 text-[1.0625rem] font-semibold">{t.contactTitle}</legend>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
               label={t.firstName}
               name="firstName"
