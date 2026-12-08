@@ -114,7 +114,7 @@ function WeekCard({ pace }: { pace: CommercialPace }) {
             {t.pending(pace.me.en_verification)}
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <ButtonLink href={"/commercial" as Route} block className="sm:w-auto">
+            <ButtonLink href={"/commercial/inscriptions" as Route} block className="sm:w-auto">
               {t.signups}
             </ButtonLink>
             <ButtonLink

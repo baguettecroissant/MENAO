@@ -21,7 +21,7 @@ export const terrainScreens: readonly CommercialScreenDef[] = [
   },
   {
     path: "/commercial/inscriptions",
-    title: titled(fr.commercialField.signups.title),
+    title: titled(fr.commercialField.hub.title),
     Screen: lazy(() => terrain().then((m) => ({ default: m.SignupsScreen }))),
     load: terrain,
     view: "inscriptions",

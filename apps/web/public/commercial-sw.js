@@ -25,14 +25,20 @@ self.addEventListener("notificationclick", (event) => {
   // Lien vers un autre site : ignoré, on ouvre l'espace des conseillers.
   const url = target.origin === self.location.origin ? target.href : "/commercial/journee";
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-      for (const w of windows) {
-        if ("focus" in w) {
-          w.navigate(url);
-          return w.focus();
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      // Une fenêtre déjà dans l'espace des conseillers d'abord, pas un autre onglet du site.
+      const inSpace = windows.find((w) => new URL(w.url).pathname.startsWith("/commercial"));
+      const win = inSpace || windows[0];
+      if (win && "navigate" in win) {
+        try {
+          const moved = await win.navigate(url);
+          if (moved) return moved.focus();
+        } catch {
+          // Fenêtre non contrôlée par ce service worker : on en ouvre une autre.
         }
       }
       return self.clients.openWindow(url);
-    }),
+    })(),
   );
 });

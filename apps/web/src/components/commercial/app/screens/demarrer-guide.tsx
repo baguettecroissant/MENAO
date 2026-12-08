@@ -50,7 +50,10 @@ export function GuideScreen() {
           </li>
         </ul>
         <nav aria-label={t.listLabel}>
-          <ul aria-label={t.listLabel} className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul
+            aria-label={t.listLabel}
+            className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {COMMERCIAL_GUIDE.map((section) => (
               <li key={section.slug}>
                 <Link

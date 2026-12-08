@@ -160,9 +160,9 @@ export function ArtisanAlerts({ alerts, advisor }: { alerts: ArtisanAlert[]; adv
 
   if (!alerts.length) return null;
   return (
-    <section aria-labelledby="vos-artisans" className="flex flex-col gap-3">
+    <section aria-labelledby="vos-artisans-titre" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="vos-artisans" className="text-lg">
+        <h2 id="vos-artisans-titre" className="text-lg">
           {t.alerts.title}
         </h2>
         <span className="text-sm font-semibold text-muted-foreground">

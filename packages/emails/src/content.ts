@@ -1158,7 +1158,7 @@ export function notificationContent(
     }
     case "rdv_commercial": {
       // Rendez-vous pris par Manon, la secrétaire vocale (ADR 0226), pour le commercial du secteur.
-      // Les coordonnées de l'artisan sont dans « Ma journée », jamais dans l'e-mail.
+      // Les coordonnées de l'artisan sont sur l'Accueil, jamais dans l'e-mail.
       const rdv = moment(text(data, "rendez_vous"));
       const visit = text(data, "type") === "visite";
       const who = [text(data, "prenom"), text(data, "metier"), text(data, "commune")]
@@ -1176,11 +1176,11 @@ export function notificationContent(
           hello(ctx.firstName),
           `Manon vous a réservé ${visit ? "une visite" : "un rendez-vous téléphonique"}${rdv ? ` le ${rdv.day} à ${rdv.time}` : ""}${who ? ` avec ${who}` : ""}.`,
           visit
-            ? "L'adresse et le numéro de l'artisan sont dans « Ma journée »."
-            : "Appelez l'artisan à l'heure prévue : son numéro est dans « Ma journée ».",
+            ? "L'adresse et le numéro de l'artisan sont sur votre Accueil."
+            : "Appelez l'artisan à l'heure prévue : son numéro est sur votre Accueil.",
         ],
         quote: reason,
-        cta: { label: "Ouvrir Ma journée", url: link("/commercial/journee") },
+        cta: { label: "Ouvrir mon accueil", url: link("/commercial/journee") },
       };
     }
     case "secretaire_message": {
@@ -1382,8 +1382,7 @@ export function notificationContent(
           ...(lines.length ? lines : ["Aucune activité depuis le dernier récapitulatif."]),
         ],
         quote: motifs.length ? `Motifs des rappels : ${motifs.join(" ; ")}` : null,
-        postscript:
-          "Les coordonnées sont dans chaque ticket et dans « Ma journée » des commerciaux.",
+        postscript: "Les coordonnées sont dans chaque ticket et sur l'Accueil des commerciaux.",
         cta: { label: "Voir les tickets", url: link("/admin/tickets") },
       };
     }
@@ -2477,10 +2476,10 @@ export function notificationContent(
         paragraphs: [
           hello(ctx.firstName),
           `Le dossier de ${name}, inscrit avec votre code, n'avance plus${since}.${steps.length ? ` Il manque : ${steps.join(", ")}.` : ""}`,
-          "Dans « Aujourd'hui », un message est prêt pour le relancer depuis votre téléphone.",
+          "Sur votre Accueil, un message est prêt pour le relancer depuis votre téléphone.",
         ],
         quote: null,
-        cta: { label: "Le relancer", url: link("/commercial/journee") },
+        cta: { label: "Le relancer", url: link("/commercial/journee#vos-artisans") },
       };
     }
     case "conseiller_fin_essai": {
@@ -2497,7 +2496,7 @@ export function notificationContent(
           `L'essai de ${name}, inscrit avec votre code, se termine ${when}. Un appel pour prendre de ses nouvelles et l'aider à régler sa fiche et ses disponibilités.`,
         ],
         quote: null,
-        cta: { label: "L'appeler", url: link("/commercial/journee") },
+        cta: { label: "L'appeler", url: link("/commercial/journee#vos-artisans") },
       };
     }
     case "conseiller_lien": {
@@ -2509,7 +2508,7 @@ export function notificationContent(
         title: `${name} n'a pas ouvert son lien`,
         paragraphs: [
           hello(ctx.firstName),
-          `Le lien d'inscription que vous avez préparé pour ${name} n'est pas encore ouvert. Il expire au bout de 7 jours : vous pouvez le lui renvoyer depuis « Inscriptions ».`,
+          `Le lien d'inscription que vous avez préparé pour ${name} n'est pas encore ouvert. Il expire au bout de 7 jours : vous pouvez le lui renvoyer depuis « Inscrire un artisan ».`,
         ],
         quote: null,
         cta: { label: "Renvoyer le lien", url: link("/commercial/inscriptions") },
@@ -2545,7 +2544,7 @@ export function notificationContent(
       return {
         subject: title,
         preview: pub
-          ? "Venu de nos publicités : 50 € à la validation s'il s'inscrit avec vous."
+          ? "Venu de nos publicités : prime publicité à la validation s'il s'inscrit avec vous."
           : "Il a commencé son inscription sans la finir. Réservé 48 h à votre secteur.",
         title,
         paragraphs: [

@@ -352,7 +352,7 @@ export function AnnouncementsScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={"/commercial/journee" as Route}
+          href={"/commercial/outils" as Route}
           className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
@@ -380,7 +380,7 @@ export function ObjectionScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={"/commercial/journee" as Route}
+          href={"/commercial/outils" as Route}
           className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />

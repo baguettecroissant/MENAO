@@ -30,10 +30,10 @@ export async function saveRsac(_prev: FormState, formData: FormData): Promise<Fo
   const greffe = (text(formData, "greffe") ?? "").replace(/\s+/g, " ").trim();
   const values = { numero: text(formData, "numero") ?? "", greffe };
   if (!numero) {
-    return { fieldErrors: { numero: ["Numéro RSAC : entre 3 et 40 caractères."] }, values };
+    return { fieldErrors: { numero: [t.start.steps.rsac.invalidNumber] }, values };
   }
   if (greffe.length > RSAC_GREFFE_MAX_LENGTH) {
-    return { fieldErrors: { greffe: ["Greffe : 80 caractères au plus."] }, values };
+    return { fieldErrors: { greffe: [t.start.steps.rsac.greffeTooLong] }, values };
   }
   const space = await activeSpace();
   if (!space) return { error: fr.commercialProspects.errors.suspended, values };

@@ -107,15 +107,19 @@ export const fr = {
         "Dans le vrai espace, ce bouton ouvre le message sur votre téléphone. Ici, rien n'est envoyé.",
       route: "Dans le vrai espace, ce bouton ouvre l'itinéraire dans votre application de cartes.",
       ai: "Dans le vrai espace, le copilote prépare cette fiche en quelques secondes. Ici, la fiche d'exemple reste affichée.",
+      coach:
+        "Dans le vrai espace, le coach vous donne en quelques secondes quoi répondre et quoi demander. Ici, rien n'est envoyé.",
       save: "Dans le vrai espace, cette action est enregistrée. Ici, rien n'est enregistré.",
+      account:
+        "Dans le vrai espace, vous y gérez votre compte de connexion. La démo n'a pas de compte.",
     },
     close: "Fermer",
     welcome: {
       eyebrow: "Bienvenue dans la démo",
-      title: "Voici ce qu'un conseiller MENAO a en main, une journée de novembre.",
+      title: "Voici ce qu'un conseiller MENAO a en main, une journée type.",
       text: "Sarah démarche les artisans du bâtiment des Alpes-Maritimes. Chaque artisan inscrit avec son code est rattaché à son nom : 110 € quand son dossier est validé, puis 30, 100 ou 200 € selon l'offre qu'il choisit quand il devient abonné payant.",
-      start: "Commencer par ma journée",
-      results: "Voir mes résultats",
+      start: "Commencer par l'accueil",
+      results: "Voir mes gains",
       figures: [
         ["Inscrits", "14", "3 ce mois-ci"],
         ["Validés", "6", "2 ce mois-ci"],
@@ -123,12 +127,12 @@ export const fr = {
       ] as const,
       seeTitle: "Ce que vous allez voir",
       tiles: {
-        day: ["Aujourd'hui", "Rendez-vous, appels et relances du jour"],
-        prospects: ["Prospects", "Les entreprises du 06 sur la liste et la carte"],
+        day: ["Accueil", "Rendez-vous, appels et relances du jour"],
+        prospects: ["Terrain", "Les entreprises du 06 : liste, carte et tournée"],
         copilot: ["Le copilote", "La visite préparée, le message prêt, le compte rendu dicté"],
-        results: ["Mes résultats", "Inscrits, validés, abonnés et primes du mois"],
+        results: ["Gains", "Inscrits, validés, abonnés et primes du mois"],
         guide: ["Guide et entraînement", "8 rubriques et un échange noté sur 20"],
-        code: ["Mon code", "Le lien, le QR code et les cartes à imprimer"],
+        code: ["Votre code", "Le lien, le QR code et les cartes à imprimer"],
       },
     },
     invalidTitle: "Ce lien de démo ne marche plus",
@@ -210,7 +214,6 @@ export const fr = {
   },
   commercialSpace: {
     metaTitle: "Espace commercial — MENAO",
-    nav: { home: "Mon code", guide: "Guide terrain", demo: "Démo (exemples)" },
     // Icône de l'écran d'accueil (ADR 0211).
     homeScreen: { name: "MENAO, espace commercial" },
     greeting: (firstName: string | null) => (firstName ? `Bonjour ${firstName}` : "Bonjour"),
@@ -273,7 +276,7 @@ export const fr = {
       printHint:
         "10 cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.",
       print: "Imprimer la planche",
-      back: "Mon code",
+      back: "Outils",
       role: "Conseiller MENAO",
       codeLine: (code: string) => `Code : ${code}`,
       scan: "Inscription des artisans",
@@ -288,7 +291,7 @@ export const fr = {
         "Une page A4 à laisser à l'artisan ou à lui envoyer : ce qu'il doit préparer, où le trouver, et votre QR code d'inscription.",
       print: "Imprimer le mémo",
       printHint: "Une page A4 : imprimez à 100 %, sans mise à l'échelle.",
-      back: "Mon code",
+      back: "Outils",
       unavailable: "Votre mémo sera disponible quand votre accès sera actif.",
       kicker: "Mémo à garder",
       heading: "Votre inscription MENAO en 5 minutes",
@@ -311,7 +314,6 @@ export const fr = {
   },
   /** Suivi des prospects des commerciaux (F-65, lot 2, ADR 0206). */
   commercialProspects: {
-    nav: { day: "Aujourd'hui", prospects: "Prospects" },
     list: {
       title: "Prospects",
       intro:
@@ -425,7 +427,7 @@ export const fr = {
       } as Record<string, string>,
     },
     day: {
-      title: "Aujourd'hui",
+      title: "Accueil",
       intro: (date: string) => `Vos rendez-vous et vos relances du ${date}.`,
       appointments: "Rendez-vous aujourd'hui",
       appointmentsEmpty: "Aucun rendez-vous prévu aujourd'hui.",
@@ -674,7 +676,7 @@ export const fr = {
         pub: "Venu de nos publicités.",
         rappel: "A demandé à être rappelé depuis la page Pro.",
       } as Record<string, string>,
-      pubBonus: "+50 € à la validation",
+      pubBonus: "Prime publicité à la validation",
       missing: (steps: string) => `Il manque : ${steps}.`,
       claim: "Je m'en occupe",
       claiming: "Un instant…",
@@ -691,7 +693,7 @@ export const fr = {
       counted:
         "S'il finit son inscription, il est compté comme votre inscrit : prime de validation, puis prime d'abonnement.",
       countedPub:
-        "Venu de nos publicités : 50 € à la validation, puis la prime d'abonnement de sa formule.",
+        "Venu de nos publicités : prime publicité à la validation, puis la prime d'abonnement de sa formule.",
       release: "Je ne peux pas m'en occuper : le rendre à l'équipe",
       released: "Contact rendu à l'équipe.",
       notFound: "Ce contact n'est plus disponible.",
@@ -704,7 +706,7 @@ export const fr = {
       read: "Lu",
       previous: "Annonces précédentes",
       empty: "Aucune annonce pour le moment.",
-      back: "Aujourd'hui",
+      back: "Outils",
     },
     challenge: {
       eyebrow: "Défi d'équipe",
@@ -718,7 +720,7 @@ export const fr = {
       free: "Participer est libre. Le défi ne change ni vos primes ni votre contrat, et personne n'est jugé sur sa part.",
       none: "Pas de défi en cours.",
       see: "Voir le défi",
-      back: "Aujourd'hui",
+      back: "Accueil",
     },
     admin: {
       hotTitle: "Contacts chauds",
@@ -852,7 +854,7 @@ export const fr = {
       weekHint: "Le bilan et les conseils du lundi",
     },
     objection: {
-      back: "Aujourd'hui",
+      back: "Outils",
       title: "Une objection ?",
       intro: "Touchez le micro et dites ce que l'artisan vous répond, ou choisissez une objection.",
       or: "ou choisissez-en une :",
@@ -929,7 +931,7 @@ export const fr = {
       } as Record<string, string>,
     },
     week: {
-      back: "Aujourd'hui",
+      back: "Accueil",
       title: "Votre semaine",
       range: (from: string, to: string) => `Du ${from} au ${to}`,
       stats: { visites: "visites", inscrits: "inscrits", valides: "validés" },
@@ -1048,7 +1050,7 @@ export const fr = {
         dossier: "après validation",
       } as Record<string, string>,
       tip: (name: string) =>
-        `Le plus rapide : ${name}, dont le dossier n'est pas complet. « Relancer » est dans « Aujourd'hui ».`,
+        `Le plus rapide : ${name}, dont le dossier n'est pas complet. « Relancer » est sur l'Accueil.`,
       empty:
         "Aucune prime en cours pour le moment : chaque artisan inscrit avec votre code en ajoute une.",
     },
@@ -1134,7 +1136,7 @@ export const fr = {
       openDeposited: "Ouvrir la facture déposée",
     },
     billing: {
-      back: "Bien démarrer",
+      back: "Outils",
       title: "Mes informations de facturation",
       intro:
         "Une seule fois : elles servent à préparer votre facture chaque mois, à votre nom, à partir du relevé du 25.",
@@ -1217,7 +1219,6 @@ export const fr = {
   },
   /** Résultats et primes des commerciaux (F-65, lot 3, ADR 0207). */
   commercialResults: {
-    nav: "Mes gains",
     title: "Mes gains",
     intro: "Vos primes, leur relevé du 25 et leur virement en fin de mois.",
     // Ma semaine, objectif commun et classement (F-184, lot 78, ADR 0381).
@@ -1236,7 +1237,7 @@ export const fr = {
             ? "1 de vos inscrits attend la vérification de son dossier : s'il est validé cette semaine, il compte."
             : `${n} de vos inscrits attendent la vérification de leur dossier : s'ils sont validés cette semaine, ils comptent.`,
       signups: "Mes inscriptions",
-      myDay: "Ma journée",
+      myDay: "Accueil",
       hintLabel: "Repère :",
       hint: (goal: number, visits: number) =>
         `${goal} validés par semaine, c'est en général ${visits} visites par jour, 4 jours par semaine. Vous organisez vos journées comme vous voulez.`,
@@ -1355,11 +1356,7 @@ export const fr = {
     loading: "Chargement…",
     tabs: {
       label: "Navigation principale",
-      today: "Aujourd'hui",
-      tour: "Tournée",
-      prospects: "Prospects",
       gains: "Gains",
-      more: "Plus",
       // Cinq rubriques (ADR 0427).
       home: "Accueil",
       field: "Terrain",
@@ -1435,7 +1432,7 @@ export const fr = {
         help: { title: "Aide et support", hint: "Une question, un problème" },
       },
     },
-    nav: { start: "Bien démarrer", tour: "Ma tournée" },
+    nav: { start: "Bien démarrer" },
     start: {
       title: (firstName: string | null) => (firstName ? `Bienvenue, ${firstName}` : "Bienvenue"),
       titleReady: "Bien démarrer",
@@ -1471,6 +1468,8 @@ export const fr = {
           save: "Enregistrer",
           edit: "Modifier",
           saved: "Numéro enregistré.",
+          invalidNumber: "Numéro RSAC : entre 3 et 40 caractères.",
+          greffeTooLong: "Greffe : 80 caractères au plus.",
         },
         urssaf: {
           title: "Attestation de vigilance Urssaf",
@@ -1619,7 +1618,7 @@ export const fr = {
       privacy:
         "Votre position sert seulement à calculer le parcours, sur votre téléphone. MENAO ne l'enregistre pas et ne suit pas vos déplacements.",
       phoneTip:
-        "Préparée sur ordinateur, la tournée vous attend dans l'onglet Tournée de votre téléphone.",
+        "Préparée sur ordinateur, la tournée vous attend dans Terrain › Tournée, sur votre téléphone.",
       recent: "Mes dernières tournées",
       recentRow: (date: string, stops: number, interested: number) =>
         `${date} · ${stops} arrêts · ${interested} intéressé${interested > 1 ? "s" : ""}`,
@@ -1684,12 +1683,12 @@ export const fr = {
         `${n} inscription${n > 1 ? "s" : ""} × ${amount} à la validation du dossier`,
       sorted: "Déjà rangé pour vous",
       callBacks: (n: number) =>
-        `${n} rappel${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""} à « Aujourd'hui »`,
+        `${n} rappel${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""} à l'Accueil`,
       absents: (n: number) =>
-        `${n} absent${n > 1 ? "s" : ""} à revoir dans une semaine, dans « Aujourd'hui »`,
+        `${n} absent${n > 1 ? "s" : ""} à revoir dans une semaine, sur l'Accueil`,
       signups: (n: number) =>
         `${n} inscription${n > 1 ? "s" : ""} commencée${n > 1 ? "s" : ""} avec votre code`,
-      signupsHint: "Suivez-les dans « Gains »",
+      signupsHint: "Suivez-les dans « Inscrire un artisan »",
       next: "Préparer la prochaine",
       private:
         "Ce bilan est pour vous : ce n'est pas un rapport à rendre. L'équipe MENAO ne voit que vos résultats (inscrits, validés).",
@@ -1754,6 +1753,9 @@ export const fr = {
         `${name} est d'accord pour que je prépare son inscription et qu'il reçoive son lien.`,
       consentHint: "Ses informations sont effacées s'il n'ouvre pas le lien sous 7 jours.",
       consentRequired: "Cochez la case : il doit être d'accord.",
+      invalidEmail: "Adresse e-mail invalide.",
+      firstNameRequired: "Indiquez son prénom.",
+      invalidPhone: "Téléphone invalide : un portable, par exemple 06 12 34 56 78.",
       create: "Préparer son lien",
       creating: "Préparation…",
       back: "Retour",
@@ -1986,7 +1988,6 @@ export const fr = {
     },
   },
   commercialLaunch: {
-    nav: "Mon planning",
     title: "Mon planning",
     intro:
       "Les dates clés de l'équipe et des idées de tâches, semaine par semaine. Vous organisez votre travail comme vous voulez : cochez ce qui vous sert.",
@@ -2839,7 +2840,7 @@ export const fr = {
           },
           {
             caption: "Votre semaine en direct",
-            alt: "Écran Mes résultats : la semaine en cours, les semaines passées, l'objectif commun et l'équipe.",
+            alt: "Écran Mes gains : la semaine en cours, les semaines passées, l'objectif commun et l'équipe.",
           },
         ],
         carousel: "Écrans de l'espace commercial",
@@ -14563,7 +14564,7 @@ export const fr = {
         subscriptionHint: "Vide : même prime que l'offre 150 €.",
         delay: "Délai de vérification (jours)",
         objective: "Objectif mensuel d'artisans validés par commercial",
-        objectiveHint: "Facultatif : affiché au commercial dans « Mes résultats ».",
+        objectiveHint: "Facultatif : affiché au commercial dans « Mes gains ».",
         save: "Enregistrer les réglages",
         saved: "Réglages enregistrés.",
         notSet: "Montants des primes non fixés : aucune prime n'est calculée.",
@@ -14874,7 +14875,7 @@ export const fr = {
         settings: {
           title: "Régler les objectifs",
           intro:
-            "L'objectif commun, le rythme de chaque conseiller et le suivi. Les conseillers voient leur objectif dans « Mes résultats ».",
+            "L'objectif commun, le rythme de chaque conseiller et le suivi. Les conseillers voient leur objectif dans « Mes gains ».",
           back: "Retour au rythme",
           common: "Objectif commun",
           goal: "Artisans validés",

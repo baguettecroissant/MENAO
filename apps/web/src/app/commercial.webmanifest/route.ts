@@ -16,7 +16,9 @@ export function GET() {
     name: fr.commercialSpace.homeScreen.name,
     short_name: fr.meta.name,
     lang: "fr",
-    start_url: "/commercial",
+    // L'icône ouvre l'Accueil (ADR 0427) ; l'identifiant reste « /commercial » pour ne pas
+    // dédoubler les icônes déjà installées.
+    start_url: "/commercial/journee",
     scope: "/",
     display: "standalone",
     background_color: colors.background,

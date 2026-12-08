@@ -97,7 +97,7 @@ export const SPACE_HOME: Record<Space, string> = {
 
 /**
  * Barre d'onglets en bas de l'écran, sur téléphone, dans l'espace des conseillers seulement
- * (ADR 0394, exception à l'ADR 0043) : l'outil de terrain s'utilise au pouce. « Plus » ouvre le menu.
+ * (ADR 0394, exception à l'ADR 0043) : l'outil de terrain s'utilise au pouce. Cinq rubriques (ADR 0427).
  */
 export const COMMERCIAL_TABS = [
   { href: "/commercial/journee", label: fr.commercialField.tabs.home, icon: House },
@@ -111,13 +111,15 @@ export const COMMERCIAL_TABS = [
     href: "/commercial/resultats",
     label: fr.commercialField.tabs.gains,
     icon: TrendingUp,
-    also: ["/commercial/facturation", "/commercial/documents"],
+    also: ["/commercial/documents"],
   },
   {
     href: "/commercial/outils",
     label: fr.commercialField.tabs.tools,
     icon: Wrench,
     also: [
+      // « Ma facturation » est rangée dans Outils (ADR 0451).
+      "/commercial/facturation",
       "/commercial/guide",
       "/commercial/objection",
       "/commercial/planning",

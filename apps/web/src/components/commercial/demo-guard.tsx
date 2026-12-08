@@ -20,10 +20,17 @@ function blockedKind(target: Element): Kind | null {
     if (href.startsWith("tel:")) return "call";
     if (/^(sms:|mailto:)|wa\.me|whatsapp/.test(href)) return "message";
     if (/maps\.|waze\.com|maps:/.test(href)) return "route";
+    // « Mon compte » (Outils, menu du compte) : la démo n'a pas de compte, la page demanderait de
+    // se connecter.
+    if (href === "/compte") return "account";
     return null;
   }
   const button = target.closest<HTMLButtonElement>("button");
-  if (button && button.type === "submit" && button.form) return "save";
+  if (button && button.type === "submit" && button.form) {
+    const form = button.form;
+    if (form.method === "get" || form.getAttribute("role") === "search") return null;
+    return (form.dataset.demoSubmit as Kind | undefined) || "save";
+  }
   return null;
 }
 
@@ -35,7 +42,8 @@ function blockedKind(target: Element): Kind | null {
  */
 export function CommercialDemoBanner() {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-example-soft bg-example-soft px-4 py-2.5 text-sm text-example-strong sm:px-6">
+    // À droite, sur téléphone, la place de la cloche flottante : « Quitter la démo » reste touchable.
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-example-soft bg-example-soft py-2.5 pr-16 pl-4 text-sm text-example-strong sm:pl-6 lg:pr-6">
       <span className="inline-flex h-6 items-center gap-1.5 rounded-pill bg-example px-2.5 text-xs font-bold tracking-wide text-white uppercase">
         <Eye aria-hidden="true" className="size-3.5" />
         {t.badge}
@@ -77,9 +85,13 @@ export function CommercialDemoGuard({ children }: { children: ReactNode }) {
       show(blocked);
     };
     const onSubmit = (event: SubmitEvent) => {
+      const form = event.target instanceof HTMLFormElement ? event.target : null;
+      // Une recherche (formulaire GET) ne fait que lire : elle marche aussi en démo.
+      if (form && (form.method === "get" || form.getAttribute("role") === "search")) return;
       event.preventDefault();
       event.stopPropagation();
-      show("save");
+      // `data-demo-submit` sur le formulaire : le message propre à ce qu'il envoie.
+      show((form?.dataset.demoSubmit as Kind | undefined) || "save");
     };
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
