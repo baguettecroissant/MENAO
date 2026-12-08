@@ -457,7 +457,14 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
     }),
     [data],
   );
-  const [tab, setTab] = useState<Tab>("active");
+  // Sans chantier en cours, les demandes envoyées s'ouvrent d'abord (lot 107) : sinon l'accueil
+  // d'un client qui vient d'envoyer sa première demande paraîtrait vide.
+  const [tab, setTab] = useState<Tab>(() =>
+    !data.chantiers.some((c) => !isChantierFinished(c.status as ChantierStatus)) &&
+    data.requests.some((r) => !r.chantier_id)
+      ? "requests"
+      : "active",
+  );
   const [query, setQuery] = useState("");
   const { chantiers, requests, todos } = data;
   const active = chantiers.filter((c) => !isChantierFinished(c.status as ChantierStatus));
