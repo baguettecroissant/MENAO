@@ -6,6 +6,7 @@ import {
   parisToday,
   partnerLinks,
   sortCommercialAlerts,
+  upcomingTotal,
   type CommercialAlertKind,
 } from "@menao/core";
 import { parseMyLaunchPlan } from "@menao/validation";
@@ -14,11 +15,11 @@ import type { ArtisanAlert } from "@/components/commercial/field/artisan-alerts"
 import type { TourStart } from "@/components/commercial/field/tour-planner";
 import type { Announcement } from "@/components/commercial/team/announcement-card";
 import { env } from "@/env";
+import { fr } from "@/i18n/fr";
 import { shownActions } from "@/lib/commercial/coach";
 import { getGains } from "@/lib/commercial/gains";
 import { demoOnboarding, getOnboarding } from "@/lib/commercial/onboarding";
 import { getCommercialPace } from "@/lib/commercial/pace";
-import { hotContactCount, parseChallenge } from "@/lib/commercial/team";
 import { getTour } from "@/lib/commercial/tour";
 import { parisInputValues } from "@/lib/format";
 import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types";
@@ -35,19 +36,25 @@ const access = (space: CommercialSpace) => ({
   active: space.active,
 });
 
+/** Libellé d'une étape de « Bien démarrer » : son titre, ou « la formation » pour un module. */
+function stepLabel(key: string | null): string | null {
+  if (!key) return null;
+  if (key.startsWith("module_")) return fr.commercialField.home.todo.formation;
+  const steps = fr.commercialField.start.steps as Record<string, { title?: string }>;
+  return steps[key]?.title ?? null;
+}
+
 /** « Ma journée » (F-65, lot 2, ADR 0206) : rendez-vous, relances, alertes, équipe et coach. */
 async function loadDay(space: CommercialSpace) {
   const now = new Date().toISOString();
   const today = parisInputValues(now).date;
   // Lectures en parallèle (ADR 0396) : la journée, les rendez-vous de Manon (à partir
-  // d'aujourd'hui, heure de Paris), « Vos artisans » et l'équipe (ADR 0399).
+  // d'aujourd'hui, heure de Paris), « Vos artisans » et les annonces (ADR 0399).
   const [
     { data, error },
     { data: camille },
     { data: alertRows },
     { data: announcements },
-    { data: hotRows },
-    { data: challengeData },
     pace,
     gains,
     { data: statements },
@@ -64,8 +71,6 @@ async function loadDay(space: CommercialSpace) {
           .limit(30),
         space.supabase.rpc("commercial_artisan_alerts"),
         space.supabase.rpc("commercial_announcements"),
-        space.supabase.rpc("commercial_hot_contacts"),
-        space.supabase.rpc("commercial_current_challenge"),
         // Bandeau de l'accueil (ADR 0427) : la semaine et les gains du mois.
         getCommercialPace(space.supabase),
         getGains(space.supabase),
@@ -75,8 +80,6 @@ async function loadDay(space: CommercialSpace) {
       ])
     : [
         { data: null, error: null },
-        { data: null },
-        { data: null },
         { data: null },
         { data: null },
         { data: null },
@@ -120,6 +123,8 @@ async function loadDay(space: CommercialSpace) {
     advisor: space.account.firstName ?? "",
     week: week ? { done: week.valides, target: week.objectif || null } : null,
     monthCents: gains ? gains.mois_centimes : null,
+    // « jusqu'à … à venir » sur la carte de la semaine (lot 106, ADR 0453).
+    upcomingCents: gains ? upcomingTotal(gains.a_venir) : null,
     money: onboarding
       ? commercialMoneyTodo({
           ribDone: onboarding.raw.ribDepositedOn !== null,
@@ -135,7 +140,11 @@ async function loadDay(space: CommercialSpace) {
       : null,
     start:
       onboarding && !onboarding.ready
-        ? { done: onboarding.progress.done, total: onboarding.progress.total }
+        ? {
+            done: onboarding.progress.done,
+            total: onboarding.progress.total,
+            next: stepLabel(onboarding.progress.next),
+          }
         : null,
     tour: tour
       ? {
@@ -146,8 +155,6 @@ async function loadDay(space: CommercialSpace) {
       : null,
     alerts,
     unread: ((announcements ?? []) as Announcement[]).find((a) => !a.read) ?? null,
-    hotCount: hotContactCount(hotRows),
-    challenge: parseChallenge(challengeData),
     // Prochaine meilleure action (ADR 0398) : règles du cœur, sans IA.
     actions: shownActions(alerts, items, today),
     monday: weekday === 1 || weekday === 2,

@@ -5,25 +5,19 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Flag,
-  Flame,
   Mail,
   MapPin,
   Mic,
-  Sparkles,
+  Route as RouteIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { CancelAppointmentForm } from "@/components/commercial/cancel-appointment-form";
-import { NextActionCard } from "@/components/commercial/coach/next-action";
-import { HomeHero } from "@/components/commercial/home-hero";
 import { TourCard } from "@/components/commercial/tour-card";
 import { ObjectionCoach } from "@/components/commercial/coach/objection-coach";
-import { ArtisanAlerts } from "@/components/commercial/field/artisan-alerts";
-import { HomeTodoCards } from "@/components/commercial/field/home-todo-cards";
+import { HomeTodo } from "@/components/commercial/field/home-todo";
 import { PushSettings } from "@/components/commercial/field/push-settings";
 import { CallLink } from "@/components/commercial/prospect-forms";
 import { AnnouncementCard } from "@/components/commercial/team/announcement-card";
@@ -31,16 +25,10 @@ import { EmptyState } from "@/components/empty-state";
 import { LaunchBoard } from "@/components/launch/launch-board";
 import { ListPanel } from "@/components/list-kit";
 import { PageLoading } from "@/components/page-loading";
-import { Alert, ButtonLink, Card, CardTitle } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
-import {
-  formatMonthName,
-  formatDayShort,
-  formatDayTime,
-  formatTime,
-  parisInputValues,
-} from "@/lib/format";
+import { formatDayFull, formatDayTime, formatMonthName, formatTime } from "@/lib/format";
 import { parseLaunchView } from "@/lib/launch/board";
 
 /**
@@ -59,10 +47,10 @@ type DayItem = {
   phone: string | null;
 };
 
-/** Une ligne : le prospect (lien vers sa fiche), quand, et le bouton Appeler s'il y a un numéro. */
-function DayRow({ item, when }: { item: DayItem; when: string }) {
+/** Un rendez-vous du jour : le prospect (lien vers sa fiche), l'heure, et Appeler s'il y a un numéro. */
+function DayRow({ item }: { item: DayItem }) {
   return (
-    <li className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-5">
+    <li className="flex min-h-16 items-center gap-3 px-4 py-3">
       <Link
         href={`/commercial/prospects/${item.id}` as Route}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-sm focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
@@ -70,7 +58,7 @@ function DayRow({ item, when }: { item: DayItem; when: string }) {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="line-clamp-2 text-[0.9375rem] font-medium">{item.nom}</span>
           <span className="truncate text-xs text-muted-foreground">
-            {[when, item.commune, t.status[item.status] ?? item.status].filter(Boolean).join(" · ")}
+            {[t.day.at(formatTime(item.next_action_at)), item.commune].filter(Boolean).join(" · ")}
           </span>
         </span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -80,31 +68,94 @@ function DayRow({ item, when }: { item: DayItem; when: string }) {
   );
 }
 
+const euros = (cents: number) =>
+  `${(cents / 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €`;
+
+/** Carte sombre de la semaine (lot 106) : validés sur l'objectif, gains du mois et à venir. */
+function WeekCard({
+  week,
+  monthCents,
+  upcomingCents,
+  monthName,
+}: {
+  week: { done: number; target: number | null } | null;
+  monthCents: number | null;
+  upcomingCents: number | null;
+  monthName: string;
+}) {
+  const h = fr.commercialField.home.week;
+  const done = week?.done ?? 0;
+  const ratio = week?.target ? Math.min(1, done / week.target) : 0;
+  const r = 24;
+  const c = 2 * Math.PI * r;
+  return (
+    <Link
+      href={"/commercial/semaine" as Route}
+      className="flex items-center gap-3.5 rounded-[1.375rem] bg-foreground px-4 py-3.5 text-white focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+    >
+      <span className="relative flex size-[3.625rem] shrink-0 items-center justify-center">
+        <svg viewBox="0 0 58 58" aria-hidden="true" className="absolute inset-0 -rotate-90">
+          <circle
+            cx="29"
+            cy="29"
+            r={r}
+            fill="none"
+            stroke="rgb(255 255 255 / 0.14)"
+            strokeWidth="6"
+          />
+          {ratio > 0 && (
+            <circle
+              cx="29"
+              cy="29"
+              r={r}
+              fill="none"
+              stroke="#f5b83d"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={`${c * ratio} ${c}`}
+            />
+          )}
+        </svg>
+        <b className="font-display text-lg tabular-nums">{done}</b>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <b className="text-[0.9375rem]">{h.title(done, week?.target ?? null)}</b>
+        {monthCents !== null && (
+          <span className="text-[0.8125rem] text-white/70">
+            {h.money(euros(monthCents), monthName, upcomingCents ? euros(upcomingCents) : null)}
+          </span>
+        )}
+        <span className="hidden text-[0.8125rem] font-semibold text-[#f5b83d] lg:block">
+          {h.more}
+        </span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-[1.125rem] shrink-0 text-white/60" />
+    </Link>
+  );
+}
+
 /**
- * « Ma journée » des commerciaux (F-65, lot 2, ADR 0206) : les rendez-vous pris par Manon
- * (ADR 0226), les rendez-vous du jour, puis les relances du jour et celles en retard, avec le
- * bouton Appeler ; rappel des créneaux téléphone. Le jour vient de la vue (heure du serveur).
+ * Accueil du conseiller (F-65, ADR 0206 ; allégé au lot 106, ADR 0453) : sa semaine en une carte,
+ * une seule liste « À faire » dans l'ordre (argent, artisans, relances, Bien démarrer), puis
+ * aujourd'hui (rendez-vous, tournée) et la réponse aux objections. Le jour vient de la vue.
  */
 export function DayScreen() {
   const { data: view } = useQuery(commercialQuery("journee"));
   if (!view) return <PageLoading />;
-  const { today, appointments, followUps, camille, challenge, hotCount, unread } = view;
-  // Relance d'un jour passé : sa date ; relance du jour : son heure.
-  const when = (iso: string) =>
-    parisInputValues(iso).date < today
-      ? t.day.late(formatDayShort(iso))
-      : t.day.at(formatTime(iso));
+  const { today, appointments, camille } = view;
+  const h = fr.commercialField.home;
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <HomeHero
-          firstName={view.advisor}
-          now={view.now}
-          week={view.week}
-          monthCents={view.monthCents}
-          monthName={formatMonthName(today.slice(0, 7))}
-        />
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[0.8125rem] font-medium text-muted-foreground first-letter:uppercase">
+            {formatDayFull(view.now)}
+          </span>
+          <h1 className="font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] lg:text-[2.5rem]">
+            {h.greeting(view.advisor)}
+          </h1>
+        </div>
 
         {!view.commercial ? (
           <Alert tone="info">{fr.commercialSpace.missing}</Alert>
@@ -113,182 +164,120 @@ export function DayScreen() {
         ) : view.error ? (
           <Alert tone="error">{t.errors.unavailable}</Alert>
         ) : (
-          // Refonte « Nette » (ADR 0260) : rendez-vous à gauche, relances et créneaux à droite.
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
-            <div className="flex min-w-0 flex-col gap-6">
-              {unread && <AnnouncementCard announcement={unread} />}
-              <HomeTodoCards money={view.money} start={view.start} />
-              <NextActionCard actions={view.actions} day={today} />
-              <TourCard tour={view.tour} />
-              {(hotCount > 0 || challenge) && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {hotCount > 0 && (
-                    <Link
-                      href={"/commercial/contacts-chauds" as Route}
-                      className="flex items-center gap-3 rounded-card bg-success-soft px-4 py-3.5 text-success"
-                    >
-                      <Flame aria-hidden="true" className="size-5 shrink-0" />
-                      <b className="min-w-0 flex-1 text-[0.90625rem]">
-                        {fr.commercialTeam.hot.tab(hotCount)}
-                      </b>
-                      <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-                    </Link>
-                  )}
-                  {challenge && (
-                    <Link
-                      href={"/commercial/defi" as Route}
-                      className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3.5"
-                    >
-                      <Flag aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <b className="truncate text-[0.90625rem]">{challenge.title}</b>
-                        <span className="text-[0.78125rem] text-muted-foreground">
-                          {challenge.done} {fr.commercialTeam.challenge.of(challenge.target)}
-                        </span>
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    </Link>
-                  )}
-                </div>
+          // Téléphone : la semaine, « À faire », aujourd'hui. Ordinateur : « À faire » à gauche.
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-7">
+            <div className="lg:col-start-2 lg:row-start-1">
+              <WeekCard
+                week={view.week}
+                monthCents={view.monthCents}
+                upcomingCents={view.upcomingCents}
+                monthName={formatMonthName(today.slice(0, 7))}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+              {view.unread && <AnnouncementCard announcement={view.unread} />}
+              <HomeTodo
+                money={view.money}
+                actions={view.actions}
+                alerts={view.alerts}
+                advisor={view.advisor}
+                start={view.start}
+                today={today}
+              />
+            </div>
+            <div className="flex flex-col gap-3.5 lg:col-start-2 lg:row-start-2">
+              <h2 className="px-0.5 font-display text-[1.3125rem] font-bold tracking-[-0.02em]">
+                {h.today.title}
+              </h2>
+              {view.tour && <TourCard tour={view.tour} />}
+              {appointments.length > 0 ? (
+                <ListPanel label={t.day.appointments}>
+                  {appointments.map((item) => (
+                    <DayRow key={item.id} item={item} />
+                  ))}
+                </ListPanel>
+              ) : (
+                camille.length === 0 &&
+                !view.tour && (
+                  <div className="flex flex-col gap-1 rounded-[1.25rem] border border-dashed border-border-strong bg-surface px-4 py-3.5">
+                    <b className="text-[0.9375rem]">{h.today.empty}</b>
+                    <span className="text-[0.8125rem] leading-snug text-muted-foreground">
+                      {h.today.emptyHint}
+                    </span>
+                  </div>
+                )
               )}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {camille.length > 0 && (
+                <h3 className="mt-1 px-0.5 text-[0.8125rem] font-semibold text-muted-foreground">
+                  {t.day.camille.title}
+                </h3>
+              )}
+              {camille.map((rdv) => (
+                <section
+                  key={rdv.id}
+                  aria-label={t.day.camille.title}
+                  className="flex flex-col gap-2 rounded-[1.25rem] bg-surface px-4 py-3.5 shadow-card"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-[0.9375rem] font-medium">
+                        {[rdv.first_name, rdv.trade, rdv.city].filter(Boolean).join(" · ")}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDayTime(rdv.starts_at)} · {t.day.camille.kinds[rdv.kind] ?? rdv.kind}
+                      </span>
+                    </span>
+                    <CallLink phone={rdv.phone} label={t.day.call} />
+                  </div>
+                  <p className="text-sm break-words">{rdv.reason}</p>
+                  {rdv.address && (
+                    <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+                      <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                      {rdv.address}, {rdv.city}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-4">
+                    <a
+                      href={`mailto:${rdv.email}`}
+                      className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-primary-strong underline-offset-2 hover:underline"
+                    >
+                      <Mail aria-hidden="true" className="size-4" />
+                      {t.day.camille.email}
+                    </a>
+                    <CancelAppointmentForm id={rdv.id} />
+                  </div>
+                </section>
+              ))}
+              <div className="grid grid-cols-2 gap-2.5">
+                {!view.tour && (
+                  <Link
+                    href={"/commercial/tournee" as Route}
+                    className="flex flex-col gap-2.5 rounded-[1.25rem] bg-success-soft p-3.5 text-success focus-visible:ring-4 focus-visible:ring-success/20 focus-visible:outline-none"
+                  >
+                    <RouteIcon aria-hidden="true" className="size-[1.375rem]" />
+                    <span className="flex flex-col gap-0.5">
+                      <b className="text-[0.9375rem] leading-tight">{h.today.tour}</b>
+                      <span className="hidden text-[0.78125rem] opacity-85 lg:block">
+                        {h.today.tourHint}
+                      </span>
+                    </span>
+                  </Link>
+                )}
                 <Link
                   href={"/commercial/objection" as Route}
-                  className="flex items-center gap-3 rounded-card bg-primary-soft px-4 py-3.5 text-primary-strong"
+                  className={`flex flex-col gap-2.5 rounded-[1.25rem] bg-warning-soft p-3.5 text-[#7c2d12] focus-visible:ring-4 focus-visible:ring-warning/20 focus-visible:outline-none ${view.tour ? "col-span-2" : ""}`}
                 >
-                  <Mic aria-hidden="true" className="size-5 shrink-0" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <b className="text-[0.90625rem]">{fr.commercialCoach.next.objection}</b>
-                    <span className="text-[0.78125rem] opacity-85">
+                  <Mic aria-hidden="true" className="size-[1.375rem]" />
+                  <span className="flex flex-col gap-0.5">
+                    <b className="text-[0.9375rem] leading-tight">
+                      {fr.commercialCoach.next.objection}
+                    </b>
+                    <span className="hidden text-[0.78125rem] opacity-85 lg:block">
                       {fr.commercialCoach.next.objectionHint}
                     </span>
                   </span>
-                  <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
                 </Link>
-                {view.monday && (
-                  <Link
-                    href={"/commercial/semaine" as Route}
-                    className="flex items-center gap-3 rounded-card bg-success-soft px-4 py-3.5 text-success"
-                  >
-                    <Sparkles aria-hidden="true" className="size-5 shrink-0" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <b className="text-[0.90625rem]">{fr.commercialCoach.next.week}</b>
-                      <span className="text-[0.78125rem] opacity-85">
-                        {fr.commercialCoach.next.weekHint}
-                      </span>
-                    </span>
-                    <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-                  </Link>
-                )}
               </div>
-              <div id="vos-artisans" className="scroll-mt-20">
-                <ArtisanAlerts alerts={view.alerts} advisor={view.advisor} />
-              </div>
-              {camille.length > 0 && (
-                <section aria-labelledby="camille" className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1">
-                    <h2 id="camille" className="text-lg">
-                      {t.day.camille.title}
-                    </h2>
-                    <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">
-                      {t.day.camille.intro}
-                    </p>
-                  </div>
-                  <ListPanel label={t.day.camille.title}>
-                    {camille.map((rdv) => (
-                      <li key={rdv.id} className="flex flex-col gap-2 px-4 py-3 sm:px-5">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-[0.9375rem] font-medium">
-                              {[rdv.first_name, rdv.trade, rdv.city].filter(Boolean).join(" · ")}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {formatDayTime(rdv.starts_at)} ·{" "}
-                              {t.day.camille.kinds[rdv.kind] ?? rdv.kind}
-                            </span>
-                          </span>
-                          <CallLink phone={rdv.phone} label={t.day.call} />
-                        </div>
-                        <p className="text-sm break-words">{rdv.reason}</p>
-                        {rdv.address && (
-                          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-                            <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                            {rdv.address}, {rdv.city}
-                          </p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-4">
-                          <a
-                            href={`mailto:${rdv.email}`}
-                            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-primary-strong underline-offset-2 hover:underline"
-                          >
-                            <Mail aria-hidden="true" className="size-4" />
-                            {t.day.camille.email}
-                          </a>
-                          <CancelAppointmentForm id={rdv.id} />
-                        </div>
-                      </li>
-                    ))}
-                  </ListPanel>
-                </section>
-              )}
-
-              <section aria-labelledby="rendez-vous" className="flex flex-col gap-3">
-                <h2 id="rendez-vous" className="text-lg">
-                  {t.day.appointments}
-                </h2>
-                {appointments.length ? (
-                  <ListPanel label={t.day.appointments}>
-                    {appointments.map((item) => (
-                      <DayRow
-                        key={item.id}
-                        item={item}
-                        when={t.day.at(formatTime(item.next_action_at))}
-                      />
-                    ))}
-                  </ListPanel>
-                ) : (
-                  <EmptyState illustration="documents" className="py-6">
-                    {t.day.appointmentsEmpty}
-                  </EmptyState>
-                )}
-              </section>
-            </div>
-            <div className="flex flex-col gap-6">
-              <section aria-labelledby="relances" className="flex flex-col gap-3">
-                <h2 id="relances" className="text-lg">
-                  {t.day.followUps}
-                </h2>
-                {followUps.length ? (
-                  <ListPanel label={t.day.followUps}>
-                    {followUps.map((item) => (
-                      <DayRow key={item.id} item={item} when={when(item.next_action_at)} />
-                    ))}
-                  </ListPanel>
-                ) : (
-                  <EmptyState illustration="documents" className="py-6">
-                    {t.day.followUpsEmpty}
-                  </EmptyState>
-                )}
-              </section>
-
-              <Card className="flex flex-col gap-2 border-0 bg-primary-softer shadow-none">
-                <CardTitle icon={<Clock aria-hidden="true" />} title={t.day.phoneTitle} />
-                <p className="text-sm text-label">{t.day.phoneText}</p>
-              </Card>
-
-              <ButtonLink href={"/commercial/inscrire" as Route} className="self-start">
-                {fr.commercialField.prepare.cta}
-              </ButtonLink>
-              <ButtonLink
-                href={"/commercial/prospects?filtre=miens" as Route}
-                variant="outline"
-                className="self-start"
-              >
-                {t.day.allProspects}
-              </ButtonLink>
             </div>
           </div>
         )}

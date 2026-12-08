@@ -122,7 +122,8 @@ test("partenaires : création, liens sans traceur, demande attribuée, réglages
   expect(banner.status()).toBe(200);
   expect(banner.headers()["content-type"]).toContain("image/svg+xml");
   await admin.getByRole("button", { name: "Renouveler le lien" }).click();
-  await expect(admin.getByText("Nouveau lien créé.")).toBeVisible();
+  // Le message est déjà affiché depuis la création : attendre le nouveau lien lui-même.
+  await expect(admin.getByLabel("Lien de l'espace partenaire")).not.toHaveValue(spaceLink);
   expect((await space.goto(new URL(spaceLink).pathname))?.status()).toBe(404);
   await outsider.close();
 

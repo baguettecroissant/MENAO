@@ -225,67 +225,65 @@ export function SignupsScreen() {
           <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
         ) : (
           <>
-            <section aria-labelledby="preparees" className="flex flex-col gap-3">
-              <h2 id="preparees" className="text-lg">
-                {t.prepared}
-              </h2>
-              {view.rows.length === 0 ? (
-                <EmptyState illustration="documents" className="py-6">
-                  {t.preparedEmpty}
-                </EmptyState>
-              ) : (
-                <ul className="overflow-hidden rounded-card border border-border bg-surface">
-                  {view.rows.map((row) => {
-                    const { state } = row;
-                    const done =
-                      state === "inscrit"
-                        ? preparedProgress(row.artisanStatus, row.manque, STEPS)
-                        : state === "ouvert"
-                          ? 1
-                          : 0;
-                    const detail =
-                      state === "envoye"
-                        ? t.states.envoye(row.daysLeft)
-                        : state === "ouvert"
-                          ? t.states.ouvert
-                          : state === "expire"
-                            ? t.states.expire
-                            : row.artisanStatus === "en_verification"
-                              ? t.sent
-                              : row.manque.length
-                                ? t.missing(row.manque.map((x) => steps[x] ?? x).join(", "))
-                                : row.artisanStatus === "valide"
-                                  ? t.validated
-                                  : t.states.inscrit;
-                    return (
-                      <li
-                        key={row.id}
-                        className="flex flex-col gap-2.5 border-t border-border px-4 py-3.5 first:border-t-0"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-semibold">{row.companyName ?? row.siret}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {formatDay(row.createdAt)}
-                          </span>
-                        </div>
-                        <Progress done={done} active={state !== "expire"} />
-                        <p className="text-[0.8125rem] text-label">{detail}</p>
-                        {state !== "inscrit" && (
-                          <PreparedActions
-                            id={row.id}
-                            link={row.link}
-                            phone={row.phone}
-                            firstName={row.firstName}
-                            advisor={view.advisor}
-                            expired={state === "expire"}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
+            {view.rows.length > 0 && (
+              <section aria-labelledby="preparees" className="flex flex-col gap-3">
+                <h2 id="preparees" className="text-lg">
+                  {t.prepared}
+                </h2>
+                {
+                  <ul className="overflow-hidden rounded-card border border-border bg-surface">
+                    {view.rows.map((row) => {
+                      const { state } = row;
+                      const done =
+                        state === "inscrit"
+                          ? preparedProgress(row.artisanStatus, row.manque, STEPS)
+                          : state === "ouvert"
+                            ? 1
+                            : 0;
+                      const detail =
+                        state === "envoye"
+                          ? t.states.envoye(row.daysLeft)
+                          : state === "ouvert"
+                            ? t.states.ouvert
+                            : state === "expire"
+                              ? t.states.expire
+                              : row.artisanStatus === "en_verification"
+                                ? t.sent
+                                : row.manque.length
+                                  ? t.missing(row.manque.map((x) => steps[x] ?? x).join(", "))
+                                  : row.artisanStatus === "valide"
+                                    ? t.validated
+                                    : t.states.inscrit;
+                      return (
+                        <li
+                          key={row.id}
+                          className="flex flex-col gap-2.5 border-t border-border px-4 py-3.5 first:border-t-0"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-semibold">{row.companyName ?? row.siret}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDay(row.createdAt)}
+                            </span>
+                          </div>
+                          <Progress done={done} active={state !== "expire"} />
+                          <p className="text-[0.8125rem] text-label">{detail}</p>
+                          {state !== "inscrit" && (
+                            <PreparedActions
+                              id={row.id}
+                              link={row.link}
+                              phone={row.phone}
+                              firstName={row.firstName}
+                              advisor={view.advisor}
+                              expired={state === "expire"}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                }
+              </section>
+            )}
             <section aria-labelledby="tous" className="flex flex-col gap-3">
               <div className="flex flex-col gap-0.5">
                 <h2 id="tous" className="text-lg">

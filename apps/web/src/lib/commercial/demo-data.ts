@@ -799,6 +799,41 @@ function rpc(name: string, args?: Record<string, unknown>): unknown {
           { nom: "Thomas R.", me: false, valides: 7 },
         ],
       };
+    case "commercial_pace": {
+      // « Ma semaine » (ADR 0381) : six lundis, la semaine en cours en dernier.
+      const monday = -((new Date(`${day(0)}T12:00:00Z`).getUTCDay() + 6) % 7);
+      const valides = [3, 5, 4, 6, 3, 1];
+      return {
+        today: day(0),
+        settings: {
+          objectif_valides: 500,
+          debut: day(monday - 35),
+          fin: null,
+          rythme_semaine: 5,
+          rythme_demarrage: 3,
+          semaines_demarrage: 2,
+          repere_visites_jour: 6,
+          classement_visible: true,
+        },
+        me: {
+          debut: day(monday - 35),
+          rythme_semaine: null,
+          weeks: valides.map((v, i) => ({
+            semaine: day(monday - 7 * (valides.length - 1 - i)),
+            valides: v,
+            objectif: i < 2 ? 3 : 5,
+          })),
+          en_verification: 2,
+        },
+        equipe: { valides: 212 },
+        classement: [
+          { nom: "Inès M.", moi: false, valides: 31, semaines: 6 },
+          { nom: "Sarah K.", moi: true, valides: 22, semaines: 6 },
+          { nom: "Thomas R.", moi: false, valides: 19, semaines: 6 },
+          { nom: "Léa F.", moi: false, valides: 9, semaines: 3 },
+        ],
+      };
+    }
     case "commercial_week_review":
       // Bilan du lundi (ADR 0398), données fictives de la maquette du lot 87.
       return {
