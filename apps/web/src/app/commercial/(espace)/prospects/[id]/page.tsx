@@ -9,7 +9,10 @@ import { Seed } from "@/lib/query/seed";
 const t = fr.commercialProspects;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export const metadata: Metadata = { title: `${t.list.title} — MENAO`, robots: { index: false } };
+export const metadata: Metadata = {
+  title: `${t.detail.pageTitle} — MENAO`,
+  robots: { index: false },
+};
 
 /**
  * Fiche d'un prospect (F-65, lot 2, ADR 0206). Affichée par le navigateur (ADR 0418) : la page

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { COMMERCIAL_KEY, commercialKey } from "@/lib/commercial/queries";
 import { getCommercialSpace } from "@/lib/commercial/space";
@@ -16,6 +17,9 @@ export const metadata: Metadata = { title: t.metaTitle, robots: { index: false }
  */
 export default async function CommercialHomePage() {
   const space = await getCommercialSpace();
+  // Le code, le lien et le QR sont dans « Inscrire un artisan » (ADR 0452) : cette page ne sert
+  // plus qu'à l'accueil de la démo.
+  if (!space.demo) redirect("/commercial/journee");
   return (
     <Seed
       queryKey={commercialKey("accueil")}

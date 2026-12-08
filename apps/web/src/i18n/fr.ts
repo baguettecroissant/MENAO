@@ -236,6 +236,7 @@ export const fr = {
       fullscreenTitle: "Inscription avec votre code",
       fullscreenHint: "L'artisan scanne ce QR code avec l'appareil photo de son téléphone.",
       whatsapp: "Envoyer par WhatsApp",
+      sms: "Envoyer par SMS",
       whatsappMessage: (link: string) =>
         `Bonjour, voici le lien pour vous inscrire sur MENAO avec votre conseiller : ${link}`,
       cards: "Cartes à imprimer",
@@ -349,6 +350,18 @@ export const fr = {
       free: "Libre",
       rge: "RGE",
       nextAction: (date: string) => `Relance : ${date}`,
+      nextActionLate: (date: string) => `En retard depuis le ${date}`,
+      // Métier et « près de moi » (ADR 0452).
+      tradesLabel: "Filtrer par métier",
+      allTrades: "Tous les métiers",
+      nearMe: {
+        label: "Près de moi",
+        active: "Près de moi",
+        off: "Retirer le tri par distance",
+        locating: "Position…",
+        denied:
+          "Position indisponible : autorisez la localisation pour MENAO dans les réglages du téléphone.",
+      },
       mapLabel: "Carte des prospects",
       mapLimit: (shown: number) =>
         `Les ${shown.toLocaleString("fr-FR")} premiers résultats sont sur la carte : affinez la recherche pour voir les autres.`,
@@ -370,7 +383,11 @@ export const fr = {
       abonne: "Abonné MENAO",
     } as Record<string, string>,
     detail: {
-      back: "Prospects",
+      back: "Terrain",
+      // Fiche prospect (ADR 0452).
+      pageTitle: "Fiche prospect",
+      signUp: "Inscrire cet artisan",
+      sms: "SMS",
       company: "L'entreprise",
       activity: "Activité",
       legalForm: "Forme juridique",
@@ -389,7 +406,7 @@ export const fr = {
       statusLabel: "Étape",
       nextActionLabel: "Prochaine action (rendez-vous ou relance)",
       phoneLabel: "Téléphone",
-      phoneHint: "Format international, par exemple +33612345678.",
+      phoneHint: "Par exemple 06 12 34 56 78.",
       notesLabel: "Notes",
       notesHint: "Utiles au suivi seulement : jamais d'avis personnel. 2 000 caractères au plus.",
       save: "Enregistrer",
@@ -428,12 +445,23 @@ export const fr = {
     },
     day: {
       title: "Accueil",
+      // En tête de l'accueil (ADR 0452).
+      todo: {
+        moneyTitle: (amount: string) => `${amount} de primes vous attendent`,
+        moneyMissing: (what: string) =>
+          `Pour être payé : ${what}, puis votre facture en un toucher.`,
+        moneyInvoice: "Votre facture est préparée : vérifiez-la et émettez-la en un toucher.",
+        missing: { rib: "votre RIB", facturation: "vos informations de facturation" },
+        and: " et ",
+        startTitle: "Bien démarrer",
+        startCount: (done: number, total: number) => `${done} sur ${total}`,
+      },
       intro: (date: string) => `Vos rendez-vous et vos relances du ${date}.`,
       appointments: "Rendez-vous aujourd'hui",
       appointmentsEmpty: "Aucun rendez-vous prévu aujourd'hui.",
       followUps: "Relances à faire",
       followUpsEmpty: "Aucune relance en retard. Bravo.",
-      late: (date: string) => `Prévue le ${date}`,
+      late: (date: string) => `En retard · prévue le ${date}`,
       at: (time: string) => `À ${time}`,
       // Conseil, pas une consigne : agents indépendants (ADR 0394).
       phoneTitle: "Un conseil pour vos appels",
@@ -458,7 +486,7 @@ export const fr = {
       suspended: "Votre accès est suspendu.",
       unavailable: "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
       date: "Date ou heure invalide.",
-      phone: "Téléphone invalide : format international, par exemple +33612345678.",
+      phone: "Téléphone invalide : par exemple 06 12 34 56 78.",
     },
   },
   /**
@@ -844,8 +872,10 @@ export const fr = {
         bloque: (days: number, steps: string) =>
           `Son dossier n'avance plus depuis ${days} jour${days > 1 ? "s" : ""}${steps ? ` : il manque ${steps}` : ""}.`,
         relance: (when: string) => `Relance prévue ${when}.`,
+        relanceLate: (date: string) => `En retard : la relance était prévue le ${date}.`,
         lien: "Le lien d'inscription préparé n'est pas encore ouvert.",
-        tournee: "Rien d'urgent : place au terrain. Votre tournée est prête dans « Ma tournée ».",
+        tournee:
+          "Rien d'urgent : place au terrain. Votre tournée est prête dans Terrain › Tournée.",
       },
       chips: { prime: "Prime d'abonnement en jeu", today: "aujourd'hui", tomorrow: "demain" },
       objection: "Une objection ?",
@@ -1236,7 +1266,7 @@ export const fr = {
           : n === 1
             ? "1 de vos inscrits attend la vérification de son dossier : s'il est validé cette semaine, il compte."
             : `${n} de vos inscrits attendent la vérification de leur dossier : s'ils sont validés cette semaine, ils comptent.`,
-      signups: "Mes inscriptions",
+      signups: "Inscrire un artisan",
       myDay: "Accueil",
       hintLabel: "Repère :",
       hint: (goal: number, visits: number) =>
@@ -1323,7 +1353,7 @@ export const fr = {
       },
       pending: (n: number) =>
         n === 0
-          ? "Aucune prime en attente"
+          ? "Aucune prime en cours de vérification"
           : `${n.toLocaleString("fr-FR")} en attente du délai de vérification`,
       validated: "À payer",
       paid: "Déjà payées",
@@ -1753,6 +1783,7 @@ export const fr = {
         `${name} est d'accord pour que je prépare son inscription et qu'il reçoive son lien.`,
       consentHint: "Ses informations sont effacées s'il n'ouvre pas le lien sous 7 jours.",
       consentRequired: "Cochez la case : il doit être d'accord.",
+      notListed: "Son entreprise n'apparaît pas",
       invalidEmail: "Adresse e-mail invalide.",
       firstNameRequired: "Indiquez son prénom.",
       invalidPhone: "Téléphone invalide : un portable, par exemple 06 12 34 56 78.",
@@ -5112,6 +5143,11 @@ export const fr = {
   notificationCenter: {
     title: "Notifications",
     subtitle: "Les dernières nouvelles de vos demandes et de vos chantiers.",
+    subtitleCommercial: "Vos artisans, vos primes et les nouvelles de l'équipe MENAO.",
+    commercialPhoneTitle: "Sur votre téléphone",
+    commercialPhoneIntro:
+      "Artisan validé, dossier bloqué, fin d'essai : choisissez ce qui arrive sur votre téléphone.",
+    commercialPhoneLink: "Régler mes alertes",
     empty: "Aucune notification pour le moment.",
     // Refonte « Nette » (ADR 0258).
     today: "Aujourd'hui",

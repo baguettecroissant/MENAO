@@ -65,7 +65,7 @@ export function shownActions(
           title: t.title.bloque(name),
           reason: t.reason.bloque(
             Math.max(1, wholeDaysBetween(a.at ?? now.toISOString(), now)),
-            a.steps.map((s) => (stepLabels[s] ?? s).toLowerCase()).join(", "),
+            a.steps.map((s) => stepLabels[s] ?? s).join(", "),
           ),
           chips: [],
           href: "/commercial/journee#vos-artisans",
@@ -75,11 +75,11 @@ export function shownActions(
         return {
           ...a,
           title: t.title.relance(name),
-          reason: t.reason.relance(
+          // Relance d'un jour passé : dite en retard (ADR 0452).
+          reason:
             a.at && a.at < now.toISOString() && !a.at.startsWith(today)
-              ? `le ${formatDayMonth(a.at)}`
-              : `à ${formatTime(a.at ?? now.toISOString())}`,
-          ),
+              ? t.reason.relanceLate(formatDayMonth(a.at))
+              : t.reason.relance(`à ${formatTime(a.at ?? now.toISOString())}`),
           chips: [],
           href: `/commercial/prospects/${a.prospectId}`,
           cta: t.open,

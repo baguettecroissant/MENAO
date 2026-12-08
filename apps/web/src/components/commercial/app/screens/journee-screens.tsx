@@ -23,6 +23,7 @@ import { HomeHero } from "@/components/commercial/home-hero";
 import { TourCard } from "@/components/commercial/tour-card";
 import { ObjectionCoach } from "@/components/commercial/coach/objection-coach";
 import { ArtisanAlerts } from "@/components/commercial/field/artisan-alerts";
+import { HomeTodoCards } from "@/components/commercial/field/home-todo-cards";
 import { PushSettings } from "@/components/commercial/field/push-settings";
 import { CallLink } from "@/components/commercial/prospect-forms";
 import { AnnouncementCard } from "@/components/commercial/team/announcement-card";
@@ -116,6 +117,7 @@ export function DayScreen() {
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
             <div className="flex min-w-0 flex-col gap-6">
               {unread && <AnnouncementCard announcement={unread} />}
+              <HomeTodoCards money={view.money} start={view.start} />
               <NextActionCard actions={view.actions} day={today} />
               <TourCard tour={view.tour} />
               {(hotCount > 0 || challenge) && (

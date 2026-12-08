@@ -202,8 +202,11 @@ function prospects(args: Record<string, unknown> = {}): ProspectRow[] {
   const filter = typeof args.p_filter === "string" ? args.p_filter : "zone";
   const limit = typeof args.p_limit === "number" ? args.p_limit : 25;
   const offset = typeof args.p_offset === "number" ? args.p_offset : 0;
+  // Métier (ADR 0452) : mêmes codes APE que la base.
+  const ape = Array.isArray(args.p_ape) ? (args.p_ape as string[]) : [];
   const today = day(0);
   const rows = PROSPECTS.map((p) => p.row).filter((r) => {
+    if (ape.length > 0 && !ape.includes(r.ape_code ?? "")) return false;
     if (search && !`${r.nom} ${r.commune} ${r.code_postal}`.toLowerCase().includes(search)) {
       return false;
     }

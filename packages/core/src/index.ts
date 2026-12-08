@@ -93,6 +93,7 @@ export * from "./commercial-sectors";
 export * from "./alpes-maritimes";
 export * from "./fleet-target";
 export * from "./commercial-onboarding";
+export * from "./commercial-money";
 export * from "./commercial-tour";
 export * from "./prepared-signup";
 export * from "./commercial-alerts";

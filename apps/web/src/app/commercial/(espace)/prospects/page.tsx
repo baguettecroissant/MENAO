@@ -1,4 +1,4 @@
-import { apeLabel } from "@menao/core";
+import { TOUR_TRADES, apeLabel, isTourTrade, tourApeCodes } from "@menao/core";
 import {
   ChevronLeft,
   ChevronRight,
@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { NearMeButton } from "@/components/commercial/near-me-button";
 import { ProspectMap, type ProspectPoint } from "@/components/commercial/prospect-map";
 import { TerrainTabs } from "@/components/commercial/terrain-tabs";
 import { EmptyState } from "@/components/empty-state";
@@ -22,7 +24,9 @@ import { ListFilters, ListPanel, ListRow, type ListTone } from "@/components/lis
 import { Alert, Tag, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
-import { formatDayMonthShort } from "@/lib/format";
+import { NEAR_ME_COOKIE, parseNearMe } from "@/lib/commercial/near-me";
+import { hotContactCount } from "@/lib/commercial/team";
+import { formatDayMonthShort, parisInputValues } from "@/lib/format";
 
 const t = fr.commercialProspects;
 const PATH = "/commercial/prospects";
@@ -34,7 +38,10 @@ const FILTERS = ["tous", "miens", "relances", "libres"] as const;
 const ZONE_FILTERS = ["zone", ...FILTERS] as const;
 type Filter = (typeof ZONE_FILTERS)[number];
 
-export const metadata: Metadata = { title: `${t.list.title} — MENAO`, robots: { index: false } };
+export const metadata: Metadata = {
+  title: `${fr.commercialField.terrain.title} — MENAO`,
+  robots: { index: false },
+};
 
 const STATUS_TONES: Record<string, ListTone> = {
   a_contacter: "primary",
@@ -64,11 +71,15 @@ function listHref(params: {
   filtre: Filter;
   defaut: Filter;
   vue: string;
+  metier: string | null;
+  proche: boolean;
   page?: number;
 }) {
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.filtre !== params.defaut) search.set("filtre", params.filtre);
+  if (params.metier) search.set("metier", params.metier);
+  if (params.proche) search.set("tri", "proche");
   if (params.vue === "carte") search.set("vue", "carte");
   if (params.page && params.page > 1) search.set("page", String(params.page));
   const qs = search.toString();
@@ -93,12 +104,25 @@ export default async function CommercialProspectsPage({
   const view = one(params.vue) === "carte" ? "carte" : "liste";
   const page = Math.max(1, Math.min(10_000, Number.parseInt(one(params.page) ?? "", 10) || 1));
   const done = one(params.retire) === "1";
-  const href = (next: { filtre?: Filter; vue?: string; page?: number }) =>
+  // Métier (codes APE de la tournée) et tri « près de moi » (position en cookie), ADR 0452.
+  const tradeParam = one(params.metier);
+  const trade = isTourTrade(tradeParam) ? tradeParam : null;
+  const near =
+    one(params.tri) === "proche" ? parseNearMe((await cookies()).get(NEAR_ME_COOKIE)?.value) : null;
+  const href = (next: {
+    filtre?: Filter;
+    vue?: string;
+    page?: number;
+    metier?: string | null;
+    proche?: boolean;
+  }) =>
     listHref({
       q: query,
       filtre: next.filtre ?? filter,
       defaut: defaultFilter,
       vue: next.vue ?? view,
+      metier: next.metier === undefined ? trade : next.metier,
+      proche: next.proche ?? near !== null,
       page: next.page,
     });
 
@@ -108,9 +132,13 @@ export default async function CommercialProspectsPage({
         p_filter: filter,
         p_limit: view === "carte" ? MAP_LIMIT : PAGE_SIZE,
         p_offset: view === "carte" ? 0 : (page - 1) * PAGE_SIZE,
+        p_ape: trade ? tourApeCodes([trade]) : undefined,
+        p_lat: near?.lat,
+        p_lng: near?.lng,
       })
     : { data: null, error: null };
   const rows = data ?? [];
+  const today = parisInputValues(new Date().toISOString()).date;
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Page au-delà de la dernière (liste qui a rétréci) : retour à la première.
@@ -135,7 +163,7 @@ export default async function CommercialProspectsPage({
   const { data: hotRows } = space.active
     ? await space.supabase.rpc("commercial_hot_contacts")
     : { data: null };
-  const hotCount = (hotRows ?? []).filter((r) => r.state !== "reserve_secteur").length;
+  const hotCount = hotContactCount(hotRows);
 
   return (
     <main className="bg-background">
@@ -154,7 +182,7 @@ export default async function CommercialProspectsPage({
           />
         </div>
         {/* Contacts chauds (ADR 0399) : en tête des prospects. */}
-        {space.active && (
+        {space.active && hotCount > 0 && (
           <Link
             href={"/commercial/contacts-chauds" as Route}
             className="flex items-center gap-3 self-start rounded-full bg-success-soft px-4 py-2 text-sm font-semibold text-success"
@@ -175,6 +203,8 @@ export default async function CommercialProspectsPage({
 
             <form role="search" action={PATH} className="flex gap-2">
               {filter !== defaultFilter && <input type="hidden" name="filtre" value={filter} />}
+              {trade && <input type="hidden" name="metier" value={trade} />}
+              {near && <input type="hidden" name="tri" value="proche" />}
               {view === "carte" && <input type="hidden" name="vue" value="carte" />}
               <div className="relative flex-1">
                 <label htmlFor="prospect-search" className="sr-only">
@@ -210,6 +240,27 @@ export default async function CommercialProspectsPage({
                 active: key === filter,
               }))}
             />
+
+            <nav
+              aria-label={t.list.tradesLabel}
+              className="-mx-4 flex flex-wrap gap-2 px-4 sm:mx-0 sm:px-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]"
+            >
+              <NearMeButton
+                active={near !== null}
+                onHref={href({ proche: true, page: 1 })}
+                offHref={href({ proche: false, page: 1 })}
+              />
+              {[{ code: null, label: t.list.allTrades }, ...TOUR_TRADES].map((item) => (
+                <Link
+                  key={item.code ?? "tous"}
+                  href={href({ metier: item.code, page: 1 })}
+                  aria-current={item.code === trade ? "page" : undefined}
+                  className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap text-label hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary-strong"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
 
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground" role="status">
@@ -247,7 +298,10 @@ export default async function CommercialProspectsPage({
                       .join(" ");
                     const detail = [
                       r.mine && r.next_action_at
-                        ? t.list.nextAction(formatDayMonthShort(r.next_action_at))
+                        ? // Relance d'un jour passé : dite en retard (ADR 0452).
+                          (parisInputValues(r.next_action_at).date < today
+                            ? t.list.nextActionLate
+                            : t.list.nextAction)(formatDayMonthShort(r.next_action_at))
                         : null,
                       apeLabel(r.ape_code) ?? r.ape_code,
                       place,

@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  commercialMoneyTodo,
   commercialPushPrefs,
   parisLocalToDate,
   parisToday,
@@ -15,8 +16,9 @@ import type { Announcement } from "@/components/commercial/team/announcement-car
 import { env } from "@/env";
 import { shownActions } from "@/lib/commercial/coach";
 import { getGains } from "@/lib/commercial/gains";
+import { demoOnboarding, getOnboarding } from "@/lib/commercial/onboarding";
 import { getCommercialPace } from "@/lib/commercial/pace";
-import { parseChallenge } from "@/lib/commercial/team";
+import { hotContactCount, parseChallenge } from "@/lib/commercial/team";
 import { getTour } from "@/lib/commercial/tour";
 import { parisInputValues } from "@/lib/format";
 import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types";
@@ -48,6 +50,8 @@ async function loadDay(space: CommercialSpace) {
     { data: challengeData },
     pace,
     gains,
+    { data: statements },
+    onboarding,
   ] = space.active
     ? await Promise.all([
         space.supabase.rpc("commercial_day"),
@@ -65,6 +69,9 @@ async function loadDay(space: CommercialSpace) {
         // Bandeau de l'accueil (ADR 0427) : la semaine et les gains du mois.
         getCommercialPace(space.supabase),
         getGains(space.supabase),
+        // Argent qui attend et « Bien démarrer » (ADR 0452) : en tête de l'accueil.
+        space.supabase.rpc("commercial_statements_list"),
+        space.demo ? Promise.resolve(demoOnboarding()) : getOnboarding(space.supabase),
       ])
     : [
         { data: null, error: null },
@@ -74,6 +81,8 @@ async function loadDay(space: CommercialSpace) {
         { data: null },
         { data: null },
         null,
+        null,
+        { data: null },
         null,
       ];
   const items = data ?? [];
@@ -111,6 +120,23 @@ async function loadDay(space: CommercialSpace) {
     advisor: space.account.firstName ?? "",
     week: week ? { done: week.valides, target: week.objectif || null } : null,
     monthCents: gains ? gains.mois_centimes : null,
+    money: onboarding
+      ? commercialMoneyTodo({
+          ribDone: onboarding.raw.ribDepositedOn !== null,
+          billingDone: onboarding.raw.billingDone,
+          statements: (statements ?? []).map((s) => ({
+            id: s.id,
+            period_end: s.period_end,
+            total_cents: s.total_cents,
+            invoice_mode: s.invoice_mode || null,
+            paid_at: s.paid_at || null,
+          })),
+        })
+      : null,
+    start:
+      onboarding && !onboarding.ready
+        ? { done: onboarding.progress.done, total: onboarding.progress.total }
+        : null,
     tour: tour
       ? {
           done: tour.stops.filter((s) => s.visited_at).length,
@@ -120,7 +146,7 @@ async function loadDay(space: CommercialSpace) {
       : null,
     alerts,
     unread: ((announcements ?? []) as Announcement[]).find((a) => !a.read) ?? null,
-    hotCount: (hotRows ?? []).filter((r) => r.state !== "reserve_secteur").length,
+    hotCount: hotContactCount(hotRows),
     challenge: parseChallenge(challengeData),
     // Prochaine meilleure action (ADR 0398) : règles du cœur, sans IA.
     actions: shownActions(alerts, items, today),
