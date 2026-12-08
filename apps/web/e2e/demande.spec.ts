@@ -233,6 +233,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // Carte du chantier (lot 96, ADR 0435) : « Prochain passage » ; le rendez-vous détaillé et
   // « Ajouter à mon agenda » sont sur la fiche du chantier.
   await expect(page.getByText(/^Prochain passage .+ · 16h30$/)).toBeVisible();
+  await page.getByRole("tab", { name: /^Demandes/ }).click();
   await page.getByRole("link", { name: "Voir le chantier" }).first().click();
   await expect(page).toHaveURL(new RegExp(`/mon-espace/chantiers/${UUID}$`));
   await expect(page.getByText(/Rendez-vous le .+ à 16h30/)).toBeVisible();
