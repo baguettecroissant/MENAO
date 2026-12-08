@@ -12,23 +12,31 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   // Arrivée par « Bien démarrer » tant que le badge n'est pas obtenu (ADR 0394).
   await expect(page).toHaveURL(/\/commercial\/demarrer\?arrivee=1$/);
   await expect(page.getByRole("heading", { name: "Bienvenue, Rémi", level: 1 })).toBeVisible();
+  // « /commercial » mène à l'accueil (ADR 0452).
   await page.goto("/commercial");
-
+  await expect(page).toHaveURL(/\/commercial\/journee$/);
   await expect(page.getByRole("heading", { name: "Bonjour Rémi", level: 1 })).toBeVisible();
-  const code = page.getByRole("region", { name: "Votre code" });
-  // Le code figure aussi dans la fenêtre du QR code (fermée) : le premier, sur la carte.
-  await expect(code.getByText("remi-06", { exact: true }).first()).toBeVisible();
-  await expect(code.getByText(/\/p\/remi-06\/pro$/)).toBeVisible();
+
+  // « Inscrire un artisan » (ADR 0452) : le code en vue, le lien et le QR code dans une feuille.
+  await page.goto("/commercial/inscriptions");
+  await expect(page.getByRole("heading", { name: "Inscrire un artisan", level: 1 })).toBeVisible();
+  await expect(page.getByText("remi-06", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: /Lui envoyer mon lien/ }).click();
+  const linkSheet = page.getByRole("dialog", { name: "Lui envoyer mon lien" });
+  await expect(linkSheet.getByText(/\/p\/remi-06\/pro$/)).toBeVisible();
+  await expect(linkSheet.getByRole("link", { name: "Envoyer par SMS" })).toBeVisible();
+  await linkSheet.getByRole("button", { name: "Fermer" }).click();
+  await expect(linkSheet).toBeHidden();
 
   // QR code agrandi pour être scanné par l'artisan.
-  await code.getByRole("button", { name: /QR code de votre lien d'inscription MENAO/ }).click();
+  await page.getByRole("button", { name: /Montrer mon QR code/ }).click();
   const dialog = page.getByRole("dialog", { name: "Inscription avec votre code" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Fermer" }).click();
   await expect(dialog).toBeHidden();
 
   // Ses inscrits : l'artisan du seed, à l'étape « En cours ».
-  const signups = page.getByRole("list", { name: "Artisans inscrits avec votre code" });
+  const signups = page.getByRole("region", { name: "Tous mes inscrits" });
   await expect(signups.getByRole("listitem")).toHaveCount(1);
   await expect(signups.getByText("En cours")).toBeVisible();
   await capture(page, "commercial-accueil");
