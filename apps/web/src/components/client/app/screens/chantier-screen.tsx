@@ -9,6 +9,7 @@ import {
   parisToday,
   paymentProgress,
   reviewInvited,
+  tradeDomain,
   upcomingIntervention,
   type ChantierStatus,
 } from "@menao/core";
@@ -41,7 +42,7 @@ import { fr } from "@/i18n/fr";
 import { updateAuthorMap } from "@/lib/chantier/authors";
 import { chantierTag } from "@/lib/chantier/view";
 import { clientQuery } from "@/lib/client/queries";
-import { formatDateNumeric, keepHyphens } from "@/lib/format";
+import { formatDay, keepHyphens } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
 
 const t = fr.chantier;
@@ -100,7 +101,7 @@ export function ChantierScreen({ params }: ScreenProps) {
             title: quote.status === "signe" ? t.dossier.signedQuote : t.dossier.quote,
             meta: t.dossier.meta(
               quote.numero,
-              formatDateNumeric(quote.signed_at ?? quote.sent_at ?? c.created_at),
+              formatDay(quote.signed_at ?? quote.sent_at ?? c.created_at),
             ),
           },
         ]
@@ -108,14 +109,14 @@ export function ChantierScreen({ params }: ScreenProps) {
     ...view.invoices.map((i) => ({
       href: `/factures/${i.id}/pdf`,
       title: t.dossier.invoice[i.kind],
-      meta: t.dossier.meta(i.numero, formatDateNumeric(i.issued_on)),
+      meta: t.dossier.meta(i.numero, formatDay(i.issued_on)),
     })),
     ...(reception?.status === "signe" && reception.signed_at
       ? [
           {
             href: `/receptions/${reception.id}/pdf`,
             title: t.reception.pvDocument,
-            meta: t.dossier.meta(reception.numero, formatDateNumeric(reception.signed_at)),
+            meta: t.dossier.meta(reception.numero, formatDay(reception.signed_at)),
           },
         ]
       : []),
@@ -169,7 +170,9 @@ export function ChantierScreen({ params }: ScreenProps) {
         backLabel={fr.myChantiers.title}
         chips={
           <>
-            {c.trade_label && <SheetChip>{c.trade_label}</SheetChip>}
+            {(tradeDomain(view.tradeCode) ?? c.trade_label) && (
+              <SheetChip>{tradeDomain(view.tradeCode) ?? c.trade_label}</SheetChip>
+            )}
             {tag}
           </>
         }
@@ -182,7 +185,7 @@ export function ChantierScreen({ params }: ScreenProps) {
           {status === "cloture" && c.closed_at && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
-              {t.reception.closed(formatDateNumeric(c.closed_at))}
+              {t.reception.closed(formatDay(c.closed_at))}
             </p>
           )}
         </section>
@@ -226,7 +229,7 @@ export function ChantierScreen({ params }: ScreenProps) {
       )}
       {status === "reserves_a_lever" && reception?.lift_signaled_at && (
         <Alert tone="info">
-          {t.reception.liftSignaled(c.artisan_name, formatDateNumeric(reception.lift_signaled_at))}
+          {t.reception.liftSignaled(c.artisan_name, formatDay(reception.lift_signaled_at))}
           {reception.lift_message && (
             <span className="mt-1 block whitespace-pre-line italic">
               « {reception.lift_message} »
@@ -238,7 +241,7 @@ export function ChantierScreen({ params }: ScreenProps) {
         <Alert tone="info">{t.reception.balanceProcessing}</Alert>
       )}
       {status === "receptionne" && paiement !== "termine" && c.received_at && (
-        <Alert tone="success">{t.reception.received(formatDateNumeric(c.received_at))}</Alert>
+        <Alert tone="success">{t.reception.received(formatDay(c.received_at))}</Alert>
       )}
       <SheetColumns
         main={

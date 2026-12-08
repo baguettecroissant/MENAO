@@ -1,6 +1,6 @@
 import type { ChantierStatus } from "@menao/core";
 import { fr } from "@/i18n/fr";
-import { formatDateNumeric } from "@/lib/format";
+import { formatDayMonth } from "@/lib/format";
 
 const t = fr.chantier;
 
@@ -22,27 +22,27 @@ export function chantierTag(c: {
   switch (c.status) {
     case "planifie":
       return c.startAt
-        ? { text: t.startPlanned(formatDateNumeric(c.startAt)), tone: "primary", dot: false }
+        ? { text: t.startPlanned(formatDayMonth(c.startAt)), tone: "primary", dot: false }
         : { text: t.clientStatus.planifie, tone: "primary", dot: false };
     case "en_cours":
       return { text: t.inProgress, tone: "primary", dot: true };
     case "travaux_termines":
       return c.finishedAt
-        ? { text: t.finishedOn(formatDateNumeric(c.finishedAt)), tone: "success", dot: false }
+        ? { text: t.finishedOn(formatDayMonth(c.finishedAt)), tone: "success", dot: false }
         : { text: t.clientStatus.travaux_termines, tone: "success", dot: false };
     case "reserves_a_lever":
       return { text: t.clientStatus.reserves_a_lever, tone: "warning", dot: false };
     case "receptionne":
       return c.receivedAt
-        ? { text: t.receivedOn(formatDateNumeric(c.receivedAt)), tone: "success", dot: false }
+        ? { text: t.receivedOn(formatDayMonth(c.receivedAt)), tone: "success", dot: false }
         : { text: t.clientStatus.receptionne, tone: "success", dot: false };
     case "cloture":
       return c.closedAt
-        ? { text: t.closedOn(formatDateNumeric(c.closedAt)), tone: "success", dot: false }
+        ? { text: t.closedOn(formatDayMonth(c.closedAt)), tone: "success", dot: false }
         : { text: t.clientStatus.cloture, tone: "success", dot: false };
     case "annule":
       return {
-        text: c.closedAt ? t.cancelledOn(formatDateNumeric(c.closedAt)) : t.clientStatus.annule,
+        text: c.closedAt ? t.cancelledOn(formatDayMonth(c.closedAt)) : t.clientStatus.annule,
         tone: "neutral",
         dot: false,
       };

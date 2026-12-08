@@ -4654,6 +4654,7 @@ export const fr = {
     reservesTooShort: "Décrivez vos réserves en 10 caractères au moins.",
     continue: "Continuer",
     editReserves: "Modifier mes réserves",
+    noReserves: "Finalement, pas de réserves",
     pvTitle: "Signature du PV de réception",
     pvIntro:
       "Relisez attentivement le procès-verbal de réception pour vous assurer que tout est conforme, puis cochez les cases : vous signerez chez notre prestataire de signature électronique, DocuSeal.",
@@ -4752,6 +4753,7 @@ export const fr = {
     seeChantier: "Voir le chantier",
     // Vue en deux colonnes de l'espace pro (refonte « Nette », ADR 0249).
     search: "Rechercher un client, un chantier…",
+    searchClient: "Rechercher un artisan, un chantier…",
     searchLabel: "Rechercher une conversation",
     filtersLabel: "Filtrer les conversations",
     all: "Tous",
@@ -4907,6 +4909,8 @@ export const fr = {
       active: "Chantiers en cours",
       toDo: "À faire",
       next: "Prochain passage",
+      today: "Aujourd'hui",
+      tomorrow: "Demain",
       paid: "Déjà payé",
     },
     filters: {

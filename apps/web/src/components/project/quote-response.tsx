@@ -14,7 +14,8 @@ const t = fr.clientQuote;
 /** Réponse du client au devis (F-21) : demander une modification ou refuser, dans un tiroir. */
 export function QuoteResponse({ quoteId }: { quoteId: string }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
+    // Toujours l'un sous l'autre : le panneau du devis est étroit (check-up particulier, ADR 0454).
+    <div className="flex flex-col gap-2">
       <RevisionButton quoteId={quoteId} />
       <RefusalButton quoteId={quoteId} />
     </div>

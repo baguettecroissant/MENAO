@@ -22,7 +22,7 @@ const linkClasses = "font-medium text-primary-strong underline-offset-2 hover:un
 export function ReceptionForm({
   chantierId,
   preview,
-  withReserves,
+  withReserves: initialReserves,
   artisanName,
   balance,
   logoUrl = null,
@@ -36,7 +36,10 @@ export function ReceptionForm({
   /** Logo de l'entreprise (URL signée), en tête du PV. */
   logoUrl?: string | null;
 }) {
-  const [step, setStep] = useState<"reserves" | "pv">(withReserves ? "reserves" : "pv");
+  // Réserves aussi possibles depuis le PV lui-même (check-up particulier, ADR 0454) : le lien
+  // « Réceptionner » de l'accueil arrive ici sans passer par la fiche du chantier.
+  const [withReserves, setWithReserves] = useState(initialReserves);
+  const [step, setStep] = useState<"reserves" | "pv">(initialReserves ? "reserves" : "pv");
   const [reserves, setReserves] = useState("");
   const [tooShort, setTooShort] = useState(false);
   const [state, formAction, pending] = useActionState(
@@ -126,6 +129,18 @@ export function ReceptionForm({
           >
             {t.continue}
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setWithReserves(false);
+              setReserves("");
+              setTooShort(false);
+              setStep("pv");
+            }}
+          >
+            {t.noReserves}
+          </Button>
         </section>
       ) : (
         <section
@@ -137,7 +152,7 @@ export function ReceptionForm({
           </h2>
           <p className="text-sm text-muted-foreground">{t.pvIntro}</p>
           <ReceptionPaper model={model} label={t.pvLabel} logoUrl={logoUrl} />
-          {withReserves && (
+          {withReserves ? (
             <Button
               type="button"
               variant="secondary"
@@ -147,6 +162,23 @@ export function ReceptionForm({
             >
               {t.editReserves}
             </Button>
+          ) : (
+            <div className="flex flex-col items-start gap-2 rounded-input bg-primary-softer px-4 py-3">
+              <p className="text-sm text-primary-strong">
+                {fr.chantier.reception.reservesQuestion}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                block={false}
+                onClick={() => {
+                  setWithReserves(true);
+                  setStep("reserves");
+                }}
+              >
+                {fr.chantier.reception.addReservesSubmit}
+              </Button>
+            </div>
           )}
           <form action={formAction} noValidate className="flex flex-col gap-4">
             {state.error && <Alert tone="error">{state.error}</Alert>}

@@ -52,7 +52,7 @@ export function ConversationBrowser({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.search}
+            placeholder={base === "/mon-espace/messages" ? t.searchClient : t.search}
             className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
           />
         </label>

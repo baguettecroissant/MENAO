@@ -468,12 +468,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
       /Vous avez confirmé le début des travaux le .+ à 08h30\. Une notification a bien été envoyée à Dominique\./,
     ),
   ).toBeVisible();
-  await expect(proPage.getByText(/^Démarrage prévu le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(proPage.getByText(/^Démarrage prévu le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   await capture(proPage, "artisan-date-confirmee");
 
   // « Mes chantiers » (F-12) : démarrage prévu, prochaine intervention.
   await page.goto("/mon-espace");
-  await expect(page.getByText(/^Démarrage prévu le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^Démarrage prévu le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   // Carte du chantier (lot 96, ADR 0435) : « Prochain passage » avec le jour et l'heure.
   await expect(page.getByText(/^Prochain passage .+ · 08h30$/)).toBeVisible();
   await capture(page, "client-mes-chantiers");

@@ -17,7 +17,7 @@ import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { avatarUrl, signedUrlMap } from "@/lib/chantier/storage";
 import { documentLogoUrl } from "@/lib/documents/logo";
-import { formatDateNumeric } from "@/lib/format";
+import { formatDay } from "@/lib/format";
 import { dayLabel, loadConversation } from "@/lib/messages/conversation";
 import { qrSvg } from "@/lib/qr";
 import { seoCatalog } from "@/lib/site/catalog";
@@ -134,6 +134,9 @@ export async function loadHomeView({ supabase, userId }: Session) {
       depositStatus: c.deposit_status as PaymentStatus | null,
       balanceCents: c.balance_cents,
       balanceStatus: c.balance_status as PaymentStatus | null,
+      // Paiement au démarrage (F-146) : oublié de « À faire » jusqu'au check-up (ADR 0454).
+      startCents: c.start_payment_cents,
+      startStatus: c.start_payment_status as PaymentStatus | null,
       liftSignaled: liftSignaled.has(c.chantier_id),
       reviewed: reviewed.has(c.chantier_id),
     })),
@@ -313,7 +316,7 @@ export async function loadDocumentsView({ supabase }: Session) {
               signed: quote.status === "signe",
               meta: d.meta(
                 quote.numero,
-                formatDateNumeric(quote.signed_at ?? quote.sent_at ?? c.created_at),
+                formatDay(quote.signed_at ?? quote.sent_at ?? c.created_at),
               ),
             },
           ]
@@ -324,7 +327,7 @@ export async function loadDocumentsView({ supabase }: Session) {
           href: `/factures/${i.id}/pdf`,
           title: d.invoice[i.kind],
           kind: "facture" as const,
-          meta: d.meta(i.numero, formatDateNumeric(i.issued_on)),
+          meta: d.meta(i.numero, formatDay(i.issued_on)),
         })),
       ...(receptions ?? [])
         .filter((r) => r.chantier_id === c.chantier_id && r.signed_at)
@@ -332,7 +335,7 @@ export async function loadDocumentsView({ supabase }: Session) {
           href: `/receptions/${r.id}/pdf`,
           title: fr.chantier.reception.pvDocument,
           kind: "pv" as const,
-          meta: d.meta(r.numero, formatDateNumeric(r.signed_at ?? c.created_at)),
+          meta: d.meta(r.numero, formatDay(r.signed_at ?? c.created_at)),
         })),
     ];
     return documents.length
@@ -524,14 +527,19 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     supabase.rpc("chantier_update_authors", { p_chantier_id: id }),
   ]);
   const rows = updates ?? [];
-  const photos = await signedUrlMap(
-    supabase,
-    "chantier-photos",
-    rows.map((u) => u.storage_path),
-  );
+  const [photos, tradeCodes] = await Promise.all([
+    signedUrlMap(
+      supabase,
+      "chantier-photos",
+      rows.map((u) => u.storage_path),
+    ),
+    // Métier écrit comme sur les cartes de l'accueil (« Électricité ») : check-up, ADR 0454.
+    projectTradeCodes(supabase, [c.project_id]),
+  ]);
   return {
     kind: "chantier" as const,
     c,
+    tradeCode: tradeCodes[c.project_id] ?? null,
     updates: rows,
     photoUrls: record(photos),
     quote: quotes?.[0] ?? null,
