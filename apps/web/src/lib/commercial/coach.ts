@@ -1,6 +1,6 @@
 import "server-only";
 import { alertDaysLeft, nextActions, parisLocalToDate, wholeDaysBetween } from "@menao/core";
-import type { ShownAction } from "@/components/commercial/coach/next-action";
+import type { ShownAction } from "@/components/commercial/field/home-todo";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth, formatTime } from "@/lib/format";
 

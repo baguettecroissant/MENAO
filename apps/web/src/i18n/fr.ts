@@ -237,6 +237,11 @@ export const fr = {
       fullscreenHint: "L'artisan scanne ce QR code avec l'appareil photo de son téléphone.",
       whatsapp: "Envoyer par WhatsApp",
       sms: "Envoyer par SMS",
+      copyShort: "Copier",
+      copiedShort: "Copié",
+      whatsappShort: "WhatsApp",
+      smsShort: "SMS",
+      print: "Cartes et mémo à imprimer",
       whatsappMessage: (link: string) =>
         `Bonjour, voici le lien pour vous inscrire sur MENAO avec votre conseiller : ${link}`,
       cards: "Cartes à imprimer",
@@ -277,6 +282,8 @@ export const fr = {
       printHint:
         "10 cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.",
       print: "Imprimer la planche",
+      // « Cartes et mémo » réunis dans Outils (lot 106, ADR 0453).
+      memo: "Le mémo à laisser à l'artisan",
       back: "Outils",
       role: "Conseiller MENAO",
       codeLine: (code: string) => `Code : ${code}`,
@@ -962,8 +969,10 @@ export const fr = {
     },
     week: {
       back: "Accueil",
-      title: "Votre semaine",
+      title: "Ma semaine",
       range: (from: string, to: string) => `Du ${from} au ${to}`,
+      reviewTitle: "Le bilan du lundi",
+      reviewRange: (from: string, to: string) => `Semaine du ${from} au ${to}`,
       stats: { visites: "visites", inscrits: "inscrits", valides: "validés" },
       tipsTitle: "Conseils pour cette semaine",
       noTips:
@@ -1045,8 +1054,19 @@ export const fr = {
       ctaView: "Voir le relevé et ma facture",
     },
     months: { title: "Six derniers mois", caption: "Primes comptées, mois par mois (HT)" },
+    // Argent qui attend une action du conseiller (lot 106, ADR 0453).
+    waiting: {
+      title: (amount: string) => `${amount} vous attendent`,
+      infos: (what: string) =>
+        `Votre facture n'est pas encore émise. Déposez ${what} : elle sera prête en un toucher.`,
+      facture: "Votre facture est préparée : vérifiez-la et émettez-la en un toucher.",
+      cta: "Compléter et facturer",
+      ctaBill: "Émettre ma facture",
+    },
+    bonusesDetail: (n: number) => `Le détail de mes primes (${n})`,
+    sector: "Mon secteur et objectif par métier",
     previous: {
-      title: "Relevés précédents",
+      title: "Relevés et factures",
       row: (month: string, amount: string) => `${month} · ${amount}`,
       paidOn: (day: string) => `payé le ${day}`,
       invoiceMissing: "facture à émettre",
@@ -1249,7 +1269,7 @@ export const fr = {
   },
   /** Résultats et primes des commerciaux (F-65, lot 3, ADR 0207). */
   commercialResults: {
-    title: "Mes gains",
+    title: "Gains",
     intro: "Vos primes, leur relevé du 25 et leur virement en fin de mois.",
     // Ma semaine, objectif commun et classement (F-184, lot 78, ADR 0381).
     pace: {
@@ -1332,10 +1352,12 @@ export const fr = {
       lead: "Par mois, au rythme de 7 artisans validés par semaine. Réduit de moitié environ en août et en décembre.",
       trade: "Métier",
       perMonth: "Par mois",
+      perMonthTotal: (n: number) => `${n} artisans par mois`,
       total: "Total",
     },
     bonuses: {
       title: "Mes primes",
+      perValidated: "Par artisan validé",
       notSet: "Les montants des primes ne sont pas encore fixés par l'équipe MENAO.",
       amounts: (validation: string | null, subscription: string | null) =>
         [
@@ -1407,6 +1429,46 @@ export const fr = {
       weekDone: (done: number) => (done > 1 ? "validés" : "validé"),
       thisWeek: "cette semaine",
       earned: (month: string) => `gagnés en ${month}`,
+      // Accueil allégé (lot 106, ADR 0453) : la semaine, une seule liste « À faire », aujourd'hui.
+      week: {
+        title: (done: number, target: number | null) =>
+          target
+            ? `${done} sur ${target} validés cette semaine`
+            : `${done} validé${done > 1 ? "s" : ""} cette semaine`,
+        money: (earned: string, month: string, upcoming: string | null) =>
+          `${earned} gagnés en ${month}${upcoming ? ` · jusqu'à ${upcoming} à venir` : ""}`,
+        more: "Ma semaine et le bilan du lundi",
+      },
+      todo: {
+        title: "À faire",
+        count: (n: number) => (n > 1 ? `${n} · dans cet ordre` : `${n}`),
+        empty: "Rien d'urgent. Place au terrain : une tournée vous attend.",
+        moneyEyebrow: "D'abord · votre argent",
+        moneyTitle: (amount: string) => `Toucher vos ${amount} de primes`,
+        moneyMissing: (what: string) =>
+          `Il manque ${what}. Ensuite, la facture se fait en un toucher.`,
+        moneyInvoice: "Votre facture est préparée : vérifiez-la et émettez-la en un toucher.",
+        moneyComplete: "Compléter",
+        moneyBill: "Facturer",
+        later: "Plus tard",
+        startTitle: (done: number, total: number) => `Bien démarrer · ${done} sur ${total}`,
+        startNext: (step: string) => `Prochaine étape : ${step}`,
+        formation: "la formation",
+        call: "Appeler",
+        relaunch: "Relancer",
+        message: "Message",
+        resend: "Renvoyer",
+        open: "Ouvrir",
+        more: (n: number) => `Voir ${n} de plus`,
+      },
+      today: {
+        title: "Aujourd'hui",
+        empty: "Aucun rendez-vous",
+        emptyHint:
+          "Une tournée vous attend : MENAO choisit des artisans libres autour de vous, dans le bon ordre.",
+        tour: "Préparer une tournée",
+        tourHint: "Autour de vous ou depuis une commune",
+      },
       tour: {
         title: "Votre tournée du jour",
         count: (done: number, total: number) => `${done} arrêt${done > 1 ? "s" : ""} sur ${total}`,
@@ -1422,7 +1484,7 @@ export const fr = {
       title: "Inscrire un artisan",
       choices: {
         together: {
-          title: "L'inscrire maintenant, avec lui",
+          title: "L'inscrire maintenant",
           hint: "Vous préparez, il valide sur son téléphone",
         },
         link: {
@@ -1433,6 +1495,11 @@ export const fr = {
           title: "Montrer mon QR code",
           hint: "Il le scanne, votre code est déjà rempli",
         },
+        // Une seule feuille pour le QR code et le lien (lot 106, ADR 0453).
+        share: {
+          title: "Mon QR code et mon lien",
+          hint: "Il s'inscrit seul, votre code est déjà rempli",
+        },
       },
       code: "Votre code",
       codeOpen: "Ouvrir",
@@ -1442,14 +1509,14 @@ export const fr = {
       title: "Outils",
       groups: { sell: "Pour vendre", team: "L'équipe", me: "Moi" },
       items: {
-        show: { title: "Montrer l'appli", hint: "La démo à faire voir à l'artisan" },
+        show: { title: "Montrer l'appli", hint: "La démo, le calcul, les formules" },
         objection: {
           title: "Répondre à une objection",
           hint: "« C'est trop cher », « j'ai déjà du travail »",
         },
         training: { title: "M'entraîner", hint: "Un artisan joué par l'IA, noté sur 20" },
         guide: { title: "Guide terrain", hint: "Les rubriques à connaître avant de partir" },
-        cards: { title: "Cartes à imprimer", hint: "Votre code et votre QR code sur papier" },
+        cards: { title: "Cartes et mémo", hint: "Votre code et votre QR code sur papier" },
         memo: { title: "Mémo pour l'artisan", hint: "La feuille à lui laisser" },
         announcements: { title: "Annonces", hint: "Les nouvelles de l'équipe MENAO" },
         challenge: { title: "Défi d'équipe", hint: "L'objectif commun du moment" },
@@ -1457,9 +1524,16 @@ export const fr = {
         hot: { title: "Contacts chauds", hint: "Des artisans qui ont déjà commencé seuls" },
         start: { title: "Bien démarrer", hint: "Statut, formation et badge" },
         billing: { title: "Ma facturation", hint: "SIRET, adresse et coordonnées bancaires" },
-        notifications: { title: "Notifications", hint: "Ce que vous recevez sur ce téléphone" },
+        notifications: { title: "Notifications", hint: "Téléphone et e-mails" },
         account: { title: "Mon compte", hint: "Adresse e-mail et mot de passe" },
         help: { title: "Aide et support", hint: "Une question, un problème" },
+      },
+      // État affiché à droite d'une ligne de « Moi » (lot 106, ADR 0453).
+      status: {
+        startCount: (done: number, total: number) => `${done} / ${total}`,
+        startReady: "Badge obtenu",
+        billingTodo: "À compléter",
+        billingDone: "Renseignée",
       },
     },
     nav: { start: "Bien démarrer" },
@@ -1829,7 +1903,7 @@ export const fr = {
         "Les artisans dont vous avez préparé l'inscription, et où ils en sont. La page se met à jour toute seule.",
       prepared: "Préparées",
       preparedEmpty: "Aucune inscription préparée pour l'instant.",
-      all: "Tous mes inscrits",
+      all: "Mes inscrits",
       allHint: "Avec votre code, préparés ou non.",
       states: {
         envoye: (days: number) => `Lien envoyé, pas encore ouvert · expire dans ${days} j`,

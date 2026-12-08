@@ -5,12 +5,10 @@ import {
   Check,
   ChevronRight,
   Copy,
-  FileText,
   MessageCircle,
   MessageSquare,
   Printer,
   QrCode,
-  Send,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -24,7 +22,7 @@ const t = fr.commercialSpace.code;
 const hub = fr.commercialField.hub;
 
 const sheetAction =
-  "flex min-h-12 items-center gap-3 rounded-2xl border border-border bg-surface px-4 text-[0.9375rem] font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+  "flex min-h-[4.25rem] flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-surface px-2 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 /** Feuille du bas sur téléphone, fenêtre centrée sur ordinateur. */
 function Sheet({
@@ -98,12 +96,12 @@ function Choice({
 }
 
 /**
- * « Inscrire un artisan » (ADR 0452) : le lien (copier, WhatsApp, SMS) et le QR code s'ouvrent
- * ici, dans une feuille, au lieu d'une autre page ; le code reste en vue.
+ * « Inscrire un artisan » (ADR 0452, une seule feuille depuis le lot 106, ADR 0453) : « Mon QR code
+ * et mon lien » ouvre le QR code à scanner, le code, le lien et ses trois envois (copier,
+ * WhatsApp, SMS), puis les cartes et le mémo à imprimer.
  */
 export function ShareSheets({ code, link, qr }: { code: string; link: string; qr: QrData }) {
-  const linkSheet = useRef<HTMLDialogElement>(null);
-  const qrSheet = useRef<HTMLDialogElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
   const message = t.whatsappMessage(link);
 
@@ -120,37 +118,32 @@ export function ShareSheets({ code, link, qr }: { code: string; link: string; qr
   return (
     <>
       <Choice
-        icon={Send}
-        title={hub.choices.link.title}
-        hint={hub.choices.link.hint}
-        onClick={() => linkSheet.current?.showModal()}
-      />
-      <Choice
         icon={QrCode}
-        title={hub.choices.qr.title}
-        hint={hub.choices.qr.hint}
-        onClick={() => qrSheet.current?.showModal()}
+        title={hub.choices.share.title}
+        hint={hub.choices.share.hint}
+        onClick={() => sheet.current?.showModal()}
       />
-      <button
-        type="button"
-        onClick={() => qrSheet.current?.showModal()}
-        className="flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-left text-white focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[0.78125rem] text-[#c5cce4]">{hub.code}</span>
-          <b className="truncate font-display text-2xl tracking-[-0.01em]">{code}</b>
-        </span>
-        <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-sm font-semibold">
-          {hub.codeOpen}
-          <ChevronRight aria-hidden="true" className="size-4" />
-        </span>
-      </button>
 
-      <Sheet id="feuille-lien" title={hub.choices.link.title} dialog={linkSheet}>
-        <p className="rounded-input border border-border bg-background px-3 py-2.5 text-sm break-all select-all">
+      <Sheet id="feuille-partage" title={hub.choices.share.title} dialog={sheet}>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <QrSvg qr={qr} label={t.qrAlt} className="aspect-square w-full max-w-[16rem]" />
+          <p className="font-display text-[2rem] leading-none font-extrabold tracking-[0.06em] break-all">
+            {code}
+          </p>
+          <p className="text-sm text-muted-foreground">{t.fullscreenHint}</p>
+        </div>
+        <p className="rounded-input bg-background px-3 py-2.5 text-center text-sm break-all select-all">
           {link}
         </p>
-        <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-3 gap-2">
+          <button type="button" onClick={copy} className={sheetAction}>
+            {copied ? (
+              <Check aria-hidden="true" className="size-5 text-success" />
+            ) : (
+              <Copy aria-hidden="true" className="size-5 text-muted-foreground" />
+            )}
+            {copied ? t.copiedShort : t.copyShort}
+          </button>
           <a
             href={whatsAppShareUrl(message)}
             target="_blank"
@@ -158,41 +151,20 @@ export function ShareSheets({ code, link, qr }: { code: string; link: string; qr
             className={sheetAction}
           >
             <MessageCircle aria-hidden="true" className="size-5 text-success" />
-            {t.whatsapp}
+            {t.whatsappShort}
           </a>
           <a href={`sms:?&body=${encodeURIComponent(message)}`} className={sheetAction}>
             <MessageSquare aria-hidden="true" className="size-5 text-primary-strong" />
-            {t.sms}
+            {t.smsShort}
           </a>
-          <button type="button" onClick={copy} className={sheetAction}>
-            {copied ? (
-              <Check aria-hidden="true" className="size-5 text-success" />
-            ) : (
-              <Copy aria-hidden="true" className="size-5 text-muted-foreground" />
-            )}
-            {copied ? t.copied : t.copy}
-          </button>
         </div>
-      </Sheet>
-
-      <Sheet id="feuille-qr" title={t.fullscreenTitle} dialog={qrSheet}>
-        <div className="flex flex-col items-center gap-4 text-center">
-          <QrSvg qr={qr} label={t.qrAlt} className="aspect-square w-full max-w-[18rem]" />
-          <p className="font-display text-[2.25rem] leading-none font-extrabold tracking-[0.06em] break-all">
-            {code}
-          </p>
-          <p className="text-sm text-muted-foreground">{t.fullscreenHint}</p>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <Link href="/commercial/cartes" className={sheetAction}>
-            <Printer aria-hidden="true" className="size-5 text-muted-foreground" />
-            {t.cards}
-          </Link>
-          <Link href="/commercial/memo" className={sheetAction}>
-            <FileText aria-hidden="true" className="size-5 text-muted-foreground" />
-            {t.memo}
-          </Link>
-        </div>
+        <Link
+          href="/commercial/cartes"
+          className="inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-primary-strong hover:underline"
+        >
+          <Printer aria-hidden="true" className="size-4" />
+          {t.print}
+        </Link>
       </Sheet>
     </>
   );

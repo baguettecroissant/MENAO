@@ -100,7 +100,13 @@ export const SPACE_HOME: Record<Space, string> = {
  * (ADR 0394, exception à l'ADR 0043) : l'outil de terrain s'utilise au pouce. Cinq rubriques (ADR 0427).
  */
 export const COMMERCIAL_TABS = [
-  { href: "/commercial/journee", label: fr.commercialField.tabs.home, icon: House },
+  {
+    href: "/commercial/journee",
+    label: fr.commercialField.tabs.home,
+    icon: House,
+    // « Ma semaine » s'ouvre depuis la carte de l'accueil (lot 106, ADR 0453).
+    also: ["/commercial/semaine"],
+  },
   {
     href: "/commercial/prospects",
     label: fr.commercialField.tabs.field,
@@ -126,7 +132,6 @@ export const COMMERCIAL_TABS = [
       "/commercial/annonces",
       "/commercial/defi",
       "/commercial/demarrer",
-      "/commercial/semaine",
       "/commercial/notifications",
     ],
   },

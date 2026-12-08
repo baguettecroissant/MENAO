@@ -2,6 +2,7 @@ import "server-only";
 import {
   challengeProgress,
   commercialInvoiceTotals,
+  commercialMoneyTodo,
   invoiceNumber,
   parisToday,
   parseWeeklyTips,
@@ -12,6 +13,7 @@ import { z } from "zod";
 import type { BillingValues } from "@/components/commercial/gains/billing-form";
 import { statementMonth } from "@/components/commercial/gains/statement-document";
 import { getGains, getStatement, parisDay } from "../gains";
+import { demoOnboarding, getOnboarding } from "../onboarding";
 import { getCommercialPace } from "../pace";
 import { parseChallenge } from "../team";
 import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types";
@@ -57,20 +59,21 @@ const reviewSchema = z.object({
 });
 
 /**
- * « Mes gains » (F-65 lot 3, ADR 0207 ; ma semaine, ADR 0381 ; gains, ADR 0397) : chiffres,
- * rythme, gains, relevés et primes ; `today` à Paris, lu avec le reste.
+ * « Gains » (F-65 lot 3, ADR 0207 ; gains, ADR 0397 ; seulement l'argent, ADR 0453) : gains,
+ * argent qui attend, relevés et primes ; `today` à Paris, lu avec le reste. La semaine (rythme,
+ * objectif commun, classement) est dans « Ma semaine ».
  */
 async function resultats(space: CommercialSpace) {
   if (!space.commercial) return { kind: "missing" as const };
   if (!space.active) return { kind: "suspended" as const };
-  const [results, bonusList, pace, gains, statements] = await Promise.all([
+  const [results, bonusList, gains, statements, onboarding] = await Promise.all([
     space.supabase.rpc("commercial_results"),
     space.supabase.rpc("commercial_bonuses_list"),
-    // Ma semaine, objectif commun et classement (ADR 0381).
-    getCommercialPace(space.supabase),
     // Gains, relevés et factures (ADR 0397).
     getGains(space.supabase),
     space.supabase.rpc("commercial_statements_list"),
+    // Argent qui attend : RIB et informations de facturation (lot 106, ADR 0453).
+    space.demo ? Promise.resolve(demoOnboarding()) : getOnboarding(space.supabase),
   ]);
   const parsed = results.error ? null : resultsSchema.safeParse(results.data);
   const data = parsed?.success ? parsed.data : null;
@@ -80,9 +83,21 @@ async function resultats(space: CommercialSpace) {
     data,
     bonuses: bonusList.data ?? [],
     bonusesError: Boolean(bonusList.error),
-    pace,
     gains,
     statements: statements.data ?? [],
+    money: onboarding
+      ? commercialMoneyTodo({
+          ribDone: onboarding.raw.ribDepositedOn !== null,
+          billingDone: onboarding.raw.billingDone,
+          statements: (statements.data ?? []).map((st) => ({
+            id: st.id,
+            period_end: st.period_end,
+            total_cents: st.total_cents,
+            invoice_mode: st.invoice_mode || null,
+            paid_at: st.paid_at || null,
+          })),
+        })
+      : null,
     today: parisToday(),
     zone: space.zone,
   };
@@ -213,10 +228,16 @@ async function defi(space: CommercialSpace) {
   return { kind: "ok" as const, challenge, progress };
 }
 
-/** Bilan du lundi (F-198, lot 87, ADR 0398) : chiffres de la semaine passée et conseils. */
+/**
+ * « Ma semaine » (lot 106, ADR 0453) : le rythme de la semaine (ADR 0381), l'objectif commun et le
+ * classement, puis le bilan du lundi (F-198, ADR 0398) : chiffres de la semaine passée et conseils.
+ */
 async function semaine(space: CommercialSpace) {
   if (!space.active) return { kind: "suspended" as const };
-  const { data } = await space.supabase.rpc("commercial_week_review");
+  const [{ data }, pace] = await Promise.all([
+    space.supabase.rpc("commercial_week_review"),
+    getCommercialPace(space.supabase),
+  ]);
   const parsed = reviewSchema.safeParse(data);
   const review = parsed.success ? parsed.data : null;
   return {
@@ -225,6 +246,7 @@ async function semaine(space: CommercialSpace) {
       ? { weekStart: review.week_start, stats: review.stats, feedback: review.feedback }
       : null,
     tips: review ? parseWeeklyTips(review.tips) : [],
+    pace,
   };
 }
 

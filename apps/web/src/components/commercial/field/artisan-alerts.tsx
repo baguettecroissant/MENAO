@@ -7,19 +7,8 @@ import {
   wholeDaysBetween,
   type CommercialAlertKind,
 } from "@menao/core";
-import {
-  AlarmClock,
-  Hourglass,
-  Link2,
-  MessageCircle,
-  Phone,
-  Send,
-  TriangleAlert,
-  X,
-} from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { AlarmClock, MessageCircle, Phone, Send, X } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Alert, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { snoozeAlert } from "@/lib/commercial/alert-actions";
@@ -35,12 +24,6 @@ export type ArtisanAlert = {
   phone: string | null;
   at: string;
   steps: string[];
-};
-
-const ICONS: Record<CommercialAlertKind, { icon: typeof Hourglass; className: string }> = {
-  fin_essai: { icon: Hourglass, className: "bg-warning-soft text-warning" },
-  bloque: { icon: TriangleAlert, className: "bg-danger-soft text-danger" },
-  lien: { icon: Link2, className: "bg-primary-soft text-primary-strong" },
 };
 
 const smsHref = (phone: string, body: string) => `sms:${phone}?&body=${encodeURIComponent(body)}`;
@@ -145,129 +128,52 @@ function RelanceSheet({
 }
 
 /**
- * « Vos artisans » (F-196, lot 85, ADR 0396) : fins d'essai, dossiers bloqués et liens pas ouverts,
- * avec le bon geste à chaque ligne. Les messages partent du téléphone du conseiller.
+ * Fenêtre « Relancer » d'un artisan (F-196, ADR 0396), ouverte depuis la liste « À faire » de
+ * l'accueil (ADR 0453) : message prêt selon le cas (fin d'essai ou dossier bloqué), envoyé depuis
+ * le téléphone du conseiller.
  */
-export function ArtisanAlerts({ alerts, advisor }: { alerts: ArtisanAlert[]; advisor: string }) {
-  const [open, setOpen] = useState<string | null>(null);
+export function RelanceDialog({
+  alert,
+  advisor,
+  onClose,
+}: {
+  alert: ArtisanAlert | null;
+  advisor: string;
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const current = alerts.find((a) => a.subject === open) ?? null;
-
-  function openSheet(subject: string) {
-    setOpen(subject);
-    requestAnimationFrame(() => dialog.current?.showModal());
-  }
-
-  if (!alerts.length) return null;
+  useEffect(() => {
+    if (alert && !dialog.current?.open) dialog.current?.showModal();
+  }, [alert]);
   return (
-    <section aria-labelledby="vos-artisans-titre" className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="vos-artisans-titre" className="text-lg">
-          {t.alerts.title}
-        </h2>
-        <span className="text-sm font-semibold text-muted-foreground">
-          {t.alerts.count(alerts.length)}
-        </span>
-      </div>
-      <ul className="overflow-hidden rounded-card border border-border bg-surface">
-        {alerts.map((alert) => {
-          const { icon: Icon, className } = ICONS[alert.kind];
-          const steps = alert.steps.map((s) => STEPS[s] ?? s).join(", ");
-          const detail =
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dialog.current?.close();
+      }}
+      className="m-auto mb-0 w-full max-w-lg rounded-t-card border-0 bg-surface p-5 text-foreground shadow-raised backdrop:bg-[#0b1230]/45 sm:mb-auto sm:rounded-card"
+    >
+      {alert && (
+        <RelanceSheet
+          key={alert.subject}
+          alert={alert}
+          message={
             alert.kind === "fin_essai"
-              ? t.alerts.finEssai(alertDaysLeft(alert.at))
-              : alert.kind === "bloque"
-                ? t.alerts.bloque(wholeDaysBetween(alert.at), steps)
-                : t.alerts.lien(wholeDaysBetween(alert.at));
-          return (
-            <li
-              key={alert.subject}
-              className="flex gap-3 border-t border-border px-4 py-3.5 first:border-t-0"
-            >
-              <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-input ${className}`}
-              >
-                <Icon aria-hidden="true" className="size-5" />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className="flex flex-col">
-                  <span className="font-semibold">{alert.entreprise}</span>
-                  <span className="text-[0.8125rem] text-label">{detail}</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {alert.kind === "fin_essai" && alert.phone && (
-                    <>
-                      <a
-                        href={`tel:${alert.phone}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-button bg-primary px-3.5 text-sm font-semibold text-primary-foreground"
-                      >
-                        <Phone aria-hidden="true" className="size-4" />
-                        {t.alerts.call}
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => openSheet(alert.subject)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-button border border-border-strong px-3.5 text-sm font-semibold"
-                      >
-                        <MessageCircle aria-hidden="true" className="size-4" />
-                        {t.alerts.message}
-                      </button>
-                    </>
-                  )}
-                  {alert.kind === "bloque" && (
-                    <button
-                      type="button"
-                      onClick={() => openSheet(alert.subject)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-button border border-border-strong px-3.5 text-sm font-semibold"
-                    >
-                      <Send aria-hidden="true" className="size-4" />
-                      {t.alerts.relancer}
-                    </button>
-                  )}
-                  {alert.kind === "lien" && (
-                    <Link
-                      href={"/commercial/inscriptions" as Route}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-button border border-border-strong px-3.5 text-sm font-semibold"
-                    >
-                      <Send aria-hidden="true" className="size-4" />
-                      {t.alerts.resend}
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <dialog
-        ref={dialog}
-        onClose={() => setOpen(null)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
-        }}
-        className="m-auto mb-0 w-full max-w-lg rounded-t-card border-0 bg-surface p-5 text-foreground shadow-raised backdrop:bg-[#0b1230]/45 sm:mb-auto sm:rounded-card"
-      >
-        {current && (
-          <RelanceSheet
-            key={current.subject}
-            alert={current}
-            message={
-              current.kind === "fin_essai"
-                ? trialEndMessage({
-                    artisanFirstName: current.first_name,
-                    advisor,
-                    days: alertDaysLeft(current.at),
-                  })
-                : relanceMessage({
-                    steps: current.steps,
-                    artisanFirstName: current.first_name,
-                    advisor,
-                  })
-            }
-            onClose={() => dialog.current?.close()}
-          />
-        )}
-      </dialog>
-    </section>
+              ? trialEndMessage({
+                  artisanFirstName: alert.first_name,
+                  advisor,
+                  days: alertDaysLeft(alert.at),
+                })
+              : relanceMessage({
+                  steps: alert.steps,
+                  artisanFirstName: alert.first_name,
+                  advisor,
+                })
+          }
+          onClose={() => dialog.current?.close()}
+        />
+      )}
+    </dialog>
   );
 }

@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BusinessCard, BusinessCardSheet } from "@/components/pro/business-card-sheet";
@@ -83,6 +83,13 @@ export default async function CommercialCardsPage() {
               <h2 className="text-lg font-semibold">{t.print}</h2>
               <p className="text-sm text-muted-foreground">{t.printHint}</p>
               <PrintButton label={t.print} />
+              <Link
+                href="/commercial/memo"
+                className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-primary-strong hover:underline"
+              >
+                <FileText aria-hidden="true" className="size-4" />
+                {t.memo}
+              </Link>
             </section>
           </div>
         ) : (

@@ -1,15 +1,13 @@
 import {
-  addDays,
   paceNeededPerWeek,
   pacePlanToday,
   paceRanking,
   paceWeek,
   type PaceWeek,
 } from "@menao/core";
-import { Bell, Flag, Target } from "lucide-react";
-import type { Route } from "next";
+import { Flag, Target } from "lucide-react";
 import { launchDayMonth } from "@/components/launch/format";
-import { ButtonLink, Card } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { CommercialPace } from "@/lib/commercial/pace";
 
@@ -17,27 +15,18 @@ const t = fr.commercialResults.pace;
 const count = (n: number) => n.toLocaleString("fr-FR");
 
 /**
- * Haut de « Mes résultats » du conseiller (F-184, lot 78, ADR 0381) : ma semaine (objectif, ce qu'il
- * manque d'ici dimanche, le repère), semaine par semaine, objectif commun de l'équipe et classement.
- * Aucun calcul ici : tout vient de @menao/core. Les objectifs portent sur des artisans validés ; le
- * repère de visites n'est qu'un repère.
+ * « Ma semaine » du conseiller (F-184, ADR 0381 ; page à part depuis le lot 106, ADR 0453) : la
+ * semaine (objectif, ce qu'il manque d'ici dimanche, le repère), semaine par semaine, objectif
+ * commun et classement. Aucun calcul ici : tout vient de @menao/core. Les objectifs portent sur
+ * des artisans validés ; le repère de visites n'est qu'un repère.
  */
 export function PacePanel({ pace }: { pace: CommercialPace }) {
-  const s = pace.settings;
   return (
     <div className="flex flex-col gap-5">
       <WeekCard pace={pace} />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
-        <WeekBars weeks={pace.me.weeks} today={pace.today} settings={s} />
-        <div className="flex flex-col gap-5">
-          <TeamGoal pace={pace} />
-          {pace.classement && pace.classement.length > 0 && <Ranking rows={pace.classement} />}
-          <p className="flex items-start gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm text-label">
-            <Bell aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {t.email}
-          </p>
-        </div>
-      </div>
+      <WeekBars weeks={pace.me.weeks} today={pace.today} settings={pace.settings} />
+      <TeamGoal pace={pace} />
+      {pace.classement && pace.classement.length > 0 && <Ranking rows={pace.classement} />}
     </div>
   );
 }
@@ -59,7 +48,7 @@ function Ring({ done, goal }: { done: number; goal: number }) {
           r="42"
           fill="none"
           strokeWidth="9"
-          className="stroke-primary-soft"
+          stroke="rgb(255 255 255 / 0.14)"
         />
         {part > 0 && (
           <circle
@@ -71,7 +60,7 @@ function Ring({ done, goal }: { done: number; goal: number }) {
             strokeLinecap="round"
             strokeDasharray={RING}
             strokeDashoffset={RING * (1 - part)}
-            className={part === 1 ? "stroke-success" : "stroke-primary"}
+            stroke={part === 1 ? "#7ee2b0" : "#f5b83d"}
           />
         )}
       </svg>
@@ -81,9 +70,9 @@ function Ring({ done, goal }: { done: number; goal: number }) {
       >
         <span className="font-display text-2xl leading-none font-bold tracking-tight tabular-nums sm:text-[2rem]">
           {count(done)}
-          <span className="font-semibold text-muted-foreground"> / {count(goal)}</span>
+          <span className="font-semibold text-white/60"> / {count(goal)}</span>
         </span>
-        <span className="mt-1 text-xs text-muted-foreground">{t.validated}</span>
+        <span className="mt-1 text-xs text-white/70">{t.validated}</span>
       </span>
     </div>
   );
@@ -95,49 +84,28 @@ function WeekCard({ pace }: { pace: CommercialPace }) {
   const headline =
     goal === null ? t.noGoal : week.manque === 0 ? t.reached : t.remaining(week.manque);
   return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-7">
-        <div className="flex items-center gap-4 sm:contents">
-          {goal !== null && <Ring done={week.valides} goal={goal} />}
-          <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase sm:hidden">
-            {t.weekLabel(launchDayMonth(week.semaine), launchDayMonth(addDays(week.semaine, 6)))}
-          </p>
-        </div>
-        <div className="flex flex-1 flex-col gap-2.5">
-          <p className="hidden text-[0.8125rem] font-bold tracking-wide text-muted-foreground uppercase sm:block">
-            {t.weekLabel(launchDayMonth(week.semaine), launchDayMonth(addDays(week.semaine, 6)))}
-          </p>
-          <h2 className="font-display text-xl leading-tight font-bold tracking-tight sm:text-[1.75rem]">
+    <section className="flex flex-col gap-4 rounded-[1.375rem] bg-foreground p-5 text-white">
+      <div className="flex items-center gap-4">
+        {goal !== null && <Ring done={week.valides} goal={goal} />}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h2 className="font-display text-xl leading-tight font-bold tracking-tight text-white sm:text-[1.625rem]">
             {headline}
           </h2>
-          <p className="text-[0.9375rem] leading-relaxed text-label">
+          <p className="text-[0.84375rem] leading-relaxed text-white/75">
             {t.pending(pace.me.en_verification)}
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <ButtonLink href={"/commercial/inscriptions" as Route} block className="sm:w-auto">
-              {t.signups}
-            </ButtonLink>
-            <ButtonLink
-              href={"/commercial/journee" as Route}
-              variant="secondary"
-              block
-              className="sm:w-auto"
-            >
-              {t.myDay}
-            </ButtonLink>
-          </div>
         </div>
       </div>
       {goal !== null && (
-        <p className="flex items-start gap-3 rounded-input bg-background px-4 py-3 text-sm leading-relaxed text-label">
+        <p className="flex items-start gap-3 rounded-2xl bg-white/10 px-4 py-3 text-[0.84375rem] leading-relaxed text-white/85">
           <Target aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>
-            <b className="font-semibold text-foreground">{t.hintLabel}</b>{" "}
+            <b className="font-semibold text-white">{t.hintLabel}</b>{" "}
             {t.hint(pace.settings.rythme_semaine, pace.settings.repere_visites_jour)}
           </span>
         </p>
       )}
-    </Card>
+    </section>
   );
 }
 

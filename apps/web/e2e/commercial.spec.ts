@@ -17,26 +17,20 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   await expect(page).toHaveURL(/\/commercial\/journee$/);
   await expect(page.getByRole("heading", { name: "Bonjour Rémi", level: 1 })).toBeVisible();
 
-  // « Inscrire un artisan » (ADR 0452) : le code en vue, le lien et le QR code dans une feuille.
+  // « Inscrire un artisan » (ADR 0452, 0453) : une feuille avec le QR code, le code et le lien.
   await page.goto("/commercial/inscriptions");
   await expect(page.getByRole("heading", { name: "Inscrire un artisan", level: 1 })).toBeVisible();
-  await expect(page.getByText("remi-06", { exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: /Lui envoyer mon lien/ }).click();
-  const linkSheet = page.getByRole("dialog", { name: "Lui envoyer mon lien" });
-  await expect(linkSheet.getByText(/\/p\/remi-06\/pro$/)).toBeVisible();
-  await expect(linkSheet.getByRole("link", { name: "Envoyer par SMS" })).toBeVisible();
-  await linkSheet.getByRole("button", { name: "Fermer" }).click();
-  await expect(linkSheet).toBeHidden();
-
-  // QR code agrandi pour être scanné par l'artisan.
-  await page.getByRole("button", { name: /Montrer mon QR code/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Inscription avec votre code" });
+  await page.getByRole("button", { name: /Mon QR code et mon lien/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Mon QR code et mon lien" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("remi-06", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(/\/p\/remi-06\/pro$/)).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "SMS" })).toBeVisible();
   await dialog.getByRole("button", { name: "Fermer" }).click();
   await expect(dialog).toBeHidden();
 
   // Ses inscrits : l'artisan du seed, à l'étape « En cours ».
-  const signups = page.getByRole("region", { name: "Tous mes inscrits" });
+  const signups = page.getByRole("region", { name: "Mes inscrits" });
   await expect(signups.getByRole("listitem")).toHaveCount(1);
   await expect(signups.getByText("En cours")).toBeVisible();
   await capture(page, "commercial-accueil");
@@ -82,27 +76,27 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   await page.getByRole("button", { name: /Le méfiant/ }).click();
   await expect(page.getByText("Oui ? C'est pour quoi ?")).toBeVisible();
 
-  // Mes gains (lot 3, puis ADR 0397) : l'inscrit du seed, primes non réglées (règle 15).
+  // Gains (ADR 0397, 0453) : seulement l'argent ; primes non réglées pour le seed (règle 15).
   await page
     .getByRole("navigation", { name: "Navigation de l'espace commercial" })
     .getByRole("link", { name: "Gains" })
     .click();
-  await expect(page.getByRole("heading", { name: "Mes gains", level: 1 })).toBeVisible();
-  await expect(page.getByText("Pas encore de prime ce mois-ci.")).toBeVisible();
-  await expect(page.getByText("Votre premier relevé arrivera le 25.").last()).toBeVisible();
-  await expect(page.getByText("1 au total").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gains", level: 1 })).toBeVisible();
+  await expect(page.getByText("Pas encore de prime ce mois-ci")).toBeVisible();
+  await expect(page.getByText("Votre premier relevé arrivera le 25.")).toBeVisible();
   await expect(
     page.getByText("Les montants des primes ne sont pas encore fixés par l'équipe MENAO."),
   ).toBeVisible();
 
-  // Coach de poche (ADR 0398) : la prochaine action en tête d'Aujourd'hui (règles, sans IA),
-  // les objections courantes, le bilan du lundi pas encore arrivé.
+  // Accueil (ADR 0453) : une seule liste « À faire » (règles, sans IA), les objections courantes,
+  // puis « Ma semaine » avec le bilan du lundi pas encore arrivé.
   await page.goto("/commercial/journee");
-  await expect(page.getByText("Votre prochaine action")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "À faire", level: 2 })).toBeVisible();
   await page.getByRole("link", { name: /Une objection/ }).click();
   await expect(page.getByRole("heading", { name: "Une objection ?", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "C'est trop cher" })).toBeVisible();
   await page.goto("/commercial/semaine");
+  await expect(page.getByRole("heading", { name: "Ma semaine", level: 1 })).toBeVisible();
   await expect(page.getByText("Le bilan arrive le lundi matin.")).toBeVisible();
 
   // Équipe (ADR 0399) : contacts chauds, annonces, défi (aucun en cours dans le seed).
