@@ -15,10 +15,10 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await expect(page).toHaveURL(/\/commercial\/demarrer\?arrivee=1$/);
   const nav = page.getByRole("navigation", { name: "Navigation de l'espace commercial" });
 
-  // Aujourd'hui : la relance en retard du seed.
+  // Accueil : la relance en retard du seed, dans la liste « À faire » (lot 106, ADR 0453).
   await nav.getByRole("link", { name: "Accueil" }).click();
   await expect(page.getByRole("heading", { name: /^Bonjour/, level: 1 })).toBeVisible();
-  const followUps = page.getByRole("region", { name: "Relances à faire" });
+  const followUps = page.getByRole("region", { name: "À faire" });
   await expect(followUps.getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
 
   // Recherche, puis suivi d'un prospect libre avec un rendez-vous aujourd'hui.
