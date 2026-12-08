@@ -172,6 +172,14 @@ describe("contenu du devis (F-20)", () => {
     expect(m.insuranceLine).toBe("Assurance décennale : informations à compléter");
   });
 
+  it("régime changé après l'envoi : un devis avec TVA ne porte pas la mention 293 B (ADR 0454)", () => {
+    const m = quoteDocumentModel({ ...base, issuer: { ...base.issuer, vatExempt: true } });
+    expect(m.vatExempt).toBe(false);
+    expect(m.issuerLines).not.toContain("TVA non applicable, art. 293 B du CGI");
+    expect(m.mentions).not.toContain("TVA non applicable, art. 293 B du CGI");
+    expect(m.totals.at(-1)?.[0]).toBe("Total TTC");
+  });
+
   it("activité non soumise à la décennale : aucune ligne d'assurance (audit du 31/10)", async () => {
     const exempt = { ...base, issuer: { ...base.issuer, insurance: null, insuranceExempt: true } };
     expect(quoteDocumentModel(exempt).insuranceLine).toBe("");

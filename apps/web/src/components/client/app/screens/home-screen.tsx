@@ -70,6 +70,7 @@ import type { HomeView } from "@/lib/client/views";
 import {
   formatDayInline,
   formatDayMonth,
+  formatDayRelative,
   formatDayShort,
   formatTime,
   formatToday,
@@ -587,7 +588,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
           label={t.figures.next}
           value={
             figures.next
-              ? `${formatDayMonth(figures.next.at)} · ${formatTime(figures.next.at)}`
+              ? `${formatDayRelative(figures.next.at, t.figures)} · ${formatTime(figures.next.at)}`
               : "—"
           }
         />
@@ -710,7 +711,7 @@ function Figure({
       </IconChip>
       <div className="flex min-w-0 flex-col-reverse">
         <dt className="text-[0.8125rem] font-semibold text-label">{label}</dt>
-        <dd className="truncate font-display text-[1.5rem] leading-tight font-bold tracking-tight tabular-nums sm:text-[1.75rem]">
+        <dd className="font-display text-[1.375rem] leading-tight font-bold tracking-tight text-balance tabular-nums sm:text-[1.75rem]">
           {value}
         </dd>
       </div>
@@ -769,7 +770,11 @@ function TodoCard({
             {t.todoHeadline[todo.kind](todo.row.artisan_name)}
           </b>
           <span className="text-[0.84375rem] text-label">
-            {detail || fr.myChantiers.todoDetail(todo.row.title, todo.row.artisan_name)}
+            {detail ||
+              // Le titre nomme déjà l'artisan (« Nathalie a terminé les travaux ») : pas deux fois.
+              (t.todoHeadline[todo.kind](todo.row.artisan_name).includes(todo.row.artisan_name)
+                ? todo.row.title
+                : fr.myChantiers.todoDetail(todo.row.title, todo.row.artisan_name))}
           </span>
         </span>
       </span>
@@ -886,7 +891,8 @@ function ChantierTile({
               <span>
                 {t.card.next}{" "}
                 <b className="font-semibold text-foreground">
-                  {formatDayShort(next!.startsAt)} · {formatTime(next!.startsAt)}
+                  {formatDayRelative(next!.startsAt, t.figures, formatDayShort)} ·{" "}
+                  {formatTime(next!.startsAt)}
                 </b>
               </span>
             )}

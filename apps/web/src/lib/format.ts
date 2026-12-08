@@ -56,6 +56,11 @@ const dayMonthShort = new Intl.DateTimeFormat("fr-FR", {
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** « 1 janvier » → « 1er janvier » : Intl n'écrit pas l'ordinal (check-up particulier, ADR 0454). */
+const MONTH_START = /(^|[^\d])1 (janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)/g;
+export const firstOfMonth = (s: string) =>
+  s.replace(MONTH_START, (_m, before: string, month: string) => `${before}1er ${month}`);
+
 const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" });
 
 /** Mois AAAA-MM → « septembre ». */
@@ -83,14 +88,15 @@ export function formatDuration(minutes: number): string {
 }
 
 /** « 12 octobre » (date AAAA-MM-JJ ou instant). */
-export const formatDayMonth = (iso: string) => dayMonth.format(new Date(iso));
+export const formatDayMonth = (iso: string) => firstOfMonth(dayMonth.format(new Date(iso)));
 
 /** « mar. 13 oct. », au fil d'une phrase (créneaux proposés, absences). */
-export const formatDayMonthShort = (iso: string) => dayMonthShort.format(new Date(iso));
+export const formatDayMonthShort = (iso: string) =>
+  firstOfMonth(dayMonthShort.format(new Date(iso)));
 
 /** « Vendredi 20 févr. 2026 » (maquette « Informations du rendez-vous »). */
 /** « Samedi 7 novembre », au-dessus de la salutation de l'accueil. */
-export const formatToday = (date: Date) => capitalize(today.format(date));
+export const formatToday = (date: Date) => capitalize(firstOfMonth(today.format(date)));
 
 const weekdayDayMonth = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
@@ -100,15 +106,16 @@ const weekdayDayMonth = new Intl.DateTimeFormat("fr-FR", {
 });
 /** Jour civil AAAA-MM-JJ → « Vendredi 27 novembre » (agenda sur téléphone, F-204). */
 export const formatWeekdayDayMonth = (day: string) =>
-  capitalize(weekdayDayMonth.format(new Date(`${day}T12:00:00Z`)));
+  capitalize(firstOfMonth(weekdayDayMonth.format(new Date(`${day}T12:00:00Z`))));
 
-export const formatDayLong = (iso: string) => capitalize(dayLong.format(new Date(iso)));
+export const formatDayLong = (iso: string) =>
+  capitalize(firstOfMonth(dayLong.format(new Date(iso))));
 
 /** « vendredi 20 févr. 2026 », au fil d'une phrase. */
-export const formatDayInline = (iso: string) => dayLong.format(new Date(iso));
+export const formatDayInline = (iso: string) => firstOfMonth(dayLong.format(new Date(iso)));
 
 /** « 20 février 2026 ». */
-export const formatDay = (iso: string) => dayMedium.format(new Date(iso));
+export const formatDay = (iso: string) => firstOfMonth(dayMedium.format(new Date(iso)));
 
 /** « 16h30 ». */
 export const formatTime = (iso: string) => clock.format(new Date(iso)).replace(":", "h");
@@ -126,27 +133,33 @@ export function parisInputValues(iso: string): { date: string; time: string } {
 export const formatDateNumeric = (iso: string) => numeric.format(new Date(iso));
 
 /** « jeudi 28 févr. », au fil d'une phrase. */
-export const formatDayShort = (iso: string) => dayShort.format(new Date(iso));
+export const formatDayShort = (iso: string) => firstOfMonth(dayShort.format(new Date(iso)));
 
 /** « jeudi 28 février 2026 ». */
-export const formatDayFull = (iso: string) => dayFull.format(new Date(iso));
+export const formatDayFull = (iso: string) => firstOfMonth(dayFull.format(new Date(iso)));
 
 /** « Jeudi 28 févr. à 08h30 » (maquette « Prochaine intervention »). */
 export const formatDayTime = (iso: string) =>
-  `${capitalize(dayShort.format(new Date(iso)))} à ${formatTime(iso)}`;
+  `${capitalize(firstOfMonth(dayShort.format(new Date(iso))))} à ${formatTime(iso)}`;
 
 /** « jeudi 28 févr. à 08h30 », dans une phrase. */
 export const formatDayTimeInline = (iso: string) =>
-  `${dayShort.format(new Date(iso))} à ${formatTime(iso)}`;
+  `${firstOfMonth(dayShort.format(new Date(iso)))} à ${formatTime(iso)}`;
 
-/** « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 2 j », puis la date. */
+/** « à l'instant », « il y a 12 min », « il y a 3 h », « hier », « il y a 2 jours », puis la date. */
 export function formatTimeAgo(iso: string, now: Date = new Date()): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000);
   if (minutes < 1) return "à l'instant";
   if (minutes < 60) return `il y a ${minutes} min`;
-  if (minutes < 24 * 60) return `il y a ${Math.floor(minutes / 60)} h`;
-  if (minutes < 30 * 24 * 60) return `il y a ${Math.floor(minutes / (24 * 60))} j`;
-  return `le ${formatDateNumeric(iso)}`;
+  // Jours comptés au calendrier de Paris, comme les groupes des notifications (« Hier »…), et en
+  // toutes lettres (check-up particulier, ADR 0454).
+  const days = Math.round(
+    (Date.parse(isoDay.format(now)) - Date.parse(isoDay.format(new Date(iso)))) / 86_400_000,
+  );
+  if (days <= 0) return `il y a ${Math.floor(minutes / 60)} h`;
+  if (days === 1) return "hier";
+  if (days < 30) return `il y a ${days} jours`;
+  return `le ${formatDay(iso)}`;
 }
 
 /** Numéro français au format international (+33…) → « 06 12 34 56 78 » ; autres numéros tels quels. */
@@ -186,4 +199,20 @@ export function formatListDate(iso: string, now: Date = new Date()): string {
  */
 export function keepHyphens(text: string): string {
   return text.replace(/(\p{L})-(?=\p{L})/gu, "$1‑");
+}
+
+/**
+ * « Aujourd'hui », « Demain » ou la date (« 12 octobre » par défaut) (prochain passage de l'accueil particulier,
+ * check-up ADR 0454) ; les deux libellés viennent des textes de l'interface.
+ */
+export function formatDayRelative(
+  iso: string,
+  labels: { today: string; tomorrow: string },
+  otherwise: (iso: string) => string = formatDayMonth,
+  now: Date = new Date(),
+): string {
+  const day = isoDay.format(new Date(iso));
+  if (day === isoDay.format(now)) return labels.today;
+  if (day === isoDay.format(new Date(now.getTime() + 86_400_000))) return labels.tomorrow;
+  return otherwise(iso);
 }

@@ -468,12 +468,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
       /Vous avez confirmé le début des travaux le .+ à 08h30\. Une notification a bien été envoyée à Dominique\./,
     ),
   ).toBeVisible();
-  await expect(proPage.getByText(/^Démarrage prévu le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(proPage.getByText(/^Démarrage prévu le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   await capture(proPage, "artisan-date-confirmee");
 
   // « Mes chantiers » (F-12) : démarrage prévu, prochaine intervention.
   await page.goto("/mon-espace");
-  await expect(page.getByText(/^Démarrage prévu le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^Démarrage prévu le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   // Carte du chantier (lot 96, ADR 0435) : « Prochain passage » avec le jour et l'heure.
   await expect(page.getByText(/^Prochain passage .+ · 08h30$/)).toBeVisible();
   await capture(page, "client-mes-chantiers");
@@ -525,14 +525,14 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
     path: test.info().outputPath("captures/artisan-fin-de-chantier.png"),
   });
   await finish.getByRole("button", { name: "Déclarer le chantier terminé" }).click();
-  await expect(proPage.getByText(/^Travaux terminés le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(proPage.getByText(/^Travaux terminés le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   await expect(proPage.getByRole("button", { name: "Déclarer le chantier terminé" })).toHaveCount(
     0,
   );
 
   // Vue du chantier côté client (F-12) : suivi (journal), puis dossier (documents, échéancier).
   await page.goto(`/mon-espace/chantiers/${chantierId}`);
-  await expect(page.getByText(/^Travaux terminés le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^Travaux terminés le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   const clientJournal = page.getByRole("region", { name: "Suivi du chantier" });
   await expect(clientJournal.getByText("Matériel commandé, livraison lundi.")).toBeVisible();
   await expect(clientJournal.getByRole("img", { name: "Photo du chantier 1 sur 1" })).toBeVisible();
@@ -610,7 +610,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const perfect = page.getByRole("dialog", { name: "Le chantier est-il parfait ?" });
   await expect(perfect.getByText(/Le solde de 64,30\s€ vous sera ensuite demandé/)).toBeVisible();
   await perfect.getByRole("button", { name: "Confirmer la levée des réserves" }).click();
-  await expect(page.getByText(/^Réceptionné le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^Réceptionné le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   await expect(
     page.getByText(/Réception validée le .+ Prochaine étape : le paiement du solde\./),
   ).toBeVisible();
@@ -666,9 +666,11 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   });
   expect(balanceDelivered.status()).toBe(200);
   await page.goto(`/mon-espace/chantiers/${chantierId}?paiement=termine`);
-  await expect(page.getByText(/^Terminé le \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^Terminé le \d{1,2}(er)? [a-zéû]+$/)).toBeVisible();
   await expect(
-    page.getByText(/^Vous avez finalisé le paiement de ce chantier le \d{2}\/\d{2}\/\d{4}$/),
+    page.getByText(
+      /^Vous avez finalisé le paiement de ce chantier le \d{1,2}(er)? [a-zéû]+ \d{4}$/,
+    ),
   ).toBeVisible();
   await capture(page, "client-chantier-cloture");
   await page.getByRole("link", { name: "Dossier du chantier" }).click();

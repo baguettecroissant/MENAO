@@ -187,7 +187,9 @@ export function insuranceLine(issuer: Issuer): string {
 
 /** Contenu du devis (textes et montants mis en forme), indépendant du dessin. */
 export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
-  const issuer = d.issuer;
+  // Un devis qui compte de la TVA ne porte jamais la mention de franchise, même si l'artisan a
+  // changé de régime depuis l'envoi (check-up particulier, ADR 0454).
+  const issuer = { ...d.issuer, vatExempt: d.issuer.vatExempt && d.totals.totalTvaCents === 0 };
   const reduced = d.lines.some((l) => l.vatRateBp === 550 || l.vatRateBp === 1000);
   return {
     title: T.title,
