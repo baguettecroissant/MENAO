@@ -11,7 +11,7 @@ import { appReturnUrl, type AppReturn } from "../../../packages/core/src/app-ret
 import { adminClient, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import { logStripeError, returnOrigin, stripeClient } from "../_shared/stripe.ts";
-import { paymentsClosed, paymentsOpen } from "../_shared/launch.ts";
+import { paymentsClosed, paymentsOpenFor } from "../_shared/launch.ts";
 
 const LABELS = { acompte: "Acompte", demarrage: "Paiement au démarrage", solde: "Solde" } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -28,8 +28,6 @@ type Started = {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
-  // Paiements fermés jusqu'au lancement (ADR 0387).
-  if (!paymentsOpen) return paymentsClosed();
   const authorization = req.headers.get("Authorization") ?? "";
   if (!/^Bearer\s+\S+$/i.test(authorization)) return json({ status: "forbidden" }, 401);
 
@@ -59,6 +57,8 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const { data: user } = await admin.auth.getUser(authorization.replace(/^Bearer\s+/i, ""));
   if (!user.user) return json({ status: "forbidden" }, 401);
+  // Paiements fermés jusqu'au lancement (ADR 0387), sauf comptes de démonstration (ADR 0456).
+  if (!paymentsOpenFor(user.user)) return paymentsClosed();
   const { data: allowed } = await admin.rpc("consume_rate_limit", {
     p_key: `deposit-checkout:${user.user.id}`,
     p_max: 20,
