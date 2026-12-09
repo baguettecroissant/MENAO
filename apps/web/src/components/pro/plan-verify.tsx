@@ -229,11 +229,14 @@ export function PlanVerifier({
   symbols,
   symbolPages,
   lotLabels,
+  toComplete = 0,
   closeHref,
   electricityHref,
 }: {
   tenderId: string;
   points: VerifyPoint[];
+  /** Mesures et postes du DPGF encore à compléter une fois les points faits (F-269). */
+  toComplete?: number;
   rooms: TenderRoom[];
   works: TenderWork[];
   files: PlanFileLink[];
@@ -316,8 +319,12 @@ export function PlanVerifier({
         {header}
         {state.error && <Alert tone="error">{state.error}</Alert>}
         <section className="flex max-w-xl flex-col items-start gap-3 rounded-card border border-border bg-surface p-6 shadow-card">
-          <h2 className="text-xl font-semibold">{v.finishedTitle}</h2>
-          <p className="text-sm text-muted-foreground">{v.finishedText}</p>
+          <h2 className="text-xl font-semibold">
+            {toComplete > 0 ? v.finishedPartialTitle : v.finishedTitle}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {toComplete > 0 ? v.finishedPartialText(toComplete) : v.finishedText}
+          </p>
           <Link href={closeHref as Route} className={buttonClasses({ block: false })}>
             {v.finishedBack}
           </Link>

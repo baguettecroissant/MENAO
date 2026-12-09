@@ -54,6 +54,8 @@ type ProSpaceContext = {
     paused: boolean;
     available_from: string | null;
     examples_hidden_at: string | null;
+    /** Fiche retirée du site public par l'équipe (ADR 0387) ; absente avant l'ADR 0465. */
+    masque_public?: boolean;
   } | null;
   charte: boolean;
   profil: {
@@ -157,6 +159,11 @@ export const requireProSpace = cache(async () => {
     }),
     today,
     examplesHiddenAt: artisan.examples_hidden_at,
+    /**
+     * Fiche retirée du site public par l'équipe (`masque_public`, ADR 0387) : son adresse mène à
+     * une page introuvable, même visible par ailleurs (point 130 du test de A à Z).
+     */
+    publicHidden: artisan.masque_public === true,
     paused: artisan.paused,
     availableFrom: artisan.available_from,
     absences: upcomingAbsences,
@@ -257,7 +264,11 @@ export const proShellFrame = cache(async () => {
     // Visibilité de la fiche (abonnement, paiements en ligne) : l'affaire du patron (ADR 0241).
     visibility:
       space.teamPosition === "patron"
-        ? { ...space.visibility, availability: space.availability }
+        ? {
+            ...space.visibility,
+            availability: space.availability,
+            publicHidden: space.publicHidden,
+          }
         : null,
   };
 });

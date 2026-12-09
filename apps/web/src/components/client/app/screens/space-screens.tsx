@@ -24,6 +24,7 @@ import {
   Pencil,
   ReceiptText,
   Ruler,
+  ShieldCheck,
   Search,
   Smartphone,
   Star,
@@ -50,7 +51,7 @@ import { initialFormState } from "@/lib/auth/form";
 import { saveLogement } from "@/lib/client/logement-actions";
 import { clientKey, clientQuery } from "@/lib/client/queries";
 import type { LogementView } from "@/lib/client/views";
-import { formatDayMonth } from "@/lib/format";
+import { formatDay, formatDayMonth } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -377,7 +378,65 @@ export function LogementScreen() {
           )}
         </div>
       </section>
+      {data.works.length > 0 && <HomeWorksSection works={data.works} />}
     </main>
+  );
+}
+
+/**
+ * Travaux réalisés (F-269) : les chantiers réceptionnés, avec l'artisan, l'adresse du chantier et
+ * les garanties encore en cours (`homeWorks`, @menao/core), et le lien vers leur dossier.
+ */
+function HomeWorksSection({ works }: { works: LogementView["works"] }) {
+  const w = t.logement.works;
+  return (
+    <section
+      aria-labelledby="travaux-realises"
+      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
+    >
+      <h2 id="travaux-realises" className="text-[1.0625rem] font-medium">
+        {w.title}
+      </h2>
+      <ul className="flex flex-col gap-3">
+        {works.map((work) => (
+          <li
+            key={work.chantierId}
+            className="flex flex-col gap-2 rounded-2xl bg-background px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between"
+          >
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-[0.9375rem] font-semibold">{work.title}</p>
+              <p className="text-sm text-muted-foreground">
+                {[
+                  w.receivedOn(formatDay(work.receivedOn)),
+                  work.artisanName && w.by(work.artisanName),
+                  work.address,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              {work.warranties.length > 0 ? (
+                <ul className="flex flex-col gap-0.5">
+                  {work.warranties.map((g) => (
+                    <li key={g.kind} className="flex items-center gap-2 text-sm">
+                      <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+                      {w.warrantyUntil(fr.warranties.kinds[g.kind].label, formatDay(g.until))}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">{w.noWarranty}</p>
+              )}
+            </div>
+            <TextLink
+              href={`/mon-espace/chantiers/${work.chantierId}` as Route}
+              className="shrink-0 text-sm font-semibold"
+            >
+              {w.open}
+            </TextLink>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

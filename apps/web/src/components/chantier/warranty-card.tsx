@@ -13,10 +13,13 @@ const t = fr.warranties;
 export function WarrantyCard({
   receivedOn,
   insurer,
+  attestationHref = null,
 }: {
   /** Date de réception (AAAA-MM-JJ, heure de Paris). */
   receivedOn: string;
   insurer: { name: string; policy: string | null } | null;
+  /** Attestation décennale vérifiée de l'artisan (route à URL signée, F-269), si elle existe. */
+  attestationHref?: string | null;
 }) {
   const items = warranties(receivedOn, parisToday());
   return (
@@ -46,8 +49,23 @@ export function WarrantyCard({
           </li>
         ))}
       </ul>
-      {insurer && (
-        <p className="text-xs text-muted-foreground">{t.insurer(insurer.name, insurer.policy)}</p>
+      {(insurer || attestationHref) && (
+        <p className="text-xs text-muted-foreground">
+          {insurer && t.insurer(insurer.name, insurer.policy)}
+          {attestationHref && (
+            <>
+              {insurer && " "}
+              <a
+                href={attestationHref}
+                target="_blank"
+                rel="noopener"
+                className="font-semibold text-primary-strong underline-offset-2 hover:underline"
+              >
+                {t.attestation}
+              </a>
+            </>
+          )}
+        </p>
       )}
       <p className="text-xs text-muted-foreground">{t.advice}</p>
     </section>

@@ -1,10 +1,15 @@
 // Edge Function artisan-assistant (F-86, ADR 0236) : assistant écrit de l'espace artisan, inclus
 // dans toutes les formules. Artisan connecté seulement ; le résumé de son compte est lu avec sa
-// propre session (my_assistant_context), le guide de l'espace et les contenus publiés du site
-// (/assistant-pro.txt) font la consigne. L'historique vient de l'interface et n'est jamais
+// propre session (my_assistant_context), avec son agenda des sept prochains jours (visites, jours
+// de travaux, démarrages, créneaux bloqués, absences, avec client et adresse : F-269, ADR 0465) ;
+// le guide de l'espace et les contenus publiés du site (/assistant-pro.txt) font la consigne. L'historique vient de l'interface et n'est jamais
 // conservé ; e-mails et téléphones retirés avant l'envoi au modèle ; seules les métriques sont
 // journalisées (ai_runs). Limite anti-abus invisible en usage normal.
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  ASSISTANT_AGENDA_DAYS,
+  assistantAgendaBlock,
+} from "../../../packages/core/src/assistant-agenda.ts";
 import {
   ARTISAN_ASSISTANT_MAX_QUESTIONS,
   ARTISAN_ASSISTANT_QUESTION_MAX_LENGTH,
@@ -45,6 +50,55 @@ async function siteContent(): Promise<string> {
   return siteCache?.text ?? "";
 }
 
+/** Marge de lecture des jours de travaux, pour compter « jour 2 sur 3 » (comme l'agenda du site). */
+const WORK_SLOTS_MARGIN_MS = 120 * 86_400_000;
+
+/**
+ * Agenda des sept prochains jours, lu avec la session de l'artisan (RLS : un ouvrier n'a que ses
+ * chantiers) ; null si une lecture échoue (l'assistant le dit au lieu d'inventer).
+ */
+async function agendaBlock(asUser: SupabaseClient): Promise<string | null> {
+  const now = new Date();
+  // Un jour de marge de chaque côté : le découpage exact se fait à l'heure de Paris.
+  const from = new Date(now.getTime() - 86_400_000);
+  const to = new Date(now.getTime() + (ASSISTANT_AGENDA_DAYS + 1) * 86_400_000);
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const [chantiers, appointments, workSlots, blocked, absences] = await Promise.all([
+    asUser.rpc("artisan_chantiers"),
+    asUser
+      .from("appointments")
+      .select("chantier_id, starts_at, duration_minutes")
+      .eq("status", "planifie")
+      .gte("starts_at", from.toISOString())
+      .lt("starts_at", to.toISOString()),
+    asUser
+      .from("chantier_work_slots")
+      .select("chantier_id, starts_at, ends_at")
+      .lt("starts_at", new Date(to.getTime() + WORK_SLOTS_MARGIN_MS).toISOString())
+      .gt("ends_at", new Date(from.getTime() - WORK_SLOTS_MARGIN_MS).toISOString()),
+    asUser
+      .from("artisan_blocked_slots")
+      .select("starts_at, ends_at, label, place, repeat_until")
+      .lt("starts_at", to.toISOString())
+      .or(`ends_at.gt.${from.toISOString()},repeat_until.gte.${day(from)}`),
+    asUser
+      .from("artisan_absences")
+      .select("starts_on, ends_on, label")
+      .lte("starts_on", day(to))
+      .gte("ends_on", day(from)),
+  ]);
+  if (chantiers.error || appointments.error || workSlots.error) return null;
+  return assistantAgendaBlock({
+    now,
+    chantiers: chantiers.data ?? [],
+    appointments: appointments.data ?? [],
+    workSlots: workSlots.data ?? [],
+    // Créneaux et absences : réservés au patron et au chef (RLS) ; vides pour un ouvrier.
+    blocked: blocked.data ?? [],
+    absences: absences.data ?? [],
+  });
+}
+
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 function afterResponse(task: Promise<unknown>): Promise<unknown> | undefined {
   if (typeof EdgeRuntime === "undefined") return task;
@@ -78,7 +132,7 @@ Deno.serve(
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false },
     });
-    const [allowed, global, context, site] = await Promise.all([
+    const [allowed, global, context, site, agenda] = await Promise.all([
       withinHourlyLimits(
         admin,
         "artisan-assistant",
@@ -94,6 +148,7 @@ Deno.serve(
       }),
       asUser.rpc("my_assistant_context"),
       siteContent(),
+      agendaBlock(asUser).catch(() => null),
     ]);
     if (!allowed || global.data !== true) return json({ status: "rate_limited" }, 429);
     if (context.error || !context.data) return json({ status: "forbidden" }, 403);
@@ -112,7 +167,10 @@ Deno.serve(
     const answer = await answerArtisanQuestion(
       llm,
       site,
-      artisanAccountText(context.data),
+      [
+        artisanAccountText(context.data),
+        agenda ?? "Agenda : illisible pour le moment (proposer d'ouvrir l'agenda).",
+      ].join("\n"),
       history.map((m) => ({ ...m, text: scrubPersonalData(m.text) })),
       scrubPersonalData(question),
       run,

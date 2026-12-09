@@ -6,8 +6,13 @@ import {
   type RawExpenseReading,
 } from "../src/expense-reading";
 import {
+  defaultExpenseChantier,
+  expenseChantierLabel,
+  expenseFormOrigin,
+  expensePrefillValues,
   expenseStatus,
   expensesSummary,
+  shortChantierTitle,
   matchesExpenseFilter,
   matchesExpenseQuery,
   parseExpenseFilter,
@@ -173,6 +178,20 @@ describe("lecture d'une facture fournisseur", () => {
     ]);
   });
 
+  it("ticket réglé (CB, espèces…) : « Déjà payée » cochée, payée le jour du ticket", () => {
+    const ticket = normalizeExpenseReading(raw({ type_document: "ticket", paye: true }));
+    expect(ticket.fields.paid).toBe(true);
+    expect(ticket.fields.paidOn).toBe("2026-10-12");
+    const undated = normalizeExpenseReading(raw({ paye: true, date: null }));
+    expect(undated.fields.paid).toBe(true);
+    expect(undated.fields.paidOn).toBeUndefined();
+    for (const paye of [false, null, undefined]) {
+      const reading = normalizeExpenseReading(raw({ paye }));
+      expect(reading.fields.paid).toBeUndefined();
+      expect(reading.fields.paidOn).toBeUndefined();
+    }
+  });
+
   it("pièce illisible ou autre document : rien n'est pré-rempli", () => {
     expect(normalizeExpenseReading(raw({ lisible: false }))).toEqual({
       fields: {},
@@ -254,5 +273,68 @@ describe("lecture d'une facture fournisseur", () => {
         totalHtCents: 3_250,
       },
     ]);
+  });
+});
+
+describe("formulaire de dépense pré-rempli (F-269)", () => {
+  it("champs lus en texte, « Déjà payée » cochée pour un ticket réglé", () => {
+    const reading = normalizeExpenseReading(raw({ type_document: "ticket", paye: true }));
+    expect(expensePrefillValues(reading.fields)).toEqual({
+      title: "Tableau électrique et disjoncteurs",
+      supplierName: "Négoce Exemple",
+      reference: "FA-2026-118",
+      kind: "ticket",
+      category: "materiaux",
+      issuedOn: "2026-10-12",
+      dueOn: "2026-11-11",
+      totalHt: "435,00",
+      totalTva: "91,35",
+      paid: true,
+      paidOn: "2026-10-12",
+    });
+    const unpaid = expensePrefillValues(normalizeExpenseReading(raw()).fields);
+    expect(unpaid.paid).toBeUndefined();
+    expect(unpaid.paidOn).toBeUndefined();
+  });
+
+  it("origine : lue par l'IA quand la pièce a pré-rempli le formulaire", () => {
+    expect(expenseFormOrigin(true)).toBe("lecture_ia");
+    expect(expenseFormOrigin(false)).toBe("manuelle");
+  });
+
+  it("titre court : première phrase, coupée au mot avec « … »", () => {
+    expect(shortChantierTitle("Cloison avec porte vitrée")).toBe("Cloison avec porte vitrée");
+    expect(
+      shortChantierTitle(
+        "Création d'une chambre par une cloison en placo dans le séjour. Il faut aussi une porte.",
+      ),
+    ).toBe("Création d'une chambre par une cloison en…");
+    expect(shortChantierTitle("Faux plafond : couloir et entrée, environ 10 m²")).toBe(
+      "Faux plafond : couloir et entrée, environ…",
+    );
+    expect(shortChantierTitle("  Peinture\n du   salon. ")).toBe("Peinture du salon");
+  });
+
+  it("chantier proposé : titre court, client et ville", () => {
+    expect(
+      expenseChantierLabel({
+        title: "Création d'une chambre par une cloison en placo dans le séjour",
+        client_first_name: "Camille",
+        client_last_name: "durand",
+        ville_nom: "Nice",
+      }),
+    ).toBe("Création d'une chambre par une cloison en… · Camille D. · Nice");
+    expect(expenseChantierLabel({ title: "Cloison", client_first_name: null, ville_nom: "" })).toBe(
+      "Cloison",
+    );
+  });
+
+  it("chantier d'office : celui demandé, sinon le chantier du jour, sinon à classer", () => {
+    const options = [{ id: "a" }, { id: "b" }];
+    expect(defaultExpenseChantier(options, "a", "b")).toBe("a");
+    expect(defaultExpenseChantier(options, null, "b")).toBe("b");
+    expect(defaultExpenseChantier(options, "inconnu", "b")).toBe("b");
+    expect(defaultExpenseChantier(options, undefined, "z")).toBe("");
+    expect(defaultExpenseChantier([], null, null)).toBe("");
   });
 });

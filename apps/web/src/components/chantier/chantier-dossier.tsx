@@ -20,17 +20,21 @@ export type ChantierDocument = {
 
 /**
  * « Documents liés » (maquette « Dossier du chantier ») : devis et factures en PDF. Dans « Mes
- * documents », une section par chantier, titrée par le chantier.
+ * documents », une section par chantier, titrée par le chantier, avec l'artisan qui a émis ses
+ * documents (F-269 : les numéros de facture se répètent d'un artisan à l'autre), comme dans l'appli.
  */
 export function ChantierDocuments({
   documents,
   title = t.documents,
   headingId = "documents-title",
   badge,
+  issuer,
 }: {
   documents: ChantierDocument[];
   title?: string;
   headingId?: string;
+  /** Artisan qui a émis les documents (Mes documents, F-269). */
+  issuer?: string | null;
   /** Pastille à côté du titre (métier du chantier dans « Mes documents », F-237). */
   badge?: ReactNode;
 }) {
@@ -42,6 +46,7 @@ export function ChantierDocuments({
             {title}
           </h2>
           {badge}
+          {issuer && <p className="w-full text-sm text-muted-foreground">{issuer}</p>}
         </div>
         {documents.length > 0 && (
           <span className="text-sm font-semibold whitespace-nowrap text-muted-foreground">

@@ -5,6 +5,7 @@
 import {
   DEFAULT_DEPOSIT_PERCENT,
   DEFAULT_START_PERCENT,
+  expenseChantierLabel,
   parseAiAgents,
   parseMoneyOverview,
   type ExpenseRow,
@@ -91,16 +92,14 @@ export async function fetchPaymentDefaults(supabase: AgendaClient, artisanId: st
 }
 
 /**
- * Chantiers proposés dans le formulaire d'une dépense : titre et client, les plus récents d'abord.
- * Tirés des chantiers déjà lus pour la liste (`artisan_chantiers`).
+ * Chantiers proposés dans le formulaire d'une dépense : titre court, client et ville
+ * (`expenseChantierLabel`, F-269), les plus récents d'abord. Tirés des chantiers déjà lus pour la
+ * liste (`artisan_chantiers`).
  */
 export function expenseChantierOptions(
   chantiers: AgendaActivity["chantiers"],
 ): { id: string; label: string }[] {
-  return chantiers.map((c) => {
-    const client = [c.client_first_name, c.client_last_name].filter(Boolean).join(" ");
-    return { id: c.chantier_id, label: client ? `${c.title} — ${client}` : c.title };
-  });
+  return chantiers.map((c) => ({ id: c.chantier_id, label: expenseChantierLabel(c) }));
 }
 
 /**

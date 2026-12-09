@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  planCheckState,
   planVerifyPoints,
   verifyProgress,
   verifyRoomKey,
@@ -130,5 +131,31 @@ describe("wallQuantityMilli", () => {
     // 3,42 ml × 2,70 m = 9,234 m².
     expect(wallQuantityMilli(3420, 2700)).toBe(9234);
     expect(wallQuantityMilli(0, 2700)).toBeNull();
+  });
+});
+
+describe("« Tout est vérifié » (F-269, point 126)", () => {
+  it("seulement quand rien ne reste à vérifier ni à compléter", () => {
+    expect(planCheckState({ openPoints: 0, roomsToComplete: 0, postsToComplete: 0 })).toEqual({
+      kind: "ok",
+    });
+  });
+
+  it("les points à vérifier passent d'abord", () => {
+    expect(planCheckState({ openPoints: 3, roomsToComplete: 8, postsToComplete: 2 })).toEqual({
+      kind: "verifier",
+      count: 3,
+    });
+  });
+
+  it("puis les pièces et les postes à compléter", () => {
+    expect(planCheckState({ openPoints: 0, roomsToComplete: 8, postsToComplete: 2 })).toEqual({
+      kind: "completer",
+      count: 10,
+    });
+    expect(planCheckState({ openPoints: 0, roomsToComplete: 0, postsToComplete: 2 })).toEqual({
+      kind: "completer",
+      count: 2,
+    });
   });
 });

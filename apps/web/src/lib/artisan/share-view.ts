@@ -20,6 +20,11 @@ export type ShareView =
   | { kind: "unavailable" }
   | {
       kind: "share";
+      /**
+       * Fiche retirée du site public par l'équipe (`masque_public`, ADR 0387) : le QR code et le
+       * lien mènent à une page introuvable, l'écran le dit (point 130 du test de A à Z).
+       */
+      publicHidden: boolean;
       card: ShareProps["card"];
       referral: ShareProps["referral"];
       webPresence: ComponentProps<typeof WebPresence> | null;
@@ -55,6 +60,7 @@ export async function loadShareView(): Promise<ShareView> {
   const referralLink = referral ? partnerLinks(env.NEXT_PUBLIC_SITE_URL, referral.code).pros : null;
   return {
     kind: "share",
+    publicHidden: space.publicHidden,
     card: pageUrl
       ? {
           url: pageUrl,
@@ -91,7 +97,8 @@ export async function loadShareView(): Promise<ShareView> {
         artisan.nom_commercial ||
         (!artisan.sirene_partial && artisan.raison_sociale) ||
         profile.display_name,
-      visible: space.visibility.visible,
+      // En ligne seulement si l'équipe ne l'a pas retirée du site public.
+      visible: space.visibility.visible && !space.publicHidden,
       indexable: artisan.indexable,
       verified: profile.verified,
     },

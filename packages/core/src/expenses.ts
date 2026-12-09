@@ -4,7 +4,8 @@
  * de paiement est indiqué par l'artisan. Montants en centimes, TTC toujours calculé (HT + TVA).
  * Catégories, types de pièce et limites : expense-reading.ts (partagé avec l'Edge Function).
  */
-import type { ExpenseCategory, ExpenseKind } from "./expense-reading";
+import type { ExpenseCategory, ExpenseKind, ExpensePrefill } from "./expense-reading";
+import { formatEurosInput } from "./quote";
 
 /** Dépense de la liste et de la fiche (table expenses, avec le titre du chantier). */
 export type ExpenseRow = {
@@ -93,4 +94,106 @@ export function expensesSummary(
     }
   }
   return summary;
+}
+
+/**
+ * Valeurs texte du formulaire de dépense pré-remplies par la lecture de la pièce (site et appli) :
+ * les champs non lus restent tels quels. Une pièce réglée (ticket payé par CB, en espèces…) coche
+ * « Déjà payée », à la date de la pièce quand elle est lue (F-269).
+ */
+export type ExpensePrefillValues = Partial<
+  Record<
+    | "title"
+    | "supplierName"
+    | "reference"
+    | "kind"
+    | "category"
+    | "issuedOn"
+    | "dueOn"
+    | "paidOn"
+    | "totalHt"
+    | "totalTva",
+    string
+  >
+> & { paid?: true };
+
+export function expensePrefillValues(fields: ExpensePrefill): ExpensePrefillValues {
+  return {
+    ...(fields.title && { title: fields.title }),
+    ...(fields.supplierName && { supplierName: fields.supplierName }),
+    ...(fields.reference && { reference: fields.reference }),
+    ...(fields.kind && { kind: fields.kind }),
+    ...(fields.category && { category: fields.category }),
+    ...(fields.issuedOn && { issuedOn: fields.issuedOn }),
+    ...(fields.dueOn && { dueOn: fields.dueOn }),
+    ...(fields.totalHtCents !== undefined && { totalHt: formatEurosInput(fields.totalHtCents) }),
+    ...(fields.totalTvaCents !== undefined && { totalTva: formatEurosInput(fields.totalTvaCents) }),
+    ...(fields.paid && { paid: true as const }),
+    ...(fields.paid && fields.paidOn && { paidOn: fields.paidOn }),
+  };
+}
+
+/**
+ * Origine enregistrée d'une dépense (F-269) : « lecture_ia » quand la pièce a été lue par l'IA
+ * et a pré-rempli le formulaire, sinon « manuelle ». La facture électronique (réception par la
+ * plateforme agréée) n'est jamais posée par le formulaire.
+ */
+export const EXPENSE_FORM_ORIGINS = ["manuelle", "lecture_ia"] as const;
+export type ExpenseFormOrigin = (typeof EXPENSE_FORM_ORIGINS)[number];
+
+export function expenseFormOrigin(readByAi: boolean): ExpenseFormOrigin {
+  return readByAi ? "lecture_ia" : "manuelle";
+}
+
+/** Longueur d'un titre de chantier dans une liste de choix. */
+const CHANTIER_TITLE_MAX = 42;
+
+/**
+ * Titre court d'un chantier pour une liste de choix : la première phrase de sa description, coupée
+ * au dernier mot entier avant 42 caractères, avec « … » (F-269, P2-34).
+ */
+export function shortChantierTitle(title: string, max = CHANTIER_TITLE_MAX): string {
+  const clean = title.replace(/\s+/g, " ").trim();
+  const sentence = (clean.split(/(?<=[.!?])\s/)[0] ?? clean).replace(/\s*[.!;:]$/, "");
+  if (sentence.length <= max) return sentence;
+  const cut = sentence.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
+/**
+ * Libellé d'un chantier dans le choix du chantier d'une dépense (site et appli) : titre court, client
+ * (prénom et initiale du nom) et ville, pour distinguer deux chantiers semblables (F-269, point 88).
+ */
+export function expenseChantierLabel(chantier: {
+  title: string;
+  client_first_name?: string | null;
+  client_last_name?: string | null;
+  ville_nom?: string | null;
+}): string {
+  const last = chantier.client_last_name?.trim();
+  const client = [
+    chantier.client_first_name?.trim(),
+    last ? `${last.charAt(0).toUpperCase()}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return [shortChantierTitle(chantier.title), client, chantier.ville_nom?.trim()]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * Chantier proposé d'office pour une nouvelle dépense : celui demandé (lien depuis un chantier),
+ * sinon le chantier du jour (`artisanDay(…).focus`), s'il fait partie des chantiers proposés ;
+ * sinon « À classer » (F-269, points 88 et P2-33).
+ */
+export function defaultExpenseChantier(
+  options: readonly { id: string }[],
+  asked: string | null | undefined,
+  todayChantierId: string | null | undefined,
+): string {
+  const known = (id: string | null | undefined) =>
+    id && options.some((option) => option.id === id) ? id : null;
+  return known(asked) ?? known(todayChantierId) ?? "";
 }

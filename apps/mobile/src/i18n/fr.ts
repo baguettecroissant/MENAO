@@ -1,3 +1,5 @@
+import { REFERRAL_TEXTS } from "@menao/core";
+
 /** Courrier d'inscription ou de connexion classé en indésirable (retour terrain du 24/11/2026). */
 const SPAM_HINT =
   "Pas reçu ? Regardez dans vos courriers indésirables : l'e-mail vient de notifications@menao.fr.";
@@ -1349,6 +1351,15 @@ export const fr = {
       secondaryLead: "Repris dans les demandes faites pour cette adresse.",
       addSecondary: "Plusieurs logements ? Ajoutez une résidence secondaire.",
       editSecondary: "Ma résidence secondaire",
+      // Travaux réalisés et garanties en cours (F-269, ADR 0465), comme sur le site.
+      works: {
+        title: "Travaux réalisés",
+        receivedOn: (date: string) => `Réceptionné le ${date}`,
+        by: (name: string) => `par ${name}`,
+        warrantyUntil: (label: string, date: string) => `${label} jusqu'au ${date}`,
+        noWarranty: "Garanties légales terminées",
+        open: "Voir le dossier",
+      },
       empty: "À compléter",
       rows: {
         adresse: "Adresse",
@@ -2275,6 +2286,9 @@ export const fr = {
     ended: (date: string) => `terminée le ${date}`,
     insurer: (insurer: string, policy: string | null) =>
       `Assurance décennale de l'artisan : ${insurer}${policy ? `, contrat n° ${policy}` : ""}.`,
+    // Attestation vérifiée de l'artisan, par URL signée (F-269).
+    attestation: "Voir l'attestation",
+    attestationFailed: "L'attestation ne s'ouvre pas pour le moment. Réessayez dans un instant.",
     advice:
       "En cas de problème, prévenez d'abord l'artisan par la messagerie, puis signalez-le à l'équipe MENAO depuis cette page.",
   },
@@ -5219,16 +5233,12 @@ export const fr = {
         n === 0
           ? "Aucun confrère inscrit pour l'instant"
           : `${n} confrère${n > 1 ? "s" : ""} inscrit${n > 1 ? "s" : ""}`,
-      // Suivi des filleuls et score de fidélité (ADR 0161), sans parler de l'abonnement (règle 10).
+      // Suivi des filleuls et score de fidélité (ADR 0161) : mêmes textes que le site (point 134
+      // du test de A à Z), sans lien ni bouton vers les formules (règle 10).
       loyalty: (n: number) => `Score de fidélité : ${n}`,
-      loyaltyHint: "Un point par parrainage validé.",
+      loyaltyHint: REFERRAL_TEXTS.loyaltyHint,
       listTitle: "Vos filleuls",
-      steps: {
-        inscription: "Inscription en cours",
-        valide: "Dossier validé",
-        abonne: "Parrainage validé",
-        annule: "Non retenu",
-      },
+      steps: REFERRAL_TEXTS.steps,
     },
     /**
      * Carte de visite et parrainage (ADR 0191) : QR codes à montrer sur un chantier. Aucune
@@ -5243,8 +5253,8 @@ export const fr = {
         qrLabel: "QR code de votre fiche MENAO",
         shareMessage: (name: string, url: string) =>
           `${name} sur MENAO : ma fiche et mes avis vérifiés. ${url}`,
-        // Carte de visite aux couleurs de MENAO (lot 39, comme le site) : verso (QR code) d'abord,
-        // recto au balayage. Rien sur l'impression ni l'achat (règle 10).
+        // Carte de visite aux couleurs de MENAO (lot 39, comme le site) : recto d'abord, verso
+        // (QR code) au balayage. Rien sur l'impression ni l'achat (règle 10).
         swipe: { recto: "Glissez pour voir le recto", verso: "Glissez pour voir le verso" },
         modelLabel: "Modèle de la carte",
         models: { signature: "Signature", sourire: "Sourire", bleu: "Bleu vif", label: "Label" },
@@ -5418,6 +5428,8 @@ export const fr = {
       on: "Disponible · fiche visible",
       onHint: "Vous recevez des demandes près de chez vous",
       offHint: "Vous ne recevez pas de nouvelles demandes",
+      // Fiche retirée du site public par l'équipe (point 130 du test de A à Z).
+      hidden: "Fiche masquée du site public",
       edit: "Modifier",
     },
     storefront: {
@@ -5447,8 +5459,16 @@ export const fr = {
       shareFiche: "Partager ma fiche",
       cardTitle: "Ma carte de visite",
       referralTitle: "Parrainer un confrère",
-      referralHint: "Il saisit votre code en créant son compte MENAO",
+      // L'avantage du parrainage, comme sur le site (point 134 du test de A à Z).
+      referralHint: REFERRAL_TEXTS.advantage,
       unavailable: "Le partage s'ouvre quand votre fiche est visible des particuliers.",
+      // Fiche retirée du site public par l'équipe (masque_public) : le QR code et le lien mènent
+      // à une page introuvable (point 130 du test de A à Z). Seule l'équipe peut la remettre.
+      hidden: {
+        title: "Votre fiche est masquée du site public",
+        text: "Ce QR code et ce lien mènent pour l'instant à une page introuvable. Écrivez à l'équipe MENAO pour rendre votre fiche visible.",
+        action: "Écrire à l'équipe MENAO",
+      },
     },
   },
   /**

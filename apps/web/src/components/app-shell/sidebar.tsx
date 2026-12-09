@@ -41,6 +41,8 @@ export type Visibility = {
   missing: VisibilityCondition[];
   /** Statut de disponibilité (F-44) : pause et congés retirent l'artisan des recherches. */
   availability?: AvailabilityStatus;
+  /** Fiche retirée du site public par l'équipe (`masque_public`, ADR 0387). */
+  publicHidden?: boolean;
 };
 
 const AVAILABILITY_HREF = "/pro/agenda/disponibilites";
@@ -333,6 +335,25 @@ function useNewFlag(href: string | null, active: boolean): boolean {
 function VisibilityCard({ visibility }: { visibility: Visibility }) {
   const missingLabels = fr.pro.onboarding.visibility.missing;
   const availability = visibility.availability;
+  // Fiche retirée du site public par l'équipe : jamais « fiche visible » (point 130 du test de A à
+  // Z) ; seule l'équipe peut la remettre.
+  if (visibility.visible && visibility.publicHidden) {
+    return (
+      <div className="mx-3 mb-3 rounded-card bg-warning-soft px-3 py-2.5">
+        <p className="flex items-center gap-2 text-sm font-medium text-warning">
+          <EyeOff aria-hidden="true" className="size-4 shrink-0" />
+          {t.visibility.masked}
+        </p>
+        <p className="mt-0.5 text-xs leading-snug text-foreground/75">{t.visibility.maskedText}</p>
+        <Link
+          href="/contact"
+          className="mt-1.5 block text-xs font-medium text-warning underline underline-offset-2 hover:no-underline"
+        >
+          {t.visibility.maskedAction}
+        </Link>
+      </div>
+    );
+  }
   if (visibility.visible && (availability?.kind === "pause" || availability?.kind === "conges")) {
     const Icon = availability.kind === "pause" ? CirclePause : Palmtree;
     return (

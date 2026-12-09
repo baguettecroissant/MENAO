@@ -5,6 +5,10 @@
  * paiement au démarrage des travaux (F-146) est une facture d'acompte.
  * TODO(legal) : mentions obligatoires (dont celles de la réforme de la facturation électronique)
  * à faire valider par l'expert-comptable.
+ * TODO(legal) (F-269, point P2-56) : facture finale après des factures d'acompte : intitulé
+ * (« Facture de solde » ou « facture définitive »), rappel de chaque facture d'acompte (numéro,
+ * montant TTC, déjà fait dans `balanceTotals`) et ventilation de la TVA déjà facturée, à faire
+ * confirmer par l'expert-comptable.
  */
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";

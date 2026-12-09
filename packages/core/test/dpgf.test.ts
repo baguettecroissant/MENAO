@@ -9,6 +9,7 @@ import {
   normalizeDpgfReading,
   parseDpgfGrid,
   parseQuantityMilli,
+  rankTenderPrices,
   suggestTenderPrice,
 } from "../src/dpgf";
 import { tenderGaps, tenderQuoteLines, tenderTotals } from "../src/dpgf-totals";
@@ -193,6 +194,48 @@ describe("prix repris des anciens devis", () => {
     expect(suggestTenderPrice({ designation: "Plinthes", unit: "ml" }, history)?.source).toBe(
       "devis",
     );
+  });
+});
+
+describe("même prix dans le chat et dans le DPGF (F-269, point 125)", () => {
+  const history = [
+    {
+      designation: "Faux plafond BA13",
+      unit: "m2" as const,
+      unitPriceHtCents: 5400,
+      usedOn: "2026-12-01",
+      source: "bibliotheque" as const,
+    },
+    {
+      designation: "Faux plafond BA13",
+      unit: "m2" as const,
+      unitPriceHtCents: 5600,
+      usedOn: "2026-11-02",
+      source: "devis" as const,
+    },
+    {
+      designation: "Cloison BA13 72/48",
+      unit: "m2" as const,
+      unitPriceHtCents: 4200,
+      usedOn: "2026-10-02",
+    },
+  ];
+
+  it("classe les prix avec la règle du DPGF : la bibliothèque d'abord à ressemblance égale", () => {
+    const ranked = rankTenderPrices({ designation: "faux plafond", unit: null }, history);
+    expect(ranked.map((r) => [r.unitPriceHtCents, r.source, r.unit])).toEqual([
+      [5400, "bibliotheque", "m2"],
+      [5600, "devis", "m2"],
+    ]);
+    expect(
+      suggestTenderPrice({ designation: "Faux plafond BA13", unit: "m2" }, history),
+    ).toMatchObject({ unitPriceHtCents: ranked[0]?.unitPriceHtCents });
+  });
+
+  it("respecte l'unité demandée et la limite", () => {
+    expect(rankTenderPrices({ designation: "faux plafond", unit: "ml" }, history)).toEqual([]);
+    expect(rankTenderPrices({ designation: "BA13", unit: null }, history, 2)).toHaveLength(2);
+    expect(rankTenderPrices({ designation: "de la", unit: null }, history)).toEqual([]);
   });
 });
 

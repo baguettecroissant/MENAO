@@ -1,4 +1,4 @@
-import type { PlanTrace } from "@menao/core";
+import { DEMOLITION_LOT, type PlanTrace } from "@menao/core";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,11 +27,18 @@ export default async function PlanChatPage({
   const { supabase } = await requireTeamPermission("money");
   const found = await getTender(supabase, id);
   if (!found || found.tender.source_kind !== "plan") notFound();
-  const { tender } = found;
-  const [files, chat] = await Promise.all([
+  const { tender, lines } = found;
+  // Lots de l'appel d'offres où « Ajouter au DPGF » range le métré (F-269), sans la démolition.
+  const lotCodes = tender.plan_trades.filter((code) => code !== DEMOLITION_LOT);
+  const [files, chat, { data: trades }] = await Promise.all([
     planFileLinks(supabase, tender.plan_files),
     getPlanChat(supabase, id),
+    lotCodes.length
+      ? supabase.from("trades").select("code, label").in("code", lotCodes)
+      : Promise.resolve({ data: [] as { code: string; label: string }[] }),
   ]);
+  const labels = new Map((trades ?? []).map((tr) => [tr.code, tr.label]));
+  const lots = lotCodes.map((code) => ({ code, label: labels.get(code) ?? code }));
   const traces = (Array.isArray(tender.plan_traces) ? tender.plan_traces : []) as PlanTrace[];
 
   return (
@@ -50,6 +57,8 @@ export default async function PlanChatPage({
           quota={chat.quota}
           files={files}
           traces={traces}
+          lots={lots}
+          hasDpgf={lines.length > 0}
         />
       </div>
     </main>

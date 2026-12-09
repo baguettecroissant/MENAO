@@ -1,6 +1,7 @@
 import {
   CLIENT_FAQ,
   FORMES_JURIDIQUES,
+  REFERRAL_TEXTS,
   type DiplomeMetier,
   type LaunchCategory,
   type LaunchChannel,
@@ -4498,6 +4499,9 @@ export const fr = {
     ended: (date: string) => `terminée le ${date}`,
     insurer: (insurer: string, policy: string | null) =>
       `Assurance décennale de l'artisan : ${insurer}${policy ? `, contrat n° ${policy}` : ""}.`,
+    // Attestation vérifiée de l'artisan, par URL signée (F-269).
+    attestation: "Voir l'attestation",
+    attestationFailed: "L'attestation ne s'ouvre pas pour le moment. Réessayez dans un instant.",
     advice:
       "En cas de problème, prévenez d'abord l'artisan par la messagerie, puis signalez-le à l'équipe MENAO depuis cette page.",
   },
@@ -5118,6 +5122,15 @@ export const fr = {
         [m2 ? `${m2} m²` : null, rooms ? `${rooms} pièce${rooms > 1 ? "s" : ""}` : null]
           .filter(Boolean)
           .join(" · "),
+      // Travaux réalisés et garanties en cours (F-269, ADR 0465).
+      works: {
+        title: "Travaux réalisés",
+        receivedOn: (date: string) => `Réceptionné le ${date}`,
+        by: (name: string) => `par ${name}`,
+        warrantyUntil: (label: string, date: string) => `${label} jusqu'au ${date}`,
+        noWarranty: "Garanties légales terminées",
+        open: "Voir le dossier",
+      },
     },
     documents: {
       filtersLabel: "Type de document",
@@ -5211,6 +5224,10 @@ export const fr = {
       visibleText: "Les particuliers de votre zone peuvent vous envoyer leurs demandes.",
       hidden: "Profil masqué",
       hiddenText: "Pour apparaître dans les recherches, il reste :",
+      // Fiche retirée du site public par l'équipe (point 130 du test de A à Z).
+      masked: "Fiche masquée du site public",
+      maskedText: "Les particuliers ne la trouvent pas pour l'instant.",
+      maskedAction: "Écrire à l'équipe MENAO",
     },
     availability: {
       disponible: "Disponible",
@@ -5979,7 +5996,8 @@ export const fr = {
       /** Parrainage entre artisans (F-60, ADR 0137 et 0154). */
       referral: {
         title: "Parrainez un confrère",
-        lead: "Un mois offert pour vous dès son premier paiement, jusqu'à 12 par an. Votre confrère reçoit un cadeau de bienvenue.",
+        // Avantage, score et étapes : mêmes textes dans l'application (point 134 du test de A à Z).
+        lead: REFERRAL_TEXTS.advantage,
         linkLabel: "Votre lien de parrainage",
         copy: "Copier le lien",
         copied: "Lien copié",
@@ -5997,15 +6015,10 @@ export const fr = {
         shareMessage: (link: string, code: string) =>
           `Je t'invite sur MENAO, l'outil des artisans du bâtiment : des demandes de particuliers, et devis, signature et paiement au même endroit. Inscris-toi avec mon lien : ${link} (ou mon code ${code}).`,
         loyalty: (n: number) => `Score de fidélité : ${n}`,
-        loyaltyHint: "Un point par confrère devenu abonné.",
+        loyaltyHint: REFERRAL_TEXTS.loyaltyHint,
         listTitle: "Vos filleuls",
         joinedOn: (date: string) => `Inscrit le ${date}`,
-        steps: {
-          inscription: "Inscription en cours",
-          valide: "Dossier validé, en période d'essai",
-          abonne: "Abonné : parrainage validé",
-          annule: "Non retenu",
-        },
+        steps: REFERRAL_TEXTS.steps,
       },
       /** Carte de visite et parrainage (ADR 0191), comme dans l'application. */
       share: {
@@ -6224,6 +6237,13 @@ export const fr = {
       cardsText: "Le QR code de votre fiche sur des cartes à imprimer, pour chaque client.",
       cardsAction: "Choisir un modèle",
       unavailable: "Le partage s'ouvre quand votre fiche est visible des particuliers.",
+      // Fiche retirée du site public par l'équipe (masque_public) : le QR code et le lien mènent
+      // à une page introuvable (point 130 du test de A à Z). Seule l'équipe peut la remettre.
+      hidden: {
+        title: "Votre fiche est masquée du site public",
+        text: "Ce QR code et ce lien mènent pour l'instant à une page introuvable. Écrivez à l'équipe MENAO pour rendre votre fiche visible.",
+        action: "Écrire à l'équipe MENAO",
+      },
     },
     dashboard: {
       title: "Tableau de bord",
@@ -9486,6 +9506,8 @@ export const fr = {
           },
           points: (n: number) => `${n} point${n > 1 ? "s" : ""} à vérifier`,
           allChecked: "Tout est vérifié",
+          // Plus de point à vérifier, mais des mesures ou des postes à compléter (F-269, point 126).
+          toComplete: (n: number) => `${n} à compléter`,
           figures: {
             label: "Ce que MENAO a lu",
             rooms: (n: number) => `${n} pièce${n > 1 ? "s" : ""}`,
@@ -9497,6 +9519,8 @@ export const fr = {
             points: (n: number) => `${n} point${n > 1 ? "s" : ""}`,
             pointsText: "à vérifier avant le prix",
             pointsDone: "tout est vérifié",
+            toComplete: (n: number) => `${n} à compléter`,
+            toCompleteText: "mesures ou postes sans quantité",
           },
           roomsTitle: "Mes pièces",
           roomsHint: "Touchez une pièce pour la voir sur le plan.",
@@ -9600,6 +9624,10 @@ export const fr = {
           finishedTitle: "Tout est vérifié",
           finishedText:
             "Les quantités vérifiées servent au prix. Vous pourrez les revoir à tout moment.",
+          // Points vérifiés, mais des mesures restent à compléter (F-269, point 126).
+          finishedPartialTitle: "Points vérifiés",
+          finishedPartialText: (n: number) =>
+            `Il reste ${n} mesure${n > 1 ? "s" : ""} ou poste${n > 1 ? "s" : ""} à compléter avant le prix : pièces sans périmètre ou sans hauteur, postes du DPGF sans quantité.`,
           finishedBack: "Revenir à mon appel d'offres",
           noPlan: "Pas d'image de plan pour ce point.",
           invalid: "Vérifiez la valeur saisie.",
@@ -9650,6 +9678,29 @@ export const fr = {
             amount: "Montant",
           },
           csvName: (title: string) => `metre-${title}.csv`,
+          // « Ajouter au DPGF » depuis une réponse du chat (F-269, points 124 et P2-60).
+          toDpgf: {
+            open: "Ajouter au DPGF",
+            title: "Ajouter au DPGF",
+            lead: "Les lignes cochées deviennent des ouvrages de « Ce qu'il y a à faire », avec le calcul de MENAO. Le DPGF est recalculé aussitôt, avec vos prix habituels ; les prix que vous avez saisis restent.",
+            leadNoDpgf:
+              "Les lignes cochées deviennent des ouvrages de « Ce qu'il y a à faire », avec le calcul de MENAO. Elles passeront dans le DPGF à sa création, avec vos prix habituels.",
+            lot: "Lot du DPGF",
+            linesLabel: "Lignes à ajouter",
+            notMeasure: "Unité non reprise dans le DPGF",
+            confirm: (n: number) => `Ajouter ${n} ouvrage${n > 1 ? "s" : ""} au DPGF`,
+            adding: "Ajout en cours…",
+            cancel: "Annuler",
+            done: "Ajouté au DPGF",
+            noLot:
+              "Choisissez d'abord les lots de l'appel d'offres (étape « Ce qu'il y a à faire »).",
+            detail: "Calculé dans « Demander à MENAO »",
+            none: "Aucune ligne de ce métré ne peut aller au DPGF (unité non reconnue ou quantité à compléter).",
+            already: "Ce métré est déjà dans le relevé.",
+            error: "Le métré n'a pas pu être ajouté. Réessayez.",
+            added: (n: number) =>
+              `${n} ouvrage${n > 1 ? "s" : ""} du chat ajouté${n > 1 ? "s" : ""} à « Ce qu'il y a à faire » : ${n > 1 ? "ils passeront" : "il passera"} dans le DPGF à sa création.`,
+          },
           errors: {
             quota: (limit: number) =>
               `Les ${limit} questions du mois sont utilisées. Le compteur repart le 1er du mois prochain.`,

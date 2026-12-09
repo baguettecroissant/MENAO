@@ -37,8 +37,11 @@ const { colors, font, radius, spacing } = theme;
 export type CardModel = "signature" | "sourire" | "bleu" | "label";
 type Face = "recto" | "verso";
 
-/** Verso d'abord : c'est lui que le client scanne. */
-const FACES: readonly Face[] = ["verso", "recto"];
+/**
+ * Recto d'abord, comme une carte qu'on tend (test de A à Z, point 135) ; le verso (QR code de la
+ * fiche) au balayage ou par les points.
+ */
+const FACES: readonly Face[] = ["recto", "verso"];
 const MODELS: readonly CardModel[] = ["signature", "sourire", "bleu", "label"];
 
 /**
@@ -95,7 +98,7 @@ type CardData = {
 
 /**
  * Carte de visite aux couleurs de MENAO (lot 39, mêmes modèles que le site), au format 85 × 55 :
- * verso (QR code de la fiche) visible d'abord, recto au balayage ou par les points ; quatre
+ * recto visible d'abord, verso (QR code de la fiche) au balayage ou par les points ; quatre
  * modèles (Signature, Sourire, Bleu vif, Label). Un toucher sur la carte appelle `onExpand` (QR
  * code en plein écran). Rien sur l'impression ni l'achat (règle 10).
  */
@@ -114,7 +117,7 @@ export function BusinessCardViewer({ onExpand, ...data }: CardData & { onExpand:
     scroll.current?.scrollTo({ x: index * width, animated: true });
     setPage(index);
   };
-  const other = FACES[page === 0 ? 1 : 0] ?? "recto";
+  const other = FACES[page === 0 ? 1 : 0] ?? "verso";
 
   return (
     <View style={styles.viewer}>

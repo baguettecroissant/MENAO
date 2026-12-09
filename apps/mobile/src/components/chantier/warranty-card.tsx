@@ -1,9 +1,12 @@
 import { parisToday, warranties } from "@menao/core";
+import * as WebBrowser from "expo-web-browser";
 import { ShieldCheck } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
+import { decennaleAttestationUrl } from "@/lib/chantiers";
 import { formatDay } from "@/lib/format";
-import { Card } from "@/ui";
+import { Card, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.warranties;
@@ -17,12 +20,24 @@ const { colors, font, spacing } = theme;
 export function WarrantyCard({
   receivedOn,
   insurer,
+  attestationChantierId = null,
 }: {
   /** Date de réception (AAAA-MM-JJ, heure de Paris). */
   receivedOn: string;
   insurer: { name: string; policy: string | null } | null;
+  /** Chantier dont l'attestation décennale vérifiée est consultable (F-269), sinon null. */
+  attestationChantierId?: string | null;
 }) {
   const items = warranties(receivedOn, parisToday());
+  const [opening, setOpening] = useState(false);
+  async function openAttestation() {
+    if (!attestationChantierId || opening) return;
+    setOpening(true);
+    const url = await decennaleAttestationUrl(attestationChantierId);
+    setOpening(false);
+    if (!url) return toast.error(t.attestationFailed);
+    await WebBrowser.openBrowserAsync(url);
+  }
   return (
     <Card>
       <View style={styles.card}>
@@ -49,6 +64,17 @@ export function WarrantyCard({
         {insurer ? (
           <Text style={styles.small}>{t.insurer(insurer.name, insurer.policy)}</Text>
         ) : null}
+        {attestationChantierId ? (
+          <Pressable
+            role="link"
+            hitSlop={6}
+            disabled={opening}
+            onPress={() => void openAttestation()}
+            style={styles.link}
+          >
+            <Text style={styles.linkText}>{t.attestation}</Text>
+          </Pressable>
+        ) : null}
         <Text style={styles.small}>{t.advice}</Text>
       </View>
     </Card>
@@ -57,6 +83,8 @@ export function WarrantyCard({
 
 const styles = StyleSheet.create({
   card: { gap: spacing(3) },
+  link: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
+  linkText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   title: { fontFamily: font.medium, fontSize: 16, color: colors.foreground },
   item: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
   itemText: { flex: 1, gap: 2 },

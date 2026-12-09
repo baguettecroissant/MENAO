@@ -37,6 +37,22 @@ export const REFERRAL_STEPS = ["inscription", "valide", "abonne", "annule"] as c
 export type ReferralStep = (typeof REFERRAL_STEPS)[number];
 
 /**
+ * Textes du parrainage communs au site et à l'application (test de A à Z, point 134 : l'avantage
+ * manquait dans l'application) : une seule source, reprise par les deux fichiers de textes. Ils
+ * énoncent l'avantage sans lien ni bouton vers les formules (CLAUDE.md règle 10).
+ */
+export const REFERRAL_TEXTS = {
+  advantage: `Un mois offert pour vous dès son premier paiement, jusqu'à ${REFERRAL_MONTHS_PER_YEAR} par an. Votre confrère reçoit un cadeau de bienvenue.`,
+  loyaltyHint: "Un point par confrère devenu abonné.",
+  steps: {
+    inscription: "Inscription en cours",
+    valide: "Dossier validé, en période d'essai",
+    abonne: "Abonné : parrainage validé",
+    annule: "Non retenu",
+  } satisfies Record<ReferralStep, string>,
+} as const;
+
+/**
  * Moments où MENAO propose de parrainer un confrère (notification « parrainage_suggestion ») :
  * premier devis signé, premier paiement de l'abonnement (début du 3e mois, après les 2 mois
  * d'essai), nouvel avis 5 étoiles. Une proposition au plus tous les 7 jours.

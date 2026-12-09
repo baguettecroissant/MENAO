@@ -24,6 +24,7 @@ import {
   useId,
   useRef,
   useState,
+  type FormEvent,
   type ReactNode,
 } from "react";
 import { ReadingScreen } from "@/components/pro/reading-screen";
@@ -308,6 +309,19 @@ function FileItem({
   );
 }
 
+/**
+ * Envoi d'un formulaire avec dépôt de fichiers (F-269, point P2-59) : l'écran d'attente s'affiche
+ * dès le clic. Passé en action de formulaire, le dépôt tournait dans une transition : React ne
+ * montrait « Lecture… » qu'à la fin des envois, et le premier clic semblait sans effet. L'action
+ * serveur part ensuite dans sa propre transition.
+ */
+function submitNow(submit: (formData: FormData) => Promise<void>) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void submit(new FormData(event.currentTarget));
+  };
+}
+
 const sizeLabel = (bytes: number) =>
   bytes >= 1024 * 1024
     ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`
@@ -351,7 +365,7 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
   }
 
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form onSubmit={submitNow(submit)} className="flex flex-col gap-5">
       {/* Un PDF est lu par l'IA (environ une minute) ; un Excel est repris en quelques secondes. */}
       {busy && (
         <ReadingScreen
@@ -597,7 +611,7 @@ function PlanTenderForm({
   const message = fileError ?? state.fieldErrors?.files?.[0] ?? state.fieldErrors?.trades?.[0];
 
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form onSubmit={submitNow(submit)} className="flex flex-col gap-5">
       {busy && <ReadingScreen kind="plan" uploading={uploading} />}
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <ProjectFields state={state} />

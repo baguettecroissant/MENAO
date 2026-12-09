@@ -1,6 +1,9 @@
 import {
+  artisanDay,
   exampleExpenses,
+  expenseChantierLabel,
   parisToday,
+  type ExpenseFormOrigin,
   type ExpenseLinePrefill,
   type ExpensePrefill,
   type ExpenseReadingWarning,
@@ -12,6 +15,7 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "./examples";
+import { loadUpcomingAgendaItems } from "./pro-agenda";
 import { processDeposit } from "./photos";
 import { supabase } from "./supabase";
 
@@ -123,11 +127,36 @@ export async function loadExpenseView(
   return { ...expense, documentUrl: data?.signedUrl ?? null };
 }
 
-/** Chantiers proposés dans le formulaire (titre), les plus récents d'abord. */
+/**
+ * Chantiers proposés dans le formulaire, les plus récents d'abord, comme sur le site : titre court,
+ * client et ville (`expenseChantierLabel`, F-269).
+ */
 export async function loadExpenseChantiers(): Promise<{ id: string; label: string }[]> {
   if (examplesActive()) return [];
   const { data } = await supabase.rpc("artisan_chantiers");
-  return (data ?? []).map((c) => ({ id: c.chantier_id, label: c.title }));
+  return (data ?? []).map((c) => ({ id: c.chantier_id, label: expenseChantierLabel(c) }));
+}
+
+/** Formulaire d'une nouvelle dépense : chantiers proposés et chantier du jour (F-269). */
+export async function loadNewExpenseChantiers(): Promise<{
+  options: { id: string; label: string }[];
+  today: string | null;
+}> {
+  if (examplesActive()) return { options: [], today: null };
+  const [options, today] = await Promise.all([loadExpenseChantiers(), loadTodayChantierId()]);
+  return { options, today };
+}
+
+/**
+ * Chantier du jour (jour de travaux en cours, sinon démarrage), comme sur l'accueil et le « + »
+ * (`artisanDay`) ; null s'il n'y en a pas ou si l'agenda n'a pas pu être lu.
+ */
+export async function loadTodayChantierId(now = new Date()): Promise<string | null> {
+  const items = await loadUpcomingAgendaItems(
+    new Date(now.getTime() - 86_400_000),
+    new Date(now.getTime() + 86_400_000),
+  );
+  return artisanDay(items ?? [], now).focus?.chantierId ?? null;
 }
 
 export type ExpenseReadResult =
@@ -169,6 +198,7 @@ export async function saveExpense(
   form: ExpenseForm,
   lines: ExpenseLineInput[],
   documentPath: string | null,
+  origin: ExpenseFormOrigin = "manuelle",
 ): Promise<{ id: string; documentFailed: boolean } | null> {
   const { data: id, error } = await supabase.rpc("artisan_save_expense", {
     p_expense_id: expenseId as string,
@@ -185,6 +215,7 @@ export async function saveExpense(
       total_ht_cents: form.totalHtCents,
       total_tva_cents: form.totalTvaCents,
       notes: form.notes,
+      origin,
     },
     p_lines: lines.map((line) => ({
       designation: line.designation,

@@ -1,6 +1,7 @@
-import { partnerLinks } from "@menao/core";
+import { cardTrades, partnerLinks } from "@menao/core";
 import type { ReferralRow } from "@menao/validation";
-import { Maximize2, Share2, X } from "lucide-react-native";
+import { router } from "expo-router";
+import { EyeOff, Maximize2, Share2, X } from "lucide-react-native";
 import { useState } from "react";
 import { Modal, Pressable, Share, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -27,12 +28,14 @@ type Full = "card" | "referral";
  * faire connaître, en trois cartes.
  * - Le code QR de la fiche publique, que le client scanne avec l'appareil photo de son téléphone,
  *   avec l'adresse, « Partager ma fiche » et « Agrandir ».
- * - « Ma carte de visite » aux couleurs de MENAO (lot 17, `BusinessCardViewer`), verso d'abord,
- *   recto au balayage, plusieurs modèles.
+ * - « Ma carte de visite » aux couleurs de MENAO (lot 17, `BusinessCardViewer`), recto d'abord,
+ *   verso au balayage, plusieurs modèles.
  * - « Parrainer un confrère » (ADR 0137) : le code et son QR code d'inscription ; « Partager »
  *   reste du texte seul ; le suivi des filleuls (ADR 0161).
- * Un toucher sur un QR code (ou « Agrandir ») l'affiche en plein écran. Aucune mention de
- * l'abonnement (CLAUDE.md règle 10).
+ * Un toucher sur un QR code (ou « Agrandir ») l'affiche en plein écran. Fiche retirée du site
+ * public par l'équipe (`publicHidden`) : un encadré le dit au-dessus du QR code, qui mène pour
+ * l'instant à une page introuvable (point 130 du test de A à Z). L'avantage du parrainage est
+ * énoncé comme sur le site, sans lien ni bouton vers les formules (CLAUDE.md règle 10).
  */
 export function SharePanel({ hub }: { hub: ProfileHub }) {
   const { pageUrl, referral } = hub;
@@ -43,6 +46,7 @@ export function SharePanel({ hub }: { hub: ProfileHub }) {
 
   return (
     <>
+      {pageUrl && hub.publicHidden ? <HiddenFiche /> : null}
       {pageUrl ? (
         <View style={styles.card}>
           <View style={styles.qrHead}>
@@ -84,7 +88,8 @@ export function SharePanel({ hub }: { hub: ProfileHub }) {
             {v.cardTitle}
           </Text>
           <BusinessCardViewer
-            info={businessCardInfo(hub)}
+            // Tous les métiers de l'entreprise (point 131 du test de A à Z).
+            info={businessCardInfo({ ...hub, trade: cardTrades(hub.trades) })}
             pageUrl={pageUrl}
             domain={siteDomain(env.siteUrl)}
             verified={hub.verified}
@@ -156,6 +161,20 @@ export function SharePanel({ hub }: { hub: ProfileHub }) {
         code={full === "referral" ? code.toUpperCase() : null}
       />
     </>
+  );
+}
+
+/** Fiche masquée du site public : le dire, et proposer d'écrire à l'équipe qui peut la remettre. */
+function HiddenFiche() {
+  return (
+    <View style={styles.hidden} role="alert">
+      <View style={styles.hiddenHead}>
+        <EyeOff size={18} color={colors.warning} />
+        <Text style={styles.hiddenTitle}>{v.hidden.title}</Text>
+      </View>
+      <Text style={styles.hiddenText}>{v.hidden.text}</Text>
+      <Button label={v.hidden.action} variant="secondary" onPress={() => router.push("/contact")} />
+    </View>
   );
 }
 
@@ -269,6 +288,15 @@ function FullScreenQr({
 }
 
 const styles = StyleSheet.create({
+  hidden: {
+    gap: spacing(2),
+    padding: spacing(4),
+    borderRadius: radius.card,
+    backgroundColor: colors["warning-soft"],
+  },
+  hiddenHead: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
+  hiddenTitle: { flex: 1, fontFamily: font.bold, fontSize: 15, color: colors.warning },
+  hiddenText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.foreground },
   card: {
     gap: spacing(3.5),
     padding: spacing(4),

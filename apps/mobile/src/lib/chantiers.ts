@@ -285,6 +285,8 @@ export type ChantierDetail = {
   openTicketId: string | null;
   /** Assureur décennal repris du devis figé (garanties après la réception). */
   insurer: { name: string; policy: string | null } | null;
+  /** Attestation décennale vérifiée de l'artisan, consultable (F-269). */
+  decennaleAttestation: boolean;
   /** Avis déjà laissé sur ce chantier (F-28). */
   reviewed: boolean;
 };
@@ -304,6 +306,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     { data: reception },
     { data: openTicket },
     { data: review },
+    { data: attestation },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -337,6 +340,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       .neq("status", "resolu")
       .maybeSingle(),
     supabase.from("reviews").select("id").eq("chantier_id", id).maybeSingle(),
+    supabase.rpc("chantier_decennale_attestation", { p_chantier_id: id }),
   ]);
   const entries = (updates ?? []).map((u) => ({
     id: u.id,
@@ -391,8 +395,26 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       : null,
     openTicketId: openTicket?.id ?? null,
     insurer: decennaleInsurer(quote?.decennale),
+    decennaleAttestation: (attestation ?? []).length > 0,
     reviewed: review !== null,
   };
+}
+
+/**
+ * Attestation décennale de l'artisan (F-269, ADR 0465), comme sur le site : la base ne la renvoie
+ * qu'au client d'un chantier qui a reçu un devis ; URL signée d'une minute (espace privé
+ * « artisan-documents », CLAUDE.md règle 8), refaite à chaque ouverture. Null en cas d'échec.
+ */
+export async function decennaleAttestationUrl(chantierId: string): Promise<string | null> {
+  const { data } = await supabase.rpc("chantier_decennale_attestation", {
+    p_chantier_id: chantierId,
+  });
+  const path = data?.[0]?.storage_path;
+  if (!path) return null;
+  const { data: signed } = await supabase.storage
+    .from("artisan-documents")
+    .createSignedUrl(path, 60);
+  return signed?.signedUrl ?? null;
 }
 
 /** Annulation du chantier par le client (F-12), avant tout devis signé : motif, mot facultatif. */

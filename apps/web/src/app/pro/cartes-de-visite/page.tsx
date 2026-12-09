@@ -1,4 +1,4 @@
-import { artisanPageUrl } from "@menao/core";
+import { artisanPageUrl, cardTrades } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { Alert } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { sheetCard } from "@/components/pro/sheet";
+import { HiddenFicheNotice } from "@/components/pro/share-panel";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { formatPhone } from "@/lib/format";
 import { qrSvg } from "@/lib/qr";
@@ -61,11 +62,14 @@ export default async function BusinessCardsPage({
     artisan?.nom_commercial?.trim() ||
     (artisan?.sirene_partial ? null : artisan?.raison_sociale?.trim()) ||
     null;
-  const trade =
+  // Tous les métiers de l'entreprise, dans l'ordre de la fiche (point 131 du test de A à Z).
+  const trade = cardTrades(
     (trades ?? [])
       .map((row) => row.trades)
       .filter((tr): tr is { label: string; sort_order: number } => Boolean(tr))
-      .sort((a, b) => a.sort_order - b.sort_order)[0]?.label ?? null;
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((tr) => tr.label),
+  );
   const url =
     artisan?.status === "valide" && artisan.slug
       ? artisanPageUrl(env.NEXT_PUBLIC_SITE_URL, artisan.slug)
@@ -101,6 +105,8 @@ export default async function BusinessCardsPage({
           <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
         </div>
         {!qr && <Alert tone="info">{t.unavailable}</Alert>}
+        {/* Fiche retirée du site public : le QR code des cartes mène à une page introuvable. */}
+        {qr && space.publicHidden && <HiddenFicheNotice />}
       </div>
 
       {qr && (

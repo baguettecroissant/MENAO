@@ -1,4 +1,4 @@
-import type { ClientLogement, LogementKind } from "@menao/core";
+import type { ClientLogement, HomeWork, LogementKind } from "@menao/core";
 import { LOGEMENT_COLORS } from "@menao/ui-tokens";
 import { router } from "expo-router";
 import {
@@ -10,6 +10,7 @@ import {
   MapPin,
   Receipt,
   Ruler,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
@@ -19,7 +20,8 @@ import { HouseIllustration } from "@/components/house-illustration";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { loadLogements } from "@/lib/logement";
+import { formatCivilDay } from "@/lib/format";
+import { loadHomeWorks, loadLogements } from "@/lib/logement";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -90,6 +92,7 @@ export function logementValue(l: ClientLogement | null, row: LogementRow): strin
  */
 export function LogementScreen({ kind }: { kind: LogementKind }) {
   const [logements] = useFocusData(loadLogements);
+  const [works] = useFocusData(loadHomeWorks);
   const reveal = useReveal(logements !== undefined);
   const title = kind === "principale" ? t.title : t.secondaryTitle;
   if (logements === undefined) return <FicheSkeleton />;
@@ -153,8 +156,61 @@ export function LogementScreen({ kind }: { kind: LogementKind }) {
             </Tappable>
           )
         ) : null}
+        {kind === "principale" && works && works.length > 0 ? <HomeWorks works={works} /> : null}
       </Animated.View>
     </FicheScreen>
+  );
+}
+
+/**
+ * Travaux réalisés (F-269), comme sur le site : chantiers réceptionnés, artisan, adresse du
+ * chantier et garanties en cours ; toucher un chantier ouvre son dossier.
+ */
+function HomeWorks({ works }: { works: HomeWork[] }) {
+  const w = t.works;
+  return (
+    <View style={styles.works}>
+      <Text role="heading" style={styles.worksTitle}>
+        {w.title}
+      </Text>
+      {works.map((work) => (
+        <Tappable
+          key={work.chantierId}
+          role="link"
+          aria-label={`${work.title}. ${w.open}`}
+          onPress={() => router.push(`/chantier/${work.chantierId}`)}
+          scaleTo={0.985}
+          style={styles.work}
+        >
+          <View style={styles.rowTexts}>
+            <Text style={styles.rowValue}>{work.title}</Text>
+            <Text style={styles.workMeta}>
+              {join(
+                [
+                  w.receivedOn(formatCivilDay(work.receivedOn)),
+                  work.artisanName && w.by(work.artisanName),
+                  work.address,
+                ],
+                " · ",
+              )}
+            </Text>
+            {work.warranties.length > 0 ? (
+              work.warranties.map((g) => (
+                <View key={g.kind} style={styles.warranty}>
+                  <ShieldCheck size={14} color={colors.success} />
+                  <Text style={styles.warrantyText}>
+                    {w.warrantyUntil(fr.warranties.kinds[g.kind].label, formatCivilDay(g.until))}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.workMeta}>{w.noWarranty}</Text>
+            )}
+          </View>
+          <ChevronRight size={16} color={colors.foreground} />
+        </Tappable>
+      ))}
+    </View>
   );
 }
 
@@ -233,4 +289,25 @@ const styles = StyleSheet.create({
     paddingVertical: spacing(2),
   },
   secondaryText: { flex: 1, fontFamily: font.medium, fontSize: 13.5, color: colors.label },
+  works: { gap: spacing(2.5), marginTop: spacing(3) },
+  worksTitle: { fontFamily: font.bold, fontSize: 17, color: colors.foreground },
+  work: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    paddingHorizontal: spacing(3.5),
+    paddingVertical: spacing(3),
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  workMeta: {
+    fontFamily: font.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors["muted-foreground"],
+  },
+  warranty: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  warrantyText: { flex: 1, fontFamily: font.medium, fontSize: 13, color: colors.label },
 });

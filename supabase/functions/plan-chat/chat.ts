@@ -11,6 +11,11 @@ import {
   skirtingTakeoff,
   tileTakeoff,
 } from "../../../packages/core/src/materials.ts";
+import {
+  type DpgfUnit,
+  type PriceHistoryLine,
+  rankTenderPrices,
+} from "../../../packages/core/src/dpgf.ts";
 import { evaluateExpression } from "../../../packages/core/src/plan-chat-calc.ts";
 import {
   CHAT_TOOLS,
@@ -42,7 +47,7 @@ Règles :
 - Tu pars du relevé des plans fourni : pièces (surface, périmètre, hauteur, origine), ouvrages écrits sur les plans, éléments comptés, symboles. « estime » veut dire estimé par MENAO, à signaler. Un plan de l'existant sert aux déposes, pas au neuf.
 - Pour une cloison, donne l'épaisseur écrite sur le plan quand elle y figure : l'outil vérifie le type. Un doublage se compte avec faces = 1.
 - S'il manque une information utile (hauteur, type de cloison, dimensions des ouvertures, rendement d'un produit, pourcentage de chutes, pièces concernées), utilise demander_precision avec des choix courts, au lieu de deviner.
-- Pour un prix, cherche d'abord dans la bibliothèque de l'artisan (chercher_bibliotheque), puis chiffre (chiffrer). Prix des fournitures : prix d'achat ; prix des ouvrages : prix de vente.
+- Pour un prix, cherche d'abord dans la bibliothèque de l'artisan (chercher_bibliotheque), puis chiffre (chiffrer). Prix des fournitures : prix d'achat ; prix des ouvrages : prix de vente. Pour un ouvrage, prends le premier proposé (c'est le prix que reprend le DPGF de l'artisan) et cite son origine.
 - Termine toujours par repondre (réponse courte, métré ligne par ligne, fournitures) ou par demander_precision.
 - Cite d'où vient chaque mesure (pièce, page du plan, cote lue ou estimation) et les ratios utilisés avec leur source.`;
 
@@ -124,21 +129,41 @@ async function runTool(
   }
 }
 
-/** Recherche dans la bibliothèque de l'artisan (jeton de l'utilisateur : ses données seules). */
+/**
+ * Recherche dans la bibliothèque de l'artisan (jeton de l'utilisateur : ses données seules). Les
+ * ouvrages viennent de la même source et de la même règle que les prix du DPGF
+ * (`artisan_price_history`, `rankTenderPrices`) : un ouvrage a le même prix dans le chat et dans le
+ * DPGF (F-269, point 125).
+ */
 export function libraryOf(asUser: SupabaseClient): Library {
+  let prices: Promise<PriceHistoryLine[]> | null = null;
+  const history = () =>
+    (prices ??= Promise.resolve(asUser.rpc("artisan_price_history")).then(({ data }) =>
+      (
+        (data ?? []) as {
+          designation: string;
+          unit: DpgfUnit;
+          unit_price_ht_cents: number;
+          used_on: string;
+          source: string;
+        }[]
+      ).map((h) => ({
+        designation: h.designation,
+        unit: h.unit,
+        unitPriceHtCents: h.unit_price_ht_cents,
+        usedOn: h.used_on,
+        source: h.source === "bibliotheque" ? ("bibliotheque" as const) : ("devis" as const),
+      })),
+    ));
   return async (text: string) => {
     const like = `%${text.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-    const [{ data: supplies }, { data: works }] = await Promise.all([
+    const [{ data: supplies }, works] = await Promise.all([
       asUser
         .from("artisan_supplies")
         .select("designation, unit, purchase_price_cents, waste_bp")
         .ilike("designation", like)
         .limit(8),
-      asUser
-        .from("artisan_works")
-        .select("designation, unit, manual_price_cents")
-        .ilike("designation", like)
-        .limit(8),
+      history().then((list) => rankTenderPrices({ designation: text, unit: null }, list, 8)),
     ]);
     return {
       fournitures: (supplies ?? []).map((s) => ({
@@ -147,10 +172,11 @@ export function libraryOf(asUser: SupabaseClient): Library {
         prix_achat_centimes: s.purchase_price_cents,
         perte_pourcent: (s.waste_bp ?? 0) / 100,
       })),
-      ouvrages: (works ?? []).map((w) => ({
-        designation: w.designation,
-        unite: w.unit,
-        prix_vente_centimes: w.manual_price_cents,
+      ouvrages: works.map((w) => ({
+        designation: w.reference,
+        unite: w.unit ?? null,
+        prix_vente_centimes: w.unitPriceHtCents,
+        origine: w.source === "bibliotheque" ? "bibliothèque" : `devis du ${w.usedOn}`,
       })),
     };
   };

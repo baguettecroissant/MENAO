@@ -73,6 +73,12 @@ export type RawExpenseReading = {
   total_ttc: number | null;
   categorie: string | null;
   titre: string | null;
+  /**
+   * La pièce indique qu'elle est déjà réglée (moyen de paiement imprimé : CB, carte, espèces,
+   * chèque, « payé », « acquitté »…) ; false si elle reste à payer, null si rien ne l'indique.
+   * Facultatif pour les réponses enregistrées avant ce champ (évaluation).
+   */
+  paye?: boolean | null;
   lignes: RawLine[];
 };
 
@@ -87,6 +93,10 @@ export type ExpensePrefill = {
   totalTvaCents?: number;
   category?: ExpenseCategory;
   title?: string;
+  /** Pièce déjà réglée d'après ce qui est imprimé : « Déjà payée » cochée d'office. */
+  paid?: true;
+  /** Date du paiement : celle de la pièce quand elle est réglée (ticket payé en caisse). */
+  paidOn?: string;
 };
 
 /** Ligne lue sur la facture, en centimes et millièmes (comme les lignes de devis). */
@@ -136,6 +146,7 @@ export function expenseReadingJsonSchema() {
     total_ttc: nullable({ type: "number" }),
     categorie: nullable({ type: "string", enum: [...EXPENSE_CATEGORIES] }),
     titre: nullable({ type: "string" }),
+    paye: nullable({ type: "boolean" }),
     lignes: {
       type: "array",
       items: {
@@ -223,6 +234,11 @@ export function normalizeExpenseReading(raw: RawExpenseReading): ExpenseReading 
   const dueOn = calendarDate(raw.echeance);
   // Une échéance avant la date de la facture est une erreur de lecture.
   if (dueOn && (!issuedOn || dueOn >= issuedOn)) fields.dueOn = dueOn;
+  // Ticket ou facture acquittée : payée le jour de la pièce (sinon le jour de l'enregistrement).
+  if (raw.paye === true) {
+    fields.paid = true;
+    if (issuedOn) fields.paidOn = issuedOn;
+  }
 
   let ht = cents(raw.total_ht);
   let tva = cents(raw.total_tva);

@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  EXPENSE_FORM_ORIGINS,
   parisToday,
   type ExpenseLinePrefill,
   type ExpensePrefill,
@@ -98,6 +99,8 @@ export async function saveExpense(
   if (documentPath && !UPLOAD_PATH.test(documentPath)) return { error: fr.errors.generic, values };
 
   const form = parsed.data;
+  // Pièce lue par l'IA (F-269) : origine enregistrée, jamais rétrogradée à la modification.
+  const origin = EXPENSE_FORM_ORIGINS.find((o) => o === text(formData, "origin")) ?? "manuelle";
   const { supabase } = await requireArtisan();
   const { data: id, error } = await supabase.rpc("artisan_save_expense", {
     p_expense_id: expenseId as string,
@@ -114,6 +117,7 @@ export async function saveExpense(
       total_ht_cents: form.totalHtCents,
       total_tva_cents: form.totalTvaCents,
       notes: form.notes,
+      origin,
     },
     p_lines: parsedLines.data.map((line) => ({
       designation: line.designation,
