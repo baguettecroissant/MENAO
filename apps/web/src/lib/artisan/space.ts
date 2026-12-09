@@ -190,7 +190,8 @@ export const proSpaceInfo = cache(async (): Promise<ProSpaceInfo> => {
     firstName: space.firstName,
     company: space.company,
     today: space.today,
-    missingPhoto: !space.avatarUrl,
+    // Carte « Une photo rassure… » : elle mène à la fiche publique, réservée au patron (F-267).
+    missingPhoto: teamCan(space.teamPosition, "storefront") && !space.avatarUrl,
     visible: space.visibility.visible,
     paymentsMissing: space.visibility.missing.includes("paiements"),
     status: space.status,

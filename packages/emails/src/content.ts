@@ -491,6 +491,7 @@ export function notificationContent(
     // REQUEST_RESPONSE_HOURS (@menao/core).
     case "demande_envoyee": {
       const nb = integer(data, "nb") ?? 0;
+      const projectId = uuid(data, "project_id");
       const to = nb > 1 ? `${nb} artisans` : nb === 1 ? "1 artisan" : null;
       return {
         subject: to ? `Votre demande a été envoyée à ${to}` : "Votre demande a bien été envoyée",
@@ -506,7 +507,11 @@ export function notificationContent(
           ...responseDelays(data),
         ],
         quote: null,
-        cta: { label: "Suivre ma demande", url: link("/mon-espace") },
+        // La demande elle-même (F-267), comme « Mes demandes » ; l'espace sans identifiant.
+        cta: {
+          label: "Suivre ma demande",
+          url: link(projectId ? `/recherche/${projectId}/artisans` : "/mon-espace"),
+        },
       };
     }
     // Dossier envoyé (ADR 0183) : accusé de réception à l'artisan.

@@ -7,10 +7,20 @@ import { checkbox, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
 import { loadNotifications, type NotificationCursor, type NotificationPage } from "./center";
 
-/** Centre de notifications affiché (F-41) : toutes les notifications sont marquées lues. */
-export async function markAllNotificationsRead(): Promise<void> {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Notifications lues (F-41) : celles qu'on ouvre, ou toutes avec « Tout marquer comme lu »
+ * (`ids` absent). Ouvrir le centre ne marque plus rien de lui-même (F-267).
+ */
+export async function markNotificationsRead(ids?: string[]): Promise<void> {
   const supabase = await createClient();
-  await supabase.rpc("mark_notifications_read", {});
+  if (ids === undefined) {
+    await supabase.rpc("mark_notifications_read", {});
+    return;
+  }
+  const valid = ids.filter((id) => UUID.test(id)).slice(0, 100);
+  if (valid.length > 0) await supabase.rpc("mark_notifications_read", { p_ids: valid });
 }
 
 /** Page suivante du centre de notifications (ADR 0441) : les plus anciennes après le curseur. */

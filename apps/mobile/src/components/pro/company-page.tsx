@@ -77,7 +77,10 @@ function CompanyContent({
   const can = (permission: TeamPermission) => teamCan(hub.teamPosition ?? "patron", permission);
   const { business } = hub;
   const { renewal } = business.compliance;
-  const details = [hub.name, business.legalForm, hub.city].filter(Boolean).join(" · ");
+  // Le nom de la personne connectée n'est celui du gérant que pour le patron : un chef ou un
+  // ouvrier ne voit jamais son propre nom à cette place (F-267).
+  const owner = (hub.teamPosition ?? "patron") === "patron" ? hub.name : null;
+  const details = [owner, business.legalForm, hub.city].filter(Boolean).join(" · ");
   const shownPlan = can("subscription") ? plan : null;
   return (
     <>

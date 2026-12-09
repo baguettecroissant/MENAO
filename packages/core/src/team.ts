@@ -202,6 +202,22 @@ export function parseChantierTeam(raw: unknown): ChantierTeamMember[] {
   });
 }
 
+/**
+ * Chantiers d'un membre, vus depuis sa ligne de « Mon équipe » (`team_member_chantiers`, F-267) :
+ * chantiers ouverts de l'entreprise, cochés quand il y travaille.
+ */
+export type MemberChantier = { id: string; title: string; city: string | null; assigned: boolean };
+
+export function parseMemberChantiers(raw: unknown): MemberChantier[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((row): MemberChantier[] => {
+    const c = obj(row);
+    const id = str(c.chantier_id);
+    const title = str(c.titre);
+    if (!id || !title) return [];
+    return [{ id, title, city: str(c.ville), assigned: c.affecte === true }];
+  });
+}
+
 /** Ce que la place permet sur la fiche d'un chantier (ADR 0241), pour le site et l'application. */
 export type ChantierRights = {
   /** Devis, acompte, échéancier, factures, solde. */

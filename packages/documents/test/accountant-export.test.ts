@@ -57,6 +57,7 @@ describe("archive envoyée au comptable (F-63)", () => {
             client: { first_name: "Client", last_name: "Test" },
             chantier: { title: "Salle d'eau" },
             quote: { numero: "DEVIS-2026-0003" },
+            invoice: { paid_on: "2026-09-06" },
           },
           totalHtCents: 100_000,
           totalTvaCents: 10_000,
@@ -75,15 +76,58 @@ describe("archive envoyée au comptable (F-63)", () => {
       "factures/FAC-2026-0001.pdf",
     ]);
     const invoicesCsv = strFromU8(files["factures.csv"] as Uint8Array);
+    // Date et mode d'encaissement (F-267), lus dans l'instantané de la facture.
     expect(invoicesCsv).toContain(
-      '"FAC-2026-0001";"2026-09-05";"Acompte";"Client Test";"Salle d\'eau";"DEVIS-2026-0003";"1000,00";"100,00";"1100,00"',
+      '"FAC-2026-0001";"2026-09-05";"Acompte";"Client Test";"Salle d\'eau";"DEVIS-2026-0003";"1000,00";"100,00";"1100,00";"2026-09-06";"Paiement en ligne (Stripe)"',
     );
     const expensesCsv = strFromU8(files["depenses.csv"] as Uint8Array);
     expect(expensesCsv).toContain(
       '"Matériaux";"Mise aux normes";"435,00";"91,35";"526,35";"";"2026-09-20"',
     );
     expect(expensesCsv).toContain('"Sans pièce"');
-    expect(strFromU8(files["LISEZ-MOI.txt"] as Uint8Array)).toContain("Factures émises : 1");
+    const readme = strFromU8(files["LISEZ-MOI.txt"] as Uint8Array);
+    expect(readme).toContain("Factures émises : 1 (factures.csv");
+    expect(readme).toContain("1 PDF dans le dossier « factures »");
+    expect(readme).toContain(
+      "Dépenses : 2 (depenses.csv, et 1 pièce dans le dossier « depenses »)",
+    );
+    // Pièce manquante signalée au comptable (F-267).
+    expect(readme).toContain("Pièce manquante (1), à demander à l'entreprise :");
+    expect(readme).toContain("- 2026-09-12 · Négoce Exemple · FA-2026/118 · 526,35 € TTC");
+  });
+
+  it("note fidèle au contenu : aucun dossier annoncé sans pièce (F-267)", () => {
+    const files = unzipSync(
+      accountantArchive({
+        company: "Entreprise Exemple",
+        period: "novembre 2026",
+        invoices: [
+          {
+            numero: "FAC-2026-0002",
+            issuedOn: "2026-11-05",
+            kind: "solde",
+            document: {},
+            totalHtCents: 1_000,
+            totalTvaCents: 200,
+            totalTtcCents: 1_200,
+            pdf: null,
+          },
+        ],
+        expenses: [
+          expense({ piece: null, title: "Carburant", supplier: null, reference: null }),
+          expense({ piece: null, pieceLeftOut: true }),
+        ],
+      }),
+    );
+    expect(Object.keys(files).sort()).toEqual(["LISEZ-MOI.txt", "depenses.csv", "factures.csv"]);
+    const readme = strFromU8(files["LISEZ-MOI.txt"] as Uint8Array);
+    expect(readme).not.toContain("dossier « depenses »");
+    expect(readme).not.toContain("dossier « factures »");
+    expect(readme).toContain("Dépenses : 2 (depenses.csv ; aucune pièce jointe).");
+    expect(readme).toContain("Facture sans PDF dans l'archive : FAC-2026-0002");
+    expect(readme).toContain("Pièces manquantes (2)");
+    expect(readme).toContain("- 2026-09-12 · Carburant · 526,35 € TTC");
+    expect(readme).toContain("non jointe (trop volumineuse)");
   });
 
   it("partie non demandée : ni tableau ni dossier", () => {
@@ -96,7 +140,9 @@ describe("archive envoyée au comptable (F-63)", () => {
       }),
     );
     expect(Object.keys(files).sort()).toEqual(["LISEZ-MOI.txt", "depenses.csv"]);
-    expect(strFromU8(files["LISEZ-MOI.txt"] as Uint8Array)).not.toContain("Factures");
+    const readme = strFromU8(files["LISEZ-MOI.txt"] as Uint8Array);
+    expect(readme).not.toContain("Factures");
+    expect(readme).toContain("Dépenses : aucune sur la période");
   });
 
   it("synthèse de la période (agent comptable avancé, ADR 0237)", () => {

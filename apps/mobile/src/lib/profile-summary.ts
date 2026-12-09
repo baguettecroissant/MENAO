@@ -6,6 +6,8 @@ import { supabase } from "./supabase";
 export type ProfileSummary = {
   /** Initiales du prénom et du nom (« NS » des maquettes), quand il n'y a pas de photo. */
   initials: string | null;
+  /** Prénom et nom (ligne du patron dans « Mon équipe », F-267). */
+  name: string | null;
   avatarUrl: string | null;
 };
 
@@ -25,6 +27,7 @@ async function loadSummary(userId: string): Promise<ProfileSummary> {
     .maybeSingle();
   return {
     initials: initialsOf(data?.first_name, data?.last_name),
+    name: [data?.first_name, data?.last_name].filter(Boolean).join(" ").trim() || null,
     avatarUrl: data?.avatar_path ? publicUrl("avatars", data.avatar_path) : null,
   };
 }

@@ -34,7 +34,7 @@ export async function GET() {
       numero: invoice.numero,
       issuedOn: invoice.issued_on,
       kind: t.kinds[invoice.kind],
-      ...invoiceCsvParties(invoice.document),
+      ...invoiceCsvParties(invoice.document, t.csv.paymentMode),
       totalHtCents: invoice.total_ht_cents,
       totalTvaCents: invoice.total_tva_cents,
       totalTtcCents: invoice.total_ttc_cents,

@@ -6,6 +6,7 @@
 // journal d'audit). Supabase envoie l'e-mail d'invitation (supabase/templates/invite.html, version
 // « équipe d'un artisan ») pour choisir le mot de passe. Retrait : remove_team_member au nom du
 // patron (le compte redevient particulier), puis suppression du compte s'il n'a jamais servi.
+// Renvoi (F-267) : nouvel e-mail d'invitation pour un membre qui ne l'a pas encore acceptée.
 // Aucune donnée personnelle dans les journaux.
 import { createClient } from "@supabase/supabase-js";
 import { adminClient, json } from "../_shared/artisan.ts";
@@ -55,6 +56,46 @@ Deno.serve(async (req) => {
     if ((data as { en_attente?: boolean } | null)?.en_attente === true) {
       const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
       if (deleteError) console.error("team-members : suppression", deleteError.status ?? "");
+    }
+    return json({ status: "ok" });
+  }
+
+  // Invitation pas encore acceptée (F-267) : Supabase renvoie l'e-mail d'invitation au compte
+  // non confirmé, sans rien créer. Le membre doit être dans l'équipe du patron, en attente.
+  if (body?.action === "resend") {
+    const userId = typeof body.userId === "string" && UUID.test(body.userId) ? body.userId : null;
+    if (!userId) return json({ status: "invalid" }, 400);
+    const { data: team, error: teamError } = await asPatron.rpc("my_team");
+    if (teamError) {
+      return teamError.code === "42501"
+        ? json({ status: "forbidden" }, 403)
+        : json({ status: "unavailable" }, 503);
+    }
+    const t = team as {
+      entreprise?: string | null;
+      membres?: { user_id?: string; email?: string | null; en_attente?: boolean }[];
+    } | null;
+    const member = (t?.membres ?? []).find((m) => m.user_id === userId);
+    if (!member?.email) return json({ status: "not_found" }, 404);
+    if (member.en_attente !== true) return json({ status: "not_pending" }, 409);
+
+    const { data: allowed } = await admin.rpc("consume_rate_limit", {
+      p_key: `team-invite:${caller.id}`,
+      p_max: MAX_INVITES_PER_HOUR,
+      p_window_seconds: 3600,
+    });
+    if (allowed !== true) return json({ status: "rate_limited" }, 429);
+
+    const siteUrl = (env("SITE_URLS").split(",")[0] ?? "").trim();
+    const { error: resendError } = await admin.auth.admin.inviteUserByEmail(member.email, {
+      data: { equipe_artisan: (t?.entreprise ?? "").slice(0, 120) || "votre entreprise" },
+      redirectTo: siteUrl ? `${siteUrl}/nouveau-mot-de-passe` : undefined,
+    });
+    if (resendError) {
+      // Compte confirmé entre-temps : l'invitation a déjà servi.
+      const used = resendError.status === 422 || /already/i.test(resendError.message ?? "");
+      if (!used) console.error("team-members : renvoi", resendError.status ?? "");
+      return json({ status: used ? "not_pending" : "unavailable" }, used ? 409 : 503);
     }
     return json({ status: "ok" });
   }

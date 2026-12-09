@@ -1,25 +1,13 @@
 "use client";
 
 import { RECAP_HOURS, type EmailPreferences, type RecapPreferences } from "@menao/core";
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { Alert, Button, Select } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
-import {
-  markAllNotificationsRead,
-  saveNotificationPreferences,
-  saveRecapPreferences,
-} from "@/lib/notifications/actions";
+import { saveNotificationPreferences, saveRecapPreferences } from "@/lib/notifications/actions";
 
 const t = fr.notificationCenter;
-
-/** Centre affiché : les notifications sont marquées lues (elles restent signalées à l'écran). */
-export function MarkAllRead() {
-  useEffect(() => {
-    void markAllNotificationsRead();
-  }, []);
-  return null;
-}
 
 /**
  * Préférences d'e-mail (F-41) : activité du chantier et rappels, désactivables ; actualités de

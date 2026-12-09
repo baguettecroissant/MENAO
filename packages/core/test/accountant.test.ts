@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   accountantPeriodRange,
+  accountantPreviousSend,
   accountantRangeLabel,
   accountantSendDue,
   nextAccountantSend,
@@ -86,5 +87,45 @@ describe("libellé d'une période de l'historique", () => {
     expect(accountantRangeLabel("2026-07-01", "2026-09-30")).toBe("3e trimestre 2026");
     expect(accountantRangeLabel("2026-01-01", "2026-03-31")).toBe("1er trimestre 2026");
     expect(accountantRangeLabel("2026-08-01", "2026-10-31")).toBe("2026-08-01 – 2026-10-31");
+  });
+});
+
+describe("envoi déjà fait pour la même période (F-267)", () => {
+  const row = (status: string, start: string, end: string, at: string) => ({
+    status,
+    period_start: start,
+    period_end: end,
+    created_at: at,
+  });
+  const range = { start: "2026-11-01", end: "2026-11-30" };
+
+  it("le plus récent envoi réussi de la même période", () => {
+    const sent = accountantPreviousSend(
+      [
+        row("envoye", "2026-11-01", "2026-11-30", "2026-12-01T06:00:00+00:00"),
+        row("echec", "2026-11-01", "2026-11-30", "2026-12-09T08:00:00+00:00"),
+        row("envoye", "2026-11-01", "2026-11-30", "2026-12-08T15:00:00+00:00"),
+        row("envoye", "2026-10-01", "2026-10-31", "2026-12-09T09:00:00+00:00"),
+      ],
+      range,
+    );
+    expect(sent?.created_at).toBe("2026-12-08T15:00:00+00:00");
+  });
+
+  it("rien d'envoyé pour la période : null (un échec ne compte pas)", () => {
+    expect(accountantPreviousSend([], range)).toBeNull();
+    expect(
+      accountantPreviousSend(
+        [row("echec", "2026-11-01", "2026-11-30", "2026-12-08T15:00:00+00:00")],
+        range,
+      ),
+    ).toBeNull();
+    // Trimestre qui contient novembre : autre période.
+    expect(
+      accountantPreviousSend(
+        [row("envoye", "2026-10-01", "2026-12-31", "2027-01-02T06:00:00+00:00")],
+        range,
+      ),
+    ).toBeNull();
   });
 });

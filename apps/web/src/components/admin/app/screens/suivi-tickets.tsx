@@ -1,5 +1,6 @@
 "use client";
 
+import { greetByFirstName } from "@menao/core";
 import { ArrowLeft, Clock, MessagesSquare } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -28,8 +29,8 @@ import { ModerateReview } from "@/app/admin/(app)/tickets/moderate-review";
 import { TicketNoteForm } from "@/app/admin/(app)/tickets/[id]/note-form";
 import { fr } from "@/i18n/fr";
 import { setTicketStatus } from "@/lib/admin/actions";
-import { takeTicket } from "@/lib/admin/ticket-actions";
-import { formatDay, formatDayTimeInline } from "@/lib/format";
+import { markTicketJunk, takeTicket } from "@/lib/admin/ticket-actions";
+import { formatDay, formatDayTimeInline, formatPhone } from "@/lib/format";
 import { SplitView, useListBeside } from "../split-view";
 import { useAdminView } from "../use-admin-view";
 
@@ -272,6 +273,7 @@ function TicketSheet({ params }: ScreenProps) {
           <StatusBadge tone={TONES[ticket.status as keyof typeof TONES] ?? "neutral"}>
             {t.status[ticket.status as keyof typeof t.status] ?? ticket.status}
           </StatusBadge>
+          {ticket.junk && <StatusBadge tone="neutral">{t.junk.badge}</StatusBadge>}
         </div>
         <p className={`text-sm ${late ? "text-danger" : "text-muted-foreground"}`}>
           {[
@@ -376,7 +378,13 @@ function TicketSheet({ params }: ScreenProps) {
                   templates={{
                     label: t.templates.label,
                     choose: t.templates.choose,
-                    items: [...(t.templates.byType[ticket.type] ?? []), ...t.templates.common],
+                    // « Bonjour, » devient « Bonjour Nolwenn, » (F-267).
+                    items: [...(t.templates.byType[ticket.type] ?? []), ...t.templates.common].map(
+                      (item) => ({
+                        ...item,
+                        body: greetByFirstName(item.body, data.declarantFirstName),
+                      }),
+                    ),
                   }}
                   hint={
                     ticket.hasAccount
@@ -451,6 +459,22 @@ function TicketSheet({ params }: ScreenProps) {
             </DetailSection>
           )}
 
+          {/* Démarchage reçu par la page Contact (F-267) : classé sans réponse, rétablissable. */}
+          {ticket.type === "contact" && (open || ticket.junk) && (
+            <DetailSection title={t.junk.title}>
+              <p className="text-sm text-muted-foreground">
+                {ticket.junk ? t.junk.junkText : t.junk.text}
+              </p>
+              <form action={markTicketJunk}>
+                <input type="hidden" name="ticketId" value={ticket.id} />
+                <input type="hidden" name="junk" value={ticket.junk ? "false" : "true"} />
+                <button type="submit" className={button}>
+                  {ticket.junk ? t.junk.restore : t.junk.mark}
+                </button>
+              </form>
+            </DetailSection>
+          )}
+
           <DetailSection title={t.declarant}>
             <InfoList
               items={[
@@ -476,7 +500,7 @@ function TicketSheet({ params }: ScreenProps) {
                             href={`tel:${ticket.contact_phone}`}
                             className="text-primary underline-offset-2 hover:underline"
                           >
-                            {ticket.contact_phone}
+                            {formatPhone(ticket.contact_phone)}
                           </a>
                         ),
                       },

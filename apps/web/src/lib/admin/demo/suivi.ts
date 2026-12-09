@@ -207,6 +207,7 @@ function ticketView(id: string | undefined): AdminViews["tickets-fiche"] {
       hasAccount: t.userId !== null,
       user_id: t.userId,
       mine: t.handler?.n === 1,
+      junk: false,
     },
     project: t.project
       ? {
@@ -236,6 +237,7 @@ function ticketView(id: string | undefined): AdminViews["tickets-fiche"] {
       : null,
     chantier: t.chantier ? { title: t.chantier.title, status: t.chantier.status } : null,
     declarant: t.declarant,
+    declarantFirstName: t.userId ? (t.declarant?.split(" ")[0] ?? null) : null,
     handler: t.handler?.name ?? null,
     notes: t.notes.map((note) => ({
       id: note.id,

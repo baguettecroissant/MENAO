@@ -1,8 +1,10 @@
 import {
   parseChantierTeam,
+  parseMemberChantiers,
   parseTeam,
   parseTeamContext,
   type ChantierTeamMember,
+  type MemberChantier,
   type Team,
   type TeamContext,
   type TeamPosition,
@@ -87,6 +89,32 @@ export function inviteTeamMember(invite: {
 
 export function removeTeamMember(userId: string): Promise<string> {
   return invokeTeam({ action: "remove", userId });
+}
+
+/** Nouvel e-mail d'invitation pour un membre qui ne l'a pas encore acceptée (F-267). */
+export function resendTeamInvite(userId: string): Promise<string> {
+  return invokeTeam({ action: "resend", userId });
+}
+
+export type { MemberChantier };
+
+/** Chantiers ouverts de l'entreprise, cochés quand le membre y travaille (F-267) ; null : erreur. */
+export async function loadMemberChantiers(userId: string): Promise<MemberChantier[] | null> {
+  const { data, error } = await supabase.rpc("team_member_chantiers", { p_user_id: userId });
+  return error ? null : parseMemberChantiers(data);
+}
+
+/** Chantiers cochés pour un membre ; renvoie le message de refus de la base, sinon null. */
+export async function saveMemberChantiers(
+  userId: string,
+  chantierIds: string[],
+): Promise<string | null> {
+  const { error } = await supabase.rpc("set_team_member_chantiers", {
+    p_user_id: userId,
+    p_chantier_ids: chantierIds,
+  });
+  if (!error) return null;
+  return error.code === "22023" || error.code === "42501" ? error.message : "";
 }
 
 /** Rôle, suspension ou réactivation ; renvoie le message de refus de la base, sinon null. */

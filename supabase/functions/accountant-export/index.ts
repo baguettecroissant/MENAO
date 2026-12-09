@@ -3,13 +3,15 @@
 // « accountant-exports » et envoie au comptable un lien de téléchargement valable 30 jours.
 // - mode « automatique » : appelée chaque heure par la base (pg_cron + pg_net, secret partagé de
 //   notify) pour les envois dus ; retire aussi les archives de plus de 60 jours ;
-// - sinon : « Envoyer maintenant », par l'artisan connecté, pour la dernière période complète.
+// - sinon : « Envoyer maintenant », par l'artisan connecté, pour la dernière période complète ;
+//   une période déjà envoyée n'est renvoyée qu'avec `confirm: true` (F-267), après avertissement.
 // Aucune donnée personnelle journalisée (CLAUDE.md règle 11).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ACCOUNTANT_LINK_DAYS,
   ACCOUNTANT_RETENTION_DAYS,
   accountantPeriodRange,
+  accountantPreviousSend,
   type AccountantPeriod,
 } from "../../../packages/core/src/accountant.ts";
 import { parisToday } from "../../../packages/core/src/project.ts";
@@ -129,6 +131,8 @@ async function loadExpenses(admin: SupabaseClient, job: Job): Promise<Accountant
         piece = { bytes: new Uint8Array(await file.arrayBuffer()), extension };
       }
     }
+    // Pièce déposée mais restée hors de l'archive : signalée à part dans la note (F-267).
+    const pieceLeftOut = Boolean(row.document_path) && piece === null;
     const chantier = row.chantier as unknown as { title: string } | null;
     expenses.push({
       issuedOn: row.issued_on,
@@ -144,6 +148,7 @@ async function loadExpenses(admin: SupabaseClient, job: Job): Promise<Accountant
       dueOn: row.due_on,
       paidOn: row.paid_on,
       piece,
+      pieceLeftOut,
     });
   }
   return expenses;
@@ -265,7 +270,10 @@ Deno.serve(
   withCors(async (req) => {
     if (req.method !== "POST") return new Response(null, { status: 405 });
     const admin = adminClient();
-    const body = (await req.json().catch(() => null)) as { mode?: unknown } | null;
+    const body = (await req.json().catch(() => null)) as {
+      mode?: unknown;
+      confirm?: unknown;
+    } | null;
     const provider = notificationProvider();
     const siteUrl = (env("SITE_URLS").split(",")[0] ?? "").trim();
 
@@ -337,6 +345,30 @@ Deno.serve(
     });
     if (allowed !== true) return json({ status: "rate_limited" }, 429);
     const range = accountantPeriodRange(settings.period as AccountantPeriod, parisToday());
+    // Période déjà envoyée (F-267) : l'artisan est prévenu avant un doublon chez le comptable.
+    if (body?.confirm !== true) {
+      const { data: sent } = await admin
+        .from("accountant_exports")
+        .select("status, period_start, period_end, created_at, recipient")
+        .eq("artisan_id", artisan.id)
+        .eq("status", "envoye")
+        .eq("period_start", range.start)
+        .eq("period_end", range.end)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      const previous = accountantPreviousSend(sent ?? [], range);
+      if (previous) {
+        return json(
+          {
+            status: "already_sent",
+            period: range.label,
+            sentAt: previous.created_at,
+            recipient: previous.recipient,
+          },
+          409,
+        );
+      }
+    }
     const outcome = await runExport(admin, provider, siteUrl, {
       artisanId: artisan.id,
       email: settings.email,

@@ -148,6 +148,8 @@ async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | u
       hasAccount: ticket.user_id !== null,
       user_id: admin ? ticket.user_id : null,
       mine: ticket.handled_by === userId,
+      /** Message de la page Contact classé indésirable (démarchage, F-267). */
+      junk: ticket.junk_at !== null,
     },
     project: project
       ? {
@@ -179,6 +181,7 @@ async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | u
       ? { title: ticket.chantiers.title, status: ticket.chantiers.status }
       : null,
     declarant: detail.declarant,
+    declarantFirstName: detail.declarantFirstName,
     handler: detail.handler,
     notes: detail.notes.map((n) => ({
       id: n.id,

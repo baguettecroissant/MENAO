@@ -20,7 +20,10 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
     "Total HT",
     "TVA",
     "Total TTC",
+    "Encaissée le",
+    "Mode d'encaissement",
   ],
+  paymentMode: "Paiement en ligne (Stripe)",
   invoiceKinds: {
     acompte: "Acompte",
     demarrage: "Acompte au démarrage",
@@ -52,23 +55,89 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
   // Synthèse de la période (agent comptable avancé, ADR 0237) : totaux, sans commentaire.
   summaryHeaders: ["Pièces", "Nombre", "Total HT", "TVA", "Total TTC"],
   summaryRows: { invoices: "Factures émises", expenses: "Dépenses" },
-  summaryReadme: "Synthèse de la période : synthese.csv (totaux des factures et des dépenses).",
-  readme: (company: string, period: string, invoices: number | null, expenses: number | null) =>
-    [
-      `${company} — ${period}`,
+  /**
+   * Note de l'archive (F-267) : fidèle à ce que contient le ZIP. Les dossiers ne sont annoncés que
+   * s'ils existent, et les pièces absentes sont listées pour que le comptable les demande.
+   */
+  readme: (c: AccountantReadme) => {
+    const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
+    const lines = [
+      `${c.company} — ${c.period}`,
       "",
       "Export préparé par MENAO pour le comptable de l'entreprise.",
       "",
-      ...(invoices === null
-        ? []
-        : [`Factures émises : ${invoices} (factures.csv et dossier « factures »).`]),
-      ...(expenses === null
-        ? []
-        : [`Dépenses : ${expenses} (depenses.csv et pièces dans le dossier « depenses »).`]),
-      "",
-      "Tableaux CSV séparés par « ; », montants en euros avec une virgule décimale.",
-      "",
-    ].join("\r\n"),
+    ];
+    if (c.invoices) {
+      const { count, pdfs, missing } = c.invoices;
+      lines.push(
+        count === 0
+          ? "Factures émises : aucune sur la période (factures.csv vide)."
+          : `Factures émises : ${count} (factures.csv, avec la date et le mode d'encaissement${
+              pdfs > 0 ? `, et ${pdfs} PDF dans le dossier « factures »` : " ; aucun PDF joint"
+            }).`,
+      );
+      if (missing.length > 0) {
+        lines.push(
+          `${plural(missing.length, "Facture sans PDF dans l'archive", "Factures sans PDF dans l'archive")} : ${missing.join(", ")} (à demander à l'entreprise).`,
+        );
+      }
+      lines.push("");
+    }
+    if (c.expenses) {
+      const { count, pieces, missing } = c.expenses;
+      lines.push(
+        count === 0
+          ? "Dépenses : aucune sur la période (depenses.csv vide)."
+          : `Dépenses : ${count} (depenses.csv${
+              pieces > 0
+                ? `, et ${pieces} ${plural(pieces, "pièce", "pièces")} dans le dossier « depenses »`
+                : " ; aucune pièce jointe"
+            }).`,
+      );
+      if (missing.length > 0) {
+        lines.push(
+          `${plural(missing.length, "Pièce manquante", "Pièces manquantes")} (${missing.length}), à demander à l'entreprise :`,
+          ...missing.map((m) => `- ${m}`),
+        );
+      }
+      lines.push("");
+    }
+    if (c.summary)
+      lines.push(
+        "Synthèse de la période : synthese.csv (totaux des factures et des dépenses).",
+        "",
+      );
+    lines.push("Tableaux CSV séparés par « ; », montants en euros avec une virgule décimale.", "");
+    return lines.join("\r\n");
+  },
+  /** Ligne d'une pièce manquante : date, fournisseur ou titre, numéro, montant TTC. */
+  missingPiece: (e: {
+    issuedOn: string;
+    label: string;
+    reference: string | null;
+    ttc: string;
+    leftOut: boolean;
+  }) =>
+    [
+      e.issuedOn,
+      e.label,
+      e.reference,
+      `${e.ttc} € TTC`,
+      e.leftOut
+        ? "pièce déposée mais non jointe (trop volumineuse), à télécharger dans MENAO"
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+};
+
+/** Ce que contient vraiment l'archive, pour sa note (F-267). */
+export type AccountantReadme = {
+  company: string;
+  period: string;
+  invoices: { count: number; pdfs: number; missing: string[] } | null;
+  expenses: { count: number; pieces: number; missing: string[] } | null;
+  summary: boolean;
 };
 
 export type AccountantInvoice = {
@@ -100,6 +169,11 @@ export type AccountantExpense = {
   paidOn: string | null;
   /** Pièce de la dépense, avec son extension (« pdf », « jpg », « png »). */
   piece: { bytes: Uint8Array; extension: string } | null;
+  /**
+   * Pièce déposée par l'artisan mais restée hors de l'archive (taille ou lecture) : signalée à
+   * part dans la note (F-267). Absente : la dépense n'a pas de pièce.
+   */
+  pieceLeftOut?: boolean;
 };
 
 /** Morceau de nom de fichier sans accents ni caractères spéciaux (« Négoce Exemple » → « negoce-exemple »). */
@@ -166,7 +240,7 @@ export function accountantArchive({
           numero: invoice.numero,
           issuedOn: invoice.issuedOn,
           kind: t.invoiceKinds[invoice.kind] ?? invoice.kind,
-          ...invoiceCsvParties(invoice.document),
+          ...invoiceCsvParties(invoice.document, t.paymentMode),
           totalHtCents: invoice.totalHtCents,
           totalTvaCents: invoice.totalTvaCents,
           totalTtcCents: invoice.totalTtcCents,
@@ -207,12 +281,37 @@ export function accountantArchive({
     }
   }
 
-  if (summary && (invoices || expenses)) {
+  const withSummary = summary && Boolean(invoices || expenses);
+  if (withSummary) {
     files["synthese.csv"] = text(accountantSummaryCsv(invoices, expenses));
   }
+  const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
   files["LISEZ-MOI.txt"] = text(
-    t.readme(company, period, invoices?.length ?? null, expenses?.length ?? null) +
-      (summary && (invoices || expenses) ? `${t.summaryReadme}\r\n` : ""),
+    t.readme({
+      company,
+      period,
+      invoices: invoices && {
+        count: invoices.length,
+        pdfs: invoices.filter((i) => i.pdf).length,
+        missing: invoices.filter((i) => !i.pdf).map((i) => i.numero),
+      },
+      expenses: expenses && {
+        count: expenses.length,
+        pieces: expenses.filter((e) => e.piece).length,
+        missing: expenses
+          .filter((e) => !e.piece)
+          .map((e) =>
+            t.missingPiece({
+              issuedOn: e.issuedOn,
+              label: e.supplier ?? e.title,
+              reference: e.reference,
+              ttc: amount(e.totalTtcCents),
+              leftOut: e.pieceLeftOut === true,
+            }),
+          ),
+      },
+      summary: withSummary,
+    }),
   );
   return zipSync(files, { level: 6 });
 }

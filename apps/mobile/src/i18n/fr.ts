@@ -3828,7 +3828,11 @@ export const fr = {
         "Total HT",
         "TVA",
         "Total TTC",
+        "Encaissée le",
+        "Mode d'encaissement",
       ],
+      // Une facture n'est émise qu'au paiement en ligne de la tranche (F-267).
+      paymentMode: "Paiement en ligne (Stripe)",
     },
   },
   // Envoi au comptable (F-63, ADR 0187), comme sur le site.
@@ -3860,6 +3864,14 @@ export const fr = {
     saveFirst: "Enregistrez l'e-mail de votre comptable pour pouvoir lui envoyer un export.",
     send: (period: string) => `Envoyer ${period}`,
     sent: (period: string) => `Export ${deMot(period)} envoyé à votre comptable.`,
+    // Second envoi de la même période (F-267), comme sur le site.
+    resend: {
+      title: "Déjà envoyé",
+      text: (period: string, date: string, email: string) =>
+        `L'export ${deMot(period)} a déjà été envoyé le ${date}${email ? ` à ${email}` : ""}. Le renvoyer ? Votre comptable recevra une seconde fois les mêmes pièces.`,
+      confirm: "Renvoyer quand même",
+      cancel: "Ne pas renvoyer",
+    },
     sendErrors: {
       echec: "L'envoi n'a pas abouti. Réessayez dans un instant.",
       no_settings: "Enregistrez d'abord l'e-mail de votre comptable.",
@@ -5227,6 +5239,8 @@ export const fr = {
     seatsValue: (used: number, seats: number) => `${used} sur ${seats}`,
     membersTitle: "Membres",
     youPatron: "Vous · Patron",
+    // Ligne du patron avec son nom (F-267).
+    patronYou: "Patron · vous",
     roleDetails: {
       chef: "Chantiers, demandes, argent et agenda",
       ouvrier: "Ses chantiers, sans aucun montant",
@@ -5267,8 +5281,22 @@ export const fr = {
       cancel: "Annuler",
       removed: (name: string) => `${name} ne fait plus partie de votre équipe.`,
       saved: "C'est enregistré.",
+      // Invitation pas encore acceptée (F-267).
+      resend: "Renvoyer l'invitation",
+      resent: "Invitation renvoyée.",
+    },
+    // Chantiers d'un membre, depuis sa ligne (F-267), comme sur le site.
+    chantiers: {
+      open: "Attribuer des chantiers",
+      title: (name: string) => `Chantiers de ${name}`,
+      loading: "Chargement des chantiers…",
+      error: "Les chantiers n'ont pas pu être chargés. Réessayez dans quelques minutes.",
+      empty: "Aucun chantier en cours à attribuer.",
+      save: "Enregistrer",
+      saved: "Chantiers enregistrés.",
     },
     errors: {
+      not_pending: "Ce membre a déjà accepté son invitation.",
       no_seat: "Toutes les places sont prises : retirez ou suspendez un membre d'abord.",
       email_taken:
         "Cette adresse a déjà un compte MENAO : invitez votre salarié avec une autre adresse.",

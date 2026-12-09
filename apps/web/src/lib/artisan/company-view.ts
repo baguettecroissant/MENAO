@@ -96,7 +96,13 @@ export async function loadCompanyView(): Promise<CompanyView> {
     kind: "company",
     company: {
       name,
-      owner: [space.firstName, space.lastName].filter(Boolean).join(" ") || null,
+      // Gérant : la personne connectée seulement si c'est le patron. Un membre de l'équipe ne voit
+      // jamais son propre nom présenté comme celui du gérant (F-267).
+      owner:
+        space.teamPosition === "patron"
+          ? [space.firstName, space.lastName].filter(Boolean).join(" ") || null
+          : null,
+      member: space.teamPosition !== "patron",
       legalForm: artisan.forme_juridique_code
         ? (FORMES_JURIDIQUES[artisan.forme_juridique_code] ?? null)
         : null,

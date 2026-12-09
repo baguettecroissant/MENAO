@@ -45,6 +45,8 @@ export type CompanyData = {
   /** Nom commercial, sinon raison sociale. */
   name: string;
   owner: string | null;
+  /** Chef d'équipe ou ouvrier : sous-titre de l'entreprise où il travaille (F-267). */
+  member?: boolean;
   legalForm: string | null;
   city: string | null;
   siret: string | null;
@@ -196,7 +198,7 @@ export function CompanyView({
       <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8">
         <div className="flex flex-col gap-1.5 pb-1">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="text-base text-label">{t.intro}</p>
+          <p className="text-base text-label">{company.member ? t.introMember : t.intro}</p>
         </div>
 
         {/* L'entreprise, pas la personne : logo, nom, forme, ville, SIRET et trois badges. */}

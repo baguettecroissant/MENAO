@@ -65,7 +65,7 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
     .order("numero", { ascending: false });
   if (error) return null;
   return (data ?? []).map((invoice) => {
-    const { client, chantier } = invoiceCsvParties(invoice.document);
+    const { client, chantier } = invoiceCsvParties(invoice.document, t.csv.paymentMode);
     return {
       id: invoice.id,
       numero: invoice.numero,
@@ -99,7 +99,7 @@ export async function shareInvoicesCsv(): Promise<boolean> {
         numero: invoice.numero,
         issuedOn: invoice.issued_on,
         kind: t.kinds[invoice.kind],
-        ...invoiceCsvParties(invoice.document),
+        ...invoiceCsvParties(invoice.document, t.csv.paymentMode),
         totalHtCents: invoice.total_ht_cents,
         totalTvaCents: invoice.total_tva_cents,
         totalTtcCents: invoice.total_ttc_cents,

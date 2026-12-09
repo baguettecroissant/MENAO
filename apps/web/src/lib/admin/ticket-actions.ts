@@ -25,6 +25,21 @@ export async function takeTicket(formData: FormData): Promise<void> {
   refresh(id.data);
 }
 
+/**
+ * Message de la page Contact classé indésirable (démarchage) ou rétabli (F-267) :
+ * staff_mark_ticket_junk le clôt, le marque et le journalise.
+ */
+export async function markTicketJunk(formData: FormData): Promise<void> {
+  const id = z.uuid().safeParse(text(formData, "ticketId"));
+  if (!id.success) return;
+  const { supabase } = await requireStaff();
+  await supabase.rpc("staff_mark_ticket_junk", {
+    p_ticket_id: id.data,
+    p_junk: text(formData, "junk") !== "false",
+  });
+  refresh(id.data);
+}
+
 /** Note interne, visible de l'équipe seulement (table ticket_notes, droits de la base). */
 export async function addTicketNote(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = z.uuid().safeParse(text(formData, "ticketId"));

@@ -29,24 +29,28 @@ export function notificationGroups<T extends { createdAt: string }>(
 }
 
 /**
- * Notifications qui mènent à la même page dans un même groupe (devis reçu puis rappel du même
- * devis, par exemple) : une seule ligne, la plus récente, avec leur nombre ; non lue si l'une
- * l'est (lot 107). L'ordre d'arrivée est conservé.
+ * Notifications du même type qui mènent à la même page dans un même groupe (devis reçu puis rappel
+ * du même devis, par exemple) : une seule ligne, la plus récente, avec leur nombre et leur liste,
+ * à déplier ; non lue si l'une l'est (lot 107). Deux types différents sur le même chantier (devis,
+ * paiement, réserves) restent deux lignes, chacune sous son propre titre (F-267). L'ordre
+ * d'arrivée est conservé.
  */
-export function collapseSameLink<T extends { href: string; unread: boolean }>(
+export function collapseSameLink<T extends { href: string; unread: boolean; kind?: string }>(
   items: readonly T[],
-): (T & { count: number })[] {
-  const byHref = new Map<string, T & { count: number }>();
-  const out: (T & { count: number })[] = [];
+): (T & { count: number; items: T[] })[] {
+  const byKey = new Map<string, T & { count: number; items: T[] }>();
+  const out: (T & { count: number; items: T[] })[] = [];
   for (const item of items) {
-    const first = byHref.get(item.href);
+    const key = `${item.kind ?? ""}|${item.href}`;
+    const first = byKey.get(key);
     if (first) {
       first.count += 1;
       first.unread ||= item.unread;
+      first.items.push(item);
       continue;
     }
-    const entry = { ...item, count: 1 };
-    byHref.set(item.href, entry);
+    const entry = { ...item, count: 1, items: [item] };
+    byKey.set(key, entry);
     out.push(entry);
   }
   return out;
