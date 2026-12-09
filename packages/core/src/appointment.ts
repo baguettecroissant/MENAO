@@ -115,3 +115,25 @@ export function proposedSlotsError(slots: readonly Date[], now: Date): ProposedS
   }
   return null;
 }
+
+const addressKey = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * Adresse du rendez-vous pour l'affichage et l'itinéraire (F-265, P2-14) : la voie, puis le code
+ * postal et la ville, sans les répéter quand la voie les contient déjà (« Rue de France 06000
+ * Nice » et « 06000 Nice »).
+ */
+export function addressWithPlace(
+  adresse: string | null | undefined,
+  place: string | null | undefined,
+): string | null {
+  const street = adresse?.trim() ?? "";
+  const city = place?.trim() ?? "";
+  if (!street) return city || null;
+  if (!city) return street;
+  const postcode = /\b\d{5}\b/.exec(city)?.[0];
+  const inStreet =
+    addressKey(street).includes(addressKey(city)) ||
+    (postcode !== undefined && street.split(/\D+/).includes(postcode));
+  return inStreet ? street : `${street}, ${city}`;
+}

@@ -106,7 +106,9 @@ export default function ArtisanChantierScreen() {
       ? fr.proQuote.edit
       : data.hasDraft
         ? fr.proQuote.resume
-        : fr.proQuote.create;
+        : data.autoDraftReady
+          ? fr.proQuoteDraft.review
+          : fr.proQuote.create;
   const cancellable = rights.decisions && CANCELLABLE.includes(status);
   // Exemple (ADR 0184) : on navigue (devis, conversation), les actions sont inactives.
   const example = isExampleId(id);
@@ -211,7 +213,7 @@ export default function ArtisanChantierScreen() {
 
       {/* Brouillon préparé par MENAO dès l'acceptation (F-235, ADR 0433). */}
       {rights.money && status === "rdv_planifie" && !example ? (
-        <QuoteDraftCard requestId={c.id} chantierId={id} />
+        <QuoteDraftCard requestId={c.id} chantierId={id} action={data.hasDraft} />
       ) : null}
       {rights.assign && !example ? <ChantierTeamCard chantierId={id} /> : null}
       {rights.money && data.sentQuote ? (

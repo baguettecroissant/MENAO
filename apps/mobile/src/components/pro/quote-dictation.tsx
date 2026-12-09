@@ -1,4 +1,4 @@
-import { MAX_DICTATION_SECONDS, type VoiceLine } from "@menao/core";
+import { MAX_DICTATION_SECONDS, type VoiceExistingLine, type VoiceLine } from "@menao/core";
 import { Mic, Pause, Save, Sparkles, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -17,15 +17,19 @@ const { colors, font, radius, spacing } = theme;
  * Dictée intelligente (F-19), maquette « Dictez votre devis » et comme sur le site : enregistrement
  * par prises (2 minutes au total), chaque prise transcrite et ajoutée au texte (modifiable),
  * « Sauvegarder cet enregistrement » pour générer plus tard, puis lignes proposées par
- * quote-from-voice, à vérifier dans l'éditeur.
+ * quote-from-voice, à vérifier dans l'éditeur. Les lignes déjà au devis partent avec la dictée :
+ * « Passer à 11,4 m² » modifie la ligne au lieu d'en ajouter une (F-265).
  */
 export function QuoteDictation({
   chantierId,
   defaultVatBp,
+  existing,
   onLines,
 }: {
   chantierId: string;
   defaultVatBp: number;
+  /** Lignes du devis, dans l'ordre : `replaces` des lignes reçues y renvoie. */
+  existing: readonly VoiceExistingLine[];
   onLines: (lines: VoiceLine[]) => void;
 }) {
   const [transcript, setTranscript] = useState("");
@@ -90,7 +94,7 @@ export function QuoteDictation({
     setError(null);
     setInfo(null);
     setGenerating(true);
-    const result = await linesFromDictation(chantierId, transcript, defaultVatBp);
+    const result = await linesFromDictation(chantierId, transcript, defaultVatBp, existing);
     setGenerating(false);
     if ("error" in result) return setError(result.error);
     onLines(result.lines);

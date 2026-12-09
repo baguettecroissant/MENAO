@@ -22,6 +22,8 @@ type PaymentStatus = Tables["payments"]["Row"]["status"];
 
 export type ClientQuote = {
   id: string;
+  /** Chantier du devis : sa conversation avec l'artisan (F-265, P2-26). */
+  chantierId: string;
   status: QuoteStatus;
   validUntil: string | null;
   clientMessage: string | null;
@@ -47,7 +49,7 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
       supabase.rpc("quote_document", { p_quote_id: id }),
       supabase
         .from("quotes")
-        .select("id, status, valid_until, client_message, signed_at")
+        .select("id, chantier_id, status, valid_until, client_message, signed_at")
         .eq("id", id)
         .maybeSingle(),
       supabase
@@ -83,6 +85,7 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
   ]);
   return {
     id: quote.id,
+    chantierId: quote.chantier_id,
     status: quote.status,
     validUntil: quote.valid_until,
     clientMessage: quote.client_message,

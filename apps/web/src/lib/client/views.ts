@@ -601,7 +601,7 @@ export async function loadQuoteView({ supabase }: Session, id: string) {
       supabase.rpc("quote_document", { p_quote_id: id }),
       supabase
         .from("quotes")
-        .select("id, status, valid_until, client_message, signed_at")
+        .select("id, chantier_id, status, valid_until, client_message, signed_at")
         .eq("id", id)
         .maybeSingle(),
       supabase

@@ -43,7 +43,7 @@ function QuotePreviewScreen() {
     >
       <QuoteSteps current="preview" />
       <PageHead title={t.preview.ready} lead={t.preview.check(context.client.firstName)} />
-      <QuotePaper model={context.model} />
+      <QuotePaper model={context.model} logoUrl={context.logoUrl} />
       <FicheLink
         icon={Download}
         label={t.preview.pdf}

@@ -353,6 +353,8 @@ export type RawVoiceLine = {
   unite: string;
   prix_unitaire_ht: number | null;
   tva: number | null;
+  /** Numéro (à partir de 1) de la ligne du devis que la dictée modifie ; null : nouvelle ligne. */
+  remplace?: number | null;
 };
 
 export type VoiceLine = {
@@ -363,6 +365,15 @@ export type VoiceLine = {
   unit: QuoteUnit;
   unitPriceHtCents: number;
   vatRateBp: number;
+  /**
+   * Ligne du devis modifiée par la dictée (index à partir de 0 dans les lignes envoyées), au lieu
+   * d'une nouvelle ligne (F-265, point 34). Absent : ligne ajoutée.
+   */
+  replaces?: number;
+  /** Ligne modifiée sans prix dicté : son prix reste. */
+  keepPrice?: true;
+  /** Ligne modifiée sans taux dicté : son taux reste. */
+  keepVat?: true;
 };
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
@@ -377,6 +388,7 @@ export function quoteFromVoiceJsonSchema() {
     unite: { type: "string", enum: [...QUOTE_UNITS] },
     prix_unitaire_ht: nullable({ type: "number" }),
     tva: nullable({ type: "number" }),
+    remplace: nullable({ type: "integer" }),
   };
   return {
     type: "object" as const,
@@ -405,9 +417,15 @@ const VAT_FROM_PERCENT: Record<string, number> = { "5.5": 550, "10": 1000, "20":
  */
 export function normalizeVoiceLines(
   raw: readonly RawVoiceLine[],
-  options: { assujettiTva: boolean; defaultVatBp: number },
+  options: {
+    assujettiTva: boolean;
+    defaultVatBp: number;
+    /** Lignes déjà au devis, envoyées avec la dictée : une ligne peut en modifier une. */
+    existingCount?: number;
+  },
 ): VoiceLine[] {
   const lines: VoiceLine[] = [];
+  const replaced = new Set<number>();
   for (const r of raw) {
     if (lines.length >= VOICE_MAX_LINES) break;
     const type = (QUOTE_LINE_TYPES as readonly string[]).includes(r.type)
@@ -431,16 +449,121 @@ export function normalizeVoiceLines(
     const unit = (QUOTE_UNITS as readonly string[]).includes(r.unite)
       ? (r.unite as QuoteUnit)
       : DEFAULT_UNIT[type];
-    lines.push({
+    const dictatedVat = options.assujettiTva ? VAT_FROM_PERCENT[String(r.tva)] : undefined;
+    const line: VoiceLine = {
       type,
       designation,
       description: (r.description ?? "").trim().slice(0, QUOTE_LIMITS.descriptionMaxLength),
       quantityMilli,
       unit,
       unitPriceHtCents,
-      vatRateBp: options.assujettiTva
-        ? (VAT_FROM_PERCENT[String(r.tva)] ?? options.defaultVatBp)
-        : VAT_EXEMPT_BP,
+      vatRateBp: options.assujettiTva ? (dictatedVat ?? options.defaultVatBp) : VAT_EXEMPT_BP,
+    };
+    // Ligne du devis modifiée (une seule fois) : son prix et son taux restent s'ils ne sont pas dictés.
+    const target = typeof r.remplace === "number" ? r.remplace - 1 : -1;
+    if (
+      Number.isInteger(target) &&
+      target >= 0 &&
+      target < (options.existingCount ?? 0) &&
+      !replaced.has(target)
+    ) {
+      replaced.add(target);
+      line.replaces = target;
+      if (r.prix_unitaire_ht === null) line.keepPrice = true;
+      if (dictatedVat === undefined && options.assujettiTva) line.keepVat = true;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** Champs d'une ligne du devis repris par la dictée. */
+type VoiceTarget = {
+  type: QuoteLineType;
+  designation: string;
+  description: string;
+  quantityMilli: number;
+  unit: QuoteUnit;
+  unitPriceHtCents: number;
+  vatRateBp: number;
+};
+
+/**
+ * Applique la dictée au devis (F-265, points 34 et 35) : une ligne qui en modifie une autre la
+ * remplace à sa place (« Passer à 11,4 m² » change la quantité, sans doublon à 0 €), en gardant
+ * son prix, son taux et sa description quand la dictée ne les donne pas ; les autres s'ajoutent.
+ * Les autres champs de la ligne d'origine (coût, origine…) sont conservés.
+ */
+export function applyVoiceLines<T extends VoiceTarget>(
+  existing: readonly T[],
+  voice: readonly VoiceLine[],
+): { updates: { index: number; line: T }[]; added: VoiceLine[] } {
+  const updates: { index: number; line: T }[] = [];
+  const added: VoiceLine[] = [];
+  for (const v of voice) {
+    const current = v.replaces === undefined ? undefined : existing[v.replaces];
+    if (!current || v.replaces === undefined) {
+      const { replaces: _r, keepPrice: _p, keepVat: _v, ...line } = v;
+      added.push(line);
+      continue;
+    }
+    updates.push({
+      index: v.replaces,
+      line: {
+        ...current,
+        type: v.type,
+        designation: v.designation,
+        description: v.description || current.description,
+        quantityMilli: v.quantityMilli,
+        unit: v.unit,
+        unitPriceHtCents: v.keepPrice ? current.unitPriceHtCents : v.unitPriceHtCents,
+        vatRateBp: v.keepVat ? current.vatRateBp : v.vatRateBp,
+      },
+    });
+  }
+  return { updates, added };
+}
+
+/** Lignes du devis telles qu'envoyées avec la dictée (50 au plus), pour que l'IA les modifie. */
+export type VoiceExistingLine = {
+  designation: string;
+  quantityMilli: number;
+  unit: QuoteUnit;
+  unitPriceHtCents: number;
+};
+
+/** « 3. Ragréage — 10,5 m2 × 25,00 € HT » : liste numérotée des lignes du devis pour le modèle. */
+export function voiceExistingCatalogue(lines: readonly VoiceExistingLine[]): string {
+  return lines
+    .slice(0, VOICE_MAX_LINES)
+    .map(
+      (l, i) =>
+        `${i + 1}. ${l.designation.replace(/\s+/g, " ").trim().slice(0, QUOTE_LIMITS.designationMaxLength)} — ${formatQuantity(l.quantityMilli)} ${l.unit} × ${
+          l.unitPriceHtCents > 0
+            ? `${(l.unitPriceHtCents / 100).toFixed(2).replace(".", ",")} € HT`
+            : "prix à compléter"
+        }`,
+    )
+    .join("\n");
+}
+
+/** Lignes du devis envoyées avec la dictée, lues avec prudence (corps de la requête). */
+export function voiceExistingFrom(value: unknown): VoiceExistingLine[] {
+  if (!Array.isArray(value)) return [];
+  const lines: VoiceExistingLine[] = [];
+  for (const item of value.slice(0, VOICE_MAX_LINES)) {
+    const r = (item ?? {}) as Record<string, unknown>;
+    if (typeof r.designation !== "string" || !r.designation.trim()) return [];
+    const quantityMilli = Number(r.quantityMilli);
+    const unitPriceHtCents = Number(r.unitPriceHtCents);
+    if (!Number.isInteger(quantityMilli) || !Number.isInteger(unitPriceHtCents)) return [];
+    lines.push({
+      designation: r.designation,
+      quantityMilli,
+      unit: (QUOTE_UNITS as readonly string[]).includes(String(r.unit))
+        ? (r.unit as QuoteUnit)
+        : "u",
+      unitPriceHtCents,
     });
   }
   return lines;
@@ -512,4 +635,22 @@ export function rawVoiceLinesFrom(value: unknown): RawVoiceLine[] {
     });
   }
   return lines;
+}
+
+// ---------------------------------------------------------------------------
+// « Rappel du chantier » de l'envoi du devis (F-265, points 48 et P2-25) : le titre du chantier
+// reprend souvent le résumé de la demande ; le résumé n'est alors pas répété dessous.
+// ---------------------------------------------------------------------------
+
+const recapText = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/** Résumé à montrer sous le titre du chantier, ou null s'il le répète. */
+export function chantierRecapSummary(title: string, summary: string | null): string | null {
+  const s = summary?.trim() ?? "";
+  if (!s) return null;
+  const a = recapText(title);
+  const b = recapText(s);
+  // Titre tiré du résumé (300 caractères au plus en base) : identique, ou son début.
+  if (a === b || (a.length >= 3 && a.length >= 290 && b.startsWith(a))) return null;
+  return s;
 }

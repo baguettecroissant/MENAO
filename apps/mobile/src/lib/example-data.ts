@@ -111,6 +111,7 @@ export function exampleArtisanChantier(id: string, now = new Date()): ArtisanCha
     depositInvoice: null,
     startInvoice: null,
     hasDraft: id === EXAMPLE_IDS.chantierChauffeEau,
+    autoDraftReady: false,
   };
 }
 

@@ -1,15 +1,19 @@
 import {
   belowMarginAlert,
+  chantierRecapSummary,
   exampleMoneyOverview,
   lineCostCents,
   parseAiAgents,
   parseMoneyOverview,
   quoteMargin,
   parisToday,
+  refreshLineCosts,
   quoteStartDateError,
   quoteValidityError,
   type MoneyOverview,
   type PaymentKind,
+  VOICE_MAX_LINES,
+  type VoiceExistingLine,
   type VoiceLine,
 } from "@menao/core";
 import {
@@ -33,7 +37,7 @@ import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 import { isExampleId } from "@menao/core";
 import { exampleQuoteDraft } from "./example-data";
-import { loadQuoteCosts, type LineCost } from "./library";
+import { loadLibrary, loadQuoteCosts, type LineCost } from "./library";
 import { pendingDraftLines } from "./quote-draft";
 
 /** Erreur SQL : message des règles métier (code 22023), sinon message générique. */
@@ -151,9 +155,32 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
     cost: { unitCostCents, workId, origin },
   }));
   const fromAutoDraft = !draft && Boolean(autoLines?.length);
+  // Coût à jour des lignes reprises de la bibliothèque (F-265, point 45) : un coût ajouté à
+  // l'ouvrage depuis vaut aussi pour la ligne déjà au devis ; enregistré aussitôt.
+  let savedCosts = costs;
+  if (draft && costs.some((c) => c?.workId)) {
+    const library = await loadLibrary();
+    const refreshed = refreshLineCosts(
+      sorted,
+      costs,
+      new Map((library?.works ?? []).map((w) => [w.id, w.lines])),
+    );
+    if (refreshed.changed) {
+      savedCosts = refreshed.costs;
+      await supabase.rpc("artisan_save_quote_costs", {
+        p_quote_id: draft.id,
+        p_costs: sorted.map((l, i) => ({
+          position: l.position,
+          unitCostCents: savedCosts[i]?.unitCostCents ?? null,
+          workId: savedCosts[i]?.workId ?? null,
+          origin: savedCosts[i]?.origin ?? null,
+        })),
+      });
+    }
+  }
   return {
     appointmentAt: appointment?.starts_at ?? null,
-    costs: fromAutoDraft ? autoLines?.map((a) => a.cost) : costs,
+    costs: fromAutoDraft ? autoLines?.map((a) => a.cost) : savedCosts,
     marginAlertBp: alertBp,
     lines: fromAutoDraft
       ? (autoLines ?? []).map((a) => a.line)
@@ -283,10 +310,24 @@ export async function linesFromDictation(
   chantierId: string,
   transcript: string,
   defaultVatBp: number,
+  existing: readonly VoiceExistingLine[] = [],
 ): Promise<{ lines: VoiceLine[] } | { error: string }> {
   const { data, error } = await supabase.functions.invoke<{ status: string; lines?: VoiceLine[] }>(
     "quote-from-voice",
-    { body: { chantierId, transcript: transcript.slice(0, 5000), defaultVatBp } },
+    {
+      body: {
+        chantierId,
+        transcript: transcript.slice(0, 5000),
+        defaultVatBp,
+        // Lignes déjà au devis (F-265) : la dictée peut en modifier une.
+        lines: existing.slice(0, VOICE_MAX_LINES).map((l) => ({
+          designation: l.designation,
+          quantityMilli: l.quantityMilli,
+          unit: l.unit,
+          unitPriceHtCents: l.unitPriceHtCents,
+        })),
+      },
+    },
   );
   const payload =
     error instanceof FunctionsHttpError
@@ -309,6 +350,8 @@ export type QuoteSendContext = {
   defaultStart: number;
   data: QuotePdfData;
   model: QuoteDocumentModel;
+  /** Logo de l'entreprise sur l'aperçu, comme sur le site et chez le client (F-265, point 39). */
+  logoUrl: string | null;
   /** Assurance décennale complète et non échue : exigée par la base à l'envoi (F-20). */
   insured: boolean;
   /** Rattachement au chantier (F-21) : client et rappel du chantier. */
@@ -361,8 +404,13 @@ export async function loadQuoteSendContext(
   if (!draft || !artisan || !c) return null;
   const { data: document } = await supabase.rpc("quote_document", { p_quote_id: draft.id });
   if (!document) return null;
-  const data = quotePdfData(document as unknown as QuoteDocument);
+  const doc = document as unknown as QuoteDocument;
+  const data = quotePdfData(doc);
   if (data.lines.length === 0) return null;
+  // Logo de l'entreprise (ADR 0038) : le bucket décide de l'accès.
+  const { data: logo } = doc.issuer.logo_path
+    ? await supabase.storage.from("artisan-logos").createSignedUrl(doc.issuer.logo_path, 3600)
+    : { data: null };
   const insurance = data.issuer.insurance;
   // Alerte avant l'envoi (ADR 0294) : seulement si l'artisan a fixé un seuil.
   const { data: lines } = await supabase
@@ -400,6 +448,7 @@ export async function loadQuoteSendContext(
     defaultStart: artisan.default_start_percent,
     data,
     model: quoteDocumentModel(data),
+    logoUrl: logo?.signedUrl ?? null,
     // Activité non soumise à la décennale (audit du 31/10/2026) : rien à exiger.
     insured:
       data.issuer.insuranceExempt === true ||
@@ -410,7 +459,11 @@ export async function loadQuoteSendContext(
       email: c.client.email,
       phone: c.client.phone,
     },
-    chantier: { title: c.chantier.title, summary: c.summary },
+    chantier: {
+      title: c.chantier.title,
+      // Sans redire le titre (F-265, point 48).
+      summary: chantierRecapSummary(c.chantier.title, c.summary),
+    },
     appointmentAt: c.appointment?.status === "planifie" ? c.appointment.starts_at : null,
     previousDates: {
       startDate:

@@ -1,6 +1,7 @@
 import "server-only";
 import {
   belowMarginAlert,
+  chantierRecapSummary,
   conversationClosed,
   DEFAULT_DEPOSIT_PERCENT,
   formatRateBp,
@@ -361,7 +362,11 @@ export async function loadQuoteSendView(
           }
         : null,
     client: { name: clientName, email: c.client.email ?? null, phone: c.client.phone ?? null },
-    chantier: { title: c.chantier.title, summary: c.summary ?? null },
+    chantier: {
+      title: c.chantier.title,
+      // Sans redire le titre (F-265, point 48).
+      summary: chantierRecapSummary(c.chantier.title, c.summary ?? null),
+    },
   };
 }
 

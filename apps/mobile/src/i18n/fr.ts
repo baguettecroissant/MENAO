@@ -2449,6 +2449,8 @@ export const fr = {
     replacedNotice: "Ce devis a été remplacé par une nouvelle version.",
     seeNewVersion: "Voir la nouvelle version",
     requestChange: "Demander une modification",
+    // F-265 (P2-26) : une question sur le devis, dans la conversation avec l'artisan.
+    ask: (artisan: string) => `Poser une question à ${artisan}`,
     refuse: "Refuser le devis",
     sign: "Signer le devis",
     signedNotice: (date: string) => `Vous avez signé ce devis le ${date}.`,
@@ -3084,6 +3086,11 @@ export const fr = {
       n > 1
         ? `${n} lignes à 0 €. Chiffrez-les ou retirez-les : l'envoi reste bloqué tant qu'une ligne est à 0 €.`
         : "1 ligne à 0 €. Chiffrez-la ou retirez-la : l'envoi reste bloqué tant qu'une ligne est à 0 €.",
+    // F-265 (point 37) : ce que veut dire « À vérifier », et tout valider d'un coup.
+    reviewHint: (n: number) =>
+      `${n > 1 ? `${n} lignes « À vérifier » : relisez-les` : "1 ligne « À vérifier » : relisez-la"}, puis validez. « À vérifier » ne bloque pas l'envoi, seule une ligne à 0 € le bloque.`,
+    costHint: "« Coût inconnu » : la ligne ne compte pas dans votre marge.",
+    validateAll: "Tout valider",
   },
   proQuote: {
     // Bibliothèque d'ouvrages et marge dans le devis (ADR 0294) : pour l'artisan seul.
@@ -3185,6 +3192,9 @@ export const fr = {
     cancelLine: "Annuler la ligne",
     editAction: (designation: string) => `Modifier « ${designation} »`,
     remove: (designation: string) => `Supprimer « ${designation} »`,
+    removeTitle: "Supprimer la ligne ?",
+    removeText: (designation: string) => `« ${designation} » sera retirée du devis.`,
+    removeConfirm: "Supprimer",
     toReview: "À vérifier",
     leaveTitle: "Quitter sans enregistrer ?",
     leaveText: "Vos dernières modifications du devis ne sont pas enregistrées.",
@@ -3239,6 +3249,14 @@ export const fr = {
       generate: "Générer les lignes",
       generated: (n: number) =>
         n <= 1 ? "1 ligne ajoutée : vérifiez-la." : `${n} lignes ajoutées : vérifiez-les.`,
+      // F-265 : la dictée peut modifier une ligne du devis au lieu d'en ajouter une.
+      applied: (added: number, updated: number) =>
+        [
+          added > 0 ? (added > 1 ? `${added} lignes ajoutées` : "1 ligne ajoutée") : "",
+          updated > 0 ? (updated > 1 ? `${updated} lignes modifiées` : "1 ligne modifiée") : "",
+        ]
+          .filter(Boolean)
+          .join(", ") + (added + updated > 1 ? " : vérifiez-les." : " : vérifiez-la."),
       close: "Fermer la dictée",
       rateLimited: "Trop de dictées en peu de temps. Réessayez dans une heure.",
       empty:

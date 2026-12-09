@@ -1,11 +1,17 @@
 import "server-only";
-import { parseAiAgents } from "@menao/core";
+import {
+  parseAiAgents,
+  refreshLineCosts,
+  workQuoteLines,
+  type LibraryQuoteLine,
+} from "@menao/core";
 import { voiceDraftLines, type QuoteLineInput } from "@menao/validation";
 import type { ComponentProps } from "react";
 import type { QuoteEditor } from "@/components/pro/quote-editor";
 import type { QuoteHeader } from "@/components/pro/quote-header";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
-import { marginAlertBp, quoteLineCosts } from "@/lib/artisan/library";
+import { fr } from "@/i18n/fr";
+import { loadLibrary, marginAlertBp, quoteLineCosts } from "@/lib/artisan/library";
 import { pendingDraftLines } from "@/lib/artisan/quote-auto-draft";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -117,6 +123,47 @@ export async function loadQuoteEditorView(
     unitPriceHtCents: l.unit_price_ht_cents,
     vatRateBp: l.vat_rate_bp,
   }));
+  // Coût à jour des lignes reprises de la bibliothèque (F-265, point 45) : un coût ajouté à
+  // l'ouvrage depuis vaut aussi pour la ligne déjà au devis ; enregistré aussitôt.
+  let savedCosts = sorted.map((l) => costs.get(l.position) ?? null);
+  if (draft && savedCosts.some((c) => c?.workId)) {
+    const library = await loadLibrary(supabase, { seed: false });
+    const labels = {
+      supplies: fr.pro.quote.library.suppliesSuffix,
+      labor: fr.pro.quote.library.laborSuffix,
+    };
+    const works = new Map<string, LibraryQuoteLine[]>(
+      library.works.map((w) => [
+        w.id,
+        workQuoteLines(
+          {
+            id: w.id,
+            designation: w.designation,
+            description: w.description,
+            unit: w.unit,
+            lineType: w.line_type,
+            vatRateBp: w.vat_rate_bp,
+            detailed: w.detailed,
+          },
+          w.pricing,
+          labels,
+        ),
+      ]),
+    );
+    const refreshed = refreshLineCosts(lines, savedCosts, works);
+    if (refreshed.changed) {
+      savedCosts = refreshed.costs;
+      await supabase.rpc("artisan_save_quote_costs", {
+        p_quote_id: draft.id,
+        p_costs: sorted.map((l, i) => ({
+          position: l.position,
+          unitCostCents: savedCosts[i]?.unitCostCents ?? null,
+          workId: savedCosts[i]?.workId ?? null,
+          origin: savedCosts[i]?.origin ?? null,
+        })),
+      });
+    }
+  }
   // Pas encore de devis enregistré : l'éditeur s'ouvre sur le brouillon de MENAO.
   const fromAutoDraft = !draft && autoLines !== null;
   const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
@@ -158,7 +205,7 @@ export async function loadQuoteEditorView(
             workId: l.workId,
             origin: l.origin,
           }))
-        : sorted.map((l) => costs.get(l.position) ?? null),
+        : savedCosts,
       margin: { alertBp },
       requestId: c.id,
       // Devis déjà enregistré : le brouillon se propose à côté (« Ajouter au devis » ou « Écarter »).

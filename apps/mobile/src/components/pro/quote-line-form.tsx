@@ -111,7 +111,8 @@ export function LineForm({
     setDescription(line.description);
     if ((QUOTE_UNITS as readonly string[]).includes(line.unit)) setUnit(line.unit as QuoteUnit);
     setPrice(priceInput(line.unitPriceHtCents));
-    if (rates.includes(line.vatRateBp)) setVat(line.vatRateBp);
+    // Taux du devis, pas celui de l'ouvrage ou de l'ancien devis (F-265, P2-22).
+    setVat(defaultVat);
     setCost({ unitCostCents: line.unitCostCents, workId: line.workId });
     setSearching(false);
   }
@@ -123,7 +124,8 @@ export function LineForm({
     setDescription(line.description);
     if ((QUOTE_UNITS as readonly string[]).includes(line.unit)) setUnit(line.unit);
     setPrice(priceInput(line.unitPriceHtCents));
-    if (rates.includes(line.vatRateBp)) setVat(line.vatRateBp);
+    // Taux du devis, pas celui de l'ouvrage ou de l'ancien devis (F-265, P2-22).
+    setVat(defaultVat);
     setSearching(false);
   }
 
