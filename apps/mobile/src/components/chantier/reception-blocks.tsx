@@ -2,6 +2,7 @@ import type { ChantierStatus } from "@menao/core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { PhotoRow } from "@/components/chantier/photo-row";
 import { FicheButton, NextStepCard } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { ChantierDetail } from "@/lib/chantiers";
@@ -68,9 +69,11 @@ export function ReceptionBlocks({
               {t.yourReserves}
             </Text>
             <Text style={styles.reservesText}>{reception.reserves}</Text>
+            <PhotoRow title={t.reservePhotos} urls={detail.receptionPhotos.reserve} />
             <Text style={styles.meta}>{t.reservesNext}</Text>
           </View>
         ) : null}
+        <PhotoRow title={t.liftPhotos} urls={detail.receptionPhotos.levee} />
         {reception?.liftSignaledAt ? (
           <Notice tone="info">
             {t.liftSignaled(c.artisan_name, formatDateNumeric(reception.liftSignaledAt))}

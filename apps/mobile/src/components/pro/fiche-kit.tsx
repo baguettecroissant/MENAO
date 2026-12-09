@@ -56,6 +56,7 @@ export function FicheScreen({
   wash = false,
   floatingBack = false,
   voile = true,
+  underStatusBar = false,
   onRefresh,
   children,
 }: {
@@ -81,6 +82,11 @@ export function FicheScreen({
    * partout par défaut, sauf sous un bandeau ou avec le lavis qui défile (`wash`).
    */
   voile?: boolean;
+  /**
+   * Le contenu défile sous la barre d'état (bandeau photo de la fiche d'un chantier) : un fond
+   * crème couvre l'heure dès que le texte passe dessous (F-268, P2-15).
+   */
+  underStatusBar?: boolean;
   onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }) {
@@ -89,7 +95,7 @@ export function FicheScreen({
   const [refreshing, setRefreshing] = useState(false);
   // Écran sous la barre d'état (lavis) : un fond crème la couvre dès que le contenu passe dessous,
   // pour que l'heure ne se lise pas sur le texte (fiche d'une demande, lot 101).
-  const underStatus = wash && !band;
+  const underStatus = (wash && !band) || underStatusBar;
   const [shaded, setShaded] = useState(false);
   async function refresh() {
     if (!onRefresh) return;

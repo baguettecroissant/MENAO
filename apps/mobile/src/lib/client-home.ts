@@ -34,6 +34,8 @@ export type ClientHome = {
   /** Dernière recherche commencée sans demande envoyée. */
   draft: Draft | null;
   photoByPath: Map<string, string>;
+  /** Jours de travaux à venir, par chantier (F-268). */
+  workSlots: Map<string, { startsAt: string }[]>;
   /**
    * Espace « vivant » (F-237) : l'ancien onglet « Mes chantiers » fusionné dans l'accueil
    * (demandes en attente, chantiers terminés), code du métier par projet, rendez-vous proposés
@@ -114,6 +116,7 @@ export async function loadClientHome(): Promise<ClientHome | null> {
     awaitingRequests,
     draft: mine.drafts[0] ?? null,
     photoByPath: mine.photoByPath,
+    workSlots: mine.workSlots,
     mine,
     tradeCodes,
     proposals,

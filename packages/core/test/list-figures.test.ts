@@ -145,6 +145,23 @@ describe("chantierNext", () => {
       ),
     ).toEqual({ kind: "devis_a_envoyer", at: null });
   });
+  it("travaux en cours jusqu'au dernier jour posé, puis fin à déclarer (F-268)", () => {
+    const end = "2026-11-10T16:00:00Z";
+    expect(chantierNext({ ...base, status: "en_cours", works_end_at: end }, now)).toEqual({
+      kind: "travaux",
+      at: end,
+    });
+    expect(
+      chantierNext(
+        { ...base, status: "en_cours", works_end_at: end },
+        new Date("2026-11-10T08:00:00Z"),
+      ),
+    ).toEqual({ kind: "etat", at: null });
+    expect(chantierNext({ ...base, status: "en_cours" }, now)).toEqual({
+      kind: "etat",
+      at: null,
+    });
+  });
   it("démarrage daté, sinon l'état", () => {
     expect(
       chantierNext({ ...base, status: "planifie", start_at: "2026-11-16T07:00:00Z" }, now),

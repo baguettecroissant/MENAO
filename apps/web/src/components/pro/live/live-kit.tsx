@@ -30,18 +30,20 @@ export const stageNumber = (stage: ArtisanStage) => ARTISAN_STAGES.indexOf(stage
 /** Pastille « Étape 4 sur 6 · Travaux » (ou seulement le nom de l'étape, `short`). */
 export function StageTag({
   stage,
+  status,
   short = false,
   onImage = false,
 }: {
   stage: ArtisanStage;
+  /** État du chantier : « Acompte reçu », « Date fixée » plutôt que « Signé » (F-268). */
+  status?: string;
   short?: boolean;
   /** Sur une photo : fond blanc presque opaque, texte de la couleur de l'étape. */
   onImage?: boolean;
 }) {
   const tone = STAGE_COLORS[stage];
-  const label = short
-    ? t.stages[stage]
-    : t.stageLong(stageNumber(stage), STAGE_COUNT, t.stages[stage]);
+  const name = (status ? t.stageNow[status] : undefined) ?? t.stages[stage];
+  const label = short ? name : t.stageLong(stageNumber(stage), STAGE_COUNT, name);
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-xs font-bold whitespace-nowrap"

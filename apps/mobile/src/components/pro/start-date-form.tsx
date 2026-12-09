@@ -1,4 +1,9 @@
-import { DEFAULT_CHANTIER_START_TIME, chantierStartInputError, parisToday } from "@menao/core";
+import {
+  DEFAULT_CHANTIER_START_TIME,
+  START_CHECK_MINUTES,
+  chantierStartInputError,
+  parisToday,
+} from "@menao/core";
 import { dateLong } from "@menao/documents";
 import { chantierStartSchema, messages } from "@menao/validation";
 import { CalendarDays, Clock } from "lucide-react-native";
@@ -92,7 +97,14 @@ export function StartDateForm({
         </View>
       </View>
       {quoteStart ? <Text style={styles.hint}>{t.quoteStart(dateLong(quoteStart))}</Text> : null}
-      {agenda ? <SlotWarnings date={date} time={time} agenda={agenda} /> : null}
+      {agenda ? (
+        <SlotWarnings
+          date={date}
+          time={time}
+          agenda={agenda}
+          durationMinutes={START_CHECK_MINUTES}
+        />
+      ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button label={t.confirm} onPress={submit} loading={pending} />
     </>

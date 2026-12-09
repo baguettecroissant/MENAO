@@ -193,7 +193,11 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
               const label = t.tiles[key];
               const detail =
                 key === "photo" && today ? t.tiles.photoToday : t.tiles[`${key}Detail`];
-              const target: Href = key === "photo" && today ? `/pro-chantier/${today.id}` : href;
+              // Photo du chantier du jour : la prise de vue s'ouvre sur la fiche (F-268, P2-38).
+              const target: Href =
+                key === "photo" && today
+                  ? { pathname: "/pro-chantier/[id]", params: { id: today.id, photo: "1" } }
+                  : href;
               return (
                 <Animated.View
                   key={key}

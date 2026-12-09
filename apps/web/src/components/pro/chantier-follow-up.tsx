@@ -251,7 +251,7 @@ export function ArtisanFollowUpView({
         cover={data.coverUrl ?? null}
         chips={
           <>
-            {stage && <StageTag stage={stage} onImage={Boolean(data.coverUrl)} />}
+            {stage && <StageTag stage={stage} status={status} onImage={Boolean(data.coverUrl)} />}
             {/* En travaux ou acompte reçu, l'étape suffit ; sinon l'état dit la date (démarrage, réception…). */}
             {!(stage && (status === "en_cours" || status === "acompte_paye")) && (
               <ChantierStatusTag

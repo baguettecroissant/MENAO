@@ -1,4 +1,9 @@
-import type { PaymentTrigger, ScheduleTrancheStatus } from "@menao/core";
+import {
+  trancheDue,
+  type ChantierStatus,
+  type PaymentTrigger,
+  type ScheduleTrancheStatus,
+} from "@menao/core";
 import { fr } from "@/i18n/fr";
 import { formatCents } from "@/lib/format";
 import { Check } from "lucide-react-native";
@@ -46,16 +51,27 @@ export function ScheduleBar({
 
 /**
  * Échéancier d'un chantier en barres (fiche de l'artisan, lot 101) : une barre par tranche, large
- * comme sa part, verte une fois reçue ; dessous le nom, le pourcentage et l'état. Montants et parts
- * venus de l'échéancier enregistré (@menao/core).
+ * comme sa part, verte une fois reçue ; dessous le nom, le pourcentage et l'état (« à encaisser »
+ * dès que la tranche est due, F-268). Montants et parts venus de l'échéancier enregistré
+ * (@menao/core).
  */
-export function TrancheBars({ tranches }: { tranches: readonly ScheduleTrancheStatus[] }) {
+export function TrancheBars({
+  tranches,
+  status = null,
+}: {
+  tranches: readonly ScheduleTrancheStatus[];
+  /** État du chantier : la tranche due et pas encore reçue est marquée « à encaisser ». */
+  status?: ChantierStatus | null;
+}) {
   const ts = fr.proLiveChantiers.schedule;
   return (
     <View style={styles.tranches} role="list">
       {tranches.map((tranche) => {
         const name = ts.tranches[tranche.trigger];
-        const state = tranche.paidAt !== null ? ts.received : ts.when[tranche.trigger];
+        const due =
+          tranche.paidAt === null && status !== null && trancheDue(tranche.trigger, status);
+        const state =
+          tranche.paidAt !== null ? ts.received : due ? ts.due : ts.when[tranche.trigger];
         return (
           <View
             key={tranche.trigger}
@@ -64,7 +80,10 @@ export function TrancheBars({ tranches }: { tranches: readonly ScheduleTrancheSt
             style={[styles.tranche, { flex: Math.max(tranche.percent, 22) }]}
           >
             <View
-              style={[styles.trancheBar, tranche.paidAt !== null ? styles.trancheBarPaid : null]}
+              style={[
+                styles.trancheBar,
+                tranche.paidAt !== null ? styles.trancheBarPaid : due ? styles.trancheBarDue : null,
+              ]}
             />
             <Text style={styles.trancheName} numberOfLines={1}>
               {name}
@@ -165,6 +184,7 @@ const styles = StyleSheet.create({
   tranche: { gap: 4, minWidth: 0 },
   trancheBar: { height: 8, borderRadius: 4, backgroundColor: colors.border, marginBottom: 4 },
   trancheBarPaid: { backgroundColor: colors.success },
+  trancheBarDue: { backgroundColor: colors.warning },
   trancheName: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
   trancheDetail: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },
   bar: { flexDirection: "row", gap: 3, overflow: "hidden" },

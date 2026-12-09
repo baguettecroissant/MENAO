@@ -399,7 +399,8 @@ export function JournalTimelineCard({
         <ol className="flex flex-col pt-2">
           {days.map((day, i) => {
             return (
-              <li key={day.day} className="flex gap-3.5">
+              // Plusieurs moments par jour (F-268) : la clé porte aussi l'heure.
+              <li key={`${day.day}-${day.lastAt}`} className="flex gap-3.5">
                 <div aria-hidden="true" className="flex flex-col items-center">
                   <span
                     className={`mt-1.5 size-3 rounded-full ${i === 0 ? "bg-primary" : "bg-border-strong"}`}

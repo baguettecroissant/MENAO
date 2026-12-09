@@ -1,4 +1,9 @@
-import { artisanStageIndex, referenceCode, type ScheduleTrancheStatus } from "@menao/core";
+import {
+  artisanStageIndex,
+  referenceCode,
+  type ChantierStatus,
+  type ScheduleTrancheStatus,
+} from "@menao/core";
 import type { ArtisanChantierDetail } from "@menao/validation";
 import { router } from "expo-router";
 import { Check, Lock } from "lucide-react-native";
@@ -61,6 +66,8 @@ export function ChantierFrame({
       title={t.title}
       // Le bandeau photo défile avec la fiche et passe sous la barre d'état.
       band={<View />}
+      // Passé le bandeau, l'heure et la batterie ne se lisent plus sur le texte (F-268, P2-15).
+      underStatusBar
       footer={footer}
       onRefresh={onRefresh}
     >
@@ -106,6 +113,7 @@ export function MoneyCard({
   balance,
   start = null,
   schedule,
+  status = null,
   example,
 }: {
   totalCents: number;
@@ -121,6 +129,8 @@ export function MoneyCard({
   start?: { cents: number; paidAt: string | null } | null;
   /** Échéancier du devis signé, tranche par tranche (lot 101) : barres de l'échéancier. */
   schedule?: readonly ScheduleTrancheStatus[];
+  /** État du chantier : tranche due marquée « à encaisser » (F-268). */
+  status?: ChantierStatus | null;
   example: boolean;
 }) {
   const links = (
@@ -151,17 +161,18 @@ export function MoneyCard({
       ) : null}
     </>
   );
-  // Espace artisan « vivant » (lot 101) : l'échéancier en barres, vert quand c'est reçu.
+  // Espace artisan « vivant » (lot 101) : l'échéancier en barres, vert quand c'est reçu, sous le
+  // titre « Argent du chantier » comme sur le site (F-268, point 66).
   if (schedule && schedule.length > 0) {
     return (
       <FicheCard gap={3}>
         <View style={styles.scheduleHead}>
           <Text role="heading" style={styles.scheduleTitle}>
-            {fr.proLiveChantiers.schedule.title}
+            {t.money.title}
           </Text>
           <Text style={styles.scheduleTotal}>{formatCents(totalCents)}</Text>
         </View>
-        <TrancheBars tranches={schedule} />
+        <TrancheBars tranches={schedule} status={status} />
         <View style={styles.links}>{links}</View>
       </FicheCard>
     );

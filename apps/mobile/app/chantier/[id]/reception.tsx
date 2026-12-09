@@ -16,6 +16,7 @@ import {
 } from "@/components/pro/action-kit";
 import { SoftBanner } from "@/components/pro/dossier-kit";
 import { FicheButton, FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { PhotoUpload } from "@/components/pro/photo-upload";
 import { ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { providerLinks, siteLinks } from "@/lib/env";
@@ -174,6 +175,15 @@ export default function ReceptionScreen() {
             maxLength={RESERVES_LIMITS.max}
             multiline
             error={reservesError}
+          />
+          {/* Photos des réserves (F-268, point 94) : rangées avec le chantier, vues de l'artisan. */}
+          <PhotoUpload
+            chantierId={id}
+            label={t.reservePhotos}
+            hint={t.reservePhotosHint}
+            target={{ purpose: "reception_photo", chantierId: id, phase: "reserve" }}
+            addedText={t.reservePhotosAdded}
+            onAdded={() => undefined}
           />
         </FicheCard>
       </ActionScreen>

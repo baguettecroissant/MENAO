@@ -65,10 +65,10 @@ export function slotWarningTexts(
   date: string | null,
   time: string | null,
   agenda: AppointmentAgenda,
+  duration: number = APPOINTMENT_DURATION_MINUTES,
 ): string[] {
   if (!date || !time || !isValidDate(date) || !TIME.test(time)) return [];
   const start = parisLocalToDate(date, time);
-  const duration = APPOINTMENT_DURATION_MINUTES;
   return slotWarnings({ start, durationMinutes: duration, ...agenda }).map((kind) => {
     if (kind !== "conflit") return t.warnings[kind];
     const what = slotConflicts(start, duration, agenda.busy)
@@ -85,12 +85,15 @@ export function SlotWarnings({
   date,
   time,
   agenda,
+  durationMinutes,
 }: {
   date: string | null;
   time: string | null;
   agenda: AppointmentAgenda;
+  /** Démarrage d'un chantier : START_CHECK_MINUTES (F-268). Rendez-vous par défaut. */
+  durationMinutes?: number;
 }) {
-  const warnings = slotWarningTexts(date, time, agenda);
+  const warnings = slotWarningTexts(date, time, agenda, durationMinutes);
   if (warnings.length === 0) return null;
   return (
     <View aria-live="polite" style={styles.warnings}>

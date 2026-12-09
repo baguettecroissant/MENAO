@@ -207,7 +207,8 @@ export function ArtisanAssistant({ onWrite }: { onWrite: () => void }) {
             aria-label={t.send}
             aria-disabled={pending || !question.trim()}
             disabled={pending || !question.trim()}
-            onPress={() => void ask(question)}
+            // Dès le toucher : clavier ouvert, le premier appui se perdait (F-268, P2-16 ter).
+            onPressIn={() => void ask(question)}
             style={[styles.send, (pending || !question.trim()) && styles.sendDisabled]}
           >
             <Send size={18} color={colors["primary-foreground"]} strokeWidth={2.2} />

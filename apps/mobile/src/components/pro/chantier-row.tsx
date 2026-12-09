@@ -47,9 +47,17 @@ export function chantierTone(status: ChantierStatus): FicheTone {
 /** Prochaine étape : rendez-vous ou démarrage daté, sinon un libellé court selon l'état. */
 function nextStep(r: ArtisanChantierRow, status: ChantierStatus) {
   // Date à venir, devis à envoyer une fois la visite passée, ou l'attendu (@menao/core).
-  const next = chantierNext({ status, appointment_at: r.appointment_at, start_at: r.start_at });
+  const next = chantierNext({
+    status,
+    appointment_at: r.appointment_at,
+    start_at: r.start_at,
+    works_end_at: r.works_end_at,
+  });
   if (next.kind === "devis_a_envoyer") return { text: t.quoteToSend, dated: false };
   if (!next.at) return { text: t.next[status], dated: false };
+  if (next.kind === "travaux") {
+    return { text: t.worksUntil(formatDayMonthShort(next.at)), dated: true };
+  }
   const day = formatDayMonthShort(next.at);
   const time = formatTime(next.at);
   return {
@@ -101,7 +109,7 @@ export function ChantierListRow({
       <View style={styles.texts}>
         <View style={styles.top}>
           {stage ? (
-            <StageTag stage={stage} />
+            <StageTag stage={stage} status={status} />
           ) : (
             <FicheTag text={t.status[status]} tone={tone} dot />
           )}

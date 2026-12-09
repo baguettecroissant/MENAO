@@ -44,12 +44,14 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 export const STAGE_TONES: Record<ArtisanStage, { fg: string; bg: string }> = STAGE_COLORS;
 
 /** Pastille d'étape : point et nom, dans la couleur de l'étape. */
-export function StageTag({ stage }: { stage: ArtisanStage }) {
+export function StageTag({ stage, status }: { stage: ArtisanStage; status?: string }) {
   const c = STAGE_TONES[stage];
+  // Nom précis selon l'état (« Acompte reçu », « Date fixée »), comme la fiche (F-268, P2-30).
+  const name = (status ? t.stageNow[status] : undefined) ?? t.stages[stage];
   return (
     <View style={[styles.tag, { backgroundColor: c.bg }]}>
       <View style={[styles.tagDot, { backgroundColor: c.fg }]} />
-      <Text style={[styles.tagText, { color: c.fg }]}>{t.stages[stage]}</Text>
+      <Text style={[styles.tagText, { color: c.fg }]}>{name}</Text>
     </View>
   );
 }

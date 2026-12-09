@@ -117,7 +117,8 @@ export default function Assistant() {
               role="button"
               aria-label={t.send}
               disabled={!text.trim() || pending}
-              onPress={() => void send(text)}
+              // Dès le toucher : clavier ouvert, le premier appui se perdait (F-268, P2-16 ter).
+              onPressIn={() => void send(text)}
               style={({ pressed }) => [
                 styles.send,
                 (!text.trim() || pending) && styles.sendOff,

@@ -8,7 +8,10 @@ import { AddToCalendar } from "./add-to-calendar";
 
 const t = fr.chantier.next;
 
-/** « Prochaine intervention » (maquettes) : rendez-vous ou démarrage, à ajouter à son agenda. */
+/**
+ * « Prochaine intervention » (maquettes) : rendez-vous, démarrage ou jour de travaux (F-268), à
+ * ajouter à son agenda.
+ */
 export function NextIntervention({
   chantierId,
   next,
@@ -49,7 +52,11 @@ export function NextIntervention({
         {t.title}
       </p>
       <p className="font-medium text-primary-strong">
-        {next.kind === "demarrage" ? t.startOn(day, time) : t.appointmentOn(day, time)}
+        {next.kind === "demarrage"
+          ? t.startOn(day, time)
+          : next.kind === "travaux"
+            ? t.workOn(day, time)
+            : t.appointmentOn(day, time)}
       </p>
       <AddToCalendar
         google={googleCalendarUrl(event)}

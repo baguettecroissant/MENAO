@@ -90,8 +90,23 @@ describe("machine à états du chantier (spec §9)", () => {
   it("une seule cible par couple (état, événement)", () => {
     const keys = CHANTIER_TRANSITIONS.map(([from, event]) => `${from}:${event}`);
     expect(new Set(keys).size).toBe(keys.length);
-    // 14 transitions du parcours, 5 annulations, 10 ouvertures de litige, 1 clôture de litige.
-    expect(CHANTIER_TRANSITIONS).toHaveLength(31);
+    // 15 transitions du parcours, 5 annulations, 10 ouvertures de litige, 1 clôture de litige,
+    // 5 paiements du démarrage journalisés (F-268).
+    expect(CHANTIER_TRANSITIONS).toHaveLength(36);
+  });
+
+  it("le paiement du démarrage est journalisé sans changer l'état (F-268)", () => {
+    for (const s of [
+      "en_cours",
+      "travaux_termines",
+      "reserves_a_lever",
+      "receptionne",
+      "en_litige",
+    ] as const) {
+      expect(nextChantierStatus(s, "demarrage_paye")).toBe(s);
+    }
+    expect(nextChantierStatus("planifie", "demarrage_paye")).toBeNull();
+    expect(nextChantierStatus("cloture", "demarrage_paye")).toBeNull();
   });
 
   it("l'artisan annule un chantier tant qu'aucun devis n'est signé", () => {

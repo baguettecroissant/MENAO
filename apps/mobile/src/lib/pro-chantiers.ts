@@ -25,21 +25,16 @@ import {
 } from "./example-data";
 import { examplesActive } from "./examples";
 import { updateAuthorMap } from "./journal-authors";
-
-/** Liens signés (1 h) des fichiers d'un espace privé, par chemin ; les droits RLS s'appliquent. */
-async function signedUrls(bucket: string, paths: readonly string[]) {
-  const unique = [...new Set(paths.filter(Boolean))];
-  if (unique.length === 0) return new Map<string, string>();
-  const { data } = await supabase.storage.from(bucket).createSignedUrls(unique, 3600);
-  return new Map(
-    (data ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])),
-  );
-}
+// Liens signés gardés tant qu'ils sont valables (F-268) : une fiche relue garde ses photos.
+import { signedUrlMap as signedUrls } from "./signed-urls";
 
 type Tables = Database["public"]["Tables"];
 export type ArtisanChantierRow =
   Database["public"]["Functions"]["artisan_chantiers"]["Returns"][number] & {
-    /** Dernière photo du journal, par lien signé (vignette de la liste, lot 101). */
+    /**
+     * Vignette de la liste (lot 101), par lien signé : photo de la demande, sinon première photo
+     * du suivi (F-268 : la même que la fiche, elle ne change plus à chaque photo ajoutée).
+     */
     photoUrl?: string | null;
   };
 
@@ -49,13 +44,22 @@ export async function loadArtisanChantiers(): Promise<ArtisanChantierRow[] | nul
   const { data, error } = await supabase.rpc("artisan_chantiers");
   if (error) return null;
   const rows = data ?? [];
-  const photos = await signedUrls(
-    "chantier-photos",
-    rows.flatMap((r) => (r.photo_path ? [r.photo_path] : [])),
-  );
+  const [requestPhotos, photos] = await Promise.all([
+    signedUrls(
+      "project-photos",
+      rows.map((r) => r.request_photo_path),
+    ),
+    signedUrls(
+      "chantier-photos",
+      rows.map((r) => (r.request_photo_path ? null : r.photo_path)),
+    ),
+  ]);
   return rows.map((r) => ({
     ...r,
-    photoUrl: r.photo_path ? (photos.get(r.photo_path) ?? null) : null,
+    photoUrl:
+      (r.request_photo_path ? requestPhotos.get(r.request_photo_path) : null) ??
+      (r.photo_path ? photos.get(r.photo_path) : null) ??
+      null,
   }));
 }
 
@@ -119,43 +123,43 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
   ]);
   const detail = parseArtisanChantierDetail(data);
   if (!detail) return null;
-  const [{ data: signed }, { data: deposit }, { data: invoices }, { data: autoDraft }] =
-    await Promise.all([
-      detail.photos.length
-        ? supabase.storage.from("project-photos").createSignedUrls(detail.photos, 3600)
-        : Promise.resolve({ data: [] }),
-      sentQuote?.status === "signe"
-        ? supabase
-            .from("payments")
-            .select("status, amount_cents, paid_at")
-            .eq("quote_id", sentQuote.id)
-            .eq("kind", "acompte")
-            .in("status", ["en_attente", "en_cours", "paye"])
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      sentQuote?.status === "signe"
-        ? supabase
-            .from("invoices")
-            .select("id, numero, kind")
-            .eq("quote_id", sentQuote.id)
-            .in("kind", ["acompte", "demarrage"])
-        : Promise.resolve({ data: [] }),
-      // Patron et chef d'équipe seulement (RLS) : rien pour les autres.
-      draft === null && detail.chantier.status === "rdv_planifie"
-        ? supabase
-            .from("quote_auto_drafts")
-            .select("status, settled_at")
-            .eq("request_id", detail.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
+  const [signed, { data: deposit }, { data: invoices }, { data: autoDraft }] = await Promise.all([
+    signedUrls("project-photos", detail.photos),
+    sentQuote?.status === "signe"
+      ? supabase
+          .from("payments")
+          .select("status, amount_cents, paid_at")
+          .eq("quote_id", sentQuote.id)
+          .eq("kind", "acompte")
+          .in("status", ["en_attente", "en_cours", "paye"])
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    sentQuote?.status === "signe"
+      ? supabase
+          .from("invoices")
+          .select("id, numero, kind")
+          .eq("quote_id", sentQuote.id)
+          .in("kind", ["acompte", "demarrage"])
+      : Promise.resolve({ data: [] }),
+    // Patron et chef d'équipe seulement (RLS) : rien pour les autres.
+    draft === null && detail.chantier.status === "rdv_planifie"
+      ? supabase
+          .from("quote_auto_drafts")
+          .select("status, settled_at")
+          .eq("request_id", detail.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
   const invoiceOf = (kind: string) => {
     const found = (invoices ?? []).find((i) => i.kind === kind);
     return found ? { id: found.id, numero: found.numero } : null;
   };
   return {
     detail,
-    photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
+    photoUrls: detail.photos.flatMap((p) => {
+      const url = signed.get(p);
+      return url ? [url] : [];
+    }),
     sentQuote: sentQuote ?? null,
     deposit: deposit ?? null,
     depositInvoice: invoiceOf("acompte"),
@@ -236,6 +240,10 @@ export type ArtisanFollowUp = {
   startCents?: number;
   startPaidAt?: string | null;
   reception: { reserves: string | null; liftSignaledAt: string | null } | null;
+  /** Photos des réserves (client) et de leur levée (artisan), par lien signé (F-268). */
+  receptionPhotos: { reserve: string[]; levee: string[] };
+  /** Fin du dernier jour de travaux posé (F-268 : « Travaux finis ? » pas avant le dernier jour). */
+  worksEndAt: string | null;
   /** Avis du client sur ce chantier (F-28), publié ou masqué par l'équipe. */
   review: ArtisanReview | null;
   openTicketId: string | null;
@@ -272,6 +280,8 @@ export async function loadArtisanFollowUp(
     { data: openTicket },
     { data: clientRating },
     { data: ratingsVisible },
+    { data: receptionPhotos },
+    { data: lastWorkDay },
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -331,6 +341,18 @@ export async function loadArtisanFollowUp(
       .eq("chantier_id", chantierId)
       .maybeSingle(),
     supabase.rpc("client_ratings_visible"),
+    supabase
+      .from("reception_photos")
+      .select("phase, storage_path")
+      .eq("chantier_id", chantierId)
+      .order("created_at"),
+    supabase
+      .from("chantier_work_slots")
+      .select("ends_at")
+      .eq("chantier_id", chantierId)
+      .order("ends_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   const entries = (updates ?? []).map((u) => ({
     id: u.id,
@@ -340,10 +362,19 @@ export async function loadArtisanFollowUp(
     createdAt: u.created_at,
   }));
   const journal = journalSummary(entries);
-  const [journalPhotos, cover] = await Promise.all([
+  const [journalPhotos, cover, receptionUrls] = await Promise.all([
     signedUrls("chantier-photos", journal.photos),
     signedUrls("project-photos", projectPhotos.slice(0, 1)),
+    signedUrls(
+      "chantier-photos",
+      (receptionPhotos ?? []).map((r) => r.storage_path),
+    ),
   ]);
+  const receptionOf = (phase: string) =>
+    (receptionPhotos ?? []).flatMap((r) => {
+      const url = r.phase === phase ? receptionUrls.get(r.storage_path) : undefined;
+      return url ? [url] : [];
+    });
   const signed = quote?.status === "signe" ? quote : null;
   const progress = signed
     ? paymentProgress(
@@ -425,6 +456,8 @@ export async function loadArtisanFollowUp(
     reception: reception
       ? { reserves: reception.reserves, liftSignaledAt: reception.lift_signaled_at }
       : null,
+    receptionPhotos: { reserve: receptionOf("reserve"), levee: receptionOf("levee") },
+    worksEndAt: lastWorkDay?.ends_at ?? null,
     review: review ? toArtisanReview(review) : null,
     openTicketId: openTicket?.id ?? null,
     clientRating: clientRating ?? null,

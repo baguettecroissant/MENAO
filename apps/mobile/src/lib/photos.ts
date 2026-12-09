@@ -47,6 +47,8 @@ export type PhotoTarget =
     }
   | { purpose: "project_photo"; projectId: string }
   | { purpose: "chantier_photo"; chantierId: string }
+  // Photos des réserves (client) et de leur levée (artisan), F-268.
+  | { purpose: "reception_photo"; chantierId: string; phase: "reserve" | "levee" }
   | { purpose: "message_attachment"; chantierId: string }
   | { purpose: "ticket_photo"; ticketId: string }
   | { purpose: "expense_document"; expenseId: string };

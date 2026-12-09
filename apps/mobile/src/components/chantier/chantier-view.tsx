@@ -69,9 +69,11 @@ export function ChantierView({
   // Même jauge en quatre étapes que la carte du chantier (accueil, onglet « Chantiers »).
   const step = clientChantierGauge(status);
   const action = actionOf(c);
+  // Jours de travaux posés par l'artisan compris (F-268) : « sur place demain dès 8 h ».
   const next = upcomingIntervention(
     { status, appointmentAt: c.appointment_at, startAt: c.start_at },
     new Date(),
+    detail.workSlots,
   );
   // Une action attendue prend la carte « Prochaine étape » : le rendez-vous reste en ligne.
   const nextLine =
@@ -80,7 +82,9 @@ export function ChantierView({
           const { day, time } = formatDayAndTime(next.startsAt);
           return next.kind === "rendez_vous"
             ? t.next.appointmentOn(day, time)
-            : t.next.startOn(day, time);
+            : next.kind === "travaux"
+              ? t.next.workOn(day, time)
+              : t.next.startOn(day, time);
         })()
       : null;
   const progress =

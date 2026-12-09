@@ -66,7 +66,18 @@ export function ChantierScreen({ params }: ScreenProps) {
   const id = params.id ?? "";
   const search = useSearchParams();
   const [now] = useState(() => new Date());
-  const { data: view } = useQuery(clientQuery("chantier", id));
+  const returnedFromPayment = search.get("paiement") === "termine";
+  const { data: view } = useQuery({
+    ...clientQuery("chantier", id),
+    // Retour de Stripe (F-268, point 80) : relu toutes les 3 s, une minute au plus, jusqu'à la
+    // confirmation du paiement par le webhook ; le « merci » s'affiche alors sans recharger.
+    refetchInterval: (query) => {
+      const v = query.state.data;
+      if (!returnedFromPayment || !v || v.kind !== "chantier") return false;
+      const waiting = v.c.status === "receptionne" || v.c.start_payment_status === "en_cours";
+      return waiting && query.state.dataUpdateCount < 20 ? 3000 : false;
+    },
+  });
   const journal = useMemo(
     () =>
       view?.kind === "chantier"
@@ -144,9 +155,11 @@ export function ChantierScreen({ params }: ScreenProps) {
     startCents: c.start_payment_cents,
     startStatus: c.start_payment_status,
   });
+  // Jours de travaux posés par l'artisan compris (F-268).
   const next = upcomingIntervention(
     { status, appointmentAt: c.appointment_at, startAt: c.start_at },
     now,
+    view.workSlots,
   );
   const started = STARTED.includes(status);
   const empty = journal.photos.length === 0 && journal.messages.length === 0;
@@ -245,6 +258,15 @@ export function ChantierScreen({ params }: ScreenProps) {
       {status === "receptionne" && paiement === "termine" && (
         <Alert tone="info">{t.reception.balanceProcessing}</Alert>
       )}
+      {/* Retour de Stripe (paiement du démarrage ou du solde), F-268 point 80 : un merci dès que
+          le paiement est confirmé, sinon « confirmation en cours ». */}
+      {status !== "receptionne" &&
+        paiement === "termine" &&
+        (status === "cloture" || c.start_payment_status === "paye" ? (
+          <Alert tone="success">{t.reception.paymentThanks}</Alert>
+        ) : (
+          <Alert tone="info">{t.reception.balanceProcessing}</Alert>
+        ))}
       {status === "receptionne" && paiement !== "termine" && c.received_at && (
         <Alert tone="success">{t.reception.received(formatDay(c.received_at))}</Alert>
       )}

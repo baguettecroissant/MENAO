@@ -12,6 +12,8 @@ import { fr } from "@/i18n/fr";
 import { publicUrl } from "./project";
 import { supabase } from "./supabase";
 import { updateAuthorMap } from "./journal-authors";
+// Liens signés gardés tant qu'ils sont valables (F-268) : une fiche relue garde ses photos.
+import { signedUrlMap as signedUrls } from "./signed-urls";
 
 type Fn = Database["public"]["Functions"];
 export type ClientChantier = Fn["particulier_chantiers"]["Returns"][number];
@@ -23,16 +25,6 @@ export type Draft = {
   city: string | null;
   createdAt: string;
 };
-
-/** Liens signés (1 h) des fichiers d'un espace privé, par chemin ; les droits RLS s'appliquent. */
-async function signedUrls(bucket: string, paths: readonly (string | null | undefined)[]) {
-  const unique = [...new Set(paths.filter((p): p is string => Boolean(p)))];
-  if (unique.length === 0) return new Map<string, string>();
-  const { data } = await supabase.storage.from(bucket).createSignedUrls(unique, 3600);
-  return new Map(
-    (data ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])),
-  );
-}
 
 const avatarOf = (path: string | null) => (path ? publicUrl("avatars", path) : null);
 
@@ -55,7 +47,27 @@ export type MyChantiers = {
   photoByProject: Map<string, string>;
   /** Lots d'un chantier à plusieurs métiers (ADR 0168) : nom du chantier, par projet. */
   chantierOf: Map<string, string>;
+  /** Jours de travaux à venir posés par l'artisan, par chantier (« Prochaine intervention »). */
+  workSlots: Map<string, { startsAt: string }[]>;
 };
+
+/** Jours de travaux pas encore finis des chantiers (lus avec les droits du client, RLS). */
+async function upcomingWorkSlots(
+  chantierIds: readonly string[],
+): Promise<Map<string, { startsAt: string }[]>> {
+  const slots = new Map<string, { startsAt: string }[]>();
+  if (chantierIds.length === 0) return slots;
+  const { data } = await supabase
+    .from("chantier_work_slots")
+    .select("chantier_id, starts_at")
+    .in("chantier_id", [...chantierIds])
+    .gt("ends_at", new Date().toISOString())
+    .order("starts_at");
+  for (const w of data ?? []) {
+    slots.set(w.chantier_id, [...(slots.get(w.chantier_id) ?? []), { startsAt: w.starts_at }]);
+  }
+  return slots;
+}
 
 /**
  * « Mes chantiers » (F-12), comme sur le site : chantiers, demandes encore sans chantier,
@@ -103,9 +115,12 @@ export async function loadMyChantiers(): Promise<MyChantiers | null> {
   for (const p of projectPhotos ?? []) {
     if (!firstPhoto.has(p.project_id)) firstPhoto.set(p.project_id, p.storage_path);
   }
-  const photoByPath = await signedUrls("project-photos", [
-    ...(chantiers.data ?? []).map((c) => c.photo_path),
-    ...firstPhoto.values(),
+  const [photoByPath, workSlots] = await Promise.all([
+    signedUrls("project-photos", [
+      ...(chantiers.data ?? []).map((c) => c.photo_path),
+      ...firstPhoto.values(),
+    ]),
+    upcomingWorkSlots((chantiers.data ?? []).map((c) => c.chantier_id)),
   ]);
   const photoByProject = new Map(
     [...firstPhoto].flatMap(([project, path]) => {
@@ -126,6 +141,7 @@ export async function loadMyChantiers(): Promise<MyChantiers | null> {
     photoByPath,
     photoByProject,
     chantierOf,
+    workSlots,
   };
 }
 
@@ -289,6 +305,10 @@ export type ChantierDetail = {
   decennaleAttestation: boolean;
   /** Avis déjà laissé sur ce chantier (F-28). */
   reviewed: boolean;
+  /** Jours de travaux à venir (« Prochaine intervention », F-268). */
+  workSlots: { startsAt: string }[];
+  /** Photos des réserves (client) et de leur levée (artisan), par lien signé (F-268). */
+  receptionPhotos: { reserve: string[]; levee: string[] };
 };
 
 /** Vue d'un chantier (F-12) : avancement, journal de l'artisan, paiements, documents et PV. */
@@ -307,6 +327,8 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     { data: openTicket },
     { data: review },
     { data: attestation },
+    workSlots,
+    { data: receptionPhotos },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -341,6 +363,12 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       .maybeSingle(),
     supabase.from("reviews").select("id").eq("chantier_id", id).maybeSingle(),
     supabase.rpc("chantier_decennale_attestation", { p_chantier_id: id }),
+    upcomingWorkSlots([id]),
+    supabase
+      .from("reception_photos")
+      .select("phase, storage_path")
+      .eq("chantier_id", id)
+      .order("created_at"),
   ]);
   const entries = (updates ?? []).map((u) => ({
     id: u.id,
@@ -350,10 +378,19 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     createdAt: u.created_at,
   }));
   const journal = journalSummary(entries);
-  const [journalPhotos, cover] = await Promise.all([
+  const [journalPhotos, cover, receptionUrls] = await Promise.all([
     signedUrls("chantier-photos", journal.photos),
     signedUrls("project-photos", [c.photo_path]),
+    signedUrls(
+      "chantier-photos",
+      (receptionPhotos ?? []).map((r) => r.storage_path),
+    ),
   ]);
+  const receptionOf = (phase: string) =>
+    (receptionPhotos ?? []).flatMap((r) => {
+      const url = r.phase === phase ? receptionUrls.get(r.storage_path) : undefined;
+      return url ? [url] : [];
+    });
   const quote = quotes?.[0];
   const documents = chantierDocuments({
     quote,
@@ -397,6 +434,8 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     insurer: decennaleInsurer(quote?.decennale),
     decennaleAttestation: (attestation ?? []).length > 0,
     reviewed: review !== null,
+    workSlots: workSlots.get(id) ?? [],
+    receptionPhotos: { reserve: receptionOf("reserve"), levee: receptionOf("levee") },
   };
 }
 

@@ -79,6 +79,9 @@ export function ItemSheet({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [minutes, setMinutes] = useState<number | null>(null);
+  // « En route » envoyé : la confirmation reste dans la feuille (le bandeau passait dessous) et le
+  // bouton disparaît, sans second envoi refusé (F-268, point 27).
+  const [onWaySent, setOnWaySent] = useState<string | null>(null);
   if (!item)
     return (
       <BottomSheet visible={false} onClose={onClose} title="" closeLabel={tp.close}>
@@ -197,7 +200,8 @@ export function ItemSheet({
         (item.kind === "visite" || item.kind === "chantier" || item.kind === "demarrage") ? (
           <View style={styles.box}>
             <Text style={styles.strong}>{tm.title}</Text>
-            <View style={styles.chips}>
+            {onWaySent ? <Notice tone="success">{onWaySent}</Notice> : null}
+            <View style={[styles.chips, onWaySent ? styles.hidden : null]}>
               {[
                 ...new Set(
                   [travel?.minutes, 10, 20, 30, 45].filter((m): m is number => Boolean(m)),
@@ -223,21 +227,24 @@ export function ItemSheet({
             </View>
             <Pressable
               role="button"
-              disabled={pending}
+              disabled={pending || onWaySent !== null}
               onPress={() => {
                 const m = minutes ?? travel?.minutes ?? 20;
                 setPending(true);
                 setError(null);
                 void onMyWay(item.chantierId ?? "", m).then((failed) => {
                   setPending(false);
-                  if (failed) setError(failed);
-                  else
-                    toast.success(
-                      tm.sent(formatTime(new Date(Date.now() + m * 60_000).toISOString())),
-                    );
+                  if (failed) return setError(failed);
+                  const text = tm.sent(formatTime(new Date(Date.now() + m * 60_000).toISOString()));
+                  setOnWaySent(text);
+                  toast.success(text);
                 });
               }}
-              style={({ pressed }) => [styles.send, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.send,
+                onWaySent ? styles.hidden : null,
+                pressed && styles.pressed,
+              ]}
             >
               <Send size={16} color={colors.surface} />
               <Text style={styles.sendText}>{tm.send}</Text>
@@ -290,6 +297,7 @@ export function ItemSheet({
 }
 
 const styles = StyleSheet.create({
+  hidden: { display: "none" },
   body: { gap: 16 },
   head: { gap: 6 },
   title: { fontFamily: font.display, fontSize: 24, lineHeight: 28, color: colors.foreground },

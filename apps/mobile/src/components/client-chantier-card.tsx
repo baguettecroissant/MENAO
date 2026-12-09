@@ -85,7 +85,11 @@ export function openTodo(todo: HomeTodo) {
  * Lignes du bas de la carte : la chose à faire (avec son icône), puis le prochain passage (même
  * chantier commencé), sinon la date de démarrage.
  */
-function bottomLines(c: ClientChantier, todo: HomeTodo | null) {
+function bottomLines(
+  c: ClientChantier,
+  todo: HomeTodo | null,
+  workSlots: readonly { startsAt: string }[],
+) {
   const status = c.status as ChantierStatus;
   const lines: { icon: LucideIcon; lead: string; strong: string | null }[] = [];
   if (todo) {
@@ -96,9 +100,11 @@ function bottomLines(c: ClientChantier, todo: HomeTodo | null) {
       strong: amount !== null ? formatCents(amount) : null,
     });
   }
+  // Jours de travaux posés par l'artisan compris (F-268).
   const next = upcomingIntervention(
     { status, appointmentAt: c.appointment_at, startAt: c.start_at },
     new Date(),
+    workSlots,
   );
   if (next) {
     lines.push({
@@ -126,15 +132,18 @@ export function ClientChantierCard({
   photoUrl,
   tradeCode,
   todo,
+  workSlots = [],
 }: {
   c: ClientChantier;
   photoUrl: string | null;
   tradeCode: string | null;
   todo: HomeTodo | null;
+  /** Jours de travaux à venir (« Prochaine intervention », F-268). */
+  workSlots?: readonly { startsAt: string }[];
 }) {
   const tag = tagOf(c);
   const step = clientChantierGauge(c.status as ChantierStatus);
-  const lines = bottomLines(c, todo);
+  const lines = bottomLines(c, todo, workSlots);
   const cover = photoUrl ?? tradePhotoUrl(tradeCode);
   const domain = tradeDomain(tradeCode) ?? c.trade_label;
   return (
@@ -198,15 +207,16 @@ export function ClientChantierCard({
             {lines.map(({ icon: Icon, lead, strong }) => (
               <View key={lead} style={styles.next}>
                 <Icon size={17} color={colors["primary-strong"]} />
+                {/* Le montant ou la date garde sa place : un long libellé se coupe avant lui
+                    (F-268, P2-39). */}
                 <Text style={styles.nextText} numberOfLines={2}>
                   {lead}
-                  {strong ? (
-                    <>
-                      {" · "}
-                      <Text style={styles.nextStrong}>{strong}</Text>
-                    </>
-                  ) : null}
                 </Text>
+                {strong ? (
+                  <Text style={[styles.nextText, styles.nextStrong]} numberOfLines={1}>
+                    {strong}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </View>
@@ -267,5 +277,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   nextText: { flex: 1, fontFamily: font.regular, fontSize: 13.5, color: colors.foreground },
-  nextStrong: { fontFamily: font.bold },
+  nextStrong: { flex: 0, flexShrink: 0, fontFamily: font.bold },
 });

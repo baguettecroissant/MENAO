@@ -141,7 +141,10 @@ export function paymentProgress(
   return { paidCents, remainingCents: Math.max(0, totalTtcCents - paidCents) };
 }
 
-export type NextIntervention = { kind: "rendez_vous" | "demarrage"; startsAt: string };
+export type NextIntervention = {
+  kind: "rendez_vous" | "demarrage" | "travaux";
+  startsAt: string;
+};
 
 /** Prochaine intervention : rendez-vous planifié, puis démarrage des travaux confirmé. */
 export function nextIntervention(c: {
@@ -156,21 +159,33 @@ export function nextIntervention(c: {
   return null;
 }
 
+/** Étapes où l'artisan vient travailler sur place : ses jours de travaux comptent (F-268). */
+const WORK_STATUSES: readonly ChantierStatus[] = [
+  "acompte_paye",
+  "planifie",
+  "en_cours",
+  "reserves_a_lever",
+];
+
 /**
  * Prochain passage à annoncer au client (carte et fiche du chantier) : la prochaine intervention
- * du stade du chantier, sinon le rendez-vous ou le démarrage à venir le plus proche, quel que soit
- * le stade (une visite peut être fixée chantier commencé). Rien pour un chantier terminé.
+ * du stade du chantier, sinon le plus proche à venir parmi le rendez-vous, le démarrage et les
+ * jours de travaux posés par l'artisan (F-268 : « sur place demain dès 8 h » plutôt qu'une visite
+ * oubliée), quel que soit le stade. Rien pour un chantier terminé.
  */
 export function upcomingIntervention(
   c: { status: ChantierStatus; appointmentAt: string | null; startAt: string | null },
   now: Date,
+  workSlots: readonly { startsAt: string }[] = [],
 ): NextIntervention | null {
   const current = nextIntervention(c);
   if (current) return current;
   if (isChantierFinished(c.status)) return null;
+  const work = WORK_STATUSES.includes(c.status) ? workSlots : [];
   const future = [
     c.appointmentAt ? { kind: "rendez_vous" as const, startsAt: c.appointmentAt } : null,
     c.startAt ? { kind: "demarrage" as const, startsAt: c.startAt } : null,
+    ...work.map((w) => ({ kind: "travaux" as const, startsAt: w.startsAt })),
   ]
     .filter((e): e is NextIntervention => e !== null && Date.parse(e.startsAt) >= now.getTime())
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));

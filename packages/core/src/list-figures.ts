@@ -98,17 +98,37 @@ export function chantierFigures(
 
 /**
  * Prochaine étape d'un chantier dans la liste : le rendez-vous ou le démarrage à venir (avec sa
- * date), le devis à envoyer une fois la visite passée, sinon ce qu'attend l'état du chantier.
+ * date), le devis à envoyer une fois la visite passée, les travaux en cours jusqu'au dernier jour
+ * prévu (F-268 : pas de « Fin des travaux à déclarer » dès la première minute d'un chantier de
+ * plusieurs jours), sinon ce qu'attend l'état du chantier.
  */
 export function chantierNext(
-  r: { status: ChantierStatus; appointment_at: string | null; start_at: string | null },
+  r: {
+    status: ChantierStatus;
+    appointment_at: string | null;
+    start_at: string | null;
+    /** Fin du dernier jour de travaux posé. */
+    works_end_at?: string | null;
+  },
   now: Date = new Date(),
-): { kind: "rdv" | "demarrage" | "devis_a_envoyer" | "etat"; at: string | null } {
+): { kind: "rdv" | "demarrage" | "devis_a_envoyer" | "travaux" | "etat"; at: string | null } {
   if (r.status === "rdv_planifie" && r.appointment_at) {
     return Date.parse(r.appointment_at) >= now.getTime()
       ? { kind: "rdv", at: r.appointment_at }
       : { kind: "devis_a_envoyer", at: null };
   }
   if (r.status === "planifie" && r.start_at) return { kind: "demarrage", at: r.start_at };
+  if (r.status === "en_cours" && worksUnderway(r.works_end_at ?? null, now)) {
+    return { kind: "travaux", at: r.works_end_at ?? null };
+  }
   return { kind: "etat", at: null };
+}
+
+/**
+ * Travaux encore prévus : on n'est pas encore au dernier jour de travaux posé (jour de Paris).
+ * Le dernier jour venu, l'artisan est invité à déclarer le chantier terminé (F-268).
+ */
+export function worksUnderway(worksEndAt: string | null, now: Date): boolean {
+  if (!worksEndAt || !Number.isFinite(Date.parse(worksEndAt))) return false;
+  return parisToday(now) < parisToday(new Date(worksEndAt));
 }

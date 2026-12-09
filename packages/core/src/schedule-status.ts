@@ -3,7 +3,27 @@
  * F-245) : acompte à la signature, paiement au démarrage, solde à la réception, chacune reçue ou
  * non d'après les paiements. Montants de l'échéancier enregistré, jamais recalculés ici.
  */
+import type { ChantierStatus } from "./chantier-state";
 import type { PaymentTrigger } from "./quote";
+
+/**
+ * Tranche exigible à cette étape du chantier (F-268) : l'acompte une fois le devis signé, le
+ * démarrage pendant les travaux jusqu'à la réception, le solde une fois les travaux réceptionnés.
+ * Pas encore reçue, elle s'affiche « à encaisser » côté artisan (mêmes étapes que la liste
+ * « À encaisser » d'Argent, app.money_open_items).
+ */
+export function trancheDue(trigger: PaymentTrigger, status: ChantierStatus): boolean {
+  switch (trigger) {
+    case "signature":
+      return status === "devis_signe";
+    case "demarrage":
+      return (
+        status === "en_cours" || status === "travaux_termines" || status === "reserves_a_lever"
+      );
+    case "reception":
+      return status === "receptionne";
+  }
+}
 
 export type ScheduleTrancheStatus = {
   trigger: PaymentTrigger;

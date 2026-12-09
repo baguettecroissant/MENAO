@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useNavigation } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import { theme } from "@/ui/theme";
 
@@ -33,6 +34,14 @@ export function RatingSlider({
   nette?: boolean;
 }) {
   const [width, setWidth] = useState(0);
+  // Pendant qu'on fait glisser le curseur, le geste « retour » de l'écran est coupé : sur iPhone,
+  // il se déclenche de n'importe où sur l'écran et ramenait en arrière (F-268, P2-53).
+  const navigation = useNavigation();
+  const holdBack = useCallback(
+    (held: boolean) => navigation.setOptions({ gestureEnabled: !held }),
+    [navigation],
+  );
+  useEffect(() => () => holdBack(false), [holdBack]);
 
   // La piste reste la cible du toucher (enfants sans événements) : locationX lui est relatif.
   function pick(event: GestureResponderEvent) {
@@ -70,6 +79,9 @@ export function RatingSlider({
         }}
         style={styles.touchArea}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onTouchStart={() => holdBack(true)}
+        onTouchEnd={() => holdBack(false)}
+        onTouchCancel={() => holdBack(false)}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}

@@ -1,7 +1,7 @@
 import { clientPendingActions, isChantierFinished, type ChantierStatus } from "@menao/core";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { FileText, HardHat } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FinishedChantierCard } from "@/components/chantier/chantier-card";
@@ -15,6 +15,7 @@ import { SlotProposals } from "@/components/slot-proposals";
 import { projectTitles } from "@/lib/chantiers";
 import { loadClientHome, type ClientHome } from "@/lib/client-home";
 import { formatDateNumeric } from "@/lib/format";
+import { useFocusData } from "@/lib/use-focus-data";
 import { Body, LinkText, Notice, ScreenSkeleton } from "@/ui";
 import { theme } from "@/ui/theme";
 import { EmptyState } from "@/components/empty-state";
@@ -31,17 +32,10 @@ const { colors, font, radius, spacing } = theme;
  */
 export function MyChantiersScreen() {
   // Mêmes données que l'accueil (F-239) : choses à faire, avis à donner, métiers, créneaux.
-  const [home, setHome] = useState<ClientHome | null | undefined>(undefined);
+  // Relues au retour sur l'onglet et à chaque changement poussé par la base (F-268, P2-42 :
+  // l'onglet restait figé jusqu'à un changement d'onglet), comme l'accueil (ADR 0459).
+  const [home, reload] = useFocusData<ClientHome | null>(loadClientHome);
   const [refreshing, setRefreshing] = useState(false);
-  const load = useCallback(async () => {
-    setHome(await loadClientHome());
-  }, []);
-  // Rechargé à chaque retour sur l'onglet (demande annulée, devis signé sur le site…).
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
 
   if (home === undefined) return <ScreenSkeleton />;
   const data = home?.mine ?? null;
@@ -85,7 +79,7 @@ export function MyChantiersScreen() {
             tintColor={colors.primary}
             onRefresh={async () => {
               setRefreshing(true);
-              await load();
+              await reload();
               setRefreshing(false);
             }}
           />
@@ -131,6 +125,7 @@ export function MyChantiersScreen() {
                   photoUrl={photoOf(c.photo_path)}
                   tradeCode={home?.tradeCodes[c.project_id] ?? null}
                   todo={todoByChantier.get(c.chantier_id) ?? null}
+                  workSlots={data?.workSlots.get(c.chantier_id)}
                 />
               ))
             )}

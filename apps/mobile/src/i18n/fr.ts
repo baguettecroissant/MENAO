@@ -1324,6 +1324,7 @@ export const fr = {
     next: {
       rendez_vous: "Rendez-vous",
       demarrage: "Démarrage",
+      travaux: "Travaux",
     },
     when: (day: string, time: string) => `${day} · ${time}`,
     error: "Impossible d'afficher votre accueil pour le moment. Tirez vers le bas pour réessayer.",
@@ -2112,11 +2113,15 @@ export const fr = {
       artisanLocked:
         "Vous pourrez ajouter des photos et des messages sur ce chantier une fois celui-ci en cours.",
       photosTitle: "Photos du chantier",
+      // Moment d'une entrée du fil, hors aujourd'hui (F-268) : « Hier à 14:05 ».
+      dayAt: (day: string, time: string) => `${day} à ${time}`,
     },
     next: {
       title: "Prochaine intervention",
       appointmentOn: (day: string, time: string) => `Rendez-vous le ${day} à ${time}`,
       startOn: (day: string, time: string) => `Démarrage le ${day} à ${time}`,
+      // Prochain jour de travaux posé par l'artisan (F-268).
+      workOn: (day: string, time: string) => `Travaux le ${day} à ${time}`,
       // « Ajouter à mon calendrier » (maquette) : mêmes choix que le site.
       addToCalendar: "Ajouter à mon calendrier",
       google: "Ajouter à Google Agenda",
@@ -2170,6 +2175,9 @@ export const fr = {
       pvDocument: "PV de réception",
       liftSignaled: (artisan: string, date: string) =>
         `${artisan} a signalé la levée des réserves le ${date} : vérifiez les reprises, puis confirmez.`,
+      // Photos de la réception (F-268).
+      reservePhotos: "Photos des réserves",
+      liftPhotos: "Photos des reprises",
       confirmLift: "Confirmer la levée des réserves",
       perfectTitle: "Le chantier est-il parfait ?",
       perfectText: (balance: string) =>
@@ -2362,6 +2370,11 @@ export const fr = {
     reservesHelp: (artisan: string) =>
       `Décrivez ici les points que ${artisan} doit corriger pour finaliser votre projet. Ces réserves seront inscrites sur votre PV de réception et ${artisan} en sera immédiatement informé.`,
     reservesLabel: "Vos réserves",
+    // Photos des réserves (F-268) : jointes au chantier, visibles de l'artisan.
+    reservePhotos: "Ajouter des photos des réserves",
+    reservePhotosHint: "Facultatif : 10 photos à la fois au plus, visibles de l'artisan.",
+    reservePhotosAdded: (n: number) =>
+      n <= 1 ? "Photo des réserves ajoutée." : `${n} photos des réserves ajoutées.`,
     reservesPlaceholder:
       "Ex. : peinture à retoucher sur la plinthe, prise de courant mal fixée, nettoyage de fin de chantier à compléter…",
     continue: "Continuer",
@@ -2623,6 +2636,10 @@ export const fr = {
     reportCancel: "Annuler",
     reportSent: "Signalement envoyé à l'équipe MENAO. Merci.",
     attach: "Joindre une photo",
+    // Pièce jointe en attente dans le champ, partie avec le texte (F-268, P2-10).
+    attached: "Photo jointe, envoyée avec votre message",
+    attachedPdf: (name: string) => `${name}, envoyé avec votre message`,
+    removeAttachment: "Retirer la pièce jointe",
     uploading: "Envoi de la pièce jointe…",
     // Message affiché tout de suite, avant la réponse du serveur (ADR 0195).
     sending: "Envoi…",
@@ -3394,6 +3411,18 @@ export const fr = {
     liftSubmit: "Signaler la levée",
     liftSignaled: (client: string, date: string) =>
       `Levée signalée le ${date} : en attente de la confirmation de ${client}.`,
+    // Levée déjà signalée (F-268, P2-47) : plus de grand bouton, une relance par message.
+    liftRemind: (client: string) => `Relancer ${client}`,
+    // Photos de la réception (F-268).
+    reservePhotos: "Photos des réserves",
+    liftPhotos: "Photos des reprises",
+    addLiftPhotos: "Ajouter des photos des reprises",
+    liftPhotosAdded: (n: number) =>
+      n <= 1 ? "Photo des reprises ajoutée." : `${n} photos des reprises ajoutées.`,
+    // Travaux encore prévus (F-268, P2-37) : la fin se déclare le dernier jour de travaux.
+    worksTitle: (day: string) => `Travaux en cours jusqu'au ${day}`,
+    worksText: "Le dernier jour de travaux, déclarez le chantier terminé.",
+    finishEarly: "Travaux finis plus tôt ? Déclarer le chantier terminé",
     closed: (date: string, amount: string) =>
       `Chantier clôturé le ${date} : solde de ${amount} reçu, facture de solde émise.`,
     reviewPending: (client: string) =>
@@ -4813,6 +4842,8 @@ export const fr = {
       title: "Échéancier",
       tranches: { signature: "Acompte", demarrage: "Démarrage", reception: "Solde" },
       received: "reçu",
+      // Tranche exigible pas encore payée (F-268) : le démarrage une fois les travaux commencés.
+      due: "à encaisser",
       when: { signature: "à la signature", demarrage: "au démarrage", reception: "à la réception" },
       detail: (percent: number, state: string) => `${percent} % · ${state}`,
       spoken: (name: string, amount: string, percent: number, state: string) =>
@@ -4904,6 +4935,8 @@ export const fr = {
       `Avancement : ${label}, étape ${n} sur ${total}`,
     // Visite passée, devis pas encore envoyé (chantierNext).
     quoteToSend: "Devis à envoyer",
+    // Travaux encore prévus : « Fin des travaux à déclarer » attend le dernier jour (F-268).
+    worksUntil: (day: string) => `Travaux jusqu'au ${day}`,
     stepsDone: "Terminé",
     stepsDoneSpoken: "Avancement : toutes les étapes franchies",
     // Prochaine étape quand il n'y a pas de date de rendez-vous ou de démarrage.

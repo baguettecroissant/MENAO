@@ -1,7 +1,8 @@
 "use client";
 
-import { ARTISAN_CANCEL_REASONS } from "@menao/core";
+import { ARTISAN_CANCEL_REASONS, START_CHECK_MINUTES } from "@menao/core";
 import { Calendar, Camera, Clock, Lock, NotebookPen, Plus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useActionState, useCallback, useState, type MouseEvent } from "react";
 import { SlotWarnings } from "@/components/agenda/slot-warnings";
 import { Drawer } from "@/components/drawer";
@@ -19,6 +20,7 @@ import {
   saveAppointmentNotes,
   signalReservesLifted,
 } from "@/lib/artisan/chantier-actions";
+import { ficheKey } from "@/lib/artisan/fiche-queries";
 import { initialFormState } from "@/lib/auth/form";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -292,7 +294,14 @@ export function ChantierStartPanel({
         </div>
         {dateError && <FieldError id="start-date-error">{dateError}</FieldError>}
         {timeError && <FieldError id="start-time-error">{timeError}</FieldError>}
-        {agenda && <SlotWarnings date={startDate} time={startTime} agenda={agenda} />}
+        {agenda && (
+          <SlotWarnings
+            date={startDate}
+            time={startTime}
+            agenda={agenda}
+            durationMinutes={START_CHECK_MINUTES}
+          />
+        )}
         {hint && (
           <p className="rounded-input bg-background px-3.5 py-2.5 text-sm text-label">{hint}</p>
         )}
@@ -319,6 +328,12 @@ export function EditChantierStartButton({
   agenda?: AppointmentAgenda;
 }) {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  // Nouvelle date enregistrée : la fiche est relue aussitôt, sans recharger la page (F-268, P2-32).
+  const saved = useCallback(() => {
+    setOpen(false);
+    void queryClient.invalidateQueries({ queryKey: ficheKey("chantier", chantierId) });
+  }, [queryClient, chantierId]);
   const close = useCallback(() => setOpen(false), []);
   return (
     <>
@@ -338,8 +353,9 @@ export function EditChantierStartButton({
           defaultTime={time}
           dateLabel={tf.startDate}
           timeLabel={tf.startTime}
-          onSuccess={close}
+          onSuccess={saved}
           agenda={agenda}
+          warningMinutes={START_CHECK_MINUTES}
         />
       </Drawer>
     </>

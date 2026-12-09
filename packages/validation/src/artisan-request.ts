@@ -79,7 +79,7 @@ export const artisanChantierDetailSchema = requestDetailSchema.extend({
   appointment: z
     .object({
       starts_at: z.string(),
-      status: z.enum(["planifie", "annule"]),
+      status: z.enum(["planifie", "annule", "effectue"]),
       notes: z.string().nullable(),
     })
     .nullable(),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { remainingTranches, scheduleStatus } from "../src";
+import { remainingTranches, scheduleStatus, trancheDue } from "../src";
 
 describe("échéancier avec l'état des tranches (lot 101)", () => {
   const schedule = [
@@ -61,5 +61,20 @@ describe("remainingTranches (F-262)", () => {
       ),
     ).toEqual([]);
     expect(remainingTranches([], 388124, 0)).toEqual([]);
+  });
+});
+
+describe("tranche à encaisser selon l'étape (F-268)", () => {
+  it("le démarrage est dû dès les travaux commencés, jusqu'à la réception", () => {
+    expect(trancheDue("demarrage", "planifie")).toBe(false);
+    expect(trancheDue("demarrage", "en_cours")).toBe(true);
+    expect(trancheDue("demarrage", "reserves_a_lever")).toBe(true);
+    expect(trancheDue("demarrage", "receptionne")).toBe(false);
+  });
+  it("l'acompte à la signature, le solde à la réception", () => {
+    expect(trancheDue("signature", "devis_signe")).toBe(true);
+    expect(trancheDue("signature", "en_cours")).toBe(false);
+    expect(trancheDue("reception", "receptionne")).toBe(true);
+    expect(trancheDue("reception", "travaux_termines")).toBe(false);
   });
 });

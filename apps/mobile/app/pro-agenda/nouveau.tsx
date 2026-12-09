@@ -294,10 +294,10 @@ function AgendaEditorScreen() {
         <DateTimeFields date={date} minDate={today} dateLabel={te.date} onDate={setDate} />
         <View style={styles.times}>
           <View style={styles.flex}>
-            <TimeField label={te.start} time={start} onTime={setStart} />
+            <TimeField label={te.start} time={start} onTime={setStart} compact />
           </View>
           <View style={styles.flex}>
-            <TimeField label={te.end} time={end} onTime={setEnd} />
+            <TimeField label={te.end} time={end} onTime={setEnd} compact />
           </View>
         </View>
         <View style={styles.durations}>

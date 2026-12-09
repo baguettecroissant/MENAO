@@ -85,22 +85,29 @@ export type JournalDay = {
 
 const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
 
+/** Écart au-delà duquel deux ajouts du même jour forment deux moments du fil (F-268). */
+export const JOURNAL_MOMENT_GAP_MINUTES = 45;
+
 /**
- * Fil chronologique du suivi (refonte « Nette », ADR 0246) : les entrées regroupées par jour, à
- * l'heure de Paris, les jours les plus récents d'abord. Les photos sans fichier et les messages
- * vides sont ignorés, comme dans `journalSummary`.
+ * Fil chronologique du suivi (refonte « Nette », ADR 0246) : les entrées regroupées par moment
+ * (même jour à l'heure de Paris, moins de 45 minutes entre deux ajouts), les plus récents
+ * d'abord : des photos du matin et de l'après-midi ne partagent plus la même heure (F-268). Les
+ * photos sans fichier et les messages vides sont ignorés, comme dans `journalSummary`.
  */
 export function journalTimeline(updates: readonly ChantierUpdate[]): JournalDay[] {
   const at = (iso: string) => new Date(iso).getTime();
   const sorted = [...updates].sort((a, b) => at(b.createdAt) - at(a.createdAt));
   const days: JournalDay[] = [];
+  let previousAt: number | null = null;
   for (const u of sorted) {
     const isPhoto = u.kind === "photo" && u.storagePath;
     const isMessage = u.kind === "message" && u.message;
     if (!isPhoto && !isMessage) continue;
     const day = parisDay.format(new Date(u.createdAt));
     let entry = days.at(-1);
-    if (!entry || entry.day !== day) {
+    const gap = previousAt === null ? 0 : previousAt - at(u.createdAt);
+    previousAt = at(u.createdAt);
+    if (!entry || entry.day !== day || gap > JOURNAL_MOMENT_GAP_MINUTES * 60_000) {
       entry = { day, lastAt: u.createdAt, messages: [], photos: [] };
       days.push(entry);
     }

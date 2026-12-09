@@ -424,7 +424,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(page.getByRole("link", { name: /Payer l'acompte/ })).toHaveCount(0);
   // Côté artisan, la fiche devient la vue du chantier : acompte reçu, échéancier du dossier.
   await proPage.goto(`${chantierUrl}?onglet=dossier`);
-  await expect(proPage.getByText("Acompte reçu")).toBeVisible();
+  // L'étape porte aussi ce nom depuis F-268 (« Étape 3 sur 6 · Acompte reçu ») : deux mentions.
+  await expect(proPage.getByText("Acompte reçu").first()).toBeVisible();
   await expect(
     proPage.getByRole("region", { name: "Échéancier de paiement" }).getByText(/27,55\s€/),
   ).toBeVisible();
@@ -452,7 +453,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await proPage.goto(chantierUrl);
   // Lot 102 (ADR 0444) : l'étape du chantier suffit, la carte « prochaine étape » demande la date.
   await expect(proPage.getByText("Confirmez la date de démarrage des travaux.")).toBeVisible();
-  await expect(proPage.getByText("Acompte reçu")).toBeVisible();
+  await expect(proPage.getByText("Acompte reçu").first()).toBeVisible();
   const lockedJournal = proPage.getByRole("region", { name: "Suivi du chantier" });
   await expect(
     lockedJournal.getByText(
