@@ -8,9 +8,9 @@ import {
   type TeamRole,
 } from "@menao/core";
 import { teamInviteSchema } from "@menao/validation";
-import { Ellipsis, Mail } from "lucide-react-native";
-import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Check, Ellipsis, Mail } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { Avatar } from "@/components/avatar";
 import { BottomSheet } from "@/components/bottom-sheet";
@@ -27,7 +27,17 @@ import {
 import { ChoiceCards, FieldPair, ProgressBar, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
-import { inviteTeamMember, loadTeam, removeTeamMember, updateTeamMember } from "@/lib/team";
+import { useProfileSummary } from "@/lib/profile-summary";
+import {
+  inviteTeamMember,
+  loadMemberChantiers,
+  loadTeam,
+  removeTeamMember,
+  resendTeamInvite,
+  saveMemberChantiers,
+  updateTeamMember,
+  type MemberChantier,
+} from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -75,6 +85,8 @@ export default function TeamScreen() {
 }
 
 function TeamContent({ team, onChange }: { team: Team; onChange: () => Promise<void> }) {
+  // Le patron avec son nom et sa photo, comme les membres (F-267).
+  const me = useProfileSummary();
   return (
     <>
       <FicheCard gap={3}>
@@ -87,10 +99,12 @@ function TeamContent({ team, onChange }: { team: Team; onChange: () => Promise<v
       <GroupTitle title={t.membersTitle} count={team.members.length + 1} />
       <ListGroup>
         <View style={styles.row}>
-          <Avatar url={null} name={t.you} size={44} />
+          <Avatar url={me?.avatarUrl ?? null} name={me?.name ?? t.you} size={44} initials />
           <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>{t.you}</Text>
-            <Text style={styles.rowMeta}>{t.youPatron}</Text>
+            <Text style={styles.rowTitle} numberOfLines={1}>
+              {me?.name ?? t.you}
+            </Text>
+            <Text style={styles.rowMeta}>{me?.name ? t.patronYou : t.youPatron}</Text>
             <FicheTag text={t.states.actif} tone="success" dot />
           </View>
         </View>
@@ -115,8 +129,19 @@ function TeamContent({ team, onChange }: { team: Team; onChange: () => Promise<v
 function MemberRow({ member, onChange }: { member: TeamMember; onChange: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [chantiersOpen, setChantiersOpen] = useState(false);
   const name = teamMemberName(member);
   const suspended = member.state === "suspendu_places" || member.state === "suspendu_patron";
+
+  // Invitation pas encore acceptée : nouvel e-mail (F-267).
+  async function resend() {
+    setBusy(true);
+    const status = await resendTeamInvite(member.userId);
+    setBusy(false);
+    if (status !== "ok") return toast.error(errorText(status));
+    toast.success(t.actions.resent);
+    setOpen(false);
+  }
 
   async function change(update: { role: TeamRole } | { active: boolean }) {
     setBusy(true);
@@ -181,6 +206,26 @@ function MemberRow({ member, onChange }: { member: TeamMember; onChange: () => P
         closeLabel={t.actions.cancel}
       >
         <View style={styles.sheet}>
+          {member.state === "en_attente" && (
+            <FicheButton
+              label={t.actions.resend}
+              icon={Mail}
+              variant="secondary"
+              disabled={busy}
+              onPress={() => void resend()}
+            />
+          )}
+          {!suspended && (
+            <FicheButton
+              label={t.chantiers.open}
+              variant="secondary"
+              disabled={busy}
+              onPress={() => {
+                setOpen(false);
+                setChantiersOpen(true);
+              }}
+            />
+          )}
           <ChoiceCards
             label={t.changeRole}
             value={member.role}
@@ -206,7 +251,98 @@ function MemberRow({ member, onChange }: { member: TeamMember; onChange: () => P
           </Pressable>
         </View>
       </BottomSheet>
+      {chantiersOpen && (
+        <MemberChantiersSheet
+          userId={member.userId}
+          name={name}
+          onClose={() => setChantiersOpen(false)}
+        />
+      )}
     </View>
+  );
+}
+
+/**
+ * Chantiers d'un membre, cochés depuis sa ligne (F-267) : plus besoin d'ouvrir le Suivi de chaque
+ * chantier. La base attribue, retire et prévient le membre.
+ */
+function MemberChantiersSheet({
+  userId,
+  name,
+  onClose,
+}: {
+  userId: string;
+  name: string;
+  onClose: () => void;
+}) {
+  const [chantiers, setChantiers] = useState<MemberChantier[] | null | undefined>(undefined);
+  useEffect(() => {
+    let active = true;
+    void loadMemberChantiers(userId).then((list) => active && setChantiers(list));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const [saving, setSaving] = useState(false);
+  const selected = picked ?? new Set((chantiers ?? []).filter((c) => c.assigned).map((c) => c.id));
+
+  function toggle(c: MemberChantier) {
+    const next = new Set(selected);
+    if (next.has(c.id)) next.delete(c.id);
+    else next.add(c.id);
+    setPicked(next);
+  }
+
+  async function save() {
+    setSaving(true);
+    const error = await saveMemberChantiers(userId, [...selected]);
+    setSaving(false);
+    if (error !== null) return toast.error(error || errorText("unavailable"));
+    toast.success(t.chantiers.saved);
+    onClose();
+  }
+
+  return (
+    <BottomSheet
+      visible
+      onClose={onClose}
+      title={t.chantiers.title(name)}
+      closeLabel={t.actions.cancel}
+    >
+      <View style={styles.sheet}>
+        {chantiers === undefined ? (
+          <Text style={styles.muted}>{t.chantiers.loading}</Text>
+        ) : chantiers === null ? (
+          <Notice tone="error">{t.chantiers.error}</Notice>
+        ) : chantiers.length === 0 ? (
+          <Text style={styles.muted}>{t.chantiers.empty}</Text>
+        ) : (
+          <>
+            {chantiers.map((c) => {
+              const on = selected.has(c.id);
+              return (
+                <Pressable
+                  key={c.id}
+                  role="checkbox"
+                  aria-checked={on}
+                  onPress={() => toggle(c)}
+                  style={({ pressed }) => [styles.check, pressed && styles.pressed]}
+                >
+                  <View style={[styles.box, on && styles.boxOn]}>
+                    {on ? <Check size={14} color={colors["primary-foreground"]} /> : null}
+                  </View>
+                  <Text style={styles.checkText}>
+                    {[c.title, c.city].filter(Boolean).join(" · ")}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <FicheButton label={t.chantiers.save} loading={saving} onPress={() => void save()} />
+          </>
+        )}
+      </View>
+    </BottomSheet>
   );
 }
 
@@ -238,6 +374,8 @@ function InviteForm({ onChange }: { onChange: () => Promise<void> }) {
     setFirstName("");
     setLastName("");
     setEmail("");
+    // Invitation suivante : rôle par défaut, rien de présélectionné d'avant (F-267).
+    setRole("ouvrier");
     await onChange();
   }
 
@@ -271,6 +409,9 @@ function InviteForm({ onChange }: { onChange: () => Promise<void> }) {
         autoComplete="off"
         autoCorrect={false}
         error={errors.email}
+        // « Envoyer » du clavier : l'invitation part sans fermer le clavier d'abord (F-267).
+        returnKeyType="send"
+        onSubmitEditing={() => void send()}
       />
       <ChoiceCards label={t.invite.role} value={role} onChange={setRole} options={roleOptions} />
       <FicheButton
@@ -278,7 +419,10 @@ function InviteForm({ onChange }: { onChange: () => Promise<void> }) {
         icon={Mail}
         tall
         loading={sending}
-        onPress={() => void send()}
+        onPress={() => {
+          Keyboard.dismiss();
+          void send();
+        }}
       />
     </>
   );
@@ -325,4 +469,21 @@ const styles = StyleSheet.create({
   removeText: { fontFamily: font.semibold, fontSize: 15, color: colors.danger },
   pressed: { opacity: 0.7 },
   half: { flex: 1, minWidth: 0 },
+  check: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    minHeight: theme.touchTarget,
+  },
+  box: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors["border-strong"],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  checkText: { flex: 1, fontFamily: font.medium, fontSize: 15, color: colors.foreground },
 });

@@ -1,6 +1,7 @@
 import {
   ACCOUNTANT_PERIODS,
   accountantPeriodRange,
+  accountantPreviousSend,
   accountantRangeLabel,
   nextAccountantSendLabel,
   parisToday,
@@ -9,7 +10,7 @@ import {
 import { accountantSettingsSchema } from "@menao/validation";
 import { CircleAlert, CircleCheck, Send } from "lucide-react-native";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { GroupTitle, ListGroup } from "@/components/list-kit";
 import {
@@ -87,7 +88,10 @@ function AccountantContent({
   const today = parisToday();
   const saved = settings !== null;
   const savedPeriod: AccountantPeriod = settings?.period ?? "mensuel";
-  const lastPeriod = accountantPeriodRange(savedPeriod, today).label;
+  const sendRange = accountantPeriodRange(savedPeriod, today);
+  const lastPeriod = sendRange.label;
+  // Période déjà envoyée (F-267) : avertissement avant un doublon chez le comptable.
+  const alreadySent = accountantPreviousSend(exports, sendRange);
 
   // Chiffres d'après ce qui est déjà enregistré : rien d'inventé avant le premier réglage.
   const latest = exports[0];
@@ -139,11 +143,21 @@ function AccountantContent({
     await onChange();
   }
 
-  async function send() {
+  function confirmResend(at: string, recipient: string) {
+    Alert.alert(t.resend.title, t.resend.text(lastPeriod, formatDay(at), recipient), [
+      { text: t.resend.cancel, style: "cancel" },
+      { text: t.resend.confirm, onPress: () => void send(true) },
+    ]);
+  }
+
+  async function send(confirm = false) {
+    if (!confirm && alreadySent)
+      return confirmResend(alreadySent.created_at, alreadySent.recipient);
     setResult(null);
     setSending(true);
-    const outcome = await sendAccountantExportNow();
+    const outcome = await sendAccountantExportNow(confirm);
     setSending(false);
+    if (outcome.status === "already_sent") return confirmResend(outcome.sentAt, outcome.recipient);
     setResult(outcome);
     await onChange();
   }
@@ -196,7 +210,7 @@ function AccountantContent({
             <Text style={styles.lead}>{t.sendLead(lastPeriod, settings.email)}</Text>
             {result?.status === "envoye" ? (
               <Notice tone="success">{t.sent(result.period)}</Notice>
-            ) : result ? (
+            ) : result && result.status !== "already_sent" ? (
               <Notice tone="error">{t.sendErrors[result.status]}</Notice>
             ) : null}
             <FicheButton

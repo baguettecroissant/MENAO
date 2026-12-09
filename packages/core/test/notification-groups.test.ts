@@ -41,6 +41,21 @@ describe("notifications vers la même page (lot 107)", () => {
       ["1", 2, true],
       ["2", 1, false],
     ]);
+    expect(rows[0]?.items.map((i) => i.id)).toEqual(["1", "3"]);
+  });
+
+  it("deux types sur la même page : deux lignes, chacune sous son titre (F-267)", () => {
+    const rows = collapseSameLink([
+      { id: "1", kind: "avis_reponse", href: "/mon-espace/chantiers/c1", unread: true },
+      { id: "2", kind: "paiement_recu", href: "/mon-espace/chantiers/c1", unread: true },
+      { id: "3", kind: "paiement_recu", href: "/mon-espace/chantiers/c1", unread: false },
+      { id: "4", kind: "devis_recu", href: "/mon-espace/chantiers/c1", unread: false },
+    ]);
+    expect(rows.map((r) => [r.id, r.kind, r.count])).toEqual([
+      ["1", "avis_reponse", 1],
+      ["2", "paiement_recu", 2],
+      ["4", "devis_recu", 1],
+    ]);
   });
 
   it("ne touche pas à la liste d'origine", () => {

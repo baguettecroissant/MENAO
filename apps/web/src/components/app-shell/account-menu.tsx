@@ -35,6 +35,11 @@ export function AccountMenu({
   const [openFor, setOpenFor] = useState<string | null>(null);
   const open = openFor === pathname;
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ") || t.account;
+  // Membre d'une équipe (F-267) : sa place (« Chef d'équipe », « Ouvrier »), pas « Artisan ».
+  const roleLabel =
+    account.teamPosition === "chef" || account.teamPosition === "ouvrier"
+      ? fr.pro.team.roles[account.teamPosition]
+      : fr.roles[account.role];
   const sidebar = variant === "sidebar";
 
   useEffect(() => {
@@ -83,7 +88,7 @@ export function AccountMenu({
         {sidebar && !collapsed && (
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-medium">{name}</span>
-            <span className="truncate text-xs text-muted-foreground">{fr.roles[account.role]}</span>
+            <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>
           </span>
         )}
         {sidebar ? (
@@ -107,7 +112,7 @@ export function AccountMenu({
               {avatar("size-9")}
               <div className="min-w-0">
                 <p className="truncate font-medium">{name}</p>
-                <p className="text-xs text-muted-foreground">{fr.roles[account.role]}</p>
+                <p className="text-xs text-muted-foreground">{roleLabel}</p>
               </div>
             </div>
           )}

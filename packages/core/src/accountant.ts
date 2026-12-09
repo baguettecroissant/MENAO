@@ -121,3 +121,20 @@ export function nextAccountantSendLabel(period: AccountantPeriod, today: string)
   const [y, m] = parts(nextAccountantSend(period, today));
   return `1er ${MONTHS[m - 1]} ${y}`;
 }
+
+/**
+ * Envoi déjà fait pour la même période (F-267) : le plus récent export envoyé dont les dates
+ * sont celles de `range`, sinon null. Avant un second envoi à la main, l'artisan est prévenu, pour
+ * que le comptable ne reçoive pas deux fois les mêmes pièces sans le savoir.
+ */
+export function accountantPreviousSend<
+  T extends { status: string; period_start: string; period_end: string; created_at: string },
+>(exports: readonly T[], range: Pick<AccountantRange, "start" | "end">): T | null {
+  let found: T | null = null;
+  for (const row of exports) {
+    if (row.status !== "envoye") continue;
+    if (row.period_start !== range.start || row.period_end !== range.end) continue;
+    if (!found || row.created_at > found.created_at) found = row;
+  }
+  return found;
+}

@@ -20,7 +20,13 @@ import { PageLoading } from "@/components/page-loading";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { formatDay, formatDayTime, formatDayTimeInline, formatTimeAgo } from "@/lib/format";
+import {
+  formatDay,
+  formatDayTime,
+  formatDayTimeInline,
+  formatPhone,
+  formatTimeAgo,
+} from "@/lib/format";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -201,6 +207,10 @@ export function ChantierScreen({ params }: ScreenProps) {
   // Le support consulte sans agir ni voir l'argent (ADR 0286).
   const { chantier: ch, client, quotes, payments, invoices, receptions, tickets, readOnly } = data;
   const artisan = ch.artisan ?? "—";
+  // Litige encore ouvert (F-267) : signalé en tête, même sur un chantier clôturé.
+  const openDispute = tickets.find(
+    (ticket) => ticket.type === "litige" && ticket.status !== "resolu",
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -219,6 +229,11 @@ export function ChantierScreen({ params }: ScreenProps) {
           <StatusBadge tone={TONES[chantierStage(ch.status)]}>
             {fr.pro.chantiers.status[ch.status]}
           </StatusBadge>
+          {openDispute && ch.status !== "en_litige" && (
+            <Link href={`/admin/tickets/${openDispute.id}` as Route}>
+              <StatusBadge tone="danger">{c.openDispute}</StatusBadge>
+            </Link>
+          )}
         </div>
         <p className="text-sm text-muted-foreground">
           {[
@@ -400,7 +415,17 @@ export function ChantierScreen({ params }: ScreenProps) {
                     </a>
                   ) : null,
                 },
-                { label: t.phone, value: client.phone },
+                {
+                  label: t.phone,
+                  value: client.phone ? (
+                    <a
+                      href={`tel:${client.phone}`}
+                      className="text-primary underline-offset-2 hover:underline"
+                    >
+                      {formatPhone(client.phone)}
+                    </a>
+                  ) : null,
+                },
               ]}
             />
             {/* Lien croisé vers son compte (ADR 0285). */}

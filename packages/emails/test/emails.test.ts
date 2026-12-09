@@ -655,6 +655,20 @@ describe("contenu des notifications (F-41)", () => {
     expect(none.paragraphs.join(" ")).not.toContain("répond en général");
   });
 
+  it("demande envoyée : « Suivre ma demande » ouvre la demande (F-267)", () => {
+    const sent = notificationContent(
+      "demande_envoyee",
+      { titre: "Fuite", nb: 1, project_id: "33333333-3333-4333-8333-333333333333" },
+      ctx,
+    );
+    expect(sent.cta?.url).toBe(
+      "https://menao.example/recherche/33333333-3333-4333-8333-333333333333/artisans",
+    );
+    expect(notificationContent("demande_envoyee", { nb: 1 }, ctx).cta?.url).toBe(
+      "https://menao.example/mon-espace",
+    );
+  });
+
   it("relances de l'inscription : étapes manquantes listées, sans Kbis exigé (ADR 0219)", () => {
     const withSteps = notificationContent(
       "inscription_relance",
@@ -832,7 +846,7 @@ describe("contenu des notifications (F-41)", () => {
     const quoteId = "33333333-3333-4333-8333-333333333333";
     const projectId = "44444444-4444-4444-8444-444444444444";
 
-    it("demande envoyée : nombre d'artisans, délai de réponse, lien vers l'espace", () => {
+    it("demande envoyée : nombre d'artisans, délai de réponse, lien vers la demande", () => {
       const c = notificationContent(
         "demande_envoyee",
         { project_id: projectId, titre: "Refaire la salle de bain", nb: 3 },
@@ -843,7 +857,9 @@ describe("contenu des notifications (F-41)", () => {
         `Votre demande pour ${quoted("Refaire la salle de bain")} a bien été envoyée à 3 artisans vérifiés.`,
       );
       expect(c.paragraphs[2]).toContain("72 heures");
-      expect(c.cta.url).toBe("https://menao.example/mon-espace");
+      expect(c.cta.url).toBe(
+        "https://menao.example/recherche/44444444-4444-4444-8444-444444444444/artisans",
+      );
       expect(notificationContent("demande_envoyee", { nb: 1 }, ctx).subject).toBe(
         "Votre demande a été envoyée à 1 artisan",
       );

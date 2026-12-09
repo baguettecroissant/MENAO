@@ -143,7 +143,7 @@ select lives_ok(format('select public.admin_close_dispute(%L, %L, %L)', current_
   'Nouveau rendez-vous convenu avec l''artisan.'), 'litige clos : reprise du chantier');
 reset role;
 select results_eq(
-  $$ select c.status::text, t.status::text, (select action from public.audit_logs where target_id = t.id)
+  $$ select c.status::text, t.status::text, (select action from public.audit_logs where target_id = t.id and action = 'litige.clos')
      from public.tickets t join public.chantiers c on c.id = t.chantier_id
      where t.id = current_setting('test.ticket')::uuid $$,
   $$ values ('rdv_planifie'::text, 'resolu'::text, 'litige.clos'::text) $$,

@@ -58,14 +58,19 @@ export async function saveAccountantSettings(settings: AccountantSettings): Prom
 
 export type AccountantSendResult =
   | { status: "envoye"; period: string }
+  | { status: "already_sent"; period: string; sentAt: string; recipient: string }
   | { status: "echec" | "no_settings" | "rate_limited" | "unavailable" };
 
-/** « Envoyer maintenant » : dernière période complète, par l'Edge Function accountant-export. */
-export async function sendAccountantExportNow(): Promise<AccountantSendResult> {
-  const { data, error } = await supabase.functions.invoke<{ status: string; period?: string }>(
-    "accountant-export",
-    { body: { mode: "manuel" } },
-  );
+type SendPayload = { status: string; period?: string; sentAt?: string; recipient?: string };
+
+/**
+ * « Envoyer maintenant » : dernière période complète, par l'Edge Function accountant-export. Une
+ * période déjà envoyée ne repart qu'avec `confirm` (F-267), après l'avertissement.
+ */
+export async function sendAccountantExportNow(confirm = false): Promise<AccountantSendResult> {
+  const { data, error } = await supabase.functions.invoke<SendPayload>("accountant-export", {
+    body: { mode: "manuel", confirm },
+  });
   let payload = data;
   if (error instanceof FunctionsHttpError) {
     payload = (await error.context.json().catch(() => null)) as typeof data;
@@ -74,6 +79,14 @@ export async function sendAccountantExportNow(): Promise<AccountantSendResult> {
   }
   if (payload?.status === "envoye" && payload.period) {
     return { status: "envoye", period: payload.period };
+  }
+  if (payload?.status === "already_sent" && payload.period && payload.sentAt) {
+    return {
+      status: "already_sent",
+      period: payload.period,
+      sentAt: payload.sentAt,
+      recipient: payload.recipient ?? "",
+    };
   }
   const status = payload?.status;
   return {

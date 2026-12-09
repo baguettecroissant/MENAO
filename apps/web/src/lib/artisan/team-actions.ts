@@ -1,6 +1,6 @@
 "use server";
 
-import { isTeamRole } from "@menao/core";
+import { isTeamRole, parseMemberChantiers, type MemberChantier } from "@menao/core";
 import { teamInviteSchema } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
@@ -67,6 +67,13 @@ export async function updateTeamMember(_prev: FormState, formData: FormData): Pr
     return { success: t.actions.removed(name) };
   }
 
+  // Invitation pas encore acceptée : nouvel e-mail pour choisir le mot de passe (F-267).
+  if (intent === "resend") {
+    const status = await invokeTeam({ action: "resend", userId });
+    if (status !== "ok") return { error: t.errors[status] ?? t.errors.unavailable };
+    return { success: t.actions.resent };
+  }
+
   const supabase = await createClient();
   const role = text(formData, "role");
   const { error } =
@@ -89,6 +96,42 @@ export async function updateTeamMember(_prev: FormState, formData: FormData): Pr
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Chantiers ouverts de l'entreprise, cochés quand le membre y travaille (F-267) : l'attribution
+ * depuis la ligne du membre dans « Mon équipe ». Null : liste indisponible.
+ */
+export async function loadMemberChantiers(userId: string): Promise<MemberChantier[] | null> {
+  if (!UUID.test(userId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("team_member_chantiers", { p_user_id: userId });
+  return error ? null : parseMemberChantiers(data);
+}
+
+/** Chantiers cochés pour un membre : la base attribue, retire et prévient le membre. */
+export async function saveMemberChantiers(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const userId = text(formData, "userId") ?? "";
+  const chantierIds = formData
+    .getAll("chantierIds")
+    .map(String)
+    .filter((id) => UUID.test(id));
+  if (!UUID.test(userId)) return { error: t.errors.invalid };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_team_member_chantiers", {
+    p_user_id: userId,
+    p_chantier_ids: chantierIds,
+  });
+  if (error) {
+    return {
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+    };
+  }
+  revalidatePath(PATH);
+  return { success: t.chantiers.saved };
+}
 
 /**
  * Équipe d'un chantier choisie par le patron ou le chef d'équipe (ADR 0241) : les membres cochés

@@ -26,3 +26,14 @@ export const MAX_TICKET_PHOTOS = 20;
 export function reportSuspendsChantier(status: ChantierStatus): boolean {
   return (ACTIVE_CHANTIER_STATUSES as readonly ChantierStatus[]).includes(status);
 }
+
+/**
+ * Réponse type de l'équipe (ADR 0159) adressée au déclarant par son prénom (F-267) : « Bonjour, »
+ * en tête devient « Bonjour Nolwenn, ». Sans prénom connu (message de la page Contact), le texte
+ * reste tel quel.
+ */
+export function greetByFirstName(body: string, firstName: string | null | undefined): string {
+  const name = firstName?.trim();
+  if (!name) return body;
+  return body.replace(/^Bonjour,/, `Bonjour ${name},`);
+}

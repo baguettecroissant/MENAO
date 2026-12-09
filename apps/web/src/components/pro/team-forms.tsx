@@ -1,11 +1,16 @@
 "use client";
 
-import { TEAM_ROLES, type TeamRole } from "@menao/core";
-import { useActionState, useState } from "react";
+import { TEAM_ROLES, type MemberChantier, type TeamRole } from "@menao/core";
+import { useActionState, useEffect, useState } from "react";
 import { Alert, Button, Field, Select, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
-import { inviteTeamMember, updateTeamMember } from "@/lib/artisan/team-actions";
+import {
+  inviteTeamMember,
+  loadMemberChantiers,
+  saveMemberChantiers,
+  updateTeamMember,
+} from "@/lib/artisan/team-actions";
 
 const t = fr.pro.team;
 
@@ -80,14 +85,18 @@ export function TeamMemberActions({
   name,
   role,
   suspended,
+  invited = false,
 }: {
   userId: string;
   name: string;
   role: TeamRole;
   suspended: boolean;
+  /** Invitation pas encore acceptée : « Renvoyer l'invitation » (F-267). */
+  invited?: boolean;
 }) {
   const [state, action, pending] = useActionState(updateTeamMember, initialFormState);
   const [confirming, setConfirming] = useState(false);
+  const [chantiersOpen, setChantiersOpen] = useState(false);
   const hidden = (
     <>
       <input type="hidden" name="userId" value={userId} />
@@ -116,6 +125,26 @@ export function TeamMemberActions({
             ))}
           </Select>
         </form>
+        {invited && (
+          <form action={action}>
+            {hidden}
+            <input type="hidden" name="intent" value="resend" />
+            <Button type="submit" variant="secondary" block={false} disabled={pending}>
+              {t.actions.resend}
+            </Button>
+          </form>
+        )}
+        {!suspended && (
+          <Button
+            type="button"
+            variant="secondary"
+            block={false}
+            aria-expanded={chantiersOpen}
+            onClick={() => setChantiersOpen((open) => !open)}
+          >
+            {t.chantiers.open}
+          </Button>
+        )}
         <form action={action}>
           {hidden}
           <input type="hidden" name="intent" value={suspended ? "reactivate" : "suspend"} />
@@ -135,6 +164,9 @@ export function TeamMemberActions({
           </Button>
         )}
       </div>
+      {chantiersOpen && !suspended && (
+        <MemberChantiers userId={userId} name={name} onClose={() => setChantiersOpen(false)} />
+      )}
       {confirming && (
         <form
           action={action}
@@ -159,5 +191,77 @@ export function TeamMemberActions({
         </form>
       )}
     </div>
+  );
+}
+
+/**
+ * Chantiers d'un membre, cochés depuis sa ligne de « Mon équipe » (F-267) : plus besoin d'ouvrir
+ * chaque chantier. Liste lue à l'ouverture ; la base attribue, retire et prévient le membre.
+ */
+function MemberChantiers({
+  userId,
+  name,
+  onClose,
+}: {
+  userId: string;
+  name: string;
+  onClose: () => void;
+}) {
+  const [chantiers, setChantiers] = useState<MemberChantier[] | null | undefined>(undefined);
+  const [state, action, pending] = useActionState(saveMemberChantiers, initialFormState);
+  useEffect(() => {
+    let active = true;
+    loadMemberChantiers(userId)
+      .then((list) => active && setChantiers(list))
+      .catch(() => active && setChantiers(null));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+  return (
+    <form
+      action={action}
+      className="flex flex-col gap-3 rounded-input border border-border bg-background p-3"
+    >
+      <input type="hidden" name="userId" value={userId} />
+      <p className="text-sm font-semibold">{t.chantiers.title(name)}</p>
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      {state.success && <Alert tone="success">{state.success}</Alert>}
+      {chantiers === undefined ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t.chantiers.loading}
+        </p>
+      ) : chantiers === null ? (
+        <Alert tone="error">{t.chantiers.error}</Alert>
+      ) : chantiers.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t.chantiers.empty}</p>
+      ) : (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">{t.chantiers.title(name)}</legend>
+          {chantiers.map((c) => (
+            <label key={c.id} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="chantierIds"
+                value={c.id}
+                defaultChecked={c.assigned}
+                className="size-4 accent-primary"
+              />
+              <span>{[c.title, c.city].filter(Boolean).join(" · ")}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {chantiers && chantiers.length > 0 && (
+          <Button type="submit" block={false} disabled={pending}>
+            {t.chantiers.save}
+          </Button>
+        )}
+        <Button type="button" variant="secondary" block={false} onClick={onClose}>
+          {t.chantiers.close}
+        </Button>
+      </div>
+    </form>
   );
 }

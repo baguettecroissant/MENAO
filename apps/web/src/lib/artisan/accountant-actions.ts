@@ -46,18 +46,23 @@ export async function saveAccountantSettings(
 }
 
 export type AccountantSendResult =
-  { status: "envoye"; period: string } | { status: keyof typeof t.sendErrors };
+  | { status: "envoye"; period: string }
+  | { status: "already_sent"; period: string; sentAt: string; recipient: string }
+  | { status: keyof typeof t.sendErrors };
+
+type SendPayload = { status: string; period?: string; sentAt?: string; recipient?: string };
 
 /**
  * « Envoyer maintenant » : export de la dernière période complète, préparé et envoyé par l'Edge
- * Function accountant-export avec le jeton de l'artisan.
+ * Function accountant-export avec le jeton de l'artisan. Période déjà envoyée : l'envoi n'a lieu
+ * qu'avec `confirm` (F-267), après l'avertissement.
  */
-export async function sendAccountantExportNow(): Promise<AccountantSendResult> {
+export async function sendAccountantExportNow(confirm = false): Promise<AccountantSendResult> {
   const { supabase } = await requireArtisan();
-  const { data, error } = await supabase.functions.invoke<{ status: string; period?: string }>(
-    "accountant-export",
-    { method: "POST", body: { mode: "manuel" } },
-  );
+  const { data, error } = await supabase.functions.invoke<SendPayload>("accountant-export", {
+    method: "POST",
+    body: { mode: "manuel", confirm: confirm === true },
+  });
   let payload = data;
   if (error instanceof FunctionsHttpError) {
     payload = (await error.context.json().catch(() => null)) as typeof data;
@@ -67,6 +72,14 @@ export async function sendAccountantExportNow(): Promise<AccountantSendResult> {
   revalidatePath("/pro/comptable");
   if (payload?.status === "envoye" && payload.period) {
     return { status: "envoye", period: payload.period };
+  }
+  if (payload?.status === "already_sent" && payload.period && payload.sentAt) {
+    return {
+      status: "already_sent",
+      period: payload.period,
+      sentAt: payload.sentAt,
+      recipient: payload.recipient ?? "",
+    };
   }
   const status = payload?.status;
   return {

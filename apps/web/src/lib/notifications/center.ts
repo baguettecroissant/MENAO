@@ -12,6 +12,8 @@ export type CenterItem = {
   href: string;
   createdAt: string;
   unread: boolean;
+  /** Type de notification : seules celles d'un même type et d'une même page sont groupées. */
+  kind: string;
 };
 
 /** Notifications affichées par page : 20 à l'ouverture, puis 20 de plus à chaque demande. */
@@ -51,6 +53,7 @@ export async function loadNotifications(
       href: content.cta.url || "/",
       createdAt: n.created_at,
       unread: n.read_at === null,
+      kind: n.type,
     };
   });
   const last = items.at(-1);

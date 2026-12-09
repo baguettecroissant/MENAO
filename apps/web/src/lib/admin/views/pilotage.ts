@@ -268,6 +268,8 @@ const LINKS: Record<string, (id: string | null) => string | null> = {
   ticket: (id) => (id ? `/admin/tickets/${id}` : null),
   chantier: (id) => (id ? `/admin/chantiers/${id}` : null),
   personne: (id) => (id ? `/admin/personnes/${id}` : null),
+  partenaire: (id) => (id ? `/admin/partenaires/${id}` : null),
+  commercial: (id) => (id ? `/admin/commerciaux/${id}` : null),
   listes: () => "/admin/referentiels",
 };
 

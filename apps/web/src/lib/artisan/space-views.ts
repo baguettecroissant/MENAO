@@ -1,5 +1,12 @@
 import "server-only";
-import { parseTeam, teamCan, type Team } from "@menao/core";
+import {
+  ACCOUNTANT_PERIODS,
+  accountantPeriodRange,
+  parseTeam,
+  teamCan,
+  type AccountantPeriod,
+  type Team,
+} from "@menao/core";
 import { fr } from "@/i18n/fr";
 import { artisanHours, calendarFeed } from "@/lib/artisan/agenda";
 import { myMenaoScore } from "@/lib/artisan/score";
@@ -28,8 +35,20 @@ export async function loadTeamView(): Promise<TeamScreenView> {
 
 /** Envoi au comptable (F-63) : réglages, derniers envois, dépenses sans pièce. */
 export async function loadAccountantView() {
-  const { supabase } = await requireTeamPermission("accounting");
-  const [{ data: settings }, { data: exports }, { count: missing }] = await Promise.all([
+  const { supabase, artisanId, today } = await requireTeamPermission("accounting");
+  // Dépenses sans facture ni ticket de la période que part « Envoyer maintenant » (F-267) :
+  // comptées pour les deux rythmes en même temps, le bon est retenu une fois les réglages lus.
+  const missingIn = (period: AccountantPeriod) => {
+    const range = accountantPeriodRange(period, today);
+    return supabase
+      .from("expenses")
+      .select("id", { count: "exact", head: true })
+      .eq("artisan_id", artisanId)
+      .is("document_path", null)
+      .gte("issued_on", range.start)
+      .lte("issued_on", range.end);
+  };
+  const [{ data: settings }, { data: exports }, ...missing] = await Promise.all([
     supabase
       .from("accountant_settings")
       .select("enabled, email, period, include_invoices, include_expenses")
@@ -41,13 +60,14 @@ export async function loadAccountantView() {
       )
       .order("created_at", { ascending: false })
       .limit(12),
-    // Dépenses sans facture ni ticket : à compléter avant l'envoi (ADR 0253).
-    supabase
-      .from("expenses")
-      .select("id", { count: "exact", head: true })
-      .is("document_path", null),
+    ...ACCOUNTANT_PERIODS.map(missingIn),
   ]);
-  return { settings: settings ?? null, exports: exports ?? [], missing: missing ?? 0 };
+  const period: AccountantPeriod = settings?.period ?? "mensuel";
+  return {
+    settings: settings ?? null,
+    exports: exports ?? [],
+    missing: missing[ACCOUNTANT_PERIODS.indexOf(period)]?.count ?? 0,
+  };
 }
 
 export type AccountantView = Awaited<ReturnType<typeof loadAccountantView>>;

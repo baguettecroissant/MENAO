@@ -206,10 +206,12 @@ function GridCell({
       }`}
     >
       <span className="flex items-baseline justify-between gap-1.5">
-        <span className="text-[0.9375rem] leading-none font-bold tabular-nums">
-          {cell.tracked > 0
-            ? t.grid.ratio(t.count(cell.received), t.count(cell.expected))
-            : t.count(cell.received)}
+        {/* Même format dans toutes les cases (F-267) : reçues / attendues, « — » sans objectif. */}
+        <span className="text-[0.9375rem] leading-none font-bold whitespace-nowrap tabular-nums">
+          {t.grid.ratio(
+            t.count(cell.received),
+            cell.tracked > 0 ? t.count(cell.expected) : t.grid.noTarget,
+          )}
         </span>
         <span className="flex items-center gap-0.5 text-[0.6875rem] leading-none font-semibold tabular-nums opacity-80">
           <Users aria-hidden="true" className="size-3" />

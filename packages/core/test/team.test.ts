@@ -3,6 +3,7 @@ import {
   TEAM_PERMISSIONS,
   chantierRights,
   parseChantierTeam,
+  parseMemberChantiers,
   parseTeam,
   parseTeamContext,
   teamCan,
@@ -142,5 +143,22 @@ describe("comptes d'équipe (ADR 0240)", () => {
       replyReviews: false,
       assign: false,
     });
+  });
+});
+
+describe("chantiers d'un membre depuis « Mon équipe » (F-267)", () => {
+  it("lit les chantiers et ceux déjà attribués", () => {
+    expect(
+      parseMemberChantiers([
+        { chantier_id: "c1", titre: "Salle de bain", ville: "Antibes", affecte: true },
+        { chantier_id: "c2", titre: "Cuisine", ville: null, affecte: false },
+        { chantier_id: "c3" },
+        "x",
+      ]),
+    ).toEqual([
+      { id: "c1", title: "Salle de bain", city: "Antibes", assigned: true },
+      { id: "c2", title: "Cuisine", city: null, assigned: false },
+    ]);
+    expect(parseMemberChantiers(null)).toEqual([]);
   });
 });

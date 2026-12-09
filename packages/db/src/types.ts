@@ -7832,6 +7832,7 @@ export type Database = {
           due_at: string;
           handled_by: string | null;
           id: string;
+          junk_at: string | null;
           message: string | null;
           message_id: string | null;
           overdue_notified_at: string | null;
@@ -7854,6 +7855,7 @@ export type Database = {
           due_at?: string;
           handled_by?: string | null;
           id?: string;
+          junk_at?: string | null;
           message?: string | null;
           message_id?: string | null;
           overdue_notified_at?: string | null;
@@ -7875,6 +7877,7 @@ export type Database = {
           due_at?: string;
           handled_by?: string | null;
           id?: string;
+          junk_at?: string | null;
           message?: string | null;
           message_id?: string | null;
           overdue_notified_at?: string | null;
@@ -10630,12 +10633,20 @@ export type Database = {
         Args: { p_active: boolean; p_user_id: string };
         Returns: undefined;
       };
+      set_team_member_chantiers: {
+        Args: { p_chantier_ids: string[]; p_user_id: string };
+        Returns: undefined;
+      };
       set_team_member_role: {
         Args: { p_role: Database["public"]["Enums"]["team_role"]; p_user_id: string };
         Returns: undefined;
       };
       settle_voice_quote_drafts: { Args: { p_chantier_id: string }; Returns: undefined };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
+      staff_mark_ticket_junk: {
+        Args: { p_junk?: boolean; p_ticket_id: string };
+        Returns: undefined;
+      };
       staff_review_held_requests: {
         Args: { p_project_id: string; p_reason?: string; p_release: boolean };
         Returns: number;
@@ -10682,6 +10693,7 @@ export type Database = {
           subscription_id: string;
         }[];
       };
+      team_member_chantiers: { Args: { p_user_id: string }; Returns: Json };
       tender_document: { Args: { p_tender_id: string }; Returns: Json };
       transition_chantier: {
         Args: {

@@ -2,6 +2,7 @@
 
 import {
   accountantPeriodRange,
+  accountantPreviousSend,
   accountantRangeLabel,
   nextAccountantSendLabel,
   nextAccountantSendPeriod,
@@ -186,6 +187,7 @@ export function TeamScreen() {
                           suspended={
                             member.state === "suspendu_places" || member.state === "suspendu_patron"
                           }
+                          invited={member.state === "en_attente"}
                         />
                       </li>
                     );
@@ -287,6 +289,9 @@ export function AccountantScreen() {
   const period: AccountantPeriod = settings?.period ?? "mensuel";
   const last = exports.find((row) => row.status === "envoye") ?? null;
   const nextLabel = settings?.enabled ? nextAccountantSendLabel(period, today) : null;
+  // « Envoyer maintenant » : dernière période complète, peut-être déjà envoyée (F-267).
+  const sendRange = accountantPeriodRange(period, today);
+  const alreadySent = accountantPreviousSend(exports, sendRange);
   // Refonte « Nette » (ADR 0253) : chiffres, réglages à gauche, derniers envois à droite.
   return (
     <main className="flex-1">
@@ -326,7 +331,7 @@ export function AccountantScreen() {
               label: t.figMissing,
               short: t.figMissingShort,
               value: String(missing),
-              hint: t.figMissingHint,
+              hint: t.figMissingHint(sendRange.label),
               tone: missing > 0 ? "danger" : undefined,
             },
           ]}
@@ -342,8 +347,13 @@ export function AccountantScreen() {
                 includeExpenses: settings?.include_expenses ?? true,
               }}
               saved={settings !== null}
-              lastPeriod={accountantPeriodRange(period, today).label}
+              lastPeriod={sendRange.label}
               nextSend={nextLabel}
+              alreadySent={
+                alreadySent
+                  ? { at: alreadySent.created_at, recipient: alreadySent.recipient }
+                  : null
+              }
             />
           </div>
           <section aria-labelledby="derniers-envois" className={sheetCard}>
