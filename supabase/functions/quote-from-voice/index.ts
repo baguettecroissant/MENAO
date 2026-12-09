@@ -39,7 +39,8 @@ const rawSchema = z.object({
       unite: z.string(),
       prix_unitaire_ht: z.number().nullable(),
       tva: z.number().nullable(),
-      remplace: z.number().nullable(),
+      // Absent d'une ancienne réponse : nouvelle ligne.
+      remplace: z.number().nullable().optional(),
     }),
   ),
 });

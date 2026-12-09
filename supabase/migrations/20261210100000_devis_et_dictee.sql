@@ -160,6 +160,11 @@ where a.id = w.artisan_id
 -- 3. Lien des lignes avec leur ouvrage, même sans coût connu
 -- ---------------------------------------------------------------------------
 
+alter table public.quote_line_costs
+  drop constraint quote_line_costs_cost_or_origin,
+  add constraint quote_line_costs_cost_or_origin
+    check (unit_cost_cents is not null or origin is not null or work_id is not null);
+
 create or replace function public.artisan_save_quote_costs(p_quote_id uuid, p_costs jsonb)
 returns void
 language plpgsql
