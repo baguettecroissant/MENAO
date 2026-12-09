@@ -67,13 +67,14 @@ const SEARCH_PREFIX = "/recherche";
 const GUEST_ONLY = ["/connexion", "/inscription", "/pro/inscription"];
 
 export async function proxy(request: NextRequest) {
-  const { response, claims: sessionClaims } = await updateSession(request);
+  const session = await updateSession(request);
+  const { claims: sessionClaims } = session;
   const { pathname, search } = request.nextUrl;
   // Une session anonyme ne vaut pas compte : espaces protégés fermés, pages invité ouvertes.
   const claims = sessionClaims?.is_anonymous ? null : sessionClaims;
 
   if (pathname.startsWith(`${SEARCH_PREFIX}/`) && !sessionClaims) {
-    return redirectWithSession(new URL("/", request.url), response);
+    return redirectWithSession(new URL("/", request.url), session.response);
   }
 
   // Démo de l'espace commercial (ADR 0344) : le lien est ouvert à tous ; avec son cookie, l'espace
@@ -90,7 +91,7 @@ export async function proxy(request: NextRequest) {
   if (isProtected && !claims) {
     const url = new URL("/connexion", request.url);
     url.searchParams.set("next", safeRedirectPath(pathname + search));
-    return redirectWithSession(url, response);
+    return redirectWithSession(url, session.response);
   }
 
   if (
@@ -101,15 +102,26 @@ export async function proxy(request: NextRequest) {
   ) {
     const url = new URL(COMPLETE_SIGNUP, request.url);
     url.searchParams.set("next", safeRedirectPath(pathname + search));
-    return redirectWithSession(url, response);
+    return redirectWithSession(url, session.response);
   }
 
   if (claims && GUEST_ONLY.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    // Session fermée entre-temps (connexion bloquée par l'équipe, déconnexion partout, F-261) :
+    // le jeton encore valide ne renvoie plus vers l'accueil, la connexion s'affiche avec une
+    // explication.
+    if (await session.sessionClosed()) {
+      if (pathname === "/connexion" && !request.nextUrl.searchParams.has("erreur")) {
+        const url = new URL(request.url);
+        url.searchParams.set("erreur", "session-fermee");
+        return redirectWithSession(url, session.response);
+      }
+      return session.response;
+    }
     const home = homePathForRole(roleFromAppMetadata(claims.app_metadata));
-    return redirectWithSession(new URL(home, request.url), response);
+    return redirectWithSession(new URL(home, request.url), session.response);
   }
 
-  return response;
+  return session.response;
 }
 
 /**

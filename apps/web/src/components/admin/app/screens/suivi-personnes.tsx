@@ -20,6 +20,7 @@ import { PageLoading } from "@/components/page-loading";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { ButtonLink, Card, StatusBadge } from "@/components/ui";
 import { AccountActions } from "@/app/admin/(app)/personnes/[id]/account-actions";
+import { EraseAccount } from "@/app/admin/(app)/personnes/[id]/erase-account";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatDayTimeInline, formatTimeAgo } from "@/lib/format";
 import { useAdminView } from "../use-admin-view";
@@ -178,8 +179,10 @@ export function PersonScreen({ params }: ScreenProps) {
   const { profile, account, projects, chantiers, tickets, reviews, clientRatings, readOnly } = data;
   const banned = Boolean(account.banned_until && new Date(account.banned_until) > now);
   const staff = isTeam(profile.role);
-  // Demande de suppression en cours (ADR 0039, 0048) : traitement guidé, effacement manuel.
+  // Demande de suppression en cours (ADR 0039, 0048) : traitement guidé, puis effacement depuis
+  // la fiche pour un particulier (F-261, ADR 0457).
   const deletion = tickets.find((x) => x.type === "suppression_compte" && x.status !== "resolu");
+  const erasedAt = account.erased_at;
   const d = fr.admin.deletion;
 
   return (
@@ -196,15 +199,23 @@ export function PersonScreen({ params }: ScreenProps) {
           {data.name ?? account.email ?? t.unnamed}
         </h1>
         <StatusBadge tone="primary">{fr.roles[profile.role]}</StatusBadge>
-        {banned && <StatusBadge tone="danger">{t.suspended}</StatusBadge>}
+        {erasedAt ? (
+          <StatusBadge tone="neutral">{d.erasedBadge}</StatusBadge>
+        ) : (
+          banned && <StatusBadge tone="danger">{t.suspended}</StatusBadge>
+        )}
       </div>
       {readOnly && <ReadOnlyBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
+          {erasedAt && (
+            <DetailSection title={d.erasedBadge}>
+              <p className="text-sm">{d.erasedOn(formatDay(erasedAt))}</p>
+            </DetailSection>
+          )}
           {deletion && (
-            // TODO(legal) : durées de conservation et anonymisation à valider avant tout
-            // effacement automatique (ADR 0039).
+            // TODO(legal) : durées de conservation à faire valider par l'avocat (ADR 0039, 0457).
             <DetailSection title={d.title} note={d.legal}>
               <p className="text-sm">
                 {d.received(formatDay(deletion.created_at))} {d.due(formatDay(deletion.due_at))}
@@ -220,6 +231,14 @@ export function PersonScreen({ params }: ScreenProps) {
               >
                 {d.open} →
               </Link>
+              {!readOnly &&
+                (profile.role === "particulier" ? (
+                  <EraseAccount userId={id} chantiers={chantiers.length} />
+                ) : (
+                  <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+                    {d.erase.proOnly}
+                  </p>
+                ))}
             </DetailSection>
           )}
           <DetailSection title={t.requests}>

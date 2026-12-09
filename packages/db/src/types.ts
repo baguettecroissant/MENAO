@@ -23,6 +23,45 @@ export type Database = {
   };
   public: {
     Tables: {
+      account_erasures: {
+        Row: {
+          chantiers_kept: number;
+          due_at: string | null;
+          erased_at: string;
+          erased_by: string | null;
+          id: string;
+          requested_at: string;
+          ticket_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          chantiers_kept?: number;
+          due_at?: string | null;
+          erased_at?: string;
+          erased_by?: string | null;
+          id?: string;
+          requested_at: string;
+          ticket_id?: string | null;
+        };
+        Update: {
+          chantiers_kept?: number;
+          due_at?: string | null;
+          erased_at?: string;
+          erased_by?: string | null;
+          id?: string;
+          requested_at?: string;
+          ticket_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "account_erasures_ticket_id_fkey";
+            columns: ["ticket_id"];
+            isOneToOne: false;
+            referencedRelation: "tickets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       accountant_exports: {
         Row: {
           artisan_id: string;
@@ -8510,6 +8549,7 @@ export type Database = {
       admin_disable_test_code: { Args: { p_id: string }; Returns: undefined };
       admin_draw_spot_checks: { Args: Record<PropertyKey, never>; Returns: number };
       admin_end_challenge: { Args: { p_id: string }; Returns: undefined };
+      admin_erase_account: { Args: { p_user_id: string }; Returns: Json };
       admin_grant_voice_minutes: {
         Args: { p_artisan_id: string; p_minutes: number; p_note: string };
         Returns: undefined;

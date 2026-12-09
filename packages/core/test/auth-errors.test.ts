@@ -8,6 +8,7 @@ describe("authErrorKind", () => {
     expect(authErrorKind("weak_password")).toBe("weakPassword");
     expect(authErrorKind("over_request_rate_limit")).toBe("rateLimited");
     expect(authErrorKind("over_email_send_rate_limit")).toBe("rateLimited");
+    expect(authErrorKind("user_banned")).toBe("accessBlocked");
   });
 
   it("toute autre erreur reste générique", () => {

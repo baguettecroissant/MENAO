@@ -4247,6 +4247,9 @@ export const fr = {
     forgotPassword: "Mot de passe oublié ?",
     passwordUpdated: "Votre mot de passe a été modifié.",
     signedOutEverywhere: "Vous êtes déconnecté de tous vos appareils.",
+    // Jeton encore valide d'une session fermée (connexion bloquée, déconnexion partout), F-261.
+    sessionClosed:
+      "Votre session a été fermée : reconnectez-vous. Si votre accès a été bloqué, le motif vous a été envoyé par e-mail.",
     oauthError:
       "La connexion avec Google ou Apple n'a pas abouti. Réessayez, ou utilisez votre adresse e-mail.",
   },
@@ -14310,12 +14313,30 @@ export const fr = {
       steps: [
         "Exporter ses données si la personne les demande.",
         "Bloquer la connexion.",
-        "Effacer ou anonymiser les données qui ne doivent pas être conservées.",
-        "Répondre à la personne et clore la demande dans la « Boîte de réception ».",
+        "Répondre à la personne depuis la demande (réponse type « Suppression effectuée »).",
+        "Effacer le compte ci-dessous, une minute plus tard : la demande est close d'elle-même.",
       ],
       legal:
-        "Durées de conservation à faire valider par l'avocat (devis, factures et PV restent chez l'artisan au titre de ses obligations ; avis publiés) : l'effacement reste manuel pour l'instant.",
+        "Devis, factures, PV et échanges des chantiers restent chez l'artisan au titre de ses obligations ; les avis publiés restent, sans le nom. Durées de conservation à faire valider par l'avocat.",
       open: "Ouvrir la demande",
+      // Effacement depuis le back-office (F-261, ADR 0457).
+      erase: {
+        title: "Effacer le compte",
+        effect: (chantiers: number) =>
+          chantiers === 0
+            ? "Aucun chantier : ses demandes, ses logements, ses notifications et sa photo sont supprimés ; son nom, son e-mail et son téléphone sont effacés."
+            : `${chantiers} chantier${chantiers > 1 ? "s restent" : " reste"} chez l'artisan (devis, factures, PV, échanges) ; le reste est supprimé, son nom, son e-mail et son téléphone sont effacés.`,
+        proOnly:
+          "L'effacement depuis le back-office concerne les comptes particuliers. Un compte pro se traite avec l'équipe technique.",
+        confirm: "Je confirme l'effacement : il est définitif.",
+        confirmRequired: "Cochez la case pour confirmer.",
+        submit: "Effacer le compte",
+        done: "Compte effacé : la demande est close.",
+        unavailable: "L'effacement n'a pas abouti. Réessayez dans quelques instants.",
+      },
+      erasedBadge: "Compte effacé",
+      erasedOn: (date: string) =>
+        `Compte effacé le ${date}, à la demande de la personne. Les dates de la demande sont conservées comme preuve.`,
     },
     search: {
       title: "Recherche",
@@ -16167,7 +16188,12 @@ export const fr = {
           suppression_compte: [
             {
               label: "Suppression en cours",
-              body: "Bonjour,\n\nNous avons bien reçu votre demande de suppression de compte. Elle sera traitée dans un délai d'un mois au plus, et nous vous confirmerons ici sa réalisation. Certaines données, comme les factures, sont conservées pendant la durée prévue par la loi.\n\nL'équipe MENAO",
+              body: "Bonjour,\n\nNous avons bien reçu votre demande de suppression de compte. Elle sera traitée dans un délai d'un mois au plus, et nous vous confirmerons sa réalisation par e-mail. Certaines données, comme les factures, sont conservées pendant la durée prévue par la loi.\n\nL'équipe MENAO",
+            },
+            {
+              // À envoyer juste avant « Effacer le compte » (F-261) : l'adresse est ensuite remplacée.
+              label: "Suppression effectuée",
+              body: "Bonjour,\n\nVotre compte MENAO est supprimé : vos données personnelles sont effacées. Les documents des chantiers réalisés (devis, factures, procès-verbaux) restent conservés par l'artisan pendant la durée prévue par la loi.\n\nL'équipe MENAO",
             },
           ],
           recompense: [
@@ -16755,6 +16781,8 @@ export const fr = {
     emailNotConfirmed: "Confirmez d'abord votre adresse e-mail grâce au lien reçu par e-mail.",
     rateLimited: "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
     weakPassword: "Ce mot de passe est trop faible. Choisissez-en un plus long ou moins courant.",
+    accessBlocked:
+      "Votre accès à MENAO est bloqué. Le motif vous a été envoyé par e-mail ; pour toute question, écrivez à contact@menao.fr.",
   },
   /**
    * Espace pro « vivant » sur le site (lot 102, F-246, ADR 0444) : mêmes éléments que l'appli du

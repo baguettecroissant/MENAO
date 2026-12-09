@@ -32,6 +32,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/connexion
               <Alert tone="error">{fr.signIn.invalidLink}</Alert>
             )}
             {params.erreur === "oauth" && <Alert tone="error">{fr.signIn.oauthError}</Alert>}
+            {params.erreur === "session-fermee" && (
+              <Alert tone="info">{fr.signIn.sessionClosed}</Alert>
+            )}
             {params.deconnexion === "partout" && (
               <Alert tone="success">{fr.signIn.signedOutEverywhere}</Alert>
             )}

@@ -1,5 +1,6 @@
 "use server";
 
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { env } from "@/env";
@@ -70,4 +71,32 @@ export async function reactivateAccount(_prev: FormState, formData: FormData): P
   if (error) return { error: ruleError(error) };
   refresh(id.data);
   return { success: t.reactivated };
+}
+
+/**
+ * Effacement d'un compte particulier à sa demande (F-261, ADR 0457) : l'Edge Function
+ * account-erase fait travailler la base au nom de l'admin (session aal2, règles et trace
+ * anonymisée) puis retire les fichiers du stockage avec la clé serveur.
+ */
+export async function eraseAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const e = fr.admin.deletion.erase;
+  const id = z.uuid().safeParse(text(formData, "userId"));
+  if (!id.success) return { error: fr.errors.generic };
+  if (text(formData, "confirm") !== "on") {
+    return { fieldErrors: { confirm: [e.confirmRequired] } };
+  }
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.functions.invoke<{ status: string; message?: string }>(
+    "account-erase",
+    { method: "POST", body: { userId: id.data } },
+  );
+  let result = data;
+  if (error instanceof FunctionsHttpError) {
+    result = (await error.context.json().catch(() => null)) as typeof data;
+  }
+  if (result?.status !== "ok") {
+    return { error: result?.status === "rule" && result.message ? result.message : e.unavailable };
+  }
+  refresh(id.data);
+  return { success: e.done };
 }

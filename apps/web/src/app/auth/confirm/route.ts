@@ -44,8 +44,16 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && type && ALLOWED_TYPES.includes(type)) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (!error) redirect(next as Route);
+    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (!error) {
+      // Sans « next » (adresse de retour refusée par Supabase, qui retombe sur l'adresse du site,
+      // F-261) : accueil du rôle, comme après Google ou Apple.
+      const target =
+        nextParam || type === "recovery" || type === "invite" || !data.user
+          ? next
+          : homePathForRole(roleFromAppMetadata(data.user.app_metadata));
+      redirect(target as Route);
+    }
   } else if (code) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
