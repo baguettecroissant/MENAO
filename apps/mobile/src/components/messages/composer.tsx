@@ -25,6 +25,7 @@ export function Composer({
   chantierId,
   onSent,
   onPending,
+  onPendingPhoto,
   placeholder = t.composerPlaceholder,
 }: {
   chantierId: string;
@@ -33,6 +34,8 @@ export function Composer({
   onSent: () => void | Promise<void>;
   /** Message affiché avant la réponse du serveur ; renvoie de quoi le retirer. */
   onPending?: (body: string) => () => void;
+  /** Photo affichée dans le fil dès qu'elle est choisie, le temps de l'envoi (F-264). */
+  onPendingPhoto?: (uri: string) => () => void;
 }) {
   const insets = useSafeAreaInsets();
   const [body, setBody] = useState("");
@@ -50,9 +53,14 @@ export function Composer({
     if (!photo) return;
     setError(null);
     setUploading(true);
+    const remove = photo.pdf ? undefined : onPendingPhoto?.(photo.uri);
     const status = await uploadPhoto({ purpose: "message_attachment", chantierId }, photo);
     setUploading(false);
-    if (status === "ok") return onSent();
+    if (status === "ok") {
+      await onSent();
+      return remove?.();
+    }
+    remove?.();
     setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
   }
 

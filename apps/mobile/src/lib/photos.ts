@@ -52,6 +52,16 @@ export type PhotoTarget =
   | { purpose: "expense_document"; expenseId: string };
 
 /**
+ * Sur iPhone, un sélecteur ouvert pendant que la boîte de dialogue se ferme ne s'affiche pas : le
+ * premier appui semblait sans effet (F-264). Le choix est rendu une fois la boîte fermée.
+ */
+const ALERT_CLOSE_MS = 350;
+function afterAlert(done: () => void) {
+  if (Platform.OS === "ios") setTimeout(done, ALERT_CLOSE_MS);
+  else done();
+}
+
+/**
  * « Prendre une photo » ou « Choisir dans mes photos ». La version web ouvre directement le
  * sélecteur de fichiers (pas de boîte de dialogue native).
  */
@@ -62,8 +72,8 @@ export function choosePhotoSource(title: string): Promise<"camera" | "library" |
       title,
       undefined,
       [
-        { text: fr.photos.camera, onPress: () => resolve("camera") },
-        { text: fr.photos.library, onPress: () => resolve("library") },
+        { text: fr.photos.camera, onPress: () => afterAlert(() => resolve("camera")) },
+        { text: fr.photos.library, onPress: () => afterAlert(() => resolve("library")) },
         { text: fr.photos.cancel, style: "cancel", onPress: () => resolve(null) },
       ],
       { cancelable: true, onDismiss: () => resolve(null) },
@@ -90,6 +100,10 @@ export async function pickPhotos(
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ["images"],
       quality: 1,
+      // Photo rendue telle quelle (HEIC compris), sans conversion par le système qui faisait
+      // attendre ~2 s : elle est réduite et passée en JPEG ensuite, au dépôt (F-264).
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
       allowsMultipleSelection: max > 1,
       selectionLimit: max,
       ...(square && max === 1 ? { allowsEditing: true, aspect: [1, 1] as [number, number] } : {}),

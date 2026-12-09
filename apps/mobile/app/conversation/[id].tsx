@@ -56,7 +56,7 @@ export default function ConversationScreen() {
   const load = useCallback(() => loadConversation(id, artisan), [id, artisan]);
   const [conversation, reload] = useFocusData(load, undefined, conversationScreenKey(id));
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const [sending, setSending] = useState<{ id: string; body: string }[]>([]);
+  const [sending, setSending] = useState<{ id: string; body: string; photo?: string }[]>([]);
   const messages = conversation?.messages ?? [];
   const quote = conversation?.quote ?? null;
   // Le client ouvre le devis pour le lire et le signer ; l'artisan retrouve la fiche du chantier.
@@ -188,9 +188,9 @@ export default function ConversationScreen() {
                 message={{
                   id: p.id,
                   mine: true,
-                  kind: "texte",
+                  kind: p.photo ? "photo" : "texte",
                   body: p.body,
-                  url: null,
+                  url: p.photo ?? null,
                   hidden: false,
                   read: false,
                   day: "",
@@ -213,6 +213,11 @@ export default function ConversationScreen() {
               onPending={(body) => {
                 const key = `envoi-${Date.now()}`;
                 setSending((list) => [...list, { id: key, body }]);
+                return () => setSending((list) => list.filter((p) => p.id !== key));
+              }}
+              onPendingPhoto={(uri) => {
+                const key = `photo-${Date.now()}`;
+                setSending((list) => [...list, { id: key, body: "", photo: uri }]);
                 return () => setSending((list) => list.filter((p) => p.id !== key));
               }}
             />

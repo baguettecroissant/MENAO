@@ -15,11 +15,22 @@ import {
   X,
 } from "lucide-react";
 import { MAX_SYMBOL_ZONE_IMAGES, MAX_TILES_PER_READING } from "@menao/core";
-import { startTransition, useActionState, useId, useState, type ReactNode } from "react";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ReadingScreen } from "@/components/pro/reading-screen";
 import { Alert, Button, Field, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { createPlanTender, createTender } from "@/lib/artisan/tender-actions";
+import { readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
+import { createPlanTender, createTender, type PlanTenderState } from "@/lib/artisan/tender-actions";
 import { type FormState, initialFormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/client";
 import { pdfPageViews, photoSymbolZones, planViews } from "@/lib/upload/client";
@@ -409,13 +420,26 @@ function PlanTenderForm({
   myTrades: readonly string[];
 }) {
   const id = useId();
-  const [state, formAction, pending] = useActionState(createPlanTender, initialFormState);
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState<PlanTenderState, FormData>(
+    createPlanTender,
+    initialFormState,
+  );
+  // Appel d'offres créé : la lecture part du navigateur, puis la page du résultat s'ouvre (F-264).
+  const reading = Boolean(state.tenderId);
+  const readFor = useRef<string | null>(null);
+  useEffect(() => {
+    const tenderId = state.tenderId;
+    if (!tenderId || readFor.current === tenderId) return;
+    readFor.current = tenderId;
+    void readPlansInBrowser(tenderId).then((href) => router.push(href as Route));
+  }, [state.tenderId, router]);
   const [files, setFiles] = useState<File[]>([]);
   const [chosen, setChosen] = useState<string[]>(() => [...myTrades]);
   const [showOthers, setShowOthers] = useState(myTrades.length === 0);
   const [uploading, setUploading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
-  const busy = pending || uploading;
+  const busy = pending || uploading || reading;
   const mine = trades.filter((tr) => myTrades.includes(tr.code));
   const others = trades.filter((tr) => !myTrades.includes(tr.code));
 

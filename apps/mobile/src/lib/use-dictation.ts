@@ -7,12 +7,23 @@ import {
   pcm16ToChannels,
   rms,
 } from "@menao/core";
-import { requestRecordingPermissionsAsync, useAudioStream } from "expo-audio";
+import {
+  getRecordingPermissionsAsync,
+  requestRecordingPermissionsAsync,
+  useAudioStream,
+} from "expo-audio";
 import { useRef, useState } from "react";
 import { transcribeCapture } from "./dictation";
 
 export type DictationState = "idle" | "listening" | "transcribing";
 export type DictationError = "denied" | "limit" | "failed" | "silent" | "session" | "rate_limited";
+
+/**
+ * Après la fenêtre d'autorisation du micro, l'appli revient au premier plan : la capture lancée
+ * tout de suite échoue parfois sans bruit. Elle part après ce délai, et réessaie une fois (F-264).
+ */
+const AFTER_PERMISSION_MS = 500;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Capture du micro pour la dictée (F-05, F-19), comme sur le site : PCM (expo-audio, iPhone et
@@ -70,8 +81,11 @@ export function useDictation({
   async function start() {
     onError(null);
     if (maxSeconds <= 0) return onError("limit");
-    const permission = await requestRecordingPermissionsAsync();
+    const already = (await getRecordingPermissionsAsync()).granted;
+    const permission = already ? { granted: true } : await requestRecordingPermissionsAsync();
     if (!permission.granted) return onError("denied");
+    // Autorisation donnée à l'instant : la dictée démarre d'elle-même, sans second appui.
+    if (!already) await wait(AFTER_PERMISSION_MS);
     chunks.current = [];
     stopping.current = false;
     discarding.current = false;
@@ -84,7 +98,13 @@ export function useDictation({
       await stream.start();
       setState("listening");
     } catch {
-      onError("failed");
+      try {
+        await wait(AFTER_PERMISSION_MS);
+        await stream.start();
+        setState("listening");
+      } catch {
+        onError("failed");
+      }
     }
   }
 

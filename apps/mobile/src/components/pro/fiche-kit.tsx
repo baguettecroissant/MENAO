@@ -52,7 +52,7 @@ export function FicheScreen({
   band,
   back = true,
   footer,
-  keyboard = false,
+  keyboard: keyboardProp,
   wash = false,
   floatingBack = false,
   voile = true,
@@ -64,6 +64,10 @@ export function FicheScreen({
   band?: ReactNode;
   back?: boolean;
   footer?: ReactNode;
+  /**
+   * Le pied d'écran remonte au-dessus du clavier : par défaut dès qu'il y a un pied, pour que
+   * « Enregistrer » réponde au premier appui sans fermer le clavier d'abord (F-264).
+   */
   keyboard?: boolean;
   /** Lavis bleu derrière le haut de l'écran (« Mon compte » du particulier, lot 99). */
   wash?: boolean;
@@ -81,6 +85,7 @@ export function FicheScreen({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const keyboard = keyboardProp ?? footer !== undefined;
   const [refreshing, setRefreshing] = useState(false);
   // Écran sous la barre d'état (lavis) : un fond crème la couvre dès que le contenu passe dessous,
   // pour que l'heure ne se lise pas sur le texte (fiche d'une demande, lot 101).
@@ -107,6 +112,9 @@ export function FicheScreen({
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
+        // Sans pied qui remonte, le contenu défile au-dessus du clavier : un bouton sous le champ
+        // reste joignable sans fermer le clavier (F-264).
+        automaticallyAdjustKeyboardInsets={!keyboard}
         scrollEventThrottle={underStatus ? 32 : undefined}
         onScroll={
           underStatus

@@ -238,38 +238,15 @@ const planFile = z.object({
     .default([]),
 });
 
-/** Lecture des plans par l'Edge Function tender-sheet, puis retour sur l'appel d'offres. */
-async function readPlansAndRedirect(
-  supabase: Awaited<ReturnType<typeof requireTeamPermission>>["supabase"],
-  id: string,
-): Promise<never> {
-  const { data, error: readError } = await supabase.functions.invoke<{
-    status: string;
-    rooms?: number;
-    works?: number;
-    warnings?: string[];
-  }>("tender-sheet", { method: "POST", body: { action: "plan", tenderId: id } });
-  let status = data?.status ?? "error";
-  if (readError instanceof FunctionsHttpError) {
-    const parsed = (await readError.context.json().catch(() => null)) as { status?: string } | null;
-    status = parsed?.status ?? "error";
-  }
-  revalidatePath(BASE);
-  const query = new URLSearchParams({ lecture: status });
-  if (status === "ok") {
-    query.set("pieces", String(data?.rooms ?? 0));
-    if (data?.works) query.set("ouvrages", String(data.works));
-    if (data?.warnings?.length) query.set("alertes", data.warnings.join(","));
-  }
-  redirect(`${BASE}/${id}?${query}` as Route);
-}
-
 /**
  * Nouvel appel d'offres depuis les plans : les plans sont déjà déposés par le navigateur dans
  * « tender-files/<entreprise>/<uuid>.pdf|jpg|png » ; la base crée l'appel d'offres (formule,
- * fichiers et métiers vérifiés), puis l'Edge Function lit les plans.
+ * fichiers et métiers vérifiés) ; le navigateur fait ensuite lire les plans par l'Edge Function.
  */
-export async function createPlanTender(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function createPlanTender(
+  _prev: PlanTenderState,
+  formData: FormData,
+): Promise<PlanTenderState> {
   const values = {
     name: text(formData, "name")?.trim() ?? "",
     client: text(formData, "client")?.trim() ?? "",
@@ -308,16 +285,13 @@ export async function createPlanTender(_prev: FormState, formData: FormData): Pr
       values,
     };
   }
-  return readPlansAndRedirect(supabase, id);
+  // La lecture (souvent plus d'une minute) est lancée ensuite par le navigateur (F-264).
+  revalidatePath(BASE);
+  return { tenderId: id };
 }
 
-/** Relire les plans (lecture précédente en échec, ou relevé à refaire). */
-export async function rereadPlans(formData: FormData): Promise<void> {
-  const id = z.uuid().safeParse(text(formData, "tenderId"));
-  if (!id.success) return;
-  const { supabase } = await requireTeamPermission("money");
-  await readPlansAndRedirect(supabase, id.data);
-}
+/** Création d'un appel d'offres depuis les plans : identifiant rendu, lecture à lancer. */
+export type PlanTenderState = FormState & { tenderId?: string };
 
 const savedRoom = z.object({
   id: z.uuid().nullable(),
