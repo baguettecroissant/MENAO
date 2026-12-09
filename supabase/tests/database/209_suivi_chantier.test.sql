@@ -21,7 +21,7 @@ $$;
 
 insert into public.artisans (id, user_id, status, siret, raison_sociale, forme_juridique_code, adresse_ligne,
   adresse_code_postal, adresse_commune, zone_mode, connect_charges_enabled, stripe_account_id, assujetti_tva) values
-  ('e2084000-0000-4000-8000-000000000001', 'e2082000-0000-4000-8000-000000000001', 'valide', '00000002080013',
+  ('e2084000-0000-4000-8000-000000000001', 'e2082000-0000-4000-8000-000000000001', 'valide', '00000002080018',
    'ARTISAN SUIVI', '5710', '4 RUE DE LA PAIX', '75002', 'PARIS', 'communes', true, 'acct_suivi', true);
 insert into public.artisan_documents (artisan_id, type, storage_path, mime_type, size_bytes, date_fin, numero, assureur, couverture, status)
 values ('e2084000-0000-4000-8000-000000000001', 'decennale', 'e2084000-0000-4000-8000-000000000001/decennale.pdf',
