@@ -141,13 +141,20 @@ export function ChantierBanner({
  * Frise des six étapes : passées cochées dans leur couleur, l'étape en cours pleine, la suite en
  * gris clair.
  */
-export function StageStepper({ index }: { index: number }) {
+export function StageStepper({
+  index,
+  nowLabel = null,
+}: {
+  index: number;
+  /** Nom précis de l'étape en cours (« Acompte reçu » plutôt que « Signé », F-263). */
+  nowLabel?: string | null;
+}) {
   return (
     <View style={styles.stepper} role="list" aria-label={t.stepsLabel}>
       {ARTISAN_STAGES.map((stage, i) => {
         const state = i < index ? "done" : i === index ? "now" : "next";
         const c = STAGE_TONES[stage];
-        const name = fr.proLive.stages[stage];
+        const name = (i === index ? nowLabel : null) ?? fr.proLive.stages[stage];
         return (
           <View
             key={stage}

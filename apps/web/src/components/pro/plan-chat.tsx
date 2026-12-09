@@ -12,13 +12,15 @@ import {
 import { Alert, Button, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { PlanChatMessage, PlanChatResult } from "@/lib/artisan/plan-chat";
-import { askPlanChat } from "@/lib/artisan/plan-chat-actions";
+import { askPlanChat, reloadPlanChat } from "@/lib/artisan/plan-chat-actions";
 import { AiWorking } from "@/components/ai-working";
 
 const c = fr.pro.tenders.plan.chat;
 const quantity = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const formatPrice = (cents: number) => euros.format(cents / 100);
+/** Relecture de la conversation pendant l'attente d'une réponse. */
+const POLL_MS = 6000;
 
 /** Métré en CSV (séparateur « ; », ouvert par Excel), sans rien envoyer au serveur. */
 function downloadCsv(result: PlanChatResult) {
@@ -78,7 +80,7 @@ export function PlanChat({
   const [draft, setDraft] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   // Métré affiché d'abord : celui de la dernière réponse qui en a un.
   const lastResult = [...messages]
     .reverse()
@@ -92,7 +94,11 @@ export function PlanChat({
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const [view, setView] = useState<PlanView>(() => ({ file: 0, page: traces[0]?.page ?? 1 }));
   const thread = useRef<HTMLDivElement>(null);
+  // Numéro de la question en cours, et de la dernière réponse lue en base pendant l'attente.
+  const turn = useRef(0);
+  const answered = useRef(0);
   const full = quota.used >= quota.limit;
+  const busy = asking !== null;
 
   useEffect(() => {
     // Défile la conversation seule, pas la page.
@@ -102,14 +108,49 @@ export function PlanChat({
 
   const selected = messages.find((m) => m.id === selectedId)?.result ?? null;
 
+  // Pendant l'attente, la conversation enregistrée est relue : la réponse s'affiche dès qu'elle est
+  // en base, même si l'appel tarde ou se coupe (F-263, point 122).
+  useEffect(() => {
+    if (!asking) return;
+    const known = messages.length;
+    let stopped = false;
+    const timer = setInterval(() => {
+      void reloadPlanChat(tenderId).then((chat) => {
+        if (stopped || !chat) return;
+        const fresh = chat.messages.slice(known);
+        const answer = [...fresh].reverse().find((m) => m.role === "menao");
+        if (!answer) return;
+        stopped = true;
+        clearInterval(timer);
+        answered.current = turn.current;
+        setAsking(null);
+        setError(null);
+        setMessages(chat.messages);
+        setQuota(chat.quota);
+        setSelectedId(answer.id);
+        setSelectedLine(null);
+      });
+    }, POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+    // La conversation de départ est celle du moment de la question.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asking, tenderId]);
+
   function ask(question: string) {
     const text = question.trim();
-    if (!text || pending || full) return;
+    if (!text || busy || full) return;
     setError(null);
     setAsking(text);
     setDraft("");
+    const mine = ++turn.current;
     startTransition(async () => {
       const reply = await askPlanChat(tenderId, text);
+      // Réponse déjà affichée depuis la base, ou question plus récente : l'appel revenu tard ne
+      // change plus rien.
+      if (answered.current === mine || turn.current !== mine) return;
       setAsking(null);
       if (reply.status !== "ok") {
         const message = c.errors[reply.status] ?? c.errors.error;
@@ -218,7 +259,7 @@ export function PlanChat({
                       <button
                         key={choice}
                         type="button"
-                        disabled={pending || full}
+                        disabled={busy || full}
                         onClick={() => ask(choice)}
                         className="rounded-input border border-strong bg-surface px-3 py-2 text-left text-sm font-semibold hover:bg-background disabled:opacity-50"
                       >
@@ -270,7 +311,7 @@ export function PlanChat({
               <button
                 key={s}
                 type="button"
-                disabled={pending || full}
+                disabled={busy || full}
                 onClick={() => ask(s)}
                 className="rounded-pill border border-border bg-surface px-3 py-1.5 text-left text-[0.8125rem] font-semibold hover:bg-background disabled:opacity-50"
               >
@@ -300,7 +341,7 @@ export function PlanChat({
             type="submit"
             block={false}
             aria-label={c.send}
-            disabled={pending || full || draft.trim().length < 2}
+            disabled={busy || full || draft.trim().length < 2}
             className="!size-11 !min-h-11 !rounded-full !p-0"
           >
             <Send aria-hidden="true" className="size-4" />

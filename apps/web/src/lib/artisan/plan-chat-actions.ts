@@ -1,10 +1,9 @@
 "use server";
 
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireTeamPermission } from "./space";
-import type { PlanChatResult } from "./plan-chat";
+import { getPlanChat, type PlanChatMessage, type PlanChatResult } from "./plan-chat";
 
 export type PlanChatReply =
   | {
@@ -49,8 +48,19 @@ export async function askPlanChat(tenderId: string, question: string): Promise<P
   } else if (error) {
     reply = { status: "error" };
   }
-  if (reply.status === "ok") {
-    revalidatePath(`/pro/demandes/appels-offres/${parsed.data.tenderId}/demander`);
-  }
+  // Pas de revalidatePath ici : la page est relue avec la réponse, ce qui la retardait (F-263) ;
+  // la conversation affichée est tenue à jour par le composant.
   return reply;
+}
+
+/**
+ * Conversation enregistrée, relue pendant l'attente (F-263, point 122) : la réponse est en base
+ * avant que l'appel ne revienne, ou même s'il est coupé en route.
+ */
+export async function reloadPlanChat(
+  tenderId: string,
+): Promise<{ messages: PlanChatMessage[]; quota: { used: number; limit: number } } | null> {
+  if (!z.uuid().safeParse(tenderId).success) return null;
+  const { supabase } = await requireTeamPermission("money");
+  return getPlanChat(supabase, tenderId);
 }

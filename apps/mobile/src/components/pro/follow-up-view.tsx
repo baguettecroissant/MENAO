@@ -58,7 +58,7 @@ import {
   type ArtisanFollowUp,
 } from "@/lib/pro-chantiers";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Body, Button, LinkText, Notice, TextField } from "@/ui";
+import { Body, Button, LinkText, Notice, TextField, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proFollowUp;
@@ -94,7 +94,7 @@ export function FollowUpView({
   followUp: ArtisanFollowUp;
   /** Date de démarrage tout juste confirmée. */
   confirmed: boolean;
-  onChanged: () => void;
+  onChanged: () => void | Promise<void>;
   /** Exemple (ADR 0184) : on navigue (conversation, onglets), les actions sont inactives. */
   example?: boolean;
   /** Ce que la place dans l'équipe permet (ADR 0241) ; tout par défaut (patron, exemples). */
@@ -103,6 +103,8 @@ export function FollowUpView({
   const [tab, setTab] = useState<Tab>("suivi");
   const [justConfirmed, setJustConfirmed] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
+  // Fin déclarée : le bouton disparaît aussitôt, sans attendre la fiche relue (F-263, point 93).
+  const [declared, setDeclared] = useState(false);
   const c = data.detail;
   const id = c.chantier.id;
   const status = c.chantier.status;
@@ -192,7 +194,7 @@ export function FollowUpView({
               rights.money && f.progress ? formatCents(f.progress.remainingCents) : null,
             )}
           >
-            {rights.decisions ? (
+            {rights.decisions && !declared ? (
               <ExampleLock locked={example} note>
                 <FicheButton
                   label={t.finish}
@@ -310,6 +312,8 @@ export function FollowUpView({
       unread={conversation?.unread ?? 0}
       nextStep={nextStep}
       footer={actionBar}
+      // Tirer pour actualiser relit toute la fiche, étape comprise (F-263).
+      onRefresh={async () => onChanged()}
     >
       {showConfirmed ? (
         <View style={styles.group}>
@@ -456,9 +460,12 @@ export function FollowUpView({
         <FinishPanel
           chantierId={id}
           client={client}
+          onPhoto={() => void onChanged()}
           onDone={() => {
+            setDeclared(true);
             setFinishOpen(false);
-            onChanged();
+            toast.success(t.finishDone(capitalize(client)));
+            void onChanged();
           }}
         />
       </BottomSheet>
@@ -602,10 +609,13 @@ function MessageForm({
 function FinishPanel({
   chantierId,
   client,
+  onPhoto,
   onDone,
 }: {
   chantierId: string;
   client: string;
+  /** Photo ajoutée : la fiche se relit, la feuille reste ouverte. */
+  onPhoto: () => void;
   onDone: () => void;
 }) {
   const [failure, setFailure] = useState<string | null>(null);
@@ -626,7 +636,7 @@ function FinishPanel({
       <Text style={styles.important}>
         <Text style={styles.importantLabel}>{t.finishImportant}</Text> {t.finishReminder}
       </Text>
-      <PhotoUpload chantierId={chantierId} label={t.addPhotos} variant="link" onAdded={onDone} />
+      <PhotoUpload chantierId={chantierId} label={t.addPhotos} variant="link" onAdded={onPhoto} />
       {failure ? <Notice tone="error">{failure}</Notice> : null}
       <Button label={t.finish} onPress={confirm} loading={pending} />
     </>

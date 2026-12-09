@@ -35,7 +35,16 @@ export function SentQuoteBlock({
   }
   const tone = listToneColors(QUOTE_STATUS_TONE[quote.status]);
   return (
-    <DetailBlock icon={<FileText size={18} color={tone.fg} />} title={t.title}>
+    <DetailBlock
+      icon={<FileText size={18} color={tone.fg} />}
+      title={
+        quote.status === "signe"
+          ? t.titleSigned
+          : quote.status === "refuse"
+            ? t.titleRefused
+            : t.title
+      }
+    >
       <Text style={[styles.status, { color: tone.fg, backgroundColor: tone.bg }]}>
         {fr.proQuotes.statuses[quote.status]}
       </Text>

@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 import { exampleMyReviews } from "./example-data";
 import { examplesActive } from "./examples";
+import { invalidateScreen } from "./screen-cache";
 
 /** Avis d'un client sur un chantier de l'artisan (F-28), publié ou masqué par l'équipe. */
 export type ArtisanReview = {
@@ -156,6 +157,9 @@ export async function loadLatestReviewToAnswer(): Promise<{
     : null;
 }
 
+/** Clé de la pastille « avis sans réponse » dans la mémoire des écrans. */
+export const REVIEWS_TO_ANSWER_KEY = "vitrine:avis";
+
 /** Nombre d'avis publiés sans réponse de l'artisan (tableau de bord, comme le menu du site). */
 export async function countReviewsToAnswer(): Promise<number> {
   if (examplesActive()) return 1;
@@ -180,7 +184,10 @@ export async function replyToReview(reviewId: string, reply: string): Promise<st
     p_review_id: reviewId,
     p_reply: reply,
   });
-  return error ? reviewError(error) : null;
+  if (error) return reviewError(error);
+  // Pastille de l'onglet « Avis » relue aussitôt (F-263).
+  invalidateScreen(REVIEWS_TO_ANSWER_KEY);
+  return null;
 }
 
 /** F-28 : signalement d'un avis à l'équipe MENAO (ticket « avis »). */

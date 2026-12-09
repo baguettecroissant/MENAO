@@ -82,7 +82,9 @@ export function ChantierFrame({
             : null
         }
       />
-      {stage !== null ? <StageStepper index={stage} /> : null}
+      {stage !== null ? (
+        <StageStepper index={stage} nowLabel={fr.proLive.stageNow[c.chantier.status] ?? null} />
+      ) : null}
       {nextStep}
       {children}
     </FicheScreen>

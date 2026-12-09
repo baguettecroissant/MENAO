@@ -27,6 +27,8 @@ function QuotePreviewScreen() {
   if (context === undefined) return <FicheSkeleton title={t.barTitle} />;
   // Pas encore de ligne enregistrée : retour à l'éditeur.
   if (context === null) return <Redirect href={`/pro-chantier/${id}/devis`} />;
+  // Devis déjà envoyé (depuis le site, par exemple) : retour à la fiche du chantier (F-263).
+  if (context === "envoye") return <Redirect href={`/pro-chantier/${id}`} />;
 
   return (
     <FicheScreen

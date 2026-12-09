@@ -65,6 +65,9 @@ describe("données des écrans gardées en mémoire", () => {
   it("compare les données par leur contenu", () => {
     expect(sameScreenData({ a: [1, 2] }, { a: [1, 2] })).toBe(true);
     expect(sameScreenData({ a: 1 }, { a: 2 })).toBe(false);
+    // Une Map n'est plus vue comme « {} » (F-263).
+    expect(sameScreenData({ m: new Map([["a", 1]]) }, { m: new Map([["a", 2]]) })).toBe(false);
+    expect(sameScreenData({ m: new Map([["a", 1]]) }, { m: new Map([["a", 1]]) })).toBe(true);
     expect(sameScreenData(null, undefined)).toBe(false);
   });
 });

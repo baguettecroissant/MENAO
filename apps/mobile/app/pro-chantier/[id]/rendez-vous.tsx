@@ -7,6 +7,7 @@ import { DateTimeFields } from "@/components/date-time-fields";
 import { ActionScreen, ActionSubmit } from "@/components/pro/action-kit";
 import { FicheCard } from "@/components/pro/fiche-kit";
 import { SlotSuggestions, SlotWarnings } from "@/components/pro/slot-helpers";
+import { requestAgendaDay } from "@/lib/agenda-jump";
 import { fr } from "@/i18n/fr";
 import { parisDateTime } from "@/lib/format";
 import { loadAppointmentAgenda } from "@/lib/pro-agenda";
@@ -56,6 +57,7 @@ function RescheduleScreen() {
     const failed = await rescheduleAppointment(id, parsed.data.date, parsed.data.time);
     setPending(false);
     if (failed) return setFailure(failed);
+    requestAgendaDay(parsed.data.date);
     router.back();
   }
 

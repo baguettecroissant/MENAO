@@ -323,7 +323,28 @@ export type QuoteSendContext = {
 };
 
 /** Brouillon à prévisualiser puis envoyer (F-20, F-21) ; null s'il n'y a pas encore de ligne. */
-export async function loadQuoteSendContext(chantierId: string): Promise<QuoteSendContext | null> {
+/** Statuts où le devis est déjà parti : plus de brouillon à envoyer (F-263, point 54). */
+const QUOTE_GONE = new Set([
+  "devis_envoye",
+  "devis_signe",
+  "devis_refuse",
+  "acompte_paye",
+  "planifie",
+  "en_cours",
+  "travaux_termines",
+  "reserves_a_lever",
+  "receptionne",
+  "cloture",
+  "annule",
+]);
+
+/**
+ * Brouillon à relire et envoyer ; « envoye » si le devis est déjà parti (envoyé depuis le site,
+ * par exemple) : l'écran revient alors à la fiche plutôt qu'à un éditeur vide.
+ */
+export async function loadQuoteSendContext(
+  chantierId: string,
+): Promise<QuoteSendContext | "envoye" | null> {
   if (isExampleId(chantierId)) return null;
   const [{ data: draft }, artisan, { data: detail }] = await Promise.all([
     supabase
@@ -336,6 +357,7 @@ export async function loadQuoteSendContext(chantierId: string): Promise<QuoteSen
     supabase.rpc("artisan_chantier_detail", { p_chantier_id: chantierId }),
   ]);
   const c = parseArtisanChantierDetail(detail);
+  if (!draft && c && QUOTE_GONE.has(c.chantier.status)) return "envoye";
   if (!draft || !artisan || !c) return null;
   const { data: document } = await supabase.rpc("quote_document", { p_quote_id: draft.id });
   if (!document) return null;

@@ -2571,6 +2571,13 @@ export const fr = {
     hiddenPreview: "Message masqué",
     closedTag: "Conversation fermée",
     seeChantier: "Voir le chantier",
+    // Devis dans le fil, comme sur le site (lot 96, F-263).
+    quoteTitle: (numero: string) => `Devis ${numero}`,
+    quoteDetail: (amount: string, date: string | null) =>
+      date ? `${amount} TTC · à signer avant le ${date}` : `${amount} TTC`,
+    quoteSigned: (amount: string) => `${amount} TTC · signé`,
+    quoteOpen: "Lire et signer",
+    quoteSee: "Voir le devis",
     conversation: (name: string) => `Conversation avec ${name}`,
     noMessages: (name: string) =>
       `Aucun message pour l'instant : écrivez à ${name} pour préparer votre chantier.`,
@@ -3331,6 +3338,8 @@ export const fr = {
     messageCancel: "Annuler",
     messageSent: "Publié dans le suivi du chantier.",
     finish: "Déclarer le chantier terminé",
+    finishDone: (client: string) =>
+      `Chantier déclaré terminé : ${client} est invité à réceptionner.`,
     finishTitle: "Ce chantier est-il terminé ?",
     finishIntro: (client: string) =>
       `En déclarant ce chantier comme terminé, ${client} recevra une notification l'invitant à réceptionner les travaux.`,
@@ -4662,6 +4671,11 @@ export const fr = {
       reception: "Réception",
       clos: "Clôture",
     },
+    /** Étape en cours nommée selon l'état exact du chantier (F-263). */
+    stageNow: {
+      acompte_paye: "Acompte reçu",
+      planifie: "Date fixée",
+    } as Record<string, string>,
     stageOf: (n: number, total: number) => `Étape ${n} sur ${total}`,
     /** Bande de la semaine de l'agenda. */
     weekdays: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
@@ -4900,6 +4914,9 @@ export const fr = {
   /** Dernier devis envoyé, vu par l'artisan (F-21, F-31) : mêmes textes que le site. */
   proQuoteSent: {
     title: "Devis envoyé",
+    // Titre qui suit l'état du devis (F-263).
+    titleSigned: "Devis signé",
+    titleRefused: "Devis refusé",
     summary: (numero: string, amount: string) => `N° ${numero} · ${amount} TTC`,
     sentOn: (day: string, until: string) => `Envoyé le ${day}, valable jusqu'au ${until}`,
     waiting: "En attente de la réponse du client.",

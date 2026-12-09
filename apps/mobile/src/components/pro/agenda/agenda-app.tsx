@@ -42,6 +42,7 @@ import {
   type AgendaEntry,
 } from "@/lib/pro-agenda";
 import { useTeamPosition } from "@/lib/team";
+import { takeAgendaDay } from "@/lib/agenda-jump";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -95,6 +96,13 @@ export function AgendaApp({
   );
   const [choices] = useFocusData(useCallback(() => loadAgendaChoices(), []));
   const [travel] = useFocusData(useCallback(() => loadAgendaTravel(), []));
+  // Retour d'un rendez-vous ou d'un créneau enregistré à une autre date : l'agenda y va (F-263).
+  useFocusEffect(
+    useCallback(() => {
+      const jump = takeAgendaDay();
+      if (jump) setDate(jump);
+    }, []),
+  );
   // Calendrier du téléphone (ADR 0203) : synchronisé à l'affichage, l'agenda relu ensuite.
   useFocusEffect(
     useCallback(() => {
