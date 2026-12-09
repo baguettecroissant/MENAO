@@ -17,7 +17,7 @@ import { SharePanel } from "@/components/pro/share-card";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
 import { loadProfileHub, type ProfileHub } from "@/lib/profile-hub";
-import { countReviewsToAnswer } from "@/lib/pro-reviews";
+import { countReviewsToAnswer, REVIEWS_TO_ANSWER_KEY } from "@/lib/pro-reviews";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -42,7 +42,7 @@ const TAB_HREF: Record<StorefrontTab, Href> = {
  * empiler les retours.
  */
 export function StorefrontTabs({ value }: { value: StorefrontTab }) {
-  const [toAnswer] = useFocusData(countReviewsToAnswer, undefined, "vitrine:avis");
+  const [toAnswer] = useFocusData(countReviewsToAnswer, undefined, REVIEWS_TO_ANSWER_KEY);
   return (
     <PillTabs
       label={t.tabsLabel}

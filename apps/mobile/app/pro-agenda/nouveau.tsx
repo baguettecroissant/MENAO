@@ -21,6 +21,7 @@ import { DictationButton } from "@/components/dictation-button";
 import { FicheButton, FicheCard, FicheScreen } from "@/components/pro/fiche-kit";
 import { LOOKS } from "@/components/pro/agenda/look";
 import { withTeamPermission } from "@/components/team-gate";
+import { requestAgendaDay } from "@/lib/agenda-jump";
 import { fr } from "@/i18n/fr";
 import { formatTime } from "@/lib/format";
 import { syncPhoneCalendar } from "@/lib/phone-calendar";
@@ -203,6 +204,7 @@ function AgendaEditorScreen() {
     if (failed) return setError(failed);
     void syncPhoneCalendar({ force: true });
     toast.success(te.saved);
+    requestAgendaDay(date);
     router.back();
   }
 

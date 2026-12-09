@@ -89,6 +89,20 @@ export type Conversation = {
   /** Lecture seule : chantier annulé ou devis refusé. */
   closed: boolean;
   messages: ConversationMessage[];
+  /**
+   * Devis envoyé, dans le fil comme sur le site (F-263) ; `position` : nombre de messages écrits
+   * avant son envoi.
+   */
+  quote?: ThreadQuote | null;
+};
+
+export type ThreadQuote = {
+  id: string;
+  numero: string;
+  signed: boolean;
+  validUntil: string | null;
+  totalCents: number;
+  position: number;
 };
 
 /** Interlocuteur et chantier : vus par le client (son artisan), sinon par l'artisan (son client). */
@@ -134,12 +148,21 @@ export async function loadConversation(
   artisan: boolean,
 ): Promise<Conversation | null> {
   if (isExampleId(chantierId)) return exampleConversation(chantierId);
-  const [party, { data: messages }] = await Promise.all([
+  const [party, { data: messages }, { data: quotes }] = await Promise.all([
     conversationParty(chantierId, artisan),
     supabase.rpc("chantier_messages", { p_chantier_id: chantierId }),
+    // Le devis dans le fil, des deux côtés : dernière version envoyée.
+    supabase
+      .from("quotes")
+      .select("id, numero, status, sent_at, valid_until, total_ttc_cents")
+      .eq("chantier_id", chantierId)
+      .in("status", ["envoye", "signe"])
+      .order("version", { ascending: false })
+      .limit(1),
   ]);
   if (!party) return null;
   const list = messages ?? [];
+  const sent = quotes?.[0];
   const paths = [...new Set(list.flatMap((m) => (m.storage_path ? [m.storage_path] : [])))];
   const { data: signed } = paths.length
     ? await supabase.storage.from("message-attachments").createSignedUrls(paths, 3600)
@@ -148,8 +171,20 @@ export async function loadConversation(
     (signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])),
   );
   const now = new Date();
+  const quote: ThreadQuote | null =
+    sent?.numero && sent.sent_at
+      ? {
+          id: sent.id,
+          numero: sent.numero,
+          signed: sent.status === "signe",
+          validUntil: sent.valid_until,
+          totalCents: sent.total_ttc_cents,
+          position: list.filter((m) => m.created_at <= (sent.sent_at ?? "")).length,
+        }
+      : null;
   return {
     ...party,
+    quote,
     messages: list.map((m) => ({
       id: m.message_id,
       mine: m.mine === true,

@@ -157,6 +157,14 @@ export function writePreloadedScreen(key: string, value: unknown): void {
   preloadedAt.set(key, Date.now());
 }
 
+/**
+ * Un changement est arrivé (F-263) : les écrans chargés d'avance ne sont plus frais, ils se
+ * relisent à l'ouverture (la liste des demandes après une acceptation, par exemple).
+ */
+export function expirePreloads(): void {
+  preloadedAt.clear();
+}
+
 /** Préchargement encore frais pour cet écran ? Vrai une seule fois. */
 export function takeFreshPreload(key: ScreenCacheKey): boolean {
   if (typeof key !== "string") return false;
@@ -220,8 +228,13 @@ export function setScreenCacheOwner(userId: string | null): void {
 export function sameScreenData(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   try {
-    return JSON.stringify(a) === JSON.stringify(b);
+    // Une Map s'écrit « {} » en JSON : son contenu est comparé aussi (F-263).
+    return JSON.stringify(a, withMaps) === JSON.stringify(b, withMaps);
   } catch {
     return false;
   }
+}
+
+function withMaps(_key: string, value: unknown): unknown {
+  return value instanceof Map ? { map: [...value.entries()] } : value;
 }

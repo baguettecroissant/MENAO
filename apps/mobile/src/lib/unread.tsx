@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { AppState } from "react-native";
+import { onLiveChange } from "./live-signal";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
 
@@ -61,7 +62,12 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") refresh();
     });
-    return () => subscription.remove();
+    // Nouvelle notification, demande acceptée… : pastilles relues aussitôt (F-263).
+    const stop = onLiveChange(refresh);
+    return () => {
+      subscription.remove();
+      stop();
+    };
   }, [refresh]);
 
   const value = useMemo<Unread>(

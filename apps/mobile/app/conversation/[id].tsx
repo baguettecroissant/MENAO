@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar } from "@/components/avatar";
 import { Composer } from "@/components/messages/composer";
 import { MessageBubble } from "@/components/messages/message-bubble";
+import { QuoteInThread } from "@/components/messages/quote-in-thread";
 import { PushDeniedNotice } from "@/components/push-prompt";
 import { DetailSkeleton } from "@/components/skeletons";
 import { TopBar } from "@/components/top-bar";
@@ -57,6 +58,15 @@ export default function ConversationScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [sending, setSending] = useState<{ id: string; body: string }[]>([]);
   const messages = conversation?.messages ?? [];
+  const quote = conversation?.quote ?? null;
+  // Le client ouvre le devis pour le lire et le signer ; l'artisan retrouve la fiche du chantier.
+  const quoteClient = conversation?.chantierPath.startsWith("/chantier/") ?? false;
+  const quoteHref =
+    conversation && quote
+      ? quoteClient
+        ? (`/devis/${quote.id}` as const)
+        : conversation.chantierPath
+      : null;
   const lastId = messages.at(-1)?.id ?? null;
   const lastReadMine = [...messages].reverse().find((m) => m.mine && m.read)?.id ?? null;
 
@@ -152,11 +162,15 @@ export default function ConversationScreen() {
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
         >
-          {messages.length === 0 ? (
+          {messages.length === 0 && !quote ? (
             <Text style={styles.empty}>{t.noMessages(conversation.otherName)}</Text>
           ) : (
             messages.map((m, i) => (
               <Fragment key={m.id}>
+                {/* Devis à sa place dans le fil, comme sur le site (F-263). */}
+                {quote && quote.position === i ? (
+                  <QuoteInThread quote={quote} href={quoteHref} client={quoteClient} />
+                ) : null}
                 {i === 0 || messages[i - 1]?.day !== m.day ? (
                   <Text style={styles.day}>{m.day}</Text>
                 ) : null}
@@ -164,6 +178,9 @@ export default function ConversationScreen() {
               </Fragment>
             ))
           )}
+          {quote && quote.position >= messages.length ? (
+            <QuoteInThread quote={quote} href={quoteHref} client={quoteClient} />
+          ) : null}
           {/* Envoi instantané (ADR 0195) : le message s'affiche avant la réponse du serveur. */}
           {sending.map((p) => (
             <View key={p.id} style={styles.sending}>

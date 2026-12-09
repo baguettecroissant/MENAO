@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
+import { onLiveChange } from "./live-signal";
 import {
   inflightScreen,
   onScreenInvalidated,
@@ -68,9 +69,13 @@ export function useFocusData<T>(
       } else {
         run(0);
       }
+      // Changement poussé par la base ou retour au premier plan (F-263) : l'écran affiché se
+      // relit, sans attendre qu'on tire pour actualiser.
+      const stopLive = onLiveChange(() => run(RETRY_DELAYS_MS.length));
       return () => {
         active = false;
         clearTimeout(timer);
+        stopLive();
       };
     }, [load, waiting, apply, key]),
   );

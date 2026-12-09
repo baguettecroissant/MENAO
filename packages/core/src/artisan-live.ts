@@ -159,8 +159,10 @@ export function monthMarginCents(
 
 /**
  * Journée de l'artisan (accueil « ma journée ») : les éléments de l'agenda du jour, dans l'ordre,
- * sans les plages lues dans le calendrier du téléphone ; le chantier du jour (jour de travaux, sinon
- * démarrage) et l'élément en cours ou le prochain. Les dates sont celles de Paris.
+ * sans les plages lues dans le calendrier du téléphone ; le chantier du jour et l'élément en cours
+ * ou le prochain. Les dates sont celles de Paris. Quand plusieurs éléments se chevauchent (un jour
+ * de travaux 8 h-17 h et un démarrage à 15 h 55), le dernier commencé est celui « en cours » (F-263) ;
+ * le chantier du jour est celui en cours, sinon le prochain, sinon le premier de la journée.
  */
 export function artisanDay<T extends AgendaItem>(
   items: readonly T[],
@@ -170,17 +172,21 @@ export function artisanDay<T extends AgendaItem>(
   const day = items
     .filter((i) => i.kind !== "occupe" && parisDateTime(new Date(i.start)).date === today)
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-  const focus =
-    day.find((i) => i.kind === "chantier" && i.chantierId) ??
-    day.find((i) => i.kind === "demarrage" && i.chantierId) ??
-    null;
   const t = now.getTime();
-  const current =
-    day.find((i) => {
-      const start = Date.parse(i.start);
-      return start <= t && t < start + i.durationMinutes * 60_000;
-    }) ??
-    day.find((i) => Date.parse(i.start) > t) ??
+  const running = (i: T) => {
+    const start = Date.parse(i.start);
+    return start <= t && t < start + i.durationMinutes * 60_000;
+  };
+  const upcoming = (i: T) => Date.parse(i.start) > t;
+  const site = (i: T) => (i.kind === "chantier" || i.kind === "demarrage") && i.chantierId !== null;
+  const lastRunning = (pick: (i: T) => boolean) =>
+    [...day].reverse().find((i) => running(i) && pick(i));
+  const current = lastRunning(() => true) ?? day.find(upcoming) ?? null;
+  const focus =
+    lastRunning(site) ??
+    day.find((i) => site(i) && upcoming(i)) ??
+    day.find((i) => i.kind === "chantier" && i.chantierId) ??
+    day.find(site) ??
     null;
   return { items: day, focus, current };
 }

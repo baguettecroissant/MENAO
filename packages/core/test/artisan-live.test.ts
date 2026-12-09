@@ -177,6 +177,28 @@ describe("journée de l'artisan", () => {
     expect(day.focus).toBeNull();
     expect(day.current?.id).toBe("v");
   });
+  it("chevauchement : le dernier commencé est en cours et devient le chantier du jour (F-263)", () => {
+    const longDay = item({
+      id: "jour5",
+      kind: "chantier",
+      chantierId: "gainable",
+      start: "2026-12-07T07:00:00Z",
+      durationMinutes: 540,
+    });
+    const start = item({
+      id: "demarrage",
+      kind: "demarrage",
+      chantierId: "nolwenn",
+      start: "2026-12-07T14:55:00Z",
+      durationMinutes: 60,
+    });
+    const day = artisanDay([longDay, start], new Date("2026-12-07T15:00:00Z"));
+    expect(day.current?.id).toBe("demarrage");
+    expect(day.focus?.id).toBe("demarrage");
+    const morning = artisanDay([longDay, start], new Date("2026-12-07T09:00:00Z"));
+    expect(morning.focus?.id).toBe("jour5");
+    expect(morning.current?.id).toBe("jour5");
+  });
   it("ne garde rien d'un jour sans rendez-vous", () => {
     expect(artisanDay([], new Date()).items).toEqual([]);
   });

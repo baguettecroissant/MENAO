@@ -67,6 +67,8 @@ function QuoteSendScreen() {
 
   if (context === undefined) return <FicheSkeleton title={t.barTitle} />;
   if (context === null) return <Redirect href={`/pro-chantier/${id}/devis`} />;
+  // Devis déjà envoyé (depuis le site, par exemple) : retour à la fiche du chantier (F-263).
+  if (context === "envoye") return <Redirect href={`/pro-chantier/${id}`} />;
 
   const ctx = context;
   const startDate = startDateInput === undefined ? ctx.previousDates.startDate : startDateInput;

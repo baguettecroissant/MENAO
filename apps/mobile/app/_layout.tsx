@@ -23,6 +23,7 @@ import { BelowExamplesBanner, ExamplesBanner } from "@/components/examples";
 import { useExamplesActive } from "@/lib/examples";
 import { useScreenCacheRestored } from "@/lib/screen-store";
 import { SessionProvider, useSession } from "@/lib/session";
+import { LiveProvider } from "@/lib/live";
 import { UnreadProvider } from "@/lib/unread";
 import { SuccessHost, ToastHost } from "@/ui";
 
@@ -44,9 +45,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={rootStyles.fill}>
       <SafeAreaProvider>
         <SessionProvider>
-          <UnreadProvider>
-            <Root ready={fontsLoaded} />
-          </UnreadProvider>
+          <LiveProvider>
+            <UnreadProvider>
+              <Root ready={fontsLoaded} />
+            </UnreadProvider>
+          </LiveProvider>
         </SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
