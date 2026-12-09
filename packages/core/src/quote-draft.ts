@@ -189,6 +189,29 @@ export function latestPreviousLines<
   return kept;
 }
 
+/**
+ * Chantier à plusieurs métiers (ADR 0167) : le brouillon d'un lot se limite au métier du lot
+ * (F-265, P2-20). Les autres métiers du chantier sont demandés à part, parfois au même artisan :
+ * leurs ouvrages MENAO ne sont pas proposés, et le modèle est prévenu de ne pas les chiffrer.
+ * `lotTrades` : métiers choisis sur le projet lu ; `parentTrades` : métier et métiers choisis du
+ * chantier principal quand le projet lu en est un lot.
+ */
+export function draftLotScope(input: {
+  tradeCode: string | null;
+  lotTrades: readonly string[];
+  parentTrades: readonly string[];
+  ownTrades: readonly string[];
+}): { trades: string[]; otherLots: string[] } {
+  const own = input.tradeCode;
+  const otherLots = [...new Set([...input.lotTrades, ...input.parentTrades])].filter(
+    (t) => Boolean(t) && t !== own,
+  );
+  const trades = [...new Set([own, ...input.ownTrades])].filter(
+    (t): t is string => Boolean(t) && !otherLots.includes(t as string),
+  );
+  return { trades, otherLots };
+}
+
 /** Demande trop courte pour en tirer un brouillon (et sans photo) : pas d'appel au modèle. */
 export function draftTooShort(description: string, photos: number): boolean {
   return photos === 0 && description.replace(/\s+/g, " ").trim().length < DRAFT_MIN_DESCRIPTION;

@@ -84,6 +84,11 @@ export type ArtisanChantier = {
   startInvoice: { id: string; numero: string } | null;
   /** Brouillon de devis en cours (F-19). */
   hasDraft: boolean;
+  /**
+   * Brouillon préparé par MENAO prêt et pas encore repris (F-235) : « Prochaine étape » y mène
+   * (« Relire le brouillon ») au lieu de « Créer un devis » (F-265, P2-18).
+   */
+  autoDraftReady: boolean;
 };
 
 /**
@@ -114,27 +119,36 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
   ]);
   const detail = parseArtisanChantierDetail(data);
   if (!detail) return null;
-  const [{ data: signed }, { data: deposit }, { data: invoices }] = await Promise.all([
-    detail.photos.length
-      ? supabase.storage.from("project-photos").createSignedUrls(detail.photos, 3600)
-      : Promise.resolve({ data: [] }),
-    sentQuote?.status === "signe"
-      ? supabase
-          .from("payments")
-          .select("status, amount_cents, paid_at")
-          .eq("quote_id", sentQuote.id)
-          .eq("kind", "acompte")
-          .in("status", ["en_attente", "en_cours", "paye"])
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    sentQuote?.status === "signe"
-      ? supabase
-          .from("invoices")
-          .select("id, numero, kind")
-          .eq("quote_id", sentQuote.id)
-          .in("kind", ["acompte", "demarrage"])
-      : Promise.resolve({ data: [] }),
-  ]);
+  const [{ data: signed }, { data: deposit }, { data: invoices }, { data: autoDraft }] =
+    await Promise.all([
+      detail.photos.length
+        ? supabase.storage.from("project-photos").createSignedUrls(detail.photos, 3600)
+        : Promise.resolve({ data: [] }),
+      sentQuote?.status === "signe"
+        ? supabase
+            .from("payments")
+            .select("status, amount_cents, paid_at")
+            .eq("quote_id", sentQuote.id)
+            .eq("kind", "acompte")
+            .in("status", ["en_attente", "en_cours", "paye"])
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      sentQuote?.status === "signe"
+        ? supabase
+            .from("invoices")
+            .select("id, numero, kind")
+            .eq("quote_id", sentQuote.id)
+            .in("kind", ["acompte", "demarrage"])
+        : Promise.resolve({ data: [] }),
+      // Patron et chef d'équipe seulement (RLS) : rien pour les autres.
+      draft === null && detail.chantier.status === "rdv_planifie"
+        ? supabase
+            .from("quote_auto_drafts")
+            .select("status, settled_at")
+            .eq("request_id", detail.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
   const invoiceOf = (kind: string) => {
     const found = (invoices ?? []).find((i) => i.kind === kind);
     return found ? { id: found.id, numero: found.numero } : null;
@@ -147,6 +161,7 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
     depositInvoice: invoiceOf("acompte"),
     startInvoice: invoiceOf("demarrage"),
     hasDraft: draft !== null,
+    autoDraftReady: autoDraft?.status === "pret" && !autoDraft.settled_at,
   };
 }
 

@@ -2,7 +2,7 @@
 
 import { depositAboveAdvice, trancheAmount } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import { Eye } from "lucide-react";
+import { Eye, MessageCircle } from "lucide-react";
 import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
@@ -62,6 +62,15 @@ export function QuoteScreen({ params }: ScreenProps) {
           </ButtonLink>
           <QuoteResponse quoteId={id} />
         </div>
+      )}
+      {artisan && (
+        <TextLink
+          href={`/mon-espace/messages/${quote.chantier_id}` as Route}
+          className="inline-flex items-center gap-1.5 self-center text-sm"
+        >
+          <MessageCircle aria-hidden="true" className="size-4" />
+          {t.ask(artisan)}
+        </TextLink>
       )}
     </>
   );

@@ -5389,6 +5389,8 @@ export const fr = {
       remplace: "Remplacé",
     },
     validUntil: (date: string) => `Valable jusqu'au ${date}`,
+    // F-265 (P2-26) : une question sur le devis, dans la conversation avec l'artisan.
+    ask: (artisan: string) => `Poser une question à ${artisan}`,
     // Refonte « Nette » (ADR 0251) : total et échéancier à droite.
     totalTtc: "Total TTC",
     totalHt: "Total HT",
@@ -7444,6 +7446,11 @@ export const fr = {
         n > 1
           ? `${n} lignes à 0 €. Chiffrez-les ou retirez-les : l'envoi reste bloqué tant qu'une ligne est à 0 €.`
           : "1 ligne à 0 €. Chiffrez-la ou retirez-la : l'envoi reste bloqué tant qu'une ligne est à 0 €.",
+      // F-265 (point 37) : ce que veut dire « À vérifier », et tout valider d'un coup.
+      reviewHint: (n: number) =>
+        `${n > 1 ? `${n} lignes « À vérifier » : relisez-les` : "1 ligne « À vérifier » : relisez-la"}, puis validez. « À vérifier » ne bloque pas l'envoi, seule une ligne à 0 € le bloque.`,
+      costHint: "« Coût inconnu » : la ligne ne compte pas dans votre marge.",
+      validateAll: "Tout valider",
       groupFallback: "Divers",
     },
     quote: {
@@ -7469,7 +7476,7 @@ export const fr = {
         // Maquette du lot 36 : jauge, lignes sans coût, recherche, fenêtre avant l'envoi.
         withoutCost: (n: number) => (n > 1 ? `${n} lignes sans coût.` : "1 ligne sans coût."),
         addCost: "Ajouter leur coût",
-        gaugeLabel: "Votre marge sur l'échelle de 0 à 40 %",
+        gaugeLabel: (max: string) => `Votre marge sur l'échelle de 0 à ${max}`,
         gaugeThreshold: (rate: string) => `votre seuil : ${rate}`,
         costToAdd: "Coût à ajouter",
         elements: (n: number) => (n > 1 ? `${n} éléments` : "1 élément"),
@@ -7548,6 +7555,7 @@ export const fr = {
       cancelLine: "Annuler la ligne",
       edit: (designation: string) => `Modifier « ${designation} »`,
       remove: (designation: string) => `Supprimer « ${designation} »`,
+      removed: (designation: string) => `Ligne supprimée : ${designation}`,
       saved: "Devis enregistré.",
       create: "Créer un devis",
       resume: "Reprendre le devis",
@@ -7578,9 +7586,26 @@ export const fr = {
         deposit: "Acompte à la signature (%)",
         // Lot 40 (F-146) : trois tranches, barre et montants en direct.
         customRows: {
-          signature: { title: "Acompte à la signature", hint: "0\u00a0% : sans acompte" },
-          demarrage: { title: "Au démarrage des travaux", hint: "0\u00a0% : aucun" },
-          reception: { title: "Solde à la réception", hint: "Calculé" },
+          // F-265 (P2-24) : la légende suit la part saisie (montant de la tranche, ou « 0 % »).
+          signature: {
+            title: "Acompte à la signature",
+            hint: (percent: number, amount: string | null) =>
+              percent > 0
+                ? amount
+                  ? `Soit ${amount}`
+                  : "À la signature"
+                : "0\u00a0% : sans acompte",
+          },
+          demarrage: {
+            title: "Au démarrage des travaux",
+            hint: (percent: number, amount: string | null) =>
+              percent > 0 ? (amount ? `Soit ${amount}` : "Au démarrage") : "0\u00a0% : aucun",
+          },
+          reception: {
+            title: "Solde à la réception",
+            hint: (_percent: number, amount: string | null) =>
+              amount ? `Calculé, soit ${amount}` : "Calculé",
+          },
         },
         defaultsLink: "Régler mon échéancier par défaut",
         short: (percent: number, trigger: "signature" | "demarrage" | "reception") =>
@@ -7695,6 +7720,14 @@ export const fr = {
         generating: "Génération des lignes…",
         generated: (n: number) =>
           n <= 1 ? "1 ligne ajoutée : vérifiez-la." : `${n} lignes ajoutées : vérifiez-les.`,
+        // F-265 : la dictée peut modifier une ligne du devis au lieu d'en ajouter une.
+        applied: (added: number, updated: number) =>
+          [
+            added > 0 ? (added > 1 ? `${added} lignes ajoutées` : "1 ligne ajoutée") : "",
+            updated > 0 ? (updated > 1 ? `${updated} lignes modifiées` : "1 ligne modifiée") : "",
+          ]
+            .filter(Boolean)
+            .join(", ") + (added + updated > 1 ? " : vérifiez-les." : " : vérifiez-la."),
         back: "Retour",
         denied:
           "Le micro n'est pas autorisé. Autorisez-le dans les réglages de votre navigateur pour dicter.",

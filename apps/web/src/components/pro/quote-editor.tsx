@@ -5,10 +5,12 @@ import {
   QUOTE_LINE_TYPES,
   QUOTE_UNITS,
   allowedVatRates,
+  applyVoiceLines,
   changeQuoteVat,
   quoteVatBp,
   belowMarginAlert,
   blockingDraftLines,
+  isBlockingDraftLine,
   formatQuantity,
   formatRateBp,
   lineCostCents,
@@ -24,6 +26,7 @@ import {
   type LineOrigin,
   type QuoteLineType,
   type QuoteUnit,
+  type VoiceLine,
 } from "@menao/core";
 import { quoteLineFormSchema, type QuoteLineInput } from "@menao/validation";
 import {
@@ -217,6 +220,11 @@ export function QuoteEditor({
     content: string;
   } | null>(null);
 
+  // Ligne supprimée (F-265, point 36) : « Annuler » la remet à sa place.
+  const [removed, setRemoved] = useState<{ line: Line; index: number; content: string } | null>(
+    null,
+  );
+
   const plain: QuoteLineInput[] = lines.map(withoutKey);
   const costs: LineCost[] = lines.map(lineCost);
   const content = editorContent(plain, costs);
@@ -230,6 +238,7 @@ export function QuoteEditor({
   );
   const totals = quoteTotals(plain);
   const blocking = blockingDraftLines(lines);
+  const reviewing = lines.filter(toReview).length;
   const inspected = lines.find((l) => l.key === inspecting && l.origin) ?? null;
   const showMargin = margin !== null && lines.length > 0;
   /** « Ajouter leur coût » : ouvre la première ligne dont le coût manque. */
@@ -247,6 +256,7 @@ export function QuoteEditor({
   const defaultVat = rates.includes(quoteVat) ? quoteVat : (rates.at(-1) ?? 0);
   // « Annuler » reste proposé tant que rien d'autre n'a changé depuis.
   const undoShown = vatUndo !== null && vatUndo.content === content;
+  const removedShown = removed !== null && removed.content === content;
 
   /** Change la TVA du devis : les lignes à ce taux suivent, les autres gardent le leur. */
   function changeVat(to: number) {
@@ -347,6 +357,31 @@ export function QuoteEditor({
     if (added[0]) setReveal({ key: added[0].key });
   }
 
+  /**
+   * Lignes de la dictée (F-265) : celles qui modifient une ligne du devis la remplacent à sa
+   * place (« À vérifier »), les autres s'ajoutent à la fin.
+   */
+  function applyDictation(voice: VoiceLine[]) {
+    const { updates, added } = applyVoiceLines(lines, voice);
+    const changed = new Map(updates.map((u) => [u.index, u.line]));
+    const appended = added.map((line) => ({
+      ...line,
+      key: `l${counter.current++}`,
+      generated: true,
+    }));
+    setLines((current) => [
+      ...current.map((l, i) => {
+        const next = changed.get(i);
+        return next ? { ...next, key: l.key, generated: true } : l;
+      }),
+      ...appended,
+    ]);
+    setDictating(false);
+    setNotice(t.dictation.applied(appended.length, updates.length));
+    const first = updates[0] ? lines[updates[0].index] : appended[0];
+    if (first) setReveal({ key: first.key });
+  }
+
   /** Postes chiffrés d'un DPGF (ADR 0289), ajoutés en lignes à relire. */
   function addTender() {
     if (!tenderId) return;
@@ -441,6 +476,39 @@ export function QuoteEditor({
     setPendingAuto(null);
   }
 
+  /** Supprime une ligne ; « Annuler » reste proposé tant que rien d'autre n'a changé. */
+  function removeLine(key: string) {
+    const index = lines.findIndex((l) => l.key === key);
+    const line = lines[index];
+    if (!line) return;
+    const next = lines.filter((l) => l.key !== key);
+    setLines(next);
+    setRemoved({ line, index, content: editorContent(next.map(withoutKey), next.map(lineCost)) });
+    if (inspecting === key) setInspecting(null);
+  }
+
+  function undoRemove() {
+    if (!removed) return;
+    const { line, index } = removed;
+    setLines((current) => [...current.slice(0, index), line, ...current.slice(index)]);
+    setRemoved(null);
+    setReveal({ key: line.key });
+  }
+
+  /**
+   * « Tout valider » (F-265, point 37) : les lignes relues ne sont plus « À vérifier » ; une ligne
+   * « À chiffrer » encore à 0 € attend son prix.
+   */
+  function validateAll() {
+    setLines((current) =>
+      current.map((l) =>
+        toReview(l) && !isBlockingDraftLine(l)
+          ? { ...l, generated: false, origin: verifiedOrigin(l.origin) }
+          : l,
+      ),
+    );
+  }
+
   /** « Valider la ligne » : la ligne relue n'est plus « À vérifier » ni bloquante. */
   function validateLine(key: string) {
     setLines((current) =>
@@ -473,7 +541,8 @@ export function QuoteEditor({
       quantityMilli: 1000,
       unit: l.unit as QuoteUnit,
       unitPriceHtCents: l.unitPriceHtCents,
-      vatRateBp: rates.includes(l.vatRateBp) ? l.vatRateBp : defaultVat,
+      // Taux du devis, pas celui de l'ouvrage (F-265, P2-22).
+      vatRateBp: defaultVat,
       unitCostCents: l.unitCostCents,
       workId: l.workId,
       key: `l${counter.current++}`,
@@ -713,6 +782,44 @@ export function QuoteEditor({
               </div>
             </div>
           )}
+          {removedShown && removed && (
+            <div className="px-4 pt-3 sm:px-5">
+              <div
+                role="status"
+                className="flex items-center gap-3 rounded-card bg-foreground px-4 py-3 text-sm text-surface shadow-raised"
+              >
+                <Trash2 aria-hidden="true" className="size-4 shrink-0 text-surface/70" />
+                <span className="min-w-0 flex-1 truncate">
+                  {t.removed(removed.line.designation)}
+                </span>
+                <button
+                  type="button"
+                  onClick={undoRemove}
+                  className="shrink-0 font-bold text-primary-soft hover:underline focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+                >
+                  {t.quoteVat.undo}
+                </button>
+              </div>
+            </div>
+          )}
+          {reviewing > 0 && (
+            <div className="flex flex-col gap-2 border-b border-border bg-warning-soft/40 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+              <p className="flex-1 text-[0.8125rem] text-label">
+                {td.reviewHint(reviewing)}
+                {showMargin && marginOf.counted < marginOf.lines ? ` ${td.costHint}` : ""}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                block={false}
+                className="shrink-0 self-start sm:self-auto"
+                onClick={validateAll}
+              >
+                {td.validateAll}
+              </Button>
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2 sm:px-5">
             <h2 id="lignes-du-devis" className="text-lg sm:text-xl">
               {t.lines}
@@ -765,9 +872,7 @@ export function QuoteEditor({
                               : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
                           }
                           onEdit={() => setEditing(line.key)}
-                          onDelete={() =>
-                            setLines((current) => current.filter((l) => l.key !== line.key))
-                          }
+                          onDelete={() => removeLine(line.key)}
                         />
                         {inspecting === line.key && line.origin && (
                           <div className="px-4 pb-4 sm:px-5 lg:hidden">
@@ -925,7 +1030,8 @@ export function QuoteEditor({
             chantierId={chantierId}
             savedTranscript={savedDictation}
             defaultVatBp={defaultVat}
-            onLines={addGenerated}
+            existing={lines}
+            onLines={applyDictation}
           />
         )}
       </Drawer>
@@ -1247,7 +1353,8 @@ function LineForm({
     setDescription(line.description);
     if ((QUOTE_UNITS as readonly string[]).includes(line.unit)) setUnit(line.unit as QuoteUnit);
     setPrice(priceInput(line.unitPriceHtCents));
-    if (rates.includes(line.vatRateBp)) setVat(line.vatRateBp);
+    // Taux du devis, pas celui de l'ouvrage ou de l'ancien devis (F-265, P2-22).
+    setVat(defaultVat);
     setCost({ unitCostCents: line.unitCostCents, workId: line.workId });
     setSearching(false);
   }
@@ -1259,7 +1366,8 @@ function LineForm({
     setDescription(line.description ?? "");
     if ((QUOTE_UNITS as readonly string[]).includes(line.unit)) setUnit(line.unit as QuoteUnit);
     setPrice(priceInput(line.unitPriceHtCents));
-    if (rates.includes(line.vatRateBp)) setVat(line.vatRateBp);
+    // Taux du devis, pas celui de l'ouvrage ou de l'ancien devis (F-265, P2-22).
+    setVat(defaultVat);
     setSearching(false);
   }
 
@@ -1578,7 +1686,8 @@ const GAUGE_MAX_BP = 4000;
 
 /**
  * « Votre marge » (ADR 0294, maquette du lot 36) : pour l'artisan seul, sur les lignes dont le
- * coût est connu ; jauge de 0 à 40 % avec le seuil de l'artisan, lignes sans coût à compléter.
+ * coût est connu ; jauge de 0 à 40 % (ou jusqu'à la marge si elle dépasse, libellé compris) avec le
+ * seuil de l'artisan, lignes sans coût à compléter.
  */
 function MarginPanel({
   margin,
@@ -1626,7 +1735,7 @@ function MarginPanel({
           <div className="flex flex-col gap-1.5">
             <div
               role="meter"
-              aria-label={t.library.gaugeLabel}
+              aria-label={t.library.gaugeLabel(formatRateBp(top))}
               aria-valuemin={0}
               aria-valuemax={top / 100}
               aria-valuenow={Math.max(0, margin.markupBp) / 100}

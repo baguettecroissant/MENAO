@@ -1,6 +1,11 @@
 "use client";
 
-import { MAX_DICTATION_SECONDS, type VoiceLine } from "@menao/core";
+import {
+  MAX_DICTATION_SECONDS,
+  VOICE_MAX_LINES,
+  type VoiceExistingLine,
+  type VoiceLine,
+} from "@menao/core";
 import { LoaderCircle, Mic, Pause, Save, Sparkles, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { MicLevel } from "@/components/project/mic-level";
@@ -18,17 +23,21 @@ type Phase = "idle" | "recording" | "transcribing";
 /**
  * Dictée intelligente (F-19), maquettes « Dictez votre devis » : enregistrement par étapes
  * (2 minutes au total), chaque étape transcrite et ajoutée au texte (modifiable), puis lignes
- * proposées par quote-from-voice, à vérifier dans l'éditeur.
+ * proposées par quote-from-voice, à vérifier dans l'éditeur. Les lignes déjà au devis partent avec
+ * la dictée : « Passer à 11,4 m² » modifie la ligne au lieu d'en ajouter une (F-265).
  */
 export function QuoteDictation({
   chantierId,
   savedTranscript,
   defaultVatBp,
+  existing,
   onLines,
 }: {
   chantierId: string;
   savedTranscript: string | null;
   defaultVatBp: number;
+  /** Lignes du devis, dans l'ordre : `replaces` des lignes reçues y renvoie. */
+  existing: readonly VoiceExistingLine[];
   onLines: (lines: VoiceLine[]) => void;
 }) {
   const id = useId();
@@ -154,7 +163,17 @@ export function QuoteDictation({
       const result = await invokeFunction<{ status: string; lines?: VoiceLine[] }>(
         session.supabase,
         "quote-from-voice",
-        { chantierId, transcript, defaultVatBp },
+        {
+          chantierId,
+          transcript,
+          defaultVatBp,
+          lines: existing.slice(0, VOICE_MAX_LINES).map((l) => ({
+            designation: l.designation,
+            quantityMilli: l.quantityMilli,
+            unit: l.unit,
+            unitPriceHtCents: l.unitPriceHtCents,
+          })),
+        },
       );
       const lines = result.status === "ok" && "lines" in result ? (result.lines ?? []) : [];
       if (lines.length) onLines(lines);

@@ -29,9 +29,15 @@ function Point({ ok, text }: { ok: boolean; text: string }) {
 export function QuoteDraftCard({
   requestId,
   chantierId,
+  action = true,
 }: {
   requestId: string;
   chantierId: string;
+  /**
+   * « Relire le brouillon » sur la carte ; sans devis enregistré, c'est le bouton de « Prochaine
+   * étape » qui y mène (F-265, P2-18) : un seul bouton.
+   */
+  action?: boolean;
 }) {
   const load = useCallback(() => loadQuoteDraftCard(requestId), [requestId]);
   const [card] = useFocusData(load);
@@ -59,11 +65,13 @@ export function QuoteDraftCard({
         <Text style={styles.totalLabel}>{t.total}</Text>
         <Text style={styles.totalAmount}>{t.totalHt(formatCents(summary.totalHtCents))}</Text>
       </View>
-      <FicheButton
-        label={t.review}
-        tall
-        onPress={() => router.push(`/pro-chantier/${chantierId}/devis`)}
-      />
+      {action ? (
+        <FicheButton
+          label={t.review}
+          tall
+          onPress={() => router.push(`/pro-chantier/${chantierId}/devis`)}
+        />
+      ) : null}
     </FicheCard>
   );
 }

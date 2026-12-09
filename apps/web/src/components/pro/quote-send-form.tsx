@@ -279,7 +279,10 @@ export function QuoteSendForm({
                   <TrancheRow
                     trigger="signature"
                     title={t.customRows.signature.title}
-                    hint={t.customRows.signature.hint}
+                    hint={t.customRows.signature.hint(
+                      d,
+                      customInvalid ? null : amountOf("signature"),
+                    )}
                     percent={d}
                     amount={amountOf("signature")}
                     input={{
@@ -294,7 +297,10 @@ export function QuoteSendForm({
                   <TrancheRow
                     trigger="demarrage"
                     title={t.customRows.demarrage.title}
-                    hint={t.customRows.demarrage.hint}
+                    hint={t.customRows.demarrage.hint(
+                      st,
+                      customInvalid ? null : amountOf("demarrage"),
+                    )}
                     percent={st}
                     amount={amountOf("demarrage")}
                     input={{
@@ -309,7 +315,10 @@ export function QuoteSendForm({
                   <TrancheRow
                     trigger="reception"
                     title={t.customRows.reception.title}
-                    hint={t.customRows.reception.hint}
+                    hint={t.customRows.reception.hint(
+                      0,
+                      customInvalid ? null : amountOf("reception"),
+                    )}
                     percent={customInvalid ? Math.max(0, 100 - d - st) : percentIn("reception")}
                     amount={amountOf("reception")}
                   />

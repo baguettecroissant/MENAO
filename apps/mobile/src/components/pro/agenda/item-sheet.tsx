@@ -1,4 +1,4 @@
-import { parisDateTime, type Route } from "@menao/core";
+import { addressWithPlace, parisDateTime, type Route } from "@menao/core";
 import { router } from "expo-router";
 import {
   CalendarDays,
@@ -88,9 +88,8 @@ export function ItemSheet({
   const end = new Date(
     new Date(item.start).getTime() + item.durationMinutes * 60_000,
   ).toISOString();
-  const where = info?.adresse
-    ? [info.adresse, info.place].filter(Boolean).join(", ")
-    : placeOf(item);
+  // Ville et code postal sans répétition quand la voie les contient (F-265, P2-14).
+  const where = info?.adresse ? addressWithPlace(info.adresse, info.place) : placeOf(item);
   const editable =
     canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
 

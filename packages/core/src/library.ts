@@ -345,6 +345,34 @@ export function workQuoteLines(
   ];
 }
 
+/**
+ * Coût privé à jour des lignes d'un devis en préparation (F-265, point 45) : une ligne reprise
+ * d'un ouvrage de la bibliothèque prend le coût actuel de l'ouvrage (sa seule ligne, ou celle de
+ * même désignation pour un ouvrage détaillé) dès qu'il est connu ; les autres gardent le leur.
+ */
+export function refreshLineCosts<C extends { unitCostCents: number | null; workId: string | null }>(
+  lines: readonly { designation: string }[],
+  costs: readonly (C | null)[],
+  works: ReadonlyMap<string, readonly LibraryQuoteLine[]>,
+): { costs: (C | null)[]; changed: boolean } {
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  let changed = false;
+  const next = costs.map((cost, i) => {
+    const workLines = cost?.workId ? works.get(cost.workId) : undefined;
+    const line = lines[i];
+    if (!cost || !workLines?.length || !line) return cost;
+    const match =
+      workLines.length === 1
+        ? workLines[0]
+        : workLines.find((l) => same(l.designation, line.designation));
+    const fresh = match?.unitCostCents ?? null;
+    if (fresh === null || fresh === cost.unitCostCents) return cost;
+    changed = true;
+    return { ...cost, unitCostCents: fresh };
+  });
+  return { costs: next, changed };
+}
+
 /** Coût d'une ligne de devis : coût unitaire × quantité (millièmes). */
 export function lineCostCents(unitCostCents: number | null, quantityMilli: number): number | null {
   return unitCostCents === null ? null : Math.round((unitCostCents * quantityMilli) / 1000);

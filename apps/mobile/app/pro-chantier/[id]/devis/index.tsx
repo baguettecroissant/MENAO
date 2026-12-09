@@ -1,8 +1,10 @@
 import {
   allowedVatRates,
+  applyVoiceLines,
   belowMarginAlert,
   blockingDraftLines,
   changeQuoteVat,
+  isBlockingDraftLine,
   quoteVatBp,
   verifiedOrigin,
   formatRateBp,
@@ -173,6 +175,7 @@ function QuoteEditor({
   const lowMargin = belowMarginAlert(margin.markupBp, alertBp);
   const totals = quoteTotals(plain);
   const blocking = blockingDraftLines(lines);
+  const reviewing = lines.filter(toReview).length;
   const rates = allowedVatRates(draft.assujettiTva);
   // Taux d'une nouvelle ligne : la TVA du devis (ou 0 % en franchise).
   const defaultVat = rates.includes(quoteVat) ? quoteVat : (rates.at(-1) ?? 0);
@@ -323,7 +326,8 @@ function QuoteEditor({
         quantityMilli: 1000,
         unit: l.unit as QuoteUnit,
         unitPriceHtCents: l.unitPriceHtCents,
-        vatRateBp: rates.includes(l.vatRateBp) ? l.vatRateBp : defaultVat,
+        // Taux du devis, pas celui de l'ouvrage (F-265, P2-22).
+        vatRateBp: defaultVat,
         unitCostCents: l.unitCostCents,
         workId: l.workId,
         key: newKey(),
@@ -356,6 +360,51 @@ function QuoteEditor({
       void settleVoiceQuoteDrafts(chantierId);
     }
     setPendingDraft(null);
+  }
+
+  /**
+   * Lignes de la dictée (F-265) : celles qui modifient une ligne du devis la remplacent à sa
+   * place (« À vérifier »), les autres s'ajoutent à la fin.
+   */
+  function applyDictation(voice: VoiceLine[]) {
+    const { updates, added } = applyVoiceLines(lines, voice);
+    const changed = new Map(updates.map((u) => [u.index, u.line]));
+    setLines((current) => [
+      ...current.map((l, i) => {
+        const next = changed.get(i);
+        return next ? { ...next, key: l.key, generated: true } : l;
+      }),
+      ...added.map((line) => ({ ...line, key: newKey(), generated: true })),
+    ]);
+    setDictating(false);
+    setNotice(t.dictation.applied(added.length, updates.length));
+  }
+
+  /** Suppression d'une ligne, après confirmation (F-265, point 36). */
+  function removeLine(line: Line) {
+    const remove = () => setLines((current) => current.filter((l) => l.key !== line.key));
+    if (Platform.OS === "web") {
+      remove();
+      return;
+    }
+    Alert.alert(t.removeTitle, t.removeText(line.designation), [
+      { text: td.cancel, style: "cancel" },
+      { text: t.removeConfirm, style: "destructive", onPress: remove },
+    ]);
+  }
+
+  /**
+   * « Tout valider » (F-265, point 37) : les lignes relues ne sont plus « À vérifier » ; une ligne
+   * « À chiffrer » encore à 0 € attend son prix.
+   */
+  function validateAll() {
+    setLines((current) =>
+      current.map((l) =>
+        toReview(l) && !isBlockingDraftLine(l)
+          ? { ...l, generated: false, origin: verifiedOrigin(l.origin) }
+          : l,
+      ),
+    );
   }
 
   function addGenerated(generated: (VoiceLine | QuoteLineInput)[]) {
@@ -461,6 +510,17 @@ function QuoteEditor({
         </View>
       ) : null}
       {blocking > 0 ? <Notice tone="info">{td.blocked(blocking)}</Notice> : null}
+      {reviewing > 0 && !example ? (
+        <View style={styles.draft}>
+          <Text style={styles.draftText}>
+            {td.reviewHint(reviewing)}
+            {margin.counted < margin.lines ? ` ${td.costHint}` : ""}
+          </Text>
+          <View style={styles.draftActions}>
+            <Button label={td.validateAll} variant="secondary" onPress={validateAll} />
+          </View>
+        </View>
+      ) : null}
       {pendingDraft && !example ? (
         <View style={styles.draft}>
           <Text style={styles.draftText}>{t.conversation.draft(pendingDraft.length)}</Text>
@@ -576,7 +636,7 @@ function QuoteEditor({
                       : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
                   }
                   onEdit={() => setEditing(line.key)}
-                  onDelete={() => setLines((current) => current.filter((l) => l.key !== line.key))}
+                  onDelete={() => removeLine(line)}
                 />
               )}
             </View>
@@ -700,7 +760,12 @@ function QuoteEditor({
         title={t.dictation.title}
         closeLabel={t.dictation.close}
       >
-        <QuoteDictation chantierId={chantierId} defaultVatBp={defaultVat} onLines={addGenerated} />
+        <QuoteDictation
+          chantierId={chantierId}
+          defaultVatBp={defaultVat}
+          existing={lines}
+          onLines={applyDictation}
+        />
       </BottomSheet>
     </FicheScreen>
   );

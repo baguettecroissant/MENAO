@@ -1,6 +1,6 @@
 "use client";
 
-import { parisDateTime, type Route as TravelRoute } from "@menao/core";
+import { addressWithPlace, parisDateTime, type Route as TravelRoute } from "@menao/core";
 import {
   CalendarDays,
   Car,
@@ -67,9 +67,8 @@ export function ItemPanel({
   const end = new Date(
     new Date(item.start).getTime() + item.durationMinutes * 60_000,
   ).toISOString();
-  const where = info?.adresse
-    ? [info.adresse, item.place].filter(Boolean).join(", ")
-    : placeOf(item);
+  // Ville et code postal sans répétition quand la voie les contient (F-265, P2-14).
+  const where = info?.adresse ? addressWithPlace(info.adresse, item.place) : placeOf(item);
   const route = where
     ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}`
     : null;

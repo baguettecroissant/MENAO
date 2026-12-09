@@ -1,7 +1,7 @@
 import { depositAboveAdvice, trancheAmount } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, FilePen, X } from "lucide-react-native";
+import { Download, FilePen, MessageCircle, X } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { QuotePaper } from "@/components/documents/quote-paper";
 import { ActionSubmit, SectionLabel, TipNote } from "@/components/pro/action-kit";
@@ -200,6 +200,13 @@ export default function QuoteScreen() {
           />
         </View>
       ) : null}
+      {/* Une question sur le devis : la conversation avec l'artisan (F-265, P2-26). */}
+      <FicheButton
+        label={t.ask(quote.artisan)}
+        variant="secondary"
+        icon={MessageCircle}
+        onPress={() => router.push(`/conversation/${quote.chantierId}`)}
+      />
     </FicheScreen>
   );
 }
