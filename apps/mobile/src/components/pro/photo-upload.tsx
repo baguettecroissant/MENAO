@@ -1,9 +1,9 @@
 import { MAX_CHANTIER_PHOTOS_PER_BATCH } from "@menao/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
-import { choosePhotoSource, pickPhotos, uploadPhoto } from "@/lib/photos";
-import { uploadBatch } from "@/lib/uploads";
+import { choosePhotoSource, pickPhotos, uploadPhoto, type PhotoTarget } from "@/lib/photos";
+import { UPLOAD_CONCURRENCY, uploadBatch } from "@/lib/uploads";
 import { Button, LinkText, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -12,21 +12,33 @@ const { colors, font, spacing } = theme;
 
 /**
  * « Ajouter une photo » au journal du chantier (F-22), comme sur le site : prise de vue ou jusqu'à
- * 10 photos de la photothèque, réduites sur le téléphone puis envoyées une à une ; le journal est
- * ensuite rechargé. Le hook sert aux boutons posés ailleurs (« Photo » du suivi, F-92), le
- * composant au bouton seul ou au lien.
+ * 10 photos de la photothèque, réduites sur le téléphone puis envoyées par petits groupes
+ * (F-268) ; le journal est ensuite rechargé. Le hook sert aux boutons posés ailleurs (« Photo » du
+ * suivi, F-92), le composant au bouton seul ou au lien. `target` : photos des réserves ou de leur
+ * levée (F-268) plutôt que le journal.
  */
 export function usePhotoUpload({
   chantierId,
   label = t.addPhoto,
   onAdded,
+  target,
+  addedText = t.photosAdded,
 }: {
   chantierId: string;
   label?: string;
   onAdded: () => void;
+  target?: PhotoTarget;
+  addedText?: (n: number) => string;
 }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  // Le bilan d'un envoi réussi s'efface de lui-même : il ne reste pas affiché (avec son
+  // compte) quand d'autres photos sont ajoutées ailleurs sur la fiche (F-268, P2-41).
+  useEffect(() => {
+    if (notice?.tone !== "success") return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   async function add() {
     if (progress) return;
@@ -38,15 +50,16 @@ export function usePhotoUpload({
     setNotice(null);
     const result = await uploadBatch(
       picked.photos,
-      (photo) => uploadPhoto({ purpose: "chantier_photo", chantierId }, photo),
+      (photo) => uploadPhoto(target ?? { purpose: "chantier_photo", chantierId }, photo),
       (done, total) => setProgress({ done, total }),
+      UPLOAD_CONCURRENCY,
     );
     setProgress(null);
     const problems = [
       ...(result.stopped ? [t.photoErrors[result.stopped]] : []),
       ...(result.failed ? [t.photoErrors.failed(result.failed)] : []),
     ];
-    const lines = [...(result.added ? [t.photosAdded(result.added)] : []), ...problems];
+    const lines = [...(result.added ? [addedText(result.added)] : []), ...problems];
     if (lines.length) {
       setNotice({ tone: problems.length ? "error" : "success", text: lines.join(" ") });
     }
@@ -77,15 +90,28 @@ export function PhotoUpload({
   chantierId,
   label = t.addPhoto,
   variant = "button",
+  hint = t.photosHint,
+  target,
+  addedText,
   onAdded,
 }: {
   chantierId: string;
   label?: string;
   /** Bouton (journal) ou lien (« Ce chantier est-il terminé ? »). */
   variant?: "button" | "link";
+  hint?: string;
+  /** Photos des réserves ou de leur levée (F-268) plutôt que le journal. */
+  target?: PhotoTarget;
+  addedText?: (n: number) => string;
   onAdded: () => void;
 }) {
-  const { add, progress, notice } = usePhotoUpload({ chantierId, label, onAdded });
+  const { add, progress, notice } = usePhotoUpload({
+    chantierId,
+    label,
+    onAdded,
+    target,
+    addedText,
+  });
   return (
     <View style={[styles.group, variant === "link" && styles.centered]}>
       {variant === "link" ? (
@@ -93,7 +119,7 @@ export function PhotoUpload({
       ) : (
         <Button label={label} variant="secondary" onPress={add} loading={progress !== null} />
       )}
-      {variant === "button" ? <Text style={styles.hint}>{t.photosHint}</Text> : null}
+      {variant === "button" ? <Text style={styles.hint}>{hint}</Text> : null}
       <PhotoUploadStatus progress={progress} notice={notice} />
     </View>
   );

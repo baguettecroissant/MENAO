@@ -39,6 +39,7 @@ export function AppointmentForm({
   timeLabel = t.time,
   onSuccess,
   agenda,
+  warningMinutes,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   submitLabel: string;
@@ -51,6 +52,8 @@ export function AppointmentForm({
   timeLabel?: string;
   onSuccess?: () => void;
   agenda?: AppointmentAgenda;
+  /** Durée contrôlée : START_CHECK_MINUTES pour un démarrage (F-268), rendez-vous par défaut. */
+  warningMinutes?: number;
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
   useActionSuccess(state, onSuccess);
@@ -143,7 +146,9 @@ export function AppointmentForm({
           {timeError && <FieldError id="rdv-time-error">{timeError}</FieldError>}
         </div>
       </div>
-      {agenda && <SlotWarnings date={date} time={time} agenda={agenda} />}
+      {agenda && (
+        <SlotWarnings date={date} time={time} agenda={agenda} durationMinutes={warningMinutes} />
+      )}
       {hint && <Hint>{hint}</Hint>}
       <Button type="submit" size="lg" disabled={pending}>
         {submitLabel}

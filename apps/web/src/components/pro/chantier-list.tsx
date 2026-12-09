@@ -53,6 +53,8 @@ export type ChantierListItem = {
   client_last_name: string | null;
   appointment_at: string | null;
   start_at: string | null;
+  /** Fin du dernier jour de travaux posé (F-268). */
+  works_end_at?: string | null;
   /** Métier : tuile de la carte quand il n'y a pas de photo (lot 102). */
   trade_code?: string | null;
 };
@@ -64,6 +66,8 @@ function nextStep(r: ChantierListItem, now: Date): { text: string; dated: boolea
     return { text: t.appointmentOn(formatDayInline(next.at), formatTime(next.at)), dated: true };
   if (next.kind === "demarrage" && next.at)
     return { text: t.startOn(formatDayInline(next.at), formatTime(next.at)), dated: true };
+  if (next.kind === "travaux" && next.at)
+    return { text: t.worksUntil(formatDayInline(next.at)), dated: true };
   if (next.kind === "devis_a_envoyer") return { text: l.quoteToSend, dated: false };
   return { text: l.next[r.status], dated: false };
 }
@@ -246,7 +250,7 @@ export function ChantierCards({
                 />
                 <span className="absolute top-2.5 left-2.5">
                   {stage ? (
-                    <StageTag stage={stage} short onImage />
+                    <StageTag stage={stage} status={r.status} short onImage />
                   ) : (
                     <SheetChip tone={chantierTone(r.status)} dot>
                       {t.status[r.status]}

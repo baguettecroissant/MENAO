@@ -166,12 +166,18 @@ export function TimeField({
   time,
   onTime,
   error,
+  compact = false,
 }: {
   label: string;
   /** HH:MM. */
   time: string;
   onTime: (time: string) => void;
   error?: string;
+  /**
+   * Pastille qui ouvre la roue (iPhone) : deux heures côte à côte (« Début », « Fin ») tiennent sans
+   * que la colonne des minutes soit rognée (F-268, point 23).
+   */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -195,7 +201,7 @@ export function TimeField({
         <DateTimePicker
           value={fromClock(toIsoDate(new Date()), time)}
           mode="time"
-          display={Platform.OS === "ios" ? "spinner" : "default"}
+          display={Platform.OS === "ios" ? (compact ? "compact" : "spinner") : "default"}
           minuteInterval={5}
           is24Hour
           locale="fr-FR"

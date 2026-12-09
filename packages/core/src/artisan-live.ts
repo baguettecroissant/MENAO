@@ -163,11 +163,13 @@ export function monthMarginCents(
  * ou le prochain. Les dates sont celles de Paris. Quand plusieurs éléments se chevauchent (un jour
  * de travaux 8 h-17 h et un démarrage à 15 h 55), le dernier commencé est celui « en cours » (F-263) ;
  * le chantier du jour est celui en cours, sinon le prochain, sinon le premier de la journée.
+ * `running` : l'élément vraiment en cours à cet instant (pastille « Maintenant »), jamais le
+ * prochain (F-268 : « Maintenant » sur un rendez-vous de 13 h 30 à 10 h 47).
  */
 export function artisanDay<T extends AgendaItem>(
   items: readonly T[],
   now: Date,
-): { items: T[]; focus: T | null; current: T | null } {
+): { items: T[]; focus: T | null; current: T | null; running: T | null } {
   const today = parisDateTime(now).date;
   const day = items
     .filter((i) => i.kind !== "occupe" && parisDateTime(new Date(i.start)).date === today)
@@ -181,12 +183,13 @@ export function artisanDay<T extends AgendaItem>(
   const site = (i: T) => (i.kind === "chantier" || i.kind === "demarrage") && i.chantierId !== null;
   const lastRunning = (pick: (i: T) => boolean) =>
     [...day].reverse().find((i) => running(i) && pick(i));
-  const current = lastRunning(() => true) ?? day.find(upcoming) ?? null;
+  const inProgress = lastRunning(() => true) ?? null;
+  const current = inProgress ?? day.find(upcoming) ?? null;
   const focus =
     lastRunning(site) ??
     day.find((i) => site(i) && upcoming(i)) ??
     day.find((i) => i.kind === "chantier" && i.chantierId) ??
     day.find(site) ??
     null;
-  return { items: day, focus, current };
+  return { items: day, focus, current, running: inProgress };
 }

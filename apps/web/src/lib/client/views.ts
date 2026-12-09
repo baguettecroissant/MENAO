@@ -61,6 +61,28 @@ async function firstName(supabase: Client, userId: string) {
 }
 
 /** « Mes chantiers » (F-12) : chantiers, demandes, recherches commencées, créneaux proposés. */
+/**
+ * Jours de travaux pas encore finis des chantiers, par chantier (lus avec les droits du client) :
+ * « Prochain passage » compte les jours posés par l'artisan (F-268).
+ */
+async function upcomingWorkSlots(
+  supabase: Session["supabase"],
+  chantierIds: readonly string[],
+): Promise<Record<string, { startsAt: string }[]>> {
+  if (chantierIds.length === 0) return {};
+  const { data } = await supabase
+    .from("chantier_work_slots")
+    .select("chantier_id, starts_at")
+    .in("chantier_id", [...chantierIds])
+    .gt("ends_at", new Date().toISOString())
+    .order("starts_at");
+  const slots: Record<string, { startsAt: string }[]> = {};
+  for (const w of data ?? []) {
+    (slots[w.chantier_id] ??= []).push({ startsAt: w.starts_at });
+  }
+  return slots;
+}
+
 export async function loadHomeView({ supabase, userId }: Session) {
   const [
     { data: chantierRows },
@@ -181,9 +203,15 @@ export async function loadHomeView({ supabase, userId }: Session) {
   const firstPhoto = new Map<string, string>();
   for (const p of projectPhotos ?? [])
     if (!firstPhoto.has(p.project_id)) firstPhoto.set(p.project_id, p.storage_path);
-  const signed = await signedUrlMap(supabase, "project-photos", [
-    ...chantiers.map((c) => c.photo_path),
-    ...firstPhoto.values(),
+  const [signed, workSlots] = await Promise.all([
+    signedUrlMap(supabase, "project-photos", [
+      ...chantiers.map((c) => c.photo_path),
+      ...firstPhoto.values(),
+    ]),
+    upcomingWorkSlots(
+      supabase,
+      chantiers.map((c) => c.chantier_id),
+    ),
   ]);
   const projectPhotoUrls = Object.fromEntries(
     [...firstPhoto].flatMap(([project, path]) => {
@@ -220,6 +248,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
     // Chantiers déjà notés : « Noter {artisan} » sur les autres chantiers clôturés (ADR 0439).
     reviewedChantiers: [...reviewed],
     photoUrls: record(signed),
+    workSlots,
     projectPhotoUrls,
     avatars,
     chantierOf,
@@ -518,6 +547,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     { data: openTicket },
     { data: updateAuthors },
     { data: attestation },
+    workSlots,
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -561,6 +591,8 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     supabase.rpc("chantier_update_authors", { p_chantier_id: id }),
     // Attestation décennale vérifiée de l'artisan (F-269) : ouverte par une route à URL signée.
     supabase.rpc("chantier_decennale_attestation", { p_chantier_id: id }),
+    // Jours de travaux à venir : « Prochaine intervention » (F-268).
+    upcomingWorkSlots(supabase, [id]),
   ]);
   const rows = updates ?? [];
   const [photos, tradeCodes] = await Promise.all([
@@ -589,6 +621,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     updateAuthors: updateAuthors ?? null,
     artisanAvatarUrl: avatarUrl(supabase, c.artisan_avatar_path),
     decennaleAttestation: (attestation ?? []).length > 0,
+    workSlots: workSlots[id] ?? [],
   };
 }
 

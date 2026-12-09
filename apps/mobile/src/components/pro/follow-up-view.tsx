@@ -4,6 +4,7 @@ import {
   artisanStage,
   canDeclareFinished,
   isJournalOpen,
+  worksUnderway,
   type ChantierRights,
   type JournalDay,
 } from "@menao/core";
@@ -21,12 +22,13 @@ import {
   ShieldAlert,
   Wrench,
 } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { DocumentsCard } from "@/components/chantier/dossier";
 import { chantierTag } from "@/components/chantier/parts";
+import { PhotoRow } from "@/components/chantier/photo-row";
 import { ExampleLock } from "@/components/examples";
 import { JournalTimeline } from "@/components/journal-timeline";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
@@ -48,7 +50,7 @@ import { RequestBlocks } from "@/components/pro/request-blocks";
 import { ReviewCard } from "@/components/pro/review-card";
 import { StartDateForm } from "@/components/pro/start-date-form";
 import { fr } from "@/i18n/fr";
-import { formatCents, formatDateNumeric, formatDayAndTime } from "@/lib/format";
+import { formatCents, formatDateNumeric, formatDayAndTime, formatDayMonth } from "@/lib/format";
 import { loadConversationPreview } from "@/lib/messages";
 import {
   addChantierMessage,
@@ -89,11 +91,14 @@ export function FollowUpView({
   onChanged,
   example = false,
   rights = FULL_RIGHTS,
+  openPhoto = false,
 }: {
   data: ArtisanChantier;
   followUp: ArtisanFollowUp;
   /** Date de démarrage tout juste confirmée. */
   confirmed: boolean;
+  /** Ouverte par « Photo de chantier » du (+) : la prise de vue s'ouvre d'emblée (F-268). */
+  openPhoto?: boolean;
   onChanged: () => void | Promise<void>;
   /** Exemple (ADR 0184) : on navigue (conversation, onglets), les actions sont inactives. */
   example?: boolean;
@@ -120,6 +125,14 @@ export function FollowUpView({
   const stage = artisanStage(status);
   // Photo et note du fil, toujours à portée de pouce en bas de l'écran (lot 101).
   const upload = usePhotoUpload({ chantierId: id, onAdded: onChanged });
+  // « Photo de chantier » du (+) : un seul geste, la prise de vue s'ouvre une fois (P2-38).
+  const photoOpened = useRef(false);
+  useEffect(() => {
+    if (!openPhoto || photoOpened.current || !open || example) return;
+    photoOpened.current = true;
+    router.setParams({ photo: undefined });
+    void upload.add();
+  }, [openPhoto, open, example, upload]);
   const [composer, setComposer] = useState<"closed" | "write" | "dictate">("closed");
   const [sent, setSent] = useState(false);
   const actionBar =
@@ -184,6 +197,24 @@ export function FollowUpView({
           />
         ) : null;
       case "en_cours":
+        // Jours de travaux encore à venir (F-268, P2-37) : « Travaux en cours jusqu'au … », la
+        // fin reste déclarable par un lien discret ; le dernier jour, la carte invite à déclarer.
+        if (f.worksEndAt && worksUnderway(f.worksEndAt, new Date())) {
+          return (
+            <StageNextCard
+              stage={stage}
+              icon={Wrench}
+              title={t.worksTitle(formatDayMonth(f.worksEndAt))}
+              text={t.worksText}
+            >
+              {rights.decisions && !declared ? (
+                <ExampleLock locked={example}>
+                  <LinkText label={t.finishEarly} onPress={() => setFinishOpen(true)} />
+                </ExampleLock>
+              ) : null}
+            </StageNextCard>
+          );
+        }
         return canDeclareFinished(status) ? (
           <StageNextCard
             stage={stage}
@@ -226,12 +257,30 @@ export function FollowUpView({
             {f.reception?.reserves ? (
               <Text style={styles.reserves}>{f.reception.reserves}</Text>
             ) : null}
-            {f.reception?.liftSignaledAt ? (
-              <Notice tone="info">
-                {t.liftSignaled(client, formatDateNumeric(f.reception.liftSignaledAt))}
-              </Notice>
-            ) : null}
+            <PhotoRow title={t.reservePhotos} urls={f.receptionPhotos.reserve} />
+            <PhotoRow title={t.liftPhotos} urls={f.receptionPhotos.levee} />
             {rights.decisions && !example ? (
+              <PhotoUpload
+                chantierId={id}
+                label={t.addLiftPhotos}
+                variant="link"
+                target={{ purpose: "reception_photo", chantierId: id, phase: "levee" }}
+                addedText={t.liftPhotosAdded}
+                onAdded={onChanged}
+              />
+            ) : null}
+            {f.reception?.liftSignaledAt ? (
+              <>
+                <Notice tone="info">
+                  {t.liftSignaled(client, formatDateNumeric(f.reception.liftSignaledAt))}
+                </Notice>
+                {/* Levée déjà signalée (F-268, P2-47) : une relance par message, plus le bouton. */}
+                <LinkText
+                  label={t.liftRemind(capitalize(client))}
+                  onPress={() => router.push(`/conversation/${id}`)}
+                />
+              </>
+            ) : rights.decisions && !example ? (
               <LiftPanel chantierId={id} client={client} onDone={onChanged} />
             ) : null}
           </StageNextCard>
@@ -307,7 +356,9 @@ export function FollowUpView({
           ) : null}
         </>
       }
-      photoUrl={f.photoUrls[0] ?? f.coverUrl ?? data.photoUrls[0] ?? null}
+      // Photo fixe (F-268, point 100) : celle de la demande, sinon la première du suivi ; elle ne
+      // change plus à chaque photo ajoutée au journal.
+      photoUrl={f.coverUrl ?? data.photoUrls[0] ?? f.photoUrls.at(-1) ?? null}
       reference={quoteDocument?.numero ?? null}
       unread={conversation?.unread ?? 0}
       nextStep={nextStep}
@@ -409,6 +460,7 @@ export function FollowUpView({
                   : null
               }
               schedule={f.schedule}
+              status={status}
               example={example}
             />
           ) : null}
@@ -693,7 +745,7 @@ function LiftPanel({
         multiline
         error={error}
       />
-      <Button label={t.liftSubmit} onPress={submit} loading={pending} />
+      <Button label={t.liftSubmit} onPress={submit} loading={pending} immediate />
       <Button label={t.back} variant="ghost" onPress={() => setOpen(false)} />
     </View>
   );

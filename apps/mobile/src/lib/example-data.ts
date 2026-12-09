@@ -178,6 +178,8 @@ export function exampleArtisanFollowUp(now = new Date()): ArtisanFollowUp {
     balancePaidAt: null,
     balanceCents: null,
     reception: null,
+    receptionPhotos: { reserve: [], levee: [] },
+    worksEndAt: null,
     review: null,
     openTicketId: null,
     clientRating: null,

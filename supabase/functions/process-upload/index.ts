@@ -32,6 +32,7 @@ const ALLOWED: Record<Purpose, DetectedFileType[]> = {
   image_logo: ["jpeg", "png"],
   project_photo: ["jpeg", "png"],
   chantier_photo: ["jpeg", "png"],
+  reception_photo: ["jpeg", "png"],
   message_attachment: ["pdf", "jpeg", "png"],
   ticket_photo: ["jpeg", "png"],
   expense_document: ["pdf", "jpeg", "png"],
@@ -57,6 +58,7 @@ type Purpose =
   | "image_logo"
   | "project_photo"
   | "chantier_photo"
+  | "reception_photo"
   | "message_attachment"
   | "ticket_photo"
   | "expense_document"
@@ -129,6 +131,8 @@ Deno.serve(
       projectId?: string;
       chantierId?: string;
       ticketId?: string;
+      /** Photo de la réception (F-268) : « reserve » (client) ou « levee » (artisan). */
+      phase?: string;
       expenseId?: string;
       /** Facture d'un conseiller (ADR 0397) : relevé concerné et numéro de sa facture. */
       statementId?: string;
@@ -230,6 +234,9 @@ Deno.serve(
       }
       if (purpose === "chantier_photo") {
         return await saveChantierPhoto(admin, user.id, body?.chantierId, file);
+      }
+      if (purpose === "reception_photo") {
+        return await saveReceptionPhoto(admin, user.id, body?.chantierId, body?.phase, file);
       }
       if (purpose === "message_attachment") {
         return await saveMessageAttachment(admin, user.id, body?.chantierId, file);
@@ -432,6 +439,36 @@ async function saveChantierPhoto(
   const { data: status, error } = await admin.rpc("record_chantier_photo", {
     p_chantier_id: chantierId,
     p_user_id: userId,
+    p_storage_path: path,
+  });
+  if (error || status !== "ok") {
+    await admin.storage.from("chantier-photos").remove([path]);
+    if (error) throw error;
+    return status === "locked" || status === "limit"
+      ? respond(status, 409)
+      : respond("forbidden", 403);
+  }
+  return respond("ok");
+}
+
+// Photo des réserves (client, à la réception) ou de leur levée (artisan), F-268 : rangée dans
+// « chantier-photos/<chantier>/reception/ ». Droits et étape vérifiés par record_reception_photo ;
+// le fichier est retiré si l'ajout est refusé.
+async function saveReceptionPhoto(
+  admin: SupabaseClient,
+  userId: string,
+  chantierId: string | undefined,
+  phase: string | undefined,
+  file: CleanFile,
+) {
+  if (!chantierId || !new RegExp(`^${UUID}$`).test(chantierId)) return respond("invalid", 400);
+  if (phase !== "reserve" && phase !== "levee") return respond("invalid", 400);
+  const path = `${chantierId}/reception/${file.name}`;
+  await store(admin, "chantier-photos", path, file);
+  const { data: status, error } = await admin.rpc("record_reception_photo", {
+    p_chantier_id: chantierId,
+    p_user_id: userId,
+    p_phase: phase,
     p_storage_path: path,
   });
   if (error || status !== "ok") {

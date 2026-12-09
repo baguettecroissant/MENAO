@@ -251,6 +251,8 @@ export type ExampleChantierRow = {
   /** Métier des exemples : plombier (tuile du métier, pas de photo). */
   trade_code: string;
   photo_path: string | null;
+  request_photo_path: string | null;
+  works_end_at: string | null;
 };
 
 /** Demandes reçues, en attente de réponse. */
@@ -509,6 +511,8 @@ export function exampleChantierRows(now: Date = new Date()): ExampleChantierRow[
     client_last_name: c.client.last_name ?? "",
     trade_code: "plombier",
     photo_path: null,
+    request_photo_path: null,
+    works_end_at: null,
   }));
 }
 

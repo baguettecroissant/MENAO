@@ -24,15 +24,18 @@ export function SlotWarnings({
   date,
   time,
   agenda,
+  durationMinutes = APPOINTMENT_DURATION_MINUTES,
 }: {
   date: string;
   time: string;
   agenda: AppointmentAgenda;
+  /** Démarrage d'un chantier : START_CHECK_MINUTES (F-268). Rendez-vous par défaut. */
+  durationMinutes?: number;
 }) {
   const warnings = useMemo(() => {
     if (!isValidDate(date) || !TIME.test(time)) return [];
     const start = parisLocalToDate(date, time);
-    const duration = APPOINTMENT_DURATION_MINUTES;
+    const duration = durationMinutes;
     return slotWarnings({ start, durationMinutes: duration, ...agenda }).map((kind) => {
       if (kind !== "conflit") return t[kind];
       const what = slotConflicts(start, duration, agenda.busy)
@@ -42,7 +45,7 @@ export function SlotWarnings({
         .join(", ");
       return t.conflit(what);
     });
-  }, [agenda, date, time]);
+  }, [agenda, date, time, durationMinutes]);
 
   return (
     <>

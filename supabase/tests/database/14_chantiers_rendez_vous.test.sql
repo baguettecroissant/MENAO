@@ -58,23 +58,28 @@ select results_eq(
        ('devis_signe', 'acompte_paye', 'acompte_paye'),
        ('devis_signe', 'annulation', 'annule'),
        ('devis_signe', 'litige_ouvert', 'en_litige'),
+       ('en_cours', 'demarrage_paye', 'en_cours'),
        ('en_cours', 'fin_declaree', 'travaux_termines'),
        ('en_cours', 'litige_ouvert', 'en_litige'),
+       ('en_litige', 'demarrage_paye', 'en_litige'),
        ('en_litige', 'litige_annule', 'annule'),
        ('planifie', 'demarrage', 'en_cours'),
        ('planifie', 'litige_ouvert', 'en_litige'),
        ('rdv_planifie', 'annulation', 'annule'),
        ('rdv_planifie', 'devis_envoye', 'devis_envoye'),
        ('rdv_planifie', 'litige_ouvert', 'en_litige'),
+       ('receptionne', 'demarrage_paye', 'receptionne'),
        ('receptionne', 'litige_ouvert', 'en_litige'),
        ('receptionne', 'solde_paye', 'cloture'),
+       ('reserves_a_lever', 'demarrage_paye', 'reserves_a_lever'),
        ('reserves_a_lever', 'litige_ouvert', 'en_litige'),
        ('reserves_a_lever', 'reserves_levees', 'receptionne'),
+       ('travaux_termines', 'demarrage_paye', 'travaux_termines'),
        ('travaux_termines', 'litige_ouvert', 'en_litige'),
        ('travaux_termines', 'pv_avec_reserves', 'reserves_a_lever'),
        ('travaux_termines', 'pv_sans_reserves', 'receptionne')
      ) v(a, b, c) order by 1, 2 $$,
-  '30 transitions autorisées, identiques à packages/core');
+  '36 transitions autorisées, identiques à packages/core');
 
 -- ---------- Artisan X1 : fixe le rendez-vous ----------
 select pg_temp.connecter('e2000000-0000-4000-8000-000000000001', 'artisan');
@@ -244,7 +249,7 @@ set local role anon;
 select throws_ok('select 1 from public.chantiers', '42501', null, 'visiteur : aucun accès aux chantiers');
 select throws_ok('select 1 from public.chantier_events', '42501', null, 'visiteur : aucun accès aux journaux');
 select throws_ok('select 1 from public.appointments', '42501', null, 'visiteur : aucun accès aux rendez-vous');
-select is((select count(*)::int from public.chantier_transitions), 31, 'visiteur : référentiel des transitions lisible');
+select is((select count(*)::int from public.chantier_transitions), 36, 'visiteur : référentiel des transitions lisible');
 select throws_ok(
   $$ select public.artisan_fix_appointment('e6000000-0000-4000-8000-000000000001', current_date + 2, '10:00') $$,
   '42501', null, 'visiteur : aucune fonction de chantier');

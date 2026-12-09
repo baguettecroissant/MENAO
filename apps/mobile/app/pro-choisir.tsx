@@ -52,7 +52,8 @@ export default function ChooseChantierScreen() {
               onPress={() =>
                 router.replace(
                   photo
-                    ? `/pro-chantier/${r.chantier_id}`
+                    ? // La prise de vue s'ouvre d'elle-même sur la fiche (F-268, P2-38).
+                      { pathname: "/pro-chantier/[id]", params: { id: r.chantier_id, photo: "1" } }
                     : dictate
                       ? {
                           pathname: "/pro-chantier/[id]/devis",

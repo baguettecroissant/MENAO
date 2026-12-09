@@ -4,15 +4,20 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { PhotoViewer } from "@/components/photo-viewer";
 import { capitalize } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { formatAgo, formatDayLabel } from "@/lib/format";
+import { formatAgo, formatDayLabel, formatTime } from "@/lib/format";
 import { theme } from "@/ui/theme";
 
 const { colors, font, spacing } = theme;
 
-/** « Aujourd'hui » : il y a 4 h ; sinon « Hier » ou la date. */
+/**
+ * « Aujourd'hui » : il y a 4 h ; sinon « Hier » ou la date, avec l'heure : deux moments d'une
+ * même journée (matin, après-midi) ne portent plus la même étiquette (F-268, point 101).
+ */
 function whenLabel(iso: string): string {
   const day = formatDayLabel(iso);
-  return capitalize(day === fr.ago.today ? formatAgo(iso) : day);
+  return capitalize(
+    day === fr.ago.today ? formatAgo(iso) : fr.chantier.journal.dayAt(day, formatTime(iso)),
+  );
 }
 
 /**
@@ -41,7 +46,7 @@ export function JournalTimeline({
           return url ? [url] : [];
         });
         return (
-          <View key={day.day} style={styles.entry}>
+          <View key={`${day.day}-${day.lastAt}`} style={styles.entry}>
             <View style={styles.rail}>
               <View style={[styles.dot, i === 0 && styles.dotRecent]} />
               {last ? null : <View style={styles.railLine} />}

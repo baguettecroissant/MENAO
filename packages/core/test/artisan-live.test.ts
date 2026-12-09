@@ -176,6 +176,16 @@ describe("journée de l'artisan", () => {
     const day = artisanDay([visit], new Date("2026-12-07T10:00:00Z"));
     expect(day.focus).toBeNull();
     expect(day.current?.id).toBe("v");
+    expect(day.running).toBeNull();
+  });
+  it("« Maintenant » seulement pour un élément commencé, à l'heure de Paris (F-268)", () => {
+    // Formation de 13 h 30 (heure de Paris) ; il est 10 h 47 à Paris.
+    const formation = item({ id: "f", kind: "creneau", start: "2026-12-09T12:30:00Z" });
+    const before = artisanDay([formation], new Date("2026-12-09T09:47:00Z"));
+    expect(before.running).toBeNull();
+    expect(before.current?.id).toBe("f");
+    const during = artisanDay([formation], new Date("2026-12-09T12:45:00Z"));
+    expect(during.running?.id).toBe("f");
   });
   it("chevauchement : le dernier commencé est en cours et devient le chantier du jour (F-263)", () => {
     const longDay = item({

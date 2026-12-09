@@ -31,6 +31,7 @@ import { examplesActive } from "./examples";
 import { loadUpcomingAgendaItems } from "./pro-agenda";
 import { loadInbox, loadResponseStats, type InboxItem } from "./pro-requests";
 import { countReviewsToAnswer, loadLatestReviewToAnswer } from "./pro-reviews";
+import { signedUrl } from "./signed-urls";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 import { loadWelcomeGift } from "./welcome-gift";
@@ -128,13 +129,21 @@ type ChantierRow = {
   ville_nom: string | null;
   trade_code: string | null;
   photo_path: string | null;
+  request_photo_path?: string | null;
 };
 
-/** Photo privée d'un chantier (bucket chantier-photos), par lien signé d'une heure. */
-async function signedChantierPhoto(path: string | null): Promise<string | null> {
-  if (!path) return null;
-  const { data } = await supabase.storage.from("chantier-photos").createSignedUrl(path, 3600);
-  return data?.signedUrl ?? null;
+/**
+ * Photo d'un chantier par lien signé (gardé tant qu'il est valable), la même que la fiche et la
+ * liste (F-268) : photo de la demande (project-photos), sinon première photo du suivi.
+ */
+async function signedChantierPhoto(
+  row: Pick<ChantierRow, "photo_path" | "request_photo_path"> | undefined,
+): Promise<string | null> {
+  if (!row) return null;
+  return (
+    (await signedUrl("project-photos", row.request_photo_path ?? null)) ??
+    (await signedUrl("chantier-photos", row.photo_path))
+  );
 }
 
 /**
@@ -153,7 +162,7 @@ export async function dayAndHero(
     const c = id ? byId.get(id) : undefined;
     return c ? artisanStage(c.status as ChantierStatus) : null;
   };
-  const { items, focus, current } = artisanDay(agenda ?? [], now);
+  const { items, focus, running } = artisanDay(agenda ?? [], now);
   const day = items.map((i) => ({ ...i, stage: stageOf(i.chantierId) }));
   const place = (c: ChantierRow) => [c.ville_nom].filter(Boolean).join(" ");
   const client = (c: ChantierRow) =>
@@ -167,7 +176,7 @@ export async function dayAndHero(
       title: focusRow.title,
       place: place(focusRow),
       client: client(focusRow),
-      photoUrl: await signedChantierPhoto(focusRow.photo_path),
+      photoUrl: await signedChantierPhoto(focusRow),
       tradeCode: focusRow.trade_code,
       stage: stageOf(focusRow.chantier_id),
       workDay: focus.workDay ?? null,
@@ -182,7 +191,7 @@ export async function dayAndHero(
       startsAt: a.startsAt,
       title: a.title,
       place: row ? place(row) : a.place,
-      photoUrl: await signedChantierPhoto(row?.photo_path ?? null),
+      photoUrl: await signedChantierPhoto(row),
       tradeCode: row?.trade_code ?? null,
     };
   } else {
@@ -191,7 +200,8 @@ export async function dayAndHero(
     )[0];
     if (pressing) hero = { kind: "demande", request: pressing };
   }
-  return { day, currentDayItemId: current?.id ?? null, hero };
+  // « Maintenant » : seulement l'élément commencé, jamais le prochain (F-268, P2-13).
+  return { day, currentDayItemId: running?.id ?? null, hero };
 }
 
 /**

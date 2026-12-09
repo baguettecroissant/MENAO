@@ -322,6 +322,7 @@ function ActiveContent({ home }: { home: ClientHome }) {
               photoUrl={photoOf(c.photo_path)}
               tradeCode={home.tradeCodes[c.project_id] ?? null}
               todo={todoByChantier.get(c.chantier_id) ?? null}
+              workSlots={home.workSlots.get(c.chantier_id)}
             />
           ))}
         </>

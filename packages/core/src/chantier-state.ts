@@ -44,6 +44,8 @@ export const CHANTIER_EVENTS = [
   "annulation",
   // Devis expiré repris par l'artisan en nouvelle version (F-236, ADR 0434).
   "renouvellement_devis",
+  // Paiement du démarrage inscrit au journal, sans changer l'état (F-268, ADR 0464).
+  "demarrage_paye",
 ] as const;
 export type ChantierEvent = (typeof CHANTIER_EVENTS)[number];
 
@@ -86,6 +88,18 @@ export const ARTISAN_CANCELLABLE_STATUSES = [
  */
 export const CLIENT_CANCELLABLE_STATUSES = ARTISAN_CANCELLABLE_STATUSES;
 
+/**
+ * États où le paiement du démarrage peut arriver (travaux commencés, jusqu'au solde, ou litige
+ * ouvert entre-temps) : il est journalisé sans changer l'état (F-268).
+ */
+const DEMARRAGE_PAYABLE = [
+  "en_cours",
+  "travaux_termines",
+  "reserves_a_lever",
+  "receptionne",
+  "en_litige",
+] as const satisfies readonly ChantierStatus[];
+
 /** (état de départ, événement, état d'arrivée). « litige_resolu » ramène à l'état d'avant le litige. */
 export const CHANTIER_TRANSITIONS: readonly (readonly [
   ChantierStatus,
@@ -110,6 +124,7 @@ export const CHANTIER_TRANSITIONS: readonly (readonly [
   ...BEFORE_DEPOSIT.map((s) => [s, "annulation", "annule"] as const),
   ...ACTIVE_CHANTIER_STATUSES.map((s) => [s, "litige_ouvert", "en_litige"] as const),
   ["en_litige", "litige_annule", "annule"],
+  ...DEMARRAGE_PAYABLE.map((s) => [s, "demarrage_paye", s] as const),
 ];
 
 /**

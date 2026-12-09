@@ -47,7 +47,7 @@ import { describeProjectPhoto } from "@/lib/photo-description";
 import { forgetLaunchDraft, keepLaunchDraft, loadLaunchDraft } from "@/lib/launch-alert";
 import { analyzeNeed } from "@/lib/project";
 import { useTrades } from "@/lib/trades";
-import { uploadBatch } from "@/lib/uploads";
+import { UPLOAD_CONCURRENCY, uploadBatch } from "@/lib/uploads";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 import { REQUESTS_OPEN } from "@menao/core";
@@ -257,7 +257,13 @@ export default function Recherche() {
       // Comme sur le site : les photos rejoignent le projet créé par l'analyse.
       setPhase("photos");
       const project = { purpose: "project_photo", projectId: result.projectId } as const;
-      const sent = await uploadBatch(photos, (photo) => uploadPhoto(project, photo));
+      // Plusieurs photos à la fois (F-268) : deux photos l'une après l'autre prenaient 25 s.
+      const sent = await uploadBatch(
+        photos,
+        (photo) => uploadPhoto(project, photo),
+        undefined,
+        UPLOAD_CONCURRENCY,
+      );
       failed = sent.added < photos.length;
     }
     void forgetLaunchDraft();

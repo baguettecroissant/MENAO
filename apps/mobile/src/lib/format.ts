@@ -40,16 +40,13 @@ export function formatCents(cents: number): string {
   return euros.format(cents / 100);
 }
 
-const eurosWhole = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
-
-/** Montant en centimes arrondi à l'euro pour les chiffres « en bref » : « 4 820 € ». */
+/**
+ * Montant en centimes arrondi à l'euro pour les chiffres « en bref » : « 4 820 € ». Fait avec le
+ * format au centime (sans ses « ,00 ») : sur iPhone, le format sans décimales oubliait l'espace des
+ * milliers (« 18016 € », F-268).
+ */
 export function formatCentsWhole(cents: number): string {
-  return eurosWhole.format(cents / 100);
+  return formatCents(Math.round(cents / 100) * 100).replace(/,00(?=\s*€)/u, "");
 }
 
 /** Écart signé arrondi à l'euro : « +1 240 € », « −980 € » (vrai signe moins). */

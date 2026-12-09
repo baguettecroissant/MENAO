@@ -256,6 +256,13 @@ export function slotConflicts<T extends BusySlot>(
 export type SlotWarning = "hors_horaires" | "absence" | "conflit";
 
 /**
+ * Durée contrôlée pour un démarrage de chantier (F-268, P2-36) : seule l'heure d'arrivée compte
+ * (dans les horaires, pas pendant un autre élément) ; la durée d'un rendez-vous n'a pas de sens
+ * ici (11 h 30 était signalé « en dehors des horaires » pour une matinée finissant à midi).
+ */
+export const START_CHECK_MINUTES = 0;
+
+/**
  * Avertissements (non bloquants) pour un rendez-vous : pendant une absence, hors des horaires
  * de travail (s'ils sont renseignés), ou en même temps qu'un autre élément de l'agenda.
  */

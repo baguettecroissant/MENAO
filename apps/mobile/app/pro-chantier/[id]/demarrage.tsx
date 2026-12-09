@@ -1,4 +1,9 @@
-import { DEFAULT_CHANTIER_START_TIME, chantierStartInputError, parisToday } from "@menao/core";
+import {
+  DEFAULT_CHANTIER_START_TIME,
+  START_CHECK_MINUTES,
+  chantierStartInputError,
+  parisToday,
+} from "@menao/core";
 import { dateLong } from "@menao/documents";
 import { chantierStartSchema, messages } from "@menao/validation";
 import { router, useLocalSearchParams } from "expo-router";
@@ -115,7 +120,14 @@ function ChantierStartScreen() {
           }}
           error={error}
         />
-        {agenda ? <SlotWarnings date={date} time={time} agenda={agenda} /> : null}
+        {agenda ? (
+          <SlotWarnings
+            date={date}
+            time={time}
+            agenda={agenda}
+            durationMinutes={START_CHECK_MINUTES}
+          />
+        ) : null}
       </FicheCard>
       {failure ? <Notice tone="error">{failure}</Notice> : null}
     </ActionScreen>

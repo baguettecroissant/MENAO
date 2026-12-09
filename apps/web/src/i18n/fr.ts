@@ -4633,6 +4633,8 @@ export const fr = {
       title: "Prochaine intervention",
       appointmentOn: (day: string, time: string) => `Rendez-vous le ${day} à ${time}`,
       startOn: (day: string, time: string) => `Démarrage le ${day} à ${time}`,
+      // Prochain jour de travaux posé par l'artisan (F-268).
+      workOn: (day: string, time: string) => `Travaux le ${day} à ${time}`,
       addToCalendar: "Ajouter à mon agenda",
       google: "Ajouter à Google Agenda",
       outlook: "Ajouter à Outlook",
@@ -4724,6 +4726,8 @@ export const fr = {
       lifted: "Levée des réserves confirmée.",
       balanceProcessing:
         "Paiement reçu : sa confirmation est en cours. Actualisez la page dans quelques instants.",
+      // Retour de Stripe, paiement confirmé (F-268, point 80).
+      paymentThanks: "Paiement reçu, merci. Il est versé directement à l'entreprise de l'artisan.",
       closed: (date: string) => `Vous avez finalisé le paiement de ce chantier le ${date}`,
     },
     reviewInvite: {
@@ -6383,6 +6387,8 @@ export const fr = {
         "Aucun chantier pour le moment. Fixez un rendez-vous depuis une demande pour créer votre premier chantier.",
       appointmentOn: (day: string, time: string) => `Rendez-vous le ${day} à ${time}`,
       startOn: (day: string, time: string) => `Démarrage le ${day} à ${time}`,
+      // Travaux encore prévus : « Fin des travaux à déclarer » attend le dernier jour (F-268).
+      worksUntil: (day: string) => `Travaux jusqu'au ${day}`,
       status: {
         demande_envoyee: "Demande reçue",
         rdv_planifie: "Rendez-vous planifié",
@@ -14213,6 +14219,7 @@ export const fr = {
           pv_avec_reserves: "Réception avec réserves",
           reserves_levees: "Réserves levées",
           solde_paye: "Solde payé",
+          demarrage_paye: "Paiement du démarrage reçu",
           litige_ouvert: "Litige ouvert",
           litige_resolu: "Litige clos, chantier repris",
           litige_annule: "Litige clos, chantier annulé",
@@ -16889,6 +16896,11 @@ export const fr = {
       reception: "Réception",
       clos: "Clôture",
     },
+    // Nom précis de l'étape « Signé » selon l'état, comme l'appli (F-268, P2-32 ter).
+    stageNow: {
+      acompte_paye: "Acompte reçu",
+      planifie: "Date fixée",
+    } as Record<string, string>,
     stageOf: (n: number, total: number) => `Étape ${n} sur ${total}`,
     stageLong: (n: number, total: number, stage: string) => `Étape ${n} sur ${total} · ${stage}`,
     stepsLabel: "Étapes du chantier",

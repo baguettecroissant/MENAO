@@ -99,10 +99,10 @@ describe("journalTimeline", () => {
     createdAt,
   });
 
-  it("regroupe par jour de Paris, le plus récent d'abord", () => {
+  it("regroupe par moment d'un jour de Paris, le plus récent d'abord (F-268)", () => {
     expect(
       journalTimeline([
-        entry("m1", "message", "2026-11-05T08:00:00Z", "Cloison déposée."),
+        entry("m1", "message", "2026-11-05T08:30:00Z", "Cloison déposée."),
         entry("p1", "photo", "2026-11-05T09:00:00Z", "c/p1.jpg"),
         // 23 h 30 à Paris le 6 novembre : encore le 6.
         entry("m2", "message", "2026-11-06T22:30:00Z", "Évacuations posées."),
@@ -111,16 +111,24 @@ describe("journalTimeline", () => {
         entry("m3", "message", "2026-11-06T11:00:00Z", ""),
       ]),
     ).toEqual([
+      // Le soir et le matin du 6 : deux moments, chacun avec son heure.
       {
         day: "2026-11-06",
         lastAt: "2026-11-06T22:30:00Z",
         messages: [{ id: "m2", message: "Évacuations posées.", createdAt: "2026-11-06T22:30:00Z" }],
+        photos: [],
+      },
+      {
+        day: "2026-11-06",
+        lastAt: "2026-11-06T10:00:00Z",
+        messages: [],
         photos: ["c/p2.jpg"],
       },
+      // 30 minutes d'écart : un seul moment.
       {
         day: "2026-11-05",
         lastAt: "2026-11-05T09:00:00Z",
-        messages: [{ id: "m1", message: "Cloison déposée.", createdAt: "2026-11-05T08:00:00Z" }],
+        messages: [{ id: "m1", message: "Cloison déposée.", createdAt: "2026-11-05T08:30:00Z" }],
         photos: ["c/p1.jpg"],
       },
     ]);

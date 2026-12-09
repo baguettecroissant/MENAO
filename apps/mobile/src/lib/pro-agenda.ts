@@ -132,11 +132,11 @@ async function fetchItems(
         .lt("starts_at", to.toISOString())
         .gt("ends_at", from.toISOString())
         .order("starts_at"),
-      // Durée des visites planifiées (F-200).
+      // Durée des visites planifiées, ou faites (F-200, F-268 : une visite passée reste affichée).
       supabase
         .from("appointments")
         .select("chantier_id, duration_minutes")
-        .eq("status", "planifie"),
+        .in("status", ["planifie", "effectue"]),
       // Jours de travaux (F-200), avec une marge pour compter le rang de chaque jour.
       supabase
         .from("chantier_work_slots")

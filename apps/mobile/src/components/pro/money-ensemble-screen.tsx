@@ -157,8 +157,9 @@ export function MoneyEnsembleScreen({
 
         <View style={styles.grid}>
           <FigureCard
+            // Au centime, comme les autres montants de l'aperçu (F-268, P2-29).
             label={t.upcoming}
-            value={formatCentsWhole(data.upcoming.cents)}
+            value={formatCents(data.upcoming.cents)}
             hint={t.upcomingHint(data.upcoming.count)}
             tone="neutral"
             onPress={() => router.push("/pro/chantiers")}
@@ -174,7 +175,7 @@ export function MoneyEnsembleScreen({
           {data.expensesKnown ? (
             <FigureCard
               label={t.expensesOf(month)}
-              value={formatCentsWhole(e.margin.expensesCents)}
+              value={formatCents(e.margin.expensesCents)}
               hint={t.expensesHint(e.expensesCount)}
               tone="expenses"
               onPress={() => onOpen("depenses")}
@@ -184,7 +185,7 @@ export function MoneyEnsembleScreen({
           {margin ? (
             <FigureCard
               label={t.margin}
-              value={formatCentsWhole(margin.marginCents)}
+              value={formatCents(margin.marginCents)}
               hint={t.marginHint}
               tone={margin.marginCents >= 0 ? "success" : "expenses"}
             />

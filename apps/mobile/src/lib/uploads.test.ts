@@ -59,6 +59,25 @@ describe("envoi groupé des photos du journal", () => {
     expect(calls).toBe(2);
   });
 
+  it("envoie plusieurs photos à la fois, sans dépasser le nombre prévu (F-268)", async () => {
+    let inFlight = 0;
+    let most = 0;
+    const result = await uploadBatch(
+      [1, 2, 3, 4, 5],
+      async () => {
+        inFlight += 1;
+        most = Math.max(most, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight -= 1;
+        return "ok" as UploadStatus;
+      },
+      undefined,
+      3,
+    );
+    expect(result).toEqual({ added: 5, failed: 0, stopped: null });
+    expect(most).toBe(3);
+  });
+
   it("s'arrête à la limite de fréquence", async () => {
     const { result, calls } = await run(["rate_limited", "ok"]);
     expect(result).toEqual({ added: 0, failed: 0, stopped: "rate_limited" });

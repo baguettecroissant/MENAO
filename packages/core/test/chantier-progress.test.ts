@@ -287,6 +287,29 @@ describe("upcomingIntervention", () => {
       ),
     ).toEqual({ kind: "demarrage", startsAt: "2026-12-12T08:00:00Z" });
   });
+  it("annonce le prochain jour de travaux plutôt qu'une visite oubliée (F-268)", async () => {
+    const { upcomingIntervention } = await import("../src/chantier-progress");
+    const slots = [
+      { startsAt: "2026-12-06T07:00:00Z" },
+      { startsAt: "2026-12-07T07:00:00Z" },
+      { startsAt: "2026-12-08T07:00:00Z" },
+    ];
+    expect(
+      upcomingIntervention(
+        { status: "en_cours", appointmentAt: "2026-12-10T12:30:00Z", startAt: null },
+        now,
+        slots,
+      ),
+    ).toEqual({ kind: "travaux", startsAt: "2026-12-07T07:00:00Z" });
+    // Chantier terminé : plus rien, même avec des jours posés.
+    expect(
+      upcomingIntervention(
+        { status: "travaux_termines", appointmentAt: null, startAt: null },
+        now,
+        slots,
+      ),
+    ).toBeNull();
+  });
   it("ignore le passé et les chantiers terminés", async () => {
     const { upcomingIntervention } = await import("../src/chantier-progress");
     expect(

@@ -164,7 +164,11 @@ const DOT: Record<DayItem["kind"], string> = {
   occupe: colors["muted-foreground"],
 };
 
-/** « Votre journée » : les éléments du jour dans l'ordre, l'élément en cours marqué. */
+/**
+ * « Votre journée » : les éléments du jour dans l'ordre, l'élément commencé marqué « Maintenant »
+ * (jamais le suivant, F-268). Le type (Visite, Démarrage, Chantier) précède le lieu : deux lignes
+ * d'un même chantier ne se ressemblent plus.
+ */
 export function DayTimeline({ items, currentId }: { items: DayItem[]; currentId: string | null }) {
   return (
     <View style={styles.section}>
@@ -179,7 +183,9 @@ export function DayTimeline({ items, currentId }: { items: DayItem[]; currentId:
           items.map((item, i) => {
             const color = item.stage ? STAGE_TONES[item.stage].fg : DOT[item.kind];
             const now = item.id === currentId;
-            const detail = [item.place, item.client].filter(Boolean).join(" · ");
+            const detail = [item.title ? t.kinds[item.kind] : null, item.place, item.client]
+              .filter(Boolean)
+              .join(" · ");
             const body = (
               <>
                 <Text style={styles.dayTime}>{formatTime(item.start)}</Text>

@@ -6526,6 +6526,42 @@ export type Database = {
           },
         ];
       };
+      reception_photos: {
+        Row: {
+          author_id: string | null;
+          chantier_id: string;
+          created_at: string;
+          id: string;
+          phase: string;
+          storage_path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          chantier_id: string;
+          created_at?: string;
+          id?: string;
+          phase: string;
+          storage_path: string;
+        };
+        Update: {
+          author_id?: string | null;
+          chantier_id?: string;
+          created_at?: string;
+          id?: string;
+          phase?: string;
+          storage_path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reception_photos_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       reception_settings: {
         Row: {
           closed_dates: string[];
@@ -9134,11 +9170,13 @@ export type Database = {
           particulier_id: string;
           photo_path: string;
           request_id: string;
+          request_photo_path: string;
           start_at: string;
           status: Database["public"]["Enums"]["chantier_status"];
           title: string;
           trade_code: string;
           ville_nom: string;
+          works_end_at: string;
         }[];
       };
       artisan_check_plan_point: {
@@ -10347,6 +10385,10 @@ export type Database = {
         };
         Returns: string;
       };
+      record_reception_photo: {
+        Args: { p_chantier_id: string; p_phase: string; p_storage_path: string; p_user_id: string };
+        Returns: string;
+      };
       record_reception_signature: {
         Args: {
           p_proof_path: string;
@@ -10771,7 +10813,7 @@ export type Database = {
         | "support"
         | "commercial"
         | "verification";
-      appointment_status: "planifie" | "annule";
+      appointment_status: "planifie" | "annule" | "effectue";
       artisan_invitation_status: "envoyee" | "inscrit";
       artisan_report_kind: "client_injoignable" | "client_absent" | "fausse_demande";
       artisan_status: "brouillon" | "en_verification" | "valide" | "refuse" | "suspendu" | "radie";
@@ -10803,7 +10845,8 @@ export type Database = {
         | "litige_resolu"
         | "litige_annule"
         | "annulation"
-        | "renouvellement_devis";
+        | "renouvellement_devis"
+        | "demarrage_paye";
       chantier_status:
         | "demande_envoyee"
         | "rdv_planifie"
@@ -11126,7 +11169,7 @@ export const Constants = {
         "commercial",
         "verification",
       ],
-      appointment_status: ["planifie", "annule"],
+      appointment_status: ["planifie", "annule", "effectue"],
       artisan_invitation_status: ["envoyee", "inscrit"],
       artisan_report_kind: ["client_injoignable", "client_absent", "fausse_demande"],
       artisan_status: ["brouillon", "en_verification", "valide", "refuse", "suspendu", "radie"],
@@ -11160,6 +11203,7 @@ export const Constants = {
         "litige_annule",
         "annulation",
         "renouvellement_devis",
+        "demarrage_paye",
       ],
       chantier_status: [
         "demande_envoyee",

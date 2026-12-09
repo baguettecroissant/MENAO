@@ -620,6 +620,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
                     photoUrl={photoOf(c.photo_path)}
                     avatarUrl={maps.avatars.get(c.artisan_id) ?? null}
                     quoteDates={data.quoteDates[c.chantier_id] ?? null}
+                    workSlots={data.workSlots[c.chantier_id] ?? []}
                     now={now}
                   />
                 </li>
@@ -783,6 +784,7 @@ function ChantierTile({
   photoUrl,
   avatarUrl,
   quoteDates,
+  workSlots,
   now,
 }: {
   c: ClientChantier;
@@ -790,6 +792,8 @@ function ChantierTile({
   photoUrl: string | null;
   avatarUrl: string | null;
   quoteDates: { sentAt: string | null; validUntil: string | null } | null;
+  /** Jours de travaux à venir (F-268). */
+  workSlots: readonly { startsAt: string }[];
   now: Date;
 }) {
   const status = c.status as ChantierStatus;
@@ -799,6 +803,7 @@ function ChantierTile({
   const next = upcomingIntervention(
     { status, appointmentAt: c.appointment_at, startAt: c.start_at },
     now,
+    workSlots,
   );
   const toSign = status === "devis_envoye" && quoteDates?.sentAt;
   const upcoming = next && new Date(next.startsAt) >= now;

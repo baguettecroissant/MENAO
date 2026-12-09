@@ -32,6 +32,7 @@ describe("mise en forme", () => {
 
   it("arrondit à l'euro les chiffres en bref et signe les écarts (lot 37)", () => {
     expect(formatCentsWhole(482000).replace(/\s/g, " ")).toBe("4 820 €");
+    expect(formatCentsWhole(1801562).replace(/\s/g, " ")).toBe("18 016 €");
     expect(formatSignedCentsWhole(124000).replace(/\s/g, " ")).toBe("+1 240 €");
     expect(formatSignedCentsWhole(-98000).replace(/\s/g, " ")).toBe("\u2212980 €");
     expect(formatSignedCentsWhole(0).replace(/\s/g, " ")).toBe("0 €");

@@ -55,10 +55,12 @@ const CANCELLABLE: readonly ChantierStatus[] = ARTISAN_CANCELLABLE_STATUSES;
  * Après l'acompte : suivi du chantier (F-22, `FollowUpView`). Aucun lien vers le site (règle 10).
  */
 export default function ArtisanChantierScreen() {
-  const { id, envoye, demarrage } = useLocalSearchParams<{
+  const { id, envoye, demarrage, photo } = useLocalSearchParams<{
     id: string;
     envoye?: string;
     demarrage?: string;
+    /** « Photo de chantier » du (+) : la prise de vue s'ouvre aussitôt (F-268). */
+    photo?: string;
   }>();
   const load = useCallback(() => loadArtisanChantierScreen(id), [id]);
   const [loaded, reload] = useFocusData(load, undefined, chantierScreenKey(id));
@@ -83,6 +85,7 @@ export default function ArtisanChantierScreen() {
         data={loaded.chantier}
         followUp={loaded.followUp}
         confirmed={demarrage === "confirme"}
+        openPhoto={photo === "1"}
         onChanged={reload}
         example={isExampleId(id)}
         rights={rights}

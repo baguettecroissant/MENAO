@@ -270,9 +270,15 @@ export function Button({
   loading = false,
   disabled = false,
   icon: Icon,
+  immediate = false,
 }: {
   label: string;
   onPress: () => void;
+  /**
+   * Répond dès le toucher (bouton sous un champ, clavier ouvert) : le premier appui n'est plus
+   * perdu à la fermeture du clavier (F-268, P2-46).
+   */
+  immediate?: boolean;
   /** « danger » : action à risque en texte rouge (refuser, annuler), comme les maquettes. */
   variant?: "primary" | "secondary" | "ghost" | "danger";
   loading?: boolean;
@@ -292,7 +298,8 @@ export function Button({
       role="button"
       aria-disabled={inactive}
       aria-busy={loading}
-      onPress={onPress}
+      onPress={immediate ? undefined : onPress}
+      onPressIn={immediate ? onPress : undefined}
       disabled={inactive}
       scaleTo={0.98}
       style={[

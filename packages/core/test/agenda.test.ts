@@ -21,6 +21,7 @@ import {
   parisDateTime,
   slotConflicts,
   slotWarnings,
+  START_CHECK_MINUTES,
   suggestSlots,
   weekDates,
   weekStartFrom,
@@ -208,6 +209,15 @@ describe("créneaux de rendez-vous (F-18, F-44)", () => {
         busy: [],
       }),
     ).toEqual([]);
+  });
+
+  it("démarrage d'un chantier : seule l'heure d'arrivée compte (F-268)", () => {
+    // Mardi 13 octobre 11 h 30 à Paris, matinée jusqu'à midi.
+    const start = new Date("2026-10-13T09:30:00Z");
+    const check = (durationMinutes: number) =>
+      slotWarnings({ start, durationMinutes, hours, absences: [], busy: [] });
+    expect(check(60)).toEqual(["hors_horaires"]);
+    expect(check(START_CHECK_MINUTES)).toEqual([]);
   });
 
   it("créneau bloqué : heures valides, début avant la fin, pas déjà terminé", () => {
