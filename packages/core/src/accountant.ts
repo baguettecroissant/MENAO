@@ -107,6 +107,15 @@ export function nextAccountantSend(period: AccountantPeriod, today: string): str
   return month > 12 ? iso(y + 1, month - 12, 1) : iso(y, month, 1);
 }
 
+/**
+ * Période que portera le prochain envoi automatique (F-262) : celle qui précède la date d'envoi,
+ * pas la dernière période complète d'aujourd'hui (le 9 décembre, l'envoi du 1er janvier porte sur
+ * décembre, novembre est déjà parti).
+ */
+export function nextAccountantSendPeriod(period: AccountantPeriod, today: string): AccountantRange {
+  return accountantPeriodRange(period, nextAccountantSend(period, today));
+}
+
 /** Prochain envoi automatique en toutes lettres : « 1er novembre 2026 ». */
 export function nextAccountantSendLabel(period: AccountantPeriod, today: string): string {
   const [y, m] = parts(nextAccountantSend(period, today));

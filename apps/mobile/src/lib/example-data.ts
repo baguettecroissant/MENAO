@@ -109,6 +109,7 @@ export function exampleArtisanChantier(id: string, now = new Date()): ArtisanCha
     sentQuote: detail.chantier.status === "devis_envoye" ? exampleSentQuote(now) : null,
     deposit: null,
     depositInvoice: null,
+    startInvoice: null,
     hasDraft: id === EXAMPLE_IDS.chantierChauffeEau,
   };
 }

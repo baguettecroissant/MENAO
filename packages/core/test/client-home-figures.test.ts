@@ -126,6 +126,24 @@ describe("clientHomeFigures (accueil du particulier, lot 6)", () => {
     expect(Number.isInteger(paidCents)).toBe(true);
   });
 
+  it("solde payé : tout le devis est payé, même si la base renvoie un reste à 0 (F-262)", () => {
+    // `balance_cents` de particulier_chantiers est le reste à payer : 0 une fois le solde réglé.
+    const rows = [
+      row({
+        status: "cloture",
+        quote_total_ttc_cents: 100_320,
+        deposit_cents: 30_096,
+        deposit_status: "paye",
+        start_payment_cents: 20_000,
+        start_payment_status: "paye",
+        balance_cents: 0,
+        balance_status: "paye",
+      }),
+      row({ quote_total_ttc_cents: 50_000, deposit_cents: 15_000, deposit_status: "paye" }),
+    ];
+    expect(clientHomeFigures(rows, NOW).paidCents).toBe(100_320 + 15_000);
+  });
+
   it("l'instant par défaut est maintenant", () => {
     const soon = new Date(Date.now() + 86_400_000).toISOString();
     expect(

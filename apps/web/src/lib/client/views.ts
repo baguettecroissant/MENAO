@@ -511,7 +511,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     supabase
       .from("quotes")
       .select(
-        "id, status, numero, sent_at, signed_at, total_ttc_cents, payment_schedule, decennale:document->issuer->decennale",
+        "id, status, numero, sent_at, signed_at, total_ttc_cents, payment_schedule, decennale:document->issuer->decennale, duration_days:document->terms->duration_days",
       )
       .eq("chantier_id", id)
       .neq("status", "brouillon")

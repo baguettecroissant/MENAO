@@ -200,8 +200,7 @@ export function ChantierView({
       <ClientMoneyCard
         totalTtcCents={c.quote_total_ttc_cents}
         progress={progress}
-        depositPaid={c.deposit_status === "paye"}
-        balancePaid={c.balance_status === "paye"}
+        tranches={detail.tranches}
         beforeReception={!RECEIVED.includes(status)}
       />
       <DocumentsCard documents={detail.documents} />

@@ -149,10 +149,13 @@ export function DatedPaymentSchedule({
   tranches,
   totalTtcCents,
   startAt,
+  awaitingLift = false,
 }: {
   tranches: readonly ScheduleTrancheStatus[];
   totalTtcCents: number | null;
   startAt: string | null;
+  /** PV signé avec réserves : le solde attend leur levée (F-262). */
+  awaitingLift?: boolean;
 }) {
   return (
     <section aria-labelledby="schedule-title" className={card}>
@@ -175,7 +178,9 @@ export function DatedPaymentSchedule({
               ? t.paidUndated
               : tr.trigger === "demarrage" && startAt
                 ? t.dueStart(formatDayMonth(startAt))
-                : t.due[tr.trigger];
+                : tr.trigger === "reception" && awaitingLift
+                  ? t.dueAfterLift
+                  : t.due[tr.trigger];
           return (
             <li
               key={tr.trigger}

@@ -5,6 +5,7 @@ import {
   accountantSendDue,
   nextAccountantSend,
   nextAccountantSendLabel,
+  nextAccountantSendPeriod,
 } from "../src/accountant";
 
 describe("période envoyée au comptable", () => {
@@ -69,6 +70,13 @@ describe("envoi automatique", () => {
     expect(nextAccountantSend("trimestriel", "2026-05-02")).toBe("2026-07-01");
     expect(nextAccountantSend("trimestriel", "2026-01-01")).toBe("2026-04-01");
     expect(nextAccountantSendLabel("mensuel", "2026-10-25")).toBe("1er novembre 2026");
+  });
+
+  it("période du prochain envoi : celle qui précède l'envoi (F-262)", () => {
+    expect(nextAccountantSendPeriod("mensuel", "2026-12-09").label).toBe("décembre 2026");
+    expect(nextAccountantSendPeriod("mensuel", "2026-10-25").label).toBe("octobre 2026");
+    expect(nextAccountantSendPeriod("trimestriel", "2026-11-15").label).toBe("4e trimestre 2026");
+    expect(nextAccountantSendPeriod("trimestriel", "2027-01-01").label).toBe("1er trimestre 2027");
   });
 });
 

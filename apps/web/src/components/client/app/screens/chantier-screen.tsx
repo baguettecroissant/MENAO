@@ -159,6 +159,10 @@ export function ChantierScreen({ params }: ScreenProps) {
         finishedAt: c.finished_at,
         closedAt: c.closed_at,
         receivedAt: c.received_at,
+        durationDays:
+          quote?.status === "signe" && typeof quote.duration_days === "number"
+            ? quote.duration_days
+            : null,
       })}
     />
   );
@@ -282,6 +286,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                     tranches={view.schedule}
                     totalTtcCents={quote?.total_ttc_cents ?? null}
                     startAt={c.start_at}
+                    awaitingLift={status === "reserves_a_lever"}
                   />
                 ) : (
                   <PaymentSchedule progress={progress} />

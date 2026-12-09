@@ -1,5 +1,5 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { formatLongDate, fromIsoDate, toIsoDate } from "@/lib/dates";
@@ -8,13 +8,15 @@ import { theme } from "@/ui/theme";
 
 const t = fr.proAppointment;
 const pad = (n: number) => String(n).padStart(2, "0");
+/** Heure montrée par la roue quand aucune n'est choisie. */
+const DEFAULT_TIME = "09:00";
 
 /** Heure choisie (HH:MM), lue dans le fuseau du téléphone comme elle est affichée. */
 const toClock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
 function fromClock(day: string, clock: string | null): Date {
   const date = fromIsoDate(day);
-  const [h, m] = (clock ?? "09:00").split(":").map(Number);
+  const [h, m] = (clock ?? DEFAULT_TIME).split(":").map(Number);
   date.setHours(h ?? 9, m ?? 0, 0, 0);
   return date;
 }
@@ -47,6 +49,17 @@ export function DateTimeFields({
   compact?: boolean;
 }) {
   const [android, setAndroid] = useState<"date" | "time" | null>(null);
+  // Sur iPhone, le calendrier montre toujours un jour choisi (aujourd'hui sans date) : l'état le
+  // reprend, sinon toucher ce jour ne change rien et la date reste vide (F-262). Idem pour l'heure
+  // affichée par la roue.
+  const shownTime = time ?? DEFAULT_TIME;
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    if (date === null) onDate(minDate);
+    if (onTime && time === null) onTime(shownTime);
+    // Une seule fois, à l'ouverture : la suite passe par les choix de l'utilisateur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (Platform.OS === "web") {
     return (

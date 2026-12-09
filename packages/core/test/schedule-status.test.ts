@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scheduleStatus } from "../src";
+import { remainingTranches, scheduleStatus } from "../src";
 
 describe("échéancier avec l'état des tranches (lot 101)", () => {
   const schedule = [
@@ -26,5 +26,40 @@ describe("échéancier avec l'état des tranches (lot 101)", () => {
         [],
       ),
     ).toEqual([{ trigger: "reception", percent: 100, amountCents: 5, paidAt: null }]);
+  });
+});
+
+describe("remainingTranches (F-262)", () => {
+  const tranches = [
+    { trigger: "signature" as const, percent: 30, amountCents: 116437, paidAt: "2026-12-08" },
+    { trigger: "demarrage" as const, percent: 40, amountCents: 155249, paidAt: null },
+    { trigger: "reception" as const, percent: 30, amountCents: 116438, paidAt: null },
+  ];
+
+  it("acompte payé : démarrage et solde, chacun avec son montant", () => {
+    expect(remainingTranches(tranches, 388124, 116437)).toEqual([
+      { trigger: "demarrage", amountCents: 155249 },
+      { trigger: "reception", amountCents: 116438 },
+    ]);
+  });
+
+  it("le solde prend le reste exact (total − déjà payé)", () => {
+    const paid = tranches.map((t) =>
+      t.trigger === "demarrage" ? { ...t, paidAt: "2027-01-11" } : t,
+    );
+    expect(remainingTranches(paid, 388124, 116437 + 155249)).toEqual([
+      { trigger: "reception", amountCents: 116438 },
+    ]);
+  });
+
+  it("tout payé ou sans échéancier : rien", () => {
+    expect(
+      remainingTranches(
+        tranches.map((t) => ({ ...t, paidAt: "x" })),
+        388124,
+        388124,
+      ),
+    ).toEqual([]);
+    expect(remainingTranches([], 388124, 0)).toEqual([]);
   });
 });

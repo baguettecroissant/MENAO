@@ -392,6 +392,7 @@ export function FollowUpView({
               progress={f.progress}
               deposit={data.deposit}
               depositInvoiceId={data.depositInvoice?.id ?? null}
+              startInvoiceId={data.startInvoice?.id ?? null}
               quoteId={quoteId}
               balance={
                 f.balancePaidAt && f.balanceCents !== null

@@ -4,6 +4,7 @@ import {
   accountantPeriodRange,
   accountantRangeLabel,
   nextAccountantSendLabel,
+  nextAccountantSendPeriod,
   teamCan,
   teamIncluded,
   teamMemberName,
@@ -310,7 +311,7 @@ export function AccountantScreen() {
               short: t.figNextShort,
               value: nextLabel ?? t.figNextOff,
               hint: nextLabel
-                ? t.figNextHint(accountantPeriodRange(period, today).label)
+                ? t.figNextHint(nextAccountantSendPeriod(period, today).label)
                 : t.figNextOffHint,
             },
             {
