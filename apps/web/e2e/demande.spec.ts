@@ -187,7 +187,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await dictation.getByRole("button", { name: "Générer les lignes" }).click();
   await expect(editor.getByText("2 lignes ajoutées : vérifiez-les.")).toBeVisible();
   await expect(editor.getByText("Siphon PVC 40 mm")).toBeVisible();
-  await expect(editor.getByText("À vérifier")).toHaveCount(2);
+  await expect(editor.getByText("À vérifier", { exact: true })).toHaveCount(2);
   // 71,00 € (siphon remplacé) + 12,50 € + recherche de fuite sans prix dicté = 83,50 € HT.
   await expect(editor.getByText(/^91,85\s€$/)).toBeVisible();
 
