@@ -120,7 +120,7 @@ reset role;
 
 select is((current_setting('test.effacement')::jsonb ->> 'chantiers')::int, 1, 'un chantier gardé');
 select set_eq(
-  $$ select f ->> 'bucket', f ->> 'name'
+  $$ select f ->> 'bucket' as bucket, f ->> 'name' as name
      from jsonb_array_elements(current_setting('test.effacement')::jsonb -> 'files') f $$,
   $$ values ('avatars', 'ef100000-0000-4000-8000-000000000001/portrait.jpg'),
             ('project-photos', 'ef400000-0000-4000-8000-000000000002/salon.jpg') $$,

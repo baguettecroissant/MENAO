@@ -233,7 +233,8 @@ $$;
 revoke execute on function public.admin_erase_account(uuid) from public, anon;
 grant execute on function public.admin_erase_account(uuid) to authenticated;
 
--- Fiche d'une personne : date de l'effacement (compte devenu une coquille anonyme).
+-- Fiche d'une personne : date de l'effacement (compte devenu une coquille anonyme). Lecture
+-- ouverte au support (ADR 0286).
 create or replace function public.admin_user_account(p_user_id uuid)
 returns jsonb
 language plpgsql
@@ -242,7 +243,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not app.is_admin() then
+  if not app.is_staff() then
     raise exception 'Réservé à l''équipe MENAO' using errcode = '42501';
   end if;
   return (
