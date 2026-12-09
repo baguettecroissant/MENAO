@@ -41,9 +41,10 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
   const doc = document as unknown as QuoteDocument;
   if (doc.quote.status !== "signe" || payment?.status === "paye") redirect(quoteHref as Route);
   const data = quotePdfData(doc);
-  // Par moment de paiement (F-146) : sans acompte, la première tranche est celle de la réception.
+  // Par moment de paiement (F-146) : l'acompte aujourd'hui, puis chaque tranche suivante
+  // (démarrage, réception) avec son moment (F-262).
   const deposit = data.schedule.find((s) => s.trigger === "signature");
-  const balance = data.schedule.find((s) => s.trigger === "reception");
+  const later = data.schedule.filter((s) => s.trigger !== "signature");
   const depositAmount = euros.format((deposit?.amountCents ?? 0) / 100);
 
   // Refonte « Nette » (ADR 0256) : l'échéancier à gauche, le paiement à droite.
@@ -94,19 +95,23 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
             <dt className="flex-1 font-bold">{t.deposit.today}</dt>
             <dd className="font-display text-lg font-bold">{depositAmount}</dd>
           </div>
-          <div className="flex items-center gap-3.5 py-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-input bg-background text-label">
-              <CalendarDays aria-hidden="true" className="size-[1.125rem]" />
-            </span>
-            <dt className="flex-1 font-bold">{t.deposit.later}</dt>
-            <dd className="font-display text-lg font-bold">
-              {euros.format((balance?.amountCents ?? 0) / 100)}
-            </dd>
-          </div>
+          {later.map((s) => (
+            <div key={s.trigger} className="flex items-center gap-3.5 py-3.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-input bg-background text-label">
+                <CalendarDays aria-hidden="true" className="size-[1.125rem]" />
+              </span>
+              <dt className="flex-1 font-bold">{t.deposit.later[s.trigger]}</dt>
+              <dd className="font-display text-lg font-bold">
+                {euros.format(s.amountCents / 100)}
+              </dd>
+            </div>
+          ))}
         </dl>
         {data.startDate && (
           <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-            {t.deposit.start(dateLong(data.startDate))}
+            {data.duration
+              ? t.deposit.startFor(dateLong(data.startDate), data.duration)
+              : t.deposit.start(dateLong(data.startDate))}
           </p>
         )}
       </section>

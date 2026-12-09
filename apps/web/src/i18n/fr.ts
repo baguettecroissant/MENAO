@@ -4577,6 +4577,8 @@ export const fr = {
     tabsLabel: "Sections du chantier",
     tabs: { suivi: "Suivi du chantier", dossier: "Dossier du chantier" },
     startPlanned: (date: string) => `Démarrage prévu le ${date}`,
+    startPlannedFor: (date: string, days: number) =>
+      `Démarrage prévu le ${date} · ${days === 1 ? "1 jour" : `${days} jours`}`,
     inProgress: "Chantier en cours",
     clientStatus: {
       demande_envoyee: "Demande envoyée",
@@ -4667,6 +4669,7 @@ export const fr = {
         reception: "À payer après la signature du PV",
       },
       dueStart: (date: string) => `À payer au démarrage, prévu le ${date}`,
+      dueAfterLift: "À payer une fois les réserves levées",
       totalTtc: (amount: string) => `${amount} TTC`,
     },
     action: {
@@ -5434,10 +5437,15 @@ export const fr = {
       intro:
         "L'acompte est versé directement à l'artisan, sur son compte Stripe. MENAO ne perçoit aucune commission.",
       start: (date: string) => `Démarrage prévu le ${date}`,
+      startFor: (date: string, duration: string) => `Démarrage prévu le ${date}, pour ${duration}`,
       // Refonte « Nette » (ADR 0256).
       scheduleTitle: "Votre échéancier",
       today: "À payer aujourd'hui",
-      later: "À la réception des travaux",
+      // Tranches suivantes de l'échéancier (F-262).
+      later: {
+        demarrage: "Au démarrage des travaux",
+        reception: "À la réception des travaux",
+      } as Record<string, string>,
       beneficiary: (name: string) => `Bénéficiaire : ${name}`,
       methods: "Carte bancaire, Apple Pay ou Google Pay, selon les moyens acceptés par l'artisan.",
       secure: "Paiement sécurisé par Stripe",

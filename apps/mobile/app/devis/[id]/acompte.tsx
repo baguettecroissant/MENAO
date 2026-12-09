@@ -50,9 +50,10 @@ export default function DepositScreen() {
     return <Redirect href={`/devis/${id}`} />;
   }
 
-  // Par moment de paiement (F-146) : sans acompte, la première tranche est celle de la réception.
+  // Par moment de paiement (F-146) : l'acompte aujourd'hui, puis chaque tranche suivante
+  // (démarrage, réception) avec son moment (F-262).
   const deposit = quote.data.schedule.find((s) => s.trigger === "signature");
-  const balance = quote.data.schedule.find((s) => s.trigger === "reception");
+  const later = quote.data.schedule.filter((s) => s.trigger !== "signature");
   const amount = formatCents(deposit?.amountCents ?? 0);
   const inProgress = quote.deposit?.status === "en_cours";
 
@@ -78,7 +79,14 @@ export default function DepositScreen() {
   const rows = [
     { label: t.deposit.beneficiaryLabel, value: quote.data.issuer.name },
     ...(quote.data.startDate
-      ? [{ label: t.deposit.startLabel, value: dateLong(quote.data.startDate) }]
+      ? [
+          {
+            label: t.deposit.startLabel,
+            value: quote.data.duration
+              ? t.deposit.startFor(dateLong(quote.data.startDate), quote.data.duration)
+              : dateLong(quote.data.startDate),
+          },
+        ]
       : []),
   ];
   const schedule = [
@@ -89,17 +97,16 @@ export default function DepositScreen() {
       detail: t.deposit.today,
       amount,
     },
-    ...(balance
-      ? [
-          {
-            icon: CalendarDays,
-            tone: "neutral" as const,
-            label: t.deposit.balanceLine(balance.percent),
-            detail: t.deposit.later,
-            amount: formatCents(balance.amountCents),
-          },
-        ]
-      : []),
+    ...later.map((s) => ({
+      icon: CalendarDays,
+      tone: "neutral" as const,
+      label:
+        s.trigger === "demarrage"
+          ? t.deposit.startLine(s.percent)
+          : t.deposit.balanceLine(s.percent),
+      detail: t.deposit.later[s.trigger] ?? "",
+      amount: formatCents(s.amountCents),
+    })),
   ];
 
   return (

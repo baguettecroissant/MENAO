@@ -99,6 +99,7 @@ export function MoneyCard({
   progress,
   deposit,
   depositInvoiceId,
+  startInvoiceId = null,
   quoteId,
   balance,
   start = null,
@@ -109,6 +110,8 @@ export function MoneyCard({
   progress: { paidCents: number; remainingCents: number } | null;
   deposit: DepositPayment | null;
   depositInvoiceId: string | null;
+  /** Facture de l'acompte du démarrage, lien à part (F-262). */
+  startInvoiceId?: string | null;
   quoteId: string | null;
   /** Solde reçu (chantier clôturé). */
   balance: { paidAt: string; cents: number } | null;
@@ -133,6 +136,14 @@ export function MoneyCard({
           <LinkText
             label={t.money.depositInvoice}
             onPress={() => router.push(`/document/facture/${depositInvoiceId}`)}
+          />
+        </ExampleLock>
+      ) : null}
+      {startInvoiceId ? (
+        <ExampleLock locked={example}>
+          <LinkText
+            label={t.money.startInvoice}
+            onPress={() => router.push(`/document/facture/${startInvoiceId}`)}
           />
         </ExampleLock>
       ) : null}
@@ -222,6 +233,14 @@ export function MoneyCard({
           <LinkText
             label={t.money.depositInvoice}
             onPress={() => router.push(`/document/facture/${depositInvoiceId}`)}
+          />
+        </ExampleLock>
+      ) : null}
+      {startInvoiceId ? (
+        <ExampleLock locked={example}>
+          <LinkText
+            label={t.money.startInvoice}
+            onPress={() => router.push(`/document/facture/${startInvoiceId}`)}
           />
         </ExampleLock>
       ) : null}

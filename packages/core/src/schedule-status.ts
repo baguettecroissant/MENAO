@@ -40,3 +40,26 @@ export function scheduleStatus(
     ];
   });
 }
+
+/**
+ * Ce qui reste à payer, tranche par tranche (F-262) : chaque moment pas encore payé, dans l'ordre
+ * de l'échéancier. La dernière tranche prend le reste exact (règle 5 : solde = total − déjà
+ * payé), les autres gardent le montant enregistré. Sans échéancier, rien : l'écran affiche alors
+ * le « Reste à payer » global.
+ */
+export function remainingTranches(
+  tranches: readonly ScheduleTrancheStatus[],
+  totalTtcCents: number,
+  paidCents: number,
+): { trigger: PaymentTrigger; amountCents: number }[] {
+  const unpaid = tranches.filter((t) => t.paidAt === null);
+  if (unpaid.length === 0) return [];
+  const remaining = Math.max(0, totalTtcCents - paidCents);
+  const before = unpaid.slice(0, -1).map((t) => ({
+    trigger: t.trigger,
+    amountCents: Math.min(t.amountCents, remaining),
+  }));
+  const used = before.reduce((sum, t) => sum + t.amountCents, 0);
+  const last = unpaid[unpaid.length - 1]!;
+  return [...before, { trigger: last.trigger, amountCents: Math.max(0, remaining - used) }];
+}

@@ -11,7 +11,7 @@ import { SlotWarnings } from "@/components/pro/slot-helpers";
 import { fr } from "@/i18n/fr";
 import { parisDateTime } from "@/lib/format";
 import { loadAppointmentAgenda } from "@/lib/pro-agenda";
-import { confirmChantierStart } from "@/lib/pro-chantiers";
+import { confirmChantierStart, loadArtisanChantier } from "@/lib/pro-chantiers";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { withTeamPermission } from "@/components/team-gate";
@@ -31,12 +31,28 @@ function ChantierStartScreen() {
     debut?: string;
   }>();
   const today = parisToday();
-  const editing = Boolean(debut);
-  const initial = debut
-    ? parisDateTime(debut)
-    : { date: devis && devis >= today ? devis : null, time: DEFAULT_CHANTIER_START_TIME };
-  const [date, setDate] = useState<string | null>(initial.date);
-  const [time, setTime] = useState<string | null>(initial.time);
+  // Ouvert sans paramètre (lien direct, F-262) : le démarrage déjà confirmé et la date du devis
+  // sont relus, pour titrer « Modifier » et préremplir comme sur le site.
+  const [chantier] = useFocusData(
+    useCallback(
+      () => (debut || devis ? Promise.resolve(null) : loadArtisanChantier(id)),
+      [debut, devis, id],
+    ),
+  );
+  const current = debut ?? chantier?.detail.chantier.start_at ?? null;
+  const quoteStart = devis ?? null;
+  const editing = Boolean(current);
+  const initial = current
+    ? parisDateTime(current)
+    : {
+        date: quoteStart && quoteStart >= today ? quoteStart : today,
+        time: DEFAULT_CHANTIER_START_TIME,
+      };
+  // Choix de l'artisan ; sans choix, la date connue (relue après coup si besoin).
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const [pickedTime, setTime] = useState<string | null>(null);
+  const date = pickedDate ?? initial.date;
+  const time = pickedTime ?? initial.time;
   const [error, setError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

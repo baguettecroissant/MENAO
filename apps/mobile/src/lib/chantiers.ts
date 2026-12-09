@@ -2,8 +2,10 @@ import {
   decennaleInsurer,
   journalSummary,
   journalTimeline,
+  scheduleStatus,
   type JournalDay,
   type JournalSummary,
+  type ScheduleTrancheStatus,
 } from "@menao/core";
 import type { Database } from "@menao/db";
 import { fr } from "@/i18n/fr";
@@ -130,7 +132,7 @@ export async function loadMyChantiers(): Promise<MyChantiers | null> {
 export const artisanAvatar = avatarOf;
 
 export type ChantierDocument = {
-  kind: "devis" | "acompte" | "solde" | "pv";
+  kind: "devis" | "acompte" | "demarrage" | "solde" | "pv";
   numero: string;
   date: string;
   id: string;
@@ -172,7 +174,8 @@ export function chantierDocuments(input: {
         ]
       : []),
     ...input.invoices.map((i) => ({
-      kind: (i.kind === "solde" ? "solde" : "acompte") as "acompte" | "solde",
+      // Facture du démarrage nommée comme sur le site (F-262).
+      kind: invoiceDocumentKind(i.kind),
       numero: i.numero,
       date: i.issued_on,
       id: i.id,
@@ -190,6 +193,11 @@ export function chantierDocuments(input: {
         ]
       : []),
   ];
+}
+
+/** Type d'une facture dans le dossier : acompte, acompte du démarrage ou solde. */
+export function invoiceDocumentKind(kind: string): "acompte" | "demarrage" | "solde" {
+  return kind === "solde" ? "solde" : kind === "demarrage" ? "demarrage" : "acompte";
 }
 
 export type DocumentSection = {
@@ -269,6 +277,8 @@ export type ChantierDetail = {
   journalAuthors: Record<string, string>;
   photoUrls: string[];
   payments: { status: Database["public"]["Enums"]["payment_status"]; amountCents: number }[];
+  /** Échéancier du devis signé, chaque tranche reçue ou non (F-262). */
+  tranches: ScheduleTrancheStatus[];
   documents: ChantierDocument[];
   reception: ChantierReception | null;
   /** Signalement encore ouvert sur ce chantier (F-42). */
@@ -301,12 +311,14 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       .eq("chantier_id", id),
     supabase
       .from("quotes")
-      .select("id, status, numero, signed_at, sent_at, decennale:document->issuer->decennale")
+      .select(
+        "id, status, numero, signed_at, sent_at, payment_schedule, decennale:document->issuer->decennale",
+      )
       .eq("chantier_id", id)
       .neq("status", "brouillon")
       .order("version", { ascending: false })
       .limit(1),
-    supabase.from("payments").select("status, amount_cents").eq("chantier_id", id),
+    supabase.from("payments").select("kind, status, amount_cents, paid_at").eq("chantier_id", id),
     supabase
       .from("invoices")
       .select("id, numero, kind, issued_on")
@@ -358,6 +370,13 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       return url ? [url] : [];
     }),
     payments: (payments ?? []).map((p) => ({ status: p.status, amountCents: p.amount_cents })),
+    tranches:
+      quote?.status === "signe"
+        ? scheduleStatus(
+            (quote.payment_schedule ?? []) as { trigger: string; amount_cents?: number }[],
+            (payments ?? []).map((p) => ({ kind: p.kind, status: p.status, paidAt: p.paid_at })),
+          )
+        : [],
     documents,
     reception: reception
       ? {

@@ -2,7 +2,9 @@ import {
   APPOINTMENT_DURATION_MINUTES,
   type ChantierStatus,
   type ClientChantierAction,
+  remainingTranches,
   type NextIntervention,
+  type ScheduleTrancheStatus,
 } from "@menao/core";
 import { router } from "expo-router";
 import { MessageCircle, Phone } from "lucide-react-native";
@@ -187,26 +189,31 @@ export function ArtisanCard({
 }
 
 /**
- * « Argent du chantier » : devis signé, déjà payé (acompte), puis ce qui reste à payer, toujours
- * recalculé à partir des paiements (règle 5 : solde = total − acomptes). Sans devis signé, le
- * texte habituel de l'échéancier.
+ * « Argent du chantier » : devis signé, déjà payé, puis ce qui reste à payer tranche par tranche
+ * (démarrage, solde), toujours recalculé à partir des paiements (règle 5 : solde = total −
+ * acomptes, F-262). Sans devis signé, le texte habituel de l'échéancier.
  */
 export function ClientMoneyCard({
   totalTtcCents,
   progress,
-  depositPaid,
-  balancePaid,
+  tranches,
   beforeReception,
 }: {
   totalTtcCents: number | null;
   progress: { paidCents: number; remainingCents: number } | null;
-  /** Acompte payé et solde pas encore payé : « Acompte payé ». */
-  depositPaid: boolean;
-  balancePaid: boolean;
-  /** Réception pas encore validée : le reste à payer est le « Solde, après la réception ». */
+  /** Échéancier du devis signé, chaque tranche reçue ou non. */
+  tranches: readonly ScheduleTrancheStatus[];
+  /** Réception pas encore validée : le solde est « après la réception ». */
   beforeReception: boolean;
 }) {
   const m = t.fiche.money;
+  const paid = tranches.filter((tr) => tr.paidAt !== null);
+  // Seul l'acompte est payé : « Acompte payé » ; sinon « Déjà payé ».
+  const onlyDeposit = paid.length === 1 && paid[0]?.trigger === "signature";
+  const due =
+    progress && totalTtcCents !== null
+      ? remainingTranches(tranches, totalTtcCents, progress.paidCents)
+      : [];
   return (
     <FicheCard padding={5} gap={2.5}>
       <CardHeading title={m.title} size={17} />
@@ -215,17 +222,28 @@ export function ClientMoneyCard({
           <FicheRow label={m.signedQuote} value={formatCents(totalTtcCents)} />
           {progress.paidCents > 0 ? (
             <FicheRow
-              label={depositPaid && !balancePaid ? m.depositPaid : m.alreadyPaid}
+              label={onlyDeposit ? m.depositPaid : m.alreadyPaid}
               value={formatCents(progress.paidCents)}
               tone="success"
             />
           ) : null}
-          {progress.remainingCents > 0 ? (
-            <FicheRow
-              label={depositPaid && beforeReception ? m.balanceAfter : m.remaining}
-              value={formatCents(progress.remainingCents)}
-            />
-          ) : null}
+          {due.length > 0
+            ? due.map((d) => (
+                <FicheRow
+                  key={d.trigger}
+                  label={
+                    d.trigger === "demarrage"
+                      ? m.atStart
+                      : d.trigger === "reception" && beforeReception
+                        ? m.balanceAfter
+                        : m.balance
+                  }
+                  value={formatCents(d.amountCents)}
+                />
+              ))
+            : progress.remainingCents > 0 && (
+                <FicheRow label={m.remaining} value={formatCents(progress.remainingCents)} />
+              )}
         </View>
       ) : (
         <Body muted>{t.dossier.noSchedule}</Body>

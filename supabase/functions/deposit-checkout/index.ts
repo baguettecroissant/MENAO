@@ -103,6 +103,9 @@ Deno.serve(async (req) => {
       {
         mode: "payment",
         locale: "fr",
+        // Toujours en euros, le montant du devis (F-262) : sans cela, Stripe propose d'office la
+        // devise du pays détecté, avec des frais de conversion pour le client.
+        adaptive_pricing: { enabled: false },
         line_items: [
           {
             quantity: 1,

@@ -15,7 +15,7 @@ import {
 import type { Database } from "@menao/db";
 import { parseArtisanChantierDetail, type ArtisanChantierDetail } from "@menao/validation";
 import { fr } from "@/i18n/fr";
-import type { ChantierDocument } from "./chantiers";
+import { invoiceDocumentKind, type ChantierDocument } from "./chantiers";
 import { REVIEW_COLUMNS, toArtisanReview, type ArtisanReview } from "./pro-reviews";
 import { supabase } from "./supabase";
 import {
@@ -80,6 +80,8 @@ export type ArtisanChantier = {
   sentQuote: SentQuote | null;
   deposit: DepositPayment | null;
   depositInvoice: { id: string; numero: string } | null;
+  /** Facture de l'acompte du démarrage (F-146), à part de celle de l'acompte (F-262). */
+  startInvoice: { id: string; numero: string } | null;
   /** Brouillon de devis en cours (F-19). */
   hasDraft: boolean;
 };
@@ -112,7 +114,7 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
   ]);
   const detail = parseArtisanChantierDetail(data);
   if (!detail) return null;
-  const [{ data: signed }, { data: deposit }, { data: invoice }] = await Promise.all([
+  const [{ data: signed }, { data: deposit }, { data: invoices }] = await Promise.all([
     detail.photos.length
       ? supabase.storage.from("project-photos").createSignedUrls(detail.photos, 3600)
       : Promise.resolve({ data: [] }),
@@ -128,18 +130,22 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
     sentQuote?.status === "signe"
       ? supabase
           .from("invoices")
-          .select("id, numero")
+          .select("id, numero, kind")
           .eq("quote_id", sentQuote.id)
-          .eq("kind", "acompte")
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+          .in("kind", ["acompte", "demarrage"])
+      : Promise.resolve({ data: [] }),
   ]);
+  const invoiceOf = (kind: string) => {
+    const found = (invoices ?? []).find((i) => i.kind === kind);
+    return found ? { id: found.id, numero: found.numero } : null;
+  };
   return {
     detail,
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     sentQuote: sentQuote ?? null,
     deposit: deposit ?? null,
-    depositInvoice: invoice ?? null,
+    depositInvoice: invoiceOf("acompte"),
+    startInvoice: invoiceOf("demarrage"),
     hasDraft: draft !== null,
   };
 }
@@ -357,7 +363,7 @@ export async function loadArtisanFollowUp(
           ]
         : []),
       ...(invoices ?? []).map((i) => ({
-        kind: (i.kind === "solde" ? "solde" : "acompte") as "acompte" | "solde",
+        kind: invoiceDocumentKind(i.kind),
         numero: i.numero,
         date: i.issued_on,
         id: i.id,

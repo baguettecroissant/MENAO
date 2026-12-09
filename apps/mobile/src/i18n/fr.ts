@@ -2196,7 +2196,9 @@ export const fr = {
         signedQuote: "Devis signé",
         depositPaid: "Acompte payé",
         alreadyPaid: "Déjà payé",
+        atStart: "Au démarrage des travaux",
         balanceAfter: "Solde, après la réception",
+        balance: "Solde",
         remaining: "Reste à payer",
       },
     },
@@ -2501,14 +2503,20 @@ export const fr = {
       intro:
         "L'acompte est versé directement à l'artisan, sur son compte Stripe. MENAO ne perçoit aucune commission.",
       start: (date: string) => `Démarrage prévu le ${date}`,
+      startFor: (date: string, duration: string) => `${date}, pour ${duration}`,
       today: "À payer aujourd'hui",
-      later: "À la réception des travaux",
+      // Tranches suivantes de l'échéancier (F-262).
+      later: {
+        demarrage: "Au démarrage des travaux",
+        reception: "À la réception des travaux",
+      } as Record<string, string>,
       beneficiary: (name: string) => `Bénéficiaire : ${name}`,
       // Carte de paiement et échéancier (refonte « Nette », lot 11).
       beneficiaryLabel: "Bénéficiaire",
       startLabel: "Démarrage prévu",
       scheduleTitle: "Votre échéancier",
       depositLine: (percent: number) => `Acompte · ${percent} %`,
+      startLine: (percent: number) => `Démarrage · ${percent} %`,
       balanceLine: (percent: number) => `Solde · ${percent} %`,
       methods: "Carte bancaire, Apple Pay ou Google Pay, selon les moyens acceptés par l'artisan.",
       secure: "Paiement sécurisé par Stripe",
@@ -3398,6 +3406,7 @@ export const fr = {
       startReceived: "Démarrage reçu",
       startWhen: "le jour où les travaux commencent",
       depositInvoice: "Facture d'acompte",
+      startInvoice: "Facture d'acompte (démarrage)",
     },
     planning: {
       title: "Planning",

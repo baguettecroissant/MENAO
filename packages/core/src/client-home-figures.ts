@@ -23,6 +23,8 @@ export type ClientHomeFigureRow = {
   /** Paiement au démarrage des travaux (F-146), absent des anciennes lignes. */
   start_payment_cents?: number | null;
   start_payment_status?: PaymentStatus | null;
+  /** Total TTC du devis signé : une fois le solde payé, tout le devis l'est (F-262). */
+  quote_total_ttc_cents?: number | null;
 };
 
 export type ClientHomeFigures = {
@@ -40,6 +42,19 @@ export type ClientHomeFigures = {
 /** Montant payé d'une échéance : compté seulement au statut « payé ». */
 const paid = (cents: number | null, status: PaymentStatus | null) =>
   status === "paye" && cents !== null && cents > 0 ? cents : 0;
+
+/**
+ * Payé sur un chantier. `balance_cents` est le reste à payer (0 une fois le solde réglé) : avec
+ * le solde payé, c'est tout le devis (règle 5 : solde = total − acomptes) ; sinon les acomptes.
+ */
+function paidOnRow(r: ClientHomeFigureRow): number {
+  const before =
+    paid(r.deposit_cents, r.deposit_status) +
+    paid(r.start_payment_cents ?? null, r.start_payment_status ?? null);
+  if (r.balance_status !== "paye") return before;
+  if (r.quote_total_ttc_cents != null) return Math.max(before, r.quote_total_ttc_cents);
+  return before + paid(r.balance_cents, r.balance_status);
+}
 
 export function clientHomeFigures(
   rows: readonly ClientHomeFigureRow[],
@@ -63,13 +78,6 @@ export function clientHomeFigures(
     next: first
       ? { kind: first.kind, at: first.at, artisan: first.row.artisan, title: first.row.title }
       : null,
-    paidCents: rows.reduce(
-      (sum, r) =>
-        sum +
-        paid(r.deposit_cents, r.deposit_status) +
-        paid(r.start_payment_cents ?? null, r.start_payment_status ?? null) +
-        paid(r.balance_cents, r.balance_status),
-      0,
-    ),
+    paidCents: rows.reduce((sum, r) => sum + paidOnRow(r), 0),
   };
 }

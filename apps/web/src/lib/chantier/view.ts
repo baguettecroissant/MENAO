@@ -1,6 +1,6 @@
 import type { ChantierStatus } from "@menao/core";
 import { fr } from "@/i18n/fr";
-import { formatDayMonth } from "@/lib/format";
+import { formatDay, formatDayMonth } from "@/lib/format";
 
 const t = fr.chantier;
 
@@ -18,11 +18,20 @@ export function chantierTag(c: {
   finishedAt: string | null;
   closedAt: string | null;
   receivedAt?: string | null;
+  /** Durée prévue au devis, en jours (F-262) : « Démarrage prévu le 11 janvier 2027 · 4 jours ». */
+  durationDays?: number | null;
 }): ChantierTagData {
   switch (c.status) {
     case "planifie":
+      // Date avec l'année (F-262) : le démarrage peut tomber l'année suivante.
       return c.startAt
-        ? { text: t.startPlanned(formatDayMonth(c.startAt)), tone: "primary", dot: false }
+        ? {
+            text: c.durationDays
+              ? t.startPlannedFor(formatDay(c.startAt), c.durationDays)
+              : t.startPlanned(formatDay(c.startAt)),
+            tone: "primary",
+            dot: false,
+          }
         : { text: t.clientStatus.planifie, tone: "primary", dot: false };
     case "en_cours":
       return { text: t.inProgress, tone: "primary", dot: true };
