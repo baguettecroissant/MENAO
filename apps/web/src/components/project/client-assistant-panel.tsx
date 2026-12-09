@@ -3,11 +3,13 @@
 import {
   PRO_ASSISTANT_MAX_QUESTIONS,
   PRO_ASSISTANT_QUESTION_MAX_LENGTH,
+  splitGuideLinks,
   type ClientDraft,
   type ProAssistantMessage,
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { ClipboardCheck } from "lucide-react";
+import type { Route } from "next";
 import { useEffect, useRef, useState } from "react";
 import {
   AssistantDialog,
@@ -127,7 +129,7 @@ export function ClientAssistantPanel({
         {messages.map((message, index) => (
           <div key={index} className="animate-menao-fade-up flex flex-col gap-2">
             <Bubble role={message.role} speaker={message.role === "user" ? t.you : t.title} avatar>
-              {message.text}
+              {message.role === "user" ? message.text : <AssistantText text={message.text} />}
             </Bubble>
             {message.draft && (
               <div className="flex flex-col gap-3 rounded-card border border-primary/25 bg-primary-soft p-4">
@@ -193,5 +195,22 @@ export function ClientAssistantPanel({
         </TextLink>
       </div>
     </AssistantDialog>
+  );
+}
+
+/** Réponse de Clara : l'adresse d'un guide MENAO qu'elle cite devient un lien (P2-2). */
+function AssistantText({ text }: { text: string }) {
+  return (
+    <>
+      {splitGuideLinks(text).map((part, index) =>
+        "guideSlug" in part ? (
+          <TextLink key={index} href={`/guides/${part.guideSlug}` as Route}>
+            {part.text}
+          </TextLink>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
   );
 }

@@ -33,8 +33,30 @@ describe("urgence repérée dans la description (ADR 0279)", () => {
     "Changer une serrure pour plus de sécurité",
     "Faire vérifier la toiture pour éviter une fuite cet hiver",
     "",
+    // Urgence niée (point 116 du test de A à Z).
+    "Installer une climatisation dans la chambre. Pas urgent, plutôt en janvier",
+    "Rien d'urgent, je voudrais repeindre le salon",
+    "Ce n'est pas très urgent : refaire la cuisine",
+    "Sans urgence, poser du parquet dans la chambre",
+    "Aucune urgence pour la terrasse",
+    "Non urgent : changer les volets",
+    "Ce n'est pas une urgence, juste un devis pour la salle de bain",
+    "Pas du tout urgent, carrelage de la terrasse",
   ])("« %s » : pas d'urgence", (text) => {
     expect(detectUrgency(text)).toBeNull();
+  });
+
+  it("une urgence niée n'efface pas une urgence dite plus loin", () => {
+    expect(detectUrgency("Pas urgent pour la peinture, mais la serrure : au plus vite")).toEqual({
+      reason: "exprimee",
+      excerpt: "au plus vite",
+    });
+  });
+
+  it("une négation n'efface pas une situation qui ne peut pas attendre", () => {
+    expect(detectUrgency("Pas urgent d'après moi mais l'eau fuit sous l'évier")?.reason).toBe(
+      "fuite",
+    );
   });
 
   it("l'extrait reprend les mots du particulier, avec leurs accents", () => {

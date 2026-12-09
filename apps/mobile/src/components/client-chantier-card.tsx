@@ -1,4 +1,5 @@
 import {
+  shortTitle,
   clientChantierGauge,
   tradeDomain,
   upcomingIntervention,
@@ -183,7 +184,7 @@ export function ClientChantierCard({
           </View>
         </View>
         <Text style={styles.title} numberOfLines={2}>
-          {keepHyphens(c.title)}
+          {keepHyphens(shortTitle(c.title))}
         </Text>
       </View>
       <View style={styles.body}>

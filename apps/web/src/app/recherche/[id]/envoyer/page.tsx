@@ -60,7 +60,7 @@ export default async function SendRequestPage({
 
   const { data: project } = await supabase
     .from("projects")
-    .select("id, status, summary, description, ville_nom, trade_code")
+    .select("id, status, summary, description, ville_nom, trade_code, preferred_artisan_id")
     .eq("id", id)
     .maybeSingle();
   if (!project) {
@@ -120,6 +120,12 @@ export default async function SendRequestPage({
       artisanIds: lot.artisans.map((a) => a.artisan_id),
     })),
   };
+  // Demande directe (ADR 0198, P2-57) : pas de liste d'artisans, le retour mène aux critères.
+  const direct =
+    lots.length === 0 &&
+    chosen.length === 1 &&
+    chosen[0]!.artisan_id === project.preferred_artisan_id;
+  const backHref = direct ? `/recherche/${id}` : `/recherche/${id}/artisans`;
   const names = joinNames([
     ...new Set([...chosen, ...lots.flatMap((lot) => lot.artisans)].map((a) => a.display_name)),
   ]);
@@ -196,7 +202,7 @@ export default async function SendRequestPage({
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:order-last lg:self-start">
           <SelectedArtisansCard
-            editHref={`/recherche/${id}/artisans`}
+            editHref={direct ? undefined : backHref}
             artisans={[
               ...chosen.map((a) => selected(a, a.artisan_id, summary?.trade)),
               ...lots.flatMap((lot) =>
@@ -216,7 +222,7 @@ export default async function SendRequestPage({
         </aside>
         <div className="flex min-w-0 flex-col gap-6">
           <Link
-            href={`/recherche/${id}/artisans` as Route}
+            href={backHref as Route}
             className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />

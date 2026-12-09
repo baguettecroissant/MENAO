@@ -78,7 +78,7 @@ export default function Envoyee() {
         label={t.steps.label}
         steps={[
           { title: t.steps.sent, state: "done" },
-          { title: t.steps.replies, text: t.next, state: "now" },
+          { title: t.steps.replies, text: t.next(many), state: "now" },
           { title: t.steps.visit, text: t.steps.visitText, state: "next" },
         ]}
       />

@@ -124,6 +124,10 @@ export default async function ProjectResultsPage({
     preferredId ? { matches: preferred !== null, status: preferredRequest?.status ?? null } : null,
   );
   const directName = preferred?.display_name ?? preferredRequest?.artisan_name ?? "";
+  // Un seul métier, artisan déjà choisi (P2-57) : pas de liste à parcourir, droit à l'envoi.
+  if (direct === "a_envoyer" && preferred && lots.length === 0) {
+    redirect(`/recherche/${id}/envoyer?artisan=${preferred.artisan_id}` as Route);
+  }
   const results = direct
     ? preferred
       ? [preferred]

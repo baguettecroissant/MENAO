@@ -1,4 +1,5 @@
 import {
+  shortTitle,
   decennaleInsurer,
   journalSummary,
   journalTimeline,
@@ -133,7 +134,7 @@ export async function loadMyChantiers(): Promise<MyChantiers | null> {
     requests: requests.data ?? [],
     drafts: (drafts.data ?? []).map((d) => ({
       id: d.id,
-      title: d.summary ?? d.description ?? null,
+      title: d.summary ? shortTitle(d.summary) : d.description ? shortTitle(d.description) : null,
       city: d.ville_nom,
       createdAt: d.created_at,
     })),
@@ -490,7 +491,7 @@ export async function cancelRequest(
 export function projectTitles(requests: readonly RequestRow[]): Map<string, string> {
   const titles = new Map<string, string>();
   for (const r of requests) {
-    const title = r.summary ?? r.trade_label;
+    const title = r.summary ? shortTitle(r.summary) : r.trade_label;
     if (title && !titles.has(r.project_id)) titles.set(r.project_id, title);
   }
   return titles;

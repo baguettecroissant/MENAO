@@ -1,6 +1,6 @@
 "use client";
 
-import { responseWindow } from "@menao/core";
+import { responseWindow, shortTitle } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Camera, Clock, Euro, MapPin, Route as RouteIcon } from "lucide-react";
 import type { Route } from "next";
@@ -70,7 +70,7 @@ export function RequestPreview({ id, row, now }: { id: string; row?: InboxItem; 
   }
 
   const r = view.r;
-  const title = r.summary || r.trade || tr.title;
+  const title = (r.summary && shortTitle(r.summary)) || r.trade || tr.title;
   const cover = view.photoUrls[0] ?? null;
   const waiting = r.status === "envoyee";
   const { hours } = responseWindow(r.created_at, r.expires_at, now);

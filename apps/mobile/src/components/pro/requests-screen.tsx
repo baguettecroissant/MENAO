@@ -1,4 +1,4 @@
-import { inboxGroups, isExampleId, requestFigures } from "@menao/core";
+import { inboxGroups, isExampleId, requestFigures, shortTitle } from "@menao/core";
 import { router } from "expo-router";
 import { CalendarCheck, Inbox } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -42,7 +42,8 @@ const TONE: Record<InboxItem["status"], ListTone> = {
   a_verifier: "warning",
 };
 
-const titleOf = (r: InboxItem) => r.summary || r.trade_label || t.detailTitle;
+const titleOf = (r: InboxItem) =>
+  (r.summary && shortTitle(r.summary)) || r.trade_label || t.detailTitle;
 /** Fiche de la demande, avec la distance et le métier de la liste (case « Trajet », tuile). */
 const openRequest = (r: InboxItem) =>
   router.push({

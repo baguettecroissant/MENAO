@@ -1,4 +1,5 @@
 import {
+  shortTitle,
   addDays,
   agendaItemsFrom,
   availabilityStatus,
@@ -476,7 +477,9 @@ export async function loadAgendaChoices(): Promise<{
       )
       .map((r) => ({
         id: r.request_id,
-        label: [r.client_first_name, r.summary || r.trade_label].filter(Boolean).join(" · "),
+        label: [r.client_first_name, r.summary ? shortTitle(r.summary) : r.trade_label]
+          .filter(Boolean)
+          .join(" · "),
         place: place(r.code_postal, r.ville_nom),
       })),
     chantiers: (chantiers.data ?? [])

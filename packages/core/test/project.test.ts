@@ -27,7 +27,22 @@ import {
   scrubPersonalData,
   type NeedCriteria,
   type ProjectCriteriaState,
+  surfaceFromText,
 } from "../src/project";
+
+describe("surface écrite dans la description (F-266, point 5)", () => {
+  it("m2, m² et mètres carrés", () => {
+    expect(surfaceFromText("Peindre une chambre de 15 m2")).toBe("10_20");
+    expect(surfaceFromText("pièce de 8,5 m²")).toBe("moins_10");
+    expect(surfaceFromText("salon de 30 mètres carrés")).toBe("20_50");
+    expect(surfaceFromText("terrasse de 120m2")).toBe("plus_50");
+  });
+
+  it("une longueur n'est pas une surface", () => {
+    expect(surfaceFromText("cloison de 4 m de long")).toBeNull();
+    expect(surfaceFromText("Date du jour : 2026-12-09.")).toBeNull();
+  });
+});
 
 describe("nettoyage avant envoi à l'IA (F-06)", () => {
   it("retire e-mails et numéros de téléphone", () => {

@@ -4,6 +4,7 @@
  */
 import type { documentsToRenew } from "@menao/core";
 import {
+  shortTitle,
   activityCurrentMonth,
   artisanDay,
   artisanStage,
@@ -276,7 +277,7 @@ export function dashboardModel(
       requests: requestsAwaitingAnswer(inbox, now).map((r) => ({
         id: r.request_id,
         expiresAt: r.expires_at,
-        title: r.summary || r.trade_label,
+        title: r.summary ? shortTitle(r.summary) : r.trade_label,
         place: [r.code_postal, r.ville_nom].filter(Boolean).join(" "),
       })),
       appointments: appointments.map((a) => ({ ...a, at: a.startsAt })),
@@ -338,7 +339,7 @@ export function dashboardModel(
           ? {
               kind: "demande",
               requestId: pressing.request_id,
-              title: pressing.summary || pressing.trade_label,
+              title: pressing.summary ? shortTitle(pressing.summary) : pressing.trade_label,
               place: [pressing.code_postal, pressing.ville_nom].filter(Boolean).join(" "),
               tradeCode: pressing.trade_code,
               createdAt: pressing.created_at,

@@ -62,6 +62,23 @@ const PATTERNS: readonly (readonly [UrgencyReason, RegExp])[] = [
 // Un projet, même proche, n'est pas une urgence : ces tournures annulent le repérage par « fuite ».
 const PLANNED = /\b(prevenir|eviter|risque de|au cas ou|recherche de fuite preventive)\b/;
 
+// « Pas urgent », « rien d'urgent », « sans urgence », « ce n'est pas très urgent » : une urgence
+// niée juste avant le mot n'en est pas une (point 116 du test de A à Z).
+const NEGATED =
+  /\b(pas|non|aucune?|rien|sans|guere|nullement|jamais)( (d|du tout|une?|tres|si|vraiment|trop|forcement|specialement|particulierement|extremement|encore))* ?$/;
+
+/** Première occurrence retenue : ni une fuite seulement redoutée, ni une urgence niée. */
+function firstMatch(reason: UrgencyReason, pattern: RegExp, flat: string): RegExpExecArray | null {
+  const all = new RegExp(pattern.source, "g");
+  for (let match = all.exec(flat); match; match = all.exec(flat)) {
+    const before = flat.slice(Math.max(0, match.index - 30), match.index);
+    if (reason === "fuite" && PLANNED.test(before)) continue;
+    if (reason === "exprimee" && NEGATED.test(before)) continue;
+    return match;
+  }
+  return null;
+}
+
 /**
  * Motif d'urgence repéré dans la description, ou null. `excerpt` : les mots du particulier qui
  * l'ont déclenché, tels qu'il les a écrits (pour les surligner).
@@ -70,14 +87,8 @@ export function detectUrgency(text: string): { reason: UrgencyReason; excerpt: s
   const source = text.replace(/\s+/g, " ");
   const flat = plain(source);
   for (const [reason, pattern] of PATTERNS) {
-    const match = pattern.exec(flat);
+    const match = firstMatch(reason, pattern, flat);
     if (!match) continue;
-    if (
-      reason === "fuite" &&
-      PLANNED.test(flat.slice(Math.max(0, match.index - 30), match.index))
-    ) {
-      continue;
-    }
     // `plain` garde la longueur du texte (un caractère pour un), sauf les accents décomposés :
     // l'extrait est retrouvé dans le texte d'origine par la même position, à défaut par le mot.
     const excerpt =

@@ -117,4 +117,22 @@ describe("assistant des pages Pro (ADR 0218)", () => {
       "Puis-je arrêter quand je veux ?",
     ]);
   });
+
+  it("une réponse affirmative proposée ne prend pas de « ? » (P2-3)", () => {
+    expect(
+      normalizeSuggestions([
+        "Je souhaite installer une climatisation réversible",
+        "Ma chambre fait environ 12 m².",
+        "Où trouver un guide des prix",
+      ]),
+    ).toEqual([
+      "Je souhaite installer une climatisation réversible",
+      "Ma chambre fait environ 12 m²",
+      "Où trouver un guide des prix ?",
+    ]);
+    expect(normalizeSuggestions(["Sous la toiture", "Qu'est-ce qu'un devis"])).toEqual([
+      "Sous la toiture",
+      "Qu'est-ce qu'un devis ?",
+    ]);
+  });
 });

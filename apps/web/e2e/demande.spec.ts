@@ -760,7 +760,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await page
     .getByLabel("Décrivez votre projet")
     .fill("Nouvelle fuite sous le lavabo de la salle de bain, à réparer.");
-  await page.getByRole("button", { name: "Trouver mon artisan" }).click();
+  await page.getByRole("button", { name: "Continuer ma demande pour Noé" }).click();
   await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}$`), { timeout: 30_000 });
   const rehireProjectId = new URL(page.url()).pathname.split("/").pop() ?? "";
   // Critères et artisans gardent le menu latéral : le client reste dans son espace, retour compris.
@@ -769,15 +769,13 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
     "href",
     "/mon-espace/nouvelle-demande",
   );
-  await page.getByRole("button", { name: "Trouver l'artisan idéal" }).click();
-  await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}/artisans$`));
+  // Demande directe (F-266) : la liste d'artisans est sautée, droit au formulaire d'envoi.
+  await page.getByRole("button", { name: "Continuer ma demande pour Noé" }).click();
+  await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}/envoyer\\?artisan=${UUID}$`));
   await expect(clientNav).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Votre demande pour Noé" })).toBeVisible();
-  const known = page.getByRole("listitem").filter({ hasText: "Déjà venu chez vous" });
-  await expect(known.getByRole("heading", { name: "Noé" })).toBeVisible();
-  await expect(known.getByRole("checkbox")).toBeChecked();
+  await expect(page.getByRole("heading", { level: 1, name: /à Noé$/ })).toBeVisible();
   await capture(page, "client-recherche-artisans");
-  await expect(page.getByRole("button", { name: "Envoyer ma demande à Noé" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Envoyer ma demande", exact: true })).toBeEnabled();
   await page.goto("/mon-espace");
   await page.getByRole("tab", { name: /^Demandes/ }).click();
   const drafts = page.getByRole("region", { name: "Recherches non envoyées" });
@@ -821,7 +819,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
     .fill(
       "Intervention rapide et soignée : siphon remplacé, joint refait, cuisine laissée propre.",
     );
-  await expect(page.getByText("87/50 caractères minimum")).toBeVisible();
+  await expect(page.getByText("87 caractères", { exact: true })).toBeVisible();
   await capture(page, "client-avis");
   await page.getByRole("button", { name: "Publier mon avis" }).click();
   await expect(

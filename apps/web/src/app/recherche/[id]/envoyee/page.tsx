@@ -53,6 +53,18 @@ export default async function RequestSentPage({
   const bandOf = new Map((bands ?? []).map((b) => [b.request_id, b.tranche]));
   const hhmm = (v: string | null) => (v ?? "").slice(0, 5).replace(":", " h ");
   const names = joinNames([...new Set(requests.map((r) => r.artisan_name))]);
+  // Même artisan pour deux métiers (P2-7) : une seule personne, accords au singulier.
+  const artisanIds = [...new Set(requests.map((r) => r.artisan_id))];
+  // « Redemander un devis » (ADR 0173) : un chantier commun, ses coordonnées sont déjà connues.
+  const { data: known } =
+    artisanIds.length === 1
+      ? await supabase
+          .from("chantiers")
+          .select("id")
+          .eq("artisan_id", artisanIds[0]!)
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
   // Chantier à plusieurs métiers (ADR 0168) : les métiers pas encore contactés.
   const contacted = new Set((data ?? []).map((r) => r.project_id));
   const others = (chantier?.projects ?? []).filter(
@@ -90,7 +102,7 @@ export default async function RequestSentPage({
               {t.sentTitle(names)}
             </h1>
             <p className="max-w-lg text-sm text-muted-foreground">
-              {t.sentText(names, requests.length > 1)}
+              {t.sentText(names, artisanIds.length > 1)}
             </p>
             <div className="mt-2 flex w-full max-w-lg flex-col items-center gap-1.5 rounded-input bg-primary-soft px-4 py-4 text-sm">
               <p className="inline-flex items-center gap-1.5 font-medium text-primary-strong">
@@ -103,7 +115,9 @@ export default async function RequestSentPage({
                   : t.sentCallbackAsap}
               </p>
             </div>
-            <p className="text-xs text-muted-foreground">{t.sentNext}</p>
+            <p className="text-xs text-muted-foreground">
+              {known ? t.sentNextDirect : t.sentNext(artisanIds.length > 1)}
+            </p>
           </section>
           {others.length > 0 && (
             <section

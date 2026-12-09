@@ -110,9 +110,21 @@ export function normalizeProAssistantAnswer(raw: RawProAssistantAnswer): ProAssi
   };
 }
 
+// Tournure interrogative : mot interrogatif en tête, « est-ce que », ou sujet inversé (« puis-je »).
+const QUESTION_START =
+  /^(?:(?:et|comment|combien|pourquoi|quand|où|quel|quelle|quels|quelles|qui|que|quoi|lequel|laquelle|à quel|de quel|pour quel|dans quel|avec quel|en combien)(?=\s|$)|qu['’]|est-ce\b|y a-t-il\b)/i;
+const INVERTED_SUBJECT = /\S-(t-)?(je|tu|il|elle|on|nous|vous|ils|elles)\b/i;
+
+/** La suggestion est une question : elle prend « ? » ; une réponse affirmative reste telle quelle. */
+export function isQuestion(text: string): boolean {
+  const t = text.trim();
+  return t.endsWith("?") || QUESTION_START.test(t) || INVERTED_SUBJECT.test(t);
+}
+
 /**
- * Questions de relance : courtes, terminées par « ? », sans doublon (casse ignorée), au plus 3.
- * Les questions trop longues ou vides sont écartées plutôt que coupées.
+ * Suggestions de relance : courtes, sans doublon (casse ignorée), au plus 3. Une question finit par
+ * « ? » ; une réponse affirmative (« Ma chambre fait environ 12 m² ») n'en prend pas (P2-3).
+ * Les suggestions trop longues ou vides sont écartées plutôt que coupées.
  */
 export function normalizeSuggestions(values: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -120,7 +132,11 @@ export function normalizeSuggestions(values: readonly string[]): string[] {
   for (const value of values) {
     let text = value.replace(/\s+/g, " ").trim();
     if (!text || text.length > SUGGESTION_MAX_LENGTH) continue;
-    if (!text.endsWith("?")) text = `${text.replace(/[.!…]+$/, "")} ?`;
+    if (!text.endsWith("?")) {
+      text = text.replace(/[.…]+$/, "").trimEnd();
+      if (isQuestion(text)) text = `${text.replace(/!+$/, "")} ?`;
+    }
+    if (!text) continue;
     const key = text.toLocaleLowerCase("fr");
     if (seen.has(key)) continue;
     seen.add(key);

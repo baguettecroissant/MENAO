@@ -61,3 +61,24 @@ export function normalizeClientDraft(
   const trade = raw.metier && tradeCodes.includes(raw.metier) ? raw.metier : null;
   return { description, trade };
 }
+
+/**
+ * Adresse d'un guide MENAO citée par l'assistante (P2-2) : « menao.fr/guides/<adresse> », seule
+ * adresse web qu'elle peut écrire. Le texte est découpé pour en faire un lien.
+ */
+const GUIDE_LINK = /(?:https?:\/\/)?(?:www\.)?menao\.fr\/guides\/([a-z0-9]+(?:-[a-z0-9]+)*)/g;
+
+export type AssistantTextPart = { text: string } | { text: string; guideSlug: string };
+
+export function splitGuideLinks(text: string): AssistantTextPart[] {
+  const parts: AssistantTextPart[] = [];
+  let last = 0;
+  for (const match of text.matchAll(GUIDE_LINK)) {
+    const at = match.index ?? 0;
+    if (at > last) parts.push({ text: text.slice(last, at) });
+    parts.push({ text: match[0], guideSlug: match[1] ?? "" });
+    last = at + match[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+}

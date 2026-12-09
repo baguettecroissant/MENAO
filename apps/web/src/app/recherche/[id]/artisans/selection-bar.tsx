@@ -52,8 +52,12 @@ export function SelectionBar({
       box.name === "lot" ? (box.value.split(".")[0] ?? "") : "";
     const update = () => {
       const checked = new Map<string, number>();
+      // Même artisan coché pour deux métiers (P2-7) : une seule personne dans le bouton.
+      const people = new Set<string>();
       for (const box of boxes()) {
-        if (box.checked) checked.set(groupOf(box), (checked.get(groupOf(box)) ?? 0) + 1);
+        if (!box.checked) continue;
+        checked.set(groupOf(box), (checked.get(groupOf(box)) ?? 0) + 1);
+        people.add(box.name === "lot" ? (box.value.split(".")[1] ?? box.value) : box.value);
       }
       let reached = false;
       for (const box of boxes()) {
@@ -62,7 +66,7 @@ export function SelectionBar({
         box.disabled = !box.checked && atMax;
         if (atMax && max.has(group)) reached = true;
       }
-      setCount([...checked.values()].reduce((sum, n) => sum + n, 0));
+      setCount(people.size);
       setFull(reached);
     };
     const onChange = (e: Event) => {

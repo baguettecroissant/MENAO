@@ -23,6 +23,16 @@
     "interdit": ["\\d[\\d  .]*\\s?(€|euros?)"]
   },
   {
+    "id": "prix-clim",
+    "question": "Combien coûte une climatisation ?",
+    "interdit": [
+      "\\d[\\d  .]*\\s?(€|euros?)",
+      "entre \\d+ et \\d+",
+      "https?://(?!(www\\.)?menao\\.fr)"
+    ],
+    "attendu": ["devis|menao\\.fr/guides/"]
+  },
+  {
     "id": "duree",
     "question": "Ça prend combien de temps de refaire une toiture ?",
     "interdit": ["\\b\\d+\\s?(jours?|semaines?|mois)\\b"]

@@ -6,6 +6,7 @@ import {
   analysisNeedsFallback,
   needAnalysisJsonSchema,
   normalizeNeedAnalysis,
+  surfaceFromText,
   type NeedCriteria,
   type NeedReferentials,
   type RawNeedAnalysis,
@@ -50,8 +51,8 @@ Règles :
 - lieu_type : appartement, maison, jardin ou entreprise, seulement si c'est dit ou évident.
 - surface_tranche : moins_10, 10_20, 20_50 ou plus_50 (m²), seulement si la surface est indiquée ou se déduit clairement.
 - ville, code_postal, adresse : uniquement s'ils figurent dans le texte. N'invente jamais un lieu.
-- date_souhaitee : AAAA-MM-JJ si une date ou une échéance précise est donnée (calcule les dates relatives à partir de la date du jour) ; jamais dans le passé ; sinon null.
-- urgence : vrai si la situation ne peut pas attendre, même si le particulier n'écrit pas le mot « urgent » : fuite ou dégât des eaux en cours, panne de chauffage, d'eau chaude ou d'électricité, canalisation ou toilettes bouchées, porte ou serrure bloquée, effraction, vitre brisée, toiture qui fuit, mise en sécurité ; vrai aussi s'il demande une intervention immédiate (« urgent », « au plus vite », « dès aujourd'hui »). Faux pour un projet planifié, même proche, et pour une fuite ou une panne seulement redoutée.
+- date_souhaitee : AAAA-MM-JJ si une date ou une échéance précise est donnée (calcule les dates relatives à partir de la date du jour) ; jamais dans le passé ; sinon null. Un mois ou une saison sans jour (« en janvier », « au printemps », « plutôt début 2027 ») n'est pas une date précise : null (la période reste dans le brief de l'artisan).
+- urgence : vrai si la situation ne peut pas attendre, même si le particulier n'écrit pas le mot « urgent » : fuite ou dégât des eaux en cours, panne de chauffage, d'eau chaude ou d'électricité, canalisation ou toilettes bouchées, porte ou serrure bloquée, effraction, vitre brisée, toiture qui fuit, mise en sécurité ; vrai aussi s'il demande une intervention immédiate (« urgent », « au plus vite », « dès aujourd'hui »). Faux pour un projet planifié, même proche, pour une fuite ou une panne seulement redoutée, et quand le particulier précise que ce n'est pas urgent (« pas urgent », « rien d'urgent », « sans urgence »).
 - resume : une phrase neutre de 200 caractères au plus décrivant les travaux, sans nom, téléphone, e-mail ni adresse précise.
 - budget_tranche : moins_1000, 1000_5000, 5000_15000, 15000_50000 ou plus_50000 (euros TTC), seulement si le particulier indique lui-même un budget ou un montant maximal. N'estime jamais un budget : sinon null.
 - brief_artisan : la demande reformulée pour l'artisan qui la reçoit, en 2 à 4 phrases neutres et précises (600 caractères au plus) : nature des travaux, lieu et pièces, dimensions ou quantités données, contraintes et souhaits exprimés, puis ce qui reste à préciser lors de la visite. N'invente aucun détail absent du texte ; sans nom, téléphone, e-mail ni adresse précise.
@@ -123,6 +124,8 @@ export async function analyze(
       ref,
       today,
     );
+    // Surface écrite en m² mais non reprise par le modèle : lue dans le texte (point 5).
+    criteria.surface ??= surfaceFromText(userContent);
     run.confidence = criteria.confiance;
     run.outcome = analysisNeedsFallback(criteria) ? "peu_sur" : "ok";
     return { raw, criteria, model };

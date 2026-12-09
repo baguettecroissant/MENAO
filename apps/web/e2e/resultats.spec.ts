@@ -61,7 +61,7 @@ test("résultats classés, fiche artisan sans coordonnées, critères de classem
 });
 
 // Recherche lancée depuis la fiche publique d'un artisan (ADR 0173, 0198) : demande directe, à
-// elle seule, présélectionnée, sans confrère ni mention « Déjà venu chez vous » (aucun chantier commun).
+// elle seule, sans confrère ; la liste d'artisans est sautée, droit au formulaire d'envoi (F-266).
 test("depuis la fiche d'Inès : demande directe, sans confrère", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/artisans/plomberie-dispo-exemple");
@@ -72,21 +72,13 @@ test("depuis la fiche d'Inès : demande directe, sans confrère", async ({ page 
   await page
     .getByLabel("Décrivez votre projet")
     .fill("Fuite sous l'évier de la cuisine de mon appartement à Nice, à réparer rapidement.");
-  await page.getByRole("button", { name: "Trouver mon artisan" }).click();
+  await page.getByRole("button", { name: "Continuer ma demande pour Inès" }).click();
   await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}$`), { timeout: 30_000 });
-  await page.getByRole("button", { name: "Trouver l'artisan idéal" }).click();
+  await expect(page.getByText("Votre demande n'ira qu'à Inès.")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer ma demande pour Inès" }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}/artisans$`));
-  await expect(page.getByRole("heading", { name: "Votre demande pour Inès" })).toBeVisible();
-  const cards = page
-    .getByRole("main")
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("heading") });
-  await expect(cards).toHaveCount(1);
-  await expect(cards.nth(0).getByRole("heading")).toHaveText("Inès");
-  await expect(page.getByLabel("Sélectionner Inès")).toBeChecked();
+  await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}/envoyer\\?artisan=${UUID}$`));
   await expect(page.getByLabel("Sélectionner Noé")).toHaveCount(0);
-  await expect(page.getByText("Déjà venu chez vous")).toHaveCount(0);
   await expect(page.getByText("Vous ne trouvez pas votre artisan idéal ?")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Envoyer ma demande à Inès" })).toBeEnabled();
+  await expect(page.getByText(/jusqu'à 3 artisans/i)).toHaveCount(0);
 });

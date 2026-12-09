@@ -3,6 +3,8 @@
  * `notifications` (remplie par la base) : chaque champ est facultatif et le texte s'adapte.
  * Les imports portent leur extension : ce paquet est aussi chargé par Deno (fonction notify).
  */
+import { aLieu, deLieu, deMot, queMot } from "../../core/src/french.ts";
+import { shortTitle } from "../../core/src/short-title.ts";
 
 export const NOTIFICATION_TYPES = [
   "nouvelle_demande",
@@ -341,12 +343,13 @@ function recapEvents(data: Record<string, unknown>): RecapEvent[] {
     if (!jour || !/^\d{4}-\d{2}-\d{2}$/.test(jour) || !kind || !start) continue;
     const client = text(item, "client");
     const ville = text(item, "ville");
-    const titre = text(item, "titre");
+    const fullTitle = text(item, "titre");
+    const titre = fullTitle && shortTitle(fullTitle);
     events.push({
       jour,
       genre: kind.genre,
       time: start.time,
-      line: `${start.time} · ${kind.label}${client ? ` chez ${client}` : ""}${ville ? ` à ${ville}` : ""}${titre ? ` (${quoted(titre)})` : ""}`,
+      line: `${start.time} · ${kind.label}${client ? ` chez ${client}` : ""}${ville ? ` ${aLieu(ville)}` : ""}${titre ? ` (${quoted(titre)})` : ""}`,
     });
   }
   return events;
@@ -404,7 +407,7 @@ function workDays(data: Record<string, unknown>): string[] {
     const { debut, fin } = d as { debut?: unknown; fin?: unknown };
     const start = moment(typeof debut === "string" ? debut : null);
     const end = moment(typeof fin === "string" ? fin : null);
-    return start && end ? [`${start.day}, de ${start.time} à ${end.time}`] : [];
+    return start && end ? [`${start.day}, ${deMot(start.time)} à ${end.time}`] : [];
   });
 }
 
@@ -465,7 +468,9 @@ export function notificationContent(
   ctx: EmailContext,
 ): EmailContent {
   const link = (path: string) => `${ctx.siteUrl.replace(/\/+$/, "")}${path}`;
-  const titre = text(data, "titre") ?? "votre projet";
+  // Titre court (P2-52) : le résumé entier remplissait l'objet et la notification.
+  const rawTitre = text(data, "titre");
+  const titre = rawTitre ? shortTitle(rawTitre) : "votre projet";
   const artisan = text(data, "artisan") ?? "L'artisan";
   const rdv = moment(text(data, "rendez_vous"));
   const chantierId = uuid(data, "chantier_id");
@@ -532,15 +537,15 @@ export function notificationContent(
       const quoteId = uuid(data, "quote_id");
       return {
         subject:
-          soon && day ? `Votre devis expire le ${day}` : `Le devis de ${artisan} vous attend`,
+          soon && day ? `Votre devis expire le ${day}` : `Le devis ${deMot(artisan)} vous attend`,
         preview: soon
-          ? `Le devis de ${artisan} pour ${quoted(titre)} est valable${day ? ` jusqu'au ${day}` : " encore quelques jours"}.`
+          ? `Le devis ${deMot(artisan)} pour ${quoted(titre)} est valable${day ? ` jusqu'au ${day}` : " encore quelques jours"}.`
           : `${artisan} vous a envoyé un devis pour ${quoted(titre)}.`,
         title: soon ? "Votre devis expire bientôt" : "Un devis vous attend",
         paragraphs: soon
           ? [
               hello(ctx.firstName),
-              `Le devis de ${artisan} pour ${quoted(titre)} est valable${day ? ` jusqu'au ${day}` : " encore quelques jours"}.`,
+              `Le devis ${deMot(artisan)} pour ${quoted(titre)} est valable${day ? ` jusqu'au ${day}` : " encore quelques jours"}.`,
               "Passé cette date, il ne pourra plus être signé, mais vous pourrez demander une nouvelle version à l'artisan. D'ici là, vous pouvez le signer, demander une modification ou le refuser.",
             ]
           : [
@@ -609,12 +614,12 @@ export function notificationContent(
         paragraphs: forArtisan
           ? [
               hello(ctx.firstName),
-              `Vous démarrez le chantier ${quoted(titre)}${client ? ` de ${client}` : ""} ${when}.`,
+              `Vous démarrez le chantier ${quoted(titre)}${client ? ` ${deMot(client)}` : ""} ${when}.`,
               ...(adresse ? [`Adresse : ${adresse}.`] : []),
             ]
           : [
               hello(ctx.firstName),
-              `${artisan} commence les travaux de ${quoted(titre)} ${when}.`,
+              `${artisan} commence les travaux ${deMot(quoted(titre))} ${when}.`,
               "Vous suivrez l'avancement du chantier, photos à l'appui, depuis votre espace.",
             ],
         quote: null,
@@ -649,12 +654,12 @@ export function notificationContent(
       const deadline = moment(text(data, "expire_le"));
       const requestId = uuid(data, "request_id");
       return {
-        subject: `Nouvelle demande de chantier${ville ? ` à ${ville}` : ""}`,
+        subject: `Nouvelle demande de chantier${ville ? ` ${aLieu(ville)}` : ""}`,
         preview: `${client} vous a choisi pour ${quoted(titre)}.`,
         title: "Nouvelle demande de chantier",
         paragraphs: [
           hello(ctx.firstName),
-          `${client} vous a choisi pour son projet ${quoted(titre)}${ville ? ` à ${ville}` : ""}.`,
+          `${client} vous a choisi pour son projet ${quoted(titre)}${ville ? ` ${aLieu(ville)}` : ""}.`,
           ...(data.urgence === true ? ["Le client indique que les travaux sont urgents."] : []),
           deadline
             ? `Répondez avant le ${deadline.day} à ${deadline.time} : fixez un rendez-vous ou refusez la demande.`
@@ -759,9 +764,8 @@ export function notificationContent(
     }
     case "demande_annulee": {
       const client = text(data, "client") ?? "Le client";
-      const details = [text(data, "metier"), text(data, "ville") && `à ${text(data, "ville")}`]
-        .filter(Boolean)
-        .join(", ");
+      const ville = text(data, "ville");
+      const details = [text(data, "metier"), ville && aLieu(ville)].filter(Boolean).join(", ");
       const raison = CLIENT_CANCEL_REASONS[text(data, "raison") ?? ""];
       return {
         subject: `${client} a annulé sa demande`,
@@ -786,7 +790,7 @@ export function notificationContent(
         title: "Nouveau devis disponible pour votre chantier !",
         paragraphs: [
           hello(ctx.firstName),
-          `${artisan} vous a envoyé son devis${numero ? ` n° ${numero}` : ""} pour votre projet ${quoted(titre)}${montant ? `, d'un montant de ${montant} TTC` : ""}.`,
+          `${artisan} vous a envoyé son devis${numero ? ` n° ${numero}` : ""} pour votre projet ${quoted(titre)}${montant ? `, d'un montant ${deMot(montant)} TTC` : ""}.`,
           "Consultez-le dans votre espace pour y répondre.",
         ],
         quote: null,
@@ -886,7 +890,7 @@ export function notificationContent(
         title: "Devis signé",
         paragraphs: [
           hello(ctx.firstName),
-          `${client} a signé votre devis${numero ? ` n° ${numero}` : ""} pour ${quoted(titre)}${montant ? `, d'un montant de ${montant} TTC` : ""}.`,
+          `${client} a signé votre devis${numero ? ` n° ${numero}` : ""} pour ${quoted(titre)}${montant ? `, d'un montant ${deMot(montant)} TTC` : ""}.`,
           ...(sansAcompte
             ? [
                 "Votre devis ne prévoit pas d'acompte : confirmez dès maintenant la date et l'heure de démarrage des travaux, votre client en sera informé.",
@@ -1201,14 +1205,14 @@ export function notificationContent(
           ? rdv
             ? `Rendez-vous pris le ${rdv.day} à ${rdv.time}${who ? ` avec ${who}` : ""}`
             : "Rendez-vous pris par votre secrétaire"
-          : `${urgent ? "Urgent : " : ""}nouveau message${who ? ` de ${who}` : ""}`,
+          : `${urgent ? "Urgent : " : ""}nouveau message${who ? ` ${deMot(who)}` : ""}`,
         preview: "Votre secrétaire MENAO a répondu à un client pour vous.",
         title: isRdv ? "Nouveau rendez-vous" : urgent ? "Message urgent" : "Nouveau message",
         paragraphs: [
           hello(ctx.firstName),
           isRdv
             ? `Votre secrétaire a pris un rendez-vous${rdv ? ` le ${rdv.day} à ${rdv.time}` : ""}${who ? ` avec ${who}` : ""}. Il est déjà dans votre agenda.`
-            : `Votre secrétaire a pris un message${who ? ` de ${who}` : ""}${urgent ? ", signalé comme urgent" : ""}.`,
+            : `Votre secrétaire a pris un message${who ? ` ${deMot(who)}` : ""}${urgent ? ", signalé comme urgent" : ""}.`,
           "Le numéro du client est dans votre espace, avec le détail de sa demande.",
         ],
         quote: text(data, "motif"),
@@ -1235,7 +1239,7 @@ export function notificationContent(
         `Factures émises : ${invoices || "aucune"}.`,
       ];
       return {
-        subject: month ? `Votre mois de ${month} en bref` : "Votre mois en bref",
+        subject: month ? `Votre mois ${deMot(month)} en bref` : "Votre mois en bref",
         preview: "Encaissé, à encaisser, devis signés et dépenses du mois.",
         title: month
           ? `${month.charAt(0).toUpperCase()}${month.slice(1)} en bref`
@@ -1432,7 +1436,7 @@ export function notificationContent(
       const montant = amount(data, "montant");
       return {
         subject: `Rappel : ${what} de votre chantier ${quoted(titre)}`,
-        preview: `${artisan} vous rappelle ${what}${montant ? ` de ${montant}` : ""} à régler.`,
+        preview: `${artisan} vous rappelle ${what}${montant ? ` ${deMot(montant)}` : ""} à régler.`,
         title: solde
           ? "Solde à régler"
           : demarrage
@@ -1440,8 +1444,8 @@ export function notificationContent(
             : "Acompte à régler",
         paragraphs: [
           hello(ctx.firstName),
-          `${artisan} vous rappelle que ${what}${montant ? ` de ${montant}` : ""} pour ${quoted(titre)} reste à régler.`,
-          `Le paiement se fait en ligne, de façon sécurisée, directement sur le compte de ${artisan}.`,
+          `${artisan} vous rappelle ${queMot(what)}${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)} reste à régler.`,
+          `Le paiement se fait en ligne, de façon sécurisée, directement sur le compte ${deMot(artisan)}.`,
           "Si vous avez déjà réglé, merci de ne pas tenir compte de ce message.",
         ],
         quote: null,
@@ -1456,12 +1460,12 @@ export function notificationContent(
       const montant = amount(data, "montant");
       return {
         subject: "Travaux commencés : paiement prévu au démarrage",
-        preview: `${artisan} a commencé les travaux de ${quoted(titre)}.`,
+        preview: `${artisan} a commencé les travaux ${deMot(quoted(titre))}.`,
         title: "Paiement au démarrage",
         paragraphs: [
           hello(ctx.firstName),
-          `${artisan} a commencé les travaux de ${quoted(titre)}. Comme prévu dans votre devis, ${montant ? `${montant} sont` : "une partie du montant est"} à régler au démarrage.`,
-          `Le paiement se fait en ligne, de façon sécurisée, directement sur le compte de ${artisan}.`,
+          `${artisan} a commencé les travaux ${deMot(quoted(titre))}. Comme prévu dans votre devis, ${montant ? `${montant} sont` : "une partie du montant est"} à régler au démarrage.`,
+          `Le paiement se fait en ligne, de façon sécurisée, directement sur le compte ${deMot(artisan)}.`,
         ],
         quote: null,
         cta: myChantier("Payer maintenant"),
@@ -1478,7 +1482,7 @@ export function notificationContent(
           title: "Paiement au démarrage reçu",
           paragraphs: [
             hello(ctx.firstName),
-            `${client} a payé${montant ? ` ${montant}` : " le paiement prévu"} au démarrage des travaux de ${quoted(titre)}, directement sur votre compte Stripe.`,
+            `${client} a payé${montant ? ` ${montant}` : " le paiement prévu"} au démarrage des travaux ${deMot(quoted(titre))}, directement sur votre compte Stripe.`,
             "La facture d'acompte est disponible dans le dossier du chantier.",
           ],
           quote: null,
@@ -1494,7 +1498,7 @@ export function notificationContent(
         title: "Paiement reçu",
         paragraphs: [
           hello(ctx.firstName),
-          `Votre paiement${montant ? ` de ${montant}` : ""} au démarrage des travaux de ${quoted(titre)} a bien été payé à ${artisan}.`,
+          `Votre paiement${montant ? ` ${deMot(montant)}` : ""} au démarrage des travaux ${deMot(quoted(titre))} a bien été payé à ${artisan}.`,
           "La facture d'acompte est disponible dans le dossier du chantier. Le reste se règle à la réception des travaux.",
         ],
         quote: null,
@@ -1529,7 +1533,7 @@ export function notificationContent(
         title: "Paiement en attente",
         paragraphs: [
           hello(ctx.firstName),
-          `Vous avez signé le devis de ${artisan} pour ${quoted(titre)} : il reste à régler l'acompte pour que ${artisan} puisse confirmer la date de démarrage.`,
+          `Vous avez signé le devis ${deMot(artisan)} pour ${quoted(titre)} : il reste à régler l'acompte pour ${queMot(artisan)} puisse confirmer la date de démarrage.`,
           "Le paiement se fait en ligne, de façon sécurisée, directement sur le compte de l'artisan.",
         ],
         quote: null,
@@ -1542,11 +1546,11 @@ export function notificationContent(
         // F-22 : « Chantier validé ! Confirmez la date de démarrage ».
         return {
           subject: "Chantier validé ! Confirmez la date de démarrage",
-          preview: `${client} a payé l'acompte${montant ? ` de ${montant}` : ""} pour ${quoted(titre)}.`,
+          preview: `${client} a payé l'acompte${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)}.`,
           title: "Chantier validé !",
           paragraphs: [
             hello(ctx.firstName),
-            `${client} a payé l'acompte${montant ? ` de ${montant}` : ""} pour ${quoted(titre)}, directement sur votre compte Stripe.`,
+            `${client} a payé l'acompte${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)}, directement sur votre compte Stripe.`,
             "Confirmez maintenant la date et l'heure de démarrage des travaux : votre client en sera informé.",
           ],
           quote: null,
@@ -1562,7 +1566,7 @@ export function notificationContent(
         title: "Acompte payé",
         paragraphs: [
           hello(ctx.firstName),
-          `Votre acompte${montant ? ` de ${montant}` : ""} pour ${quoted(titre)} a bien été payé à ${text(data, "artisan") ?? "l'artisan"}.`,
+          `Votre acompte${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)} a bien été payé à ${text(data, "artisan") ?? "l'artisan"}.`,
           "L'artisan va vous confirmer la date de démarrage des travaux.",
         ],
         quote: null,
@@ -1575,7 +1579,7 @@ export function notificationContent(
         subject: start
           ? `Démarrage des travaux le ${start.day} à ${start.time}`
           : "Votre chantier est planifié",
-        preview: `${artisan} a confirmé la date de démarrage de ${quoted(titre)}.`,
+        preview: `${artisan} a confirmé la date de démarrage ${deMot(quoted(titre))}.`,
         title: "Chantier planifié",
         paragraphs: [
           hello(ctx.firstName),
@@ -1594,7 +1598,7 @@ export function notificationContent(
         subject: start
           ? `Démarrage des travaux déplacé au ${start.day} à ${start.time}`
           : "La date de démarrage des travaux a changé",
-        preview: `${artisan} a modifié la date de démarrage de ${quoted(titre)}.`,
+        preview: `${artisan} a modifié la date de démarrage ${deMot(quoted(titre))}.`,
         title: "Date de démarrage modifiée",
         paragraphs: [
           hello(ctx.firstName),
@@ -1631,7 +1635,7 @@ export function notificationContent(
         subject: first
           ? `Jours de travaux mis à jour : à partir du ${first}`
           : "Les jours de vos travaux ont changé",
-        preview: `${artisan} a mis à jour les jours de travaux de ${quoted(titre)}.`,
+        preview: `${artisan} a mis à jour les jours de travaux ${deMot(quoted(titre))}.`,
         title: "Jours de travaux mis à jour",
         paragraphs: [
           hello(ctx.firstName),
@@ -1687,7 +1691,7 @@ export function notificationContent(
         title: "Réception validée",
         paragraphs: [
           hello(ctx.firstName),
-          `${client} a signé le procès-verbal de réception de ${quoted(titre)}, sans réserves.`,
+          `${client} a signé le procès-verbal de réception ${deMot(quoted(titre))}, sans réserves.`,
           "Prochaine étape : le paiement du solde par votre client.",
         ],
         quote: null,
@@ -1706,7 +1710,7 @@ export function notificationContent(
         title: "Réserves émises",
         paragraphs: [
           hello(ctx.firstName),
-          `${client} a signé le procès-verbal de réception de ${quoted(titre)} avec les réserves suivantes :`,
+          `${client} a signé le procès-verbal de réception ${deMot(quoted(titre))} avec les réserves suivantes :`,
           "Intervenez rapidement pour les lever : votre client confirmera ensuite leur levée, puis réglera le solde.",
         ],
         quote: text(data, "reserves"),
@@ -1720,7 +1724,7 @@ export function notificationContent(
       // F-26 : l'artisan signale la levée des réserves, au client.
       return {
         subject: `${artisan} a levé les réserves : confirmez`,
-        preview: `Vérifiez les reprises de ${quoted(titre)}, puis confirmez la levée des réserves.`,
+        preview: `Vérifiez les reprises ${deMot(quoted(titre))}, puis confirmez la levée des réserves.`,
         title: "Réserves levées",
         paragraphs: [
           hello(ctx.firstName),
@@ -1739,7 +1743,7 @@ export function notificationContent(
         title: "Réserves levées",
         paragraphs: [
           hello(ctx.firstName),
-          `${client} a confirmé la levée des réserves de ${quoted(titre)} : le chantier est réceptionné.`,
+          `${client} a confirmé la levée des réserves ${deMot(quoted(titre))} : le chantier est réceptionné.`,
           "Prochaine étape : le paiement du solde par votre client.",
         ],
         quote: null,
@@ -1753,7 +1757,7 @@ export function notificationContent(
       // F-26 : relance du client 7 jours après le signalement, sans confirmation.
       return {
         subject: "Rappel : confirmez la levée des réserves",
-        preview: `${artisan} a signalé la levée des réserves de ${quoted(titre)}.`,
+        preview: `${artisan} a signalé la levée des réserves ${deMot(quoted(titre))}.`,
         title: "Confirmez la levée des réserves",
         paragraphs: [
           hello(ctx.firstName),
@@ -1770,11 +1774,11 @@ export function notificationContent(
         const client = text(data, "client") ?? "Votre client";
         return {
           subject: `Solde reçu pour ${quoted(titre)}`,
-          preview: `${client} a payé le solde${montant ? ` de ${montant}` : ""} : chantier clôturé.`,
+          preview: `${client} a payé le solde${montant ? ` ${deMot(montant)}` : ""} : chantier clôturé.`,
           title: "Chantier clôturé",
           paragraphs: [
             hello(ctx.firstName),
-            `${client} a payé le solde${montant ? ` de ${montant}` : ""} pour ${quoted(titre)}, directement sur votre compte Stripe.`,
+            `${client} a payé le solde${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)}, directement sur votre compte Stripe.`,
             "Le chantier est clôturé : la facture de solde est disponible dans le dossier du chantier.",
           ],
           quote: null,
@@ -1790,7 +1794,7 @@ export function notificationContent(
         title: "Solde payé",
         paragraphs: [
           hello(ctx.firstName),
-          `Votre solde${montant ? ` de ${montant}` : ""} pour ${quoted(titre)} a bien été payé à ${artisan}.`,
+          `Votre solde${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)} a bien été payé à ${artisan}.`,
           "Le chantier est clôturé : la facture de solde est disponible dans le dossier du chantier. Merci de votre confiance !",
           "Votre avis est précieux : prenez un court instant pour noter l'intervention et aider la communauté MENAO à choisir les meilleurs artisans.",
         ],
@@ -1802,7 +1806,7 @@ export function notificationContent(
       // F-28 : avis publié sur la fiche de l'artisan.
       const client = text(data, "client") ?? "Votre client";
       return {
-        subject: `Nouvel avis de ${client}`,
+        subject: `Nouvel avis ${deMot(client)}`,
         preview: `${client} a laissé un avis sur ${quoted(titre)}.`,
         title: "Nouvel avis client",
         paragraphs: [
@@ -1839,8 +1843,9 @@ export function notificationContent(
       const n = count(data, "messages") || 1;
       const base = forArtisan ? "/pro/messages" : "/mon-espace/messages";
       return {
-        subject: n > 1 ? `${n} nouveaux messages de ${auteur}` : `Nouveau message de ${auteur}`,
-        preview: `À propos de ${quoted(titre)}.`,
+        subject:
+          n > 1 ? `${n} nouveaux messages ${deMot(auteur)}` : `Nouveau message ${deMot(auteur)}`,
+        preview: `À propos ${deMot(quoted(titre))}.`,
         title: n > 1 ? `${n} nouveaux messages` : "Nouveau message",
         paragraphs: [
           hello(ctx.firstName),
@@ -1916,7 +1921,7 @@ export function notificationContent(
       const deletion = type === "suppression_compte";
       return {
         subject: `Réponse de l'équipe MENAO à votre ${what}`,
-        preview: `À propos de ${quoted(titre)}.`,
+        preview: `À propos ${deMot(quoted(titre))}.`,
         title: "L'équipe MENAO vous a répondu",
         paragraphs: [
           hello(ctx.firstName),
@@ -2132,7 +2137,7 @@ export function notificationContent(
         title: last ? "Dernier rappel avant l'expiration" : "Une demande attend votre réponse",
         paragraphs: [
           hello(ctx.firstName),
-          `${client} attend votre réponse pour son projet ${quoted(titre)}${ville ? ` à ${ville}` : ""}.`,
+          `${client} attend votre réponse pour son projet ${quoted(titre)}${ville ? ` ${aLieu(ville)}` : ""}.`,
           expiry
             ? `Sans réponse avant le ${expiry.day} à ${expiry.time}, la demande expirera et le client se tournera vers d'autres artisans.`
             : "Sans réponse, la demande expirera et le client se tournera vers d'autres artisans.",
@@ -2164,7 +2169,7 @@ export function notificationContent(
           allRefused
             ? `${who} pour votre projet ${quoted(titre)} ${refused}.`
             : `${who} pour votre projet ${quoted(titre)} ${late} dans les 72 heures.`,
-          `D'autres artisans vérifiés${ville ? ` du secteur de ${ville}` : ""} peuvent recevoir votre demande : choisissez-les en un clic, sans tout ressaisir.`,
+          `D'autres artisans vérifiés${ville ? ` du secteur ${deLieu(ville)}` : ""} peuvent recevoir votre demande : choisissez-les en un clic, sans tout ressaisir.`,
           "L'équipe MENAO est prévenue et peut aussi vous aider à trouver le bon artisan.",
         ],
         quote: null,
@@ -2179,7 +2184,7 @@ export function notificationContent(
       // ADR 0140) : pas d'espace où la lire, donc son texte est dans l'e-mail.
       return {
         subject: "Réponse de l'équipe MENAO à votre message",
-        preview: `À propos de ${quoted(text(data, "titre") ?? "votre message")}.`,
+        preview: `À propos ${deMot(quoted(text(data, "titre") ?? "votre message"))}.`,
         title: "L'équipe MENAO vous a répondu",
         paragraphs: [
           hello(ctx.firstName),
@@ -2467,8 +2472,8 @@ export function notificationContent(
         paragraphs: [
           hello(ctx.firstName),
           subscribed
-            ? `${name}, inscrit avec votre code, vient de payer son abonnement pour la première fois.${plus ? ` Votre prime d'abonnement de ${plus} est comptée.` : ""}`
-            : `Bonne nouvelle : le dossier de ${name}, inscrit avec votre code, vient d'être validé par l'équipe MENAO.${plus ? ` Votre prime de validation de ${plus} est comptée.` : ""}`,
+            ? `${name}, inscrit avec votre code, vient de payer son abonnement pour la première fois.${plus ? ` Votre prime d'abonnement ${deMot(plus)} est comptée.` : ""}`
+            : `Bonne nouvelle : le dossier ${deMot(name)}, inscrit avec votre code, vient d'être validé par l'équipe MENAO.${plus ? ` Votre prime de validation ${deMot(plus)} est comptée.` : ""}`,
           subscribed
             ? "Merci pour votre accompagnement."
             : "S'il devient abonné à la fin de ses 2 mois d'essai, une prime d'abonnement s'ajoutera selon sa formule.",
@@ -2495,7 +2500,7 @@ export function notificationContent(
         title: `${name} bloqué${since}`,
         paragraphs: [
           hello(ctx.firstName),
-          `Le dossier de ${name}, inscrit avec votre code, n'avance plus${since}.${steps.length ? ` Il manque : ${steps.join(", ")}.` : ""}`,
+          `Le dossier ${deMot(name)}, inscrit avec votre code, n'avance plus${since}.${steps.length ? ` Il manque : ${steps.join(", ")}.` : ""}`,
           "Sur votre Accueil, un message est prêt pour le relancer depuis votre téléphone.",
         ],
         quote: null,
@@ -2513,7 +2518,7 @@ export function notificationContent(
         title: `Fin d'essai ${when} : ${name}`,
         paragraphs: [
           hello(ctx.firstName),
-          `L'essai de ${name}, inscrit avec votre code, se termine ${when}. Un appel pour prendre de ses nouvelles et l'aider à régler sa fiche et ses disponibilités.`,
+          `L'essai ${deMot(name)}, inscrit avec votre code, se termine ${when}. Un appel pour prendre de ses nouvelles et l'aider à régler sa fiche et ses disponibilités.`,
         ],
         quote: null,
         cta: { label: "L'appeler", url: link("/commercial/journee#vos-artisans") },

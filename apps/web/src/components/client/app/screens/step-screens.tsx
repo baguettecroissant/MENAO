@@ -93,12 +93,11 @@ export function ReviewScreen({ params }: ScreenProps) {
             <ButtonLink href={chantierHref} size="lg" className="mt-2 w-full sm:w-auto">
               {t.back}
             </ButtonLink>
-            <TextLink
-              href={`/recherche/${view.projectId}/artisans/${view.artisanId}` as Route}
-              className="text-sm"
-            >
-              {t.seeProfile(view.artisanName)}
-            </TextLink>
+            {view.artisanSlug && (
+              <TextLink href={`/artisans/${view.artisanSlug}` as Route} className="text-sm">
+                {t.seeProfile(view.artisanName)}
+              </TextLink>
+            )}
           </section>
         ) : (
           <>

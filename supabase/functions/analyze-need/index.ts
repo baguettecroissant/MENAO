@@ -148,6 +148,23 @@ async function publicPageArtisan(
 const point = (lon: number, lat: number) => `SRID=4326;POINT(${lon} ${lat})`;
 
 /**
+ * « Mon logement » (F-237) : appartement ou maison, repris quand la description ne le dit pas
+ * (point 118 du test de A à Z : la question revenait alors que le logement était rempli).
+ */
+async function homeType(
+  admin: ReturnType<typeof adminClient>,
+  userId: string,
+): Promise<"appartement" | "maison" | null> {
+  const { data } = await admin
+    .from("client_logements")
+    .select("type")
+    .eq("user_id", userId)
+    .eq("kind", "principale")
+    .maybeSingle();
+  return data?.type === "appartement" || data?.type === "maison" ? data.type : null;
+}
+
+/**
  * Enregistre la nouvelle description (ADR 0044). Analyse réussie : résumé et indices d'urgence
  * renouvelés (sauf si le particulier a lui-même réglé l'urgence), critères encore vides complétés ; une ville ou une adresse n'est reprise que si
  * elle est trouvée par le géocodage. Renvoie les cartes complétées, ou null si le projet a été
@@ -389,7 +406,7 @@ Deno.serve(
           budget: c?.budget ?? null,
           suggested_lots: lots,
           trade_code: c?.tradeCode ?? tradeHint,
-          lieu_type: c?.lieuType ?? null,
+          lieu_type: c?.lieuType ?? (await homeType(admin, user.id)),
           room_codes: c?.roomCodes ?? [],
           work_type_codes: c?.workTypeCodes ?? [],
           surface: c?.surface ?? null,

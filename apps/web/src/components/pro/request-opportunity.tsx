@@ -1,3 +1,4 @@
+import { shortTitle } from "@menao/core";
 import type { RequestDetail } from "@menao/validation";
 import { OpportunityActions } from "@/app/pro/(espace)/demandes/[id]/opportunity-actions";
 import { fr } from "@/i18n/fr";
@@ -85,7 +86,7 @@ export function RequestOpportunityView({
             )}
           </>
         }
-        title={r.summary || r.trade || t.title}
+        title={(r.summary && shortTitle(r.summary)) || r.trade || t.title}
         meta={[r.client.first_name, place, st.received(formatDay(r.created_at))]
           .filter(Boolean)
           .join(" · ")}

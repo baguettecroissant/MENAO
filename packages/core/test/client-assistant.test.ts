@@ -3,6 +3,7 @@ import {
   CLIENT_DRAFT_MAX_LENGTH,
   clientAssistantJsonSchema,
   normalizeClientDraft,
+  splitGuideLinks,
 } from "../src/client-assistant";
 
 const trades = ["plombier", "couvreur"];
@@ -48,5 +49,24 @@ describe("assistant des particuliers (ADR 0220)", () => {
     expect(draft?.trade).toBeNull();
     expect(draft?.description.length).toBeLessThanOrEqual(CLIENT_DRAFT_MAX_LENGTH);
     expect(draft?.description.endsWith(".")).toBe(true);
+  });
+});
+
+describe("liens vers les guides dans les réponses (P2-2)", () => {
+  it("une adresse de guide MENAO devient un lien, le reste du texte est gardé", () => {
+    expect(
+      splitGuideLinks("Lisez le guide : menao.fr/guides/prix-climatisation. Bonne lecture"),
+    ).toEqual([
+      { text: "Lisez le guide : " },
+      { text: "menao.fr/guides/prix-climatisation", guideSlug: "prix-climatisation" },
+      { text: ". Bonne lecture" },
+    ]);
+  });
+
+  it("sans adresse de guide : le texte entier", () => {
+    expect(splitGuideLinks("Bonjour")).toEqual([{ text: "Bonjour" }]);
+    expect(splitGuideLinks("https://exemple.fr/guides/x")).toEqual([
+      { text: "https://exemple.fr/guides/x" },
+    ]);
   });
 });

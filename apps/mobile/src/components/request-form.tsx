@@ -55,8 +55,11 @@ export function RequestForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const set = (patch: Partial<RequestValues>) => setValues((current) => ({ ...current, ...patch }));
-  const count =
-    context.artisans.length + context.lots.reduce((n, lot) => n + lot.artisans.length, 0);
+  // Même artisan pour deux métiers (P2-7) : compté une fois.
+  const count = new Set([
+    ...context.artisans.map((a) => a.id),
+    ...context.lots.flatMap((lot) => lot.artisans.map((a) => a.id)),
+  ]).size;
 
   async function submit() {
     setFailure(null);
@@ -110,7 +113,7 @@ export function RequestForm({
             label={r.submit(count)}
             onPress={submit}
             loading={pending}
-            footnote={r.deadline}
+            footnote={r.deadline(count > 1)}
           />
         </>
       }

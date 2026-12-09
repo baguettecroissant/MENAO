@@ -1,4 +1,4 @@
-import { isExampleId, roadMinutes, timeLeft } from "@menao/core";
+import { isExampleId, roadMinutes, timeLeft, shortTitle } from "@menao/core";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Check, CircleHelp, Flag } from "lucide-react-native";
 import { useCallback, useState } from "react";
@@ -159,7 +159,11 @@ function OpportunityScreen() {
           </>
         }
       />
-      <FicheHead tags={null} title={r.summary || r.trade || t.detailTitle} meta={meta} />
+      <FicheHead
+        tags={null}
+        title={(r.summary && shortTitle(r.summary)) || r.trade || t.detailTitle}
+        meta={meta}
+      />
       {essential ? <EssentialCard text={essential} /> : null}
       <InfoCells cells={cells} />
       <RequestBlocks detail={r} photoUrls={photoUrls} variant="opportunite" compact />

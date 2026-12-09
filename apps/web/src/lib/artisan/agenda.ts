@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  shortTitle,
   suggestSlots,
   type AgendaItem as CoreAgendaItem,
   type HoursRange,
@@ -149,7 +150,9 @@ export async function agendaBoardData(): Promise<{
   const place = (cp: string | null, ville: string | null) =>
     [cp, ville].filter(Boolean).join(" ") || null;
   const requestTitle = (r: (typeof inbox)[number]) =>
-    [r.client_first_name, r.summary || r.trade_label].filter(Boolean).join(" · ");
+    [r.client_first_name, r.summary ? shortTitle(r.summary) : r.trade_label]
+      .filter(Boolean)
+      .join(" · ");
   const byRequest = new Map(inbox.map((r) => [r.request_id, r]));
   return {
     requests: inbox

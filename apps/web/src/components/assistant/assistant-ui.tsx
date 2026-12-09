@@ -239,7 +239,8 @@ export function Bubble({
   speaker: string;
   /** Avatar de l'assistant à gauche de ses messages (ADR 0272). */
   avatar?: boolean;
-  children: string;
+  /** Texte, ou texte avec les liens vers les guides (F-266). */
+  children: ReactNode;
 }) {
   if (role === "assistant" && avatar) {
     return (

@@ -1,4 +1,9 @@
-import { levelProgress, monthAgainstPrevious, type MonitoredDocumentType } from "@menao/core";
+import {
+  levelProgress,
+  monthAgainstPrevious,
+  type MonitoredDocumentType,
+  shortTitle,
+} from "@menao/core";
 import { tradeColor } from "@menao/ui-tokens";
 import { router } from "expo-router";
 import { Gift, ShieldAlert } from "lucide-react-native";
@@ -59,7 +64,9 @@ export function DayHeroCard({ hero }: { hero: DayHero }) {
   const photo = hero.kind === "demande" ? hero.request.photoUrl : (hero.photoUrl ?? null);
   const code = hero.kind === "demande" ? hero.request.trade_code : hero.tradeCode;
   const title =
-    hero.kind === "demande" ? hero.request.summary || hero.request.trade_label : hero.title;
+    hero.kind === "demande"
+      ? (hero.request.summary && shortTitle(hero.request.summary)) || hero.request.trade_label
+      : hero.title;
   const eyebrow =
     hero.kind === "chantier"
       ? t.heroChantier
