@@ -1,6 +1,6 @@
 "use client";
 
-import { formatEurosInput, parisToday } from "@menao/core";
+import { artisanDay, defaultExpenseChantier, formatEurosInput, parisToday } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
@@ -18,7 +18,7 @@ import { fr } from "@/i18n/fr";
 import { ficheQuery } from "@/lib/artisan/fiche-queries";
 import { libraryQuery } from "@/lib/artisan/library-queries";
 import { quoteSettingsQuery } from "@/lib/artisan/quote-settings-queries";
-import { agendaActivityQuery } from "@/lib/artisan/agenda-queries";
+import { agendaActivityQuery, agendaItemsQuery } from "@/lib/artisan/agenda-queries";
 import { expenseChantierOptions } from "@/lib/artisan/money-data";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
@@ -170,6 +170,20 @@ function useExpenseChantiers() {
   return data;
 }
 
+/**
+ * Chantier du jour (jour de travaux en cours, sinon démarrage), comme sur l'accueil
+ * (`artisanDay`) : proposé d'office pour une nouvelle dépense (F-269). Undefined pendant la lecture.
+ */
+function useTodayChantierId(today: string): string | null | undefined {
+  const { artisanId } = useProSpace();
+  const [supabase] = useState(createClient);
+  const { data, isError } = useQuery({
+    ...agendaItemsQuery(supabase, artisanId, today, today),
+    select: (items) => artisanDay(items, new Date()).focus?.chantierId ?? null,
+  });
+  return isError ? null : data;
+}
+
 /** Page d'un formulaire de dépense : retour, titre, formulaire. */
 function ExpensePage({
   back,
@@ -205,9 +219,10 @@ export function NewExpenseScreen() {
   // Jour du formulaire fixé à l'ouverture (pas de changement en cours de saisie).
   const [today] = useState(parisToday);
   const chantiers = useExpenseChantiers();
-  if (!chantiers) return <PageLoading />;
-  const asked = params.get("chantier");
-  const chantierId = asked && chantiers.some((c) => c.id === asked) ? asked : "";
+  const todayChantier = useTodayChantierId(today);
+  if (!chantiers || todayChantier === undefined) return <PageLoading />;
+  // Chantier demandé, sinon le chantier du jour, sinon « À classer » (F-269).
+  const chantierId = defaultExpenseChantier(chantiers, params.get("chantier"), todayChantier);
   return (
     <ExpensePage back="/pro/depenses" backLabel={f.back} title={f.newTitle}>
       <ExpenseForm

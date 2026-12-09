@@ -174,7 +174,7 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
       {can("agenda") ? (
         <Animated.View entering={enter(2)}>
           <ExampleLock locked={example}>
-            <Availability status={hub.statuses.availability} />
+            <Availability status={hub.statuses.availability} publicHidden={hub.publicHidden} />
           </ExampleLock>
         </Animated.View>
       ) : null}
@@ -271,11 +271,17 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
 
 /**
  * Disponibilité en tête (lot 105) : « Disponible · fiche visible » avec son point vert, ou l'état
- * de la pause ; « Modifier » ouvre « Mes disponibilités ».
+ * de la pause ; « Modifier » ouvre « Mes disponibilités ». Fiche retirée du site public par
+ * l'équipe : « Fiche masquée du site public » au lieu de « fiche visible » (point 130).
  */
-function Availability({ status }: { status: HubStatus }) {
-  const on = status?.tone === "success";
-  const title = on ? m.availability.on : (status?.text ?? m.availability.on);
+function Availability({ status, publicHidden }: { status: HubStatus; publicHidden: boolean }) {
+  const available = status?.tone === "success";
+  const on = available && !publicHidden;
+  const title = on
+    ? m.availability.on
+    : available
+      ? m.availability.hidden
+      : (status?.text ?? m.availability.on);
   const hint = on ? m.availability.onHint : m.availability.offHint;
   return (
     <Tappable

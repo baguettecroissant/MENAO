@@ -5,7 +5,11 @@ import type { createClient } from "@/lib/supabase/server";
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 /** Réponse de MENAO enregistrée : métré, fournitures, étapes, ou question de précision. */
-export type PlanChatResult = ChatAnswer & { question?: { texte: string; choix: string[] } };
+export type PlanChatResult = ChatAnswer & {
+  question?: { texte: string; choix: string[] };
+  /** Métré ajouté au DPGF (F-269) : date de l'ajout. */
+  ajoute_au_dpgf?: string;
+};
 
 export type PlanChatMessage = {
   id: string;

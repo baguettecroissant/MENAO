@@ -2,7 +2,8 @@ import {
   EXPENSE_CATEGORIES,
   EXPENSE_KINDS,
   EXPENSE_LIMITS,
-  formatEurosInput,
+  expenseFormOrigin,
+  expensePrefillValues,
   parisToday,
   parseEuros,
   type ExpenseLinePrefill,
@@ -60,20 +61,13 @@ type Reading =
   | { step: "done"; filled: boolean; warnings: ExpenseReadingWarning[] }
   | { step: "failed" };
 
-/** Champs lus par read-expense → valeurs du formulaire (les champs non lus restent tels quels). */
+/**
+ * Champs lus par read-expense → valeurs du formulaire (`expensePrefillValues`, @menao/core), comme
+ * sur le site : les champs non lus restent tels quels ; un ticket réglé coche « Déjà payée » (F-269).
+ */
 function applyPrefill(values: ExpenseFormValues, fields: ExpensePrefill): ExpenseFormValues {
-  return {
-    ...values,
-    ...(fields.title && { title: fields.title }),
-    ...(fields.supplierName && { supplierName: fields.supplierName }),
-    ...(fields.reference && { reference: fields.reference }),
-    ...(fields.kind && { kind: fields.kind }),
-    ...(fields.category && { category: fields.category }),
-    ...(fields.issuedOn && { issuedOn: fields.issuedOn }),
-    ...(fields.dueOn && { dueOn: fields.dueOn }),
-    ...(fields.totalHtCents !== undefined && { totalHt: formatEurosInput(fields.totalHtCents) }),
-    ...(fields.totalTvaCents !== undefined && { totalTva: formatEurosInput(fields.totalTvaCents) }),
-  };
+  const { paid, ...prefill } = expensePrefillValues(fields);
+  return { ...values, ...prefill, ...(paid && { paid: true }) };
 }
 
 /**
@@ -192,6 +186,8 @@ export function ExpenseFormView({
       parsed.data,
       lines.slice(0, EXPENSE_LIMITS.maxLines),
       documentPath,
+      // Pièce lue par l'IA (F-269) : origine enregistrée, jamais rétrogradée à la modification.
+      expenseFormOrigin(reading?.step === "done" && reading.filled),
     );
     setSaving(false);
     if (!result) return setFailure(f.error);

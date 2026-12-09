@@ -41,6 +41,8 @@ export type ProfileHub = {
   company: string | null;
   /** Premier métier de la fiche (« entreprise · métier · ville » de l'en-tête). */
   trade: string | null;
+  /** Tous les métiers de la fiche, dans son ordre (carte de visite, point 131 du test de A à Z). */
+  trades: string[];
   /** Téléphone du compte (E.164), pour la carte de visite (lot 17). */
   phone: string | null;
   city: string | null;
@@ -59,6 +61,11 @@ export type ProfileHub = {
   statuses: Record<HubRow, HubStatus>;
   /** Adresse de la fiche publique (carte de visite, ADR 0191), artisans validés seulement. */
   pageUrl: string | null;
+  /**
+   * Fiche retirée du site public par l'équipe (`masque_public`, ADR 0387) : son adresse et son QR
+   * code mènent à une page introuvable (point 130 du test de A à Z).
+   */
+  publicHidden: boolean;
   /** Parrainage (F-60) : code à partager, artisans validés seulement. */
   referral: Referral | null;
   /** Suivi de chaque filleul (ADR 0161). */
@@ -144,7 +151,9 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     supabase.rpc("my_referrals"),
     supabase
       .from("artisans")
-      .select("slug, logo_path, siret, forme_juridique_code, nom_commercial, raison_sociale")
+      .select(
+        "slug, logo_path, siret, forme_juridique_code, nom_commercial, raison_sociale, masque_public",
+      )
       .eq("id", await myArtisanKey())
       .maybeSingle(),
     teamSummary(),
@@ -178,6 +187,7 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     initials,
     company: profile.company_name,
     trade: profile.trades[0]?.label ?? null,
+    trades: profile.trades.map((trade) => trade.label),
     phone: account.data?.phone ?? null,
     city: profile.zone.city,
     gradeLevel: level,
@@ -210,6 +220,7 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
       dossier.status === "valide" && artisan?.slug
         ? artisanPageUrl(env.siteUrl, artisan.slug)
         : null,
+    publicHidden: artisan?.masque_public ?? false,
     referral: parseReferral(referral),
     referrals: parseReferralRows(referralRows),
     welcomeGift,

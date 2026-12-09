@@ -9,11 +9,14 @@ import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import {
   CEILING_FINISHES,
+  type ChatMetreLine,
+  chatLinesToPlanWorks,
   DEMOLITION_LOT,
   ELECTRICAL_SYMBOLS,
   FLOOR_FINISHES,
   MAX_PLAN_MARKS,
   MAX_WORK_MILLI,
+  manualTenderPrices,
   normalizePlanCounts,
   PLAN_COUNT_KEYS,
   PLAN_WORK_KINDS,
@@ -23,6 +26,7 @@ import {
   SYMBOL_KINDS,
   symbolCounts,
   takeoffFigures,
+  takeoffPriceKey,
   tenderQuoteLines,
   type TenderQuoteLine,
   WALL_FINISHES,
@@ -597,16 +601,23 @@ async function buildPlanDpgf(
   tenderId: string,
 ): Promise<FormState> {
   const id = { data: tenderId };
-  const [{ data: tender }, rooms, works, { data: history }] = await Promise.all([
-    supabase
-      .from("tenders")
-      .select("plan_trades, plan_counts, plan_symbols")
-      .eq("id", id.data)
-      .maybeSingle(),
-    getTenderRooms(supabase, id.data),
-    getTenderWorks(supabase, id.data),
-    supabase.rpc("artisan_price_history"),
-  ]);
+  const [{ data: tender }, rooms, works, { data: history }, { data: previous }] = await Promise.all(
+    [
+      supabase
+        .from("tenders")
+        .select("plan_trades, plan_counts, plan_symbols")
+        .eq("id", id.data)
+        .maybeSingle(),
+      getTenderRooms(supabase, id.data),
+      getTenderWorks(supabase, id.data),
+      supabase.rpc("artisan_price_history"),
+      // Prix saisis par l'artisan dans le DPGF actuel : gardés au recalcul (F-269).
+      supabase
+        .from("tender_lines")
+        .select("kind, lot, designation, unit, unit_price_ht_cents, price_source")
+        .eq("tender_id", id.data),
+    ],
+  );
   if (!tender) return { error: t.errors.generic };
   const { data: trades } = await supabase
     .from("trades")
@@ -665,9 +676,17 @@ async function buildPlanDpgf(
     usedOn: h.used_on,
     source: h.source === "bibliotheque" ? ("bibliotheque" as const) : ("devis" as const),
   }));
+  const kept = manualTenderPrices(previous ?? []);
   const { error } = await supabase.rpc("artisan_import_plan_lines", {
     p_tender_id: id.data,
     p_lines: lines.map((line) => {
+      const manual =
+        line.kind === "poste"
+          ? kept.get(takeoffPriceKey(line.lot, line.designation, line.unit))
+          : undefined;
+      if (manual !== undefined) {
+        return { ...line, unitPriceHtCents: manual, priceReference: null, priceSource: "manuel" };
+      }
       const suggestion = line.kind === "poste" ? suggestTenderPrice(line, prices) : null;
       return {
         ...line,
@@ -689,6 +708,71 @@ async function buildPlanDpgf(
     manque: String(figures.missing),
   });
   redirect(`${BASE}/${id.data}?${query}` as Route);
+}
+
+const chatToDpgf = z.object({
+  tenderId: z.uuid(),
+  messageId: z.uuid(),
+  lines: z.array(z.number().int().min(0).max(199)).min(1).max(200),
+  trade: z.string().regex(/^[a-z0-9-]{1,60}$/),
+});
+
+/**
+ * « Ajouter au DPGF » depuis une réponse de « Demander à MENAO » (F-269, points 124 et P2-60) :
+ * les lignes du métré choisies, relues en base (jamais celles envoyées par le navigateur),
+ * deviennent des ouvrages du relevé rangés dans le lot choisi (packages/core, puis la base) ;
+ * le DPGF déjà créé est recalculé avec la même règle de prix (prix saisis gardés), sinon la page
+ * « Ce qu'il y a à faire » s'ouvre.
+ */
+export async function addChatToDpgf(input: {
+  tenderId: string;
+  messageId: string;
+  lines: number[];
+  trade: string;
+}): Promise<FormState> {
+  const c = t.plan.chat.toDpgf;
+  const parsed = chatToDpgf.safeParse(input);
+  if (!parsed.success) return { error: c.error };
+  const { tenderId, messageId, lines, trade } = parsed.data;
+  const { supabase } = await requireTeamPermission("money");
+  const [{ data: message }, works, { count: dpgfLines }] = await Promise.all([
+    supabase
+      .from("tender_chat_messages")
+      .select("result")
+      .eq("id", messageId)
+      .eq("tender_id", tenderId)
+      .eq("role", "menao")
+      .maybeSingle(),
+    getTenderWorks(supabase, tenderId),
+    supabase
+      .from("tender_lines")
+      .select("id", { count: "exact", head: true })
+      .eq("tender_id", tenderId),
+  ]);
+  const result = (message?.result ?? null) as { lignes?: unknown } | null;
+  const metre = (Array.isArray(result?.lignes) ? result.lignes : []) as ChatMetreLine[];
+  const added = chatLinesToPlanWorks(metre, lines, trade, c.detail, works.length);
+  if (added.length === 0) return { error: c.none };
+  const { error } = await supabase.rpc("artisan_add_plan_chat_works", {
+    p_tender_id: tenderId,
+    p_message_id: messageId,
+    p_works: added,
+  });
+  if (error) {
+    return {
+      error:
+        error.code === "23505"
+          ? c.already
+          : error.code === "42501"
+            ? t.errors.forbidden
+            : error.code === "22023"
+              ? error.message
+              : c.error,
+    };
+  }
+  revalidatePath(`${BASE}/${tenderId}`);
+  if ((dpgfLines ?? 0) > 0) return buildPlanDpgf(supabase, tenderId);
+  redirect(`${BASE}/${tenderId}?etape=ouvrages&chat=${added.length}` as Route);
 }
 
 /** « J'ai vérifié les quantités » : condition de l'export d'un DPGF créé depuis les plans. */

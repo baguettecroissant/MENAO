@@ -4,7 +4,8 @@ import {
   EXPENSE_CATEGORIES,
   EXPENSE_KINDS,
   EXPENSE_LIMITS,
-  formatEurosInput,
+  expenseFormOrigin,
+  expensePrefillValues,
   formatQuantity,
   parseEuros,
   type ExpenseLinePrefill,
@@ -58,20 +59,13 @@ type Reading =
   | { step: "done"; filled: boolean; warnings: ExpenseReadingWarning[] }
   | { step: "failed" };
 
-/** Champs lus par read-expense → valeurs du formulaire (les champs non lus restent tels quels). */
+/**
+ * Champs lus par read-expense → valeurs du formulaire (`expensePrefillValues`, @menao/core) : les
+ * champs non lus restent tels quels ; un ticket réglé coche « Déjà payée » (F-269).
+ */
 function applyPrefill(values: ExpenseFormValues, fields: ExpensePrefill): ExpenseFormValues {
-  return {
-    ...values,
-    ...(fields.title && { title: fields.title }),
-    ...(fields.supplierName && { supplierName: fields.supplierName }),
-    ...(fields.reference && { reference: fields.reference }),
-    ...(fields.kind && { kind: fields.kind }),
-    ...(fields.category && { category: fields.category }),
-    ...(fields.issuedOn && { issuedOn: fields.issuedOn }),
-    ...(fields.dueOn && { dueOn: fields.dueOn }),
-    ...(fields.totalHtCents !== undefined && { totalHt: formatEurosInput(fields.totalHtCents) }),
-    ...(fields.totalTvaCents !== undefined && { totalTva: formatEurosInput(fields.totalTvaCents) }),
-  };
+  const { paid, ...prefill } = expensePrefillValues(fields);
+  return { ...values, ...prefill, ...(paid && { paid: "on" }) };
 }
 
 /**
@@ -184,6 +178,11 @@ export function ExpenseForm({
       className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_27.5rem]"
     >
       <input type="hidden" name="documentPath" value={document?.path ?? ""} />
+      <input
+        type="hidden"
+        name="origin"
+        value={expenseFormOrigin(reading.step === "done" && reading.filled)}
+      />
       <input
         type="hidden"
         name="lines"

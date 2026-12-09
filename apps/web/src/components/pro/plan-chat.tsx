@@ -1,7 +1,7 @@
 "use client";
 
-import { planNameKey, type PlanTrace } from "@menao/core";
-import { CheckCircle2, FileSpreadsheet, HelpCircle, Send, Sparkles } from "lucide-react";
+import { chatLinesForDpgf, guessChatLot, planNameKey, type PlanTrace } from "@menao/core";
+import { CheckCircle2, FileSpreadsheet, HelpCircle, ListPlus, Send, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   PlanViewer,
@@ -14,9 +14,11 @@ import { fr } from "@/i18n/fr";
 import type { PlanChatMessage, PlanChatResult } from "@/lib/artisan/plan-chat";
 import { reloadPlanChat } from "@/lib/artisan/plan-chat-actions";
 import { askPlanChatInBrowser } from "@/lib/artisan/plan-chat-client";
+import { addChatToDpgf } from "@/lib/artisan/tender-actions";
 import { AiWorking } from "@/components/ai-working";
 
 const c = fr.pro.tenders.plan.chat;
+const d = c.toDpgf;
 const quantity = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const formatPrice = (cents: number) => euros.format(cents / 100);
@@ -69,12 +71,18 @@ export function PlanChat({
   quota: initialQuota,
   files,
   traces,
+  lots = [],
+  hasDpgf = false,
 }: {
   tenderId: string;
   initialMessages: PlanChatMessage[];
   quota: { used: number; limit: number };
   files: PlanFileLink[];
   traces: PlanTrace[];
+  /** Lots de l'appel d'offres (hors démolition), pour « Ajouter au DPGF » (F-269). */
+  lots?: { code: string; label: string }[];
+  /** DPGF déjà créé : il est recalculé après l'ajout. */
+  hasDpgf?: boolean;
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [quota, setQuota] = useState(initialQuota);
@@ -108,6 +116,41 @@ export function PlanChat({
   }, [messages.length, asking]);
 
   const selected = messages.find((m) => m.id === selectedId)?.result ?? null;
+  // « Ajouter au DPGF » (F-269) : lignes cochées et lot choisi pour la réponse sélectionnée.
+  // Le choix ne vaut que pour la réponse où il a été ouvert.
+  const [dpgfDraft, setToDpgf] = useState<{ id: string; lines: number[]; lot: string } | null>(
+    null,
+  );
+  const toDpgf = dpgfDraft && dpgfDraft.id === selectedId ? dpgfDraft : null;
+  const [adding, startAdding] = useTransition();
+  const [dpgfError, setDpgfError] = useState<string | null>(null);
+  const addable = selected && !selected.question ? chatLinesForDpgf(selected.lignes) : [];
+
+  function openToDpgf() {
+    if (!selected) return;
+    const lot =
+      guessChatLot(
+        [selected.titre, ...selected.lignes.map((l) => l.libelle)],
+        lots.map((l) => l.code),
+      ) ?? "";
+    setDpgfError(null);
+    if (selectedId) setToDpgf({ id: selectedId, lines: addable, lot });
+  }
+
+  function confirmToDpgf() {
+    if (!toDpgf || !selectedId || !toDpgf.lot || toDpgf.lines.length === 0) return;
+    setDpgfError(null);
+    startAdding(async () => {
+      // En cas de succès, l'action ouvre le DPGF (ou « Ce qu'il y a à faire »).
+      const state = await addChatToDpgf({
+        tenderId,
+        messageId: selectedId,
+        lines: toDpgf.lines,
+        trade: toDpgf.lot,
+      });
+      if (state?.error) setDpgfError(state.error);
+    });
+  }
 
   // Pendant l'attente, la conversation enregistrée est relue : la réponse s'affiche dès qu'elle est
   // en base, même si l'appel tarde ou se coupe (F-263, point 122).
@@ -439,12 +482,118 @@ export function PlanChat({
           </>
         )}
       </div>
+      {selected && toDpgf && (
+        <div className="flex flex-col gap-3 border-t border-border bg-background p-4">
+          <p className="font-semibold">{d.title}</p>
+          <p className="text-sm text-muted-foreground">{hasDpgf ? d.lead : d.leadNoDpgf}</p>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {d.lot}
+            <select
+              value={toDpgf.lot}
+              onChange={(e) => setToDpgf({ ...toDpgf, lot: e.target.value })}
+              className="min-h-11 rounded-input border border-strong bg-input px-3 text-base font-normal"
+            >
+              {lots.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-semibold">{d.linesLabel}</legend>
+            {selected.lignes.map((l, i) => {
+              const possible = addable.includes(i);
+              return (
+                <label
+                  key={i}
+                  className={`flex items-start gap-2.5 py-1 text-sm ${possible ? "" : "text-muted-foreground"}`}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={!possible}
+                    checked={toDpgf.lines.includes(i)}
+                    onChange={(e) =>
+                      setToDpgf({
+                        ...toDpgf,
+                        lines: e.target.checked
+                          ? [...toDpgf.lines, i]
+                          : toDpgf.lines.filter((x) => x !== i),
+                      })
+                    }
+                    className="mt-0.5 size-4 shrink-0 accent-primary"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span>
+                      {l.libelle}
+                      {l.piece ? ` · ${l.piece}` : ""}
+                    </span>
+                    {!possible && <span className="text-xs">{d.notMeasure}</span>}
+                  </span>
+                  <b className="whitespace-nowrap tabular-nums">
+                    {quantity(l.quantite)} {l.unite}
+                  </b>
+                </label>
+              );
+            })}
+          </fieldset>
+          {dpgfError && toDpgf && <Alert tone="error">{dpgfError}</Alert>}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              block={false}
+              disabled={adding || !toDpgf.lot || toDpgf.lines.length === 0}
+              onClick={confirmToDpgf}
+            >
+              {adding ? d.adding : d.confirm(toDpgf.lines.length)}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              block={false}
+              disabled={adding}
+              onClick={() => setToDpgf(null)}
+            >
+              {d.cancel}
+            </Button>
+          </div>
+        </div>
+      )}
       {selected && (selected.lignes.length > 0 || selected.fournitures.length > 0) && (
-        <div className="flex gap-2 border-t border-border p-4">
-          <Button type="button" variant="secondary" onClick={() => downloadCsv(selected)}>
-            <FileSpreadsheet aria-hidden="true" className="size-4" />
-            {c.excel}
-          </Button>
+        <div className="flex flex-col gap-2 border-t border-border p-4">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              block={false}
+              onClick={() => downloadCsv(selected)}
+            >
+              <FileSpreadsheet aria-hidden="true" className="size-4" />
+              {c.excel}
+            </Button>
+            {addable.length > 0 &&
+              (selected.ajoute_au_dpgf ? (
+                <StatusBadge tone="success">
+                  <CheckCircle2 aria-hidden="true" className="size-4" />
+                  {d.done}
+                </StatusBadge>
+              ) : (
+                !toDpgf && (
+                  <Button
+                    type="button"
+                    block={false}
+                    disabled={lots.length === 0}
+                    onClick={openToDpgf}
+                  >
+                    <ListPlus aria-hidden="true" className="size-4" />
+                    {d.open}
+                  </Button>
+                )
+              ))}
+          </div>
+          {addable.length > 0 && !selected.ajoute_au_dpgf && lots.length === 0 && (
+            <p className="text-xs text-muted-foreground">{d.noLot}</p>
+          )}
         </div>
       )}
     </section>

@@ -1,5 +1,7 @@
 import {
+  homeWorks,
   logementProgress,
+  type HomeWork,
   type ClientLogement,
   type LogementKind,
   type LogementProgress,
@@ -33,6 +35,15 @@ export async function loadLogements(): Promise<Logements | null> {
     return logement;
   };
   return { principale: pick("principale"), secondaire: pick("secondaire") };
+}
+
+/**
+ * Travaux réalisés (F-269) : chantiers réceptionnés du particulier, avec l'artisan, l'adresse du
+ * chantier et les garanties en cours (`homeWorks`), comme sur le site. Liste vide en cas d'erreur.
+ */
+export async function loadHomeWorks(): Promise<HomeWork[]> {
+  const { data, error } = await supabase.rpc("particulier_chantiers");
+  return error ? [] : homeWorks(data ?? []);
 }
 
 /** Avancement de la résidence principale (carte de l'accueil, ligne de « Mon compte »). */

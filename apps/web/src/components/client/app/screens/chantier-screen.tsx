@@ -296,6 +296,11 @@ export function ChantierScreen({ params }: ScreenProps) {
                   <WarrantyCard
                     receivedOn={parisToday(new Date(c.received_at))}
                     insurer={decennaleInsurer(quote?.decennale)}
+                    attestationHref={
+                      view.decennaleAttestation
+                        ? `/mon-espace/chantiers/${c.chantier_id}/attestation-decennale`
+                        : null
+                    }
                   />
                 )}
                 {/* « Votre projet » une seule fois, dans le dossier (lot 107). */}

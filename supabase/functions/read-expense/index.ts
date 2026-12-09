@@ -47,6 +47,7 @@ const rawSchema = z.object({
   total_ttc: z.number().nullable(),
   categorie: z.string().nullable(),
   titre: z.string().nullable(),
+  paye: z.boolean().nullable(),
   lignes: z.array(rawLine),
 });
 
@@ -62,6 +63,7 @@ Champs (null quand l'information n'est pas inscrite ou pas lisible avec certitud
 - total_ht, total_tva, total_ttc : totaux de la pièce en euros (nombres, point décimal), tels qu'imprimés. total_tva : montant total de TVA, pas le taux.
 - categorie : materiaux (fournitures et matériaux), outillage, location (location de matériel ou d'engin), sous_traitance, carburant (carburant, péage, stationnement) ou autre.
 - titre : quelques mots qui résument l'achat, sans le nom du fournisseur (par exemple « Tableau électrique et disjoncteurs »), 60 caractères au plus.
+- paye : true si la pièce indique qu'elle est déjà réglée (moyen de paiement imprimé : CB, carte bancaire, espèces, chèque, virement reçu, rendu monnaie, mention « payé » ou « acquitté »), false si elle indique un montant restant à payer ou une échéance non réglée, null si rien ne l'indique.
 - lignes : les articles de la pièce, dans l'ordre (100 au plus). Pour chacun : designation, reference (référence de l'article), quantite, unite (u, h, jour, m, ml, m2, m3, kg, l ou forfait ; null si aucune ne correspond), prix_unitaire_ht et total_ht en euros, tels qu'imprimés. Une ligne sans désignation n'est pas relevée.
 
 Les dates françaises s'écrivent jour/mois/année : 03/04/2026 est le 3 avril 2026. Les montants français s'écrivent avec une virgule : 1 161,60 vaut 1161.60.

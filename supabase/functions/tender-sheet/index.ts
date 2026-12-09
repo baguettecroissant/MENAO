@@ -65,6 +65,7 @@ import {
   buildTenderWorkbook,
   readWorkbook,
   type Sheet,
+  type TenderWorkbookInfo,
 } from "./sheet.ts";
 
 const MAX_PER_HOUR = 60;
@@ -123,7 +124,7 @@ Deno.serve(
     const { data: tender } = await supabase
       .from("tenders")
       .select(
-        "id, name, source_path, source_kind, sheet, plan_files, plan_trades, quantities_checked_at",
+        "id, name, source_path, source_kind, sheet, plan_files, plan_trades, quantities_checked_at, vat_rate_bp",
       )
       .eq("id", tenderId)
       .maybeSingle();
@@ -134,9 +135,12 @@ Deno.serve(
     // quantités » (l'artisan en reste responsable au forfait).
     if (action === "export" && tender.source_kind === "plan") {
       if (!tender.quantities_checked_at) return json({ status: "not_checked" }, 409);
-      const rows = await tenderRows(supabase, tender.id);
+      const [rows, info] = await Promise.all([
+        tenderRows(supabase, tender.id),
+        workbookInfo(supabase, tender, true),
+      ]);
       return xlsxResponse(
-        (await buildTenderWorkbook(tender.name, rows).xlsx.writeBuffer()) as ArrayBuffer,
+        (await buildTenderWorkbook(tender.name, rows, info).xlsx.writeBuffer()) as ArrayBuffer,
         filename,
       );
     }
@@ -241,7 +245,12 @@ Deno.serve(
     const rows = await tenderRows(supabase, tender.id);
     let output: ArrayBuffer;
     if (tender.source_kind === "pdf") {
-      output = (await buildTenderWorkbook(tender.name, rows).xlsx.writeBuffer()) as ArrayBuffer;
+      const info = await workbookInfo(supabase, tender, false);
+      output = (await buildTenderWorkbook(
+        tender.name,
+        rows,
+        info,
+      ).xlsx.writeBuffer()) as ArrayBuffer;
     } else {
       const workbook = await readWorkbook(bytes.buffer as ArrayBuffer);
       if (!workbook) return json({ status: "unreadable" }, 422);
@@ -260,6 +269,27 @@ Deno.serve(
     return xlsxResponse(output, filename);
   }),
 );
+
+/**
+ * Entreprise et TVA du classeur MENAO (F-269, point 128) : lues par tender_document, comme le PDF
+ * (jeton de l'utilisateur : la base décide de l'accès).
+ */
+async function workbookInfo(
+  supabase: SupabaseClient,
+  tender: { id: string; vat_rate_bp: number },
+  fromPlans: boolean,
+): Promise<TenderWorkbookInfo> {
+  const { data } = await supabase.rpc("tender_document", { p_tender_id: tender.id });
+  const issuer = (data as { issuer?: Record<string, unknown> } | null)?.issuer ?? {};
+  const text = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : null;
+  return {
+    company: text(issuer.raison_sociale) ?? text(issuer.nom_commercial),
+    vatRateBp: tender.vat_rate_bp,
+    vatExempt: issuer.assujetti_tva === false,
+    fromPlans,
+  };
+}
 
 /** Lignes du DPGF, lues avec le jeton de l'utilisateur. */
 async function tenderRows(supabase: SupabaseClient, tenderId: string) {

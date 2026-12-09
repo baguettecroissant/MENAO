@@ -142,6 +142,7 @@ export function ShareScreen() {
   return (
     <StorefrontFrame>
       <SharePanel
+        publicHidden={data.publicHidden}
         card={data.card}
         referral={data.referral}
         webPresence={data.webPresence}

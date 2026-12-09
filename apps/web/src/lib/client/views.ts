@@ -5,6 +5,7 @@ import {
   clientHeroMood,
   clientTodos,
   canReview,
+  homeWorks,
   requestsAwaitingAnswer,
   reviewStars,
   scheduleStatus,
@@ -340,7 +341,15 @@ export async function loadDocumentsView({ supabase }: Session) {
         })),
     ];
     return documents.length
-      ? [{ id: c.chantier_id, projectId: c.project_id, title: c.title, documents }]
+      ? [
+          {
+            id: c.chantier_id,
+            projectId: c.project_id,
+            title: c.title,
+            issuer: c.artisan_name ?? null,
+            documents,
+          },
+        ]
       : [];
   });
   return {
@@ -423,11 +432,16 @@ export type ArtisansView = Awaited<ReturnType<typeof loadArtisansView>>;
 
 /** « Mon logement » (F-237) : résidence principale et secondaire. */
 export async function loadLogementView({ supabase }: Session) {
-  const { data } = await supabase.from("client_logements").select(LOGEMENT_COLUMNS);
+  const [{ data }, { data: chantiers }] = await Promise.all([
+    supabase.from("client_logements").select(LOGEMENT_COLUMNS),
+    supabase.rpc("particulier_chantiers"),
+  ]);
   const rows = data ?? [];
   return {
     principale: rows.find((r) => r.kind === "principale") ?? null,
     secondaire: rows.find((r) => r.kind === "secondaire") ?? null,
+    // Travaux réalisés et garanties en cours (F-269) : chantiers réceptionnés.
+    works: homeWorks(chantiers ?? []),
   };
 }
 
@@ -503,6 +517,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     { data: review },
     { data: openTicket },
     { data: updateAuthors },
+    { data: attestation },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -544,6 +559,8 @@ export async function loadChantierView({ supabase }: Session, id: string) {
       .maybeSingle(),
     // Entrées d'un membre de l'équipe de l'artisan : « Prénom (Entreprise) » (ADR 0243).
     supabase.rpc("chantier_update_authors", { p_chantier_id: id }),
+    // Attestation décennale vérifiée de l'artisan (F-269) : ouverte par une route à URL signée.
+    supabase.rpc("chantier_decennale_attestation", { p_chantier_id: id }),
   ]);
   const rows = updates ?? [];
   const [photos, tradeCodes] = await Promise.all([
@@ -571,6 +588,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     openTicketId: openTicket?.id ?? null,
     updateAuthors: updateAuthors ?? null,
     artisanAvatarUrl: avatarUrl(supabase, c.artisan_avatar_path),
+    decennaleAttestation: (attestation ?? []).length > 0,
   };
 }
 

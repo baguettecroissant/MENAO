@@ -178,6 +178,28 @@ export function verifyProgress(points: VerifyPoint[]): {
 }
 
 /**
+ * Pastille de l'en-tête (F-269, point 126) : « N points à vérifier » tant qu'il en reste ; puis
+ * « N à compléter » tant qu'une pièce a une mesure à compléter ou qu'un poste du DPGF n'a pas de
+ * quantité ; « Tout est vérifié » seulement quand il ne reste rien.
+ */
+export type PlanCheckState =
+  { kind: "verifier"; count: number } | { kind: "completer"; count: number } | { kind: "ok" };
+
+export function planCheckState({
+  openPoints,
+  roomsToComplete,
+  postsToComplete,
+}: {
+  openPoints: number;
+  roomsToComplete: number;
+  postsToComplete: number;
+}): PlanCheckState {
+  if (openPoints > 0) return { kind: "verifier", count: openPoints };
+  const count = Math.max(0, roomsToComplete) + Math.max(0, postsToComplete);
+  return count > 0 ? { kind: "completer", count } : { kind: "ok" };
+}
+
+/**
  * Surface d'une cloison ou d'un doublage tracé sur le plan : longueur × hauteur de la pièce, en
  * millièmes de m² (la quantité d'un ouvrage en surface).
  */

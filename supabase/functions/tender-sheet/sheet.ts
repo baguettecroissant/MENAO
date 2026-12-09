@@ -6,6 +6,9 @@ import {
   type ParsedDpgf,
   parseDpgfGrid,
 } from "../../../packages/core/src/dpgf.ts";
+import { lineTotalHtCents, quoteTotals } from "../../../packages/core/src/quote.ts";
+import { vatRate } from "../../../packages/documents/src/format.ts";
+import { TENDER_TEXTS } from "../../../packages/documents/src/tender-data.ts";
 
 const MAX_ROWS = 3000;
 const MAX_COLUMNS = 30;
@@ -136,66 +139,128 @@ export function applyTenderPrices(
   return gaps.length;
 }
 
+/** Entreprise et TVA du classeur MENAO (F-269, point 128). */
+export type TenderWorkbookInfo = {
+  /** Nom de l'entreprise qui répond (raison sociale, sinon nom commercial). */
+  company: string | null;
+  vatRateBp: number;
+  /** Entreprise non assujettie : pas de ligne de TVA, mention de l'article 293 B. */
+  vatExempt: boolean;
+  /** DPGF créé depuis les plans : pas de DPGF de l'architecte, donc pas de « quantité du DPGF ». */
+  fromPlans: boolean;
+};
+
+const SHEET_TEXTS = {
+  company: (name: string) => `Entreprise : ${name}`,
+  fromPlans:
+    "DPGF établi par l'entreprise à partir des plans : les quantités sont celles qu'elle a relevées et vérifiées (pas de DPGF de l'architecte).",
+  architectNote:
+    "« Quantité du DPGF » : celle du DPGF de l'architecte ; « Quantité de l'entreprise » : celle retenue pour le prix.",
+  columns: {
+    code: "N°",
+    designation: "Désignation",
+    unit: "Unité",
+    architectQuantity: "Quantité du DPGF",
+    quantity: "Quantité de l'entreprise",
+    planQuantity: "Quantité",
+    unitPrice: "Prix unitaire HT",
+    total: "Total HT",
+  },
+} as const;
+
 /**
- * DPGF venu d'un PDF (ADR 0288) : classeur MENAO au même contenu, avec la quantité du DPGF, celle
- * de l'entreprise, le prix unitaire et un total calculé par formule.
+ * Classeur MENAO d'un DPGF venu d'un PDF (ADR 0288) ou créé depuis les plans (ADR 0292) : nom de
+ * l'entreprise, postes (quantité, prix unitaire, total par formule), puis total HT, TVA et TTC
+ * calculés aux règles des devis (packages/core, comme le site et le PDF), écrits en formules avec
+ * leur valeur. Depuis les plans, la colonne « Quantité du DPGF » n'a pas lieu d'être : une note le
+ * dit à la place.
  */
 export function buildTenderWorkbook(
   name: string,
   rows: readonly (TenderSheetLine & { kind: string })[],
+  info: TenderWorkbookInfo,
 ): ExcelJS.Workbook {
+  const c = SHEET_TEXTS.columns;
+  const rate = info.vatExempt ? 0 : info.vatRateBp;
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "MENAO";
   const sheet = workbook.addWorksheet("DPGF");
   sheet.addRow([`DPGF — ${name}`]).font = { bold: true, size: 14 };
+  if (info.company) sheet.addRow([SHEET_TEXTS.company(info.company)]).font = { bold: true };
+  sheet.addRow([info.fromPlans ? SHEET_TEXTS.fromPlans : SHEET_TEXTS.architectNote]).font = {
+    italic: true,
+  };
   sheet.addRow([]);
-  const head = sheet.addRow([
-    "N°",
-    "Désignation",
-    "Unité",
-    "Quantité du DPGF",
-    "Quantité de l'entreprise",
-    "Prix unitaire HT",
-    "Total HT",
-  ]);
-  head.font = { bold: true };
+  const headers = info.fromPlans
+    ? [c.code, c.designation, c.unit, c.planQuantity, c.unitPrice, c.total]
+    : [c.code, c.designation, c.unit, c.architectQuantity, c.quantity, c.unitPrice, c.total];
+  sheet.addRow(headers).font = { bold: true };
+  // Colonnes de la quantité retenue, du prix unitaire et du total (lettres et numéros).
+  const [qCol, pCol, tCol] = info.fromPlans ? ["D", "E", "F"] : ["E", "F", "G"];
+  const totalIndex = headers.length;
   const money = '#,##0.00 "€"';
   const first = sheet.rowCount + 1;
+  const priced: { quantityMilli: number; unitPriceHtCents: number; vatRateBp: number }[] = [];
   for (const line of rows) {
     if (line.kind === "titre") {
-      const row = sheet.addRow([line.code, line.designation]);
-      row.font = { bold: true };
+      sheet.addRow([line.code, line.designation]).font = { bold: true };
       continue;
     }
-    const quantity = line.quantity_milli === null ? null : line.quantity_milli / 1000;
+    const qty = line.quantity_milli;
+    const price = line.unit_price_ht_cents;
     const row = sheet.addRow([
       line.code,
       line.designation,
       line.unit_label,
-      line.architect_quantity_milli === null ? null : line.architect_quantity_milli / 1000,
-      quantity,
-      line.unit_price_ht_cents === null ? null : line.unit_price_ht_cents / 100,
+      ...(info.fromPlans
+        ? []
+        : [line.architect_quantity_milli === null ? null : line.architect_quantity_milli / 1000]),
+      qty === null ? null : qty / 1000,
+      price === null ? null : price / 100,
     ]);
     const r = row.number;
-    row.getCell(7).value = { formula: `IF(AND(ISNUMBER(E${r}),ISNUMBER(F${r})),E${r}*F${r},"")` };
-    row.getCell(6).numFmt = money;
-    row.getCell(7).numFmt = money;
+    const lineTotal = qty !== null && price !== null ? lineTotalHtCents(qty, price) : null;
+    if (qty !== null && price !== null) {
+      priced.push({ quantityMilli: qty, unitPriceHtCents: price, vatRateBp: rate });
+    }
+    row.getCell(totalIndex).value = {
+      formula: `IF(AND(ISNUMBER(${qCol}${r}),ISNUMBER(${pCol}${r})),ROUND(${qCol}${r}*${pCol}${r},2),"")`,
+      result: lineTotal === null ? "" : lineTotal / 100,
+    };
+    row.getCell(totalIndex - 1).numFmt = money;
+    row.getCell(totalIndex).numFmt = money;
   }
   const last = sheet.rowCount;
-  const total = sheet.addRow([
-    null,
-    "Total HT",
-    null,
-    null,
-    null,
-    null,
-    { formula: `SUM(G${first}:G${last})` },
-  ]);
-  total.font = { bold: true };
-  total.getCell(7).numFmt = money;
+  const totals = quoteTotals(priced);
+  const label = (text: string) => [...Array(totalIndex - 2).fill(null), text];
+  sheet.addRow([]);
+  const ht = sheet.addRow(label(TENDER_TEXTS.totalHt));
+  ht.getCell(totalIndex).value = {
+    formula: `SUM(${tCol}${first}:${tCol}${last})`,
+    result: totals.totalHtCents / 100,
+  };
+  const totalRows = [ht];
+  let ttcFormula = `${tCol}${ht.number}`;
+  if (!info.vatExempt) {
+    const vat = sheet.addRow(label(TENDER_TEXTS.vat(vatRate(rate).replace(/ /g, " "))));
+    vat.getCell(totalIndex).value = {
+      formula: `ROUND(${tCol}${ht.number}*${rate / 10_000},2)`,
+      result: totals.totalTvaCents / 100,
+    };
+    totalRows.push(vat);
+    ttcFormula = `${tCol}${ht.number}+${tCol}${vat.number}`;
+  }
+  const ttc = sheet.addRow(label(TENDER_TEXTS.totalTtc));
+  ttc.getCell(totalIndex).value = { formula: ttcFormula, result: totals.totalTtcCents / 100 };
+  totalRows.push(ttc);
+  for (const row of totalRows) {
+    row.font = { bold: true };
+    row.getCell(totalIndex).numFmt = money;
+  }
+  if (info.vatExempt) sheet.addRow([TENDER_TEXTS.vatExempt]).font = { italic: true };
   sheet.getColumn(1).width = 10;
   sheet.getColumn(2).width = 60;
-  for (const c of [3, 4, 5, 6, 7]) sheet.getColumn(c).width = 16;
+  for (let col = 3; col <= totalIndex; col++) sheet.getColumn(col).width = 16;
   workbook.calcProperties.fullCalcOnLoad = true;
   return workbook;
 }

@@ -331,6 +331,8 @@ export type PriceHistoryLine = {
 
 export type TenderPriceSuggestion = {
   unitPriceHtCents: number;
+  /** Unité du prix repris (rendue par `rankTenderPrices`, pour une recherche sans unité). */
+  unit?: DpgfUnit;
   /** Désignation de l'ouvrage ou de la ligne de devis reprise. */
   reference: string;
   usedOn: string;
@@ -378,18 +380,20 @@ function keywords(text: string): Set<string> {
 const MIN_SIMILARITY = 0.5;
 
 /**
- * Prix proposé pour un poste : l'ouvrage de la bibliothèque ou la ligne d'un ancien devis de même
- * unité dont la désignation ressemble le plus (mots communs) ; à ressemblance égale, la
- * bibliothèque, puis le plus récent. Une suggestion, que
- * l'artisan vérifie : jamais un prix certain.
+ * Prix possibles pour un poste ou une recherche, du meilleur au moins bon : ouvrages de la
+ * bibliothèque et lignes d'anciens devis de même unité (toute unité si elle est inconnue) dont la
+ * désignation ressemble (mots communs) ; à ressemblance égale, la bibliothèque, puis le plus
+ * récent. Même règle pour le DPGF et pour le chat « Demander à MENAO » (F-269) : un même ouvrage
+ * a le même prix partout. Des suggestions, que l'artisan vérifie : jamais un prix certain.
  */
-export function suggestTenderPrice(
+export function rankTenderPrices(
   post: { designation: string; unit: DpgfUnit | null },
   history: readonly PriceHistoryLine[],
-): TenderPriceSuggestion | null {
+  limit = 8,
+): TenderPriceSuggestion[] {
   const wanted = keywords(post.designation);
-  if (wanted.size === 0) return null;
-  let best: { score: number; common: number; line: PriceHistoryLine } | null = null;
+  if (wanted.size === 0 || limit <= 0) return [];
+  const found: { score: number; common: number; line: PriceHistoryLine }[] = [];
   for (const line of history) {
     if (post.unit && line.unit !== post.unit) continue;
     if (line.unitPriceHtCents <= 0) continue;
@@ -400,24 +404,34 @@ export function suggestTenderPrice(
     if (common === 0) continue;
     const score = common / Math.min(wanted.size, have.size);
     if (score < MIN_SIMILARITY) continue;
-    // À ressemblance égale : la bibliothèque passe devant les anciens devis, puis le plus récent.
-    const library = (l: PriceHistoryLine) => (l.source === "bibliotheque" ? 1 : 0);
-    const better =
-      !best ||
-      score > best.score ||
-      (score === best.score && common > best.common) ||
-      (score === best.score &&
-        common === best.common &&
-        (library(line) > library(best.line) ||
-          (library(line) === library(best.line) && line.usedOn > best.line.usedOn)));
-    if (better) best = { score, common, line };
+    found.push({ score, common, line });
   }
-  return best
-    ? {
-        unitPriceHtCents: best.line.unitPriceHtCents,
-        reference: best.line.designation,
-        usedOn: best.line.usedOn,
-        source: best.line.source ?? "devis",
-      }
-    : null;
+  const library = (l: PriceHistoryLine) => (l.source === "bibliotheque" ? 1 : 0);
+  return found
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.common - a.common ||
+        library(b.line) - library(a.line) ||
+        (a.line.usedOn < b.line.usedOn ? 1 : a.line.usedOn > b.line.usedOn ? -1 : 0),
+    )
+    .slice(0, limit)
+    .map(({ line }) => ({
+      unitPriceHtCents: line.unitPriceHtCents,
+      reference: line.designation,
+      usedOn: line.usedOn,
+      source: line.source ?? "devis",
+      unit: line.unit,
+    }));
+}
+
+/** Prix proposé pour un poste du DPGF : le premier de `rankTenderPrices`. */
+export function suggestTenderPrice(
+  post: { designation: string; unit: DpgfUnit | null },
+  history: readonly PriceHistoryLine[],
+): TenderPriceSuggestion | null {
+  const [best] = rankTenderPrices(post, history, 1);
+  if (!best) return null;
+  const { unit: _unit, ...suggestion } = best;
+  return suggestion;
 }

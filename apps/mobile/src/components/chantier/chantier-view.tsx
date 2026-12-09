@@ -205,7 +205,11 @@ export function ChantierView({
       />
       <DocumentsCard documents={detail.documents} />
       {c.received_at ? (
-        <WarrantyCard receivedOn={parisToday(new Date(c.received_at))} insurer={detail.insurer} />
+        <WarrantyCard
+          receivedOn={parisToday(new Date(c.received_at))}
+          insurer={detail.insurer}
+          attestationChantierId={detail.decennaleAttestation ? c.chantier_id : null}
+        />
       ) : null}
 
       {status === "cloture" ? (

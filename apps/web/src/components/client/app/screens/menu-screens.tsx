@@ -220,6 +220,7 @@ export function DocumentsScreen() {
               <ChantierDocuments
                 key={section.id}
                 title={section.title}
+                issuer={section.issuer}
                 headingId={`documents-${section.id}`}
                 documents={section.documents}
                 badge={

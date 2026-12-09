@@ -31,6 +31,15 @@ select is(public.pro_space_context('V0', 'B0') -> 'artisan' ->> 'status', 'valid
 select is((public.pro_space_context('V0', 'B0') ->> 'charte')::boolean, false, 'charte de cette version pas signée');
 select is(jsonb_array_length(public.pro_space_context('V0', 'B0') -> 'absences'), 1, 'absences à venir seulement');
 select is(public.pro_space_context('V0', 'B0') -> 'abonnement' ->> 'status', 'active', 'abonnement');
+-- Fiche retirée du site public par l'équipe (F-269, ADR 0465) : l'espace pro le sait.
+select is((public.pro_space_context('V0', 'B0') -> 'artisan' ->> 'masque_public')::boolean, false,
+  'fiche visible du site public');
+reset role;
+update public.artisans set masque_public = true where id = 'c1921000-0000-4000-8000-000000000001';
+select pg_temp.connecter('c1920000-0000-4000-8000-000000000001', 'artisan');
+set local role authenticated;
+select is((public.pro_space_context('V0', 'B0') -> 'artisan' ->> 'masque_public')::boolean, true,
+  'fiche masquée du site public');
 reset role;
 
 insert into public.artisan_charter_acceptances (artisan_id, version, rules_count, signer_name, company, siret, signature_path, engagement_version)

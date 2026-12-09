@@ -1,4 +1,5 @@
 import { AlertTriangle, Check, CheckCircle2, LayoutGrid, Ruler, Sparkles } from "lucide-react";
+import type { PlanCheckState } from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -46,9 +47,12 @@ export function GuideState({ kind, title }: { kind: GuideStateKind; title?: stri
   );
 }
 
-/** Pastille « N points à vérifier » de l'en-tête, qui ouvre la vérification point par point. */
-export function GuidePoints({ count, href }: { count: number; href?: string }) {
-  if (count === 0) {
+/**
+ * Pastille de l'en-tête : « N points à vérifier » (ouvre la vérification point par point), puis
+ * « N à compléter » ; « Tout est vérifié » seulement quand il ne reste rien (F-269, point 126).
+ */
+export function GuidePoints({ state, href }: { state: PlanCheckState; href?: string }) {
+  if (state.kind === "ok") {
     return (
       <span className="inline-flex items-center gap-2 rounded-pill bg-success-soft px-3.5 py-2 text-sm font-bold text-success">
         <CheckCircle2 aria-hidden="true" className="size-4" />
@@ -61,9 +65,10 @@ export function GuidePoints({ count, href }: { count: number; href?: string }) {
   const content = (
     <>
       <AlertTriangle aria-hidden="true" className="size-4" />
-      {g.points(count)}
+      {state.kind === "verifier" ? g.points(state.count) : g.toComplete(state.count)}
     </>
   );
+  if (state.kind === "completer") return <span className={className}>{content}</span>;
   return href ? (
     <Link href={href as Route} className={`${className} hover:underline`}>
       {content}
@@ -79,13 +84,14 @@ export function GuideFigures({
   areaM2,
   works,
   symbols,
-  points,
+  state,
 }: {
   rooms: number;
   areaM2: string;
   works: number;
   symbols: number;
-  points: number;
+  /** Points à vérifier, puis mesures à compléter (packages/core). */
+  state: PlanCheckState;
 }) {
   const tiles = [
     {
@@ -108,9 +114,17 @@ export function GuideFigures({
     },
     {
       icon: AlertTriangle,
-      tone: points ? "bg-warning-soft text-warning" : "bg-success-soft text-success",
-      title: g.figures.points(points),
-      text: points ? g.figures.pointsText : g.figures.pointsDone,
+      tone: state.kind === "ok" ? "bg-success-soft text-success" : "bg-warning-soft text-warning",
+      title:
+        state.kind === "completer"
+          ? g.figures.toComplete(state.count)
+          : g.figures.points(state.kind === "verifier" ? state.count : 0),
+      text:
+        state.kind === "verifier"
+          ? g.figures.pointsText
+          : state.kind === "completer"
+            ? g.figures.toCompleteText
+            : g.figures.pointsDone,
     },
   ];
   return (

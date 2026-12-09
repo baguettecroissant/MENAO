@@ -11,6 +11,7 @@ import {
   joineryParts,
   noteLots,
   planNoteFigures,
+  planCheckState,
   planReadingFigures,
   planVerifyPoints,
   planWorksFigures,
@@ -95,6 +96,14 @@ export default async function TenderPage({
   const warningTexts = isPlan ? t.plan.warnings : t.warnings;
   const warnings = (query.alertes ?? "").split(",").filter((w) => warningTexts[w]);
   const plan = isPlan ? { ...(await planData(supabase, tender)), ...linesToVerify(lines) } : null;
+  // « Tout est vérifié » seulement si rien ne reste à vérifier ni à compléter (F-269, point 126).
+  const check = plan
+    ? planCheckState({
+        openPoints: plan.points,
+        roomsToComplete: plan.roomsToComplete,
+        postsToComplete: plan.missing,
+      })
+    : null;
 
   // Parcours guidé (maquette du lot 56) : mes pièces, ce qu'il y a à faire, revêtements, mon prix ;
   // par défaut, la plus avancée. Plan de terrain (lot 52) : des ouvrages sans pièces, donc ni
@@ -185,7 +194,7 @@ export default async function TenderPage({
           actions={
             plan ? (
               <>
-                <GuidePoints count={plan.points} href={verifying ? undefined : verifyHref} />
+                {check && <GuidePoints state={check} href={verifying ? undefined : verifyHref} />}
                 {/* « Demander à MENAO » (ADR 0347) : à chaque étape de l'appel d'offres. */}
                 <Link
                   href={`${base}/demander` as Route}
@@ -225,6 +234,9 @@ export default async function TenderPage({
         {Number(query.mesures ?? 0) > 0 && (
           <Alert tone="success">{t.plan.measure.saved(Number(query.mesures))}</Alert>
         )}
+        {Number(query.chat ?? 0) > 0 && (
+          <Alert tone="success">{t.plan.chat.toDpgf.added(Number(query.chat))}</Alert>
+        )}
         {reading === "ok" ? (
           <Alert tone="success">
             {!isPlan
@@ -260,6 +272,7 @@ export default async function TenderPage({
             symbols={plan.symbols}
             symbolPages={plan.symbolPages}
             lotLabels={plan.lotLabels}
+            toComplete={plan.roomsToComplete + plan.missing}
             closeHref={`${base}?etape=${withRooms && plan.works.length === 0 ? "releve" : "ouvrages"}`}
             electricityHref={`${base}?etape=ouvrages`}
           />
@@ -279,7 +292,7 @@ export default async function TenderPage({
             areaM2={plan.areaM2}
             works={plan.works.length}
             symbols={plan.symbols.length}
-            points={plan.points}
+            state={check ?? { kind: "ok" }}
           />
         )}
         {plan && step === "releve" && !measuring && !verifying && (
@@ -766,6 +779,8 @@ async function planData(
       Math.round(rooms.reduce((sum, r) => sum + (r.area_cm2 ?? 0), 0) / 10),
     ),
     worksMissing: works.filter((w) => w.quantity_milli === null && w.trade_code).length,
+    // Pièces avec une mesure à compléter (surface, périmètre ou hauteur), comme le résumé.
+    roomsToComplete: figures.missing,
     verifyPoints,
     points: verifyProgress(verifyPoints).open,
     lotLabels: Object.fromEntries(labels),

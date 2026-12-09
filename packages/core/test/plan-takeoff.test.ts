@@ -4,10 +4,50 @@ import {
   type TakeoffRoom,
   type TakeoffWork,
   defaultFinishes,
+  manualTenderPrices,
   planTakeoff,
   withPlanHeight,
   takeoffFigures,
+  takeoffPriceKey,
 } from "../src/plan-takeoff";
+
+describe("prix saisis gardés quand le DPGF est recalculé (F-269)", () => {
+  it("garde le prix « manuel » d'un poste, même si le numéro du lot change", () => {
+    const kept = manualTenderPrices([
+      {
+        kind: "poste",
+        lot: "LOT 01 PLAQUISTE",
+        designation: "Faux plafond en plaques de plâtre",
+        unit: "m2",
+        unit_price_ht_cents: 5600,
+        price_source: "manuel",
+      },
+      {
+        kind: "poste",
+        lot: "LOT 01 PLAQUISTE",
+        designation: "Cloisons de distribution",
+        unit: "m2",
+        unit_price_ht_cents: 4200,
+        price_source: "devis",
+      },
+      {
+        kind: "titre",
+        lot: "LOT 01 PLAQUISTE",
+        designation: "PLAQUISTE",
+        unit: null,
+        unit_price_ht_cents: null,
+        price_source: null,
+      },
+    ]);
+    expect(kept.size).toBe(1);
+    expect(
+      kept.get(takeoffPriceKey("LOT 02 PLAQUISTE", "Faux plafond en plaques de plâtre", "m2")),
+    ).toBe(5600);
+    expect(
+      kept.get(takeoffPriceKey("LOT 02 PLAQUISTE", "Faux plafond en plaques de plâtre", "ml")),
+    ).toBeUndefined();
+  });
+});
 
 const room = (
   name: string,

@@ -9084,6 +9084,10 @@ export type Database = {
         Args: { p_chantier_id: string; p_message: string };
         Returns: string;
       };
+      artisan_add_plan_chat_works: {
+        Args: { p_message_id: string; p_tender_id: string; p_works: Json };
+        Returns: number;
+      };
       artisan_add_plan_measures: {
         Args: { p_measures: Json; p_tender_id: string };
         Returns: number;
@@ -9499,6 +9503,13 @@ export type Database = {
           starts_at: string;
           title: string;
           ville_nom: string;
+        }[];
+      };
+      chantier_decennale_attestation: {
+        Args: { p_chantier_id: string };
+        Returns: {
+          mime_type: string;
+          storage_path: string;
         }[];
       };
       chantier_messages: {
@@ -10822,7 +10833,7 @@ export type Database = {
       expense_category:
         "materiaux" | "outillage" | "location" | "sous_traitance" | "carburant" | "autre";
       expense_kind: "facture" | "ticket";
-      expense_origin: "manuelle" | "facture_electronique";
+      expense_origin: "manuelle" | "facture_electronique" | "lecture_ia";
       free_month_reason: "parrainage" | "demarrage";
       free_month_status: "a_appliquer" | "applique";
       launch_member_kind: "associe" | "commercial" | "validation" | "autre";
@@ -11194,7 +11205,7 @@ export const Constants = {
         "autre",
       ],
       expense_kind: ["facture", "ticket"],
-      expense_origin: ["manuelle", "facture_electronique"],
+      expense_origin: ["manuelle", "facture_electronique", "lecture_ia"],
       free_month_reason: ["parrainage", "demarrage"],
       free_month_status: ["a_appliquer", "applique"],
       launch_member_kind: ["associe", "commercial", "validation", "autre"],

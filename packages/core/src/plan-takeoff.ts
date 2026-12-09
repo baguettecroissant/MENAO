@@ -861,3 +861,36 @@ export function takeoffFigures(lines: readonly Pick<TakeoffLine, "kind" | "sourc
     counted: posts.filter((l) => l.source === "compte" || l.source === "compte_verif").length,
   };
 }
+
+/**
+ * Clé d'un poste pour retrouver son prix quand le DPGF est recalculé : le métier du lot (sans son
+ * numéro, qui peut changer), la désignation et l'unité.
+ */
+export function takeoffPriceKey(lot: string | null, designation: string, unit: string | null) {
+  const clean = (text: string) => nameKey(text.replace(/^LOT\s+\d+\s+/i, ""));
+  return `${clean(lot ?? "")}|${clean(designation)}|${unit ?? ""}`;
+}
+
+/**
+ * Prix saisis par l'artisan dans le DPGF (origine « manuel ») : gardés quand le DPGF est recalculé
+ * depuis le relevé (F-269, « Ajouter au DPGF » depuis le chat), au lieu d'être remplacés par le
+ * prix proposé. Un poste qui n'existe plus perd son prix.
+ */
+export function manualTenderPrices(
+  previous: readonly {
+    kind: string;
+    lot: string | null;
+    designation: string;
+    unit: string | null;
+    unit_price_ht_cents: number | null;
+    price_source: string | null;
+  }[],
+): Map<string, number> {
+  const prices = new Map<string, number>();
+  for (const line of previous) {
+    if (line.kind !== "poste" || line.price_source !== "manuel") continue;
+    if (line.unit_price_ht_cents === null) continue;
+    prices.set(takeoffPriceKey(line.lot, line.designation, line.unit), line.unit_price_ht_cents);
+  }
+  return prices;
+}
