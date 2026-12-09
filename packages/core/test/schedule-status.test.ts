@@ -44,7 +44,9 @@ describe("remainingTranches (F-262)", () => {
   });
 
   it("le solde prend le reste exact (total − déjà payé)", () => {
-    const paid = [tranches[0]!, { ...tranches[1]!, paidAt: "2027-01-11" }, tranches[2]!];
+    const paid = tranches.map((t) =>
+      t.trigger === "demarrage" ? { ...t, paidAt: "2027-01-11" } : t,
+    );
     expect(remainingTranches(paid, 388124, 116437 + 155249)).toEqual([
       { trigger: "reception", amountCents: 116438 },
     ]);
