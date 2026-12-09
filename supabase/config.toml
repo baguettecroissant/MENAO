@@ -590,6 +590,10 @@ verify_jwt = true
 [functions.staff-invite]
 verify_jwt = true
 
+# Effacement d'un compte particulier à sa demande (F-261, ADR 0457) : admin en session aal2.
+[functions.account-erase]
+verify_jwt = true
+
 # Équipe d'un artisan (F-89, ADR 0240) : le patron invite ou retire un membre.
 [functions.team-members]
 verify_jwt = true

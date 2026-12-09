@@ -455,6 +455,42 @@ describe("contenu des notifications (F-41)", () => {
     });
   });
 
+  it("réponse de l'équipe avec son texte (F-261) : citée dans l'e-mail, lien vers l'échange", () => {
+    const ticket = "8f14e45f-ceea-4e7a-9b1a-3a5d1c2b7e90";
+    const reply = notificationContent(
+      "reponse_support",
+      { titre: "Litige", ticket_id: ticket, type: "litige", message: "Nous revenons vers vous." },
+      ctx,
+    );
+    expect(reply.quote).toBe("Nous revenons vers vous.");
+    expect(reply.paragraphs.slice(1)).toEqual([
+      `Voici la réponse de l'équipe MENAO à votre signalement ${quoted("Litige")} :`,
+    ]);
+    expect(reply.postscript).toBe("Vous pouvez lui répondre depuis la page du signalement.");
+    expect(reply.cta).toEqual({
+      label: "Lire la réponse",
+      url: `https://menao.example/signalements/${ticket}`,
+    });
+  });
+
+  it("réponse à une demande de suppression (F-261) : texte dans l'e-mail, réponse par Contact", () => {
+    const reply = notificationContent(
+      "reponse_support",
+      {
+        titre: "Suppression du compte",
+        ticket_id: "8f14e45f-ceea-4e7a-9b1a-3a5d1c2b7e90",
+        type: "suppression_compte",
+        message: "Votre compte a été effacé.",
+      },
+      ctx,
+    );
+    expect(reply.quote).toBe("Votre compte a été effacé.");
+    expect(reply.cta).toEqual({ label: "Nous écrire", url: "https://menao.example/contact" });
+    expect(reply.postscript).toBe(
+      "Pour nous répondre, écrivez-nous depuis la page Contact, en reprenant l'objet de ce message.",
+    );
+  });
+
   it("messagerie (F-40) : messages groupés, lien vers la conversation, sans leur contenu", () => {
     const one = notificationContent(
       "nouveaux_messages",

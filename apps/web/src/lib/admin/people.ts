@@ -49,6 +49,8 @@ const accountSchema = z.object({
   last_sign_in_at: z.string().nullable(),
   email_confirmed_at: z.string().nullable(),
   banned_until: z.string().nullable(),
+  // Compte effacé à sa demande (F-261) : coquille anonyme.
+  erased_at: z.string().nullable().optional(),
 });
 
 export async function getPersonDetail(supabase: Client, userId: string) {

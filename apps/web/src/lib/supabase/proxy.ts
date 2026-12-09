@@ -30,5 +30,23 @@ export async function updateSession(request: NextRequest) {
 
   // getClaims() vérifie la signature du JWT : ne jamais se fier à getSession() côté serveur.
   const { data } = await supabase.auth.getClaims();
-  return { response, claims: data?.claims ?? null };
+  return {
+    // Réponse courante : setAll la remplace quand les cookies changent (rafraîchissement,
+    // déconnexion locale).
+    get response() {
+      return response;
+    },
+    claims: data?.claims ?? null,
+    /**
+     * Session encore ouverte côté Supabase Auth (F-261) ? Un jeton reste valide jusqu'à une heure
+     * après la fermeture des sessions (connexion bloquée, « Me déconnecter partout ») : sinon on
+     * le retire des cookies. Un appel réseau : seulement sur les pages invité.
+     */
+    async sessionClosed() {
+      const { data: user } = await supabase.auth.getUser();
+      if (user.user) return false;
+      await supabase.auth.signOut({ scope: "local" });
+      return true;
+    },
+  };
 }

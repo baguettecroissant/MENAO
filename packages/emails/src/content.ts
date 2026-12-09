@@ -239,6 +239,12 @@ const STEP_LABELS: Record<string, string> = {
   formule: "formule",
 };
 
+/** Où répondre à l'équipe depuis son espace (litige ou autre échange, ADR 0041). */
+const replyWhere = (dispute: boolean) =>
+  dispute
+    ? "Vous pouvez lui répondre depuis la page du signalement."
+    : "Vous pouvez lui répondre depuis « Mes échanges avec MENAO ».";
+
 function text(data: Record<string, unknown>, key: string): string | null {
   const value = data[key];
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
@@ -1901,26 +1907,40 @@ export function notificationContent(
       // Réponse de l'équipe dans un ticket : litige (F-42) ou autre échange (contact, dossier de
       // recherche, suppression du compte), suivi dans « Mes échanges avec MENAO » (ADR 0041).
       const ticketId = uuid(data, "ticket_id");
-      const dispute = (text(data, "type") ?? "litige") === "litige";
+      const type = text(data, "type") ?? "litige";
+      const dispute = type === "litige";
       const what = dispute ? "signalement" : "message";
+      // Texte de la réponse dans l'e-mail (F-261) : une demande de suppression va souvent avec un
+      // accès bloqué, l'espace ne s'ouvre plus ; on répond alors par la page Contact.
+      const reply = text(data, "message");
+      const deletion = type === "suppression_compte";
       return {
         subject: `Réponse de l'équipe MENAO à votre ${what}`,
         preview: `À propos de ${quoted(titre)}.`,
         title: "L'équipe MENAO vous a répondu",
         paragraphs: [
           hello(ctx.firstName),
-          `L'équipe MENAO a répondu à votre ${what} ${quoted(titre)}.`,
-          dispute
-            ? "Vous pouvez lui répondre depuis la page du signalement."
-            : "Vous pouvez lui répondre depuis « Mes échanges avec MENAO ».",
+          reply
+            ? `Voici la réponse de l'équipe MENAO à votre ${what} ${quoted(titre)} :`
+            : `L'équipe MENAO a répondu à votre ${what} ${quoted(titre)}.`,
+          ...(reply ? [] : [replyWhere(dispute)]),
         ],
-        quote: null,
-        cta: {
-          label: "Lire la réponse",
-          url: link(
-            ticketId ? `/${dispute ? "signalements" : "echanges"}/${ticketId}` : "/mon-espace",
-          ),
-        },
+        quote: reply,
+        ...(reply
+          ? {
+              postscript: deletion
+                ? "Pour nous répondre, écrivez-nous depuis la page Contact, en reprenant l'objet de ce message."
+                : replyWhere(dispute),
+            }
+          : {}),
+        cta: deletion
+          ? { label: "Nous écrire", url: link("/contact") }
+          : {
+              label: "Lire la réponse",
+              url: link(
+                ticketId ? `/${dispute ? "signalements" : "echanges"}/${ticketId}` : "/mon-espace",
+              ),
+            },
       };
     }
     // Abonnement impayé (ADR 0158) : J+3, J+7, puis profil retiré des recherches à J+15. E-mail

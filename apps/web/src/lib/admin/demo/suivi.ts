@@ -578,6 +578,7 @@ function personView(id: string | undefined): AdminViews["personnes-fiche"] {
       last_sign_in_at: person.lastSignInAgo === null ? null : at(person.lastSignInAgo),
       email_confirmed: person.emailConfirmed,
       banned_until: person.bannedIn === null ? null : demoAt(person.bannedIn),
+      erased_at: null,
     },
     projects: projects.map((p) => ({
       id: p.id,

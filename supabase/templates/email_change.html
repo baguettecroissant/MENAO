@@ -77,8 +77,11 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td align="center" style="padding: 8px 0 4px">
+                      <!-- Adresse de retour refusée (hors liste des adresses autorisées) : Supabase
+                      retombe sur l'adresse du site, sans « ?next= » ; le lien part alors de
+                      /auth/confirm (F-261). -->
                       <a
-                        href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email_change"
+                        href="{{ if eq .RedirectTo .SiteURL }}{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email_change{{ else }}{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email_change{{ end }}"
                         style="
                           display: inline-block;
                           background-color: #4869f6;

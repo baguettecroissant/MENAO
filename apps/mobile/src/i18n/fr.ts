@@ -39,6 +39,8 @@ export const fr = {
     emailNotConfirmed: "Confirmez d'abord votre adresse e-mail grâce au lien reçu par e-mail.",
     weakPassword: "Ce mot de passe est trop faible. Choisissez-en un plus long ou moins courant.",
     rateLimited: "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
+    accessBlocked:
+      "Votre accès à MENAO est bloqué. Le motif vous a été envoyé par e-mail ; pour toute question, écrivez à contact@menao.fr.",
     config: "L'application n'est pas configurée : adresse du serveur manquante.",
   },
   auth: {

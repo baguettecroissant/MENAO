@@ -413,6 +413,7 @@ async function loadPerson({ supabase, role }: AdminSpace, id: string | undefined
       last_sign_in_at: account.last_sign_in_at,
       email_confirmed: account.email_confirmed_at !== null,
       banned_until: account.banned_until,
+      erased_at: account.erased_at ?? null,
     },
     projects: person.projects.map((p) => ({
       id: p.id,
