@@ -19,6 +19,27 @@ const rpcError = (error: { code?: string; message: string }): FormState => ({
  * F-28 « Comment s'est passée votre expérience ? » : quatre curseurs, rapport qualité/prix,
  * commentaire. Droits (PV signé, un avis par chantier) et score MENAO : particulier_submit_review.
  */
+/**
+ * Fiche publique de l'artisan du chantier (mise en cache une heure) : vidée dès qu'un avis ou une
+ * réponse est publié, pour que « Voir la fiche » montre aussitôt la nouvelle note (F-266).
+ */
+async function refreshPublicProfile(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  chantierId: string,
+) {
+  const { data: chantier } = await supabase
+    .from("chantiers")
+    .select("artisan_id")
+    .eq("id", chantierId)
+    .maybeSingle();
+  if (!chantier?.artisan_id) return;
+  const { data: page } = await supabase
+    .rpc("public_artisan_pages")
+    .eq("artisan_id", chantier.artisan_id)
+    .maybeSingle();
+  if (page?.slug) revalidatePath(`/artisans/${page.slug}`);
+}
+
 export async function submitReview(
   chantierId: string,
   _prev: FormState,
@@ -47,6 +68,7 @@ export async function submitReview(
   });
   if (error) return { ...rpcError(error), values };
   revalidatePath(`/mon-espace/chantiers/${chantierId}`);
+  await refreshPublicProfile(supabase, chantierId);
   redirect(`/mon-espace/chantiers/${chantierId}/avis` as Route);
 }
 
@@ -71,6 +93,7 @@ export async function replyToReview(
   if (error) return { ...rpcError(error), values };
   // Page du chantier, « Mes avis » et compteur du menu.
   revalidatePath("/pro", "layout");
+  await refreshPublicProfile(supabase, chantierId);
   return { success: fr.pro.followUp.replySent };
 }
 
