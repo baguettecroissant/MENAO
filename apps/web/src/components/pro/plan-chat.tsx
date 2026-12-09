@@ -12,7 +12,8 @@ import {
 import { Alert, Button, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { PlanChatMessage, PlanChatResult } from "@/lib/artisan/plan-chat";
-import { askPlanChat, reloadPlanChat } from "@/lib/artisan/plan-chat-actions";
+import { reloadPlanChat } from "@/lib/artisan/plan-chat-actions";
+import { askPlanChatInBrowser } from "@/lib/artisan/plan-chat-client";
 import { AiWorking } from "@/components/ai-working";
 
 const c = fr.pro.tenders.plan.chat;
@@ -147,7 +148,7 @@ export function PlanChat({
     setDraft("");
     const mine = ++turn.current;
     startTransition(async () => {
-      const reply = await askPlanChat(tenderId, text);
+      const reply = await askPlanChatInBrowser(tenderId, text);
       // Réponse déjà affichée depuis la base, ou question plus récente : l'appel revenu tard ne
       // change plus rien.
       if (answered.current === mine || turn.current !== mine) return;

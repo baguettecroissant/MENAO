@@ -35,16 +35,19 @@ export function CenterTabButton({
         }}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        {brand ? (
-          <>
-            <LogoMark size={30} tone="white" />
-            <View style={styles.badge}>
-              <Plus size={12} strokeWidth={3} color={colors.primary} />
-            </View>
-          </>
-        ) : Icon ? (
-          <Icon size={26} color={colors["primary-foreground"]} />
-        ) : null}
+        {/* Le dessin ne capte aucun toucher : tout le rond ouvre le menu (F-264, point 90). */}
+        <View pointerEvents="none" style={styles.inner}>
+          {brand ? (
+            <>
+              <LogoMark size={30} tone="white" />
+              <View style={styles.badge}>
+                <Plus size={12} strokeWidth={3} color={colors.primary} />
+              </View>
+            </>
+          ) : Icon ? (
+            <Icon size={26} color={colors["primary-foreground"]} />
+          ) : null}
+        </View>
       </Pressable>
     </View>
   );
@@ -63,6 +66,7 @@ const styles = StyleSheet.create({
     boxShadow: "0 6px 16px rgba(72, 105, 246, 0.35)",
   },
   pressed: { opacity: 0.85 },
+  inner: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" },
   // Pastille « + » en haut à droite du rond, bordée du bleu MENAO.
   badge: {
     position: "absolute",

@@ -2,6 +2,8 @@ import { Check, CircleAlert, CircleCheck, Info, type LucideIcon } from "lucide-r
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -92,38 +94,58 @@ export function Screen({
       {voile && !band ? <BlueWash /> : null}
       {band}
       {header && !band ? <View style={styles.header}>{header}</View> : null}
-      <ScrollView
-        ref={scroll?.ref}
-        contentContainerStyle={[styles.screen, centered && styles.centered]}
-        keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={scroll ? 64 : undefined}
-        onScroll={
-          scroll ? (e) => report({ offset: e.nativeEvent.contentOffset.y }, "scroll") : undefined
-        }
-        onLayout={
-          scroll ? (e) => report({ viewport: e.nativeEvent.layout.height }, "layout") : undefined
-        }
-        onContentSizeChange={
-          scroll ? (_, height) => report({ content: height }, "content") : undefined
-        }
-        refreshControl={
-          onRefresh ? (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-              accessibilityLabel={fr.nav.refreshing}
-            />
-          ) : undefined
-        }
-      >
-        {children}
-      </ScrollView>
-      {footer ? (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing(3) }]}>{footer}</View>
-      ) : null}
+      <KeyboardShift active={Boolean(footer)}>
+        <ScrollView
+          ref={scroll?.ref}
+          contentContainerStyle={[styles.screen, centered && styles.centered]}
+          keyboardShouldPersistTaps="handled"
+          // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec
+          // un pied d'écran, c'est l'écran entier qui remonte (F-264).
+          automaticallyAdjustKeyboardInsets={!footer}
+          scrollEventThrottle={scroll ? 64 : undefined}
+          onScroll={
+            scroll ? (e) => report({ offset: e.nativeEvent.contentOffset.y }, "scroll") : undefined
+          }
+          onLayout={
+            scroll ? (e) => report({ viewport: e.nativeEvent.layout.height }, "layout") : undefined
+          }
+          onContentSizeChange={
+            scroll ? (_, height) => report({ content: height }, "content") : undefined
+          }
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={refresh}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+                accessibilityLabel={fr.nav.refreshing}
+              />
+            ) : undefined
+          }
+        >
+          {children}
+        </ScrollView>
+        {footer ? (
+          <View style={[styles.footer, { paddingBottom: insets.bottom + spacing(3) }]}>
+            {footer}
+          </View>
+        ) : null}
+      </KeyboardShift>
     </SafeAreaView>
+  );
+}
+
+/** Contenu et pied d'écran remontés au-dessus du clavier (iOS), sinon rendus tels quels. */
+function KeyboardShift({ active, children }: { active: boolean; children: ReactNode }) {
+  if (!active) return <>{children}</>;
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      {children}
+    </KeyboardAvoidingView>
   );
 }
 
@@ -421,6 +443,7 @@ export function LinkText({ label, onPress }: { label: string; onPress: () => voi
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: spacing(5), paddingTop: spacing(2) },
   footer: {
