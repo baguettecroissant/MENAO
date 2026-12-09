@@ -21,7 +21,12 @@ export async function clientAssistantKnowledge(): Promise<string> {
     `## ${k.trades}`,
     ...trades.map((trade) => `- ${trade.label}`),
     ...(guides.length
-      ? ["", `## ${k.guides}`, ...guides.map((g) => `- ${g.title} : ${g.description}`)]
+      ? [
+          "",
+          `## ${k.guides}`,
+          // Adresse écrite telle que l'assistante peut la citer (P2-2), devenue lien dans la bulle.
+          ...guides.map((g) => `- ${g.title} (menao.fr/guides/${g.slug}) : ${g.description}`),
+        ]
       : []),
   ].join("\n");
 }

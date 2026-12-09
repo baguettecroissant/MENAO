@@ -538,6 +538,23 @@ export function ScoreBreakdown({ score }: { score: NonNullable<ArtisanProfile["s
             {fr.review.percent(score.global)}
           </dd>
         </div>
+        {/* Propreté du chantier (point 109) : notée dans chaque avis, hors note globale (ADR 0091). */}
+        {score.cleanliness != null && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3 text-xs">
+              <dt className="text-muted-foreground">{t.scoreCleanliness}</dt>
+              <dd className="font-medium text-primary-strong">
+                {fr.review.percent(score.cleanliness)}
+              </dd>
+            </div>
+            <div aria-hidden="true" className="h-1.5 rounded-full bg-primary-soft">
+              <div
+                className="h-full rounded-full bg-primary"
+                style={{ width: `${score.cleanliness}%` }}
+              />
+            </div>
+          </div>
+        )}
       </dl>
       <p className="text-xs text-muted-foreground">{t.scoreBasis(score.review_count)}</p>
     </>

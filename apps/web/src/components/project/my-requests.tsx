@@ -1,4 +1,4 @@
-import { timeLeft } from "@menao/core";
+import { timeLeft, shortTitle } from "@menao/core";
 import type { Database } from "@menao/db";
 import { ArrowRight, CalendarClock, Mail, MapPin, Phone } from "lucide-react";
 import type { Route } from "next";
@@ -74,7 +74,7 @@ export function PendingRequests({
               </div>
               {/* Le sujet en titre ; le métier passe sur la ligne de la ville (ADR 0439). */}
               <h3 className="text-lg font-medium">
-                {keepHyphens(head.summary ?? head.trade_label)}
+                {keepHyphens(head.summary ? shortTitle(head.summary) : head.trade_label)}
               </h3>
               {chantierOf.has(projectId) && (
                 <p className="text-xs text-muted-foreground">

@@ -1448,7 +1448,7 @@ describe("synthèse du mois de l'agent comptable (ADR 0237)", () => {
       },
       ctx,
     );
-    expect(c.subject).toBe("Votre mois de octobre 2026 en bref");
+    expect(c.subject).toBe("Votre mois d'octobre 2026 en bref");
     expect(c.title).toBe("Octobre 2026 en bref");
     expect(c.paragraphs).toContain(`Encaissé : ${eur(123400)}.`);
     expect(c.paragraphs).toContain(`Devis signés : 2, pour ${eur(450000)}.`);

@@ -314,7 +314,12 @@ export default function Recherche() {
     <View style={styles.page}>
       <FicheScreen
         footer={
-          <ActionSubmit label={fr.search.submit} icon={Search} disabled={!ready} onPress={submit} />
+          <ActionSubmit
+            label={rehire && params.nom ? fr.search.submitDirect(params.nom) : fr.search.submit}
+            icon={Search}
+            disabled={!ready}
+            onPress={submit}
+          />
         }
       >
         <View style={styles.hero}>
@@ -559,7 +564,8 @@ export default function Recherche() {
             </>
           )}
         </View>
-        {trades.length > 0 && (
+        {/* Demande directe (ADR 0198, P2-57) : l'artisan est choisi, pas de métier à chercher. */}
+        {trades.length > 0 && !rehire && (
           <TradeShortcuts
             trades={trades}
             selected={trade}

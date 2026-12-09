@@ -1,4 +1,5 @@
 import {
+  shortTitle,
   APPOINTMENT_DURATION_MINUTES,
   PROPOSED_SLOTS_MAX,
   isExampleId,
@@ -55,7 +56,7 @@ export function LiveRequestCard({
   onPress: () => void;
   onPressIn?: () => void;
 }) {
-  const title = r.summary || r.trade_label || tr.detailTitle;
+  const title = (r.summary && shortTitle(r.summary)) || r.trade_label || tr.detailTitle;
   const fresh = !r.urgence && isNewRequest(r.created_at, now);
   const km = r.distance_km;
   const place = [

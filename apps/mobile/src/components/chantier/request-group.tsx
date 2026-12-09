@@ -1,4 +1,4 @@
-import { timeLeft } from "@menao/core";
+import { timeLeft, shortTitle } from "@menao/core";
 import { router } from "expo-router";
 import { CalendarClock, Mail, MapPin, Phone } from "lucide-react-native";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -54,7 +54,9 @@ export function RequestGroup({
       <View style={styles.body}>
         <StatusPill text={t.status[lead.status]} tone={TONE[lead.status]} />
         {/* Le sujet de la demande en titre ; le métier passe sur la ligne de la ville. */}
-        <Text style={styles.title}>{keepHyphens(head.summary ?? head.trade_label)}</Text>
+        <Text style={styles.title}>
+          {keepHyphens(head.summary ? shortTitle(head.summary) : head.trade_label)}
+        </Text>
         {chantier ? <Text style={styles.meta}>{fr.myChantiers.lotOf(chantier)}</Text> : null}
         {head.ville_nom || head.summary ? (
           <View style={styles.row}>

@@ -734,8 +734,14 @@ export async function loadReviewView({ supabase }: Session, id: string) {
   if (!review && !canReview({ receptionSigned, hasReview: false })) {
     return { kind: "redirect" as const, to: `/mon-espace/chantiers/${id}` };
   }
+  // « Voir la fiche » mène à la fiche publique (P2-51), pas à une ancienne page de recherche.
+  const { data: page } = await supabase
+    .rpc("public_artisan_pages")
+    .eq("artisan_id", c.artisan_id)
+    .maybeSingle();
   return {
     kind: "review" as const,
+    artisanSlug: page?.slug ?? null,
     reviewed: review !== null,
     closed: c.status === "cloture",
     artisanName: c.artisan_name,

@@ -9,6 +9,8 @@ const ROWS = ["quality", "delays", "communication", "value_for_money"] as const;
 export type ScoreDetail = Record<(typeof ROWS)[number], number> & {
   global: number;
   review_count: number;
+  /** Propreté du chantier (point 109) : hors note globale (ADR 0091). */
+  cleanliness?: number | null;
 };
 
 /**
@@ -33,6 +35,17 @@ export function ScoreBreakdown({ score }: { score: ScoreDetail }) {
         <Text style={styles.globalLabel}>{t.scoreGlobal}</Text>
         <Text style={styles.globalValue}>{t.percent(score.global)}</Text>
       </View>
+      {score.cleanliness != null ? (
+        <View style={styles.row}>
+          <View style={styles.line}>
+            <Text style={styles.label}>{t.scoreCleanliness}</Text>
+            <Text style={styles.value}>{t.percent(score.cleanliness)}</Text>
+          </View>
+          <View style={styles.bar}>
+            <View style={[styles.barFill, { width: `${score.cleanliness}%` }]} />
+          </View>
+        </View>
+      ) : null}
       <Text style={styles.basis}>{t.scoreBasis(score.review_count)}</Text>
     </>
   );

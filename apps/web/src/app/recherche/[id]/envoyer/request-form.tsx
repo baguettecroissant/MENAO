@@ -45,6 +45,11 @@ export function RequestForm({
   const [withMessage, setWithMessage] = useState(Boolean(state.values?.message ?? defaultMessage));
   const [message, setMessage] = useState(state.values?.message ?? defaultMessage ?? "");
   const errors = state.fieldErrors ?? {};
+  // Même artisan pour deux métiers (P2-7) : compté une fois.
+  const people = new Set([
+    ...context.artisanIds,
+    ...(context.lots ?? []).flatMap((lot) => lot.artisanIds),
+  ]).size;
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -173,13 +178,10 @@ export function RequestForm({
           disabled={pending}
           className="w-full sm:w-auto"
         >
-          {t.submit(
-            context.artisanIds.length +
-              (context.lots ?? []).reduce((n, lot) => n + lot.artisanIds.length, 0),
-          )}
+          {t.submit(people)}
           <Send aria-hidden="true" className="size-4" />
         </Button>
-        <p className="text-xs text-muted-foreground">{t.deadline}</p>
+        <p className="text-xs text-muted-foreground">{t.deadline(people > 1)}</p>
       </div>
     </form>
   );

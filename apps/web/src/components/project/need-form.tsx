@@ -92,6 +92,8 @@ export function NeedForm({
   chips?: (selected: string | null, toggle: (code: string) => void) => ReactNode;
 }) {
   const hero = variant === "hero";
+  // Demande directe (ADR 0198, P2-57) : l'artisan est choisi, pas de métier à chercher.
+  const direct = rehire ?? fromPage;
   const router = useRouter();
   const [text, setText] = useState(initialText);
   const [tradeHint, setTradeHint] = useState<string | null>(initialTrade);
@@ -276,9 +278,9 @@ export function NeedForm({
   return (
     <>
       <form onSubmit={submit} className="flex w-full flex-col items-center gap-4" noValidate>
-        {(rehire ?? fromPage) && (
+        {direct && (
           <div className="w-full text-left">
-            <Alert tone="info">{t.rehire((rehire ?? fromPage)!.name)}</Alert>
+            <Alert tone="info">{t.rehire(direct.name)}</Alert>
           </div>
         )}
         {errors.map((message) => (
@@ -687,11 +689,13 @@ export function NeedForm({
               )}
             </div>
 
-            <TradeChips
-              trades={trades}
-              selected={tradeHint}
-              onToggle={(code) => setTradeHint((current) => (current === code ? null : code))}
-            />
+            {!direct && (
+              <TradeChips
+                trades={trades}
+                selected={tradeHint}
+                onToggle={(code) => setTradeHint((current) => (current === code ? null : code))}
+              />
+            )}
 
             <Button
               type="submit"
@@ -700,8 +704,12 @@ export function NeedForm({
               disabled={!text.trim() || phase !== "idle"}
               className="mt-2"
             >
-              {t.submit}
-              <Search aria-hidden="true" className="size-4" />
+              {direct ? t.submitDirect(direct.name) : t.submit}
+              {direct ? (
+                <ArrowRight aria-hidden="true" className="size-4" />
+              ) : (
+                <Search aria-hidden="true" className="size-4" />
+              )}
             </Button>
             <p className="max-w-xl text-center text-xs text-muted-foreground">{t.privacy}</p>
           </>

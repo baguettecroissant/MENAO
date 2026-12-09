@@ -106,6 +106,7 @@ export function CriteriaReview({
   suggestedLots,
   lotTrades,
   today,
+  directName = null,
 }: {
   projectId: string;
   description: string;
@@ -123,6 +124,8 @@ export function CriteriaReview({
   /** Autres métiers choisis par le particulier. */
   lotTrades: string[];
   today: string;
+  /** Demande directe (ADR 0198, P2-57) : le bouton mène à l'envoi, pas à une liste d'artisans. */
+  directName?: string | null;
 }) {
   const router = useRouter();
   const delayLabel = useId();
@@ -338,7 +341,7 @@ export function CriteriaReview({
       onClick={search}
       disabled={!ready || editing !== null || pending}
     >
-      {t.submit}
+      {directName ? t.submitDirect(directName) : t.submit}
       <Search aria-hidden="true" className="size-4" />
     </Button>
   );

@@ -1,4 +1,4 @@
-import { revenueTicks, type DashboardActivity } from "@menao/core";
+import { revenueTicks, type DashboardActivity, shortTitle } from "@menao/core";
 import { CalendarX2, ChevronRight, Share2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -438,7 +438,7 @@ export function InProgressCard({
                 <Row href={chantierHref(c.chantierId)}>
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="truncate font-semibold">{c.title}</span>
+                      <span className="truncate font-semibold">{shortTitle(c.title)}</span>
                       <span className="rounded-chip bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary-strong">
                         {fr.pro.chantiers.status[c.status]}
                       </span>

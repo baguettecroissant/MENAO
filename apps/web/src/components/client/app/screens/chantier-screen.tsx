@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  shortTitle,
   CLIENT_CANCELLABLE_STATUSES,
   clientChantierAction,
   clientChantierGauge,
@@ -194,7 +195,7 @@ export function ChantierScreen({ params }: ScreenProps) {
             {tag}
           </>
         }
-        title={keepHyphens(c.title)}
+        title={keepHyphens(shortTitle(c.title))}
         meta={addressOf(c) ?? undefined}
       />
       {step !== null && (

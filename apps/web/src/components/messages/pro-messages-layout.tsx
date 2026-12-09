@@ -50,10 +50,12 @@ export function ProMessagesLayout({
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-[0.9375rem] text-label sm:text-base">{subtitle}</p>
         </div>
+        {/* Cadre « clip » et colonnes « min-w-0 » (P2-11) : le défilement vers le dernier message
+            ne décale plus le cadre vers la gauche (overflow-hidden se laisse défiler par le script). */}
         {empty ?? (
-          <div className="lg:grid lg:h-[calc(100dvh-14rem)] lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card">
+          <div className="lg:grid lg:h-[calc(100dvh-14rem)] lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-clip lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card">
             <div
-              className={`flex min-h-0 flex-col lg:border-r lg:border-border ${open ? "max-lg:hidden" : ""}`}
+              className={`flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border ${open ? "max-lg:hidden" : ""}`}
             >
               <ConversationBrowser
                 rows={rows}
@@ -109,7 +111,10 @@ export function ProConversationPane({
   backHref?: string;
 }) {
   return (
-    <section aria-labelledby="conversation-title" className="flex min-h-0 flex-1 flex-col">
+    <section
+      aria-labelledby="conversation-title"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip"
+    >
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
         <Link
           href={backHref as Route}

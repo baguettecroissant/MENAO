@@ -1,4 +1,4 @@
-import { REFERRAL_TEXTS } from "@menao/core";
+import { REFERRAL_TEXTS, REVIEW_COMMENT_LIMITS, aLieu, deLieu, deMot, queMot } from "@menao/core";
 
 /** Courrier d'inscription ou de connexion classé en indésirable (retour terrain du 24/11/2026). */
 const SPAM_HINT =
@@ -205,7 +205,7 @@ export const fr = {
       noBase: "Indiquez l'adresse d'où vous partez.",
       radius: "Jusqu'à quelle distance ?",
       km: (km: number) => `${km} km`,
-      summary: (km: number, place: string) => `Jusqu'à ${km} km autour de ${place}.`,
+      summary: (km: number, place: string) => `Jusqu'à ${km} km autour ${deLieu(place)}.`,
       communesLater: "Vous préférez une liste de communes ? Vous pourrez la choisir plus tard.",
       mode: "Comment définir votre zone ?",
       modeRayon: "Un rayon",
@@ -257,7 +257,7 @@ export const fr = {
       title: "Votre profil est créé",
       lead: "Voici l'aperçu de votre fiche. Les clients la verront dès que votre entreprise sera vérifiée.",
       toVerify: "Vérification à faire",
-      zone: (place: string, km: number) => `${km} km autour de ${place}`,
+      zone: (place: string, km: number) => `${km} km autour ${deLieu(place)}`,
       nextTitle: "Dernière étape : faites vérifier votre entreprise",
       duration: "Environ 10 minutes, en photo depuis votre téléphone",
       cta: "Commencer",
@@ -1299,7 +1299,7 @@ export const fr = {
     },
     // Carte jaune de la chose à faire, en tête de l'accueil.
     todo: {
-      signer_devis: (artisan: string) => `Devis de ${artisan} à signer`,
+      signer_devis: (artisan: string) => `Devis ${deMot(artisan)} à signer`,
       payer_acompte: (artisan: string) => `Acompte à régler à ${artisan}`,
       payer_demarrage: (artisan: string) => `Paiement du démarrage pour ${artisan}`,
       valider_reception: () => "Travaux terminés : à réceptionner",
@@ -1492,6 +1492,8 @@ export const fr = {
       "Votre description est analysée par une intelligence artificielle pour pré-remplir votre recherche. Ne saisissez ni nom, ni téléphone, ni e-mail : ils sont de toute façon retirés avant l'analyse.",
     tradeLabel: "Vous savez déjà quel artisan il vous faut ?",
     submit: "Trouver mon artisan du BTP idéal",
+    // Demande directe (ADR 0198, P2-57) : l'artisan est déjà choisi.
+    submitDirect: (name: string) => `Continuer ma demande pour ${name}`,
     analyzing: "Analyse de votre projet en cours",
     uploadingPhotos: "Envoi de vos photos…",
     // Urgence (F-128, F-130, ADR 0279) : bouton de la saisie, repérage dans la description.
@@ -1698,7 +1700,7 @@ export const fr = {
     direct: {
       title: (name: string) => `Votre demande pour ${name}`,
       lead: (name: string) =>
-        `Votre demande ne sera envoyée qu'à ${name}. S'il ne peut pas intervenir, nous vous proposerons d'autres artisans vérifiés.`,
+        `Votre demande ne sera envoyée qu'à ${name}. En cas d'empêchement, nous vous proposerons d'autres artisans vérifiés.`,
       sentLead: (name: string) =>
         `Si ${name} ne peut pas intervenir, nous vous proposerons d'autres artisans vérifiés.`,
       submit: (name: string) => `Envoyer ma demande à ${name}`,
@@ -1754,12 +1756,12 @@ export const fr = {
       badge: "Un peu hors de sa zone",
     },
     project: "Votre projet",
-    projectSummary: (trade: string, city: string) => `${trade} à ${city}`,
+    projectSummary: (trade: string, city: string) => `${trade} ${aLieu(city)}`,
     edit: "Modifier",
     experience: (years: number) =>
       years <= 1 ? `${years} an d'expérience` : `${years} ans d'expérience`,
     zoneRadius: (km: number, city: string | null) =>
-      city ? `${km} km autour de ${city}` : `Rayon de ${km} km`,
+      city ? `${km} km autour ${deLieu(city)}` : `Rayon ${deMot(km)} km`,
     zoneCommunes: (communes: string[]) =>
       communes.length > 3
         ? `${communes.slice(0, 3).join(", ")} et ${communes.length - 3} autre${communes.length > 4 ? "s" : ""}`
@@ -1840,7 +1842,7 @@ export const fr = {
     verified: "Avis vérifié",
     seeMore: "Voir plus",
     seeLess: "Voir moins",
-    about: (name: string) => `À propos de ${name}`,
+    about: (name: string) => `À propos ${deMot(name)}`,
     expertise: "Expertises",
     guarantees: "Garanties & assurances",
     verifiedBadge: "Assuré et vérifié",
@@ -1886,6 +1888,7 @@ export const fr = {
       communication: "Communication",
       value_for_money: "Rapport qualité/prix",
     },
+    scoreCleanliness: "Propreté du chantier",
     scoreGlobal: "Note globale",
     scoreBasis: (n: number) =>
       n <= 1 ? "Calculé sur 1 avis vérifié" : `Calculé sur ${n} avis vérifiés`,
@@ -1893,7 +1896,7 @@ export const fr = {
     reviews: "Derniers avis clients",
     reviewsEmpty: "Pas encore d'avis vérifié.",
     receivedOn: (date: string) => `Chantier réceptionné le ${date}`,
-    replyFrom: (name: string) => `Réponse de ${name}`,
+    replyFrom: (name: string) => `Réponse ${deMot(name)}`,
     notFound: "Cet artisan n'est plus disponible.",
     percent: (value: number) => `${value}\u00a0%`,
     stars: (score: number, stars: number) => `Note : ${score}\u00a0% (${stars} sur 5)`,
@@ -1907,7 +1910,7 @@ export const fr = {
     personalTitle: "Informations personnelles",
     personalIntro:
       "MENAO a besoin d'en savoir un peu plus sur vous avant de vous mettre en relation avec un artisan.",
-    phoneHint: "Recommandé pour être rappelé rapidement par l'artisan.",
+    phoneHint: "Recommandé pour que l'artisan puisse vous rappeler rapidement.",
     lastName: "Nom",
     lastNameHint: "Il figure sur les devis des artisans.",
     spaceTitle: "Créer mon espace client MENAO",
@@ -1942,7 +1945,8 @@ export const fr = {
     to: "Jusqu'à",
     timePlaceholder: "09:00",
     submit: (n: number) => (n <= 1 ? "Envoyer ma demande" : `Envoyer ma demande aux ${n} artisans`),
-    deadline: "Chaque artisan a 72 heures pour vous répondre.",
+    deadline: (many: boolean) =>
+      many ? "Chaque artisan a 72 heures pour vous répondre." : "Réponse attendue sous 72 heures.",
     transferError:
       "Nous n'avons pas pu rattacher votre projet à votre compte. Recommencez votre recherche depuis l'accueil.",
     notParticulier: "Connectez-vous avec un compte particulier pour envoyer une demande.",
@@ -1955,10 +1959,13 @@ export const fr = {
         ? `${names} ont bien reçu votre demande. Chaque artisan a 72 heures pour l'accepter.`
         : `${names} a bien reçu votre demande et a 72 heures pour l'accepter.`,
     reminder: "Rappel",
-    callbackAsap: "Vous avez demandé à être rappelé dès que possible.",
+    callbackAsap: "Vous avez demandé un rappel dès que possible.",
     callbackRange: (from: string, to: string) =>
       `Vous avez indiqué être joignable par téléphone entre ${from} et ${to}.`,
-    next: "Vous recevrez les coordonnées de chaque artisan dès qu'il accepte votre demande.",
+    next: (many: boolean) =>
+      many
+        ? "Vous recevrez les coordonnées de chaque artisan dès son acceptation."
+        : "Vous recevrez ses coordonnées dès son acceptation.",
     follow: "Suivre ma demande",
     home: "Revenir à l'accueil",
     // Chantier à plusieurs métiers (ADR 0168) : les métiers qui restent à contacter.
@@ -2060,7 +2067,7 @@ export const fr = {
       open: "Annuler le chantier",
       title: "Annuler ce chantier ?",
       intro: (artisan: string) =>
-        `Le rendez-vous avec ${artisan} sera annulé et il en sera prévenu. Cette annulation est définitive.`,
+        `Le rendez-vous avec ${artisan} sera annulé et nous l'en prévenons. Cette annulation est définitive.`,
       submit: "Annuler le chantier",
     },
   },
@@ -2105,11 +2112,11 @@ export const fr = {
     journal: {
       title: "Suivi du chantier",
       clientWaiting: (artisan: string) =>
-        `Le suivi de chantier débutera dès que ${artisan} commencera les travaux.`,
+        `Le suivi de chantier débutera dès ${queMot(artisan)} commencera les travaux.`,
       clientEmpty: (artisan: string) =>
         `Les photos et messages du chantier laissés par ${artisan} seront affichés ici.`,
       artisanIntro: (client: string) =>
-        `Ajoutez des photos et des messages pour que ${client} puisse suivre son chantier.`,
+        `Ajoutez des photos et des messages pour ${queMot(client)} puisse suivre son chantier.`,
       artisanLocked:
         "Vous pourrez ajouter des photos et des messages sur ce chantier une fois celui-ci en cours.",
       photosTitle: "Photos du chantier",
@@ -2181,7 +2188,7 @@ export const fr = {
       confirmLift: "Confirmer la levée des réserves",
       perfectTitle: "Le chantier est-il parfait ?",
       perfectText: (balance: string) =>
-        `En confirmant la levée des réserves, vous validez la fin définitive de vos travaux. Le solde de ${balance} vous sera ensuite demandé.`,
+        `En confirmant la levée des réserves, vous validez la fin définitive de vos travaux. Le solde ${deMot(balance)} vous sera ensuite demandé.`,
       cancel: "Retour",
       balanceProcessing:
         "Paiement reçu : sa confirmation est en cours. Il apparaîtra ici dans quelques instants.",
@@ -2260,8 +2267,12 @@ export const fr = {
       "Votre retour est essentiel pour nous aider à proposer les meilleurs artisans à la communauté.",
     commentLabel: "Votre commentaire",
     commentPlaceholder: (artisan: string) =>
-      `Qu'avez-vous particulièrement apprécié ? Le soin de ${artisan}, ses conseils techniques, sa ponctualité ? Dites-nous tout…`,
-    commentCount: (n: number) => `${n}/50 caractères minimum`,
+      `Qu'avez-vous particulièrement apprécié ? Le soin ${deMot(artisan)}, ses conseils techniques, sa ponctualité ? Dites-nous tout…`,
+    // Minimum atteint (point 107) : le compteur ne parle plus du minimum.
+    commentCount: (n: number) =>
+      n < REVIEW_COMMENT_LIMITS.min
+        ? `${n}/${REVIEW_COMMENT_LIMITS.min} caractères minimum`
+        : `${n.toLocaleString("fr-FR")} caractères`,
     submit: "Publier mon avis",
     visibility: (artisan: string) =>
       `Votre avis sera visible par la communauté MENAO et aidera ${artisan} à améliorer ses services.`,
@@ -2269,7 +2280,7 @@ export const fr = {
     thanksText:
       "MENAO vous remercie : votre retour aide la communauté à maintenir le meilleur niveau de qualité.",
     back: "Retour au chantier",
-    seeProfile: (artisan: string) => `Voir la fiche de ${artisan}`,
+    seeProfile: (artisan: string) => `Voir la fiche ${deMot(artisan)}`,
   },
   /** Garanties légales après la réception (ADR 0041) : mêmes textes que le site. */
   warranties: {
@@ -2361,14 +2372,14 @@ export const fr = {
     },
     conformTitle: "Tout est conforme ?",
     conformText: (artisan: string) =>
-      `En validant la réception, vous confirmez que les travaux de ${artisan} sont terminés et ne présentent aucune malfaçon visible.`,
+      `En validant la réception, vous confirmez que les travaux ${deMot(artisan)} sont terminés et ne présentent aucune malfaçon visible.`,
     important: "Information importante :",
     conformNext: (balance: string) =>
-      `vous allez signer le procès-verbal de réception. Le solde de ${balance} vous sera demandé ensuite.`,
+      `vous allez signer le procès-verbal de réception. Le solde ${deMot(balance)} vous sera demandé ensuite.`,
     reservesTitle: "Ajouter des réserves",
     reservesQuestion: "Un détail vous semble incomplet ou une finition nécessite une retouche ?",
     reservesHelp: (artisan: string) =>
-      `Décrivez ici les points que ${artisan} doit corriger pour finaliser votre projet. Ces réserves seront inscrites sur votre PV de réception et ${artisan} en sera immédiatement informé.`,
+      `Décrivez ici les points ${queMot(artisan)} doit corriger pour finaliser votre projet. Ces réserves seront inscrites sur votre PV de réception et ${artisan} en sera immédiatement informé.`,
     reservesLabel: "Vos réserves",
     // Photos des réserves (F-268) : jointes au chantier, visibles de l'artisan.
     reservePhotos: "Ajouter des photos des réserves",
@@ -2441,7 +2452,7 @@ export const fr = {
   },
   /** Devis reçu (F-21), signature (F-13) et acompte (F-31) : mêmes textes que le site. */
   quote: {
-    title: (artisan: string) => `Devis de ${artisan}`,
+    title: (artisan: string) => `Devis ${deMot(artisan)}`,
     titleFallback: "Votre devis",
     statuses: {
       brouillon: "Brouillon",
@@ -2469,9 +2480,9 @@ export const fr = {
     signedNotice: (date: string) => `Vous avez signé ce devis le ${date}.`,
     depositAdviceLabel: "Conseil MENAO :",
     depositAdvice: (percent: number) =>
-      `L'acompte demandé est de ${percent} %. Nous vous conseillons de ne pas verser plus de 30 % du montant avant le début des travaux. N'hésitez pas à en parler avec l'artisan.`,
+      `L'acompte demandé est ${deMot(percent)} %. Nous vous conseillons de ne pas verser plus de 30 % du montant avant le début des travaux. N'hésitez pas à en parler avec l'artisan.`,
     payDeposit: (amount: string) => `Payer l'acompte (${amount})`,
-    depositPaid: (amount: string, date: string) => `Acompte de ${amount} payé le ${date}.`,
+    depositPaid: (amount: string, date: string) => `Acompte ${deMot(amount)} payé le ${date}.`,
     depositInvoice: (numero: string) => `Télécharger la facture d'acompte ${numero}`,
     depositInProgress:
       "Votre paiement de l'acompte est en cours de confirmation par Stripe (virement ou prélèvement en attente).",
@@ -2504,9 +2515,9 @@ export const fr = {
       },
       // Échéancier accepté, tranche par tranche (F-146), comme sur le site.
       scheduleParts: {
-        signature: (amount: string) => `acompte de ${amount} à la signature`,
+        signature: (amount: string) => `acompte ${deMot(amount)} à la signature`,
         demarrage: (amount: string) => `${amount} au démarrage des travaux`,
-        reception: (amount: string) => `solde de ${amount} à la réception des travaux`,
+        reception: (amount: string) => `solde ${deMot(amount)} à la réception des travaux`,
         noDeposit: "sans acompte",
       },
       links: {
@@ -2940,7 +2951,7 @@ export const fr = {
     answerWithin: "Répondez sous",
     countdownValue: (h: number, m: number) => (h >= 1 ? `${h} h` : `${m} min`),
     countdownLabel: (h: number, m: number) => `Répondez sous ${h} h ${String(m).padStart(2, "0")}`,
-    expiryNote: (hours: number) => `Au-delà de ${hours} h, la demande expire.`,
+    expiryNote: (hours: number) => `Au-delà ${deMot(hours)} h, la demande expire.`,
     briefTag: "Résumé MENAO",
     clientWords: "Ce que dit le client",
     messageForYou: "Son message pour vous",
@@ -3127,7 +3138,7 @@ export const fr = {
       lineMargin: (rate: string) => `Marge ${rate}`,
       threshold: (rate: string) => `Votre seuil : ${rate}.`,
       below: (rate: string, threshold: string) =>
-        `Ce devis vous laisse ${rate} de marge, sous votre seuil de ${threshold}. L'envoi reste possible : vous décidez.`,
+        `Ce devis vous laisse ${rate} de marge, sous votre seuil ${deMot(threshold)}. L'envoi reste possible : vous décidez.`,
     },
     title: "Envoyer un devis",
     create: "Créer un devis",
@@ -3406,11 +3417,11 @@ export const fr = {
     signalLift: "Signaler la levée des réserves",
     liftTitle: "Les réserves sont-elles levées ?",
     liftText: (client: string) =>
-      `${client} sera invité à vérifier les reprises, puis à confirmer la levée des réserves. Pensez à ajouter des photos des reprises dans le suivi du chantier.`,
+      `Nous invitons ${client} à vérifier les reprises, puis à confirmer la levée des réserves. Pensez à ajouter des photos des reprises dans le suivi du chantier.`,
     liftMessage: "Message pour votre client (facultatif)",
     liftSubmit: "Signaler la levée",
     liftSignaled: (client: string, date: string) =>
-      `Levée signalée le ${date} : en attente de la confirmation de ${client}.`,
+      `Levée signalée le ${date} : en attente de la confirmation ${deMot(client)}.`,
     // Levée déjà signalée (F-268, P2-47) : plus de grand bouton, une relance par message.
     liftRemind: (client: string) => `Relancer ${client}`,
     // Photos de la réception (F-268).
@@ -3424,10 +3435,10 @@ export const fr = {
     worksText: "Le dernier jour de travaux, déclarez le chantier terminé.",
     finishEarly: "Travaux finis plus tôt ? Déclarer le chantier terminé",
     closed: (date: string, amount: string) =>
-      `Chantier clôturé le ${date} : solde de ${amount} reçu, facture de solde émise.`,
+      `Chantier clôturé le ${date} : solde ${deMot(amount)} reçu, facture de solde émise.`,
     reviewPending: (client: string) =>
       `${client} a été invité à donner son avis sur votre intervention. Il sera publié sur votre fiche MENAO.`,
-    reviewTitle: (client: string) => `Avis de ${client}`,
+    reviewTitle: (client: string) => `Avis ${deMot(client)}`,
     reviewHidden: (reason: string) => `Avis masqué par l'équipe MENAO : ${reason}`,
     replyLabel: "Votre réponse publique",
     replyHint: "Une seule réponse possible, visible sur votre fiche MENAO sous l'avis.",
@@ -3490,12 +3501,12 @@ export const fr = {
     notes: { add: "Ajouter", edit: "Modifier" },
     next: {
       startTitle: "Confirmez la date de démarrage",
-      startText: (client: string) => `${client} sera prévenu dès votre confirmation.`,
+      startText: (client: string) => `Nous prévenons ${client} dès votre confirmation.`,
       finishTitle: "Travaux finis ? Déclarez le chantier terminé.",
       finishText: (client: string, balance: string | null) =>
         balance
-          ? `${client} sera invité à réceptionner les travaux, puis à payer le solde de ${balance}.`
-          : `${client} sera invité à réceptionner les travaux.`,
+          ? `Nous invitons ${client} à réceptionner les travaux, puis à payer le solde ${deMot(balance)}.`
+          : `Nous invitons ${client} à réceptionner les travaux.`,
       receptionTitle: "En attente de la réception",
       receivedTitle: "Réception validée",
       closedTitle: "Chantier terminé",
@@ -3504,7 +3515,7 @@ export const fr = {
       quoteTitle: "Préparez votre devis",
       revisionText: "Modifiez le devis, puis renvoyez-le au client.",
       sentTitle: "Devis envoyé",
-      sentText: (client: string) => `En attente de la réponse de ${client}.`,
+      sentText: (client: string) => `En attente de la réponse ${deMot(client)}.`,
       signedTitle: "Devis signé",
       signedText: (client: string) => `En attente du paiement de l'acompte par ${client}.`,
     },
@@ -3668,7 +3679,7 @@ export const fr = {
     inProgress: "En cours d'acquisition",
     earnedOn: (date: string) => `Obtenu le ${date}`,
     progression: "Progression",
-    remaining: (n: number) => `Plus que ${n} pour obtenir ce badge\u00a0!`,
+    remaining: (n: number) => `Plus ${queMot(n)} pour obtenir ce badge\u00a0!`,
     continue: "Continuer mes quêtes",
     close: "Fermer",
     error: "Votre niveau n'a pas pu être chargé. Réessayez dans un instant.",
@@ -3845,10 +3856,10 @@ export const fr = {
     off: "Envoi automatique désactivé : vous pouvez toujours envoyer à la main.",
     sendTitle: "Envoyer maintenant",
     sendLead: (period: string, email: string) =>
-      `Envoie tout de suite l'export de ${period} à ${email}.`,
+      `Envoie tout de suite l'export ${deMot(period)} à ${email}.`,
     saveFirst: "Enregistrez l'e-mail de votre comptable pour pouvoir lui envoyer un export.",
     send: (period: string) => `Envoyer ${period}`,
-    sent: (period: string) => `Export de ${period} envoyé à votre comptable.`,
+    sent: (period: string) => `Export ${deMot(period)} envoyé à votre comptable.`,
     sendErrors: {
       echec: "L'envoi n'a pas abouti. Réessayez dans un instant.",
       no_settings: "Enregistrez d'abord l'e-mail de votre comptable.",
@@ -3937,7 +3948,7 @@ export const fr = {
       matchedReference: (ref: string) => `Réf. ${ref}`,
       matchedDesignation: "même désignation",
       noPrice: "à renseigner",
-      select: (name: string) => `Mettre à jour le prix de ${name}`,
+      select: (name: string) => `Mettre à jour le prix ${deMot(name)}`,
       jump: "Plus de 30 % : décochée, à vérifier.",
       freshTitle: (n: number) => `${n} article${n > 1 ? "s" : ""} pas encore dans vos fournitures`,
       add: (name: string) => `Ajouter ${name} à mes fournitures`,
@@ -3977,8 +3988,8 @@ export const fr = {
             : shown.join(" et ");
         if (total === 1) {
           return trend === "baisse"
-            ? `Le prix de ${list} a baissé par rapport à vos fournitures.`
-            : `Le prix de ${list} a augmenté par rapport à vos fournitures.`;
+            ? `Le prix ${deMot(list)} a baissé par rapport à vos fournitures.`
+            : `Le prix ${deMot(list)} a augmenté par rapport à vos fournitures.`;
         }
         return trend === "hausse"
           ? `${list} sont plus chers que dans vos fournitures.`
@@ -4019,7 +4030,7 @@ export const fr = {
       apply: "Appliquer la hausse",
       failed: "La hausse n'a pas pu être appliquée. Réessayez.",
       done: (rate: string, works: number, supplies: number, until: string) =>
-        `Hausse de ${rate.replace("+ ", "")} appliquée : ${[
+        `Hausse ${deMot(rate.replace("+ ", ""))} appliquée : ${[
           works > 0 ? `${works} ouvrage${works > 1 ? "s" : ""}` : null,
           supplies > 0 ? `${supplies} prix d'achat` : null,
         ]
@@ -4055,7 +4066,7 @@ export const fr = {
     open: (title: string) => `Ouvrir la dépense ${title}`,
     /** Chiffres clés et actions de l'onglet (refonte « Nette », lot 2). */
     figures: {
-      month: (month: string) => (month ? `Dépenses de ${month}` : "Dépenses du mois"),
+      month: (month: string) => (month ? `Dépenses ${deMot(month)}` : "Dépenses du mois"),
       monthHint: (n: number, tva: string) =>
         `${n <= 1 ? `${n} dépense` : `${n} dépenses`} · dont ${tva} de TVA`,
       toPay: "Reste à payer",
@@ -4401,13 +4412,13 @@ export const fr = {
     later: "Plus tard cette semaine",
     seeDay: (day: string) => `Voir le ${day}`,
     free: (ranges: readonly { from: string; to: string }[]) => {
-      const parts = ranges.map((r) => `de ${r.from} à ${r.to}`);
+      const parts = ranges.map((r) => `${deMot(r.from)} à ${r.to}`);
       const last = parts.pop();
       return `Libre ${parts.length > 0 ? `${parts.join(", ")} et ${last}` : last}`;
     },
     freeBlock: "Bloquer",
     freeBlockLabel: (day: string, from: string, to: string) =>
-      `Bloquer un créneau le ${day} de ${from} à ${to}`,
+      `Bloquer un créneau le ${day} ${deMot(from)} à ${to}`,
     secretary: "Prise par Manon",
     previousWeek: "Semaine précédente",
     nextWeek: "Semaine suivante",
@@ -4788,7 +4799,7 @@ export const fr = {
     against: {
       depasse: (month: string, amount: string) =>
         `${month.charAt(0).toUpperCase()}${month.slice(1)} entier déjà dépassé (${amount})`,
-      en_cours: (percent: number, month: string) => `${percent} % de ${month} entier`,
+      en_cours: (percent: number, month: string) => `${percent} % ${deMot(month)} entier`,
     },
     upcoming: "À venir sur les devis signés",
     toCollect: "À réclamer",
@@ -4815,7 +4826,7 @@ export const fr = {
     toNext: (points: number, level: number) => `Encore ${points} points pour le niveau ${level}`,
     reward: (level: number, reward: string) => `Au niveau ${level} : ${reward}`,
     maxLevel: "Dernier niveau atteint",
-    review: (name: string) => `Nouvel avis de ${name}`,
+    review: (name: string) => `Nouvel avis ${deMot(name)}`,
     reviewScore: (score: number) => `Note ${score} sur 100`,
     respond: "Répondre",
     push: "Recevoir les demandes urgentes même appli fermée",
@@ -4861,7 +4872,7 @@ export const fr = {
     collectedIn: (month: string) => `Encaissé en ${month}`,
     against: (kind: "depasse" | "en_cours", percent: number, month: string) =>
       kind === "en_cours"
-        ? `${percent} % de ${month} entier`
+        ? `${percent} % ${deMot(month)} entier`
         : percent > 100
           ? `+${percent - 100} % sur ${month} entier`
           : `${month.charAt(0).toUpperCase()}${month.slice(1)} entier égalé`,
@@ -4875,7 +4886,7 @@ export const fr = {
     pending: "En attente de signature",
     pendingHint: (n: number) =>
       n === 0 ? "Aucun devis en attente" : n === 1 ? "1 devis envoyé" : `${n} devis envoyés`,
-    expensesOf: (month: string) => `Dépenses de ${month}`,
+    expensesOf: (month: string) => `Dépenses ${deMot(month)}`,
     expensesHint: (n: number) =>
       n === 0 ? "Aucune pièce ce mois-ci · HT" : `${n} pièce${n > 1 ? "s" : ""} · HT`,
     margin: "Marge du mois",
@@ -4896,7 +4907,7 @@ export const fr = {
       title: "Paiement reçu",
       amount: (amount: string) => `+${amount}`,
       text: (client: string, what: string, chantier: string) =>
-        `${client} a réglé ${what} de ${chantier}.`,
+        `${client} a réglé ${what} ${deMot(chantier)}.`,
       what: { acompte_paye: "l'acompte", demarrage_paye: "le démarrage", solde_paye: "le solde" },
       someone: "Votre client",
       invoice: "Facture",
@@ -4988,7 +4999,7 @@ export const fr = {
     revision: "Le client demande une modification :",
     refused: (reason: string) => `Le client a refusé le devis : ${reason}.`,
     signed: (date: string) => `Le client a signé le devis le ${date}.`,
-    depositPaid: (amount: string, date: string) => `Acompte de ${amount} payé le ${date}.`,
+    depositPaid: (amount: string, date: string) => `Acompte ${deMot(amount)} payé le ${date}.`,
     depositInvoice: (numero: string) => `Télécharger la facture d'acompte ${numero}`,
     depositInProgress: "Paiement de l'acompte en cours (virement ou prélèvement en attente).",
     depositWaiting: "En attente du paiement de l'acompte par le client.",
@@ -5697,10 +5708,10 @@ export const fr = {
       added: (n: number) => `Tout Base, plus ${n} fonctions`,
       included: (n: number) => `${n} fonctions comprises`,
     },
-    highlightsTitle: (name: string) => `Ce que ${name} fait pour vous`,
+    highlightsTitle: (name: string) => `Ce ${queMot(name)} fait pour vous`,
     highlightsLabel: "Ce que votre formule fait pour vous",
     swipe: "Glissez",
-    detailTitle: (name: string) => `Le détail de ${name}`,
+    detailTitle: (name: string) => `Le détail ${deMot(name)}`,
     count: (n: number) => (n > 1 ? `${n} fonctions` : `${n} fonction`),
     plus: "EN PLUS",
     plusLabel: "en plus de Base",

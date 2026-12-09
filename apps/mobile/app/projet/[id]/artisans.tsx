@@ -139,7 +139,8 @@ export default function ProjetArtisans() {
   const lotChoices = results.lots
     .map((lot) => ({ projectId: lot.id, artisanIds: lotSelected[lot.id] ?? [] }))
     .filter((lot) => lot.artisanIds.length > 0);
-  const total = selected.length + lotChoices.reduce((n, lot) => n + lot.artisanIds.length, 0);
+  // Même artisan pour deux métiers (P2-7) : une seule personne dans le bouton.
+  const total = new Set([...selected, ...lotChoices.flatMap((lot) => lot.artisanIds)]).size;
   const severalTrades = results.lots.some(
     (lot) => (lot.artisans.length > 0 || lot.recommended.length > 0) && lot.slots > 0,
   );

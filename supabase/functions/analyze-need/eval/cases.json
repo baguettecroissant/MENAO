@@ -370,5 +370,29 @@
     "attendus": ["electricien"],
     "acceptes": [],
     "urgence": true
+  },
+  {
+    "id": "clim-pas-urgent",
+    "description": "Installer une climatisation réversible dans la chambre de 12 m². Pas urgent, plutôt en janvier.",
+    "metier": ["climaticien"],
+    "attendus": ["climaticien"],
+    "acceptes": ["electricien"],
+    "urgence": false
+  },
+  {
+    "id": "peinture-rien-urgent",
+    "description": "Rien d'urgent : je voudrais repeindre le salon et le couloir, environ 40 m² de murs.",
+    "metier": ["peintre"],
+    "attendus": ["peintre"],
+    "acceptes": [],
+    "urgence": false
+  },
+  {
+    "id": "parquet-sans-urgence",
+    "description": "Sans urgence, poser un parquet flottant dans deux chambres à Antibes.",
+    "metier": ["menuisier", "carreleur"],
+    "attendus": [],
+    "acceptes": [],
+    "urgence": false
   }
 ]

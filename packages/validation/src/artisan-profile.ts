@@ -82,6 +82,8 @@ const profileSchema = z.object({
       communication: z.number(),
       value_for_money: z.number(),
       global: z.number(),
+      // Propreté du chantier (point 109) : hors note globale (ADR 0091), null sans avis qui la note.
+      cleanliness: z.number().nullable().optional(),
     })
     .nullable()
     .catch(null),

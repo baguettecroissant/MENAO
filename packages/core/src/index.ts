@@ -108,6 +108,8 @@ export * from "./registry";
 export * from "./presentation-draft";
 export * from "./text-highlight";
 export * from "./urgency";
+export * from "./french";
+export * from "./short-title";
 export * from "./voice-assistant";
 export * from "./ai-agents";
 export * from "./artisan-assistant";

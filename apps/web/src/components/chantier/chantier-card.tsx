@@ -1,4 +1,5 @@
 import {
+  shortTitle,
   chantierStepIndex,
   clientChantierAction,
   isChantierFinished,
@@ -76,7 +77,7 @@ export function ChantierCard({
             href={hrefOf(c)}
             className="rounded-sm hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            {keepHyphens(c.title)}
+            {keepHyphens(shortTitle(c.title))}
           </Link>
         </h3>
         {addressOf(c) && (
@@ -150,7 +151,7 @@ export function FinishedChantierCard({
             href={hrefOf(c)}
             className="rounded-sm hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            {keepHyphens(c.title)}
+            {keepHyphens(shortTitle(c.title))}
           </Link>
         </h3>
         {addressOf(c) && (

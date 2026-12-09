@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  shortTitle,
   clientHomeFigures,
   isChantierFinished,
   logementProgress,
@@ -64,8 +65,9 @@ import { SlotProposals } from "@/components/project/slot-proposals";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { chantierTag } from "@/lib/chantier/view";
-import { clientQuery } from "@/lib/client/queries";
+import { clientKey, clientQuery } from "@/lib/client/queries";
 import type { HomeView } from "@/lib/client/views";
+import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import {
   formatDayInline,
   formatDayMonth,
@@ -99,6 +101,8 @@ const HERO_TRADES: readonly [code: string, emoji: string][] = [
   ["menuisier", "🚪"],
 ];
 
+const LIVE_HOME: readonly LiveTable[] = [{ table: "notifications" }, { table: "requests" }];
+
 /**
  * Accueil du particulier (F-12, lot 96 « espace vivant », ADR 0435), affiché par le navigateur
  * (ADR 0417). Nouveau particulier : bandeau « Bonjour » et saisie directe, étapes, idées du mois,
@@ -107,6 +111,9 @@ const HERO_TRADES: readonly [code: string, emoji: string][] = [
  */
 export function HomeScreen() {
   const { data } = useQuery(clientQuery("accueil"));
+  // En direct (P2-9) : créneaux proposés, réponses et devis arrivent sans recharger la page. Les
+  // notifications du client suivent chaque action de l'artisan ; les règles d'accès filtrent.
+  useLiveRefresh("accueil-client", "particulier", LIVE_HOME, clientKey("accueil"));
   const [now] = useState(() => new Date());
   if (!data) return <PageLoading />;
   const isNew = data.chantiers.length === 0 && data.requests.length === 0;
@@ -467,6 +474,8 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
   );
   const [query, setQuery] = useState("");
   const { chantiers, requests, todos } = data;
+  // Créneaux proposés par un artisan : une action du client, comptée avec « À faire ».
+  const waiting = todos.length + data.proposals.length;
   const active = chantiers.filter((c) => !isChantierFinished(c.status as ChantierStatus));
   const finished = chantiers.filter((c) => isChantierFinished(c.status as ChantierStatus));
   const pending = requests.filter((r) => !r.chantier_id);
@@ -534,12 +543,15 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
               {t.hello(data.firstName)}
             </h1>
             <p className="text-[0.9375rem] text-white/90 sm:text-base">
-              {todos.length > 0 ? t.todoCount(todos.length) : t.upToDate}
+              {waiting > 0 ? t.todoCount(waiting) : t.upToDate}
             </p>
           </div>
           <LightMark mood={data.heroMood} className="-my-6 -mr-4 w-28 sm:-my-8 sm:-mr-2 sm:w-40" />
         </div>
       </section>
+
+      {/* Rendez-vous à choisir (point 16) : une action qui attend le client, en tête comme « À faire ». */}
+      {data.proposals.length > 0 && <SlotProposals proposals={data.proposals} />}
 
       {todos.length > 0 ? (
         <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-5">
@@ -573,8 +585,6 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
       ) : (
         figureTiles
       )}
-
-      {data.proposals.length > 0 && <SlotProposals proposals={data.proposals} />}
 
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div
@@ -840,7 +850,7 @@ function ChantierTile({
           />
         </span>
         <h3 className="absolute right-4 bottom-3 left-4 font-display text-xl leading-tight font-bold tracking-tight text-white drop-shadow-sm sm:text-[1.375rem]">
-          {keepHyphens(c.title)}
+          {keepHyphens(shortTitle(c.title))}
         </h3>
       </Link>
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">

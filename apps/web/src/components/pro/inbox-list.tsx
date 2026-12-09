@@ -1,4 +1,4 @@
-import { isNewRequest } from "@menao/core";
+import { isNewRequest, shortTitle } from "@menao/core";
 import { ChevronRight, Euro, Inbox, MapPin } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -187,7 +187,9 @@ function OpenCard({
             </SheetChip>
           )}
         </span>
-        <span className="text-base leading-snug font-semibold">{r.summary || r.trade_label}</span>
+        <span className="text-base leading-snug font-semibold">
+          {r.summary ? shortTitle(r.summary) : r.trade_label}
+        </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-label">
           {place && (
             <span className="inline-flex items-center gap-1">
@@ -239,7 +241,9 @@ function DoneRow({
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="text-base font-semibold sm:truncate">{r.summary || r.trade_label}</span>
+          <span className="text-base font-semibold sm:truncate">
+            {r.summary ? shortTitle(r.summary) : r.trade_label}
+          </span>
           {example && <ExampleBadge />}
         </span>
         <span className="text-sm text-muted-foreground">

@@ -1,4 +1,5 @@
 import {
+  shortTitle,
   activityInputFromRows,
   artisanDay,
   artisanStage,
@@ -315,7 +316,7 @@ export async function loadDashboard(): Promise<Dashboard | null> {
       requests: awaiting.map((r) => ({
         id: r.request_id,
         expiresAt: r.expires_at,
-        title: r.summary || r.trade_label,
+        title: r.summary ? shortTitle(r.summary) : r.trade_label,
         place: [r.code_postal, r.ville_nom].filter(Boolean).join(" "),
       })),
       appointments: appointments.map((a) => ({ ...a, at: a.startsAt })),

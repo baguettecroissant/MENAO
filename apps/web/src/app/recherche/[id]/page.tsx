@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getShellAccount } from "@/lib/client/shell";
+import { getArtisanProfile } from "@/lib/project/artisans";
 import { createClient } from "@/lib/supabase/server";
 import { CriteriaReview, type Criteria } from "./criteria-review";
 
@@ -26,7 +27,7 @@ export default async function ProjectReviewPage({
   const { data: project } = await supabase
     .from("projects")
     .select(
-      "id, description, analyzed_at, ai_confidence, trade_code, lieu_type, room_codes, work_type_codes, surface, budget, parent_project_id, suggested_lots, lot_trades, ville_code_insee, ville_nom, code_postal, adresse, date_mode, date_souhaitee, urgence, urgence_manuelle",
+      "id, description, analyzed_at, ai_confidence, trade_code, lieu_type, room_codes, work_type_codes, surface, budget, parent_project_id, suggested_lots, lot_trades, ville_code_insee, ville_nom, code_postal, adresse, date_mode, date_souhaitee, urgence, urgence_manuelle, preferred_artisan_id",
     )
     .eq("id", id)
     .maybeSingle();
@@ -34,7 +35,7 @@ export default async function ProjectReviewPage({
   // Lot d'un chantier à plusieurs métiers (ADR 0167) : ses critères sont ceux du chantier.
   if (project.parent_project_id) redirect(`/recherche/${project.parent_project_id}` as Route);
 
-  const [trades, workTypes, rooms, photos] = await Promise.all([
+  const [trades, workTypes, rooms, photos, preferred] = await Promise.all([
     supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
     supabase
       .from("work_types")
@@ -48,7 +49,12 @@ export default async function ProjectReviewPage({
       .eq("project_id", id)
       .order("sort_order")
       .order("created_at"),
+    // Demande directe (ADR 0198, P2-57) : l'artisan choisi est nommé jusqu'à l'envoi.
+    project.preferred_artisan_id
+      ? getArtisanProfile(supabase, project.preferred_artisan_id)
+      : Promise.resolve(null),
   ]);
+  const directName = preferred?.display_name ?? null;
   const photoRows = photos.data ?? [];
   const { data: signed } = photoRows.length
     ? await supabase.storage.from("project-photos").createSignedUrls(
@@ -107,6 +113,7 @@ export default async function ProjectReviewPage({
             {project.analyzed_at ? t.intro : t.noAnalysis}
           </p>
         </div>
+        {directName && <Alert tone="info">{fr.search.results.direct.hint(directName)}</Alert>}
         {lowConfidence && <Alert tone="info">{t.lowConfidence}</Alert>}
         {photosParam === "erreur" && <Alert tone="error">{fr.search.errors.photos}</Alert>}
         <CriteriaReview
@@ -132,6 +139,7 @@ export default async function ProjectReviewPage({
             confidence: project.ai_confidence,
           })}
           today={parisToday()}
+          directName={directName}
         />
       </div>
     </main>
