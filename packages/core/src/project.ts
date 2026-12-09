@@ -7,6 +7,23 @@ export type LieuType = (typeof LIEU_TYPES)[number];
 export const SURFACE_TRANCHES = ["moins_10", "10_20", "20_50", "plus_50"] as const;
 export type SurfaceTranche = (typeof SURFACE_TRANCHES)[number];
 
+/** Surface écrite en m² (« 15 m2 », « 12,5 m² », « 30 mètres carrés »). */
+const WRITTEN_SURFACE_M2 = /(\d+(?:[.,]\d+)?)\s*(?:m²|m2\b|mètres? carrés)/i;
+
+/**
+ * Tranche de surface lue dans la description (point 5 du test de A à Z, F-266) : « 15 m2 » écrit
+ * par le particulier n'est plus redemandé quand l'analyse ne l'a pas repris.
+ */
+export function surfaceFromText(text: string): SurfaceTranche | null {
+  const match = WRITTEN_SURFACE_M2.exec(text);
+  const value = match?.[1] ? Number(match[1].replace(",", ".")) : NaN;
+  if (!Number.isFinite(value) || value <= 0) return null;
+  if (value < 10) return "moins_10";
+  if (value <= 20) return "10_20";
+  if (value <= 50) return "20_50";
+  return "plus_50";
+}
+
 /**
  * Budget approximatif (lot 7 du plan V1.1, ADR 0163), en euros TTC : facultatif, donné par le
  * particulier ou repris de sa description ; jamais estimé par l'IA.

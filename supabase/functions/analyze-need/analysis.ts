@@ -6,6 +6,7 @@ import {
   analysisNeedsFallback,
   needAnalysisJsonSchema,
   normalizeNeedAnalysis,
+  surfaceFromText,
   type NeedCriteria,
   type NeedReferentials,
   type RawNeedAnalysis,
@@ -123,6 +124,8 @@ export async function analyze(
       ref,
       today,
     );
+    // Surface écrite en m² mais non reprise par le modèle : lue dans le texte (point 5).
+    criteria.surface ??= surfaceFromText(userContent);
     run.confidence = criteria.confiance;
     run.outcome = analysisNeedsFallback(criteria) ? "peu_sur" : "ok";
     return { raw, criteria, model };
