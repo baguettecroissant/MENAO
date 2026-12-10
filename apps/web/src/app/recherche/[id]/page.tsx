@@ -1,11 +1,18 @@
-import { AI_CONFIDENCE_THRESHOLD, parisToday, photosAdvised, storedLotTrades } from "@menao/core";
-import { ArrowLeft } from "lucide-react";
+import {
+  AI_CONFIDENCE_THRESHOLD,
+  analysisHints,
+  parisToday,
+  photosAdvised,
+  requestStepOpen,
+  storedLotTrades,
+} from "@menao/core";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { RequestSteps } from "@/components/project/request-steps";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getShellAccount } from "@/lib/client/shell";
+import { requestsOpen } from "@/lib/launch";
 import { getArtisanProfile } from "@/lib/project/artisans";
 import { createClient } from "@/lib/supabase/server";
 import { CriteriaReview, type Criteria } from "./criteria-review";
@@ -27,7 +34,7 @@ export default async function ProjectReviewPage({
   const { data: project } = await supabase
     .from("projects")
     .select(
-      "id, description, analyzed_at, ai_confidence, trade_code, lieu_type, room_codes, work_type_codes, surface, budget, parent_project_id, suggested_lots, lot_trades, ville_code_insee, ville_nom, code_postal, adresse, date_mode, date_souhaitee, urgence, urgence_manuelle, preferred_artisan_id",
+      "id, description, analyzed_at, ai_analysis, ai_confidence, trade_code, lieu_type, room_codes, work_type_codes, surface, budget, parent_project_id, suggested_lots, lot_trades, ville_code_insee, ville_nom, code_postal, adresse, date_mode, date_souhaitee, urgence, urgence_manuelle, preferred_artisan_id",
     )
     .eq("id", id)
     .maybeSingle();
@@ -97,26 +104,24 @@ export default async function ProjectReviewPage({
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <Link
-          href={back}
-          className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          {t.back}
-        </Link>
-        <div className="flex max-w-3xl flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {t.title}
-          </h1>
-          <p className="text-[0.9375rem] text-label sm:text-base">
-            {project.analyzed_at ? t.intro : t.noAnalysis}
-          </p>
-        </div>
-        {directName && <Alert tone="info">{fr.search.results.direct.hint(directName)}</Alert>}
-        {lowConfidence && <Alert tone="info">{t.lowConfidence}</Alert>}
-        {photosParam === "erreur" && <Alert tone="error">{fr.search.errors.photos}</Alert>}
+      <div className="mx-auto flex w-full max-w-[73.75rem] flex-col gap-4 px-4 pt-2 pb-6 sm:gap-7 sm:px-6 sm:pt-9 sm:pb-16 xl:px-0">
+        <RequestSteps current={2} back={back} />
         <CriteriaReview
+          header={
+            <>
+              <div className="flex flex-col gap-2 pt-2 sm:pt-0">
+                <h1 className="text-[1.875rem] leading-[1.08] font-extrabold sm:text-[2.25rem] lg:text-[2.75rem] lg:leading-[1.05]">
+                  {t.title}
+                </h1>
+                <p className="text-[0.9375rem] leading-normal text-muted-foreground sm:text-[1.0625rem]">
+                  {project.analyzed_at ? t.intro : t.noAnalysis}
+                </p>
+              </div>
+              {directName && <Alert tone="info">{fr.search.results.direct.hint(directName)}</Alert>}
+              {lowConfidence && <Alert tone="info">{t.lowConfidence}</Alert>}
+              {photosParam === "erreur" && <Alert tone="error">{fr.search.errors.photos}</Alert>}
+            </>
+          }
           projectId={project.id}
           description={project.description}
           analyzedAt={project.analyzed_at}
@@ -139,6 +144,10 @@ export default async function ProjectReviewPage({
             confidence: project.ai_confidence,
           })}
           today={parisToday()}
+          analysis={analysisHints(project.ai_analysis)}
+          // Demandes fermées jusqu'au lancement (ADR 0387) : saisie et critères ouverts, le choix
+          // des artisans attend (F-271) ; l'envoi reste refusé par le serveur (request-actions.ts).
+          searchOpen={requestStepOpen("artisans", requestsOpen)}
           directName={directName}
         />
       </div>

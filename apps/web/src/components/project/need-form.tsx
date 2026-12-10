@@ -21,6 +21,7 @@ import {
   Check,
   Clock,
   House,
+  LockKeyhole,
   MapPin,
   Paperclip,
   Plus,
@@ -44,6 +45,7 @@ import { useNeedSuggestions } from "@/lib/project/suggestions";
 import { AnalysisScreen } from "./analysis-screen";
 import { ClientAssistant } from "./client-assistant";
 import { DictationButton, type DictationState } from "./dictation-button";
+import { useSearchBridge, type UnderstoodRow } from "./search-bridge";
 import { TradeChips } from "./trade-chips";
 
 const t = fr.search;
@@ -52,6 +54,7 @@ const p = fr.search.proposals;
 const u = fr.search.understanding;
 const ph = fr.search.photoDescription;
 const ur = fr.search.urgency;
+const sp = fr.search.page;
 
 type PhotoDraft =
   | { step: "reading" }
@@ -87,11 +90,16 @@ export function NeedForm({
   /**
    * « hero » : saisie du bandeau d'accueil du particulier (F-237, ADR 0435) : la carte seule, avec
    * « Trouver mon artisan » dans sa barre ; les pastilles de métiers fournies par `chips`.
+   * « search » : page /recherche (F-271, ADR 0467) : grande carte avec le bouton dans sa barre
+   * (sous la carte sur téléphone), mention vie privée, pastilles « Tous les métiers » ; ce qui est
+   * compris, les exemples et Clara sont dans les blocs voisins (`SearchBridge`).
    */
-  variant?: "page" | "hero";
+  variant?: "page" | "hero" | "search";
   chips?: (selected: string | null, toggle: (code: string) => void) => ReactNode;
 }) {
   const hero = variant === "hero";
+  const search = variant === "search";
+  const bridge = useSearchBridge();
   // Demande directe (ADR 0198, P2-57) : l'artisan est choisi, pas de métier à chercher.
   const direct = rehire ?? fromPage;
   const router = useRouter();
@@ -192,6 +200,41 @@ export function NeedForm({
     replaceText(next.text, next.select);
   }
 
+  // Page de saisie (F-271) : ce qui est compris s'affiche dans « Ce que MENAO comprend ».
+  const understoodRows: UnderstoodRow[] = understood
+    ? [
+        {
+          key: sp.understanding.trade,
+          value: understood.trade
+            ? (trades.find((trade) => trade.code === understood.trade)?.label ?? null)
+            : null,
+        },
+        { key: sp.understanding.city, value: understood.city },
+        { key: sp.understanding.room, value: understood.room },
+        { key: sp.understanding.surface, value: understood.surface },
+        { key: sp.understanding.timing, value: understood.timing },
+      ].flatMap((row): UnderstoodRow[] => (row.value ? [{ key: row.key, value: row.value }] : []))
+    : [];
+  const rowsKey = JSON.stringify(understoodRows);
+  const setBridgeRows = search ? bridge?.setUnderstood : undefined;
+  useEffect(() => {
+    setBridgeRows?.(JSON.parse(rowsKey) as UnderstoodRow[]);
+  }, [setBridgeRows, rowsKey]);
+
+  // Exemple choisi ou demande préparée par Clara : le texte remplace la saisie.
+  const registerFill = search ? bridge?.register : undefined;
+  useEffect(() => {
+    if (!registerFill) return;
+    registerFill((value) => {
+      replaceText(value.text);
+      setClosedFor(value.text.slice(0, PROJECT_TEXT_MAX_LENGTH));
+      if (value.trade && trades.some((trade) => trade.code === value.trade)) {
+        setTradeHint(value.trade);
+      }
+    });
+    return () => registerFill(null);
+  }, [registerFill, trades]);
+
   const previews = useMemo(() => photos.map((p) => URL.createObjectURL(p)), [photos]);
   useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
 
@@ -274,10 +317,18 @@ export function NeedForm({
   }
 
   const active = focused || text.length > 0 || dictation === "listening";
+  // Marges du champ, reprises par la suite grisée qui le double.
+  const fieldPadding = search
+    ? "px-3.5 pt-3.5 text-base sm:px-[1.125rem] sm:pt-[1.125rem]"
+    : "px-5 pt-5 text-[1.0625rem]";
 
   return (
     <>
-      <form onSubmit={submit} className="flex w-full flex-col items-center gap-4" noValidate>
+      <form
+        onSubmit={submit}
+        className={`flex w-full flex-col gap-4 ${search ? "sm:gap-3.5" : "items-center"}`}
+        noValidate
+      >
         {direct && (
           <div className="w-full text-left">
             <Alert tone="info">{t.rehire(direct.name)}</Alert>
@@ -309,14 +360,24 @@ export function NeedForm({
           }}
         >
           <div
-            className={`rounded-[1.375rem] border bg-surface text-left shadow-[0_12px_32px_rgb(17_23_40/0.06)] transition-[border-color,box-shadow] ${
-              urgent ? "border-danger" : active ? "border-primary shadow-focus" : "border-border"
-            }`}
+            className={
+              search
+                ? `rounded-3xl border bg-surface p-1.5 text-left shadow-[0_14px_36px_rgb(17_23_40/0.10)] transition-colors sm:rounded-[1.75rem] sm:p-2 sm:shadow-[0_18px_48px_rgb(17_23_40/0.10)] ${
+                    urgent ? "border-warning" : active ? "border-primary" : "border-border"
+                  }`
+                : `rounded-[1.375rem] border bg-surface text-left shadow-[0_12px_32px_rgb(17_23_40/0.06)] transition-[border-color,box-shadow] ${
+                    urgent
+                      ? "border-danger"
+                      : active
+                        ? "border-primary shadow-focus"
+                        : "border-border"
+                  }`
+            }
           >
             {photos.length > 0 && (
               <ul
                 aria-label={t.photos.count(photos.length)}
-                className="flex flex-wrap gap-2 px-4 pt-4"
+                className={`flex flex-wrap gap-2 ${search ? "px-3.5 pt-3.5" : "px-4 pt-4"}`}
               >
                 {previews.map((url, index) => (
                   <li key={url} className="relative">
@@ -342,7 +403,7 @@ export function NeedForm({
               <div
                 ref={mirror}
                 aria-hidden="true"
-                className="champ-tactile pointer-events-none absolute inset-0 overflow-hidden px-5 pt-5 pb-2 text-[1.0625rem] leading-relaxed break-words whitespace-pre-wrap sm:text-lg"
+                className={`champ-tactile pointer-events-none absolute inset-0 overflow-hidden pb-2 leading-relaxed break-words whitespace-pre-wrap sm:text-lg ${fieldPadding}`}
               >
                 <span className="text-transparent">{text}</span>
                 {completion && <span className="text-subtle-foreground">{completion}</span>}
@@ -403,26 +464,32 @@ export function NeedForm({
                 }}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
-                placeholder={dictation === "listening" ? t.listening : t.placeholder}
+                placeholder={
+                  dictation === "listening" ? t.listening : search ? sp.placeholder : t.placeholder
+                }
                 aria-describedby={hero ? undefined : "description-help"}
                 aria-autocomplete="list"
                 aria-controls={showProposals ? "need-proposals" : undefined}
                 aria-activedescendant={
                   showProposals && highlight >= 0 ? `need-proposal-${highlight}` : undefined
                 }
-                className="relative block min-h-36 w-full resize-none bg-transparent px-5 pt-5 pb-2 text-[1.0625rem] leading-relaxed text-foreground placeholder:text-subtle-foreground focus:outline-none sm:min-h-28 sm:text-lg"
+                className={`relative block w-full resize-none bg-transparent pb-2 leading-relaxed text-foreground placeholder:text-subtle-foreground focus:outline-none sm:text-lg ${fieldPadding} ${
+                  search ? "min-h-[6.875rem] sm:min-h-[8.25rem]" : "min-h-36 sm:min-h-28"
+                }`}
               />
             </div>
             <div
-              className={`flex items-center gap-2.5 border-t border-border px-3.5 py-3 ${hero ? "flex-wrap" : ""}`}
+              className={`flex items-center border-t border-border ${
+                search ? "gap-2 p-1.5 sm:p-2" : "gap-2.5 px-3.5 py-3"
+              } ${hero ? "flex-wrap" : ""}`}
             >
               <label
-                className={`inline-flex size-11 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
+                className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border transition-colors ${search ? "text-label" : "text-muted-foreground"} hover:border-border-strong hover:text-foreground has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
                   canAddPhotos ? "cursor-pointer" : "cursor-not-allowed opacity-50"
                 }`}
                 title={t.photos.hint}
               >
-                {hero ? (
+                {hero || search ? (
                   <Camera aria-hidden="true" className="size-[1.125rem]" />
                 ) : (
                   <Paperclip aria-hidden="true" className="size-4" />
@@ -446,13 +513,17 @@ export function NeedForm({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={toggleUrgency}
                 aria-pressed={urgent}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition-colors focus-visible:ring-4 focus-visible:outline-none ${
-                  urgent
-                    ? "border-danger bg-danger-soft font-bold text-danger focus-visible:ring-danger/20"
-                    : "border-border-strong bg-surface font-semibold text-foreground hover:bg-background focus-visible:ring-primary/20"
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-full border text-sm transition-colors focus-visible:ring-4 focus-visible:outline-none ${
+                  search
+                    ? urgent
+                      ? "gap-1.5 border-warning bg-warning-soft px-3 font-bold text-warning focus-visible:ring-warning/20 sm:px-3.5"
+                      : "gap-1.5 border-border bg-surface px-3 font-semibold text-label hover:bg-background focus-visible:ring-primary/20 sm:px-3.5"
+                    : urgent
+                      ? "gap-2 border-danger bg-danger-soft px-4 font-bold text-danger focus-visible:ring-danger/20"
+                      : "gap-2 border-border-strong bg-surface px-4 font-semibold text-foreground hover:bg-background focus-visible:ring-primary/20"
                 }`}
               >
-                <Siren aria-hidden="true" className="size-[1.0625rem]" />
+                <Siren aria-hidden="true" className={search ? "size-4" : "size-[1.0625rem]"} />
                 {ur.button}
                 {urgent && <Check aria-hidden="true" strokeWidth={3} className="size-3.5" />}
               </button>
@@ -479,8 +550,19 @@ export function NeedForm({
                   }
                   onError={(message) => setErrors(message ? [message] : [])}
                   onStateChange={setDictation}
+                  look={search ? "search" : "default"}
                 />
               </div>
+              {search && (
+                <button
+                  type="submit"
+                  disabled={!text.trim() || phase !== "idle"}
+                  className="hidden h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-[1.375rem] text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:inline-flex"
+                >
+                  {direct ? t.submitDirect(direct.name) : t.submit}
+                  <ArrowRight aria-hidden="true" className="size-[1.125rem]" />
+                </button>
+              )}
               {hero && (
                 <button
                   type="submit"
@@ -530,21 +612,37 @@ export function NeedForm({
           )}
         </div>
 
+        {search && (
+          <>
+            <button
+              type="submit"
+              disabled={!text.trim() || phase !== "idle"}
+              className="flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-base font-bold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:hidden"
+            >
+              {direct ? t.submitDirect(direct.name) : t.submit}
+            </button>
+            <p className="flex items-center gap-1.5 text-xs leading-normal text-muted-foreground sm:ml-3 sm:text-[0.8125rem]">
+              <LockKeyhole aria-hidden="true" className="hidden size-3.5 shrink-0 sm:block" />
+              {sp.privacy}
+            </p>
+          </>
+        )}
+
         {urgent && (
           <div className="flex w-full animate-menao-fade-up flex-col gap-3 text-left">
             {urgencyDetected && (
               <div
                 role="status"
-                className="flex items-start gap-3 rounded-2xl bg-danger-soft px-4 py-3.5"
+                className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 ${search ? "bg-warning-soft" : "bg-danger-soft"}`}
               >
                 <span
                   aria-hidden="true"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] bg-surface text-danger"
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] bg-surface ${search ? "text-warning" : "text-danger"}`}
                 >
                   <Siren className="size-[1.125rem]" />
                 </span>
                 <div className="flex min-w-0 flex-col items-start gap-0.5 text-sm leading-snug sm:text-[0.9375rem]">
-                  <p className="font-bold text-danger">
+                  <p className={`font-bold ${search ? "text-warning" : "text-danger"}`}>
                     {ur.detectedTitle(ur.reasons[urgencyDetected.reason])}
                   </p>
                   <p className="text-label">{ur.detectedBody}</p>
@@ -609,9 +707,9 @@ export function NeedForm({
           </div>
         )}
 
-        {!hero && (understoodItems.length > 0 || question) && (
+        {!hero && ((!search && understoodItems.length > 0) || question) && (
           <div className="flex w-full animate-menao-fade-up flex-col gap-2.5 text-left">
-            {understoodItems.length > 0 && (
+            {!search && understoodItems.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs" aria-live="polite">
                 <span className="inline-flex items-center gap-1 font-medium text-primary-strong">
                   <Sparkles aria-hidden="true" className="size-3.5" />
@@ -676,6 +774,30 @@ export function NeedForm({
 
         {hero ? (
           chips?.(tradeHint, (code) => setTradeHint((current) => (current === code ? null : code)))
+        ) : search ? (
+          <>
+            <div id="description-help" aria-live="polite" className="w-full empty:hidden">
+              {help === "suffisant" ? (
+                <p className="flex items-start gap-1.5 text-xs text-primary-strong">
+                  <Sparkles aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+                  {t.helpEnough}
+                </p>
+              ) : help === "insuffisant" ? (
+                <Hint>{t.helpShort}</Hint>
+              ) : null}
+            </div>
+            {!direct && (
+              <div className="mt-2 flex flex-col gap-2.5 sm:mt-1.5">
+                <p className="text-sm font-semibold text-label">{t.tradesLegend}</p>
+                <TradeChips
+                  look="search"
+                  trades={trades}
+                  selected={tradeHint}
+                  onToggle={(code) => setTradeHint((current) => (current === code ? null : code))}
+                />
+              </div>
+            )}
+          </>
         ) : (
           <>
             <div id="description-help" aria-live="polite" className="w-full">
@@ -717,7 +839,7 @@ export function NeedForm({
       </form>
 
       {/* Assistant des particuliers (ADR 0220) : sa demande préparée remplit le champ. */}
-      {phase === "idle" && !hero && (
+      {phase === "idle" && variant === "page" && (
         <ClientAssistant
           trades={trades}
           onUseDraft={(draft) => {

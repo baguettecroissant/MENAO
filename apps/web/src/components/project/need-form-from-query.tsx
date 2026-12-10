@@ -15,7 +15,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * Un lien partenaire (?p=…, F-59) est transmis avec la demande, sans être gardé dans le navigateur.
  * Sinon, la demande préparée par la bulle de l'assistant (ADR 0220).
  */
-export function NeedFormFromQuery({ trades }: { trades: { code: string; label: string }[] }) {
+export function NeedFormFromQuery({
+  trades,
+  variant,
+}: {
+  trades: { code: string; label: string }[];
+  /** Page /recherche (F-271) : « search » ; sinon la saisie de l'espace client. */
+  variant?: "page" | "search";
+}) {
   const params = useSearchParams();
   // Demande préparée par la bulle de l'assistant (ADR 0220), reprise une seule fois.
   const [draft] = useState(peekDraft);
@@ -42,6 +49,7 @@ export function NeedFormFromQuery({ trades }: { trades: { code: string; label: s
       rehire={rehire}
       fromPage={fromPage}
       partnerCode={partnerCode}
+      variant={variant}
     />
   );
 }
