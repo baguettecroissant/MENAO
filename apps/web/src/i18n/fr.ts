@@ -3518,6 +3518,94 @@ export const fr = {
     titleStart: "Trouvez l'artisan du BTP dont",
     titleAccent: "vous avez besoin",
     tagline: "Recherche rapide et intelligente",
+    // Refonte de la page de saisie (F-271, ADR 0467), maquette « Refonte de la page recherche ».
+    page: {
+      intro:
+        "Décrivez vos travaux avec vos mots, ou dictez-les. MENAO prépare votre demande et vous propose des artisans vérifiés près de chez vous.",
+      privacy:
+        "Ni nom, ni téléphone, ni e-mail dans la description : ils sont retirés avant l'analyse.",
+      placeholder:
+        "Ex. : je cherche un plombier pour rénover entièrement ma salle de bain de 8 m² à Nice",
+      allTrades: "Tous les métiers",
+      fewerTrades: "Moins de métiers",
+      understanding: {
+        title: "Ce que MENAO comprend",
+        preview: "Aperçu",
+        note: "Vous relisez et corrigez tout avant de choisir vos artisans.",
+        trade: "Métier",
+        city: "Lieu",
+        room: "Pièce",
+        surface: "Surface",
+        timing: "Délai",
+      },
+      // Exemples : remplissent la saisie ; leur aperçu est illustratif (aucune analyse lancée).
+      examples: {
+        title: "Essayez un exemple",
+        items: [
+          {
+            label: "Rénover ma salle de bain de 8 m² à Nice",
+            text: "Je voudrais rénover entièrement ma salle de bain de 8 m² à Nice : douche à l'italienne, carrelage et meuble vasque.",
+            rows: [
+              ["Métier", "Plombier · Carreleur"],
+              ["Lieu", "Nice (06)"],
+              ["Pièce", "Salle de bain, 8 m²"],
+              ["Délai", "Dans les prochains mois"],
+            ],
+          },
+          {
+            label: "Fuite sous l'évier, à Antibes",
+            text: "J'ai une fuite sous l'évier de la cuisine à Antibes, l'eau coule dans le meuble.",
+            rows: [
+              ["Métier", "Plombier"],
+              ["Lieu", "Antibes (06)"],
+              ["Pièce", "Cuisine"],
+              ["Délai", "Urgent"],
+            ],
+          },
+          {
+            label: "Poser une climatisation dans 3 chambres",
+            text: "Je souhaite installer une climatisation réversible dans 3 chambres d'une maison à Cagnes-sur-Mer.",
+            rows: [
+              ["Métier", "Climaticien"],
+              ["Lieu", "Cagnes-sur-Mer (06)"],
+              ["Pièces", "3 chambres"],
+              ["Délai", "Avant l'été"],
+            ],
+          },
+        ] as { label: string; text: string; rows: [string, string][] }[],
+      },
+      steps: {
+        label: "Comment ça marche",
+        items: [
+          {
+            number: "01",
+            title: "Décrivez votre projet",
+            body: "Avec vos mots, à la voix ou en photos. L'IA en tire une demande claire, que vous relisez.",
+            short: "Avec vos mots, à la voix ou en photos.",
+          },
+          {
+            number: "02",
+            title: "Choisissez vos artisans",
+            body: "MENAO vous propose des artisans vérifiés de votre secteur. Vous choisissez à qui envoyer.",
+            short: "Des artisans vérifiés de votre secteur.",
+          },
+          {
+            number: "03",
+            title: "Recevez leur réponse",
+            body: "Les artisans choisis ont 72 heures pour accepter. Tout se suit ensuite dans votre espace.",
+            short: "Sous 72 heures, puis tout se suit dans votre espace.",
+          },
+        ],
+      },
+      // Chiffres de `trust.stats` ; libellés courts sur téléphone.
+      trustShort: ["Artisans vérifiés", "Commission", "Pour répondre"],
+      clara: {
+        title: "Vous ne savez pas comment décrire votre problème ?",
+        body: "Clara, l'assistante MENAO, vous aide à préparer votre demande en quelques questions.",
+        short: "Clara, l'assistante MENAO, vous aide à préparer votre demande.",
+        action: "Demander à Clara",
+      },
+    },
     label: "Décrivez votre projet",
     /** Assistant des particuliers (F-71, ADR 0220), ouvert depuis la saisie du besoin. */
     assistant: {
@@ -3619,24 +3707,6 @@ export const fr = {
     attach: "Joindre des photos",
     moreTrades: "Afficher plus de métiers",
     lessTrades: "Afficher moins de métiers",
-    features: [
-      {
-        title: "Accompagnement par IA",
-        body: "Une demande claire du premier coup, des artisans qui interviennent chez vous.",
-      },
-      {
-        title: "Réponse sous 72 h",
-        body: "Les artisans que vous choisissez ont 72 heures pour accepter votre demande.",
-      },
-      {
-        title: "Artisans vérifiés",
-        body: "Entreprise, identité et assurances contrôlées par MENAO avant toute mise en relation.",
-      },
-      {
-        title: "100 % gratuit",
-        body: "Trouvez votre artisan et suivez vos demandes en toute sérénité. MENAO est gratuit pour vous.",
-      },
-    ],
     helpEmpty: "Décrivez vos travaux avec vos mots, ou dictez-les.",
     helpShort:
       "Afin d'obtenir de meilleurs résultats, donnez un maximum de détails sur votre besoin ou votre projet.",
@@ -3771,6 +3841,34 @@ export const fr = {
       submit: "Trouver l'artisan idéal",
       submitDirect: (name: string) => `Continuer ma demande pour ${name}`,
       submitHint: "Renseignez au moins le métier et la ville pour lancer la recherche.",
+      // Refonte (F-271, ADR 0467) : fil d'étapes, badges, jauge et barre du téléphone.
+      steps: {
+        label: "Étapes de votre demande",
+        items: ["Décrire", "Vérifier", "Choisir vos artisans", "Envoyer"],
+        done: "étape terminée",
+        current: "étape en cours",
+        mobile: (n: number, total: number, label: string) => `Étape ${n} sur ${total} · ${label}`,
+        next: "Ensuite : vos artisans",
+      },
+      detected: "Détecté",
+      detectedFeminine: "Détectée",
+      completion: "Demande complétée",
+      summaryLots: "Autres métiers",
+      summaryNoLots: "Aucun",
+      summarySingle: "un seul métier",
+      summaryPlus: (list: string) => `+ ${list}`,
+      lieuxShort: {
+        appartement: "Appartement",
+        maison: "Maison",
+        jardin: "Jardin",
+        entreprise: "Entreprise",
+      } as Record<string, string>,
+      surfaceTitle: "Surface",
+      budgetTitle: "Budget (facultatif)",
+      budgetPlaceholder: "Indiquer un budget",
+      addRooms: "Ajouter une pièce",
+      // Demandes fermées jusqu'au lancement (ADR 0387) : message au moment de chercher.
+      closedBack: "Fermer",
       // Chantier à plusieurs métiers (ADR 0167).
       lots: {
         title: "Autres métiers du chantier",
@@ -3779,6 +3877,8 @@ export const fr = {
         none: "Votre chantier demande plusieurs métiers ? Ajoutez-les : vous pourrez contacter des artisans pour chacun.",
         add: "Ajouter un métier",
         addPlaceholder: "Choisir un autre métier",
+        other: "Choisir un autre métier",
+        otherShort: "Autre métier",
         limit: "4 autres métiers au plus.",
         independent: "Chaque artisan intervient pour son métier et établit son propre devis.",
       },
@@ -3856,6 +3956,12 @@ export const fr = {
         alt: (index: number) => `Photo ${index} du chantier`,
         delete: "Supprimer",
         limit: "Vous avez atteint la limite de 10 photos.",
+        // Zone de dépôt toujours visible (F-271).
+        zone: "Ajoutez des photos",
+        zoneHelp: "Glissez-les ici ou choisissez-les · jusqu'à 10",
+        zoneHelpMobile: "Appareil photo ou galerie · jusqu'à 10",
+        choose: "Choisir des photos",
+        sending: "Envoi de vos photos…",
         // Description encore vague (ADR 0163) : un conseil, jamais une obligation.
         advice:
           "Votre demande est encore peu détaillée : ajoutez quelques photos, les artisans comprendront mieux vos travaux et vous répondront plus vite.",

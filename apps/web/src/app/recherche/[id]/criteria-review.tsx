@@ -3,43 +3,35 @@
 import {
   BUDGET_TRANCHES,
   canSearchArtisans,
+  detectedCriteria,
   detectUrgency,
   LIEU_TYPES,
   MAX_PROJECT_LOTS,
   MAX_PROJECT_PHOTOS,
   PROJECT_TEXT_MAX_LENGTH,
+  requestCompletion,
   SURFACE_TRANCHES,
+  type AnalysisHints,
   type CompletedSection,
 } from "@menao/core";
 import type { ProjectCriteriaInput } from "@menao/validation";
 import {
-  CalendarDays,
+  ArrowRight,
   Camera,
   Check,
   CircleCheck,
-  CircleQuestionMark,
-  Clock,
-  FileText,
-  House,
-  type LucideIcon,
-  MapPin,
-  Paperclip,
-  PenLine,
+  MessageSquareText,
   Plus,
-  Ruler,
-  Search,
   Siren,
   TriangleAlert,
-  Users,
-  Wrench,
   X,
-  Zap,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useState, useTransition, type ReactNode } from "react";
 import { Autocomplete } from "@/components/autocomplete";
+import { Drawer } from "@/components/drawer";
 import { TokenPicker } from "@/components/project/token-picker";
-import { Alert, Button, Hint, Select, Tag, inputClasses } from "@/components/ui";
+import { Alert, Button, ButtonLink, Hint, Select, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
   searchAddresses,
@@ -61,7 +53,7 @@ const t = fr.search.review;
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "UTC" });
 
 type Labeled = { code: string; label: string };
-type Section = "description" | "address" | "date" | "works" | "place" | "size" | "photos";
+type Section = "description" | "address" | "date" | "works" | "rooms";
 export type Criteria = ProjectCriteriaInput;
 /** Urgence de la demande (ADR 0279) ; `manual` : choix du particulier, null s'il n'a rien réglé. */
 export type Urgency = { active: boolean; manual: boolean | null };
@@ -78,19 +70,22 @@ const SECTION_TITLES: Record<CompletedSection, string> = {
   date: t.date.title,
 };
 
-const DELAYS: { value: Delay; icon: LucideIcon; title: string; help: string }[] = [
-  { value: "urgent", icon: Siren, title: t.date.urgent, help: t.date.urgentHelp },
-  { value: "des_que_possible", icon: Zap, title: t.date.asap, help: t.date.asapHelp },
-  { value: "date", icon: CalendarDays, title: t.date.from, help: t.date.fromHelp },
-  { value: "inconnue", icon: CircleQuestionMark, title: t.date.later, help: t.date.laterHelp },
+const DELAYS: { value: Delay; title: string; help: string }[] = [
+  { value: "urgent", title: t.date.urgent, help: t.date.urgentHelp },
+  { value: "des_que_possible", title: t.date.asap, help: t.date.asapHelp },
+  { value: "date", title: t.date.from, help: t.date.fromHelp },
+  { value: "inconnue", title: t.date.later, help: t.date.laterHelp },
 ];
 
 /**
- * Vérification des critères (F-07, refonte F-128, ADR 0279) : l'urgence en tête, puis deux groupes.
- * « L'essentiel » (métier, ville, délai) suffit pour lancer la recherche ; « Votre chantier » tient
- * en lignes : une information, sa valeur, une action. Chaque ligne s'ouvre sur place (Annuler /
- * Enregistrer). La description se modifie aussi : la nouvelle analyse complète les critères encore
- * vides (ADR 0044).
+ * Vérification des critères (F-07), refonte F-271 (ADR 0467, maquette « Refonte de la page
+ * recherche ») : description dans un bandeau sombre, « L'essentiel » en cartes (badge « Détecté »
+ * quand l'analyse a rempli le champ), délai en quatre cases, « Votre chantier » en grille, autres
+ * métiers en pastilles ; colonne « Votre projet » collée à droite avec la jauge, barre fixée en bas
+ * sur téléphone. Les choix simples s'enregistrent aussitôt ; travaux, pièces, adresse, date et
+ * description s'ouvrent sur place (Annuler / Enregistrer). La description modifiée est analysée de
+ * nouveau et complète les critères encore vides (ADR 0044). Demandes fermées (ADR 0387) : le
+ * bouton de recherche affiche le message du lancement au lieu de mener aux artisans.
  */
 export function CriteriaReview({
   projectId,
@@ -106,6 +101,9 @@ export function CriteriaReview({
   suggestedLots,
   lotTrades,
   today,
+  analysis,
+  searchOpen,
+  header,
   directName = null,
 }: {
   projectId: string;
@@ -124,6 +122,12 @@ export function CriteriaReview({
   /** Autres métiers choisis par le particulier. */
   lotTrades: string[];
   today: string;
+  /** Ce que l'analyse IA a relevé (badges « Détecté »). */
+  analysis: AnalysisHints;
+  /** Choix des artisans ouvert (`requestStepOpen`) ; sinon, message du lancement. */
+  searchOpen: boolean;
+  /** Titre, introduction et avis de la page, en tête de la colonne principale. */
+  header: ReactNode;
   /** Demande directe (ADR 0198, P2-57) : le bouton mène à l'envoi, pas à une liste d'artisans. */
   directName?: string | null;
 }) {
@@ -133,20 +137,23 @@ export function CriteriaReview({
   const [draft, setDraft] = useState(initial);
   const [urgent, setUrgent] = useState(urgency.active);
   const [manualUrgency, setManualUrgency] = useState(urgency.manual);
+  const [lots, setLots] = useState(lotTrades);
   const [text, setText] = useState(description);
   const [editing, setEditing] = useState<Section | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [closedNotice, setClosedNotice] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Nouvelle analyse après une description modifiée : les critères complétés sont relus.
-  const [analysis, setAnalysis] = useState(analyzedAt);
-  if (analysis !== analyzedAt) {
-    setAnalysis(analyzedAt);
+  const [analysisAt, setAnalysisAt] = useState(analyzedAt);
+  if (analysisAt !== analyzedAt) {
+    setAnalysisAt(analyzedAt);
     setSaved(initial);
     setDraft(initial);
     setUrgent(urgency.active);
     setManualUrgency(urgency.manual);
+    setLots(lotTrades);
   }
 
   const label = (list: Labeled[], code: string | null | undefined) =>
@@ -284,6 +291,8 @@ export function CriteriaReview({
   }
 
   function search() {
+    // Demandes fermées jusqu'au lancement (ADR 0387) : rien ne mène au choix des artisans.
+    if (!searchOpen) return setClosedNotice(true);
     startTransition(async () => {
       const result = await launchSearch(projectId);
       if (result && !result.ok) setError(result.error);
@@ -294,32 +303,33 @@ export function CriteriaReview({
     setEditing(null);
     setError(null);
   };
-  const rowProps = (section: Section) => ({
-    editing: editing === section,
-    locked: editing !== null && editing !== section,
-    onEdit: () => edit(section),
-    onCancel: cancel,
-    onSave: () => persist(draft, () => setEditing(null)),
-    pending,
-    error: editing === section ? error : null,
-  });
+  const locked = pending || editing !== null;
+  const editorError = (section: Section) => (editing === section ? error : null);
 
   const ready = canSearchArtisans({
     tradeCode: saved.tradeCode,
     villeCodeInsee: saved.ville?.code ?? null,
   });
+  const detected = detectedCriteria(analysis, {
+    tradeCode: saved.tradeCode,
+    villeNom: saved.ville?.nom ?? null,
+    codePostal: saved.ville?.codePostal ?? null,
+  });
+  const completion = requestCompletion({
+    tradeCode: saved.tradeCode,
+    villeCodeInsee: saved.ville?.code ?? null,
+    delayChosen: urgent || saved.dateMode !== "inconnue",
+    workTypeCount: saved.workTypeCodes.length,
+    lieuType: saved.lieuType,
+    surface: saved.surface,
+    photoCount: photos.length,
+  });
   const workTags = saved.workTypeCodes
     .map((c) => label(workTypes, c))
     .filter((v): v is string => Boolean(v));
-  const placeTags = [
-    saved.lieuType ? fr.search.lieux[saved.lieuType] : null,
-    ...saved.roomCodes.map((c) => label(rooms, c)),
-  ].filter((v): v is string => Boolean(v));
-  const sizeTags: string[] = [
-    ...(saved.surface ? [fr.search.surfacesShort[saved.surface]] : []),
-    ...(saved.budget ? [fr.search.budgets[saved.budget]] : []),
-  ];
-  const siteTags = [...workTags, ...placeTags, ...sizeTags];
+  const roomTags = saved.roomCodes
+    .map((c) => label(rooms, c))
+    .filter((v): v is string => Boolean(v));
   const cityLabel = saved.ville
     ? `${saved.ville.nom}${saved.ville.codePostal ? ` (${saved.ville.codePostal})` : ""}`
     : null;
@@ -329,28 +339,74 @@ export function CriteriaReview({
       : null;
   const delay: Delay = editing === "date" ? "date" : urgent ? "urgent" : saved.dateMode;
   const delayLocked = pending || (editing !== null && editing !== "date");
+  const delayText = urgent
+    ? t.date.urgent
+    : (startLabel ?? (saved.dateMode === "des_que_possible" ? t.date.asap : t.date.later));
   // D'où vient l'urgence : le particulier l'a réglée, ou sa description la dit.
   const urgencyExcerpt = manualUrgency ? null : (detectUrgency(description)?.excerpt ?? null);
-  const empty = <span className="font-medium text-muted-foreground">{t.optional}</span>;
-  const tags = (list: string[]) => list.map((tag) => <Tag key={tag}>{tag}</Tag>);
+  const tradeLabel = saved.tradeCode ? (label(trades, saved.tradeCode) ?? null) : null;
+  const chosenLots = lots.filter((c) => c !== saved.tradeCode).map((c) => label(trades, c) ?? c);
 
-  const searchButton = (
-    <Button
-      type="button"
-      size="lg"
-      onClick={search}
-      disabled={!ready || editing !== null || pending}
-    >
-      {directName ? t.submitDirect(directName) : t.submit}
-      <Search aria-hidden="true" className="size-4" />
-    </Button>
-  );
+  const searchLabel = directName ? t.submitDirect(directName) : t.submit;
+  const searchDisabled = !ready || editing !== null || pending;
 
   return (
-    <div className="grid items-start gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-7 lg:pb-0">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid items-start gap-5 pb-64 lg:grid-cols-12 lg:gap-x-7 lg:pb-0">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-8 lg:gap-5">
+        {header}
         {status && <Alert tone={status.tone}>{status.text}</Alert>}
         {editing === null && error && <Alert tone="error">{error}</Alert>}
+
+        {/* Description : bandeau sombre, « Modifier » l'ouvre sur place. */}
+        <section aria-label={t.yourText}>
+          {editing === "description" ? (
+            <div className="flex flex-col gap-3 rounded-[1.25rem] border border-border bg-surface p-4 sm:rounded-3xl sm:p-6">
+              <label htmlFor="projectText" className="text-sm font-semibold">
+                {t.text.label}
+              </label>
+              <textarea
+                id="projectText"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={6}
+                maxLength={PROJECT_TEXT_MAX_LENGTH}
+                className={`${inputClasses} min-h-36 resize-y bg-surface py-3 leading-relaxed`}
+              />
+              <Hint>{t.text.help}</Hint>
+              {error && <Alert tone="error">{error}</Alert>}
+              <EditorButtons
+                onCancel={cancel}
+                onSave={saveDescription}
+                pending={pending}
+                savingLabel={t.text.analyzing}
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5 rounded-[1.25rem] bg-foreground p-4 text-white sm:flex-row sm:items-start sm:gap-4 sm:rounded-3xl sm:px-6 sm:py-[1.375rem]">
+              <span
+                aria-hidden="true"
+                className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-primary sm:flex"
+              >
+                <MessageSquareText className="size-[1.125rem]" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <p className="text-[0.6875rem] font-bold tracking-[0.06em] text-[#9fb3ff] uppercase sm:text-xs">
+                  {t.yourText}
+                </p>
+                <DescriptionText text={description} />
+              </div>
+              <button
+                type="button"
+                onClick={() => edit("description")}
+                disabled={locked}
+                aria-label={t.editLabel(t.yourText)}
+                className="inline-flex min-h-11 shrink-0 items-center self-start rounded-full border border-white/25 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:ring-4 focus-visible:ring-white/30 focus-visible:outline-none disabled:opacity-50"
+              >
+                {t.edit}
+              </button>
+            </div>
+          )}
+        </section>
 
         {urgent && (
           <section
@@ -360,12 +416,12 @@ export function CriteriaReview({
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
               <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] bg-surface text-danger sm:size-12"
+                className="flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] bg-surface text-danger"
               >
-                <Siren className="size-5 sm:size-6" />
+                <Siren className="size-5" />
               </span>
               <div className="flex min-w-0 flex-col gap-0.5">
-                <h2 className="text-[1.0625rem] font-bold text-danger sm:text-lg">
+                <h2 className="font-sans text-[1.0625rem] font-bold tracking-normal text-danger">
                   {t.urgency.title}
                 </h2>
                 <p className="text-sm leading-snug text-label">
@@ -376,12 +432,16 @@ export function CriteriaReview({
                       : t.urgency.fromAnalysis}{" "}
                   {t.urgency.body}
                 </p>
+                <p className="mt-1 flex items-start gap-1.5 text-[0.8125rem] leading-snug text-muted-foreground lg:hidden">
+                  <TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
+                  {fr.search.urgency.danger}
+                </p>
               </div>
             </div>
             <button
               type="button"
               onClick={notUrgent}
-              disabled={pending || editing !== null}
+              disabled={locked}
               className="inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-full border border-border-strong bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-background disabled:opacity-50 sm:self-center"
             >
               {t.urgency.notUrgent}
@@ -390,83 +450,79 @@ export function CriteriaReview({
         )}
 
         <Group title={t.groups.essential.title} description={t.groups.essential.description}>
-          <Row
-            icon={Wrench}
-            title={t.trade.title}
-            ok={Boolean(saved.tradeCode)}
-            value={
-              <div className="flex w-full max-w-sm flex-col gap-1.5 font-normal">
-                <label htmlFor="tradeCode" className="sr-only">
-                  {t.trade.label}
-                </label>
-                <Select
-                  id="tradeCode"
-                  value={saved.tradeCode ?? ""}
-                  disabled={pending || editing !== null}
-                  onChange={(e) => changeTrade(e.target.value || null)}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Card title={t.trade.title} badge={detected.trade ? t.detected : null}>
+              <label htmlFor="tradeCode" className="sr-only">
+                {t.trade.label}
+              </label>
+              <Select
+                id="tradeCode"
+                value={saved.tradeCode ?? ""}
+                disabled={locked}
+                onChange={(e) => changeTrade(e.target.value || null)}
+                className="text-base font-semibold"
+              >
+                <option value="">{t.trade.placeholder}</option>
+                {trades.map((trade) => (
+                  <option key={trade.code} value={trade.code}>
+                    {trade.label}
+                  </option>
+                ))}
+              </Select>
+              {!saved.tradeCode && <Hint>{t.trade.help}</Hint>}
+            </Card>
+
+            <Card
+              region={t.address.title}
+              title={saved.adresse ? t.address.title : t.summaryPlace}
+              badge={detected.city && !saved.adresse ? t.detectedFeminine : null}
+              wide={editing === "address"}
+            >
+              {editing === "address" ? (
+                <Editor
+                  onCancel={cancel}
+                  onSave={() => persist(draft, () => setEditing(null))}
+                  pending={pending}
+                  error={editorError("address")}
                 >
-                  <option value="">{t.trade.placeholder}</option>
-                  {trades.map((trade) => (
-                    <option key={trade.code} value={trade.code}>
-                      {trade.label}
-                    </option>
-                  ))}
-                </Select>
-                {!saved.tradeCode && <Hint>{t.trade.help}</Hint>}
-              </div>
-            }
-          />
-
-          <Row
-            icon={MapPin}
-            title={t.address.title}
-            label={saved.adresse ? t.address.title : t.summaryPlace}
-            ok={Boolean(saved.ville)}
-            value={
-              saved.adresse ? (
-                saved.adresse.label
-              ) : cityLabel ? (
-                <>
-                  {cityLabel}
-                  <span className="text-[0.8125rem] font-medium text-muted-foreground">
-                    · {t.address.noStreet}
-                  </span>
-                </>
+                  <AddressEditor draft={draft} setDraft={setDraft} />
+                </Editor>
               ) : (
-                <span className="font-medium text-muted-foreground">{t.notSet}</span>
-              )
-            }
-            action={saved.adresse ? t.edit : saved.ville ? t.address.specify : t.add}
-            plainAction={!saved.adresse && Boolean(saved.ville)}
-            {...rowProps("address")}
-          >
-            <AddressEditor draft={draft} setDraft={setDraft} />
-          </Row>
+                <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-input border border-border-strong bg-input px-3">
+                  <span className="py-2 text-base font-semibold">
+                    {saved.adresse?.label ?? cityLabel ?? (
+                      <span className="font-medium text-muted-foreground">{t.notSet}</span>
+                    )}
+                  </span>
+                  <InlineAction
+                    label={saved.adresse ? t.edit : saved.ville ? t.address.specify : t.add}
+                    aria={saved.adresse || !saved.ville ? t.editLabel(t.address.title) : undefined}
+                    onClick={() => edit("address")}
+                    disabled={locked}
+                  />
+                </div>
+              )}
+            </Card>
+          </div>
 
-          <section aria-label={t.date.title} className="py-4 sm:py-[1.125rem]">
-            <div className="flex items-center gap-3 sm:gap-4">
-              <IconTile icon={Clock} tone={urgent ? "danger" : "primary"} />
-              <p id={delayLabel} className="text-[0.8125rem] text-muted-foreground sm:text-sm">
-                {t.date.legend}
-              </p>
-            </div>
+          <section aria-label={t.date.title} className="flex flex-col gap-2.5">
+            <p id={delayLabel} className="text-[0.8125rem] font-semibold text-muted-foreground">
+              {t.date.legend}
+            </p>
             <div
               role="radiogroup"
               aria-labelledby={delayLabel}
-              className="mt-3 grid grid-cols-2 gap-2 sm:gap-2.5 sm:pl-[3.75rem]"
+              className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4"
             >
-              {DELAYS.map(({ value, icon: Icon, title, help }) => {
+              {DELAYS.map(({ value, title, help }) => {
                 const checked = delay === value;
-                const red = value === "urgent";
                 return (
                   <label
                     key={value}
-                    className={`flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-2.5 transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:gap-3 sm:px-4 sm:py-3.5 ${
+                    className={`flex min-h-16 cursor-pointer flex-col justify-center gap-[3px] rounded-[0.875rem] border-[1.5px] p-3 transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:rounded-2xl sm:p-3.5 ${
                       checked
-                        ? red
-                          ? "border-danger bg-danger-soft ring-1 ring-danger"
-                          : "border-primary bg-primary-soft ring-1 ring-primary"
-                        : "border-border-strong bg-surface hover:bg-background"
+                        ? "border-primary bg-primary-softer"
+                        : "border-border bg-surface hover:bg-background"
                     }`}
                   >
                     <input
@@ -478,38 +534,16 @@ export function CriteriaReview({
                       onChange={() => chooseDelay(value)}
                       className="sr-only"
                     />
-                    <Icon
-                      aria-hidden="true"
-                      className={`size-5 shrink-0 ${checked && red ? "text-danger" : "text-foreground"}`}
-                    />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span
-                        className={`text-sm leading-tight font-bold sm:text-[0.9375rem] ${
-                          checked && red ? "text-danger" : "text-foreground"
-                        }`}
-                      >
-                        {title}
-                      </span>
-                      <span className="hidden text-xs text-muted-foreground sm:block">{help}</span>
+                    <span className="text-sm leading-tight font-bold text-foreground sm:text-[0.9375rem]">
+                      {title}
                     </span>
-                    <span
-                      aria-hidden="true"
-                      className={`hidden size-[1.375rem] shrink-0 items-center justify-center rounded-full min-[26rem]:flex ${
-                        checked
-                          ? red
-                            ? "bg-danger text-white"
-                            : "bg-primary text-primary-foreground"
-                          : "border border-border-strong"
-                      }`}
-                    >
-                      {checked && <Check strokeWidth={3.2} className="size-3" />}
-                    </span>
+                    <span className="text-xs leading-snug text-muted-foreground">{help}</span>
                   </label>
                 );
               })}
             </div>
             {editing === "date" ? (
-              <div className="mt-4 flex flex-col gap-3 sm:pl-[3.75rem]">
+              <div className="mt-2 flex flex-col gap-3">
                 <div className="flex max-w-xs flex-col gap-1.5">
                   <label htmlFor="dateSouhaitee" className="text-sm font-medium">
                     {t.date.pick}
@@ -531,9 +565,9 @@ export function CriteriaReview({
             ) : (
               delay === "date" &&
               startLabel && (
-                <p className="mt-3 flex flex-wrap items-center gap-x-3 text-[0.9375rem] font-semibold sm:pl-[3.75rem]">
+                <p className="flex flex-wrap items-center gap-x-3 text-[0.9375rem] font-semibold">
                   {startLabel}
-                  <RowAction
+                  <InlineAction
                     label={t.edit}
                     aria={t.editLabel(t.date.title)}
                     onClick={() => edit("date")}
@@ -546,165 +580,143 @@ export function CriteriaReview({
         </Group>
 
         <Group title={t.groups.site.title} description={t.groups.site.description}>
-          <Row
-            icon={FileText}
-            title={t.yourText}
-            value={<DescriptionText text={description} />}
-            action={t.edit}
-            {...rowProps("description")}
-            onSave={saveDescription}
-            savingLabel={t.text.analyzing}
-          >
-            <div className="flex flex-col gap-2">
-              <label htmlFor="projectText" className="sr-only">
-                {t.text.label}
-              </label>
-              <textarea
-                id="projectText"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                rows={6}
-                maxLength={PROJECT_TEXT_MAX_LENGTH}
-                className={`${inputClasses} min-h-36 resize-y bg-surface py-3 leading-relaxed`}
-              />
-              <Hint>{t.text.help}</Hint>
-            </div>
-          </Row>
-
-          <Row
-            icon={PenLine}
-            title={t.site.works}
-            value={workTags.length ? tags(workTags) : empty}
-            action={workTags.length ? t.edit : t.add}
-            {...rowProps("works")}
-          >
-            {draft.tradeCode ? (
-              <TokenPicker
-                label={t.site.works}
-                description={t.site.worksHelp}
-                placeholder={t.site.worksFilter}
-                options={workTypes.filter((w) => w.trade === draft.tradeCode)}
-                selected={draft.workTypeCodes}
-                onChange={(workTypeCodes) => setDraft((d) => ({ ...d, workTypeCodes }))}
-              />
-            ) : (
-              <Hint>{t.site.worksNeedTrade}</Hint>
-            )}
-          </Row>
-
-          <Row
-            icon={House}
-            title={t.site.place}
-            value={
-              placeTags.length ? (
-                <>
-                  {tags(placeTags)}
-                  {!saved.lieuType && (
-                    <span className="text-sm font-medium text-muted-foreground">
-                      {t.site.placeMissing}
-                    </span>
+          <div className="grid sm:grid-cols-2 sm:gap-3">
+            <Card title={t.site.works} flat wide={editing === "works"}>
+              {editing === "works" ? (
+                <Editor
+                  onCancel={cancel}
+                  onSave={() => persist(draft, () => setEditing(null))}
+                  pending={pending}
+                  error={editorError("works")}
+                >
+                  {draft.tradeCode ? (
+                    <TokenPicker
+                      label={t.site.works}
+                      description={t.site.worksHelp}
+                      placeholder={t.site.worksFilter}
+                      options={workTypes.filter((w) => w.trade === draft.tradeCode)}
+                      selected={draft.workTypeCodes}
+                      onChange={(workTypeCodes) => setDraft((d) => ({ ...d, workTypeCodes }))}
+                    />
+                  ) : (
+                    <Hint>{t.site.worksNeedTrade}</Hint>
                   )}
-                </>
+                </Editor>
               ) : (
-                empty
-              )
-            }
-            action={!placeTags.length ? t.add : saved.lieuType ? t.edit : t.complete}
-            {...rowProps("place")}
-          >
-            <Subsection title={t.site.lieu} description={t.site.lieuHelp}>
-              <label htmlFor="lieuType" className="sr-only">
-                {t.site.lieu}
-              </label>
-              <Select
-                id="lieuType"
-                value={draft.lieuType ?? ""}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    lieuType: (e.target.value || null) as Criteria["lieuType"],
-                  }))
-                }
-              >
-                <option value="">{t.site.lieuPlaceholder}</option>
-                {LIEU_TYPES.map((lieu) => (
-                  <option key={lieu} value={lieu}>
-                    {fr.search.lieux[lieu]}
-                  </option>
-                ))}
-              </Select>
-            </Subsection>
-            <Subsection>
-              <TokenPicker
-                label={t.site.rooms}
-                description={t.site.roomsHelp}
-                placeholder={t.site.roomsFilter}
-                options={rooms}
-                selected={draft.roomCodes}
-                onChange={(roomCodes) => setDraft((d) => ({ ...d, roomCodes }))}
-              />
-            </Subsection>
-          </Row>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {workTags.map((tag) => (
+                    <Pill key={tag}>{tag}</Pill>
+                  ))}
+                  <AddPill
+                    label={t.add}
+                    aria={t.editLabel(t.site.works)}
+                    onClick={() => edit("works")}
+                    disabled={locked}
+                  />
+                </div>
+              )}
+            </Card>
 
-          <Row
-            icon={Ruler}
-            title={t.site.size}
-            value={sizeTags.length ? tags(sizeTags) : empty}
-            action={sizeTags.length ? t.edit : t.add}
-            {...rowProps("size")}
-          >
-            <Subsection title={t.site.surface} description={t.site.surfaceHelp}>
-              <label htmlFor="surface" className="sr-only">
-                {t.site.surface}
-              </label>
-              <Select
-                id="surface"
-                value={draft.surface ?? ""}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    surface: (e.target.value || null) as Criteria["surface"],
-                  }))
-                }
-              >
-                <option value="">{t.site.surfacePlaceholder}</option>
-                {SURFACE_TRANCHES.map((s) => (
-                  <option key={s} value={s}>
-                    {fr.search.surfaces[s]}
-                  </option>
-                ))}
-              </Select>
-            </Subsection>
-            <Subsection title={t.site.budget} description={t.site.budgetHelp}>
+            <Card title={t.site.place} flat wide={editing === "rooms"}>
+              {editing === "rooms" ? (
+                <Editor
+                  onCancel={cancel}
+                  onSave={() => persist(draft, () => setEditing(null))}
+                  pending={pending}
+                  error={editorError("rooms")}
+                >
+                  <TokenPicker
+                    label={t.site.rooms}
+                    description={t.site.roomsHelp}
+                    placeholder={t.site.roomsFilter}
+                    options={rooms}
+                    selected={draft.roomCodes}
+                    onChange={(roomCodes) => setDraft((d) => ({ ...d, roomCodes }))}
+                  />
+                </Editor>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {roomTags.map((tag) => (
+                      <Pill key={tag}>{tag}</Pill>
+                    ))}
+                    <AddPill
+                      label={t.add}
+                      aria={t.addRooms}
+                      onClick={() => edit("rooms")}
+                      disabled={locked}
+                    />
+                  </div>
+                  <div role="group" aria-label={t.site.lieu} className="flex flex-wrap gap-1.5">
+                    {LIEU_TYPES.map((lieu) => {
+                      const on = saved.lieuType === lieu;
+                      return (
+                        <ChoicePill
+                          key={lieu}
+                          on={on}
+                          disabled={locked}
+                          onClick={() => persist({ ...saved, lieuType: on ? null : lieu })}
+                        >
+                          {t.lieuxShort[lieu] ?? fr.search.lieux[lieu]}
+                        </ChoicePill>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            <Card title={t.surfaceTitle} flat>
+              <div role="group" aria-label={t.site.surface} className="flex flex-wrap gap-1.5">
+                {SURFACE_TRANCHES.map((surface) => {
+                  const on = saved.surface === surface;
+                  return (
+                    <ChoicePill
+                      key={surface}
+                      on={on}
+                      disabled={locked}
+                      onClick={() => persist({ ...saved, surface: on ? null : surface })}
+                    >
+                      {fr.search.surfacesShort[surface]}
+                    </ChoicePill>
+                  );
+                })}
+              </div>
+            </Card>
+
+            <Card title={t.budgetTitle} flat>
               <label htmlFor="budget" className="sr-only">
                 {t.site.budget}
               </label>
-              <Select
+              <select
                 id="budget"
-                value={draft.budget ?? ""}
+                value={saved.budget ?? ""}
+                disabled={locked}
                 onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    budget: (e.target.value || null) as Criteria["budget"],
-                  }))
+                  persist({ ...saved, budget: (e.target.value || null) as Criteria["budget"] })
                 }
+                className={`min-h-11 w-full cursor-pointer rounded-input border px-3 text-sm focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60 sm:min-h-10 ${
+                  saved.budget
+                    ? "border-border-strong bg-input font-semibold text-foreground"
+                    : "border-dashed border-border-strong bg-surface text-muted-foreground"
+                }`}
               >
-                <option value="">{t.site.budgetPlaceholder}</option>
+                <option value="">{t.budgetPlaceholder}</option>
                 {BUDGET_TRANCHES.map((b) => (
                   <option key={b} value={b}>
                     {fr.search.budgets[b]}
                   </option>
                 ))}
-              </Select>
-            </Subsection>
-          </Row>
+              </select>
+            </Card>
+          </div>
 
-          <PhotosRow
+          <PhotosZone
             projectId={projectId}
             photos={photos}
             advise={advisePhotos}
+            disabled={editing !== null}
             onChange={() => router.refresh()}
-            {...rowProps("photos")}
           />
         </Group>
 
@@ -714,51 +726,35 @@ export function CriteriaReview({
             mainTrade={saved.tradeCode}
             trades={trades}
             suggested={suggestedLots}
-            initial={lotTrades}
+            selected={lots}
+            onSelected={setLots}
           />
         )}
       </div>
 
-      <aside className="flex flex-col gap-3.5 lg:sticky lg:top-24">
-        <div className="flex flex-col gap-4 rounded-[1.5rem] border border-border bg-surface p-5 shadow-[0_10px_30px_rgb(17_23_40/0.07)] sm:p-6">
-          <h2 className="text-xl font-bold tracking-tight">{t.summaryTitle}</h2>
-          <dl className="flex flex-col divide-y divide-border border-y border-border text-[0.9375rem]">
-            <div className="flex justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">{t.trade.title}</dt>
-              <dd className="text-right font-bold">
-                {saved.tradeCode ? label(trades, saved.tradeCode) : "—"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">{t.summaryPlace}</dt>
-              <dd className="text-right font-bold">{saved.ville?.nom ?? "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">{t.summaryDelay}</dt>
-              <dd
-                className={`inline-flex items-center gap-1.5 text-right font-bold ${urgent ? "text-danger" : ""}`}
-              >
-                {urgent && <Siren aria-hidden="true" className="size-4" />}
-                {urgent
-                  ? t.date.urgent
-                  : (startLabel ??
-                    (saved.dateMode === "des_que_possible" ? t.date.asap : t.date.later))}
-              </dd>
-            </div>
+      {/* Ordinateur : « Votre projet », collé en haut au défilement. */}
+      <aside className="hidden flex-col gap-3.5 lg:sticky lg:top-24 lg:col-span-4 lg:col-start-9 lg:mt-[5.75rem] lg:flex">
+        <div className="flex flex-col gap-3.5 rounded-3xl border border-border bg-surface p-[1.375rem] shadow-[0_18px_48px_rgb(17_23_40/0.08)]">
+          <h2 className="text-xl font-bold">{t.summaryTitle}</h2>
+          <Gauge percent={completion.percent} />
+          <dl className="flex flex-col text-sm">
+            <SummaryRow term={t.trade.title} value={tradeLabel ?? "—"} />
+            <SummaryRow term={t.summaryPlace} value={saved.ville?.nom ?? "—"} />
+            <SummaryRow
+              term={t.summaryDelay}
+              value={
+                <span className={`inline-flex items-center gap-1.5 ${urgent ? "text-danger" : ""}`}>
+                  {urgent && <Siren aria-hidden="true" className="size-4" />}
+                  {delayText}
+                </span>
+              }
+            />
+            <SummaryRow
+              term={t.summaryLots}
+              value={chosenLots.length ? chosenLots.join(", ") : t.summaryNoLots}
+            />
           </dl>
-          {siteTags.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5">
-              {siteTags.map((tag) => (
-                <li
-                  key={tag}
-                  className="rounded-chip bg-background px-2.5 py-1 text-xs font-semibold text-label"
-                >
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="hidden flex-col lg:flex">{searchButton}</div>
+          <SearchButton label={searchLabel} onClick={search} disabled={searchDisabled} />
           {!ready && <p className="text-sm text-muted-foreground">{t.submitHint}</p>}
           <p className="flex items-center justify-center gap-2 text-[0.8125rem] text-muted-foreground">
             <CircleCheck aria-hidden="true" className="size-4 text-success" />
@@ -773,15 +769,44 @@ export function CriteriaReview({
         )}
       </aside>
 
-      {/* Téléphone : le bouton de recherche reste collé en bas de l'écran. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col border-t border-border bg-surface px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(17_23_40/0.08)] lg:hidden">
-        {searchButton}
+      {/* Téléphone : résumé, jauge et bouton fixés en bas de l'écran. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2.5 rounded-t-[1.25rem] border-t border-border bg-surface px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(17_23_40/0.08)] lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="truncate text-sm font-bold">
+              {tradeLabel ?? "—"} · {saved.ville?.nom ?? "—"}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {delayText} ·{" "}
+              {chosenLots.length ? t.summaryPlus(chosenLots.join(", ")) : t.summarySingle}
+            </p>
+          </div>
+          <span aria-hidden="true" className="text-[0.8125rem] font-bold text-primary-strong">
+            {completion.percent}&nbsp;%
+          </span>
+        </div>
+        <Bar percent={completion.percent} thin />
+        {!ready && <p className="text-xs text-muted-foreground">{t.submitHint}</p>}
+        <SearchButton label={searchLabel} onClick={search} disabled={searchDisabled} />
       </div>
+
+      <Drawer
+        open={closedNotice}
+        onClose={() => setClosedNotice(false)}
+        title={fr.launch.requestsTitle}
+        backLabel={t.closedBack}
+      >
+        <p className="text-label">{fr.launch.requestsText}</p>
+        <ButtonLink href="/pro" size="lg" variant="dark" className="self-start">
+          {fr.launch.requestsArtisan}
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </ButtonLink>
+      </Drawer>
     </div>
   );
 }
 
-/** Groupe de lignes : « L'essentiel », « Votre chantier ». */
+/** Groupe de cartes : « L'essentiel », « Votre chantier ». */
 function Group({
   title,
   description,
@@ -792,57 +817,76 @@ function Group({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-[1.5rem] border border-border bg-surface px-4 pt-5 pb-1 shadow-card sm:px-7 sm:pt-6">
-      <div className="flex flex-col gap-1 pb-1">
-        <h2 className="text-xl font-bold tracking-tight sm:text-[1.4375rem]">{title}</h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
+    <div className="flex flex-col gap-3.5 rounded-[1.375rem] border border-border bg-surface p-[1.125rem] sm:gap-[1.125rem] sm:rounded-3xl sm:p-6">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+        <h2 className="text-xl font-bold sm:text-[1.375rem]">{title}</h2>
+        <p className="text-[0.8125rem] text-muted-foreground">{description}</p>
       </div>
-      <div className="flex flex-col divide-y divide-border">{children}</div>
+      {children}
     </div>
   );
 }
 
-function IconTile({
-  icon: Icon,
-  tone = "primary",
+/**
+ * Carte d'une information : titre, badge éventuel (« Détecté »), contenu. `flat` : sur téléphone,
+ * simple filet entre les informations (maquette) ; `wide` : toute la largeur (édition).
+ */
+function Card({
+  title,
+  region = title,
+  badge = null,
+  flat = false,
+  wide = false,
+  children,
 }: {
-  icon: LucideIcon;
-  tone?: "primary" | "danger";
+  title: string;
+  /** Nom de la région pour les lecteurs d'écran, s'il diffère du titre. */
+  region?: string;
+  badge?: string | null;
+  flat?: boolean;
+  wide?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] sm:size-11 ${
-        tone === "danger" ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary-strong"
-      }`}
+    <section
+      aria-label={region}
+      className={`flex min-w-0 flex-col gap-2 sm:gap-2.5 sm:rounded-[1.125rem] sm:border sm:border-border sm:p-4 ${
+        flat ? "border-t border-border py-3 first:border-t-0 first:pt-0 sm:py-4" : ""
+      } ${wide ? "sm:col-span-2" : ""}`}
     >
-      <Icon className="size-[1.125rem] sm:size-5" />
-    </span>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[0.8125rem] font-semibold text-muted-foreground">{title}</p>
+        {badge && (
+          <span className="rounded-full bg-success-soft px-2 py-0.5 text-[0.6875rem] font-bold text-success sm:text-xs">
+            {badge}
+          </span>
+        )}
+      </div>
+      {children}
+    </section>
   );
 }
 
-/** Action d'une ligne, en lien bleu (cible de 44 px au toucher). */
-function RowAction({
-  label,
-  aria,
-  onClick,
-  disabled,
+/** Éditeur ouvert dans une carte : contenu, erreur, Annuler / Enregistrer. */
+function Editor({
+  onCancel,
+  onSave,
+  pending,
+  error,
+  children,
 }: {
-  label: string;
-  aria?: string;
-  onClick: () => void;
-  disabled: boolean;
+  onCancel: () => void;
+  onSave: () => void;
+  pending: boolean;
+  error: string | null;
+  children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={aria}
-      className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-1 text-sm font-semibold text-primary-strong hover:underline disabled:opacity-40"
-    >
-      {label}
-    </button>
+    <div className="flex flex-col gap-4">
+      {children}
+      {error && <Alert tone="error">{error}</Alert>}
+      <EditorButtons onCancel={onCancel} onSave={onSave} pending={pending} />
+    </div>
   );
 }
 
@@ -869,118 +913,187 @@ function EditorButtons({
   );
 }
 
-/**
- * Une ligne : pictogramme, libellé, valeur, action. L'action ouvre l'éditeur sous la ligne
- * (Annuler / Enregistrer) ; sans action, la valeur est elle-même le champ (métier).
- */
-function Row({
-  icon,
-  title,
-  label = title,
-  ok = false,
-  value,
-  action,
-  plainAction = false,
-  editing = false,
-  locked = false,
-  onEdit,
-  onCancel,
-  onSave,
-  pending = false,
-  error = null,
-  savingLabel,
-  children,
+/** Lien d'action dans un champ (« Préciser l'adresse »), cible de 44 px au toucher. */
+function InlineAction({
+  label,
+  aria,
+  onClick,
+  disabled,
 }: {
-  icon: LucideIcon;
-  /** Nom de la rubrique (lecteurs d'écran) ; `label` : libellé affiché, s'il diffère. */
-  title: string;
-  label?: string;
-  /** Information obligatoire renseignée. */
-  ok?: boolean;
-  value: ReactNode;
-  action?: string;
-  /** Action qui se comprend seule (« Préciser l'adresse ») : pas de nom complété. */
-  plainAction?: boolean;
-  editing?: boolean;
-  locked?: boolean;
-  onEdit?: () => void;
-  onCancel?: () => void;
-  onSave?: () => void;
-  pending?: boolean;
-  error?: string | null;
-  savingLabel?: string;
-  children?: ReactNode;
+  label: string;
+  aria?: string;
+  onClick: () => void;
+  disabled: boolean;
 }) {
   return (
-    <section aria-label={title} className="py-4 sm:py-[1.125rem]">
-      <div className="flex items-center gap-3 sm:gap-4">
-        <IconTile icon={icon} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground sm:text-sm">
-            {label}
-            {ok && (
-              <span className="rounded-md bg-success-soft px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold tracking-wide text-success">
-                {t.ok}
-              </span>
-            )}
-          </p>
-          {!editing && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.9375rem] font-semibold sm:text-base">
-              {value}
-            </div>
-          )}
-        </div>
-        {!editing && action && onEdit && (
-          <RowAction
-            label={action}
-            aria={plainAction ? undefined : `${action} : ${title}`}
-            onClick={onEdit}
-            disabled={locked}
-          />
-        )}
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={aria}
+      className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-1 text-[0.8125rem] font-semibold text-primary-strong hover:underline disabled:opacity-40"
+    >
+      {label}
+    </button>
+  );
+}
+
+function Pill({ children }: { children: ReactNode }) {
+  return (
+    <span className="rounded-full bg-primary-soft px-2.5 py-1.5 text-[0.8125rem] font-semibold text-primary-strong">
+      {children}
+    </span>
+  );
+}
+
+/** Choix enregistré aussitôt (surface, lieu) : pastille pleine quand elle est choisie. */
+function ChoicePill({
+  on,
+  disabled,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      disabled={disabled}
+      onClick={onClick}
+      className={`min-h-11 rounded-full border px-3 text-[0.8125rem] transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60 sm:min-h-8 ${
+        on
+          ? "border-primary bg-primary font-bold text-primary-foreground"
+          : "border-border bg-surface font-semibold text-foreground hover:bg-background"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** « + Ajouter » en pointillés, qui ouvre l'éditeur d'une carte. */
+function AddPill({
+  label,
+  aria,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  aria: string;
+  onClick: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={aria}
+      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-primary/30 px-2.5 text-[0.8125rem] font-semibold text-primary-strong transition-colors hover:border-primary hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-50 sm:min-h-8"
+    >
+      <Plus aria-hidden="true" className="size-3.5" />
+      {label}
+    </button>
+  );
+}
+
+function SummaryRow({ term, value }: { term: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 border-t border-border py-2.5">
+      <dt className="text-muted-foreground">{term}</dt>
+      <dd className="text-right font-bold">{value}</dd>
+    </div>
+  );
+}
+
+function Bar({ percent, thin = false }: { percent: number; thin?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`overflow-hidden rounded-full bg-border/70 ${thin ? "h-1.5" : "h-2"}`}
+    >
+      <div
+        className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
+        style={{ width: `${percent}%` }}
+      />
+    </div>
+  );
+}
+
+/** Jauge « Demande complétée » (calcul : `requestCompletion`, packages/core). */
+function Gauge({ percent }: { percent: number }) {
+  const id = useId();
+  return (
+    <div
+      role="progressbar"
+      aria-labelledby={id}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      aria-valuetext={`${percent} %`}
+      className="flex flex-col gap-1.5"
+    >
+      <div className="flex justify-between text-[0.8125rem]">
+        <span id={id} className="text-muted-foreground">
+          {t.completion}
+        </span>
+        <span aria-hidden="true" className="font-bold">
+          {percent}&nbsp;%
+        </span>
       </div>
-      {editing && onCancel && onSave && (
-        <div className="mt-4 flex flex-col sm:pl-[3.75rem]">
-          {children}
-          {error && (
-            <div className="mt-4">
-              <Alert tone="error">{error}</Alert>
-            </div>
-          )}
-          <div className="mt-5">
-            <EditorButtons
-              onCancel={onCancel}
-              onSave={onSave}
-              pending={pending}
-              savingLabel={savingLabel}
-            />
-          </div>
-        </div>
-      )}
-    </section>
+      <Bar percent={percent} />
+    </div>
+  );
+}
+
+function SearchButton({
+  label,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {label}
+      <ArrowRight aria-hidden="true" className="hidden size-[1.125rem] lg:block" />
+    </button>
   );
 }
 
 /**
  * Autres métiers du chantier (ADR 0167) : ceux proposés d'après la description, cochés par le
  * particulier, ou ajoutés par lui. Enregistrés aussitôt ; chacun devient un lot au lancement de la
- * recherche. Rien de proposé ni de choisi : la carte reste repliée, en bas de page (ADR 0279).
+ * recherche.
  */
 function LotsCard({
   projectId,
   mainTrade,
   trades,
   suggested,
-  initial,
+  selected,
+  onSelected,
 }: {
   projectId: string;
   mainTrade: string;
   trades: Labeled[];
   suggested: string[];
-  initial: string[];
+  selected: string[];
+  onSelected: (next: string[]) => void;
 }) {
-  const [selected, setSelected] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [pending, startTransition] = useTransition();
   const label = (code: string) => trades.find((tr) => tr.code === code)?.label ?? code;
   const proposed = suggested.filter((c) => c !== mainTrade);
@@ -988,15 +1101,14 @@ function LotsCard({
   const chosen = selected.filter((c) => c !== mainTrade);
   const full = chosen.length >= MAX_PROJECT_LOTS;
   const addable = trades.filter((tr) => tr.code !== mainTrade && !listed.includes(tr.code));
-  const [open, setOpen] = useState(listed.length > 0);
 
   function save(next: string[]) {
     const previous = selected;
-    setSelected(next);
+    onSelected(next);
     startTransition(async () => {
       const result = await saveProjectLots(projectId, next);
       if (result.ok) return setError(null);
-      setSelected(previous);
+      onSelected(previous);
       setError(result.error);
     });
   }
@@ -1004,123 +1116,108 @@ function LotsCard({
   return (
     <section
       aria-label={t.lots.title}
-      className={`rounded-[1.25rem] border bg-surface p-4 sm:px-6 sm:py-5 ${
-        open ? "border-border shadow-card" : "border-dashed border-border-strong"
-      }`}
+      className="flex flex-col gap-3 rounded-[1.375rem] border border-border bg-surface p-[1.125rem] sm:gap-3.5 sm:rounded-3xl sm:p-6"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
-          <span
-            aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] bg-background text-label sm:size-11"
-          >
-            <Users className="size-[1.125rem] sm:size-5" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="text-base font-bold">{t.lots.title}</h2>
-            <p className="text-sm text-muted-foreground">
-              {proposed.length ? t.lots.suggested : t.lots.none}
-            </p>
-          </div>
-        </div>
-        {!open && (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-expanded={false}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-lg px-1 text-sm font-semibold text-primary-strong hover:underline sm:self-center"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            {t.lots.add}
-          </button>
-        )}
-      </div>
-      {open && (
-        <div className="flex flex-col sm:pl-[3.75rem]">
-          {listed.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {listed.map((code) => {
-                const checked = selected.includes(code);
-                return (
-                  <li key={code}>
-                    <label
-                      className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border px-4 text-sm transition-colors ${
-                        checked
-                          ? "border-primary bg-primary-softer font-medium text-primary-strong"
-                          : "border-border bg-surface hover:bg-background"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={pending || (!checked && full)}
-                        onChange={(e) =>
-                          save(
-                            e.target.checked
-                              ? [...selected, code]
-                              : selected.filter((c) => c !== code),
-                          )
-                        }
-                        className="size-4 accent-[var(--color-primary)]"
-                      />
-                      {label(code)}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {!full && addable.length > 0 && (
-            <div className="mt-4 flex max-w-xs flex-col gap-1.5">
-              <label htmlFor="lot-add" className="text-sm font-medium">
-                {t.lots.add}
-              </label>
-              <Select
-                id="lot-add"
-                value=""
-                disabled={pending}
-                onChange={(e) => e.target.value && save([...selected, e.target.value])}
+      <h2 className="text-xl font-bold sm:text-[1.375rem]">{t.lots.title}</h2>
+      <p className="text-sm leading-normal text-muted-foreground sm:text-[0.9375rem]">
+        {proposed.length ? t.lots.suggested : t.lots.none}
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {listed.map((code) => {
+          const checked = selected.includes(code);
+          return (
+            <li key={code}>
+              <label
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 text-sm font-semibold transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:px-4 ${
+                  checked
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-surface text-label hover:bg-background"
+                }`}
               >
-                <option value="">{t.lots.addPlaceholder}</option>
-                {addable.map((tr) => (
-                  <option key={tr.code} value={tr.code}>
-                    {tr.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-          <div className="mt-3">
-            <Hint>{full ? t.lots.limit : t.lots.independent}</Hint>
-          </div>
-          {error && (
-            <div className="mt-3">
-              <Alert tone="error">{error}</Alert>
-            </div>
-          )}
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={pending || (!checked && full)}
+                  onChange={(e) =>
+                    save(
+                      e.target.checked ? [...selected, code] : selected.filter((c) => c !== code),
+                    )
+                  }
+                  className="sr-only"
+                />
+                {checked ? (
+                  <Check aria-hidden="true" strokeWidth={3} className="size-4" />
+                ) : (
+                  <Plus aria-hidden="true" className="size-4" />
+                )}
+                {label(code)}
+              </label>
+            </li>
+          );
+        })}
+        {!full && addable.length > 0 && !adding && (
+          <li>
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              aria-expanded={false}
+              className="inline-flex min-h-11 items-center rounded-full border border-dashed border-border-strong px-3.5 text-sm font-semibold text-primary-strong transition-colors hover:border-primary focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-4"
+            >
+              <span className="sm:hidden">{t.lots.otherShort}</span>
+              <span className="hidden sm:inline">{t.lots.other}</span>
+            </button>
+          </li>
+        )}
+      </ul>
+      {!full && addable.length > 0 && adding && (
+        <div className="flex max-w-xs flex-col gap-1.5">
+          <label htmlFor="lot-add" className="text-sm font-medium">
+            {t.lots.add}
+          </label>
+          <Select
+            id="lot-add"
+            value=""
+            disabled={pending}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              save([...selected, e.target.value]);
+              setAdding(false);
+            }}
+          >
+            <option value="">{t.lots.addPlaceholder}</option>
+            {addable.map((tr) => (
+              <option key={tr.code} value={tr.code}>
+                {tr.label}
+              </option>
+            ))}
+          </Select>
         </div>
       )}
+      <p className="text-xs text-muted-foreground sm:text-[0.8125rem]">
+        {full ? t.lots.limit : t.lots.independent}
+      </p>
+      {error && <Alert tone="error">{error}</Alert>}
     </section>
   );
 }
 
-/** Description du particulier : les textes longs sont repliés sur quatre lignes. */
+/** Description du particulier, entre guillemets : les textes longs sont repliés sur quatre lignes. */
 function DescriptionText({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 280 || text.split("\n").length > 4;
   return (
     <div className="flex w-full flex-col items-start gap-1">
       <p
-        className={`text-[0.9375rem] font-medium whitespace-pre-line text-foreground ${long && !open ? "line-clamp-4" : ""}`}
+        className={`text-[0.9375rem] leading-normal whitespace-pre-line sm:text-base sm:leading-[1.55] ${long && !open ? "line-clamp-4" : ""}`}
       >
-        {text}
+        « {text} »
       </p>
       {long && (
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="text-sm font-medium text-primary hover:text-primary-strong"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-[#9fb3ff] hover:underline"
         >
           {open ? t.text.less : t.text.more}
         </button>
@@ -1129,24 +1226,10 @@ function DescriptionText({ text }: { text: string }) {
   );
 }
 
-/** Sous-partie d'une ligne en édition, séparée par un filet. */
-function Subsection({
-  title,
-  description,
-  children,
-}: {
-  title?: string;
-  description?: string;
-  children: ReactNode;
-}) {
+/** Sous-partie de l'éditeur d'adresse, séparée par un filet. */
+function Subsection({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 border-t border-border py-5 first:border-t-0 first:pt-0 last:pb-0">
-      {title && (
-        <div className="flex flex-col gap-0.5">
-          <p className="text-sm font-medium">{title}</p>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
-        </div>
-      )}
+    <div className="flex flex-col gap-2 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0">
       {children}
     </div>
   );
@@ -1165,7 +1248,7 @@ function AddressEditor({
     [citycode],
   );
   return (
-    <>
+    <div className="flex flex-col">
       <Subsection>
         <Autocomplete<CommuneSuggestion>
           label={t.address.city}
@@ -1213,7 +1296,7 @@ function AddressEditor({
               <button
                 type="button"
                 onClick={() => setDraft((d) => ({ ...d, adresse: null }))}
-                className="self-start text-xs font-medium text-primary-strong hover:underline"
+                className="inline-flex min-h-11 items-center self-start text-xs font-medium text-primary-strong hover:underline"
               >
                 {t.address.clear}
               </button>
@@ -1226,32 +1309,32 @@ function AddressEditor({
           </div>
         )}
       </Subsection>
-    </>
+    </div>
   );
 }
 
-function PhotosRow({
+/**
+ * Photos du chantier : zone de dépôt toujours visible (glisser-déposer ou choix), envoi aussitôt ;
+ * chaque vignette se retire.
+ */
+function PhotosZone({
   projectId,
   photos,
   advise,
+  disabled,
   onChange,
-  editing,
-  locked,
-  onEdit,
-  onCancel,
 }: {
   projectId: string;
   photos: { id: string; url: string | null }[];
   advise: boolean;
+  disabled: boolean;
   onChange: () => void;
-  editing: boolean;
-  locked: boolean;
-  onEdit: () => void;
-  onCancel: () => void;
 }) {
+  const headingId = useId();
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
+  const full = photos.length >= MAX_PROJECT_PHOTOS;
 
   async function add(files: File[]) {
     const selection = selectPhotos(files, photos.length, fr.search.photos);
@@ -1278,113 +1361,100 @@ function PhotosRow({
     onChange();
   }
 
-  const thumbnails = (removable: boolean) => (
-    <ul className="flex flex-wrap gap-3">
-      {photos.map((photo, index) => (
-        <li key={photo.id} className="relative">
-          {photo.url && (
-            // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire
-            <img
-              src={photo.url}
-              alt={t.photos.alt(index + 1)}
-              className={`rounded-lg object-cover ${removable ? "size-16 sm:size-[4.5rem]" : "size-12"}`}
-            />
-          )}
-          {removable && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => remove(photo.id)}
-              aria-label={`${t.photos.delete} — ${t.photos.alt(index + 1)}`}
-              className="absolute -top-1.5 -right-1.5 inline-flex size-6 items-center justify-center rounded-full bg-foreground text-white shadow-raised disabled:opacity-50"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
+  const off = busy || disabled || full;
 
   return (
-    <section aria-label={t.photos.title} className="py-4 sm:py-[1.125rem]">
-      <div className="flex items-center gap-3 sm:gap-4">
-        <IconTile icon={Camera} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-[0.8125rem] text-muted-foreground sm:text-sm">{t.photos.title}</p>
-          {!editing &&
-            (photos.length ? (
-              thumbnails(false)
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!off) setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          if (!off) void add(Array.from(e.dataTransfer.files));
+        }}
+        className={`flex items-center gap-3 rounded-2xl border-[1.5px] border-dashed p-3.5 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:gap-3.5 sm:rounded-[1.125rem] sm:p-[1.125rem] ${
+          off ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+        } ${over ? "border-primary bg-primary-soft" : "border-primary/30 bg-primary-softer"}`}
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-primary-strong sm:size-11 sm:rounded-[0.875rem]"
+        >
+          <Camera className="size-5" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span id={headingId} className="text-[0.9375rem] font-bold text-foreground">
+            {t.photos.zone}
+          </span>
+          <span className="text-xs text-muted-foreground sm:text-[0.8125rem]">
+            {busy ? (
+              t.photos.sending
+            ) : full ? (
+              t.photos.limit
             ) : (
-              <p className="text-[0.9375rem] font-medium text-muted-foreground">{t.photos.none}</p>
-            ))}
-        </div>
-        {!editing && (
-          <RowAction
-            label={photos.length ? t.edit : t.photos.add}
-            aria={photos.length ? t.editLabel(t.photos.title) : undefined}
-            onClick={onEdit}
-            disabled={locked}
-          />
-        )}
-      </div>
-      {(errors.length > 0 || (advise && photos.length === 0)) && (
-        <div className="mt-3 flex flex-col gap-2 sm:pl-[3.75rem]">
-          {advise && photos.length === 0 && <Alert tone="info">{t.photos.advice}</Alert>}
-          {errors.map((message) => (
-            <Alert key={message} tone="error">
-              {message}
-            </Alert>
+              <>
+                <span className="sm:hidden">{t.photos.zoneHelpMobile}</span>
+                <span className="hidden sm:inline">{t.photos.zoneHelp}</span>
+              </>
+            )}
+          </span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="hidden h-10 shrink-0 items-center rounded-full bg-surface px-4 text-sm font-bold text-primary-strong sm:inline-flex"
+        >
+          {t.photos.choose}
+        </span>
+        <input
+          type="file"
+          accept={PHOTO_ACCEPT}
+          multiple
+          disabled={off}
+          aria-label={t.photos.choose}
+          className="sr-only"
+          onChange={(e) => {
+            void add(Array.from(e.target.files ?? []));
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {photos.length > 0 && (
+        <ul className="flex flex-wrap gap-3">
+          {photos.map((photo, index) => (
+            <li key={photo.id} className="relative">
+              {photo.url && (
+                // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire
+                <img
+                  src={photo.url}
+                  alt={t.photos.alt(index + 1)}
+                  className="size-16 rounded-lg object-cover sm:size-[4.5rem]"
+                />
+              )}
+              <button
+                type="button"
+                disabled={busy || disabled}
+                onClick={() => remove(photo.id)}
+                aria-label={`${t.photos.delete} — ${t.photos.alt(index + 1)}`}
+                className="absolute -top-2.5 -right-2.5 inline-flex size-11 items-center justify-center rounded-full disabled:opacity-50"
+              >
+                <span className="inline-flex size-6 items-center justify-center rounded-full bg-foreground text-white shadow-raised">
+                  <X aria-hidden="true" className="size-3.5" />
+                </span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-      {editing && (
-        <div className="mt-4 flex flex-col gap-4 sm:pl-[3.75rem]">
-          <p className="text-xs text-muted-foreground">{t.photos.addHelp}</p>
-          {photos.length < MAX_PROJECT_PHOTOS ? (
-            <label
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(true);
-              }}
-              onDragLeave={() => setOver(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setOver(false);
-                if (!busy) void add(Array.from(e.dataTransfer.files));
-              }}
-              className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-input border border-dashed text-sm transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
-                over
-                  ? "border-primary bg-primary-soft text-primary-strong"
-                  : "border-border-strong text-muted-foreground"
-              }`}
-            >
-              <Paperclip aria-hidden="true" className="size-4" />
-              <span>{fr.search.dropHere}</span>
-              <span className="sr-only">{fr.search.photos.add}</span>
-              <input
-                type="file"
-                accept={PHOTO_ACCEPT}
-                multiple
-                disabled={busy}
-                className="sr-only"
-                onChange={(e) => {
-                  void add(Array.from(e.target.files ?? []));
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          ) : (
-            <Hint>{t.photos.limit}</Hint>
-          )}
-          {photos.length > 0 && thumbnails(true)}
-          <div className="flex justify-end">
-            <Button type="button" size="sm" block={false} onClick={onCancel} disabled={busy}>
-              {t.done}
-            </Button>
-          </div>
-        </div>
-      )}
+      {advise && photos.length === 0 && <Alert tone="info">{t.photos.advice}</Alert>}
+      {errors.map((message) => (
+        <Alert key={message} tone="error">
+          {message}
+        </Alert>
+      ))}
     </section>
   );
 }

@@ -765,10 +765,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const rehireProjectId = new URL(page.url()).pathname.split("/").pop() ?? "";
   // Critères et artisans gardent le menu latéral : le client reste dans son espace, retour compris.
   await expect(clientNav).toBeVisible();
-  await expect(page.getByRole("link", { name: "Retour", exact: true })).toHaveAttribute(
-    "href",
-    "/mon-espace/nouvelle-demande",
-  );
+  // Fil d'étapes (F-271) : « Décrire » ramène à la saisie de l'espace client.
+  await expect(
+    page
+      .getByRole("navigation", { name: "Étapes de votre demande" })
+      .getByRole("link", { name: /^Décrire/ }),
+  ).toHaveAttribute("href", "/mon-espace/nouvelle-demande");
   // Demande directe (F-266) : la liste d'artisans est sautée, droit au formulaire d'envoi.
   await page.getByRole("button", { name: "Continuer ma demande pour Noé" }).click();
   await expect(page).toHaveURL(new RegExp(`/recherche/${UUID}/envoyer\\?artisan=${UUID}$`));

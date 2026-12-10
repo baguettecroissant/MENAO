@@ -29,11 +29,14 @@ export function DictationButton({
   onError,
   onStateChange,
   labels: t = fr.search.dictation,
+  look = "default",
 }: {
   onText: (text: string) => void;
   onError: (message: string | null) => void;
   onStateChange?: (state: DictationState) => void;
   labels?: DictationLabels;
+  /** « search » : page de saisie (F-271) : 48 px plein sur téléphone, 44 px bleu doux ensuite. */
+  look?: "default" | "search";
 }) {
   const [state, setStateRaw] = useState<DictationState>("idle");
   const [seconds, setSeconds] = useState(0);
@@ -153,8 +156,14 @@ export function DictationButton({
           aria-pressed={listening}
           aria-label={label}
           title={label}
-          className={`inline-flex size-10 items-center justify-center rounded-full text-primary-foreground transition-colors focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none disabled:opacity-70 ${
-            listening ? "bg-primary-hover" : "bg-primary hover:bg-primary-hover"
+          className={`inline-flex items-center justify-center rounded-full transition-colors focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none disabled:opacity-70 ${
+            look === "search"
+              ? listening
+                ? "size-12 bg-primary-hover text-primary-foreground sm:size-11"
+                : "size-12 bg-primary text-primary-foreground hover:bg-primary-hover sm:size-11 sm:bg-primary-soft sm:text-primary-strong sm:hover:bg-primary sm:hover:text-primary-foreground"
+              : listening
+                ? "size-10 bg-primary-hover text-primary-foreground"
+                : "size-10 bg-primary text-primary-foreground hover:bg-primary-hover"
           }`}
         >
           {state === "transcribing" ? (

@@ -16,3 +16,14 @@ export const REQUESTS_OPEN = false;
  * particuliers, recharges de minutes, espace de facturation.
  */
 export const PAYMENTS_OPEN = false;
+
+/** Étapes du parcours de demande d'un particulier (F-271, ADR 0467). */
+export type RequestStep = "saisie" | "criteres" | "artisans" | "envoi";
+
+/**
+ * Avant le lancement, le particulier décrit son besoin et vérifie ses critères (analyse IA
+ * comprise) ; le choix des artisans et l'envoi n'ouvrent qu'avec les demandes de devis.
+ */
+export function requestStepOpen(step: RequestStep, requestsOpen: boolean): boolean {
+  return requestsOpen || step === "saisie" || step === "criteres";
+}

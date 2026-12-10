@@ -50,10 +50,12 @@ test("suggestions pendant la saisie : suite, compréhension, question et idées 
   // Les demandes proposées passent d'abord ; Échap les ferme et laisse place à la suite.
   await expect(page.getByRole("listbox", { name: "Demandes proposées" })).toBeVisible();
   await description.press("Escape");
-  // Ce qui a été compris : le métier (nom du référentiel) et la pièce.
-  await expect(page.getByText("Compris :")).toBeVisible();
-  await expect(page.getByText("Plombier / chauffagiste", { exact: true })).toBeVisible();
-  await expect(page.getByText("Salle de bain", { exact: true })).toBeVisible();
+  // Ce qui a été compris (F-271 : colonne « Ce que MENAO comprend ») : le métier (nom du
+  // référentiel) et la pièce, à la place de l'aperçu illustratif des exemples.
+  const understood = page.getByRole("region", { name: "Ce que MENAO comprend" });
+  await expect(understood.getByText("Plombier / chauffagiste", { exact: true })).toBeVisible();
+  await expect(understood.getByText("Salle de bain", { exact: true })).toBeVisible();
+  await expect(understood.getByText("Plombier · Carreleur")).toHaveCount(0);
   // Suite proposée en gris, acceptée par le bouton (ou Tab).
   await page.getByRole("button", { name: /^Compléter avec/ }).click();
   await expect(description).toHaveValue(
@@ -122,18 +124,27 @@ test("saisie, analyse, vérification des critères et lancement de la recherche"
   const works = page.getByRole("region", { name: "Travaux attendus" });
   await expect(works.getByText("Recherche et réparation de fuite", { exact: true })).toBeVisible();
   const place = page.getByRole("region", { name: "Lieu et pièces" });
-  for (const tag of ["En appartement", "Cuisine"]) {
-    await expect(place.getByText(tag, { exact: true })).toBeVisible();
-  }
-  await expect(
-    page.getByRole("region", { name: "Surface et budget" }).getByText("< 10 m²", { exact: true }),
-  ).toBeVisible();
+  await expect(place.getByText("Cuisine", { exact: true })).toBeVisible();
+  await expect(place.getByRole("button", { name: "Appartement" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const surface = page.getByRole("region", { name: "Surface", exact: true });
+  await expect(surface.getByRole("button", { name: "< 10 m²" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Métier et ville trouvés par l'analyse (F-271) : badges, jauge de la demande.
+  await expect(trade.getByText("Détecté", { exact: true })).toBeVisible();
+  const gauge = page.getByRole("progressbar", { name: "Demande complétée" });
+  expect(Number(await gauge.getAttribute("aria-valuenow"))).toBeGreaterThan(0);
   // Urgence activée à la saisie : en tête des critères, et premier choix du délai.
   const urgency = page.getByRole("region", { name: "Demande urgente" });
   await expect(urgency.getByText("Vous l'avez signalée comme urgente.")).toBeVisible();
   const address = page.getByRole("region", { name: "Adresse" });
   await expect(address.getByText("Nice (06000)")).toBeVisible();
-  const photos = page.getByRole("region", { name: "Photos supplémentaires" });
+  await expect(address.getByText("Détectée", { exact: true })).toBeVisible();
+  const photos = page.getByRole("region", { name: "Ajoutez des photos" });
   await expect(photos.getByRole("img", { name: "Photo 1 du chantier" })).toBeVisible();
 
   // Adresse exacte, proposée parmi les adresses de la ville choisie.
@@ -162,10 +173,27 @@ test("saisie, analyse, vérification des critères et lancement de la recherche"
   await expect(urgency).toHaveCount(0);
   await expect(date.getByRole("radio", { name: /^Dès que possible/ })).toBeChecked();
 
-  // Le métier est enregistré dès qu'il change ; les travaux d'un autre métier sont retirés.
+  // Le métier est enregistré dès qu'il change ; les travaux d'un autre métier sont retirés, et
+  // le métier n'est plus marqué « Détecté ».
   await trade.getByLabel("Métier").selectOption("carreleur");
   await expect(works.getByText("Recherche et réparation de fuite")).toHaveCount(0);
   await expect(place.getByText("Cuisine", { exact: true })).toBeVisible();
+  await expect(trade.getByText("Détecté", { exact: true })).toHaveCount(0);
+  // Choix simples enregistrés aussitôt (F-271) : surface, lieu.
+  await surface.getByRole("button", { name: "10 à 20 m²" }).click();
+  await expect(surface.getByRole("button", { name: "10 à 20 m²" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await place.getByRole("button", { name: "Maison" }).click();
+  await expect(place.getByRole("button", { name: "Maison" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(place.getByRole("button", { name: "Appartement" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
 
   // Un autre visiteur ne voit pas ce projet.
   const projectUrl = page.url();
@@ -175,11 +203,8 @@ test("saisie, analyse, vérification des critères et lancement de la recherche"
   await expect(otherPage).toHaveURL(/\/$/);
   await other.close();
 
-  await photos.getByRole("button", { name: "Modifier : Photos supplémentaires" }).click();
   await photos.getByRole("button", { name: /Supprimer/ }).click();
   await expect(photos.getByRole("img")).toHaveCount(0);
-  await photos.getByRole("button", { name: "Terminer" }).click();
-  await expect(photos.getByText("Aucune photo")).toBeVisible();
 
   // Carreleur : aucun artisan dans le jeu de données → état vide et dossier envoyé à MENAO.
   await page.getByRole("button", { name: "Trouver l'artisan idéal" }).click();
@@ -259,4 +284,32 @@ test("une session anonyme n'ouvre pas l'espace client", async ({ page }) => {
   await page.goto("/mon-espace");
   await expect(page).toHaveURL(/\/connexion/);
   await expect(page.getByRole("heading", { name: "Bon retour parmi nous" })).toBeVisible();
+});
+
+test("page de saisie : exemples, tous les métiers et Clara (F-271)", async ({ page }) => {
+  await page.goto("/recherche");
+  await expect(
+    page.getByRole("heading", {
+      name: "Trouvez l'artisan du BTP dont vous avez besoin",
+      level: 1,
+    }),
+  ).toBeVisible();
+  // Un exemple remplit la saisie ; il reste marqué comme choisi.
+  const example = page.getByRole("button", { name: "Fuite sous l'évier, à Antibes" });
+  await example.click();
+  await expect(page.getByLabel("Décrivez votre projet")).toHaveValue(
+    "J'ai une fuite sous l'évier de la cuisine à Antibes, l'eau coule dans le meuble.",
+  );
+  await expect(example).toHaveAttribute("aria-pressed", "true");
+  // Huit métiers, puis tous les autres.
+  const trades = page.getByRole("group", { name: "Vous savez déjà quel artisan il vous faut ?" });
+  await expect(trades.getByRole("button", { name: "Paysagisme" })).toHaveCount(0);
+  await trades.getByRole("button", { name: "Tous les métiers" }).click();
+  await expect(trades.getByRole("button", { name: "Paysagisme" })).toBeVisible();
+  // Engagements, puis l'assistante.
+  await expect(
+    page.getByRole("heading", { name: "Des artisans du bâtiment vérifiés" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Demander à Clara" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
