@@ -1,11 +1,11 @@
 -- Voix de la secrétaire (F-273, ADR 0469) : l'artisan choisit la voix de sa secrétaire parmi
--- quatre (Claire, Sophie, Thomas, Julien ; catalogue `SECRETARY_VOICES` de @menao/core). Claire
+-- quatre (Claire, Lucie, Marcel, Alexandre ; catalogue `SECRETARY_VOICES` de @menao/core). Claire
 -- par défaut. La voix passe en surcharge de l'appel Vapi, et les mots qui s'accordent à son genre
 -- par les variables de l'appel (voice-session).
 
 alter table public.secretary_settings
   add column voice text not null default 'claire'
-    check (voice in ('claire', 'sophie', 'thomas', 'julien'));
+    check (voice in ('claire', 'lucie', 'marcel', 'alexandre'));
 
 -- Réglages : la voix en plus, facultative (les appels à quatre arguments gardent la voix choisie).
 drop function public.save_secretary_settings(text, boolean, int, text);
@@ -30,7 +30,7 @@ begin
   if p_visit_minutes not in (30, 60, 90, 120) then
     raise exception 'Durée de rendez-vous invalide.' using errcode = '22023';
   end if;
-  if p_voice is not null and p_voice not in ('claire', 'sophie', 'thomas', 'julien') then
+  if p_voice is not null and p_voice not in ('claire', 'lucie', 'marcel', 'alexandre') then
     raise exception 'Voix inconnue.' using errcode = '22023';
   end if;
   insert into public.secretary_settings (artisan_id, display_name, can_book, visit_minutes, instructions, voice)

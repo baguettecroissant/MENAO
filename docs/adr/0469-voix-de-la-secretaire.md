@@ -10,8 +10,8 @@ ajouts ») : l'artisan choisit la voix qui répond à ses clients.
 
 ## Décisions
 
-1. **Quatre voix** ElevenLabs (Flash v2.5) : Claire, posée (par défaut), Sophie, chaleureuse,
-   Thomas, calme, Julien, dynamique. Catalogue `SECRETARY_VOICES` dans `@menao/core`
+1. **Quatre voix** ElevenLabs (Flash v2.5) : Claire, posée (par défaut), Lucie, souriante,
+   Marcel, chaleureux, Alexandre, calme. Catalogue `SECRETARY_VOICES` dans `@menao/core`
    (`secretary-voice.ts`) : clé stable, prénom, qualificatif, genre, identifiant ElevenLabs,
    modèle et extrait audio. Les identifiants ElevenLabs ne figurent que là.
 2. **Base** : colonne `secretary_settings.voice` (liste fermée, `claire` par défaut) ;
@@ -28,8 +28,11 @@ ajouts ») : l'artisan choisit la voix qui répond à ses clients.
    mots au téléphone. Les phrases de la page s'accordent au genre de la voix (« Elle »/« Il »,
    « Appelez-la »/« Appelez-le ») ; la carte « Ce que votre secrétaire sait faire » gagne une
    ligne « Voix ». Exemples (ADR 0364) : la voix par défaut.
-5. **Extraits** : `apps/web/public/audio/secretaire/<clé>.mp3`, lus par un élément audio sur le
-   site et par expo-audio dans l'application, depuis l'adresse publique du site.
+5. **Extraits** : `apps/web/public/audio/secretaire/<clé>.m4a` (AAC, une dizaine de secondes),
+   lus par un élément audio sur le site et par expo-audio dans l'application, depuis l'adresse
+   publique du site. Un avatar rond par voix (`apps/web/public/assistant/secretaire/<clé>.webp`,
+   texte alternatif : le prénom) dans les cartes de voix, l'encadré des premiers mots et la ligne
+   « Voix » de la carte (site).
 
 ## Conséquences
 

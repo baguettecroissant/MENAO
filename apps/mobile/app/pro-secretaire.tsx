@@ -1,5 +1,6 @@
 import {
   SECRETARY_VOICES,
+  secretaryVoice,
   secretaryWords,
   type SecretaryVoice,
   type SecretaryVoiceKey,
@@ -21,7 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
 import {
   FicheButton,
@@ -464,6 +465,7 @@ function VoicePicker({
               <View style={[styles.radio, selected && styles.radioOn]}>
                 {selected ? <View style={styles.radioDot} /> : null}
               </View>
+              <VoiceAvatar voice={voice} size={48} />
               <View style={styles.callText}>
                 <Text style={styles.voiceName}>{voice.name}</Text>
                 <Text style={styles.voiceKind}>
@@ -484,12 +486,26 @@ function VoicePicker({
         );
       })}
       <View style={styles.greeting}>
-        <Text style={styles.greetingTitle}>{tv.greetingTitle}</Text>
-        <Text style={styles.greetingText}>
-          « {tv.greeting(company, secretaryWords(value).assistant)} »
-        </Text>
+        <VoiceAvatar voice={secretaryVoice(value)} size={40} />
+        <View style={styles.callText}>
+          <Text style={styles.greetingTitle}>{tv.greetingTitle}</Text>
+          <Text style={styles.greetingText}>
+            « {tv.greeting(company, secretaryWords(value).assistant)} »
+          </Text>
+        </View>
       </View>
     </View>
+  );
+}
+
+/** Avatar rond d'une voix (F-273), chargé depuis le site ; texte alternatif : le prénom. */
+function VoiceAvatar({ voice, size }: { voice: SecretaryVoice; size: number }) {
+  return (
+    <Image
+      source={{ uri: `${SITE}${voice.avatar}` }}
+      alt={voice.name}
+      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}
+    />
   );
 }
 
@@ -653,8 +669,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   listenText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  avatar: { backgroundColor: colors["primary-softer"] },
   greeting: {
-    gap: 4,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 16,

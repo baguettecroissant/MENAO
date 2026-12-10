@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ExampleLock } from "@/components/pro/examples";
 import { ListFilters } from "@/components/list-kit";
 import { initialsOf, toneOf } from "@/components/pro/initials";
+import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import { Ring } from "@/components/pro/live/live-kit";
 import type { SecretaryMessage } from "@/components/pro/secretary-message";
 import {
@@ -273,7 +274,12 @@ export function SecretaryView({
               </span>
               <dl className="flex flex-col">
                 <Setting label={b.displayName}>{name}</Setting>
-                <Setting label={b.voice}>{b.voiceValue(voice.name, voice.tone)}</Setting>
+                <Setting label={b.voice}>
+                  <span className="inline-flex items-center gap-2">
+                    <VoiceAvatar voice={voice} className="size-6" />
+                    {b.voiceValue(voice.name, voice.tone)}
+                  </span>
+                </Setting>
                 <Setting label={t.booking}>{canBook ? t.bookingYes(visit) : t.bookingNo}</Setting>
                 <Setting label={t.hoursRow}>
                   {hours ? (

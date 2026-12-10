@@ -135,13 +135,13 @@ select set_config('request.jwt.claims', jsonb_build_object('sub', 'c1220000-0000
 select is((select voice from public.secretary_settings), 'claire', 'réglages sans voix : Claire');
 select throws_ok($$ select public.save_secretary_settings(null, false, 60, null, 'robert') $$, '22023',
   'Voix inconnue.', 'voix hors du catalogue : refusée');
-select lives_ok($$ select public.save_secretary_settings(null, false, 60, null, 'thomas') $$, 'voix choisie');
+select lives_ok($$ select public.save_secretary_settings(null, false, 60, null, 'marcel') $$, 'voix choisie');
 select lives_ok($$ select public.save_secretary_settings(null, false, 60, null) $$,
   'enregistrement sans voix (appel à quatre arguments)');
-select is((select voice from public.secretary_settings), 'thomas', 'la voix choisie est gardée');
+select is((select voice from public.secretary_settings), 'marcel', 'la voix choisie est gardée');
 reset role;
 set local role service_role;
-select is(public.voice_secretary_context('c1221000-0000-4000-8000-000000000001') ->> 'voix', 'thomas',
+select is(public.voice_secretary_context('c1221000-0000-4000-8000-000000000001') ->> 'voix', 'marcel',
   'contexte de l''appel : la voix choisie');
 reset role;
 select throws_ok($$ update public.secretary_settings set voice = 'robert' $$, '23514', null,

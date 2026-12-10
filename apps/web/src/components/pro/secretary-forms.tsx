@@ -9,6 +9,7 @@ import {
 import { Check, Pause, Play, RotateCcw } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { VoiceCall } from "@/components/assistant/voice-call";
+import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import { Alert, Button, CheckboxField, Field, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -211,6 +212,7 @@ function SecretaryVoiceField({
                   onChange={() => onChange(voice.key)}
                   className="size-[1.125rem] shrink-0 accent-primary"
                 />
+                <VoiceAvatar voice={voice} className="size-12 sm:size-14" />
                 <span className="flex min-w-0 flex-col">
                   <span className="text-[0.9375rem] font-bold">{voice.name}</span>
                   <span className="text-[0.8125rem] text-muted-foreground">
@@ -235,13 +237,16 @@ function SecretaryVoiceField({
           );
         })}
       </div>
-      <div className="flex flex-col gap-1 rounded-[0.875rem] bg-background px-3.5 py-3">
-        <span className="text-[0.78rem] font-semibold text-muted-foreground">
-          {tv.greetingTitle}
-        </span>
-        <span className="text-[0.9375rem] leading-normal">
-          « {tv.greeting(company, secretaryWords(value).assistant)} »
-        </span>
+      <div className="flex items-start gap-3 rounded-[0.875rem] bg-background px-3.5 py-3">
+        <VoiceAvatar voice={secretaryVoice(value)} className="size-10" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-[0.78rem] font-semibold text-muted-foreground">
+            {tv.greetingTitle}
+          </span>
+          <span className="text-[0.9375rem] leading-normal">
+            « {tv.greeting(company, secretaryWords(value).assistant)} »
+          </span>
+        </div>
       </div>
     </fieldset>
   );

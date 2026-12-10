@@ -9,7 +9,7 @@
  * le webhook « assistant-request » des vrais numéros, qui renverra la même surcharge.
  */
 
-export const SECRETARY_VOICE_KEYS = ["claire", "sophie", "thomas", "julien"] as const;
+export const SECRETARY_VOICE_KEYS = ["claire", "lucie", "marcel", "alexandre"] as const;
 export type SecretaryVoiceKey = (typeof SECRETARY_VOICE_KEYS)[number];
 export type SecretaryVoiceGender = "f" | "m";
 
@@ -27,19 +27,21 @@ export type SecretaryVoice = {
   model: "eleven_flash_v2_5";
   /** Extrait à écouter, servi par le site (`apps/web/public`). */
   sample: string;
+  /** Avatar rond de la voix, servi par le site (`apps/web/public`). */
+  avatar: string;
 };
 
 export const DEFAULT_SECRETARY_VOICE: SecretaryVoiceKey = "claire";
 
 const MODEL = "eleven_flash_v2_5";
-const sample = (key: SecretaryVoiceKey) => `/audio/secretaire/${key}.mp3`;
+const sample = (key: SecretaryVoiceKey) => `/audio/secretaire/${key}.m4a`;
 
-// TODO(F-273) : identifiants ElevenLabs définitifs à reporter ici (seul endroit où ils figurent).
+// Identifiants ElevenLabs des voix (seul endroit où ils figurent), choisis le 10/12/2026.
 const VOICE_IDS: Record<SecretaryVoiceKey, string> = {
-  claire: "A_REMPLACER_VOIX_CLAIRE",
-  sophie: "A_REMPLACER_VOIX_SOPHIE",
-  thomas: "A_REMPLACER_VOIX_THOMAS",
-  julien: "A_REMPLACER_VOIX_JULIEN",
+  claire: "NEjemlRxgWmL5ZGJetsB",
+  lucie: "YxrwjAKoUKULGd0g8K9Y",
+  marcel: "kENkNtk0xyzG09WW40xE",
+  alexandre: "gP52hjM48hyNoVCbizxO",
 };
 
 const voice = (
@@ -56,14 +58,15 @@ const voice = (
   voiceId: VOICE_IDS[key],
   model: MODEL,
   sample: sample(key),
+  avatar: `/assistant/secretaire/${key}.webp`,
 });
 
 /** Les voix, dans l'ordre d'affichage. */
 export const SECRETARY_VOICES: readonly SecretaryVoice[] = [
   voice("claire", "Claire", "posée", "f"),
-  voice("sophie", "Sophie", "chaleureuse", "f"),
-  voice("thomas", "Thomas", "calme", "m"),
-  voice("julien", "Julien", "dynamique", "m"),
+  voice("lucie", "Lucie", "souriante", "f"),
+  voice("marcel", "Marcel", "chaleureux", "m"),
+  voice("alexandre", "Alexandre", "calme", "m"),
 ];
 
 export function isSecretaryVoiceKey(value: unknown): value is SecretaryVoiceKey {
