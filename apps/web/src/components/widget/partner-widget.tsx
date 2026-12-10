@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizePartnerCode } from "@menao/core";
+import { currentTradeCode, normalizePartnerCode } from "@menao/core";
 import { ArrowUpRight, CircleCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -19,7 +19,9 @@ const t = fr.widget;
 export function PartnerWidget({ trades }: { trades: { code: string; label: string }[] }) {
   const params = useSearchParams();
   const partnerCode = normalizePartnerCode(params.get("p"));
-  const metier = params.get("metier");
+  // Métiers fusionnés (F-272) : un widget déjà installé garde le métier gardé.
+  const asked = params.get("metier");
+  const metier = asked ? currentTradeCode(asked) : null;
   const initialTrade = metier && trades.some((tr) => tr.code === metier) ? metier : "";
   const root = useRef<HTMLDivElement>(null);
 

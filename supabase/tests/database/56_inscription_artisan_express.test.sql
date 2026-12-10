@@ -11,7 +11,7 @@ insert into auth.users (id, email, is_anonymous, email_confirmed_at, raw_app_met
    '{"provider":"email","providers":["email"]}',
    '{"account_type":"artisan","first_name":"Camille","last_name":"Exemple","phone":"+33639980056",
      "siret":"00000056200017","legal":{"cgu":"v1","confidentialite":"v1","cgv_artisan":"v1"},
-     "signup":{"trade_codes":["plombier","chauffagiste","plombier"],"assujetti_tva":false,"is_dirigeant":true,
+     "signup":{"trade_codes":["plombier","climaticien","plombier"],"assujetti_tva":false,"is_dirigeant":true,
        "zone":{"mode":"rayon","base_label":"12 Avenue des Oliviers 06100 Nice","base_citycode":"06088",
                "lon":7.26,"lat":43.72,"radius_km":30}}}'),
   ('c5600000-0000-4000-8000-000000000002', 'express56.invalide@example.test', false, now(),
@@ -45,7 +45,7 @@ select results_eq(
 select results_eq(
   $$ select t.trade_code from public.artisan_trades t join public.artisans a on a.id = t.artisan_id
      where a.user_id = 'c5600000-0000-4000-8000-000000000001' order by 1 $$,
-  $$ values ('chauffagiste'::text), ('plombier') $$,
+  $$ values ('climaticien'::text), ('plombier') $$,
   'métiers du parcours enregistrés, sans doublon');
 select is(
   (select raw_user_meta_data ? 'signup' from auth.users where id = 'c5600000-0000-4000-8000-000000000001'),

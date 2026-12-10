@@ -65,7 +65,7 @@ select ok(
 select ok(
   exists (select 1 from public.admin_activity(100) a
           where a.kind = 'recherche'
-            and a.details - 'project_id' = '{"metier": "Plombier", "ville": "Nice"}'::jsonb),
+            and a.details - 'project_id' = '{"metier": "Plombier / chauffagiste", "ville": "Nice"}'::jsonb),
   'fil : nouvelle recherche, métier et ville seulement (pas d''identité du particulier)');
 select ok(
   exists (select 1 from public.admin_activity(100) a

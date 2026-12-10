@@ -386,13 +386,11 @@ describe("chantier à plusieurs métiers (ADR 0167)", () => {
   const trades = [
     "electricien",
     "plombier",
-    "chauffagiste",
     "macon",
     "peintre",
     "plaquiste",
     "carreleur",
     "menuisier",
-    "charpentier",
     "couvreur",
   ];
 
@@ -512,7 +510,7 @@ describe("chantier à plusieurs métiers (ADR 0167)", () => {
     ["Aménager les combles en chambre", ["plaquiste", "electricien", "menuisier", "couvreur"]],
     [
       "Construire une extension de 20 m² côté jardin",
-      ["macon", "charpentier", "couvreur", "menuisier", "electricien"],
+      ["macon", "couvreur", "menuisier", "electricien"],
     ],
     [
       "Rénovation complète d'un appartement de 70 m²",

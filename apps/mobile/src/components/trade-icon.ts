@@ -1,7 +1,6 @@
 import {
   BrickWall,
   Building,
-  Flame,
   Grid3x3,
   Hammer,
   House,
@@ -12,7 +11,7 @@ import {
   Shovel,
   Snowflake,
   Trees,
-  Warehouse,
+  Umbrella,
   Wrench,
   Zap,
 } from "lucide-react-native";
@@ -21,15 +20,14 @@ import {
 const TRADE_ICONS: Record<string, LucideIcon> = {
   electricien: Zap,
   plombier: Wrench,
-  chauffagiste: Flame,
   climaticien: Snowflake,
   macon: BrickWall,
   peintre: PaintRoller,
   plaquiste: Layers,
   carreleur: Grid3x3,
   menuisier: Hammer,
-  charpentier: Warehouse,
   couvreur: House,
+  etancheur: Umbrella,
   facadier: Building,
   serrurier: KeyRound,
   terrassier: Shovel,

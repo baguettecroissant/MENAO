@@ -11,9 +11,9 @@ test("fiche publique : lien depuis la page ville, données structurées, badge, 
   await page.getByRole("link", { name: "Voir le profil de Noé" }).click();
 
   await expect(page).toHaveURL(/\/artisans\/noe-plomberie-nice$/);
-  await expect(page).toHaveTitle("Noé Plomberie, plombier à Nice — MENAO");
+  await expect(page).toHaveTitle("Noé Plomberie, plombier / chauffagiste à Nice — MENAO");
   await expect(
-    page.getByRole("heading", { name: "Noé Plomberie - Plombier", level: 1 }),
+    page.getByRole("heading", { name: "Noé Plomberie - Plombier / chauffagiste", level: 1 }),
   ).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
@@ -37,8 +37,8 @@ test("fiche publique : lien depuis la page ville, données structurées, badge, 
   );
   await expect(
     page
-      .getByRole("navigation", { name: "Trouver un plombier près de chez vous" })
-      .getByRole("link", { name: "Tous les artisans plombiers vérifiés" }),
+      .getByRole("navigation", { name: "Trouver un plombier / chauffagiste près de chez vous" })
+      .getByRole("link", { name: "Tous les artisans plombiers / chauffagistes vérifiés" }),
   ).toBeVisible();
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
@@ -76,7 +76,7 @@ test("fiche publique : l'artisan la retire de Google, puis l'y remet", async ({ 
     await expect(section.getByText("Choix enregistré.")).toBeVisible();
     await page.goto("/artisans/plomberie-dispo-exemple");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "PLOMBERIE DISPO EXEMPLE - Plombier",
+      "PLOMBERIE DISPO EXEMPLE - Plombier / chauffagiste",
     );
   };
 

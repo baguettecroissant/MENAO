@@ -92,20 +92,19 @@ const ECRAN = { largeur: 390, hauteur: 844, barre: 47, bas: 34, densite: 3 };
 
 const TRADES = [
   ["electricien", "Électricien"],
-  ["plombier", "Plombier"],
-  ["chauffagiste", "Chauffagiste"],
+  ["plombier", "Plombier / chauffagiste"],
   ["climaticien", "Climaticien"],
   ["macon", "Maçon"],
   ["peintre", "Peintre"],
-  ["plaquiste", "Plaquiste"],
+  ["plaquiste", "Plaquiste / staffeur"],
   ["carreleur", "Carreleur"],
-  ["menuisier", "Menuisier"],
-  ["charpentier", "Charpentier"],
-  ["couvreur", "Couvreur"],
+  ["menuisier", "Menuisier / fermetures"],
+  ["couvreur", "Couvreur / charpentier"],
+  ["etancheur", "Étancheur"],
   ["facadier", "Façadier"],
   ["serrurier", "Serrurier"],
   ["terrassier", "Terrassier"],
-  ["paysagiste", "Paysagiste"],
+  ["paysagiste", "Jardinier / paysagiste"],
 ].map(([code, label]) => ({ code, label }));
 
 /** Session fictive (jeton non signé, jamais envoyé ailleurs qu'à l'interception). */

@@ -55,7 +55,7 @@ test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", as
   await expect(page.getByRole("heading", { name: "Ma tournée", level: 2 })).toBeVisible();
   await page.getByRole("button", { name: "Depuis une commune" }).click();
   await page.getByRole("combobox").selectOption("NICE");
-  await page.getByRole("button", { name: "Chauffagistes" }).click();
+  await page.getByRole("button", { name: "Maçons" }).click();
   await page.getByRole("button", { name: "Électriciens" }).click();
   await page.getByRole("button", { name: "Proposer une tournée" }).click();
   await expect(page.getByRole("heading", { name: /arrêts? proposés?/ })).toBeVisible();

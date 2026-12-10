@@ -32,23 +32,22 @@ type Case = {
   metiers: string[];
 };
 
-/** Métiers actifs (référentiel du 23 octobre 2026). */
+/** Métiers actifs (référentiel du 11 décembre 2026, F-272). */
 const TRADES: Trade[] = [
   ["electricien", "Électricien"],
-  ["plombier", "Plombier"],
-  ["chauffagiste", "Chauffagiste"],
+  ["plombier", "Plombier / chauffagiste"],
   ["climaticien", "Climaticien"],
   ["macon", "Maçon"],
   ["peintre", "Peintre"],
-  ["plaquiste", "Plaquiste"],
+  ["plaquiste", "Plaquiste / staffeur"],
   ["carreleur", "Carreleur"],
-  ["menuisier", "Menuisier"],
-  ["charpentier", "Charpentier"],
-  ["couvreur", "Couvreur"],
+  ["menuisier", "Menuisier / fermetures"],
+  ["couvreur", "Couvreur / charpentier"],
+  ["etancheur", "Étancheur"],
   ["facadier", "Façadier"],
   ["serrurier", "Serrurier"],
   ["terrassier", "Terrassier"],
-  ["paysagiste", "Paysagiste"],
+  ["paysagiste", "Jardinier / paysagiste"],
 ].map(([code, label]) => ({ code, label }));
 
 const PATTERNS: Record<Category, RegExp> = {

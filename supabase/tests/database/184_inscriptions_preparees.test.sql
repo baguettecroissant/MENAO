@@ -42,7 +42,7 @@ select throws_ok($$ select public.commercial_prepare_signup('00000184200012', 'B
   '22023', null, 'téléphone invalide refusé');
 select lives_ok($$ select public.commercial_prepare_signup('00000184200012', 'BAINS C184', '{"tradeCodes":["plombier"]}',
   'Karim', 'B', 'Karim@Example.test', '+33612345678') $$, 'préparation enregistrée');
-select lives_ok($$ select public.commercial_prepare_signup('00000184200012', 'BAINS C184', '{"tradeCodes":["plombier","chauffagiste"]}',
+select lives_ok($$ select public.commercial_prepare_signup('00000184200012', 'BAINS C184', '{"tradeCodes":["plombier","climaticien"]}',
   'Karim', 'B', 'karim@example.test', '+33612345678') $$, 'nouvelle préparation du même SIRET');
 select is((select count(*)::int from public.prepared_signups), 1, 'la nouvelle remplace l''ancienne');
 select is((select email from public.prepared_signups), 'karim@example.test', 'e-mail en minuscules');
@@ -72,7 +72,7 @@ grant select on cle to anon;
 set local role anon;
 select is(public.prepared_signup_open((select key from cle)) ->> 'advisor', 'Sarah', 'lien : prénom de la conseillère');
 select is(public.prepared_signup_open((select key from cle)) ->> 'code', 'sarah-184', 'lien : code de la conseillère');
-select is(public.prepared_signup_open((select key from cle)) -> 'draft' -> 'tradeCodes', '["plombier", "chauffagiste"]'::jsonb,
+select is(public.prepared_signup_open((select key from cle)) -> 'draft' -> 'tradeCodes', '["plombier", "climaticien"]'::jsonb,
   'lien : métiers préparés');
 reset role;
 select isnt((select opened_at from public.prepared_signups where siret = '00000184200012'), null, 'première ouverture notée');

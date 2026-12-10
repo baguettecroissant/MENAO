@@ -128,19 +128,18 @@ export function clientChantierGauge(status: ChantierStatus): number | null {
 
 /** Nom du domaine d'un métier, pour les pastilles (« Plomberie » pour le plombier). */
 export const TRADE_DOMAINS: Record<string, string> = {
-  plombier: "Plomberie",
-  chauffagiste: "Chauffage",
+  plombier: "Plomberie, chauffage",
   electricien: "Électricité",
   peintre: "Peinture",
   carreleur: "Carrelage",
-  plaquiste: "Plâtrerie, isolation",
+  plaquiste: "Plâtrerie, staff",
   macon: "Maçonnerie",
-  menuisier: "Menuiserie",
-  couvreur: "Toiture",
-  charpentier: "Charpente",
+  menuisier: "Menuiserie, fermetures",
+  couvreur: "Toiture, charpente",
+  etancheur: "Étanchéité",
   climaticien: "Climatisation",
   facadier: "Façade",
-  paysagiste: "Jardin",
+  paysagiste: "Jardin, paysage",
   serrurier: "Serrurerie",
   terrassier: "Terrassement",
 };
@@ -166,7 +165,8 @@ const idea = (id: string, i: Omit<SeasonIdea, "id">): SeasonIdea => ({ id, ...i 
 
 export const SEASON_IDEAS = {
   chaudiere: idea("chaudiere", {
-    trade: "chauffagiste",
+    trade: "plombier",
+    domain: "Chauffage",
     title: "Entretien de la chaudière",
     hint: "Avant les grands froids",
     need: "Entretien annuel de ma chaudière",

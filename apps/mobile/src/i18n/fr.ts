@@ -1424,20 +1424,19 @@ export const fr = {
   /** Raccourcis métiers des maquettes (domaine et emoji), comme sur le site. */
   tradeDomains: {
     electricien: { label: "Électricité", emoji: "⚡" },
-    plombier: { label: "Plomberie", emoji: "💧" },
-    chauffagiste: { label: "Chauffage", emoji: "🔥" },
+    plombier: { label: "Plomberie, chauffage", emoji: "💧" },
     climaticien: { label: "Climatisation", emoji: "❄️" },
     macon: { label: "Maçonnerie", emoji: "🧱" },
     peintre: { label: "Peinture", emoji: "🎨" },
-    plaquiste: { label: "Plâtrerie", emoji: "📐" },
+    plaquiste: { label: "Plâtrerie, staff", emoji: "📐" },
     carreleur: { label: "Carrelage", emoji: "🔲" },
-    menuisier: { label: "Menuiserie", emoji: "🪚" },
-    charpentier: { label: "Charpente", emoji: "🪵" },
-    couvreur: { label: "Couverture", emoji: "🏠" },
+    menuisier: { label: "Menuiserie, fermetures", emoji: "🪚" },
+    couvreur: { label: "Toiture, charpente", emoji: "🏠" },
+    etancheur: { label: "Étanchéité", emoji: "☔" },
     facadier: { label: "Façade", emoji: "🏢" },
     serrurier: { label: "Serrurerie", emoji: "🔑" },
     terrassier: { label: "Terrassement", emoji: "🚜" },
-    paysagiste: { label: "Paysagisme", emoji: "🌳" },
+    paysagiste: { label: "Jardin, paysage", emoji: "🌳" },
   } as Record<string, { label: string; emoji: string }>,
   search: {
     /** Maquette « Recherche » et site : titre, accroche, aide progressive, avantages. */

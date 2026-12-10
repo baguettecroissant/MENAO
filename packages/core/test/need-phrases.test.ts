@@ -38,6 +38,12 @@ describe("propositions instantanées (ADR 0178)", () => {
     expect(texts("clim")).toContain("Installer une climatisation réversible");
   });
 
+  it("étanchéité du toit-terrasse : l'étancheur (F-272)", () => {
+    expect(texts("étanchéité toit")).toContain("Refaire l'étanchéité de mon toit-terrasse");
+    const toit = NEED_PHRASES.find((p) => p.text === "Refaire l'étanchéité de mon toit-terrasse");
+    expect(toit?.trade).toBe("etancheur");
+  });
+
   it("accents et majuscules ignorés ; le verbe départage", () => {
     expect(texts("RENOVER MA CUISINE")[0]).toBe("Rénover entièrement ma cuisine");
     expect(texts("Je veux refaire")).toEqual(

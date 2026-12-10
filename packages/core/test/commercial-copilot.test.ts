@@ -29,7 +29,8 @@ const NOW = { date: "2026-11-05", time: "11:00" };
 describe("copilote du commercial (ADR 0223) : métiers d'après le code APE", () => {
   it("codes sans ambiguïté, avec ou sans point", () => {
     expect(prospectTradeCodes("43.22A")).toEqual(["plombier"]);
-    expect(prospectTradeCodes("4322B")).toEqual(["chauffagiste", "climaticien"]);
+    expect(prospectTradeCodes("4322B")).toEqual(["plombier", "climaticien"]);
+    expect(prospectTradeCodes("43.99A")).toEqual(["etancheur"]);
     expect(prospectTradeCodes(" 43.21a ")).toEqual(["electricien"]);
   });
   it("codes ambigus ou inconnus : aucun métier", () => {

@@ -55,8 +55,6 @@ const WORK_TYPES: Record<string, readonly (readonly [string, string])[]> = {
     ["recherche-fuite", "Recherche et réparation de fuite"],
     ["sanitaires", "Installation de sanitaires"],
     ["chauffe-eau", "Chauffe-eau"],
-  ],
-  chauffagiste: [
     ["pompe-a-chaleur", "Pompe à chaleur"],
     ["chaudiere", "Chaudière"],
   ],
@@ -86,6 +84,11 @@ const WORK_TYPES: Record<string, readonly (readonly [string, string])[]> = {
   couvreur: [
     ["toiture", "Réfection de toiture"],
     ["gouttieres", "Gouttières"],
+    ["charpente", "Charpente"],
+  ],
+  etancheur: [
+    ["etancheite-toit-terrasse", "Étanchéité de toit-terrasse"],
+    ["etancheite-terrasse-balcon", "Étanchéité de terrasse ou de balcon"],
   ],
   paysagiste: [
     ["amenagement-jardin", "Aménagement de jardin"],
@@ -97,7 +100,6 @@ const WORK_TYPES: Record<string, readonly (readonly [string, string])[]> = {
 const APE_CODES: Record<string, string> = {
   electricien: "43.21A",
   plombier: "43.22A",
-  chauffagiste: "43.22B",
   climaticien: "43.22B",
   macon: "43.99C",
   peintre: "43.34Z",
@@ -105,6 +107,7 @@ const APE_CODES: Record<string, string> = {
   carreleur: "43.33Z",
   menuisier: "43.32A",
   couvreur: "43.91B",
+  etancheur: "43.99A",
   paysagiste: "81.30Z",
 };
 

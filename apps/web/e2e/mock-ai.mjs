@@ -371,7 +371,7 @@ function notesReading(content) {
           ouvrage("plaquiste", "creer", "Faux plafond suspendu BA13", "Séjour-cuisine"),
           ouvrage("plaquiste", "creer", "Cloison BA13 de 7 cm", "WC"),
           ouvrage("plombier", "deposer", "Baignoire à déposer", "WC"),
-          ouvrage("chauffagiste", "conserver", "Radiateur existant", "WC"),
+          ouvrage("plombier", "conserver", "Radiateur existant", "WC"),
         ]
       : [],
   });

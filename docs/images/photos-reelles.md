@@ -7,7 +7,7 @@ Les photos actuelles du site sont générées par IA et montrent des personnes f
 | Emplacement | Fichier | Format livré | Où elle apparaît |
 |---|---|---|---|
 | `accueil-bandeau` | `apps/web/public/images/accueil-bandeau.webp` | 1536 × 1024, paysage (3:2) | Bandeau de l'accueil, image de partage par défaut |
-| `electricien`, `plombier`, `chauffagiste`, `climaticien`, `macon`, `peintre`, `plaquiste`, `carreleur`, `menuisier`, `charpentier`, `couvreur`, `facadier`, `serrurier`, `terrassier`, `paysagiste` | `apps/web/public/images/metiers/<emplacement>.webp` | 800 × 1200, portrait (2:3) | Cartes des métiers de l'accueil, haut des pages métier et ville, image de partage du métier |
+| `electricien`, `plombier`, `climaticien`, `macon`, `peintre`, `plaquiste`, `carreleur`, `menuisier`, `couvreur`, `etancheur`, `facadier`, `serrurier`, `terrassier`, `paysagiste` | `apps/web/public/images/metiers/<emplacement>.webp` | 800 × 1200, portrait (2:3) | Cartes des métiers de l'accueil, haut des pages métier et ville, image de partage du métier |
 
 Les images de partage (`apps/web/public/images/og/`) sont refaites à partir de ces photos par l'outil ci-dessous. Elles reprennent le même gabarit : texte à gauche, photo sur les 62 % de droite.
 

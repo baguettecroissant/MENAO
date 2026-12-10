@@ -7,6 +7,7 @@ import {
   REVIEW_COMMENT_LIMITS,
   FORMES_JURIDIQUES,
   REFERRAL_TEXTS,
+  tradePlural,
   type AuditAction,
   type DiplomeMetier,
   type LaunchCategory,
@@ -2313,7 +2314,7 @@ export const fr = {
     },
     tradeLink: (trade: string) =>
       `trouver un ${trade.toLowerCase()} vérifié dans les Alpes-Maritimes`,
-    proTradeLink: (trade: string) => `page des artisans ${trade.toLowerCase()}s`,
+    proTradeLink: (trade: string) => `page des artisans ${tradePlural(trade)}`,
   },
   /** Page introuvable (404) et erreur inattendue, aux couleurs MENAO. */
   notFound: {
@@ -2691,25 +2692,24 @@ export const fr = {
   },
   tradeDomains: {
     electricien: { label: "Électricité", emoji: "⚡" },
-    plombier: { label: "Plomberie", emoji: "💧" },
-    chauffagiste: { label: "Chauffage", emoji: "🔥" },
+    plombier: { label: "Plomberie, chauffage", emoji: "💧" },
     climaticien: { label: "Climatisation", emoji: "❄️" },
     macon: { label: "Maçonnerie", emoji: "🧱" },
     peintre: { label: "Peinture", emoji: "🎨" },
-    plaquiste: { label: "Plâtrerie", emoji: "📐" },
+    plaquiste: { label: "Plâtrerie, staff", emoji: "📐" },
     carreleur: { label: "Carrelage", emoji: "🔲" },
-    menuisier: { label: "Menuiserie", emoji: "🪚" },
-    charpentier: { label: "Charpente", emoji: "🪵" },
-    couvreur: { label: "Couverture", emoji: "🏠" },
+    menuisier: { label: "Menuiserie, fermetures", emoji: "🪚" },
+    couvreur: { label: "Toiture, charpente", emoji: "🏠" },
+    etancheur: { label: "Étanchéité", emoji: "☔" },
     facadier: { label: "Façade", emoji: "🏢" },
     serrurier: { label: "Serrurerie", emoji: "🔑" },
     terrassier: { label: "Terrassement", emoji: "🚜" },
-    paysagiste: { label: "Paysagisme", emoji: "🌳" },
+    paysagiste: { label: "Jardin, paysage", emoji: "🌳" },
   } as Record<string, { label: string; emoji: string }>,
   seo: {
     tradeTitle: (trade: string) => `${trade} dans les Alpes-Maritimes`,
     tradeIntro: (trade: string) =>
-      `Des artisans ${trade.toLowerCase()}s vérifiés par MENAO, près de chez vous. Décrivez votre projet : jusqu'à 3 artisans vous répondent sous 72\u00a0h.`,
+      `Des artisans ${tradePlural(trade)} vérifiés par MENAO, près de chez vous. Décrivez votre projet : jusqu'à 3 artisans vous répondent sous 72\u00a0h.`,
     tradeMetaDescription: (trade: string) =>
       `Trouvez un ${trade.toLowerCase()} vérifié dans les Alpes-Maritimes : entreprise, assurance décennale et RC Pro contrôlées par MENAO. Nice, Cannes, Antibes, Grasse, Menton…`,
     tradeEyebrow: "Alpes-Maritimes",
@@ -2724,7 +2724,7 @@ export const fr = {
     tradeFaq: (trade: string) => [
       {
         q: `Comment trouver un ${trade.toLowerCase()} de confiance ?`,
-        a: `Décrivez votre projet sur MENAO : nous vous présentons des artisans ${trade.toLowerCase()}s vérifiés (entreprise active, assurance décennale et RC Pro contrôlées) qui interviennent chez vous. Vous en sollicitez jusqu'à 3.`,
+        a: `Décrivez votre projet sur MENAO : nous vous présentons des artisans ${tradePlural(trade)} vérifiés (entreprise active, assurance décennale et RC Pro contrôlées) qui interviennent chez vous. Vous en sollicitez jusqu'à 3.`,
       },
       {
         q: `Combien coûte l'intervention d'un ${trade.toLowerCase()} ?`,
@@ -2739,11 +2739,10 @@ export const fr = {
     cityMetaTitle: (trade: string, city: string, dep: string) =>
       `${trade} ${aLieu(city)} (${dep}) : artisans vérifiés — MENAO`,
     cityDescription: (trade: string, city: string) =>
-      `Artisans ${trade.toLowerCase()}s vérifiés par MENAO ${aLieu(city)} : entreprise, assurance décennale et RC Pro contrôlées. Décrivez votre projet, jusqu'à 3 artisans vous répondent sous 72\u00a0h.`,
+      `Artisans ${tradePlural(trade)} vérifiés par MENAO ${aLieu(city)} : entreprise, assurance décennale et RC Pro contrôlées. Décrivez votre projet, jusqu'à 3 artisans vous répondent sous 72\u00a0h.`,
     cityIntro: (trade: string, city: string) =>
-      `MENAO vérifie chaque artisan avant de le proposer : entreprise en activité, identité du dirigeant, assurance décennale et responsabilité civile professionnelle. Voici les artisans ${trade.toLowerCase()}s qui interviennent ${aLieu(city)}.`,
-    artisansTitle: (trade: string, city: string) =>
-      `Artisans ${trade.toLowerCase()}s ${aLieu(city)}`,
+      `MENAO vérifie chaque artisan avant de le proposer : entreprise en activité, identité du dirigeant, assurance décennale et responsabilité civile professionnelle. Voici les artisans ${tradePlural(trade)} qui interviennent ${aLieu(city)}.`,
+    artisansTitle: (trade: string, city: string) => `Artisans ${tradePlural(trade)} ${aLieu(city)}`,
     found: (n: number) =>
       n === 1
         ? "1 artisan vérifié intervient dans cette ville."
@@ -2777,7 +2776,7 @@ export const fr = {
     localFaq: (trade: string, city: string, n: number) =>
       n > 0
         ? {
-            q: `Combien ${deMot(trade.toLowerCase())}s vérifiés interviennent ${aLieu(city)} ?`,
+            q: `Combien ${deMot(tradePlural(trade))} vérifiés interviennent ${aLieu(city)} ?`,
             a: `${n === 1 ? "1 artisan vérifié intervient" : `${n} artisans vérifiés interviennent`} ${aLieu(city)} sur MENAO. Décrivez votre projet : jusqu'à 3 artisans vous répondent sous 72\u00a0h.`,
           }
         : {
@@ -2805,7 +2804,7 @@ export const fr = {
       mobileHint: (name: string) => `Envoyée à ${name} uniquement · gratuit`,
       controlsLink: "Comment MENAO vérifie les artisans",
       nearbyCity: (trade: string, city: string) => `${trade} ${aLieu(city)}`,
-      allTrade: (trade: string) => `Tous les artisans ${trade.toLowerCase()}s vérifiés`,
+      allTrade: (trade: string) => `Tous les artisans ${tradePlural(trade)} vérifiés`,
     },
   },
   pages: {
@@ -10418,7 +10417,7 @@ export const fr = {
         `Artisan ${trade.toLowerCase()} dans les Alpes-Maritimes ? Recevez les demandes des particuliers de votre zone, sans commission : devis, signature, paiement et suivi de chantier dans une seule app.`,
       eyebrow: "Espace Pro · Alpes-Maritimes",
       breadcrumb: "Espace Pro",
-      audience: (trade: string) => `Artisans ${trade.toLowerCase()}s des Alpes-Maritimes`,
+      audience: (trade: string) => `Artisans ${tradePlural(trade)} des Alpes-Maritimes`,
       title: (trade: string) => `Artisan ${trade.toLowerCase()} : des chantiers près de chez vous`,
       subtitle: (trade: string) =>
         `MENAO vous transmet les demandes des particuliers qui cherchent un ${trade.toLowerCase()} vérifié dans votre zone. Vous gardez 100\u00a0% de vos chantiers : aucune commission, et chaque paiement arrive directement sur votre compte.`,
@@ -10434,7 +10433,7 @@ export const fr = {
       citiesSubtitle:
         "Vous choisissez votre zone d'intervention : un rayon autour de votre adresse, une liste de communes, des départements, des régions ou toute la France.",
       clientPage: (trade: string) => `Voir la page ${trade.toLowerCase()} côté particuliers`,
-      faqTitle: (trade: string) => `Questions fréquentes des artisans ${trade.toLowerCase()}s`,
+      faqTitle: (trade: string) => `Questions fréquentes des artisans ${tradePlural(trade)}`,
       faq: (trade: string) => [
         {
           q: `Combien coûte MENAO pour un artisan ${trade.toLowerCase()} ?`,
@@ -11291,7 +11290,7 @@ export const fr = {
             },
             {
               q: "Quels métiers peuvent s'inscrire sur MENAO ?",
-              a: "Aujourd'hui, quinze métiers du bâtiment : électricien, plombier, chauffagiste, climaticien, maçon, peintre, plaquiste, carreleur, menuisier, charpentier, couvreur, façadier, serrurier, terrassier et paysagiste. Vous en choisissez un ou plusieurs à l'inscription, puis vous précisez vos spécialités.",
+              a: "Aujourd'hui, quatorze métiers du bâtiment : électricien, plombier / chauffagiste, climaticien, maçon, peintre, plaquiste / staffeur, carreleur, menuisier / fermetures, couvreur / charpentier, étancheur, façadier, serrurier, terrassier et jardinier / paysagiste. Vous en choisissez un ou plusieurs à l'inscription, puis vous précisez vos spécialités.",
             },
             {
               q: "Comment fonctionne la vérification au registre qui remplace le Kbis ?",

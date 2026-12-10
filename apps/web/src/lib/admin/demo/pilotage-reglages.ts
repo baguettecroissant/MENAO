@@ -73,10 +73,9 @@ const TEST_ACCOUNTS = [
 
 /** Métiers de la liste sans artisan fictif (code, libellé, actif), placés avant ce métier. */
 const EXTRA_TRADES: readonly (readonly [string, string, boolean, string | null])[] = [
-  ["charpentier", "Charpentier", true, "couvreur"],
-  ["facadier", "Façadier", true, "paysagiste"],
-  ["serrurier", "Serrurier", true, "paysagiste"],
-  ["terrassier", "Terrassier", false, "paysagiste"],
+  // Métiers fusionnés (F-272) : gardés désactivés dans la liste.
+  ["chauffagiste", "Chauffagiste", false, "climaticien"],
+  ["charpentier", "Charpentier", false, "facadier"],
 ];
 
 /** Travaux de chaque métier (code, métier, libellé), dans l'ordre de la liste. */
@@ -88,8 +87,8 @@ const WORKS: readonly (readonly [string, string, string])[] = [
   ["recherche-fuite", "plombier", "Recherche et réparation de fuite"],
   ["sanitaires", "plombier", "Installation de sanitaires"],
   ["chauffe-eau", "plombier", "Chauffe-eau"],
-  ["pompe-a-chaleur", "chauffagiste", "Pompe à chaleur"],
-  ["chaudiere", "chauffagiste", "Chaudière"],
+  ["pompe-a-chaleur", "plombier", "Pompe à chaleur"],
+  ["chaudiere", "plombier", "Chaudière"],
   ["climatisation", "climaticien", "Climatisation"],
   ["gros-oeuvre", "macon", "Gros œuvre"],
   ["dalle-beton", "macon", "Dalle béton"],
@@ -99,14 +98,21 @@ const WORKS: readonly (readonly [string, string, string])[] = [
   ["peinture-exterieure", "peintre", "Peinture extérieure"],
   ["cloisons", "plaquiste", "Cloisons et doublages"],
   ["faux-plafond", "plaquiste", "Faux plafonds"],
+  ["staff-moulures", "plaquiste", "Staff et moulures"],
   ["carrelage-sol", "carreleur", "Carrelage de sol"],
   ["faience", "carreleur", "Faïence murale"],
   ["fenetres", "menuisier", "Fenêtres"],
   ["portes", "menuisier", "Portes"],
   ["agencement", "menuisier", "Placards et agencement"],
-  ["charpente", "charpentier", "Charpente"],
+  ["volets-stores", "menuisier", "Volets, stores et portails"],
   ["toiture", "couvreur", "Réfection de toiture"],
   ["gouttieres", "couvreur", "Gouttières"],
+  ["charpente", "couvreur", "Charpente"],
+  ["etancheite-toit-terrasse", "etancheur", "Étanchéité de toit-terrasse"],
+  ["etancheite-terrasse-balcon", "etancheur", "Étanchéité de terrasse ou de balcon"],
+  ["etancheite-murs-enterres", "etancheur", "Étanchéité des fondations et murs enterrés"],
+  ["etancheite-infiltrations", "etancheur", "Recherche et réparation d'infiltrations"],
+  ["toiture-vegetalisee", "etancheur", "Toiture végétalisée"],
   ["ravalement", "facadier", "Ravalement de façade"],
   ["isolation-exterieure", "facadier", "Isolation par l'extérieur"],
   ["serrures", "serrurier", "Serrures et blindage"],
@@ -114,6 +120,7 @@ const WORKS: readonly (readonly [string, string, string])[] = [
   ["vrd", "terrassier", "Voirie et réseaux divers"],
   ["amenagement-jardin", "paysagiste", "Aménagement de jardin"],
   ["clotures", "paysagiste", "Clôtures"],
+  ["entretien-jardin", "paysagiste", "Entretien de jardin"],
 ];
 
 /** Pièces (code, libellé), dans l'ordre de la liste. */

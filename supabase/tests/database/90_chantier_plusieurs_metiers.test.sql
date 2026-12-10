@@ -83,7 +83,7 @@ select pg_temp.connecter('e9000000-0000-4000-8000-000000000003', 'artisan');
 set local role authenticated;
 select is(
   (public.artisan_request_detail('e9030000-0000-4000-8000-000000000001') -> 'autres_metiers'),
-  '["Plombier", "Peintre"]'::jsonb, 'l''artisan du lot voit les autres métiers du chantier');
+  '["Plombier / chauffagiste", "Peintre"]'::jsonb, 'l''artisan du lot voit les autres métiers du chantier');
 select ok(app.artisan_received_project_folder('e9020000-0000-4000-8000-000000000001/sdb.jpg'),
   'l''artisan du lot lit les photos du chantier');
 reset role;

@@ -71,7 +71,7 @@ set local role authenticated;
 select results_eq(
   $$ select trade_label, same_project, display_name, recommended
      from public.partner_recommendation_options('e9330000-0000-4000-8000-000000000001') $$,
-  $$ values ('Plombier', true, 'PLOMBERIE TROIS', false), ('Carreleur', false, 'CARRELAGE DEUX', false) $$,
+  $$ values ('Plombier / chauffagiste', true, 'PLOMBERIE TROIS', false), ('Carreleur', false, 'CARRELAGE DEUX', false) $$,
   'son filleul plombier à sa place, son filleul carreleur pour l''autre métier ; parrainage annulé exclu');
 select throws_ok($$ select * from public.match_artisans('e9320000-0000-4000-8000-000000000001') $$,
   '42501', 'Projet introuvable', 'l''artisan ne voit pas la liste des artisans du projet');

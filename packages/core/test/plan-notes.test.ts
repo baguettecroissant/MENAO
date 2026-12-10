@@ -103,7 +103,7 @@ describe("planNoteWorks", () => {
             ouvrages: [
               work("Baignoire à déposer", "Salle d'eau", "plombier", "deposer"),
               work("Isolation des combles", "", "plaquiste", "creer", 42.5, "m²"),
-              work("Radiateur existant", "Salon", "chauffagiste", "conserver"),
+              work("Radiateur existant", "Salon", "plombier", "conserver"),
               work("Machin", "", "astronaute"),
             ],
           }),
@@ -305,16 +305,16 @@ describe("idleLots", () => {
   const works = [
     { trade: "plaquiste", removal: false },
     { trade: "plombier", removal: false },
-    { trade: "chauffagiste", removal: true },
+    { trade: "etancheur", removal: true },
   ];
   it("décoche les lots choisis que les plans ne mentionnent pas", () => {
     expect(
       idleLots(
-        ["carreleur", "climaticien", "electricien", "plombier", "chauffagiste", "couvreur"],
+        ["carreleur", "climaticien", "electricien", "plombier", "etancheur", "couvreur"],
         works,
         ["démolition", "cloisons et menuiseries", "sols et peintures"],
       ),
-    ).toEqual(["climaticien", "electricien", "chauffagiste", "couvreur"]);
+    ).toEqual(["climaticien", "electricien", "etancheur", "couvreur"]);
   });
   it("garde le lot d'un plan consacré au métier, et ne décoche rien sans ouvrage écrit", () => {
     expect(idleLots(["electricien", "climaticien"], works, ["Électricité"])).toEqual([

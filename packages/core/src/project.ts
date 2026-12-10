@@ -365,7 +365,7 @@ export const COMPOSITE_PROJECTS: readonly {
   {
     code: "extension",
     subject: /\b(extension|agrandissement|v[ée]randa|sur[ée]l[ée]vation)\b/i,
-    trades: ["macon", "charpentier", "couvreur", "menuisier", "electricien"],
+    trades: ["macon", "couvreur", "menuisier", "electricien"],
   },
 ];
 
@@ -416,11 +416,10 @@ export function suggestedLots(
 export const TRADE_ORDER = [
   "terrassier",
   "macon",
-  "charpentier",
   "couvreur",
+  "etancheur",
   "facadier",
   "plombier",
-  "chauffagiste",
   "climaticien",
   "electricien",
   "plaquiste",

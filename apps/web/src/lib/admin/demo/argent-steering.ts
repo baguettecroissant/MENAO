@@ -261,7 +261,7 @@ const COMMUNES = [
 const TRADE_WEIGHTS: Record<string, number> = {
   electricien: 0.9,
   plombier: 1,
-  chauffagiste: 0.6,
+  etancheur: 0.2,
   climaticien: 0.7,
   macon: 0.5,
   peintre: 0.8,

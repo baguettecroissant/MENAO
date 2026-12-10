@@ -157,7 +157,7 @@ insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, str
   ('b0000000-0000-4000-8000-000000000011', 'base', 'cus_seed_nice', 'sub_seed_nice', 'trialing', now() + interval '90 days'),
   ('b0000000-0000-4000-8000-000000000012', 'base', 'cus_seed_dispo', 'sub_seed_dispo', 'trialing', now() + interval '90 days');
 insert into public.artisan_trades (artisan_id, trade_code) values
-  ('b0000000-0000-4000-8000-000000000011', 'plombier'), ('b0000000-0000-4000-8000-000000000011', 'chauffagiste'),
+  ('b0000000-0000-4000-8000-000000000011', 'plombier'),
   ('b0000000-0000-4000-8000-000000000012', 'plombier');
 insert into public.artisan_work_types (artisan_id, work_type_code) values
   ('b0000000-0000-4000-8000-000000000011', 'recherche-fuite'), ('b0000000-0000-4000-8000-000000000011', 'sanitaires'),

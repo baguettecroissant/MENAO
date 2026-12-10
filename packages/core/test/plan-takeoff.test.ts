@@ -214,6 +214,10 @@ describe("planTakeoff", () => {
       // Ce ne sont pas des mesures : une unité ou un ensemble, à choisir ou à chiffrer.
       ["Production d'eau chaude", 1000, "calcul"],
       ["Alimentations et évacuations", 1000, "calcul"],
+      // Plombier / chauffagiste (F-272) : le chauffage suit dans le même lot.
+      ["Surface chauffée", 112460, "photo"],
+      ["Émetteurs de chauffage", 6000, "calcul"],
+      ["Générateur de chaleur", 1000, "calcul"],
     ]);
   });
 
@@ -264,10 +268,11 @@ describe("takeoffFigures", () => {
     ]);
     expect(takeoffFigures(lines)).toEqual({
       lots: 2,
-      posts: 12,
+      // Trois postes de chauffage dans le lot du plombier / chauffagiste (F-272).
+      posts: 15,
       // Seule l'étanchéité sous douche reste vide : les deux postes forfaitaires sont renseignés.
       missing: 1,
-      photo: 3,
+      photo: 4,
       estimated: 0,
       partial: 0,
       counted: 0,
@@ -366,6 +371,7 @@ describe("pièce estimée à l'échelle (F-159, lot 2)", () => {
       const lines = planTakeoff(ROOMS, COUNTS, TRADES.slice(1), []);
       expect(lines.map((l) => l.designation)).toEqual([
         "COUVREUR",
+        "Charpente",
         "Couverture",
         "Gouttières et descentes",
       ]);
@@ -427,13 +433,13 @@ describe("pièce estimée à l'échelle (F-159, lot 2)", () => {
         }),
         w("porte à peindre", "peintre", "entrée"),
         w("receveur de douche 90x80", "plombier", "sdb 1"),
-        w("nouveau radiateur fonte", "chauffagiste", "salon"),
+        w("nouveau radiateur fonte", "plombier", "salon"),
         w("F-01 · menuiserie pvc fenêtre OF · 167 × 208 cm", "menuisier", null),
       ];
       const lines = planTakeoff(
         house,
         COUNTS,
-        ["plaquiste", "peintre", "plombier", "chauffagiste", "menuisier"].map((code) => ({
+        ["plaquiste", "peintre", "plombier", "menuisier"].map((code) => ({
           code,
           label: code,
         })),

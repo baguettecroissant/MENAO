@@ -1107,7 +1107,7 @@ export function exampleProfile(name: string | null, now: Date = new Date()) {
     available_from: null,
     response_minutes: 38,
     zone: { mode: "rayon" as const, radius_km: 20, city: "Nice", communes: [] },
-    trades: [{ code: "plombier", label: "Plombier" }],
+    trades: [{ code: "plombier", label: "Plombier / chauffagiste" }],
     feminine: false,
     work_types: [
       { code: "chauffe-eau", label: "Chauffe-eau", trade: "plombier" },

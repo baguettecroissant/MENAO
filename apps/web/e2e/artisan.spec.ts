@@ -65,7 +65,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(page.getByRole("heading", { name: "Votre profil est créé" })).toBeVisible();
   // Raison sociale vérifiée auprès de l'INSEE (faux serveur Sirene) dès la création du compte.
   await expect(page.getByText("MENUISERIE EXEMPLE")).toBeVisible();
-  await expect(page.getByText("Menuisier", { exact: true })).toBeVisible();
+  await expect(page.getByText("Menuisier / fermetures", { exact: true })).toBeVisible();
   await expect(page.getByText(/30 km autour de 1 Rue de l'Exemple 06000 Nice/)).toBeVisible();
   // La suite annoncée (ADR 0376) : cinq minutes pour envoyer, le Kbis déjà vérifié au registre.
   await expect(page.getByText("Environ 5 minutes, avec votre pièce d'identité")).toBeVisible();

@@ -25,7 +25,7 @@ insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, str
 -- Inscrit avant la limite : 3 métiers.
 insert into public.artisan_trades (artisan_id, trade_code) values
   ('e1381000-0000-4000-8000-000000000003', 'plombier'),
-  ('e1381000-0000-4000-8000-000000000003', 'chauffagiste'),
+  ('e1381000-0000-4000-8000-000000000003', 'etancheur'),
   ('e1381000-0000-4000-8000-000000000003', 'climaticien');
 
 -- Demandes du mois pour l'artisan Base : deux par la recherche, une directe (fiche).
@@ -62,18 +62,18 @@ select is(public.my_plan_usage(),
   '{"formule": "base", "demandes": {"recues": 2, "limite": 5}, "metiers": {"nombre": 0, "limite": 2}}'::jsonb,
   'Base : 2 demandes du mois (la directe ne compte pas), limites 5 et 2');
 select throws_ok(
-  $$ select public.set_artisan_trades(array['plombier', 'chauffagiste', 'climaticien'], '{}', 5) $$,
+  $$ select public.set_artisan_trades(array['plombier', 'etancheur', 'climaticien'], '{}', 5) $$,
   '22023', 'Votre formule permet 2 métiers au plus.', 'Base : 3 métiers refusés');
 select lives_ok(
-  $$ select public.set_artisan_trades(array['plombier', 'chauffagiste'], '{}', 5) $$, 'Base : 2 métiers acceptés');
+  $$ select public.set_artisan_trades(array['plombier', 'etancheur'], '{}', 5) $$, 'Base : 2 métiers acceptés');
 
 -- ---------- Inscrit avant la limite ----------
 select pg_temp.connecter('e1380000-0000-4000-8000-000000000003');
 select lives_ok(
-  $$ select public.set_artisan_trades(array['plombier', 'chauffagiste', 'climaticien'], '{}', 5) $$,
+  $$ select public.set_artisan_trades(array['plombier', 'etancheur', 'climaticien'], '{}', 5) $$,
   'déjà au-dessus : il garde ses 3 métiers');
 select throws_ok(
-  $$ select public.set_artisan_trades(array['plombier', 'chauffagiste', 'electricien'], '{}', 5) $$,
+  $$ select public.set_artisan_trades(array['plombier', 'etancheur', 'electricien'], '{}', 5) $$,
   '22023', 'Votre formule permet 2 métiers au plus.', 'déjà au-dessus : pas de nouveau métier');
 select lives_ok(
   $$ select public.set_artisan_trades(array['plombier'], '{}', 5) $$, 'retirer reste toujours possible');
@@ -81,7 +81,7 @@ select lives_ok(
 -- ---------- Premium ----------
 select pg_temp.connecter('e1380000-0000-4000-8000-000000000002');
 select lives_ok(
-  $$ select public.set_artisan_trades(array['plombier', 'chauffagiste', 'climaticien', 'electricien'], '{}', 5) $$,
+  $$ select public.set_artisan_trades(array['plombier', 'etancheur', 'climaticien', 'electricien'], '{}', 5) $$,
   'Premium : métiers illimités');
 select is(public.my_plan_usage() -> 'demandes' ->> 'limite', '15', 'Premium : 15 demandes par mois');
 

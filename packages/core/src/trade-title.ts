@@ -6,21 +6,47 @@
  */
 export const TRADE_FEMININE: Readonly<Record<string, string>> = {
   electricien: "Électricienne",
-  plombier: "Plombière",
-  chauffagiste: "Chauffagiste",
+  plombier: "Plombière / chauffagiste",
   climaticien: "Climaticienne",
   macon: "Maçonne",
   peintre: "Peintre",
-  plaquiste: "Plaquiste",
+  plaquiste: "Plaquiste / staffeuse",
   carreleur: "Carreleuse",
-  menuisier: "Menuisière",
-  charpentier: "Charpentière",
-  couvreur: "Couvreuse",
+  menuisier: "Menuisière / fermetures",
+  couvreur: "Couvreuse / charpentière",
+  etancheur: "Étancheuse",
   facadier: "Façadière",
   serrurier: "Serrurière",
   terrassier: "Terrassière",
-  paysagiste: "Paysagiste",
+  paysagiste: "Jardinière / paysagiste",
 };
+
+/**
+ * Métiers fusionnés (F-272, ADR 0468) : ancien code → code gardé. Les anciens codes restent
+ * désactivés dans la table `trades` ; un lien, un brouillon ou une ancienne version de l'application
+ * qui les emploie encore est ramené au métier gardé.
+ */
+export const MERGED_TRADES: Readonly<Record<string, string>> = {
+  chauffagiste: "plombier",
+  charpentier: "couvreur",
+};
+
+/** Code métier à jour : le code gardé pour un métier fusionné, sinon le code tel quel. */
+export function currentTradeCode(code: string): string {
+  return MERGED_TRADES[code] ?? code;
+}
+
+/**
+ * Intitulé au pluriel et en minuscules, pour les phrases (« des artisans plombiers /
+ * chauffagistes ») : chaque partie séparée par « / » prend la marque du pluriel.
+ */
+export function tradePlural(label: string): string {
+  return label
+    .toLowerCase()
+    .split(" / ")
+    .map((part) => (/[sxz]$/.test(part) ? part : `${part}s`))
+    .join(" / ");
+}
 
 /** Intitulé d'un métier selon le choix de l'artisan : la forme de la base, ou son féminin. */
 export function tradeTitle(

@@ -87,6 +87,8 @@ test("salle de bains : plombier et carreleur contactés en un seul envoi", async
     .getByRole("link", { name: /^Demandes/ })
     .click();
   await proPage.getByRole("link", { name: /Lilou/ }).first().click();
-  await expect(proPage.getByText(/^Ce chantier prévoit aussi : Plombier\./)).toBeVisible();
+  await expect(
+    proPage.getByText(/^Ce chantier prévoit aussi : Plombier \/ chauffagiste\./),
+  ).toBeVisible();
   await pro.close();
 });

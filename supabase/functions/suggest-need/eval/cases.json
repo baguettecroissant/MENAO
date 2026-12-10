@@ -26,14 +26,14 @@
     "texte": "Changer mon chauffe-eau",
     "deja": [],
     "manque": ["ville"],
-    "metiers": ["plombier", "chauffagiste"]
+    "metiers": ["plombier"]
   },
   {
     "id": "chaudiere",
     "texte": "Ma chaudière ne démarre plus depuis ce matin",
     "deja": [],
     "manque": ["ville"],
-    "metiers": ["chauffagiste"]
+    "metiers": ["plombier"]
   },
   {
     "id": "electricien-debut",
@@ -96,7 +96,7 @@
     "texte": "Isoler les combles perdus de ma maison de 100 m²",
     "deja": ["surface"],
     "manque": ["ville"],
-    "metiers": ["plaquiste", "couvreur", "charpentier"]
+    "metiers": ["plaquiste", "couvreur"]
   },
   {
     "id": "appartement",
@@ -153,7 +153,7 @@
     "texte": "Installer une pompe à chaleur à la place de ma chaudière fioul",
     "deja": [],
     "manque": ["ville"],
-    "metiers": ["chauffagiste"]
+    "metiers": ["plombier"]
   },
   {
     "id": "garage",
@@ -188,7 +188,7 @@
     "texte": "Je veux une terrasse en bois",
     "deja": [],
     "manque": ["surface", "ville"],
-    "metiers": ["menuisier", "paysagiste", "charpentier"]
+    "metiers": ["menuisier", "paysagiste", "couvreur"]
   },
   {
     "id": "volet",
@@ -211,5 +211,12 @@
     "deja": ["surface", "ville", "delai"],
     "manque": [],
     "metiers": ["menuisier", "macon"]
+  },
+  {
+    "id": "toit-terrasse",
+    "texte": "Refaire l'étanchéité de mon toit-terrasse",
+    "deja": [],
+    "manque": ["surface", "ville"],
+    "metiers": ["etancheur"]
   }
 ]

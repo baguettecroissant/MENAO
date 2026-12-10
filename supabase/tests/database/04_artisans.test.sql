@@ -188,7 +188,7 @@ select throws_ok(
 select is_empty(
   $$ select 1 from public.artisan_trades where trade_code = 'peintre' $$,
   'artisan : ne voit pas les métiers des autres artisans');
-select ok((select count(*) from public.trades) = 15, 'référentiel des métiers lisible');
+select ok((select count(*) from public.trades) = 14, 'référentiel des métiers lisible (14 actifs)');
 select throws_ok($$ select public.record_sirene_result(gen_random_uuid(), 'x', '{}') $$, '42501', null,
   'artisan : ne peut pas écrire un résultat Sirene');
 select throws_ok($$ select public.consume_rate_limit('x', 1, 60) $$, '42501', null,
@@ -241,7 +241,7 @@ reset role;
 -- ---------- Visiteur ----------
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
-select is((select count(*)::int from public.trades), 15, 'visiteur : référentiel des métiers lisible');
+select is((select count(*)::int from public.trades), 14, 'visiteur : référentiel des métiers lisible');
 select throws_ok('select 1 from public.artisans', '42501', null, 'visiteur : aucune fiche artisan');
 select throws_ok($$ select public.set_artisan_zone('communes') $$, '42501', null,
   'visiteur : pas d''écriture de zone');

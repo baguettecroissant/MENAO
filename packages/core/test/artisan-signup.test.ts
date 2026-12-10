@@ -84,6 +84,12 @@ describe("étapes de l'inscription artisan", () => {
     });
   });
 
+  it("ramène les métiers fusionnés d'un ancien brouillon au métier gardé (F-272)", () => {
+    expect(
+      parseSignupDraft({ tradeCodes: ["chauffagiste", "plombier", "charpentier"] }).tradeCodes,
+    ).toEqual(["plombier", "couvreur"]);
+  });
+
   it("part de l'adresse du siège pour la zone", () => {
     expect(signupBaseFromCompany(company)).toEqual({
       label: "12 Avenue des Oliviers 06100 Nice",

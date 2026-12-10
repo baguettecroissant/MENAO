@@ -28,20 +28,19 @@ const { chromium } = require("@playwright/test");
 const EMPLACEMENTS = {
   "accueil-bandeau": { fichier: "accueil-bandeau.webp", largeur: 1536, hauteur: 1024 },
   electricien: { metier: "Électricien" },
-  plombier: { metier: "Plombier" },
-  chauffagiste: { metier: "Chauffagiste" },
+  plombier: { metier: "Plombier / chauffagiste" },
   climaticien: { metier: "Climaticien" },
   macon: { metier: "Maçon" },
   peintre: { metier: "Peintre" },
-  plaquiste: { metier: "Plaquiste" },
+  plaquiste: { metier: "Plaquiste / staffeur" },
   carreleur: { metier: "Carreleur" },
-  menuisier: { metier: "Menuisier" },
-  charpentier: { metier: "Charpentier" },
-  couvreur: { metier: "Couvreur" },
+  menuisier: { metier: "Menuisier / fermetures" },
+  couvreur: { metier: "Couvreur / charpentier" },
+  etancheur: { metier: "Étancheur" },
   facadier: { metier: "Façadier" },
   serrurier: { metier: "Serrurier" },
   terrassier: { metier: "Terrassier" },
-  paysagiste: { metier: "Paysagiste" },
+  paysagiste: { metier: "Jardinier / paysagiste" },
 };
 const formatDe = (code) =>
   code === "accueil-bandeau"
