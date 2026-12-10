@@ -519,7 +519,7 @@ export function CriteriaReview({
                 return (
                   <label
                     key={value}
-                    className={`flex min-h-16 cursor-pointer flex-col justify-center gap-[3px] rounded-[0.875rem] border-[1.5px] p-3 transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:rounded-2xl sm:p-3.5 ${
+                    className={`relative flex min-h-16 cursor-pointer flex-col justify-center gap-[3px] rounded-[0.875rem] border-[1.5px] p-3 transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:rounded-2xl sm:p-3.5 ${
                       checked
                         ? "border-primary bg-primary-softer"
                         : "border-border bg-surface hover:bg-background"
@@ -1128,7 +1128,7 @@ function LotsCard({
           return (
             <li key={code}>
               <label
-                className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 text-sm font-semibold transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:px-4 ${
+                className={`relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 text-sm font-semibold transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:px-4 ${
                   checked
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-surface text-label hover:bg-background"
@@ -1376,7 +1376,7 @@ function PhotosZone({
           setOver(false);
           if (!off) void add(Array.from(e.dataTransfer.files));
         }}
-        className={`flex items-center gap-3 rounded-2xl border-[1.5px] border-dashed p-3.5 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:gap-3.5 sm:rounded-[1.125rem] sm:p-[1.125rem] ${
+        className={`relative flex items-center gap-3 rounded-2xl border-[1.5px] border-dashed p-3.5 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:gap-3.5 sm:rounded-[1.125rem] sm:p-[1.125rem] ${
           off ? "cursor-not-allowed opacity-70" : "cursor-pointer"
         } ${over ? "border-primary bg-primary-soft" : "border-primary/30 bg-primary-softer"}`}
       >
