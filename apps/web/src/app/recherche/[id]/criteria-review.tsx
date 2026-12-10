@@ -1143,7 +1143,7 @@ function LotsCard({
                       e.target.checked ? [...selected, code] : selected.filter((c) => c !== code),
                     )
                   }
-                  className="sr-only"
+                  className="absolute inset-0 size-full cursor-pointer appearance-none rounded-full opacity-0 disabled:cursor-not-allowed"
                 />
                 {checked ? (
                   <Check aria-hidden="true" strokeWidth={3} className="size-4" />
