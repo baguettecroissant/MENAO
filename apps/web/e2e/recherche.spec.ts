@@ -303,9 +303,9 @@ test("page de saisie : exemples, tous les métiers et Clara (F-271)", async ({ p
   await expect(example).toHaveAttribute("aria-pressed", "true");
   // Huit métiers, puis tous les autres.
   const trades = page.getByRole("group", { name: "Vous savez déjà quel artisan il vous faut ?" });
-  await expect(trades.getByRole("button", { name: "Paysagisme" })).toHaveCount(0);
+  await expect(trades.getByRole("button", { name: "Jardin, paysage" })).toHaveCount(0);
   await trades.getByRole("button", { name: "Tous les métiers" }).click();
-  await expect(trades.getByRole("button", { name: "Paysagisme" })).toBeVisible();
+  await expect(trades.getByRole("button", { name: "Jardin, paysage" })).toBeVisible();
   // Engagements, puis l'assistante.
   await expect(
     page.getByRole("heading", { name: "Des artisans du bâtiment vérifiés" }),
