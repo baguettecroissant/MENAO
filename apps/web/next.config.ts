@@ -124,6 +124,16 @@ const nextConfig: NextConfig = {
         destination: "/demande-preparee/:jeton",
         permanent: false,
       },
+      // Métiers fusionnés (F-272, ADR 0468) : pages métier, métier × ville et pages pro du métier
+      // gardé (même liste que MERGED_TRADES, packages/core/src/trade-title.ts).
+      ...[
+        ["chauffagiste", "plombier"],
+        ["charpentier", "couvreur"],
+      ].flatMap(([from, to]) => [
+        { source: `/${from}`, destination: `/${to}`, permanent: true },
+        { source: `/${from}/:ville`, destination: `/${to}/:ville`, permanent: true },
+        { source: `/pro/${from}`, destination: `/pro/${to}`, permanent: true },
+      ]),
       // Back-office rangé (ADR 0283) : anciennes adresses (favoris, liens des e-mails) vers les
       // nouvelles rubriques à onglets.
       { source: "/admin/surveillance", destination: "/admin/conformite", permanent: false },

@@ -252,8 +252,8 @@ describe("brouillon d'un lot limité à son métier (P2-20)", () => {
         tradeCode: "plombier",
         lotTrades: [],
         parentTrades: [],
-        ownTrades: ["chauffagiste"],
+        ownTrades: ["climaticien"],
       }),
-    ).toEqual({ trades: ["plombier", "chauffagiste"], otherLots: [] });
+    ).toEqual({ trades: ["plombier", "climaticien"], otherLots: [] });
   });
 });

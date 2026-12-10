@@ -57,7 +57,7 @@ select set_config('test.simple', public.artisan_fix_appointment('e2085000-0000-4
   current_date + 3, '10:00')::text, true);
 reset role;
 select is((select title from public.chantiers where id = current_setting('test.lot')::uuid),
-  'Plaquiste : cloisons et doublages, faux plafonds',
+  'Plaquiste / staffeur : cloisons et doublages, faux plafonds',
   'chantier principal à deux métiers : le titre ne parle que des travaux du plaquiste');
 select is((select title from public.chantiers where id = current_setting('test.simple')::uuid),
   'Peinture du salon', 'chantier à un métier : titre inchangé');

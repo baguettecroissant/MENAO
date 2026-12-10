@@ -557,12 +557,12 @@ function reports(prospectId: unknown) {
 }
 
 const TRADES: Record<string, string> = {
-  plombier: "Plombier",
+  plombier: "Plombier / chauffagiste",
   electricien: "Électricien",
   peintre: "Peintre",
   carreleur: "Carreleur",
-  couvreur: "Couvreur",
-  menuisier: "Menuisier",
+  couvreur: "Couvreur / charpentier",
+  menuisier: "Menuisier / fermetures",
   macon: "Maçon",
 };
 

@@ -58,23 +58,22 @@ export function demoDay(days: number, today: string = demoToday()): string {
 /** Instant à `minutes` minutes de maintenant (négatif : dans le passé), en ISO. */
 export const demoAt = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 
-/** Les 15 métiers de MENAO, dans l'ordre de la base. */
+/** Les 14 métiers de MENAO (F-272), dans l'ordre de la base. */
 export const DEMO_TRADES = [
   ["electricien", "Électricien"],
-  ["plombier", "Plombier"],
-  ["chauffagiste", "Chauffagiste"],
+  ["plombier", "Plombier / chauffagiste"],
   ["climaticien", "Climaticien"],
   ["macon", "Maçon"],
   ["peintre", "Peintre"],
-  ["plaquiste", "Plaquiste"],
+  ["plaquiste", "Plaquiste / staffeur"],
   ["carreleur", "Carreleur"],
-  ["menuisier", "Menuisier"],
-  ["charpentier", "Charpentier"],
-  ["couvreur", "Couvreur"],
+  ["menuisier", "Menuisier / fermetures"],
+  ["couvreur", "Couvreur / charpentier"],
+  ["etancheur", "Étancheur"],
   ["facadier", "Façadier"],
   ["serrurier", "Serrurier"],
   ["terrassier", "Terrassier"],
-  ["paysagiste", "Paysagiste"],
+  ["paysagiste", "Jardinier / paysagiste"],
 ] as const;
 
 /** Commune principale de chaque secteur : code INSEE et position, pour la zone d'intervention. */

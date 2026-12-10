@@ -898,7 +898,7 @@
     "pieces": [],
     "comptes": null,
     "metiers": ["facadier", "serrurier"],
-    "pages": ["facade", "facade", "facade"],
+    "pages": ["facade"],
     "altitudes": [],
     "ouvrages": [
       {
@@ -943,7 +943,7 @@
     "echelle": "1/50",
     "pieces": [],
     "comptes": null,
-    "metiers": ["couvreur", "charpentier"],
+    "metiers": ["couvreur"],
     "pages": ["toiture"],
     "altitudes": [],
     "ouvrages": [

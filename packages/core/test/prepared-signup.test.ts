@@ -61,10 +61,10 @@ describe("brouillon préparé", () => {
   it("garde entreprise, métiers et rayon, part du siège, laisse dirigeant et TVA à l'artisan", () => {
     const draft = preparedSignupDraft({
       company: COMPANY,
-      tradeCodes: ["plombier", "chauffagiste"],
+      tradeCodes: ["plombier", "climaticien"],
       radiusKm: 30,
     });
-    expect(draft.tradeCodes).toEqual(["plombier", "chauffagiste"]);
+    expect(draft.tradeCodes).toEqual(["plombier", "climaticien"]);
     expect(draft.company?.siret).toBe("00000183500012");
     expect(draft.base?.citycode).toBe("06088");
     expect(draft.radiusKm).toBe(30);

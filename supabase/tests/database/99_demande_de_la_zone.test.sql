@@ -14,7 +14,7 @@ set zone_mode = 'rayon', radius_km = 15,
   base_location = extensions.st_setsrid(extensions.st_makepoint(7.26, 43.70), 4326)::extensions.geography
 where user_id = 'e9900000-0000-4000-8000-000000000001';
 insert into public.artisan_trades (artisan_id, trade_code)
-select a.id, v.metier from public.artisans a, (values ('plombier'), ('chauffagiste')) as v(metier)
+select a.id, v.metier from public.artisans a, (values ('plombier'), ('climaticien')) as v(metier)
 where a.user_id = 'e9900000-0000-4000-8000-000000000001';
 select is(
   (select count(*)::int from public.artisans where user_id = 'e9900000-0000-4000-8000-000000000001'),
@@ -22,13 +22,13 @@ select is(
   'fiche artisan créée avec le compte'
 );
 
--- Dans la zone : 2 plombier, 1 chauffagiste ; hors métier, hors zone, trop ancienne : non comptées.
+-- Dans la zone : 2 plombier, 1 climaticien ; hors métier, hors zone, trop ancienne : non comptées.
 insert into public.projects (user_id, description, trade_code, ville_code_insee, ville_nom, ville_location, created_at)
 select 'e9900000-0000-4000-8000-000000000002', 'Recherche fictive', v.metier, '06088', 'Nice',
   extensions.st_setsrid(extensions.st_makepoint(v.lon, 43.70), 4326)::extensions.geography,
   now() - make_interval(days => v.jours)
 from (values
-  ('plombier', 7.27, 2), ('plombier', 7.25, 10), ('chauffagiste', 7.26, 5),
+  ('plombier', 7.27, 2), ('plombier', 7.25, 10), ('climaticien', 7.26, 5),
   ('peintre', 7.26, 3), ('plombier', 6.90, 4), ('plombier', 7.26, 45)
 ) as v(metier, lon, jours);
 
@@ -41,7 +41,7 @@ set local role authenticated;
 select is((public.my_zone_demand() ->> 'recherches')::int, 3, 'artisan : recherches de ses métiers dans sa zone, 30 jours');
 select is(
   (public.my_zone_demand() -> 'metiers')::jsonb,
-  '[{"metier": "plombier", "recherches": 2}, {"metier": "chauffagiste", "recherches": 1}]'::jsonb,
+  '[{"metier": "plombier", "recherches": 2}, {"metier": "climaticien", "recherches": 1}]'::jsonb,
   'artisan : détail par métier, du plus cherché au moins cherché'
 );
 reset role;

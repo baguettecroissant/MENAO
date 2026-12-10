@@ -15,15 +15,16 @@ Poids exprimés en Ko décimaux : **1 Ko = 1 000 octets**. Les liens « Prompt e
 | [apps/web/public/images/accueil-bandeau.webp](../../apps/web/public/images/accueil-bandeau.webp) | [Prompt exact](#prompt-accueil-bandeau) | `image_gen` — modèle non exposé | 2026-10-10 | 1536 × 1024 | 143,510 |
 | [apps/web/public/images/metiers/electricien.webp](../../apps/web/public/images/metiers/electricien.webp) | [Prompt exact](#prompt-electricien) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 78,862 |
 | [apps/web/public/images/metiers/plombier.webp](../../apps/web/public/images/metiers/plombier.webp) | [Prompt exact](#prompt-plombier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 85,108 |
-| [apps/web/public/images/metiers/chauffagiste.webp](../../apps/web/public/images/metiers/chauffagiste.webp) | [Prompt exact](#prompt-chauffagiste) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 74,828 |
+| apps/web/public/images/metiers/chauffagiste.webp — retirée le 2026-12-11 (F-272, métier fusionné avec le plombier ; seule la version 400 reste, pour les exemples de l'espace pro) | [Prompt exact](#prompt-chauffagiste) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 74,828 |
 | [apps/web/public/images/metiers/climaticien.webp](../../apps/web/public/images/metiers/climaticien.webp) | [Prompt exact](#prompt-climaticien) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 99,764 |
 | [apps/web/public/images/metiers/macon.webp](../../apps/web/public/images/metiers/macon.webp) | [Prompt exact](#prompt-macon) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 147,478 |
 | [apps/web/public/images/metiers/peintre.webp](../../apps/web/public/images/metiers/peintre.webp) | [Prompt exact](#prompt-peintre) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 74,016 |
 | [apps/web/public/images/metiers/plaquiste.webp](../../apps/web/public/images/metiers/plaquiste.webp) | [Prompt exact](#prompt-plaquiste) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 67,148 |
 | [apps/web/public/images/metiers/carreleur.webp](../../apps/web/public/images/metiers/carreleur.webp) | [Prompt exact](#prompt-carreleur) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 56,626 |
 | [apps/web/public/images/metiers/menuisier.webp](../../apps/web/public/images/metiers/menuisier.webp) | [Prompt exact](#prompt-menuisier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 85,318 |
-| [apps/web/public/images/metiers/charpentier.webp](../../apps/web/public/images/metiers/charpentier.webp) | [Prompt exact](#prompt-charpentier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 106,834 |
+| apps/web/public/images/metiers/charpentier.webp — retirée le 2026-12-11 (F-272, métier fusionné avec le couvreur) | [Prompt exact](#prompt-charpentier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 106,834 |
 | [apps/web/public/images/metiers/couvreur.webp](../../apps/web/public/images/metiers/couvreur.webp) | [Prompt exact](#prompt-couvreur) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 136,112 |
+| [apps/web/public/images/metiers/etancheur.webp](../../apps/web/public/images/metiers/etancheur.webp) | [Prompt exact](#prompt-etancheur) | `image_gen` (Codex, abonnement ChatGPT) — modèle non exposé | 2026-12-10 | 800 × 1200 | 131,736 |
 | [apps/web/public/images/metiers/facadier.webp](../../apps/web/public/images/metiers/facadier.webp) | [Prompt exact](#prompt-facadier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 102,222 |
 | [apps/web/public/images/metiers/serrurier.webp](../../apps/web/public/images/metiers/serrurier.webp) | [Prompt exact](#prompt-serrurier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 80,920 |
 | [apps/web/public/images/metiers/terrassier.webp](../../apps/web/public/images/metiers/terrassier.webp) | [Prompt exact](#prompt-terrassier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 166,506 |
@@ -217,6 +218,16 @@ Vertical 2:3 photograph. Main subject in the upper two thirds; the lower third s
 Output: 1024×1536 pixels. All depicted people are fictional adults, with no resemblance to a real or famous person. No testimonial, badge or identifying text.
 Safety detail: the correctly fitted full body harness is visibly clipped by a taut safety lanyard to a secure anchor line running uphill to an anchor above the worker. Wear a plain hard hat. All equipment and tools have fully blank unbranded surfaces, no stickers, labels or tiny writing.
 Style: authentic editorial / documentary photography, photorealistic, natural daylight, soft warm color grading with subtle cool blue shadows, realistic skin texture and natural imperfections, correct anatomy (five fingers per hand), real tools used correctly, appropriate safety equipment (hard hat, safety glasses, gloves or harness when relevant), clean but lived-in jobsite, South of France / Mediterranean context (light stone, terracotta, olive trees). Workwear in plain navy or royal blue, without any logo or lettering. Full-frame camera, 35–50 mm lens, shallow depth of field. Avoid: text, letters, numbers, logos, brand names, watermarks, readable signage, screens with content, UI elements, cartoon, 3D render, CGI look, plastic skin, HDR, oversaturation, extra fingers, distorted tools, children, celebrities.
+```
+
+<a id="prompt-etancheur"></a>
+
+### Étancheur — sortie unique (F-272, 2026-12-10)
+
+Générée en 1024 × 1536, recadrée et convertie avec `apps/web/scripts/photos-reelles.mjs` (800 × 1200, version 400 × 600 et image de partage).
+
+```text
+Photo réaliste pour illustrer la page métier « étancheur » d'un site d'artisans du bâtiment. Décor : toit-terrasse d'une villa ou d'un petit immeuble sur la Côte d'Azur (Alpes-Maritimes), ciel bleu, lumière méditerranéenne du matin, quelques pins parasols et la mer au loin, flou. Sujet : un artisan étancheur en tenue de travail (pantalon de travail, gants, genouillères) pose une membrane d'étanchéité bitumineuse au chalumeau sur le toit-terrasse ; rouleaux de membrane, relevés d'étanchéité le long de l'acrotère, naissance d'évacuation des eaux pluviales visibles. L'artisan est vu de dos ou de trois quarts arrière, visage non visible ni identifiable. Style photo documentaire naturelle, appareil plein format, couleurs justes, pas d'effet de rendu 3D. Cadrage vertical portrait, sujet centré, de la marge en haut et en bas. À éviter : aucun texte, aucun logo, aucune marque, aucun filigrane, pas de visage.
 ```
 
 <a id="prompt-facadier"></a>

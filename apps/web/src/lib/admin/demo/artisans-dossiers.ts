@@ -427,7 +427,7 @@ const EXTRAS: ExtraSpec[] = [
   {
     n: 942,
     company: "Chauffage Mougins",
-    trades: ["chauffagiste"],
+    trades: ["plombier"],
     sector: 5,
     plan: "premium",
     status: "brouillon",
@@ -780,8 +780,9 @@ export function demoCertifications(d: DemoDossier): DemoCertification[] {
   const types: CertificationType[] = [];
   for (const trade of d.a.tradeCodes) {
     if (trade === "electricien" && n % 2 === 0) types.push("qualifelec");
-    if (trade === "chauffagiste") types.push("qualipac");
-    if (trade === "chauffagiste" && n % 3 === 0) types.push("rge");
+    // Plombier / chauffagiste (F-272) : une partie installe des pompes à chaleur.
+    if (trade === "plombier" && n % 2 === 1) types.push("qualipac");
+    if (trade === "plombier" && n % 6 === 1) types.push("rge");
     if (trade === "climaticien" && n % 2 === 1) types.push("rge");
     if (QUALIBAT_TRADES.includes(trade) && n % 3 === 0) types.push("qualibat");
   }

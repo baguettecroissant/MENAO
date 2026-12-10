@@ -25,7 +25,7 @@ describe("distance", () => {
 
 describe("métiers d'une tournée", () => {
   it("donne les codes APE sous leurs deux formes, sans doublon", () => {
-    expect(tourApeCodes(["plombiers", "inconnu"])).toEqual(["43.22A", "4322A"]);
+    expect(tourApeCodes(["plombiers", "inconnu"])).toEqual(["43.22A", "4322A", "43.22B", "4322B"]);
     expect(tourApeCodes(["menuisiers"])).toHaveLength(4);
   });
 });

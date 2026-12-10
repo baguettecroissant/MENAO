@@ -98,11 +98,14 @@ const LOT_WORDS: [string, RegExp][] = [
   ["plaquiste", /cloison|doublage|plaque|plafond|ba ?13|placo|rail|montant/],
   ["carreleur", /carrel|faience|ragreage|gres/],
   ["electricien", /prise|interrupteur|point lumineux|spot|eclairage|tableau electrique|dcl/],
-  ["plombier", /lavabo|\bwc\b|douche|evier|baignoire|plomberie|vasque/],
+  [
+    "plombier",
+    /lavabo|\bwc\b|douche|evier|baignoire|plomberie|vasque|radiateur|chauffage|chaudiere/,
+  ],
   ["menuisier", /parquet|porte|fenetre|placard/],
   ["climaticien", /clim|split|gainable|pompe a chaleur/],
-  ["chauffagiste", /radiateur|chauffage|chaudiere/],
   ["macon", /beton|dalle|parpaing|maconnerie|chape/],
+  ["etancheur", /etanch|toit(ure)?[ -]terrasse/],
 ];
 
 /**

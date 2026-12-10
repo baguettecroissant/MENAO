@@ -143,28 +143,6 @@ const JOBS: Record<TradeCode, readonly [Job, Job]> = {
       baseCents: 160_000,
     },
   ],
-  chauffagiste: [
-    {
-      title: "Pompe à chaleur air/eau",
-      description:
-        "Nous souhaitons remplacer notre chaudière au fioul par une pompe à chaleur air/eau, en gardant les radiateurs existants. Maison de 120 m² sur deux niveaux.",
-      rooms: [],
-      works: ["Pompe à chaleur"],
-      lieu: "maison",
-      surface: "plus_50",
-      baseCents: 1_450_000,
-    },
-    {
-      title: "Remplacement de la chaudière gaz",
-      description:
-        "La chaudière gaz de l'appartement tombe en panne tous les hivers. Je voudrais un devis pour une chaudière à condensation.",
-      rooms: ["Cuisine"],
-      works: ["Chaudière"],
-      lieu: "appartement",
-      surface: null,
-      baseCents: 520_000,
-    },
-  ],
   climaticien: [
     {
       title: "Climatisation réversible du séjour",
@@ -319,26 +297,26 @@ const JOBS: Record<TradeCode, readonly [Job, Job]> = {
       baseCents: 190_000,
     },
   ],
-  charpentier: [
+  etancheur: [
     {
-      title: "Charpente d'un abri de jardin",
+      title: "Étanchéité du toit-terrasse",
       description:
-        "Nous voulons couvrir une terrasse de 20 m² avec une charpente en bois traditionnelle, prête à recevoir des tuiles.",
-      rooms: ["Terrasse"],
-      works: ["Charpente bois"],
+        "Des infiltrations apparaissent au plafond du dernier étage sous le toit-terrasse. Il faudrait refaire l'étanchéité et les relevés le long de l'acrotère.",
+      rooms: ["Toiture"],
+      works: ["Étanchéité de toit-terrasse"],
       lieu: "maison",
       surface: null,
-      baseCents: 780_000,
+      baseCents: 650_000,
     },
     {
-      title: "Renfort d'une charpente ancienne",
+      title: "Étanchéité d'un balcon",
       description:
-        "Deux pannes de la charpente fléchissent dans les combles. Il faudrait les renforcer ou les remplacer avant d'isoler.",
-      rooms: ["Combles"],
-      works: ["Renfort de charpente"],
-      lieu: "maison",
+        "L'eau traverse le balcon et coule sur la façade en dessous. Nous voulons reprendre l'étanchéité avant de reposer un carrelage.",
+      rooms: ["Terrasse"],
+      works: ["Étanchéité de terrasse ou de balcon"],
+      lieu: "appartement",
       surface: null,
-      baseCents: 520_000,
+      baseCents: 280_000,
     },
   ],
   facadier: [

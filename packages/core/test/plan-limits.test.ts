@@ -43,7 +43,7 @@ describe("limites des formules (ADR 0290)", () => {
 
   it("métiers : jusqu'à la limite, ou en retirant seulement", () => {
     expect(
-      canChangeTrades({ limit: 2, current: ["plombier"], next: ["plombier", "chauffagiste"] }),
+      canChangeTrades({ limit: 2, current: ["plombier"], next: ["plombier", "climaticien"] }),
     ).toBe(true);
     expect(canChangeTrades({ limit: 2, current: ["a", "b"], next: ["a", "b", "c"] })).toBe(false);
     // Déjà au-dessus (inscrit avant la limite) : il garde, ou retire.

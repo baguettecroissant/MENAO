@@ -113,30 +113,30 @@ export const NEED_PHRASES: readonly NeedPhrase[] = [
   },
   { text: "Installer un interphone ou un visiophone", trade: "electricien", mots: "sonnette" },
   { text: "Motoriser mes volets roulants", trade: "electricien", mots: "électrique automatiser" },
-  // Chauffagiste
+  // Plombier / chauffagiste : chauffage
   {
     text: "Remplacer ma chaudière gaz",
-    trade: "chauffagiste",
+    trade: "plombier",
     mots: "changer vieille condensation",
   },
   {
     text: "Faire l'entretien annuel de ma chaudière",
-    trade: "chauffagiste",
+    trade: "plombier",
     mots: "révision ramonage contrôle",
   },
-  { text: "Ma chaudière est en panne", trade: "chauffagiste", mots: "démarre plus chauffage" },
-  { text: "Installer une pompe à chaleur", trade: "chauffagiste", mots: "pac air eau chauffage" },
+  { text: "Ma chaudière est en panne", trade: "plombier", mots: "démarre plus chauffage" },
+  { text: "Installer une pompe à chaleur", trade: "plombier", mots: "pac air eau chauffage" },
   {
     text: "Remplacer ma chaudière fioul par une pompe à chaleur",
-    trade: "chauffagiste",
+    trade: "plombier",
     mots: "pac changer",
   },
-  { text: "Installer un poêle à granulés", trade: "chauffagiste", mots: "pellets bois chauffage" },
-  { text: "Remplacer mes radiateurs", trade: "chauffagiste", mots: "changer chauffage" },
-  { text: "Installer un plancher chauffant", trade: "chauffagiste", mots: "sol chauffage" },
+  { text: "Installer un poêle à granulés", trade: "plombier", mots: "pellets bois chauffage" },
+  { text: "Remplacer mes radiateurs", trade: "plombier", mots: "changer chauffage" },
+  { text: "Installer un plancher chauffant", trade: "plombier", mots: "sol chauffage" },
   {
     text: "Mes radiateurs ne chauffent plus",
-    trade: "chauffagiste",
+    trade: "plombier",
     mots: "chauffage panne froid purger",
   },
   // Climaticien
@@ -236,16 +236,16 @@ export const NEED_PHRASES: readonly NeedPhrase[] = [
   { text: "Réparer une fenêtre qui ferme mal", trade: "menuisier", mots: "fenêtre réglage" },
   { text: "Construire une terrasse en bois", trade: "menuisier", mots: "deck lames" },
   { text: "Créer un escalier en bois", trade: "menuisier", mots: "escalier" },
-  // Charpentier
-  { text: "Rénover la charpente de ma maison", trade: "charpentier", mots: "poutres traitement" },
-  { text: "Construire un carport en bois", trade: "charpentier", mots: "abri voiture" },
-  { text: "Construire une pergola", trade: "charpentier", mots: "terrasse bois" },
+  // Couvreur / charpentier : charpente
+  { text: "Rénover la charpente de ma maison", trade: "couvreur", mots: "poutres traitement" },
+  { text: "Construire un carport en bois", trade: "couvreur", mots: "abri voiture" },
+  { text: "Construire une pergola", trade: "couvreur", mots: "terrasse bois" },
   {
     text: "Traiter la charpente contre les insectes",
-    trade: "charpentier",
+    trade: "couvreur",
     mots: "termites capricornes traitement",
   },
-  { text: "Surélever ma maison", trade: "charpentier", mots: "surélévation étage" },
+  { text: "Surélever ma maison", trade: "couvreur", mots: "surélévation étage" },
   // Couvreur
   { text: "Refaire la toiture de ma maison", trade: "couvreur", mots: "toit couverture tuiles" },
   { text: "Réparer une fuite sur le toit", trade: "couvreur", mots: "toiture infiltration tuiles" },
@@ -255,6 +255,32 @@ export const NEED_PHRASES: readonly NeedPhrase[] = [
   { text: "Réparer une gouttière qui fuit", trade: "couvreur", mots: "gouttière fuite" },
   { text: "Installer des fenêtres de toit", trade: "couvreur", mots: "velux toit" },
   { text: "Isoler ma toiture par l'extérieur", trade: "couvreur", mots: "sarking isolation toit" },
+  // Étancheur
+  {
+    text: "Refaire l'étanchéité de mon toit-terrasse",
+    trade: "etancheur",
+    mots: "toit plat terrasse membrane infiltration",
+  },
+  {
+    text: "Réparer une infiltration sous ma terrasse",
+    trade: "etancheur",
+    mots: "fuite étanchéité terrasse plafond",
+  },
+  {
+    text: "Refaire l'étanchéité de mon balcon",
+    trade: "etancheur",
+    mots: "balcon fuite infiltration",
+  },
+  {
+    text: "Étancher les murs enterrés de mon sous-sol",
+    trade: "etancheur",
+    mots: "cave humidité fondations cuvelage",
+  },
+  {
+    text: "Créer une toiture végétalisée",
+    trade: "etancheur",
+    mots: "toit plat végétal terrasse",
+  },
   // Façadier
   { text: "Faire le ravalement de ma façade", trade: "facadier", mots: "façade enduit nettoyage" },
   { text: "Isoler ma maison par l'extérieur", trade: "facadier", mots: "ite isolation façade" },

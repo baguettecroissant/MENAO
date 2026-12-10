@@ -95,7 +95,7 @@ const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, ""
 const HERO_TRADES: readonly [code: string, emoji: string][] = [
   ["electricien", "⚡"],
   ["plombier", "💧"],
-  ["chauffagiste", "🔥"],
+  ["climaticien", "❄️"],
   ["peintre", "🎨"],
   ["macon", "🧱"],
   ["menuisier", "🚪"],

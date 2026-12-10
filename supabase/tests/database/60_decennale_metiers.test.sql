@@ -75,7 +75,7 @@ select ok(not app.artisan_insurances_valid(pg_temp.artisan('c6000000-0000-4000-8
 select lives_ok($$
   insert into public.artisan_documents (artisan_id, type, storage_path, mime_type, size_bytes, date_fin, covered_trades)
   values (pg_temp.artisan('c6000000-0000-4000-8000-000000000002'), 'decennale', 'normal/decennale.pdf',
-          'application/pdf', 1000, current_date + 200, array['plombier', 'chauffagiste']) $$,
+          'application/pdf', 1000, current_date + 200, array['plombier', 'climaticien']) $$,
   'métiers couverts enregistrés avec la décennale');
 select is(app.documents_complete(pg_temp.artisan('c6000000-0000-4000-8000-000000000002'),
   array['en_attente', 'valide']::public.document_status[]), true, 'avec la décennale : complet');

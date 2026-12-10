@@ -466,8 +466,8 @@ const roomsWith = (written: readonly TakeoffWork[], pattern: RegExp) =>
  * poste d'attente, remplacé par les ouvrages du relevé dès qu'il y en a.
  */
 const MEASURED_TRADES = new Set([
-  "charpentier",
   "couvreur",
+  "etancheur",
   "facadier",
   "serrurier",
   "terrassier",
@@ -644,7 +644,8 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       spec("Escalier", "u", countPost(counts, "escaliers", "escaliers")),
     ];
   },
-  plombier: ({ counts }) => [
+  // Plombier / chauffagiste (F-272) : sanitaires, puis chauffage.
+  plombier: ({ counts, rooms }) => [
     spec("WC", "u", countPost(counts, "wc", "WC"), /\bwc\b|cuvette|bati support/),
     spec("Lavabos et vasques", "u", countPost(counts, "lavabos", "lavabos"), /lavabo|vasque/),
     spec("Douches", "u", countPost(counts, "douches", "douches"), /douche|receveur/),
@@ -656,6 +657,18 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       "forfait",
       single("Forfait : un ensemble, à chiffrer selon les plans."),
     ),
+    spec("Surface chauffée", "m2", areaPost(habitable(rooms))),
+    spec(
+      "Émetteurs de chauffage",
+      "u",
+      perRoomPost(
+        habitable(rooms),
+        (r) => (WC.test(plain(r.name)) || CIRCULATION.test(plain(r.name)) ? 0 : 1),
+        "Un émetteur par pièce de vie et salle d'eau",
+      ),
+      /radiateur|emetteur|convecteur|seche serviette|plancher chauffant/,
+    ),
+    spec("Générateur de chaleur", "u", single("Un générateur par logement, à choisir.")),
   ],
   electricien: ({ rooms, symbols }) => {
     // Plan d'électricité lu : le nombre dessiné remplace les minimums de la norme (ADR 0336).
@@ -689,23 +702,6 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       spec("Tableau électrique", "u", single("Un tableau par logement, à dimensionner.")),
     ];
   },
-  chauffagiste: ({ rooms }) => {
-    const heated = habitable(rooms);
-    return [
-      spec("Surface chauffée", "m2", areaPost(heated)),
-      spec(
-        "Émetteurs de chauffage",
-        "u",
-        perRoomPost(
-          heated,
-          (r) => (WC.test(plain(r.name)) || CIRCULATION.test(plain(r.name)) ? 0 : 1),
-          "Un émetteur par pièce de vie et salle d'eau",
-        ),
-        /radiateur|emetteur|convecteur|seche serviette|plancher chauffant/,
-      ),
-      spec("Générateur de chaleur", "u", single("Un générateur par logement, à choisir.")),
-    ];
-  },
   climaticien: ({ rooms }) => {
     const cooled = habitable(rooms).filter(
       (r) => LIVING.test(plain(r.name)) || BEDROOM.test(plain(r.name)),
@@ -734,10 +730,15 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
     spec("Dallage et fondations", "m2", toComplete("emprise du bâtiment à mesurer.")),
     spec("Murs en maçonnerie", "m2", toComplete("murs à mesurer sur les plans et façades.")),
   ],
-  charpentier: () => [spec("Charpente", "m2", toComplete("surface de toiture à mesurer."))],
+  // Couvreur / charpentier (F-272).
   couvreur: () => [
+    spec("Charpente", "m2", toComplete("surface de toiture à mesurer.")),
     spec("Couverture", "m2", toComplete("surface de toiture à mesurer.")),
     spec("Gouttières et descentes", "ml", toComplete("linéaire à mesurer.")),
+  ],
+  etancheur: () => [
+    spec("Étanchéité des toitures-terrasses", "m2", toComplete("surface à mesurer.")),
+    spec("Relevés d'étanchéité", "ml", toComplete("linéaire à mesurer.")),
   ],
   facadier: () => [
     spec("Ravalement des façades", "m2", toComplete("surface des façades à mesurer.")),

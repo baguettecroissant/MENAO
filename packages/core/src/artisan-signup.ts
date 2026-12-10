@@ -4,6 +4,7 @@
  * à la création du compte.
  */
 
+import { currentTradeCode } from "./trade-title";
 import { isTerritoryCode } from "./zone-territories";
 
 export const ARTISAN_SIGNUP_PATH = "/pro/inscription";
@@ -174,10 +175,11 @@ export function parseSignupDraft(value: unknown): ArtisanSignupDraft {
   return {
     tradeCodes: Array.isArray(value.tradeCodes)
       ? [
+          // Métiers fusionnés (F-272) : un ancien brouillon garde le métier gardé.
           ...new Set(
-            value.tradeCodes.filter(
-              (c): c is string => typeof c === "string" && /^[a-z0-9-]{1,60}$/.test(c),
-            ),
+            value.tradeCodes
+              .filter((c): c is string => typeof c === "string" && /^[a-z0-9-]{1,60}$/.test(c))
+              .map(currentTradeCode),
           ),
         ]
       : [],

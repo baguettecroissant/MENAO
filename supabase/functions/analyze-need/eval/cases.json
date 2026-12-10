@@ -10,7 +10,7 @@
   {
     "id": "chauffe-eau-panne",
     "description": "Mon chauffe-eau électrique ne chauffe plus, je n'ai plus d'eau chaude depuis ce matin.",
-    "metier": ["plombier", "chauffagiste"],
+    "metier": ["plombier"],
     "attendus": [],
     "acceptes": ["electricien"],
     "urgence": true
@@ -18,7 +18,7 @@
   {
     "id": "chaudiere-entretien",
     "description": "Entretien annuel de ma chaudière gaz à faire avant l'hiver.",
-    "metier": ["chauffagiste", "plombier"],
+    "metier": ["plombier"],
     "attendus": [],
     "acceptes": [],
     "urgence": false
@@ -50,7 +50,7 @@
     "description": "Après l'orage, des tuiles ont bougé et il y a une fuite au plafond de la chambre à l'étage.",
     "metier": ["couvreur"],
     "attendus": ["couvreur"],
-    "acceptes": ["plaquiste", "peintre", "charpentier"],
+    "acceptes": ["plaquiste", "peintre"],
     "urgence": true
   },
   {
@@ -184,9 +184,9 @@
   {
     "id": "combles",
     "description": "Aménager les combles perdus en chambre : isolation, fenêtre de toit et électricité.",
-    "metier": ["plaquiste", "charpentier", "couvreur", "menuisier"],
+    "metier": ["plaquiste", "couvreur", "menuisier"],
     "attendus": ["plaquiste", "electricien"],
-    "acceptes": ["charpentier", "couvreur", "menuisier", "peintre"]
+    "acceptes": ["couvreur", "menuisier", "peintre"]
   },
   {
     "id": "extension",
@@ -195,7 +195,6 @@
     "attendus": ["macon"],
     "acceptes": [
       "couvreur",
-      "charpentier",
       "electricien",
       "plombier",
       "menuisier",
@@ -225,14 +224,14 @@
     "description": "Rénover entièrement une maison de village : toiture, électricité, plomberie, menuiseries et façade.",
     "metier": ["couvreur", "macon", "electricien", "plombier", "facadier", "menuisier"],
     "attendus": ["couvreur", "electricien", "plombier", "menuisier", "facadier"],
-    "acceptes": ["macon", "plaquiste", "peintre", "charpentier"]
+    "acceptes": ["macon", "plaquiste", "peintre"]
   },
   {
     "id": "terrasse-pergola",
     "description": "Créer une terrasse en bois de 20 m² avec une pergola et un éclairage extérieur.",
-    "metier": ["menuisier", "paysagiste", "charpentier"],
+    "metier": ["menuisier", "paysagiste", "couvreur"],
     "attendus": ["electricien"],
-    "acceptes": ["menuisier", "paysagiste", "charpentier", "macon", "terrassier"],
+    "acceptes": ["menuisier", "paysagiste", "couvreur", "macon", "terrassier"],
     "urgence": false
   },
   {
@@ -253,9 +252,9 @@
   {
     "id": "renovation-energetique",
     "description": "Isoler la maison par l'extérieur et remplacer la vieille chaudière fioul par une pompe à chaleur.",
-    "metier": ["facadier", "chauffagiste"],
-    "attendus": ["facadier", "chauffagiste"],
-    "acceptes": ["electricien", "plombier", "plaquiste"]
+    "metier": ["facadier", "plombier"],
+    "attendus": ["facadier", "plombier"],
+    "acceptes": ["electricien", "plaquiste"]
   },
   {
     "id": "jardin",
@@ -274,7 +273,7 @@
   {
     "id": "dictee-ballon",
     "description": "bonjour j'ai une fuite au niveau du ballon d'eau chaude dans le cellier ça coule par terre",
-    "metier": ["plombier", "chauffagiste"],
+    "metier": ["plombier"],
     "attendus": [],
     "acceptes": [],
     "urgence": true
@@ -393,6 +392,35 @@
     "metier": ["menuisier", "carreleur"],
     "attendus": [],
     "acceptes": [],
+    "urgence": false
+  },
+  {
+    "id": "etancheite-toit-terrasse",
+    "description": "Notre toit-terrasse laisse passer l'eau quand il pleut fort : il faudrait refaire toute l'étanchéité, l'isolant dessous est sans doute à changer aussi.",
+    "metier": ["etancheur"],
+    "attendus": ["etancheur"],
+    "acceptes": ["couvreur", "plaquiste", "peintre"]
+  },
+  {
+    "id": "balcon-infiltration",
+    "description": "L'eau de notre balcon s'infiltre chez le voisin du dessous. Il faut reprendre l'étanchéité puis reposer un carrelage extérieur.",
+    "metier": ["etancheur"],
+    "attendus": ["etancheur", "carreleur"],
+    "acceptes": ["macon"]
+  },
+  {
+    "id": "sous-sol-murs-enterres",
+    "description": "Les murs enterrés du sous-sol sont humides et l'eau rentre par le bas des murs après chaque grosse pluie. On voudrait les étancher par l'extérieur.",
+    "metier": ["etancheur", "macon"],
+    "attendus": ["etancheur"],
+    "acceptes": ["macon", "terrassier"]
+  },
+  {
+    "id": "toiture-vegetalisee",
+    "description": "Créer une toiture végétalisée sur le toit plat de notre garage.",
+    "metier": ["etancheur"],
+    "attendus": ["etancheur"],
+    "acceptes": ["paysagiste", "couvreur"],
     "urgence": false
   }
 ]

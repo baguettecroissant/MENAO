@@ -13,13 +13,15 @@ test("pages métier × ville : artisans de la commune, données structurées, sa
     .click();
   await expect(page).toHaveURL(/\/plombier$/);
   await expect(
-    page.getByRole("heading", { name: "Plombier dans les Alpes-Maritimes" }),
+    page.getByRole("heading", { name: "Plombier / chauffagiste dans les Alpes-Maritimes" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Plombier à Nice" }).click();
+  await page.getByRole("link", { name: "Plombier / chauffagiste à Nice" }).click();
 
   await expect(page).toHaveURL(/\/plombier\/nice$/);
-  await expect(page).toHaveTitle("Plombier à Nice (06) : artisans vérifiés — MENAO");
-  await expect(page.getByRole("heading", { name: "Plombier à Nice", level: 1 })).toBeVisible();
+  await expect(page).toHaveTitle("Plombier / chauffagiste à Nice (06) : artisans vérifiés — MENAO");
+  await expect(
+    page.getByRole("heading", { name: "Plombier / chauffagiste à Nice", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByText("2 artisans vérifiés interviennent dans cette ville.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Noé", level: 3 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Inès", level: 3 })).toBeVisible();
@@ -32,11 +34,13 @@ test("pages métier × ville : artisans de la commune, données structurées, sa
 
   // Contenu propre à la ville (ADR 0268) : question locale, communes voisines avec leur compteur.
   await expect(
-    page.getByText("Combien de plombiers vérifiés interviennent à Nice ?"),
+    page.getByText("Combien de plombiers / chauffagistes vérifiés interviennent à Nice ?"),
   ).toBeVisible();
-  const nearby = page.getByRole("navigation", { name: "Plombier dans d'autres villes" });
+  const nearby = page.getByRole("navigation", {
+    name: "Plombier / chauffagiste dans d'autres villes",
+  });
   await expect(
-    nearby.getByRole("link", { name: /^Plombier à Saint-Laurent-du-Var/ }),
+    nearby.getByRole("link", { name: /^Plombier \/ chauffagiste à Saint-Laurent-du-Var/ }),
   ).toBeVisible();
   // Demande envoyée à cet artisan seul, depuis sa carte.
   await expect(page.getByRole("link", { name: "Lui demander un devis : Noé" })).toHaveAttribute(
@@ -47,7 +51,9 @@ test("pages métier × ville : artisans de la commune, données structurées, sa
   // Grasse est hors du rayon de Noé, et hors des communes d'Inès : page utile, hors index.
   await page.goto("/plombier/grasse");
   await expect(
-    page.getByText(/Aucun artisan plombier vérifié n'intervient encore à Grasse/).first(),
+    page
+      .getByText(/Aucun artisan plombier \/ chauffagiste vérifié n'intervient encore à Grasse/)
+      .first(),
   ).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
@@ -184,11 +190,11 @@ test("fondations SEO : Espace Pro par métier, À propos, llms.txt, pages ville 
   request,
 }) => {
   await page.goto("/plombier");
-  await page.getByRole("link", { name: /^Vous êtes plombier \?/ }).click();
+  await page.getByRole("link", { name: /^Vous êtes plombier \/ chauffagiste \?/ }).click();
   await expect(page).toHaveURL(/\/pro\/plombier$/);
   await expect(
     page.getByRole("heading", {
-      name: "Artisan plombier : des chantiers près de chez vous",
+      name: "Artisan plombier / chauffagiste : des chantiers près de chez vous",
       level: 1,
     }),
   ).toBeVisible();
@@ -222,6 +228,24 @@ test("fondations SEO : Espace Pro par métier, À propos, llms.txt, pages ville 
   expect(text).toMatch(/^# MENAO/);
   expect(text).toContain("/pro/plombier)");
   expect(await (await request.get("/llms-full.txt")).text()).toContain("## Questions fréquentes");
+
+  // Liste des métiers (F-272, ADR 0468) : les métiers fusionnés redirigent, l'étancheur a ses pages.
+  for (const [from, to] of [
+    ["/chauffagiste", "/plombier"],
+    ["/chauffagiste/nice", "/plombier/nice"],
+    ["/charpentier/antibes", "/couvreur/antibes"],
+    ["/pro/charpentier", "/pro/couvreur"],
+  ] as const) {
+    const moved = await request.get(from, { maxRedirects: 0 });
+    expect(moved.status()).toBe(308);
+    expect(new URL(moved.headers()["location"] ?? "", "http://x").pathname).toBe(to);
+  }
+  expect(sitemap).toContain("/etancheur</loc>");
+  expect(sitemap).not.toContain("/chauffagiste</loc>");
+  await page.goto("/etancheur");
+  await expect(
+    page.getByRole("heading", { name: "Étancheur dans les Alpes-Maritimes", level: 1 }),
+  ).toBeVisible();
 });
 
 test("retour dans l'application après une signature ou un paiement (ADR 0060)", async ({

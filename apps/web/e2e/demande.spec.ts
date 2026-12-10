@@ -983,7 +983,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await admin.getByRole("main").getByRole("button", { name: "Rechercher" }).click();
   await expect(admin.getByText("1 résultat", { exact: true })).toBeVisible();
   await capture(admin, "admin-demandes");
-  await admin.getByRole("link", { name: /^Ouvrir la demande : Plombier · Nice/ }).click();
+  await admin
+    .getByRole("link", { name: /^Ouvrir la demande : Plombier \/ chauffagiste · Nice/ })
+    .click();
   await expect(admin).toHaveURL(new RegExp(`/admin/demandes/${UUID}$`));
   const contacted = admin.getByRole("region", { name: "Artisans contactés" });
   const noe = contacted.getByRole("listitem", { name: "Noé Plomberie" });
@@ -1035,7 +1037,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(
     admin
       .getByRole("region", { name: "Demandes", exact: true })
-      .getByRole("link", { name: "Plombier · Nice" }),
+      .getByRole("link", { name: "Plombier / chauffagiste · Nice" }),
   ).toBeVisible();
   await capture(admin, "admin-personne");
 

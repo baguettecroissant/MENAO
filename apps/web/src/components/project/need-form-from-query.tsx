@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizePartnerCode } from "@menao/core";
+import { currentTradeCode, normalizePartnerCode } from "@menao/core";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { clearDraft, peekDraft } from "@/lib/project/assistant-draft";
@@ -21,7 +21,9 @@ export function NeedFormFromQuery({ trades }: { trades: { code: string; label: s
   const [draft] = useState(peekDraft);
   useEffect(clearDraft, []);
   const q = params.get("q")?.slice(0, 5000) || draft?.description || "";
-  const metier = params.get("metier") ?? draft?.trade ?? null;
+  // Métiers fusionnés (F-272) : un ancien lien garde le métier gardé.
+  const asked = params.get("metier") ?? draft?.trade ?? null;
+  const metier = asked ? currentTradeCode(asked) : null;
   const trade = metier && trades.some((t) => t.code === metier) ? metier : null;
   const artisanId = params.get("artisan") ?? "";
   const chantierId = params.get("depuis") ?? "";

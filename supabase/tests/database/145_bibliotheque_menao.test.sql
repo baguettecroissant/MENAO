@@ -50,7 +50,7 @@ select pg_temp.connecter('e1450000-0000-4000-8000-000000000001');
 set local role authenticated;
 select throws_ok($$ select public.artisan_adopt_menao_library(array[]::text[]) $$, '22023',
   'Choisissez au moins un métier.', 'au moins un métier');
-select throws_ok($$ select public.artisan_adopt_menao_library(array['charpentier']) $$, '22023',
+select throws_ok($$ select public.artisan_adopt_menao_library(array['etancheur']) $$, '22023',
   'Métier sans ouvrage MENAO.', 'métier sans ouvrage refusé');
 select is(public.artisan_adopt_menao_library(array['plaquiste', 'peintre']),
   (select count(*)::int from public.menao_works where trade_code in ('plaquiste', 'peintre')),

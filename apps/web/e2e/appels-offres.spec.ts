@@ -243,7 +243,7 @@ test("appels d'offres : plan de terrain, ouvrages relevés, DPGF du terrassier e
   await page.getByRole("checkbox", { name: "Carreleur" }).click();
   await page.getByRole("button", { name: "Un autre métier" }).click();
   await page.getByRole("checkbox", { name: "Terrassier" }).click();
-  await page.getByRole("checkbox", { name: "Paysagiste" }).click();
+  await page.getByRole("checkbox", { name: "Jardinier / paysagiste" }).click();
   await page.getByRole("button", { name: "Lire les plans" }).click();
   await expect(page).toHaveURL(/\/pro\/demandes\/appels-offres\/[0-9a-f-]{36}\?lecture=ok/, {
     timeout: 30_000,
@@ -282,7 +282,7 @@ test("appels d'offres : plan de terrain, ouvrages relevés, DPGF du terrassier e
   );
   await expect(page.getByLabel("Votre quantité : Terrain")).toHaveCount(0);
   // Le DPGF affiche un lot à la fois : la haie est dans celui du paysagiste.
-  await page.getByRole("tab", { name: /Paysagiste/ }).click();
+  await page.getByRole("tab", { name: /Jardinier \/ paysagiste/ }).click();
   await expect(page.getByLabel("Votre quantité : Haie à planter")).toHaveValue("48,5");
 });
 
@@ -357,8 +357,8 @@ test("appels d'offres : ouvrages écrits sur le plan, rangés par lot, démoliti
   await expect(tabs.getByRole("tab")).toHaveText([
     /Démolition, dépose1 ouvrage/,
     /Électricité6 symboles/,
-    /Menuisier1 ouvrage/,
-    /Plaquiste2 ouvrages1/,
+    /Menuisier \/ fermetures1 ouvrage/,
+    /Plaquiste \/ staffeur2 ouvrages1/,
   ]);
   const works = page.getByRole("table", { name: "Ouvrages relevés" });
   await expect(works.getByRole("row", { name: /Baignoire à déposer/ })).toContainText(
@@ -378,7 +378,9 @@ test("appels d'offres : ouvrages écrits sur le plan, rangés par lot, démoliti
 
   // Trois états seulement ; « Mesurer » pour ce qui manque.
   await tabs.getByRole("tab", { name: /Plaquiste/ }).click();
-  await expect(page.getByRole("heading", { name: "Plaquiste · 2 ouvrages" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Plaquiste / staffeur · 2 ouvrages" }),
+  ).toBeVisible();
   const ceiling = works.getByRole("row", { name: /Faux plafond suspendu BA13/ });
   await expect(ceiling).toContainText("Séjour-cuisine");
   await expect(ceiling).toContainText("45,14 m²");
@@ -398,7 +400,7 @@ test("appels d'offres : ouvrages écrits sur le plan, rangés par lot, démoliti
   for (let i = 0; i < 12 && !(await step.isVisible()); i++) {
     await page.getByRole("button", { name: "Je le ferai plus tard" }).click();
   }
-  await expect(step).toContainText("Plaquiste · WC");
+  await expect(step).toContainText("Plaquiste / staffeur · WC");
   await step.getByLabel("Longueur tracée (ml)").fill("3,42");
   await step.getByLabel("Hauteur de la pièce (m) : WC").fill("2,7");
   await expect(step).toContainText("9,23 m²");
@@ -421,7 +423,7 @@ test("appels d'offres : ouvrages écrits sur le plan, rangés par lot, démoliti
   await expect(joinery).toContainText("F-01");
   await expect(joinery).toContainText("167 × 208");
   await expect(page.getByRole("checkbox", { name: "Lot Démolition, dépose" })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "Lot Plaquiste" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Lot Plaquiste / staffeur" })).toBeChecked();
 
   // DPGF : le lot Démolition en tête, la dépose avec sa pièce.
   await page.getByRole("link", { name: "Continuer : revêtements" }).click();

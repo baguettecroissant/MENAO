@@ -713,7 +713,7 @@ CAS.push(
     echelle: "1/50",
     pieces: [],
     comptes: null,
-    metiers: ["couvreur", "charpentier"],
+    metiers: ["couvreur"],
     pages: ["toiture"],
     altitudes: [],
     ouvrages: [

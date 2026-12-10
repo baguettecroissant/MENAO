@@ -7,7 +7,6 @@ export type SoftColor = { fg: string; bg: string };
 
 export const TRADE_COLORS: Record<string, SoftColor> = {
   plombier: { fg: "#0369a1", bg: "#e0f2fe" },
-  chauffagiste: { fg: "#c2410c", bg: "#ffedd5" },
   electricien: { fg: "#a16207", bg: "#fef9c3" },
   peintre: { fg: "#7e22ce", bg: "#f3e8ff" },
   carreleur: { fg: "#0f766e", bg: "#ccfbf1" },
@@ -15,7 +14,7 @@ export const TRADE_COLORS: Record<string, SoftColor> = {
   macon: { fg: "#57534e", bg: "#f5f5f4" },
   menuisier: { fg: "#92400e", bg: "#fef3c7" },
   couvreur: { fg: "#b91c1c", bg: "#fee2e2" },
-  charpentier: { fg: "#854d0e", bg: "#fefce8" },
+  etancheur: { fg: "#4338ca", bg: "#e0e7ff" },
   climaticien: { fg: "#0e7490", bg: "#cffafe" },
   facadier: { fg: "#4d7c0f", bg: "#ecfccb" },
   paysagiste: { fg: "#15803d", bg: "#dcfce7" },

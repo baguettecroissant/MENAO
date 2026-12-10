@@ -17,7 +17,7 @@ import { proposeTour, startTour, type TourCandidateView } from "@/lib/commercial
 import { TourMap } from "./tour-map";
 
 const t = fr.commercialField.tour;
-const DEFAULT_TRADES = ["plombiers", "chauffagistes", "electriciens"];
+const DEFAULT_TRADES = ["plombiers", "electriciens", "macons"];
 
 export type TourStart = { commune: string; lat: number; lng: number; prospects: number };
 

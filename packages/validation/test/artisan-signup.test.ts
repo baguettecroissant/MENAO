@@ -11,7 +11,7 @@ import { messages } from "../src/messages";
 
 // Données fictives : SIRET inexistant dans Sirene (vérifié : 404), domaine .test, numéro ARCEP fiction.
 const profile = {
-  tradeCodes: ["plombier", "chauffagiste", "plombier"],
+  tradeCodes: ["plombier", "climaticien", "plombier"],
   siret: "000 000 018 00010",
   isDirigeant: true,
   assujettiTva: false,
@@ -40,7 +40,7 @@ describe("artisanSignupProfileSchema", () => {
   it("accepte le parcours et normalise SIRET et métiers", () => {
     const r = artisanSignupProfileSchema.parse(profile);
     expect(r.siret).toBe("00000001800010");
-    expect(r.tradeCodes).toEqual(["plombier", "chauffagiste"]);
+    expect(r.tradeCodes).toEqual(["plombier", "climaticien"]);
   });
 
   it("au moins un métier", () => {
@@ -74,7 +74,7 @@ describe("artisanSignupProfileSchema", () => {
 describe("artisanSignupMetadata", () => {
   it("met les choix du parcours dans la forme lue par la base", () => {
     expect(artisanSignupMetadata(artisanSignupProfileSchema.parse(profile))).toEqual({
-      trade_codes: ["plombier", "chauffagiste"],
+      trade_codes: ["plombier", "climaticien"],
       assujetti_tva: false,
       is_dirigeant: true,
       zone: {

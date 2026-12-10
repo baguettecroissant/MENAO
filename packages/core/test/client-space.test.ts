@@ -97,7 +97,11 @@ describe("seasonIdeas (idées de travaux du mois)", () => {
     }
   });
   it("décembre : chauffage d'abord", () => {
-    expect(seasonIdeas(11)[0]?.trade).toBe("chauffagiste");
+    expect(seasonIdeas(11)[0]).toMatchObject({
+      id: "chaudiere",
+      trade: "plombier",
+      domain: "Chauffage",
+    });
   });
   it("chaque idée a un métier, un titre et une demande toute prête", () => {
     for (const idea of Object.values(SEASON_IDEAS)) {
@@ -110,7 +114,7 @@ describe("seasonIdeas (idées de travaux du mois)", () => {
 
 describe("tradeDomain", () => {
   it("nom du domaine d'un métier, null si inconnu", () => {
-    expect(tradeDomain("plombier")).toBe("Plomberie");
+    expect(tradeDomain("plombier")).toBe("Plomberie, chauffage");
     expect(tradeDomain("inconnu")).toBeNull();
     expect(tradeDomain(null)).toBeNull();
   });

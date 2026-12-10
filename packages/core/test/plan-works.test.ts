@@ -230,7 +230,7 @@ describe("façades et toiture", () => {
       { code: "couvreur", label: "Couvreur" },
       { code: "facadier", label: "Façadier" },
       { code: "serrurier", label: "Serrurier" },
-      { code: "charpentier", label: "Charpentier" },
+      { code: "etancheur", label: "Étancheur" },
     ];
     const { works } = normalizePlanWorks(
       {
@@ -261,7 +261,7 @@ describe("façades et toiture", () => {
       "2.1 Façade sud calcul",
       "3.1 Garde-corps du balcon plan",
     ]);
-    // Le lot charpentier, sans rien sur les plans, n'est pas créé (F-159 lot 6).
+    // Le lot étancheur, sans rien sur les plans, n'est pas créé (F-159 lot 6).
     expect(posts[0]?.detail).toBe("86,00 m² × 1,221 (pente 35°) = 105,01 m²");
   });
 });

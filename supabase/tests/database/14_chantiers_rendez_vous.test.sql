@@ -184,7 +184,7 @@ select is(
   current_setting('test.ticket'), 'un seul signalement ouvert par projet');
 select results_eq(
   $$ select type::text, subject, message, contact_email from public.tickets $$,
-  $$ values ('expertise'::text, 'Plombier'::text, 'Évacuation à reprendre'::text, 'ch.x1@example.test'::text) $$,
+  $$ values ('expertise'::text, 'Plombier / chauffagiste'::text, 'Évacuation à reprendre'::text, 'ch.x1@example.test'::text) $$,
   'ticket d''expertise visible par son auteur');
 
 -- ---------- Artisan X2 : non partie au chantier ----------
