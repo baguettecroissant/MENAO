@@ -17,9 +17,9 @@ export const prixRenovationSalleDeBain: Guide = {
   metaTitle: "Prix d'une rénovation de salle de bain : ce qui le fait varier",
   description:
     "Rénover une salle de bain : ce qui fait monter le devis (évacuations, étanchéité, électricité), le taux de TVA, MaPrimeAdapt' en 2026 et les questions à poser à l'artisan.",
-  publishedAt: "2026-11-09",
-  updatedAt: "2026-11-09",
-  draft: true,
+  publishedAt: "2026-12-10",
+  updatedAt: "2026-12-10",
+  draft: false,
   essentials: [
     "Aucun barème officiel n'existe : le prix dépend surtout de l'état de la pièce, du déplacement des évacuations, de l'étanchéité et du nombre de métiers qui interviennent.",
     "TVA à 10 % dans un logement achevé depuis plus de 2 ans, sur les travaux et les équipements intégrés fournis et posés par l'entreprise. Un équipement que vous achetez vous-même reste à 20 %.",

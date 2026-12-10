@@ -18,9 +18,9 @@ export const depannageSerrurierTarifsArnaques: Guide = {
   metaTitle: "Dépannage serrurier : tarifs, devis et arnaques à éviter",
   description:
     "Porte claquée, clé perdue, serrure cassée : ce que le serrurier doit vous dire avant de venir, le devis dès le premier euro, vos droits en urgence et les arnaques relevées par la DGCCRF.",
-  publishedAt: "2026-11-10",
-  updatedAt: "2026-11-10",
-  draft: true,
+  publishedAt: "2026-12-10",
+  updatedAt: "2026-12-10",
+  draft: false,
   essentials: [
     "Les prix sont libres, mais le serrurier doit vous communiquer son taux horaire TTC, ses frais de déplacement et le prix du devis avant de se déplacer.",
     "Un devis détaillé est obligatoire dès le premier euro, même en urgence, avant toute intervention.",

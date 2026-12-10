@@ -18,9 +18,9 @@ export const prixClimatisationReversible: Guide = {
   metaTitle: "Prix d'une climatisation réversible posée : coût, TVA et aides",
   description:
     "Climatisation réversible (pompe à chaleur air/air) : le coût moyen relevé par l'ADEME, ce qui fait varier le devis, la TVA à 5,5 % depuis juillet 2026, la prime CEE et les obligations.",
-  publishedAt: "2026-11-09",
-  updatedAt: "2026-11-09",
-  draft: true,
+  publishedAt: "2026-12-10",
+  updatedAt: "2026-12-10",
+  draft: false,
   essentials: [
     "Repère de l'ADEME pour une pompe à chaleur air/air de 10 à 12 kW, de quoi chauffer une maison : en moyenne 10 900 € HT de matériel et 2 640 € HT de pose. Ce repère ne vaut pas pour un appareil d'une seule pièce.",
     "TVA à 5,5 % sur la fourniture et la pose depuis le 18 juillet 2026, si l'appareil remplit des critères de performance. Sinon, 20 % sur le matériel et 10 % sur la pose.",
