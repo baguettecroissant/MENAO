@@ -25,7 +25,12 @@ export function selectChantierPhotos(files: File[]): {
  * déposée dans « uploads », puis vérifiée, rangée et enregistrée par process-upload. Le fichier
  * ne transite pas par Vercel.
  */
-export async function uploadChantierPhoto(chantierId: string, file: File): Promise<UploadStatus> {
+export async function uploadChantierPhoto(
+  chantierId: string,
+  file: File,
+  /** Photo du fil (F-22) ou de la visite, visible du client (F-270, ADR 0466). */
+  purpose: "chantier_photo" | "visit_photo" = "chantier_photo",
+): Promise<UploadStatus> {
   const supabase = createClient();
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
@@ -39,7 +44,7 @@ export async function uploadChantierPhoto(chantierId: string, file: File): Promi
   const path = await uploadRaw(userId, blob);
   if (!path) return "unavailable";
   const result = await invokeFunction<{ status: UploadStatus }>(supabase, "process-upload", {
-    purpose: "chantier_photo",
+    purpose,
     path,
     chantierId,
   });

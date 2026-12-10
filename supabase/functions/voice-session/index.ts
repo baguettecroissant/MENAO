@@ -80,7 +80,7 @@ Deno.serve(
     const user = userData?.user;
     if (!user) return json({ status: "forbidden" }, 401);
 
-    // Patron ou chef d'équipe (ADR 0241) : devis et secrétaire, jamais un ouvrier.
+    // Patron ou chef d'équipe (ADR 0241) : secrétaire, jamais un ouvrier ; devis au patron seul.
     const artisanId = await teamArtisanId(admin, user.id, { managers: true });
     if (!artisanId) return json({ status: "forbidden" }, 403);
     const artisan = { id: artisanId };
@@ -90,6 +90,10 @@ Deno.serve(
       chantierId?: unknown;
     } | null;
     if (body?.usage === "devis") {
+      // Devis à la voix : le patron seul (l'argent, ADR 0466).
+      if (!(await teamArtisanId(admin, user.id, { owner: true }))) {
+        return json({ status: "forbidden" }, 403);
+      }
       const chantierId = typeof body.chantierId === "string" ? body.chantierId : "";
       if (!UUID.test(chantierId)) return json({ status: "invalid" }, 400);
       return await quoteSession(admin, artisan.id as string, chantierId);

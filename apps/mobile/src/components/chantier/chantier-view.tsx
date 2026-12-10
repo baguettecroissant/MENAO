@@ -13,6 +13,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { actionOf, addressOf, rehire, tagOf } from "./chantier-card";
 import { ArtisanCard, ClientMoneyCard, ClientNextStep } from "./client-fiche";
 import { DocumentsCard } from "./dossier";
+import { PhotoRow } from "./photo-row";
 import { ReceptionBlocks } from "./reception-blocks";
 import { WarrantyCard } from "./warranty-card";
 import { ClientGauge } from "@/components/client-space-kit";
@@ -180,6 +181,14 @@ export function ChantierView({
         insured={detail.insurer !== null}
         onMessage={() => router.push(`/conversation/${c.chantier_id}`)}
       />
+
+      {/* Photos prises par l'artisan pendant la visite (F-270, ADR 0466). */}
+      {(detail.visitPhotos ?? []).length > 0 ? (
+        <FicheCard padding={5} gap={2}>
+          <PhotoRow title={t.visitPhotos} urls={detail.visitPhotos ?? []} />
+          <Body muted>{t.visitPhotosBy(c.artisan_name)}</Body>
+        </FicheCard>
+      ) : null}
 
       <FicheCard padding={5} gap={3}>
         <CardHeading title={t.journal.title} />

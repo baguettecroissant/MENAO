@@ -72,6 +72,8 @@ export function ChantierScreen({ params }: ScreenProps) {
       invoice={view.invoice}
       minDate={view.minDate}
       agenda={view.agenda}
+      visitPhotoUrls={view.visitPhotoUrls}
+      visitUpcoming={view.visitUpcoming}
       rights={view.rights}
       teamCard={teamCard}
     />

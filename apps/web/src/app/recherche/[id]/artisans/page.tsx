@@ -8,6 +8,7 @@ import {
   remainingSlots,
   showWiderZone,
   specialtiesPreview,
+  tradeTitle,
 } from "@menao/core";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -190,7 +191,10 @@ export default async function ProjectResultsPage({
         score={a.menao_score}
         name={a.display_name}
         photoUrl={a.avatar_path ? publicUrl(supabase, "avatars", a.avatar_path) : null}
-        tradeLabel={lot?.trade ?? tradeLabel}
+        tradeLabel={tradeTitle(
+          { code: lot?.tradeCode ?? project.trade_code ?? "", label: lot?.trade ?? tradeLabel },
+          a.feminine,
+        )}
         experienceYears={a.experience_years}
         zone={
           a.zone_mode === "rayon" && a.zone_radius_km

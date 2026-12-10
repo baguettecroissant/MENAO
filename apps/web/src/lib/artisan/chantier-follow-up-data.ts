@@ -27,6 +27,7 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
     { data: clientRating },
     { data: ratingsVisible },
     { data: updateAuthors },
+    { data: reserveRows },
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -100,7 +101,15 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
     supabase.rpc("client_ratings_visible"),
     // Auteur des entrées des collègues (ADR 0243).
     supabase.rpc("chantier_update_authors", { p_chantier_id: id }),
+    // Photos des réserves du client, visibles avant la signature du PV (F-270, ADR 0466).
+    supabase
+      .from("reception_photos")
+      .select("storage_path")
+      .eq("chantier_id", id)
+      .eq("phase", "reserve")
+      .order("created_at"),
   ]);
+  const reservePaths = (reserveRows ?? []).map((r) => r.storage_path);
   const journalPaths = journalSummary(
     (updates ?? []).map((u) => ({
       id: u.id,
@@ -110,13 +119,14 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
       createdAt: u.created_at,
     })),
   ).photos;
-  const [journalPhotoUrls, projectPhotoUrls, agenda] = await Promise.all([
+  const [journalPhotoUrls, projectPhotoUrls, agenda, reserveUrls] = await Promise.all([
     signedUrlMap(supabase, "chantier-photos", journalPaths),
     signedUrlMap(supabase, "project-photos", c.photos),
     // F-44 : avertissements de la date de démarrage (absence, hors horaires, conflit).
     status === "acompte_paye" || status === "planifie"
       ? appointmentAgenda({ excludeChantierId: id, withSuggestions: false })
       : undefined,
+    signedUrlMap(supabase, "chantier-photos", reservePaths),
   ]);
   // Dernière photo du fil : bandeau de la fiche (lot 102, ADR 0444).
   const coverPath = [...(updates ?? [])]
@@ -159,5 +169,9 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
     journalPhotoUrls,
     projectPhotoUrls,
     agenda,
+    reservePhotoUrls: reservePaths.flatMap((path) => {
+      const url = reserveUrls.get(path);
+      return url ? [url] : [];
+    }),
   };
 }

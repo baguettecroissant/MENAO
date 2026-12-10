@@ -1,5 +1,5 @@
--- Comptes d'équipe, droits par rôle (F-89, ADR 0241) : le chef d'équipe voit tous les chantiers et
--- l'argent, sans les réglages du patron ; l'ouvrier ne voit que les chantiers qui lui sont attribués
+-- Comptes d'équipe, droits par rôle (F-89, ADR 0241) : le chef d'équipe voit tous les chantiers, sans
+-- l'argent (ADR 0466) ni les réglages du patron ; l'ouvrier ne voit que les chantiers qui lui sont attribués
 -- et aucun montant ; attribution par le patron ou le chef ; aucune fonction redéfinie ne revient à
 -- app.my_artisan_id(). Données fictives (c130…).
 begin;
@@ -105,12 +105,12 @@ select set_config('request.jwt.claims', jsonb_build_object('sub', 'c1300000-0000
 select is(app.my_manager_artisan_id(), 'c1301000-0000-4000-8000-000000000001'::uuid, 'chef : encadrement');
 select is((select count(*)::int from public.chantiers), 2, 'chef : tous les chantiers');
 select is((select count(*)::int from public.artisan_chantiers()), 2, 'chef : liste des chantiers');
-select is((select count(*)::int from public.quotes), 1, 'chef : devis');
-select is((select count(*)::int from public.payments), 1, 'chef : paiements');
-select is((select count(*)::int from public.expenses), 1, 'chef : dépenses');
+select is((select count(*)::int from public.quotes), 0, 'chef : aucun devis (ADR 0466)');
+select is((select count(*)::int from public.payments), 0, 'chef : aucun paiement (ADR 0466)');
+select is((select count(*)::int from public.expenses), 0, 'chef : aucune dépense (ADR 0466)');
 select is((select count(*)::int from public.requests), 2, 'chef : demandes');
-select is((select count(*)::int from public.artisan_quotes()), 1, 'chef : liste des devis');
-select ok(public.my_money_overview(now())::text like '%13700%', 'chef : suivi de l''argent');
+select is((select count(*)::int from public.artisan_quotes()), 0, 'chef : liste des devis vide (ADR 0466)');
+select ok(coalesce(public.my_money_overview(now())::text, '') not like '%13700%', 'chef : aucun montant dans le suivi (ADR 0466)');
 select is(public.my_assistant_context() ->> 'place', 'chef', 'assistant : place du chef');
 select is((public.my_assistant_context() -> 'chantiers' ->> 'en_cours')::int, 2, 'assistant : tous les chantiers du chef');
 select lives_ok($$ select public.set_chantier_team('c1304000-0000-4000-8000-000000000002',

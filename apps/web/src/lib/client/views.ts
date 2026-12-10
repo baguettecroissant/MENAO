@@ -548,6 +548,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     { data: updateAuthors },
     { data: attestation },
     workSlots,
+    { data: visitRows },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -593,9 +594,12 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     supabase.rpc("chantier_decennale_attestation", { p_chantier_id: id }),
     // Jours de travaux à venir : « Prochaine intervention » (F-268).
     upcomingWorkSlots(supabase, [id]),
+    // Photos prises par l'artisan pendant la visite (F-270, ADR 0466).
+    supabase.from("visit_photos").select("storage_path").eq("chantier_id", id).order("created_at"),
   ]);
   const rows = updates ?? [];
-  const [photos, tradeCodes] = await Promise.all([
+  const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
+  const [photos, tradeCodes, visitUrls] = await Promise.all([
     signedUrlMap(
       supabase,
       "chantier-photos",
@@ -603,6 +607,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     ),
     // Métier écrit comme sur les cartes de l'accueil (« Électricité ») : check-up, ADR 0454.
     projectTradeCodes(supabase, [c.project_id]),
+    signedUrlMap(supabase, "chantier-photos", visitPaths),
   ]);
   return {
     kind: "chantier" as const,
@@ -622,6 +627,10 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     artisanAvatarUrl: avatarUrl(supabase, c.artisan_avatar_path),
     decennaleAttestation: (attestation ?? []).length > 0,
     workSlots: workSlots[id] ?? [],
+    visitPhotoUrls: visitPaths.flatMap((path) => {
+      const url = visitUrls.get(path);
+      return url ? [url] : [];
+    }),
   };
 }
 
@@ -654,7 +663,7 @@ export async function loadQuoteView({ supabase }: Session, id: string) {
   if (!document || !quote || quote.status === "brouillon") return { kind: "absent" as const };
   const doc = document as unknown as QuoteDocument;
   const data = quotePdfData(doc);
-  const [{ data: newer }, logoUrl] = await Promise.all([
+  const [{ data: newer }, logoUrl, { data: attestation }] = await Promise.all([
     quote.status === "remplace"
       ? supabase
           .from("quotes")
@@ -664,6 +673,8 @@ export async function loadQuoteView({ supabase }: Session, id: string) {
           .maybeSingle()
       : Promise.resolve({ data: null }),
     documentLogoUrl(supabase, doc.issuer.logo_path),
+    // Attestation décennale vérifiée, consultable dès le devis (F-270, ADR 0466).
+    supabase.rpc("chantier_decennale_attestation", { p_chantier_id: quote.chantier_id }),
   ]);
   return {
     kind: "quote" as const,
@@ -674,6 +685,7 @@ export async function loadQuoteView({ supabase }: Session, id: string) {
     invoice: invoice ?? null,
     newerId: newer?.id ?? null,
     logoUrl,
+    decennaleAttestation: (attestation ?? []).length > 0,
   };
 }
 

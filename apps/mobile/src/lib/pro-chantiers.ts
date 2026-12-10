@@ -93,6 +93,10 @@ export type ArtisanChantier = {
    * (« Relire le brouillon ») au lieu de « Créer un devis » (F-265, P2-18).
    */
   autoDraftReady: boolean;
+  /** Photos de la visite, visibles du client (F-270, ADR 0466). */
+  visitPhotoUrls?: string[];
+  /** Visite encore à venir : annulable après l'envoi du devis (F-270). */
+  visitUpcoming?: boolean;
 };
 
 /**
@@ -123,33 +127,42 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
   ]);
   const detail = parseArtisanChantierDetail(data);
   if (!detail) return null;
-  const [signed, { data: deposit }, { data: invoices }, { data: autoDraft }] = await Promise.all([
-    signedUrls("project-photos", detail.photos),
-    sentQuote?.status === "signe"
-      ? supabase
-          .from("payments")
-          .select("status, amount_cents, paid_at")
-          .eq("quote_id", sentQuote.id)
-          .eq("kind", "acompte")
-          .in("status", ["en_attente", "en_cours", "paye"])
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    sentQuote?.status === "signe"
-      ? supabase
-          .from("invoices")
-          .select("id, numero, kind")
-          .eq("quote_id", sentQuote.id)
-          .in("kind", ["acompte", "demarrage"])
-      : Promise.resolve({ data: [] }),
-    // Patron et chef d'équipe seulement (RLS) : rien pour les autres.
-    draft === null && detail.chantier.status === "rdv_planifie"
-      ? supabase
-          .from("quote_auto_drafts")
-          .select("status, settled_at")
-          .eq("request_id", detail.id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
+  const [signed, { data: deposit }, { data: invoices }, { data: autoDraft }, { data: visitRows }] =
+    await Promise.all([
+      signedUrls("project-photos", detail.photos),
+      sentQuote?.status === "signe"
+        ? supabase
+            .from("payments")
+            .select("status, amount_cents, paid_at")
+            .eq("quote_id", sentQuote.id)
+            .eq("kind", "acompte")
+            .in("status", ["en_attente", "en_cours", "paye"])
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      sentQuote?.status === "signe"
+        ? supabase
+            .from("invoices")
+            .select("id, numero, kind")
+            .eq("quote_id", sentQuote.id)
+            .in("kind", ["acompte", "demarrage"])
+        : Promise.resolve({ data: [] }),
+      // Patron et chef d'équipe seulement (RLS) : rien pour les autres.
+      draft === null && detail.chantier.status === "rdv_planifie"
+        ? supabase
+            .from("quote_auto_drafts")
+            .select("status, settled_at")
+            .eq("request_id", detail.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      // Photos de la visite (F-270, ADR 0466).
+      supabase
+        .from("visit_photos")
+        .select("storage_path")
+        .eq("chantier_id", chantierId)
+        .order("created_at"),
+    ]);
+  const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
+  const visitSigned = await signedUrls("chantier-photos", visitPaths);
   const invoiceOf = (kind: string) => {
     const found = (invoices ?? []).find((i) => i.kind === kind);
     return found ? { id: found.id, numero: found.numero } : null;
@@ -166,7 +179,23 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
     startInvoice: invoiceOf("demarrage"),
     hasDraft: draft !== null,
     autoDraftReady: autoDraft?.status === "pret" && !autoDraft.settled_at,
+    visitPhotoUrls: visitPaths.flatMap((p) => {
+      const url = visitSigned.get(p);
+      return url ? [url] : [];
+    }),
+    visitUpcoming:
+      detail.appointment?.status === "planifie" &&
+      Date.parse(detail.appointment.starts_at) > Date.now(),
   };
+}
+
+/**
+ * « Annuler la visite » (F-270, ADR 0466) : visite encore à venir alors que le devis est déjà
+ * envoyé ; le client est prévenu.
+ */
+export async function cancelVisit(chantierId: string): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_cancel_visit", { p_chantier_id: chantierId });
+  return error ? rpcError(error) : null;
 }
 
 /** Erreur de la base affichable telle quelle (règle métier, droit refusé), sinon générique. */

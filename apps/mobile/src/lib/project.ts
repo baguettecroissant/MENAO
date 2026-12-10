@@ -347,7 +347,8 @@ export type MatchedArtisan = {
   /** Score MENAO sur 100 (ADR 0155). */
   score: number | null;
   /** Artisan de la zone élargie (ADR 0165). */
-  outsideZone: boolean;
+  outsideZone: boolean; /** Métiers affichés au féminin, au choix de l'artisan (F-270). */
+  feminine: boolean;
 };
 
 /** Partenaire recommandé par un artisan du chantier (ADR 0174) : nom de celui qui recommande. */
@@ -355,6 +356,8 @@ export type RecommendedArtisan = { artisan: MatchedArtisan; by: string | null };
 
 export type ProjectResults = {
   tradeLabel: string;
+  /** Métier du projet (intitulé au féminin d'un artisan, F-270). */
+  tradeCode: string | null;
   city: string;
   workTypeCodes: string[];
   artisans: MatchedArtisan[];
@@ -471,6 +474,11 @@ export async function matchArtisans(
     p_limit: limit,
   });
   if (error) return null;
+  const ids = (rows ?? []).map((row) => row.artisan_id);
+  const { data: feminine } = ids.length
+    ? await supabase.rpc("artisans_feminine_trades", { p_artisan_ids: ids })
+    : { data: [] as string[] };
+  const women = new Set(feminine ?? []);
   return (rows ?? []).map((row) => ({
     id: row.artisan_id,
     name: row.display_name,
@@ -488,6 +496,7 @@ export async function matchArtisans(
     verified: row.verified === true,
     score: typeof row.menao_score === "number" ? row.menao_score : null,
     outsideZone: row.hors_zone === true,
+    feminine: women.has(row.artisan_id),
   }));
 }
 
@@ -585,6 +594,7 @@ export async function loadResults(projectId: string): Promise<ProjectResults | n
   );
   return {
     tradeLabel: summary.tradeLabel,
+    tradeCode: project.trade_code,
     city: summary.city ?? "",
     workTypeCodes: project.work_type_codes,
     // Artisan choisi en tête, comme sur le site (ADR 0173).

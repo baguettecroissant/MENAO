@@ -40,6 +40,7 @@ import {
 } from "@/lib/format";
 import { ClientRatingForm } from "./client-rating-form";
 import { LockedJournalActions, MessageComposer, PhotoUpload } from "./chantier-journal-forms";
+import { PhotoStrip } from "./detail";
 import {
   ChantierHeaderActions,
   ChantierMoneyCard,
@@ -112,6 +113,11 @@ export type FollowUpData = {
   agenda?: AppointmentAgenda;
   /** Auteur des entrées des collègues (ADR 0243). */
   updateAuthors?: Record<string, string>;
+  /**
+   * Photos des réserves prises par le client, visibles dès la fin des travaux, même avant la
+   * signature du PV (F-270, ADR 0466).
+   */
+  reservePhotoUrls?: string[];
 };
 
 /**
@@ -315,6 +321,18 @@ export function ArtisanFollowUpView({
                   <p className="text-xs text-muted-foreground">{tf.reservesNext}</p>
                 </section>
               )}
+              {(status === "travaux_termines" || status === "reserves_a_lever") &&
+                (data.reservePhotoUrls ?? []).length > 0 && (
+                  <section
+                    aria-labelledby="photos-reserves"
+                    className="flex flex-col gap-2 rounded-card bg-surface p-5 shadow-card"
+                  >
+                    <h2 id="photos-reserves" className="text-lg">
+                      {tf.reservePhotos}
+                    </h2>
+                    <PhotoStrip urls={data.reservePhotoUrls ?? []} altFor={tf.reservePhotoAlt} />
+                  </section>
+                )}
               {status === "reserves_a_lever" && reception?.lift_signaled_at && (
                 <Alert tone="info">
                   {tf.liftSignaled(clientFirstName, formatDateNumeric(reception.lift_signaled_at))}

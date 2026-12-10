@@ -244,7 +244,10 @@ export function FollowUpView({
             icon={Hourglass}
             title={tf.next.receptionTitle}
             text={t.awaitingReception(client)}
-          />
+          >
+            {/* Photos des réserves visibles avant la signature du PV (F-270, ADR 0466). */}
+            <PhotoRow title={t.reservePhotos} urls={f.receptionPhotos.reserve} />
+          </StageNextCard>
         );
       case "reserves_a_lever":
         return (

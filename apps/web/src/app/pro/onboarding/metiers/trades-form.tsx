@@ -1,6 +1,6 @@
 "use client";
 
-import { BUDGET_MINIMUM_OPTIONS, DIPLOMES_METIER } from "@menao/core";
+import { BUDGET_MINIMUM_OPTIONS, DIPLOMES_METIER, tradeTitle } from "@menao/core";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -24,6 +24,10 @@ export function TradesForm(props: {
   budgetMinimum: string | null;
   /** Limite de métiers de la formule (ADR 0290) ; null : illimité. */
   maxTrades: number | null;
+  /** Métier principal choisi (F-270) ; null : le premier. */
+  mainTrade: string | null;
+  /** Intitulés au féminin (F-270). */
+  feminine: boolean;
 }) {
   const [state, action, pending] = useActionState(saveTrades, initialFormState);
   const [selected, setSelected] = useState(new Set(props.selectedTrades));
@@ -126,6 +130,40 @@ export function TradesForm(props: {
           </p>
         )}
       </fieldset>
+      {selected.size > 0 && (
+        // Métier principal et intitulés au féminin (F-270, ADR 0466).
+        <div className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2 sm:items-start">
+          {selected.size > 1 && (
+            <SelectField
+              label={t.mainTrade}
+              name="mainTrade"
+              defaultValue={props.mainTrade && selected.has(props.mainTrade) ? props.mainTrade : ""}
+              hint={t.mainTradeHint}
+            >
+              {props.trades
+                .filter((trade) => selected.has(trade.code))
+                .map((trade, index) => (
+                  <option key={trade.code} value={index === 0 ? "" : trade.code}>
+                    {trade.label}
+                  </option>
+                ))}
+            </SelectField>
+          )}
+          <CheckboxField name="feminine" id="trades-feminine" defaultChecked={props.feminine}>
+            <span className="flex flex-col gap-0.5">
+              <span className="font-semibold">{t.feminine}</span>
+              <span className="text-muted-foreground">
+                {t.feminineHint(
+                  props.trades
+                    .filter((trade) => selected.has(trade.code))
+                    .map((trade) => tradeTitle(trade, true))
+                    .join(", "),
+                )}
+              </span>
+            </span>
+          </CheckboxField>
+        </div>
+      )}
       <div className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
         <Field
           label={t.experience}

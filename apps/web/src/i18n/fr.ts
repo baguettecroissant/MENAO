@@ -4582,6 +4582,10 @@ export const fr = {
   },
   chantier: {
     back: "Retour",
+    // Photos prises par l'artisan pendant la visite (F-270, ADR 0466).
+    visitPhotos: "Photos de la visite",
+    visitPhotosBy: (name: string) => `Prises par ${name} pendant la visite.`,
+    visitPhotoAlt: (n: number) => `Photo de la visite ${n}`,
     // Fiche du chantier côté particulier (refonte « Nette », ADR 0251).
     yourProject: "Votre projet",
     steps: {
@@ -5421,6 +5425,8 @@ export const fr = {
     seeProfile: (artisan: string) => `Voir la fiche ${deMot(artisan)}`,
   },
   clientQuote: {
+    // Attestation décennale dès le devis (F-270, ADR 0466). TODO(legal): intitulé à valider.
+    decennaleAttestation: "Voir l'attestation d'assurance décennale",
     // Un seul nom pour la page d'accueil du particulier : « Accueil » (lot 107).
     back: "Accueil",
     title: (artisan: string) => `Devis ${deMot(artisan)}`,
@@ -7102,6 +7108,21 @@ export const fr = {
       valueForMoney: (value: string) => `Qualité/prix : ${value}`,
     },
     appointment: {
+      // Photos de la visite, visibles du client (F-270, ADR 0466).
+      visitPhotos: "Photos de la visite",
+      visitPhotosHint: "Votre client les retrouve dans le suivi de son projet.",
+      visitPhotoAlt: (n: number) => `Photo de la visite ${n}`,
+      addVisitPhotos: "Ajouter des photos de la visite",
+      visitPhotosAdded: (n: number) =>
+        n <= 1 ? "Photo de la visite ajoutée." : `${n} photos de la visite ajoutées.`,
+      visitPhotosLimit: "30 photos au plus pour la visite.",
+      // Visite encore à venir après l'envoi du devis (F-270) : l'artisan peut l'annuler.
+      cancelVisit: "Annuler la visite",
+      cancelVisitTitle: "Annuler la visite ?",
+      cancelVisitText: "Votre client est prévenu par e-mail. Votre devis reste valable.",
+      cancelVisitConfirm: "Oui, annuler la visite",
+      cancelVisitKeep: "Garder la visite",
+      visitCancelled: "Visite annulée.",
       // Accepter en un toucher (ADR 0222) : créneaux proposés au client, qui en choisit un.
       propose: (n: number) => `Proposer ${n} créneaux`,
       proposeTitle: (name: string | null) =>
@@ -7239,6 +7260,9 @@ export const fr = {
       awaitingReception: (client: string) =>
         `En attente de la réception des travaux par ${client} (signature du procès-verbal).`,
       reservesTitle: (client: string) => `Réserves émises par ${client}`,
+      // Photos des réserves du client, avant la signature du PV (F-270, ADR 0466).
+      reservePhotos: "Photos des réserves",
+      reservePhotoAlt: (n: number) => `Photo des réserves ${n}`,
       reservesNext:
         "Intervenez pour lever ces réserves : votre client confirmera ensuite leur levée, puis réglera le solde.",
       received: (client: string, date: string, balance: string) =>
@@ -12259,6 +12283,12 @@ export const fr = {
         budgetMinimumHint:
           "Facultatif : vous ne recevez pas les demandes dont le budget annoncé est inférieur. Celles sans budget vous restent proposées.",
         budgetMinimumAll: "Tous les budgets",
+        // Métier principal et intitulés au féminin (F-270, ADR 0466).
+        mainTrade: "Métier principal",
+        mainTradeHint: "Affiché en tête de votre fiche et sur votre carte de visite.",
+        feminine: "Afficher mes métiers au féminin",
+        feminineHint: (example: string) =>
+          `Sur votre fiche, votre carte de visite et les résultats de recherche («\u00a0${example}\u00a0»).`,
         budgetMinimumOptions: {
           "1000_5000": "À partir de 1\u00a0000\u00a0€",
           "5000_15000": "À partir de 5\u00a0000\u00a0€",

@@ -1,4 +1,4 @@
-import { availability, parisToday, specialtiesPreview } from "@menao/core";
+import { availability, parisToday, specialtiesPreview, tradeTitle } from "@menao/core";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -227,7 +227,7 @@ export default async function TradeCityPage({ params }: PageProps<"/[metier]/[vi
                       verified={a.verified}
                       name={a.display_name}
                       photoUrl={a.avatarUrl}
-                      tradeLabel={trade.label}
+                      tradeLabel={tradeTitle(trade, a.feminine)}
                       experienceYears={a.experience_years}
                       zone={
                         a.zone_mode === "rayon" && a.zone_radius_km

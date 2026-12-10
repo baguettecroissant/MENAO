@@ -562,6 +562,12 @@ export const fr = {
     budgetMinimumHint:
       "Facultatif : vous ne recevez pas les demandes dont le budget annoncé est inférieur. Celles sans budget vous restent proposées.",
     budgetMinimumAll: "Tous les budgets",
+    // Métier principal et intitulés au féminin (F-270, ADR 0466).
+    mainTrade: "Métier principal",
+    mainTradeHint: "Affiché en tête de votre fiche et sur votre carte de visite.",
+    feminine: "Afficher mes métiers au féminin",
+    feminineHint: (example: string) =>
+      `Sur votre fiche, votre carte de visite et les résultats de recherche («\u00a0${example}\u00a0»).`,
     budgetMinimumOptions: {
       "1000_5000": "À partir de 1\u00a0000\u00a0€",
       "5000_15000": "À partir de 5\u00a0000\u00a0€",
@@ -2072,6 +2078,9 @@ export const fr = {
     },
   },
   chantier: {
+    // Photos prises par l'artisan pendant la visite (F-270, ADR 0466).
+    visitPhotos: "Photos de la visite",
+    visitPhotosBy: (name: string) => `Prises par ${name} pendant la visite.`,
     steps: {
       signature: "Signature",
       paiement: "Paiement",
@@ -2452,6 +2461,8 @@ export const fr = {
   },
   /** Devis reçu (F-21), signature (F-13) et acompte (F-31) : mêmes textes que le site. */
   quote: {
+    // Attestation décennale dès le devis (F-270, ADR 0466). TODO(legal): intitulé à valider.
+    decennaleAttestation: "Voir l'attestation d'assurance décennale",
     title: (artisan: string) => `Devis ${deMot(artisan)}`,
     titleFallback: "Votre devis",
     statuses: {
@@ -2684,13 +2695,19 @@ export const fr = {
     loadingMore: "Chargement…",
     moreError: "Impossible de charger la suite. Réessayez.",
     allShown: "Vous avez tout vu.",
-    prefsTitle: "Préférences d'e-mails",
+    // Comme le site (F-270, ADR 0466) : lecture choisie, regroupement, actualités dans les e-mails.
+    count: (n: number) => `${n} notifications`,
+    markAllRead: "Tout marquer comme lu",
+    expand: "Afficher le détail",
+    collapse: "Masquer le détail",
+    prefsTitle: "Mes e-mails",
     prefsIntro:
-      "Les e-mails importants (devis, paiements, réception, litiges, avis reçus) sont toujours envoyés. Les autres peuvent être désactivés ; ils restent visibles ici.",
+      "Devis, paiements, réception, litiges et avis reçus sont toujours envoyés. Le reste peut être désactivé ; tout reste visible ici.",
     activite: "Activité du chantier : nouvelles photos et nouveaux messages",
     rappels:
       "Rappels : rendez-vous de la veille, acompte à régler, avis à laisser, levée des réserves à confirmer, planning à mettre à jour",
-    save: "Enregistrer mes préférences",
+    news: "Actualités et conseils de MENAO",
+    save: "Enregistrer",
     saved: "Préférences enregistrées.",
     /** Récapitulatifs de l'artisan (F-234, ADR 0432) : patron et chefs d'équipe. */
     recapTitle: "Récapitulatifs",
@@ -2999,6 +3016,19 @@ export const fr = {
   },
   /** Rendez-vous fixé par l'artisan (F-17) : mêmes textes et mêmes contrôles que le site. */
   proAppointment: {
+    // Photos de la visite, visibles du client (F-270, ADR 0466).
+    visitPhotos: "Photos de la visite",
+    visitPhotosHint: "Votre client les retrouve dans le suivi de son projet.",
+    addVisitPhotos: "Ajouter des photos de la visite",
+    visitPhotosAdded: (n: number) =>
+      n <= 1 ? "Photo de la visite ajoutée." : `${n} photos de la visite ajoutées.`,
+    // Visite encore à venir après l'envoi du devis (F-270) : l'artisan peut l'annuler.
+    cancelVisit: "Annuler la visite",
+    cancelVisitTitle: "Annuler la visite ?",
+    cancelVisitText: "Votre client est prévenu par e-mail. Votre devis reste valable.",
+    cancelVisitConfirm: "Oui, annuler la visite",
+    cancelVisitKeep: "Garder la visite",
+    visitCancelled: "Visite annulée.",
     // Accepter en un toucher (ADR 0222) : créneaux proposés au client, qui en choisit un.
     propose: "Proposer des créneaux",
     proposeTitle: (name: string | null) =>
@@ -5242,7 +5272,7 @@ export const fr = {
     // Ligne du patron avec son nom (F-267).
     patronYou: "Patron · vous",
     roleDetails: {
-      chef: "Chantiers, demandes, argent et agenda",
+      chef: "Chantiers, demandes et agenda, sans l'argent",
       ouvrier: "Ses chantiers, sans aucun montant",
     } as Record<"chef" | "ouvrier", string>,
     workerNote:

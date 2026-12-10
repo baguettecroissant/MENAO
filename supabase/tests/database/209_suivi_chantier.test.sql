@@ -1,4 +1,4 @@
--- F-268 (lot 8a du test de A à Z) : visite close dès l'envoi du devis, nouvelle heure de démarrage
+-- F-268 (lot 8a du test de A à Z) : visite à venir gardée à l'envoi du devis (F-270), nouvelle heure de démarrage
 -- sur le premier jour de travaux, paiement du démarrage au journal, photos des réserves et de leur
 -- levée (droits, étapes, RLS). Données fictives (e208…).
 begin;
@@ -57,15 +57,13 @@ select set_config('test.devis', public.artisan_save_quote_draft(current_setting(
 ]$j$::jsonb)::text, true);
 select lives_ok(format($$ select public.artisan_send_quote(%L, 30, %L, 3, false, 20, current_date + 10) $$,
   current_setting('test.devis'), current_setting('test.vendredi')), 'devis envoyé (30 % puis 20 % au démarrage)');
-select is((select appointment_at from public.artisan_chantiers()
-  where chantier_id = current_setting('test.chantier')::uuid), null,
-  'visite close avant sa date : plus annoncée');
+-- F-270 (ADR 0466) : une visite encore à venir reste dans l'agenda quand le devis part avant elle.
+select is((select appointment_at is not null from public.artisan_chantiers()
+  where chantier_id = current_setting('test.chantier')::uuid), true,
+  'visite à venir : toujours dans la liste');
 reset role;
 select is((select status::text from public.appointments where chantier_id = current_setting('test.chantier')::uuid),
-  'effectue', 'devis envoyé : la visite est faite');
-select is((select count(*)::int from public.appointments
-  where chantier_id = current_setting('test.chantier')::uuid and status = 'planifie'), 0,
-  'plus aucune visite planifiée');
+  'planifie', 'devis envoyé avant la visite : elle reste planifiée');
 
 -- ---------- Signature, acompte, démarrage confirmé puis déplacé à 14 h 30 ----------
 select pg_temp.connecter('e2081000-0000-4000-8000-000000000001', 'particulier');

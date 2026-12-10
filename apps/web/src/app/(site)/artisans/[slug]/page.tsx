@@ -8,6 +8,7 @@ import {
   ProfileHeader,
   formatProfileDay,
   profileTrade,
+  profileTrades,
 } from "@/components/artisan-profile/profile-view";
 import type { PublicReview } from "@/components/review/review-list";
 import { ButtonLink } from "@/components/ui";
@@ -125,10 +126,7 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
           : {}),
         ...(profile.trades.length > 0
           ? {
-              knowsAbout: [
-                ...profile.trades.map((tr) => tr.label),
-                ...profile.work_types.map((w) => w.label),
-              ],
+              knowsAbout: [...profileTrades(profile), ...profile.work_types.map((w) => w.label)],
             }
           : {}),
         // Avis vérifiés recueillis par MENAO (plateforme tierce), score sur 100.

@@ -64,6 +64,15 @@ describe("contenu des notifications (F-41)", () => {
       ctx,
     );
     expect(modifie.subject).toBe("Rendez-vous déplacé au mardi 14 juillet à 09h00");
+    const annule = notificationContent(
+      "rdv_annule",
+      { titre: "Prises", artisan: "Xavier", rendez_vous: "2026-07-14T07:00:00Z" },
+      ctx,
+    );
+    expect(annule.subject).toBe("Rendez-vous du mardi 14 juillet annulé");
+    expect(annule.paragraphs[1]).toBe(
+      "Xavier a annulé le rendez-vous du mardi 14 juillet à 09h00 pour votre projet « Prises ».",
+    );
   });
 
   it("rappel de la veille : version client et version artisan (adresse, lien du chantier)", () => {

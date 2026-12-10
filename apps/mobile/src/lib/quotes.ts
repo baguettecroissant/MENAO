@@ -24,6 +24,8 @@ export type ClientQuote = {
   id: string;
   /** Chantier du devis : sa conversation avec l'artisan (F-265, P2-26). */
   chantierId: string;
+  /** Attestation décennale vérifiée, consultable dès le devis (F-270, ADR 0466). */
+  decennaleAttestation?: boolean;
   status: QuoteStatus;
   validUntil: string | null;
   clientMessage: string | null;
@@ -69,7 +71,7 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
   if (!document || !quote || quote.status === "brouillon") return null;
   const doc = document as unknown as QuoteDocument;
   const data = quotePdfData(doc);
-  const [{ data: newer }, logo] = await Promise.all([
+  const [{ data: newer }, logo, { data: attestation }] = await Promise.all([
     quote.status === "remplace"
       ? supabase
           .from("quotes")
@@ -82,10 +84,12 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
     doc.issuer.logo_path
       ? supabase.storage.from("artisan-logos").createSignedUrl(doc.issuer.logo_path, 3600)
       : Promise.resolve({ data: null }),
+    supabase.rpc("chantier_decennale_attestation", { p_chantier_id: quote.chantier_id }),
   ]);
   return {
     id: quote.id,
     chantierId: quote.chantier_id,
+    decennaleAttestation: (attestation ?? []).length > 0,
     status: quote.status,
     validUntil: quote.valid_until,
     clientMessage: quote.client_message,

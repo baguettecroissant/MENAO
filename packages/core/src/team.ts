@@ -122,8 +122,8 @@ export function teamMemberName(member: Pick<TeamMember, "firstName" | "lastName"
 
 /**
  * Droits de chaque place (ADR 0241), mêmes règles que la base : le patron peut tout ; le chef
- * d'équipe encadre (tous les chantiers, demandes, argent, agenda, secrétaire) sans les réglages du
- * patron ; l'ouvrier ne travaille que sur les chantiers qui lui sont attribués (journal, photos,
+ * d'équipe encadre (tous les chantiers, demandes, agenda, secrétaire) sans l'argent ni les réglages
+ * du patron (ADR 0466 : devis, factures, paiements et dépenses au patron seul) ; l'ouvrier ne travaille que sur les chantiers qui lui sont attribués (journal, photos,
  * messages, rendez-vous), sans aucun montant.
  */
 export const TEAM_PERMISSIONS = [
@@ -158,7 +158,6 @@ export type TeamPermission = (typeof TEAM_PERMISSIONS)[number];
 
 const CHEF_PERMISSIONS: ReadonlySet<TeamPermission> = new Set<TeamPermission>([
   "allChantiers",
-  "money",
   "requests",
   "chantierDecisions",
   "assignChantiers",

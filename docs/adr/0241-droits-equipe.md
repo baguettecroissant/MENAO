@@ -1,6 +1,6 @@
 # ADR 0241 — Comptes d'équipe : droits propres à chaque rôle
 
-- Statut : accepté
+- Statut : accepté ; amendé par l'ADR 0466 (l'argent revient au patron seul, plus au chef d'équipe)
 - Date : 7 novembre 2026
 - F-89, PR 2A des comptes d'équipe (« go pour la PR 2A comme tu recommandes »), après l'ADR 0240 (fondations et invitations).
 

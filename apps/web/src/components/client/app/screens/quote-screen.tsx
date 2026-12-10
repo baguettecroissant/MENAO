@@ -2,7 +2,7 @@
 
 import { depositAboveAdvice, trancheAmount } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import { Eye, MessageCircle } from "lucide-react";
+import { Eye, MessageCircle, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
@@ -172,6 +172,20 @@ export function QuoteScreen({ params }: ScreenProps) {
             {quote.status === "signe" ? t.downloadSigned : t.viewPdf}
             <span className="sr-only"> {t.newTab}</span>
           </a>
+          {/* Attestation décennale vérifiée, consultable dès le devis (F-270, ADR 0466).
+              TODO(legal): intitulé exact à faire valider (mention de l'assurance sur le devis). */}
+          {view.decennaleAttestation && (
+            <a
+              href={`/mon-espace/chantiers/${quote.chantier_id}/attestation-decennale`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary-strong underline-offset-2 hover:underline"
+            >
+              <ShieldCheck aria-hidden="true" className="size-4" />
+              {t.decennaleAttestation}
+              <span className="sr-only"> {t.newTab}</span>
+            </a>
+          )}
         </div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
           <section aria-labelledby="total-devis" className={sheetCard}>

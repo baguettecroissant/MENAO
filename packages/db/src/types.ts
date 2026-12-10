@@ -2011,6 +2011,8 @@ export type Database = {
           is_dirigeant: boolean | null;
           logo_path: string | null;
           masque_public: boolean;
+          metier_feminin: boolean;
+          metier_principal: string | null;
           nom_commercial: string | null;
           paused: boolean;
           plan_choisi: string | null;
@@ -2083,6 +2085,8 @@ export type Database = {
           is_dirigeant?: boolean | null;
           logo_path?: string | null;
           masque_public?: boolean;
+          metier_feminin?: boolean;
+          metier_principal?: string | null;
           nom_commercial?: string | null;
           paused?: boolean;
           plan_choisi?: string | null;
@@ -2154,6 +2158,8 @@ export type Database = {
           is_dirigeant?: boolean | null;
           logo_path?: string | null;
           masque_public?: boolean;
+          metier_feminin?: boolean;
+          metier_principal?: string | null;
           nom_commercial?: string | null;
           paused?: boolean;
           plan_choisi?: string | null;
@@ -2190,6 +2196,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "test_codes";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artisans_metier_principal_fkey";
+            columns: ["metier_principal"];
+            isOneToOne: false;
+            referencedRelation: "trades";
+            referencedColumns: ["code"];
           },
         ];
       };
@@ -7952,6 +7965,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      visit_photos: {
+        Row: {
+          author_id: string | null;
+          chantier_id: string;
+          created_at: string;
+          id: string;
+          storage_path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          chantier_id: string;
+          created_at?: string;
+          id?: string;
+          storage_path: string;
+        };
+        Update: {
+          author_id?: string | null;
+          chantier_id?: string;
+          created_at?: string;
+          id?: string;
+          storage_path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "visit_photos_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       voice_alerts: {
         Row: {
           artisan_id: string;
@@ -9159,6 +9205,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      artisan_cancel_visit: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_chantier_detail: { Args: { p_chantier_id: string }; Returns: Json };
       artisan_chantiers: {
         Args: Record<PropertyKey, never>;
@@ -9528,6 +9575,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      artisans_feminine_trades: { Args: { p_artisan_ids: string[] }; Returns: string[] };
       attribute_project_partner: {
         Args: { p_code: string; p_project_id: string };
         Returns: boolean;
@@ -10415,6 +10463,10 @@ export type Database = {
         Args: { p_storage_path: string; p_ticket_id: string; p_user_id: string };
         Returns: string;
       };
+      record_visit_photo: {
+        Args: { p_chantier_id: string; p_storage_path: string; p_user_id: string };
+        Returns: string;
+      };
       record_webhook_failure: { Args: { p_error: string; p_event_id: string }; Returns: undefined };
       recruitment_book_meeting: {
         Args: { p_meeting: string; p_token: string };
@@ -10576,6 +10628,10 @@ export type Database = {
       set_artisan_diploma: { Args: { p_diplome: string }; Returns: undefined };
       set_artisan_hours: { Args: { p_hours: Json }; Returns: undefined };
       set_artisan_paused: { Args: { p_paused: boolean }; Returns: undefined };
+      set_artisan_trade_display: {
+        Args: { p_feminine: boolean; p_main_trade: string };
+        Returns: undefined;
+      };
       set_artisan_trades: {
         Args: { p_experience_years: number; p_trade_codes: string[]; p_work_type_codes: string[] };
         Returns: undefined;
@@ -10997,7 +11053,8 @@ export type Database = {
         | "artisan_en_route"
         | "recap_demain"
         | "recap_semaine"
-        | "brouillon_devis_pret";
+        | "brouillon_devis_pret"
+        | "rdv_annule";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -11371,6 +11428,7 @@ export const Constants = {
         "recap_demain",
         "recap_semaine",
         "brouillon_devis_pret",
+        "rdv_annule",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

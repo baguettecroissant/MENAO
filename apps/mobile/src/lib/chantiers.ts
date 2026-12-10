@@ -310,6 +310,8 @@ export type ChantierDetail = {
   workSlots: { startsAt: string }[];
   /** Photos des réserves (client) et de leur levée (artisan), par lien signé (F-268). */
   receptionPhotos: { reserve: string[]; levee: string[] };
+  /** Photos prises par l'artisan pendant la visite (F-270, ADR 0466). */
+  visitPhotos?: string[];
 };
 
 /** Vue d'un chantier (F-12) : avancement, journal de l'artisan, paiements, documents et PV. */
@@ -330,6 +332,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     { data: attestation },
     workSlots,
     { data: receptionPhotos },
+    { data: visitRows },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -370,7 +373,9 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       .select("phase, storage_path")
       .eq("chantier_id", id)
       .order("created_at"),
+    supabase.from("visit_photos").select("storage_path").eq("chantier_id", id).order("created_at"),
   ]);
+  const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
   const entries = (updates ?? []).map((u) => ({
     id: u.id,
     kind: u.kind,
@@ -379,9 +384,10 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     createdAt: u.created_at,
   }));
   const journal = journalSummary(entries);
-  const [journalPhotos, cover, receptionUrls] = await Promise.all([
+  const [journalPhotos, cover, receptionUrls, visitUrls] = await Promise.all([
     signedUrls("chantier-photos", journal.photos),
     signedUrls("project-photos", [c.photo_path]),
+    signedUrls("chantier-photos", visitPaths),
     signedUrls(
       "chantier-photos",
       (receptionPhotos ?? []).map((r) => r.storage_path),
@@ -437,6 +443,10 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     reviewed: review !== null,
     workSlots: workSlots.get(id) ?? [],
     receptionPhotos: { reserve: receptionOf("reserve"), levee: receptionOf("levee") },
+    visitPhotos: visitPaths.flatMap((p) => {
+      const url = visitUrls.get(p);
+      return url ? [url] : [];
+    }),
   };
 }
 

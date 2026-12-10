@@ -251,7 +251,7 @@ export function artisanAccountText(raw: unknown): string {
   }
   if (c.place === "chef") {
     lines.push(
-      "Place : chef d'équipe de l'entreprise. Il s'occupe des demandes, des chantiers, de l'argent, de l'agenda et de la secrétaire ; la formule, les paiements en ligne, la vitrine, le dossier, l'envoi au comptable et l'équipe reviennent au patron.",
+      "Place : chef d'équipe de l'entreprise. Il s'occupe des demandes, des chantiers, de l'agenda et de la secrétaire ; l'argent (devis, factures, paiements, dépenses), la formule, les paiements en ligne, la vitrine, le dossier, l'envoi au comptable et l'équipe reviennent au patron.",
     );
   }
   const dossier = typeof c.dossier === "string" ? DOSSIER[c.dossier] : undefined;

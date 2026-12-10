@@ -23,9 +23,15 @@ export function PhotoUpload({
   chantierId,
   label = t.addPhoto,
   variant = "button",
+  purpose = "chantier_photo",
+  texts,
 }: {
   chantierId: string;
   label?: string;
+  /** Photo du fil (F-22) ou de la visite (F-270). */
+  purpose?: "chantier_photo" | "visit_photo";
+  /** Messages propres aux photos de la visite (F-270). */
+  texts?: { added: (n: number) => string; limit: string };
   /** Bouton à contour (journal) ou lien (tiroir de fin de chantier). */
   variant?: "button" | "link";
 }) {
@@ -43,11 +49,11 @@ export function PhotoUpload({
     let failed = 0;
     for (const [i, file] of accepted.entries()) {
       setProgress({ done: i + 1, total: accepted.length });
-      const status = await uploadChantierPhoto(chantierId, file);
+      const status = await uploadChantierPhoto(chantierId, file, purpose);
       if (status === "ok") {
         added += 1;
       } else if (status === "limit" || status === "rate_limited") {
-        problems.push(t.photoErrors[status]);
+        problems.push(status === "limit" && texts ? texts.limit : t.photoErrors[status]);
         break;
       } else {
         failed += 1;
@@ -55,7 +61,7 @@ export function PhotoUpload({
     }
     setProgress(null);
     if (failed) problems.push(t.photoErrors.failed(failed));
-    const lines = [...(added ? [t.photosAdded(added)] : []), ...problems];
+    const lines = [...(added ? [(texts?.added ?? t.photosAdded)(added)] : []), ...problems];
     if (lines.length) {
       setNotice({ tone: problems.length ? "error" : "success", text: lines.join(" ") });
     }

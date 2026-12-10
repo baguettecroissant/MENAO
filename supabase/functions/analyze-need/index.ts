@@ -19,7 +19,7 @@ import { normalizePartnerCode } from "../../../packages/core/src/partners.ts";
 import { detectUrgency } from "../../../packages/core/src/urgency.ts";
 import { llmConfig, logAiRuns, withinHourlyLimits, type AiRun } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
-import { geocodeAddress, geocodeCommune } from "../_shared/geocoding.ts";
+import { geocodeAddress, geocodeCommune, type Commune } from "../_shared/geocoding.ts";
 import { withCors } from "../_shared/cors.ts";
 import {
   analyzeNeed,
@@ -162,6 +162,55 @@ async function homeType(
     .eq("kind", "principale")
     .maybeSingle();
   return data?.type === "appartement" || data?.type === "maison" ? data.type : null;
+}
+
+type HomePlace = {
+  ville_code_insee: string;
+  ville_nom: string;
+  code_postal: string | null;
+  ville_location: string | null;
+  adresse: string | null;
+  location: string | null;
+};
+
+/**
+ * Adresse de « Mon logement » (F-270, ADR 0466) proposée comme adresse du chantier, modifiable à
+ * l'écran de vérification : le logement de la ville citée dans la description, sinon (aucune
+ * ville) le logement principal, ou le seul enregistré. Rien pour un visiteur sans compte, ni si
+ * la ville du logement n'est pas reconnue. L'adresse n'est jamais copiée ailleurs sans être vue.
+ */
+async function homePlace(
+  admin: ReturnType<typeof adminClient>,
+  userId: string,
+  cited: Commune | null,
+): Promise<HomePlace | null> {
+  const { data } = await admin
+    .from("client_logements")
+    .select("kind, adresse, code_postal, ville_nom")
+    .eq("user_id", userId);
+  const homes = (data ?? []).filter((h) => h.ville_nom || h.code_postal);
+  const home = cited
+    ? homes.find(
+        (h) =>
+          (cited.postcode && h.code_postal === cited.postcode) ||
+          (h.ville_nom ?? "").trim().toLowerCase() === cited.nom.toLowerCase(),
+      )
+    : (homes.find((h) => h.kind === "principale") ?? (homes.length === 1 ? homes[0] : undefined));
+  if (!home) return null;
+  const commune =
+    cited ??
+    (await geocodeCommune(home.ville_nom ?? home.code_postal ?? "", home.code_postal ?? null));
+  if (!commune) return null;
+  const street = home.adresse?.trim() ? await geocodeAddress(home.adresse, commune.code) : null;
+  return {
+    ville_code_insee: commune.code,
+    ville_nom: commune.nom,
+    code_postal: commune.postcode,
+    ville_location:
+      commune.lon != null && commune.lat != null ? point(commune.lon, commune.lat) : null,
+    adresse: street?.label ?? null,
+    location: street ? point(street.lon, street.lat) : null,
+  };
 }
 
 /**
@@ -369,9 +418,16 @@ Deno.serve(
       }
       const commune = c?.ville ? await geocodeCommune(c.ville, c.codePostal) : null;
       const address = commune && c?.adresse ? await geocodeAddress(c.adresse, commune.code) : null;
+      // Sans adresse dans la description : celle de « Mon logement » (même ville, ou logement
+      // principal sans ville citée), hors « Redemander un devis » ; modifiable aux critères.
+      const home =
+        !address && !(previous?.ville_code_insee && !commune)
+          ? await homePlace(admin, user.id, commune)
+          : null;
       // Aucune ville dans la description : adresse du chantier précédent, modifiable aux critères.
-      const place =
-        !commune && previous?.ville_code_insee
+      const place = home
+        ? home
+        : !commune && previous?.ville_code_insee
           ? {
               ville_code_insee: previous.ville_code_insee,
               ville_nom: previous.ville_nom,

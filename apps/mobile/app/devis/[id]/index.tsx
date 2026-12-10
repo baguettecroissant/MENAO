@@ -1,5 +1,6 @@
 import { depositAboveAdvice, trancheAmount } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FilePen, MessageCircle, X } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
@@ -9,11 +10,12 @@ import { PageHead } from "@/components/pro/dossier-kit";
 import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { FicheButton, FicheScreen, FicheSkeleton, FicheTag } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
+import { decennaleAttestationUrl } from "@/lib/chantiers";
 import { formatCents, formatDay } from "@/lib/format";
 import { sharePdf, type PdfTarget } from "@/lib/pdf";
 import { loadQuote, type ClientQuote } from "@/lib/quotes";
 import { useFocusData } from "@/lib/use-focus-data";
-import { celebrate, LinkText, Notice } from "@/ui";
+import { celebrate, LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.quote;
@@ -181,6 +183,19 @@ export default function QuoteScreen() {
         loading={downloading !== null && "quoteId" in downloading}
         onPress={() => download({ quoteId: id }, name)}
       />
+      {/* Attestation décennale vérifiée, dès le devis (F-270, ADR 0466).
+          TODO(legal): intitulé exact à faire valider. */}
+      {quote.decennaleAttestation ? (
+        <LinkText
+          label={t.decennaleAttestation}
+          onPress={() =>
+            void decennaleAttestationUrl(quote.chantierId).then(async (url) => {
+              if (url) await WebBrowser.openBrowserAsync(url);
+              else toast.error(fr.warranties.attestationFailed);
+            })
+          }
+        />
+      ) : null}
       {quote.status === "envoye" ? (
         <View style={styles.responses}>
           <Text style={styles.small}>
