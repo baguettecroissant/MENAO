@@ -7,6 +7,7 @@ import { workPricing } from "../src/library";
 import { lateOpenCount } from "../src/money-overview";
 import { monthToDateRevenue } from "../src/payment";
 import { secretaryFigures } from "../src/secretary-figures";
+import { isSecretaryVoiceKey } from "../src/secretary-voice";
 import { profileHubStatuses } from "../src/profile-hub";
 import { parisToday } from "../src/project";
 import { quoteTotals } from "../src/quote";
@@ -233,6 +234,8 @@ describe("exemples de l'espace artisan (ADR 0184)", () => {
     expect(figures.monthAppointments).toBeGreaterThan(0);
     // La jauge des minutes : des minutes restantes, sans dépassement.
     expect(example.gauge.level).toBe("ok");
+    // Une voix du catalogue (F-273).
+    expect(isSecretaryVoiceKey(example.settings.voice)).toBe(true);
     expect(example.gauge.remainingMinutes).toBeLessThan(example.gauge.includedMinutes);
     // Personnes fictives : numéros en +336000000.
     for (const m of [...example.todo, ...example.done]) {

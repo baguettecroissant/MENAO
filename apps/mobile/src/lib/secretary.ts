@@ -2,7 +2,9 @@ import {
   exampleSecretary,
   parseAiAgents,
   secretaryFigures,
+  secretaryVoice,
   voiceGauge,
+  type SecretaryVoiceKey,
   type VoiceGauge,
 } from "@menao/core";
 import { fr } from "@/i18n/fr";
@@ -34,6 +36,8 @@ export type SecretarySettings = {
   canBook: boolean;
   visitMinutes: number;
   instructions: string;
+  /** Voix choisie (F-273, ADR 0469). */
+  voice: SecretaryVoiceKey;
 };
 
 export type Secretary =
@@ -100,6 +104,7 @@ function exampleSecretaryView(): Secretary {
       canBook: example.settings.can_book,
       visitMinutes: example.settings.visit_minutes,
       instructions: example.settings.instructions ?? "",
+      voice: example.settings.voice,
     },
     hours: true,
     todo,
@@ -118,7 +123,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
   const [settings, todo, done, hours, month, artisan] = await Promise.all([
     supabase
       .from("secretary_settings")
-      .select("display_name, can_book, visit_minutes, instructions")
+      .select("display_name, can_book, visit_minutes, instructions, voice")
       .eq("artisan_id", artisanId)
       .maybeSingle(),
     supabase
@@ -164,6 +169,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
       canBook: settings.data?.can_book ?? true,
       visitMinutes: settings.data?.visit_minutes ?? 60,
       instructions: settings.data?.instructions ?? "",
+      voice: secretaryVoice(settings.data?.voice).key,
     },
     hours: (hours.count ?? 0) > 0,
     todo: todoCalls,
@@ -203,6 +209,7 @@ export async function saveSecretarySettings(settings: SecretarySettings): Promis
     p_can_book: settings.canBook,
     p_visit_minutes: settings.visitMinutes,
     p_instructions: settings.instructions.trim(),
+    p_voice: settings.voice,
   });
   // 22023 : refus expliqué par la base.
   return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;

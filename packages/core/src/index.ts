@@ -122,6 +122,7 @@ export * from "./team";
 export * from "./money-figures";
 export * from "./list-figures";
 export * from "./secretary-figures";
+export * from "./secretary-voice";
 export * from "./agenda-day";
 export * from "./agenda-entry";
 export * from "./agenda-month";

@@ -1,7 +1,7 @@
 "use client";
 
 import type Vapi from "@vapi-ai/web";
-import { voiceSquad, type VoiceSide } from "@menao/core";
+import { voiceSquad, type SecretaryVoiceOverride, type VoiceSide } from "@menao/core";
 import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, focusRing } from "@/components/ui";
@@ -20,12 +20,13 @@ export type VoiceAssistant = VoiceSide;
 const SECRETARY_ID = env.NEXT_PUBLIC_VAPI_SECRETARY_ASSISTANT_ID;
 
 /**
- * Appel préparé par le serveur : variables de l'appel (dont le jeton signé), et assistante à
- * appeler quand c'est le serveur qui la choisit (devis en conversation, ADR 0234) ; ou raison du
- * refus.
+ * Appel préparé par le serveur : variables de l'appel (dont le jeton signé), assistante à
+ * appeler quand c'est le serveur qui la choisit (devis en conversation, ADR 0234) et voix choisie
+ * par l'artisan pour sa secrétaire (F-273, ADR 0469) ; ou raison du refus.
  */
 export type VoiceSession =
-  { variables: Record<string, string>; assistantId?: string } | { error: string };
+  | { variables: Record<string, string>; assistantId?: string; voice?: SecretaryVoiceOverride }
+  | { error: string };
 
 type CallState = "idle" | "connecting" | "live" | "ended" | "failed";
 
@@ -132,7 +133,12 @@ export function VoiceCall({
           setState("failed");
           return;
         }
-        const call = await client.start(assistantId, { variableValues: prepared.variables });
+        // Voix choisie : pour la secrétaire seulement (ni le devis, ni Manon MENAO).
+        const voice = assistant === "secretary" ? prepared.voice : undefined;
+        const call = await client.start(assistantId, {
+          variableValues: prepared.variables,
+          ...(voice ? { voice } : {}),
+        });
         if (!call) setState("failed");
         else onCallStarted?.(call.id);
         return;

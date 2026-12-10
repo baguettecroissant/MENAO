@@ -1,7 +1,7 @@
 -- Secrétaire dédiée de l'artisan (F-83, ADR 0232) : contexte de l'appel, réglages par l'artisan,
 -- rendez-vous qui bloque le créneau (refusé s'il chevauche ou si l'artisan ne prend pas de
 -- rendez-vous), messages, notification sans numéro, lecture par l'artisan seul, fonctions
--- réservées au rôle service. Données fictives (identifiants c122…).
+-- réservées au rôle service, voix choisie (F-273). Données fictives (identifiants c122…).
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -123,6 +123,29 @@ select throws_ok(
        'Nina Petit', '+33600001222', 'Devis', null, false, date_trunc('hour', now()) + interval '5 days') $$,
   '22023', 'L''artisan ne prend pas de rendez-vous par sa secrétaire.', 'rendez-vous désactivés : refusé');
 reset role;
+
+-- ---------- Voix (F-273, ADR 0469) ----------
+set local role service_role;
+select is(public.voice_secretary_context('c1221000-0000-4000-8000-000000000002') ->> 'voix', 'claire',
+  'voix par défaut : Claire');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'c1220000-0000-4000-8000-000000000001',
+  'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role', 'artisan'))::text, true);
+select is((select voice from public.secretary_settings), 'claire', 'réglages sans voix : Claire');
+select throws_ok($$ select public.save_secretary_settings(null, false, 60, null, 'robert') $$, '22023',
+  'Voix inconnue.', 'voix hors du catalogue : refusée');
+select lives_ok($$ select public.save_secretary_settings(null, false, 60, null, 'thomas') $$, 'voix choisie');
+select lives_ok($$ select public.save_secretary_settings(null, false, 60, null) $$,
+  'enregistrement sans voix (appel à quatre arguments)');
+select is((select voice from public.secretary_settings), 'thomas', 'la voix choisie est gardée');
+reset role;
+set local role service_role;
+select is(public.voice_secretary_context('c1221000-0000-4000-8000-000000000001') ->> 'voix', 'thomas',
+  'contexte de l''appel : la voix choisie');
+reset role;
+select throws_ok($$ update public.secretary_settings set voice = 'robert' $$, '23514', null,
+  'voix hors du catalogue : refusée par la table');
 
 -- Un autre artisan ne voit rien et ne peut rien modifier.
 set local role authenticated;

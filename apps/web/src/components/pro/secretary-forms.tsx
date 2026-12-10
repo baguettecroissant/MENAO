@@ -1,7 +1,13 @@
 "use client";
 
-import { Check, Play, RotateCcw } from "lucide-react";
-import { useActionState } from "react";
+import {
+  SECRETARY_VOICES,
+  secretaryVoice,
+  secretaryWords,
+  type SecretaryVoiceKey,
+} from "@menao/core";
+import { Check, Pause, Play, RotateCcw } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { VoiceCall } from "@/components/assistant/voice-call";
 import { Alert, Button, CheckboxField, Field, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -67,15 +73,22 @@ export function SecretarySettingsForm({
   canBook,
   visitMinutes,
   instructions,
+  voice,
 }: {
   displayName: string | null;
   fallbackName: string;
   canBook: boolean;
   visitMinutes: number;
   instructions: string | null;
+  /** Voix choisie (F-273, ADR 0469). */
+  voice: string | null;
 }) {
   const [state, action, pending] = useActionState(saveSecretarySettings, initialFormState);
   const v = state.values;
+  // Nom et voix suivis pendant la saisie : les premiers mots et les accords changent sur place.
+  const [name, setName] = useState(v?.displayName ?? displayName ?? "");
+  const [chosen, setChosen] = useState<SecretaryVoiceKey>(secretaryVoice(v?.voice || voice).key);
+  const words = secretaryWords(chosen);
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       {state.error && <Alert tone="error">{state.error}</Alert>}
@@ -85,10 +98,16 @@ export function SecretarySettingsForm({
         name="displayName"
         maxLength={80}
         hint={t.displayNameHint(fallbackName)}
-        defaultValue={v?.displayName ?? displayName ?? ""}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <SecretaryVoiceField
+        value={chosen}
+        onChange={setChosen}
+        company={name.trim() || fallbackName}
       />
       <CheckboxField name="canBook" defaultChecked={canBook}>
-        {t.canBook}
+        {t.canBook(words.Il)}
       </CheckboxField>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="visitMinutes" className="text-sm font-medium text-foreground">
@@ -126,6 +145,105 @@ export function SecretarySettingsForm({
         {t.save}
       </Button>
     </form>
+  );
+}
+
+/**
+ * Choix de la voix (F-273, maquette du 10/12/2026) : quatre voix en cartes, un extrait à écouter
+ * pour chacune, et ses premiers mots au téléphone, accordés à la voix choisie.
+ */
+function SecretaryVoiceField({
+  value,
+  onChange,
+  company,
+}: {
+  value: SecretaryVoiceKey;
+  onChange: (key: SecretaryVoiceKey) => void;
+  company: string;
+}) {
+  const tv = t.voice;
+  const [playing, setPlaying] = useState<SecretaryVoiceKey | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  // Extrait arrêté quand on quitte la page.
+  useEffect(() => () => audio.current?.pause(), []);
+
+  function toggle(key: SecretaryVoiceKey) {
+    audio.current?.pause();
+    audio.current = null;
+    if (playing === key) {
+      setPlaying(null);
+      return;
+    }
+    const player = new Audio(secretaryVoice(key).sample);
+    const stop = () => setPlaying((current) => (current === key ? null : current));
+    player.addEventListener("ended", stop);
+    player.addEventListener("error", stop);
+    audio.current = player;
+    setPlaying(key);
+    player.play().catch(stop);
+  }
+
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-3 text-sm font-medium text-foreground in-[.app-nette]:font-semibold">
+        {tv.legend}
+      </legend>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {SECRETARY_VOICES.map((voice) => {
+          const selected = voice.key === value;
+          const isPlaying = playing === voice.key;
+          return (
+            <div
+              key={voice.key}
+              className={`flex items-center gap-2.5 rounded-[0.875rem] py-3 pr-3 pl-3.5 ${
+                selected
+                  ? "border-2 border-primary bg-primary-softer"
+                  : "m-px border border-border-strong bg-surface"
+              }`}
+            >
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                <input
+                  type="radio"
+                  name="voice"
+                  value={voice.key}
+                  checked={selected}
+                  onChange={() => onChange(voice.key)}
+                  className="size-[1.125rem] shrink-0 accent-primary"
+                />
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-[0.9375rem] font-bold">{voice.name}</span>
+                  <span className="text-[0.8125rem] text-muted-foreground">
+                    {tv.kind[voice.gender]} · {voice.tone}
+                  </span>
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={() => toggle(voice.key)}
+                aria-label={isPlaying ? tv.pauseLabel(voice.name) : tv.playLabel(voice.name)}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-3 text-[0.8125rem] font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              >
+                {isPlaying ? (
+                  <Pause aria-hidden="true" className="size-3.5" fill="currentColor" />
+                ) : (
+                  <Play aria-hidden="true" className="size-3.5" fill="currentColor" />
+                )}
+                {isPlaying ? tv.pause : tv.play}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-col gap-1 rounded-[0.875rem] bg-background px-3.5 py-3">
+        <span className="text-[0.78rem] font-semibold text-muted-foreground">
+          {tv.greetingTitle}
+        </span>
+        <span className="text-[0.9375rem] leading-normal">
+          « {tv.greeting(company, secretaryWords(value).assistant)} »
+        </span>
+      </div>
+    </fieldset>
   );
 }
 

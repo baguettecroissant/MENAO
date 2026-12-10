@@ -5857,7 +5857,9 @@ export const fr = {
     minutesOf: (remaining: number, total: number) => `${remaining} / ${total} min`,
     test: {
       start: "L'essayer",
-      hint: "Appelez-la comme le ferait un client. Les minutes de l'essai comptent dans votre formule.",
+      // Accordé à la voix choisie (F-273) : « la » ou « le ».
+      hint: (la: string) =>
+        `Appelez-${la} comme le ferait un client. Les minutes de l'essai comptent dans votre formule.`,
       noMinutes: "Vous n'avez plus de minutes ce mois-ci.",
       loading: "Préparation de l'appel…",
       close: "Fermer l'appel d'essai",
@@ -5866,14 +5868,27 @@ export const fr = {
       displayName: "Nom annoncé au téléphone",
       displayNameHint: (company: string) =>
         company ? `Laissé vide : « ${company} ».` : "Laissé vide : le nom de votre entreprise.",
-      canBook: "Elle peut prendre des rendez-vous dans mon agenda",
+      // Voix de la secrétaire (F-273, ADR 0469) ; phrases accordées à la voix choisie.
+      voice: {
+        legend: "Voix",
+        kind: { f: "Voix de femme", m: "Voix d'homme" } as Record<string, string>,
+        play: "Écouter",
+        pause: "Pause",
+        playLabel: (name: string) => `Écouter un extrait de ${name}`,
+        pauseLabel: (name: string) => `Arrêter l'extrait de ${name}`,
+        greetingTitle: "Premiers mots au téléphone",
+        greeting: (company: string, assistant: string) =>
+          `${company}, bonjour ! Ici ${assistant} de l'entreprise. Que puis-je faire pour vous ?`,
+      },
+      canBook: (il: string) => `${il} peut prendre des rendez-vous dans mon agenda`,
       visit: "Durée d'un rendez-vous",
       visitChoices: { 30: "30 min", 60: "1 h", 90: "1 h 30", 120: "2 h" } as Record<number, string>,
       instructions: "Consignes à donner aux clients",
       instructionsHint: "Par exemple : pas de dépannage le week-end, devis gratuit.",
       hours: "Mes horaires",
-      hoursSet: "Elle propose des créneaux dans ces horaires",
-      hoursMissing: "À renseigner : sans eux, elle prend des messages mais pas de rendez-vous",
+      hoursSet: (il: string) => `${il} propose des créneaux dans ces horaires`,
+      hoursMissing: (il: string) =>
+        `À renseigner : sans eux, ${il} prend des messages mais pas de rendez-vous`,
       save: "Enregistrer",
       saved: "Réglages enregistrés.",
     },

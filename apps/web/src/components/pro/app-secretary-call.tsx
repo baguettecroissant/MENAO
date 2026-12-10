@@ -1,5 +1,6 @@
 "use client";
 
+import { parseSecretaryVoiceOverride } from "@menao/core";
 import { useEffect, useState } from "react";
 import { VoiceCall, type VoiceSession } from "@/components/assistant/voice-call";
 import { env } from "@/env";
@@ -31,6 +32,7 @@ async function prepare(token: string): Promise<VoiceSession> {
     const data = (await response.json().catch(() => null)) as {
       status?: string;
       variables?: unknown;
+      voice?: unknown;
     } | null;
     if (
       response.ok &&
@@ -38,7 +40,10 @@ async function prepare(token: string): Promise<VoiceSession> {
       data.variables &&
       typeof data.variables === "object"
     ) {
-      return { variables: data.variables as Record<string, string> };
+      return {
+        variables: data.variables as Record<string, string>,
+        voice: parseSecretaryVoiceOverride(data.voice),
+      };
     }
     return { error: ERRORS[data?.status ?? ""] ?? ERRORS.generic ?? fr.errors.generic };
   } catch {

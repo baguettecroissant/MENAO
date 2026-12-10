@@ -1,3 +1,10 @@
+import {
+  SECRETARY_VOICES,
+  secretaryWords,
+  type SecretaryVoice,
+  type SecretaryVoiceKey,
+} from "@menao/core";
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import {
@@ -7,12 +14,13 @@ import {
   Check,
   ChevronRight,
   MessageSquareText,
+  Pause,
   Phone,
   Play,
   RotateCcw,
   type LucideIcon,
 } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
 import {
@@ -29,6 +37,7 @@ import { Segmented } from "@/components/segmented";
 import { withTeamPermission } from "@/components/team-gate";
 import { ExampleLock } from "@/components/examples";
 import { fr } from "@/i18n/fr";
+import { env } from "@/lib/env";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayLabel, formatTime, formatWeekdayDay, parisDateTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
@@ -47,6 +56,8 @@ import { theme } from "@/ui/theme";
 const t = fr.proSecretary;
 const { colors, font, spacing } = theme;
 const VISITS = [30, 60, 90, 120] as const;
+/** Extraits des voix, servis par le site (F-273). */
+const SITE = new URL(env.siteUrl).origin;
 type View_ = "todo" | "done" | "settings";
 type Included = Extract<Secretary, { included: true }>;
 
@@ -251,6 +262,8 @@ function Settings({
   const { gauge } = secretary;
   const total = gauge.includedMinutes + gauge.topUpMinutes;
   const exhausted = gauge.level === "epuise";
+  // Phrases accordées à la voix choisie (F-273) : « Elle »/« Il », « la »/« le ».
+  const words = secretaryWords(values.voice);
 
   async function save() {
     setSaving(true);
@@ -322,7 +335,7 @@ function Settings({
               disabled={exhausted || examples}
               onPress={() => setCalling(true)}
             />
-            <Text style={styles.soft}>{exhausted ? t.test.noMinutes : t.test.hint}</Text>
+            <Text style={styles.soft}>{exhausted ? t.test.noMinutes : t.test.hint(words.le)}</Text>
           </>
         )}
       </FicheCard>
@@ -334,8 +347,13 @@ function Settings({
         maxLength={80}
         hint={t.settings.displayNameHint(secretary.company)}
       />
+      <VoicePicker
+        value={values.voice}
+        onChange={(voice) => setValues((v) => ({ ...v, voice }))}
+        company={values.displayName.trim() || secretary.company || secretary.name}
+      />
       <SwitchCard
-        label={t.settings.canBook}
+        label={t.settings.canBook(words.Il)}
         value={values.canBook}
         onChange={(canBook) => setValues((v) => ({ ...v, canBook }))}
       />
@@ -364,7 +382,7 @@ function Settings({
       />
       <Tappable
         role="link"
-        aria-label={`${t.settings.hours}. ${secretary.hours ? t.settings.hoursSet : t.settings.hoursMissing}`}
+        aria-label={`${t.settings.hours}. ${secretary.hours ? t.settings.hoursSet(words.Il) : t.settings.hoursMissing(words.il)}`}
         onPress={() => router.push("/pro-disponibilites")}
         style={styles.hours}
       >
@@ -374,12 +392,104 @@ function Settings({
         <View style={styles.callText}>
           <Text style={styles.hoursTitle}>{t.settings.hours}</Text>
           <Text style={[styles.meta, !secretary.hours && styles.warning]}>
-            {secretary.hours ? t.settings.hoursSet : t.settings.hoursMissing}
+            {secretary.hours ? t.settings.hoursSet(words.Il) : t.settings.hoursMissing(words.il)}
           </Text>
         </View>
         <ChevronRight size={20} color={colors["muted-foreground"]} />
       </Tappable>
     </FicheScreen>
+  );
+}
+
+/**
+ * Choix de la voix (F-273, maquette du 10/12/2026) : quatre voix en cartes, un extrait à écouter
+ * pour chacune (lu depuis le site), puis ses premiers mots au téléphone, accordés à la voix.
+ */
+function VoicePicker({
+  value,
+  onChange,
+  company,
+}: {
+  value: SecretaryVoiceKey;
+  onChange: (key: SecretaryVoiceKey) => void;
+  company: string;
+}) {
+  const tv = t.settings.voice;
+  const player = useAudioPlayer(null);
+  const status = useAudioPlayerStatus(player);
+  const [playing, setPlaying] = useState<SecretaryVoiceKey | null>(null);
+
+  // Fin de l'extrait : le bouton revient à « Écouter ».
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- suit l'état du lecteur
+    if (status.didJustFinish) setPlaying(null);
+  }, [status.didJustFinish]);
+
+  async function toggle(voice: SecretaryVoice) {
+    haptic.select();
+    player.pause();
+    if (playing === voice.key) {
+      setPlaying(null);
+      return;
+    }
+    setPlaying(voice.key);
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true });
+      player.replace({ uri: `${SITE}${voice.sample}` });
+      player.play();
+    } catch {
+      setPlaying(null);
+    }
+  }
+
+  return (
+    <View style={styles.block} role="radiogroup" aria-label={tv.legend}>
+      <Text style={[styles.label, styles.legend]}>{tv.legend}</Text>
+      {SECRETARY_VOICES.map((voice) => {
+        const selected = voice.key === value;
+        const isPlaying = playing === voice.key;
+        const PlayIcon = isPlaying ? Pause : Play;
+        return (
+          <View key={voice.key} style={[styles.voice, selected && styles.voiceSelected]}>
+            <Pressable
+              role="radio"
+              aria-checked={selected}
+              aria-label={`${voice.name}, ${tv.kind[voice.gender]} · ${voice.tone}`}
+              onPress={() => {
+                haptic.select();
+                onChange(voice.key);
+              }}
+              style={styles.voiceChoice}
+            >
+              <View style={[styles.radio, selected && styles.radioOn]}>
+                {selected ? <View style={styles.radioDot} /> : null}
+              </View>
+              <View style={styles.callText}>
+                <Text style={styles.voiceName}>{voice.name}</Text>
+                <Text style={styles.voiceKind}>
+                  {tv.kind[voice.gender]} · {voice.tone}
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              role="button"
+              aria-label={isPlaying ? tv.pauseLabel(voice.name) : tv.playLabel(voice.name)}
+              onPress={() => void toggle(voice)}
+              style={({ pressed }) => [styles.listen, pressed && styles.pressed]}
+            >
+              <PlayIcon size={13} color={colors.foreground} fill={colors.foreground} />
+              <Text style={styles.listenText}>{isPlaying ? tv.pause : tv.play}</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+      <View style={styles.greeting}>
+        <Text style={styles.greetingTitle}>{tv.greetingTitle}</Text>
+        <Text style={styles.greetingText}>
+          « {tv.greeting(company, secretaryWords(value).assistant)} »
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -494,6 +604,75 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   hoursTitle: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
+  legend: { marginBottom: spacing(0.5) },
+  voice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+    paddingRight: 10,
+    paddingLeft: 14,
+    margin: 1,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  voiceSelected: {
+    margin: 0,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    backgroundColor: colors["primary-softer"],
+  },
+  voiceChoice: { flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12 },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors["border-strong"],
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioOn: { borderColor: colors.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
+  voiceName: { fontFamily: font.bold, fontSize: 15.5, color: colors.foreground },
+  voiceKind: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  listen: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    height: 44,
+    minWidth: 104,
+    paddingHorizontal: spacing(3.5),
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors["border-strong"],
+    backgroundColor: colors.surface,
+  },
+  listenText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  greeting: {
+    gap: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  greetingTitle: {
+    fontFamily: font.semibold,
+    fontSize: 12.5,
+    color: colors["muted-foreground"],
+  },
+  greetingText: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.foreground,
+  },
 });
 
 // Patron et chef d'équipe (ADR 0241), comme sur le site.

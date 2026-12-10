@@ -78,7 +78,7 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
     await Promise.all([
       supabase
         .from("secretary_settings")
-        .select("display_name, can_book, visit_minutes, instructions")
+        .select("display_name, can_book, visit_minutes, instructions, voice")
         .eq("artisan_id", artisanId)
         .maybeSingle(),
       supabase
