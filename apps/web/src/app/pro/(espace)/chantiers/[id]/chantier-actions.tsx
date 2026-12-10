@@ -13,6 +13,7 @@ import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
 import {
   cancelChantier,
+  cancelVisit,
   confirmChantierStart,
   declareChantierFinished,
   editChantierStart,
@@ -151,6 +152,36 @@ export function NotesBlock({ chantierId, notes }: { chantierId: string; notes: s
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * « Annuler la visite » (F-270, ADR 0466) : visite encore à venir alors que le devis est déjà
+ * envoyé ; confirmation dans un tiroir, le client est prévenu.
+ */
+export function CancelVisitButton({ chantierId }: { chantierId: string }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const [state, formAction, pending] = useActionState(
+    cancelVisit.bind(null, chantierId),
+    initialFormState,
+  );
+  useActionSuccess(state, close);
+  return (
+    <>
+      <Button type="button" variant="danger-text" size="sm" onClick={() => setOpen(true)}>
+        {t.cancelVisit}
+      </Button>
+      <Drawer open={open} onClose={close} title={t.cancelVisitTitle} backLabel={t.cancelVisitKeep}>
+        <form action={formAction} className="flex flex-col gap-4" noValidate>
+          <p className="text-[0.9375rem] leading-relaxed text-label">{t.cancelVisitText}</p>
+          {state.error && <Alert tone="error">{state.error}</Alert>}
+          <Button type="submit" variant="danger" size="lg" disabled={pending}>
+            {t.cancelVisitConfirm}
+          </Button>
+        </form>
+      </Drawer>
+    </>
   );
 }
 

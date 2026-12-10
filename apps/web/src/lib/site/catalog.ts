@@ -45,7 +45,15 @@ export const cityArtisans = unstable_cache(
       p_code_insee: codeInsee,
       p_limit: 12,
     });
-    return data ?? [];
+    const rows = data ?? [];
+    // Métier affiché au féminin, au choix de l'artisan (F-270).
+    const { data: feminine } = rows.length
+      ? await supabase.rpc("artisans_feminine_trades", {
+          p_artisan_ids: rows.map((r) => r.artisan_id),
+        })
+      : { data: [] as string[] };
+    const women = new Set(feminine ?? []);
+    return rows.map((r) => ({ ...r, feminine: women.has(r.artisan_id) }));
   },
   ["city-artisans"],
   { revalidate: 3600 },

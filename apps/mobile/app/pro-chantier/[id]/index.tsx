@@ -8,6 +8,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import {
   CalendarDays,
+  CalendarX,
   CircleCheck,
   CircleHelp,
   CircleX,
@@ -16,7 +17,8 @@ import {
   Hourglass,
 } from "lucide-react-native";
 import { useCallback } from "react";
-import { StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
+import { PhotoRow } from "@/components/chantier/photo-row";
 import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
@@ -29,23 +31,32 @@ import {
   FicheTag,
 } from "@/components/pro/fiche-kit";
 import { FollowUpView } from "@/components/pro/follow-up-view";
+import { PhotoUpload } from "@/components/pro/photo-upload";
 import { QuoteDraftCard } from "@/components/pro/quote-draft-card";
 import { RequestBlocks } from "@/components/pro/request-blocks";
 import { SentQuoteBlock } from "@/components/pro/sent-quote-block";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatDayAndTime } from "@/lib/format";
 import { loadConversationPreview } from "@/lib/messages";
-import { chantierScreenKey, loadArtisanChantierScreen } from "@/lib/pro-chantiers";
+import { cancelVisit, chantierScreenKey, loadArtisanChantierScreen } from "@/lib/pro-chantiers";
 import { readScreenPreview } from "@/lib/screen-cache";
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
-import { LinkText, Notice } from "@/ui";
+import { LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proAppointment;
 const tf = fr.proChantierFiche;
 const { spacing } = theme;
 const CANCELLABLE: readonly ChantierStatus[] = ARTISAN_CANCELLABLE_STATUSES;
+/** Étapes où l'artisan ajoute des photos de la visite (F-270, record_visit_photo). */
+const VISIT_PHOTO_STATUSES: readonly ChantierStatus[] = [
+  "rdv_planifie",
+  "devis_envoye",
+  "devis_en_revision",
+  "devis_signe",
+  "acompte_paye",
+];
 
 /**
  * Fiche d'un chantier côté artisan (F-18), refonte « Nette » (F-92). Avant l'acompte : frise des
@@ -237,6 +248,24 @@ export default function ArtisanChantierScreen() {
       {c.appointment ? (
         <NotesCard chantierId={id} notes={c.appointment.notes} example={example} />
       ) : null}
+      {/* Photos de la visite, visibles du client (F-270, ADR 0466). */}
+      {c.appointment &&
+      c.appointment.status !== "annule" &&
+      VISIT_PHOTO_STATUSES.includes(status) ? (
+        <View style={styles.visit}>
+          <PhotoRow title={t.visitPhotos} urls={data.visitPhotoUrls ?? []} />
+          {!example ? (
+            <PhotoUpload
+              chantierId={id}
+              label={t.addVisitPhotos}
+              hint={t.visitPhotosHint}
+              target={{ purpose: "visit_photo", chantierId: id }}
+              addedText={t.visitPhotosAdded}
+              onAdded={() => void reload()}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.links}>
         {rights.decisions && active ? (
@@ -253,6 +282,32 @@ export default function ArtisanChantierScreen() {
             icon={Flag}
             label={fr.chantier.report}
             onPress={() => router.push(`/chantier/${id}/signaler`)}
+          />
+        ) : null}
+        {/* Visite encore à venir après l'envoi du devis (F-270) : l'artisan peut l'annuler. */}
+        {rights.decisions && data.visitUpcoming && status !== "rdv_planifie" && !example ? (
+          <FicheLink
+            icon={CalendarX}
+            label={t.cancelVisit}
+            tone="danger"
+            onPress={() =>
+              Alert.alert(t.cancelVisitTitle, t.cancelVisitText, [
+                { text: t.cancelVisitKeep, style: "cancel" },
+                {
+                  text: t.cancelVisitConfirm,
+                  style: "destructive",
+                  onPress: () =>
+                    void cancelVisit(id).then(async (error) => {
+                      if (error) {
+                        toast.error(error);
+                        return;
+                      }
+                      toast.success(t.visitCancelled);
+                      await reload();
+                    }),
+                },
+              ])
+            }
           />
         ) : null}
         {cancellable ? (
@@ -272,4 +327,5 @@ export default function ArtisanChantierScreen() {
 
 const styles = StyleSheet.create({
   links: { gap: spacing(2) },
+  visit: { gap: spacing(2) },
 });

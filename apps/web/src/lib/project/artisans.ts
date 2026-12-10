@@ -30,11 +30,24 @@ export async function matchArtisans(supabase: Client, projectId: string, limit: 
     p_limit: limit,
   });
   if (error) return null;
+  const feminine = await feminineArtisans(
+    supabase,
+    (data ?? []).map((row) => row.artisan_id),
+  );
   return (data ?? []).map((row) => ({
     ...row,
     distance_km: row.distance_km === null ? null : Number(row.distance_km),
     specialties: specialtiesSchema.catch([]).parse(row.specialties),
+    // Métier affiché au féminin, au choix de l'artisan (F-270).
+    feminine: feminine.has(row.artisan_id),
   }));
+}
+
+/** Parmi ces artisans, ceux qui affichent leurs métiers au féminin (F-270, ADR 0466). */
+export async function feminineArtisans(supabase: Client, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { data } = await supabase.rpc("artisans_feminine_trades", { p_artisan_ids: ids });
+  return new Set(data ?? []);
 }
 
 export function publicUrl(supabase: Client, bucket: "avatars" | "portfolio", path: string) {

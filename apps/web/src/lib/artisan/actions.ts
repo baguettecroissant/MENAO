@@ -205,6 +205,13 @@ export async function saveTrades(_prev: FormState, formData: FormData): Promise<
     p_budget: budgetMinimum,
   });
   if (budgetError) return { fieldErrors: { budgetMinimum: [fr.errors.generic] } };
+  // Intitulés au féminin et métier principal (F-270) : un métier décoché n'est plus principal.
+  const mainTrade = text(formData, "mainTrade") ?? "";
+  const { error: displayError } = await supabase.rpc("set_artisan_trade_display", {
+    p_feminine: formData.get("feminine") === "on",
+    p_main_trade: parsed.data.tradeCodes.includes(mainTrade) ? mainTrade : "",
+  });
+  if (displayError) return { error: fr.errors.generic };
 
   refresh();
   return continueAfter("metiers", progress.metiers);

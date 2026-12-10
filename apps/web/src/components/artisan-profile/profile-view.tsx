@@ -1,4 +1,4 @@
-import { availability, parisToday, respondsFast } from "@menao/core";
+import { availability, parisToday, respondsFast, tradeTitle } from "@menao/core";
 import {
   BadgeCheck,
   Briefcase,
@@ -32,11 +32,18 @@ const dayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone
 export const formatProfileDay = (iso: string) => dayFormat.format(new Date(`${iso}T00:00:00Z`));
 const SCORE_ROWS = ["quality", "delays", "communication", "value_for_money"] as const;
 
-/** Métier affiché : celui recherché s'il est exercé, sinon le premier de l'artisan. */
+/**
+ * Métier affiché : celui recherché s'il est exercé, sinon le métier principal de l'artisan (en
+ * tête de la liste), au féminin s'il l'a choisi (F-270).
+ */
 export function profileTrade(profile: ArtisanProfile, tradeCode?: string | null): string {
-  return (
-    profile.trades.find((tr) => tr.code === tradeCode)?.label ?? profile.trades[0]?.label ?? ""
-  );
+  const trade = profile.trades.find((tr) => tr.code === tradeCode) ?? profile.trades[0];
+  return trade ? tradeTitle(trade, profile.feminine) : "";
+}
+
+/** Intitulés de tous les métiers de l'artisan, au féminin s'il l'a choisi (F-270). */
+export function profileTrades(profile: ArtisanProfile): string[] {
+  return profile.trades.map((tr) => tradeTitle(tr, profile.feminine));
 }
 
 /** « Dispo immédiate », « Disponible à partir du … » ou « Indisponible pour le moment ». */

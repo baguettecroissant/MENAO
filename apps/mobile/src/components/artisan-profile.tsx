@@ -1,4 +1,4 @@
-import { availability, parisToday, respondsFast, reviewStars } from "@menao/core";
+import { availability, parisToday, respondsFast, reviewStars, tradeTitle } from "@menao/core";
 import {
   BadgeCheck,
   Check,
@@ -51,7 +51,8 @@ export function ArtisanProfileView({ page }: { page: ArtisanPage }) {
     profile.zone.mode === "rayon" && profile.zone.radius_km
       ? fr.results.zoneRadius(profile.zone.radius_km, profile.zone.city)
       : fr.results.zoneCommunes(profile.zone.communes);
-  const trade = profile.trades[0]?.label;
+  // Métier principal, au féminin si l'artisan l'a choisi (F-270).
+  const trade = profile.trades[0] ? tradeTitle(profile.trades[0], profile.feminine) : undefined;
 
   return (
     <>

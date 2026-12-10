@@ -1,5 +1,6 @@
 import {
   RECAP_HOURS,
+  collapseSameLink,
   notificationGroups,
   type EmailPreferences,
   type RecapPreferences,
@@ -10,6 +11,7 @@ import {
   Bell,
   CalendarCheck,
   Camera,
+  ChevronDown,
   FileText,
   MessageSquare,
   Star,
@@ -17,7 +19,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { EmptyState } from "@/components/empty-state";
 import {
@@ -103,8 +105,10 @@ function iconOf(type: string): { icon: LucideIcon; tone: FicheTone } {
 }
 
 /**
- * Centre de notifications (F-41), comme sur le site : mêmes textes que les e-mails, non lues
- * signalées pendant la visite (toutes sont marquées lues à l'affichage), préférences d'e-mail.
+ * Centre de notifications (F-41), comme sur le site : mêmes textes que les e-mails, préférences
+ * d'e-mail. Lecture choisie (F-267, F-270) : une notification est lue quand on l'ouvre (ou qu'on
+ * déplie son groupe), ou toutes avec « Tout marquer comme lu » ; ouvrir le centre ne marque rien.
+ * Même type vers la même page : une ligne avec leur nombre, qui se déplie (collapseSameLink).
  * Refonte « Nette » (lot 13, maquette « NotificationsApp ») : groupes en cartes, carré d'icône
  * coloré, titre en gras et point bleu si non lue. Par pages, comme le site (ADR 0441) : les 20
  * plus récentes, rangées en « Aujourd'hui », « Hier », « Cette semaine » et « Plus tôt », puis
@@ -119,14 +123,13 @@ export function NotificationCenter() {
   const [older, setOlder] = useState<NotificationPage | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
-
-  useEffect(() => {
-    if (first) markNotificationsRead().then(refresh);
-  }, [first, refresh]);
+  // Lues pendant la visite : à l'écran tout de suite, puis en base ; « all » : toutes.
+  const [read, setRead] = useState<Set<string> | "all">(() => new Set());
 
   const refreshAll = useCallback(async () => {
     setOlder(null);
     setMoreFailed(false);
+    setRead(new Set());
     await reload();
   }, [reload]);
 
@@ -138,6 +141,16 @@ export function NotificationCenter() {
       ]
     : [];
   const next = older ? older.next : (first?.next ?? null);
+  const shown = items.map((item) =>
+    item.unread && (read === "all" || read.has(item.id)) ? { ...item, unread: false } : item,
+  );
+  const unreadCount = shown.filter((item) => item.unread).length;
+
+  function markRead(ids: string[] | undefined) {
+    if (ids && !shown.some((item) => item.unread && ids.includes(item.id))) return;
+    setRead((current) => (!ids || current === "all" ? "all" : new Set([...current, ...ids])));
+    void markNotificationsRead(ids).then(refresh);
+  }
 
   async function loadMore() {
     if (!next || loadingMore) return;
@@ -156,7 +169,7 @@ export function NotificationCenter() {
   }
 
   const now = new Date();
-  const groups = notificationGroups(items, now);
+  const groups = notificationGroups(shown, now);
   return (
     <FicheScreen title={t.title} onRefresh={refreshAll}>
       <Text style={styles.lead}>{t.subtitle}</Text>
@@ -166,6 +179,13 @@ export function NotificationCenter() {
         <EmptyState illustration="notifications">{t.empty}</EmptyState>
       ) : (
         <>
+          {unreadCount > 0 ? (
+            <FicheButton
+              label={t.markAllRead}
+              variant="secondary"
+              onPress={() => markRead(undefined)}
+            />
+          ) : null}
           {(
             [
               [t.today, groups.today],
@@ -181,6 +201,7 @@ export function NotificationCenter() {
                 items={list}
                 now={now}
                 artisan={artisan}
+                onRead={markRead}
               />
             ) : null,
           )}
@@ -203,52 +224,140 @@ export function NotificationCenter() {
   );
 }
 
-/** Un groupe de notifications : carte blanche, titre (Inter Tight), puis ses lignes. */
+/**
+ * Un groupe de notifications : carte blanche, titre (Inter Tight), puis ses lignes ; même type
+ * vers la même page : une ligne avec leur nombre, qui se déplie (comme le site, F-270).
+ */
 function NotificationGroup({
   title,
   items,
   now,
   artisan,
+  onRead,
 }: {
   title: string;
   items: NotificationItem[];
   now: Date;
   artisan: boolean;
+  onRead: (ids: string[]) => void;
 }) {
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  const rows = collapseSameLink(
+    items.map((item) => ({ ...item, href: item.link, kind: item.type })),
+  );
   return (
     <View style={styles.group}>
       <Text role="heading" style={styles.groupTitle}>
         {title}
       </Text>
-      {items.map((item) => {
-        const { icon, tone } = iconOf(item.type);
-        const when = formatAgo(item.createdAt, now);
+      {rows.map((row) => {
+        if (row.count === 1) {
+          return (
+            <NotificationRow
+              key={row.id}
+              item={row}
+              now={now}
+              onPress={() => {
+                onRead([row.id]);
+                open(row, artisan);
+              }}
+            />
+          );
+        }
+        const isOpen = expanded.has(row.id);
         return (
-          <Tappable
-            key={item.id}
-            role="link"
-            aria-label={[item.title, item.preview, when, item.unread ? t.unread : null]
-              .filter(Boolean)
-              .join(", ")}
-            onPress={() => open(item, artisan)}
-            scaleTo={0.985}
-            style={styles.item}
-          >
-            <IconSquare icon={icon} tone={tone} size={38} />
-            <View style={styles.itemText}>
-              <View style={styles.itemHead}>
-                <Text style={[styles.itemTitle, item.unread && styles.itemTitleUnread]}>
-                  {item.title}
-                </Text>
-                <Text style={styles.time}>{when}</Text>
-              </View>
-              <Text style={styles.preview}>{item.preview}</Text>
-            </View>
-            {item.unread ? <View style={styles.dot} /> : null}
-          </Tappable>
+          <View key={row.id}>
+            <NotificationRow
+              item={row}
+              now={now}
+              count={row.count}
+              open={isOpen}
+              onPress={() => {
+                setExpanded((current) => {
+                  const next = new Set(current);
+                  if (next.has(row.id)) next.delete(row.id);
+                  else next.add(row.id);
+                  return next;
+                });
+                if (!isOpen) onRead(row.items.map((child) => child.id));
+              }}
+            />
+            {isOpen
+              ? row.items.map((child) => (
+                  <NotificationRow
+                    key={child.id}
+                    item={{ ...child, unread: false }}
+                    now={now}
+                    nested
+                    onPress={() => open(child, artisan)}
+                  />
+                ))
+              : null}
+          </View>
         );
       })}
     </View>
+  );
+}
+
+/** Une ligne : carré d'icône, titre (gras si non lue), aperçu, date ; nombre si regroupée. */
+function NotificationRow({
+  item,
+  now,
+  onPress,
+  count,
+  open: isOpen,
+  nested = false,
+}: {
+  item: NotificationItem;
+  now: Date;
+  onPress: () => void;
+  count?: number;
+  open?: boolean;
+  nested?: boolean;
+}) {
+  const { icon, tone } = iconOf(item.type);
+  const when = formatAgo(item.createdAt, now);
+  return (
+    <Tappable
+      role={count ? "button" : "link"}
+      aria-expanded={count ? Boolean(isOpen) : undefined}
+      aria-label={[
+        item.title,
+        item.preview,
+        when,
+        count ? t.count(count) : null,
+        item.unread ? t.unread : null,
+        count ? (isOpen ? t.collapse : t.expand) : null,
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      onPress={onPress}
+      scaleTo={0.985}
+      style={[styles.item, nested && styles.itemNested]}
+    >
+      <IconSquare icon={icon} tone={tone} size={38} />
+      <View style={styles.itemText}>
+        <View style={styles.itemHead}>
+          <Text style={[styles.itemTitle, item.unread && styles.itemTitleUnread]}>
+            {item.title}
+          </Text>
+          <Text style={styles.time}>{when}</Text>
+        </View>
+        <Text style={styles.preview}>{item.preview}</Text>
+        {count ? (
+          <View style={styles.count}>
+            <Text style={styles.countText}>{t.count(count)}</Text>
+            <ChevronDown
+              size={14}
+              color={colors.label}
+              style={isOpen ? styles.chevronOpen : undefined}
+            />
+          </View>
+        ) : null}
+      </View>
+      {item.unread ? <View style={styles.dot} /> : null}
+    </Tappable>
   );
 }
 
@@ -304,7 +413,7 @@ function Preferences() {
   const userId = session?.user.id ?? "";
   const load = useCallback(() => loadEmailPreferences(userId), [userId]);
   const [initial] = useFocusData(load);
-  const [edited, setEdited] = useState<EmailPreferences | null>(null);
+  const [edited, setEdited] = useState<(EmailPreferences & { news: boolean }) | null>(null);
   const [status, setStatus] = useState<"error" | null>(null);
   const [pending, setPending] = useState(false);
   const prefs = edited ?? initial;
@@ -314,7 +423,7 @@ function Preferences() {
     if (!prefs) return;
     setStatus(null);
     setPending(true);
-    const failed = await saveEmailPreferences(prefs);
+    const failed = await saveEmailPreferences(userId, prefs);
     setPending(false);
     setStatus(failed ? "error" : null);
     if (!failed) toast.success(t.saved);
@@ -324,7 +433,7 @@ function Preferences() {
     <FicheCard padding={4} gap={2.5}>
       <CardHeading title={t.prefsTitle} size={17} />
       <Text style={styles.prefsIntro}>{t.prefsIntro}</Text>
-      {(["activite", "rappels"] as const).map((key) => (
+      {(["activite", "rappels", "news"] as const).map((key) => (
         <CheckRow
           key={key}
           label={t[key]}
@@ -384,6 +493,20 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   itemTitleUnread: { fontFamily: font.bold },
+  itemNested: { paddingLeft: 30, backgroundColor: colors.background },
+  count: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: colors.background,
+  },
+  countText: { fontFamily: font.semibold, fontSize: 12, color: colors.label },
+  chevronOpen: { transform: [{ rotate: "180deg" }] },
   time: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },
   preview: {
     fontFamily: font.regular,

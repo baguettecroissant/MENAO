@@ -1,4 +1,4 @@
-import { artisanPageUrl, cardTrades } from "@menao/core";
+import { artisanPageUrl, cardTrades, tradeTitle, withMainTradeFirst } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -43,7 +43,9 @@ export default async function BusinessCardsPage({
   const [{ data: artisan }, { data: profile }, { data: trades }] = await Promise.all([
     space.supabase
       .from("artisans")
-      .select("slug, status, nom_commercial, raison_sociale, sirene_partial, logo_path")
+      .select(
+        "slug, status, nom_commercial, raison_sociale, sirene_partial, logo_path, metier_feminin, metier_principal",
+      )
       .eq("id", space.artisanId)
       .single(),
     space.supabase
@@ -53,7 +55,7 @@ export default async function BusinessCardsPage({
       .maybeSingle(),
     space.supabase
       .from("artisan_trades")
-      .select("trades(label, sort_order)")
+      .select("trades(code, label, sort_order)")
       .eq("artisan_id", space.artisanId),
   ]);
   const person = [space.firstName, space.lastName].filter(Boolean).join(" ").trim();
@@ -62,13 +64,16 @@ export default async function BusinessCardsPage({
     artisan?.nom_commercial?.trim() ||
     (artisan?.sirene_partial ? null : artisan?.raison_sociale?.trim()) ||
     null;
-  // Tous les métiers de l'entreprise, dans l'ordre de la fiche (point 131 du test de A à Z).
+  // Tous les métiers de l'entreprise, dans l'ordre de la fiche (point 131 du test de A à Z) :
+  // le métier principal en tête, au féminin si l'artisan l'a choisi (F-270).
   const trade = cardTrades(
-    (trades ?? [])
-      .map((row) => row.trades)
-      .filter((tr): tr is { label: string; sort_order: number } => Boolean(tr))
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map((tr) => tr.label),
+    withMainTradeFirst(
+      (trades ?? [])
+        .map((row) => row.trades)
+        .filter((tr): tr is { code: string; label: string; sort_order: number } => Boolean(tr))
+        .sort((a, b) => a.sort_order - b.sort_order),
+      artisan?.metier_principal,
+    ).map((tr) => tradeTitle(tr, artisan?.metier_feminin)),
   );
   const url =
     artisan?.status === "valide" && artisan.slug

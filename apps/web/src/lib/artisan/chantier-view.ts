@@ -12,6 +12,7 @@ import type { ChantierAppointmentView } from "@/components/pro/chantier-appointm
 import type { FollowUpData } from "@/components/pro/chantier-follow-up";
 import { appointmentAgenda, type AppointmentAgenda } from "@/lib/artisan/agenda";
 import { getChantierDetail, getChantierTeam, type ChantierDetail } from "@/lib/artisan/chantiers";
+import { signedUrlMap } from "@/lib/chantier/storage";
 import { loadFollowUp } from "./chantier-follow-up-data";
 import { loadQuoteDraftCard, type QuoteDraftCardState } from "./quote-auto-draft";
 import type { createClient } from "@/lib/supabase/server";
@@ -53,6 +54,10 @@ export type ChantierView =
       invoice: AppointmentProps["invoice"];
       minDate: string;
       agenda: AppointmentAgenda | undefined;
+      /** Photos de la visite (F-270, ADR 0466). */
+      visitPhotoUrls: string[];
+      /** Visite encore à venir : annulable après l'envoi du devis (F-270). */
+      visitUpcoming: boolean;
     });
 
 export async function loadChantierView(
@@ -116,6 +121,14 @@ export async function loadChantierView(
         ])
       : [{ data: null }, { data: null }];
   const planned = c.chantier.status === "rdv_planifie" && c.appointment?.status === "planifie";
+  // Photos de la visite (F-270, ADR 0466), dans l'ordre d'ajout.
+  const { data: visitRows } = await supabase
+    .from("visit_photos")
+    .select("storage_path")
+    .eq("chantier_id", c.chantier.id)
+    .order("created_at");
+  const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
+  const visitUrls = await signedUrlMap(supabase, "chantier-photos", visitPaths);
   return {
     kind: "rdv",
     c,
@@ -129,6 +142,12 @@ export async function loadChantierView(
     deposit,
     invoice,
     minDate: parisToday(),
+    visitPhotoUrls: visitPaths.flatMap((path) => {
+      const url = visitUrls.get(path);
+      return url ? [url] : [];
+    }),
+    visitUpcoming:
+      c.appointment?.status === "planifie" && Date.parse(c.appointment.starts_at) > Date.now(),
     // F-44 : créneaux libres et avertissements du tiroir « Modifier le rendez-vous ».
     agenda: planned ? await appointmentAgenda({ excludeChantierId: c.chantier.id }) : undefined,
   };

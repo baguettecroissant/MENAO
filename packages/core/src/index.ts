@@ -65,6 +65,7 @@ export * from "./admin-review";
 export * from "./partners";
 export * from "./referral";
 export * from "./business-card";
+export * from "./trade-title";
 export * from "./menao-score";
 export * from "./stand-out";
 export * from "./test-fill";

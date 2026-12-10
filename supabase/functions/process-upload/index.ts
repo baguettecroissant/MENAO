@@ -33,6 +33,7 @@ const ALLOWED: Record<Purpose, DetectedFileType[]> = {
   project_photo: ["jpeg", "png"],
   chantier_photo: ["jpeg", "png"],
   reception_photo: ["jpeg", "png"],
+  visit_photo: ["jpeg", "png"],
   message_attachment: ["pdf", "jpeg", "png"],
   ticket_photo: ["jpeg", "png"],
   expense_document: ["pdf", "jpeg", "png"],
@@ -59,6 +60,7 @@ type Purpose =
   | "project_photo"
   | "chantier_photo"
   | "reception_photo"
+  | "visit_photo"
   | "message_attachment"
   | "ticket_photo"
   | "expense_document"
@@ -238,6 +240,9 @@ Deno.serve(
       if (purpose === "reception_photo") {
         return await saveReceptionPhoto(admin, user.id, body?.chantierId, body?.phase, file);
       }
+      if (purpose === "visit_photo") {
+        return await saveVisitPhoto(admin, user.id, body?.chantierId, file);
+      }
       if (purpose === "message_attachment") {
         return await saveMessageAttachment(admin, user.id, body?.chantierId, file);
       }
@@ -245,9 +250,9 @@ Deno.serve(
         return await saveTicketPhoto(admin, user.id, body?.ticketId, file);
       }
 
-      // Justificatif d'une dépense : patron ou chef d'équipe (ADR 0241), jamais un ouvrier.
+      // Justificatif d'une dépense : le patron seul (l'argent, ADR 0466).
       if (purpose === "expense_document") {
-        const artisanId = await teamArtisanId(admin, user.id, { managers: true });
+        const artisanId = await teamArtisanId(admin, user.id, { owner: true });
         if (!artisanId) return respond("forbidden", 403);
         return await saveExpenseDocument(admin, artisanId, body?.expenseId, file);
       }
@@ -469,6 +474,33 @@ async function saveReceptionPhoto(
     p_chantier_id: chantierId,
     p_user_id: userId,
     p_phase: phase,
+    p_storage_path: path,
+  });
+  if (error || status !== "ok") {
+    await admin.storage.from("chantier-photos").remove([path]);
+    if (error) throw error;
+    return status === "locked" || status === "limit"
+      ? respond(status, 409)
+      : respond("forbidden", 403);
+  }
+  return respond("ok");
+}
+
+// Photo de la visite (F-270, ADR 0466) : prise par l'entreprise, visible du client dans son suivi,
+// rangée dans « chantier-photos/<chantier>/visite/ ». Droits et étape vérifiés par
+// record_visit_photo ; le fichier est retiré si l'ajout est refusé.
+async function saveVisitPhoto(
+  admin: SupabaseClient,
+  userId: string,
+  chantierId: string | undefined,
+  file: CleanFile,
+) {
+  if (!chantierId || !new RegExp(`^${UUID}$`).test(chantierId)) return respond("invalid", 400);
+  const path = `${chantierId}/visite/${file.name}`;
+  await store(admin, "chantier-photos", path, file);
+  const { data: status, error } = await admin.rpc("record_visit_photo", {
+    p_chantier_id: chantierId,
+    p_user_id: userId,
     p_storage_path: path,
   });
   if (error || status !== "ok") {

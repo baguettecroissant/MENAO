@@ -39,12 +39,13 @@ export async function currentArtisan(req: Request, admin: SupabaseClient) {
  * Fiche de l'entreprise d'un compte (F-89, ADR 0240) : la sienne (patron) ou celle dont il est
  * membre actif. Pour les fonctions ouvertes à l'équipe ; celles du patron (abonnement, Stripe,
  * dossier) gardent la recherche par titulaire. `managers` (ADR 0241) : patron et chef d'équipe
- * seulement (argent, devis, secrétaire), jamais un ouvrier.
+ * seulement (secrétaire), jamais un ouvrier. `owner` (ADR 0466) : le patron seul, pour l'argent
+ * (devis, dépenses).
  */
 export async function teamArtisanId(
   admin: SupabaseClient,
   userId: string,
-  options: { managers?: boolean } = {},
+  options: { managers?: boolean; owner?: boolean } = {},
 ): Promise<string | null> {
   const { data: own } = await admin
     .from("artisans")
@@ -52,6 +53,7 @@ export async function teamArtisanId(
     .eq("user_id", userId)
     .maybeSingle();
   if (own) return own.id as string;
+  if (options.owner) return null;
   const { data: member } = await admin
     .from("artisan_members")
     .select("artisan_id, role")

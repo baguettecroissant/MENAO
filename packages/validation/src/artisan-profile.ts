@@ -27,7 +27,9 @@ const profileSchema = z.object({
     city: z.string().nullable(),
     communes: z.array(z.string()),
   }),
+  // Métier principal en tête (F-270) ; intitulés au féminin au choix de l'artisan (ADR 0466).
   trades: z.array(labeled),
+  feminine: z.boolean().catch(false),
   work_types: z.array(labeled.extend({ trade: z.string() })),
   // Badge « Assuré et vérifié » (ADR 0119) et métiers non soumis à la décennale (ADR 0116).
   verified: z.boolean().catch(false),

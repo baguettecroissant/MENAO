@@ -128,6 +128,8 @@ export const NOTIFICATION_TYPES = [
   "recap_semaine",
   // Brouillon de devis prêt dès l'acceptation, au patron (ADR 0433).
   "brouillon_devis_pret",
+  // Visite encore à venir annulée par l'artisan après l'envoi du devis (ADR 0466).
+  "rdv_annule",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -704,6 +706,20 @@ export function notificationContent(
           rdv
             ? `${artisan} a déplacé le rendez-vous pour votre projet ${quoted(titre)} au ${rdv.day} à ${rdv.time}.`
             : `${artisan} a déplacé le rendez-vous pour votre projet ${quoted(titre)}.`,
+        ],
+        quote: null,
+        cta: myChantier("Voir mon chantier"),
+      };
+    case "rdv_annule":
+      return {
+        subject: rdv ? `Rendez-vous du ${rdv.day} annulé` : "Votre rendez-vous a été annulé",
+        preview: `${artisan} a annulé le rendez-vous.`,
+        title: "Votre rendez-vous est annulé",
+        paragraphs: [
+          hello(ctx.firstName),
+          rdv
+            ? `${artisan} a annulé le rendez-vous du ${rdv.day} à ${rdv.time} pour votre projet ${quoted(titre)}.`
+            : `${artisan} a annulé le rendez-vous prévu pour votre projet ${quoted(titre)}.`,
         ],
         quote: null,
         cta: myChantier("Voir mon chantier"),

@@ -2,6 +2,7 @@ import {
   BUDGET_MINIMUM_OPTIONS,
   DIPLOMES_METIER,
   parisToday,
+  tradeTitle,
   validRgeDomains,
   type BudgetMinimum,
   type DiplomeMetier,
@@ -71,9 +72,14 @@ function TradesContent({ data, onChange }: { data: TradesData; onChange: () => P
   );
   const [diploma, setDiploma] = useState<DiplomeMetier | "">(data.diploma ?? "");
   const [budgetMinimum, setBudgetMinimum] = useState<BudgetMinimum | "">(data.budgetMinimum ?? "");
+  // Métier principal et intitulés au féminin (F-270, ADR 0466).
+  const [mainTrade, setMainTrade] = useState(data.mainTrade ?? "");
+  const [feminine, setFeminine] = useState(data.feminine);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
+
+  const chosen = data.trades.filter((tr) => trades.has(tr.code));
 
   const toggle = (set: Set<string>, code: string) => {
     const next = new Set(set);
@@ -91,6 +97,8 @@ function TradesContent({ data, onChange }: { data: TradesData; onChange: () => P
       experienceYears: experience,
       diploma,
       budgetMinimum,
+      mainTrade,
+      feminine,
       allowedWorkTypes: data.trades
         .filter((tr) => trades.has(tr.code))
         .flatMap((tr) => tr.workTypes.map((w) => w.code)),
@@ -138,6 +146,27 @@ function TradesContent({ data, onChange }: { data: TradesData; onChange: () => P
             </View>
           ))}
         </View>
+        {chosen.length > 1 ? (
+          <ChoiceGroup<string>
+            legend={t.mainTrade}
+            hint={t.mainTradeHint}
+            value={chosen.some((tr) => tr.code === mainTrade) ? mainTrade : (chosen[0]?.code ?? "")}
+            options={chosen.map((tr) => ({ value: tr.code, label: tradeTitle(tr, feminine) }))}
+            onChange={setMainTrade}
+          />
+        ) : null}
+        {chosen.length > 0 ? (
+          <View style={styles.list}>
+            <CheckRow
+              label={t.feminine}
+              checked={feminine}
+              onToggle={() => setFeminine((current) => !current)}
+            />
+            <Text style={styles.text}>
+              {t.feminineHint(chosen.map((tr) => tradeTitle(tr, true)).join(", "))}
+            </Text>
+          </View>
+        ) : null}
         <ToolField
           label={t.experience}
           value={experience}

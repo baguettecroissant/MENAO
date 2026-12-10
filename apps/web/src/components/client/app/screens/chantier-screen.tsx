@@ -36,6 +36,7 @@ import { ChantierGauge } from "@/components/client/space/parts";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";
 import { PageLoading } from "@/components/page-loading";
+import { PhotoStrip } from "@/components/pro/detail";
 import { SheetChip, SheetColumns, SheetHeader, SheetPage, sheetCard } from "@/components/pro/sheet";
 import { CancelChantierButton } from "@/components/project/cancel-buttons";
 import { ReviewInvite } from "@/components/review/review-invite";
@@ -277,6 +278,17 @@ export function ChantierScreen({ params }: ScreenProps) {
             <ChantierTabs base={`/mon-espace/chantiers/${id}`} active={tab} />
             {tab === "suivi" ? (
               <>
+                {view.visitPhotoUrls.length > 0 && (
+                  <section aria-labelledby="photos-visite" className={sheetCard}>
+                    <h2 id="photos-visite" className="text-lg">
+                      {t.visitPhotos}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {t.visitPhotosBy(c.artisan_name)}
+                    </p>
+                    <PhotoStrip urls={view.visitPhotoUrls} altFor={t.visitPhotoAlt} />
+                  </section>
+                )}
                 <JournalCard
                   summary={journal}
                   photoUrls={photos}

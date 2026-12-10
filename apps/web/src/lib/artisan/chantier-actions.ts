@@ -145,6 +145,19 @@ export async function cancelChantier(
   return { success: t.cancelTitle };
 }
 
+/**
+ * « Annuler la visite » (F-270, ADR 0466) : visite encore à venir alors que le devis est déjà
+ * envoyé ; elle reste dans l'agenda tant que l'artisan ne l'annule pas. Le client est prévenu.
+ */
+export async function cancelVisit(chantierId: string): Promise<FormState> {
+  if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_cancel_visit", { p_chantier_id: chantierId });
+  if (error) return rpcError(error);
+  revalidatePath("/pro", "layout");
+  return { success: t.visitCancelled };
+}
+
 /** F-18 « Ajouter des notes » : notes privées de l'artisan. */
 export async function saveAppointmentNotes(
   chantierId: string,

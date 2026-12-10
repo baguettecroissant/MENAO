@@ -64,6 +64,8 @@ export default async function TradesStepPage({
           diploma={artisan.diplome_metier}
           budgetMinimum={artisan.budget_minimum}
           maxTrades={usage.trades.limit}
+          mainTrade={artisan.metier_principal}
+          feminine={artisan.metier_feminin}
         />
       </Card>
 

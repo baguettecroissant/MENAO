@@ -93,10 +93,9 @@ describe("comptes d'équipe (ADR 0240)", () => {
   it("droits de chaque place (ADR 0241)", () => {
     // Le patron peut tout.
     expect(TEAM_PERMISSIONS.every((p) => teamCan("patron", p))).toBe(true);
-    // Le chef encadre, sans les réglages du patron.
+    // Le chef encadre, sans l'argent ni les réglages du patron (ADR 0466).
     expect(TEAM_PERMISSIONS.filter((p) => teamCan("chef", p))).toEqual([
       "allChantiers",
-      "money",
       "requests",
       "chantierDecisions",
       "assignChantiers",
@@ -132,7 +131,7 @@ describe("comptes d'équipe (ADR 0240)", () => {
       assign: true,
     });
     expect(chantierRights("chef")).toEqual({
-      money: true,
+      money: false,
       decisions: true,
       replyReviews: false,
       assign: true,

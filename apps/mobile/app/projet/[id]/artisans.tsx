@@ -4,6 +4,7 @@ import {
   directRequest,
   joinNames,
   showWiderZone,
+  tradeTitle,
 } from "@menao/core";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, ChevronRight } from "lucide-react-native";
@@ -149,7 +150,10 @@ export default function ProjetArtisans() {
     <ArtisanPickCard
       key={artisan.id}
       artisan={artisan}
-      tradeLabel={results.tradeLabel}
+      tradeLabel={tradeTitle(
+        { code: results.tradeCode ?? "", label: results.tradeLabel },
+        artisan.feminine,
+      )}
       projectWorkTypes={results.workTypeCodes}
       selection={selectionOf(artisan.id)}
       onToggle={() => toggle(artisan.id)}
@@ -171,7 +175,7 @@ export default function ProjetArtisans() {
     <ArtisanPickCard
       key={artisan.id}
       artisan={artisan}
-      tradeLabel={lot.trade}
+      tradeLabel={tradeTitle({ code: lot.tradeCode ?? "", label: lot.trade }, artisan.feminine)}
       projectWorkTypes={lot.workTypeCodes}
       selection={lotSelectionOf(lot, artisan.id)}
       onToggle={() => toggleLot(lot, artisan.id)}

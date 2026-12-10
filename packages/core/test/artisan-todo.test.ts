@@ -146,7 +146,8 @@ describe("accueil « À faire maintenant » (ADR 0130)", () => {
       { kind: "cadeau" },
     ] as unknown as Parameters<typeof todoForPosition>[0];
     expect(todoForPosition(items, "patron")).toHaveLength(8);
-    expect(todoForPosition(items, "chef").map((i) => i.kind)).toEqual(["demande", "rdv", "devis"]);
+    // Le devis à préparer revient au patron seul (ADR 0466).
+    expect(todoForPosition(items, "chef").map((i) => i.kind)).toEqual(["demande", "rdv"]);
     expect(todoForPosition(items, "ouvrier").map((i) => i.kind)).toEqual(["rdv"]);
   });
 });

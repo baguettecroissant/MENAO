@@ -186,6 +186,10 @@ export type TradesData = {
   diploma: DiplomeMetier | null;
   /** Budget minimum des demandes (ADR 0164). */
   budgetMinimum: BudgetMinimum | null;
+  /** Métier principal choisi (F-270) ; null : le premier. */
+  mainTrade: string | null;
+  /** Intitulés des métiers au féminin (F-270). */
+  feminine: boolean;
   certifications: { id: string; type: CertificationType; numero: string; dateFin: string }[];
   rgeDomains: { domain: string; endsOn: string }[];
   rgeCheckedAt: string | null;
@@ -196,7 +200,9 @@ export async function loadTrades(): Promise<TradesData | null> {
   if (!auth.user) return null;
   const { data: artisan } = await supabase
     .from("artisans")
-    .select("id, experience_years, diplome_metier, budget_minimum, rge_checked_at")
+    .select(
+      "id, experience_years, diplome_metier, budget_minimum, rge_checked_at, metier_principal, metier_feminin",
+    )
     .eq("id", await myArtisanKey())
     .maybeSingle();
   if (!artisan) return null;
@@ -234,6 +240,8 @@ export async function loadTrades(): Promise<TradesData | null> {
     diploma: artisan.diplome_metier,
     // « moins_1000 » est refusé en base : jamais un minimum.
     budgetMinimum: artisan.budget_minimum === "moins_1000" ? null : artisan.budget_minimum,
+    mainTrade: artisan.metier_principal,
+    feminine: artisan.metier_feminin,
     certifications: (certifications.data ?? []).map((c) => ({
       id: c.id,
       type: c.type,
@@ -256,6 +264,9 @@ export async function saveTrades(input: {
   diploma: DiplomeMetier | "";
   budgetMinimum: BudgetMinimum | "";
   allowedWorkTypes: string[];
+  /** Métier principal (F-270) ; vide : le premier. */
+  mainTrade: string;
+  feminine: boolean;
 }): Promise<SaveResult> {
   const parsed = tradesStepSchema.safeParse(input);
   if (!parsed.success) return { ok: false, fields: flatten(parsed.error) };
@@ -279,7 +290,13 @@ export async function saveTrades(input: {
   const { error: budgetError } = await supabase.rpc("set_artisan_budget_minimum", {
     p_budget: input.budgetMinimum,
   });
-  return budgetError ? { ok: false, error: fr.errors.generic } : { ok: true };
+  if (budgetError) return { ok: false, error: fr.errors.generic };
+  // Intitulés au féminin et métier principal (F-270) : un métier décoché n'est plus principal.
+  const { error: displayError } = await supabase.rpc("set_artisan_trade_display", {
+    p_feminine: input.feminine,
+    p_main_trade: parsed.data.tradeCodes.includes(input.mainTrade) ? input.mainTrade : "",
+  });
+  return displayError ? { ok: false, error: fr.errors.generic } : { ok: true };
 }
 
 export async function addCertification(input: {

@@ -76,27 +76,46 @@ export async function loadNotifications(
   };
 }
 
-/** Centre affiché : toutes les notifications sont marquées lues (elles restent signalées à l'écran). */
-export async function markNotificationsRead(): Promise<void> {
-  await supabase.rpc("mark_notifications_read", {});
+/**
+ * Lecture choisie, comme sur le site (F-267, F-270) : les notifications ouvertes (ou un groupe
+ * déplié) ; sans liste, toutes (« Tout marquer comme lu »). Ouvrir le centre ne marque rien.
+ */
+export async function markNotificationsRead(ids?: string[]): Promise<void> {
+  await supabase.rpc("mark_notifications_read", ids ? { p_ids: ids } : {});
 }
 
-/** Préférences d'e-mail (F-41) : activité du chantier et rappels, désactivables. */
-export async function loadEmailPreferences(userId: string): Promise<EmailPreferences> {
+/**
+ * Préférences d'e-mail (F-41) : activité du chantier et rappels, désactivables ; actualités de
+ * MENAO dans le même formulaire, comme sur le site (lot 107, F-270).
+ */
+export async function loadEmailPreferences(
+  userId: string,
+): Promise<EmailPreferences & { news: boolean }> {
   const { data } = await supabase
     .from("profiles")
-    .select("notification_preferences")
+    .select("notification_preferences, marketing_opt_in")
     .eq("user_id", userId)
     .maybeSingle();
-  return emailPreferences(data?.notification_preferences);
+  return {
+    ...emailPreferences(data?.notification_preferences),
+    news: data?.marketing_opt_in ?? false,
+  };
 }
 
-export async function saveEmailPreferences(prefs: EmailPreferences): Promise<string | null> {
+export async function saveEmailPreferences(
+  userId: string,
+  prefs: EmailPreferences & { news: boolean },
+): Promise<string | null> {
   const { error } = await supabase.rpc("set_notification_preferences", {
     p_activite: prefs.activite,
     p_rappels: prefs.rappels,
   });
-  return error ? fr.errors.generic : null;
+  if (error) return fr.errors.generic;
+  const { error: optInError } = await supabase
+    .from("profiles")
+    .update({ marketing_opt_in: prefs.news })
+    .eq("user_id", userId);
+  return optInError ? fr.errors.generic : null;
 }
 
 /** Récapitulatifs du soir et du dimanche (F-234) : rien pour un compte qui n'en reçoit pas. */

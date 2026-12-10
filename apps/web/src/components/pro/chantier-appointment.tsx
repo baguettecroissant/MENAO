@@ -11,6 +11,7 @@ import type { Route } from "next";
 import type { ReactNode } from "react";
 import {
   CancelChantierButton,
+  CancelVisitButton,
   NotesBlock,
   RescheduleButton,
 } from "@/app/pro/(espace)/chantiers/[id]/chantier-actions";
@@ -21,7 +22,9 @@ import type { AppointmentAgenda } from "@/lib/artisan/agenda";
 import type { ChantierDetail } from "@/lib/artisan/chantiers";
 import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay, formatDayLong, formatTime, parisInputValues } from "@/lib/format";
+import { PhotoUpload } from "./chantier-journal-forms";
 import { ChantierHeaderActions, StepperCard } from "./chantier-sheet";
+import { PhotoStrip } from "./detail";
 import { ExampleLock } from "./examples";
 import { StageTag } from "./live/live-kit";
 import { ExpertiseButton } from "./expertise-button";
@@ -42,6 +45,14 @@ import {
 } from "./sheet";
 import { SentQuoteBlock, type DepositPayment, type SentQuote } from "./sent-quote";
 
+/** Étapes où l'artisan ajoute des photos de la visite (F-270, record_visit_photo). */
+const VISIT_PHOTO_STATUSES: readonly ChantierStatus[] = [
+  "rdv_planifie",
+  "devis_envoye",
+  "devis_en_revision",
+  "devis_signe",
+  "acompte_paye",
+];
 const t = fr.pro.appointment;
 const cancellable: readonly ChantierStatus[] = ARTISAN_CANCELLABLE_STATUSES;
 const FULL_RIGHTS: ChantierRights = {
@@ -70,9 +81,15 @@ export function ChantierAppointmentView({
   example = false,
   rights = FULL_RIGHTS,
   teamCard = null,
+  visitPhotoUrls = [],
+  visitUpcoming = false,
 }: {
   c: ChantierDetail;
   photoUrls: string[];
+  /** Photos de la visite, visibles du client (F-270, ADR 0466). */
+  visitPhotoUrls?: string[];
+  /** Visite encore à venir (F-270) : l'artisan peut l'annuler après l'envoi du devis. */
+  visitUpcoming?: boolean;
   trades: readonly { code: string; label: string }[];
   hasDraft: boolean;
   /** Brouillon préparé dès l'acceptation (F-235, maquette du lot 94). */
@@ -97,6 +114,11 @@ export function ChantierAppointmentView({
   const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
   const planned = status === "rdv_planifie" && appointment !== null;
   const active = status !== "annule" && status !== "cloture" && status !== "devis_refuse";
+  // Photos de la visite (F-270) : du rendez-vous jusqu'à l'acompte, comme record_visit_photo.
+  const visitPhotosOpen =
+    c.appointment !== null &&
+    c.appointment.status !== "annule" &&
+    VISIT_PHOTO_STATUSES.includes(status);
 
   const st = fr.pro.sheet;
   const clientFirstName = c.client.first_name ?? fr.pro.followUp.yourClientFallback;
@@ -253,10 +275,29 @@ export function ChantierAppointmentView({
                       </a>
                     </ExampleLock>
                   )}
+                  {rights.decisions && visitUpcoming && status !== "rdv_planifie" && (
+                    <ExampleLock locked={example}>
+                      <CancelVisitButton chantierId={c.chantier.id} />
+                    </ExampleLock>
+                  )}
                 </SheetSection>
               )}
               <RequestClientCard detail={c} callInHeader />
               {teamCard}
+              {visitPhotosOpen && (
+                <SheetSection id="photos-visite" title={t.visitPhotos}>
+                  <p className="text-sm text-muted-foreground">{t.visitPhotosHint}</p>
+                  <PhotoStrip urls={visitPhotoUrls} altFor={t.visitPhotoAlt} />
+                  <ExampleLock locked={example}>
+                    <PhotoUpload
+                      chantierId={c.chantier.id}
+                      label={t.addVisitPhotos}
+                      purpose="visit_photo"
+                      texts={{ added: t.visitPhotosAdded, limit: t.visitPhotosLimit }}
+                    />
+                  </ExampleLock>
+                </SheetSection>
+              )}
               {c.appointment && (
                 <ExampleLock locked={example}>
                   <NotesBlock chantierId={c.chantier.id} notes={c.appointment.notes} />
