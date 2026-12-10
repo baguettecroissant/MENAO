@@ -62,7 +62,7 @@ update public.artisans set status = 'valide' where id = 'c7410000-0000-4000-8000
 select results_eq(
   $$ select slug from public.artisans where id::text like 'c7410000-%' order by id $$,
   $$ values ('electricite-cote-d-azur-antibes'), ('electricite-cote-d-azur-antibes-2'),
-            ('plomberie-nice-fiche'), (null::text), ('sans-abonnement'), ('plombier-nice') $$,
+            ('plomberie-nice-fiche'), (null::text), ('sans-abonnement'), ('plombier-chauffagiste-nice') $$,
   'adresse : nom et première commune, suffixe en cas de doublon, rien avant la validation, métier si diffusion partielle');
 
 update public.artisans set nom_commercial = 'Nouveau nom', status = 'suspendu', suspension_reason = 'decision_admin'

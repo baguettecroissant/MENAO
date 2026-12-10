@@ -52,7 +52,7 @@ test("suggestions pendant la saisie : suite, compréhension, question et idées 
   await description.press("Escape");
   // Ce qui a été compris : le métier (nom du référentiel) et la pièce.
   await expect(page.getByText("Compris :")).toBeVisible();
-  await expect(page.getByText("Plombier", { exact: true })).toBeVisible();
+  await expect(page.getByText("Plombier / chauffagiste", { exact: true })).toBeVisible();
   await expect(page.getByText("Salle de bain", { exact: true })).toBeVisible();
   // Suite proposée en gris, acceptée par le bouton (ou Tab).
   await page.getByRole("button", { name: /^Compléter avec/ }).click();
