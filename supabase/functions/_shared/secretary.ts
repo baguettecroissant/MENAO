@@ -112,7 +112,14 @@ export async function secretaryCallSetup(
   secret: string,
   artisanId: string,
   context: SecretaryCallContext,
-  options: { minutes: number; appelant?: string; phone?: boolean; caller?: string | null },
+  options: {
+    minutes: number;
+    appelant?: string;
+    phone?: boolean;
+    caller?: string | null;
+    /** Moment de l'appel (ouvert ou fermé) : maintenant, sauf pour le banc d'essai (F-278). */
+    now?: Date;
+  },
 ) {
   const rights = parseAiAgents(context.droits);
   const session = await signVoiceSession(secret, artisanId, Date.now() + options.minutes * 60_000);
@@ -130,6 +137,7 @@ export async function secretaryCallSetup(
     ...secretaryRuleVariables(context, {
       phone: options.phone === true,
       caller: options.caller ?? null,
+      now: options.now,
     }),
   });
   return { rights, overrides };
