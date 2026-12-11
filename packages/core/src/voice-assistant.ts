@@ -33,6 +33,12 @@ export type VoiceTool = (typeof VOICE_TOOLS)[number];
  */
 export function voiceToolDefinitions() {
   const text = (description: string) => ({ type: "string", description });
+  // Vrai appel (F-274, ADR 0470) : le numéro qui appelle est connu du serveur.
+  const numeroAppelant = {
+    type: "boolean",
+    description:
+      "Vrai si le client a confirmé être rappelé au numéro qui appelle (variable appelant). Dans ce cas, ne demande pas de numéro.",
+  };
   return [
     {
       name: "envoyer_lien_inscription",
@@ -160,28 +166,34 @@ export function voiceToolDefinitions() {
     {
       name: "secretaire_reserver",
       description:
-        "Secrétaire d'un artisan : réserve le créneau choisi par le client dans l'agenda de l'artisan, après secretaire_creneaux. Demande d'abord son nom, son numéro et le motif, et relis-les.",
+        "Secrétaire d'un artisan : réserve le créneau choisi par le client dans l'agenda de l'artisan, après secretaire_creneaux. Demande d'abord son nom, son numéro (ou fais confirmer le numéro qui appelle) et le motif, et relis-les.",
       parameters: {
         type: "object",
         properties: {
           creneau: text("Code exact du créneau choisi, tel que donné par secretaire_creneaux."),
           nom: text("Nom du client (prénom et nom)."),
-          telephone: text("Numéro du client, en chiffres, par exemple 0612345678."),
+          telephone: text(
+            "Numéro du client, en chiffres, par exemple 0612345678. Inutile si numero_appelant est vrai.",
+          ),
+          numero_appelant: numeroAppelant,
           motif: text("Objet du rendez-vous, en une phrase, avec les mots du client."),
           commune: text("Commune des travaux, si elle a été donnée."),
         },
-        required: ["creneau", "nom", "telephone", "motif"],
+        required: ["creneau", "nom", "motif"],
       },
     },
     {
       name: "secretaire_message",
       description:
-        "Secrétaire d'un artisan : transmet un message à l'artisan (demande de devis, question, rappel souhaité, urgence). Demande le nom, le numéro et le motif, et relis-les avant d'appeler cet outil.",
+        "Secrétaire d'un artisan : transmet un message à l'artisan (demande de devis, question, rappel souhaité, urgence). Demande le nom, le numéro (ou fais confirmer le numéro qui appelle) et le motif, et relis-les avant d'appeler cet outil.",
       parameters: {
         type: "object",
         properties: {
           nom: text("Nom du client (prénom et nom)."),
-          telephone: text("Numéro du client, en chiffres, par exemple 0612345678."),
+          telephone: text(
+            "Numéro du client, en chiffres, par exemple 0612345678. Inutile si numero_appelant est vrai.",
+          ),
+          numero_appelant: numeroAppelant,
           motif: text("Le message, en une ou deux phrases, avec les mots du client."),
           commune: text("Commune, si elle a été donnée."),
           moment: text("Meilleur moment pour rappeler, tel que dit."),
@@ -190,7 +202,7 @@ export function voiceToolDefinitions() {
             description: "Vrai seulement pour une urgence (fuite, panne, danger).",
           },
         },
-        required: ["nom", "telephone", "motif"],
+        required: ["nom", "motif"],
       },
     },
     {
