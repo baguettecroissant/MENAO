@@ -7020,6 +7020,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      secretary_calls: {
+        Row: {
+          artisan_id: string;
+          call_id: string;
+          caller_name: string | null;
+          caller_phone: string | null;
+          caller_phone_captured: boolean;
+          channel: string;
+          city: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          done_at: string | null;
+          duration_s: number | null;
+          id: string;
+          outcome: string;
+          started_at: string;
+          summary: string | null;
+          transcript: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          call_id: string;
+          caller_name?: string | null;
+          caller_phone?: string | null;
+          caller_phone_captured?: boolean;
+          channel?: string;
+          city?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          done_at?: string | null;
+          duration_s?: number | null;
+          id?: string;
+          outcome?: string;
+          started_at?: string;
+          summary?: string | null;
+          transcript?: NonNullable<Json>;
+        };
+        Update: {
+          artisan_id?: string;
+          call_id?: string;
+          caller_name?: string | null;
+          caller_phone?: string | null;
+          caller_phone_captured?: boolean;
+          channel?: string;
+          city?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          done_at?: string | null;
+          duration_s?: number | null;
+          id?: string;
+          outcome?: string;
+          started_at?: string;
+          summary?: string | null;
+          transcript?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "secretary_calls_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       secretary_line_checks: {
         Row: {
           artisan_id: string;
@@ -7114,6 +7180,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "artisan_blocked_slots";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "secretary_messages_call_id_fkey";
+            columns: ["call_id"];
+            isOneToOne: false;
+            referencedRelation: "secretary_calls";
+            referencedColumns: ["call_id"];
           },
         ];
       };
@@ -10276,6 +10349,14 @@ export type Database = {
         }[];
       };
       my_secretary_line: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_secretary_week: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          appels: number;
+          demarchages: number;
+          rendez_vous: number;
+        }[];
+      };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
       my_trial_summary: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -10677,6 +10758,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      secretary_call_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
       secretary_line_disconnect: { Args: Record<PropertyKey, never>; Returns: undefined };
       secretary_line_setup: { Args: { p_line: string; p_mode: string }; Returns: string };
       secretary_message_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
@@ -10933,6 +11015,24 @@ export type Database = {
       voice_secretary_agenda: {
         Args: { p_artisan_id: string; p_from: string; p_to: string };
         Returns: Json;
+      };
+      voice_secretary_call_report: {
+        Args: {
+          p_artisan_id: string;
+          p_call_id: string;
+          p_caller_name?: string;
+          p_caller_phone?: string;
+          p_caller_phone_captured?: boolean;
+          p_channel: string;
+          p_city?: string;
+          p_details?: Json;
+          p_duration_s?: number;
+          p_outcome?: string;
+          p_started_at?: string;
+          p_summary?: string;
+          p_transcript?: Json;
+        };
+        Returns: string;
       };
       voice_secretary_context: { Args: { p_artisan_id: string }; Returns: Json };
       voice_secretary_line_check: { Args: { p_artisan_id: string }; Returns: Json };

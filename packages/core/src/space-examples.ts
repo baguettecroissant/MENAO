@@ -18,6 +18,7 @@ import type { ProfileHubFacts } from "./profile-hub";
 import { parisToday } from "./project";
 import { quoteTotals, type QuoteLineType, type QuoteUnit } from "./quote";
 import type { ValueForMoney } from "./review";
+import type { SecretaryCallSheetRow } from "./secretary-calls";
 import { DEFAULT_SECRETARY_VOICE, type SecretaryVoiceKey } from "./secretary-voice";
 
 const PREFIX = "00000000-0000-4000-8000-00000000e";
@@ -1442,6 +1443,79 @@ export function exampleSecretary(now: Date = new Date()): {
       level: "ok",
     },
   };
+}
+
+/**
+ * Appels d'exemple de la secrétaire (F-276, ADR 0472) : les appels de `exampleSecretary` en fiches
+ * (résumé, détails, conversation), plus un démarchage écarté ; chiffres de la semaine.
+ */
+export function exampleSecretaryCalls(now: Date = new Date()): {
+  calls: SecretaryCallSheetRow[];
+  week: { appels: number; rendez_vous: number; demarchages: number };
+} {
+  const { todo, done } = exampleSecretary(now);
+  const extra: Record<string, Partial<SecretaryCallSheetRow>> = {
+    "Sophie Lambert": {
+      summary:
+        "Fuite sous l'évier de la cuisine, l'eau coule dans le meuble même robinet fermé. Elle a coupé l'arrivée d'eau. Demande un passage aujourd'hui si possible.",
+      details: { metier: "Plomberie · fuite", souhait: "Un passage aujourd'hui" },
+      transcript: [
+        { role: "secretaire", text: "Bonjour ! Ici l'assistante de l'entreprise. Que puis-je faire pour vous ?" },
+        { role: "appelant", text: "Bonjour, j'ai une fuite sous mon évier, ça coule dans le meuble." },
+        {
+          role: "secretaire",
+          text: "Je comprends. Si c'est sans danger, pouvez-vous couper l'arrivée d'eau ?",
+        },
+        { role: "appelant", text: "C'est fait. C'est urgent, quelqu'un peut passer aujourd'hui ?" },
+      ],
+    },
+    "Marc Durand": {
+      summary:
+        "Devis pour remplacer un chauffe-eau de 200 litres. Rendez-vous posé dans votre agenda.",
+      details: { metier: "Plomberie · chauffe-eau", souhait: "Un devis sur place" },
+    },
+    "Nadia Benali": {
+      summary: "Question sur l'entretien annuel de sa chaudière. Préfère être rappelée après 18 h.",
+      details: { metier: "Chauffage · entretien", souhait: "Rappel après 18 h" },
+    },
+  };
+  const calls: SecretaryCallSheetRow[] = [...todo, ...done].map((m, i) => ({
+    id: `${PREFIX}c${String(i + 1).padStart(2, "0")}`,
+    channel: "telephone",
+    caller_phone: m.caller_phone,
+    caller_phone_captured: true,
+    caller_name: m.caller_name,
+    city: m.city,
+    started_at: m.created_at,
+    duration_s: 95 + i * 25,
+    outcome: m.urgent ? "urgent" : m.kind === "rendez_vous" ? "rendez_vous" : "message",
+    summary: null,
+    done_at: m.done_at,
+    secretary_messages: [
+      { kind: m.kind, reason: m.reason, appointment_at: m.appointment_at, urgent: m.urgent },
+    ],
+    details: {},
+    transcript: [],
+    ...extra[m.caller_name],
+  }));
+  calls.push({
+    id: `${PREFIX}c${String(calls.length + 1).padStart(2, "0")}`,
+    channel: "telephone",
+    caller_phone: "+33970000009",
+    caller_phone_captured: true,
+    caller_name: null,
+    city: null,
+    started_at: iso(now.getTime() - 5 * HOUR),
+    duration_s: 38,
+    outcome: "demarchage",
+    summary: "Offre commerciale pour des panneaux solaires. Poliment écartée.",
+    done_at: null,
+    secretary_messages: [],
+    details: {},
+    transcript: [],
+  });
+  calls.sort((a, b) => b.started_at.localeCompare(a.started_at));
+  return { calls, week: { appels: 6, rendez_vous: 2, demarchages: 1 } };
 }
 
 /**

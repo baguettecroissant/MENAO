@@ -21,7 +21,9 @@
 //   l'appel d'essai, plus le numéro de l'appelant à relire. Sinon une phrase courte, puis Vapi
 //   raccroche. Les outils de la secrétaire gardent le numéro qui appelle quand le client le
 //   confirme (lu dans le message authentifié de Vapi, jamais dans les arguments).
-// - « end-of-call-report » : durée de l'appel dans ai_runs (jamais la transcription).
+// - « end-of-call-report » : durée de l'appel dans ai_runs. Pour la secrétaire (F-276, ADR 0472),
+//   la fiche de l'appel : conversation écrite (jamais l'audio), résumé, issue et détails, lus dans
+//   l'analyse de Vapi ou résumés par Claude, même sans message (`call-report.ts`).
 // Aucune donnée personnelle dans les journaux.
 import {
   VAT_EXEMPT_BP,
@@ -82,6 +84,7 @@ import { adminClient, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import { notificationProvider } from "../_shared/notifications.ts";
 import { secretaryCallSetup, type SecretaryCallContext } from "../_shared/secretary.ts";
+import { recordSecretaryCall } from "./call-report.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 type ToolResult = { toolCallId: string; result?: string; error?: string };
@@ -1112,6 +1115,18 @@ Deno.serve(async (req) => {
         p_agent: quote ? "devis" : "secretaire",
       });
       if (error) console.error("voice-assistant : minutes non comptées", error.code);
+    }
+    if (!quote && artisanId && id) {
+      // Fiche de l'appel (F-276, ADR 0472) : résumé, issue et conversation écrite, même sans message.
+      const phoneCall = isInboundPhoneCall(message);
+      await recordSecretaryCall(admin, {
+        artisanId,
+        callId: id,
+        message,
+        channel: phoneCall ? "telephone" : "essai",
+        callerPhone: phoneCall ? callerPhoneFromVapi(message) : null,
+        durationSeconds: voiceCallSeconds(message),
+      });
     }
     const m = message as { call?: { assistant?: { model?: { model?: unknown } } } };
     const model = m.call?.assistant?.model?.model;
