@@ -95,11 +95,9 @@ export function SecretaryView({
         {/* Lot 103 (F-247, ADR 0445) : la secrétaire a un visage, les réglages passent en bouton. */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            <span
-              aria-hidden="true"
-              className="relative flex size-16 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f9a8d4,#db2777)] font-display text-[1.625rem] font-extrabold text-white"
-            >
-              {name.slice(0, 1).toUpperCase()}
+            <span aria-hidden="true" className="relative flex size-16 shrink-0">
+              {/* F-273 : l'avatar de la voix choisie remplace l'initiale. */}
+              <VoiceAvatar voice={voice} className="size-16" />
               <span
                 className={`absolute right-0 bottom-0.5 size-4 rounded-full border-[3px] border-background ${paused ? "bg-danger" : "bg-[#22c55e]"}`}
               />
