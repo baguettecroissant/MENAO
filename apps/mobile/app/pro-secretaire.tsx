@@ -290,9 +290,8 @@ function Settings({
       <Tabs secretary={secretary} view={view} onView={onView} />
       <FicheCard padding={4} gap={3}>
         <View style={styles.identity}>
-          <View style={styles.initial}>
-            <Text style={styles.initialText}>{secretary.name.charAt(0).toUpperCase()}</Text>
-          </View>
+          {/* F-273 : l'avatar de la voix choisie remplace l'initiale. */}
+          <VoiceAvatar voice={secretaryVoice(values.voice)} size={46} />
           <View style={styles.callText}>
             <Text style={styles.callName}>{secretary.name}</Text>
             <Text style={[styles.state, exhausted ? styles.danger : styles.success]}>
@@ -594,15 +593,6 @@ const styles = StyleSheet.create({
   actionTextPrimary: { color: colors["primary-foreground"] },
   pressed: { opacity: 0.75 },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  initial: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors["primary-soft"],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initialText: { fontFamily: font.display, fontSize: 18, color: colors["primary-strong"] },
   state: { fontFamily: font.semibold, fontSize: 13 },
   gauge: { gap: spacing(1.5) },
   gaugeHead: { flexDirection: "row", justifyContent: "space-between", gap: spacing(3) },
