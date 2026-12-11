@@ -169,14 +169,14 @@ export function voiceToolDefinitions() {
     {
       name: "secretaire_reserver",
       description:
-        "Secrétaire d'un artisan : réserve le créneau choisi par le client dans l'agenda de l'artisan, après secretaire_creneaux. Demande d'abord son nom, son numéro (ou fais confirmer le numéro qui appelle) et le motif, et relis-les.",
+        "Secrétaire d'un artisan : réserve le créneau choisi par le client dans l'agenda de l'artisan, après secretaire_creneaux. Demande son nom, le motif et son numéro (fais confirmer le numéro qui appelle, ou passe tel quel celui qu'il dicte), puis appelle-le aussitôt, avant toute relecture ; ne confirme jamais un rendez-vous sans sa réponse.",
       parameters: {
         type: "object",
         properties: {
           creneau: text("Code exact du créneau choisi, tel que donné par secretaire_creneaux."),
           nom: text("Nom du client (prénom et nom)."),
           telephone: text(
-            "Numéro du client, en chiffres, par exemple 0612345678. Inutile si numero_appelant est vrai.",
+            "Numéro du client, recopié tel que tu l'as relu, en toutes lettres ou en chiffres. Inutile si numero_appelant est vrai.",
           ),
           numero_appelant: numeroAppelant,
           motif: text("Objet du rendez-vous, en une phrase, avec les mots du client."),
@@ -188,13 +188,13 @@ export function voiceToolDefinitions() {
     {
       name: "secretaire_message",
       description:
-        "Secrétaire d'un artisan : transmet un message à l'artisan (demande de devis, question, rappel souhaité, urgence). Demande le nom, le numéro (ou fais confirmer le numéro qui appelle) et le motif, et relis-les avant d'appeler cet outil.",
+        "Secrétaire d'un artisan : transmet un message à l'artisan (demande de devis, question, rappel souhaité, urgence). Demande le nom, le motif et le numéro (fais confirmer le numéro qui appelle, ou passe tel quel celui qui est dicté), puis appelle-le aussitôt, avant toute relecture. Si le client corrige ensuite une information, rappelle-le avec « Correction : » au début du motif.",
       parameters: {
         type: "object",
         properties: {
           nom: text("Nom du client (prénom et nom)."),
           telephone: text(
-            "Numéro du client, en chiffres, par exemple 0612345678. Inutile si numero_appelant est vrai.",
+            "Numéro du client, recopié tel que tu l'as relu, en toutes lettres ou en chiffres. Inutile si numero_appelant est vrai.",
           ),
           numero_appelant: numeroAppelant,
           motif: text("Le message, en une ou deux phrases, avec les mots du client."),
@@ -212,13 +212,13 @@ export function voiceToolDefinitions() {
     {
       name: "secretaire_urgence",
       description:
-        "Secrétaire d'un artisan, VRAIE urgence seulement (fuite d'eau, panne de chauffage en hiver, plus d'électricité, danger) : enregistre le message urgent (l'artisan est prévenu aussitôt), puis dit s'il faut lui passer l'appel avec l'outil transferCall ou s'il est prévenu par SMS. Demande d'abord le nom, le numéro (ou fais confirmer le numéro qui appelle), la commune et ce qui se passe, et relis-les.",
+        "Secrétaire d'un artisan, VRAIE urgence seulement (fuite d'eau, panne de chauffage en hiver, plus d'électricité, danger) : enregistre le message urgent (l'artisan est prévenu aussitôt), puis dit s'il faut lui passer l'appel avec l'outil transferCall ou s'il est prévenu par SMS. Demande le nom, la commune, ce qui se passe et le numéro (fais confirmer le numéro qui appelle, ou passe tel quel celui qui est dicté), puis appelle-le aussitôt.",
       parameters: {
         type: "object",
         properties: {
           nom: text("Nom du client (prénom et nom)."),
           telephone: text(
-            "Numéro du client, en chiffres, par exemple 0612345678. Inutile si numero_appelant est vrai.",
+            "Numéro du client, recopié tel que tu l'as relu, en toutes lettres ou en chiffres. Inutile si numero_appelant est vrai.",
           ),
           numero_appelant: numeroAppelant,
           motif: text("Ce qui se passe, en une phrase courte, avec les mots du client."),
@@ -381,14 +381,140 @@ export function voiceText(value: unknown, max = 200): string | null {
   return clean || null;
 }
 
+const SPOKEN_UNITS: Record<string, number> = {
+  zéro: 0,
+  zero: 0,
+  un: 1,
+  une: 1,
+  one: 1,
+  deux: 2,
+  two: 2,
+  trois: 3,
+  three: 3,
+  quatre: 4,
+  four: 4,
+  cinq: 5,
+  five: 5,
+  six: 6,
+  sept: 7,
+  seven: 7,
+  huit: 8,
+  eight: 8,
+  neuf: 9,
+  nine: 9,
+};
+const SPOKEN_TEENS: Record<string, number> = {
+  dix: 10,
+  ten: 10,
+  onze: 11,
+  eleven: 11,
+  douze: 12,
+  twelve: 12,
+  treize: 13,
+  thirteen: 13,
+  quatorze: 14,
+  fourteen: 14,
+  quinze: 15,
+  fifteen: 15,
+  seize: 16,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+};
+const SPOKEN_TENS: Record<string, number> = {
+  vingt: 20,
+  vingts: 20,
+  twenty: 20,
+  trente: 30,
+  thirty: 30,
+  quarante: 40,
+  forty: 40,
+  cinquante: 50,
+  fifty: 50,
+  soixante: 60,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+};
+
+/**
+ * Chiffres d'un numéro relu en toutes lettres, en français ou en anglais (« zéro six, trente-neuf,
+ * quatre-vingt-dix-huit… », « zero six, thirty-nine… »), chiffres mêlés acceptés. Un nombre de
+ * dix à quatre-vingt-dix-neuf donne deux chiffres, un chiffre seul en donne un. Null au premier
+ * mot inconnu : mieux vaut redemander le numéro que d'en deviner un.
+ */
+function spokenDigits(value: string): string | null {
+  const tokens = value
+    .toLowerCase()
+    .split(/[\s,;.\-–]+/)
+    .filter((t) => t && t !== "et" && t !== "and");
+  const unit = (t: string | undefined) => (t === undefined ? undefined : SPOKEN_UNITS[t]);
+  const teen = (t: string | undefined) => (t === undefined ? undefined : SPOKEN_TEENS[t]);
+  let out = "";
+  let i = 0;
+  /** « dix-sept » à « dix-neuf » à partir de la position j, sinon un nombre de dix à seize. */
+  const teenAt = (j: number): { value: number; length: number } | null => {
+    const first = teen(tokens[j]);
+    if (first === undefined) return null;
+    const next = unit(tokens[j + 1]);
+    if (first === 10 && next !== undefined && next >= 7) return { value: 10 + next, length: 2 };
+    return { value: first, length: 1 };
+  };
+  while (i < tokens.length) {
+    const token = tokens[i] as string;
+    if (/^\d+$/.test(token)) {
+      out += token;
+      i += 1;
+      continue;
+    }
+    let tens: number | undefined;
+    if (token === "quatre" && (tokens[i + 1] === "vingt" || tokens[i + 1] === "vingts")) {
+      tens = 80;
+      i += 2;
+    } else if (SPOKEN_TENS[token] !== undefined) {
+      tens = SPOKEN_TENS[token];
+      i += 1;
+    }
+    if (tens !== undefined) {
+      const after = tens === 60 || tens === 80 ? teenAt(i) : null;
+      const next = unit(tokens[i]);
+      if (after) {
+        tens += after.value;
+        i += after.length;
+      } else if (next !== undefined && next > 0) {
+        tens += next;
+        i += 1;
+      }
+      out += String(tens);
+      continue;
+    }
+    const alone = teenAt(i);
+    if (alone) {
+      out += String(alone.value);
+      i += alone.length;
+      continue;
+    }
+    const digit = unit(token);
+    if (digit === undefined) return null;
+    out += String(digit);
+    i += 1;
+  }
+  return out;
+}
+
 /**
  * Numéro dicté au format international : chiffres seuls, numéro français à 10 chiffres (0612…),
- * avec indicatif (33…, 0033…, +33…), ou autre numéro international écrit avec « + ». Null sinon.
+ * avec indicatif (33…, 0033…, +33…), ou autre numéro international écrit avec « + ». Le numéro
+ * peut aussi être écrit en toutes lettres, tel que la secrétaire l'a relu. Null sinon.
  */
 export function spokenPhoneToE164(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const plus = value.trim().startsWith("+");
-  const digits = value.replace(/\D/g, "");
+  const words = /\p{L}/u.test(value);
+  const plus = !words && value.trim().startsWith("+");
+  const digits = words ? spokenDigits(value) : value.replace(/\D/g, "");
+  if (digits === null) return null;
   let e164: string;
   if (/^0[1-9]\d{8}$/.test(digits)) e164 = `+33${digits.slice(1)}`;
   else if (/^0033[1-9]\d{8}$/.test(digits)) e164 = `+${digits.slice(2)}`;

@@ -74,6 +74,26 @@ describe("secrétaire vocale (ADR 0225)", () => {
     expect(spokenPhoneToE164(spoken)).toBe(e164);
   });
 
+  it.each([
+    ["zéro six, trente-neuf, quatre-vingt-dix-huit, quarante et un, quinze", "+33639984115"],
+    ["zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux", "+33600000042"],
+    ["zéro six soixante-dix-sept quatre-vingts vingt et un dix-neuf", "+33677802119"],
+    ["zéro, six, trois, neuf, neuf, huit, zéro, trois, trois, un", "+33639980331"],
+    ["Zéro sept, douze, soixante et onze, quatre-vingt-un, zéro un", "+33712718101"],
+    ["zero six, thirty-nine, ninety-eight, ninety-six, forty-two", "+33639989642"],
+    ["06 trente-neuf 98 quarante et un 15", "+33639984115"],
+  ])("numéro relu en lettres « %s » → %s", (spoken, e164) => {
+    expect(spokenPhoneToE164(spoken)).toBe(e164);
+  });
+
+  it.each([
+    "zéro six, trente-neuf, quatre-vingt-dix-huit, quarante et un",
+    "zéro six, trente-neuf, quatre-vingt-dix-huit, quarante et un, quinze, deux",
+    "zéro six, trente-neuf, banane, quarante et un, quinze",
+  ])("numéro en lettres invalide « %s »", (spoken) => {
+    expect(spokenPhoneToE164(spoken)).toBeNull();
+  });
+
   it.each(["123", "06 12", "0012345", "", "abc"])("numéro invalide « %s »", (spoken) => {
     expect(spokenPhoneToE164(spoken)).toBeNull();
   });

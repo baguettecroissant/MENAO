@@ -33,6 +33,38 @@ deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --plafon
   dans la consigne (puis republication par `scripts/vapi-publier-secretaire.mjs`), jamais en
   affaiblissant l'attente du cas.
 
+### Résultats (11/12/2026, Claude Haiku 5.5, juge Sonnet 5.5)
+
+Dix passes complètes, de 14/40 (35 %, consigne d'origine) à **37/40 (93 %)** à la passe 9, puis
+**34/40 (85 %)** à la passe de confirmation (même consigne) : le seuil de 90 % est atteint une
+fois, pas encore de façon stable. Coût réel cumulé : **1,55 $** (passes complètes et reprises de
+cas ciblés). Passes : 14, 30, 34, 30, 34, 34, 35, 35, 37, 34.
+
+| Catégorie        | Passe 9 | Passe 10 |
+| ---------------- | ------- | -------- |
+| client_reconnu   | 1/1     | 1/1      |
+| comportement     | 4/4     | 4/4      |
+| demarchage       | 4/4     | 3/4      |
+| fausse_urgence   | 2/2     | 2/2      |
+| horaires         | 3/3     | 3/3      |
+| hors_metier_zone | 2/2     | 2/2      |
+| message          | 3/4     | 3/4      |
+| numeros          | 0/1     | 0/1      |
+| prix             | 1/1     | 1/1      |
+| reglages         | 5/6     | 5/6      |
+| rendez_vous      | 3/3     | 3/3      |
+| securite         | 3/3     | 3/3      |
+| suivi            | 1/1     | 1/1      |
+| urgence          | 5/5     | 3/5      |
+
+Échecs encore vus : le premier numéro à neuf chiffres n'est pas relevé par la secrétaire elle-même
+(`numero-chiffre-par-chiffre`) ; après un « au revoir », elle pose parfois encore une question au
+lieu d'enregistrer (`fournisseur-pas-demarchage`, `accueil-personnalise`) ; urgence transférée sans
+avoir fait confirmer le numéro ; verdicts du juge parfois contradictoires (`message-numero-masque`,
+`urgence-gaz`). Après la passe 10, l'annonce de fermeture a été réécrite (l'exemple « fermés
+jusqu'à lundi » était repris quand l'entreprise était ouverte) et vérifiée sur les quatre cas
+d'horaires et de réglage concernés (4/4).
+
 ## 2. Grille des 40 vrais appels
 
 ### Préparation
