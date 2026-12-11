@@ -38,8 +38,10 @@ réglages.
    même interface que `NotificationProvider`), envoyés après la réponse à Vapi. Un seul SMS par
    appel et par destinataire (`secretary_sms`, unique `call_id, recipient`, réservé avant
    l'envoi : idempotent si Vapi rejoue). SMS au client seulement vers un mobile français (06/07),
-   160 caractères GSM. Plafond de 300 SMS de la secrétaire par mois et par artisan **[À VALIDER]** ; décompte dans les
-   SMS inclus de la formule **[À VALIDER]**.
+   160 caractères GSM. Plafond de 300 SMS de la secrétaire par mois et par artisan, et décompte dans les SMS inclus
+   de la formule (`plans.limites.agents.sms_mois`, partagés avec les rappels aux clients) :
+   décidés le 11/12/2026. Le SMS au client ne part plus quand les SMS du mois sont épuisés ; le
+   SMS d'urgence à l'artisan part toujours (sauf au-delà de 300) mais il est décompté.
 5. **Démarchage** : outil `secretaire_demarchage` ; aucun message créé, appel marqué
    (`secretary_spam_calls`, lu au décompte des minutes) et `voice_record_usage` facture 0 s
    (`voice_usage.screened`). La fiche de l'appel (`secretary_calls`, F-276) passe en
