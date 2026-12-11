@@ -17,6 +17,7 @@ import {
   markSecretaryMessage,
   prepareSecretaryCall,
   saveSecretarySettings,
+  setSecretaryPaused,
 } from "@/lib/artisan/secretary-actions";
 
 const t = fr.pro.onboarding.plans.secretary;
@@ -249,6 +250,42 @@ function SecretaryVoiceField({
         </div>
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * « Mettre en pause » / « Reprendre » de l'en-tête (F-275, ADR 0471, maquette « Main ») : bleu
+ * pâle en service, bleu plein en pause.
+ */
+export function SecretaryPauseButton({ paused }: { paused: boolean }) {
+  const [state, action, pending] = useActionState(setSecretaryPaused, initialFormState);
+  const tl = fr.pro.secretaryPage.line;
+  return (
+    <form action={action} className="flex flex-col items-start gap-1">
+      <input type="hidden" name="paused" value={paused ? "non" : "oui"} />
+      <button
+        type="submit"
+        disabled={pending}
+        aria-pressed={paused}
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-[1.125rem] text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60 ${
+          paused
+            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+            : "bg-primary-soft text-primary-strong hover:bg-primary-softer"
+        }`}
+      >
+        {paused ? (
+          <Play aria-hidden="true" className="size-4" />
+        ) : (
+          <Pause aria-hidden="true" className="size-4" />
+        )}
+        {paused ? tl.resume : tl.pause}
+      </button>
+      {state.error && (
+        <p role="alert" className="text-xs text-danger">
+          {state.error}
+        </p>
+      )}
+    </form>
   );
 }
 

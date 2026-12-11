@@ -1,12 +1,17 @@
 import {
   exampleSecretary,
   parseAiAgents,
+  parseSecretaryLine,
+  phoneToE164,
   secretaryFigures,
   secretaryVoice,
   voiceGauge,
+  type ForwardMode,
+  type SecretaryLine,
   type SecretaryVoiceKey,
   type VoiceGauge,
 } from "@menao/core";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "./examples";
 import { supabase } from "./supabase";
@@ -54,6 +59,8 @@ export type Secretary =
       todo: SecretaryCall[];
       done: SecretaryCall[];
       figures: ReturnType<typeof secretaryFigures>;
+      /** Ligne renvoyée (F-275, ADR 0471) ; null dans les exemples ou si illisible. */
+      line: SecretaryLine | null;
     };
 
 const COLUMNS =
@@ -110,6 +117,7 @@ function exampleSecretaryView(): Secretary {
     todo,
     done: example.done.map(call),
     figures: secretaryFigures(todo, example.month),
+    line: null,
   };
 }
 
@@ -120,7 +128,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
   const agents = parseAiAgents(agentsData);
   if (!agents.agents.secretary) return { included: false };
   const artisanId = await myArtisanKey();
-  const [settings, todo, done, hours, month, artisan] = await Promise.all([
+  const [settings, todo, done, hours, month, artisan, line] = await Promise.all([
     supabase
       .from("secretary_settings")
       .select("display_name, can_book, visit_minutes, instructions, voice")
@@ -154,6 +162,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
       .select("nom_commercial, raison_sociale")
       .eq("id", artisanId)
       .maybeSingle(),
+    supabase.rpc("my_secretary_line"),
   ]);
   if (todo.error || done.error) return null;
   const company = artisan.data?.nom_commercial ?? artisan.data?.raison_sociale ?? "";
@@ -175,6 +184,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
     todo: todoCalls,
     done: (done.data ?? []).map(call),
     figures: secretaryFigures(todoCalls, month.data ?? []),
+    line: line.error ? null : parseSecretaryLine(line.data),
   };
 }
 
@@ -213,4 +223,65 @@ export async function saveSecretarySettings(settings: SecretarySettings): Promis
   });
   // 22023 : refus expliqué par la base.
   return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;
+}
+
+// ---------------------------------------------------------------------------
+// « Brancher ma ligne » (F-275, ADR 0471), mêmes fonctions de la base que le site
+// ---------------------------------------------------------------------------
+
+const tl = fr.proSecretary.line;
+
+/** Ligne renvoyée, numéro à composer, vérification et pause ; null si illisible. */
+export async function loadSecretaryLine(): Promise<SecretaryLine | null> {
+  const { data, error } = await supabase.rpc("my_secretary_line");
+  return error ? null : parseSecretaryLine(data);
+}
+
+/** Pause de la secrétaire. Vrai si c'est fait. */
+export async function setSecretaryPaused(paused: boolean): Promise<boolean> {
+  const { error } = await supabase.rpc("secretary_set_paused", { p_paused: paused });
+  return !error;
+}
+
+/** Branchement : le numéro MENAO à composer, ou le message d'erreur à afficher. */
+export async function setupSecretaryLine(
+  line: string,
+  mode: ForwardMode,
+): Promise<{ target: string } | { error: string }> {
+  const e164 = phoneToE164(line);
+  if (!e164) return { error: tl.lineInvalid };
+  const { data, error } = await supabase.rpc("secretary_line_setup", {
+    p_line: e164,
+    p_mode: mode,
+  });
+  if (error || !data) {
+    return { error: error?.code === "22023" ? error.message : fr.errors.generic };
+  }
+  return { target: data };
+}
+
+/** Débranchement, après le code d'annulation. Vrai si c'est fait. */
+export async function disconnectSecretaryLine(): Promise<boolean> {
+  const { error } = await supabase.rpc("secretary_line_disconnect");
+  return !error;
+}
+
+/** Appel de vérification (Edge Function secretary-line-check) : heure du serveur, ou erreur. */
+export async function startSecretaryLineCheck(): Promise<
+  { startedAt: string } | { error: string }
+> {
+  const { data, error } = await supabase.functions.invoke<{ status: string; startedAt?: string }>(
+    "secretary-line-check",
+    { method: "POST" },
+  );
+  const payload =
+    error instanceof FunctionsHttpError
+      ? ((await error.context.json().catch(() => null)) as typeof data)
+      : error
+        ? null
+        : data;
+  if (payload?.status === "ok" && payload.startedAt) return { startedAt: payload.startedAt };
+  if (payload?.status === "trop") return { error: tl.checkTooMany };
+  if (payload?.status === "non_branchee") return { error: tl.checkNotConnected };
+  return { error: tl.checkUnavailable };
 }

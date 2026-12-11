@@ -1,5 +1,12 @@
-import { secretaryFigures, secretaryVoice, secretaryWords, type VoiceGauge } from "@menao/core";
-import { CalendarCheck, CalendarDays, Phone, Play, Settings, Siren } from "lucide-react";
+import {
+  secretaryFigures,
+  secretaryLineState,
+  secretaryVoice,
+  secretaryWords,
+  type SecretaryLine,
+  type VoiceGauge,
+} from "@menao/core";
+import { CalendarCheck, CalendarDays, Check, Phone, Play, Siren } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -12,6 +19,7 @@ import { Ring } from "@/components/pro/live/live-kit";
 import type { SecretaryMessage } from "@/components/pro/secretary-message";
 import {
   SecretaryMessageToggle,
+  SecretaryPauseButton,
   SecretarySettingsForm,
   SecretaryTestCall,
 } from "@/components/pro/secretary-forms";
@@ -23,6 +31,12 @@ import { formatDayTimeInline, formatPhone } from "@/lib/format";
 const t = fr.pro.secretaryPage;
 const ts = fr.pro.onboarding.plans.secretary;
 const b = t.board;
+const tl = t.line;
+const verifiedDay = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Paris",
+});
 const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
 
 export type SecretaryViewName = "a-traiter" | "traites" | "reglages";
@@ -44,6 +58,7 @@ export function SecretaryView({
   todo,
   done,
   month,
+  line,
   base = "/pro",
   example = false,
 }: {
@@ -66,6 +81,8 @@ export function SecretaryView({
   done: SecretaryMessage[];
   /** Appels du mois (kind, created_at). */
   month: { kind: string; created_at: string }[];
+  /** Ligne renvoyée (F-275, ADR 0471) ; absente dans les exemples. */
+  line?: SecretaryLine;
   /** Racine des liens : `/pro`, ou les pages d'exemples (ADR 0364). */
   base?: string;
   /** Exemple : boutons visibles mais inactifs. */
@@ -81,6 +98,9 @@ export function SecretaryView({
   const canBook = settings?.can_book ?? true;
   const visit = (ts.visitChoices[settings?.visit_minutes ?? 60] ?? "").replace(/^1 heure$/, "1 h");
   const paused = gauge.level === "epuise";
+  // Pause choisie par l'artisan (F-275) : pastille rouge et phrase d'explication.
+  const linePaused = line?.paused ?? false;
+  const lineState = line ? secretaryLineState(line) : "non_branchee";
   // Prénom choisi par l'artisan ; sans prénom, « votre secrétaire » dans les phrases.
   const who = settings?.display_name?.trim() || b.generic;
   // Voix choisie (F-273) : les phrases s'accordent à son genre (« Elle »/« Il », « la »/« le »).
@@ -99,23 +119,33 @@ export function SecretaryView({
               {/* F-273 : l'avatar de la voix choisie remplace l'initiale. */}
               <VoiceAvatar voice={voice} className="size-16" />
               <span
-                className={`absolute right-0 bottom-0.5 size-4 rounded-full border-[3px] border-background ${paused ? "bg-danger" : "bg-[#22c55e]"}`}
+                className={`absolute right-0 bottom-0.5 size-4 rounded-full border-[3px] border-background ${paused || linePaused ? "bg-danger" : "bg-[#22c55e]"}`}
               />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="text-[2rem] leading-[1.05] sm:text-[2.375rem]">{t.title}</h1>
-              <p className="max-w-xl text-[0.9375rem] text-label">{t.lead(name)}</p>
+              {/* F-275 (maquette « Main ») : la voix répond pour vous, et son état sur la ligne. */}
+              <h1 className="text-[2rem] leading-[1.05] sm:text-[2.375rem]">
+                {tl.headTitle(voice.name)}
+              </h1>
+              <p className="max-w-xl text-[0.9375rem] text-label">
+                {!line
+                  ? t.lead(name)
+                  : linePaused
+                    ? tl.statusPaused(words.il)
+                    : lineState === "verifiee" && line.mode
+                      ? tl.statusOn(line.mode, voice.tone)
+                      : lineState === "attente"
+                        ? tl.statusWaiting
+                        : tl.statusOff(words.il)}
+              </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             <a href="#entendre" className={button}>
               <Phone aria-hidden="true" className="size-4" />
-              {b.tryName(who)}
+              {tl.tryCall}
             </a>
-            <Link href={`${base}/secretaire?vue=reglages` as Route} className={button}>
-              <Settings aria-hidden="true" className="size-4" />
-              {t.settingsLink}
-            </Link>
+            {line && !example && <SecretaryPauseButton paused={linePaused} />}
           </div>
         </div>
 
@@ -249,6 +279,7 @@ export function SecretaryView({
             )}
           </div>
           <aside className="flex flex-col gap-4">
+            <LineCard line={line} base={base} example={example} Il={words.Il} />
             <section
               aria-labelledby="secretaire-carte"
               className="flex flex-col rounded-card border border-border bg-surface px-[1.125rem] pt-[1.125rem] pb-4 shadow-card"
@@ -325,6 +356,89 @@ export function SecretaryView({
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * Carte sombre « Votre ligne » (F-275, ADR 0471, maquette « Main ») : la ligne renvoyée, son état
+ * (vérifiée, en attente, pas branchée), le mode, puis les liens vers « Brancher ma ligne ».
+ */
+function LineCard({
+  line,
+  base,
+  example,
+  Il,
+}: {
+  line?: SecretaryLine;
+  base: string;
+  example: boolean;
+  Il: string;
+}) {
+  const state = line ? secretaryLineState(line) : "non_branchee";
+  const href = `${base}/secretaire/brancher`;
+  const link =
+    "text-sm font-semibold text-primary-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none";
+  return (
+    <section
+      aria-labelledby="secretaire-ligne"
+      className="flex flex-col gap-3 rounded-[1.5rem] bg-foreground p-[1.375rem] text-primary-foreground"
+    >
+      <h2 id="secretaire-ligne" className="text-lg font-extrabold">
+        {tl.cardTitle}
+      </h2>
+      {line?.line && state !== "non_branchee" ? (
+        <>
+          <p className="text-[1.375rem] font-bold tracking-[0.02em] tabular-nums">
+            {formatPhone(line.line)}
+          </p>
+          <p className="flex items-center gap-2 text-sm text-primary-soft">
+            {state === "verifiee" && line.verifiedAt ? (
+              <>
+                <Check aria-hidden="true" strokeWidth={3} className="size-4 text-[#22c55e]" />
+                {tl.verifiedOn(verifiedDay.format(new Date(line.verifiedAt)))}
+              </>
+            ) : (
+              <>
+                <span aria-hidden="true" className="size-2 rounded-full bg-warning-soft" />
+                {tl.waiting}
+              </>
+            )}
+          </p>
+          {line.mode && (
+            <p className="text-sm leading-normal text-primary-soft">{tl.modeText(line.mode, Il)}</p>
+          )}
+          {!example && (
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {state === "attente" && (
+                <Link href={`${href}?verifier=1` as Route} className={link}>
+                  {tl.verify}
+                </Link>
+              )}
+              <Link href={href as Route} className={link}>
+                {tl.change}
+              </Link>
+              <Link href={`${href}?debrancher=1` as Route} className={link}>
+                {tl.disconnect}
+              </Link>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="text-[1.375rem] font-bold">{tl.notConnected}</p>
+          <p className="text-sm leading-normal text-primary-soft">{tl.offText(Il)}</p>
+          {!example && (
+            <Link
+              href={href as Route}
+              className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-pill bg-primary px-[1.125rem] text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+            >
+              <Phone aria-hidden="true" className="size-4" />
+              {tl.connect}
+            </Link>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

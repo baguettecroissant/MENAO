@@ -8213,6 +8213,102 @@ export const fr = {
       settingsLink: "Réglages",
       rdvTaken: (when: string) => `Rendez-vous pris : ${when}`,
       toCallBack: "Message à rappeler",
+      // « Brancher ma ligne » (F-275, ADR 0471) : en-tête, pause, carte « Votre ligne », parcours.
+      line: {
+        headTitle: (name: string) => `${name} répond pour vous`,
+        statusOn: (mode: "sans_reponse" | "toujours", tone: string) =>
+          mode === "toujours"
+            ? `En service sur votre ligne · prend tous vos appels · voix ${tone}`
+            : `En service sur votre ligne · prend le relais quand vous ne décrochez pas · voix ${tone}`,
+        statusWaiting: "Ligne branchée · en attente de vérification",
+        statusOff: (il: string) =>
+          `Pas encore sur votre ligne : branchez-la pour qu'${il} prenne vos appels.`,
+        statusPaused: (il: string) =>
+          `En pause : ${il} répond seulement une phrase courte, sans prendre de message. Pour que votre téléphone sonne normalement, débranchez votre ligne.`,
+        pause: "Mettre en pause",
+        resume: "Reprendre",
+        tryCall: "L'appeler pour essayer",
+        cardTitle: "Votre ligne",
+        verifiedOn: (date: string) => `Branchée et vérifiée le ${date}`,
+        waiting: "En attente de vérification",
+        notConnected: "Pas encore branchée",
+        modeText: (mode: "sans_reponse" | "toujours", Il: string) =>
+          mode === "toujours"
+            ? `${Il} décroche tout le temps : votre téléphone ne sonne plus.`
+            : `${Il} décroche quand vous ne répondez pas, êtes déjà en ligne ou injoignable.`,
+        offText: (Il: string) =>
+          `${Il} prendra les appels que vous ne décrochez pas, sur votre numéro habituel.`,
+        connect: "Brancher ma ligne",
+        change: "Changer de ligne ou de mode",
+        verify: "Vérifier le branchement",
+        disconnect: "Débrancher",
+        // Parcours en 3 étapes (maquette « Brancher »).
+        back: "Retour",
+        step: (n: number) => `Étape ${n} sur 3`,
+        stepsLabel: "Avancement",
+        modeTitle: (name: string, il: string) => `Quand ${name} doit-${il} décrocher ?`,
+        modeLead:
+          "Vous gardez votre numéro. Vos clients appellent comme d'habitude, rien ne change pour eux.",
+        modeLabel: "Quand décrocher",
+        missTitle: "Quand je ne décroche pas",
+        recommended: "Conseillé",
+        missText: (name: string) =>
+          `Votre téléphone sonne d'abord. Si vous ne répondez pas en 20 secondes, si vous êtes déjà en ligne ou sans réseau, ${name} prend l'appel.`,
+        allTitle: "Tout le temps",
+        allText: (name: string) =>
+          `Votre téléphone ne sonne plus : ${name} filtre tout et vous passe seulement les urgences. Idéal sur un chantier bruyant.`,
+        next: "Continuer",
+        lineTitle: "Votre numéro",
+        lineLead: "Le numéro que vos clients appellent : celui que vous allez renvoyer.",
+        lineLabel: "Votre numéro de téléphone",
+        lineHint: "Un portable de préférence : le code se tape depuis ce téléphone.",
+        lineInvalid: "Indiquez un numéro de téléphone valide, par exemple 06 12 34 56 78.",
+        codeTitle: "Un toucher, et c'est branché",
+        codeLead:
+          "Votre téléphone va ouvrir le clavier avec le bon code déjà tapé. Il ne vous reste qu'à appuyer sur le bouton vert.",
+        codeDesktop: "Tapez ce code sur votre portable puis appuyez sur Appeler.",
+        codeLabel: "Code préparé pour vous",
+        codeOperators: "Fonctionne chez Orange, SFR, Bouygues et Free",
+        activate: "Activer sur mon téléphone",
+        helpTitle: "Ligne fixe ou standard ?",
+        helpText:
+          "Envoyez-nous le nom de votre opérateur : on vous rappelle et on le fait avec vous en 2 minutes.",
+        helpLink: "Être aidé par un conseiller",
+        checkTitle: "Vérifions que c'est branché",
+        checkLead: (mode: "sans_reponse" | "toujours") =>
+          mode === "toujours"
+            ? "Une fois le code composé, on appelle votre ligne pour vérifier. Votre téléphone ne devrait pas sonner."
+            : "Une fois le code composé, on appelle votre ligne pour vérifier. Si votre téléphone sonne, ne décrochez pas : laissez sonner.",
+        checkNow: "Vérifier maintenant",
+        checking: "Vérification en cours…",
+        checkFailed:
+          "Le renvoi n'a pas l'air actif : réessayez ou faites-vous aider par un conseiller.",
+        checkUnavailable:
+          "Vérification indisponible pour le moment. Votre ligne reste branchée : réessayez plus tard.",
+        checkTooMany: "Trois vérifications en une heure : réessayez un peu plus tard.",
+        checkNotConnected: "Branchez d'abord votre ligne.",
+        later: "Vérifier plus tard",
+        doneTitle: "C'est branché",
+        doneText: (name: string) =>
+          `On vient d'appeler votre ligne : ${name} a bien décroché à votre place. Vous recevrez chaque appel ici, résumé et prêt à traiter.`,
+        doneLine: "Votre ligne",
+        doneWhen: (name: string) => `${name} décroche`,
+        doneModeShort: (mode: "sans_reponse" | "toujours") =>
+          mode === "toujours" ? "tout le temps" : "si je ne réponds pas",
+        doneOff: "Pour la débrancher",
+        doneOffValue: "Un toucher, ici",
+        customize: (name: string) => `Personnaliser ${name}`,
+        restart: "Recommencer",
+        // Débrancher : le code d'annulation d'abord, puis la ligne est oubliée.
+        offTitle: "Débrancher ma ligne",
+        offLead:
+          "Composez ce code depuis votre téléphone : il sonnera de nouveau normalement, avec votre messagerie habituelle.",
+        offCall: "Annuler sur mon téléphone",
+        offConfirm: "C'est fait, débrancher",
+        offCancel: "Garder ma ligne branchée",
+        pausedHint: (il: string) =>
+          `En pause, ${il} répond une phrase courte puis raccroche. Pour que votre téléphone sonne normalement, débranchez votre ligne.`,
+      },
       // Lot 103 (F-247, ADR 0445) : messages en cartes, la secrétaire à droite.
       board: {
         generic: "votre secrétaire",
