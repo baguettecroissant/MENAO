@@ -6,7 +6,9 @@ import {
   isSecretaryTodoOutcome,
   parseAiAgents,
   parseSecretaryLine,
+  parseSecretaryRelay,
   phoneToE164,
+  secretaryGreetingToSave,
   secretaryVoice,
   voiceGauge,
   type ForwardMode,
@@ -36,7 +38,19 @@ export type SecretarySettings = {
   instructions: string;
   /** Voix choisie (F-273, ADR 0469). */
   voice: SecretaryVoiceKey;
+  /** Lot 4 (F-277, ADR 0473) : première phrase (null : phrase par défaut). */
+  greeting: string | null;
+  transferUrgent: boolean;
+  /** Portable des urgences tel que saisi ; vide : la ligne branchée. */
+  urgentPhone: string;
+  smsCaller: boolean;
+  screenSpam: boolean;
+  announceClosed: boolean;
 };
+
+/** « +33612345678 » → « 06 12 34 56 78 » ; un autre format est laissé tel quel. */
+const displayPhone = (e164: string) =>
+  e164.replace(/^\+33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "0$1 $2 $3 $4 $5");
 
 /** Appel de la liste (F-276, ADR 0472) : mêmes colonnes que sur le site. */
 export type SecretaryCall = SecretaryCallRow;
@@ -82,6 +96,12 @@ function exampleSecretaryView(): Secretary {
       visitMinutes: example.settings.visit_minutes,
       instructions: example.settings.instructions ?? "",
       voice: example.settings.voice,
+      greeting: null,
+      transferUrgent: true,
+      urgentPhone: "",
+      smsCaller: true,
+      screenSpam: true,
+      announceClosed: true,
     },
     hours: true,
     todo: calls.filter(isTodo),
@@ -101,7 +121,9 @@ export async function loadSecretary(): Promise<Secretary | null> {
   const [settings, todo, all, hours, week, artisan, line] = await Promise.all([
     supabase
       .from("secretary_settings")
-      .select("display_name, can_book, visit_minutes, instructions, voice")
+      .select(
+        "display_name, can_book, visit_minutes, instructions, voice, greeting, transfer_urgent, urgent_phone, sms_caller, screen_spam, announce_closed",
+      )
       .eq("artisan_id", artisanId)
       .maybeSingle(),
     supabase
@@ -145,6 +167,12 @@ export async function loadSecretary(): Promise<Secretary | null> {
       visitMinutes: settings.data?.visit_minutes ?? 60,
       instructions: settings.data?.instructions ?? "",
       voice: secretaryVoice(settings.data?.voice).key,
+      greeting: settings.data?.greeting ?? null,
+      transferUrgent: settings.data?.transfer_urgent ?? true,
+      urgentPhone: settings.data?.urgent_phone ? displayPhone(settings.data.urgent_phone) : "",
+      smsCaller: settings.data?.sms_caller ?? true,
+      screenSpam: settings.data?.screen_spam ?? true,
+      announceClosed: settings.data?.announce_closed ?? true,
     },
     hours: (hours.count ?? 0) > 0,
     todo: todo.data ?? [],
@@ -160,20 +188,28 @@ export type SecretaryCallSheet = {
   voice: SecretaryVoiceKey;
   artisanId: string;
   company: string;
+  /** Transfert d'urgence et SMS de la secrétaire (F-277, ADR 0473). */
+  relay: ReturnType<typeof parseSecretaryRelay>;
 };
 
 export async function loadSecretaryCall(id: string): Promise<SecretaryCallSheet | null> {
   if (examplesActive()) {
     const call = exampleSecretaryCalls().calls.find((c) => c.id === id);
     return call
-      ? { call, voice: exampleSecretary().settings.voice, artisanId: "", company: "" }
+      ? {
+          call,
+          voice: exampleSecretary().settings.voice,
+          artisanId: "",
+          company: "",
+          relay: parseSecretaryRelay(null),
+        }
       : null;
   }
   const artisanId = await myArtisanKey();
   const [call, settings, artisan] = await Promise.all([
     supabase
       .from("secretary_calls")
-      .select(`${SECRETARY_CALL_COLUMNS}, details, transcript`)
+      .select(`${SECRETARY_CALL_COLUMNS}, call_id, details, transcript`)
       .eq("id", id)
       .maybeSingle(),
     supabase.from("secretary_settings").select("voice").eq("artisan_id", artisanId).maybeSingle(),
@@ -184,8 +220,10 @@ export async function loadSecretaryCall(id: string): Promise<SecretaryCallSheet 
       .maybeSingle(),
   ]);
   if (call.error || !call.data) return null;
+  const relay = await supabase.rpc("secretary_call_relay", { p_call_id: call.data.call_id });
   return {
     call: call.data as SecretaryCallSheetRow,
+    relay: parseSecretaryRelay(relay.data),
     voice: secretaryVoice(settings.data?.voice).key,
     artisanId,
     company: artisan.data?.nom_commercial ?? artisan.data?.raison_sociale ?? "",
@@ -218,13 +256,31 @@ export async function markSecretaryCall(id: string, done: boolean): Promise<bool
 }
 
 /** Réglages de la secrétaire. Renvoie le message d'erreur à afficher, ou null. */
-export async function saveSecretarySettings(settings: SecretarySettings): Promise<string | null> {
+export async function saveSecretarySettings(
+  settings: SecretarySettings,
+  company: string,
+): Promise<string | null> {
+  // Lot 4 (F-277, ADR 0473) : phrase par défaut non gardée (elle suit le nom et la voix) ;
+  // portable des urgences relu en E.164, vide pour reprendre la ligne branchée.
+  const urgentPhone = settings.urgentPhone.trim() ? phoneToE164(settings.urgentPhone) : "";
+  if (urgentPhone === null) return fr.proSecretary.settings.urgentPhoneInvalid;
+  const greeting = secretaryGreetingToSave(
+    settings.greeting,
+    settings.displayName.trim() || company,
+    secretaryVoice(settings.voice).name,
+  );
   const { error } = await supabase.rpc("save_secretary_settings", {
     p_display_name: settings.displayName.trim(),
     p_can_book: settings.canBook,
     p_visit_minutes: settings.visitMinutes,
     p_instructions: settings.instructions.trim(),
     p_voice: settings.voice,
+    p_greeting: greeting ?? "",
+    p_transfer_urgent: settings.transferUrgent,
+    p_urgent_phone: urgentPhone,
+    p_sms_caller: settings.smsCaller,
+    p_screen_spam: settings.screenSpam,
+    p_announce_closed: settings.announceClosed,
   });
   // 22023 : refus expliqué par la base.
   return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;

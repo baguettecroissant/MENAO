@@ -1,0 +1,249 @@
+import { describe, expect, it } from "vitest";
+import {
+  SECRETARY_GREETING_MAX,
+  SECRETARY_SMS_MAX,
+  artisanOpening,
+  closedUntilSpoken,
+  defaultSecretaryGreeting,
+  isFrenchMobile,
+  parseSecretaryRelay,
+  secretaryCallerSms,
+  secretaryGreeting,
+  secretaryGreetingToSave,
+  secretaryTransferBrief,
+  secretaryUrgentDestination,
+  secretaryUrgentSms,
+  type ArtisanHours,
+} from "../src";
+
+// Lundi au vendredi, 8 h - 12 h et 13 h 30 - 17 h 30 (heure de Paris).
+const HOURS: ArtisanHours[] = [1, 2, 3, 4, 5].flatMap((weekday) => [
+  { weekday, start: "08:00", end: "12:00" },
+  { weekday, start: "13:30", end: "17:30" },
+]);
+
+describe("phrase d'accueil de la secrétaire (F-277, ADR 0473)", () => {
+  it("phrase par défaut : entreprise et prénom de la voix", () => {
+    expect(defaultSecretaryGreeting("Plomberie Ludovic", "Claire")).toBe(
+      "Plomberie Ludovic, bonjour ! Ici Claire. Que puis-je faire pour vous ?",
+    );
+    expect(defaultSecretaryGreeting("  ", "Marcel")).toBe(
+      "Bonjour ! Ici Marcel. Que puis-je faire pour vous ?",
+    );
+  });
+
+  it("phrase choisie par l'artisan, nettoyée ; vide : la phrase par défaut", () => {
+    expect(secretaryGreeting("  Bonjour,\n  ici Lucie de chez Paul.  ", "Paul", "Lucie")).toBe(
+      "Bonjour, ici Lucie de chez Paul.",
+    );
+    expect(secretaryGreeting(null, "Paul", "Lucie")).toBe(
+      "Paul, bonjour ! Ici Lucie. Que puis-je faire pour vous ?",
+    );
+    expect(secretaryGreeting("   ", "Paul", "Lucie")).toBe(
+      "Paul, bonjour ! Ici Lucie. Que puis-je faire pour vous ?",
+    );
+    expect(secretaryGreeting("a".repeat(300), "Paul", "Lucie")).toHaveLength(
+      SECRETARY_GREETING_MAX,
+    );
+  });
+
+  it("à l'enregistrement : la phrase par défaut n'est pas gardée (elle suit le nom et la voix)", () => {
+    expect(
+      secretaryGreetingToSave(
+        "Plomberie Ludovic, bonjour !  Ici Claire. Que puis-je faire pour vous ?",
+        "Plomberie Ludovic",
+        "Claire",
+      ),
+    ).toBeNull();
+    expect(secretaryGreetingToSave("", "Plomberie Ludovic", "Claire")).toBeNull();
+    expect(secretaryGreetingToSave(" Allô, ici Claire ! ", "Plomberie Ludovic", "Claire")).toBe(
+      "Allô, ici Claire !",
+    );
+  });
+});
+
+describe("ouvert ou fermé, en heure de Paris (F-277)", () => {
+  // Vendredi 11 décembre 2026 (heure d'hiver : Paris = UTC + 1).
+  it("pendant les horaires : ouvert", () => {
+    const now = new Date("2026-12-11T09:00:00Z"); // 10 h
+    expect(artisanOpening({ hours: HOURS, absences: [], now })).toEqual({
+      open: true,
+      next: null,
+    });
+  });
+
+  it("pause de midi : fermé jusqu'à la reprise du jour", () => {
+    const now = new Date("2026-12-11T11:30:00Z"); // 12 h 30
+    const opening = artisanOpening({ hours: HOURS, absences: [], now });
+    expect(opening.open).toBe(false);
+    expect(opening.next?.toISOString()).toBe("2026-12-11T12:30:00.000Z");
+    expect(closedUntilSpoken(opening.next, now)).toBe("fermé jusqu'à treize heures trente");
+  });
+
+  it("le soir : demain ; le vendredi soir : lundi", () => {
+    const thursday = new Date("2026-12-10T19:00:00Z"); // jeudi 20 h
+    const t = artisanOpening({ hours: HOURS, absences: [], now: thursday });
+    expect(t.next?.toISOString()).toBe("2026-12-11T07:00:00.000Z");
+    expect(closedUntilSpoken(t.next, thursday)).toBe("fermé jusqu'à demain huit heures");
+
+    const friday = new Date("2026-12-11T18:00:00Z"); // vendredi 19 h
+    const f = artisanOpening({ hours: HOURS, absences: [], now: friday });
+    expect(f.open).toBe(false);
+    expect(f.next?.toISOString()).toBe("2026-12-14T07:00:00.000Z");
+    expect(closedUntilSpoken(f.next, friday)).toBe("fermé jusqu'à lundi huit heures");
+  });
+
+  it("congés : fermé toute la journée, réouverture après les congés (date complète)", () => {
+    const absences = [{ startsOn: "2026-12-11", endsOn: "2026-12-18" }];
+    const now = new Date("2026-12-11T09:00:00Z"); // vendredi 10 h, en congés
+    const opening = artisanOpening({ hours: HOURS, absences, now });
+    expect(opening.open).toBe(false);
+    expect(opening.next?.toISOString()).toBe("2026-12-21T07:00:00.000Z");
+    expect(closedUntilSpoken(opening.next, now)).toBe(
+      "fermé jusqu'au lundi vingt et un décembre à huit heures",
+    );
+  });
+
+  it("sans horaires : rien n'est annoncé (considéré ouvert)", () => {
+    const now = new Date("2026-12-11T22:00:00Z");
+    expect(artisanOpening({ hours: [], absences: [], now })).toEqual({ open: true, next: null });
+  });
+
+  it("aucune ouverture prévue : fermé pour le moment", () => {
+    const now = new Date("2026-12-11T18:00:00Z");
+    const absences = [{ startsOn: "2026-12-01", endsOn: "2027-03-31" }];
+    const opening = artisanOpening({ hours: HOURS, absences, now });
+    expect(opening).toEqual({ open: false, next: null });
+    expect(closedUntilSpoken(opening.next, now)).toBe("fermé pour le moment");
+  });
+
+  it("midi et une heure dits correctement", () => {
+    const now = new Date("2026-12-11T05:00:00Z"); // vendredi 6 h
+    expect(closedUntilSpoken(new Date("2026-12-11T11:00:00Z"), now)).toBe("fermé jusqu'à midi");
+    expect(closedUntilSpoken(new Date("2026-12-12T00:00:00Z"), now)).toBe(
+      "fermé jusqu'à demain une heure",
+    );
+  });
+});
+
+describe("urgences : où transférer (F-277)", () => {
+  const base = {
+    enabled: true,
+    urgentPhone: null,
+    forwardLine: "+33493000001",
+    forwardMode: "sans_reponse" as const,
+    caller: "+33611111111",
+  };
+
+  it("par défaut : la ligne de l'artisan ; sinon le portable choisi", () => {
+    expect(secretaryUrgentDestination(base)).toBe("+33493000001");
+    expect(secretaryUrgentDestination({ ...base, urgentPhone: "+33622222222" })).toBe(
+      "+33622222222",
+    );
+  });
+
+  it("aucun transfert : réglage coupé, aucun numéro, l'appelant lui-même", () => {
+    expect(secretaryUrgentDestination({ ...base, enabled: false })).toBeNull();
+    expect(secretaryUrgentDestination({ ...base, forwardLine: null })).toBeNull();
+    expect(secretaryUrgentDestination({ ...base, caller: "+33493000001" })).toBeNull();
+  });
+
+  it("ligne renvoyée en permanence : la rappeler reviendrait aussitôt à la secrétaire", () => {
+    expect(secretaryUrgentDestination({ ...base, forwardMode: "toujours" })).toBeNull();
+    expect(
+      secretaryUrgentDestination({
+        ...base,
+        forwardMode: "toujours",
+        urgentPhone: "+33622222222",
+      }),
+    ).toBe("+33622222222");
+  });
+});
+
+describe("SMS de la secrétaire (F-277)", () => {
+  it("portable français seulement (06, 07)", () => {
+    expect(isFrenchMobile("+33612345678")).toBe(true);
+    expect(isFrenchMobile("+33712345678")).toBe(true);
+    expect(isFrenchMobile("+33493123456")).toBe(false);
+    expect(isFrenchMobile("+41791234567")).toBe(false);
+    expect(isFrenchMobile(null)).toBe(false);
+  });
+
+  it("confirmation au client, au nom de l'entreprise", () => {
+    expect(secretaryCallerSms({ company: "Plomberie Ludovic", kind: "message" })).toBe(
+      "Plomberie Ludovic : c'est noté, nous vous rappelons rapidement.",
+    );
+    expect(
+      secretaryCallerSms({
+        company: "Plomberie Ludovic",
+        kind: "rendez_vous",
+        at: new Date("2026-12-17T13:00:00Z"),
+      }),
+    ).toBe("Plomberie Ludovic : RDV confirmé jeudi 17 déc. à 14 h.");
+    expect(
+      secretaryCallerSms({
+        company: "Plomberie Ludovic",
+        kind: "rendez_vous",
+        at: new Date("2026-12-01T08:30:00Z"),
+      }),
+    ).toBe("Plomberie Ludovic : RDV confirmé mardi 1er déc. à 9 h 30.");
+    expect(secretaryCallerSms({ company: "", kind: "message" })).toBe(
+      "Votre artisan : c'est noté, nous vous rappelons rapidement.",
+    );
+    expect(
+      secretaryCallerSms({ company: "X".repeat(120), kind: "message" }).length,
+    ).toBeLessThanOrEqual(SECRETARY_SMS_MAX);
+  });
+
+  it("urgence à l'artisan : qui, où, quoi, le numéro à rappeler ; 160 caractères au plus", () => {
+    expect(
+      secretaryUrgentSms({
+        name: "Mme Martin",
+        city: "Cagnes-sur-Mer",
+        reason: "fuite sous l'évier",
+        phone: "+33671224242",
+      }),
+    ).toBe("Urgence : Mme Martin, Cagnes-sur-Mer, fuite sous l'évier - rappelez au 06 71 22 42 42");
+    expect(
+      secretaryUrgentSms({ name: "Paul", city: null, reason: "panne de chaudière", phone: null }),
+    ).toBe("Urgence : Paul, panne de chaudière - numéro masqué, voir l'appli");
+    const long = secretaryUrgentSms({
+      name: "Jean-Christophe de La Fontaine",
+      city: "Villeneuve-Loubet",
+      reason: "fuite ".repeat(60),
+      phone: "+33671224242",
+    });
+    expect(long.length).toBeLessThanOrEqual(SECRETARY_SMS_MAX);
+    expect(long.endsWith("rappelez au 06 71 22 42 42")).toBe(true);
+  });
+
+  it("phrase dite à l'artisan avant de lui passer l'appel", () => {
+    expect(
+      secretaryTransferBrief({ name: "Mme Martin", city: "Cagnes", reason: "fuite sous l'évier" }),
+    ).toBe(
+      "Bonjour, ici votre secrétaire. Urgence de Mme Martin, à Cagnes : fuite sous l'évier. Je vous passe l'appel.",
+    );
+    expect(secretaryTransferBrief({ name: "Paul", city: null, reason: "plus de chauffage" })).toBe(
+      "Bonjour, ici votre secrétaire. Urgence de Paul : plus de chauffage. Je vous passe l'appel.",
+    );
+  });
+});
+
+describe("fiche d'un appel : transfert et SMS", () => {
+  it("lit l'état renvoyé par la base", () => {
+    expect(
+      parseSecretaryRelay({ transfert: "lance", sms_appelant: "envoye", sms_artisan: null }),
+    ).toEqual({ transfer: "en_cours", callerSms: "envoye", urgentSms: null });
+    expect(parseSecretaryRelay({ transfert: "echec", sms_artisan: "echec" })).toEqual({
+      transfer: "echec",
+      callerSms: null,
+      urgentSms: "echec",
+    });
+    expect(parseSecretaryRelay(null)).toEqual({
+      transfer: null,
+      callerSms: null,
+      urgentSms: null,
+    });
+    expect(parseSecretaryRelay({ transfert: "inconnu" }).transfer).toBeNull();
+  });
+});

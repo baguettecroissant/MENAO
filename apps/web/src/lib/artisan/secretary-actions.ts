@@ -6,6 +6,8 @@ import {
   parseSecretaryLine,
   parseSecretaryVoiceOverride,
   phoneToE164,
+  secretaryGreetingToSave,
+  secretaryVoice,
   type SecretaryLine,
 } from "@menao/core";
 import { revalidatePath } from "next/cache";
@@ -48,6 +50,8 @@ const settingsSchema = z.object({
   instructions: z.string().max(600),
   // Voix de la secrétaire (F-273) ; absente : la voix déjà choisie est gardée.
   voice: z.enum(SECRETARY_VOICE_KEYS).or(z.literal("")),
+  greeting: z.string().max(400),
+  urgentPhone: z.string().max(40),
 });
 
 export async function saveSecretarySettings(
@@ -59,9 +63,26 @@ export async function saveSecretarySettings(
     visitMinutes: text(formData, "visitMinutes") ?? "60",
     instructions: text(formData, "instructions") ?? "",
     voice: text(formData, "voice") ?? "",
+    greeting: text(formData, "greeting") ?? "",
+    urgentPhone: text(formData, "urgentPhone") ?? "",
   };
   const parsed = settingsSchema.safeParse(values);
   if (!parsed.success) return { error: fr.errors.generic, values };
+  // Lot 4 (F-277, ADR 0473) : la phrase par défaut n'est pas gardée (elle suit le nom et la voix) ;
+  // portable des urgences relu en E.164, vide pour reprendre la ligne branchée, absent s'il n'est
+  // pas affiché (urgences coupées) : gardé.
+  const company = parsed.data.displayName.trim() || (text(formData, "company") ?? "");
+  const greeting = secretaryGreetingToSave(
+    parsed.data.greeting,
+    company,
+    secretaryVoice(parsed.data.voice).name,
+  );
+  const rawPhone = text(formData, "urgentPhone");
+  let urgentPhone: string | undefined;
+  if (rawPhone !== undefined) {
+    urgentPhone = rawPhone.trim() ? (phoneToE164(rawPhone) ?? "invalide") : "";
+    if (urgentPhone === "invalide") return { error: t.urgentPhoneInvalid, values };
+  }
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_secretary_settings", {
     p_display_name: parsed.data.displayName,
@@ -69,6 +90,12 @@ export async function saveSecretarySettings(
     p_visit_minutes: parsed.data.visitMinutes,
     p_instructions: parsed.data.instructions,
     p_voice: parsed.data.voice || undefined,
+    p_greeting: greeting ?? "",
+    p_transfer_urgent: checkbox(formData, "transferUrgent"),
+    p_urgent_phone: urgentPhone,
+    p_sms_caller: checkbox(formData, "smsCaller"),
+    p_screen_spam: checkbox(formData, "screenSpam"),
+    p_announce_closed: checkbox(formData, "announceClosed"),
   });
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
   for (const path of PATHS) revalidatePath(path);

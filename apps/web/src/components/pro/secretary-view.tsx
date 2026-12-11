@@ -80,6 +80,13 @@ export function SecretaryView({
     instructions: string | null;
     /** Voix choisie (F-273, ADR 0469). */
     voice: string;
+    /** Lot 4 (F-277, ADR 0473) ; absents dans les exemples (activés par défaut). */
+    greeting?: string | null;
+    transfer_urgent?: boolean;
+    urgent_phone?: string | null;
+    sms_caller?: boolean;
+    screen_spam?: boolean;
+    announce_closed?: boolean;
   } | null;
   hours: boolean;
   /** Artisan : lien de la demande proposée au client (« Créer la demande »). */
@@ -169,12 +176,21 @@ export function SecretaryView({
                 {!hours && <p className="text-sm text-warning">{ts.noHours(words.il)}</p>}
                 <ExampleLock locked={example} note>
                   <SecretarySettingsForm
-                    displayName={settings?.display_name ?? null}
+                    settings={{
+                      displayName: settings?.display_name ?? null,
+                      canBook,
+                      visitMinutes: settings?.visit_minutes ?? 60,
+                      instructions: settings?.instructions ?? null,
+                      voice: voice.key,
+                      greeting: settings?.greeting ?? null,
+                      transferUrgent: settings?.transfer_urgent ?? true,
+                      urgentPhone: settings?.urgent_phone ?? null,
+                      smsCaller: settings?.sms_caller ?? true,
+                      screenSpam: settings?.screen_spam ?? true,
+                      announceClosed: settings?.announce_closed ?? true,
+                    }}
                     fallbackName={company}
-                    canBook={canBook}
-                    visitMinutes={settings?.visit_minutes ?? 60}
-                    instructions={settings?.instructions ?? null}
-                    voice={voice.key}
+                    forwardLine={line?.line ?? null}
                   />
                 </ExampleLock>
               </section>
@@ -182,11 +198,20 @@ export function SecretaryView({
           </div>
           <aside className="flex flex-col gap-4">
             <LineCard line={line} base={base} example={example} Il={words.Il} />
+            {/* F-277 (ADR 0473) : ce qu'elle fait, d'après ses réglages réels. */}
             <SecretaryDuties
               il={words.il}
-              canBook={canBook}
+              Il={words.Il}
+              settings={{
+                canBook,
+                transferUrgent: settings?.transfer_urgent ?? true,
+                smsCaller: settings?.sms_caller ?? true,
+                screenSpam: settings?.screen_spam ?? true,
+                announceClosed: settings?.announce_closed ?? true,
+              }}
               hours={hours}
               visit={visit}
+              screened={week.demarchages}
               instructions={settings?.instructions ?? null}
               settingsHref={`${base}/secretaire?vue=reglages`}
             />
