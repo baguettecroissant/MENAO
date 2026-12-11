@@ -1,5 +1,6 @@
 "use server";
 
+import { SECRETARY_VOICE_KEYS, parseSecretaryVoiceOverride } from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { VoiceSession } from "@/components/assistant/voice-call";
@@ -16,7 +17,10 @@ export async function prepareSecretaryCall(): Promise<VoiceSession> {
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke("voice-session", { method: "POST" });
   if (!error && data?.status === "ok" && data.variables && typeof data.variables === "object") {
-    return { variables: data.variables as Record<string, string> };
+    return {
+      variables: data.variables as Record<string, string>,
+      voice: parseSecretaryVoiceOverride(data.voice),
+    };
   }
   let status: string | undefined;
   try {
@@ -35,6 +39,8 @@ const settingsSchema = z.object({
     .number()
     .pipe(z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)])),
   instructions: z.string().max(600),
+  // Voix de la secrétaire (F-273) ; absente : la voix déjà choisie est gardée.
+  voice: z.enum(SECRETARY_VOICE_KEYS).or(z.literal("")),
 });
 
 export async function saveSecretarySettings(
@@ -45,6 +51,7 @@ export async function saveSecretarySettings(
     displayName: text(formData, "displayName") ?? "",
     visitMinutes: text(formData, "visitMinutes") ?? "60",
     instructions: text(formData, "instructions") ?? "",
+    voice: text(formData, "voice") ?? "",
   };
   const parsed = settingsSchema.safeParse(values);
   if (!parsed.success) return { error: fr.errors.generic, values };
@@ -54,6 +61,7 @@ export async function saveSecretarySettings(
     p_can_book: checkbox(formData, "canBook"),
     p_visit_minutes: parsed.data.visitMinutes,
     p_instructions: parsed.data.instructions,
+    p_voice: parsed.data.voice || undefined,
   });
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
   for (const path of PATHS) revalidatePath(path);

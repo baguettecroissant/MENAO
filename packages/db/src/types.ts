@@ -7092,6 +7092,7 @@ export type Database = {
           instructions: string | null;
           updated_at: string;
           visit_minutes: number;
+          voice: string;
         };
         ComputedFields: never;
         Insert: {
@@ -7101,6 +7102,7 @@ export type Database = {
           instructions?: string | null;
           updated_at?: string;
           visit_minutes?: number;
+          voice?: string;
         };
         Update: {
           artisan_id?: string;
@@ -7109,6 +7111,7 @@ export type Database = {
           instructions?: string | null;
           updated_at?: string;
           visit_minutes?: number;
+          voice?: string;
         };
         Relationships: [
           {
@@ -10582,6 +10585,7 @@ export type Database = {
           p_display_name: string;
           p_instructions: string;
           p_visit_minutes: number;
+          p_voice?: string;
         };
         Returns: undefined;
       };

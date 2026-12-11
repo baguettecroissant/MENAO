@@ -8172,7 +8172,8 @@ export const fr = {
       lead: (name: string) =>
         `${name} répond à vos clients quand vous êtes sur un chantier : rendez-vous dans votre agenda ou message transmis tout de suite.`,
       minutes: (n: number) => `${n} min restantes ce mois-ci`,
-      noMinutes: "Plus de minutes ce mois-ci : elle ne prend plus d'appels.",
+      // Accordé à la voix choisie (F-273) : « elle » ou « il ».
+      noMinutes: (il: string) => `Plus de minutes ce mois-ci : ${il} ne prend plus d'appels.`,
       recharge: "Recharger",
       filters: "Vues de la secrétaire",
       todo: "À traiter",
@@ -8221,7 +8222,10 @@ export const fr = {
         displayName: "Nom affiché",
         instructions: "Vos consignes",
         hearTitle: (name: string) => `Entendre ${name}`,
-        hearHint: "Appelez-la depuis le site, comme un client",
+        // Accordés à la voix choisie (F-273) : « la » ou « le » ; « Claire, posée ».
+        hearHint: (la: string) => `Appelez-${la} depuis le site, comme un client`,
+        voice: "Voix",
+        voiceValue: (name: string, tone: string) => `${name}, ${tone}`,
         tryShort: "Essayer",
         minutesLeft: "Minutes restantes",
         minutesValue: (n: number) => `${n}\u00a0min`,
@@ -12777,7 +12781,19 @@ export const fr = {
           settingsTitle: "Ses réglages",
           displayName: "Nom annoncé au téléphone",
           displayNameHint: (fallback: string) => `Laissé vide : « ${fallback} ».`,
-          canBook: "Elle peut prendre des rendez-vous dans mon agenda",
+          // Voix de la secrétaire (F-273, ADR 0469) ; phrases accordées à la voix choisie.
+          voice: {
+            legend: "Voix",
+            kind: { f: "Voix de femme", m: "Voix d'homme" } as Record<string, string>,
+            play: "Écouter",
+            pause: "Pause",
+            playLabel: (name: string) => `Écouter un extrait de ${name}`,
+            pauseLabel: (name: string) => `Arrêter l'extrait de ${name}`,
+            greetingTitle: "Premiers mots au téléphone",
+            greeting: (company: string, assistant: string) =>
+              `${company}, bonjour ! Ici ${assistant} de l'entreprise. Que puis-je faire pour vous ?`,
+          },
+          canBook: (il: string) => `${il} peut prendre des rendez-vous dans mon agenda`,
           visitMinutes: "Durée d'un rendez-vous",
           visitChoices: {
             30: "30 minutes",
@@ -12789,8 +12805,8 @@ export const fr = {
           instructionsHint: "Par exemple : pas de dépannage le week-end, devis gratuit.",
           save: "Enregistrer",
           saved: "Réglages enregistrés.",
-          noHours:
-            "Renseignez vos horaires dans l'agenda : sans eux, elle prend des messages mais pas de rendez-vous.",
+          noHours: (il: string) =>
+            `Renseignez vos horaires dans l'agenda : sans eux, ${il} prend des messages mais pas de rendez-vous.`,
           messagesTitle: "Messages et rendez-vous",
           messagesEmpty: "Aucun message pour l'instant.",
           rdv: (when: string) => `Rendez-vous le ${when}`,

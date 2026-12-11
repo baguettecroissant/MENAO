@@ -1,4 +1,4 @@
-import { secretaryFigures, type VoiceGauge } from "@menao/core";
+import { secretaryFigures, secretaryVoice, secretaryWords, type VoiceGauge } from "@menao/core";
 import { CalendarCheck, CalendarDays, Phone, Play, Settings, Siren } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ExampleLock } from "@/components/pro/examples";
 import { ListFilters } from "@/components/list-kit";
 import { initialsOf, toneOf } from "@/components/pro/initials";
+import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import { Ring } from "@/components/pro/live/live-kit";
 import type { SecretaryMessage } from "@/components/pro/secretary-message";
 import {
@@ -57,6 +58,8 @@ export function SecretaryView({
     can_book: boolean;
     visit_minutes: number;
     instructions: string | null;
+    /** Voix choisie (F-273, ADR 0469). */
+    voice: string;
   } | null;
   hours: boolean;
   todo: SecretaryMessage[];
@@ -80,6 +83,9 @@ export function SecretaryView({
   const paused = gauge.level === "epuise";
   // Prénom choisi par l'artisan ; sans prénom, « votre secrétaire » dans les phrases.
   const who = settings?.display_name?.trim() || b.generic;
+  // Voix choisie (F-273) : les phrases s'accordent à son genre (« Elle »/« Il », « la »/« le »).
+  const voice = secretaryVoice(settings?.voice);
+  const words = secretaryWords(voice.key);
   const button =
     "inline-flex min-h-10 items-center justify-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
@@ -147,7 +153,7 @@ export function SecretaryView({
             <Figure
               label={b.minutesLeft}
               value={b.minutesValue(gauge.remainingMinutes)}
-              hint={paused ? t.noMinutes : b.minutesOf(totalMinutes)}
+              hint={paused ? t.noMinutes(words.il) : b.minutesOf(totalMinutes)}
               danger={paused}
               visual={
                 <Ring
@@ -217,7 +223,7 @@ export function SecretaryView({
             {view === "reglages" ? (
               <section className={sheetCard}>
                 <h2 className="text-lg">{ts.settingsTitle}</h2>
-                {!hours && <p className="text-sm text-warning">{ts.noHours}</p>}
+                {!hours && <p className="text-sm text-warning">{ts.noHours(words.il)}</p>}
                 <ExampleLock locked={example} note>
                   <SecretarySettingsForm
                     displayName={settings?.display_name ?? null}
@@ -225,6 +231,7 @@ export function SecretaryView({
                     canBook={canBook}
                     visitMinutes={settings?.visit_minutes ?? 60}
                     instructions={settings?.instructions ?? null}
+                    voice={voice.key}
                   />
                 </ExampleLock>
               </section>
@@ -267,6 +274,12 @@ export function SecretaryView({
               </span>
               <dl className="flex flex-col">
                 <Setting label={b.displayName}>{name}</Setting>
+                <Setting label={b.voice}>
+                  <span className="inline-flex items-center gap-2">
+                    <VoiceAvatar voice={voice} className="size-6" />
+                    {b.voiceValue(voice.name, voice.tone)}
+                  </span>
+                </Setting>
                 <Setting label={t.booking}>{canBook ? t.bookingYes(visit) : t.bookingNo}</Setting>
                 <Setting label={t.hoursRow}>
                   {hours ? (
@@ -303,7 +316,7 @@ export function SecretaryView({
                   <h2 id="entendre-titre" className="font-sans text-[0.95rem] font-semibold">
                     {b.hearTitle(who)}
                   </h2>
-                  <span className="text-[0.8125rem] text-label">{b.hearHint}</span>
+                  <span className="text-[0.8125rem] text-label">{b.hearHint(words.le)}</span>
                 </span>
               </div>
               <ExampleLock locked={example}>

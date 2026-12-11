@@ -18,6 +18,7 @@ import type { ProfileHubFacts } from "./profile-hub";
 import { parisToday } from "./project";
 import { quoteTotals, type QuoteLineType, type QuoteUnit } from "./quote";
 import type { ValueForMoney } from "./review";
+import { DEFAULT_SECRETARY_VOICE, type SecretaryVoiceKey } from "./secretary-voice";
 
 const PREFIX = "00000000-0000-4000-8000-00000000e";
 
@@ -1362,6 +1363,8 @@ export function exampleSecretary(now: Date = new Date()): {
     can_book: boolean;
     visit_minutes: number;
     instructions: string | null;
+    /** Voix choisie (F-273). */
+    voice: SecretaryVoiceKey;
   };
   gauge: VoiceGauge;
 } {
@@ -1428,6 +1431,7 @@ export function exampleSecretary(now: Date = new Date()): {
       can_book: true,
       visit_minutes: 60,
       instructions: "Pas de dépannage le week-end. Le devis est gratuit.",
+      voice: DEFAULT_SECRETARY_VOICE,
     },
     gauge: {
       usedMinutes: 36,

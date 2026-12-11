@@ -6,8 +6,11 @@
 // Usage « devis » (F-85, ADR 0234) : appel avec Manon depuis l'éditeur de devis d'un chantier
 // de l'artisan. Droit devis_conversation et minutes restantes exigés ; contexte du chantier,
 // prix habituels, jeton lié au chantier et assistante Vapi « Devis artisan ».
+// Voix choisie par l'artisan (F-273, ADR 0469) : surcharge `voice` de l'appel et variables
+// d'accord (« l'assistante » ou « l'assistant »), construites par @menao/core.
 // Aucune donnée personnelle dans les journaux.
 import { parseAiAgents } from "../../../packages/core/src/ai-agents.ts";
+import { secretaryAssistantOverrides } from "../../../packages/core/src/secretary-voice.ts";
 import {
   quoteVatText,
   secretaryHoursText,
@@ -113,6 +116,7 @@ Deno.serve(
       horaires?: unknown;
       consignes?: string | null;
       rendez_vous?: boolean;
+      voix?: string;
       droits?: unknown;
     };
     const rights = parseAiAgents(c.droits);
@@ -126,18 +130,17 @@ Deno.serve(
       Date.now() + SESSION_MINUTES * 60_000,
     );
     const hours = secretaryHoursText(c.horaires);
-    return json({
-      status: "ok",
-      variables: {
-        jeton: session,
-        entreprise: c.entreprise ?? "",
-        metiers: c.metiers || "non précisés",
-        zone: c.zone || "non précisée",
-        horaires: hours || "non renseignés",
-        consignes: c.consignes || "aucune",
-        rendez_vous: c.rendez_vous === false || !hours ? "non" : "oui",
-        mode: rights.remainingSeconds > 0 ? "complet" : "message",
-      },
+    // Voix choisie et accords (F-273) : la même construction servira aux vrais numéros.
+    const overrides = secretaryAssistantOverrides(c.voix, {
+      jeton: session,
+      entreprise: c.entreprise ?? "",
+      metiers: c.metiers || "non précisés",
+      zone: c.zone || "non précisée",
+      horaires: hours || "non renseignés",
+      consignes: c.consignes || "aucune",
+      rendez_vous: c.rendez_vous === false || !hours ? "non" : "oui",
+      mode: rights.remainingSeconds > 0 ? "complet" : "message",
     });
+    return json({ status: "ok", variables: overrides.variableValues, voice: overrides.voice });
   }),
 );
