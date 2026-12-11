@@ -68,7 +68,10 @@ async function summarize(admin: SupabaseClient, turns: CallTurn[]): Promise<Call
   } catch (error) {
     run.latency_ms = Date.now() - started;
     run.outcome = error instanceof SyntaxError ? "invalide" : "erreur";
-    console.error("voice-assistant : résumé de l'appel en échec", error instanceof Error ? error.name : "");
+    console.error(
+      "voice-assistant : résumé de l'appel en échec",
+      error instanceof Error ? error.name : "",
+    );
     return null;
   } finally {
     await logAiRuns(admin, [run]);
@@ -102,8 +105,7 @@ export async function recordSecretaryCall(
       p_caller_phone: input.callerPhone ?? undefined,
       p_caller_phone_captured: input.callerPhone !== null,
       p_started_at: report.startedAt ?? undefined,
-      p_duration_s:
-        input.durationSeconds === null ? undefined : Math.round(input.durationSeconds),
+      p_duration_s: input.durationSeconds === null ? undefined : Math.round(input.durationSeconds),
       p_outcome: analysis?.outcome ?? "sans_suite",
       // Sans analyse : le résumé de Vapi, s'il y en a un.
       p_summary: (analysis ? analysis.summary : report.summary) ?? undefined,

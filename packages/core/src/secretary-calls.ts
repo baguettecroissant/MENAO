@@ -46,7 +46,10 @@ export function mergeCallOutcome(
 }
 
 /** Issue d'un message ou d'un rendez-vous enregistré pendant l'appel. */
-export function outcomeFromMessage(message: { kind: string; urgent: boolean }): SecretaryCallOutcome {
+export function outcomeFromMessage(message: {
+  kind: string;
+  urgent: boolean;
+}): SecretaryCallOutcome {
   if (message.urgent) return "urgent";
   return message.kind === "rendez_vous" ? "rendez_vous" : "message";
 }
@@ -156,7 +159,10 @@ export function vapiCallTurns(message: unknown): CallTurn[] {
     if (!match) continue;
     const said = text(match[2], CALL_TURN_CHARS);
     if (!said) continue;
-    turns.push({ role: /^(user|customer)$/i.test(match[1] ?? "") ? "appelant" : "secretaire", text: said });
+    turns.push({
+      role: /^(user|customer)$/i.test(match[1] ?? "") ? "appelant" : "secretaire",
+      text: said,
+    });
     if (turns.length >= CALL_TURNS_MAX) break;
   }
   return turns;
@@ -362,7 +368,9 @@ export function callOutcome(row: { outcome: string }): SecretaryCallOutcome {
 }
 
 /** Rendez-vous posé pendant l'appel, s'il y en a un. */
-export function callAppointment(row: { secretary_messages: SecretaryCallMessage[] }): string | null {
+export function callAppointment(row: {
+  secretary_messages: SecretaryCallMessage[];
+}): string | null {
   return (
     row.secretary_messages.find((m) => m.kind === "rendez_vous" && m.appointment_at)
       ?.appointment_at ?? null

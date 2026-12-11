@@ -1460,8 +1460,14 @@ export function exampleSecretaryCalls(now: Date = new Date()): {
         "Fuite sous l'évier de la cuisine, l'eau coule dans le meuble même robinet fermé. Elle a coupé l'arrivée d'eau. Demande un passage aujourd'hui si possible.",
       details: { metier: "Plomberie · fuite", souhait: "Un passage aujourd'hui" },
       transcript: [
-        { role: "secretaire", text: "Bonjour ! Ici l'assistante de l'entreprise. Que puis-je faire pour vous ?" },
-        { role: "appelant", text: "Bonjour, j'ai une fuite sous mon évier, ça coule dans le meuble." },
+        {
+          role: "secretaire",
+          text: "Bonjour ! Ici l'assistante de l'entreprise. Que puis-je faire pour vous ?",
+        },
+        {
+          role: "appelant",
+          text: "Bonjour, j'ai une fuite sous mon évier, ça coule dans le meuble.",
+        },
         {
           role: "secretaire",
           text: "Je comprends. Si c'est sans danger, pouvez-vous couper l'arrivée d'eau ?",

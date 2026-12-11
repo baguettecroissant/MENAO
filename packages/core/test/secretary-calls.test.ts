@@ -88,8 +88,18 @@ describe("issue de l'appel", () => {
 
 const turns = [
   { role: "system", message: "Consigne secrète", time: 1, secondsFromStart: 0 },
-  { role: "bot", message: "Plomberie Ludovic, bonjour ! Ici Claire.", time: 2, secondsFromStart: 0.5 },
-  { role: "user", message: "  Bonjour, j'ai une fuite sous l'évier.  ", time: 3, secondsFromStart: 4 },
+  {
+    role: "bot",
+    message: "Plomberie Ludovic, bonjour ! Ici Claire.",
+    time: 2,
+    secondsFromStart: 0.5,
+  },
+  {
+    role: "user",
+    message: "  Bonjour, j'ai une fuite sous l'évier.  ",
+    time: 3,
+    secondsFromStart: 4,
+  },
   { role: "tool_calls", toolCalls: [], time: 4, secondsFromStart: 8 },
   { role: "tool_call_result", result: "ok", time: 5, secondsFromStart: 9 },
   { role: "assistant", message: "Je comprends.", time: 6, secondsFromStart: 10 },
@@ -111,7 +121,9 @@ describe("conversation lue dans le rapport de fin d'appel de Vapi", () => {
 
   it("se replie sur la transcription texte", () => {
     expect(
-      vapiCallTurns({ artifact: { transcript: "AI: Bonjour !\nUser: Une fuite.\nbruit\nAI: D'accord." } }),
+      vapiCallTurns({
+        artifact: { transcript: "AI: Bonjour !\nUser: Une fuite.\nbruit\nAI: D'accord." },
+      }),
     ).toEqual([
       { role: "secretaire", text: "Bonjour !" },
       { role: "appelant", text: "Une fuite." },
@@ -150,7 +162,10 @@ describe("conversation lue dans le rapport de fin d'appel de Vapi", () => {
 
   it("début lu sur l'appel, sinon absent ; résumé vide ignoré", () => {
     expect(
-      vapiCallReport({ call: { startedAt: "2026-12-11T09:52:00.000Z" }, analysis: { summary: " " } }),
+      vapiCallReport({
+        call: { startedAt: "2026-12-11T09:52:00.000Z" },
+        analysis: { summary: " " },
+      }),
     ).toMatchObject({ startedAt: "2026-12-11T09:52:00.000Z", summary: null, structured: null });
     expect(vapiCallReport({ startedAt: "pas une date" }).startedAt).toBeNull();
   });
@@ -206,7 +221,11 @@ describe("analyse de l'appel", () => {
   });
 
   it("borne les textes", () => {
-    const parsed = parseCallAnalysis({ resume: "r".repeat(2000), issue: "message", nom: "n".repeat(200) });
+    const parsed = parseCallAnalysis({
+      resume: "r".repeat(2000),
+      issue: "message",
+      nom: "n".repeat(200),
+    });
     expect(parsed?.summary).toHaveLength(1000);
     expect(parsed?.callerName).toHaveLength(80);
   });
@@ -228,16 +247,24 @@ describe("fiche d'appel", () => {
   });
 
   it("texte de la demande : résumé, sinon motif, avec la commune", () => {
-    expect(callRequestText({ summary: "Fuite sous l'évier.", reason: "Fuite", city: "Antibes" })).toBe(
-      "Fuite sous l'évier. (Antibes)",
+    expect(
+      callRequestText({ summary: "Fuite sous l'évier.", reason: "Fuite", city: "Antibes" }),
+    ).toBe("Fuite sous l'évier. (Antibes)");
+    expect(callRequestText({ summary: null, reason: "Chauffe-eau", city: null })).toBe(
+      "Chauffe-eau",
     );
-    expect(callRequestText({ summary: null, reason: "Chauffe-eau", city: null })).toBe("Chauffe-eau");
     expect(callRequestText({ summary: null, reason: null, city: null })).toBe("");
-    expect(callRequestText({ summary: "z".repeat(900), reason: null, city: null })).toHaveLength(500);
+    expect(callRequestText({ summary: "z".repeat(900), reason: null, city: null })).toHaveLength(
+      500,
+    );
   });
 
   it("lien de demande directe vers l'artisan, sans nom ni numéro du client", () => {
-    const path = callRequestPath("c2191000-0000-4000-8000-000000000001", "Plomberie & fils", "Fuite");
+    const path = callRequestPath(
+      "c2191000-0000-4000-8000-000000000001",
+      "Plomberie & fils",
+      "Fuite",
+    );
     expect(path).toBe(
       "/recherche?fiche=c2191000-0000-4000-8000-000000000001&nom=Plomberie+%26+fils&q=Fuite",
     );

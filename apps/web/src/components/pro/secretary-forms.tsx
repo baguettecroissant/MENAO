@@ -287,4 +287,3 @@ export function SecretaryPauseButton({ paused }: { paused: boolean }) {
     </form>
   );
 }
-
