@@ -289,10 +289,11 @@ test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 
   await page.getByRole("button", { name: "Vérifier" }).click();
   await expect(page).toHaveURL(/\/admin\/tickets$/);
   await expect(page.getByRole("heading", { name: "Boîte de réception", level: 1 })).toBeVisible();
-  // Cinq rubriques : boîte de réception, dossiers artisans, demandes, chantiers, comptes.
+  // Six rubriques : boîte de réception, dossiers artisans, secrétaire, demandes, chantiers, comptes.
   const nav = page.getByRole("navigation", { name: "Navigation du back-office" });
-  await expect(nav.getByRole("link")).toHaveCount(5);
+  await expect(nav.getByRole("link")).toHaveCount(6);
   await expect(nav.getByRole("link", { name: /Comptes/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /Secrétaire/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: /Conformité/ })).toHaveCount(0);
   // Les comptes en consultation : pas d'invitation de l'équipe.
   await page.goto("/admin/personnes");
