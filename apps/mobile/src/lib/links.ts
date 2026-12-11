@@ -62,6 +62,8 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/comptable$/, () => "/pro-comptable"],
   [/^\/pro\/secretaire$/, () => "/pro-secretaire"],
   [/^\/pro\/secretaire\/brancher$/, () => "/pro-secretaire-brancher"],
+  // Fiche d'un appel de la secrétaire (F-276, ADR 0472).
+  [new RegExp(`^/pro/secretaire/appels/${UUID}$`), (id) => `/pro-secretaire-appel?id=${id}`],
   [/^\/pro\/equipe$/, () => "/pro-equipe"],
   [/^\/pro\/avis$/, () => "/pro-avis"],
   [/^\/pro\/grade$/, () => "/pro-grade"],

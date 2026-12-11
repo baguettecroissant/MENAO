@@ -1,12 +1,17 @@
 import {
+  SECRETARY_CALL_COLUMNS,
+  SECRETARY_TODO_OUTCOMES,
   exampleSecretary,
+  exampleSecretaryCalls,
+  isSecretaryTodoOutcome,
   parseAiAgents,
   parseSecretaryLine,
   phoneToE164,
-  secretaryFigures,
   secretaryVoice,
   voiceGauge,
   type ForwardMode,
+  type SecretaryCallRow,
+  type SecretaryCallSheetRow,
   type SecretaryLine,
   type SecretaryVoiceKey,
   type VoiceGauge,
@@ -19,22 +24,10 @@ import { myArtisanKey } from "./team";
 
 /**
  * Secrétaire dédiée dans l'application (F-171, ADR 0362), comme la rubrique du site (ADR 0244) :
- * appels à traiter, historique, réglages. Mêmes tables et mêmes fonctions de la base ; les droits
- * (patron et chef d'équipe) sont ceux de la base. Aucun achat ici (règle 10).
+ * appels à traiter, tous les appels et leur fiche (F-276, ADR 0472), réglages. Mêmes tables et
+ * mêmes fonctions de la base ; les droits (patron et chef d'équipe) sont ceux de la base. Aucun
+ * achat ici (règle 10).
  */
-
-export type SecretaryCall = {
-  id: string;
-  kind: string;
-  callerName: string;
-  callerPhone: string;
-  city: string | null;
-  reason: string;
-  urgent: boolean;
-  appointmentAt: string | null;
-  doneAt: string | null;
-  createdAt: string;
-};
 
 export type SecretarySettings = {
   displayName: string;
@@ -45,6 +38,10 @@ export type SecretarySettings = {
   voice: SecretaryVoiceKey;
 };
 
+/** Appel de la liste (F-276, ADR 0472) : mêmes colonnes que sur le site. */
+export type SecretaryCall = SecretaryCallRow;
+export type SecretaryWeek = { appels: number; rendez_vous: number; demarchages: number };
+
 export type Secretary =
   | { included: false }
   | {
@@ -52,59 +49,32 @@ export type Secretary =
       /** Nom annoncé au téléphone, sinon celui de l'entreprise. */
       name: string;
       company: string;
+      /** Artisan : lien de la demande proposée au client (« Créer la demande »). */
+      artisanId: string;
       gauge: VoiceGauge;
       settings: SecretarySettings;
       /** Horaires renseignés : sans eux, elle ne prend pas de rendez-vous. */
       hours: boolean;
+      /** Appels à traiter, puis tous les appels (F-276). */
       todo: SecretaryCall[];
-      done: SecretaryCall[];
-      figures: ReturnType<typeof secretaryFigures>;
+      all: SecretaryCall[];
+      /** Chiffres de la semaine (`my_secretary_week`). */
+      week: SecretaryWeek;
       /** Ligne renvoyée (F-275, ADR 0471) ; null dans les exemples ou si illisible. */
       line: SecretaryLine | null;
     };
 
-const COLUMNS =
-  "id, kind, caller_name, caller_phone, city, reason, urgent, appointment_at, done_at, created_at";
-
-type Row = {
-  id: string;
-  kind: string;
-  caller_name: string;
-  caller_phone: string;
-  city: string | null;
-  reason: string;
-  urgent: boolean;
-  appointment_at: string | null;
-  done_at: string | null;
-  created_at: string;
-};
-
-const call = (r: Row): SecretaryCall => ({
-  id: r.id,
-  kind: r.kind,
-  callerName: r.caller_name,
-  callerPhone: r.caller_phone,
-  city: r.city,
-  reason: r.reason,
-  urgent: r.urgent,
-  appointmentAt: r.kind === "rendez_vous" ? r.appointment_at : null,
-  doneAt: r.done_at,
-  createdAt: r.created_at,
-});
-
-/** Début du mois en cours (heure de Paris approchée par le premier jour UTC, large d'un jour). */
-function monthStart(now: Date): string {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000).toISOString();
-}
+const isTodo = (c: SecretaryCall) => !c.done_at && isSecretaryTodoOutcome(c.outcome);
 
 /** Secrétaire d'exemple (ADR 0364) : les mêmes appels fictifs que sur le site. */
 function exampleSecretaryView(): Secretary {
   const example = exampleSecretary();
-  const todo = example.todo.map(call);
+  const { calls, week } = exampleSecretaryCalls();
   return {
     included: true,
     name: fr.proSecretary.title,
     company: "",
+    artisanId: "",
     gauge: example.gauge,
     settings: {
       displayName: "",
@@ -114,9 +84,9 @@ function exampleSecretaryView(): Secretary {
       voice: example.settings.voice,
     },
     hours: true,
-    todo,
-    done: example.done.map(call),
-    figures: secretaryFigures(todo, example.month),
+    todo: calls.filter(isTodo),
+    all: calls,
+    week,
     line: null,
   };
 }
@@ -128,35 +98,31 @@ export async function loadSecretary(): Promise<Secretary | null> {
   const agents = parseAiAgents(agentsData);
   if (!agents.agents.secretary) return { included: false };
   const artisanId = await myArtisanKey();
-  const [settings, todo, done, hours, month, artisan, line] = await Promise.all([
+  const [settings, todo, all, hours, week, artisan, line] = await Promise.all([
     supabase
       .from("secretary_settings")
       .select("display_name, can_book, visit_minutes, instructions, voice")
       .eq("artisan_id", artisanId)
       .maybeSingle(),
     supabase
-      .from("secretary_messages")
-      .select(COLUMNS)
+      .from("secretary_calls")
+      .select(SECRETARY_CALL_COLUMNS)
       .eq("artisan_id", artisanId)
       .is("done_at", null)
-      .order("created_at", { ascending: false })
+      .in("outcome", [...SECRETARY_TODO_OUTCOMES])
+      .order("started_at", { ascending: false })
       .limit(100),
     supabase
-      .from("secretary_messages")
-      .select(COLUMNS)
+      .from("secretary_calls")
+      .select(SECRETARY_CALL_COLUMNS)
       .eq("artisan_id", artisanId)
-      .not("done_at", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(50),
+      .order("started_at", { ascending: false })
+      .limit(100),
     supabase
       .from("artisan_hours")
       .select("id", { count: "exact", head: true })
       .eq("artisan_id", artisanId),
-    supabase
-      .from("secretary_messages")
-      .select("kind, created_at")
-      .eq("artisan_id", artisanId)
-      .gte("created_at", monthStart(new Date())),
+    supabase.rpc("my_secretary_week"),
     supabase
       .from("artisans")
       .select("nom_commercial, raison_sociale")
@@ -164,14 +130,14 @@ export async function loadSecretary(): Promise<Secretary | null> {
       .maybeSingle(),
     supabase.rpc("my_secretary_line"),
   ]);
-  if (todo.error || done.error) return null;
+  if (todo.error || all.error) return null;
   const company = artisan.data?.nom_commercial ?? artisan.data?.raison_sociale ?? "";
   const displayName = settings.data?.display_name?.trim() ?? "";
-  const todoCalls = (todo.data ?? []).map(call);
   return {
     included: true,
     name: displayName || company || fr.proSecretary.title,
     company,
+    artisanId,
     gauge: voiceGauge(agents),
     settings: {
       displayName,
@@ -181,34 +147,73 @@ export async function loadSecretary(): Promise<Secretary | null> {
       voice: secretaryVoice(settings.data?.voice).key,
     },
     hours: (hours.count ?? 0) > 0,
-    todo: todoCalls,
-    done: (done.data ?? []).map(call),
-    figures: secretaryFigures(todoCalls, month.data ?? []),
+    todo: todo.data ?? [],
+    all: all.data ?? [],
+    week: week.data?.[0] ?? { appels: 0, rendez_vous: 0, demarchages: 0 },
     line: line.error ? null : parseSecretaryLine(line.data),
+  };
+}
+
+/** Fiche d'un appel (écran pro-secretaire-appel) : l'appel, la voix, l'artisan et l'entreprise. */
+export type SecretaryCallSheet = {
+  call: SecretaryCallSheetRow;
+  voice: SecretaryVoiceKey;
+  artisanId: string;
+  company: string;
+};
+
+export async function loadSecretaryCall(id: string): Promise<SecretaryCallSheet | null> {
+  if (examplesActive()) {
+    const call = exampleSecretaryCalls().calls.find((c) => c.id === id);
+    return call
+      ? { call, voice: exampleSecretary().settings.voice, artisanId: "", company: "" }
+      : null;
+  }
+  const artisanId = await myArtisanKey();
+  const [call, settings, artisan] = await Promise.all([
+    supabase
+      .from("secretary_calls")
+      .select(`${SECRETARY_CALL_COLUMNS}, details, transcript`)
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.from("secretary_settings").select("voice").eq("artisan_id", artisanId).maybeSingle(),
+    supabase
+      .from("artisans")
+      .select("nom_commercial, raison_sociale")
+      .eq("id", artisanId)
+      .maybeSingle(),
+  ]);
+  if (call.error || !call.data) return null;
+  return {
+    call: call.data as SecretaryCallSheetRow,
+    voice: secretaryVoice(settings.data?.voice).key,
+    artisanId,
+    company: artisan.data?.nom_commercial ?? artisan.data?.raison_sociale ?? "",
   };
 }
 
 /** Appels à traiter, pour « Mon profil » et l'accueil : nombre et urgents ; null hors formule. */
 export async function loadSecretaryTodo(): Promise<{ count: number; urgent: number } | null> {
   if (examplesActive()) {
-    const { todo } = exampleSecretary();
-    return { count: todo.length, urgent: todo.filter((c) => c.urgent).length };
+    const todo = exampleSecretaryCalls().calls.filter(isTodo);
+    return { count: todo.length, urgent: todo.filter((c) => c.outcome === "urgent").length };
   }
   const { data: agentsData, error } = await supabase.rpc("my_ai_agents");
   if (error || !parseAiAgents(agentsData).agents.secretary) return null;
   const { data } = await supabase
-    .from("secretary_messages")
-    .select("urgent")
+    .from("secretary_calls")
+    .select("outcome")
     .eq("artisan_id", await myArtisanKey())
     .is("done_at", null)
+    .in("outcome", [...SECRETARY_TODO_OUTCOMES])
     .limit(100);
   const rows = data ?? [];
-  return { count: rows.length, urgent: rows.filter((r) => r.urgent).length };
+  return { count: rows.length, urgent: rows.filter((r) => r.outcome === "urgent").length };
 }
 
-/** Appel marqué traité, ou remis à traiter. Vrai si c'est fait. */
+/** Appel marqué traité (avec ses messages), ou remis à traiter. Vrai si c'est fait. */
 export async function markSecretaryCall(id: string, done: boolean): Promise<boolean> {
-  const { error } = await supabase.rpc("secretary_message_done", { p_id: id, p_done: done });
+  const { error } = await supabase.rpc("secretary_call_done", { p_id: id, p_done: done });
   return !error;
 }
 

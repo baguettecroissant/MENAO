@@ -1,5 +1,11 @@
 import {
   SECRETARY_VOICES,
+  callAppointment,
+  callOutcome,
+  callReason,
+  isSecretaryTodoOutcome,
+  maskCallerPhone,
+  secretaryCallPrimary,
   secretaryLineState,
   secretaryVoice,
   secretaryWords,
@@ -10,7 +16,6 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-au
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import {
-  CalendarCheck,
   CalendarClock,
   CalendarDays,
   Check,
@@ -41,8 +46,9 @@ import { ExampleLock } from "@/components/examples";
 import { fr } from "@/i18n/fr";
 import { env } from "@/lib/env";
 import { useExamplesActive } from "@/lib/examples";
-import { formatDayLabel, formatTime, formatWeekdayDay, parisDateTime } from "@/lib/format";
+import { parisDateTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
+import { OUTCOME_TONES, callRequestSms, callWhen as when } from "@/lib/secretary-calls";
 import {
   loadSecretary,
   markSecretaryCall,
@@ -57,14 +63,14 @@ import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proSecretary;
+const tc = fr.proSecretaryCalls;
 const { colors, font, spacing } = theme;
 const VISITS = [30, 60, 90, 120] as const;
 /** Extraits des voix, servis par le site (F-273). */
 const SITE = new URL(env.siteUrl).origin;
-type View_ = "todo" | "done" | "settings";
+type View_ = "todo" | "all" | "settings";
 type Included = Extract<Secretary, { included: true }>;
 
-const when = (iso: string) => `${formatDayLabel(iso)} · ${formatTime(iso)}`;
 /** « 0612345678 » ou « +33612345678 » → « 06 12 34 56 78 » ; un autre format est laissé tel quel. */
 function phone(value: string): string {
   const digits = value.replace(/^\+33/, "0").replace(/\D/g, "");
@@ -106,7 +112,7 @@ function SecretaryScreen() {
     return <Settings secretary={secretary} view={view} onView={setView} onSaved={reload} />;
   }
 
-  const rows = view === "done" ? secretary.done : secretary.todo;
+  const rows = view === "all" ? secretary.all : secretary.todo;
   return (
     <FicheScreen onRefresh={reload}>
       <PageHead title={t.title} />
@@ -114,9 +120,11 @@ function SecretaryScreen() {
       <Figures secretary={secretary} />
       <Tabs secretary={secretary} view={view} onView={setView} />
       {rows.length === 0 ? (
-        <Text style={styles.text}>{view === "done" ? t.doneEmpty : t.todoEmpty}</Text>
+        <Text style={styles.text}>{view === "all" ? tc.allEmpty : t.todoEmpty}</Text>
       ) : (
-        rows.map((call) => <CallCard key={call.id} call={call} onChanged={reload} />)
+        rows.map((call) => (
+          <CallCard key={call.id} call={call} secretary={secretary} onChanged={reload} />
+        ))
       )}
     </FicheScreen>
   );
@@ -260,8 +268,10 @@ function LineHead({
   );
 }
 
+/** Chiffres de la semaine (F-276) : appels pris, rendez-vous posés, démarchages, minutes. */
 function Figures({ secretary }: { secretary: Included }) {
-  const { figures, gauge } = secretary;
+  const { week, gauge } = secretary;
+  const total = gauge.includedMinutes + gauge.topUpMinutes;
   const cell = (value: number, label: string, danger = false) => (
     <View style={styles.figure}>
       <Text style={[styles.figureValue, danger && styles.danger]}>{value}</Text>
@@ -269,10 +279,11 @@ function Figures({ secretary }: { secretary: Included }) {
     </View>
   );
   return (
-    <View style={styles.figures} role="group" aria-label={t.figuresLabel}>
-      {cell(figures.toHandle, t.figures.toHandle(figures.urgent))}
-      {cell(figures.monthAppointments, t.figures.appointments)}
-      {cell(gauge.remainingMinutes, t.figures.minutes, gauge.level === "epuise")}
+    <View style={styles.figures} role="group" aria-label={tc.weekLabel}>
+      {cell(week.appels, tc.week.calls)}
+      {cell(week.rendez_vous, tc.week.appointments)}
+      {cell(week.demarchages, tc.week.prospecting)}
+      {cell(gauge.usedMinutes, tc.week.minutes(total), gauge.level === "epuise")}
     </View>
   );
 }
@@ -290,9 +301,9 @@ function Tabs({
     <PillTabs<View_>
       label={t.tabsLabel}
       options={[
-        { value: "todo", label: t.tabs.todo, badge: secretary.todo.length || undefined },
-        { value: "done", label: t.tabs.done },
-        { value: "settings", label: t.tabs.settings },
+        { value: "todo", label: tc.tabs.todo, badge: secretary.todo.length || undefined },
+        { value: "all", label: tc.tabs.all },
+        { value: "settings", label: tc.tabs.settings },
       ]}
       value={view}
       onChange={onView}
@@ -300,13 +311,37 @@ function Tabs({
   );
 }
 
-/** Un appel : qui, pourquoi, quand, puis « Appeler », « Agenda » et « Traité ». */
-function CallCard({ call, onChanged }: { call: SecretaryCall; onChanged: () => Promise<void> }) {
+/**
+ * Un appel (F-276, maquette « Ma secrétaire ») : étiquette, nom, commune, numéro masqué, quand, le
+ * résumé, puis « Rappeler » ou « Voir le RDV », « Créer la demande » et « Traité ». Le nom ouvre la
+ * fiche de l'appel.
+ */
+function CallCard({
+  call,
+  secretary,
+  onChanged,
+}: {
+  call: SecretaryCall;
+  secretary: Included;
+  onChanged: () => Promise<void>;
+}) {
   const [busy, setBusy] = useState(false);
   const examples = useExamplesActive();
-  const appointment = call.appointmentAt;
-  const done = call.doneAt !== null;
-  const Icon = appointment ? CalendarCheck : MessageSquareText;
+  const outcome = callOutcome(call);
+  const appointment = callAppointment(call);
+  const primary = secretaryCallPrimary(outcome, appointment, call.caller_phone);
+  const todo = isSecretaryTodoOutcome(outcome);
+  const done = call.done_at !== null;
+  const reason = callReason(call);
+  const name = call.caller_name ?? tc.anonymous;
+  const request = todo ? callRequestSms(call, secretary.artisanId, secretary.company) : null;
+  const meta = [
+    call.city,
+    call.caller_phone ? maskCallerPhone(call.caller_phone) : tc.hiddenNumber,
+    call.channel === "essai" ? tc.trial : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   async function toggle() {
     haptic.select();
@@ -317,7 +352,12 @@ function CallCard({ call, onChanged }: { call: SecretaryCall; onChanged: () => P
     if (!ok) toast.info(fr.errors.generic);
   }
 
-  const action = (ActionIcon: LucideIcon, label: string, onPress: () => void, primary = false) => (
+  const action = (
+    ActionIcon: LucideIcon,
+    label: string,
+    onPress: () => void,
+    tone: "primary" | "outline" | "ghost" = "outline",
+  ) => (
     <Pressable
       role="button"
       aria-label={label}
@@ -325,59 +365,77 @@ function CallCard({ call, onChanged }: { call: SecretaryCall; onChanged: () => P
       onPress={onPress}
       style={({ pressed }) => [
         styles.action,
-        primary ? styles.actionPrimary : styles.actionOutline,
+        tone === "primary"
+          ? styles.actionPrimary
+          : tone === "outline"
+            ? styles.actionOutline
+            : styles.actionGhost,
         (pressed || busy) && styles.pressed,
       ]}
     >
       <ActionIcon
         size={16}
         strokeWidth={2.2}
-        color={primary ? colors["primary-foreground"] : colors.foreground}
+        color={tone === "primary" ? colors["primary-foreground"] : colors.foreground}
       />
-      <Text style={[styles.actionText, primary && styles.actionTextPrimary]}>{label}</Text>
+      <Text style={[styles.actionText, tone === "primary" && styles.actionTextPrimary]}>
+        {label}
+      </Text>
     </Pressable>
   );
 
   return (
     <View style={[styles.call, done && styles.callDone]}>
-      <View style={styles.callHead}>
-        <View style={[styles.callIcon, appointment ? styles.iconSuccess : styles.iconPrimary]}>
-          <Icon size={20} color={appointment ? colors.success : colors["primary-strong"]} />
-        </View>
+      <View style={styles.callWho}>
+        <FicheTag text={tc.tags[outcome] ?? ""} tone={OUTCOME_TONES[outcome]} />
+        <Text style={[styles.meta, styles.callWhen]}>{when(call.started_at)}</Text>
+      </View>
+      <Tappable
+        onPress={() => router.push({ pathname: "/pro-secretaire-appel", params: { id: call.id } })}
+        role="link"
+        aria-label={tc.open(name)}
+      >
         <View style={styles.callText}>
           <View style={styles.callWho}>
-            <Text style={styles.callName}>{call.callerName}</Text>
-            {call.city ? <Text style={styles.meta}>{call.city}</Text> : null}
-            {call.urgent ? <FicheTag text={t.urgent} tone="danger" /> : null}
+            <Text style={styles.callName}>{name}</Text>
+            <ChevronRight size={16} color={colors["muted-foreground"]} />
           </View>
-          <Text style={[styles.callState, appointment ? styles.success : null]}>
-            {appointment
-              ? t.appointmentTaken(`${formatWeekdayDay(appointment)} à ${formatTime(appointment)}`)
-              : t.toCallBack}
-          </Text>
-          <Text style={styles.reason}>« {call.reason} »</Text>
-          <Text style={styles.meta}>
-            {when(call.createdAt)} · {phone(call.callerPhone)}
-          </Text>
+          <Text style={styles.meta}>{meta}</Text>
         </View>
-      </View>
+      </Tappable>
+      <Text style={styles.reason}>{call.summary ?? (reason ? `« ${reason} »` : tc.noSummary)}</Text>
       <ExampleLock locked={examples}>
         <View style={styles.actions}>
-          {action(
-            Phone,
-            t.call,
-            () => void Linking.openURL(`tel:${call.callerPhone.replace(/[^\d+]/g, "")}`),
-            true,
-          )}
-          {appointment
-            ? action(CalendarDays, t.agenda, () =>
-                router.push({
-                  pathname: "/pro-agenda",
-                  params: { semaine: parisDateTime(appointment).date },
-                }),
+          {primary === "rdv" && appointment
+            ? action(
+                CalendarDays,
+                tc.seeAppointment,
+                () =>
+                  router.push({
+                    pathname: "/pro-agenda",
+                    params: { semaine: parisDateTime(appointment).date },
+                  }),
+                "primary",
+              )
+            : primary === "rappeler" && call.caller_phone
+              ? action(
+                  Phone,
+                  tc.callBack,
+                  () => void Linking.openURL(`tel:${call.caller_phone}`),
+                  "primary",
+                )
+              : null}
+          {request
+            ? action(MessageSquareText, tc.createRequest, () => void Linking.openURL(request))
+            : null}
+          {todo || done
+            ? action(
+                done ? RotateCcw : Check,
+                done ? tc.markTodo : tc.markDone,
+                () => void toggle(),
+                "ghost",
               )
             : null}
-          {action(done ? RotateCcw : Check, done ? t.markTodo : t.markDone, () => void toggle())}
         </View>
       </ExampleLock>
     </View>
@@ -718,9 +776,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     color: colors.foreground,
   },
-  figures: { flexDirection: "row", gap: spacing(2) },
+  figures: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   figure: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: "45%",
     gap: 2,
     padding: spacing(3),
     borderRadius: 16,
@@ -768,7 +827,9 @@ const styles = StyleSheet.create({
   success: { color: colors.success },
   danger: { color: colors.danger },
   warning: { color: colors.warning },
-  actions: { flexDirection: "row", gap: spacing(2) },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
+  actionGhost: { backgroundColor: "transparent" },
+  callWhen: { marginLeft: "auto" },
   action: {
     flexDirection: "row",
     alignItems: "center",
