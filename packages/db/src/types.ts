@@ -7028,6 +7028,8 @@ export type Database = {
           call_id: string;
           caller_name: string;
           caller_phone: string;
+          caller_phone_captured: boolean;
+          channel: string;
           city: string | null;
           created_at: string;
           done_at: string | null;
@@ -7044,6 +7046,8 @@ export type Database = {
           call_id: string;
           caller_name: string;
           caller_phone: string;
+          caller_phone_captured?: boolean;
+          channel?: string;
           city?: string | null;
           created_at?: string;
           done_at?: string | null;
@@ -7059,6 +7063,8 @@ export type Database = {
           call_id?: string;
           caller_name?: string;
           caller_phone?: string;
+          caller_phone_captured?: boolean;
+          channel?: string;
           city?: string | null;
           created_at?: string;
           done_at?: string | null;
@@ -7084,12 +7090,56 @@ export type Database = {
           },
         ];
       };
+      secretary_numbers: {
+        Row: {
+          active: boolean;
+          artisan_id: string | null;
+          created_at: string;
+          e164: string;
+          id: string;
+          kind: string;
+          provider: string;
+          vapi_phone_number_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          artisan_id?: string | null;
+          created_at?: string;
+          e164: string;
+          id?: string;
+          kind: string;
+          provider?: string;
+          vapi_phone_number_id?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          artisan_id?: string | null;
+          created_at?: string;
+          e164?: string;
+          id?: string;
+          kind?: string;
+          provider?: string;
+          vapi_phone_number_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "secretary_numbers_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       secretary_settings: {
         Row: {
           artisan_id: string;
           can_book: boolean;
           display_name: string | null;
+          forward_line: string | null;
           instructions: string | null;
+          paused: boolean;
           updated_at: string;
           visit_minutes: number;
           voice: string;
@@ -7099,7 +7149,9 @@ export type Database = {
           artisan_id: string;
           can_book?: boolean;
           display_name?: string | null;
+          forward_line?: string | null;
           instructions?: string | null;
+          paused?: boolean;
           updated_at?: string;
           visit_minutes?: number;
           voice?: string;
@@ -7108,7 +7160,9 @@ export type Database = {
           artisan_id?: string;
           can_book?: boolean;
           display_name?: string | null;
+          forward_line?: string | null;
           instructions?: string | null;
+          paused?: boolean;
           updated_at?: string;
           visit_minutes?: number;
           voice?: string;
@@ -10850,6 +10904,8 @@ export type Database = {
           p_call_id: string;
           p_caller_name: string;
           p_caller_phone: string;
+          p_caller_phone_captured?: boolean;
+          p_channel?: string;
           p_city?: string;
           p_kind: string;
           p_reason: string;
@@ -10858,6 +10914,7 @@ export type Database = {
         };
         Returns: string;
       };
+      voice_secretary_resolve: { Args: { p_called: string; p_forwarded: string }; Returns: Json };
       voice_work_request_preview: {
         Args: { p_token: string };
         Returns: {

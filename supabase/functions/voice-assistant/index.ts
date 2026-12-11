@@ -14,6 +14,13 @@
 //   jeton signé passé dans les variables de l'appel, jamais des arguments. Devis en conversation
 //   (ADR 0234) : prix habituels de l'artisan, lignes proposées gardées en brouillon pour le
 //   chantier du jeton. Minutes comptées à la fin de l'appel. Réponse toujours en HTTP 200.
+// - « assistant-request » (F-274, ADR 0470) : vrai appel arrivé sur un numéro de la secrétaire,
+//   renvoyé depuis la ligne de l'artisan. L'artisan est retrouvé par le numéro d'origine du renvoi
+//   (`call.transport.forwardedFrom`), sinon par le numéro appelé s'il lui est dédié ; réponse :
+//   l'assistante « Secrétaire artisan » avec les mêmes variables, la même voix et le même jeton que
+//   l'appel d'essai, plus le numéro de l'appelant à relire. Sinon une phrase courte, puis Vapi
+//   raccroche. Les outils de la secrétaire gardent le numéro qui appelle quand le client le
+//   confirme (lu dans le message authentifié de Vapi, jamais dans les arguments).
 // - « end-of-call-report » : durée de l'appel dans ai_runs (jamais la transcription).
 // Aucune donnée personnelle dans les journaux.
 import {
@@ -23,6 +30,17 @@ import {
   quoteTotals,
   rawVoiceLinesFrom,
 } from "../../../packages/core/src/quote.ts";
+import {
+  SECRETARY_PHONE_SESSION_MINUTES,
+  calledNumberFromVapi,
+  callerPhoneFromVapi,
+  callerPhoneSpoken,
+  forwardedFromVapi,
+  isInboundPhoneCall,
+  secretaryLineMessage,
+  vapiPhoneNumberId,
+  type SecretaryLineFailure,
+} from "../../../packages/core/src/secretary-line.ts";
 import {
   COMMERCIAL_SLOT_HORIZON_DAYS,
   isCommercialSlot,
@@ -62,6 +80,7 @@ import { logAiRuns, sha256 } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import { notificationProvider } from "../_shared/notifications.ts";
+import { secretaryCallSetup, type SecretaryCallContext } from "../_shared/secretary.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 type ToolResult = { toolCallId: string; result?: string; error?: string };
@@ -629,12 +648,114 @@ type VapiMessage = {
   assistant?: { variableValues?: Record<string, unknown> };
 };
 
-/** Artisan de l'appel, d'après le jeton signé des variables de l'appel (voice-session). */
-async function secretaryArtisan(message: unknown): Promise<string | null> {
+/**
+ * Artisan de l'appel, d'après le jeton signé des variables de l'appel (voice-session, ou
+ * assistant-request pour un vrai appel). Vrai appel sans jeton lisible : l'artisan est retrouvé
+ * comme à la prise de l'appel, d'après le message de Vapi (authentifié par le secret du serveur).
+ */
+async function secretaryArtisan(admin: Admin, message: unknown): Promise<string | null> {
   const m = (message ?? {}) as VapiMessage;
   const token =
     m.call?.assistantOverrides?.variableValues?.jeton ?? m.assistant?.variableValues?.jeton;
-  return await verifyVoiceSession(env("VAPI_SERVER_SECRET"), token, new Date());
+  const fromToken = await verifyVoiceSession(env("VAPI_SERVER_SECRET"), token, new Date());
+  if (fromToken || !isInboundPhoneCall(message)) return fromToken;
+  const resolved = await resolvePhoneCall(admin, message);
+  return resolved?.statut === "ok" && resolved.artisan_id ? resolved.artisan_id : null;
+}
+
+// ---------------------------------------------------------------------------
+// Vrais appels sur un numéro de la secrétaire (F-274, ADR 0470)
+// ---------------------------------------------------------------------------
+
+type PhoneCallResolution = {
+  statut: SecretaryLineFailure | "ok";
+  artisan_id?: string;
+  via?: string;
+  contexte?: SecretaryCallContext;
+};
+
+const RESOLUTION_STATUSES = ["ok", "numero_inconnu", "non_attribue", "non_inclus", "pause"];
+
+/**
+ * Artisan d'un vrai appel : numéro MENAO appelé et numéro d'origine du renvoi, lus dans le message
+ * de Vapi, puis une seule requête (`voice_secretary_resolve`). Null si la base ne répond pas.
+ */
+async function resolvePhoneCall(
+  admin: Admin,
+  message: unknown,
+): Promise<PhoneCallResolution | null> {
+  let called = calledNumberFromVapi(message);
+  const phoneNumberId = called ? null : vapiPhoneNumberId(message);
+  if (phoneNumberId) {
+    // Repli : numéro absent du message, retrouvé par son identifiant Vapi.
+    const { data } = await admin
+      .from("secretary_numbers")
+      .select("e164")
+      .eq("vapi_phone_number_id", phoneNumberId)
+      .maybeSingle();
+    called = data?.e164 ?? null;
+  }
+  if (!called) return { statut: "numero_inconnu" };
+  const { data, error } = await admin.rpc("voice_secretary_resolve", {
+    p_called: called,
+    p_forwarded: forwardedFromVapi(message) ?? "",
+  });
+  if (error || !data || typeof data !== "object") {
+    console.error("voice-assistant : artisan de l'appel introuvable", error?.code ?? "");
+    return null;
+  }
+  const resolved = data as PhoneCallResolution;
+  return RESOLUTION_STATUSES.includes(resolved.statut) ? resolved : null;
+}
+
+/** Au plus `ms` millisecondes ; null au-delà (Vapi raccroche après 7,5 s sans réponse). */
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * « assistant-request » : Vapi demande quelle assistante prend un appel arrivé sur un numéro de la
+ * secrétaire. Appel pris : l'assistante « Secrétaire artisan » avec les mêmes variables, la même
+ * voix et le même jeton que l'appel d'essai, plus le numéro de l'appelant à relire. Sinon : une
+ * phrase courte lue à l'appelant, puis Vapi raccroche (rien sur l'entreprise ni la raison).
+ */
+async function assistantRequest(admin: Admin, message: unknown) {
+  const secret = env("VAPI_SERVER_SECRET");
+  const assistantId = env("VAPI_SECRETARY_ASSISTANT_ID");
+  if (!assistantId) {
+    console.error("voice-assistant : assistante de la secrétaire non configurée");
+    return { error: secretaryLineMessage("indisponible") };
+  }
+  const resolved = await withTimeout(resolvePhoneCall(admin, message), 5_000);
+  if (!resolved) return { error: secretaryLineMessage("indisponible") };
+  if (resolved.statut !== "ok" || !resolved.artisan_id || !resolved.contexte) {
+    console.info(
+      "voice-assistant : appel non pris",
+      resolved.statut === "ok" ? "contexte" : resolved.statut,
+    );
+    return {
+      error: secretaryLineMessage(resolved.statut === "ok" ? "indisponible" : resolved.statut),
+    };
+  }
+  const { overrides } = await secretaryCallSetup(secret, resolved.artisan_id, resolved.contexte, {
+    minutes: SECRETARY_PHONE_SESSION_MINUTES,
+    appelant: callerPhoneSpoken(callerPhoneFromVapi(message)),
+  });
+  console.info("voice-assistant : appel pris par la secrétaire", resolved.via ?? "");
+  return {
+    assistantId,
+    assistantOverrides: { variableValues: overrides.variableValues, voice: overrides.voice },
+  };
 }
 
 const callId = (message: unknown) => {
@@ -720,9 +841,22 @@ async function secretaryRecord(
   artisanId: string | null,
   id: string | null,
   kind: "message" | "rendez_vous",
+  message: unknown,
 ): Promise<ToolResult> {
   if (!artisanId || !id) return { toolCallId: call.id, error: NO_SESSION };
-  const phone = spokenPhoneToE164(call.args.telephone);
+  // Vrai appel (F-274, ADR 0470) : le numéro qui appelle, lu dans le message authentifié de Vapi
+  // (jamais dans les arguments), quand le client a confirmé y être rappelé.
+  const phoneCall = isInboundPhoneCall(message);
+  const keepCaller = call.args.numero_appelant === true;
+  const captured = phoneCall ? callerPhoneFromVapi(message) : null;
+  if (keepCaller && !captured) {
+    return {
+      toolCallId: call.id,
+      error:
+        "Le numéro qui appelle est masqué : demande le numéro chiffre par chiffre, puis rappelle l'outil avec telephone.",
+    };
+  }
+  const phone = keepCaller ? captured : spokenPhoneToE164(call.args.telephone);
   const name = voiceText(call.args.nom, 80);
   const reason = voiceText(call.args.motif, 400);
   if (!phone)
@@ -752,6 +886,8 @@ async function secretaryRecord(
     p_city: voiceText(call.args.commune, 100) ?? undefined,
     p_urgent: call.args.urgent === true,
     p_starts_at: at ? at.toISOString() : undefined,
+    p_channel: phoneCall ? "telephone" : "essai",
+    p_caller_phone_captured: keepCaller,
   });
   if (error) {
     if (error.code === "22023") {
@@ -897,13 +1033,14 @@ async function runTool(
       }
     }
     if (call.name.startsWith("secretaire_")) {
-      const artisanId = await secretaryArtisan(message);
+      const artisanId = await secretaryArtisan(admin, message);
       if (call.name === "secretaire_creneaux") return await secretarySlots(admin, call, artisanId);
       if (call.name === "secretaire_reserver") {
-        return await secretaryRecord(admin, call, artisanId, callId(message), "rendez_vous");
+        const id = callId(message);
+        return await secretaryRecord(admin, call, artisanId, id, "rendez_vous", message);
       }
       if (call.name === "secretaire_message") {
-        return await secretaryRecord(admin, call, artisanId, callId(message), "message");
+        return await secretaryRecord(admin, call, artisanId, callId(message), "message", message);
       }
     }
     if (call.name === "envoyer_lien_inscription") return await sendSignupLink(admin, call);
@@ -934,6 +1071,11 @@ Deno.serve(async (req) => {
   const message = body?.message;
   const admin = adminClient();
 
+  if (message?.type === "assistant-request") {
+    // Vrai appel sur un numéro de la secrétaire (F-274, ADR 0470) : réponse en moins de 7,5 s.
+    return json(await assistantRequest(admin, message));
+  }
+
   if (message?.type === "tool-calls") {
     const calls = parseVoiceToolCalls(message);
     const results = await Promise.all(calls.map((call) => runTool(admin, call, message)));
@@ -944,7 +1086,7 @@ Deno.serve(async (req) => {
     // Secrétaire dédiée (ADR 0232) ou devis en conversation (ADR 0234) : minutes de l'artisan,
     // une seule fois par appel.
     const quote = await quoteSession(message);
-    const artisanId = quote?.artisanId ?? (await secretaryArtisan(message));
+    const artisanId = quote?.artisanId ?? (await secretaryArtisan(admin, message));
     const id = callId(message);
     if (artisanId && id) {
       const { error } = await admin.rpc("voice_record_usage", {
