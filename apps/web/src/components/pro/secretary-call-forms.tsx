@@ -1,9 +1,9 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { QueryClientContext } from "@tanstack/react-query";
 import { Check, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useContext, useState, useTransition } from "react";
 import { fr } from "@/i18n/fr";
 import { markSecretaryCall } from "@/lib/artisan/secretary-call-actions";
 import { SECRETARY_KEY } from "@/lib/artisan/menu-queries";
@@ -25,7 +25,8 @@ export function SecretaryCallToggle({
 }) {
   const [pending, start] = useTransition();
   const [failed, setFailed] = useState(false);
-  const queryClient = useQueryClient();
+  // Pas de cache hors de l'espace (page d'exemple, fiche rendue par le serveur) : on relit la page.
+  const queryClient = useContext(QueryClientContext);
   const router = useRouter();
 
   function toggle() {
@@ -33,7 +34,7 @@ export function SecretaryCallToggle({
     start(async () => {
       const ok = await markSecretaryCall(id, !done);
       if (!ok) return setFailed(true);
-      await queryClient.invalidateQueries({ queryKey: SECRETARY_KEY });
+      await queryClient?.invalidateQueries({ queryKey: SECRETARY_KEY });
       router.refresh();
     });
   }
