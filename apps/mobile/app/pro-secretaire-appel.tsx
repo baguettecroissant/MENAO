@@ -84,6 +84,18 @@ function SecretaryCallScreen() {
     ]);
   }
   if (reason && call.summary) rows.push([s.details.message, `« ${reason} »`]);
+  // Transfert d'urgence et SMS de la secrétaire (F-277, ADR 0473).
+  const { relay } = sheet;
+  if (relay.transfer) {
+    const urgentSms = relay.transfer !== "abouti" && relay.urgentSms;
+    rows.push([
+      s.details.transfer,
+      [s.relay.transfer[relay.transfer], urgentSms && s.relay.urgentSms[urgentSms]]
+        .filter(Boolean)
+        .join(" · "),
+    ]);
+  }
+  if (relay.callerSms) rows.push([s.details.callerSms, s.relay.callerSms[relay.callerSms] ?? ""]);
 
   async function toggle() {
     haptic.select();

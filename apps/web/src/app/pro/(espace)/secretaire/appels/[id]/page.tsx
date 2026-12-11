@@ -1,4 +1,4 @@
-import { SECRETARY_CALL_COLUMNS, secretaryVoice } from "@menao/core";
+import { SECRETARY_CALL_COLUMNS, parseSecretaryRelay, secretaryVoice } from "@menao/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SecretaryCallSheet } from "@/components/pro/secretary-call-sheet";
@@ -22,18 +22,21 @@ export default async function SecretaryCallPage({
   const [{ data: call }, { data: settings }] = await Promise.all([
     supabase
       .from("secretary_calls")
-      .select(`${SECRETARY_CALL_COLUMNS}, details, transcript`)
+      .select(`${SECRETARY_CALL_COLUMNS}, call_id, details, transcript`)
       .eq("id", id)
       .maybeSingle(),
     supabase.from("secretary_settings").select("voice").eq("artisan_id", artisanId).maybeSingle(),
   ]);
   if (!call) notFound();
+  // Transfert d'urgence et SMS de la secrétaire (F-277, ADR 0473).
+  const { data: relay } = await supabase.rpc("secretary_call_relay", { p_call_id: call.call_id });
   return (
     <SecretaryCallSheet
       call={call}
       voice={secretaryVoice(settings?.voice)}
       artisanId={artisanId}
       company={company ?? ""}
+      relay={parseSecretaryRelay(relay)}
     />
   );
 }

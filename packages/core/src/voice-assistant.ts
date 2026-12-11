@@ -22,6 +22,9 @@ export const VOICE_TOOLS = [
   "secretaire_creneaux",
   "secretaire_reserver",
   "secretaire_message",
+  "secretaire_urgence",
+  "secretaire_prevenir",
+  "secretaire_demarchage",
   "devis_prix_habituels",
   "devis_proposer",
 ] as const;
@@ -199,10 +202,51 @@ export function voiceToolDefinitions() {
           moment: text("Meilleur moment pour rappeler, tel que dit."),
           urgent: {
             type: "boolean",
-            description: "Vrai seulement pour une urgence (fuite, panne, danger).",
+            description:
+              "Vrai seulement pour une urgence (fuite, panne, danger) quand secretaire_urgence n'est pas utilisable.",
           },
         },
         required: ["nom", "motif"],
+      },
+    },
+    {
+      name: "secretaire_urgence",
+      description:
+        "Secrétaire d'un artisan, VRAIE urgence seulement (fuite d'eau, panne de chauffage en hiver, plus d'électricité, danger) : enregistre le message urgent (l'artisan est prévenu aussitôt), puis dit s'il faut lui passer l'appel avec l'outil transferCall ou s'il est prévenu par SMS. Demande d'abord le nom, le numéro (ou fais confirmer le numéro qui appelle), la commune et ce qui se passe, et relis-les.",
+      parameters: {
+        type: "object",
+        properties: {
+          nom: text("Nom du client (prénom et nom)."),
+          telephone: text(
+            "Numéro du client, en chiffres, par exemple 0612345678. Inutile si numero_appelant est vrai.",
+          ),
+          numero_appelant: numeroAppelant,
+          motif: text("Ce qui se passe, en une phrase courte, avec les mots du client."),
+          commune: text("Commune de l'intervention."),
+        },
+        required: ["nom", "motif"],
+      },
+    },
+    {
+      name: "secretaire_prevenir",
+      description:
+        "Secrétaire d'un artisan : après un transfert d'urgence qui n'a pas abouti (l'appel t'est revenu), prévient l'artisan par SMS tout de suite. Sans argument.",
+      parameters: { type: "object", properties: {}, required: [] },
+    },
+    {
+      name: "secretaire_demarchage",
+      description:
+        "Secrétaire d'un artisan : l'appel est du démarchage (vendeur, sondage, publicité, partenariat commercial non sollicité), pas un client. Appelle-le dès que c'est clair, sans prendre de message ; il dit ensuite comment conclure.",
+      parameters: {
+        type: "object",
+        properties: {
+          type: {
+            type: "string",
+            enum: ["vente", "sondage", "autre"],
+            description: "Genre de démarchage.",
+          },
+        },
+        required: [],
       },
     },
     {
@@ -857,6 +901,88 @@ export function nextArtisanSlots({
     }
   }
   return slots;
+}
+
+/**
+ * Ouvert ou fermé maintenant, d'après les horaires de l'artisan et ses absences (congés), en heure
+ * de Paris (F-277, ADR 0473). Fermé : `next` est la prochaine ouverture (dans les 60 jours), ou
+ * null. Sans horaires, rien ne peut être annoncé : considéré ouvert.
+ */
+export function artisanOpening({
+  hours,
+  absences,
+  now,
+  horizonDays = 60,
+}: {
+  hours: readonly ArtisanHours[];
+  absences: readonly { startsOn: string; endsOn: string }[];
+  now: Date;
+  horizonDays?: number;
+}): { open: boolean; next: Date | null } {
+  if (hours.length === 0) return { open: true, next: null };
+  const today = parisDate(now);
+  for (let i = 0; i <= horizonDays; i++) {
+    const day = addDays(today, i);
+    if (absences.some((a) => day >= a.startsOn && day <= a.endsOn)) continue;
+    const jsDay = new Date(`${day}T12:00:00Z`).getUTCDay();
+    const weekday = jsDay === 0 ? 7 : jsDay;
+    const ranges = hours
+      .filter((h) => h.weekday === weekday)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    for (const range of ranges) {
+      const start = parisInstant(day, range.start);
+      const end = parisInstant(day, range.end);
+      if (start.getTime() <= now.getTime() && now.getTime() < end.getTime()) {
+        return { open: true, next: null };
+      }
+      if (start.getTime() > now.getTime()) return { open: false, next: start };
+    }
+  }
+  return { open: false, next: null };
+}
+
+/** « huit heures », « treize heures trente », « midi », « une heure » (heure de Paris). */
+function parisTimeSpoken(at: Date): string {
+  const [h, m] = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: PARIS,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  })
+    .format(at)
+    .split(":")
+    .map(Number) as [number, number];
+  const hours =
+    h === 0
+      ? "minuit"
+      : h === 12
+        ? "midi"
+        : h === 1
+          ? "une heure"
+          : `${frenchNumberWords(h)} heures`;
+  return m ? `${hours} ${frenchNumberWords(m)}` : hours;
+}
+
+/**
+ * Phrase de fermeture lue par la secrétaire (variable `ouvert_texte`), tout en lettres : « fermé
+ * jusqu'à quatorze heures », « … jusqu'à demain huit heures », « … jusqu'à lundi huit heures »,
+ * au-delà d'une semaine « … jusqu'au lundi vingt et un décembre à huit heures ».
+ */
+export function closedUntilSpoken(next: Date | null, now: Date): string {
+  if (!next) return "fermé pour le moment";
+  const from = parisDate(now);
+  const to = parisDate(next);
+  const days = Math.round(
+    (new Date(`${to}T12:00:00Z`).getTime() - new Date(`${from}T12:00:00Z`).getTime()) / 86_400_000,
+  );
+  const time = parisTimeSpoken(next);
+  if (days <= 0) return `fermé jusqu'à ${time}`;
+  if (days === 1) return `fermé jusqu'à demain ${time}`;
+  const weekday = WEEKDAYS[new Date(`${to}T12:00:00Z`).getUTCDay()] ?? "";
+  if (days <= 6) return `fermé jusqu'à ${weekday} ${time}`;
+  const [, month, day] = to.split("-").map(Number) as [number, number, number];
+  const dayWords = day === 1 ? "premier" : frenchNumberWords(day);
+  return `fermé jusqu'au ${weekday} ${dayWords} ${MONTHS[month - 1]} à ${time}`;
 }
 
 // ---------------------------------------------------------------------------

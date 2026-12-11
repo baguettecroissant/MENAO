@@ -7234,42 +7234,60 @@ export type Database = {
       };
       secretary_settings: {
         Row: {
+          announce_closed: boolean;
           artisan_id: string;
           can_book: boolean;
           display_name: string | null;
           forward_line: string | null;
           forward_mode: string | null;
+          greeting: string | null;
           instructions: string | null;
           line_verified_at: string | null;
           paused: boolean;
+          screen_spam: boolean;
+          sms_caller: boolean;
+          transfer_urgent: boolean;
           updated_at: string;
+          urgent_phone: string | null;
           visit_minutes: number;
           voice: string;
         };
         ComputedFields: never;
         Insert: {
+          announce_closed?: boolean;
           artisan_id: string;
           can_book?: boolean;
           display_name?: string | null;
           forward_line?: string | null;
           forward_mode?: string | null;
+          greeting?: string | null;
           instructions?: string | null;
           line_verified_at?: string | null;
           paused?: boolean;
+          screen_spam?: boolean;
+          sms_caller?: boolean;
+          transfer_urgent?: boolean;
           updated_at?: string;
+          urgent_phone?: string | null;
           visit_minutes?: number;
           voice?: string;
         };
         Update: {
+          announce_closed?: boolean;
           artisan_id?: string;
           can_book?: boolean;
           display_name?: string | null;
           forward_line?: string | null;
           forward_mode?: string | null;
+          greeting?: string | null;
           instructions?: string | null;
           line_verified_at?: string | null;
           paused?: boolean;
+          screen_spam?: boolean;
+          sms_caller?: boolean;
+          transfer_urgent?: boolean;
           updated_at?: string;
+          urgent_phone?: string | null;
           visit_minutes?: number;
           voice?: string;
         };
@@ -7278,6 +7296,123 @@ export type Database = {
             foreignKeyName: "secretary_settings_artisan_id_fkey";
             columns: ["artisan_id"];
             isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      secretary_sms: {
+        Row: {
+          artisan_id: string;
+          call_id: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          recipient: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          call_id: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          recipient: string;
+          status?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          call_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          recipient?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "secretary_sms_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      secretary_spam_calls: {
+        Row: {
+          artisan_id: string;
+          call_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          call_id: string;
+          created_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          call_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "secretary_spam_calls_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      secretary_transfers: {
+        Row: {
+          artisan_id: string;
+          brief: string;
+          call_id: string;
+          caller_phone: string | null;
+          created_at: string;
+          destination: string;
+          id: string;
+          launched_at: string | null;
+          sms_text: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          brief: string;
+          call_id: string;
+          caller_phone?: string | null;
+          created_at?: string;
+          destination: string;
+          id?: string;
+          launched_at?: string | null;
+          sms_text: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          brief?: string;
+          call_id?: string;
+          caller_phone?: string | null;
+          created_at?: string;
+          destination?: string;
+          id?: string;
+          launched_at?: string | null;
+          sms_text?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "secretary_transfers_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
             referencedRelation: "artisans";
             referencedColumns: ["id"];
           },
@@ -8339,6 +8474,7 @@ export type Database = {
           created_at: string;
           id: string;
           month: string;
+          screened: boolean;
           seconds: number;
         };
         ComputedFields: never;
@@ -8349,6 +8485,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           month: string;
+          screened?: boolean;
           seconds: number;
         };
         Update: {
@@ -8358,6 +8495,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           month?: string;
+          screened?: boolean;
           seconds?: number;
         };
         Relationships: [
@@ -10750,15 +10888,22 @@ export type Database = {
       };
       save_secretary_settings: {
         Args: {
+          p_announce_closed?: boolean;
           p_can_book: boolean;
           p_display_name: string;
+          p_greeting?: string;
           p_instructions: string;
+          p_screen_spam?: boolean;
+          p_sms_caller?: boolean;
+          p_transfer_urgent?: boolean;
+          p_urgent_phone?: string;
           p_visit_minutes: number;
           p_voice?: string;
         };
         Returns: undefined;
       };
       secretary_call_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
+      secretary_call_relay: { Args: { p_call_id: string }; Returns: Json };
       secretary_line_disconnect: { Args: Record<PropertyKey, never>; Returns: undefined };
       secretary_line_setup: { Args: { p_line: string; p_mode: string }; Returns: string };
       secretary_message_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
@@ -11054,6 +11199,36 @@ export type Database = {
       };
       voice_secretary_resolve: {
         Args: { p_called: string; p_caller?: string; p_forwarded: string };
+        Returns: Json;
+      };
+      voice_secretary_screen: {
+        Args: { p_artisan_id: string; p_call_id: string; p_channel?: string };
+        Returns: boolean;
+      };
+      voice_secretary_sms_claim: {
+        Args: { p_artisan_id: string; p_call_id: string; p_kind: string; p_recipient: string };
+        Returns: boolean;
+      };
+      voice_secretary_sms_done: {
+        Args: { p_call_id: string; p_recipient: string; p_sent: boolean };
+        Returns: undefined;
+      };
+      voice_secretary_transfer_finish: {
+        Args: { p_call_id: string; p_connected: boolean };
+        Returns: Json;
+      };
+      voice_secretary_transfer_launch: {
+        Args: { p_artisan_id: string; p_call_id: string };
+        Returns: Json;
+      };
+      voice_secretary_transfer_prepare: {
+        Args: {
+          p_artisan_id: string;
+          p_brief: string;
+          p_call_id: string;
+          p_caller: string;
+          p_sms_text: string;
+        };
         Returns: Json;
       };
       voice_work_request_preview: {

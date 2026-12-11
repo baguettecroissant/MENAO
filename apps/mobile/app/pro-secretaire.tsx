@@ -1,11 +1,14 @@
 import {
+  SECRETARY_GREETING_MAX,
   SECRETARY_VOICES,
   callAppointment,
   callOutcome,
   callReason,
+  defaultSecretaryGreeting,
   isSecretaryTodoOutcome,
   maskCallerPhone,
   secretaryCallPrimary,
+  secretaryGreeting,
   secretaryLineState,
   secretaryVoice,
   secretaryWords,
@@ -118,6 +121,7 @@ function SecretaryScreen() {
       <PageHead title={t.title} />
       <LineHead secretary={secretary} onChanged={reload} />
       <Figures secretary={secretary} />
+      <Duties secretary={secretary} onSettings={() => setView("settings")} />
       <Tabs secretary={secretary} view={view} onView={setView} />
       {rows.length === 0 ? (
         <Text style={styles.text}>{view === "all" ? tc.allEmpty : t.todoEmpty}</Text>
@@ -464,11 +468,16 @@ function Settings({
   const exhausted = gauge.level === "epuise";
   // Phrases accordées à la voix choisie (F-273) : « Elle »/« Il », « la »/« le ».
   const words = secretaryWords(values.voice);
+  // Lot 4 (F-277) : phrase par défaut tant qu'aucune autre n'est écrite (elle suit nom et voix).
+  const company = values.displayName.trim() || secretary.company;
+  const voiceName = secretaryVoice(values.voice).name;
+  const greeting = values.greeting ?? defaultSecretaryGreeting(company, voiceName);
+  const set = (patch: Partial<SecretarySettings>) => setValues((v) => ({ ...v, ...patch }));
 
   async function save() {
     setSaving(true);
     setError(null);
-    const failure = await saveSecretarySettings(values);
+    const failure = await saveSecretarySettings(values, secretary.company);
     setSaving(false);
     if (failure) return setError(failure);
     toast.success(t.settings.saved);
@@ -548,28 +557,89 @@ function Settings({
       />
       <VoicePicker
         value={values.voice}
-        onChange={(voice) => setValues((v) => ({ ...v, voice }))}
-        company={values.displayName.trim() || secretary.company || secretary.name}
+        onChange={(voice) => set({ voice })}
+        preview={secretaryGreeting(values.greeting, company, voiceName)}
+      />
+      {/* Lot 4 (F-277, ADR 0473, maquette « Réglages ») : première phrase, cinq interrupteurs. */}
+      <View style={styles.block}>
+        <Text style={[styles.label, styles.legend]}>{t.settings.greetingTitle}</Text>
+        <ToolField
+          label={t.settings.greetingLabel}
+          value={greeting}
+          onChangeText={(text) => set({ greeting: text })}
+          multiline
+          numberOfLines={3}
+          maxLength={SECRETARY_GREETING_MAX}
+        />
+        {values.greeting !== null ? (
+          <Pressable
+            role="button"
+            onPress={() => set({ greeting: null })}
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <Text style={styles.reset}>{t.settings.greetingReset}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <SwitchCard
+        label={t.settings.toggles.rdv?.title ?? ""}
+        hint={t.settings.toggles.rdv?.text}
+        value={values.canBook}
+        onChange={(canBook) => set({ canBook })}
+      >
+        {values.canBook ? (
+          <View style={styles.block}>
+            <Text style={styles.label}>{t.settings.visit}</Text>
+            <Segmented
+              label={t.settings.visit}
+              options={VISITS.map((value) => ({
+                value,
+                label: t.settings.visitChoices[value] ?? String(value),
+              }))}
+              value={values.visitMinutes}
+              onChange={(visitMinutes) => set({ visitMinutes })}
+            />
+          </View>
+        ) : null}
+      </SwitchCard>
+      <SwitchCard
+        label={t.settings.toggles.urgence?.title ?? ""}
+        hint={t.settings.toggles.urgence?.text}
+        value={values.transferUrgent}
+        onChange={(transferUrgent) => set({ transferUrgent })}
+      >
+        {values.transferUrgent ? (
+          <ToolField
+            label={t.settings.urgentPhone}
+            value={values.urgentPhone}
+            onChangeText={(urgentPhone) => set({ urgentPhone })}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            hint={t.settings.urgentPhoneHint(
+              secretary.line?.line ? phone(secretary.line.line) : null,
+            )}
+          />
+        ) : null}
+      </SwitchCard>
+      <SwitchCard
+        label={t.settings.toggles.sms?.title ?? ""}
+        hint={t.settings.toggles.sms?.text}
+        value={values.smsCaller}
+        onChange={(smsCaller) => set({ smsCaller })}
       />
       <SwitchCard
-        label={t.settings.canBook(words.Il)}
-        value={values.canBook}
-        onChange={(canBook) => setValues((v) => ({ ...v, canBook }))}
+        label={t.settings.toggles.demarchage?.title ?? ""}
+        hint={t.settings.toggles.demarchage?.text}
+        value={values.screenSpam}
+        onChange={(screenSpam) => set({ screenSpam })}
       />
-      {values.canBook ? (
-        <View style={styles.block}>
-          <Text style={styles.label}>{t.settings.visit}</Text>
-          <Segmented
-            label={t.settings.visit}
-            options={VISITS.map((value) => ({
-              value,
-              label: t.settings.visitChoices[value] ?? String(value),
-            }))}
-            value={values.visitMinutes}
-            onChange={(visitMinutes) => setValues((v) => ({ ...v, visitMinutes }))}
-          />
-        </View>
-      ) : null}
+      <SwitchCard
+        label={t.settings.toggles.horaires?.title ?? ""}
+        hint={t.settings.toggles.horaires?.text}
+        value={values.announceClosed}
+        onChange={(announceClosed) => set({ announceClosed })}
+      />
+      <Text style={[styles.label, styles.legend]}>{t.settings.knowTitle(words.il)}</Text>
       <ToolField
         label={t.settings.instructions}
         value={values.instructions}
@@ -577,7 +647,7 @@ function Settings({
         multiline
         numberOfLines={3}
         maxLength={600}
-        hint={t.settings.instructionsHint}
+        hint={`${t.settings.knowText} ${t.settings.instructionsHint}`}
       />
       <Tappable
         role="link"
@@ -607,11 +677,12 @@ function Settings({
 function VoicePicker({
   value,
   onChange,
-  company,
+  preview,
 }: {
   value: SecretaryVoiceKey;
   onChange: (key: SecretaryVoiceKey) => void;
-  company: string;
+  /** Première phrase entendue (F-277), déjà accordée au nom et à la voix. */
+  preview: string;
 }) {
   const tv = t.settings.voice;
   const player = useAudioPlayer(null);
@@ -687,12 +758,79 @@ function VoicePicker({
         <VoiceAvatar voice={secretaryVoice(value)} size={40} />
         <View style={styles.callText}>
           <Text style={styles.greetingTitle}>{tv.greetingTitle}</Text>
-          <Text style={styles.greetingText}>
-            « {tv.greeting(company, secretaryWords(value).assistant)} »
-          </Text>
+          <Text style={styles.greetingText}>« {preview} »</Text>
         </View>
       </View>
     </View>
+  );
+}
+
+/** Pastilles de la maquette « Main » (F-277) ; gris quand la règle est coupée. */
+const DUTY_COLORS = {
+  rdv: "#4869f6",
+  urgence: "#ef4444",
+  sms: "#22c55e",
+  demarchage: "#f59e0b",
+  horaires: "#8b93a1",
+} as const;
+
+/**
+ * « Ce qu'elle fait pour vous » (F-277, ADR 0473, maquette « Main ») : les cinq règles d'après les
+ * réglages réels, et « Tout régler » vers les réglages.
+ */
+function Duties({ secretary, onSettings }: { secretary: Included; onSettings: () => void }) {
+  const d = t.duties;
+  const s = secretary.settings;
+  const words = secretaryWords(s.voice);
+  const visit = t.settings.visitChoices[s.visitMinutes] ?? "";
+  const rules = [
+    { key: "rdv", on: s.canBook, ...(s.canBook ? d.rdv(visit) : d.rdvOff) },
+    {
+      key: "urgence",
+      on: s.transferUrgent,
+      ...(s.transferUrgent ? d.urgence(words.il) : d.urgenceOff(words.Il)),
+    },
+    { key: "sms", on: s.smsCaller, ...(s.smsCaller ? d.sms : d.smsOff) },
+    {
+      key: "demarchage",
+      on: s.screenSpam,
+      ...(s.screenSpam ? d.demarchage(secretary.week.demarchages) : d.demarchageOff),
+    },
+    {
+      key: "horaires",
+      on: s.announceClosed,
+      ...(s.announceClosed ? d.horaires(words.il) : d.horairesOff(words.Il)),
+    },
+  ] as const;
+  return (
+    <FicheCard padding={4.5} gap={3}>
+      <Text style={styles.cardTitle}>{d.title(words.il)}</Text>
+      {rules.map((rule) => (
+        <View
+          key={rule.key}
+          style={styles.duty}
+          aria-label={`${rule.title}. ${rule.text}${rule.on ? "" : ` (${d.off})`}`}
+        >
+          <View
+            style={[
+              styles.dutyDot,
+              { backgroundColor: rule.on ? DUTY_COLORS[rule.key] : colors["border-strong"] },
+            ]}
+          />
+          <View style={styles.callText}>
+            <Text style={[styles.dutyTitle, !rule.on && styles.dutyOff]}>{rule.title}</Text>
+            <Text style={styles.meta}>{rule.text}</Text>
+          </View>
+        </View>
+      ))}
+      <Pressable
+        role="link"
+        onPress={onSettings}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Text style={styles.reset}>{d.link}</Text>
+      </Pressable>
+    </FicheCard>
   );
 }
 
@@ -708,6 +846,11 @@ function VoiceAvatar({ voice, size }: { voice: SecretaryVoice; size: number }) {
 }
 
 const styles = StyleSheet.create({
+  duty: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
+  dutyDot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
+  dutyTitle: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: colors.foreground },
+  dutyOff: { color: colors["muted-foreground"] },
+  reset: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   lineBlock: { gap: spacing(3) },
   lineHead: { flexDirection: "row", alignItems: "center", gap: 14 },
   lineDot: {

@@ -21,9 +21,18 @@
 //   l'appel d'essai, plus le numéro de l'appelant à relire. Sinon une phrase courte, puis Vapi
 //   raccroche. Les outils de la secrétaire gardent le numéro qui appelle quand le client le
 //   confirme (lu dans le message authentifié de Vapi, jamais dans les arguments).
+// - Lot 4 (F-277, ADR 0473) : urgence (`secretaire_urgence` enregistre le message urgent et
+//   prépare le transfert ; l'outil natif `transferCall` de Vapi demande ensuite la destination par
+//   « transfer-destination-request » : transfert « warm » vers l'artisan, la secrétaire reprend le
+//   client s'il ne décroche pas) ; anti-boucle (l'appel revenu par le renvoi de l'artisan pendant
+//   le transfert n'est pas pris) ; SMS d'urgence à l'artisan si le transfert est impossible ou
+//   n'aboutit pas ; SMS de confirmation au client après un message ou un rendez-vous (Brevo,
+//   NotificationProvider, un par appel) ; démarchage écarté (`secretaire_demarchage`, minutes non
+//   décomptées).
 // - « end-of-call-report » : durée de l'appel dans ai_runs. Pour la secrétaire (F-276, ADR 0472),
 //   la fiche de l'appel : conversation écrite (jamais l'audio), résumé, issue et détails, lus dans
-//   l'analyse de Vapi ou résumés par Claude, même sans message (`call-report.ts`).
+//   l'analyse de Vapi ou résumés par Claude, même sans message (`call-report.ts`) ; issue du
+//   transfert d'urgence (F-277).
 // Aucune donnée personnelle dans les journaux.
 import {
   VAT_EXEMPT_BP,
@@ -44,6 +53,14 @@ import {
   type SecretaryLineFailure,
 } from "../../../packages/core/src/secretary-line.ts";
 import { SECRETARY_CHECK_INBOUND_MESSAGE } from "../../../packages/core/src/secretary-forwarding.ts";
+import {
+  SECRETARY_TRANSFER_FALLBACK,
+  SECRETARY_TRANSFER_LOOP_MESSAGE,
+  isFrenchMobile,
+  secretaryCallerSms,
+  secretaryTransferBrief,
+  secretaryUrgentSms,
+} from "../../../packages/core/src/secretary-rules.ts";
 import {
   COMMERCIAL_SLOT_HORIZON_DAYS,
   isCommercialSlot,
@@ -82,7 +99,7 @@ import { geocodeCommune } from "../_shared/geocoding.ts";
 import { logAiRuns, sha256 } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
-import { notificationProvider } from "../_shared/notifications.ts";
+import { notificationProvider, smsProvider } from "../_shared/notifications.ts";
 import { secretaryCallSetup, type SecretaryCallContext } from "../_shared/secretary.ts";
 import { recordSecretaryCall } from "./call-report.ts";
 
@@ -672,7 +689,7 @@ async function secretaryArtisan(admin: Admin, message: unknown): Promise<string 
 // ---------------------------------------------------------------------------
 
 type PhoneCallResolution = {
-  statut: SecretaryLineFailure | "ok" | "verification";
+  statut: SecretaryLineFailure | "ok" | "verification" | "transfert_retour";
   artisan_id?: string;
   via?: string;
   contexte?: SecretaryCallContext;
@@ -685,6 +702,7 @@ const RESOLUTION_STATUSES = [
   "non_inclus",
   "pause",
   "verification",
+  "transfert_retour",
 ];
 
 /**
@@ -757,6 +775,13 @@ async function assistantRequest(admin: Admin, message: unknown) {
     console.info("voice-assistant : vérification de ligne reçue");
     return { error: SECRETARY_CHECK_INBOUND_MESSAGE };
   }
+  if (resolved.statut === "transfert_retour") {
+    // Anti-boucle (F-277, ADR 0473) : l'artisan n'a pas décroché le transfert d'urgence et sa ligne
+    // renvoie vers MENAO. Phrase de messagerie, puis Vapi raccroche : le transfert échoue et la
+    // secrétaire reprend le client (plan de repli).
+    console.info("voice-assistant : retour d'un transfert d'urgence");
+    return { error: SECRETARY_TRANSFER_LOOP_MESSAGE };
+  }
   if (resolved.statut !== "ok" || !resolved.artisan_id || !resolved.contexte) {
     console.info(
       "voice-assistant : appel non pris",
@@ -766,9 +791,12 @@ async function assistantRequest(admin: Admin, message: unknown) {
       error: secretaryLineMessage(resolved.statut === "ok" ? "indisponible" : resolved.statut),
     };
   }
+  const caller = callerPhoneFromVapi(message);
   const { overrides } = await secretaryCallSetup(secret, resolved.artisan_id, resolved.contexte, {
     minutes: SECRETARY_PHONE_SESSION_MINUTES,
-    appelant: callerPhoneSpoken(callerPhoneFromVapi(message)),
+    appelant: callerPhoneSpoken(caller),
+    phone: true,
+    caller,
   });
   console.info("voice-assistant : appel pris par la secrétaire", resolved.via ?? "");
   return {
@@ -786,9 +814,11 @@ const NO_SESSION =
   "Session expirée : prends seulement un message en notant le nom, le numéro et le motif, puis dis qu'il sera transmis.";
 
 type SecretaryContext = {
+  entreprise?: string;
   rendez_vous?: boolean;
   duree_visite?: number;
   droits?: { secondes_restantes?: number };
+  sms?: boolean;
 };
 
 async function secretaryContext(admin: Admin, artisanId: string): Promise<SecretaryContext | null> {
@@ -854,6 +884,64 @@ async function secretarySlots(
   };
 }
 
+/** Tâche terminée après la réponse (Supabase Edge Runtime) ; attendue ailleurs (tests). */
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
+function afterResponse(task: Promise<unknown>): void {
+  if (typeof EdgeRuntime === "undefined") void task;
+  else EdgeRuntime.waitUntil(task);
+}
+
+/**
+ * SMS de la secrétaire (F-277, ADR 0473) : réservé en base (un par appel et par destinataire,
+ * réglage de l'artisan, plafond du mois), puis envoyé par Brevo (NotificationProvider, règle 14).
+ * Jamais le numéro ni le texte dans les journaux.
+ */
+async function sendSecretarySms(
+  admin: Admin,
+  sms: {
+    artisanId: string;
+    callId: string;
+    recipient: "appelant" | "artisan";
+    kind: "message" | "rendez_vous" | "urgence";
+    to: string;
+    text: string;
+  },
+): Promise<boolean> {
+  if (!isFrenchMobile(sms.to)) return false;
+  const provider = smsProvider();
+  if (!provider) return false;
+  const { data: claimed, error } = await admin.rpc("voice_secretary_sms_claim", {
+    p_artisan_id: sms.artisanId,
+    p_call_id: sms.callId,
+    p_recipient: sms.recipient,
+    p_kind: sms.kind,
+  });
+  if (error || claimed !== true) {
+    if (error) console.error("voice-assistant : SMS non réservé", error.code);
+    return false;
+  }
+  const sent = await provider.sendSms({
+    to: sms.to,
+    text: sms.text,
+    tag: `secretaire-${sms.kind}`,
+  });
+  await admin.rpc("voice_secretary_sms_done", {
+    p_call_id: sms.callId,
+    p_recipient: sms.recipient,
+    p_sent: sent.ok,
+  });
+  if (!sent.ok) console.error("voice-assistant : SMS de la secrétaire non envoyé", sent.error);
+  return sent.ok;
+}
+
+type SavedCall = {
+  name: string;
+  phone: string;
+  city: string | null;
+  reason: string;
+  context: SecretaryContext | null;
+};
+
 async function secretaryRecord(
   admin: Admin,
   call: VoiceToolCall,
@@ -862,39 +950,53 @@ async function secretaryRecord(
   kind: "message" | "rendez_vous",
   message: unknown,
 ): Promise<ToolResult> {
-  if (!artisanId || !id) return { toolCallId: call.id, error: NO_SESSION };
+  return (await secretarySave(admin, call, artisanId, id, kind, message)).result;
+}
+
+/**
+ * Message ou rendez-vous de la secrétaire. Vrai appel, réglage actif et portable français :
+ * SMS de confirmation au client (une fois par appel), envoyé après la réponse à Vapi.
+ */
+async function secretarySave(
+  admin: Admin,
+  call: VoiceToolCall,
+  artisanId: string | null,
+  id: string | null,
+  kind: "message" | "rendez_vous",
+  message: unknown,
+  options: { urgent?: boolean } = {},
+): Promise<{ result: ToolResult; saved?: SavedCall }> {
+  const fail = (error: string) => ({ result: { toolCallId: call.id, error } });
+  const done = (result: string, saved: SavedCall) => ({
+    result: { toolCallId: call.id, result },
+    saved,
+  });
+  if (!artisanId || !id) return fail(NO_SESSION);
   // Vrai appel (F-274, ADR 0470) : le numéro qui appelle, lu dans le message authentifié de Vapi
   // (jamais dans les arguments), quand le client a confirmé y être rappelé.
   const phoneCall = isInboundPhoneCall(message);
   const keepCaller = call.args.numero_appelant === true;
   const captured = phoneCall ? callerPhoneFromVapi(message) : null;
   if (keepCaller && !captured) {
-    return {
-      toolCallId: call.id,
-      error:
-        "Le numéro qui appelle est masqué : demande le numéro chiffre par chiffre, puis rappelle l'outil avec telephone.",
-    };
+    return fail(
+      "Le numéro qui appelle est masqué : demande le numéro chiffre par chiffre, puis rappelle l'outil avec telephone.",
+    );
   }
   const phone = keepCaller ? captured : spokenPhoneToE164(call.args.telephone);
   const name = voiceText(call.args.nom, 80);
   const reason = voiceText(call.args.motif, 400);
-  if (!phone)
-    return { toolCallId: call.id, error: "Numéro invalide : redemande les dix chiffres." };
-  if (!name || !reason) return { toolCallId: call.id, error: "Il manque le nom ou le motif." };
+  if (!phone) return fail("Numéro invalide : redemande les dix chiffres.");
+  if (!name || !reason) return fail("Il manque le nom ou le motif.");
   const at = kind === "rendez_vous" ? parseSlotCode(call.args.creneau) : null;
   if (kind === "rendez_vous" && !at) {
-    return {
-      toolCallId: call.id,
-      error: "Créneau inconnu : rappelle secretaire_creneaux et utilise un code donné.",
-    };
+    return fail("Créneau inconnu : rappelle secretaire_creneaux et utilise un code donné.");
   }
-  if (kind === "rendez_vous") {
-    const context = await secretaryContext(admin, artisanId);
-    if ((context?.droits?.secondes_restantes ?? 0) <= 0) {
-      return { toolCallId: call.id, error: "Prends seulement un message, sans rendez-vous." };
-    }
+  const context = await secretaryContext(admin, artisanId);
+  if (kind === "rendez_vous" && (context?.droits?.secondes_restantes ?? 0) <= 0) {
+    return fail("Prends seulement un message, sans rendez-vous.");
   }
   const moment = voiceText(call.args.moment, 100);
+  const city = voiceText(call.args.commune, 100);
   const { error } = await admin.rpc("voice_secretary_record", {
     p_artisan_id: artisanId,
     p_call_id: id,
@@ -902,34 +1004,225 @@ async function secretaryRecord(
     p_caller_name: name,
     p_caller_phone: phone,
     p_reason: moment ? `${reason} (rappel souhaité : ${moment})` : reason,
-    p_city: voiceText(call.args.commune, 100) ?? undefined,
-    p_urgent: call.args.urgent === true,
+    p_city: city ?? undefined,
+    p_urgent: options.urgent === true || call.args.urgent === true,
     p_starts_at: at ? at.toISOString() : undefined,
     p_channel: phoneCall ? "telephone" : "essai",
     p_caller_phone_captured: keepCaller,
   });
   if (error) {
     if (error.code === "22023") {
-      return {
-        toolCallId: call.id,
-        error: /Créneau déjà pris/.test(error.message)
+      return fail(
+        /Créneau déjà pris/.test(error.message)
           ? "Ce créneau vient d'être pris : rappelle secretaire_creneaux pour en proposer d'autres."
           : `${error.message} Prends un message à la place.`,
-      };
+      );
     }
     console.error("voice-assistant : message de la secrétaire non enregistré", error.code);
+    return fail("L'enregistrement a échoué. Excuse-toi et propose de rappeler.");
+  }
+
+  // SMS de confirmation au client (F-277) : vrai appel, réglage actif, portable français.
+  const sms = phoneCall && context?.sms !== false && isFrenchMobile(phone);
+  if (sms) {
+    afterResponse(
+      sendSecretarySms(admin, {
+        artisanId,
+        callId: id,
+        recipient: "appelant",
+        kind,
+        to: phone,
+        text: secretaryCallerSms({ company: context?.entreprise ?? "", kind, at }),
+      }).catch(() => console.error("voice-assistant : SMS de confirmation en échec")),
+    );
+  }
+  const smsNote = sms ? " Dis-lui qu'il va recevoir un SMS de confirmation." : "";
+  const saved = { name, phone, city, reason, context };
+  return done(
+    kind === "rendez_vous"
+      ? `Rendez-vous réservé le ${at ? parisSlotSpoken(at) : ""}. L'artisan est prévenu. Résume-le au client.${smsNote}`
+      : `Message transmis : l'artisan le reçoit tout de suite sur son téléphone. Dis au client qu'il sera rappelé, sans promettre d'heure.${smsNote}`,
+    saved,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Urgences, démarchage (F-277, ADR 0473)
+// ---------------------------------------------------------------------------
+
+/**
+ * Urgence : message urgent enregistré (l'artisan est notifié), puis, pendant un vrai appel, le
+ * transfert est préparé (vers le portable des urgences, sinon la ligne de l'artisan) et le modèle
+ * appelle l'outil transferCall. Transfert impossible : SMS d'urgence immédiat à l'artisan.
+ */
+async function secretaryUrgent(
+  admin: Admin,
+  call: VoiceToolCall,
+  artisanId: string | null,
+  id: string | null,
+  message: unknown,
+): Promise<ToolResult> {
+  const { result, saved } = await secretarySave(admin, call, artisanId, id, "message", message, {
+    urgent: true,
+  });
+  if (!saved || !artisanId || !id) return result;
+  const note = result.result ?? "";
+  if (!isInboundPhoneCall(message)) {
     return {
       toolCallId: call.id,
-      error: "L'enregistrement a échoué. Excuse-toi et propose de rappeler.",
+      result: `Message urgent transmis : l'artisan le reçoit tout de suite. ${note}`,
+    };
+  }
+  const brief = secretaryTransferBrief({
+    name: saved.name,
+    city: saved.city,
+    reason: saved.reason,
+  });
+  const smsText = secretaryUrgentSms({
+    name: saved.name,
+    city: saved.city,
+    reason: saved.reason,
+    phone: saved.phone,
+  });
+  const { data, error } = await admin.rpc("voice_secretary_transfer_prepare", {
+    p_artisan_id: artisanId,
+    p_call_id: id,
+    p_caller: callerPhoneFromVapi(message) ?? "",
+    p_brief: brief,
+    p_sms_text: smsText,
+  });
+  if (error) console.error("voice-assistant : transfert non préparé", error.code);
+  const prepared = (data ?? {}) as { transfert?: string | null; sms?: string | null };
+  if (prepared.transfert) {
+    return {
+      toolCallId: call.id,
+      result:
+        "Message urgent enregistré. Dis : « Je vous mets en relation avec lui tout de suite, ne quittez pas. », puis appelle aussitôt l'outil transferCall. S'il ne décroche pas, l'appel te revient : reprends le client et dis que l'artisan est prévenu.",
+    };
+  }
+  if (prepared.sms) {
+    afterResponse(
+      sendSecretarySms(admin, {
+        artisanId,
+        callId: id,
+        recipient: "artisan",
+        kind: "urgence",
+        to: prepared.sms,
+        text: smsText,
+      }).catch(() => console.error("voice-assistant : SMS d'urgence en échec")),
+    );
+  }
+  return {
+    toolCallId: call.id,
+    result: `Message urgent transmis : l'artisan est prévenu tout de suite${prepared.sms ? " par SMS" : ""}. Ne promets pas d'heure de rappel. ${note}`,
+  };
+}
+
+/**
+ * « transfer-destination-request » : l'outil transferCall (sans destination fixe) demande où
+ * transférer. Le transfert préparé par secretaire_urgence pendant cet appel : transfert « warm »
+ * (le client patiente, l'artisan entend la phrase d'urgence avant d'être mis en relation), avec
+ * le numéro MENAO comme numéro présenté (anti-boucle) ; s'il ne décroche pas, la secrétaire
+ * reprend le client.
+ */
+async function transferDestination(admin: Admin, message: unknown) {
+  const refused = {
+    error:
+      "Transfert impossible : dis que le message urgent est bien transmis et que l'artisan est prévenu.",
+  };
+  if (!isInboundPhoneCall(message)) return refused;
+  const artisanId = await secretaryArtisan(admin, message);
+  const id = callId(message);
+  if (!artisanId || !id) return refused;
+  const { data, error } = await admin.rpc("voice_secretary_transfer_launch", {
+    p_artisan_id: artisanId,
+    p_call_id: id,
+  });
+  const launched = (data ?? null) as { destination?: string; phrase?: string } | null;
+  if (error || !launched?.destination) {
+    if (error) console.error("voice-assistant : transfert non lancé", error.code);
+    return refused;
+  }
+  const menao = calledNumberFromVapi(message);
+  console.info("voice-assistant : transfert d'urgence lancé");
+  return {
+    destination: {
+      type: "number",
+      number: launched.destination,
+      ...(menao ? { callerId: menao } : {}),
+      message: "",
+      transferPlan: {
+        mode: "warm-transfer-experimental",
+        message: launched.phrase ?? "",
+        fallbackPlan: { message: SECRETARY_TRANSFER_FALLBACK, endCallEnabled: false },
+      },
+    },
+  };
+}
+
+/** Démarchage écarté (réglage « Écarter le démarchage ») : ni message ni minute décomptée. */
+async function secretarySpam(
+  admin: Admin,
+  call: VoiceToolCall,
+  artisanId: string | null,
+  id: string | null,
+  channel: "telephone" | "essai",
+): Promise<ToolResult> {
+  if (!artisanId || !id) {
+    return { toolCallId: call.id, result: "Remercie poliment et termine l'appel." };
+  }
+  const { data, error } = await admin.rpc("voice_secretary_screen", {
+    p_artisan_id: artisanId,
+    p_call_id: id,
+    p_channel: channel,
+  });
+  if (error) console.error("voice-assistant : démarchage non enregistré", error.code);
+  if (data !== true) {
+    return {
+      toolCallId: call.id,
+      result:
+        "L'artisan ne fait pas écarter le démarchage : écoute la demande et propose de prendre un message.",
     };
   }
   return {
     toolCallId: call.id,
     result:
-      kind === "rendez_vous"
-        ? `Rendez-vous réservé le ${at ? parisSlotSpoken(at) : ""}. L'artisan est prévenu. Résume-le au client.`
-        : "Message transmis : l'artisan le reçoit tout de suite sur son téléphone. Dis au client qu'il sera rappelé, sans promettre d'heure.",
+      "Démarchage écarté. Dis en une phrase polie que l'entreprise n'est pas intéressée, sans prendre de message, puis termine l'appel.",
   };
+}
+
+/**
+ * Fin d'un vrai appel avec une urgence : transfert abouti ou non. Non abouti (pas décroché, annulé
+ * ou jamais lancé) : SMS d'urgence à l'artisan, une seule fois.
+ */
+async function finishUrgentTransfer(admin: Admin, message: unknown, id: string) {
+  const m = (message ?? {}) as { endedReason?: unknown; call?: { endedReason?: unknown } };
+  const ended = m.endedReason ?? m.call?.endedReason;
+  const { data, error } = await admin.rpc("voice_secretary_transfer_finish", {
+    p_call_id: id,
+    p_connected: ended === "assistant-forwarded-call",
+  });
+  if (error) {
+    console.error("voice-assistant : issue du transfert non enregistrée", error.code);
+    return;
+  }
+  const finished = (data ?? null) as {
+    statut?: string;
+    artisan_id?: string;
+    sms?: string | null;
+    texte?: string;
+  } | null;
+  if (finished?.statut !== "echec" || !finished.artisan_id || !finished.sms || !finished.texte) {
+    return;
+  }
+  await sendSecretarySms(admin, {
+    artisanId: finished.artisan_id,
+    callId: id,
+    recipient: "artisan",
+    kind: "urgence",
+    to: finished.sms,
+    text: finished.texte,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1061,6 +1354,22 @@ async function runTool(
       if (call.name === "secretaire_message") {
         return await secretaryRecord(admin, call, artisanId, callId(message), "message", message);
       }
+      if (call.name === "secretaire_urgence") {
+        return await secretaryUrgent(admin, call, artisanId, callId(message), message);
+      }
+      if (call.name === "secretaire_prevenir") {
+        // Transfert d'urgence sans réponse (plan de repli) : SMS à l'artisan tout de suite.
+        const id = callId(message);
+        if (id) await finishUrgentTransfer(admin, null, id);
+        return {
+          toolCallId: call.id,
+          result: "L'artisan est prévenu. Dis au client qu'il sera rappelé dès que possible.",
+        };
+      }
+      if (call.name === "secretaire_demarchage") {
+        const channel = isInboundPhoneCall(message) ? "telephone" : "essai";
+        return await secretarySpam(admin, call, artisanId, callId(message), channel);
+      }
     }
     if (call.name === "envoyer_lien_inscription") return await sendSignupLink(admin, call);
     if (call.name === "envoyer_etat_dossier") return await sendDossier(admin, call);
@@ -1095,6 +1404,11 @@ Deno.serve(async (req) => {
     return json(await assistantRequest(admin, message));
   }
 
+  if (message?.type === "transfer-destination-request") {
+    // Urgence passée à l'artisan (F-277, ADR 0473).
+    return json(await transferDestination(admin, message));
+  }
+
   if (message?.type === "tool-calls") {
     const calls = parseVoiceToolCalls(message);
     const results = await Promise.all(calls.map((call) => runTool(admin, call, message)));
@@ -1116,6 +1430,8 @@ Deno.serve(async (req) => {
       });
       if (error) console.error("voice-assistant : minutes non comptées", error.code);
     }
+    // Urgence de l'appel (F-277) : transfert abouti, sinon SMS d'urgence à l'artisan.
+    if (!quote && id && isInboundPhoneCall(message)) await finishUrgentTransfer(admin, message, id);
     if (!quote && artisanId && id) {
       // Fiche de l'appel (F-276, ADR 0472) : résumé, issue et conversation écrite, même sans message.
       const phoneCall = isInboundPhoneCall(message);

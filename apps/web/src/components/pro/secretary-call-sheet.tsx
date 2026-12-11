@@ -9,6 +9,7 @@ import {
   parseCallTurns,
   smsHref,
   type SecretaryCallSheetRow,
+  type parseSecretaryRelay,
   type SecretaryVoice,
 } from "@menao/core";
 import { ArrowLeft, CalendarDays, MessageSquareText, Phone } from "lucide-react";
@@ -40,12 +41,15 @@ export function SecretaryCallSheet({
   voice,
   artisanId,
   company,
+  relay,
   base = "/pro",
 }: {
   call: SecretaryCallSheetRow;
   voice: SecretaryVoice;
   artisanId: string;
   company: string;
+  /** Transfert d'urgence et SMS de la secrétaire (F-277), absents dans les exemples. */
+  relay?: ReturnType<typeof parseSecretaryRelay>;
   base?: string;
 }) {
   const outcome = callOutcome(call);
@@ -62,6 +66,16 @@ export function SecretaryCallSheet({
   if (details.souhait) rows.push([s.details.souhait, details.souhait]);
   if (appointment) rows.push([s.details.appointment, formatDayTimeInline(appointment)]);
   if (reason && call.summary) rows.push([s.details.message, `« ${reason} »`]);
+  if (relay?.transfer) {
+    const urgentSms = relay.transfer !== "abouti" && relay.urgentSms;
+    rows.push([
+      s.details.transfer,
+      [s.relay.transfer[relay.transfer], urgentSms && s.relay.urgentSms[urgentSms]]
+        .filter(Boolean)
+        .join(" · "),
+    ]);
+  }
+  if (relay?.callerSms) rows.push([s.details.callerSms, s.relay.callerSms[relay.callerSms]]);
 
   return (
     <main className="flex-1">

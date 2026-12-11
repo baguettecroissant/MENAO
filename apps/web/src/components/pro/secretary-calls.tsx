@@ -298,38 +298,69 @@ function SecretaryCallCard({
 }
 
 /**
- * « Ce qu'elle fait pour vous » (maquette « Ma secrétaire ») : ce que la secrétaire fait vraiment,
- * d'après les réglages (rendez-vous, durée, horaires), et « Tout régler ».
+ * « Ce qu'elle fait pour vous » (maquette « Ma secrétaire », F-277, ADR 0473) : les cinq règles de
+ * la secrétaire avec leur pastille de couleur, d'après ses réglages réels ; une règle coupée passe
+ * en gris avec sa variante (« Pas de rendez-vous »…). Puis ses consignes et « Tout régler ».
  */
 export function SecretaryDuties({
   il,
-  canBook,
+  Il,
+  settings,
   hours,
   visit,
+  screened,
   instructions,
   settingsHref,
 }: {
+  /** « elle » ou « il », « Elle » ou « Il » : accordés à la voix choisie. */
   il: string;
-  canBook: boolean;
+  Il: string;
+  settings: {
+    canBook: boolean;
+    transferUrgent: boolean;
+    smsCaller: boolean;
+    screenSpam: boolean;
+    announceClosed: boolean;
+  };
   hours: boolean;
   visit: string;
+  /** Démarchages écartés cette semaine. */
+  screened: number;
   instructions: string | null;
   settingsHref: string;
 }) {
   const d = c.duties;
-  const rules: [string, string, string][] = [
-    [
-      "bg-primary",
-      d.booking,
-      !canBook ? d.bookingOff(il) : !hours ? d.bookingNoHours(il) : d.bookingOn(visit),
-    ],
-    ["bg-danger", d.urgent, d.urgentText],
-    ["bg-success", d.relay, d.relayText],
-    ["bg-warning", d.prospecting, d.prospectingText],
-    ["bg-muted-foreground", d.offHours, d.offHoursText(il)],
+  const rules: { on: boolean; color: string; title: string; text: string }[] = [
+    {
+      on: settings.canBook,
+      color: "#4869f6",
+      ...(!settings.canBook ? d.rdvOff : !hours ? d.rdvNoHours(il) : d.rdv(visit)),
+    },
+    {
+      on: settings.transferUrgent,
+      color: "#ef4444",
+      ...(settings.transferUrgent ? d.urgence(il) : d.urgenceOff(Il)),
+    },
+    { on: settings.smsCaller, color: "#22c55e", ...(settings.smsCaller ? d.sms : d.smsOff) },
+    {
+      on: settings.screenSpam,
+      color: "#f59e0b",
+      ...(settings.screenSpam ? d.demarchage(screened) : d.demarchageOff),
+    },
+    {
+      on: settings.announceClosed,
+      color: "#8b93a1",
+      ...(settings.announceClosed ? d.horaires(il) : d.horairesOff(Il)),
+    },
   ];
-  if (instructions?.trim())
-    rules.push(["bg-primary-strong", d.instructions, `« ${instructions.trim()} »`]);
+  if (instructions?.trim()) {
+    rules.push({
+      on: true,
+      color: "#2f4ad8",
+      title: d.instructions,
+      text: `« ${instructions.trim()} »`,
+    });
+  }
   return (
     <section
       aria-labelledby="secretaire-fait"
@@ -339,12 +370,21 @@ export function SecretaryDuties({
         {d.title(il)}
       </h2>
       <ul className="flex flex-col gap-3.5">
-        {rules.map(([dot, title, text]) => (
-          <li key={title} className="flex items-start gap-3">
-            <span aria-hidden="true" className={`mt-1.5 size-2.5 shrink-0 rounded-full ${dot}`} />
+        {rules.map((rule) => (
+          <li key={rule.title + rule.color} className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className={`mt-1.5 size-2.5 shrink-0 rounded-full ${rule.on ? "" : "bg-border-strong"}`}
+              style={rule.on ? { backgroundColor: rule.color } : undefined}
+            />
             <span className="flex flex-col gap-0.5">
-              <strong className="text-sm">{title}</strong>
-              <span className="text-[0.8125rem] leading-snug text-label">{text}</span>
+              <strong className={`text-sm ${rule.on ? "" : "text-muted-foreground"}`}>
+                {rule.title}
+              </strong>
+              <span className="text-[0.8125rem] leading-snug text-label">
+                {rule.text}
+                {!rule.on && <span className="sr-only"> ({d.off})</span>}
+              </span>
             </span>
           </li>
         ))}

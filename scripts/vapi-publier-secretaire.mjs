@@ -42,7 +42,20 @@ function block(title) {
 
 const firstMessage = block("Premier message");
 const systemPrompt = block("Consigne");
-for (const variable of ["entreprise", "assistant_e", "appelant", "mode", "genre"]) {
+// Variables attendues (lot 4, F-277 : accueil, urgences, SMS, démarchage et fermeture en plus).
+for (const variable of [
+  "entreprise",
+  "assistant_e",
+  "appelant",
+  "mode",
+  "genre",
+  "accueil",
+  "transfert",
+  "sms",
+  "filtre",
+  "ouvert",
+  "ouvert_texte",
+]) {
   if (!`${firstMessage}\n${systemPrompt}`.includes(`{{${variable}}}`)) {
     throw new Error(`Variable {{${variable}}} absente de la consigne`);
   }
@@ -88,6 +101,19 @@ if (flag("outils")) {
       }
       await api("PATCH", `/tool/${tool.id}`, { function: { ...tool.function, ...definition } });
       console.log(`Outil ${definition.name} mis à jour.`);
+    }
+    // Transfert d'urgence (F-277, ADR 0473) : outil natif sans destination, attaché à l'assistante.
+    const transfer = tools.find((t) => t.type === "transferCall" && !(t.destinations ?? []).length);
+    const assistant = await api("GET", `/assistant/${id}`);
+    const attached = assistant.model?.toolIds ?? [];
+    if (!transfer) {
+      console.log(
+        "Outil « Transfer Call » sans destination absent de Vapi : à créer à la main, puis à attacher.",
+      );
+    } else if (!attached.includes(transfer.id)) {
+      console.log(
+        "Outil « Transfer Call » sans destination non attaché à l'assistante : à attacher.",
+      );
     }
   }
 }

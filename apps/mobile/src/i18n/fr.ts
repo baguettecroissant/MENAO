@@ -5869,6 +5869,25 @@ export const fr = {
         souhait: "Souhaite",
         appointment: "Rendez-vous",
         message: "Message laissé",
+        // F-277 (ADR 0473) : transfert d'urgence et SMS de la secrétaire.
+        transfer: "Transfert vers vous",
+        callerSms: "SMS au client",
+      },
+      relay: {
+        transfer: {
+          abouti: "Vous avez décroché",
+          echec: "Pas de réponse",
+          en_cours: "Pas confirmé",
+        } as Record<string, string>,
+        urgentSms: { envoye: "SMS d'urgence envoyé", echec: "SMS d'urgence non parti" } as Record<
+          string,
+          string
+        >,
+        callerSms: {
+          envoye: "Confirmation envoyée",
+          echec: "Non envoyé",
+          en_cours: "En cours d'envoi",
+        } as Record<string, string>,
       },
       next: "Et maintenant ?",
       createRequest: "Créer la demande avec ces infos",
@@ -5945,8 +5964,83 @@ export const fr = {
       hoursSet: (il: string) => `${il} propose des créneaux dans ces horaires`,
       hoursMissing: (il: string) =>
         `À renseigner : sans eux, ${il} prend des messages mais pas de rendez-vous`,
+      // Réglages du lot 4 (F-277, ADR 0473, maquette « Réglages » validée), comme sur le site.
+      voiceTitle: "Sa voix",
+      listen: (name: string) => `Écouter ${name}`,
+      stopListening: (name: string) => `Arrêter ${name}`,
+      greetingTitle: "Sa première phrase",
+      greetingLabel: "Ce que vos clients entendent en premier",
+      greetingPreview: "Au téléphone",
+      greetingReset: "Reprendre la phrase par défaut",
+      toggles: {
+        rdv: { title: "Poser des rendez-vous", text: "Dans les créneaux libres de votre agenda." },
+        urgence: {
+          title: "Me passer les urgences",
+          text: "Fuite, panne, danger : transfert sur votre portable. Sinon, SMS immédiat.",
+        },
+        sms: {
+          title: "SMS de confirmation au client",
+          text: "Récapitulatif à votre nom après chaque appel.",
+        },
+        demarchage: {
+          title: "Écarter le démarchage",
+          text: "Vendeurs et sondages raccrochés poliment, sans minute décomptée.",
+        },
+        horaires: {
+          title: "Annoncer quand c’est fermé",
+          text: "Le soir, le week-end et pendant vos congés.",
+        },
+      } as Record<string, { title: string; text: string }>,
+      urgentPhone: "Portable pour les urgences",
+      urgentPhoneHint: (line: string | null) =>
+        line
+          ? `Laissé vide : votre ligne branchée (${line}).`
+          : "Laissé vide : votre ligne branchée.",
+      urgentPhoneInvalid: "Ce numéro de portable n'est pas valide.",
+      knowTitle: (il: string) => `Ce qu’${il} doit savoir`,
+      knowText: "Horaires, zone et métiers sont repris de votre fiche. Ajoutez vos consignes.",
       save: "Enregistrer",
       saved: "Réglages enregistrés.",
+    },
+    // « Ce qu'elle fait pour vous » (F-277, ADR 0473, maquette « Main ») : selon les réglages.
+    duties: {
+      title: (il: string) => `Ce qu’${il} fait pour vous`,
+      link: "Tout régler",
+      off: "Coupé dans les réglages",
+      rdv: (visit: string) => ({
+        title: "Pose vos rendez-vous",
+        text: `Dans les créneaux libres de votre agenda${visit ? `, ${visit} de visite` : ""}.`,
+      }),
+      rdvOff: { title: "Pas de rendez-vous", text: "Les clients laissent un message." },
+      urgence: (il: string) => ({
+        title: "Vous passe les urgences",
+        text: `Fuite, panne de chauffage : ${il} transfère l’appel sur votre portable.`,
+      }),
+      urgenceOff: (Il: string) => ({
+        title: "Urgences par SMS",
+        text: `${Il} vous prévient tout de suite, sans transférer l’appel.`,
+      }),
+      sms: { title: "Confirme par SMS", text: "L’appelant reçoit un récapitulatif à votre nom." },
+      smsOff: { title: "Pas de SMS au client", text: "Le client n’est pas prévenu par SMS." },
+      demarchage: (screened: number) => ({
+        title: "Écarte le démarchage",
+        text:
+          screened > 0
+            ? `Poliment, sans message ni minute décomptée. ${screened === 1 ? "1 écarté" : `${screened} écartés`} cette semaine.`
+            : "Poliment, sans message ni minute décomptée.",
+      }),
+      demarchageOff: {
+        title: "Démarchage non filtré",
+        text: "Les vendeurs laissent un message comme les autres.",
+      },
+      horaires: (il: string) => ({
+        title: "Hors horaires",
+        text: `Le soir et le week-end, ${il} prend un message et l’annonce.`,
+      }),
+      horairesOff: (Il: string) => ({
+        title: "Hors horaires",
+        text: `${Il} prend un message, sans annoncer la fermeture.`,
+      }),
     },
     alert: {
       title: (n: number) => (n === 1 ? "1 appel à traiter" : `${n} appels à traiter`),
