@@ -554,6 +554,11 @@ verify_jwt = false
 [functions.voice-session]
 verify_jwt = true
 
+# Vérification de « Brancher ma ligne » (F-275, ADR 0471) : artisan connecté (patron ou chef) ;
+# appel sortant Vapi, 3 par heure (limite tenue par la base).
+[functions.secretary-line-check]
+verify_jwt = true
+
 # Lecture automatique des documents du dossier (ADR 0176) : artisan connecté.
 [functions.read-document]
 verify_jwt = true

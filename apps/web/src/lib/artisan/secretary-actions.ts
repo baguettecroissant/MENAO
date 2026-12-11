@@ -1,6 +1,13 @@
 "use server";
 
-import { SECRETARY_VOICE_KEYS, parseSecretaryVoiceOverride } from "@menao/core";
+import {
+  SECRETARY_VOICE_KEYS,
+  isForwardMode,
+  parseSecretaryLine,
+  parseSecretaryVoiceOverride,
+  phoneToE164,
+  type SecretaryLine,
+} from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { VoiceSession } from "@/components/assistant/voice-call";
@@ -82,4 +89,88 @@ export async function markSecretaryMessage(
   if (error) return { error: fr.errors.generic };
   for (const path of PATHS) revalidatePath(path);
   return {};
+}
+
+// ---------------------------------------------------------------------------
+// « Brancher ma ligne » (F-275, ADR 0471)
+// ---------------------------------------------------------------------------
+
+const tl = fr.pro.secretaryPage.line;
+const LINE_PATHS = [...PATHS, "/pro/secretaire/brancher"];
+
+/** Pause de la secrétaire (bouton de l'en-tête) : `paused` vaut « oui » ou « non ». */
+export async function setSecretaryPaused(_prev: FormState, formData: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("secretary_set_paused", {
+    p_paused: text(formData, "paused") === "oui",
+  });
+  if (error) return { error: fr.errors.generic };
+  for (const path of PATHS) revalidatePath(path);
+  return {};
+}
+
+/** Branchement : ligne (relue en E.164) et mode ; renvoie le numéro MENAO à composer. */
+export async function setupSecretaryLine(
+  line: string,
+  mode: string,
+): Promise<{ target: string } | { error: string }> {
+  const e164 = phoneToE164(line);
+  if (!e164) return { error: tl.lineInvalid };
+  if (!isForwardMode(mode)) return { error: fr.errors.generic };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("secretary_line_setup", {
+    p_line: e164,
+    p_mode: mode,
+  });
+  if (error || !data) {
+    return { error: error?.code === "22023" ? error.message : fr.errors.generic };
+  }
+  // La page du parcours n'est pas relue : elle passe à l'étape suivante sur place.
+  for (const path of PATHS) revalidatePath(path);
+  return { target: data };
+}
+
+/** Débranchement, après le code d'annulation composé par l'artisan. */
+export async function disconnectSecretaryLine(): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("secretary_line_disconnect");
+  if (error) return { error: fr.errors.generic };
+  for (const path of LINE_PATHS) revalidatePath(path);
+  return {};
+}
+
+/** Ligne relue pendant la vérification (toutes les 2,5 s). */
+export async function readSecretaryLine(): Promise<SecretaryLine | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_secretary_line");
+  return error ? null : parseSecretaryLine(data);
+}
+
+/** Vérification terminée : la rubrique relit la ligne (« Branchée et vérifiée le … »). */
+export async function refreshSecretaryLine(): Promise<void> {
+  for (const path of PATHS) revalidatePath(path);
+}
+
+/** Lance l'appel de vérification (Edge Function secretary-line-check). */
+export async function startSecretaryLineCheck(): Promise<
+  { startedAt: string } | { error: string }
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.functions.invoke("secretary-line-check", {
+    method: "POST",
+  });
+  if (!error && data?.status === "ok" && typeof data.startedAt === "string") {
+    return { startedAt: data.startedAt };
+  }
+  let status: string | undefined;
+  try {
+    const body = (await (error as { context?: Response } | null)?.context?.json?.()) as
+      { status?: string } | undefined;
+    status = body?.status;
+  } catch {
+    status = undefined;
+  }
+  if (status === "trop") return { error: tl.checkTooMany };
+  if (status === "non_branchee") return { error: tl.checkNotConnected };
+  return { error: tl.checkUnavailable };
 }

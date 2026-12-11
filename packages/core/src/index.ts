@@ -124,6 +124,7 @@ export * from "./list-figures";
 export * from "./secretary-figures";
 export * from "./secretary-voice";
 export * from "./secretary-line";
+export * from "./secretary-forwarding";
 export * from "./agenda-day";
 export * from "./agenda-entry";
 export * from "./agenda-month";

@@ -7020,6 +7020,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      secretary_line_checks: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          id?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "secretary_line_checks_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       secretary_messages: {
         Row: {
           appointment_at: string | null;
@@ -7138,7 +7165,9 @@ export type Database = {
           can_book: boolean;
           display_name: string | null;
           forward_line: string | null;
+          forward_mode: string | null;
           instructions: string | null;
+          line_verified_at: string | null;
           paused: boolean;
           updated_at: string;
           visit_minutes: number;
@@ -7150,7 +7179,9 @@ export type Database = {
           can_book?: boolean;
           display_name?: string | null;
           forward_line?: string | null;
+          forward_mode?: string | null;
           instructions?: string | null;
+          line_verified_at?: string | null;
           paused?: boolean;
           updated_at?: string;
           visit_minutes?: number;
@@ -7161,7 +7192,9 @@ export type Database = {
           can_book?: boolean;
           display_name?: string | null;
           forward_line?: string | null;
+          forward_mode?: string | null;
           instructions?: string | null;
+          line_verified_at?: string | null;
           paused?: boolean;
           updated_at?: string;
           visit_minutes?: number;
@@ -10242,6 +10275,7 @@ export type Database = {
           responses: number;
         }[];
       };
+      my_secretary_line: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
       my_trial_summary: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -10643,7 +10677,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      secretary_line_disconnect: { Args: Record<PropertyKey, never>; Returns: undefined };
+      secretary_line_setup: { Args: { p_line: string; p_mode: string }; Returns: string };
       secretary_message_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
+      secretary_set_paused: { Args: { p_paused: boolean }; Returns: undefined };
       send_chantier_requests: {
         Args: {
           p_callback_from: string;
@@ -10898,6 +10935,7 @@ export type Database = {
         Returns: Json;
       };
       voice_secretary_context: { Args: { p_artisan_id: string }; Returns: Json };
+      voice_secretary_line_check: { Args: { p_artisan_id: string }; Returns: Json };
       voice_secretary_record: {
         Args: {
           p_artisan_id: string;
@@ -10914,7 +10952,10 @@ export type Database = {
         };
         Returns: string;
       };
-      voice_secretary_resolve: { Args: { p_called: string; p_forwarded: string }; Returns: Json };
+      voice_secretary_resolve: {
+        Args: { p_called: string; p_caller?: string; p_forwarded: string };
+        Returns: Json;
+      };
       voice_work_request_preview: {
         Args: { p_token: string };
         Returns: {

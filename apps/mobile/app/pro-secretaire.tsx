@@ -1,5 +1,6 @@
 import {
   SECRETARY_VOICES,
+  secretaryLineState,
   secretaryVoice,
   secretaryWords,
   type SecretaryVoice,
@@ -46,6 +47,7 @@ import {
   loadSecretary,
   markSecretaryCall,
   saveSecretarySettings,
+  setSecretaryPaused,
   type Secretary,
   type SecretaryCall,
   type SecretarySettings,
@@ -108,6 +110,7 @@ function SecretaryScreen() {
   return (
     <FicheScreen onRefresh={reload}>
       <PageHead title={t.title} />
+      <LineHead secretary={secretary} onChanged={reload} />
       <Figures secretary={secretary} />
       <Tabs secretary={secretary} view={view} onView={setView} />
       {rows.length === 0 ? (
@@ -116,6 +119,144 @@ function SecretaryScreen() {
         rows.map((call) => <CallCard key={call.id} call={call} onChanged={reload} />)
       )}
     </FicheScreen>
+  );
+}
+
+const tl = t.line;
+const verifiedDay = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Paris",
+});
+
+/**
+ * En-tête de la secrétaire sur la ligne (F-275, ADR 0471, maquette « Main ») : avatar de la voix
+ * et pastille, état, « Mettre en pause » / « Reprendre », puis la carte sombre « Votre ligne » et
+ * ses liens vers « Brancher ma ligne ».
+ */
+function LineHead({
+  secretary,
+  onChanged,
+}: {
+  secretary: Included;
+  onChanged: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const examples = useExamplesActive();
+  const { line } = secretary;
+  const voice = secretaryVoice(secretary.settings.voice);
+  const words = secretaryWords(voice.key);
+  const state = line ? secretaryLineState(line) : "non_branchee";
+  const paused = line?.paused ?? false;
+  const status = !line
+    ? null
+    : paused
+      ? tl.statusPaused(words.il)
+      : state === "verifiee" && line.mode
+        ? tl.statusOn(line.mode, voice.tone)
+        : state === "attente"
+          ? tl.statusWaiting
+          : tl.statusOff(words.il);
+
+  async function togglePause() {
+    haptic.select();
+    setBusy(true);
+    const ok = await setSecretaryPaused(!paused);
+    await onChanged();
+    setBusy(false);
+    if (!ok) toast.info(fr.errors.generic);
+  }
+
+  const open = (params: Record<string, string> = {}) =>
+    router.push({ pathname: "/pro-secretaire-brancher", params });
+
+  return (
+    <View style={styles.lineBlock}>
+      <View style={styles.lineHead}>
+        <View>
+          <VoiceAvatar voice={voice} size={56} />
+          <View
+            style={[
+              styles.lineDot,
+              {
+                backgroundColor:
+                  paused || secretary.gauge.level === "epuise" ? colors.danger : "#22c55e",
+              },
+            ]}
+          />
+        </View>
+        <View style={styles.callText}>
+          <Text style={styles.cardTitle}>{tl.headTitle(voice.name)}</Text>
+          {status ? <Text style={styles.soft}>{status}</Text> : null}
+        </View>
+      </View>
+      {line && !examples ? (
+        <Pressable
+          role="button"
+          aria-label={paused ? tl.resume : tl.pause}
+          disabled={busy}
+          onPress={() => void togglePause()}
+          style={({ pressed }) => [
+            styles.pauseButton,
+            paused ? styles.pauseOn : styles.pauseOff,
+            (pressed || busy) && styles.pressed,
+          ]}
+        >
+          {paused ? (
+            <Play size={16} color={colors["primary-foreground"]} />
+          ) : (
+            <Pause size={16} color={colors["primary-strong"]} />
+          )}
+          <Text style={[styles.pauseText, paused && styles.actionTextPrimary]}>
+            {paused ? tl.resume : tl.pause}
+          </Text>
+        </Pressable>
+      ) : null}
+      <View style={styles.lineCard}>
+        <Text style={styles.lineCardTitle}>{tl.cardTitle}</Text>
+        {line?.line && state !== "non_branchee" ? (
+          <>
+            <Text style={styles.lineNumber}>{phone(line.line)}</Text>
+            <View style={styles.lineRow}>
+              {state === "verifiee" && line.verifiedAt ? (
+                <Check size={16} strokeWidth={3} color="#22c55e" />
+              ) : (
+                <View style={styles.lineWaitingDot} />
+              )}
+              <Text style={styles.lineSoft}>
+                {state === "verifiee" && line.verifiedAt
+                  ? tl.verifiedOn(verifiedDay.format(new Date(line.verifiedAt)))
+                  : tl.waiting}
+              </Text>
+            </View>
+            {line.mode ? (
+              <Text style={styles.lineSoft}>{tl.modeText(line.mode, words.Il)}</Text>
+            ) : null}
+            <View style={styles.lineLinks}>
+              {state === "attente" ? (
+                <Tappable onPress={() => open({ verifier: "1" })} role="link">
+                  <Text style={styles.lineLink}>{tl.verify}</Text>
+                </Tappable>
+              ) : null}
+              <Tappable onPress={() => open()} role="link">
+                <Text style={styles.lineLink}>{tl.change}</Text>
+              </Tappable>
+              <Tappable onPress={() => open({ debrancher: "1" })} role="link">
+                <Text style={styles.lineLink}>{tl.disconnect}</Text>
+              </Tappable>
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={styles.lineNumber}>{tl.notConnected}</Text>
+            <Text style={styles.lineSoft}>{tl.offText(words.Il)}</Text>
+            {line && !examples ? (
+              <FicheButton label={tl.connect} icon={Phone} onPress={() => open()} />
+            ) : null}
+          </>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -509,6 +650,60 @@ function VoiceAvatar({ voice, size }: { voice: SecretaryVoice; size: number }) {
 }
 
 const styles = StyleSheet.create({
+  lineBlock: { gap: spacing(3) },
+  lineHead: { flexDirection: "row", alignItems: "center", gap: 14 },
+  lineDot: {
+    position: "absolute",
+    right: 0,
+    bottom: 2,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 3,
+    borderColor: colors.background,
+  },
+  pauseButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: 9999,
+    alignSelf: "flex-start",
+  },
+  pauseOff: { backgroundColor: colors["primary-soft"] },
+  pauseOn: { backgroundColor: colors.primary },
+  pauseText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
+  lineCard: {
+    backgroundColor: colors.foreground,
+    borderRadius: 24,
+    padding: 22,
+    gap: 12,
+  },
+  lineCardTitle: { fontFamily: font.display, fontSize: 18, color: colors["primary-foreground"] },
+  lineNumber: {
+    fontFamily: font.bold,
+    fontSize: 22,
+    letterSpacing: 0.4,
+    color: colors["primary-foreground"],
+  },
+  lineRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  lineWaitingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors["warning-soft"],
+  },
+  lineSoft: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors["primary-soft"],
+    flexShrink: 1,
+  },
+  lineLinks: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 8 },
+  lineLink: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-foreground"] },
   text: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
   soft: {
     fontFamily: font.regular,

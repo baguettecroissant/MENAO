@@ -41,6 +41,7 @@ import {
   vapiPhoneNumberId,
   type SecretaryLineFailure,
 } from "../../../packages/core/src/secretary-line.ts";
+import { SECRETARY_CHECK_INBOUND_MESSAGE } from "../../../packages/core/src/secretary-forwarding.ts";
 import {
   COMMERCIAL_SLOT_HORIZON_DAYS,
   isCommercialSlot,
@@ -668,13 +669,20 @@ async function secretaryArtisan(admin: Admin, message: unknown): Promise<string 
 // ---------------------------------------------------------------------------
 
 type PhoneCallResolution = {
-  statut: SecretaryLineFailure | "ok";
+  statut: SecretaryLineFailure | "ok" | "verification";
   artisan_id?: string;
   via?: string;
   contexte?: SecretaryCallContext;
 };
 
-const RESOLUTION_STATUSES = ["ok", "numero_inconnu", "non_attribue", "non_inclus", "pause"];
+const RESOLUTION_STATUSES = [
+  "ok",
+  "numero_inconnu",
+  "non_attribue",
+  "non_inclus",
+  "pause",
+  "verification",
+];
 
 /**
  * Artisan d'un vrai appel : numéro MENAO appelé et numéro d'origine du renvoi, lus dans le message
@@ -699,6 +707,8 @@ async function resolvePhoneCall(
   const { data, error } = await admin.rpc("voice_secretary_resolve", {
     p_called: called,
     p_forwarded: forwardedFromVapi(message) ?? "",
+    // Appelant : un numéro MENAO signale l'appel de vérification revenu par le renvoi (ADR 0471).
+    p_caller: callerPhoneFromVapi(message) ?? "",
   });
   if (error || !data || typeof data !== "object") {
     console.error("voice-assistant : artisan de l'appel introuvable", error?.code ?? "");
@@ -738,6 +748,12 @@ async function assistantRequest(admin: Admin, message: unknown) {
   }
   const resolved = await withTimeout(resolvePhoneCall(admin, message), 5_000);
   if (!resolved) return { error: secretaryLineMessage("indisponible") };
+  if (resolved.statut === "verification") {
+    // Appel de vérification de « Brancher ma ligne » (F-275, ADR 0471) : la ligne est marquée
+    // vérifiée par la base ; une phrase, puis Vapi raccroche.
+    console.info("voice-assistant : vérification de ligne reçue");
+    return { error: SECRETARY_CHECK_INBOUND_MESSAGE };
+  }
   if (resolved.statut !== "ok" || !resolved.artisan_id || !resolved.contexte) {
     console.info(
       "voice-assistant : appel non pris",

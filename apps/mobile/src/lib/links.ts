@@ -61,6 +61,7 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/depenses$/, () => "/pro/argent?vue=depenses"],
   [/^\/pro\/comptable$/, () => "/pro-comptable"],
   [/^\/pro\/secretaire$/, () => "/pro-secretaire"],
+  [/^\/pro\/secretaire\/brancher$/, () => "/pro-secretaire-brancher"],
   [/^\/pro\/equipe$/, () => "/pro-equipe"],
   [/^\/pro\/avis$/, () => "/pro-avis"],
   [/^\/pro\/grade$/, () => "/pro-grade"],

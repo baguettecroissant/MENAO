@@ -29,6 +29,7 @@ export function SecretaryScreen() {
       todo={data.todo}
       done={data.done}
       month={data.month}
+      line={data.line}
     />
   );
 }
