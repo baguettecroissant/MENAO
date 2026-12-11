@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  SECRETARY_TODO_OUTCOMES,
   CHARTER_VERSION,
   ENGAGEMENT_VERSION,
   artisanVisibility,
@@ -296,13 +297,14 @@ export const proShellBadges = cache(async () => {
       .eq("artisan_id", space.artisanId)
       .eq("status", "publie")
       .is("reply", null),
-    // Appels pris par la secrétaire, pas encore traités (ADR 0244).
+    // Appels pris par la secrétaire, pas encore traités (ADR 0244, fiche d'appel F-276).
     teamCan(space.teamPosition, "secretary")
       ? space.supabase
-          .from("secretary_messages")
+          .from("secretary_calls")
           .select("id", { count: "exact", head: true })
           .eq("artisan_id", space.artisanId)
           .is("done_at", null)
+          .in("outcome", [...SECRETARY_TODO_OUTCOMES])
       : Promise.resolve({ count: 0 }),
   ]);
   return {

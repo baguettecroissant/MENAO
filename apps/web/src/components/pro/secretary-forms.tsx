@@ -6,7 +6,7 @@ import {
   secretaryWords,
   type SecretaryVoiceKey,
 } from "@menao/core";
-import { Check, Pause, Play, RotateCcw } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { VoiceCall } from "@/components/assistant/voice-call";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
@@ -14,7 +14,6 @@ import { Alert, Button, CheckboxField, Field, Hint, inputClasses } from "@/compo
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import {
-  markSecretaryMessage,
   prepareSecretaryCall,
   saveSecretarySettings,
   setSecretaryPaused,
@@ -285,28 +284,6 @@ export function SecretaryPauseButton({ paused }: { paused: boolean }) {
           {state.error}
         </p>
       )}
-    </form>
-  );
-}
-
-export function SecretaryMessageToggle({ id, done }: { id: string; done: boolean }) {
-  const [, action, pending] = useActionState(markSecretaryMessage, initialFormState);
-  return (
-    <form action={action}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="done" value={done ? "non" : "oui"} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60"
-      >
-        {done ? (
-          <RotateCcw aria-hidden="true" className="size-4" />
-        ) : (
-          <Check aria-hidden="true" className="size-4" />
-        )}
-        {done ? t.markTodo : t.markDone}
-      </button>
     </form>
   );
 }
