@@ -8167,6 +8167,99 @@ export const fr = {
       pricesText:
         "MENAO relève les prix sur les factures déposées dans vos dépenses et vous propose de mettre à jour vos fournitures.",
     },
+    /**
+     * Appels de la secrétaire et fiche d'un appel (F-276, ADR 0472, maquette « Ma secrétaire » et
+     * « Fiche d'un appel ») : chiffres de la semaine, liste à traiter ou complète, fiche.
+     */
+    secretaryCalls: {
+      weekLabel: "Cette semaine",
+      week: {
+        calls: "Appels pris",
+        callsHint: "cette semaine",
+        appointments: "Rendez-vous posés",
+        appointmentsHint: "dans votre agenda",
+        prospecting: "Démarchages écartés",
+        prospectingHint: "sans vous déranger",
+        minutes: "Minutes du mois",
+        minutesOf: (total: number) => `/ ${total}`,
+      },
+      filtersLabel: "Appels de la secrétaire",
+      todo: "À traiter",
+      todoCount: (n: number) => (n > 0 ? `À traiter · ${n}` : "À traiter"),
+      all: "Tous les appels",
+      todoEmpty:
+        "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
+      allEmpty: "Aucun appel pour l'instant.",
+      tags: {
+        urgent: "Urgent",
+        rendez_vous: "Rendez-vous",
+        message: "Message",
+        demarchage: "Démarchage",
+        sans_suite: "Sans suite",
+      } as Record<string, string>,
+      anonymous: "Appelant sans nom",
+      hiddenNumber: "numéro masqué",
+      trial: "appel d'essai",
+      today: (time: string) => `aujourd'hui, ${time}`,
+      yesterday: (time: string) => `hier, ${time}`,
+      noSummary: "Pas de résumé pour cet appel.",
+      callBack: "Rappeler",
+      seeAppointment: "Voir le RDV",
+      createRequest: "Créer la demande",
+      createRequestHint:
+        "Ouvre un SMS au client avec le lien de sa demande déjà décrite : il la vérifie et vous l'envoie.",
+      requestSms: (company: string, url: string) =>
+        `Bonjour, ici ${company}. Suite à votre appel, votre demande est prête : vérifiez-la et envoyez-la-moi ici. ${url}`,
+      markDone: "Traité",
+      markTodo: "À traiter",
+      open: (name: string) => `Ouvrir l'appel de ${name}`,
+      duties: {
+        // Accordé à la voix choisie (F-273) : « elle » ou « il ».
+        title: (il: string) => `Ce qu'${il} fait pour vous`,
+        booking: "Pose vos rendez-vous",
+        bookingOn: (visit: string) =>
+          `Dans les créneaux libres de votre agenda, ${visit} de visite.`,
+        bookingOff: (il: string) => `Désactivé dans vos réglages : ${il} prend un message.`,
+        bookingNoHours: (il: string) =>
+          `Renseignez vos horaires : sans eux, ${il} prend un message.`,
+        urgent: "Repère les urgences",
+        urgentText:
+          "Fuite, panne de chauffage : l'appel est marqué urgent, vous êtes prévenu tout de suite.",
+        relay: "Vous transmet tout",
+        relayText: "Chaque appel arrive ici avec son résumé, et sur votre téléphone.",
+        prospecting: "Écarte le démarchage",
+        prospectingText: "Poliment, sans vous déranger.",
+        offHours: "Hors horaires",
+        offHoursText: (il: string) => `Le soir et le week-end, ${il} prend un message.`,
+        instructions: "Vos consignes",
+        settings: "Tout régler",
+      },
+      sheet: {
+        back: "Retour aux appels",
+        title: (time: string) => `Appel de ${time}`,
+        duration: (duration: string) => `appel de ${duration}`,
+        verified: "Numéro vérifié",
+        noNumber: "Numéro masqué : aucun numéro à rappeler.",
+        sms: "Envoyer un SMS",
+        understood: (name: string) => `Ce que ${name} a compris`,
+        details: {
+          metier: "Métier",
+          adresse: "Adresse",
+          souhait: "Souhaite",
+          appointment: "Rendez-vous",
+          message: "Message laissé",
+        },
+        next: "Et maintenant ?",
+        createRequest: "Créer la demande avec ces infos",
+        seeAppointment: "Voir le rendez-vous dans l'agenda",
+        planAppointment: "Poser un rendez-vous",
+        markDone: "Marquer comme traité",
+        markTodo: "Remettre à traiter",
+        conversation: "Lire la conversation",
+        noConversation: "La conversation écrite n'est pas disponible pour cet appel.",
+        roles: { secretaire: "Secrétaire", appelant: "Appelant" } as Record<string, string>,
+      },
+    },
     secretaryPage: {
       title: "Secrétaire",
       lead: (name: string) =>

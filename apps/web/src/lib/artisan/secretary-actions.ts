@@ -75,22 +75,6 @@ export async function saveSecretarySettings(
   return { success: t.saved };
 }
 
-export async function markSecretaryMessage(
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const id = z.uuid().safeParse(text(formData, "id"));
-  if (!id.success) return { error: fr.errors.generic };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("secretary_message_done", {
-    p_id: id.data,
-    p_done: text(formData, "done") === "oui",
-  });
-  if (error) return { error: fr.errors.generic };
-  for (const path of PATHS) revalidatePath(path);
-  return {};
-}
-
 // ---------------------------------------------------------------------------
 // « Brancher ma ligne » (F-275, ADR 0471)
 // ---------------------------------------------------------------------------

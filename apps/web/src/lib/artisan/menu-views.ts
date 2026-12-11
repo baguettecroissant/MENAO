@@ -1,6 +1,7 @@
 import "server-only";
 import {
-  parisMonthStart,
+  SECRETARY_CALL_COLUMNS,
+  SECRETARY_TODO_OUTCOMES,
   parseAiAgents,
   parseSecretaryLine,
   profileStrength,
@@ -60,6 +61,7 @@ export type SecretaryScreenView =
   | { kind: "excluded"; patron: boolean }
   | ({ kind: "included" } & Pick<
       SecretaryProps,
+      | "artisanId"
       | "name"
       | "company"
       | "gauge"
@@ -67,13 +69,10 @@ export type SecretaryScreenView =
       | "settings"
       | "hours"
       | "todo"
-      | "done"
-      | "month"
       | "line"
+      | "all"
+      | "week"
     >);
-
-const MESSAGE_COLUMNS =
-  "id, kind, caller_name, caller_phone, city, reason, urgent, appointment_at, done_at, created_at";
 
 export async function loadSecretaryView(): Promise<SecretaryScreenView> {
   const space = await requireTeamPermission("secretary");
@@ -83,13 +82,13 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
   const patron = space.teamPosition === "patron";
   if (!agents.agents.secretary) return { kind: "excluded", patron };
 
-  const monthStart = new Date(parisMonthStart(new Date()) * 1000).toISOString();
+  // Appels de la secrétaire (F-276, ADR 0472) : à traiter, tous, et chiffres de la semaine.
   const [
     { data: settings },
     { data: todo },
-    { data: done },
+    { data: all },
     { count: hours },
-    { data: month },
+    { data: week },
     { data: line },
   ] = await Promise.all([
     supabase
@@ -98,33 +97,30 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
       .eq("artisan_id", artisanId)
       .maybeSingle(),
     supabase
-      .from("secretary_messages")
-      .select(MESSAGE_COLUMNS)
+      .from("secretary_calls")
+      .select(SECRETARY_CALL_COLUMNS)
       .eq("artisan_id", artisanId)
       .is("done_at", null)
-      .order("created_at", { ascending: false })
+      .in("outcome", [...SECRETARY_TODO_OUTCOMES])
+      .order("started_at", { ascending: false })
       .limit(100),
     supabase
-      .from("secretary_messages")
-      .select(MESSAGE_COLUMNS)
+      .from("secretary_calls")
+      .select(SECRETARY_CALL_COLUMNS)
       .eq("artisan_id", artisanId)
-      .not("done_at", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(50),
+      .order("started_at", { ascending: false })
+      .limit(100),
     supabase
       .from("artisan_hours")
       .select("id", { count: "exact", head: true })
       .eq("artisan_id", artisanId),
-    supabase
-      .from("secretary_messages")
-      .select("kind, created_at")
-      .eq("artisan_id", artisanId)
-      .gte("created_at", monthStart),
+    supabase.rpc("my_secretary_week"),
     // Ligne renvoyée, numéro à composer, vérification et pause (F-275, ADR 0471).
     supabase.rpc("my_secretary_line"),
   ]);
   return {
     kind: "included",
+    artisanId,
     name:
       settings?.display_name?.trim() || space.company || fr.pro.onboarding.plans.secretary.title,
     company: space.company ?? "",
@@ -133,8 +129,8 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
     settings: settings ?? null,
     hours: Boolean(hours),
     todo: todo ?? [],
-    done: done ?? [],
-    month: month ?? [],
+    all: all ?? [],
+    week: week?.[0] ?? { appels: 0, rendez_vous: 0, demarchages: 0 },
     line: parseSecretaryLine(line),
   };
 }

@@ -1,6 +1,6 @@
-import { exampleProfile, exampleSecretary } from "@menao/core";
+import { exampleProfile, exampleSecretary, exampleSecretaryCalls } from "@menao/core";
 import type { Metadata } from "next";
-import { SecretaryView, type SecretaryViewName } from "@/components/pro/secretary-view";
+import { SecretaryView, secretaryViewName } from "@/components/pro/secretary-view";
 import { fr } from "@/i18n/fr";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
 
@@ -14,10 +14,10 @@ export default async function ExampleSecretaryPage({
   searchParams,
 }: PageProps<"/pro/decouvrir/secretaire">) {
   const { vue } = await searchParams;
-  const view: SecretaryViewName =
-    vue === "traites" ? "traites" : vue === "reglages" ? "reglages" : "a-traiter";
+  const view = secretaryViewName(vue);
   await requireExampleViewer();
   const example = exampleSecretary();
+  const calls = exampleSecretaryCalls();
   const company = exampleProfile(null).company_name;
   return (
     <SecretaryView
@@ -28,9 +28,10 @@ export default async function ExampleSecretaryPage({
       topUps={false}
       settings={example.settings}
       hours
-      todo={example.todo}
-      done={example.done}
-      month={example.month}
+      artisanId=""
+      todo={calls.calls.filter((c) => !c.done_at && c.outcome !== "demarchage")}
+      all={calls.calls}
+      week={calls.week}
       base={EXAMPLES_BASE}
       example
     />
