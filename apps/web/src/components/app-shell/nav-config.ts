@@ -336,6 +336,13 @@ export const NAV: Record<Space, readonly NavSection[]> = {
         },
         // Objectif de demandes par artisan (ADR 0282).
         { href: "/admin/objectifs", label: fr.admin.nav.leads, icon: Target },
+        // Pilotes de la secrétaire : lignes et compteurs (F-278, ADR 0474).
+        {
+          href: "/admin/secretaire",
+          label: fr.admin.nav.secretary,
+          icon: Headset,
+          roles: ["support"],
+        },
       ],
     },
     {

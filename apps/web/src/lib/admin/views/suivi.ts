@@ -21,6 +21,7 @@ import {
   searchEverything,
 } from "../people";
 import { getReception } from "../reception";
+import { getSecretaryPilots, secretaryPilotsTotals } from "../secretary";
 import {
   TICKET_FILTERS,
   getTicketDetail,
@@ -450,6 +451,15 @@ async function loadPerson({ supabase, role }: AdminSpace, id: string | undefined
   };
 }
 
+/**
+ * Pilotes de la secrétaire (F-278, ADR 0474) : par artisan, la ligne et des compteurs, sans aucune
+ * donnée d'appelant. `pilots` null si la lecture échoue.
+ */
+async function loadSecretary({ supabase }: AdminSpace) {
+  const pilots = await getSecretaryPilots(supabase);
+  return { pilots, totals: secretaryPilotsTotals(pilots ?? []) };
+}
+
 /** Vues du groupe « suivi » de l'administration (navigation sans serveur, ADR 0419). */
 export const suiviLoaders = {
   accueil: (space) => loadHome(space),
@@ -462,4 +472,5 @@ export const suiviLoaders = {
   "chantiers-fiche": (space, { id }) => loadChantier(space, id),
   personnes: (space, { search }) => loadPeople(space, search),
   "personnes-fiche": (space, { id }) => loadPerson(space, id),
+  secretaire: (space) => loadSecretary(space),
 } satisfies Record<string, AdminLoader>;

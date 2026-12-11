@@ -15,4 +15,6 @@ export const suiviSpecs = {
   "chantiers-fiche": { access: "staff", param: "id" },
   personnes: { access: "staff", search: ["role", "q", "page"] },
   "personnes-fiche": { access: "staff", param: "id" },
+  // Suivi des pilotes de la secrétaire (F-278, ADR 0474).
+  secretaire: { access: "staff" },
 } as const satisfies Record<string, AdminViewSpec>;

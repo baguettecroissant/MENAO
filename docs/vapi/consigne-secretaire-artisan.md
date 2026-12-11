@@ -118,3 +118,5 @@ Vrai appel (numéro de la secrétaire enregistré dans `secretary_numbers`, lign
 12. **Numéro masqué** (`#31#` devant le numéro) : elle demande le numéro chiffre par chiffre.
 13. **Pause** (`secretary_settings.paused`) : phrase « L'entreprise que vous appelez n'est pas joignable… », puis l'appel se termine.
 14. **Numéro partagé appelé directement** (sans renvoi) : phrase « Ce numéro n'est pas attribué… », puis l'appel se termine.
+
+Banc d'essai simulé (40 appels types), grille des 40 vrais appels et pilote : [essais-secretaire.md](essais-secretaire.md) (F-278, ADR 0474).

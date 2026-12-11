@@ -9296,6 +9296,7 @@ export type Database = {
           tag: string;
         }[];
       };
+      admin_secretary_pilots: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_send_candidate_demo: { Args: { p_id: string }; Returns: undefined };
       admin_set_ad_campaign_regie: {
         Args: { p_id: string; p_regie_id: string };

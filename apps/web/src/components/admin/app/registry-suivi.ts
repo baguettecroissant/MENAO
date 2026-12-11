@@ -7,6 +7,7 @@ const tickets = () => import("./screens/suivi-tickets");
 const requests = () => import("./screens/suivi-demandes");
 const chantiers = () => import("./screens/suivi-chantiers");
 const people = () => import("./screens/suivi-personnes");
+const secretary = () => import("./screens/suivi-secretaire");
 
 const titled = (title: string) => `${title} — ${fr.admin.title}`;
 
@@ -51,6 +52,14 @@ export const suiviScreens: readonly AdminScreenDef[] = [
     Screen: lazy(() => people().then((m) => ({ default: m.PeopleScreen }))),
     load: people,
     view: "personnes",
+  },
+  // Pilotes de la secrétaire (F-278, ADR 0474).
+  {
+    path: "/admin/secretaire",
+    title: titled(fr.admin.secretary.title),
+    Screen: lazy(() => secretary().then((m) => ({ default: m.SecretaryScreen }))),
+    load: secretary,
+    view: "secretaire",
   },
   // Recherche et fiches : lues quand leur lien est à l'écran.
   {
