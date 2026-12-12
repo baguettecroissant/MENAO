@@ -1,24 +1,14 @@
 import {
-  callAppointment,
-  callOutcome,
   callReason,
   callRequestPath,
   callRequestText,
-  isSecretaryTodoOutcome,
-  maskCallerPhone,
-  secretaryCallPrimary,
   smsHref,
   type SecretaryCallOutcome,
   type SecretaryCallRow,
   type VoiceGauge,
 } from "@menao/core";
-import { CalendarDays, MessageSquareText, Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { EmptyState } from "@/components/empty-state";
-import { ExampleLock } from "@/components/pro/examples";
-import { SecretaryCallToggle } from "@/components/pro/secretary-call-forms";
-import { SheetChip } from "@/components/pro/sheet";
 import { TextLink } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
@@ -75,15 +65,9 @@ export function callRequestSms(
   return smsHref(call.caller_phone, c.requestSms(company, url));
 }
 
-const pill =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
-const primaryPill = `${pill} bg-primary text-primary-foreground hover:bg-primary-hover`;
-const outlinePill = `${pill} border border-border-strong bg-surface hover:bg-background`;
-const ghostPill = `${pill} text-label hover:bg-background disabled:opacity-60`;
-
 /**
- * Les quatre chiffres de la semaine (maquette « Ma secrétaire ») : appels pris, rendez-vous posés,
- * démarchages écartés (vrais appels, depuis lundi), puis les minutes du mois.
+ * Les chiffres de la semaine sur une seule ligne (V2, F-280) : appels pris, rendez-vous posés,
+ * démarchages écartés (vrais appels, depuis lundi), puis les minutes du mois avec leur jauge.
  */
 export function SecretaryWeek({
   week,
@@ -99,238 +83,75 @@ export function SecretaryWeek({
   const share = total > 0 ? Math.min(1, gauge.usedMinutes / total) : 0;
   const bar =
     gauge.level === "epuise" ? "bg-danger" : gauge.level === "alerte" ? "bg-warning" : "bg-primary";
-  const tile = "flex flex-col gap-1 rounded-[1.25rem] bg-surface px-5 py-[1.125rem] shadow-card";
-  const value = "font-display text-[2rem] leading-tight font-extrabold tabular-nums";
-  const label = "text-[0.8125rem] font-medium text-label";
-  const hint = "text-[0.8125rem] text-label";
+  const figure = "font-display text-xl font-extrabold tabular-nums";
   return (
-    <section aria-label={c.weekLabel} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <section
+      aria-label={c.weekLabel}
+      className="flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[1.25rem] bg-surface px-5 py-3.5 shadow-card"
+    >
+      <span className="text-[0.8125rem] font-medium text-label">{c.weekLabel}</span>
       {(
         [
-          [c.week.calls, week.appels, c.week.callsHint],
-          [c.week.appointments, week.rendez_vous, c.week.appointmentsHint],
-          [c.week.prospecting, week.demarchages, c.week.prospectingHint],
+          [week.appels, c.strip.calls],
+          [week.rendez_vous, c.strip.appointments],
+          [week.demarchages, c.strip.prospecting],
         ] as const
-      ).map(([title, n, sub]) => (
-        <div key={title} className={tile}>
-          <span className={label}>{title}</span>
-          <span className={value}>{n}</span>
-          <span className={hint}>{sub}</span>
-        </div>
+      ).map(([n, label]) => (
+        <span key={label(2)} className="text-[0.9375rem]">
+          <strong className={figure}>{n}</strong> {label(n)}
+        </span>
       ))}
-      <div className={`${tile} gap-2`}>
-        <span className={label}>{c.week.minutes}</span>
-        <span className={value}>
-          {gauge.usedMinutes}
-          {total > 0 && (
-            <span className="text-base font-semibold text-label"> {c.week.minutesOf(total)}</span>
-          )}
-        </span>
-        <span aria-hidden="true" className="block h-1.5 rounded-full bg-primary-soft">
-          <span
-            className={`block h-1.5 rounded-full ${bar}`}
-            style={{ width: `${Math.round(share * 100)}%` }}
-          />
-        </span>
+      <span className="flex items-center gap-2.5 text-sm text-label sm:ml-auto">
+        {total > 0
+          ? c.strip.minutes(gauge.usedMinutes, total)
+          : c.strip.minutesUsed(gauge.usedMinutes)}
+        {total > 0 && (
+          <span aria-hidden="true" className="block h-1.5 w-28 rounded-full bg-primary-soft">
+            <span
+              className={`block h-1.5 rounded-full ${bar}`}
+              style={{ width: `${Math.round(share * 100)}%` }}
+            />
+          </span>
+        )}
         {recharge && (
           <TextLink href="/pro/onboarding/formule" className="text-[0.8125rem]">
             {fr.pro.secretaryPage.recharge}
           </TextLink>
         )}
-      </div>
+      </span>
     </section>
   );
 }
 
-/**
- * Liste des appels (maquette « Ma secrétaire ») : « À traiter » ou « Tous les appels », chaque
- * appel en carte (étiquette, nom, commune, numéro masqué, quand, résumé, actions).
- */
-export function SecretaryCallList({
-  view,
-  todo,
-  all,
-  artisanId,
-  company,
-  base,
-  example,
-}: {
-  view: "a-traiter" | "tous" | "reglages";
-  todo: SecretaryCallRow[];
-  all: SecretaryCallRow[];
-  artisanId: string;
-  company: string;
-  base: string;
-  example: boolean;
-}) {
-  const rows = view === "tous" ? all : todo;
-  const tab = (active: boolean) =>
-    `inline-flex h-9 items-center rounded-pill px-3.5 text-[0.8125rem] font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-      active ? "bg-foreground text-background" : "border border-border bg-surface text-label"
-    }`;
-  return (
-    <section aria-labelledby="secretaire-appels" className="flex min-w-0 flex-col gap-3.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="secretaire-appels" className="flex-1 text-[1.375rem] font-extrabold">
-          {view === "tous" ? c.all : c.todo}
-        </h2>
-        <nav aria-label={c.filtersLabel} className="flex gap-2">
-          <Link
-            href={`${base}/secretaire` as Route}
-            aria-current={view === "a-traiter" ? "page" : undefined}
-            className={tab(view === "a-traiter")}
-          >
-            {c.todoCount(todo.length)}
-          </Link>
-          <Link
-            href={`${base}/secretaire?vue=tous` as Route}
-            aria-current={view === "tous" ? "page" : undefined}
-            className={tab(view === "tous")}
-          >
-            {c.all}
-          </Link>
-        </nav>
-      </div>
-      {view === "reglages" ? null : rows.length === 0 ? (
-        <EmptyState illustration="messages">
-          {view === "tous" ? c.allEmpty : c.todoEmpty}
-        </EmptyState>
-      ) : (
-        <ul className="flex flex-col gap-3.5">
-          {rows.map((call) => (
-            <SecretaryCallCard
-              key={call.id}
-              call={call}
-              artisanId={artisanId}
-              company={company}
-              base={base}
-              example={example}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function SecretaryCallCard({
-  call,
-  artisanId,
-  company,
-  base,
-  example,
-}: {
-  call: SecretaryCallRow;
-  artisanId: string;
-  company: string;
-  base: string;
-  example: boolean;
-}) {
-  const outcome = callOutcome(call);
-  const appointment = callAppointment(call);
-  const primary = secretaryCallPrimary(outcome, appointment, call.caller_phone);
-  const name = call.caller_name ?? c.anonymous;
-  const reason = callReason(call);
-  const request = isSecretaryTodoOutcome(outcome) ? callRequestSms(call, artisanId, company) : null;
-  const meta = [
-    call.city,
-    call.caller_phone ? maskCallerPhone(call.caller_phone) : c.hiddenNumber,
-    call.channel === "essai" ? c.trial : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <li
-      className={`flex flex-col gap-2.5 rounded-[1.375rem] bg-surface px-5 py-[1.125rem] shadow-card ${call.done_at ? "opacity-75" : ""}`}
-    >
-      <div className="flex flex-wrap items-center gap-2.5">
-        <SheetChip tone={OUTCOME_TONES[outcome]}>{c.tags[outcome]}</SheetChip>
-        {example ? (
-          <strong className="text-base">{name}</strong>
-        ) : (
-          <Link
-            href={`${base}/secretaire/appels/${call.id}` as Route}
-            aria-label={c.open(name)}
-            className="text-base font-bold hover:underline focus-visible:underline focus-visible:outline-none"
-          >
-            {name}
-          </Link>
-        )}
-        <span className="text-sm text-label">{meta}</span>
-        <span className="ml-auto text-[0.8125rem] text-label">{callWhen(call.started_at)}</span>
-      </div>
-      <p className="text-[0.9375rem] leading-normal">
-        {call.summary ?? (reason ? `« ${reason} »` : c.noSummary)}
-      </p>
-      <ExampleLock locked={example}>
-        <div className="flex flex-wrap items-center gap-2">
-          {primary === "rdv" && appointment ? (
-            <Link href={agendaWeekHref(base, appointment)} className={primaryPill}>
-              <CalendarDays aria-hidden="true" className="size-4" />
-              {c.seeAppointment}
-            </Link>
-          ) : primary === "rappeler" && call.caller_phone ? (
-            <a href={`tel:${call.caller_phone}`} className={primaryPill}>
-              <Phone aria-hidden="true" className="size-4" />
-              {c.callBack}
-            </a>
-          ) : null}
-          {request && (
-            <a href={request} title={c.createRequestHint} className={outlinePill}>
-              <MessageSquareText aria-hidden="true" className="size-4" />
-              {c.createRequest}
-            </a>
-          )}
-          {(isSecretaryTodoOutcome(outcome) || call.done_at) && (
-            <span className="ml-auto">
-              <SecretaryCallToggle
-                id={call.id}
-                done={Boolean(call.done_at)}
-                labels={{ done: c.markDone, todo: c.markTodo }}
-                className={ghostPill}
-              />
-            </span>
-          )}
-        </div>
-      </ExampleLock>
-    </li>
-  );
-}
+type DutySettings = {
+  canBook: boolean;
+  transferUrgent: boolean;
+  smsCaller: boolean;
+  screenSpam: boolean;
+  announceClosed: boolean;
+};
 
 /**
- * « Ce qu'elle fait pour vous » (maquette « Ma secrétaire », F-277, ADR 0473) : les cinq règles de
- * la secrétaire avec leur pastille de couleur, d'après ses réglages réels ; une règle coupée passe
- * en gris avec sa variante (« Pas de rendez-vous »…). Puis ses consignes et « Tout régler ».
+ * Les cinq règles de la secrétaire (F-277, ADR 0473) avec leur pastille de couleur, d'après ses
+ * réglages réels ; une règle coupée passe en gris avec sa variante (« Pas de rendez-vous »…).
  */
-export function SecretaryDuties({
+export function secretaryDutyRules({
   il,
   Il,
   settings,
   hours,
   visit,
   screened,
-  instructions,
-  settingsHref,
 }: {
-  /** « elle » ou « il », « Elle » ou « Il » : accordés à la voix choisie. */
   il: string;
   Il: string;
-  settings: {
-    canBook: boolean;
-    transferUrgent: boolean;
-    smsCaller: boolean;
-    screenSpam: boolean;
-    announceClosed: boolean;
-  };
+  settings: DutySettings;
   hours: boolean;
   visit: string;
-  /** Démarchages écartés cette semaine. */
   screened: number;
-  instructions: string | null;
-  settingsHref: string;
-}) {
+}): { on: boolean; color: string; title: string; text: string }[] {
   const d = c.duties;
-  const rules: { on: boolean; color: string; title: string; text: string }[] = [
+  return [
     {
       on: settings.canBook,
       color: "#4869f6",
@@ -353,24 +174,89 @@ export function SecretaryDuties({
       ...(settings.announceClosed ? d.horaires(il) : d.horairesOff(Il)),
     },
   ];
-  if (instructions?.trim()) {
-    rules.push({
-      on: true,
-      color: "#2f4ad8",
-      title: d.instructions,
-      text: `« ${instructions.trim()} »`,
-    });
-  }
+}
+
+/**
+ * « Ce qu'elle fait pour vous » en pastilles (V2, F-280), sur la page des appels : une pastille
+ * par règle (grise si coupée, le détail au survol), puis « Modifier » vers les réglages.
+ */
+export function SecretaryDutyChips({
+  il,
+  rules,
+  settingsHref,
+}: {
+  il: string;
+  rules: ReturnType<typeof secretaryDutyRules>;
+  settingsHref: string;
+}) {
+  return (
+    <section aria-labelledby="secretaire-fait" className="flex flex-wrap items-center gap-2">
+      <h2
+        id="secretaire-fait"
+        className="mr-1 font-sans text-[0.8125rem] font-semibold tracking-normal text-label"
+      >
+        {c.dutiesShort(il)}
+      </h2>
+      <ul className="contents">
+        {rules.map((rule) => (
+          <li
+            key={rule.title + rule.color}
+            title={rule.text}
+            className={`inline-flex h-[2.125rem] items-center gap-2 rounded-pill border border-border px-3 text-[0.8125rem] font-semibold ${
+              rule.on ? "bg-surface" : "text-muted-foreground"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${rule.on ? "" : "bg-border-strong"}`}
+              style={rule.on ? { backgroundColor: rule.color } : undefined}
+            />
+            {rule.title}
+            {!rule.on && <span className="sr-only"> ({c.duties.off})</span>}
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={settingsHref as Route}
+        className="ml-1 text-[0.8125rem] font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
+      >
+        {c.dutiesEdit}
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * « Ce qu'elle fait pour vous » en détail (maquette « Ma secrétaire », F-277, ADR 0473), dans les
+ * réglages : les règles avec leur explication, puis ses consignes.
+ */
+export function SecretaryDuties({
+  il,
+  rules,
+  instructions,
+}: {
+  /** « elle » ou « il » : accordé à la voix choisie. */
+  il: string;
+  rules: ReturnType<typeof secretaryDutyRules>;
+  instructions: string | null;
+}) {
+  const d = c.duties;
+  const all = instructions?.trim()
+    ? [
+        ...rules,
+        { on: true, color: "#2f4ad8", title: d.instructions, text: `« ${instructions.trim()} »` },
+      ]
+    : rules;
   return (
     <section
-      aria-labelledby="secretaire-fait"
+      aria-labelledby="secretaire-fait-detail"
       className="flex flex-col gap-3.5 rounded-[1.5rem] bg-surface p-[1.375rem] shadow-card"
     >
-      <h2 id="secretaire-fait" className="text-lg font-extrabold">
+      <h2 id="secretaire-fait-detail" className="text-lg font-extrabold">
         {d.title(il)}
       </h2>
       <ul className="flex flex-col gap-3.5">
-        {rules.map((rule) => (
+        {all.map((rule) => (
           <li key={rule.title + rule.color} className="flex items-start gap-3">
             <span
               aria-hidden="true"
@@ -389,12 +275,6 @@ export function SecretaryDuties({
           </li>
         ))}
       </ul>
-      <Link
-        href={settingsHref as Route}
-        className="text-sm font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
-      >
-        {d.settings}
-      </Link>
     </section>
   );
 }

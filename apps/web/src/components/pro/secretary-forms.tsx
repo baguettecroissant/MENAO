@@ -420,10 +420,10 @@ function SecretaryVoiceField({
 }
 
 /**
- * « Mettre en pause » / « Reprendre » de l'en-tête (F-275, ADR 0471, maquette « Main ») : bleu
- * pâle en service, bleu plein en pause.
+ * Interrupteur « En service » / « En pause » de l'en-tête (F-275, ADR 0471 ; V2, F-280) : vert en
+ * service, gris en pause.
  */
-export function SecretaryPauseButton({ paused }: { paused: boolean }) {
+export function SecretaryPauseButton({ paused, name }: { paused: boolean; name: string }) {
   const [state, action, pending] = useActionState(setSecretaryPaused, initialFormState);
   const tl = fr.pro.secretaryPage.line;
   return (
@@ -431,20 +431,21 @@ export function SecretaryPauseButton({ paused }: { paused: boolean }) {
       <input type="hidden" name="paused" value={paused ? "non" : "oui"} />
       <button
         type="submit"
+        role="switch"
+        aria-checked={!paused}
+        aria-label={tl.switchLabel(name)}
         disabled={pending}
-        aria-pressed={paused}
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-[1.125rem] text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60 ${
-          paused
-            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-            : "bg-primary-soft text-primary-strong hover:bg-primary-softer"
-        }`}
+        className="inline-flex min-h-11 items-center gap-2.5 rounded-pill border border-border bg-surface py-0 pr-4 pl-2.5 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60"
       >
-        {paused ? (
-          <Play aria-hidden="true" className="size-4" />
-        ) : (
-          <Pause aria-hidden="true" className="size-4" />
-        )}
-        {paused ? tl.resume : tl.pause}
+        <span
+          aria-hidden="true"
+          className={`flex h-[1.375rem] w-9 items-center rounded-full p-0.5 transition-colors ${
+            paused ? "justify-start bg-border-strong" : "justify-end bg-[#22c55e]"
+          }`}
+        >
+          <span className="size-[1.125rem] rounded-full bg-white shadow-sm" />
+        </span>
+        <span aria-hidden="true">{paused ? tl.switchOff : tl.switchOn}</span>
       </button>
       {state.error && (
         <p role="alert" className="text-xs text-danger">

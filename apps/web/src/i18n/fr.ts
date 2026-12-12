@@ -8184,6 +8184,31 @@ export const fr = {
         minutesOf: (total: number) => `/ ${total}`,
       },
       filtersLabel: "Appels de la secrétaire",
+      // V2 (F-280) : chiffres sur une ligne, appels groupés par jour, 20 par 20, détail à droite.
+      strip: {
+        calls: (n: number) => (n === 1 ? "appel pris" : "appels pris"),
+        appointments: (n: number) => (n === 1 ? "rendez-vous posé" : "rendez-vous posés"),
+        prospecting: (n: number) => (n === 1 ? "démarchage écarté" : "démarchages écartés"),
+        minutes: (used: number, total: number) => `${used} / ${total} min`,
+        minutesUsed: (used: number) => `${used} min ce mois-ci`,
+      },
+      done: "Traités",
+      allShort: "Tous",
+      doneEmpty: "Aucun appel traité pour l'instant.",
+      groupToday: "Aujourd'hui",
+      groupYesterday: "Hier",
+      more: (n: number) => (n === 1 ? "Voir l'appel suivant" : `Voir les ${n} suivants`),
+      shown: (n: number, total: number) =>
+        n === total
+          ? total === 1
+            ? "1 appel"
+            : `${total} appels`
+          : `${n} appels affichés sur ${total}`,
+      detailLabel: "Détail de l'appel",
+      openSheet: "Voir la fiche complète",
+      pickHint: "Choisissez un appel pour voir son détail.",
+      dutiesShort: (il: string) => `Ce qu'${il} fait pour vous`,
+      dutiesEdit: "Modifier",
       todo: "À traiter",
       todoCount: (n: number) => (n > 0 ? `À traiter · ${n}` : "À traiter"),
       all: "Tous les appels",
@@ -8365,6 +8390,18 @@ export const fr = {
         pause: "Mettre en pause",
         resume: "Reprendre",
         tryCall: "L'appeler pour essayer",
+        // V2 (F-280) : interrupteur, bouton Réglages, bandeau de la ligne.
+        switchOn: "En service",
+        switchOff: "En pause",
+        switchLabel: (name: string) => `${name} en service`,
+        settingsButton: "Réglages",
+        backToCalls: "Retour aux appels",
+        bannerWaitingTitle: "Ligne pas encore vérifiée.",
+        bannerWaitingText: (il: string) =>
+          `Faites l'appel de test pour être sûr qu'${il} décroche bien.`,
+        bannerWaitingAction: "Vérifier ma ligne",
+        bannerOffTitle: "Ligne pas encore branchée.",
+        bannerOffText: (il: string) => `Branchez votre numéro pour qu'${il} prenne vos appels.`,
         cardTitle: "Votre ligne",
         verifiedOn: (date: string) => `Branchée et vérifiée le ${date}`,
         waiting: "En attente de vérification",
