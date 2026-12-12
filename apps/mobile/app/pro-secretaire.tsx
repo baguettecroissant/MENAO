@@ -2,13 +2,10 @@ import {
   SECRETARY_GREETING_MAX,
   SECRETARY_SPOKEN_NAME_MAX,
   SECRETARY_VOICES,
-  callAppointment,
   callOutcome,
   callReason,
   defaultSecretaryGreeting,
   isSecretaryTodoOutcome,
-  maskCallerPhone,
-  secretaryCallPrimary,
   secretaryGreeting,
   secretaryLineState,
   secretaryVoice,
@@ -20,16 +17,16 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-au
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import {
+  AlertCircle,
+  ArrowLeft,
   CalendarClock,
-  CalendarDays,
   Check,
   ChevronRight,
-  MessageSquareText,
   Pause,
   Phone,
   Play,
   RotateCcw,
-  type LucideIcon,
+  Settings as SettingsIcon,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
@@ -40,19 +37,19 @@ import {
   FicheScreen,
   FicheSkeleton,
   FicheTag,
-  PillTabs,
 } from "@/components/pro/fiche-kit";
 import { SecretaryTestCall } from "@/components/pro/secretary-test-call";
 import { ProgressBar, SwitchCard, ToolField } from "@/components/pro/tools-kit";
+import { Swipe } from "@/components/list-kit";
 import { Segmented } from "@/components/segmented";
 import { withTeamPermission } from "@/components/team-gate";
 import { ExampleLock } from "@/components/examples";
 import { fr } from "@/i18n/fr";
 import { env } from "@/lib/env";
 import { useExamplesActive } from "@/lib/examples";
-import { parisDateTime } from "@/lib/format";
+import { formatDayLabel, formatTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
-import { OUTCOME_TONES, callRequestSms, callWhen as when } from "@/lib/secretary-calls";
+import { OUTCOME_TONES } from "@/lib/secretary-calls";
 import {
   loadSecretary,
   markSecretaryCall,
@@ -73,6 +70,8 @@ const VISITS = [30, 60, 90, 120] as const;
 /** Extraits des voix, servis par le site (F-273). */
 const SITE = new URL(env.siteUrl).origin;
 type View_ = "todo" | "all" | "settings";
+/** Appels montrés à la fois ; « Voir plus d'appels » en montre 20 de plus (V2, F-280). */
+const PAGE_SIZE = 20;
 type Included = Extract<Secretary, { included: true }>;
 
 /** « 0612345678 » ou « +33612345678 » → « 06 12 34 56 78 » ; un autre format est laissé tel quel. */
@@ -90,6 +89,8 @@ function phone(value: string): string {
 function SecretaryScreen() {
   const [secretary, reload] = useFocusData(loadSecretary);
   const [view, setView] = useState<View_>("todo");
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const examples = useExamplesActive();
 
   if (secretary === undefined) return <FicheSkeleton />;
   if (secretary === null) {
@@ -113,26 +114,80 @@ function SecretaryScreen() {
     );
   }
   if (view === "settings") {
-    return <Settings secretary={secretary} view={view} onView={setView} onSaved={reload} />;
+    return <Settings secretary={secretary} onBack={() => setView("todo")} onSaved={reload} />;
   }
 
+  // V2 (F-280, maquette « V2 simplifiée — téléphone ») : la secrétaire et la roue des réglages,
+  // l'interrupteur, trois chiffres, ce qu'elle fait en pastilles, puis les appels par jour, 20 à
+  // la fois ; glisser un appel vers la gauche le marque traité.
   const rows = view === "all" ? secretary.all : secretary.todo;
+  const visible = rows.slice(0, shown);
+  const swipeable = !examples && rows.some((call) => markable(call));
   return (
     <FicheScreen onRefresh={reload}>
-      <PageHead title={t.title} />
-      <LineHead secretary={secretary} onChanged={reload} />
+      <Head secretary={secretary} onSettings={() => setView("settings")} />
+      <PauseSwitch secretary={secretary} onChanged={reload} />
+      <LineBanner secretary={secretary} />
       <Figures secretary={secretary} />
-      <Duties secretary={secretary} onSettings={() => setView("settings")} />
-      <Tabs secretary={secretary} view={view} onView={setView} />
+      <DutyChips secretary={secretary} onSettings={() => setView("settings")} />
+      <Segmented<"todo" | "all">
+        label={t.tabsLabel}
+        options={[
+          { value: "todo", label: tc.tabsShort.todo(secretary.todo.length) },
+          { value: "all", label: tc.tabsShort.all },
+        ]}
+        value={view}
+        onChange={(next) => {
+          setView(next);
+          setShown(PAGE_SIZE);
+        }}
+      />
       {rows.length === 0 ? (
-        <Text style={styles.text}>{view === "all" ? tc.allEmpty : t.todoEmpty}</Text>
+        <Text style={styles.text}>{view === "all" ? tc.allEmpty : tc.todoEmpty}</Text>
       ) : (
-        rows.map((call) => (
-          <CallCard key={call.id} call={call} secretary={secretary} onChanged={reload} />
+        groupByDay(visible).map((group) => (
+          <View key={group.day} style={styles.group}>
+            <Text style={styles.groupTitle}>{group.day}</Text>
+            <View style={styles.groupCard}>
+              {group.items.map((call, i) => (
+                <CallRow
+                  key={call.id}
+                  call={call}
+                  last={i === group.items.length - 1}
+                  onChanged={reload}
+                />
+              ))}
+            </View>
+          </View>
         ))
       )}
+      {rows.length > visible.length ? (
+        <FicheButton
+          label={tc.more}
+          variant="secondary"
+          onPress={() => setShown((n) => n + PAGE_SIZE)}
+        />
+      ) : null}
+      {swipeable ? <Text style={styles.hint}>{tc.swipeHint}</Text> : null}
     </FicheScreen>
   );
+}
+
+/** Appels regroupés par jour (« Aujourd'hui », « Hier », puis la date), du plus récent. */
+function groupByDay(calls: SecretaryCall[]): { day: string; items: SecretaryCall[] }[] {
+  const groups: { day: string; items: SecretaryCall[] }[] = [];
+  for (const call of calls) {
+    const day = formatDayLabel(call.started_at);
+    const last = groups.at(-1);
+    if (last?.day === day) last.items.push(call);
+    else groups.push({ day, items: [call] });
+  }
+  return groups;
+}
+
+/** Un appel se marque traité (ou se remet à traiter) s'il demande une suite. */
+function markable(call: SecretaryCall): boolean {
+  return isSecretaryTodoOutcome(callOutcome(call)) || call.done_at !== null;
 }
 
 const tl = t.line;
@@ -142,12 +197,61 @@ const verifiedDay = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 });
 
-/**
- * En-tête de la secrétaire sur la ligne (F-275, ADR 0471, maquette « Main ») : avatar de la voix
- * et pastille, état, « Mettre en pause » / « Reprendre », puis la carte sombre « Votre ligne » et
- * ses liens vers « Brancher ma ligne ».
- */
-function LineHead({
+/** En-tête (V2, F-280) : l'avatar et sa pastille, le prénom, l'état en une ligne, la roue. */
+function Head({ secretary, onSettings }: { secretary: Included; onSettings: () => void }) {
+  const { line } = secretary;
+  const voice = secretaryVoice(secretary.settings.voice);
+  const state = line ? secretaryLineState(line) : "non_branchee";
+  const paused = line?.paused ?? false;
+  const status = paused
+    ? tc.statusShortPaused
+    : state === "verifiee"
+      ? line?.mode === "toujours"
+        ? tc.statusShortAll
+        : tc.statusShortOn
+      : state === "attente"
+        ? tc.statusShortWaiting
+        : tc.statusShortOff;
+  return (
+    <View style={styles.head}>
+      <View>
+        <VoiceAvatar voice={voice} size={48} />
+        <View
+          style={[
+            styles.lineDot,
+            {
+              backgroundColor:
+                paused || secretary.gauge.level === "epuise" ? colors.danger : "#22c55e",
+            },
+          ]}
+        />
+      </View>
+      <View style={styles.callText}>
+        <Text role="heading" aria-level={1} style={styles.headTitle}>
+          {voice.name}
+        </Text>
+        <Text style={styles.soft} numberOfLines={1}>
+          {status}
+        </Text>
+      </View>
+      <Pressable
+        role="button"
+        aria-label={tc.settingsLabel}
+        onPress={() => {
+          haptic.select();
+          onSettings();
+        }}
+        hitSlop={6}
+        style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
+      >
+        <SettingsIcon size={20} color={colors.foreground} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Interrupteur « en service » / « en pause » (F-275, ADR 0471 ; V2, F-280). */
+function PauseSwitch({
   secretary,
   onChanged,
 }: {
@@ -157,21 +261,11 @@ function LineHead({
   const [busy, setBusy] = useState(false);
   const examples = useExamplesActive();
   const { line } = secretary;
-  const voice = secretaryVoice(secretary.settings.voice);
-  const words = secretaryWords(voice.key);
-  const state = line ? secretaryLineState(line) : "non_branchee";
-  const paused = line?.paused ?? false;
-  const status = !line
-    ? null
-    : paused
-      ? tl.statusPaused(words.il)
-      : state === "verifiee" && line.mode
-        ? tl.statusOn(line.mode, voice.tone)
-        : state === "attente"
-          ? tl.statusWaiting
-          : tl.statusOff(words.il);
+  if (!line || examples) return null;
+  const paused = line.paused;
+  const name = secretaryVoice(secretary.settings.voice).name;
 
-  async function togglePause() {
+  async function toggle() {
     haptic.select();
     setBusy(true);
     const ok = await setSecretaryPaused(!paused);
@@ -180,71 +274,84 @@ function LineHead({
     if (!ok) toast.info(fr.errors.generic);
   }
 
+  return (
+    <Pressable
+      role="switch"
+      aria-checked={!paused}
+      disabled={busy}
+      onPress={() => void toggle()}
+      style={({ pressed }) => [styles.switchRow, (pressed || busy) && styles.pressed]}
+    >
+      <Text style={styles.switchText}>{paused ? tc.switchOff(name) : tc.switchOn(name)}</Text>
+      <View style={[styles.switchTrack, paused ? styles.switchTrackOff : styles.switchTrackOn]}>
+        <View style={styles.switchKnob} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Bandeau jaune seulement quand la ligne demande une action : vérifier ou brancher. */
+function LineBanner({ secretary }: { secretary: Included }) {
+  const examples = useExamplesActive();
+  const { line } = secretary;
+  if (!line || examples || line.paused) return null;
+  const state = secretaryLineState(line);
+  if (state === "verifiee") return null;
+  const waiting = state === "attente";
+  return (
+    <Pressable
+      role="link"
+      onPress={() =>
+        router.push({
+          pathname: "/pro-secretaire-brancher",
+          params: waiting ? { verifier: "1" } : {},
+        })
+      }
+      style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
+    >
+      <AlertCircle size={16} color={colors.warning} />
+      <Text style={styles.bannerText}>
+        <Text style={styles.bannerStrong}>{waiting ? tc.bannerWaiting : tc.bannerOff}</Text>
+        {` · ${waiting ? tc.bannerWaitingAction : tc.bannerOffAction}`}
+      </Text>
+      <ChevronRight size={16} color={colors.warning} />
+    </Pressable>
+  );
+}
+
+/**
+ * Carte sombre « Votre ligne » (F-275, ADR 0471), dans les réglages depuis la V2 : la ligne
+ * renvoyée, son état, le mode, puis les liens vers « Brancher ma ligne ».
+ */
+function LineCard({ secretary }: { secretary: Included }) {
+  const examples = useExamplesActive();
+  const { line } = secretary;
+  const words = secretaryWords(secretary.settings.voice);
+  const state = line ? secretaryLineState(line) : "non_branchee";
   const open = (params: Record<string, string> = {}) =>
     router.push({ pathname: "/pro-secretaire-brancher", params });
-
   return (
-    <View style={styles.lineBlock}>
-      <View style={styles.lineHead}>
-        <View>
-          <VoiceAvatar voice={voice} size={56} />
-          <View
-            style={[
-              styles.lineDot,
-              {
-                backgroundColor:
-                  paused || secretary.gauge.level === "epuise" ? colors.danger : "#22c55e",
-              },
-            ]}
-          />
-        </View>
-        <View style={styles.callText}>
-          <Text style={styles.cardTitle}>{tl.headTitle(voice.name)}</Text>
-          {status ? <Text style={styles.soft}>{status}</Text> : null}
-        </View>
-      </View>
-      {line && !examples ? (
-        <Pressable
-          role="button"
-          aria-label={paused ? tl.resume : tl.pause}
-          disabled={busy}
-          onPress={() => void togglePause()}
-          style={({ pressed }) => [
-            styles.pauseButton,
-            paused ? styles.pauseOn : styles.pauseOff,
-            (pressed || busy) && styles.pressed,
-          ]}
-        >
-          {paused ? (
-            <Play size={16} color={colors["primary-foreground"]} />
-          ) : (
-            <Pause size={16} color={colors["primary-strong"]} />
-          )}
-          <Text style={[styles.pauseText, paused && styles.actionTextPrimary]}>
-            {paused ? tl.resume : tl.pause}
-          </Text>
-        </Pressable>
-      ) : null}
-      <View style={styles.lineCard}>
-        <Text style={styles.lineCardTitle}>{tl.cardTitle}</Text>
-        {line?.line && state !== "non_branchee" ? (
-          <>
-            <Text style={styles.lineNumber}>{phone(line.line)}</Text>
-            <View style={styles.lineRow}>
-              {state === "verifiee" && line.verifiedAt ? (
-                <Check size={16} strokeWidth={3} color="#22c55e" />
-              ) : (
-                <View style={styles.lineWaitingDot} />
-              )}
-              <Text style={styles.lineSoft}>
-                {state === "verifiee" && line.verifiedAt
-                  ? tl.verifiedOn(verifiedDay.format(new Date(line.verifiedAt)))
-                  : tl.waiting}
-              </Text>
-            </View>
-            {line.mode ? (
-              <Text style={styles.lineSoft}>{tl.modeText(line.mode, words.Il)}</Text>
-            ) : null}
+    <View style={styles.lineCard}>
+      <Text style={styles.lineCardTitle}>{tl.cardTitle}</Text>
+      {line?.line && state !== "non_branchee" ? (
+        <>
+          <Text style={styles.lineNumber}>{phone(line.line)}</Text>
+          <View style={styles.lineRow}>
+            {state === "verifiee" && line.verifiedAt ? (
+              <Check size={16} strokeWidth={3} color="#22c55e" />
+            ) : (
+              <View style={styles.lineWaitingDot} />
+            )}
+            <Text style={styles.lineSoft}>
+              {state === "verifiee" && line.verifiedAt
+                ? tl.verifiedOn(verifiedDay.format(new Date(line.verifiedAt)))
+                : tl.waiting}
+            </Text>
+          </View>
+          {line.mode ? (
+            <Text style={styles.lineSoft}>{tl.modeText(line.mode, words.Il)}</Text>
+          ) : null}
+          {!examples ? (
             <View style={styles.lineLinks}>
               {state === "attente" ? (
                 <Tappable onPress={() => open({ verifier: "1" })} role="link">
@@ -258,22 +365,22 @@ function LineHead({
                 <Text style={styles.lineLink}>{tl.disconnect}</Text>
               </Tappable>
             </View>
-          </>
-        ) : (
-          <>
-            <Text style={styles.lineNumber}>{tl.notConnected}</Text>
-            <Text style={styles.lineSoft}>{tl.offText(words.Il)}</Text>
-            {line && !examples ? (
-              <FicheButton label={tl.connect} icon={Phone} onPress={() => open()} />
-            ) : null}
-          </>
-        )}
-      </View>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Text style={styles.lineNumber}>{tl.notConnected}</Text>
+          <Text style={styles.lineSoft}>{tl.offText(words.Il)}</Text>
+          {line && !examples ? (
+            <FicheButton label={tl.connect} icon={Phone} onPress={() => open()} />
+          ) : null}
+        </>
+      )}
     </View>
   );
 }
 
-/** Chiffres de la semaine (F-276) : appels pris, rendez-vous posés, démarchages, minutes. */
+/** Chiffres de la semaine (F-276 ; V2, F-280) : appels pris, rendez-vous posés, minutes. */
 function Figures({ secretary }: { secretary: Included }) {
   const { week, gauge } = secretary;
   const total = gauge.includedMinutes + gauge.topUpMinutes;
@@ -285,178 +392,110 @@ function Figures({ secretary }: { secretary: Included }) {
   );
   return (
     <View style={styles.figures} role="group" aria-label={tc.weekLabel}>
-      {cell(week.appels, tc.week.calls)}
-      {cell(week.rendez_vous, tc.week.appointments)}
-      {cell(week.demarchages, tc.week.prospecting)}
-      {cell(gauge.usedMinutes, tc.week.minutes(total), gauge.level === "epuise")}
+      {cell(week.appels, tc.figuresShort.calls(week.appels))}
+      {cell(week.rendez_vous, tc.figuresShort.appointments)}
+      {cell(gauge.usedMinutes, tc.figuresShort.minutes(total), gauge.level === "epuise")}
     </View>
-  );
-}
-
-function Tabs({
-  secretary,
-  view,
-  onView,
-}: {
-  secretary: Included;
-  view: View_;
-  onView: (view: View_) => void;
-}) {
-  return (
-    <PillTabs<View_>
-      label={t.tabsLabel}
-      options={[
-        { value: "todo", label: tc.tabs.todo, badge: secretary.todo.length || undefined },
-        { value: "all", label: tc.tabs.all },
-        { value: "settings", label: tc.tabs.settings },
-      ]}
-      value={view}
-      onChange={onView}
-    />
   );
 }
 
 /**
- * Un appel (F-276, maquette « Ma secrétaire ») : étiquette, nom, commune, numéro masqué, quand, le
- * résumé, puis « Rappeler » ou « Voir le RDV », « Créer la demande » et « Traité ». Le nom ouvre la
- * fiche de l'appel.
+ * Un appel en ligne compacte (V2, F-280) : pastille, nom, étiquette, heure, le résumé sur une
+ * ligne et le bouton « Rappeler ». Un toucher ouvre la fiche ; glisser vers la gauche le marque
+ * traité (ou le remet à traiter).
  */
-function CallCard({
+function CallRow({
   call,
-  secretary,
+  last,
   onChanged,
 }: {
   call: SecretaryCall;
-  secretary: Included;
+  last: boolean;
   onChanged: () => Promise<void>;
 }) {
-  const [busy, setBusy] = useState(false);
   const examples = useExamplesActive();
   const outcome = callOutcome(call);
-  const appointment = callAppointment(call);
-  const primary = secretaryCallPrimary(outcome, appointment, call.caller_phone);
-  const todo = isSecretaryTodoOutcome(outcome);
   const done = call.done_at !== null;
   const reason = callReason(call);
   const name = call.caller_name ?? tc.anonymous;
-  const request = todo ? callRequestSms(call, secretary.artisanId, secretary.company) : null;
-  const meta = [
-    call.city,
-    call.caller_phone ? maskCallerPhone(call.caller_phone) : tc.hiddenNumber,
-    call.channel === "essai" ? tc.trial : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const tone = OUTCOME_TONES[outcome];
 
   async function toggle() {
-    haptic.select();
-    setBusy(true);
     const ok = await markSecretaryCall(call.id, !done);
     await onChanged();
-    setBusy(false);
     if (!ok) toast.info(fr.errors.generic);
   }
 
-  const action = (
-    ActionIcon: LucideIcon,
-    label: string,
-    onPress: () => void,
-    tone: "primary" | "outline" | "ghost" = "outline",
-  ) => (
-    <Pressable
-      role="button"
-      aria-label={label}
-      disabled={busy}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.action,
-        tone === "primary"
-          ? styles.actionPrimary
-          : tone === "outline"
-            ? styles.actionOutline
-            : styles.actionGhost,
-        (pressed || busy) && styles.pressed,
+  return (
+    <Swipe
+      enabled={!examples && markable(call)}
+      actions={[
+        {
+          label: done ? tc.markTodo : tc.markDone,
+          icon: done ? RotateCcw : Check,
+          tone: done ? "primary" : "success",
+          onPress: () => void toggle(),
+        },
       ]}
     >
-      <ActionIcon
-        size={16}
-        strokeWidth={2.2}
-        color={tone === "primary" ? colors["primary-foreground"] : colors.foreground}
-      />
-      <Text style={[styles.actionText, tone === "primary" && styles.actionTextPrimary]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-
-  return (
-    <View style={[styles.call, done && styles.callDone]}>
-      <View style={styles.callWho}>
-        <FicheTag text={tc.tags[outcome] ?? ""} tone={OUTCOME_TONES[outcome]} />
-        <Text style={[styles.meta, styles.callWhen]}>{when(call.started_at)}</Text>
-      </View>
-      <Tappable
-        onPress={() => router.push({ pathname: "/pro-secretaire-appel", params: { id: call.id } })}
-        role="link"
-        aria-label={tc.open(name)}
-      >
-        <View style={styles.callText}>
-          <View style={styles.callWho}>
-            <Text style={styles.callName}>{name}</Text>
-            <ChevronRight size={16} color={colors["muted-foreground"]} />
+      <View style={[styles.row, !last && styles.rowBorder, done && styles.callDone]}>
+        <Tappable
+          onPress={() =>
+            router.push({ pathname: "/pro-secretaire-appel", params: { id: call.id } })
+          }
+          role="link"
+          aria-label={tc.open(name)}
+          style={styles.rowMain}
+        >
+          <View style={[styles.rowDot, { backgroundColor: DOT_COLORS[tone] }]} />
+          <View style={styles.callText}>
+            <View style={styles.rowTop}>
+              <Text style={styles.rowName} numberOfLines={1}>
+                {name}
+              </Text>
+              <FicheTag text={tc.tags[outcome] ?? ""} tone={tone} />
+              <Text style={[styles.meta, styles.callWhen]}>{formatTime(call.started_at)}</Text>
+            </View>
+            <Text style={styles.rowSummary} numberOfLines={1}>
+              {call.summary ?? (reason ? `« ${reason} »` : tc.noSummary)}
+            </Text>
           </View>
-          <Text style={styles.meta}>{meta}</Text>
-        </View>
-      </Tappable>
-      <Text style={styles.reason}>{call.summary ?? (reason ? `« ${reason} »` : tc.noSummary)}</Text>
-      <ExampleLock locked={examples}>
-        <View style={styles.actions}>
-          {primary === "rdv" && appointment
-            ? action(
-                CalendarDays,
-                tc.seeAppointment,
-                () =>
-                  router.push({
-                    pathname: "/pro-agenda",
-                    params: { semaine: parisDateTime(appointment).date },
-                  }),
-                "primary",
-              )
-            : primary === "rappeler" && call.caller_phone
-              ? action(
-                  Phone,
-                  tc.callBack,
-                  () => void Linking.openURL(`tel:${call.caller_phone}`),
-                  "primary",
-                )
-              : null}
-          {request
-            ? action(MessageSquareText, tc.createRequest, () => void Linking.openURL(request))
-            : null}
-          {todo || done
-            ? action(
-                done ? RotateCcw : Check,
-                done ? tc.markTodo : tc.markDone,
-                () => void toggle(),
-                "ghost",
-              )
-            : null}
-        </View>
-      </ExampleLock>
-    </View>
+        </Tappable>
+        {call.caller_phone && !examples ? (
+          <Pressable
+            role="button"
+            aria-label={`${tc.callBack} ${name}`}
+            onPress={() => {
+              haptic.tap();
+              void Linking.openURL(`tel:${call.caller_phone}`);
+            }}
+            hitSlop={4}
+            style={({ pressed }) => [styles.rowCall, pressed && styles.pressed]}
+          >
+            <Phone size={16} color={colors["primary-strong"]} />
+          </Pressable>
+        ) : null}
+      </View>
+    </Swipe>
   );
 }
+
+const DOT_COLORS: Record<string, string> = {
+  danger: colors.danger,
+  primary: colors.primary,
+  warning: colors.warning,
+  neutral: colors["border-strong"],
+  success: colors.success,
+};
 
 /** Réglages et essai : la carte de la secrétaire, puis ce qu'elle annonce et ce qu'elle peut faire. */
 function Settings({
   secretary,
-  view,
-  onView,
+  onBack,
   onSaved,
 }: {
   secretary: Included;
-  view: View_;
-  onView: (view: View_) => void;
+  onBack: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [values, setValues] = useState<SecretarySettings>(secretary.settings);
@@ -495,8 +534,19 @@ function Settings({
         </ExampleLock>
       }
     >
-      <PageHead title={t.title} />
-      <Tabs secretary={secretary} view={view} onView={onView} />
+      <Pressable
+        role="link"
+        onPress={onBack}
+        hitSlop={6}
+        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+      >
+        <ArrowLeft size={18} color={colors["primary-strong"]} />
+        <Text style={styles.reset}>{tc.backToCalls}</Text>
+      </Pressable>
+      <PageHead title={tc.settingsLabel} />
+      {/* V2 (F-280) : la ligne et ce qu'elle fait passent dans les réglages. */}
+      <LineCard secretary={secretary} />
+      <Duties secretary={secretary} />
       <FicheCard padding={4} gap={3}>
         <View style={styles.identity}>
           {/* F-273 : l'avatar de la voix choisie remplace l'initiale. */}
@@ -782,16 +832,13 @@ const DUTY_COLORS = {
   horaires: "#8b93a1",
 } as const;
 
-/**
- * « Ce qu'elle fait pour vous » (F-277, ADR 0473, maquette « Main ») : les cinq règles d'après les
- * réglages réels, et « Tout régler » vers les réglages.
- */
-function Duties({ secretary, onSettings }: { secretary: Included; onSettings: () => void }) {
+/** Les cinq règles de la secrétaire d'après ses réglages réels (F-277, ADR 0473). */
+function dutyRules(secretary: Included) {
   const d = t.duties;
   const s = secretary.settings;
   const words = secretaryWords(s.voice);
   const visit = t.settings.visitChoices[s.visitMinutes] ?? "";
-  const rules = [
+  return [
     { key: "rdv", on: s.canBook, ...(s.canBook ? d.rdv(visit) : d.rdvOff) },
     {
       key: "urgence",
@@ -810,10 +857,59 @@ function Duties({ secretary, onSettings }: { secretary: Included; onSettings: ()
       ...(s.announceClosed ? d.horaires(words.il) : d.horairesOff(words.Il)),
     },
   ] as const;
+}
+
+/**
+ * « Ce qu'elle fait pour vous » en pastilles (V2, F-280), sur la page des appels : une pastille
+ * par règle (grise si coupée), et « Modifier » vers les réglages.
+ */
+function DutyChips({ secretary, onSettings }: { secretary: Included; onSettings: () => void }) {
+  const words = secretaryWords(secretary.settings.voice);
+  return (
+    <View style={styles.chipsCard}>
+      <View style={styles.chipsHead}>
+        <Text style={styles.chipsTitle}>{t.duties.title(words.il)}</Text>
+        <Pressable
+          role="link"
+          onPress={onSettings}
+          hitSlop={8}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <Text style={styles.chipsEdit}>{tc.dutiesEdit}</Text>
+        </Pressable>
+      </View>
+      <View style={styles.chips}>
+        {dutyRules(secretary).map((rule) => (
+          <View
+            key={rule.key}
+            style={styles.chip}
+            aria-label={`${rule.title}${rule.on ? "" : ` (${t.duties.off})`}`}
+          >
+            <View
+              style={[
+                styles.chipDot,
+                { backgroundColor: rule.on ? DUTY_COLORS[rule.key] : colors["border-strong"] },
+              ]}
+            />
+            <Text style={[styles.chipText, !rule.on && styles.dutyOff]}>{rule.title}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * « Ce qu'elle fait pour vous » en détail (F-277, ADR 0473), dans les réglages : les cinq règles
+ * avec leur explication.
+ */
+function Duties({ secretary }: { secretary: Included }) {
+  const d = t.duties;
+  const words = secretaryWords(secretary.settings.voice);
   return (
     <FicheCard padding={4.5} gap={3}>
       <Text style={styles.cardTitle}>{d.title(words.il)}</Text>
-      {rules.map((rule) => (
+      {dutyRules(secretary).map((rule) => (
         <View
           key={rule.key}
           style={styles.duty}
@@ -831,13 +927,6 @@ function Duties({ secretary, onSettings }: { secretary: Included; onSettings: ()
           </View>
         </View>
       ))}
-      <Pressable
-        role="link"
-        onPress={onSettings}
-        style={({ pressed }) => pressed && styles.pressed}
-      >
-        <Text style={styles.reset}>{d.link}</Text>
-      </Pressable>
     </FicheCard>
   );
 }
@@ -854,6 +943,130 @@ function VoiceAvatar({ voice, size }: { voice: SecretaryVoice; size: number }) {
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headTitle: {
+    fontFamily: font.display,
+    fontSize: 24,
+    lineHeight: 28,
+    letterSpacing: -0.5,
+    color: colors.foreground,
+  },
+  gear: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  switchText: { flex: 1, fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  switchTrack: { width: 46, height: 28, borderRadius: 14, padding: 3, flexDirection: "row" },
+  switchTrackOn: { backgroundColor: "#22c55e", justifyContent: "flex-end" },
+  switchTrackOff: { backgroundColor: colors["border-strong"], justifyContent: "flex-start" },
+  switchKnob: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#ffffff" },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: colors["warning-soft"],
+  },
+  bannerText: { flex: 1, fontFamily: font.regular, fontSize: 13.5, color: colors.foreground },
+  bannerStrong: { fontFamily: font.bold },
+  chipsCard: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipsHead: { flexDirection: "row", alignItems: "center" },
+  chipsTitle: {
+    flex: 1,
+    fontFamily: font.semibold,
+    fontSize: 13,
+    color: colors["muted-foreground"],
+  },
+  chipsEdit: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-strong"] },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    backgroundColor: colors.background,
+  },
+  chipDot: { width: 7, height: 7, borderRadius: 4 },
+  chipText: { fontFamily: font.semibold, fontSize: 12.5, color: colors.foreground },
+  group: { gap: 6 },
+  groupTitle: {
+    fontFamily: font.semibold,
+    fontSize: 12,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    color: colors["muted-foreground"],
+    paddingHorizontal: 4,
+  },
+  groupCard: {
+    overflow: "hidden",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingRight: 12,
+    backgroundColor: colors.surface,
+  },
+  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  rowMain: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 13,
+    paddingLeft: 14,
+  },
+  rowDot: { width: 8, height: 8, borderRadius: 4 },
+  rowTop: { flexDirection: "row", alignItems: "center", gap: 6 },
+  rowName: { flexShrink: 1, fontFamily: font.bold, fontSize: 15, color: colors.foreground },
+  rowSummary: { fontFamily: font.regular, fontSize: 13.5, color: colors.label },
+  rowCall: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors["primary-softer"],
+  },
+  hint: {
+    fontFamily: font.regular,
+    fontSize: 12,
+    textAlign: "center",
+    color: colors["muted-foreground"],
+  },
+  back: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
   duty: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
   dutyDot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
   dutyTitle: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: colors.foreground },
@@ -930,7 +1143,7 @@ const styles = StyleSheet.create({
   figures: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   figure: {
     flexGrow: 1,
-    flexBasis: "45%",
+    flexBasis: "30%",
     gap: 2,
     padding: spacing(3),
     borderRadius: 16,

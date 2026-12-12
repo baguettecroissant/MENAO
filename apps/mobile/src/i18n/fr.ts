@@ -5836,6 +5836,34 @@ export const fr = {
       minutes: (total: number) => (total > 0 ? `min sur ${total} ce mois` : "min ce mois"),
     },
     tabs: { todo: "À traiter", all: "Tous les appels", settings: "Réglages" },
+    // V2 (F-280, maquette « V2 simplifiée — téléphone ») : comme sur le site.
+    tabsShort: {
+      todo: (n: number) => (n > 0 ? `À traiter · ${n}` : "À traiter"),
+      all: "Tous",
+    },
+    figuresShort: {
+      calls: (n: number) => (n === 1 ? "appel" : "appels"),
+      appointments: "rendez-vous",
+      minutes: (total: number) => (total > 0 ? `min / ${total}` : "min ce mois"),
+    },
+    todoEmpty:
+      "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
+    more: "Voir plus d'appels",
+    swipeHint: "Glissez un appel vers la gauche pour le marquer traité",
+    settingsLabel: "Réglages de la secrétaire",
+    backToCalls: "Retour aux appels",
+    switchOn: (name: string) => `${name} est en service`,
+    switchOff: (name: string) => `${name} est en pause`,
+    bannerWaiting: "Ligne pas vérifiée",
+    bannerWaitingAction: "faire l'appel de test",
+    bannerOff: "Ligne pas branchée",
+    bannerOffAction: "la brancher",
+    dutiesEdit: "Modifier",
+    statusShortOn: "Répond quand vous ne décrochez pas",
+    statusShortAll: "Prend tous vos appels",
+    statusShortPaused: "En pause · répond une phrase courte",
+    statusShortWaiting: "Ligne en attente de vérification",
+    statusShortOff: "Pas encore sur votre ligne",
     allEmpty: "Aucun appel pour l'instant.",
     tags: {
       urgent: "Urgent",
@@ -5861,7 +5889,8 @@ export const fr = {
       duration: (duration: string) => `appel de ${duration}`,
       verified: "Numéro vérifié",
       noNumber: "Numéro masqué : aucun numéro à rappeler.",
-      sms: "Envoyer un SMS",
+      // Court : partage la largeur avec « Rappeler » sur un téléphone (F-280).
+      sms: "SMS",
       understood: (name: string) => `Ce que ${name} a compris`,
       details: {
         metier: "Métier",

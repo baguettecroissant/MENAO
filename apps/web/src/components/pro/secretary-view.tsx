@@ -6,16 +6,18 @@ import {
   type SecretaryLine,
   type VoiceGauge,
 } from "@menao/core";
-import { Check, Phone, Play } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Phone, Play, Settings } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ExampleLock } from "@/components/pro/examples";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import {
-  SecretaryCallList,
   SecretaryDuties,
+  SecretaryDutyChips,
   SecretaryWeek,
+  secretaryDutyRules,
 } from "@/components/pro/secretary-calls";
+import { SecretaryInbox } from "@/components/pro/secretary-inbox";
 import {
   SecretaryPauseButton,
   SecretarySettingsForm,
@@ -35,12 +37,12 @@ const verifiedDay = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 });
 
-export type SecretaryViewName = "a-traiter" | "tous" | "reglages";
+export type SecretaryViewName = "a-traiter" | "traites" | "tous" | "reglages";
 
-/** Vue lue dans `?vue=` ; `traites` (ancien lien) montre tous les appels. */
+/** Vue lue dans `?vue=`. */
 export function secretaryViewName(vue: string | string[] | null | undefined): SecretaryViewName {
-  if (vue === "reglages") return "reglages";
-  return vue === "tous" || vue === "traites" ? "tous" : "a-traiter";
+  if (vue === "reglages" || vue === "tous" || vue === "traites") return vue;
+  return "a-traiter";
 }
 
 /**
@@ -49,7 +51,9 @@ export function secretaryViewName(vue: string | string[] | null | undefined): Se
  * en cartes (urgent en rouge, rendez-vous en rose comme dans l'agenda) et, à droite, « Ce que
  * Manon sait faire » et « Entendre Manon ». Fiche d'appel (F-276, ADR 0472) : les chiffres de la
  * semaine, les appels en cartes (À traiter ou Tous les appels, maquette « Ma secrétaire ») et
- * « Ce qu'elle fait pour vous ».
+ * « Ce qu'elle fait pour vous ». V2 (F-280, maquette « V2 simplifiée ») : un interrupteur et un
+ * bouton « Réglages » en haut, les chiffres sur une ligne, ce qu'elle fait en pastilles, puis la
+ * boîte de réception ; la ligne, l'essai et le détail des règles passent dans les réglages.
  */
 export function SecretaryView({
   view,
@@ -116,28 +120,47 @@ export function SecretaryView({
   // Voix choisie (F-273) : les phrases s'accordent à son genre (« Elle »/« Il », « la »/« le »).
   const voice = secretaryVoice(settings?.voice);
   const words = secretaryWords(voice.key);
-  const button =
-    "inline-flex min-h-10 items-center justify-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+  const rules = secretaryDutyRules({
+    il: words.il,
+    Il: words.Il,
+    settings: {
+      canBook,
+      transferUrgent: settings?.transfer_urgent ?? true,
+      smsCaller: settings?.sms_caller ?? true,
+      screenSpam: settings?.screen_spam ?? true,
+      announceClosed: settings?.announce_closed ?? true,
+    },
+    hours,
+    visit,
+    screened: week.demarchages,
+  });
+  const home = `${base}/secretaire`;
+  const settingsHref = `${home}?vue=reglages`;
+  const brancher = `${base}/secretaire/brancher`;
+  const darkPill =
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-foreground px-[1.125rem] text-sm font-semibold text-background hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+  const outlinePill =
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Lot 103 (F-247, ADR 0445) : la secrétaire a un visage, les réglages passent en bouton. */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        {/* V2 (F-280) : la secrétaire, son état, l'interrupteur et un seul bouton « Réglages ». */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            <span aria-hidden="true" className="relative flex size-16 shrink-0">
+            <span aria-hidden="true" className="relative flex size-14 shrink-0">
               {/* F-273 : l'avatar de la voix choisie remplace l'initiale. */}
-              <VoiceAvatar voice={voice} className="size-16" />
+              <VoiceAvatar voice={voice} className="size-14" />
               <span
-                className={`absolute right-0 bottom-0.5 size-4 rounded-full border-[3px] border-background ${paused || linePaused ? "bg-danger" : "bg-[#22c55e]"}`}
+                className={`absolute right-0 bottom-0 size-3.5 rounded-full border-[3px] border-background ${paused || linePaused ? "bg-danger" : "bg-[#22c55e]"}`}
               />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
               {/* F-275 (maquette « Main ») : la voix répond pour vous, et son état sur la ligne. */}
-              <h1 className="text-[2rem] leading-[1.05] sm:text-[2.375rem]">
+              <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">
                 {tl.headTitle(voice.name)}
               </h1>
-              <p className="max-w-xl text-[0.9375rem] text-label">
+              <p className="max-w-xl text-sm text-label">
                 {!line
                   ? t.lead(name)
                   : linePaused
@@ -150,20 +173,109 @@ export function SecretaryView({
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-start gap-2">
-            <a href="#entendre" className={button}>
-              <Phone aria-hidden="true" className="size-4" />
-              {tl.tryCall}
-            </a>
-            {line && !example && <SecretaryPauseButton paused={linePaused} />}
+          <div className="flex flex-wrap items-center gap-2">
+            {line && !example && <SecretaryPauseButton paused={linePaused} name={voice.name} />}
+            {view === "reglages" ? (
+              <Link href={home as Route} className={outlinePill}>
+                <ArrowLeft aria-hidden="true" className="size-4" />
+                {tl.backToCalls}
+              </Link>
+            ) : (
+              <Link href={settingsHref as Route} className={darkPill}>
+                <Settings aria-hidden="true" className="size-4" />
+                {tl.settingsButton}
+              </Link>
+            )}
           </div>
         </div>
 
-        <SecretaryWeek week={week} gauge={gauge} recharge={topUps && !example} />
+        {/* Bandeau seulement quand la ligne demande une action (vérifier ou brancher). */}
+        {line && !example && !linePaused && lineState !== "verifiee" && view !== "reglages" && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm"
+          >
+            <AlertCircle aria-hidden="true" className="size-[1.125rem] shrink-0 text-warning" />
+            <span className="min-w-0 flex-[1_1_16rem]">
+              <strong>{lineState === "attente" ? tl.bannerWaitingTitle : tl.bannerOffTitle}</strong>{" "}
+              {lineState === "attente"
+                ? tl.bannerWaitingText(words.il)
+                : tl.bannerOffText(words.il)}
+            </span>
+            <Link
+              href={(lineState === "attente" ? `${brancher}?verifier=1` : brancher) as Route}
+              className="font-semibold underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+            >
+              {lineState === "attente" ? tl.bannerWaitingAction : tl.connect}
+            </Link>
+          </div>
+        )}
 
-        <div className="grid items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-3.5">
-            <SecretaryCallList
+        {view === "reglages" ? (
+          <div className="grid items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <section className={sheetCard}>
+              <h2 className="text-lg">{ts.settingsTitle}</h2>
+              {!hours && <p className="text-sm text-warning">{ts.noHours(words.il)}</p>}
+              <ExampleLock locked={example} note>
+                <SecretarySettingsForm
+                  settings={{
+                    displayName: settings?.display_name ?? null,
+                    canBook,
+                    visitMinutes: settings?.visit_minutes ?? 60,
+                    instructions: settings?.instructions ?? null,
+                    voice: voice.key,
+                    greeting: settings?.greeting ?? null,
+                    transferUrgent: settings?.transfer_urgent ?? true,
+                    urgentPhone: settings?.urgent_phone ?? null,
+                    smsCaller: settings?.sms_caller ?? true,
+                    screenSpam: settings?.screen_spam ?? true,
+                    announceClosed: settings?.announce_closed ?? true,
+                    spokenName: settings?.spoken_name ?? null,
+                  }}
+                  fallbackName={company}
+                  forwardLine={line?.line ?? null}
+                />
+              </ExampleLock>
+            </section>
+            <aside className="flex flex-col gap-4">
+              <LineCard line={line} base={base} example={example} Il={words.Il} />
+              <section
+                id="entendre"
+                aria-labelledby="entendre-titre"
+                className="flex flex-col gap-3 rounded-card border border-[#fbcfe8] bg-[linear-gradient(135deg,#fdf2f8,#f3efff)] px-[1.125rem] py-4"
+              >
+                <div className="flex items-center gap-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] bg-[#fce7f3] text-[#db2777]"
+                  >
+                    <Play className="size-5" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <h2 id="entendre-titre" className="font-sans text-[0.95rem] font-semibold">
+                      {b.hearTitle(who)}
+                    </h2>
+                    <span className="text-[0.8125rem] text-label">{b.hearHint(words.le)}</span>
+                  </span>
+                </div>
+                <ExampleLock locked={example}>
+                  <SecretaryTestCall soft={b.tryShort} />
+                </ExampleLock>
+              </section>
+              {/* F-277 (ADR 0473) : ce qu'elle fait, d'après ses réglages réels. */}
+              <SecretaryDuties
+                il={words.il}
+                rules={rules}
+                instructions={settings?.instructions ?? null}
+              />
+            </aside>
+          </div>
+        ) : (
+          <>
+            <SecretaryWeek week={week} gauge={gauge} recharge={topUps && !example} />
+            <SecretaryDutyChips il={words.il} rules={rules} settingsHref={settingsHref} />
+            <SecretaryInbox
+              key={view}
               view={view}
               todo={todo}
               all={all}
@@ -172,77 +284,8 @@ export function SecretaryView({
               base={base}
               example={example}
             />
-            {view === "reglages" && (
-              <section className={sheetCard}>
-                <h2 className="text-lg">{ts.settingsTitle}</h2>
-                {!hours && <p className="text-sm text-warning">{ts.noHours(words.il)}</p>}
-                <ExampleLock locked={example} note>
-                  <SecretarySettingsForm
-                    settings={{
-                      displayName: settings?.display_name ?? null,
-                      canBook,
-                      visitMinutes: settings?.visit_minutes ?? 60,
-                      instructions: settings?.instructions ?? null,
-                      voice: voice.key,
-                      greeting: settings?.greeting ?? null,
-                      transferUrgent: settings?.transfer_urgent ?? true,
-                      urgentPhone: settings?.urgent_phone ?? null,
-                      smsCaller: settings?.sms_caller ?? true,
-                      screenSpam: settings?.screen_spam ?? true,
-                      announceClosed: settings?.announce_closed ?? true,
-                      spokenName: settings?.spoken_name ?? null,
-                    }}
-                    fallbackName={company}
-                    forwardLine={line?.line ?? null}
-                  />
-                </ExampleLock>
-              </section>
-            )}
-          </div>
-          <aside className="flex flex-col gap-4">
-            <LineCard line={line} base={base} example={example} Il={words.Il} />
-            {/* F-277 (ADR 0473) : ce qu'elle fait, d'après ses réglages réels. */}
-            <SecretaryDuties
-              il={words.il}
-              Il={words.Il}
-              settings={{
-                canBook,
-                transferUrgent: settings?.transfer_urgent ?? true,
-                smsCaller: settings?.sms_caller ?? true,
-                screenSpam: settings?.screen_spam ?? true,
-                announceClosed: settings?.announce_closed ?? true,
-              }}
-              hours={hours}
-              visit={visit}
-              screened={week.demarchages}
-              instructions={settings?.instructions ?? null}
-              settingsHref={`${base}/secretaire?vue=reglages`}
-            />
-            <section
-              id="entendre"
-              aria-labelledby="entendre-titre"
-              className="flex scroll-mt-24 flex-col gap-3 rounded-card border border-[#fbcfe8] bg-[linear-gradient(135deg,#fdf2f8,#f3efff)] px-[1.125rem] py-4"
-            >
-              <div className="flex items-center gap-3.5">
-                <span
-                  aria-hidden="true"
-                  className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] bg-[#fce7f3] text-[#db2777]"
-                >
-                  <Play className="size-5" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <h2 id="entendre-titre" className="font-sans text-[0.95rem] font-semibold">
-                    {b.hearTitle(who)}
-                  </h2>
-                  <span className="text-[0.8125rem] text-label">{b.hearHint(words.le)}</span>
-                </span>
-              </div>
-              <ExampleLock locked={example}>
-                <SecretaryTestCall soft={b.tryShort} />
-              </ExampleLock>
-            </section>
-          </aside>
-        </div>
+          </>
+        )}
       </div>
     </main>
   );
