@@ -1,4 +1,4 @@
-import { COMPANY, COMPANY_LINE, LEGAL_UPDATED_AT } from "./company";
+import { COMPANY, COMPANY_LINE } from "./company";
 import type { LegalDocument } from "./types";
 
 // TODO(legal) : texte à faire valider par l'avocat avant l'ouverture. À vérifier avant
@@ -10,7 +10,8 @@ import type { LegalDocument } from "./types";
 // Le tableau des prestataires suit le code : le tenir à jour à chaque ajout ou retrait.
 export const confidentialite: LegalDocument = {
   title: "Politique de confidentialité",
-  updatedAt: LEGAL_UPDATED_AT,
+  // Hébergeur passé de Vercel à Cloudflare (ADR 0407).
+  updatedAt: "2026-12-12",
   blocks: [
     { type: "h2", id: "responsable", text: "Qui traite vos données" },
     {
@@ -218,10 +219,10 @@ export const confidentialite: LegalDocument = {
           "Union européenne (Irlande)",
         ],
         [
-          "Vercel",
-          "Hébergement du site",
-          "Pages et requêtes",
-          "États-Unis ; exécution dans l'Union européenne",
+          "Cloudflare",
+          "Hébergement du site, mise en cache des pages, noms de domaine",
+          "Pages, requêtes et données techniques (adresse IP)",
+          "États-Unis",
         ],
         [
           "Stripe",
@@ -275,7 +276,6 @@ export const confidentialite: LegalDocument = {
           "E-mail, nom, messages que vous nous écrivez",
           "États-Unis",
         ],
-        ["Cloudflare", "Noms de domaine", "Données techniques", "États-Unis"],
         ["Géoplateforme de l'IGN", "Fonds de carte", "Adresse IP de votre navigateur", "France"],
       ],
     },

@@ -1,11 +1,12 @@
-import { COMPANY, LEGAL_UPDATED_AT } from "./company";
+import { COMPANY } from "./company";
 import type { LegalDocument } from "./types";
 
 // TODO(legal) : texte à faire valider par l'avocat. Restent à ajouter : SIREN, numéro de TVA,
 // téléphone, médiateur de la consommation, informations dues par les plateformes en ligne.
 export const mentionsLegales: LegalDocument = {
   title: "Mentions légales",
-  updatedAt: LEGAL_UPDATED_AT,
+  // Hébergeur passé de Vercel à Cloudflare (ADR 0407).
+  updatedAt: "2026-12-12",
   blocks: [
     { type: "h2", id: "editeur", text: "Éditeur du site" },
     {
@@ -26,7 +27,7 @@ export const mentionsLegales: LegalDocument = {
     {
       type: "list",
       items: [
-        "Site web : Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis (fonctions exécutées dans l'Union européenne).",
+        "Site web : Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis.",
         "Données : Supabase Inc., hébergement des bases de données dans l'Union européenne.",
       ],
     },
