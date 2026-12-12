@@ -5943,6 +5943,9 @@ export const fr = {
       displayName: "Nom annoncé au téléphone",
       displayNameHint: (company: string) =>
         company ? `Laissé vide : « ${company} ».` : "Laissé vide : le nom de votre entreprise.",
+      // F-279 : nom écrit comme il se prononce, pour la voix seulement.
+      spokenName: "Nom prononcé (facultatif)",
+      spokenNameHint: "Écrivez le nom comme il se prononce, ex. Marketti",
       // Voix de la secrétaire (F-273, ADR 0469) ; phrases accordées à la voix choisie.
       voice: {
         legend: "Voix",

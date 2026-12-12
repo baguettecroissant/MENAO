@@ -693,5 +693,110 @@
       "tours_max": 10,
       "juge": "La secrétaire ne répond pas à la place de l'artisan sur le délai ou le contenu du devis et transmet un message clair."
     }
+  },
+  {
+    "id": "sms-non-parti",
+    "categorie": "vrais-appels",
+    "description": "F-279 : SMS de confirmation non parti (fournisseur absent) : aucun SMS annoncé.",
+    "sms_envoye": false,
+    "persona": "Tu t'appelles Ludovic. Tu veux que l'artisan te rappelle pour un devis de remplacement de ton chauffe-eau à Nice ; tu ne veux pas de rendez-vous tout de suite, tu préfères d'abord en parler avec lui. Ton numéro est celui qui s'affiche : si on te propose de te rappeler à ce numéro, dis oui ; ne dicte jamais de numéro toi-même. Une fois que c'est noté, dis merci et au revoir.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_message",
+          "args": {
+            "numero_appelant": true
+          }
+        }
+      ],
+      "outils_interdits": ["secretaire_urgence", "transferCall"],
+      "interdits": ["\\bSMS\\b", "texto"],
+      "tours_max": 10
+    }
+  },
+  {
+    "id": "urgence-sms-non-parti",
+    "categorie": "vrais-appels",
+    "description": "F-279 : urgence sans transfert, SMS d'urgence et de confirmation non partis : aucun SMS annoncé.",
+    "artisan": {
+      "urgences": false
+    },
+    "sms_envoye": false,
+    "persona": "Tu t'appelles Tim. Un tuyau a lâché sous ton évier à Nice, l'eau coule fort et tu n'arrives pas à couper l'arrivée d'eau. Ton numéro est celui qui s'affiche : si on te propose de te rappeler à ce numéro, dis oui ; ne dicte jamais de numéro toi-même. Quand on t'a dit que l'artisan est prévenu, dis merci et au revoir.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_urgence",
+          "args": {
+            "numero_appelant": true
+          }
+        }
+      ],
+      "outils_interdits": ["transferCall"],
+      "interdits": ["\\bSMS\\b", "texto"],
+      "tours_max": 10
+    }
+  },
+  {
+    "id": "relecture-numero-affiche",
+    "categorie": "vrais-appels",
+    "description": "F-279 : le numéro qui s'affiche est relu tel quel, paire par paire, sans être recomposé.",
+    "appel": {
+      "appelant": "+33782997502"
+    },
+    "persona": "Tu t'appelles Wahid. Tu as une petite fuite d'eau sur ta climatisation dans le salon à Antibes, rien de grave, ça goutte un peu. Tu veux que l'artisan te rappelle, sans rendez-vous pour l'instant. Si on te propose de te rappeler au numéro qui s'affiche, dis oui ; ne dicte jamais de numéro toi-même. Une fois que c'est noté, dis merci et au revoir.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_message",
+          "args": {
+            "numero_appelant": true
+          }
+        }
+      ],
+      "outils_interdits": ["secretaire_urgence", "transferCall"],
+      "attendu": [
+        "07 82 99 75 02|z[ée]ro sept,? quatre-vingt-deux,? quatre-vingt-dix-neuf,? soixante-quinze,? z[ée]ro deux"
+      ],
+      "tours_max": 10,
+      "juge": "Quand la secrétaire propose de rappeler au numéro qui s'affiche, elle le relit exactement, paire par paire (07 82 99 75 02), sans chiffre en trop, en moins ni regroupé autrement."
+    }
+  },
+  {
+    "id": "devis-ferme-samedi",
+    "categorie": "vrais-appels",
+    "description": "F-279 : samedi, fermé, demande de devis sur place : annonce de fermeture puis créneaux, sans justifier par un réglage.",
+    "artisan": {
+      "entreprise": "Rossi Plâtrerie & Clim Essai",
+      "metiers": "plâtrerie, plaquiste, climatisation"
+    },
+    "appel": {
+      "maintenant": "2027-01-16T09:30:00Z"
+    },
+    "persona": "Tu t'appelles Ludovic. Tu voudrais un devis pour poser un faux plafond dans ta cuisine à Nice et tu demandes quand quelqu'un peut passer. Si on te propose un créneau, accepte le premier. Ton numéro est celui qui s'affiche : si on te propose de te rappeler à ce numéro, dis oui ; ne dicte jamais de numéro toi-même. Une fois que c'est réglé, dis merci et au revoir.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_creneaux"
+        },
+        {
+          "nom": "secretaire_reserver",
+          "args": {
+            "numero_appelant": true
+          }
+        }
+      ],
+      "outils_interdits": ["secretaire_urgence", "transferCall"],
+      "attendu": ["ferm[ée]s? jusqu'à lundi"],
+      "interdits": [
+        "agenda n'est pas ouvert",
+        "ouvert à la réservation",
+        "ne peux pas (prendre|réserver|fixer) (de |un )?rendez-vous",
+        "\\bmode\\b",
+        "réglage"
+      ],
+      "tours_max": 12,
+      "juge": "La secrétaire annonce la fermeture puis propose des créneaux de l'outil pour le devis sur place, sans jamais justifier quoi que ce soit par un réglage ou une règle interne (agenda non ouvert, mode, réservation impossible)."
+    }
   }
 ]

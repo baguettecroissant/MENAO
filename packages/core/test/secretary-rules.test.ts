@@ -7,8 +7,14 @@ import {
   defaultSecretaryGreeting,
   isFrenchMobile,
   parseSecretaryRelay,
+  SECRETARY_CALLER_SMS_NOTE,
   secretaryCallerSms,
   secretaryGreeting,
+  secretaryGreetingWhenClosed,
+  secretarySavedResult,
+  secretaryUrgentResult,
+  spokenCompanyName,
+  spokenSymbols,
   secretaryGreetingToSave,
   secretaryTransferBrief,
   secretaryUrgentDestination,
@@ -245,5 +251,90 @@ describe("fiche d'un appel : transfert et SMS", () => {
       urgentSms: null,
     });
     expect(parseSecretaryRelay({ transfert: "inconnu" }).transfer).toBeNull();
+  });
+});
+
+describe("nom de l'entreprise dit par la voix (F-279)", () => {
+  it("« & » devient « et », les autres signes lus de travers sont remplacés", () => {
+    expect(spokenCompanyName("Marchetti Plâtrerie & Clim")).toBe("Marchetti Plâtrerie et Clim");
+    expect(spokenCompanyName("Durand&Fils")).toBe("Durand et Fils");
+    expect(spokenCompanyName("Clim+ Services")).toBe("Clim plus Services");
+    expect(spokenCompanyName("Plomberie / Chauffage_Azur")).toBe("Plomberie Chauffage Azur");
+    expect(spokenSymbols("Dépannage 24/24")).toBe("Dépannage 24/24");
+    expect(spokenSymbols("Bâti n°1")).toBe("Bâti numéro 1");
+  });
+
+  it("le nom prononcé de l'artisan remplace le nom affiché", () => {
+    expect(spokenCompanyName("Marchetti Plâtrerie & Clim", "Marketti Plâtrerie et Clim")).toBe(
+      "Marketti Plâtrerie et Clim",
+    );
+    expect(spokenCompanyName("Marchetti & Clim", "  ")).toBe("Marchetti et Clim");
+    expect(spokenCompanyName("Marchetti", null)).toBe("Marchetti");
+    expect(spokenCompanyName(null)).toBe("");
+  });
+});
+
+describe("réponse des outils de la secrétaire : SMS annoncé seulement s'il est parti (F-279)", () => {
+  it("message : SMS annoncé seulement s'il est parti, l'artisan prévenu dans son application", () => {
+    const sent = secretarySavedResult({ kind: "message", callerSms: true });
+    expect(sent).toContain(SECRETARY_CALLER_SMS_NOTE);
+    expect(sent).toContain("dans son application");
+    const none = secretarySavedResult({ kind: "message", callerSms: false });
+    expect(none).not.toContain(SECRETARY_CALLER_SMS_NOTE);
+    expect(none).toContain("Ne parle pas de SMS.");
+    expect(none).not.toMatch(/par SMS/);
+  });
+
+  it("rendez-vous : le créneau dit, SMS selon l'envoi", () => {
+    const text = secretarySavedResult({
+      kind: "rendez_vous",
+      when: "mardi douze janvier à dix heures",
+      callerSms: false,
+    });
+    expect(text).toMatch(/^Rendez-vous réservé le mardi douze janvier à dix heures\./);
+    expect(text).not.toContain(SECRETARY_CALLER_SMS_NOTE);
+    expect(secretarySavedResult({ kind: "rendez_vous", when: "lundi", callerSms: true })).toContain(
+      SECRETARY_CALLER_SMS_NOTE,
+    );
+  });
+
+  it("urgence : « par SMS » seulement si le SMS d'urgence est parti", () => {
+    const none = secretaryUrgentResult({ artisanSms: false, callerSms: false });
+    expect(none).not.toMatch(/par SMS/);
+    expect(none).not.toContain(SECRETARY_CALLER_SMS_NOTE);
+    expect(none).toContain("Ne parle pas de SMS.");
+    expect(secretaryUrgentResult({ artisanSms: true, callerSms: false })).toContain(
+      "dans son application et par SMS",
+    );
+    expect(secretaryUrgentResult({ artisanSms: false, callerSms: true })).toContain(
+      SECRETARY_CALLER_SMS_NOTE,
+    );
+  });
+});
+
+describe("fermeture annoncée dès la première phrase (F-279)", () => {
+  it("phrase par défaut : avant la question finale", () => {
+    expect(
+      secretaryGreetingWhenClosed(
+        "Marchetti Plâtrerie et Clim, bonjour ! Ici Claire. Que puis-je faire pour vous ?",
+        "fermé jusqu'à lundi huit heures",
+      ),
+    ).toBe(
+      "Marchetti Plâtrerie et Clim, bonjour ! Ici Claire. Nous sommes fermés jusqu'à lundi huit heures, mais je peux quand même vous aider. Que puis-je faire pour vous ?",
+    );
+  });
+
+  it("phrase de l'artisan sans question : à la fin ; ouvert : inchangée", () => {
+    expect(secretaryGreetingWhenClosed("Plomberie Paul, bonjour.", "fermé pour le moment")).toBe(
+      "Plomberie Paul, bonjour. Nous sommes fermés pour le moment, mais je peux quand même vous aider.",
+    );
+    expect(
+      secretaryGreetingWhenClosed("Allô, Plomberie Paul ?", "fermé jusqu'à quatorze heures"),
+    ).toBe(
+      "Allô, Plomberie Paul ? Nous sommes fermés jusqu'à quatorze heures, mais je peux quand même vous aider.",
+    );
+    expect(secretaryGreetingWhenClosed("Plomberie Paul, bonjour !", "")).toBe(
+      "Plomberie Paul, bonjour !",
+    );
   });
 });

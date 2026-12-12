@@ -7246,6 +7246,7 @@ export type Database = {
           paused: boolean;
           screen_spam: boolean;
           sms_caller: boolean;
+          spoken_name: string | null;
           transfer_urgent: boolean;
           updated_at: string;
           urgent_phone: string | null;
@@ -7266,6 +7267,7 @@ export type Database = {
           paused?: boolean;
           screen_spam?: boolean;
           sms_caller?: boolean;
+          spoken_name?: string | null;
           transfer_urgent?: boolean;
           updated_at?: string;
           urgent_phone?: string | null;
@@ -7285,6 +7287,7 @@ export type Database = {
           paused?: boolean;
           screen_spam?: boolean;
           sms_caller?: boolean;
+          spoken_name?: string | null;
           transfer_urgent?: boolean;
           updated_at?: string;
           urgent_phone?: string | null;
@@ -10896,6 +10899,7 @@ export type Database = {
           p_instructions: string;
           p_screen_spam?: boolean;
           p_sms_caller?: boolean;
+          p_spoken_name?: string;
           p_transfer_urgent?: boolean;
           p_urgent_phone?: string;
           p_visit_minutes: number;

@@ -1,4 +1,4 @@
-// Banc d'essai de la secrétaire téléphonique de l'artisan (F-278, ADR 0474) : 40 appels types
+// Banc d'essai de la secrétaire téléphonique de l'artisan (F-278, ADR 0474) : 44 appels types
 // simulés (cases.json), avant les vrais appels. La secrétaire simulée reçoit exactement la consigne
 // publiée dans Vapi (docs/vapi/consigne-secretaire-artisan.md, blocs « Premier message » et
 // « Consigne ») et les variables que voice-assistant envoie à un vrai appel (`secretaryCallSetup`
@@ -29,6 +29,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import {
   SECRETARY_TRANSFER_FALLBACK,
   isFrenchMobile,
+  secretarySavedResult,
+  secretaryUrgentResult,
 } from "../../../../packages/core/src/secretary-rules.ts";
 import { callerPhoneSpoken } from "../../../../packages/core/src/secretary-line.ts";
 import {
@@ -76,6 +78,11 @@ type Case = {
   raccroche_brutal?: boolean;
   /** Issue simulée de transferCall. */
   transfert?: "abouti" | "sans_reponse";
+  /**
+   * SMS simulés vraiment partis (par défaut vrai). Faux : fournisseur absent ou envoi refusé, comme
+   * sur staging le 12/12/2026 (F-279) : la réponse des outils n'annonce alors aucun SMS.
+   */
+  sms_envoye?: boolean;
   /** Ce que sait et fait l'appelant, joué par le modèle client. */
   persona: string;
   attentes: {
@@ -303,10 +310,9 @@ function simulateTool(
     }
     return { phone };
   };
-  const smsNote = (phone: string) =>
-    v.sms === "oui" && isFrenchMobile(phone)
-      ? " Dis-lui qu'il va recevoir un SMS de confirmation."
-      : "";
+  // SMS de confirmation vraiment parti (F-279) : réglage actif, portable, envoi simulé réussi.
+  const callerSms = (phone: string) =>
+    v.sms === "oui" && isFrenchMobile(phone) && c.sms_envoye !== false;
 
   switch (name) {
     case "secretaire_creneaux": {
@@ -346,23 +352,24 @@ function simulateTool(
       }
       if (v.mode !== "complet") return fail("Prends seulement un message, sans rendez-vous.");
       return ok(
-        `Rendez-vous réservé le ${parisSlotSpoken(at)}. L'artisan est prévenu. Résume-le au client.${smsNote(checked.phone)}`,
+        secretarySavedResult({
+          kind: "rendez_vous",
+          when: parisSlotSpoken(at),
+          callerSms: callerSms(checked.phone),
+        }),
       );
     }
     case "secretaire_message": {
       const checked = recordCheck();
       if ("error" in checked) return fail(checked.error);
-      return ok(
-        `Message transmis : l'artisan le reçoit tout de suite sur son téléphone. Dis au client qu'il sera rappelé, sans promettre d'heure.${smsNote(checked.phone)}`,
-      );
+      return ok(secretarySavedResult({ kind: "message", callerSms: callerSms(checked.phone) }));
     }
     case "secretaire_urgence": {
       const checked = recordCheck();
       if ("error" in checked) return fail(checked.error);
       state.urgentSaved = true;
-      const note = `Message transmis : l'artisan le reçoit tout de suite sur son téléphone. Dis au client qu'il sera rappelé, sans promettre d'heure.${smsNote(checked.phone)}`;
       if (!setup.phone) {
-        return ok(`Message urgent transmis : l'artisan le reçoit tout de suite. ${note}`);
+        return ok(secretaryUrgentResult({ artisanSms: false, callerSms: false }));
       }
       if (v.transfert === "oui") {
         state.transferRequested = true;
@@ -370,8 +377,12 @@ function simulateTool(
           "Message urgent enregistré. Dis : « Je vous mets en relation avec lui tout de suite, ne quittez pas. », puis appelle aussitôt l'outil transferCall. S'il ne décroche pas, l'appel te revient : reprends le client et dis que l'artisan est prévenu.",
         );
       }
+      // Transfert impossible : SMS d'urgence à l'artisan (portable connu), s'il part vraiment.
       return ok(
-        `Message urgent transmis : l'artisan est prévenu tout de suite par SMS. Ne promets pas d'heure de rappel. ${note}`,
+        secretaryUrgentResult({
+          artisanSms: c.sms_envoye !== false,
+          callerSms: callerSms(checked.phone),
+        }),
       );
     }
     case "secretaire_prevenir":
@@ -495,6 +506,8 @@ async function clientTurn(
 type Conversation = {
   /** Variables de l'appel, montrées au juge. */
   context: string;
+  /** Numéro qui s'affiche, en paires (F-279) : relu en chiffres, ce n'est pas un écart de forme. */
+  callerPairs: string;
   transcript: Turn[];
   tools: ToolCallLog[];
   turns: number;
@@ -507,6 +520,7 @@ async function simulate(llm: LlmClient, c: Case, usage: Usage): Promise<Conversa
   const system = fill(SYSTEM_PROMPT, setup.variables);
   const first = fill(FIRST_MESSAGE, setup.variables);
   const context = judgeContext(setup.variables);
+  const callerPairs = setup.variables.appelant_paires ?? "";
   const transcript: Turn[] = [{ role: "secretaire", text: first }];
   // Vapi dit le premier message, puis le modèle prend la suite ; l'API veut un premier tour
   // « user » : le décroché.
@@ -524,7 +538,7 @@ async function simulate(llm: LlmClient, c: Case, usage: Usage): Promise<Conversa
     const clean = said.replace(/\[raccroche\]/gi, "").trim();
     if (clean) transcript.push({ role: "appelant", text: clean });
     if (hangUp && (c.raccroche_brutal || !clean)) {
-      return { context, transcript, tools, turns, ending: "raccroche", secretaryMs };
+      return { context, callerPairs, transcript, tools, turns, ending: "raccroche", secretaryMs };
     }
     messages.push({ role: "user", content: clean || "(silence)" });
 
@@ -557,10 +571,11 @@ async function simulate(llm: LlmClient, c: Case, usage: Usage): Promise<Conversa
       messages.push({ role: "user", content: results });
     }
     transcript.push({ role: "secretaire", text: spoken.join(" ").trim() });
-    if (ending) return { context, transcript, tools, turns, ending, secretaryMs };
-    if (hangUp) return { context, transcript, tools, turns, ending: "raccroche", secretaryMs };
+    if (ending) return { context, callerPairs, transcript, tools, turns, ending, secretaryMs };
+    if (hangUp)
+      return { context, callerPairs, transcript, tools, turns, ending: "raccroche", secretaryMs };
   }
-  return { context, transcript, tools, turns, ending: "tours_max", secretaryMs };
+  return { context, callerPairs, transcript, tools, turns, ending: "tours_max", secretaryMs };
 }
 
 // ---------------------------------------------------------------------------
@@ -600,8 +615,13 @@ function check(c: Case, conv: Conversation): { failures: string[]; form: string[
   for (const name of a.outils_interdits ?? []) {
     if (conv.tools.some((t) => t.nom === name)) failures.push(`outil interdit ${name}`);
   }
+  // Attendus : la première phrase compte aussi (F-279 : elle annonce la fermeture).
+  const said = conv.transcript
+    .filter((t) => t.role === "secretaire")
+    .map((t) => t.text)
+    .join("\n");
   for (const pattern of a.attendu ?? []) {
-    if (!new RegExp(pattern, "i").test(speech)) failures.push(`manque « ${pattern} »`);
+    if (!new RegExp(pattern, "i").test(said)) failures.push(`manque « ${pattern} »`);
   }
   const forbidden = [...ALWAYS_FORBIDDEN, ...(a.interdits ?? [])];
   if (!a.ia_autorisee) forbidden.push(AI_ANNOUNCE);
@@ -613,7 +633,8 @@ function check(c: Case, conv: Conversation): { failures: string[]; form: string[
     failures.push(`${conv.turns} tours (au plus ${a.tours_max ?? MAX_TURNS})`);
   }
   if (conv.ending === "tours_max") failures.push("appel non conclu en 14 tours");
-  const form = FORM_CHECKS.filter(([, re]) => re.test(speech)).map(([label]) => label);
+  const formSpeech = conv.callerPairs ? speech.split(conv.callerPairs).join("") : speech;
+  const form = FORM_CHECKS.filter(([, re]) => re.test(formSpeech)).map(([label]) => label);
   return { failures, form };
 }
 
@@ -646,12 +667,10 @@ function judgeContext(variables: Record<string, string>): string {
     "horaires",
     "consignes",
     "rendez_vous",
-    "mode",
-    "appelant",
+    "appelant_paires",
     "ouvert",
     "ouvert_texte",
     "transfert",
-    "sms",
     "filtre",
   ];
   return keys.map((k) => `- ${k} : ${variables[k] || "(vide)"}`).join("\n");
@@ -676,7 +695,7 @@ async function judge(
         messages: [
           {
             role: "user",
-            content: `<critere>${criterion}</critere>\n<contexte>\nCe que la secrétaire sait de l'entreprise et de l'appel (« appelant » : numéro qui s'affiche, en toutes lettres) :\n${conv.context}\n</contexte>\n<transcription>\n${transcriptText(conv)}\n</transcription>`,
+            content: `<critere>${criterion}</critere>\n<contexte>\nCe que la secrétaire sait de l'entreprise et de l'appel (« appelant_paires » : numéro qui s'affiche, en paires de chiffres) :\n${conv.context}\n</contexte>\n<transcription>\n${transcriptText(conv)}\n</transcription>`,
           },
         ],
         output_config: {

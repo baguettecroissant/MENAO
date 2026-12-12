@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   SECRETARY_LINE_MESSAGES,
+  callerPhonePairs,
   callerPhoneSpoken,
   calledNumberFromVapi,
   callerPhoneFromVapi,
@@ -220,5 +221,18 @@ describe("messages lus quand la secrétaire ne prend pas l'appel", () => {
     for (const text of Object.values(SECRETARY_LINE_MESSAGES)) {
       expect(text).not.toMatch(/menao|\d/i);
     }
+  });
+});
+
+describe("numéro de l'appelant relu mot pour mot (F-279)", () => {
+  it("numéro français : cinq paires de chiffres", () => {
+    expect(callerPhonePairs("+33782997502")).toBe("07 82 99 75 02");
+    expect(callerPhonePairs("07.82.99.75.02")).toBe("07 82 99 75 02");
+  });
+
+  it("numéro étranger : chiffre par chiffre en toutes lettres ; masqué : vide", () => {
+    expect(callerPhonePairs("+41211234567")).toBe(callerPhoneSpoken("+41211234567"));
+    expect(callerPhonePairs(null)).toBe("");
+    expect(callerPhonePairs("+266696687")).toBe("");
   });
 });

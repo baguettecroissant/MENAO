@@ -42,16 +42,16 @@ function block(title) {
 
 const firstMessage = block("Premier message");
 const systemPrompt = block("Consigne");
-// Variables attendues (lot 4, F-277 : accueil, urgences, SMS, démarchage et fermeture en plus).
+// Variables attendues (lot 4, F-277 : accueil, urgences, démarchage et fermeture en plus ;
+// F-279 : numéro de l'appelant en paires, rendez-vous sans « mode » ni « sms »).
 for (const variable of [
   "entreprise",
   "assistant_e",
-  "appelant",
-  "mode",
+  "appelant_paires",
+  "rendez_vous",
   "genre",
   "accueil",
   "transfert",
-  "sms",
   "filtre",
   "ouvert",
   "ouvert_texte",

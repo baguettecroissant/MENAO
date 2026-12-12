@@ -58,7 +58,9 @@ import {
   SECRETARY_TRANSFER_LOOP_MESSAGE,
   isFrenchMobile,
   secretaryCallerSms,
+  secretarySavedResult,
   secretaryTransferBrief,
+  secretaryUrgentResult,
   secretaryUrgentSms,
 } from "../../../packages/core/src/secretary-rules.ts";
 import {
@@ -891,6 +893,26 @@ function afterResponse(task: Promise<unknown>): void {
   else EdgeRuntime.waitUntil(task);
 }
 
+/** Attente de l'envoi d'un SMS avant de répondre à Vapi (F-279) : au-delà, il n'est pas annoncé. */
+const SMS_WAIT_MS = 3_000;
+
+/**
+ * SMS de la secrétaire attendu avant la réponse à Vapi (F-279) : vrai seulement s'il est réservé en
+ * base, que le fournisseur est configuré et que l'envoi est accepté. Plus long que `SMS_WAIT_MS` :
+ * l'envoi se termine après la réponse, mais le SMS n'est pas annoncé au client.
+ */
+async function secretarySmsSent(
+  admin: Admin,
+  sms: Parameters<typeof sendSecretarySms>[1],
+): Promise<boolean> {
+  const task = sendSecretarySms(admin, sms).catch(() => {
+    console.error(`voice-assistant : SMS de la secrétaire en échec (${sms.kind})`);
+    return false;
+  });
+  afterResponse(task);
+  return (await withTimeout(task, SMS_WAIT_MS)) === true;
+}
+
 /**
  * SMS de la secrétaire (F-277, ADR 0473) : réservé en base (un par appel et par destinataire,
  * réglage de l'artisan, plafond du mois), puis envoyé par Brevo (NotificationProvider, règle 14).
@@ -940,6 +962,8 @@ type SavedCall = {
   city: string | null;
   reason: string;
   context: SecretaryContext | null;
+  /** SMS de confirmation vraiment parti chez le client (F-279). */
+  callerSms: boolean;
 };
 
 async function secretaryRecord(
@@ -1022,26 +1046,23 @@ async function secretarySave(
     return fail("L'enregistrement a échoué. Excuse-toi et propose de rappeler.");
   }
 
-  // SMS de confirmation au client (F-277) : vrai appel, réglage actif, portable français.
-  const sms = phoneCall && context?.sms !== false && isFrenchMobile(phone);
-  if (sms) {
-    afterResponse(
-      sendSecretarySms(admin, {
-        artisanId,
-        callId: id,
-        recipient: "appelant",
-        kind,
-        to: phone,
-        text: secretaryCallerSms({ company: context?.entreprise ?? "", kind, at }),
-      }).catch(() => console.error("voice-assistant : SMS de confirmation en échec")),
-    );
-  }
-  const smsNote = sms ? " Dis-lui qu'il va recevoir un SMS de confirmation." : "";
-  const saved = { name, phone, city, reason, context };
+  // SMS de confirmation au client (F-277) : vrai appel, réglage actif, portable français. Annoncé
+  // seulement s'il est vraiment parti (F-279 : réservé, fournisseur configuré, envoi accepté).
+  const callerSms =
+    phoneCall &&
+    context?.sms !== false &&
+    isFrenchMobile(phone) &&
+    (await secretarySmsSent(admin, {
+      artisanId,
+      callId: id,
+      recipient: "appelant",
+      kind,
+      to: phone,
+      text: secretaryCallerSms({ company: context?.entreprise ?? "", kind, at }),
+    }));
+  const saved = { name, phone, city, reason, context, callerSms };
   return done(
-    kind === "rendez_vous"
-      ? `Rendez-vous réservé le ${at ? parisSlotSpoken(at) : ""}. L'artisan est prévenu. Résume-le au client.${smsNote}`
-      : `Message transmis : l'artisan le reçoit tout de suite sur son téléphone. Dis au client qu'il sera rappelé, sans promettre d'heure.${smsNote}`,
+    secretarySavedResult({ kind, when: at ? parisSlotSpoken(at) : undefined, callerSms }),
     saved,
   );
 }
@@ -1066,11 +1087,10 @@ async function secretaryUrgent(
     urgent: true,
   });
   if (!saved || !artisanId || !id) return result;
-  const note = result.result ?? "";
   if (!isInboundPhoneCall(message)) {
     return {
       toolCallId: call.id,
-      result: `Message urgent transmis : l'artisan le reçoit tout de suite. ${note}`,
+      result: secretaryUrgentResult({ artisanSms: false, callerSms: false }),
     };
   }
   const brief = secretaryTransferBrief({
@@ -1100,21 +1120,20 @@ async function secretaryUrgent(
         "Message urgent enregistré. Dis : « Je vous mets en relation avec lui tout de suite, ne quittez pas. », puis appelle aussitôt l'outil transferCall. S'il ne décroche pas, l'appel te revient : reprends le client et dis que l'artisan est prévenu.",
     };
   }
-  if (prepared.sms) {
-    afterResponse(
-      sendSecretarySms(admin, {
+  // SMS d'urgence à l'artisan : « par SMS » seulement s'il est vraiment parti (F-279).
+  const artisanSms = prepared.sms
+    ? await secretarySmsSent(admin, {
         artisanId,
         callId: id,
         recipient: "artisan",
         kind: "urgence",
         to: prepared.sms,
         text: smsText,
-      }).catch(() => console.error("voice-assistant : SMS d'urgence en échec")),
-    );
-  }
+      })
+    : false;
   return {
     toolCallId: call.id,
-    result: `Message urgent transmis : l'artisan est prévenu tout de suite${prepared.sms ? " par SMS" : ""}. Ne promets pas d'heure de rappel. ${note}`,
+    result: secretaryUrgentResult({ artisanSms, callerSms: saved.callerSms }),
   };
 }
 

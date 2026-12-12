@@ -102,6 +102,19 @@ export function callerPhoneSpoken(value: unknown): string {
   ].join(", ");
 }
 
+/**
+ * Numéro de l'appelant tel que la secrétaire le relit mot pour mot (F-279) : numéro français en
+ * cinq paires de chiffres (« 07 82 99 75 02 »), que le modèle recopie sans le recomposer (en toutes
+ * lettres, il le reconvertissait parfois de travers : « 07 422 42 19 75 02 ») ; autre numéro
+ * chiffre par chiffre en toutes lettres, comme `callerPhoneSpoken`. Vide si masqué ou illisible.
+ */
+export function callerPhonePairs(value: unknown): string {
+  const e164 = phoneToE164(value);
+  if (!e164 || MASKED.has(e164)) return "";
+  if (!e164.startsWith("+33")) return callerPhoneSpoken(e164);
+  return (`0${e164.slice(3)}`.match(/\d{2}/g) ?? []).join(" ");
+}
+
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
