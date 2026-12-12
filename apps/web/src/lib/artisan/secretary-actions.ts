@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  SECRETARY_SPOKEN_NAME_MAX,
   SECRETARY_VOICE_KEYS,
   isForwardMode,
   parseSecretaryLine,
@@ -52,6 +53,7 @@ const settingsSchema = z.object({
   voice: z.enum(SECRETARY_VOICE_KEYS).or(z.literal("")),
   greeting: z.string().max(400),
   urgentPhone: z.string().max(40),
+  spokenName: z.string().max(SECRETARY_SPOKEN_NAME_MAX),
 });
 
 export async function saveSecretarySettings(
@@ -65,6 +67,7 @@ export async function saveSecretarySettings(
     voice: text(formData, "voice") ?? "",
     greeting: text(formData, "greeting") ?? "",
     urgentPhone: text(formData, "urgentPhone") ?? "",
+    spokenName: text(formData, "spokenName") ?? "",
   };
   const parsed = settingsSchema.safeParse(values);
   if (!parsed.success) return { error: fr.errors.generic, values };
@@ -96,6 +99,8 @@ export async function saveSecretarySettings(
     p_sms_caller: checkbox(formData, "smsCaller"),
     p_screen_spam: checkbox(formData, "screenSpam"),
     p_announce_closed: checkbox(formData, "announceClosed"),
+    // F-279 : vide, le nom affiché est lu (sans « & » ni signe lu de travers).
+    p_spoken_name: parsed.data.spokenName.trim(),
   });
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
   for (const path of PATHS) revalidatePath(path);

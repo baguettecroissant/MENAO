@@ -46,6 +46,8 @@ export type SecretarySettings = {
   smsCaller: boolean;
   screenSpam: boolean;
   announceClosed: boolean;
+  /** F-279 : nom écrit comme il se prononce, pour la voix seulement (vide : le nom affiché). */
+  spokenName: string;
 };
 
 /** « +33612345678 » → « 06 12 34 56 78 » ; un autre format est laissé tel quel. */
@@ -102,6 +104,7 @@ function exampleSecretaryView(): Secretary {
       smsCaller: true,
       screenSpam: true,
       announceClosed: true,
+      spokenName: "",
     },
     hours: true,
     todo: calls.filter(isTodo),
@@ -122,7 +125,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
     supabase
       .from("secretary_settings")
       .select(
-        "display_name, can_book, visit_minutes, instructions, voice, greeting, transfer_urgent, urgent_phone, sms_caller, screen_spam, announce_closed",
+        "display_name, can_book, visit_minutes, instructions, voice, greeting, transfer_urgent, urgent_phone, sms_caller, screen_spam, announce_closed, spoken_name",
       )
       .eq("artisan_id", artisanId)
       .maybeSingle(),
@@ -173,6 +176,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
       smsCaller: settings.data?.sms_caller ?? true,
       screenSpam: settings.data?.screen_spam ?? true,
       announceClosed: settings.data?.announce_closed ?? true,
+      spokenName: settings.data?.spoken_name ?? "",
     },
     hours: (hours.count ?? 0) > 0,
     todo: todo.data ?? [],
@@ -281,6 +285,7 @@ export async function saveSecretarySettings(
     p_sms_caller: settings.smsCaller,
     p_screen_spam: settings.screenSpam,
     p_announce_closed: settings.announceClosed,
+    p_spoken_name: settings.spokenName.trim(),
   });
   // 22023 : refus expliqué par la base.
   return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;

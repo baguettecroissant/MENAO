@@ -1,5 +1,6 @@
 import {
   SECRETARY_GREETING_MAX,
+  SECRETARY_SPOKEN_NAME_MAX,
   SECRETARY_VOICES,
   callAppointment,
   callOutcome,
@@ -554,6 +555,13 @@ function Settings({
         onChangeText={(displayName) => setValues((v) => ({ ...v, displayName }))}
         maxLength={80}
         hint={t.settings.displayNameHint(secretary.company)}
+      />
+      <ToolField
+        label={t.settings.spokenName}
+        value={values.spokenName}
+        onChangeText={(spokenName) => setValues((v) => ({ ...v, spokenName }))}
+        maxLength={SECRETARY_SPOKEN_NAME_MAX}
+        hint={t.settings.spokenNameHint}
       />
       <VoicePicker
         value={values.voice}

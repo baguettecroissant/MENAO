@@ -42,6 +42,24 @@ export function secretaryGreeting(
 }
 
 /**
+ * Première phrase quand c'est fermé et que l'artisan veut qu'on l'annonce (F-279) : la fermeture
+ * est dite dès le décroché (« … Ici Claire. Nous sommes fermés jusqu'à lundi huit heures, mais je
+ * peux quand même vous aider. Que puis-je faire pour vous ? »), avant la question finale s'il y en a une,
+ * sinon à la fin. Vrais appels du 12/12/2026 : annoncée par le modèle dans sa première réponse, elle
+ * le poussait à prendre un message au lieu de proposer des créneaux. `closedText` : « fermé jusqu'à
+ * … » (`closedUntilSpoken`), vide si c'est ouvert.
+ */
+export function secretaryGreetingWhenClosed(greeting: string, closedText: string): string {
+  const closed = clean(closedText);
+  if (!closed) return greeting;
+  const sentence = `Nous sommes ${closed.replace(/^fermé(?=\s|$)/, "fermés")}, mais je peux quand même vous aider.`;
+  const question = /^(.*[.!])\s+([^.!?]+\?)$/.exec(clean(greeting));
+  return question
+    ? `${question[1]} ${sentence} ${question[2]}`
+    : `${clean(greeting)} ${sentence}`.trim();
+}
+
+/**
  * Phrase à enregistrer : null si elle est vide ou identique à la phrase par défaut (elle suit alors
  * le nom de l'entreprise et la voix choisie).
  */
@@ -53,6 +71,80 @@ export function secretaryGreetingToSave(
   const value = clean(text).slice(0, SECRETARY_GREETING_MAX).trim();
   if (!value || value === defaultSecretaryGreeting(company, voiceName)) return null;
   return value;
+}
+
+/** Longueur maximale du nom prononcé (`secretary_settings.spoken_name`, F-279). */
+export const SECRETARY_SPOKEN_NAME_MAX = 80;
+
+/**
+ * Signes lus de travers par la voix (F-279) : « & » devient « et », « + » « plus », « @ »
+ * « arobase », « n° » « numéro » ; « / » (hors « 24/24 »), « _ », « | », « * », « # » et « ~ »
+ * deviennent une espace. Pour un texte dit au téléphone, jamais pour un texte écrit (SMS).
+ */
+export function spokenSymbols(text: string | null | undefined): string {
+  return clean(
+    (text ?? "")
+      .replace(/\s*&\s*/g, " et ")
+      .replace(/\s*\+\s*/g, " plus ")
+      .replace(/\s*@\s*/g, " arobase ")
+      .replace(/\bn°\s*/gi, "numéro ")
+      .replace(/(?<!\d)\/|\/(?!\d)/g, " ")
+      .replace(/[_|*#~\\]/g, " "),
+  );
+}
+
+/**
+ * Nom de l'entreprise dit par la secrétaire (variable `{{entreprise}}`, F-279) : le « nom
+ * prononcé » de l'artisan s'il en a écrit un (« Marketti Plâtrerie et Clim »), sinon le nom affiché
+ * sans les signes que la voix lit mal (« Marchetti Plâtrerie & Clim » → « … Plâtrerie et Clim »).
+ */
+export function spokenCompanyName(
+  company: string | null | undefined,
+  spokenName?: string | null,
+): string {
+  const spoken = spokenSymbols(spokenName).slice(0, SECRETARY_SPOKEN_NAME_MAX).trim();
+  return spoken || spokenSymbols(company);
+}
+
+/**
+ * Réponse des outils de rendez-vous quand la secrétaire n'en prend pas (réglage coupé ou plus de
+ * minutes, F-279) : sans raison à répéter, car le modèle la disait au client (« je ne peux pas
+ * prendre de rendez-vous directement »).
+ */
+export const SECRETARY_NO_BOOKING_RESULT =
+  "Pas de créneau à proposer : prends un message. Ne dis pas pourquoi et ne dis pas que tu ne peux pas prendre de rendez-vous : dis seulement que tu transmets la demande et que l'artisan rappellera pour convenir d'un passage.";
+
+/** Phrase de la réponse d'outil qui fait annoncer le SMS de confirmation au client. */
+export const SECRETARY_CALLER_SMS_NOTE = "Dis-lui qu'il va recevoir un SMS de confirmation.";
+const NO_SMS_NOTE = "Ne parle pas de SMS.";
+
+/**
+ * Réponse de secretaire_message et secretaire_reserver lue par le modèle (F-279). Le SMS de
+ * confirmation n'est annoncé que s'il est vraiment parti (réservé en base, fournisseur configuré,
+ * envoi accepté) ; sinon la réponse interdit d'en parler. L'artisan reçoit le message dans son
+ * application (notification `secretaire_message`), jamais « par SMS ».
+ */
+export function secretarySavedResult(input: {
+  kind: "message" | "rendez_vous";
+  /** Créneau réservé, dit en toutes lettres (rendez-vous). */
+  when?: string;
+  callerSms: boolean;
+}): string {
+  const sms = input.callerSms ? SECRETARY_CALLER_SMS_NOTE : NO_SMS_NOTE;
+  if (input.kind === "rendez_vous") {
+    return `Rendez-vous réservé le ${input.when ?? ""}. L'artisan est prévenu dans son application. Résume-le au client. ${sms}`;
+  }
+  return `Message transmis : l'artisan le reçoit tout de suite dans son application. Dis au client qu'il sera rappelé, sans promettre d'heure. ${sms}`;
+}
+
+/**
+ * Réponse de secretaire_urgence quand l'appel n'est pas passé à l'artisan (F-279) : « par SMS »
+ * seulement si le SMS d'urgence est vraiment parti, SMS au client seulement s'il est parti.
+ */
+export function secretaryUrgentResult(input: { artisanSms: boolean; callerSms: boolean }): string {
+  const how = input.artisanSms ? " dans son application et par SMS" : " dans son application";
+  const sms = input.callerSms ? SECRETARY_CALLER_SMS_NOTE : NO_SMS_NOTE;
+  return `Message urgent transmis : l'artisan le reçoit tout de suite${how}. Dis au client que l'artisan est prévenu, sans promettre d'heure de rappel. ${sms}`;
 }
 
 /** Portable français (06 ou 07), seul à recevoir un SMS. */

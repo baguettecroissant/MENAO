@@ -87,6 +87,8 @@ export function SecretaryView({
     sms_caller?: boolean;
     screen_spam?: boolean;
     announce_closed?: boolean;
+    /** F-279 : nom écrit comme il se prononce (voix seulement). */
+    spoken_name?: string | null;
   } | null;
   hours: boolean;
   /** Artisan : lien de la demande proposée au client (« Créer la demande »). */
@@ -188,6 +190,7 @@ export function SecretaryView({
                       smsCaller: settings?.sms_caller ?? true,
                       screenSpam: settings?.screen_spam ?? true,
                       announceClosed: settings?.announce_closed ?? true,
+                      spokenName: settings?.spoken_name ?? null,
                     }}
                     fallbackName={company}
                     forwardLine={line?.line ?? null}

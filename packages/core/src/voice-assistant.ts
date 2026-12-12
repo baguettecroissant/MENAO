@@ -163,7 +163,7 @@ export function voiceToolDefinitions() {
     {
       name: "secretaire_creneaux",
       description:
-        "Secrétaire d'un artisan : trouve les prochains créneaux libres dans son agenda pour un rendez-vous (visite ou devis sur place). Propose-les un par un, sans en inventer d'autres.",
+        "Secrétaire d'un artisan : trouve les prochains créneaux libres dans son agenda pour un rendez-vous (visite ou devis sur place). Seulement si la prise de rendez-vous vaut « oui » ; dans ce cas, même quand l'entreprise est fermée (les créneaux sont pris dans les jours qui viennent). Propose-les un par un, sans en inventer d'autres.",
       parameters: { type: "object", properties: {}, required: [] },
     },
     {

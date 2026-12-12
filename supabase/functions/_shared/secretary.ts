@@ -11,8 +11,12 @@ import {
 } from "../../../packages/core/src/secretary-voice.ts";
 import {
   secretaryGreeting,
+  secretaryGreetingWhenClosed,
   secretaryUrgentDestination,
+  spokenCompanyName,
+  spokenSymbols,
 } from "../../../packages/core/src/secretary-rules.ts";
+import { callerPhonePairs } from "../../../packages/core/src/secretary-line.ts";
 import {
   artisanOpening,
   closedUntilSpoken,
@@ -40,6 +44,8 @@ export type SecretaryCallContext = {
   sms?: boolean;
   filtre?: boolean;
   annonce_ferme?: boolean;
+  /** F-279 : nom de l'entreprise écrit comme il se prononce (voix seulement). */
+  nom_prononce?: string | null;
 };
 
 const record = (value: unknown) =>
@@ -68,7 +74,8 @@ function contextAbsences(raw: unknown) {
  * Variables du lot 4 (F-277, ADR 0473) : `accueil` (première phrase), `transfert` (une urgence peut
  * être passée à l'artisan : vrai appel seulement), `sms` (confirmation au client : vrai appel
  * seulement), `filtre` (démarchage écarté), `ouvert` et `ouvert_texte` (fermé et annoncé : « fermé
- * jusqu'à lundi huit heures » ; ouvert, ou annonce coupée par l'artisan : « oui » et vide).
+ * jusqu'à lundi huit heures » ; ouvert, ou annonce coupée par l'artisan : « oui » et vide). F-279 :
+ * fermé et annoncé, `accueil` contient déjà la phrase de fermeture.
  */
 export function secretaryRuleVariables(
   context: SecretaryCallContext,
@@ -88,17 +95,23 @@ export function secretaryRuleVariables(
     now,
   });
   const closed = context.annonce_ferme !== false && !opening.open;
+  const closedText = closed ? closedUntilSpoken(opening.next, now) : "";
   return {
-    accueil: secretaryGreeting(
-      context.accueil,
-      context.entreprise ?? "",
-      secretaryVoice(context.voix).name,
+    // F-279 : nom dit par la voix (nom prononcé, sinon sans « & » ni signe lu de travers), et la
+    // fermeture annoncée dès la première phrase plutôt que par le modèle.
+    accueil: secretaryGreetingWhenClosed(
+      secretaryGreeting(
+        spokenSymbols(context.accueil),
+        spokenCompanyName(context.entreprise, context.nom_prononce),
+        secretaryVoice(context.voix).name,
+      ),
+      closedText,
     ),
     transfert: options.phone && destination ? "oui" : "non",
     sms: options.phone && context.sms !== false ? "oui" : "non",
     filtre: context.filtre === false ? "non" : "oui",
     ouvert: closed ? "non" : "oui",
-    ouvert_texte: closed ? closedUntilSpoken(opening.next, now) : "",
+    ouvert_texte: closedText,
   };
 }
 
@@ -106,7 +119,12 @@ export function secretaryRuleVariables(
  * Droits de la formule et surcharges Vapi de l'appel (`variableValues` et `voice`). `appelant` :
  * numéro de l'appelant tel que la secrétaire le relit, vide pour l'appel d'essai ou un numéro
  * masqué ; `caller` : ce numéro au format E.164 (vrai appel), pour savoir si une urgence peut lui
- * être passée ; `phone` : vrai appel sur la ligne (transfert et SMS possibles).
+ * être passée, et relu en paires (`appelant_paires`, F-279) ; `phone` : vrai appel sur la ligne
+ * (transfert et SMS possibles).
+ *
+ * F-279 : `entreprise` est le nom dit par la voix (`spokenCompanyName`) ; `rendez_vous` vaut « non »
+ * aussi quand il ne reste plus de minutes (mode « message »), pour que la consigne n'ait qu'une
+ * variable à lire avant de proposer des créneaux.
  */
 export async function secretaryCallSetup(
   secret: string,
@@ -126,14 +144,16 @@ export async function secretaryCallSetup(
   const hours = secretaryHoursText(context.horaires);
   const overrides = secretaryAssistantOverrides(context.voix, {
     jeton: session,
-    entreprise: context.entreprise ?? "",
+    entreprise: spokenCompanyName(context.entreprise, context.nom_prononce),
     metiers: context.metiers || "non précisés",
     zone: context.zone || "non précisée",
     horaires: hours || "non renseignés",
     consignes: context.consignes || "aucune",
-    rendez_vous: context.rendez_vous === false || !hours ? "non" : "oui",
+    rendez_vous:
+      context.rendez_vous === false || !hours || rights.remainingSeconds <= 0 ? "non" : "oui",
     mode: rights.remainingSeconds > 0 ? "complet" : "message",
     appelant: options.appelant ?? "",
+    appelant_paires: options.appelant ? callerPhonePairs(options.caller) : "",
     ...secretaryRuleVariables(context, {
       phone: options.phone === true,
       caller: options.caller ?? null,

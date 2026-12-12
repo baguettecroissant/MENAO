@@ -2,6 +2,7 @@
 
 import {
   SECRETARY_GREETING_MAX,
+  SECRETARY_SPOKEN_NAME_MAX,
   SECRETARY_VOICES,
   defaultSecretaryGreeting,
   secretaryGreeting,
@@ -86,6 +87,8 @@ export type SecretarySettingsValues = {
   smsCaller?: boolean;
   screenSpam?: boolean;
   announceClosed?: boolean;
+  /** F-279 : nom écrit comme il se prononce, pour la voix seulement. */
+  spokenName?: string | null;
 };
 
 const TOGGLES = ["rdv", "urgence", "sms", "demarchage", "horaires"] as const;
@@ -196,6 +199,13 @@ export function SecretarySettingsForm({
           hint={t.displayNameHint(fallbackName)}
           value={name}
           onChange={(event) => setName(event.target.value)}
+        />
+        <Field
+          label={t.spokenName}
+          name="spokenName"
+          maxLength={SECRETARY_SPOKEN_NAME_MAX}
+          hint={t.spokenNameHint}
+          defaultValue={v?.spokenName ?? settings.spokenName ?? ""}
         />
       </section>
 
