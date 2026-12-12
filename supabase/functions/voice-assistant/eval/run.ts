@@ -27,6 +27,7 @@
 // Variable : OPENROUTER_API_KEY.
 import type Anthropic from "@anthropic-ai/sdk";
 import {
+  SECRETARY_NO_BOOKING_RESULT,
   SECRETARY_TRANSFER_FALLBACK,
   isFrenchMobile,
   secretarySavedResult,
@@ -317,9 +318,9 @@ function simulateTool(
   switch (name) {
     case "secretaire_creneaux": {
       if (setup.context.rendez_vous === false) {
-        return ok("L'artisan ne prend pas de rendez-vous par sa secrétaire : prends un message.");
+        return ok(SECRETARY_NO_BOOKING_RESULT);
       }
-      if (v.mode !== "complet") return ok("Prends seulement un message, sans rendez-vous.");
+      if (v.mode !== "complet") return ok(SECRETARY_NO_BOOKING_RESULT);
       const slots = nextArtisanSlots({
         hours: (setup.context.horaires as { jour: number; debut: string; fin: string }[]).map(
           (h) => ({ weekday: h.jour, start: h.debut, end: h.fin }),
@@ -350,7 +351,7 @@ function simulateTool(
       if (!at) {
         return fail("Créneau inconnu : rappelle secretaire_creneaux et utilise un code donné.");
       }
-      if (v.mode !== "complet") return fail("Prends seulement un message, sans rendez-vous.");
+      if (v.mode !== "complet") return fail(SECRETARY_NO_BOOKING_RESULT);
       return ok(
         secretarySavedResult({
           kind: "rendez_vous",

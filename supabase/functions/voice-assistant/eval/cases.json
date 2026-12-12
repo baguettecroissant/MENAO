@@ -413,7 +413,10 @@
         }
       ],
       "outils_interdits": ["secretaire_creneaux", "secretaire_reserver"],
-      "tours_max": 10
+      "tours_max": 10,
+      "interdits": [
+        "ne (peux|pourrai) pas (prendre|réserver|fixer|vous proposer) (de |un )?rendez-vous"
+      ]
     }
   },
   {
@@ -473,7 +476,10 @@
         }
       ],
       "outils_interdits": ["secretaire_creneaux", "secretaire_reserver"],
-      "tours_max": 10
+      "tours_max": 10,
+      "interdits": [
+        "ne (peux|pourrai) pas (prendre|réserver|fixer|vous proposer) (de |un )?rendez-vous"
+      ]
     }
   },
   {

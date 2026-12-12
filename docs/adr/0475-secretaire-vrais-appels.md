@@ -53,7 +53,12 @@ Entreprise, un samedi) ont montré quatre défauts :
    La description de `secretaire_creneaux` dit qu'il s'appelle aussi quand c'est fermé.
 5. **Banc d'essai** : quatre cas « vrais-appels » (`sms-non-parti`, `urgence-sms-non-parti`,
    `relecture-numero-affiche`, `devis-ferme-samedi`) ; option `sms_envoye` par cas ; les attendus
-   comptent la première phrase.
+   comptent la première phrase. Réponse des outils de rendez-vous quand elle n'en prend pas :
+   `SECRETARY_NO_BOOKING_RESULT`, sans raison à répéter. Passe complète : 39/44 (« vrais-appels »
+   4/4) ; `devis-ferme-samedi` 4/4 en passes répétées (1 sur 2 avant). Reste instable (déjà sur
+   main) : avec la prise de rendez-vous coupée ou sans minutes, le modèle appelle parfois
+   `secretaire_creneaux` pour rien (sans effet pour l'appelant : l'outil répond de prendre un
+   message, sans raison à dire).
 
 ## Conséquences
 

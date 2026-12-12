@@ -106,6 +106,14 @@ export function spokenCompanyName(
   return spoken || spokenSymbols(company);
 }
 
+/**
+ * Réponse des outils de rendez-vous quand la secrétaire n'en prend pas (réglage coupé ou plus de
+ * minutes, F-279) : sans raison à répéter, car le modèle la disait au client (« je ne peux pas
+ * prendre de rendez-vous directement »).
+ */
+export const SECRETARY_NO_BOOKING_RESULT =
+  "Pas de créneau à proposer : prends un message. Ne dis pas pourquoi et ne dis pas que tu ne peux pas prendre de rendez-vous : dis seulement que tu transmets la demande et que l'artisan rappellera pour convenir d'un passage.";
+
 /** Phrase de la réponse d'outil qui fait annoncer le SMS de confirmation au client. */
 export const SECRETARY_CALLER_SMS_NOTE = "Dis-lui qu'il va recevoir un SMS de confirmation.";
 const NO_SMS_NOTE = "Ne parle pas de SMS.";

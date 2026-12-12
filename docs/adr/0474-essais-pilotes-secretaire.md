@@ -70,6 +70,9 @@ artisans pilotes depuis le back-office.
   relecture ; numéro dicté passé en toutes lettres et converti par `spokenPhoneToE164`) et banc
   corrigé (dernier tour après un « au revoir », juge informé du contexte) : 14/40 → 37/40 puis
   34/40 en confirmation, 1,55 $ (résultats dans `docs/vapi/essais-secretaire.md`).
+- 12/12/2026 : premiers vrais appels sur staging, corrections F-279 (ADR 0475) : SMS annoncé
+  seulement s'il est parti, nom prononcé, numéro relu en paires, fermeture dite dès la première
+  phrase ; banc porté à 44 cas (catégorie « vrais-appels »), passe complète 39/44, 0,15 $.
 
 ## Points ouverts
 

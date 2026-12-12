@@ -55,6 +55,7 @@ import {
 import { SECRETARY_CHECK_INBOUND_MESSAGE } from "../../../packages/core/src/secretary-forwarding.ts";
 import {
   SECRETARY_TRANSFER_FALLBACK,
+  SECRETARY_NO_BOOKING_RESULT,
   SECRETARY_TRANSFER_LOOP_MESSAGE,
   isFrenchMobile,
   secretaryCallerSms,
@@ -840,11 +841,11 @@ async function secretarySlots(
   if (context.rendez_vous === false) {
     return {
       toolCallId: call.id,
-      result: "L'artisan ne prend pas de rendez-vous par sa secrétaire : prends un message.",
+      result: SECRETARY_NO_BOOKING_RESULT,
     };
   }
   if ((context.droits?.secondes_restantes ?? 0) <= 0) {
-    return { toolCallId: call.id, result: "Prends seulement un message, sans rendez-vous." };
+    return { toolCallId: call.id, result: SECRETARY_NO_BOOKING_RESULT };
   }
   const now = new Date();
   const { data, error } = await admin.rpc("voice_secretary_agenda", {
@@ -1017,7 +1018,7 @@ async function secretarySave(
   }
   const context = await secretaryContext(admin, artisanId);
   if (kind === "rendez_vous" && (context?.droits?.secondes_restantes ?? 0) <= 0) {
-    return fail("Prends seulement un message, sans rendez-vous.");
+    return fail(SECRETARY_NO_BOOKING_RESULT);
   }
   const moment = voiceText(call.args.moment, 100);
   const city = voiceText(call.args.commune, 100);
