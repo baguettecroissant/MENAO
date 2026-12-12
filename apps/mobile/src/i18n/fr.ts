@@ -5889,7 +5889,8 @@ export const fr = {
       duration: (duration: string) => `appel de ${duration}`,
       verified: "Numéro vérifié",
       noNumber: "Numéro masqué : aucun numéro à rappeler.",
-      sms: "Envoyer un SMS",
+      // Court : partage la largeur avec « Rappeler » sur un téléphone (F-280).
+      sms: "SMS",
       understood: (name: string) => `Ce que ${name} a compris`,
       details: {
         metier: "Métier",
