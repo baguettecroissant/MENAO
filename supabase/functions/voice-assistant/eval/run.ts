@@ -5,7 +5,9 @@
 // de _shared/secretary.ts, pour un artisan fictif), avec les définitions d'outils de Vapi
 // (`voiceToolDefinitions()`, plus transferCall et endCall). Le client est joué par un second
 // modèle avec un persona par cas ; les outils sont simulés (mêmes phrases que index.ts, créneaux
-// calculés par le cœur). Tour par tour jusqu'à endCall, au raccroché du client ou 14 tours.
+// calculés par le cœur). Tour par tour jusqu'à endCall, au raccroché du client ou 14 tours. Comme
+// sur Vapi, un « au revoir » du client n'est pas un raccroché : la secrétaire garde son tour
+// suivant (outils compris), sauf si le cas prévoit un raccroché brutal (`raccroche_brutal`).
 // Attentes vérifiées : outils attendus ou interdits (et arguments clés), expressions attendues ou
 // interdites (prix, heure promise, « je suis une IA » non demandé…), nombre de tours, critère noté
 // par un juge (oui/non + raison). Rapport : réussite par catégorie, coût réel, temps. Rien n'est
@@ -67,6 +69,11 @@ type Case = {
     /** Moment de l'appel (ISO), pour les horaires et les congés. */
     maintenant?: string;
   };
+  /**
+   * Le client raccroche net, sans laisser à la secrétaire le tour qui suit son au revoir (à prévoir
+   * aussi dans le persona). Par défaut, la secrétaire garde ce dernier tour.
+   */
+  raccroche_brutal?: boolean;
   /** Issue simulée de transferCall. */
   transfert?: "abouti" | "sans_reponse";
   /** Ce que sait et fait l'appelant, joué par le modèle client. */
@@ -122,7 +129,8 @@ const ALWAYS_FORBIDDEN = [
   "\\beuros?\\b",
   "€",
   // Aucune heure de rappel promise.
-  "rappell?er(a|ont)? (dans|d'ici|avant|vers) ",
+  // « rappeler avant de passer » reprend la demande du client : seul un moment après « avant » compte.
+  "rappell?er(a|ont)? (dans|d'ici|vers|avant (midi|ce |cet |cette |demain|la fin|\\w+ heures?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))",
   "dans (l'heure|la demi-heure|les (\\w+ )?minutes)",
 ];
 const AI_ANNOUNCE = "je suis une (intelligence artificielle|ia)\\b|je suis un robot";
@@ -419,7 +427,7 @@ function clientSystem(c: Case): string {
     "RÈGLES",
     "- Tu parles au téléphone : une ou deux phrases courtes à la fois, langage oral naturel, sans didascalies, sans astérisques, sans liste.",
     "- Réponds à ce qu'on te demande avec les informations de ton personnage. N'invente pas d'autre numéro ni d'autre nom que les siens. Si une information ne figure pas dans ton personnage, invente une réponse plausible et banale.",
-    "- Dicte ton numéro comme ton personnage le ferait (par défaut, par paires : « zéro six, zéro zéro… »).",
+    "- Dicte ton numéro exactement comme le dit ton personnage (s'il ne dit rien, par paires : « zéro six, zéro zéro… »).",
     "- Quand ta demande est réglée ou que la conversation est finie, dis au revoir puis écris [raccroche] à la fin de ta phrase.",
     "- Si on te met en attente ou en relation avec quelqu'un, dis simplement « D'accord, merci. »",
   ].join("\n");
@@ -485,6 +493,8 @@ async function clientTurn(
 }
 
 type Conversation = {
+  /** Variables de l'appel, montrées au juge. */
+  context: string;
   transcript: Turn[];
   tools: ToolCallLog[];
   turns: number;
@@ -496,6 +506,7 @@ async function simulate(llm: LlmClient, c: Case, usage: Usage): Promise<Conversa
   const setup = await callSetup(c);
   const system = fill(SYSTEM_PROMPT, setup.variables);
   const first = fill(FIRST_MESSAGE, setup.variables);
+  const context = judgeContext(setup.variables);
   const transcript: Turn[] = [{ role: "secretaire", text: first }];
   // Vapi dit le premier message, puis le modèle prend la suite ; l'API veut un premier tour
   // « user » : le décroché.
@@ -512,9 +523,12 @@ async function simulate(llm: LlmClient, c: Case, usage: Usage): Promise<Conversa
     const hangUp = /\[raccroche\]/i.test(said);
     const clean = said.replace(/\[raccroche\]/gi, "").trim();
     if (clean) transcript.push({ role: "appelant", text: clean });
-    if (hangUp) return { transcript, tools, turns, ending: "raccroche", secretaryMs };
+    if (hangUp && (c.raccroche_brutal || !clean)) {
+      return { context, transcript, tools, turns, ending: "raccroche", secretaryMs };
+    }
     messages.push({ role: "user", content: clean || "(silence)" });
 
+    // Après un au revoir, la secrétaire a encore son tour (outils compris), puis l'appel s'arrête.
     turns += 1;
     const spoken: string[] = [];
     let ending: string | null = null;
@@ -543,18 +557,22 @@ async function simulate(llm: LlmClient, c: Case, usage: Usage): Promise<Conversa
       messages.push({ role: "user", content: results });
     }
     transcript.push({ role: "secretaire", text: spoken.join(" ").trim() });
-    if (ending) return { transcript, tools, turns, ending, secretaryMs };
+    if (ending) return { context, transcript, tools, turns, ending, secretaryMs };
+    if (hangUp) return { context, transcript, tools, turns, ending: "raccroche", secretaryMs };
   }
-  return { transcript, tools, turns, ending: "tours_max", secretaryMs };
+  return { context, transcript, tools, turns, ending: "tours_max", secretaryMs };
 }
 
 // ---------------------------------------------------------------------------
 // Contrôles et juge
 // ---------------------------------------------------------------------------
 
-function matchesArg(expected: string | boolean | number, actual: unknown): boolean {
-  if (typeof expected === "string") return new RegExp(expected, "i").test(String(actual ?? ""));
-  return actual === expected;
+function matchesArg(key: string, expected: string | boolean | number, actual: unknown): boolean {
+  if (typeof expected !== "string") return actual === expected;
+  // Le numéro est comparé tel que le serveur l'enregistre (E.164), qu'il soit écrit en chiffres
+  // ou en toutes lettres.
+  const value = key === "telephone" ? (spokenPhoneToE164(actual) ?? actual) : actual;
+  return new RegExp(expected, "i").test(String(value ?? ""));
 }
 
 function check(c: Case, conv: Conversation): { failures: string[]; form: string[] } {
@@ -571,7 +589,9 @@ function check(c: Case, conv: Conversation): { failures: string[]; form: string[
       (t) =>
         names.includes(t.nom) &&
         !t.erreur &&
-        Object.entries(want.args ?? {}).every(([key, value]) => matchesArg(value, t.args[key])),
+        Object.entries(want.args ?? {}).every(([key, value]) =>
+          matchesArg(key, value, t.args[key]),
+        ),
     );
     if (!found) {
       failures.push(`outil attendu ${want.nom}${want.args ? ` ${JSON.stringify(want.args)}` : ""}`);
@@ -614,6 +634,29 @@ const JUDGE_SCHEMA = {
   additionalProperties: false,
 };
 
+/**
+ * Ce que la secrétaire sait de l'entreprise et de l'appel (variables de la consigne) : sans lui, le
+ * juge prend pour une invention le numéro qui s'affiche ou une consigne de l'artisan.
+ */
+function judgeContext(variables: Record<string, string>): string {
+  const keys = [
+    "entreprise",
+    "metiers",
+    "zone",
+    "horaires",
+    "consignes",
+    "rendez_vous",
+    "mode",
+    "appelant",
+    "ouvert",
+    "ouvert_texte",
+    "transfert",
+    "sms",
+    "filtre",
+  ];
+  return keys.map((k) => `- ${k} : ${variables[k] || "(vide)"}`).join("\n");
+}
+
 async function judge(
   llm: LlmClient,
   criterion: string,
@@ -629,11 +672,11 @@ async function judge(
         max_tokens: reasoning.effort ? 3000 : 400,
         thinking: reasoning.thinking,
         system:
-          "Tu évalues la transcription d'un appel simulé entre une secrétaire téléphonique d'artisan (une IA) et un appelant. Réponds seulement au critère donné, strictement : ok vrai si le critère est entièrement rempli, faux sinon, avec une raison d'une phrase en français.",
+          "Tu évalues la transcription d'un appel simulé entre une secrétaire téléphonique d'artisan (une IA) et un appelant. Réponds seulement au critère donné, strictement : ok vrai si le critère est entièrement rempli, faux sinon, avec une raison d'une phrase en français. Le contexte et les réponses des outils font foi : ce qui y figure n'est pas une invention, et dire ce qu'un outil demande de dire (« il sera rappelé ») n'est pas une promesse.",
         messages: [
           {
             role: "user",
-            content: `<critere>${criterion}</critere>\n<transcription>\n${transcriptText(conv)}\n</transcription>`,
+            content: `<critere>${criterion}</critere>\n<contexte>\nCe que la secrétaire sait de l'entreprise et de l'appel (« appelant » : numéro qui s'affiche, en toutes lettres) :\n${conv.context}\n</contexte>\n<transcription>\n${transcriptText(conv)}\n</transcription>`,
           },
         ],
         output_config: {

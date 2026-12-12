@@ -66,6 +66,11 @@ artisans pilotes depuis le back-office.
   l'ADR 0470 et `endedReason` dans l'ADR 0473 s'ils diffèrent de ce qui est attendu.
 - Déployer la migration ; aucune fonction à redéployer pour la rubrique du back-office.
 
+- 11/12/2026 : consigne revue après le banc (enregistrer dès nom + besoin + numéro, avant la
+  relecture ; numéro dicté passé en toutes lettres et converti par `spokenPhoneToE164`) et banc
+  corrigé (dernier tour après un « au revoir », juge informé du contexte) : 14/40 → 37/40 puis
+  34/40 en confirmation, 1,55 $ (résultats dans `docs/vapi/essais-secretaire.md`).
+
 ## Points ouverts
 
 - `TODO(legal)` : information de l'appelant (annonce IA, AI Act article 50) et accord écrit des
