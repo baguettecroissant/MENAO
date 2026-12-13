@@ -29,3 +29,9 @@ validée le 13/12/2026.
   n'est pas distinguée pour l'instant. Si besoin plus tard : d'autres chemins courts en
   majuscules (`/GO/A`…) gérés de la même façon.
 - Changer la destination des cartes ne demande pas de réimprimer les autocollants.
+
+## Complément (13/12/2026) : version ordinateur
+
+À partir de `lg`, la page affiche deux grandes cartes photo côte à côte (WebP 800 × 1200 dans
+`public/images/go/*-grand.webp`, chargées seulement sur ordinateur). La version téléphone est
+inchangée (même balisage, masquée à partir de `lg`).
