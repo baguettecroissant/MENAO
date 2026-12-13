@@ -66,7 +66,16 @@ const SIGNUP_PAGES = [COMPLETE_SIGNUP, ARTISAN_SIGNUP_FINALIZE_PATH];
 const SEARCH_PREFIX = "/recherche";
 const GUEST_ONLY = ["/connexion", "/inscription", "/pro/inscription"];
 
+// QR code des autocollants (F-281, ADR 0477) : adresse codée en majuscules (HTTPS://MENAO.FR/GO,
+// plus courte, donc des carrés plus gros). Les redirections de next.config ignorent la casse : la
+// variante en majuscules est renvoyée ici vers la page, sans toucher à la session.
+const QR_LANDING = "/go";
+
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.toLowerCase() === QR_LANDING) {
+    if (request.nextUrl.pathname === QR_LANDING) return NextResponse.next();
+    return NextResponse.redirect(new URL(QR_LANDING, request.url), 308);
+  }
   const session = await updateSession(request);
   const { claims: sessionClaims } = session;
   const { pathname, search } = request.nextUrl;
@@ -141,6 +150,7 @@ function redirectWithSession(url: URL, sessionResponse: NextResponse) {
 // statiques et ne déclenchent aucune fonction (maîtrise des coûts, spec §4.4).
 export const config = {
   matcher: [
+    "/GO",
     "/mon-espace/:path*",
     "/connexion/:path*",
     "/inscription/:path*",

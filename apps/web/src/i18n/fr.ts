@@ -2316,6 +2316,19 @@ export const fr = {
       `trouver un ${trade.toLowerCase()} vérifié dans les Alpes-Maritimes`,
     proTradeLink: (trade: string) => `page des artisans ${tradePlural(trade)}`,
   },
+  /** Page du QR code des autocollants (F-281, ADR 0477) : artisan ou particulier. */
+  qrLanding: {
+    metaTitle: "Bienvenue chez MENAO",
+    metaDescription:
+      "Artisan ou particulier : choisissez votre espace MENAO, la plateforme des artisans du bâtiment vérifiés dans les Alpes-Maritimes.",
+    logo: "MENAO, accueil",
+    eyebrow: "Bienvenue chez MENAO",
+    title: "Vous êtes…",
+    artisan: "Artisan",
+    artisanText: "Recevez des demandes de chantier dans le 06",
+    client: "Particulier",
+    clientText: "Trouvez un artisan vérifié près de chez vous",
+  },
   /** Page introuvable (404) et erreur inattendue, aux couleurs MENAO. */
   notFound: {
     code: "Erreur 404",
