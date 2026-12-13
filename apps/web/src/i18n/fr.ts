@@ -3880,8 +3880,6 @@ export const fr = {
       budgetTitle: "Budget (facultatif)",
       budgetPlaceholder: "Indiquer un budget",
       addRooms: "Ajouter une pièce",
-      // Demandes fermées jusqu'au lancement (ADR 0387) : message au moment de chercher.
-      closedBack: "Fermer",
       // Chantier à plusieurs métiers (ADR 0167).
       lots: {
         title: "Autres métiers du chantier",
@@ -5894,9 +5892,31 @@ export const fr = {
   },
   /** Ouverture progressive (F-188, ADR 0387) : demandes de devis et paiements fermés. */
   launch: {
-    requestsTitle: "Les demandes de devis ouvrent au printemps 2027.",
-    requestsText: "MENAO vérifie en ce moment ses premiers artisans dans les Alpes-Maritimes.",
+    // Annonce du lancement (lot 110, F-283) : fenêtre de la recherche, demande préparée, widget.
+    requestsTitleBefore: "Rendez-vous le ",
+    requestsTitleDate: "1er avril",
+    requestsTitleAfter: ".",
+    requestsTitle: "Rendez-vous le 1er avril.",
+    daysLeft: (n: number) => (n <= 1 ? "jour avant l'ouverture" : "jours avant l'ouverture"),
+    requestsText: "MENAO ouvre au public le 1er avril 2027. Ce qui vous attend :",
+    promises: [
+      "Des artisans vérifiés un à un",
+      "Jusqu'à 3 devis, gratuitement",
+      "Devis, paiement et suivi au même endroit",
+    ],
+    emailLabel: "Votre adresse e-mail",
+    emailPlaceholder: "Votre e-mail",
+    notify: "Me prévenir",
+    notifyPending: "Inscription…",
+    notifyNote: "Un seul e-mail, le jour de l'ouverture, puis plus rien.",
+    notifyInvalid: "Indiquez une adresse e-mail valide.",
+    notifyFailed: "L'inscription n'a pas abouti. Réessayez dans un instant.",
+    notifyDone: "C'est noté ! Vous recevrez un e-mail le 1er avril pour envoyer votre demande.",
+    artisanQuestion: "Vous êtes artisan ?",
+    artisanLink: "Rejoindre MENAO",
+    close: "Fermer",
     requestsArtisan: "Vous êtes artisan ? Rejoindre MENAO",
+    requestsClosed: "Les demandes de devis ouvrent le 1er avril 2027.",
     paymentsTitle: "Ouvre au lancement de MENAO",
     paymentsText:
       "Le choix de la formule et le compte de paiement s'ouvriront au lancement. Rien à faire pour l'instant : nous vous préviendrons par e-mail.",

@@ -27,3 +27,26 @@ export type RequestStep = "saisie" | "criteres" | "artisans" | "envoi";
 export function requestStepOpen(step: RequestStep, requestsOpen: boolean): boolean {
   return requestsOpen || step === "saisie" || step === "criteres";
 }
+
+/** Date d'ouverture au public (décision des dirigeants, annoncée sur le site : lot 110, F-283). */
+export const LAUNCH_DATE = "2027-04-01";
+
+/** Date du jour en France (« AAAA-MM-JJ »), quel que soit le fuseau de l'appareil. */
+function parisDay(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+/**
+ * Jours restants avant l'ouverture, comptés en jours du calendrier français : 1 la veille, 0 le
+ * jour même et après (jamais négatif).
+ */
+export function daysUntilLaunch(now: Date, launchDate: string = LAUNCH_DATE): number {
+  const today = Date.parse(`${parisDay(now)}T00:00:00Z`);
+  const launch = Date.parse(`${launchDate}T00:00:00Z`);
+  return Math.max(0, Math.round((launch - today) / 86_400_000));
+}

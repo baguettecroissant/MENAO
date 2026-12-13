@@ -29,9 +29,9 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useState, useTransition, type ReactNode } from "react";
 import { Autocomplete } from "@/components/autocomplete";
-import { Drawer } from "@/components/drawer";
+import { LaunchDialog } from "@/components/site/launch-announcement";
 import { TokenPicker } from "@/components/project/token-picker";
-import { Alert, Button, ButtonLink, Hint, Select, inputClasses } from "@/components/ui";
+import { Alert, Button, Hint, Select, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
   searchAddresses,
@@ -790,18 +790,7 @@ export function CriteriaReview({
         <SearchButton label={searchLabel} onClick={search} disabled={searchDisabled} />
       </div>
 
-      <Drawer
-        open={closedNotice}
-        onClose={() => setClosedNotice(false)}
-        title={fr.launch.requestsTitle}
-        backLabel={t.closedBack}
-      >
-        <p className="text-label">{fr.launch.requestsText}</p>
-        <ButtonLink href="/pro" size="lg" variant="dark" className="self-start">
-          {fr.launch.requestsArtisan}
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </ButtonLink>
-      </Drawer>
+      <LaunchDialog open={closedNotice} onClose={() => setClosedNotice(false)} />
     </div>
   );
 }

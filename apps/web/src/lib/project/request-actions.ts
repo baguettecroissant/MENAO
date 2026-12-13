@@ -225,7 +225,7 @@ export async function sendRequest(
   const context = parseContext(ctx);
   if (!context) return { error: fr.errors.generic };
   // Demandes fermées jusqu'au lancement (ADR 0387) : rien ne part aux artisans.
-  if (!requestsOpen) return { error: fr.launch.requestsTitle };
+  if (!requestsOpen) return { error: fr.launch.requestsClosed };
   const values = {
     message: text(formData, "message") ?? "",
     phone: text(formData, "phone") ?? "",
