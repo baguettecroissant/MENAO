@@ -24,6 +24,7 @@ const shortDate = new Intl.DateTimeFormat("fr-FR", {
 type Snapshot = {
   client?: { first_name?: string | null; last_name?: string | null };
   chantier?: { title?: string };
+  invoice?: { payment?: { method?: string } };
 };
 
 /** Facture de la liste (table invoices) ; `document` : copie figée à l'émission. */
@@ -121,9 +122,16 @@ export function InvoiceList({
                   icon={{ icon: Receipt, tone: "success" }}
                   title={client || invoice.numero}
                   badge={example ? <ExampleBadge /> : undefined}
-                  detail={[invoice.numero, shortDate.format(new Date(invoice.issued_on))].join(
-                    " · ",
-                  )}
+                  detail={[
+                    invoice.numero,
+                    shortDate.format(new Date(invoice.issued_on)),
+                    // Règlement noté par l'entreprise (lot 111 C1) : son moyen.
+                    doc.invoice?.payment?.method
+                      ? `${fr.pro.settlement.methods[doc.invoice.payment.method] ?? ""} · ${fr.pro.settlement.recorded}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   context={doc.chantier?.title ?? ""}
                   value={euros.format(invoice.total_ttc_cents / 100)}
                   status={{ text: t.kinds[invoice.kind], tone: "success" }}

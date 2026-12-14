@@ -68,4 +68,19 @@ describe("export des factures pour le comptable (F-35)", () => {
       paymentMode: "",
     });
   });
+
+  it("règlement noté par l'entreprise : son moyen dans l'export (lot 111 C1)", () => {
+    expect(
+      invoiceCsvParties(
+        { invoice: { paid_on: "2026-12-12", payment: { method: "cheque" } } },
+        STRIPE,
+      ).paymentMode,
+    ).toBe("Chèque (noté par l'entreprise)");
+    expect(
+      invoiceCsvParties(
+        { invoice: { paid_on: "2026-12-12", payment: { method: "inconnu" } } },
+        STRIPE,
+      ).paymentMode,
+    ).toBe(STRIPE);
+  });
 });

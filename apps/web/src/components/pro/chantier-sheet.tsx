@@ -129,6 +129,7 @@ export function ChantierMoneyCard({
   quoteHref,
   links,
   schedule = null,
+  settle = null,
 }: {
   totalCents: number;
   signed: boolean;
@@ -145,6 +146,8 @@ export function ChantierMoneyCard({
    * barres à la place de la jauge et des lignes (lot 102, ADR 0444).
    */
   schedule?: readonly ScheduleTrancheStatus[] | null;
+  /** « J'ai reçu le règlement » de l'étape due (lot 111 C1). */
+  settle?: ReactNode;
 }) {
   const share = totalCents > 0 ? Math.min(1, paidCents / totalCents) : 0;
   const bars = signed && schedule && schedule.length > 0 ? schedule : null;
@@ -227,6 +230,7 @@ export function ChantierMoneyCard({
           )}
         </dl>
       )}
+      {settle && <div className="flex flex-wrap gap-2">{settle}</div>}
       {links && links.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {links.map((link) => (

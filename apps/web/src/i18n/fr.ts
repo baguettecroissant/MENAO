@@ -8299,6 +8299,67 @@ export const fr = {
     /** Rubrique « Secrétaire » (ADR 0244) : appels à traiter, historique, essai, réglages. */
     // Fonction comprise dans une formule supérieure (ADR 0363).
     /** Carnet de clients et devis « Mon client » (F-285, ADR 0480, maquette lot 111). */
+    // Règlements notés par l'entreprise (lot 111 C1, ADR 0481).
+    settlement: {
+      open: "J'ai reçu le règlement",
+      title: "Enregistrer un règlement",
+      kinds: {
+        acompte: "Acompte à la signature",
+        demarrage: "Paiement au démarrage",
+        solde: "Solde à la réception",
+      } as Record<string, string>,
+      amountPlanned: "Montant prévu par l'échéancier",
+      method: "Moyen de règlement",
+      methods: {
+        virement: "Virement",
+        cheque: "Chèque",
+        especes: "Espèces",
+        carte_hors_menao: "Carte hors MENAO",
+      } as Record<string, string>,
+      receivedOn: "Reçu le",
+      reference: "Référence (facultatif)",
+      referencePlaceholder: "N° de chèque, libellé du virement…",
+      cashAdvice:
+        "Au-delà de 1 000 €, un paiement en espèces peut être interdit : vérifiez avant de l'accepter.",
+      notice:
+        "La facture est émise comme après un paiement par carte, et le chantier passe à l'étape suivante. MENAO ne touche aucun argent : vous notez ce que vous avez reçu.",
+      cancel: "Annuler",
+      submit: "Enregistrer et facturer",
+      saving: "Enregistrement…",
+      done: (numero: string | null) =>
+        numero ? `Règlement enregistré, facture ${numero} émise.` : "Règlement enregistré.",
+      seeInvoices: "Voir les factures",
+      close: "Fermer",
+      dateErrors: {
+        invalide: "Indiquez la date de réception.",
+        futur: "La date ne peut pas être dans le futur.",
+        trop_ancien: "Un règlement se note dans l'année.",
+      } as Record<string, string>,
+      recorded: "noté par vous",
+      nextBalance: (name: string) => `Encaissez le solde de ${name}`,
+      nextBalanceText:
+        "Les travaux sont réceptionnés. Dès que le solde est reçu, notez-le : la facture de solde part et le chantier est clôturé.",
+    },
+    // Réception notée par l'entreprise, chantiers du carnet (lot 111 C1).
+    reception: {
+      open: "Noter la réception",
+      openLift: "Noter la levée des réserves",
+      title: "Réception des travaux",
+      liftTitle: "Levée des réserves",
+      text: (name: string) =>
+        `${name} a constaté les travaux avec vous (procès-verbal papier ou signé ailleurs). Notez la date et, s'il y en a, les réserves.`,
+      liftText:
+        "Les réserves sont levées : le chantier passe à « réceptionné », le solde peut être noté.",
+      date: "Date de la réception",
+      liftDate: "Date de la levée",
+      reserves: "Réserves (facultatif)",
+      reservesPlaceholder: "Ce qui reste à reprendre, s'il y a lieu",
+      submit: "Enregistrer",
+      done: "Réception enregistrée.",
+      next: (name: string) => `Notez la réception des travaux avec ${name}`,
+      nextText:
+        "Votre client n'a pas de compte MENAO : une fois les travaux constatés ensemble, notez la réception ici.",
+    },
     clients: {
       title: "Clients",
       newQuote: "Nouveau devis",

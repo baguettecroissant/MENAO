@@ -225,6 +225,7 @@ export function CompactDatePicker({
   label,
   date,
   minDate,
+  maxDate,
   onDate,
 }: {
   label: string;
@@ -232,6 +233,8 @@ export function CompactDatePicker({
   date: string;
   /** Aujourd'hui (AAAA-MM-JJ) : pas de date passée. */
   minDate: string;
+  /** Dernière date possible (AAAA-MM-JJ), sans limite par défaut. */
+  maxDate?: string;
   onDate: (date: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -255,6 +258,7 @@ export function CompactDatePicker({
           mode="date"
           display="compact"
           minimumDate={fromIsoDate(minDate)}
+          maximumDate={maxDate ? fromIsoDate(maxDate) : undefined}
           locale="fr-FR"
           accentColor={theme.colors.primary}
           onChange={(event, picked) => {
@@ -280,6 +284,7 @@ export function CompactDatePicker({
           mode="date"
           display="default"
           minimumDate={fromIsoDate(minDate)}
+          maximumDate={maxDate ? fromIsoDate(maxDate) : undefined}
           onChange={(event, picked) => {
             setOpen(false);
             if (event.type === "set" && picked) onDate(toIsoDate(picked));

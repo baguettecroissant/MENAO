@@ -21,6 +21,8 @@ export type InvoicePdfData = {
   /** Dates AAAA-MM-JJ. */
   issuedOn: string;
   paidOn: string | null;
+  /** Règlement noté par l'entreprise (virement, chèque…) ; null pour un paiement en ligne. */
+  paymentMethod?: string | null;
   quote: {
     numero: string | null;
     totalTtcCents: number;
@@ -99,6 +101,12 @@ export const INVOICE_TEXTS = {
   balanceNote: "Facture de solde : les acomptes versés sont déduits du total des travaux.",
   paid: (date: string) =>
     `Payée le ${date}, par paiement en ligne (Stripe), directement à l'entreprise.`,
+  paidRecorded: {
+    virement: (date: string) => `Payée le ${date}, par virement, directement à l'entreprise.`,
+    cheque: (date: string) => `Payée le ${date}, par chèque, directement à l'entreprise.`,
+    especes: (date: string) => `Payée le ${date}, en espèces, directement à l'entreprise.`,
+    carte_hors_menao: (date: string) => `Payée le ${date}, par carte, directement à l'entreprise.`,
+  } as Record<string, (date: string) => string>,
   nature: "Nature de l'opération : prestation de services.",
   depositNote: "Le montant de cet acompte sera déduit de la facture de solde.",
   footer: (name: string, siret: string | null) =>
@@ -152,7 +160,9 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
             ),
             [T.totalTtc, money(d.totals.totalTtcCents)],
           ],
-    paymentLine: d.paidOn ? winAnsi(T.paid(dateLong(d.paidOn))) : null,
+    paymentLine: d.paidOn
+      ? winAnsi((T.paidRecorded[d.paymentMethod ?? ""] ?? T.paid)(dateLong(d.paidOn)))
+      : null,
     mentions: [
       T.nature,
       ...(d.kind === "solde" ? [T.balanceNote] : [T.depositNote]),

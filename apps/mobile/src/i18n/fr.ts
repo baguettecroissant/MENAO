@@ -4986,6 +4986,54 @@ export const fr = {
     },
   },
   /** Carnet de clients et devis « Mon client » (F-285, ADR 0480). */
+  // Règlements et réception notés par l'entreprise (lot 111 C1, ADR 0481).
+  proSettlement: {
+    open: "J'ai reçu le règlement",
+    title: "J'ai reçu un règlement",
+    close: "Fermer",
+    kinds: {
+      acompte: "Acompte à la signature",
+      demarrage: "Paiement au démarrage",
+      solde: "Solde à la réception",
+    } as Record<string, string>,
+    amountPlanned: "Montant de l'échéancier",
+    methods: {
+      virement: "Virement",
+      cheque: "Chèque",
+      especes: "Espèces",
+      carte_hors_menao: "Carte hors MENAO",
+    } as Record<string, string>,
+    receivedOn: "Reçu le",
+    reference: "Référence (facultatif)",
+    referencePlaceholder: "N° de chèque, libellé du virement…",
+    cashAdvice:
+      "Au-delà de 1 000 €, un paiement en espèces peut être interdit : vérifiez avant de l'accepter.",
+    notice:
+      "La facture est émise comme après un paiement par carte. MENAO ne touche aucun argent : vous notez ce que vous avez reçu.",
+    submit: "Enregistrer et facturer",
+    done: (numero: string | null) =>
+      numero ? `Règlement enregistré, facture ${numero} émise.` : "Règlement enregistré.",
+    nextBalance: (name: string) => `Encaissez le solde de ${name}`,
+    nextBalanceText:
+      "Dès que le solde est reçu, notez-le : la facture part et le chantier est clôturé.",
+    reception: {
+      open: "Noter la réception",
+      openLift: "Noter la levée des réserves",
+      title: "Réception des travaux",
+      liftTitle: "Levée des réserves",
+      text: (name: string) =>
+        `${name} a constaté les travaux avec vous. Notez la date et, s'il y en a, les réserves.`,
+      liftText: "Les réserves sont levées : le chantier passe à « réceptionné ».",
+      date: "Date",
+      reserves: "Réserves (facultatif)",
+      reservesPlaceholder: "Ce qui reste à reprendre, s'il y a lieu",
+      submit: "Enregistrer",
+      done: "Réception enregistrée.",
+      next: (name: string) => `Notez la réception avec ${name}`,
+      nextText:
+        "Votre client n'a pas de compte MENAO : une fois les travaux constatés ensemble, notez la réception ici.",
+    },
+  },
   proClients: {
     title: "Mes clients",
     newQuote: "Nouveau devis",

@@ -22,6 +22,7 @@ import { PhotoRow } from "@/components/chantier/photo-row";
 import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
+import { SettlementButton } from "@/components/pro/settlement-sheet";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ClientChantierCard } from "@/components/pro/client-chantier-card";
 import {
@@ -202,7 +203,17 @@ export default function ArtisanChantierScreen() {
             icon={CircleCheck}
             title={tf.next.signedTitle}
             text={tf.next.signedText(client)}
-          />
+          >
+            {/* Acompte reçu hors MENAO (chèque, virement…) : noté ici (lot 111 C1). */}
+            {rights.money && !example ? (
+              <SettlementButton
+                chantierId={id}
+                kind="acompte"
+                clientName={client}
+                onDone={() => void reload()}
+              />
+            ) : null}
+          </StageNextCard>
         );
       default:
         return null;

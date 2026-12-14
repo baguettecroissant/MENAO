@@ -11,6 +11,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { ExampleLock } from "@/components/pro/examples";
 import { AutoRemindersForm, RemindButton } from "@/components/pro/money-reminders";
+import { SettlementButton } from "@/components/pro/settlement-drawer";
 import { Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
@@ -159,6 +160,14 @@ export function MoneyFollowUp({
                             chantierId={item.chantierId}
                             kind={item.kind}
                             allowed={canRemindNow(item.lastReminder, now)}
+                          />
+                        </ExampleLock>
+                        <ExampleLock locked={example}>
+                          <SettlementButton
+                            chantierId={item.chantierId}
+                            kind={item.kind}
+                            amountCents={item.amountCents}
+                            clientName={item.chantier}
                           />
                         </ExampleLock>
                       </span>

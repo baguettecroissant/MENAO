@@ -32,6 +32,7 @@ export * from "./legal-forms";
 export * from "./signature";
 export * from "./spot-check";
 export * from "./payment";
+export * from "./settlement";
 export * from "./invoice";
 export * from "./chantier-follow-up";
 export * from "./chantier-progress";

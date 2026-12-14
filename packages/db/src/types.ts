@@ -5484,10 +5484,13 @@ export type Database = {
           currency: string;
           id: string;
           kind: Database["public"]["Enums"]["payment_kind"];
+          method: string;
           paid_at: string | null;
           quote_id: string;
+          recorded_by: string | null;
+          reference: string | null;
           status: Database["public"]["Enums"]["payment_status"];
-          stripe_account_id: string;
+          stripe_account_id: string | null;
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           updated_at: string;
@@ -5501,10 +5504,13 @@ export type Database = {
           currency?: string;
           id?: string;
           kind: Database["public"]["Enums"]["payment_kind"];
+          method?: string;
           paid_at?: string | null;
           quote_id: string;
+          recorded_by?: string | null;
+          reference?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
-          stripe_account_id: string;
+          stripe_account_id?: string | null;
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           updated_at?: string;
@@ -5517,10 +5523,13 @@ export type Database = {
           currency?: string;
           id?: string;
           kind?: Database["public"]["Enums"]["payment_kind"];
+          method?: string;
           paid_at?: string | null;
           quote_id?: string;
+          recorded_by?: string | null;
+          reference?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
-          stripe_account_id?: string;
+          stripe_account_id?: string | null;
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           updated_at?: string;
@@ -10002,6 +10011,21 @@ export type Database = {
         Returns: string;
       };
       artisan_record_plan_reading: { Args: { p_tender_id: string }; Returns: undefined };
+      artisan_record_reception: {
+        Args: { p_chantier_id: string; p_received_on: string; p_reserves?: string };
+        Returns: Database["public"]["Enums"]["chantier_status"];
+      };
+      artisan_record_settlement: {
+        Args: {
+          p_chantier_id: string;
+          p_id: string;
+          p_kind: Database["public"]["Enums"]["payment_kind"];
+          p_method: string;
+          p_received_on: string;
+          p_reference?: string;
+        };
+        Returns: Json;
+      };
       artisan_record_team_invite: {
         Args: { p_role: Database["public"]["Enums"]["team_role"]; p_user_id: string };
         Returns: undefined;

@@ -13,6 +13,7 @@ import { Fragment, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import { CardHeading, FicheButton, FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
+import { SettlementSheet } from "@/components/pro/settlement-sheet";
 import { ToolSwitch } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
@@ -47,6 +48,7 @@ export function MoneyFollowUp({
   const [auto, setAuto] = useState(overview.autoReminders);
   const [savingAuto, setSavingAuto] = useState(false);
   const examples = useExamplesActive();
+  const [settling, setSettling] = useState<OpenItem | null>(null);
 
   /** « Relancer » : relancer le client ou ouvrir le chantier (ADR 0238), 3 jours entre deux relances. */
   function actions(item: OpenItem) {
@@ -68,6 +70,8 @@ export function MoneyFollowUp({
             },
           ]
         : []),
+      // Règlement reçu hors MENAO (lot 111 C1) : la feuille de saisie.
+      { text: fr.proSettlement.open, onPress: () => setSettling(item) },
       { text: t.openChantier, onPress: open },
       { text: t.cancel, style: "cancel" as const },
     ]);
@@ -171,6 +175,20 @@ export function MoneyFollowUp({
         </View>
       ) : null}
       <Text style={styles.ttc}>{t.ttc}</Text>
+      {settling ? (
+        <SettlementSheet
+          visible
+          chantierId={settling.chantierId}
+          kind={settling.kind}
+          amountCents={settling.amountCents}
+          clientName={settling.chantier}
+          onClose={() => setSettling(null)}
+          onDone={() => {
+            setSettling(null);
+            void onRefresh();
+          }}
+        />
+      ) : null}
     </>
   );
 }

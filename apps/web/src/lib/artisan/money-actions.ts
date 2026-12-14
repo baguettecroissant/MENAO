@@ -1,6 +1,6 @@
 "use server";
 
-import { PAYMENT_KINDS } from "@menao/core";
+import { PAYMENT_KINDS, SETTLEMENT_METHODS, SETTLEMENT_REFERENCE_MAX_LENGTH } from "@menao/core";
 import { paymentDefaultsSchema } from "@menao/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -75,4 +75,79 @@ export async function savePaymentDefaults(
   }
   revalidatePath("/pro/paiements");
   return { success: fr.pro.payments.saved, values };
+}
+
+const settlementSchema = z.object({
+  id: z.uuid(),
+  chantierId: z.uuid(),
+  kind: z.enum(PAYMENT_KINDS),
+  method: z.enum(SETTLEMENT_METHODS),
+  receivedOn: z.iso.date(),
+  reference: z.string().max(SETTLEMENT_REFERENCE_MAX_LENGTH).optional(),
+});
+
+export type SettlementResult = { ok: true; numero: string | null } | { ok: false; error: string };
+
+/**
+ * « J'ai reçu le règlement » (lot 111 C1, ADR 0481) : virement, chèque, espèces ou carte hors
+ * MENAO notés par l'entreprise ; facture et étape du chantier comme après un paiement par carte.
+ * L'identifiant vient de l'écran : un second envoi ne crée rien de plus.
+ */
+export async function recordSettlement(input: {
+  id: string;
+  chantierId: string;
+  kind: string;
+  method: string;
+  receivedOn: string;
+  reference?: string;
+}): Promise<SettlementResult> {
+  const parsed = settlementSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("artisan_record_settlement", {
+    p_id: parsed.data.id,
+    p_chantier_id: parsed.data.chantierId,
+    p_kind: parsed.data.kind,
+    p_method: parsed.data.method,
+    p_received_on: parsed.data.receivedOn,
+    p_reference: parsed.data.reference?.trim() || undefined,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+    };
+  }
+  revalidatePath(PATH);
+  const numero = (data as { numero?: string | null } | null)?.numero ?? null;
+  return { ok: true, numero };
+}
+
+const receptionSchema = z.object({
+  chantierId: z.uuid(),
+  receivedOn: z.iso.date(),
+  reserves: z.string().max(1000).optional(),
+});
+
+/** Réception (ou levée des réserves) notée par l'entreprise, chantiers du carnet (lot 111 C1). */
+export async function recordReception(input: {
+  chantierId: string;
+  receivedOn: string;
+  reserves?: string;
+}): Promise<SettlementResult> {
+  const parsed = receptionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("artisan_record_reception", {
+    p_chantier_id: parsed.data.chantierId,
+    p_received_on: parsed.data.receivedOn,
+    p_reserves: parsed.data.reserves?.trim() || undefined,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+    };
+  }
+  return { ok: true, numero: null };
 }
