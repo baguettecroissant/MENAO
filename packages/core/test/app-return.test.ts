@@ -92,6 +92,7 @@ describe("retour sur la fiche chantier de l'artisan (signature sur place, ADR 04
     );
     const target = parseAppReturn(url.searchParams);
     expect(target).toEqual({ screen: "pro-chantier", id, state: "signature" });
-    expect(appReturnSitePath(target!)).toBe(`/pro/chantiers/${id}`);
+    if (!target) throw new Error("retour non reconnu");
+    expect(appReturnSitePath(target)).toBe(`/pro/chantiers/${id}`);
   });
 });
