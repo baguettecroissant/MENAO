@@ -27,6 +27,7 @@ import {
   messages,
   parseArtisanChantierDetail,
   quoteLinesSchema,
+  quoteTermsSchema,
   voiceDraftLines,
   type QuoteLineInput,
 } from "@menao/validation";
@@ -84,7 +85,43 @@ export type QuoteDraft = {
   autoDraft?: { lines: QuoteLineInput[]; costs: LineCost[] } | null;
   /** TVA proposée par « Mes réglages de devis » (F-236) ; null : aucun taux proposé. */
   proposedVatBp?: number | null;
+  /** Remise et note du brouillon (lot 111). */
+  terms?: QuoteTerms;
 };
+
+/** Remise et note du devis (lot 111), comme sur le site. */
+export type QuoteTerms = {
+  discountPercentBp: number | null;
+  discountAmountCents: number | null;
+  note: string | null;
+};
+
+/** Ligne enregistrée → ligne de l'éditeur ; partie, option et unité libre seulement si utiles. */
+function editorLine(l: {
+  type: QuoteLineInput["type"];
+  designation: string;
+  description: string | null;
+  quantity_milli: number;
+  unit: QuoteLineInput["unit"];
+  unit_price_ht_cents: number;
+  vat_rate_bp: number;
+  section: string | null;
+  is_option: boolean;
+  unit_label: string | null;
+}): QuoteLineInput {
+  return {
+    type: l.type,
+    designation: l.designation,
+    description: l.description ?? "",
+    quantityMilli: l.quantity_milli,
+    unit: l.unit,
+    unitPriceHtCents: l.unit_price_ht_cents,
+    vatRateBp: l.vat_rate_bp,
+    ...(l.section ? { section: l.section } : {}),
+    ...(l.is_option ? { isOption: true } : {}),
+    ...(l.unit_label ? { unitLabel: l.unit_label } : {}),
+  };
+}
 
 /** « Marc Fabre · 06800 Cagnes-sur-Mer » à partir du détail du chantier. */
 export function quoteClientLine(detail: {
@@ -111,7 +148,7 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
     supabase
       .from("quotes")
       .select(
-        "id, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp)",
+        "id, discount_percent_bp, discount_amount_cents, note, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
       )
       .eq("chantier_id", chantierId)
       .eq("status", "brouillon")
@@ -182,17 +219,7 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
     appointmentAt: appointment?.starts_at ?? null,
     costs: fromAutoDraft ? autoLines?.map((a) => a.cost) : savedCosts,
     marginAlertBp: alertBp,
-    lines: fromAutoDraft
-      ? (autoLines ?? []).map((a) => a.line)
-      : sorted.map((l) => ({
-          type: l.type,
-          designation: l.designation,
-          description: l.description ?? "",
-          quantityMilli: l.quantity_milli,
-          unit: l.unit,
-          unitPriceHtCents: l.unit_price_ht_cents,
-          vatRateBp: l.vat_rate_bp,
-        })),
+    lines: fromAutoDraft ? (autoLines ?? []).map((a) => a.line) : sorted.map(editorLine),
     requestId: chantier?.id ?? null,
     fromAutoDraft,
     autoDraft:
@@ -207,6 +234,11 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
     clientLine: chantier ? quoteClientLine(chantier) : null,
     defaultDeposit: artisan.default_deposit_percent,
     proposedVatBp: presentation?.default_vat_bp ?? null,
+    terms: {
+      discountPercentBp: draft?.discount_percent_bp ?? null,
+      discountAmountCents: draft?.discount_amount_cents ?? null,
+      note: draft?.note ?? null,
+    },
   };
 }
 
@@ -248,6 +280,7 @@ export async function saveQuoteDraft(
   chantierId: string,
   lines: QuoteLineInput[],
   costs?: LineCost[],
+  terms?: QuoteTerms,
 ): Promise<string | null> {
   const parsed = quoteLinesSchema.safeParse(lines);
   if (!parsed.success) return parsed.error.issues[0]?.message ?? fr.errors.generic;
@@ -261,6 +294,19 @@ export async function saveQuoteDraft(
       p_quote_id: quoteId,
       p_costs: costs.map((c, i) => ({ position: i + 1, ...c })),
     });
+  }
+  // Remise et note (lot 111) : absentes = inchangées.
+  if (quoteId && terms) {
+    const parsedTerms = quoteTermsSchema.safeParse(terms);
+    if (!parsedTerms.success) return parsedTerms.error.issues[0]?.message ?? fr.errors.generic;
+    const { error: termsError } = await supabase.rpc("artisan_set_quote_terms", {
+      p_quote_id: quoteId,
+      // Le générateur de types écrit ces arguments sans null : la base les accepte nuls.
+      p_discount_percent_bp: parsedTerms.data.discountPercentBp as number,
+      p_discount_amount_cents: parsedTerms.data.discountAmountCents as number,
+      p_note: (parsedTerms.data.note ?? null) as string,
+    });
+    if (termsError) return sqlError(termsError);
   }
   return null;
 }
@@ -392,7 +438,7 @@ export async function loadQuoteSendContext(
   const [{ data: draft }, artisan, { data: detail }] = await Promise.all([
     supabase
       .from("quotes")
-      .select("id, total_ttc_cents, supersedes_id")
+      .select("id, total_ttc_cents, supersedes_id, discount_ht_cents")
       .eq("chantier_id", chantierId)
       .eq("status", "brouillon")
       .maybeSingle(),
@@ -415,7 +461,7 @@ export async function loadQuoteSendContext(
   // Alerte avant l'envoi (ADR 0294) : seulement si l'artisan a fixé un seuil.
   const { data: lines } = await supabase
     .from("quote_lines")
-    .select("position, quantity_milli, total_ht_cents")
+    .select("position, quantity_milli, total_ht_cents, is_option")
     .eq("quote_id", draft.id)
     .order("position");
   const { costs, alertBp } = await loadQuoteCosts(
@@ -426,7 +472,9 @@ export async function loadQuoteSendContext(
     (lines ?? []).map((l, i) => ({
       totalHtCents: l.total_ht_cents,
       costCents: lineCostCents(costs[i]?.unitCostCents ?? null, l.quantity_milli),
+      isOption: l.is_option,
     })),
+    draft.discount_ht_cents,
   );
   // Nouvelle version d'un devis : dates de la précédente, sauf une date de début déjà passée.
   const { data: previous } = draft.supersedes_id

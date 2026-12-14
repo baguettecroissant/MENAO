@@ -270,18 +270,22 @@ export async function quoteLineCosts(
 
 /** Marge d'un devis enregistré, sur les lignes dont le coût est connu. */
 export async function savedQuoteMargin(supabase: Client, quoteId: string) {
-  const [{ data: lines }, costs] = await Promise.all([
+  const [{ data: lines }, { data: quote }, costs] = await Promise.all([
     supabase
       .from("quote_lines")
-      .select("position, quantity_milli, total_ht_cents")
+      .select("position, quantity_milli, total_ht_cents, is_option")
       .eq("quote_id", quoteId),
+    supabase.from("quotes").select("discount_ht_cents").eq("id", quoteId).maybeSingle(),
     quoteLineCosts(supabase, quoteId),
   ]);
+  // Lot 111 (F-284) : options hors marge, remise déduite.
   return quoteMargin(
     (lines ?? []).map((l) => ({
       totalHtCents: l.total_ht_cents,
       costCents: lineCostCents(costs.get(l.position)?.unitCostCents ?? null, l.quantity_milli),
+      isOption: l.is_option,
     })),
+    quote?.discount_ht_cents ?? 0,
   );
 }
 

@@ -135,6 +135,24 @@ export async function renderQuotePdf(
   // Tableau des lignes, paginé (l'en-tête du tableau est répété).
   tableHeader(c);
   for (const row of m.rows) {
+    // Lot 111 : titre de partie sur toute la largeur, sous-total en gras, option en gris.
+    if (row.kind === "section") {
+      if (c.ensure(22)) tableHeader(c);
+      c.y -= 6;
+      c.text(row.designation, PAGE.margin + 4, c.y - 10, 9.5, { bold: true });
+      c.y -= 16;
+      c.rule();
+      continue;
+    }
+    if (row.kind === "subtotal") {
+      if (c.ensure(16)) tableHeader(c);
+      c.text(row.designation, PAGE.margin + 4, c.y - 11, 8.5, { bold: true, color: COLOR.muted });
+      c.text(row.total, right - 125, c.y - 11, 9, { bold: true, align: "right", width: 120 });
+      c.y -= 16;
+      c.rule();
+      continue;
+    }
+    const option = row.kind === "option";
     const designation = wrap(row.designation, fonts.bold, 9, DESIGNATION_WIDTH - 8);
     const description = row.description
       ? wrap(row.description, fonts.regular, 7.5, DESIGNATION_WIDTH - 8)
@@ -143,7 +161,10 @@ export async function renderQuotePdf(
     if (c.ensure(height)) tableHeader(c);
     const rowTop = c.y - 11;
     designation.forEach((line, i) =>
-      c.text(line, PAGE.margin + 4, rowTop - i * 11, 9, { bold: true }),
+      c.text(line, PAGE.margin + 4, rowTop - i * 11, 9, {
+        bold: true,
+        ...(option ? { color: COLOR.muted } : {}),
+      }),
     );
     description.forEach((line, i) =>
       c.text(line, PAGE.margin + 4, rowTop - designation.length * 11 - i * 9.5 + 1, 7.5, {
@@ -183,6 +204,10 @@ export async function renderQuotePdf(
   c.paragraph(winAnsi(T.scheduleTitle), 9.5, { bold: true });
   for (const line of m.scheduleLines) c.paragraph(`• ${line}`, 8.5);
   if (m.scheduleNote) c.paragraph(m.scheduleNote, 8.5);
+  if (m.quoteNote) {
+    c.y -= 4;
+    c.paragraph(m.quoteNote, 8.5);
+  }
   if (m.note) {
     c.y -= 4;
     c.paragraph(m.note, 8.5);

@@ -43,7 +43,7 @@ describe("devis : calculs en centimes (F-19)", () => {
     expect(lineTtcCents(prises)).toBe(9900);
     expect(lineTtcCents(pose)).toBe(18150);
     expect(lineTtcCents(deplacement)).toBe(4950);
-    expect(quoteTotals([prises, pose])).toEqual({
+    expect(quoteTotals([prises, pose])).toMatchObject({
       totalHtCents: 25500,
       totalTvaCents: 2550,
       totalTtcCents: 28050,
@@ -73,7 +73,7 @@ describe("devis : calculs en centimes (F-19)", () => {
         { quantityMilli: 2000, unitPriceHtCents: 1000, vatRateBp: 550 },
         { quantityMilli: 1000, unitPriceHtCents: 5000, vatRateBp: 1000 },
       ]),
-    ).toEqual({
+    ).toMatchObject({
       totalHtCents: 17000,
       totalTvaCents: 2610,
       totalTtcCents: 19610,
@@ -86,13 +86,13 @@ describe("devis : calculs en centimes (F-19)", () => {
   });
 
   it("devis vide ; artisan non assujetti (TVA non applicable)", () => {
-    expect(quoteTotals([])).toEqual({
+    expect(quoteTotals([])).toMatchObject({
       totalHtCents: 0,
       totalTvaCents: 0,
       totalTtcCents: 0,
       vat: [],
     });
-    expect(quoteTotals([{ ...prises, vatRateBp: 0 }])).toEqual({
+    expect(quoteTotals([{ ...prises, vatRateBp: 0 }])).toMatchObject({
       totalHtCents: 9000,
       totalTvaCents: 0,
       totalTtcCents: 9000,

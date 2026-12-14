@@ -6,7 +6,7 @@ import {
   markupRateBp,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { Pencil, Trash2 } from "lucide-react-native";
+import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
@@ -14,6 +14,7 @@ import { formatCents } from "@/lib/format";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuote;
+const te = fr.proQuote.elite;
 const { colors, font, radius, spacing } = theme;
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 
@@ -41,8 +42,13 @@ export function LineCard({
   costCents,
   onEdit,
   onDelete,
+  onMoveUp,
+  onMoveDown,
 }: {
   line: QuoteLineInput;
+  /** Lot 111 : ranger la ligne. */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   /** Proposée par la dictée ou préparée par MENAO, à vérifier. */
   generated?: boolean;
   /** D'où vient le prix (brouillon préparé par MENAO, ADR 0433). */
@@ -64,7 +70,7 @@ export function LineCard({
       ? null
       : markupRateBp(lineTotalHtCents(line.quantityMilli, line.unitPriceHtCents), costCents);
   const amount = t.lineAmount(
-    `${formatQuantity(line.quantityMilli)} ${t.unitsShort[line.unit]}${
+    `${formatQuantity(line.quantityMilli)} ${line.unitLabel || t.unitsShort[line.unit]}${
       estimated ? ` · ${fr.proQuoteDraft.estimatedShort}` : ""
     }`,
     formatCents(line.unitPriceHtCents),
@@ -73,6 +79,7 @@ export function LineCard({
     <View style={styles.row}>
       <View style={styles.main}>
         <View style={styles.tags}>
+          {line.isOption ? <FicheTag text={te.optionBadge} tone="dark" /> : null}
           <FicheTag text={t.types[line.type]} tone={TYPE_TONE[line.type]} />
           {source ? <FicheTag text={source} tone={sourceMissing ? "danger" : "primary"} /> : null}
           {generated ? <FicheTag text={t.toReview} tone="warning" dot /> : null}
@@ -89,7 +96,9 @@ export function LineCard({
         </Text>
       </View>
       <View style={styles.side}>
-        <Text style={styles.total}>{formatCents(lineTtcCents(line))}</Text>
+        <Text style={[styles.total, line.isOption && styles.optionTotal]}>
+          {line.isOption ? `(${formatCents(lineTtcCents(line))})` : formatCents(lineTtcCents(line))}
+        </Text>
         <Text style={styles.totalLabel}>{assujettiTva ? t.ttc : t.ht}</Text>
         {/* Marge de la ligne, pour l'artisan seul (maquette du lot 36 : sous le prix). */}
         {costCents !== undefined ? (
@@ -105,6 +114,40 @@ export function LineCard({
           />
         ) : null}
         <View style={styles.actions}>
+          {onMoveUp || onMoveDown ? (
+            <>
+              <Pressable
+                role="button"
+                aria-label={te.moveUp(line.designation)}
+                aria-disabled={!onMoveUp}
+                disabled={!onMoveUp}
+                onPress={onMoveUp}
+                hitSlop={4}
+                style={({ pressed }) => [
+                  styles.icon,
+                  !onMoveUp && styles.disabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <ArrowUp size={16} color={colors["muted-foreground"]} />
+              </Pressable>
+              <Pressable
+                role="button"
+                aria-label={te.moveDown(line.designation)}
+                aria-disabled={!onMoveDown}
+                disabled={!onMoveDown}
+                onPress={onMoveDown}
+                hitSlop={4}
+                style={({ pressed }) => [
+                  styles.icon,
+                  !onMoveDown && styles.disabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <ArrowDown size={16} color={colors["muted-foreground"]} />
+              </Pressable>
+            </>
+          ) : null}
           <Pressable
             role="button"
             aria-label={t.editAction(line.designation)}
@@ -171,4 +214,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pressed: { backgroundColor: colors["primary-soft"] },
+  disabled: { opacity: 0.3 },
+  optionTotal: { color: colors["muted-foreground"] },
 });

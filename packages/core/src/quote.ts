@@ -258,6 +258,14 @@ export type QuoteLineAmounts = {
   quantityMilli: number;
   unitPriceHtCents: number;
   vatRateBp: number;
+  /** Ligne en option (lot 111) : montrée au client, hors du total. */
+  isOption?: boolean;
+};
+
+/** Remise du devis (lot 111) : en pourcentage (centièmes de point, 500 = 5 %) ou en euros HT. */
+export type QuoteDiscount = {
+  percentBp?: number | null;
+  amountCents?: number | null;
 };
 
 /** Division entière arrondie au plus proche (moitié vers le haut), pour des valeurs positives. */
@@ -285,24 +293,144 @@ export type QuoteTotals = {
   totalTvaCents: number;
   totalTtcCents: number;
   vat: { rateBp: number; baseHtCents: number; tvaCents: number }[];
+  /** Total HT des lignes avant la remise (options exclues). */
+  grossHtCents: number;
+  /** Remise appliquée, en centimes HT (0 sans remise). */
+  discountHtCents: number;
 };
 
-export function quoteTotals(lines: readonly QuoteLineAmounts[]): QuoteTotals {
+/** Bornes de la remise (mêmes contrôles en base). */
+export const QUOTE_DISCOUNT_LIMITS = {
+  maxPercentBp: 10_000,
+  maxAmountCents: 1_000_000_000,
+} as const;
+
+/** Remise appliquée à un total HT : pourcentage arrondi au plus proche, ou montant, plafonnée au total. */
+export function discountHtCents(grossHtCents: number, discount?: QuoteDiscount | null): number {
+  if (!discount || grossHtCents <= 0) return 0;
+  let amount = 0;
+  if (discount.percentBp)
+    amount = roundDiv(BigInt(grossHtCents) * BigInt(discount.percentBp), 10_000n);
+  else if (discount.amountCents) amount = discount.amountCents;
+  return Math.max(0, Math.min(grossHtCents, amount));
+}
+
+/**
+ * Totaux du devis (mêmes règles en base, app.refresh_quote_totals) :
+ * 1. total HT de chaque ligne hors options, sommé par taux de TVA ;
+ * 2. remise (pourcentage arrondi ou montant), plafonnée au total ;
+ * 3. remise répartie au prorata des bases : chaque taux sauf le plus gros reçoit sa part arrondie,
+ *    le plus gros (à égalité, le taux le plus bas) prend le reste ;
+ * 4. TVA par taux sur la base remisée.
+ * TODO(legal) : répartition de la remise entre les taux à faire valider par l'expert-comptable.
+ */
+export function quoteTotals(
+  lines: readonly QuoteLineAmounts[],
+  discount?: QuoteDiscount | null,
+): QuoteTotals {
   const bases = new Map<number, number>();
   for (const line of lines) {
+    if (line.isOption) continue;
     const ht = lineTotalHtCents(line.quantityMilli, line.unitPriceHtCents);
     bases.set(line.vatRateBp, (bases.get(line.vatRateBp) ?? 0) + ht);
   }
+  const grossHtCents = [...bases.values()].reduce((sum, b) => sum + b, 0);
+  const discountCents = discountHtCents(grossHtCents, discount);
+  const ranked = [...bases.entries()].sort(([ra, ba], [rb, bb]) => bb - ba || ra - rb);
+  const cuts = new Map<number, number>();
+  if (discountCents > 0) {
+    let others = 0;
+    for (const [rateBp, base] of ranked.slice(1)) {
+      const share = roundDiv(BigInt(discountCents) * BigInt(base), BigInt(grossHtCents));
+      cuts.set(rateBp, share);
+      others += share;
+    }
+    const first = ranked[0];
+    if (first) cuts.set(first[0], discountCents - others);
+  }
   const vat = [...bases.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([rateBp, baseHtCents]) => ({
-      rateBp,
-      baseHtCents,
-      tvaCents: vatCents(baseHtCents, rateBp),
-    }));
+    .map(([rateBp, gross]) => {
+      const baseHtCents = gross - (cuts.get(rateBp) ?? 0);
+      return { rateBp, baseHtCents, tvaCents: vatCents(baseHtCents, rateBp) };
+    });
   const totalHtCents = vat.reduce((sum, v) => sum + v.baseHtCents, 0);
   const totalTvaCents = vat.reduce((sum, v) => sum + v.tvaCents, 0);
-  return { totalHtCents, totalTvaCents, totalTtcCents: totalHtCents + totalTvaCents, vat };
+  return {
+    totalHtCents,
+    totalTvaCents,
+    totalTtcCents: totalHtCents + totalTvaCents,
+    vat,
+    grossHtCents,
+    discountHtCents: discountCents,
+  };
+}
+
+/** Partie du devis (lot 111) : lignes qui se suivent avec le même nom de partie. */
+export type QuoteSection = {
+  /** Nom de la partie, null pour les lignes sans partie. */
+  title: string | null;
+  /** Indices des lignes de la partie, dans l'ordre du devis. */
+  indexes: number[];
+  /** Sous-total HT, options exclues. */
+  subtotalHtCents: number;
+};
+
+/** Parties du devis dans l'ordre des lignes ; une partie qui revient plus loin est une autre partie. */
+export function quoteSections(
+  lines: readonly (QuoteLineAmounts & { section?: string | null })[],
+): QuoteSection[] {
+  const sections: QuoteSection[] = [];
+  lines.forEach((line, index) => {
+    const title = line.section?.trim() || null;
+    let current = sections[sections.length - 1];
+    if (!current || current.title !== title) {
+      current = { title, indexes: [], subtotalHtCents: 0 };
+      sections.push(current);
+    }
+    current.indexes.push(index);
+    if (!line.isOption) {
+      current.subtotalHtCents += lineTotalHtCents(line.quantityMilli, line.unitPriceHtCents);
+    }
+  });
+  return sections;
+}
+
+/** Longueurs maximales (mêmes contrôles en base). */
+export const QUOTE_SECTION_MAX_LENGTH = 80;
+export const QUOTE_UNIT_LABEL_MAX_LENGTH = 20;
+export const QUOTE_OWN_NOTE_MAX_LENGTH = 1000;
+export const QUOTE_TEMPLATE_NAME_MAX_LENGTH = 80;
+export const QUOTE_TEMPLATES_MAX = 50;
+
+/** « 5 », « 5,5 » ou « 12.25 » % → 500, 550, 1225 centièmes de point ; null si invalide. */
+export function parsePercentBp(input: string): number | null {
+  const s = input.replace(/\s/g, "").replace("%", "").replace(",", ".");
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(s)) return null;
+  const [whole, frac = ""] = s.split(".");
+  const bp = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+  return bp >= 1 && bp <= QUOTE_DISCOUNT_LIMITS.maxPercentBp ? bp : null;
+}
+
+/** 550 → « 5,5 ». */
+export function formatPercentBp(bp: number): string {
+  const whole = Math.floor(bp / 100);
+  const frac = String(bp % 100)
+    .padStart(2, "0")
+    .replace(/0+$/, "");
+  return frac ? `${whole},${frac}` : String(whole);
+}
+
+/**
+ * Déplace la ligne `from` à la place `to` (glisser-déposer) ; les autres tableaux alignés sur les
+ * lignes (coûts, origines) doivent être déplacés de la même façon. Renvoie un nouveau tableau.
+ */
+export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+  const out = [...items];
+  if (from < 0 || from >= out.length || to < 0 || to >= out.length || from === to) return out;
+  const [item] = out.splice(from, 1);
+  out.splice(to, 0, item as T);
+  return out;
 }
 
 // Espaces de milliers acceptés : espace, insécable, fine insécable (toutes couvertes par \s).

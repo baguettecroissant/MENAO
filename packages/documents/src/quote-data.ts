@@ -25,6 +25,9 @@ export type QuoteDocument = {
     total_tva_cents: number;
     total_ttc_cents: number;
     vat_breakdown: { rateBp: number; baseHtCents: number; tvaCents: number }[];
+    /** Remise (lot 111), seulement quand le devis en a une. */
+    discount_ht_cents?: number;
+    discount_percent_bp?: number | null;
     /** Devis signé (F-13) : PDF signé chez le prestataire, conservé. */
     signed_at?: string | null;
     signed_pdf_path?: string | null;
@@ -38,6 +41,10 @@ export type QuoteDocument = {
     unit_price_ht_cents: number;
     vat_rate_bp: number;
     total_ht_cents: number;
+    /** Lot 111 : présents seulement quand ils servent. */
+    section?: string;
+    is_option?: boolean;
+    unit_label?: string;
   }[];
   issuer: {
     raison_sociale: string | null;
@@ -71,6 +78,8 @@ export type QuoteDocument = {
   };
   /** Note en bas des devis (F-236), figée à l'envoi ; absente des devis d'avant. */
   note?: string | null;
+  /** Note propre au devis (lot 111), seulement quand il y en a une. */
+  quote_note?: string | null;
   /** Validité des réglages (F-236), pour l'aperçu d'un brouillon. */
   validity_days?: number | null;
   /** Modalités fixées à l'envoi (F-21) ; null pour un brouillon. */
@@ -172,7 +181,14 @@ export function quotePdfData(doc: QuoteDocument): QuotePdfData {
       unitPriceHtCents: l.unit_price_ht_cents,
       vatRateBp: l.vat_rate_bp,
       totalHtCents: l.total_ht_cents,
+      ...(l.section ? { section: l.section } : {}),
+      ...(l.is_option ? { isOption: true } : {}),
+      ...(l.unit_label ? { unitLabel: l.unit_label } : {}),
     })),
+    quoteNote: doc.quote_note ?? null,
+    discount: quote.discount_ht_cents
+      ? { amountCents: quote.discount_ht_cents, percentBp: quote.discount_percent_bp ?? null }
+      : null,
     totals: {
       totalHtCents: quote.total_ht_cents,
       totalTvaCents: quote.total_tva_cents,

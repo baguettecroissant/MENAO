@@ -214,15 +214,26 @@ export function workPricing(
 }
 
 /** Marge d'un devis : sur les lignes dont le coût est connu seulement. */
-export function quoteMargin(lines: readonly { totalHtCents: number; costCents: number | null }[]) {
-  const known = lines.filter((l) => l.costCents !== null);
-  const sale = known.reduce((s, l) => s + l.totalHtCents, 0);
+/**
+ * Marge du devis sur les lignes dont le coût est connu. Lot 111 (F-284) : les options ne comptent
+ * pas ; la remise du devis réduit la vente des lignes comptées, au prorata de leur montant.
+ */
+export function quoteMargin(
+  lines: readonly { totalHtCents: number; costCents: number | null; isOption?: boolean }[],
+  discountHtCents = 0,
+) {
+  const billed = lines.filter((l) => !l.isOption);
+  const known = billed.filter((l) => l.costCents !== null);
+  const all = billed.reduce((s, l) => s + l.totalHtCents, 0);
+  const gross = known.reduce((s, l) => s + l.totalHtCents, 0);
+  const share = discountHtCents > 0 && all > 0 ? Math.round((discountHtCents * gross) / all) : 0;
+  const sale = gross - Math.min(share, gross);
   const cost = known.reduce((s, l) => s + (l.costCents ?? 0), 0);
   return {
     marginCents: known.length ? sale - cost : null,
     markupBp: known.length ? markupRateBp(sale, cost) : null,
     counted: known.length,
-    lines: lines.length,
+    lines: billed.length,
   };
 }
 

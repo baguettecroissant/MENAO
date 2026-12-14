@@ -11,6 +11,8 @@ import {
 import {
   messages,
   quoteLinesSchema,
+  quoteTemplateNameSchema,
+  quoteTermsSchema,
   sendQuoteSchema,
   voiceDraftLines,
   type QuoteLineInput,
@@ -22,7 +24,8 @@ import { z } from "zod";
 import type { VoiceSession } from "@/components/assistant/voice-call";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
-import { loadLibrary } from "./library";
+import { loadLibrary, quoteLineCosts } from "./library";
+import { editorLine } from "./quote-lines";
 import { requireArtisan } from "./requests";
 import { requireTeamPermission } from "./space";
 
@@ -52,12 +55,17 @@ export async function saveQuoteDraft(
   chantierId: string,
   lines: unknown,
   costs?: unknown,
+  terms?: unknown,
 ): Promise<SaveQuoteResult> {
   if (!z.uuid().safeParse(chantierId).success) return { ok: false, error: fr.errors.generic };
   const parsed = quoteLinesSchema.safeParse(lines);
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? fr.errors.generic };
   const parsedCosts = costs === undefined ? null : lineCosts.safeParse(costs);
+  // Remise et note du devis (lot 111) : absentes = inchangées (anciens écrans, appli).
+  const parsedTerms = terms === undefined ? null : quoteTermsSchema.safeParse(terms);
+  if (parsedTerms && !parsedTerms.success)
+    return { ok: false, error: parsedTerms.error.issues[0]?.message ?? fr.errors.generic };
   const { supabase } = await requireArtisan();
   const { data: quoteId, error } = await supabase.rpc("artisan_save_quote_draft", {
     p_chantier_id: chantierId,
@@ -71,8 +79,165 @@ export async function saveQuoteDraft(
       p_costs: parsedCosts.data.map((c, i) => ({ position: i + 1, ...c })),
     });
   }
+  if (quoteId && parsedTerms?.success) {
+    const { error: termsError } = await supabase.rpc("artisan_set_quote_terms", {
+      p_quote_id: quoteId,
+      // Le générateur de types écrit ces arguments sans null : la base les accepte nuls.
+      p_discount_percent_bp: parsedTerms.data.discountPercentBp as number,
+      p_discount_amount_cents: parsedTerms.data.discountAmountCents as number,
+      p_note: (parsedTerms.data.note ?? null) as string,
+    });
+    if (termsError)
+      return {
+        ok: false,
+        error: termsError.code === "22023" ? termsError.message : fr.errors.generic,
+      };
+  }
   revalidatePath("/pro", "layout");
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Modèles de devis et reprise d'un ancien devis (lot 111, F-284)
+// ---------------------------------------------------------------------------
+
+/** Ligne reprise d'un modèle ou d'un ancien devis : ligne de l'éditeur et son coût privé. */
+export type ReusableLine = QuoteLineInput & {
+  unitCostCents: number | null;
+  workId: string | null;
+};
+
+export type QuoteTemplate = {
+  id: string;
+  name: string;
+  lines: ReusableLine[];
+  discountPercentBp: number | null;
+  note: string | null;
+};
+
+export type PastQuoteSummary = {
+  id: string;
+  numero: string | null;
+  title: string;
+  totalTtcCents: number;
+  sentOn: string | null;
+};
+
+const reusableLines = z.array(
+  z.looseObject({
+    unitCostCents: z.number().int().min(0).max(100_000_000).nullable().catch(null),
+    workId: z.uuid().nullable().catch(null),
+  }),
+);
+
+/** Lignes d'un modèle relues : une ligne invalide est écartée (jamais d'erreur à l'ouverture). */
+function templateLines(value: unknown): ReusableLine[] {
+  const rows = reusableLines.safeParse(value);
+  if (!rows.success) return [];
+  return rows.data.flatMap((row) => {
+    const line = quoteLinesSchema.element.safeParse(row);
+    return line.success
+      ? [{ ...line.data, unitCostCents: row.unitCostCents, workId: row.workId }]
+      : [];
+  });
+}
+
+/** « Modèles » et « Reprendre un ancien devis » : modèles du patron, derniers devis envoyés. */
+export async function loadQuoteSources(): Promise<{
+  templates: QuoteTemplate[];
+  quotes: PastQuoteSummary[];
+}> {
+  const { supabase } = await requireTeamPermission("money");
+  const [{ data: templates }, { data: quotes }] = await Promise.all([
+    supabase
+      .from("quote_templates")
+      .select("id, name, lines, discount_percent_bp, note")
+      .order("updated_at", { ascending: false }),
+    supabase
+      .from("quotes")
+      .select("id, numero, total_ttc_cents, sent_at, chantiers(title)")
+      .neq("status", "brouillon")
+      .not("sent_at", "is", null)
+      .order("sent_at", { ascending: false })
+      .limit(12),
+  ]);
+  return {
+    templates: (templates ?? []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      lines: templateLines(t.lines),
+      discountPercentBp: t.discount_percent_bp,
+      note: t.note,
+    })),
+    quotes: (quotes ?? []).map((q) => ({
+      id: q.id,
+      numero: q.numero,
+      title: q.chantiers?.title ?? "",
+      totalTtcCents: q.total_ttc_cents,
+      sentOn: q.sent_at?.slice(0, 10) ?? null,
+    })),
+  };
+}
+
+/** Lignes d'un ancien devis (parties, options et coûts compris), à ajouter au brouillon. */
+export async function quoteLinesToReuse(quoteId: string): Promise<ReusableLine[]> {
+  if (!z.uuid().safeParse(quoteId).success) return [];
+  const { supabase } = await requireTeamPermission("money");
+  const [{ data: lines }, costs] = await Promise.all([
+    supabase
+      .from("quote_lines")
+      .select(
+        "position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label",
+      )
+      .eq("quote_id", quoteId)
+      .order("position"),
+    quoteLineCosts(supabase, quoteId),
+  ]);
+  return (lines ?? []).map((l) => ({
+    ...editorLine(l),
+    unitCostCents: costs.get(l.position)?.unitCostCents ?? null,
+    workId: costs.get(l.position)?.workId ?? null,
+  }));
+}
+
+/** « Enregistrer comme modèle » (patron) : même nom = modèle remplacé. */
+export async function saveQuoteTemplate(input: {
+  name: string;
+  lines: unknown;
+  discountPercentBp: number | null;
+  note: string | null;
+}): Promise<SaveQuoteResult> {
+  const name = quoteTemplateNameSchema.safeParse(input.name);
+  if (!name.success) return { ok: false, error: name.error.issues[0]?.message ?? "" };
+  const lines = templateLines(input.lines);
+  if (lines.length === 0) return { ok: false, error: fr.pro.quote.elite.templateEmpty };
+  const terms = quoteTermsSchema.safeParse({
+    discountPercentBp: input.discountPercentBp,
+    discountAmountCents: null,
+    note: input.note,
+  });
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_save_quote_template", {
+    p_name: name.data,
+    p_lines: lines,
+    ...(terms.success && terms.data.discountPercentBp
+      ? { p_discount_percent_bp: terms.data.discountPercentBp }
+      : {}),
+    ...(terms.success && terms.data.note ? { p_note: terms.data.note } : {}),
+  });
+  if (error)
+    return {
+      ok: false,
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+    };
+  return { ok: true };
+}
+
+export async function deleteQuoteTemplate(id: string): Promise<SaveQuoteResult> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: fr.errors.generic };
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_delete_quote_template", { p_id: id });
+  return error ? { ok: false, error: fr.errors.generic } : { ok: true };
 }
 
 export type LibrarySearchResult = {

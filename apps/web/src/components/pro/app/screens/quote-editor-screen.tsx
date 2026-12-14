@@ -21,7 +21,7 @@ const t = fr.pro.quote;
 type EditorView = Extract<QuoteEditorView, { kind: "editor" }>;
 
 const contentOf = (view: EditorView) =>
-  editorContent(view.editor.initialLines, view.editor.initialCosts);
+  editorContent(view.editor.initialLines, view.editor.initialCosts, view.editor.initialTerms);
 
 /**
  * Éditeur de devis (F-19, ADR 0411), affiché par le navigateur (navigation sans serveur,
