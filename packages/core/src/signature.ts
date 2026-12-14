@@ -114,3 +114,31 @@ export async function verifyDocusealSignature(
   );
   return safeEqual(expected, signature);
 }
+
+/** Jour civil à Paris d'un instant (sans import : fichier chargé aussi par Deno). */
+function parisDayOf(at: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(at));
+}
+
+/** Délai sans paiement après une signature hors établissement (C. conso. L221-10), en jours. */
+export const ONSITE_PAYMENT_WAIT_DAYS = 7;
+
+/**
+ * Fin du délai sans paiement après une signature sur place (lot 111 D, ADR 0484) : date (AAAA-MM-JJ,
+ * dernier jour du délai, jour de signature à Paris) tant qu'il court, sinon null. Seulement un avertissement à l'artisan,
+ * aucun blocage (choix de l'utilisateur du 14/12/2026).
+ * TODO(legal) : point de départ du délai et décompte à faire valider par l'avocate.
+ */
+export function onsitePaymentWaitUntil(signedAt: string, today: string): string | null {
+  if (!signedAt) return null;
+  const [y, m, d] = (signedAt.length > 10 ? parisDayOf(signedAt) : signedAt).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const end = new Date(Date.UTC(y, m - 1, d + ONSITE_PAYMENT_WAIT_DAYS));
+  const until = end.toISOString().slice(0, 10);
+  return today <= until ? until : null;
+}

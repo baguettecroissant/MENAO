@@ -23,6 +23,7 @@ import { PhotoRow } from "@/components/chantier/photo-row";
 import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
+import { OnsitePaymentNotice } from "@/components/pro/onsite-payment-notice";
 import { SettlementButton } from "@/components/pro/settlement-sheet";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ClientChantierCard } from "@/components/pro/client-chantier-card";
@@ -220,6 +221,7 @@ export default function ArtisanChantierScreen() {
             title={tf.next.signedTitle}
             text={tf.next.signedText(client)}
           >
+            {rights.money && !example ? <OnsitePaymentNotice chantierId={id} /> : null}
             {/* Acompte reçu hors MENAO (chèque, virement…) : noté ici (lot 111 C1). */}
             {rights.money && !example ? (
               <SettlementButton

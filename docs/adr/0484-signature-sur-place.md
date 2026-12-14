@@ -30,6 +30,8 @@ L221-18, R221-1 et annexe).
 
 ## TODO(legal)
 - Textes de l'information et du formulaire, à relire par l'avocate.
-- Aucun paiement avant 7 jours (L221-10) : aujourd'hui rien ne bloque l'acompte après une
-  signature sur place ; avertir ou bloquer reste à trancher.
+- Aucun paiement avant 7 jours (L221-10) : **avertissement seul**, choisi par l'utilisateur le
+  14/12/2026 (pas de blocage). Fiche chantier (site et appli), près des boutons de règlement,
+  jusqu'au 7e jour inclus après la signature, jour de Paris (`onsitePaymentWaitUntil`, lu sur
+  `signature_requests.consents.par = 'sur_place'`). Décompte à faire valider.
 - Travaux demandés avant la fin du délai de 14 jours (L221-25) : demande expresse à recueillir.

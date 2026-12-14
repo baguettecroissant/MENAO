@@ -5092,6 +5092,9 @@ export const fr = {
     checkAll: "Le client doit cocher toutes les cases pour signer.",
     submit: "Continuer vers la signature",
     returned: "Signature reçue : le devis passe à « Signé » dans quelques secondes.",
+    // TODO(legal) : L221-10, aucun paiement avant 7 jours après une signature hors établissement.
+    paymentWait: (date: string) =>
+      `Devis signé chez le client : la loi interdit de demander ou d'encaisser un paiement avant le ${date} inclus (7 jours).`,
   },
   // Lot 111 C2b (F-288, ADR 0483) : facture de situation, comme sur le site.
   proSituation: {

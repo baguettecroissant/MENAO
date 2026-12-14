@@ -207,3 +207,15 @@ export function OnsiteSignatureReturned() {
   if (params.get("signature") !== "sur-place") return null;
   return <Alert tone="success">{t.returned}</Alert>;
 }
+
+/** Délai de 7 jours sans paiement après une signature sur place (L221-10) : avertissement seul. */
+export function OnsitePaymentNotice({ until }: { until: string | null }) {
+  if (!until) return null;
+  const [y, m, d] = until.split("-").map(Number);
+  const date = new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)));
+  return <Alert tone="info">{t.paymentWait(date)}</Alert>;
+}

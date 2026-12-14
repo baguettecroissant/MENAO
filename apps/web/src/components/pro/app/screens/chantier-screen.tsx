@@ -57,6 +57,7 @@ export function ChantierScreen({ params }: ScreenProps) {
         now={now}
         rights={view.rights}
         teamCard={teamCard}
+        onsitePaymentUntil={view.onsitePaymentUntil}
       />
     );
   }
@@ -74,6 +75,7 @@ export function ChantierScreen({ params }: ScreenProps) {
       agenda={view.agenda}
       visitPhotoUrls={view.visitPhotoUrls}
       visitUpcoming={view.visitUpcoming}
+      onsitePaymentUntil={view.onsitePaymentUntil}
       rights={view.rights}
       teamCard={teamCard}
     />
