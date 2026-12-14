@@ -11749,7 +11749,7 @@ export type Database = {
       expense_origin: "manuelle" | "facture_electronique" | "lecture_ia";
       free_month_reason: "parrainage" | "demarrage";
       free_month_status: "a_appliquer" | "applique";
-      invoice_kind: "acompte" | "demarrage" | "solde" | "libre" | "avoir";
+      invoice_kind: "acompte" | "demarrage" | "solde" | "libre" | "avoir" | "situation";
       launch_member_kind: "associe" | "commercial" | "validation" | "autre";
       launch_phase: "preparation" | "pre_ouverture" | "lancement" | "essais" | "apres";
       launch_task_status: "a_faire" | "en_cours" | "fait";
@@ -12126,7 +12126,7 @@ export const Constants = {
       expense_origin: ["manuelle", "facture_electronique", "lecture_ia"],
       free_month_reason: ["parrainage", "demarrage"],
       free_month_status: ["a_appliquer", "applique"],
-      invoice_kind: ["acompte", "demarrage", "solde", "libre", "avoir"],
+      invoice_kind: ["acompte", "demarrage", "solde", "libre", "avoir", "situation"],
       launch_member_kind: ["associe", "commercial", "validation", "autre"],
       launch_phase: ["preparation", "pre_ouverture", "lancement", "essais", "apres"],
       launch_task_status: ["a_faire", "en_cours", "fait"],

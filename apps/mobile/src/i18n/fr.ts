@@ -1172,6 +1172,7 @@ export const fr = {
       demarrage: "Démarrage",
       solde: "Solde",
       libre: "Facture libre",
+      situation: "Situation",
     } as Record<string, string>,
     dueOn: (date: string) => `À régler avant le ${date}`,
     dueSince: (days: number) =>
@@ -2165,6 +2166,7 @@ export const fr = {
         demarrage: "Facture d'acompte (démarrage)",
         solde: "Facture de solde",
         libre: "Facture",
+        situation: "Situation",
         avoir: "Avoir",
       },
       meta: (numero: string, date: string) => `${numero} · ${date}`,
@@ -3875,6 +3877,7 @@ export const fr = {
       demarrage: "Acompte au démarrage",
       solde: "Solde",
       libre: "Facture libre",
+      situation: "Situation",
       avoir: "Avoir",
     },
     view: (numero: string) => `Partager la facture ${numero} (PDF)`,

@@ -13,7 +13,7 @@
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
 
-export type InvoiceKind = "acompte" | "solde" | "demarrage" | "libre" | "avoir";
+export type InvoiceKind = "acompte" | "solde" | "demarrage" | "libre" | "avoir" | "situation";
 
 export type InvoicePdfData = {
   kind: InvoiceKind;
@@ -80,6 +80,7 @@ export const INVOICE_TEXTS = {
     demarrage: "FACTURE D'ACOMPTE",
     solde: "FACTURE DE SOLDE",
     libre: "FACTURE",
+    situation: "FACTURE DE SITUATION",
     avoir: "AVOIR",
   } satisfies Record<InvoiceKind, string>,
   number: (n: string) => `N° ${n}`,

@@ -11,7 +11,8 @@
 -- ---------------------------------------------------------------------------
 -- Types de facture (les paiements gardent payment_kind)
 -- ---------------------------------------------------------------------------
-create type public.invoice_kind as enum ('acompte', 'demarrage', 'solde', 'libre', 'avoir');
+-- « situation » : factures d'avancement du lot C2b (créées plus tard, aucune ici).
+create type public.invoice_kind as enum ('acompte', 'demarrage', 'solde', 'libre', 'avoir', 'situation');
 
 alter table public.invoices
   alter column kind type public.invoice_kind using kind::text::public.invoice_kind;

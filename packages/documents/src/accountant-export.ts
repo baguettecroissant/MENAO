@@ -29,6 +29,7 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
     demarrage: "Acompte au démarrage",
     solde: "Solde",
     libre: "Facture libre",
+    situation: "Facture de situation",
     avoir: "Avoir",
   } as Record<string, string>,
   expenseHeaders: [
