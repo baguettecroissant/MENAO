@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  QUOTE_SECTION_MAX_LENGTH,
   parseAiAgents,
   refreshLineCosts,
   workQuoteLines,
@@ -13,9 +14,13 @@ import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { fr } from "@/i18n/fr";
 import { loadLibrary, marginAlertBp, quoteLineCosts } from "@/lib/artisan/library";
 import { pendingDraftLines } from "@/lib/artisan/quote-auto-draft";
+import { editorLine } from "@/lib/artisan/quote-lines";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Devis envoyés relus pour les « Oublis possibles ». */
+const PAST_QUOTES = 30;
 type EditorProps = ComponentProps<typeof QuoteEditor>;
 type HeaderProps = ComponentProps<typeof QuoteHeader>;
 
@@ -48,6 +53,9 @@ export type QuoteEditorView =
           | "fromAutoDraft"
           | "clientFirstName"
           | "proposedVatBp"
+          | "initialTerms"
+          | "pastQuotes"
+          | "templates"
         >
       >;
     };
@@ -71,11 +79,12 @@ export async function loadQuoteEditorView(
     { data: agents },
     { data: voiceDraft },
     { data: tenders },
+    { data: past },
   ] = await Promise.all([
     supabase
       .from("quotes")
       .select(
-        "id, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp)",
+        "id, discount_percent_bp, discount_amount_cents, note, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
       )
       .eq("chantier_id", id)
       .eq("status", "brouillon")
@@ -99,6 +108,16 @@ export async function loadQuoteEditorView(
       .not("imported_at", "is", null)
       .order("created_at", { ascending: false })
       .limit(30),
+    // « Oublis possibles » (lot 111) : lignes des derniers devis envoyés de l'entreprise.
+    supabase
+      .from("quotes")
+      .select(
+        "chantier_id, sent_at, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
+      )
+      .neq("chantier_id", id)
+      .not("sent_at", "is", null)
+      .order("sent_at", { ascending: false })
+      .limit(PAST_QUOTES),
   ]);
   // Brouillon préparé dès l'acceptation (F-235, ADR 0433), pas encore repris ni écarté.
   const autoLines = await pendingDraftLines(supabase, c.id);
@@ -114,15 +133,7 @@ export async function loadQuoteEditorView(
       .maybeSingle(),
   ]);
   const sorted = [...(draft?.quote_lines ?? [])].sort((a, b) => a.position - b.position);
-  const lines: QuoteLineInput[] = sorted.map((l) => ({
-    type: l.type,
-    designation: l.designation,
-    description: l.description ?? "",
-    quantityMilli: l.quantity_milli,
-    unit: l.unit,
-    unitPriceHtCents: l.unit_price_ht_cents,
-    vatRateBp: l.vat_rate_bp,
-  }));
+  const lines: QuoteLineInput[] = sorted.map(editorLine);
   // Coût à jour des lignes reprises de la bibliothèque (F-265, point 45) : un coût ajouté à
   // l'ouvrage depuis vaut aussi pour la ligne déjà au devis ; enregistré aussitôt.
   let savedCosts = sorted.map((l) => costs.get(l.position) ?? null);
@@ -191,6 +202,10 @@ export async function loadQuoteEditorView(
             unit: l.unit,
             unitPriceHtCents: l.unitPriceHtCents,
             vatRateBp: l.vatRateBp,
+            // Partie du brouillon de MENAO (« Salle de bains ») : devient la partie du devis.
+            ...(l.origin?.group
+              ? { section: l.origin.group.slice(0, QUOTE_SECTION_MAX_LENGTH) }
+              : {}),
           }))
         : lines,
       saved: Boolean(draft),
@@ -213,6 +228,23 @@ export async function loadQuoteEditorView(
       fromAutoDraft,
       clientFirstName: c.client.first_name ?? null,
       proposedVatBp: presentation?.default_vat_bp ?? null,
+      initialTerms: {
+        discountPercentBp: draft?.discount_percent_bp ?? null,
+        discountAmountCents: draft?.discount_amount_cents ?? null,
+        note: draft?.note ?? null,
+      },
+      // Un devis par chantier (la dernière version) : les versions remplacées ne comptent pas.
+      pastQuotes: (past ?? [])
+        .filter((q, i, all) => all.findIndex((o) => o.chantier_id === q.chantier_id) === i)
+        .map((q) => ({
+          sentOn: q.sent_at?.slice(0, 10) ?? "",
+          lines: [...q.quote_lines]
+            .sort((a, b) => a.position - b.position)
+            .map(editorLine)
+            .filter((l) => !l.isOption),
+        })),
+      // Modèles de devis : patron seul (ADR 0466), chargés à l'ouverture du tiroir.
+      templates: patron,
     },
   };
 }

@@ -3,6 +3,11 @@ import {
   QUOTE_LIMITS,
   QUOTE_LINE_TYPES,
   QUOTE_NOTE_MAX_LENGTH,
+  QUOTE_OWN_NOTE_MAX_LENGTH,
+  QUOTE_SECTION_MAX_LENGTH,
+  QUOTE_TEMPLATE_NAME_MAX_LENGTH,
+  QUOTE_UNIT_LABEL_MAX_LENGTH,
+  QUOTE_DISCOUNT_LIMITS,
   QUOTE_REFUSAL_REASONS,
   QUOTE_REVISION_MESSAGE_LIMITS,
   QUOTE_UNITS,
@@ -22,6 +27,17 @@ const vatRate = z
   .int()
   .refine((v) => (VAT_RATES as readonly number[]).includes(v), { error: messages.vatRateInvalid });
 
+/** Texte facultatif : espaces retirés, vide = absent. */
+function optionalText(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max, { error: messages.tooLong })
+    .nullish()
+    .transform((v) => (v ? v : undefined))
+    .optional();
+}
+
 const lineText = {
   type: z.enum(QUOTE_LINE_TYPES, { error: messages.required }),
   designation: z
@@ -35,6 +51,13 @@ const lineText = {
     .max(QUOTE_LIMITS.descriptionMaxLength, { error: messages.tooLong }),
   unit: z.enum(QUOTE_UNITS, { error: messages.required }),
   vatRateBp: vatRate,
+  // Lot 111 (F-284) : facultatifs, absents = comme avant.
+  /** Partie du devis (« Préparation ») : les lignes qui se suivent avec le même nom. */
+  section: optionalText(QUOTE_SECTION_MAX_LENGTH),
+  /** Ligne en option : montrée au client, hors du total. */
+  isOption: z.boolean().optional(),
+  /** Unité libre (« le lot »), affichée à la place de l'unité de la liste. */
+  unitLabel: optionalText(QUOTE_UNIT_LABEL_MAX_LENGTH),
 };
 
 function amountLimit(
@@ -205,3 +228,27 @@ export function voiceDraftLines(raw: unknown): QuoteLineInput[] {
     return parsed.success ? [parsed.data] : [];
   });
 }
+
+/** Remise et note du devis (lot 111) : une seule remise, en % (centièmes de point) ou en euros HT. */
+export const quoteTermsSchema = z
+  .object({
+    discountPercentBp: z.number().int().min(1).max(QUOTE_DISCOUNT_LIMITS.maxPercentBp).nullable(),
+    discountAmountCents: z
+      .number()
+      .int()
+      .min(1)
+      .max(QUOTE_DISCOUNT_LIMITS.maxAmountCents)
+      .nullable(),
+    note: optionalText(QUOTE_OWN_NOTE_MAX_LENGTH),
+  })
+  .refine((v) => v.discountPercentBp === null || v.discountAmountCents === null, {
+    error: messages.discountOne,
+  });
+export type QuoteTermsInput = z.infer<typeof quoteTermsSchema>;
+
+/** Nom d'un modèle de devis (lot 111). */
+export const quoteTemplateNameSchema = z
+  .string()
+  .trim()
+  .min(1, { error: messages.required })
+  .max(QUOTE_TEMPLATE_NAME_MAX_LENGTH, { error: messages.tooLong });

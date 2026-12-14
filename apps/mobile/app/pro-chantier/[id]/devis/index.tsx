@@ -14,6 +14,12 @@ import {
   paymentSchedule,
   quoteMargin,
   quoteTotals,
+  formatPercentBp,
+  moveItem,
+  parseEuros,
+  parsePercentBp,
+  quoteSections,
+  QUOTE_OWN_NOTE_MAX_LENGTH,
   type QuoteUnit,
   type VoiceLine,
   isExampleId,
@@ -21,7 +27,7 @@ import {
 import type { QuoteLineInput } from "@menao/validation";
 import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { ChevronRight, FileText, Headset, Plus, Save, Sparkles } from "lucide-react-native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -55,10 +61,12 @@ import {
   saveQuoteDraft,
   settleVoiceQuoteDrafts,
   type QuoteDraft,
+  type QuoteTerms,
 } from "@/lib/pro-quotes";
 import { settleQuoteDraft } from "@/lib/quote-draft";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Button, Notice } from "@/ui";
+import { Button, Notice, TextField } from "@/ui";
+import { Segmented } from "@/components/segmented";
 import { theme } from "@/ui/theme";
 import { ExampleLock } from "@/components/examples";
 import { withTeamPermission } from "@/components/team-gate";
@@ -66,6 +74,17 @@ import { withTeamPermission } from "@/components/team-gate";
 const t = fr.proQuote;
 const td = fr.proQuoteDraft;
 const tv = fr.proQuote.quoteVat;
+const te = fr.proQuote.elite;
+/** Enregistrement automatique après une seconde sans modification (lot 111). */
+const AUTOSAVE_MS = 1000;
+const NO_TERMS: QuoteTerms = { discountPercentBp: null, discountAmountCents: null, note: null };
+const priceInput = (cents: number) =>
+  (cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, useGrouping: false });
+const termsPayload = (terms: QuoteTerms): QuoteTerms => ({
+  discountPercentBp: terms.discountPercentBp,
+  discountAmountCents: terms.discountAmountCents,
+  note: terms.note?.trim() || null,
+});
 const { colors, font, radius, spacing } = theme;
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 
@@ -127,9 +146,27 @@ function QuoteEditor({
   const [lines, setLines] = useState<Line[]>(() =>
     draft.lines.map((line, i) => ({ ...line, ...(draft.costs?.[i] ?? {}), key: newKey() })),
   );
+  const [terms, setTerms] = useState<QuoteTerms>(draft.terms ?? NO_TERMS);
   const [snapshot, setSnapshot] = useState(() =>
-    JSON.stringify([draft.lines, draft.lines.map((_, i) => lineCost(draft.costs?.[i] ?? {}))]),
+    JSON.stringify([
+      draft.lines,
+      draft.lines.map((_, i) => lineCost(draft.costs?.[i] ?? {})),
+      termsPayload(draft.terms ?? NO_TERMS),
+    ]),
   );
+  // Remise (lot 111) : saisie en % ou en €, appliquée dès qu'elle est valide.
+  const [discountMode, setDiscountMode] = useState<"percent" | "amount">(
+    draft.terms?.discountAmountCents ? "amount" : "percent",
+  );
+  const [discountInput, setDiscountInput] = useState(() =>
+    draft.terms?.discountAmountCents
+      ? priceInput(draft.terms.discountAmountCents)
+      : draft.terms?.discountPercentBp
+        ? formatPercentBp(draft.terms.discountPercentBp)
+        : "",
+  );
+  const [discountInvalid, setDiscountInvalid] = useState(false);
+  const [failedContent, setFailedContent] = useState<string | null>(null);
   const [hasSaved, setHasSaved] = useState(draft.saved);
   // Ligne en cours de modification ; « new » : nouvelle ligne, ouverte depuis « Ajouter une
   // ligne » (sous les lignes) ou depuis « Mes articles » (sous les cartes, recherche ouverte).
@@ -162,18 +199,33 @@ function QuoteEditor({
 
   const plain = lines.map(withoutKey);
   const costs = lines.map(lineCost);
-  const dirty = JSON.stringify([plain, costs]) !== snapshot;
+  const content = JSON.stringify([plain, costs, termsPayload(terms)]);
+  const dirty = content !== snapshot;
   const unsaved = dirty || autoToSave;
   // Marge (ADR 0294) : sur les lignes dont le coût est connu ; écran réservé au droit « money ».
+  const discount = {
+    percentBp: terms.discountPercentBp ?? undefined,
+    amountCents: terms.discountAmountCents ?? undefined,
+  };
+  const totals = quoteTotals(plain, discount);
+  const withOptions = plain.some((l) => l.isOption)
+    ? quoteTotals(
+        plain.map((l) => ({ ...l, isOption: false })),
+        discount,
+      )
+    : null;
+  const sections = quoteSections(plain);
+  const sectionNames = [...new Set(plain.map((l) => l.section).filter((v): v is string => !!v))];
   const margin = quoteMargin(
     lines.map((l) => ({
       totalHtCents: lineTotalHtCents(l.quantityMilli, l.unitPriceHtCents),
       costCents: lineCostCents(l.unitCostCents ?? null, l.quantityMilli),
+      isOption: l.isOption,
     })),
+    totals.discountHtCents,
   );
   const alertBp = draft.marginAlertBp ?? null;
   const lowMargin = belowMarginAlert(margin.markupBp, alertBp);
-  const totals = quoteTotals(plain);
   const blocking = blockingDraftLines(lines);
   const reviewing = lines.filter(toReview).length;
   const rates = allowedVatRates(draft.assujettiTva);
@@ -226,15 +278,20 @@ function QuoteEditor({
     ]);
   });
 
-  async function persist(): Promise<boolean> {
+  async function persist(auto = false): Promise<boolean> {
     const toSave = plain;
     const toSaveCosts = costs;
-    const failed = await saveQuoteDraft(chantierId, toSave, toSaveCosts);
+    const toSaveTerms = termsPayload(terms);
+    const saved = JSON.stringify([toSave, toSaveCosts, toSaveTerms]);
+    const failed = await saveQuoteDraft(chantierId, toSave, toSaveCosts, toSaveTerms);
     if (failed) {
       setError(failed);
+      if (auto) setFailedContent(saved);
       return false;
     }
-    setSnapshot(JSON.stringify([toSave, toSaveCosts]));
+    if (auto) setError(null);
+    setFailedContent(null);
+    setSnapshot(saved);
     setHasSaved(true);
     setAutoToSave(false);
     if (voiceUsed.current) {
@@ -304,7 +361,7 @@ function QuoteEditor({
   function upsert(key: string | null, line: QuoteLineInput, cost?: LineCost) {
     setLines((current) =>
       key === null
-        ? [...current, { ...line, ...cost, key: newKey() }]
+        ? insertInSection(current, { ...line, ...cost, key: newKey() })
         : current.map((l) =>
             l.key === key
               ? // Ligne modifiée : relue par l'artisan, son origine reste (ADR 0433).
@@ -416,10 +473,61 @@ function QuoteEditor({
     setNotice(t.dictation.generated(generated.length));
   }
 
+  // Enregistrement automatique (lot 111) : une seconde après la dernière modification.
+  const persistRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    persistRef.current = () => {
+      if (failedContent !== content) {
+        setSaving(true);
+        void persist(true).finally(() => setSaving(false));
+      }
+    };
+  });
+  useEffect(() => {
+    if (!dirty || saving || generating || example) return;
+    if (lines.length === 0 && !hasSaved) return;
+    const timer = setTimeout(() => persistRef.current(), AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+  }, [content, dirty, saving, generating, example, lines.length, hasSaved]);
+
+  /** Range une ligne ; à la limite d'une partie, elle entre d'abord dans la partie voisine. */
+  function moveLine(key: string, direction: -1 | 1) {
+    const index = lines.findIndex((l) => l.key === key);
+    const line = lines[index];
+    const neighbour = lines[index + direction];
+    if (!line || !neighbour) return;
+    const here = line.section?.trim() || undefined;
+    const there = neighbour.section?.trim() || undefined;
+    if (here !== there) setLines(lines.map((l) => (l.key === key ? { ...l, section: there } : l)));
+    else setLines(moveItem(lines, index, index + direction));
+  }
+
+  /** Remise saisie : appliquée dès qu'elle est valide, vide = pas de remise. */
+  function changeDiscount(value: string, mode: "percent" | "amount") {
+    setDiscountInput(value);
+    if (!value.trim()) {
+      setDiscountInvalid(false);
+      setTerms({ ...terms, discountPercentBp: null, discountAmountCents: null });
+      return;
+    }
+    const parsed = mode === "percent" ? parsePercentBp(value) : parseEuros(value);
+    if (parsed === null || parsed <= 0) {
+      setDiscountInvalid(true);
+      return;
+    }
+    setDiscountInvalid(false);
+    setTerms({
+      ...terms,
+      discountPercentBp: mode === "percent" ? parsed : null,
+      discountAmountCents: mode === "amount" ? parsed : null,
+    });
+  }
+
   const newLineForm = (
     <LineForm
       title={t.addLine}
       initial={null}
+      sections={sectionNames}
       rates={rates}
       defaultVat={defaultVat}
       library={!example}
@@ -605,42 +713,63 @@ function QuoteEditor({
               right={<Text style={styles.count}>{t.lineCount(lines.length)}</Text>}
             />
           </View>
-          {lines.map((line, index) => (
-            <View key={line.key} style={index > 0 && styles.separator}>
-              {editing === line.key ? (
-                <View style={styles.inset}>
-                  <LineForm
-                    title={t.editLine}
-                    initial={line}
-                    initialCost={lineCost(line)}
-                    rates={rates}
-                    defaultVat={defaultVat}
-                    library={!example}
-                    onSubmit={(next, cost) => upsert(line.key, next, cost)}
-                    onSubmitMany={addMany}
-                    onCancel={() => setEditing(null)}
+          {lines.map((line, index) => {
+            const section = sections.find((s) => s.indexes[0] === index && s.title);
+            return (
+              <View key={line.key} style={index > 0 && styles.separator}>
+                {section?.title ? (
+                  <View style={styles.sectionHead}>
+                    <Text style={styles.sectionTitle} numberOfLines={1}>
+                      {section.title}
+                    </Text>
+                    <Text
+                      style={styles.sectionTotal}
+                      aria-label={`${te.sectionSubtotal(section.title)} : ${formatCents(section.subtotalHtCents)}`}
+                    >
+                      {formatCents(section.subtotalHtCents)} {t.ht}
+                    </Text>
+                  </View>
+                ) : null}
+                {editing === line.key ? (
+                  <View style={styles.inset}>
+                    <LineForm
+                      title={t.editLine}
+                      sections={sectionNames}
+                      initial={line}
+                      initialCost={lineCost(line)}
+                      rates={rates}
+                      defaultVat={defaultVat}
+                      library={!example}
+                      onSubmit={(next, cost) => upsert(line.key, next, cost)}
+                      onSubmitMany={addMany}
+                      onCancel={() => setEditing(null)}
+                    />
+                  </View>
+                ) : (
+                  <LineCard
+                    line={line}
+                    generated={toReview(line)}
+                    source={line.origin ? td.sources[line.origin.source] : null}
+                    sourceMissing={line.origin?.source === "a_chiffrer"}
+                    estimated={line.origin?.estimated ?? false}
+                    assujettiTva={draft.assujettiTva}
+                    otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
+                    costCents={
+                      example
+                        ? undefined
+                        : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
+                    }
+                    onEdit={() => setEditing(line.key)}
+                    onDelete={() => removeLine(line)}
+                    onMoveUp={!example && index > 0 ? () => moveLine(line.key, -1) : undefined}
+                    onMoveDown={
+                      !example && index < lines.length - 1 ? () => moveLine(line.key, 1) : undefined
+                    }
                   />
-                </View>
-              ) : (
-                <LineCard
-                  line={line}
-                  generated={toReview(line)}
-                  source={line.origin ? td.sources[line.origin.source] : null}
-                  sourceMissing={line.origin?.source === "a_chiffrer"}
-                  estimated={line.origin?.estimated ?? false}
-                  assujettiTva={draft.assujettiTva}
-                  otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
-                  costCents={
-                    example
-                      ? undefined
-                      : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
-                  }
-                  onEdit={() => setEditing(line.key)}
-                  onDelete={() => removeLine(line)}
-                />
-              )}
-            </View>
-          ))}
+                )}
+              </View>
+            );
+          })}
           <View style={[styles.inset, styles.addBox]}>
             {editing === "new" && !fromArticles ? (
               newLineForm
@@ -661,6 +790,17 @@ function QuoteEditor({
       {lines.length ? (
         <FicheCard padding={4.5} gap={1}>
           <Text style={styles.eyebrow}>{t.totalsTitle}</Text>
+          {totals.discountHtCents > 0 ? (
+            <>
+              <FicheRow label={te.linesTotal} value={formatCents(totals.grossHtCents)} />
+              <FicheRow
+                label={te.discountLine(
+                  terms.discountPercentBp ? formatPercentBp(terms.discountPercentBp) : null,
+                )}
+                value={formatCents(-totals.discountHtCents)}
+              />
+            </>
+          ) : null}
           <FicheRow label={t.totalHt} value={formatCents(totals.totalHtCents)} />
           {draft.assujettiTva ? (
             totals.vat.map((v) => (
@@ -679,6 +819,43 @@ function QuoteEditor({
               value={formatCents(deposit.amountCents)}
             />
           ) : null}
+          {withOptions ? (
+            <FicheRow label={te.withOptions} value={formatCents(withOptions.totalTtcCents)} />
+          ) : null}
+        </FicheCard>
+      ) : null}
+      {lines.length > 0 && !example ? (
+        // Remise et note du devis (lot 111).
+        <FicheCard padding={4.5} gap={2}>
+          <Text style={styles.eyebrow}>{te.discount}</Text>
+          <Segmented
+            label={te.discount}
+            options={[
+              { value: "percent" as const, label: te.discountPercent },
+              { value: "amount" as const, label: te.discountAmount },
+            ]}
+            value={discountMode}
+            onChange={(mode) => {
+              setDiscountMode(mode);
+              changeDiscount(discountInput, mode);
+            }}
+          />
+          <TextField
+            label={discountMode === "percent" ? te.discountPercent : te.discountAmount}
+            value={discountInput}
+            onChangeText={(value) => changeDiscount(value, discountMode)}
+            keyboardType="decimal-pad"
+            placeholder={discountMode === "percent" ? "5" : "0,00"}
+            error={discountInvalid ? te.discountInvalid : undefined}
+          />
+          <TextField
+            label={te.note}
+            value={terms.note ?? ""}
+            onChangeText={(value) => setTerms({ ...terms, note: value || null })}
+            maxLength={QUOTE_OWN_NOTE_MAX_LENGTH}
+            multiline
+            hint={te.noteHint}
+          />
         </FicheCard>
       ) : null}
       {lines.length > 0 && !example ? (
@@ -771,7 +948,33 @@ function QuoteEditor({
   );
 }
 
+/** Nouvelle ligne : à la fin de sa partie si elle existe, sinon à la fin du devis. */
+function insertInSection<L extends { section?: string }>(lines: readonly L[], line: L): L[] {
+  const section = line.section?.trim();
+  if (!section) return [...lines, line];
+  let at = -1;
+  lines.forEach((l, i) => {
+    if (l.section?.trim() === section) at = i;
+  });
+  return at < 0 ? [...lines, line] : [...lines.slice(0, at + 1), line, ...lines.slice(at + 1)];
+}
+
 const styles = StyleSheet.create({
+  sectionHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(2),
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(2),
+    backgroundColor: colors.background,
+  },
+  sectionTitle: { flex: 1, fontFamily: font.bold, fontSize: 14, color: colors.foreground },
+  sectionTotal: {
+    fontFamily: font.semibold,
+    fontSize: 14,
+    color: colors.label,
+    fontVariant: ["tabular-nums"],
+  },
   marginHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   marginValue: { flexDirection: "row", alignItems: "baseline", gap: spacing(2) },
   marginAmount: {

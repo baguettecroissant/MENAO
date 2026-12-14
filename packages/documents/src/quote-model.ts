@@ -7,7 +7,16 @@
  * consommation, information sur le droit de rétractation.
  */
 import type { QuoteLineType, QuoteUnit } from "../../core/src/quote.ts";
-import { dateLong, money, phoneNumber, quantity, unit, vatRate, winAnsi } from "./format.ts";
+import {
+  dateLong,
+  money,
+  percentBp,
+  phoneNumber,
+  quantity,
+  unit,
+  vatRate,
+  winAnsi,
+} from "./format.ts";
 
 export type QuotePdfData = {
   /** Brouillon : filigrane « APERÇU », numéro et modalités fixés à l'envoi. */
@@ -37,6 +46,10 @@ export type QuotePdfData = {
   duration: string | null;
   /** Note en bas du devis (F-236), réglée par l'entreprise. */
   note?: string | null;
+  /** Note propre à ce devis (lot 111), avant celle de l'entreprise. */
+  quoteNote?: string | null;
+  /** Remise du devis (lot 111), en centimes HT ; pourcentage si elle a été saisie ainsi. */
+  discount?: { amountCents: number; percentBp: number | null } | null;
   schedule: {
     percent: number;
     trigger: "signature" | "demarrage" | "reception";
@@ -51,6 +64,10 @@ export type QuotePdfData = {
     unitPriceHtCents: number;
     vatRateBp: number;
     totalHtCents: number;
+    /** Lot 111 : partie, ligne en option, unité libre (absents des anciens devis). */
+    section?: string | null;
+    isOption?: boolean;
+    unitLabel?: string | null;
   }[];
   totals: {
     totalHtCents: number;
@@ -82,6 +99,11 @@ export type QuoteDocumentModel = {
     unitPrice: string;
     vat: string;
     total: string;
+    /**
+     * Lot 111 : titre de partie, sous-total de partie ou ligne en option ; absent pour une ligne
+     * ordinaire (les devis sans partie ni option gardent exactement les mêmes lignes).
+     */
+    kind?: "section" | "subtotal" | "option";
   }[];
   totals: [label: string, value: string][];
   scheduleLines: string[];
@@ -89,6 +111,8 @@ export type QuoteDocumentModel = {
   scheduleNote: string | null;
   /** Note de l'entreprise (F-236), après l'échéancier. */
   note: string | null;
+  /** Note propre au devis (lot 111), avant celle de l'entreprise. */
+  quoteNote: string | null;
   mentions: string[];
   footer: string;
   /**
@@ -126,6 +150,12 @@ export const QUOTE_TEXTS = {
     total: "Total HT",
   },
   totalHt: "Total HT",
+  totalLines: "Total des lignes HT",
+  discount: (percent: string | null) => (percent ? `Remise (${percent} %)` : "Remise"),
+  subtotal: (title: string) => `Sous-total ${title}`,
+  option: (designation: string) => `Option : ${designation}`,
+  optionTotal: (amount: string) => `(${amount})`,
+  optionsMention: "Les lignes en option ne sont pas comprises dans le total.",
   vatLine: (rate: string) => `TVA ${rate}`,
   totalTtc: "Total TTC",
   totalNet: "Total net à payer",
@@ -211,21 +241,15 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
         ? T.dates(dateLong(d.startDate), d.duration)
         : T.datesPreview,
     ),
-    rows: d.lines.map((l) => ({
-      designation: winAnsi(l.designation),
-      description: l.description ? winAnsi(l.description) : null,
-      quantity: quantity(l.quantityMilli),
-      unit: unit(l.unit),
-      unitPrice: money(l.unitPriceHtCents),
-      vat: issuer.vatExempt ? "-" : vatRate(l.vatRateBp),
-      total: money(l.totalHtCents),
-    })),
+    rows: quoteRows(d, issuer.vatExempt),
     totals: issuer.vatExempt
       ? [
+          ...discountTotals(d),
           [T.totalHt, money(d.totals.totalHtCents)],
           [T.totalNet, money(d.totals.totalTtcCents)],
         ]
       : [
+          ...discountTotals(d),
           [T.totalHt, money(d.totals.totalHtCents)],
           ...d.totals.vat.map(
             (v) => [T.vatLine(vatRate(v.rateBp)), money(v.tvaCents)] as [string, string],
@@ -238,7 +262,9 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
     scheduleNote: d.schedule.length ? null : winAnsi(T.schedulePending),
     // Sur une ligne : les retours à la ligne de la note deviennent des espaces (PDF en WinAnsi).
     note: d.note?.trim() ? winAnsi(T.note(d.note.replace(/\s+/g, " ").trim())) : null,
+    quoteNote: d.quoteNote?.trim() ? winAnsi(d.quoteNote.replace(/\s+/g, " ").trim()) : null,
     mentions: [
+      ...(d.lines.some((l) => l.isOption) ? [T.optionsMention] : []),
       T.payment,
       T.received,
       ...(issuer.vatExempt ? [T.vatExempt] : reduced ? [T.reducedVat] : []),
@@ -246,4 +272,67 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
     footer: winAnsi(T.footer(issuer.name, issuer.siret)),
     confidential: d.preview ? null : winAnsi(T.confidential(d.client.name)),
   };
+}
+
+type Line = QuotePdfData["lines"][number];
+type Row = QuoteDocumentModel["rows"][number];
+
+function lineRow(l: Line, vatExempt: boolean): Row {
+  const row: Row = {
+    designation: winAnsi(l.isOption ? T.option(l.designation) : l.designation),
+    description: l.description ? winAnsi(l.description) : null,
+    quantity: quantity(l.quantityMilli),
+    unit: l.unitLabel ? winAnsi(l.unitLabel) : unit(l.unit),
+    unitPrice: money(l.unitPriceHtCents),
+    vat: vatExempt ? "-" : vatRate(l.vatRateBp),
+    total: l.isOption ? T.optionTotal(money(l.totalHtCents)) : money(l.totalHtCents),
+  };
+  if (l.isOption) row.kind = "option";
+  return row;
+}
+
+/**
+ * Lignes du tableau (lot 111) : un devis sans partie garde ses lignes telles quelles ; sinon,
+ * chaque partie a son titre puis son sous-total HT (options exclues).
+ */
+function quoteRows(d: QuotePdfData, vatExempt: boolean): Row[] {
+  const title = (l: Line) => l.section?.trim() || null;
+  if (!d.lines.some(title)) return d.lines.map((l) => lineRow(l, vatExempt));
+  const rows: Row[] = [];
+  const empty = { description: null, quantity: "", unit: "", unitPrice: "", vat: "" };
+  let current: { title: string | null; subtotal: number } | null = null;
+  const close = () => {
+    if (current?.title) {
+      rows.push({
+        kind: "subtotal",
+        designation: winAnsi(T.subtotal(current.title)),
+        total: money(current.subtotal),
+        ...empty,
+      });
+    }
+  };
+  for (const l of d.lines) {
+    if (!current || current.title !== title(l)) {
+      close();
+      current = { title: title(l), subtotal: 0 };
+      if (current.title) {
+        rows.push({ kind: "section", designation: winAnsi(current.title), total: "", ...empty });
+      }
+    }
+    rows.push(lineRow(l, vatExempt));
+    if (!l.isOption) current.subtotal += l.totalHtCents;
+  }
+  close();
+  return rows;
+}
+
+/** « Total des lignes HT » puis « Remise », seulement quand le devis a une remise. */
+function discountTotals(d: QuotePdfData): [string, string][] {
+  const amount = d.discount?.amountCents ?? 0;
+  if (amount <= 0) return [];
+  const percent = d.discount?.percentBp ? percentBp(d.discount.percentBp) : null;
+  return [
+    [T.totalLines, money(d.totals.totalHtCents + amount)],
+    [T.discount(percent), money(-amount)],
+  ];
 }

@@ -71,11 +71,7 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
     },
     ...(doc.lines && doc.quote_totals
       ? {
-          lines: doc.lines.map((l) => ({
-            designation: l.designation,
-            detail: `${quantity(l.quantity_milli)} ${unit(l.unit)} × ${money(l.unit_price_ht_cents)} HT`,
-            totalHtCents: l.total_ht_cents,
-          })),
+          lines: balanceLines(doc.lines, doc.quote_totals.total_ht_cents),
           quoteTotals: {
             totalHtCents: doc.quote_totals.total_ht_cents,
             totalTvaCents: doc.quote_totals.total_tva_cents,
@@ -94,3 +90,19 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
 }
 
 export const invoicePdfFilename = (data: InvoicePdfData) => `${data.numero}.pdf`;
+
+/**
+ * Lignes de la facture de solde (lot 111) : les options ne sont pas facturées ; une remise du devis
+ * (écart entre les lignes et le total HT du devis) apparaît comme une ligne « Remise ».
+ */
+function balanceLines(lines: QuoteDocument["lines"], quoteHtCents: number) {
+  const billed = lines.filter((l) => !l.is_option);
+  const rows = billed.map((l) => ({
+    designation: l.designation,
+    detail: `${quantity(l.quantity_milli)} ${l.unit_label ?? unit(l.unit)} × ${money(l.unit_price_ht_cents)} HT`,
+    totalHtCents: l.total_ht_cents,
+  }));
+  const discount = billed.reduce((sum, l) => sum + l.total_ht_cents, 0) - quoteHtCents;
+  if (discount > 0) rows.push({ designation: "Remise", detail: "", totalHtCents: -discount });
+  return rows;
+}

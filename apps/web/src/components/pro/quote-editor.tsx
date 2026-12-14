@@ -22,6 +22,13 @@ import {
   parseQuantity,
   quoteTotals,
   verifiedOrigin,
+  QUOTE_SECTION_MAX_LENGTH,
+  QUOTE_UNIT_LABEL_MAX_LENGTH,
+  forgottenLines,
+  formatPercentBp,
+  moveItem,
+  quoteSections,
+  type PastQuote,
   type DraftLine,
   type LineOrigin,
   type QuoteLineType,
@@ -30,8 +37,13 @@ import {
 } from "@menao/core";
 import { quoteLineFormSchema, type QuoteLineInput } from "@menao/validation";
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   Check,
+  Copy,
+  GripVertical,
+  Layers,
   CircleAlert,
   EyeOff,
   Euro,
@@ -42,6 +54,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import type { Route } from "next";
@@ -61,10 +74,25 @@ import {
 } from "@/lib/artisan/quote-actions";
 import { tenderLinesForQuote } from "@/lib/artisan/tender-actions";
 import { QuoteConversation } from "./quote-conversation";
+import {
+  ForgottenPanel,
+  NO_TERMS,
+  NewSectionForm,
+  SectionHeader,
+  TemplatesPanel,
+  TermsCard,
+  hasTerms,
+  type QuoteTerms,
+} from "./quote-editor-elite";
 import { QuoteDictation } from "./quote-dictation";
 
 const t = fr.pro.quote;
 const td = fr.pro.quoteDraft;
+const te = fr.pro.quote.elite;
+/** Gestes que « Annuler » sait défaire (maquette du lot 111). */
+const UNDO_MAX = 20;
+/** Enregistrement automatique après une seconde sans modification. */
+const AUTOSAVE_MS = 1000;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const money = (cents: number) => euros.format(cents / 100);
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
@@ -97,6 +125,33 @@ const withoutKey = (l: QuoteLineInput): QuoteLineInput => ({
   unit: l.unit,
   unitPriceHtCents: l.unitPriceHtCents,
   vatRateBp: l.vatRateBp,
+  // Lot 111 : seulement quand ils servent, pour qu'un devis ordinaire garde la même forme.
+  ...(l.section?.trim() ? { section: l.section.trim() } : {}),
+  ...(l.isOption ? { isOption: true } : {}),
+  ...(l.unitLabel?.trim() ? { unitLabel: l.unitLabel.trim() } : {}),
+});
+
+/** Nouvelle ligne : à la fin de sa partie si la partie existe, sinon à la fin du devis. */
+function insertInSection<L extends { section?: string }>(lines: readonly L[], line: L): L[] {
+  const section = line.section?.trim();
+  if (!section) return [...lines, line];
+  let at = -1;
+  lines.forEach((l, i) => {
+    if (l.section?.trim() === section) at = i;
+  });
+  return at < 0 ? [...lines, line] : [...lines.slice(0, at + 1), line, ...lines.slice(at + 1)];
+}
+
+const forgottenItem = (f: {
+  key: string;
+  line: { designation: string };
+  count: number;
+  of: number;
+}) => ({
+  key: f.key,
+  designation: f.line.designation,
+  count: f.count,
+  of: f.of,
 });
 
 /**
@@ -107,6 +162,7 @@ const withoutKey = (l: QuoteLineInput): QuoteLineInput => ({
 export function editorContent(
   lines: readonly QuoteLineInput[],
   costs: readonly (Partial<LineCost> | null | undefined)[],
+  terms?: QuoteTerms | null,
 ): string {
   return JSON.stringify([
     lines.map(withoutKey),
@@ -115,7 +171,18 @@ export function editorContent(
       workId: costs[i]?.workId ?? null,
       origin: costs[i]?.origin ?? null,
     })),
+    // Remise et note (lot 111) : seulement quand il y en a, sinon même contenu qu'avant.
+    ...(terms && hasTerms(terms) ? [termsPayload(terms)] : []),
   ]);
+}
+
+/** Remise et note telles qu'envoyées au serveur (note vide = pas de note). */
+function termsPayload(terms: QuoteTerms): QuoteTerms {
+  return {
+    discountPercentBp: terms.discountPercentBp,
+    discountAmountCents: terms.discountAmountCents,
+    note: terms.note?.trim() || null,
+  };
 }
 
 /**
@@ -139,6 +206,9 @@ export function QuoteEditor({
   fromAutoDraft = false,
   clientFirstName = null,
   proposedVatBp = null,
+  initialTerms = NO_TERMS,
+  pastQuotes = [],
+  templates = false,
   onStateChange,
   onSaved,
   onPreview,
@@ -170,6 +240,12 @@ export function QuoteEditor({
   clientFirstName?: string | null;
   /** TVA proposée par « Mes réglages de devis » (F-236) ; null : aucun taux proposé. */
   proposedVatBp?: number | null;
+  /** Remise et note du brouillon enregistré (lot 111). */
+  initialTerms?: QuoteTerms;
+  /** Lignes des derniers devis envoyés, pour les « Oublis possibles » (lot 111). */
+  pastQuotes?: readonly (PastQuote & { lines: readonly QuoteLineInput[] })[];
+  /** Patron : ses modèles de devis (lot 111, ADR 0466). */
+  templates?: boolean;
   /** Contenu affiché et modifications en cours, à chaque changement (mode appli, ADR 0411). */
   onStateChange?: (state: { dirty: boolean; content: string }) => void;
   /** Brouillon enregistré : les autres écrans en cache se relisent. */
@@ -181,7 +257,24 @@ export function QuoteEditor({
   const [lines, setLines] = useState<Line[]>(() =>
     initialLines.map((line, i) => ({ ...line, ...(initialCosts[i] ?? {}), key: `l${i}` })),
   );
-  const [snapshot, setSnapshot] = useState(() => editorContent(initialLines, initialCosts));
+  const [terms, setTerms] = useState<QuoteTerms>(initialTerms);
+  const [snapshot, setSnapshot] = useState(() =>
+    editorContent(initialLines, initialCosts, initialTerms),
+  );
+  // Lot 111 : partie en cours de création, ligne d'une partie ou option à ajouter, tiroir des
+  // modèles, oublis écartés, gestes à défaire, enregistrement automatique.
+  const [newSection, setNewSection] = useState(false);
+  const [addPreset, setAddPreset] = useState<{ section?: string; isOption?: boolean } | null>(null);
+  const [reusing, setReusing] = useState(false);
+  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+  const [history, setHistory] = useState<{ lines: Line[]; terms: QuoteTerms }[]>([]);
+  const undoing = useRef(false);
+  const last = useRef<{ lines: Line[]; terms: QuoteTerms; content: string; at: number } | null>(
+    null,
+  );
+  // Contenu dont l'enregistrement automatique a échoué : pas de nouvel essai tant qu'il ne change pas.
+  const [failedContent, setFailedContent] = useState<string | null>(null);
+  const [dragKey, setDragKey] = useState<string | null>(null);
   const [hasSaved, setHasSaved] = useState(saved);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -227,16 +320,37 @@ export function QuoteEditor({
 
   const plain: QuoteLineInput[] = lines.map(withoutKey);
   const costs: LineCost[] = lines.map(lineCost);
-  const content = editorContent(plain, costs);
+  const content = editorContent(plain, costs, terms);
   const dirty = content !== snapshot;
+  const autoError = failedContent === content;
   const unsaved = dirty || autoToSave;
+  const discount = {
+    percentBp: terms.discountPercentBp ?? undefined,
+    amountCents: terms.discountAmountCents ?? undefined,
+  };
+  const totals = quoteTotals(plain, discount);
+  const hasOptions = plain.some((l) => l.isOption);
+  const withOptions = hasOptions
+    ? quoteTotals(
+        plain.map((l) => ({ ...l, isOption: false })),
+        discount,
+      )
+    : null;
   const marginOf = quoteMargin(
     lines.map((l) => ({
       totalHtCents: lineTotalHtCents(l.quantityMilli, l.unitPriceHtCents),
       costCents: lineCostCents(l.unitCostCents ?? null, l.quantityMilli),
+      isOption: l.isOption,
     })),
+    totals.discountHtCents,
   );
-  const totals = quoteTotals(plain);
+  const sections = quoteSections(plain);
+  const sectionNames = [...new Set(plain.map((l) => l.section).filter((v): v is string => !!v))];
+  // Brouillon d'avant le lot 111 : les parties du brouillon de MENAO restent en intertitres.
+  const legacyGroups = sectionNames.length === 0;
+  const forgotten = forgottenLines(plain, pastQuotes)
+    .map((f) => ({ ...f, key: f.line.designation }))
+    .filter((f) => !dismissed.has(f.key));
   const blocking = blockingDraftLines(lines);
   const reviewing = lines.filter(toReview).length;
   const inspected = lines.find((l) => l.key === inspecting && l.origin) ?? null;
@@ -294,6 +408,33 @@ export function QuoteEditor({
     onStateChange?.({ dirty, content });
   }, [dirty, content, onStateChange]);
 
+  // « Annuler » (lot 111) : l'état d'avant chaque modification est gardé ; les frappes rapprochées
+  // (moins d'une seconde) comptent pour un seul geste.
+  useEffect(() => {
+    const now = Date.now();
+    const previous = last.current;
+    if (previous && previous.content !== content) {
+      if (undoing.current) undoing.current = false;
+      else if (now - previous.at > AUTOSAVE_MS || history.length === 0) {
+        setHistory((h) => [
+          ...h.slice(-(UNDO_MAX - 1)),
+          { lines: previous.lines, terms: previous.terms },
+        ]);
+      }
+    }
+    if (!previous || previous.content !== content)
+      last.current = { lines, terms, content, at: now };
+  }, [content, lines, terms, history.length]);
+
+  // Enregistrement automatique (lot 111) : une seconde après la dernière modification.
+  const saveRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!dirty || pending || generating) return;
+    if (lines.length === 0 && !hasSaved) return;
+    const timer = window.setTimeout(() => saveRef.current(), AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [content, dirty, pending, generating, lines.length, hasSaved]);
+
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -301,23 +442,36 @@ export function QuoteEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  function save() {
-    setError(null);
+  function save(auto = false) {
+    if (!auto) setError(null);
     const toSave = plain;
     const toSaveCosts = costs;
+    const toSaveTerms = termsPayload(terms);
     startTransition(async () => {
-      const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts);
+      const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts, toSaveTerms);
       if (result.ok) {
-        setSnapshot(editorContent(toSave, toSaveCosts));
+        setSnapshot(editorContent(toSave, toSaveCosts, toSaveTerms));
         setHasSaved(true);
         setAutoToSave(false);
+        setFailedContent(null);
+        if (auto) setError(null);
         settleVoiceDraft();
         settleAutoDraft();
         onSaved?.();
       } else {
         setError(result.error);
+        if (auto) setFailedContent(editorContent(toSave, toSaveCosts, toSaveTerms));
       }
     });
+  }
+
+  function undo() {
+    const previous = history.at(-1);
+    if (!previous) return;
+    undoing.current = true;
+    setHistory((h) => h.slice(0, -1));
+    setLines(previous.lines);
+    setTerms(previous.terms);
   }
 
   /** « Générer le devis » : enregistre les modifications, puis ouvre l'aperçu (F-20). */
@@ -325,14 +479,15 @@ export function QuoteEditor({
     setError(null);
     const toSave = plain;
     const toSaveCosts = costs;
+    const toSaveTerms = termsPayload(terms);
     startGenerating(async () => {
       if (unsaved) {
-        const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts);
+        const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts, toSaveTerms);
         if (!result.ok) {
           setError(result.error);
           return;
         }
-        setSnapshot(editorContent(toSave, toSaveCosts));
+        setSnapshot(editorContent(toSave, toSaveCosts, toSaveTerms));
         setHasSaved(true);
         setAutoToSave(false);
         settleVoiceDraft();
@@ -518,9 +673,10 @@ export function QuoteEditor({
 
   function upsert(key: string | null, line: QuoteLineInput, cost?: LineCost) {
     const target = key ?? `l${counter.current++}`;
+    setAddPreset(null);
     setLines((current) =>
       key === null
-        ? [...current, { ...line, ...cost, key: target }]
+        ? insertInSection(current, { ...line, ...cost, key: target })
         : current.map((l) =>
             l.key === key
               ? // Ligne modifiée : relue par l'artisan, son origine reste (ADR 0433).
@@ -552,6 +708,94 @@ export function QuoteEditor({
     if (next[0]) setReveal({ key: next[0].key });
   }
 
+  /**
+   * Déplace une ligne d'un cran (lot 111). En passant la limite d'une partie, la ligne entre
+   * d'abord dans la partie voisine ; au geste suivant, elle s'y déplace.
+   */
+  function moveLine(key: string, direction: -1 | 1) {
+    const index = lines.findIndex((l) => l.key === key);
+    const line = lines[index];
+    const neighbour = lines[index + direction];
+    if (!line || !neighbour) return;
+    const here = line.section?.trim() || undefined;
+    const there = neighbour.section?.trim() || undefined;
+    if (here !== there) {
+      setLines(lines.map((l) => (l.key === key ? { ...l, section: there } : l)));
+    } else {
+      setLines(moveItem(lines, index, index + direction));
+      setNotice(te.moved(line.designation, index + direction + 1));
+    }
+  }
+
+  /** Glisser-déposer : la ligne prend la place (et la partie) de celle où on la dépose. */
+  function dropOn(targetKey: string) {
+    const from = lines.findIndex((l) => l.key === dragKey);
+    const to = lines.findIndex((l) => l.key === targetKey);
+    setDragKey(null);
+    if (from < 0 || to < 0 || from === to) return;
+    const section = lines[to]?.section?.trim() || undefined;
+    setLines(moveItem(lines, from, to).map((l) => (l.key === dragKey ? { ...l, section } : l)));
+  }
+
+  /** Renomme une partie (toutes ses lignes qui se suivent). */
+  function renameSection(indexes: readonly number[], name: string) {
+    const keys = new Set(indexes.map((i) => lines[i]?.key));
+    setLines(lines.map((l) => (keys.has(l.key) ? { ...l, section: name } : l)));
+  }
+
+  /** Lignes reprises d'un modèle ou d'un ancien devis : ajoutées à la fin, à relire. */
+  function reuse(
+    added: readonly (QuoteLineInput & { unitCostCents: number | null; workId: string | null })[],
+    template?: { discountPercentBp: number | null; note: string | null },
+  ) {
+    const next = added.map((l) => ({
+      ...l,
+      // Taux du devis, pas celui de l'ancien devis (F-265, P2-22).
+      vatRateBp: defaultVat,
+      key: `l${counter.current++}`,
+      generated: true,
+    }));
+    setLines((current) => [...current, ...next]);
+    if (template && !hasTerms(terms)) {
+      setTerms({
+        discountPercentBp: template.discountPercentBp,
+        discountAmountCents: null,
+        note: template.note,
+      });
+    }
+    setReusing(false);
+    setNotice(te.reused(next.length));
+    if (next[0]) setReveal({ key: next[0].key });
+  }
+
+  /** « Oublis possibles » : la ligne du dernier devis semblable, à relire. */
+  function addForgotten(key: string) {
+    const found = forgotten.find((f) => f.key === key);
+    if (!found) return;
+    const target = `l${counter.current++}`;
+    setLines((current) => [
+      ...current,
+      {
+        ...found.line,
+        isOption: undefined,
+        section: undefined,
+        vatRateBp: defaultVat,
+        key: target,
+        generated: true,
+      },
+    ]);
+    setDismissed((d) => new Set(d).add(key));
+    setNotice(te.forgottenAdded(found.line.designation));
+    setReveal({ key: target });
+  }
+
+  // Dernière version de `save` pour la minuterie (mise à jour après chaque rendu).
+  useEffect(() => {
+    saveRef.current = () => {
+      if (!autoError) save(true);
+    };
+  });
+
   const statusChip = (
     <span
       role="status"
@@ -568,7 +812,15 @@ export function QuoteEditor({
       ) : (
         <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       )}
-      {status === "dirty" ? t.statusDirty : status === "saved" ? t.statusSaved : t.statusDraft}
+      {status === "dirty"
+        ? pending
+          ? te.autosaving
+          : autoError
+            ? te.autosaveError
+            : t.statusDirty
+        : status === "saved"
+          ? t.statusSaved
+          : t.statusDraft}
     </span>
   );
   const quick =
@@ -579,8 +831,29 @@ export function QuoteEditor({
   return (
     <div className="mx-auto grid w-full max-w-app flex-1 items-start gap-6 px-4 pt-6 pb-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:px-10 lg:pb-12">
       <div className="flex min-w-0 flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-3">{statusChip}</div>
-        <div className={`grid gap-3 ${conversation ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+        <div className="flex flex-wrap items-center gap-3">
+          {statusChip}
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={undo}
+              aria-label={te.undoLabel}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold text-label hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            >
+              <Undo2 aria-hidden="true" className="size-4" />
+              {te.undo}
+            </button>
+          )}
+        </div>
+        <div
+          className={`grid gap-3 ${
+            (conversation ? 1 : 0) + (margin !== null ? 1 : 0) === 2
+              ? "lg:grid-cols-4"
+              : (conversation ? 1 : 0) + (margin !== null ? 1 : 0) === 1
+                ? "lg:grid-cols-3"
+                : "lg:grid-cols-2"
+          }`}
+        >
           <button type="button" onClick={() => setDictating(true)} className={quick}>
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
               <Sparkles aria-hidden="true" className="size-5" />
@@ -626,6 +899,17 @@ export function QuoteEditor({
               </span>
             </span>
           </button>
+          {margin !== null && (
+            <button type="button" onClick={() => setReusing(true)} className={quick}>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
+                <Copy aria-hidden="true" className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="font-semibold">{te.templates}</span>
+                <span className="text-[0.8125rem] text-muted-foreground">{te.templatesHint}</span>
+              </span>
+            </button>
+          )}
         </div>
         {tenders.length > 0 && (
           <div className="flex flex-col gap-3 rounded-card border border-border bg-surface px-4 py-3 shadow-card">
@@ -829,11 +1113,37 @@ export function QuoteEditor({
           {lines.length > 0 && (
             <ul className="divide-y divide-border">
               {lines.map((line, index) => {
-                const group = line.origin?.group ?? null;
+                const group = legacyGroups ? (line.origin?.group ?? null) : null;
                 const previousGroup = index > 0 ? (lines[index - 1]?.origin?.group ?? null) : null;
                 const header = group !== null && (index === 0 || group !== previousGroup);
+                // Partie (lot 111) : en-tête avant sa première ligne.
+                const section = sections.find((s) => s.indexes[0] === index && s.title);
                 return (
-                  <li key={line.key} id={`ligne-${line.key}`} className="scroll-mt-24">
+                  <li
+                    key={line.key}
+                    id={`ligne-${line.key}`}
+                    className={`scroll-mt-24 ${dragKey === line.key ? "opacity-50" : ""}`}
+                    onDragOver={dragKey ? (e) => e.preventDefault() : undefined}
+                    onDrop={
+                      dragKey
+                        ? (e) => {
+                            e.preventDefault();
+                            dropOn(line.key);
+                          }
+                        : undefined
+                    }
+                  >
+                    {section?.title && (
+                      <SectionHeader
+                        title={section.title}
+                        subtotalHtCents={section.subtotalHtCents}
+                        onRename={(name) => renameSection(section.indexes, name)}
+                        onAddLine={() => {
+                          setAddPreset({ section: section.title ?? undefined });
+                          setEditing("new");
+                        }}
+                      />
+                    )}
                     {header && (
                       <p className="bg-background px-4 py-1.5 text-xs font-bold tracking-[0.06em] text-muted-foreground uppercase sm:px-5">
                         {group}
@@ -848,6 +1158,7 @@ export function QuoteEditor({
                           rates={rates}
                           defaultVat={defaultVat}
                           library={margin !== null}
+                          sections={sectionNames}
                           onSubmit={(next, cost) => upsert(line.key, next, cost)}
                           onSubmitMany={addMany}
                           onCancel={() => setEditing(null)}
@@ -858,6 +1169,12 @@ export function QuoteEditor({
                         <LineCard
                           line={line}
                           position={index + 1}
+                          onMoveUp={index > 0 ? () => moveLine(line.key, -1) : undefined}
+                          onMoveDown={
+                            index < lines.length - 1 ? () => moveLine(line.key, 1) : undefined
+                          }
+                          onDragStart={() => setDragKey(line.key)}
+                          onDragEnd={() => setDragKey(null)}
                           generated={toReview(line)}
                           origin={line.origin ?? null}
                           inspected={inspecting === line.key}
@@ -896,29 +1213,79 @@ export function QuoteEditor({
           <div className="border-t border-border p-3 sm:p-4">
             {editing === "new" || editing === "search" ? (
               <LineForm
-                title={t.addLine}
+                title={addPreset?.isOption ? te.addOption : t.addLine}
                 initial={null}
                 initialCost={null}
                 rates={rates}
                 defaultVat={defaultVat}
                 library={margin !== null}
                 startSearching={editing === "search"}
+                sections={sectionNames}
+                preset={addPreset}
                 onSubmit={(next, cost) => upsert(null, next, cost)}
                 onSubmitMany={addMany}
-                onCancel={() => setEditing(null)}
+                onCancel={() => {
+                  setEditing(null);
+                  setAddPreset(null);
+                }}
+              />
+            ) : newSection ? (
+              <NewSectionForm
+                onCreate={(name) => {
+                  setNewSection(false);
+                  setAddPreset({ section: name });
+                  setEditing("new");
+                }}
+                onCancel={() => setNewSection(false)}
               />
             ) : (
-              <button
-                type="button"
-                onClick={() => setEditing("new")}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-input border-[1.5px] border-dashed border-border-strong text-[0.9375rem] font-semibold text-primary-strong hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-              >
-                <Plus aria-hidden="true" className="size-4" strokeWidth={2.4} />
-                {t.addManual}
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddPreset(null);
+                    setEditing("new");
+                  }}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-input border-[1.5px] border-dashed border-border-strong text-[0.9375rem] font-semibold text-primary-strong hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  <Plus aria-hidden="true" className="size-4" strokeWidth={2.4} />
+                  {t.addManual}
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewSection(true)}
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-input border border-border px-4 text-sm font-semibold text-label hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  >
+                    <Layers aria-hidden="true" className="size-4" />
+                    <span className="sm:hidden" aria-hidden="true">
+                      {te.sectionShort}
+                    </span>
+                    <span className="sr-only sm:not-sr-only">{te.addSection}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddPreset({ isOption: true });
+                      setEditing("new");
+                    }}
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-input border border-border px-4 text-sm font-semibold text-label hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  >
+                    <Plus aria-hidden="true" className="size-4" />
+                    <span className="sm:hidden" aria-hidden="true">
+                      {te.optionShort}
+                    </span>
+                    <span className="sr-only sm:not-sr-only">{te.addOption}</span>
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </section>
+        <ForgottenPanel items={forgotten.map(forgottenItem)} onAdd={addForgotten} />
+        {lines.length > 0 && (
+          <TermsCard terms={terms} discountHtCents={totals.discountHtCents} onChange={setTerms} />
+        )}
         {showMargin && (
           <div className="lg:hidden">
             <MarginPanel margin={marginOf} alertBp={margin.alertBp} onAddCost={addCost} />
@@ -960,6 +1327,24 @@ export function QuoteEditor({
                 </dd>
               </div>
               <div className="hidden flex-col lg:flex">
+                {totals.discountHtCents > 0 && (
+                  <>
+                    <div className="flex justify-between border-t border-border py-2 text-[0.9375rem]">
+                      <dt className="text-muted-foreground">{te.linesTotal}</dt>
+                      <dd className="font-semibold tabular-nums">{money(totals.grossHtCents)}</dd>
+                    </div>
+                    <div className="flex justify-between border-t border-border py-2 text-[0.9375rem] text-primary-strong">
+                      <dt>
+                        {te.discountLine(
+                          terms.discountPercentBp ? formatPercentBp(terms.discountPercentBp) : null,
+                        )}
+                      </dt>
+                      <dd className="font-semibold tabular-nums">
+                        {money(-totals.discountHtCents)}
+                      </dd>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between border-t border-border py-2 text-[0.9375rem]">
                   <dt className="text-muted-foreground">{t.totalHt}</dt>
                   <dd className="font-semibold tabular-nums">
@@ -977,12 +1362,20 @@ export function QuoteEditor({
                     <dd className="font-semibold tabular-nums">{money(v.tvaCents)}</dd>
                   </div>
                 ))}
+                {withOptions && (
+                  <div className="flex justify-between border-t border-border py-2 text-[0.8125rem] text-violet">
+                    <dt>{te.withOptions}</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {money(withOptions.totalTtcCents)} {assujettiTva ? t.ttc : "HT"}
+                    </dd>
+                  </div>
+                )}
               </div>
             </dl>
             <div className="flex shrink-0 items-center gap-2 lg:flex-col lg:items-stretch">
               <button
                 type="button"
-                onClick={save}
+                onClick={() => save()}
                 disabled={!unsaved || pending || generating}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border border-border-strong bg-surface px-3 text-sm font-semibold text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:text-subtle-foreground disabled:hover:bg-surface sm:px-4 lg:order-last"
               >
@@ -1020,6 +1413,25 @@ export function QuoteEditor({
       </div>
 
       <Drawer
+        open={reusing}
+        onClose={() => setReusing(false)}
+        title={te.templatesTitle}
+        backLabel={te.templatesBack}
+      >
+        {reusing && (
+          <TemplatesPanel
+            owner={templates}
+            current={lines.map((l) => ({
+              ...withoutKey(l),
+              unitCostCents: l.unitCostCents ?? null,
+              workId: l.workId ?? null,
+            }))}
+            terms={termsPayload(terms)}
+            onReuse={reuse}
+          />
+        )}
+      </Drawer>
+      <Drawer
         open={dictating}
         onClose={() => setDictating(false)}
         title={t.dictation.title}
@@ -1051,9 +1463,18 @@ function LineCard({
   costCents,
   onEdit,
   onDelete,
+  onMoveUp,
+  onMoveDown,
+  onDragStart,
+  onDragEnd,
 }: {
   line: QuoteLineInput;
   position: number;
+  /** Lot 111 : ranger la ligne (boutons, et glisser-déposer sur ordinateur). */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
   generated?: boolean;
   /** Origine du prix (brouillon préparé par MENAO, ADR 0433). */
   origin?: LineOrigin | null;
@@ -1075,11 +1496,32 @@ function LineCard({
       : line.type === "main_oeuvre"
         ? "bg-success-soft text-success"
         : "bg-border/70 text-label";
+  const iconButton =
+    "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent";
   return (
-    <article className="flex items-start gap-4 px-4 py-4 sm:px-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <article className="flex items-start gap-2 py-4 pr-4 pl-1 sm:gap-3 sm:pr-5 sm:pl-2">
+      {onDragStart && (
+        <span
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.effectAllowed = "move";
+            onDragStart();
+          }}
+          onDragEnd={onDragEnd}
+          title={te.drag(line.designation)}
+          className="mt-0.5 hidden cursor-grab items-center justify-center rounded-md p-1 text-subtle-foreground hover:text-foreground active:cursor-grabbing lg:inline-flex"
+        >
+          <GripVertical aria-hidden="true" className="size-4" />
+        </span>
+      )}
+      <div className={`flex min-w-0 flex-1 flex-col gap-1 ${line.isOption ? "opacity-80" : ""}`}>
         <span className="flex flex-wrap gap-1.5">
           <span className="text-xs font-bold text-muted-foreground tabular-nums">{position}</span>
+          {line.isOption && (
+            <span className="rounded-chip bg-violet-soft px-2 py-0.5 text-xs font-bold text-violet">
+              {te.optionBadge}
+            </span>
+          )}
           <span className={`rounded-chip px-2 py-0.5 text-xs font-bold ${typeTone}`}>
             {t.types[line.type]}
           </span>
@@ -1117,14 +1559,18 @@ function LineCard({
         <p className="text-base font-semibold">{line.designation}</p>
         {line.description && <p className="text-sm text-muted-foreground">{line.description}</p>}
         <p className="text-sm text-label">
-          {formatQuantity(line.quantityMilli)} {t.unitsShort[line.unit]}
+          {formatQuantity(line.quantityMilli)} {line.unitLabel || t.unitsShort[line.unit]}
           {origin?.estimated ? ` · ${td.estimatedShort}` : ""} × {money(line.unitPriceHtCents)} HT
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <p className="text-right">
-          <span className="font-display block text-[1.0625rem] font-bold tabular-nums">
-            {money(lineTtcCents(line))}
+          <span
+            className={`font-display block text-[1.0625rem] font-bold tabular-nums ${
+              line.isOption ? "text-muted-foreground" : ""
+            }`}
+          >
+            {line.isOption ? `(${money(lineTtcCents(line))})` : money(lineTtcCents(line))}
           </span>
           <span className="text-xs text-muted-foreground">{assujettiTva ? t.ttc : "HT"}</span>
         </p>
@@ -1147,6 +1593,28 @@ function LineCard({
           </span>
         )}
         <div className="-mr-2 flex">
+          {(onMoveUp || onMoveDown) && (
+            <>
+              <button
+                type="button"
+                onClick={onMoveUp}
+                disabled={!onMoveUp}
+                aria-label={te.moveUp(line.designation)}
+                className={iconButton}
+              >
+                <ArrowUp aria-hidden="true" className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onMoveDown}
+                disabled={!onMoveDown}
+                aria-label={te.moveDown(line.designation)}
+                className={iconButton}
+              >
+                <ArrowDown aria-hidden="true" className="size-4" />
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={onEdit}
@@ -1284,12 +1752,18 @@ function LineForm({
   defaultVat,
   library = false,
   startSearching = false,
+  sections = [],
+  preset = null,
   onSubmit,
   onSubmitMany,
   onCancel,
 }: {
   title: string;
   initial: QuoteLineInput | null;
+  /** Parties déjà au devis, proposées dans le champ « Partie » (lot 111). */
+  sections?: readonly string[];
+  /** Nouvelle ligne : partie ou option choisie d'avance. */
+  preset?: { section?: string; isOption?: boolean } | null;
   /** Coût privé de la ligne modifiée (ADR 0294). */
   initialCost: LineCost | null;
   rates: readonly number[];
@@ -1316,6 +1790,10 @@ function LineForm({
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [searching, setSearching] = useState(startSearching);
+  const [section, setSection] = useState(initial?.section ?? preset?.section ?? "");
+  const [isOption, setIsOption] = useState(initial?.isOption ?? preset?.isOption ?? false);
+  const [unitLabel, setUnitLabel] = useState(initial?.unitLabel ?? "");
+  const [freeUnit, setFreeUnit] = useState(Boolean(initial?.unitLabel));
 
   const quantityMilli = parseQuantity(quantity);
   const unitPrice = parseEuros(price);
@@ -1380,6 +1858,9 @@ function LineForm({
       unit,
       unitPrice: price,
       vatRateBp: vat,
+      section,
+      isOption,
+      unitLabel: freeUnit ? unitLabel : "",
     });
     if (!parsed.success) {
       setErrors(
@@ -1479,21 +1960,77 @@ function LineForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-unit`} className="text-sm font-medium">
-            {t.unit}
+            {freeUnit ? te.unitLabel : t.unit}
           </label>
-          <Select
-            id={`${id}-unit`}
-            value={unit}
-            onChange={(e) => setUnit(e.target.value as QuoteUnit)}
+          {freeUnit ? (
+            <input
+              {...field("unitLabel")}
+              value={unitLabel}
+              onChange={(e) => setUnitLabel(e.target.value)}
+              maxLength={QUOTE_UNIT_LABEL_MAX_LENGTH}
+              placeholder={te.unitLabelPlaceholder}
+              autoFocus
+              className={inputClasses}
+            />
+          ) : (
+            <Select
+              id={`${id}-unit`}
+              value={unit}
+              onChange={(e) => setUnit(e.target.value as QuoteUnit)}
+            >
+              {QUOTE_UNITS.map((value) => (
+                <option key={value} value={value}>
+                  {t.units[value]}
+                </option>
+              ))}
+            </Select>
+          )}
+          {error("unitLabel")}
+          <button
+            type="button"
+            onClick={() => setFreeUnit(!freeUnit)}
+            className="self-end rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            {QUOTE_UNITS.map((value) => (
-              <option key={value} value={value}>
-                {t.units[value]}
-              </option>
-            ))}
-          </Select>
+            {freeUnit ? te.unitList : te.unitOther}
+          </button>
         </div>
       </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-section`} className="text-sm font-medium">
+          {te.section} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+        </label>
+        <input
+          {...field("section")}
+          value={section}
+          onChange={(e) => setSection(e.target.value)}
+          maxLength={QUOTE_SECTION_MAX_LENGTH}
+          list={sections.length ? `${id}-sections` : undefined}
+          placeholder={te.sectionPlaceholder}
+          className={inputClasses}
+        />
+        {sections.length > 0 && (
+          <datalist id={`${id}-sections`}>
+            {sections.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        )}
+        {error("section")}
+      </div>
+
+      <label className="flex items-start gap-3 rounded-input border border-border px-3 py-2.5">
+        <input
+          type="checkbox"
+          checked={isOption}
+          onChange={(e) => setIsOption(e.target.checked)}
+          className="mt-0.5 size-5 accent-violet"
+        />
+        <span className="flex flex-col">
+          <span className="text-sm font-medium">{te.option}</span>
+          <span className="text-xs text-muted-foreground">{te.optionHint}</span>
+        </span>
+      </label>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-unitPrice`} className="text-sm font-medium">

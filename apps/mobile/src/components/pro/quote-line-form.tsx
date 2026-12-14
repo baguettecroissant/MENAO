@@ -1,5 +1,7 @@
 import {
   DEFAULT_UNIT,
+  QUOTE_SECTION_MAX_LENGTH,
+  QUOTE_UNIT_LABEL_MAX_LENGTH,
   formatRateBp,
   type LibraryQuoteLine,
   QUOTE_LINE_TYPES,
@@ -15,7 +17,7 @@ import {
 import { quoteLineFormSchema, type QuoteLineInput } from "@menao/validation";
 import { BookOpen, Search, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import { formatCents } from "@/lib/format";
@@ -25,6 +27,7 @@ import { Button, Chip, TextField } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuote;
+const te = fr.proQuote.elite;
 const { colors, font, radius, spacing } = theme;
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 const priceInput = (cents: number) =>
@@ -43,12 +46,15 @@ export function LineForm({
   defaultVat,
   library = false,
   startSearching = false,
+  sections = [],
   onSubmit,
   onSubmitMany,
   onCancel,
 }: {
   title: string;
   initial: QuoteLineInput | null;
+  /** Parties déjà au devis, proposées en puces (lot 111). */
+  sections?: readonly string[];
   /** Coût privé de la ligne modifiée (bibliothèque d'ouvrages, ADR 0294). */
   initialCost?: LineCost | null;
   rates: readonly number[];
@@ -74,6 +80,10 @@ export function LineForm({
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [searching, setSearching] = useState(startSearching);
+  const [section, setSection] = useState(initial?.section ?? "");
+  const [isOption, setIsOption] = useState(initial?.isOption ?? false);
+  const [unitLabel, setUnitLabel] = useState(initial?.unitLabel ?? "");
+  const [freeUnit, setFreeUnit] = useState(Boolean(initial?.unitLabel));
 
   const quantityMilli = parseQuantity(quantity);
   const unitPrice = parseEuros(price);
@@ -138,6 +148,9 @@ export function LineForm({
       unit,
       unitPrice: price,
       vatRateBp: vat,
+      section,
+      isOption,
+      unitLabel: freeUnit ? unitLabel : "",
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
@@ -199,17 +212,38 @@ export function LineForm({
         keyboardType="decimal-pad"
         error={errors.quantity}
       />
-      <Text style={styles.label}>{t.unit}</Text>
-      <View style={styles.units}>
-        {QUOTE_UNITS.map((value) => (
-          <Chip
-            key={value}
-            label={t.units[value]}
-            selected={unit === value}
-            onPress={() => setUnit(value)}
-          />
-        ))}
-      </View>
+      {freeUnit ? (
+        <TextField
+          label={te.unitLabel}
+          value={unitLabel}
+          onChangeText={setUnitLabel}
+          maxLength={QUOTE_UNIT_LABEL_MAX_LENGTH}
+          placeholder={te.unitLabelPlaceholder}
+          error={errors.unitLabel}
+        />
+      ) : (
+        <>
+          <Text style={styles.label}>{t.unit}</Text>
+          <View style={styles.units}>
+            {QUOTE_UNITS.map((value) => (
+              <Chip
+                key={value}
+                label={t.units[value]}
+                selected={unit === value}
+                onPress={() => setUnit(value)}
+              />
+            ))}
+          </View>
+        </>
+      )}
+      <Pressable
+        role="button"
+        onPress={() => setFreeUnit(!freeUnit)}
+        style={styles.searchToggle}
+        hitSlop={8}
+      >
+        <Text style={styles.small}>{freeUnit ? te.unitList : te.unitOther}</Text>
+      </Pressable>
       <TextField
         label={priceLabel}
         value={price}
@@ -240,6 +274,39 @@ export function LineForm({
           <Text style={styles.strong}>{t.totalTtc}</Text>
           <Text style={styles.strong}>{ttc !== null ? formatCents(ttc) : t.none}</Text>
         </View>
+      </View>
+      <TextField
+        label={te.section}
+        value={section}
+        onChangeText={setSection}
+        maxLength={QUOTE_SECTION_MAX_LENGTH}
+        placeholder={te.sectionPlaceholder}
+        hint={te.sectionHint}
+        error={errors.section}
+      />
+      {sections.length > 0 ? (
+        <View style={styles.units}>
+          {sections.map((name) => (
+            <Chip
+              key={name}
+              label={name}
+              selected={section.trim() === name}
+              onPress={() => setSection(section.trim() === name ? "" : name)}
+            />
+          ))}
+        </View>
+      ) : null}
+      <View style={styles.option}>
+        <View style={styles.optionText}>
+          <Text style={styles.strong}>{te.option}</Text>
+          <Text style={styles.small}>{te.optionHint}</Text>
+        </View>
+        <Switch
+          value={isOption}
+          onValueChange={setIsOption}
+          aria-label={te.option}
+          trackColor={{ true: colors.violet, false: colors.border }}
+        />
       </View>
       <Button label={t.validate} variant="secondary" onPress={submit} />
       <Button label={t.cancelLine} variant="ghost" onPress={onCancel} />
@@ -328,6 +395,17 @@ function ArticleSearch({
 }
 
 const styles = StyleSheet.create({
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.input,
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(2.5),
+  },
+  optionText: { flex: 1, gap: spacing(0.5) },
   form: {
     gap: spacing(3),
     borderRadius: radius.card,

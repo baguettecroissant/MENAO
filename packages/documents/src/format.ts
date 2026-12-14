@@ -58,3 +58,6 @@ const UNIT_LABELS: Record<QuoteUnit, string> = {
 };
 
 export const unit = (value: QuoteUnit) => UNIT_LABELS[value];
+
+/** 550 → « 5,5 » (pourcentage en centièmes de point). */
+export { formatPercentBp as percentBp } from "../../core/src/quote.ts";

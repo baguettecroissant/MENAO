@@ -3336,6 +3336,33 @@ export const fr = {
       draftAdd: "Ajouter au devis",
       draftDiscard: "Écarter",
     },
+    // Éditeur élite (lot 111, F-284) : parties, options, unité libre, remise, note.
+    elite: {
+      section: "Partie",
+      sectionHint: "Les lignes qui se suivent avec le même nom forment une partie.",
+      sectionPlaceholder: "Préparation, Salle de bains…",
+      sectionSubtotal: (name: string) => `Sous-total ${name}`,
+      option: "Ligne en option",
+      optionHint: "Montrée au client, hors du total.",
+      optionBadge: "Option",
+      unitOther: "Autre unité",
+      unitLabel: "Unité affichée",
+      unitLabelPlaceholder: "le lot, la pièce…",
+      unitList: "Revenir à la liste",
+      moveUp: (d: string) => `Monter ${d}`,
+      moveDown: (d: string) => `Descendre ${d}`,
+      discount: "Remise commerciale",
+      discountPercent: "En %",
+      discountAmount: "En €",
+      discountInvalid: "Remise invalide.",
+      discountLine: (percent: string | null) =>
+        percent ? `Remise commerciale (${percent} %)` : "Remise commerciale",
+      linesTotal: "Total des lignes HT",
+      withOptions: "Si les options sont prises",
+      note: "Note du devis",
+      noteHint: "Imprimée sur ce devis seulement.",
+      autosaving: "Enregistrement…",
+    },
     // « TVA du devis » en tête des lignes (F-236, lot 95).
     quoteVat: {
       title: "TVA du devis",

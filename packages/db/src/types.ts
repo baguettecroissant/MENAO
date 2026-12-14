@@ -6287,12 +6287,15 @@ export type Database = {
           description: string | null;
           designation: string;
           id: string;
+          is_option: boolean;
           position: number;
           quantity_milli: number;
           quote_id: string;
+          section: string | null;
           total_ht_cents: number;
           type: Database["public"]["Enums"]["quote_line_type"];
           unit: Database["public"]["Enums"]["quote_unit"];
+          unit_label: string | null;
           unit_price_ht_cents: number;
           updated_at: string;
           vat_rate_bp: number;
@@ -6303,12 +6306,15 @@ export type Database = {
           description?: string | null;
           designation: string;
           id?: string;
+          is_option?: boolean;
           position: number;
           quantity_milli: number;
           quote_id: string;
+          section?: string | null;
           total_ht_cents: number;
           type: Database["public"]["Enums"]["quote_line_type"];
           unit: Database["public"]["Enums"]["quote_unit"];
+          unit_label?: string | null;
           unit_price_ht_cents: number;
           updated_at?: string;
           vat_rate_bp: number;
@@ -6318,12 +6324,15 @@ export type Database = {
           description?: string | null;
           designation?: string;
           id?: string;
+          is_option?: boolean;
           position?: number;
           quantity_milli?: number;
           quote_id?: string;
+          section?: string | null;
           total_ht_cents?: number;
           type?: Database["public"]["Enums"]["quote_line_type"];
           unit?: Database["public"]["Enums"]["quote_unit"];
+          unit_label?: string | null;
           unit_price_ht_cents?: number;
           updated_at?: string;
           vat_rate_bp?: number;
@@ -6371,15 +6380,61 @@ export type Database = {
           },
         ];
       };
+      quote_templates: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          discount_percent_bp: number | null;
+          id: string;
+          lines: NonNullable<Json>;
+          name: string;
+          note: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          discount_percent_bp?: number | null;
+          id?: string;
+          lines: NonNullable<Json>;
+          name: string;
+          note?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          discount_percent_bp?: number | null;
+          id?: string;
+          lines?: NonNullable<Json>;
+          name?: string;
+          note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_templates_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       quotes: {
         Row: {
           artisan_id: string;
           chantier_id: string;
           client_message: string | null;
           created_at: string;
+          discount_amount_cents: number | null;
+          discount_ht_cents: number;
+          discount_percent_bp: number | null;
           document: Json | null;
           duration_days: number | null;
           id: string;
+          note: string | null;
           numero: string | null;
           payment_schedule: Json | null;
           refusal_reason: Database["public"]["Enums"]["quote_refusal_reason"] | null;
@@ -6405,9 +6460,13 @@ export type Database = {
           chantier_id: string;
           client_message?: string | null;
           created_at?: string;
+          discount_amount_cents?: number | null;
+          discount_ht_cents?: number;
+          discount_percent_bp?: number | null;
           document?: Json | null;
           duration_days?: number | null;
           id?: string;
+          note?: string | null;
           numero?: string | null;
           payment_schedule?: Json | null;
           refusal_reason?: Database["public"]["Enums"]["quote_refusal_reason"] | null;
@@ -6432,9 +6491,13 @@ export type Database = {
           chantier_id?: string;
           client_message?: string | null;
           created_at?: string;
+          discount_amount_cents?: number | null;
+          discount_ht_cents?: number;
+          discount_percent_bp?: number | null;
           document?: Json | null;
           duration_days?: number | null;
           id?: string;
+          note?: string | null;
           numero?: string | null;
           payment_schedule?: Json | null;
           refusal_reason?: Database["public"]["Enums"]["quote_refusal_reason"] | null;
@@ -9589,6 +9652,7 @@ export type Database = {
       artisan_declare_finished: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_delete_dictation: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_delete_expense: { Args: { p_expense_id: string }; Returns: string };
+      artisan_delete_quote_template: { Args: { p_id: string }; Returns: undefined };
       artisan_delete_tender: { Args: { p_tender_id: string }; Returns: string[] };
       artisan_delete_work_slot: { Args: { p_id: string }; Returns: undefined };
       artisan_dismiss_menao_library: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -9811,6 +9875,10 @@ export type Database = {
       artisan_save_plan_works: { Args: { p_tender_id: string; p_works: Json }; Returns: undefined };
       artisan_save_quote_costs: { Args: { p_costs: Json; p_quote_id: string }; Returns: undefined };
       artisan_save_quote_draft: { Args: { p_chantier_id: string; p_lines: Json }; Returns: string };
+      artisan_save_quote_template: {
+        Args: { p_discount_percent_bp?: number; p_lines: Json; p_name: string; p_note?: string };
+        Returns: string;
+      };
       artisan_save_tender: {
         Args: { p_lines: Json; p_tender_id: string; p_vat_rate_bp: number };
         Returns: undefined;
@@ -9857,6 +9925,15 @@ export type Database = {
       };
       artisan_set_quote_presentation: {
         Args: { p_default_vat_bp: number; p_note: string; p_validity_days: number };
+        Returns: undefined;
+      };
+      artisan_set_quote_terms: {
+        Args: {
+          p_discount_amount_cents: number;
+          p_discount_percent_bp: number;
+          p_note: string;
+          p_quote_id: string;
+        };
         Returns: undefined;
       };
       artisan_set_work_prices: { Args: { p_prices: Json }; Returns: undefined };

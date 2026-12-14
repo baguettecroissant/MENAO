@@ -101,19 +101,38 @@ export function QuotePaper({
             </tr>
           </thead>
           <tbody>
-            {model.rows.map((row, i) => (
-              <tr key={i} className="border-b border-border align-top">
-                <td className="px-2 py-1.5">
-                  <p className="font-medium">{row.designation}</p>
-                  {row.description && <p className="text-muted-foreground">{row.description}</p>}
-                  <p className="text-muted-foreground">
-                    {row.quantity} {row.unit} × {row.unitPrice}
-                    {!model.vatExempt && ` · ${t.columns.vat} ${row.vat}`}
-                  </p>
-                </td>
-                <td className="px-2 py-1.5 text-right whitespace-nowrap">{row.total}</td>
-              </tr>
-            ))}
+            {model.rows.map((row, i) =>
+              // Lot 111 : titre de partie, sous-total de partie, ligne en option.
+              row.kind === "section" ? (
+                <tr key={i} className="border-b border-border">
+                  <th scope="rowgroup" colSpan={2} className="px-2 pt-2.5 pb-1 text-left font-bold">
+                    {row.designation}
+                  </th>
+                </tr>
+              ) : row.kind === "subtotal" ? (
+                <tr key={i} className="border-b border-border font-semibold text-label">
+                  <td className="px-2 py-1">{row.designation}</td>
+                  <td className="px-2 py-1 text-right whitespace-nowrap">{row.total}</td>
+                </tr>
+              ) : (
+                <tr
+                  key={i}
+                  className={`border-b border-border align-top ${
+                    row.kind === "option" ? "text-muted-foreground" : ""
+                  }`}
+                >
+                  <td className="px-2 py-1.5">
+                    <p className="font-medium">{row.designation}</p>
+                    {row.description && <p className="text-muted-foreground">{row.description}</p>}
+                    <p className="text-muted-foreground">
+                      {row.quantity} {row.unit} × {row.unitPrice}
+                      {!model.vatExempt && ` · ${t.columns.vat} ${row.vat}`}
+                    </p>
+                  </td>
+                  <td className="px-2 py-1.5 text-right whitespace-nowrap">{row.total}</td>
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
 
@@ -144,6 +163,7 @@ export function QuotePaper({
           ))}
           {model.scheduleNote && <p>{model.scheduleNote}</p>}
         </div>
+        {model.quoteNote && <p>{model.quoteNote}</p>}
         {model.note && (
           <p>
             {model.note}

@@ -1,0 +1,564 @@
+"use client";
+
+import {
+  QUOTE_OWN_NOTE_MAX_LENGTH,
+  QUOTE_SECTION_MAX_LENGTH,
+  QUOTE_TEMPLATE_NAME_MAX_LENGTH,
+  formatPercentBp,
+  parseEuros,
+  parsePercentBp,
+} from "@menao/core";
+import {
+  Check,
+  Layers,
+  Lightbulb,
+  Pencil,
+  Percent,
+  Plus,
+  StickyNote,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useEffect, useId, useState, useTransition } from "react";
+import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
+import { fr } from "@/i18n/fr";
+import {
+  type PastQuoteSummary,
+  type QuoteTemplate,
+  type ReusableLine,
+  deleteQuoteTemplate,
+  loadQuoteSources,
+  quoteLinesToReuse,
+  saveQuoteTemplate,
+} from "@/lib/artisan/quote-actions";
+
+/**
+ * Éditeur élite (lot 111, F-284) : blocs ajoutés à l'éditeur de devis (remise et note, modèles et
+ * anciens devis, oublis possibles, en-tête de partie). Calculs dans @menao/core.
+ */
+const t = fr.pro.quote.elite;
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const money = (cents: number) => euros.format(cents / 100);
+const priceInput = (cents: number) =>
+  (cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, useGrouping: false });
+
+/** Remise et note du devis, telles qu'enregistrées. */
+export type QuoteTerms = {
+  discountPercentBp: number | null;
+  discountAmountCents: number | null;
+  note: string | null;
+};
+
+export const NO_TERMS: QuoteTerms = {
+  discountPercentBp: null,
+  discountAmountCents: null,
+  note: null,
+};
+
+export const hasTerms = (terms: QuoteTerms | null | undefined) =>
+  Boolean(terms && (terms.discountPercentBp || terms.discountAmountCents || terms.note?.trim()));
+
+const linkButton =
+  "inline-flex items-center gap-1.5 self-start rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+
+/** « Remise commerciale » (en % ou en €) et « Note du devis ». */
+export function TermsCard({
+  terms,
+  discountHtCents,
+  onChange,
+}: {
+  terms: QuoteTerms;
+  /** Remise calculée sur le devis (centimes HT), pour l'afficher sous la saisie. */
+  discountHtCents: number;
+  onChange: (terms: QuoteTerms) => void;
+}) {
+  const id = useId();
+  const [mode, setMode] = useState<"percent" | "amount">(
+    terms.discountAmountCents ? "amount" : "percent",
+  );
+  const [discountOpen, setDiscountOpen] = useState(
+    Boolean(terms.discountPercentBp || terms.discountAmountCents),
+  );
+  const [input, setInput] = useState(() =>
+    terms.discountAmountCents
+      ? priceInput(terms.discountAmountCents)
+      : terms.discountPercentBp
+        ? formatPercentBp(terms.discountPercentBp)
+        : "",
+  );
+  const [noteOpen, setNoteOpen] = useState(Boolean(terms.note));
+  const [invalid, setInvalid] = useState(false);
+
+  function apply(value: string, nextMode: "percent" | "amount") {
+    setInput(value);
+    if (!value.trim()) {
+      setInvalid(false);
+      onChange({ ...terms, discountPercentBp: null, discountAmountCents: null });
+      return;
+    }
+    const parsed = nextMode === "percent" ? parsePercentBp(value) : parseEuros(value);
+    if (parsed === null || parsed <= 0) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    onChange({
+      ...terms,
+      discountPercentBp: nextMode === "percent" ? parsed : null,
+      discountAmountCents: nextMode === "amount" ? parsed : null,
+    });
+  }
+
+  function removeDiscount() {
+    setDiscountOpen(false);
+    setInput("");
+    setInvalid(false);
+    onChange({ ...terms, discountPercentBp: null, discountAmountCents: null });
+  }
+
+  return (
+    <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5">
+      {discountOpen ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor={`${id}-discount`} className="flex items-center gap-2 font-semibold">
+              <Percent aria-hidden="true" className="size-4 text-primary-strong" />
+              {t.discount}
+            </label>
+            <button
+              type="button"
+              onClick={removeDiscount}
+              aria-label={t.discountRemove}
+              className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="radiogroup"
+              aria-label={t.discount}
+              className="grid grid-cols-2 gap-1 rounded-pill border border-border bg-background p-1"
+            >
+              {(["percent", "amount"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                    apply(input, m);
+                  }}
+                  className="min-h-9 rounded-pill px-4 text-sm font-medium hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-checked:bg-foreground aria-checked:font-semibold aria-checked:text-surface"
+                >
+                  {m === "percent" ? t.discountPercent : t.discountAmount}
+                </button>
+              ))}
+            </div>
+            <div className="relative w-36">
+              <input
+                id={`${id}-discount`}
+                value={input}
+                onChange={(e) => apply(e.target.value, mode)}
+                inputMode="decimal"
+                placeholder={mode === "percent" ? "5" : "0,00"}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? `${id}-discount-error` : undefined}
+                className={`${inputClasses} pr-10`}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted-foreground"
+              >
+                {mode === "percent" ? "%" : "€"}
+              </span>
+            </div>
+            {discountHtCents > 0 && (
+              <span className="text-sm font-semibold text-primary-strong tabular-nums">
+                {money(-discountHtCents)} HT
+              </span>
+            )}
+          </div>
+          {invalid && <FieldError id={`${id}-discount-error`}>{t.discountInvalid}</FieldError>}
+        </div>
+      ) : (
+        <button type="button" className={linkButton} onClick={() => setDiscountOpen(true)}>
+          <Percent aria-hidden="true" className="size-4" />
+          {t.discountAdd}
+        </button>
+      )}
+      {noteOpen ? (
+        <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+          <label htmlFor={`${id}-note`} className="flex items-center gap-2 font-semibold">
+            <StickyNote aria-hidden="true" className="size-4 text-primary-strong" />
+            {t.note}
+          </label>
+          <textarea
+            id={`${id}-note`}
+            value={terms.note ?? ""}
+            onChange={(e) => onChange({ ...terms, note: e.target.value || null })}
+            maxLength={QUOTE_OWN_NOTE_MAX_LENGTH}
+            rows={3}
+            className={`${inputClasses} py-3`}
+          />
+          <Hint>{t.noteHint}</Hint>
+        </div>
+      ) : (
+        <button type="button" className={linkButton} onClick={() => setNoteOpen(true)}>
+          <StickyNote aria-hidden="true" className="size-4" />
+          {t.noteAdd}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** En-tête d'une partie : nom, sous-total, renommer, ajouter une ligne dedans. */
+export function SectionHeader({
+  title,
+  subtotalHtCents,
+  onRename,
+  onAddLine,
+}: {
+  title: string;
+  subtotalHtCents: number;
+  onRename: (name: string) => void;
+  onAddLine: () => void;
+}) {
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(title);
+  const id = useId();
+  if (renaming) {
+    return (
+      <form
+        className="flex items-center gap-2 bg-background px-4 py-2 sm:px-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) onRename(name.trim());
+          setRenaming(false);
+        }}
+      >
+        <label htmlFor={id} className="sr-only">
+          {t.sectionName}
+        </label>
+        <input
+          id={id}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={QUOTE_SECTION_MAX_LENGTH}
+          autoFocus
+          className={`${inputClasses} min-h-10`}
+        />
+        <Button type="submit" size="sm" block={false}>
+          <Check aria-hidden="true" className="size-4" />
+          <span className="sr-only">{t.sectionCreate}</span>
+        </Button>
+      </form>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2 bg-background px-4 py-2 sm:px-5">
+      <Layers aria-hidden="true" className="size-4 shrink-0 text-primary-strong" />
+      <h3 className="min-w-0 flex-1 truncate text-sm font-bold">{title}</h3>
+      <span className="text-sm font-semibold text-label tabular-nums">
+        <span className="sr-only">{t.sectionSubtotal(title)} : </span>
+        {money(subtotalHtCents)} HT
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          setName(title);
+          setRenaming(true);
+        }}
+        aria-label={t.sectionRename(title)}
+        className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+      >
+        <Pencil aria-hidden="true" className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={onAddLine}
+        aria-label={t.sectionAddLine(title)}
+        className="inline-flex size-8 items-center justify-center rounded-full text-primary-strong hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+      >
+        <Plus aria-hidden="true" className="size-4" strokeWidth={2.4} />
+      </button>
+    </div>
+  );
+}
+
+/** « Ajouter une partie » : son nom, puis la première ligne. */
+export function NewSectionForm({
+  onCreate,
+  onCancel,
+}: {
+  onCreate: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const id = useId();
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) onCreate(name.trim());
+      }}
+    >
+      <label htmlFor={id} className="text-sm font-medium">
+        {t.sectionName}
+      </label>
+      <input
+        id={id}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        maxLength={QUOTE_SECTION_MAX_LENGTH}
+        placeholder={t.sectionPlaceholder}
+        autoFocus
+        className={inputClasses}
+      />
+      <Hint>{t.sectionHint}</Hint>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" block={false} disabled={!name.trim()}>
+          {t.sectionCreate}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" block={false} onClick={onCancel}>
+          {fr.pro.quote.cancelLine}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** « Oublis possibles » : lignes de ses devis semblables qui manquent ici. */
+export function ForgottenPanel({
+  items,
+  onAdd,
+}: {
+  items: readonly { key: string; designation: string; count: number; of: number }[];
+  onAdd: (key: string) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section
+      aria-labelledby="oublis-possibles"
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 id="oublis-possibles" className="flex items-center gap-2 text-base font-bold">
+          <Lightbulb aria-hidden="true" className="size-4 text-violet" />
+          {t.forgotten}
+        </h2>
+        <p className="text-[0.8125rem] text-muted-foreground">{t.forgottenHint}</p>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {items.map((item) => (
+          <li
+            key={item.key}
+            className="flex items-center gap-3 rounded-input border border-border px-3 py-2"
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-semibold">{item.designation}</span>
+              <span className="text-xs text-muted-foreground">
+                {t.forgottenCount(item.count, item.of)}
+              </span>
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              block={false}
+              onClick={() => onAdd(item.key)}
+            >
+              {t.forgottenAdd}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * « Modèles et anciens devis » : repartir d'un modèle ou d'un devis envoyé (lignes ajoutées à la
+ * fin, à relire) ; le patron enregistre le devis en cours comme modèle.
+ */
+export function TemplatesPanel({
+  owner,
+  current,
+  terms,
+  onReuse,
+}: {
+  /** Patron : ses modèles (ADR 0466). */
+  owner: boolean;
+  /** Lignes du devis en cours, pour « Enregistrer comme modèle ». */
+  current: readonly ReusableLine[];
+  terms: QuoteTerms;
+  onReuse: (lines: ReusableLine[], template?: QuoteTemplate) => void;
+}) {
+  const [sources, setSources] = useState<{
+    templates: QuoteTemplate[];
+    quotes: PastQuoteSummary[];
+  } | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const id = useId();
+
+  useEffect(() => {
+    let live = true;
+    void loadQuoteSources().then((s) => {
+      if (live) setSources(s);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  function reuseQuote(quoteId: string) {
+    startTransition(async () => {
+      const lines = await quoteLinesToReuse(quoteId);
+      if (lines.length) onReuse(lines);
+    });
+  }
+
+  function save() {
+    setError(null);
+    setNotice(null);
+    startTransition(async () => {
+      const result = await saveQuoteTemplate({
+        name,
+        lines: current,
+        discountPercentBp: terms.discountPercentBp,
+        note: terms.note,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setNotice(t.templateSaved);
+      setName("");
+      setSources(await loadQuoteSources());
+    });
+  }
+
+  function remove(template: QuoteTemplate) {
+    if (!window.confirm(t.templateDeleteConfirm(template.name))) return;
+    startTransition(async () => {
+      const result = await deleteQuoteTemplate(template.id);
+      if (!result.ok) setError(result.error);
+      else
+        setSources(
+          (s) => s && { ...s, templates: s.templates.filter((x) => x.id !== template.id) },
+        );
+    });
+  }
+
+  if (!sources) return <p className="text-sm text-muted-foreground">{t.templatesLoading}</p>;
+  const row = "flex items-center gap-3 rounded-input border border-border bg-surface px-3 py-2.5";
+  return (
+    <div className="flex flex-col gap-6">
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
+      {owner && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-bold">{t.myTemplates}</h3>
+          {sources.templates.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t.noTemplate}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {sources.templates.map((template) => (
+                <li key={template.id} className={row}>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-semibold">{template.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t.templateLines(template.lines.length)}
+                    </span>
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    block={false}
+                    disabled={pending || template.lines.length === 0}
+                    onClick={() => onReuse(template.lines, template)}
+                  >
+                    {t.reuse}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => remove(template)}
+                    aria-label={t.templateDelete(template.name)}
+                    className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-danger-soft hover:text-danger focus-visible:ring-4 focus-visible:ring-danger/20 focus-visible:outline-none"
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className="mt-2 flex flex-col gap-2 rounded-card bg-background p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            <label htmlFor={id} className="text-sm font-medium">
+              {t.saveTemplate}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id={id}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={QUOTE_TEMPLATE_NAME_MAX_LENGTH}
+                placeholder={t.templateName}
+                className={`${inputClasses} min-h-10`}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                block={false}
+                disabled={pending || !name.trim() || current.length === 0}
+              >
+                {t.templateSave}
+              </Button>
+            </div>
+          </form>
+        </section>
+      )}
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-bold">{t.pastQuotes}</h3>
+        {sources.quotes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t.noPastQuote}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {sources.quotes.map((q) => (
+              <li key={q.id} className={row}>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-semibold">{q.title}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {[q.numero, money(q.totalTtcCents)].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  block={false}
+                  disabled={pending}
+                  onClick={() => reuseQuote(q.id)}
+                >
+                  {t.reuse}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

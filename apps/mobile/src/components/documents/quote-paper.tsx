@@ -74,19 +74,31 @@ export function QuotePaper({
           <Text style={styles.label}>{t.columns.designation}</Text>
           <Text style={styles.label}>{t.columns.total}</Text>
         </View>
-        {model.rows.map((row, i) => (
-          <View key={i} style={styles.row}>
-            <View style={styles.rowMain}>
-              <Text style={styles.strong}>{row.designation}</Text>
-              {row.description ? <Text style={styles.muted}>{row.description}</Text> : null}
-              <Text style={styles.muted}>
-                {row.quantity} {row.unit} × {row.unitPrice}
-                {model.vatExempt ? "" : ` · ${t.columns.vat} ${row.vat}`}
-              </Text>
+        {model.rows.map((row, i) =>
+          // Lot 111 : titre de partie, sous-total de partie, ligne en option.
+          row.kind === "section" ? (
+            <Text key={i} style={[styles.sectionTitle, styles.row]}>
+              {row.designation}
+            </Text>
+          ) : row.kind === "subtotal" ? (
+            <View key={i} style={styles.row}>
+              <Text style={[styles.strong, styles.rowMain]}>{row.designation}</Text>
+              <Text style={[styles.amount, styles.strong]}>{row.total}</Text>
             </View>
-            <Text style={styles.amount}>{row.total}</Text>
-          </View>
-        ))}
+          ) : (
+            <View key={i} style={[styles.row, row.kind === "option" && styles.option]}>
+              <View style={styles.rowMain}>
+                <Text style={styles.strong}>{row.designation}</Text>
+                {row.description ? <Text style={styles.muted}>{row.description}</Text> : null}
+                <Text style={styles.muted}>
+                  {row.quantity} {row.unit} × {row.unitPrice}
+                  {model.vatExempt ? "" : ` · ${t.columns.vat} ${row.vat}`}
+                </Text>
+              </View>
+              <Text style={styles.amount}>{row.total}</Text>
+            </View>
+          ),
+        )}
       </View>
 
       <View style={styles.totals}>
@@ -107,6 +119,13 @@ export function QuotePaper({
         ))}
         {model.scheduleNote ? <Text style={styles.text}>{model.scheduleNote}</Text> : null}
       </View>
+
+      {model.quoteNote || model.note ? (
+        <View style={styles.block}>
+          {model.quoteNote ? <Text style={styles.text}>{model.quoteNote}</Text> : null}
+          {model.note ? <Text style={styles.text}>{model.note}</Text> : null}
+        </View>
+      ) : null}
 
       <View style={styles.block}>
         {model.mentions.map((mention, i) => (
@@ -138,6 +157,8 @@ const styles = StyleSheet.create({
   text,
   strong: { ...text, fontFamily: font.medium },
   muted: { ...text, color: colors["muted-foreground"] },
+  sectionTitle: { ...text, fontFamily: font.bold, fontSize: 13 },
+  option: { opacity: 0.7 },
   label: { ...text, fontFamily: font.medium, color: colors["muted-foreground"] },
   parties: {
     flexDirection: "row",
