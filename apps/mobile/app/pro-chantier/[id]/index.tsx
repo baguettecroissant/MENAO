@@ -15,6 +15,7 @@ import {
   FilePen,
   Flag,
   Hourglass,
+  PenLine,
 } from "lucide-react-native";
 import { useCallback } from "react";
 import { Alert, StyleSheet, View } from "react-native";
@@ -194,7 +195,22 @@ export default function ArtisanChantierScreen() {
             icon={Hourglass}
             title={tf.next.sentTitle}
             text={tf.next.sentText(client)}
-          />
+          >
+            {/* Signature sur place, sur ce téléphone (lot 111 D, ADR 0484). */}
+            {rights.money && data.sentQuote && !example ? (
+              <FicheButton
+                label={fr.proOnsiteSignature.open}
+                icon={PenLine}
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: "/pro-signature-sur-place",
+                    params: { devis: data.sentQuote!.id },
+                  })
+                }
+              />
+            ) : null}
+          </StageNextCard>
         );
       case "devis_signe":
         return (

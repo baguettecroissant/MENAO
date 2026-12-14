@@ -37,7 +37,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /** Code à usage unique avant d'accéder au devis : SMS (par défaut, si le numéro est connu), e-mail ou aucun. */
-function verification(phone: string | null): Record<string, boolean> {
+function verification(phone: string | null, forced?: "email"): Record<string, boolean> {
+  if (forced === "email") return { require_email_2fa: true };
   const mode = env("DOCUSEAL_OTP") || "sms";
   if (mode === "aucun") return {};
   return mode === "sms" && phone ? { require_phone_2fa: true } : { require_email_2fa: true };
@@ -61,7 +62,7 @@ export const docuseal: SignatureProvider = {
             external_id: input.externalId,
             send_email: false,
             completed_redirect_url: input.completedRedirectUrl,
-            ...verification(input.signer.phone),
+            ...verification(input.signer.phone, input.verification),
           },
         ],
       }),

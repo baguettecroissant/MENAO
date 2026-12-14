@@ -83,3 +83,15 @@ describe("retour dans l'application après une page hébergée (ADR 0060)", () =
     ).toEqual({ screen: "paiements", id: ID, state: "connect" });
   });
 });
+
+describe("retour sur la fiche chantier de l'artisan (signature sur place, ADR 0484)", () => {
+  it("accepte l'écran pro-chantier et renvoie vers la fiche du site", () => {
+    const id = "e2314000-0000-4000-8000-000000000001";
+    const url = new URL(
+      appReturnUrl("https://menao.fr", { screen: "pro-chantier", id, state: "signature" }),
+    );
+    const target = parseAppReturn(url.searchParams);
+    expect(target).toEqual({ screen: "pro-chantier", id, state: "signature" });
+    expect(appReturnSitePath(target!)).toBe(`/pro/chantiers/${id}`);
+  });
+});

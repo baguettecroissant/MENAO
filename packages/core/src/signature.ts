@@ -24,6 +24,24 @@ export type SignatureConsent = (typeof SIGNATURE_CONSENTS)[number];
  */
 export const LINK_SIGNATURE_CONSENTS = ["document", "cgu_prestataire", "echeancier"] as const;
 
+/**
+ * Cases de la signature sur place, sur le téléphone de l'artisan (lot 111 D, ADR 0484), comme
+ * artisan_start_onsite_signature : rétractation pour un particulier (contrat hors établissement),
+ * conditions de MENAO pour un client venu par MENAO.
+ */
+export function onsiteSignatureConsents(options: {
+  menao: boolean;
+  retractation: boolean;
+}): string[] {
+  return [
+    "document",
+    ...(options.retractation ? ["retractation"] : []),
+    "echeancier",
+    "cgu_prestataire",
+    ...(options.menao ? ["cgu_menao"] : []),
+  ];
+}
+
 export type SigningRequestInput = {
   /** PDF du devis envoyé, encodé en base64. */
   pdfBase64: string;
@@ -34,6 +52,8 @@ export type SigningRequestInput = {
   completedRedirectUrl: string;
   /** Fin de validité du devis : plus de signature possible ensuite. */
   expireAt: string;
+  /** Code de confirmation imposé : par e-mail pour la signature sur place (ADR 0484). */
+  verification?: "email";
 };
 
 export type SigningRequest = { submissionId: string; submitterId: string; signingUrl: string };

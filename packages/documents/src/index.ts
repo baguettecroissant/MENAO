@@ -1,5 +1,6 @@
 // Modèles des documents et export des données du compte, sans pdf-lib (aperçu web, application).
-// Rendus PDF : « @menao/documents/pdf », « …/invoice-pdf », « …/reception-pdf » et « …/registry-pdf ».
+// Rendus PDF : « @menao/documents/pdf », « …/invoice-pdf », « …/reception-pdf », « …/registry-pdf »
+// et « …/withdrawal-pdf ».
 export * from "./account-export.ts";
 export * from "./format.ts";
 export * from "./expenses-csv.ts";
@@ -12,3 +13,4 @@ export * from "./reception-data.ts";
 export * from "./reception-model.ts";
 export * from "./registry-model.ts";
 export * from "./tender-data.ts";
+export * from "./withdrawal-model.ts";

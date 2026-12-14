@@ -8378,6 +8378,39 @@ export const fr = {
       saving: "Émission…",
       done: (numero: string) => `Avoir ${numero} émis.`,
     },
+    // Lot 111 D (F-289, ADR 0484) : signature du devis sur place, sur le téléphone de l'artisan.
+    onsiteSignature: {
+      open: "Faire signer sur place",
+      title: "Signature sur place",
+      cancel: "Retour",
+      loading: "Préparation du devis…",
+      yourClient: "votre client",
+      handOver: (name: string) =>
+        `Tendez le téléphone à ${name}. Il relit le devis, coche les cases, puis signe avec le doigt.`,
+      quote: (numero: string) => `Devis n° ${numero}`,
+      readQuote: "Lire le devis (PDF)",
+      consents: {
+        document: "J'ai lu et j'accepte le devis.",
+        retractation:
+          "J'ai reçu l'information sur mon droit de rétractation et le formulaire de rétractation.",
+        echeancier: (schedule: string) => `J'accepte l'échéancier : ${schedule}.`,
+        cgu_prestataire:
+          "J'accepte les conditions d'utilisation de DocuSeal, prestataire de signature électronique.",
+        cgu_menao:
+          "J'accepte les conditions générales d'utilisation et la politique de confidentialité de MENAO.",
+      },
+      withdrawalOpen: "Lire l'information et le formulaire de rétractation",
+      withdrawalAttached: "Ils sont joints au devis signé, envoyé par e-mail.",
+      email: "Adresse e-mail du client",
+      emailHint: "Il y reçoit le code de confirmation et le devis signé.",
+      emailError: "Adresse e-mail invalide.",
+      otp: "Un code est envoyé par e-mail au client pour confirmer sa signature.",
+      checkAll: "Le client doit cocher toutes les cases pour signer.",
+      submit: "Continuer vers la signature",
+      submitting: "Ouverture de la signature…",
+      returned:
+        "Signature reçue. Elle s'enregistre en quelques secondes : actualisez la page, le devis passera à « Signé ».",
+    },
     // Lot 111 C2b (F-288, ADR 0483) : facture de situation sur un chantier en cours.
     situation: {
       open: "Facture de situation",

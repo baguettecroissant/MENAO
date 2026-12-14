@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { verifyDocusealSignature } from "../src/signature";
+import { onsiteSignatureConsents, verifyDocusealSignature } from "../src/signature";
 
 const secret = "whsec_test_menao";
 const body = JSON.stringify({ event_type: "form.completed", data: { id: 7 } });
@@ -29,5 +29,20 @@ describe("webhook du prestataire de signature (F-13)", () => {
       expect(await verifyDocusealSignature(body, header, secret, now)).toBe(false);
     }
     expect(await verifyDocusealSignature(body, sign(now), "", now)).toBe(false);
+  });
+});
+
+describe("cases de la signature sur place (lot 111 D)", () => {
+  it("rétractation pour un particulier, conditions MENAO pour un client MENAO", () => {
+    expect(onsiteSignatureConsents({ menao: false, retractation: true })).toEqual([
+      "document",
+      "retractation",
+      "echeancier",
+      "cgu_prestataire",
+    ]);
+    expect(onsiteSignatureConsents({ menao: true, retractation: true })).toContain("cgu_menao");
+    expect(onsiteSignatureConsents({ menao: false, retractation: false })).not.toContain(
+      "retractation",
+    );
   });
 });
