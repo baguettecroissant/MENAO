@@ -3,6 +3,7 @@ import {
   clientChantierSchema,
   clientFormSchema,
   clientRpcPayload,
+  linkSignatureConsentsSchema,
   parseArtisanChantierDetail,
   parseCarnetClients,
   quoteRemindersSchema,
@@ -86,6 +87,19 @@ describe("carnet de clients (F-285)", () => {
   it("nouveau chantier : titre obligatoire", () => {
     expect(clientChantierSchema.safeParse({ title: "  " }).success).toBe(false);
     expect(clientChantierSchema.parse({ title: " Séjour " }).title).toBe("Séjour");
+  });
+
+  it("signature par lien : sans les conditions de MENAO", () => {
+    expect(
+      linkSignatureConsentsSchema.safeParse({
+        document: true,
+        cgu_prestataire: true,
+        echeancier: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      linkSignatureConsentsSchema.safeParse({ document: true, echeancier: true }).success,
+    ).toBe(false);
   });
 
   it("relances : 0 à 30 jours", () => {

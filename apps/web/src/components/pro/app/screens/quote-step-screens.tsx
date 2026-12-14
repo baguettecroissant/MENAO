@@ -183,7 +183,13 @@ export function QuoteSendScreen({ params }: ScreenProps) {
             {client.email && <p>{client.email}</p>}
             {client.phone && <p>{client.phone}</p>}
           </div>
-          <p className="text-xs text-primary-strong">{t.send.clientNotice}</p>
+          <p className="text-xs text-primary-strong">
+            {!client.mine
+              ? t.send.clientNotice
+              : client.email
+                ? t.send.clientLinkNotice
+                : t.send.clientLinkNoEmail}
+          </p>
         </DetailBlock>
         <DetailBlock icon={<Wrench />} title={t.send.chantier}>
           <p className="text-sm font-medium">{chantier.title}</p>

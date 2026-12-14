@@ -30,6 +30,7 @@ const PROTECTED_PREFIXES = [
   "/pro/suivi",
   "/pro/paiements",
   "/pro/factures",
+  "/pro/clients",
   "/pro/depenses",
   "/pro/bibliotheque",
   "/pro/comptable",
@@ -71,6 +72,10 @@ const GUEST_ONLY = ["/connexion", "/inscription", "/pro/inscription"];
 // variante en majuscules est renvoyée ici vers la page, sans toucher à la session.
 const QR_LANDING = "/go";
 
+// Devis reçu par lien par le client d'un artisan, sans compte (ADR 0480) : le jeton du lien est
+// le droit, vérifié par la base. Le reste de /devis (PDF par identifiant) reste réservé aux comptes.
+const QUOTE_LINK = /^\/devis\/[0-9a-f]{64}(?:\/(?:pdf|logo))?$/;
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.toLowerCase() === QR_LANDING) {
     if (request.nextUrl.pathname === QR_LANDING) return NextResponse.next();
@@ -96,6 +101,7 @@ export async function proxy(request: NextRequest) {
   const isProtected =
     !demoLink &&
     !demo &&
+    !QUOTE_LINK.test(pathname) &&
     PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   if (isProtected && !claims) {
     const url = new URL("/connexion", request.url);
@@ -177,6 +183,7 @@ export const config = {
     "/pro/paiements",
     "/pro/decouvrir/:path*",
     "/pro/factures/:path*",
+    "/pro/clients/:path*",
     "/pro/depenses/:path*",
     "/pro/bibliotheque",
     "/pro/bibliotheque/:path*",

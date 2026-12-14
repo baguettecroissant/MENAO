@@ -1,0 +1,89 @@
+import { parseAiAgents } from "@menao/core";
+import {
+  clientChantierSchema,
+  clientFormSchema,
+  clientRpcPayload,
+  parseCarnetClients,
+  type CarnetClient,
+  type ClientChantierInput,
+  type ClientFormInput,
+} from "@menao/validation";
+import { z } from "zod";
+import { fr } from "@/i18n/fr";
+import { env } from "./env";
+import { supabase } from "./supabase";
+
+/**
+ * Carnet de clients et devis « Mon client » dans l'appli (F-285, ADR 0480) : mêmes fonctions de la
+ * base que le site, qui vérifie l'entreprise, la formule (clients pros) et l'état du devis.
+ */
+export type Carnet = { clients: CarnetClient[]; clientsPro: boolean };
+
+type Result<T = object> =
+  | ({ ok: true } & T)
+  | { ok: false; error?: string; fieldErrors?: Record<string, string[] | undefined> };
+
+const rpcError = (error: { code?: string; message: string }) =>
+  error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic;
+
+export const carnetKey = "pro-carnet";
+
+export async function loadCarnet(): Promise<Carnet | null> {
+  const [{ data, error }, { data: agents }] = await Promise.all([
+    supabase.rpc("artisan_clients"),
+    supabase.rpc("my_ai_agents"),
+  ]);
+  if (error) return null;
+  return { clients: parseCarnetClients(data), clientsPro: parseAiAgents(agents).agents.clientsPro };
+}
+
+export async function saveClient(
+  clientId: string | null,
+  input: ClientFormInput,
+): Promise<Result<{ id: string }>> {
+  const parsed = clientFormSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const { data, error } = await supabase.rpc("artisan_save_client", {
+    p_client_id: clientId as string,
+    p_client: clientRpcPayload(parsed.data),
+  });
+  if (error || !data) return { ok: false, error: error ? rpcError(error) : fr.errors.generic };
+  return { ok: true, id: data };
+}
+
+export async function archiveClient(clientId: string, archived: boolean): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_archive_client", {
+    p_client_id: clientId,
+    p_archived: archived,
+  });
+  return error ? rpcError(error) : null;
+}
+
+export async function createClientChantier(
+  clientId: string,
+  input: ClientChantierInput,
+): Promise<Result<{ chantierId: string }>> {
+  const parsed = clientChantierSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const { data, error } = await supabase.rpc("artisan_create_client_chantier", {
+    p_client_id: clientId,
+    p_title: parsed.data.title,
+    p_adresse: parsed.data.adresse ?? undefined,
+    p_code_postal: parsed.data.codePostal ?? undefined,
+    p_ville_nom: parsed.data.villeNom ?? undefined,
+  });
+  if (error || !data) return { ok: false, error: error ? rpcError(error) : fr.errors.generic };
+  return { ok: true, chantierId: data };
+}
+
+/** Nouveau lien personnel du devis envoyé, à partager (SMS, WhatsApp…). */
+export async function quoteLinkUrl(quoteId: string): Promise<Result<{ url: string }>> {
+  const { data, error } = await supabase.rpc("artisan_quote_link", { p_quote_id: quoteId });
+  if (error || !data) return { ok: false, error: error ? rpcError(error) : fr.errors.generic };
+  return { ok: true, url: `${env.siteUrl.replace(/\/+$/, "")}/devis/${data}` };
+}
+
+export async function resendQuoteEmail(quoteId: string): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_resend_quote_email", { p_quote_id: quoteId });
+  return error ? rpcError(error) : null;
+}

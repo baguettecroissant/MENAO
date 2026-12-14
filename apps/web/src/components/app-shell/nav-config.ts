@@ -194,6 +194,7 @@ const PRO_NAV: readonly NavSection[] = [
         also: [
           "/pro/devis",
           "/pro/factures",
+          "/pro/clients",
           "/pro/depenses",
           "/pro/comptable",
           "/pro/bibliotheque",

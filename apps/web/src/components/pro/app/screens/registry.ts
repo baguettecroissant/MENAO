@@ -9,6 +9,7 @@ import {
   agendaActivityQuery,
   agendaItemsQuery,
 } from "@/lib/artisan/agenda-queries";
+import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import type { FicheKind } from "@/lib/artisan/fiche-queries";
 import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
 import type { MenuViewName } from "@/lib/artisan/menu-views-actions";
@@ -233,6 +234,18 @@ export const SCREENS: readonly ScreenDef[] = [
       void queryClient.prefetchQuery({
         queryKey: invoicesKey(space.artisanId),
         queryFn: () => fetchInvoices(supabase, space.artisanId),
+      }),
+  },
+  {
+    path: "/pro/clients",
+    title: titled(fr.pro.clients.title),
+    permission: "money",
+    Screen: lazy(() => money().then((m) => ({ default: m.ClientsScreen }))),
+    load: money,
+    preload: ({ queryClient, supabase, space }) =>
+      void queryClient.prefetchQuery({
+        queryKey: carnetKey(space.artisanId),
+        queryFn: () => fetchCarnet(supabase),
       }),
   },
   {

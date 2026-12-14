@@ -56,6 +56,7 @@ import {
   RequestDetails,
 } from "./request-blocks";
 import { StageTag } from "./live/live-kit";
+import { ClientChantierCard } from "./clients/client-chantier-card";
 import { ReviewSection, type ChantierReview } from "./review-section";
 import { NextStepCard, SheetColumns, SheetHeader, SheetPage } from "./sheet";
 
@@ -155,6 +156,8 @@ export function ArtisanFollowUpView({
   const status = c.chantier.status;
   const startAt = c.chantier.start_at;
   const { quote, payments, invoices, reception, review, conversation, clientRating } = data;
+  // Chantier d'un client du carnet (F-285, ADR 0480) : ni messagerie ni signalement MENAO.
+  const mine = c.origin === "client";
   const clientName =
     [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || tf.yourClientFallback;
   const clientFirstName = c.client.first_name ?? tf.yourClientFallback;
@@ -284,7 +287,7 @@ export function ArtisanFollowUpView({
           .join(" · ")}
         aside={
           <ChantierHeaderActions
-            messageHref={`${base}/messages/${id}`}
+            messageHref={mine ? null : `${base}/messages/${id}`}
             phone={c.client.phone}
             unread={conversation?.unread ?? 0}
           />
@@ -368,6 +371,7 @@ export function ArtisanFollowUpView({
                 )
               )}
               {rights.decisions &&
+                !mine &&
                 status === "cloture" &&
                 (clientRating ? (
                   <Alert tone="info">
@@ -492,16 +496,22 @@ export function ArtisanFollowUpView({
                   }))}
                 />
               )}
-              <RequestClientCard detail={c} callInHeader />
+              {mine ? (
+                <ClientChantierCard c={c} example={example} />
+              ) : (
+                <RequestClientCard detail={c} callInHeader />
+              )}
               {teamCard}
               {c.appointment && (
                 <ExampleLock locked={example}>
                   <NotesBlock chantierId={id} notes={c.appointment.notes} />
                 </ExampleLock>
               )}
-              <ExampleLock locked={example}>
-                <ReportProblemLink href={`/pro/chantiers/${id}/signaler`} />
-              </ExampleLock>
+              {!mine && (
+                <ExampleLock locked={example}>
+                  <ReportProblemLink href={`/pro/chantiers/${id}/signaler`} />
+                </ExampleLock>
+              )}
             </>
           }
         />

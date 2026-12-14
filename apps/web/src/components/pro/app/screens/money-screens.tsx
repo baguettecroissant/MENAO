@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
+import { ClientsView } from "@/components/pro/clients/clients-view";
+import { NewQuoteButton } from "@/components/pro/clients/new-quote-drawer";
 import { ExpenseList } from "@/components/pro/expense-list";
 import { InvoiceList } from "@/components/pro/invoice-list";
 import { LibraryView } from "@/components/pro/library-view";
@@ -16,6 +18,7 @@ import { PaymentDefaultsForm } from "@/components/pro/payment-defaults-form";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
 import { fr } from "@/i18n/fr";
+import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { LIBRARY_AFTER_ACTION, libraryQuery } from "@/lib/artisan/library-queries";
 import {
   MONEY_KEY,
@@ -51,7 +54,11 @@ function MoneyFrame({ children }: { children: ReactNode }) {
   const { teamPosition } = useProSpace();
   return (
     <>
-      <SectionTabs section="argent" accounting={teamCan(teamPosition, "accounting")} />
+      <SectionTabs
+        section="argent"
+        accounting={teamCan(teamPosition, "accounting")}
+        primary={<NewQuoteButton />}
+      />
       {children}
     </>
   );
@@ -124,6 +131,29 @@ export function QuotesScreen() {
           tab={params.get("onglet") === "envoyes" ? "envoyes" : "a-envoyer"}
           justSentTo={justSent ? justSent.client_name : null}
         />
+      ) : (
+        <PageLoading />
+      )}
+    </MoneyFrame>
+  );
+}
+
+/** Carnet de clients (F-285, ADR 0480). */
+export function ClientsScreen() {
+  const { artisanId } = useProSpace();
+  const [supabase] = useState(createClient);
+  const { data, isError } = useQuery({
+    queryKey: carnetKey(artisanId),
+    queryFn: () => fetchCarnet(supabase),
+  });
+  return (
+    <MoneyFrame>
+      {data ? (
+        <ClientsView carnet={data} />
+      ) : isError ? (
+        <p className="mx-auto w-full max-w-app px-4 pt-6 text-sm text-danger sm:px-6">
+          {fr.proLive.money.error}
+        </p>
       ) : (
         <PageLoading />
       )}

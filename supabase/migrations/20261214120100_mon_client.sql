@@ -515,6 +515,7 @@ grant execute on function public.artisan_set_quote_reminders(integer, boolean, t
 create function public.client_quote_view(p_token text)
 returns jsonb
 language plpgsql
+stable
 security definer
 set search_path = ''
 as $$
@@ -530,11 +531,6 @@ begin
   end if;
   select * into q from public.quotes where id = l.quote_id;
   select * into c from public.chantiers where id = q.chantier_id;
-  if app.my_artisan_id() is distinct from c.artisan_id then
-    update public.quote_links set
-      opened_at = coalesce(opened_at, now()), last_opened_at = now(), open_count = open_count + 1
-    where id = l.id;
-  end if;
   return jsonb_build_object(
     'document', q.document || jsonb_build_object('quote', (q.document -> 'quote') || jsonb_build_object(
       'status', q.status, 'signed_at', q.signed_at)),
@@ -560,6 +556,31 @@ end;
 $$;
 revoke execute on function public.client_quote_view(text) from public;
 grant execute on function public.client_quote_view(text) to anon, authenticated;
+
+/**
+ * Ouverture du devis par le client : appelée par sa page une fois affichée dans un navigateur, pour
+ * que les aperçus de lien des messageries ne comptent pas. Les ouvertures de l'artisan non plus.
+ */
+create function public.client_quote_opened(p_token text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  l public.quote_links;
+begin
+  l := app.quote_link_of(p_token);
+  if l.id is null or app.my_artisan_id() is not distinct from l.artisan_id then
+    return;
+  end if;
+  update public.quote_links set
+    opened_at = coalesce(opened_at, now()), last_opened_at = now(), open_count = open_count + 1
+  where id = l.id;
+end;
+$$;
+revoke execute on function public.client_quote_opened(text) from public;
+grant execute on function public.client_quote_opened(text) to anon, authenticated;
 
 /** Document du devis pour la signature (même forme que quote_document), par le lien. */
 create function public.client_quote_document(p_token text)

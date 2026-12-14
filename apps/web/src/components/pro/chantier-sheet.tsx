@@ -40,23 +40,26 @@ export function ChantierHeaderActions({
   phone,
   unread = 0,
 }: {
-  messageHref: string;
+  /** Messagerie MENAO ; aucune pour un client du carnet (ADR 0480). */
+  messageHref: string | null;
   phone: string | null;
   unread?: number;
 }) {
   const secondary = `${buttonClasses({ variant: "secondary", block: false })} flex-1 sm:flex-none`;
   return (
     <div className="flex w-full gap-2 sm:w-auto">
-      <Link href={messageHref as Route} className={secondary}>
-        <MessageCircle aria-hidden="true" className="size-4" />
-        {fr.messages.button}
-        {unread > 0 && (
-          <span className="flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">
-            {unread > 9 ? "9+" : unread}
-            <span className="sr-only"> {fr.messages.unread(unread)}</span>
-          </span>
-        )}
-      </Link>
+      {messageHref && (
+        <Link href={messageHref as Route} className={secondary}>
+          <MessageCircle aria-hidden="true" className="size-4" />
+          {fr.messages.button}
+          {unread > 0 && (
+            <span className="flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">
+              {unread > 9 ? "9+" : unread}
+              <span className="sr-only"> {fr.messages.unread(unread)}</span>
+            </span>
+          )}
+        </Link>
+      )}
       {phone && (
         <a href={`tel:${phone}`} className={secondary}>
           <Phone aria-hidden="true" className="size-4" />

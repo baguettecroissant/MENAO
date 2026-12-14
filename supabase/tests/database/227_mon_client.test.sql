@@ -174,12 +174,21 @@ select is((public.client_quote_view(current_setting('test.lien'))) #>> '{documen
 select is((public.client_quote_view(current_setting('test.lien'))) #>> '{artisan,email}', 'moncli227.artisan@example.test',
   'et comment joindre l''artisan');
 reset role;
+select is((select open_count from public.quote_links where quote_id = current_setting('test.devis')::uuid), 0,
+  'lire le devis ne compte pas (aperçus des messageries)');
+set local role anon;
+select lives_ok(format('select public.client_quote_opened(%L)', current_setting('test.lien')), 'ouverture 1');
+select lives_ok(format('select public.client_quote_opened(%L)', current_setting('test.lien')), 'ouverture 2');
+select lives_ok(format('select public.client_quote_opened(%L)', current_setting('test.lien')), 'ouverture 3');
+select lives_ok(format('select public.client_quote_opened(%L)', repeat('c', 64)), 'jeton inconnu : rien');
+reset role;
 select results_eq(
   $$ select open_count, opened_at is not null from public.quote_links where quote_id = current_setting('test.devis')::uuid $$,
   $$ values (3, true) $$, 'ouvertures comptées');
 select pg_temp.connecter('e2272000-0000-4000-8000-000000000001', 'artisan');
 set local role authenticated;
 select ok(public.client_quote_view(current_setting('test.lien')) is not null, 'l''artisan peut vérifier le lien');
+select lives_ok(format('select public.client_quote_opened(%L)', current_setting('test.lien')), 'ouverture par l''artisan');
 select is(public.artisan_chantier_detail(current_setting('test.chantier')::uuid) #>> '{liens,open_count}', '3',
   'sans compter ses propres ouvertures');
 select throws_ok(format('select public.artisan_resend_quote_email(%L)', current_setting('test.devis')),

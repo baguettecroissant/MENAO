@@ -217,6 +217,9 @@ export const signatureConsentsSchema = z.object({
   echeancier: consent,
 });
 
+/** Cases du client qui signe par un lien (ADR 0480) : sans les conditions de MENAO. */
+export const linkSignatureConsentsSchema = signatureConsentsSchema.omit({ cgu_menao: true });
+
 /**
  * Lignes d'un brouillon de Manon (devis en conversation, ADR 0234), relues avec le schéma de
  * l'éditeur : une ligne invalide est écartée, jamais corrigée en silence. Site et application.

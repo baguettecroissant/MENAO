@@ -4,7 +4,7 @@ import { ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 
 const t = fr.pro.space;
@@ -36,7 +36,8 @@ const SECTIONS = {
   },
 } as const;
 
-const pill =
+/** Pastille des boutons de l'en-tête de rubrique, reprise par « Nouveau devis ». */
+export const pill =
   "inline-flex min-h-[2.625rem] items-center gap-2 rounded-pill px-4 text-[0.9375rem] font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 /**
@@ -50,6 +51,7 @@ export function SectionTabs({
   base = "/pro",
   hidden = [],
   accounting = true,
+  primary = null,
 }: {
   section: keyof typeof SECTIONS;
   base?: string;
@@ -57,6 +59,8 @@ export function SectionTabs({
   hidden?: readonly string[];
   /** Envoi au comptable permis à cette place de l'équipe (ADR 0241). */
   accounting?: boolean;
+  /** Bouton principal de la rubrique (« Nouveau devis », ADR 0480), dans l'espace réel. */
+  primary?: ReactNode;
 }) {
   const pathname = usePathname();
   const { label, tabs, intro, width, settings, add, aliases } = SECTIONS[section];
@@ -70,6 +74,7 @@ export function SectionTabs({
       ? settings.items.filter((item) => accounting || item.slug !== "comptable")
       : [];
   const addLink = real ? add : null;
+  const primaryAction = real ? primary : null;
   const onSettings = settingsItems.some((item) => item.slug === slugHere);
   if (!onSettings && !entries.some(([slug]) => slug === activeTab)) return null;
   return (
@@ -79,7 +84,7 @@ export function SectionTabs({
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{label}</h1>
           <p className="text-base text-label">{intro}</p>
         </div>
-        {(settingsItems.length > 0 || addLink) && (
+        {(settingsItems.length > 0 || addLink || primaryAction) && (
           <div className="flex flex-wrap gap-2">
             {settings && settingsItems.length > 0 && (
               <SettingsMenu
@@ -97,6 +102,7 @@ export function SectionTabs({
                 {addLink.label}
               </Link>
             )}
+            {primaryAction}
           </div>
         )}
       </div>

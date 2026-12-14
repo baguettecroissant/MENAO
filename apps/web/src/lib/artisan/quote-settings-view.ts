@@ -49,6 +49,8 @@ export type QuoteSettingsView = {
     /** Nom de l'entreprise, pour l'aperçu. */
     companyName: string;
   };
+  /** Relances des devis sans réponse (F-285, ADR 0480). */
+  reminders: { days: number; beforeEnd: boolean; message: string };
 };
 
 export async function loadQuoteSettingsView(
@@ -60,7 +62,7 @@ export async function loadQuoteSettingsView(
     supabase
       .from("artisan_pricing_settings")
       .select(
-        "auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, default_vat_bp, validity_days, quote_note",
+        "auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, default_vat_bp, validity_days, quote_note, quote_reminder_days, quote_reminder_before_end, quote_reminder_message",
       )
       .maybeSingle(),
     supabase.from("artisan_works").select("id", { count: "exact", head: true }),
@@ -103,6 +105,11 @@ export async function loadQuoteSettingsView(
       depositPercent: artisan?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
       startPercent: artisan?.default_start_percent ?? 0,
       companyName: artisan?.raison_sociale ?? "",
+    },
+    reminders: {
+      days: s?.quote_reminder_days ?? 3,
+      beforeEnd: s?.quote_reminder_before_end ?? true,
+      message: s?.quote_reminder_message ?? "",
     },
   };
 }

@@ -57,7 +57,18 @@ export type ChantierListItem = {
   works_end_at?: string | null;
   /** Métier : tuile de la carte quand il n'y a pas de photo (lot 102). */
   trade_code?: string | null;
+  /** Chantier d'un client du carnet (F-285, ADR 0480). */
+  origin?: string | null;
 };
+
+/** Pastille « Mon client » des chantiers du carnet. */
+function MineBadge() {
+  return (
+    <span className="rounded-pill bg-primary-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-primary-strong">
+      {fr.pro.clients.chip}
+    </span>
+  );
+}
 
 /** Prochaine étape d'un chantier (`chantierNext`) : date à venir, devis à envoyer, ou l'attendu. */
 function nextStep(r: ChantierListItem, now: Date): { text: string; dated: boolean } {
@@ -154,6 +165,7 @@ export function ChantierList({
                         {r.title}
                       </span>
                       {example && <ExampleBadge />}
+                      {r.origin === "client" && <MineBadge />}
                     </span>
                     <span className="truncate text-sm text-muted-foreground">
                       {[[r.code_postal, r.ville_nom].filter(Boolean).join(" "), client]
@@ -267,6 +279,7 @@ export function ChantierCards({
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-[0.9375rem] leading-snug font-bold">{r.title}</span>
                   {example && <ExampleBadge />}
+                  {r.origin === "client" && <MineBadge />}
                 </span>
                 <span className="-mt-1 truncate text-[0.8125rem] text-muted-foreground">
                   {[r.ville_nom || r.code_postal, client].filter(Boolean).join(" · ")}

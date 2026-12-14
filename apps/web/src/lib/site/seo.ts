@@ -67,6 +67,8 @@ export const PRIVATE_PATHS = [
   "/commercial",
   // Réservation d'un candidat conseiller (ADR 0380) : lien privé des e-mails.
   "/devenir-conseiller/reunion",
+  // Devis reçu par lien par le client d'un artisan (ADR 0480) : lien personnel.
+  "/devis/",
 ] as const;
 
 export const absoluteUrl = (path: string) =>

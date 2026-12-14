@@ -23,6 +23,7 @@ import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
+import { ClientChantierCard } from "@/components/pro/client-chantier-card";
 import {
   FicheButton,
   FicheLink,
@@ -108,6 +109,8 @@ export default function ArtisanChantierScreen() {
   const c = data.detail;
   const status = c.chantier.status;
   const client = c.client.first_name ?? fr.proFollowUp.yourClientFallback;
+  // Chantier d'un client du carnet (F-285, ADR 0480) : ni demande, ni messagerie, ni expertise.
+  const mine = c.origin === "client";
   const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
   const planned = status === "rdv_planifie" && appointment !== null;
   const awaitingQuote =
@@ -158,8 +161,14 @@ export default function ArtisanChantierScreen() {
           <StageNextCard
             stage={stage}
             icon={when ? CalendarDays : FilePen}
-            title={when ? fr.chantier.next.appointmentOn(when.day, when.time) : tf.next.quoteTitle}
-            text={tf.next.appointmentText}
+            title={
+              when
+                ? fr.chantier.next.appointmentOn(when.day, when.time)
+                : mine
+                  ? fr.proClients.next.quoteTitle
+                  : tf.next.quoteTitle
+            }
+            text={mine ? fr.proClients.next.quoteText(client) : tf.next.appointmentText}
           >
             {quoteButton}
             {reschedule}
@@ -204,11 +213,14 @@ export default function ArtisanChantierScreen() {
     <ChantierFrame
       detail={c}
       tags={
-        <FicheTag
-          text={fr.proChantiers.status[status]}
-          tone={status === "annule" || status === "devis_refuse" ? "neutral" : "primary"}
-          dot={status !== "annule" && status !== "devis_refuse"}
-        />
+        <>
+          {mine ? <FicheTag text={fr.proClients.chip} tone="primary" /> : null}
+          <FicheTag
+            text={fr.proChantiers.status[status]}
+            tone={status === "annule" || status === "devis_refuse" ? "neutral" : "primary"}
+            dot={status !== "annule" && status !== "devis_refuse"}
+          />
+        </>
       }
       photoUrl={data.photoUrls[0] ?? null}
       reference={data.sentQuote?.numero ?? null}
@@ -239,12 +251,16 @@ export default function ArtisanChantierScreen() {
           />
         </ExampleLock>
       ) : null}
-      <RequestBlocks
-        detail={c}
-        photoUrls={data.photoUrls}
-        variant="rendez-vous"
-        contactActions={false}
-      />
+      {mine ? (
+        <ClientChantierCard c={c} example={example} />
+      ) : (
+        <RequestBlocks
+          detail={c}
+          photoUrls={data.photoUrls}
+          variant="rendez-vous"
+          contactActions={false}
+        />
+      )}
       {c.appointment ? (
         <NotesCard chantierId={id} notes={c.appointment.notes} example={example} />
       ) : null}
@@ -268,7 +284,7 @@ export default function ArtisanChantierScreen() {
       ) : null}
 
       <View style={styles.links}>
-        {rights.decisions && active ? (
+        {rights.decisions && active && !mine ? (
           <ExampleLock locked={example}>
             <FicheLink
               icon={CircleHelp}
@@ -277,7 +293,7 @@ export default function ArtisanChantierScreen() {
             />
           </ExampleLock>
         ) : null}
-        {status !== "annule" && !example ? (
+        {status !== "annule" && !example && !mine ? (
           <FicheLink
             icon={Flag}
             label={fr.chantier.report}

@@ -10261,6 +10261,7 @@ export type Database = {
       clear_external_busy: { Args: Record<PropertyKey, never>; Returns: undefined };
       clear_test_attestations: { Args: Record<PropertyKey, never>; Returns: undefined };
       client_quote_document: { Args: { p_token: string }; Returns: Json };
+      client_quote_opened: { Args: { p_token: string }; Returns: undefined };
       client_quote_view: { Args: { p_token: string }; Returns: Json };
       client_ratings_visible: { Args: Record<PropertyKey, never>; Returns: boolean };
       client_refuse_quote: {

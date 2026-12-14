@@ -142,6 +142,21 @@ async function tenderPdf(supabase: SupabaseClient, tenderId: string): Promise<Re
   return pdfResponse(new Uint8Array(await renderTenderPdf(document, { logo })), document.filename);
 }
 
+/** Logo de l'artisan pour la page du lien (ADR 0480) : le visiteur n'a pas accès au stockage. */
+async function linkLogo(supabase: SupabaseClient, token: string): Promise<Response> {
+  const { data } = await supabase.rpc("client_quote_document", { p_token: token });
+  const path = (data as QuoteDocument | null)?.issuer.logo_path;
+  // Accès vérifié par client_quote_document : logo lu avec la clé serveur.
+  const logo = path ? await documentLogo(adminClient(), path) : null;
+  if (!logo) return json({ status: "not_found" }, 404);
+  return new Response(new Uint8Array(logo.bytes), {
+    headers: {
+      "Content-Type": logo.type === "png" ? "image/png" : "image/jpeg",
+      "Cache-Control": "private, max-age=3600",
+    },
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
   const authorization = req.headers.get("Authorization") ?? "";
@@ -153,6 +168,7 @@ Deno.serve(async (req) => {
     receptionId?: unknown;
     tenderId?: unknown;
     token?: unknown;
+    logo?: unknown;
   } | null;
   const quoteId = typeof body?.quoteId === "string" ? body.quoteId : "";
   const invoiceId = typeof body?.invoiceId === "string" ? body.invoiceId : "";
@@ -171,7 +187,9 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  if (TOKEN.test(token)) return quotePdf(supabase, { token });
+  if (TOKEN.test(token)) {
+    return body?.logo === true ? linkLogo(supabase, token) : quotePdf(supabase, { token });
+  }
   if (UUID.test(tenderId)) return tenderPdf(supabase, tenderId);
   if (UUID.test(receptionId)) return receptionPdf(supabase, receptionId);
   return UUID.test(invoiceId)

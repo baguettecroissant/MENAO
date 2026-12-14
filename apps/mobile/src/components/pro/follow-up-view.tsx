@@ -35,6 +35,7 @@ import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ChantierFrame, MoneyCard, NotesCard, PlanningCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
 import { DictationButton } from "@/components/dictation-button";
+import { ClientChantierCard } from "@/components/pro/client-chantier-card";
 import { ClientRatingForm } from "@/components/pro/client-rating-form";
 import {
   CardHeading,
@@ -111,6 +112,8 @@ export function FollowUpView({
   // Fin déclarée : le bouton disparaît aussitôt, sans attendre la fiche relue (F-263, point 93).
   const [declared, setDeclared] = useState(false);
   const c = data.detail;
+  // Chantier d'un client du carnet (F-285, ADR 0480) : ni messagerie ni signalement MENAO.
+  const mine = c.origin === "client";
   const id = c.chantier.id;
   const status = c.chantier.status;
   const startAt = c.chantier.start_at;
@@ -396,7 +399,7 @@ export function FollowUpView({
       ) : status === "cloture" ? (
         <Notice tone="info">{t.reviewPending(client)}</Notice>
       ) : null}
-      {rights.decisions && status === "cloture" ? (
+      {rights.decisions && status === "cloture" && !mine ? (
         f.clientRating ? (
           <Notice tone="info">
             {fr.proClientRating.done(
@@ -491,15 +494,19 @@ export function FollowUpView({
               <DocumentsCard documents={f.documents} />
             </ExampleLock>
           ) : null}
-          <RequestBlocks
-            detail={c}
-            photoUrls={data.photoUrls}
-            variant="rendez-vous"
-            contactActions={false}
-          />
+          {mine ? (
+            <ClientChantierCard c={c} example={example} />
+          ) : (
+            <RequestBlocks
+              detail={c}
+              photoUrls={data.photoUrls}
+              variant="rendez-vous"
+              contactActions={false}
+            />
+          )}
         </>
       )}
-      {example ? null : (
+      {example || mine ? null : (
         <FicheLink
           icon={Flag}
           label={fr.chantier.report}
