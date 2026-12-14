@@ -8,7 +8,7 @@ import {
   type MoneyOverview,
 } from "@menao/core";
 import { router, type Href } from "expo-router";
-import { CircleHelp, Send } from "lucide-react-native";
+import { CircleHelp, HandCoins, Send } from "lucide-react-native";
 import { Fragment, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
@@ -18,6 +18,8 @@ import { ToolSwitch } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
 import { formatCents, formatDayMonth } from "@/lib/format";
+import { sharePdf } from "@/lib/pdf";
+import { settleInvoice } from "@/lib/pro-settlements";
 import { sendPaymentReminder, setAutoReminders } from "@/lib/pro-quotes";
 import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -25,6 +27,7 @@ import { theme } from "@/ui/theme";
 const t = fr.moneyOverview;
 const { colors, font, radius, spacing } = theme;
 type OpenItem = MoneyOverview["open"][number];
+type OpenInvoice = MoneyOverview["openInvoices"][number];
 
 const LEVEL_TONES: Record<ReturnType<typeof openItemLevel>, FicheTone> = {
   recent: "neutral",
@@ -49,6 +52,7 @@ export function MoneyFollowUp({
   const [savingAuto, setSavingAuto] = useState(false);
   const examples = useExamplesActive();
   const [settling, setSettling] = useState<OpenItem | null>(null);
+  const [settlingInvoice, setSettlingInvoice] = useState<OpenInvoice | null>(null);
 
   /** « Relancer » : relancer le client ou ouvrir le chantier (ADR 0238), 3 jours entre deux relances. */
   function actions(item: OpenItem) {
@@ -89,7 +93,7 @@ export function MoneyFollowUp({
     } else toast.success(next ? t.autoOn : t.autoOff);
   }
   const now = new Date();
-  const openTotal = openTotalCents(overview.open);
+  const openTotal = openTotalCents([...overview.open, ...overview.openInvoices]);
 
   return (
     <>
@@ -101,7 +105,7 @@ export function MoneyFollowUp({
             right={<Text style={styles.listTotal}>{formatCents(openTotal)}</Text>}
           />
         </View>
-        {overview.open.length === 0 ? (
+        {overview.open.length + overview.openInvoices.length === 0 ? (
           <Text style={[styles.empty, styles.rowBorder]}>{t.openEmpty}</Text>
         ) : (
           overview.open.map((item) => (
@@ -115,6 +119,49 @@ export function MoneyFollowUp({
             />
           ))
         )}
+        {/* Factures libres à régler (lot 111 C2a) : pas de relance, règlement noté. */}
+        {overview.openInvoices.map((item) => {
+          const late = item.dueOn !== null && item.dueOn < now.toISOString().slice(0, 10);
+          return (
+            <View key={item.invoiceId} style={[styles.row, styles.rowBorder]}>
+              <Pressable
+                role="button"
+                aria-label={`${item.client || item.title}, ${t.kinds.libre} ${item.numero}, ${formatCents(item.amountCents)}`}
+                onPress={() => void sharePdf({ invoiceId: item.invoiceId }, item.numero)}
+                style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}
+              >
+                <View style={styles.rowTitles}>
+                  <Text style={styles.strong}>{item.client || item.title}</Text>
+                  <Text style={styles.meta}>
+                    {[t.kinds.libre, item.numero, item.client ? item.title : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                </View>
+                <Text style={styles.strong}>{formatCents(item.amountCents)}</Text>
+              </Pressable>
+              <View style={styles.remindRow}>
+                {item.dueOn ? (
+                  <FicheTag
+                    text={t.dueOn(formatDayMonth(item.dueOn))}
+                    tone={late ? "danger" : "neutral"}
+                    dot
+                  />
+                ) : (
+                  <View />
+                )}
+                <ExampleLock locked={examples}>
+                  <FicheButton
+                    label={fr.proInvoices.settle}
+                    icon={HandCoins}
+                    variant="secondary"
+                    onPress={() => setSettlingInvoice(item)}
+                  />
+                </ExampleLock>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       <View style={styles.card}>
@@ -175,6 +222,27 @@ export function MoneyFollowUp({
         </View>
       ) : null}
       <Text style={styles.ttc}>{t.ttc}</Text>
+      {settlingInvoice ? (
+        <SettlementSheet
+          visible
+          heading={`${t.kinds.libre} ${settlingInvoice.numero}`}
+          amountCents={settlingInvoice.amountCents}
+          clientName={settlingInvoice.client || null}
+          onRecord={({ method, receivedOn, reference }) =>
+            settleInvoice({
+              invoiceId: settlingInvoice.invoiceId,
+              method,
+              receivedOn,
+              reference,
+            })
+          }
+          onClose={() => setSettlingInvoice(null)}
+          onDone={() => {
+            setSettlingInvoice(null);
+            void onRefresh();
+          }}
+        />
+      ) : null}
       {settling ? (
         <SettlementSheet
           visible

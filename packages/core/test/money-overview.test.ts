@@ -144,4 +144,39 @@ describe("lot 37 : écarts, retards et prochain rappel", () => {
     expect(nextAutoReminder("2026-10-01T09:00:00Z", now)).toBeNull();
     expect(nextAutoReminder(null, now)).toBeNull();
   });
+
+  it("facture libre à régler : liste à part, hors des tranches de chantier (lot 111 C2a)", () => {
+    const overview = parseMoneyOverview({
+      mois: {},
+      a_encaisser: [
+        {
+          invoice_id: "i1",
+          numero: "FAC-2026-0007",
+          chantier: "Dépannage plafond",
+          client: "SCI LES OLIVIERS",
+          tranche: "libre",
+          montant_cents: 12900,
+          depuis: "2026-12-10T10:00:00Z",
+          echeance: "2027-01-09",
+          echec: false,
+        },
+        { chantier_id: "c1", chantier: "Salle de bains", tranche: "solde", montant_cents: 50000 },
+      ],
+    });
+    expect(overview?.open.map((o) => o.chantierId)).toEqual(["c1"]);
+    expect(overview?.openInvoices).toEqual([
+      {
+        invoiceId: "i1",
+        numero: "FAC-2026-0007",
+        title: "Dépannage plafond",
+        client: "SCI LES OLIVIERS",
+        amountCents: 12900,
+        since: "2026-12-10T10:00:00Z",
+        dueOn: "2027-01-09",
+      },
+    ]);
+    expect(openTotalCents([...(overview?.open ?? []), ...(overview?.openInvoices ?? [])])).toBe(
+      62900,
+    );
+  });
 });

@@ -1,5 +1,6 @@
 import {
   PAYMENT_KINDS,
+  QUOTE_UNITS,
   SETTLEMENT_METHODS,
   SETTLEMENT_REFERENCE_MAX_LENGTH,
   type PaymentKind,
@@ -7,7 +8,10 @@ import {
 } from "@menao/core";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import type { CarnetClient } from "@menao/validation";
+import { loadCarnet } from "./pro-clients";
 import { supabase } from "./supabase";
+import { myArtisanKey } from "./team";
 
 /**
  * Règlements et réception notés par l'entreprise dans l'appli (lot 111 C1, ADR 0481) : mêmes
@@ -61,4 +65,114 @@ export async function recordReception(input: {
   });
   if (error) return { ok: false, error: message(error) };
   return { ok: true, numero: null };
+}
+
+// ---------------------------------------------------------------------------
+// Facture libre, avoir et règlement d'une facture libre (lot 111 C2a, ADR 0482) : mêmes
+// fonctions de la base que le site, qui recalculent les montants et numérotent.
+// ---------------------------------------------------------------------------
+
+const freeInvoiceSchema = z.object({
+  id: z.uuid(),
+  clientId: z.uuid(),
+  title: z.string().trim().min(1).max(200),
+  lines: z
+    .array(
+      z.object({
+        designation: z.string().trim().min(1).max(200),
+        quantityMilli: z.number().int().min(1).max(100_000_000),
+        unit: z.enum(QUOTE_UNITS),
+        unitPriceHtCents: z.number().int().min(0).max(100_000_000),
+        vatRateBp: z.number().int(),
+      }),
+    )
+    .min(1)
+    .max(100),
+  dueOn: z.iso.date().nullable(),
+  paid: z
+    .object({
+      method: z.enum(SETTLEMENT_METHODS),
+      receivedOn: z.iso.date(),
+      reference: z.string().max(SETTLEMENT_REFERENCE_MAX_LENGTH),
+    })
+    .nullable(),
+});
+
+export async function issueFreeInvoice(input: z.input<typeof freeInvoiceSchema>): Promise<Result> {
+  const parsed = freeInvoiceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const { id, clientId, title, lines, dueOn, paid } = parsed.data;
+  const { data, error } = await supabase.rpc("artisan_issue_free_invoice", {
+    p_id: id,
+    p_client_id: clientId,
+    p_title: title,
+    p_lines: lines,
+    p_due_on: dueOn ?? undefined,
+    p_paid: paid
+      ? {
+          method: paid.method,
+          receivedOn: paid.receivedOn,
+          reference: paid.reference.trim() || undefined,
+        }
+      : undefined,
+  });
+  if (error) return { ok: false, error: message(error) };
+  return { ok: true, numero: (data as { numero?: string } | null)?.numero ?? null };
+}
+
+export async function issueCreditNote(input: {
+  id: string;
+  invoiceId: string;
+  /** null : tout ce qui reste de la facture. */
+  amountCents: number | null;
+  reason: string;
+}): Promise<Result> {
+  const reason = input.reason.trim();
+  if (!reason || (input.amountCents !== null && input.amountCents <= 0)) {
+    return { ok: false, error: fr.errors.generic };
+  }
+  const { data, error } = await supabase.rpc("artisan_issue_credit_note", {
+    p_id: input.id,
+    p_invoice_id: input.invoiceId,
+    p_amount_cents: input.amountCents as number,
+    p_reason: reason,
+  });
+  if (error) return { ok: false, error: message(error) };
+  return { ok: true, numero: (data as { numero?: string } | null)?.numero ?? null };
+}
+
+export async function settleInvoice(input: {
+  invoiceId: string;
+  method: SettlementMethod;
+  receivedOn: string;
+  reference: string;
+}): Promise<Result> {
+  const { error } = await supabase.rpc("artisan_settle_invoice", {
+    p_invoice_id: input.invoiceId,
+    p_method: input.method,
+    p_received_on: input.receivedOn,
+    p_reference: input.reference.trim() || undefined,
+  });
+  if (error) return { ok: false, error: message(error) };
+  return { ok: true, numero: null };
+}
+
+/** Clients du carnet (saisis par l'entreprise, non archivés) et régime de TVA, pour la facture libre. */
+export async function loadFreeInvoiceSetup(): Promise<{
+  clients: CarnetClient[];
+  assujetti: boolean;
+} | null> {
+  const [carnet, { data }] = await Promise.all([
+    loadCarnet(),
+    supabase
+      .from("artisans")
+      .select("assujetti_tva")
+      .eq("id", await myArtisanKey())
+      .maybeSingle(),
+  ]);
+  if (!carnet) return null;
+  return {
+    clients: carnet.clients.filter((c) => c.origin === "client" && !c.archived),
+    assujetti: data?.assujetti_tva ?? true,
+  };
 }

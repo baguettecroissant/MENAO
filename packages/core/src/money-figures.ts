@@ -41,7 +41,8 @@ export function invoiceFigures(
   const inMonth = invoices.filter((i) => i.issuedOn.slice(0, 7) === month);
   return {
     monthCents: inMonth.reduce((sum, i) => sum + i.totalTtcCents, 0),
-    monthCount: inMonth.length,
+    // Un avoir (montant négatif, lot 111 C2a) réduit le total sans compter comme une facture.
+    monthCount: inMonth.filter((i) => i.totalTtcCents >= 0).length,
     yearCents: invoices
       .filter((i) => i.issuedOn.slice(0, 4) === year)
       .reduce((sum, i) => sum + i.totalTtcCents, 0),

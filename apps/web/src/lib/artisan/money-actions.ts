@@ -1,6 +1,11 @@
 "use server";
 
-import { PAYMENT_KINDS, SETTLEMENT_METHODS, SETTLEMENT_REFERENCE_MAX_LENGTH } from "@menao/core";
+import {
+  PAYMENT_KINDS,
+  QUOTE_UNITS,
+  SETTLEMENT_METHODS,
+  SETTLEMENT_REFERENCE_MAX_LENGTH,
+} from "@menao/core";
 import { paymentDefaultsSchema } from "@menao/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -149,5 +154,107 @@ export async function recordReception(input: {
       error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
     };
   }
+  return { ok: true, numero: null };
+}
+
+// ---------------------------------------------------------------------------
+// Facture libre et avoir (lot 111 C2a, ADR 0482)
+// ---------------------------------------------------------------------------
+
+const freeLineSchema = z.object({
+  designation: z.string().trim().min(1).max(200),
+  quantityMilli: z.number().int().min(1).max(100_000_000),
+  unit: z.enum(QUOTE_UNITS),
+  unitLabel: z.string().trim().max(20).optional(),
+  unitPriceHtCents: z.number().int().min(0).max(100_000_000),
+  vatRateBp: z.number().int(),
+});
+
+const freeInvoiceSchema = z.object({
+  id: z.uuid(),
+  clientId: z.uuid(),
+  title: z.string().trim().min(1).max(200),
+  lines: z.array(freeLineSchema).min(1).max(100),
+  dueOn: z.iso.date().nullable(),
+  paid: z
+    .object({
+      method: z.enum(SETTLEMENT_METHODS),
+      receivedOn: z.iso.date(),
+      reference: z.string().max(SETTLEMENT_REFERENCE_MAX_LENGTH).optional(),
+    })
+    .nullable(),
+});
+
+/** Erreur lisible renvoyée par la base (contrôles des fonctions), sinon message générique. */
+const rpcError = (error: { code?: string; message: string }) =>
+  error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic;
+
+export async function issueFreeInvoice(
+  input: z.input<typeof freeInvoiceSchema>,
+): Promise<SettlementResult> {
+  const parsed = freeInvoiceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const { id, clientId, title, lines, dueOn, paid } = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("artisan_issue_free_invoice", {
+    p_id: id,
+    p_client_id: clientId,
+    p_title: title,
+    p_lines: lines,
+    p_due_on: dueOn ?? undefined,
+    p_paid: paid ?? undefined,
+  });
+  if (error) return { ok: false, error: rpcError(error) };
+  revalidatePath(PATH);
+  return { ok: true, numero: (data as { numero?: string } | null)?.numero ?? null };
+}
+
+const creditNoteSchema = z.object({
+  id: z.uuid(),
+  invoiceId: z.uuid(),
+  amountCents: z.number().int().positive().nullable(),
+  reason: z.string().trim().min(1).max(300),
+});
+
+export async function issueCreditNote(
+  input: z.input<typeof creditNoteSchema>,
+): Promise<SettlementResult> {
+  const parsed = creditNoteSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("artisan_issue_credit_note", {
+    p_id: parsed.data.id,
+    p_invoice_id: parsed.data.invoiceId,
+    // null : tout ce qui reste de la facture (calculé en base).
+    p_amount_cents: parsed.data.amountCents as number,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { ok: false, error: rpcError(error) };
+  revalidatePath(PATH);
+  return { ok: true, numero: (data as { numero?: string } | null)?.numero ?? null };
+}
+
+const settleInvoiceSchema = z.object({
+  invoiceId: z.uuid(),
+  method: z.enum(SETTLEMENT_METHODS),
+  receivedOn: z.iso.date(),
+  reference: z.string().max(SETTLEMENT_REFERENCE_MAX_LENGTH).optional(),
+});
+
+/** Règlement reçu pour une facture libre à régler. */
+export async function settleInvoice(
+  input: z.input<typeof settleInvoiceSchema>,
+): Promise<SettlementResult> {
+  const parsed = settleInvoiceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("artisan_settle_invoice", {
+    p_invoice_id: parsed.data.invoiceId,
+    p_method: parsed.data.method,
+    p_received_on: parsed.data.receivedOn,
+    p_reference: parsed.data.reference?.trim() || undefined,
+  });
+  if (error) return { ok: false, error: rpcError(error) };
+  revalidatePath(PATH);
   return { ok: true, numero: null };
 }

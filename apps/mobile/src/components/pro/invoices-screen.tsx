@@ -1,6 +1,6 @@
-import { invoiceFigures, parisToday } from "@menao/core";
+import { invoiceFigures, parisToday, teamCan } from "@menao/core";
 import { router } from "expo-router";
-import { Euro, FileText } from "lucide-react-native";
+import { Euro, FileText, ReceiptText, Undo2 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
@@ -9,6 +9,10 @@ import { FiguresSkeleton, ListRowsSkeleton } from "@/components/skeletons";
 import { ExampleBadge, ExampleLock } from "@/components/examples";
 import { ListGroup, ListHeader, ListRow, MoreButton } from "@/components/list-kit";
 import { FicheButton } from "@/components/pro/fiche-kit";
+import {
+  InvoiceActionsSheet,
+  type InvoiceActionsTarget,
+} from "@/components/pro/invoice-actions-sheet";
 import { MoneyActions, MoneyFigures } from "@/components/pro/money-kit";
 import { TabHeader } from "@/components/tab-header";
 import { TopBar } from "@/components/top-bar";
@@ -17,6 +21,7 @@ import { useExamplesActive } from "@/lib/examples";
 import { formatCents, formatDayMonthNumeric } from "@/lib/format";
 import { sharePdf } from "@/lib/pdf";
 import { loadArtisanInvoices, shareInvoicesCsv } from "@/lib/pro-documents";
+import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Screen, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -36,6 +41,10 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
   const examples = useExamplesActive();
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [actions, setActions] = useState<InvoiceActionsTarget | null>(null);
+  const position = useTeamPosition();
+  // Facture libre, avoir, règlement : le patron et qui tient la comptabilité (ADR 0241).
+  const manage = !examples && teamCan(position ?? "patron", "accounting");
   // Squelette des lignes pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(invoices !== undefined);
 
@@ -50,7 +59,20 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
     );
   }
   const list = invoices ?? [];
-  const figures = invoiceFigures(list, parisToday());
+  // Avoirs émis sur chaque facture (TTC) ; un avoir compte en négatif dans les chiffres.
+  const credited = new Map<string, number>();
+  for (const i of list) {
+    if (i.kind === "avoir" && i.creditedInvoiceId) {
+      credited.set(i.creditedInvoiceId, (credited.get(i.creditedInvoiceId) ?? 0) + i.totalTtcCents);
+    }
+  }
+  const figures = invoiceFigures(
+    list.map((i) => ({
+      issuedOn: i.issuedOn,
+      totalTtcCents: i.kind === "avoir" ? -i.totalTtcCents : i.totalTtcCents,
+    })),
+    parisToday(),
+  );
 
   async function exportCsv() {
     setFailure(null);
@@ -87,6 +109,14 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
         ) : null}
         <ExampleLock locked={examples}>
           <MoneyActions>
+            {manage ? (
+              <FicheButton
+                label={t.newFree}
+                icon={ReceiptText}
+                grow
+                onPress={() => router.push("/pro-facture-libre")}
+              />
+            ) : null}
             <FicheButton
               label={fr.proAccountant.title}
               variant="secondary"
@@ -103,28 +133,74 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
           <EmptyState illustration="documents">{t.empty}</EmptyState>
         ) : list.length > 0 ? (
           <ListGroup>
-            {list.map((invoice) => (
-              <ListRow
-                key={invoice.id}
-                label={t.view(invoice.numero)}
-                onPress={examples ? undefined : () => share(invoice.id, invoice.numero)}
-                disabled={busy !== null}
-                busy={busy === invoice.id}
-                title={invoice.client || invoice.numero}
-                detail={[invoice.numero, formatDayMonthNumeric(invoice.issuedOn), invoice.chantier]
-                  .filter(Boolean)
-                  .join(" · ")}
-                badge={examples ? <ExampleBadge /> : undefined}
-                icon={{ icon: Euro, tone: "success" }}
-                value={formatCents(invoice.totalTtcCents)}
-                status={{ text: t.kinds[invoice.kind], tone: "neutral" }}
-                statusBelow
-              />
-            ))}
+            {list.map((invoice) => {
+              const creditedCents = credited.get(invoice.id) ?? 0;
+              const remainingCents = invoice.totalTtcCents - creditedCents;
+              const avoir = invoice.kind === "avoir";
+              const toPay = invoice.kind === "libre" && !invoice.paidOn && remainingCents > 0;
+              return (
+                <ListRow
+                  key={invoice.id}
+                  label={t.view(invoice.numero)}
+                  onPress={
+                    examples
+                      ? undefined
+                      : manage
+                        ? () =>
+                            setActions({
+                              id: invoice.id,
+                              numero: invoice.numero,
+                              client: invoice.client,
+                              remainingCents,
+                              toPay,
+                              creditable: !avoir && remainingCents > 0,
+                            })
+                        : () => share(invoice.id, invoice.numero)
+                  }
+                  disabled={busy !== null}
+                  busy={busy === invoice.id}
+                  title={invoice.client || invoice.numero}
+                  detail={[
+                    invoice.numero,
+                    formatDayMonthNumeric(invoice.issuedOn),
+                    toPay && invoice.dueOn ? t.dueBy(formatDayMonthNumeric(invoice.dueOn)) : null,
+                    creditedCents > 0
+                      ? remainingCents <= 0
+                        ? t.credited
+                        : t.partlyCredited(formatCents(creditedCents))
+                      : null,
+                    invoice.chantier,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  badge={examples ? <ExampleBadge /> : undefined}
+                  icon={{
+                    icon: avoir ? Undo2 : invoice.kind === "libre" ? ReceiptText : Euro,
+                    tone: avoir ? "neutral" : toPay ? "warning" : "success",
+                  }}
+                  value={formatCents(avoir ? -invoice.totalTtcCents : invoice.totalTtcCents)}
+                  status={
+                    toPay
+                      ? { text: t.toPay, tone: "warning" }
+                      : { text: t.kinds[invoice.kind], tone: "neutral" }
+                  }
+                  statusBelow
+                />
+              );
+            })}
           </ListGroup>
         ) : null}
         {list.length > 0 ? <Text style={styles.hint}>{t.figures.hint}</Text> : null}
       </Animated.View>
+      <InvoiceActionsSheet
+        target={actions}
+        onShare={(id, numero) => void share(id, numero)}
+        onClose={() => setActions(null)}
+        onDone={() => {
+          setActions(null);
+          reload();
+        }}
+      />
     </Screen>
   );
 }

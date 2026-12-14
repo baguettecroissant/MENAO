@@ -162,4 +162,31 @@ describe("archive envoyée au comptable (F-63)", () => {
     expect(Object.keys(files).sort()).toEqual(["LISEZ-MOI.txt", "depenses.csv", "synthese.csv"]);
     expect(strFromU8(files["LISEZ-MOI.txt"] as Uint8Array)).toContain("synthese.csv");
   });
+
+  it("avoirs : montants négatifs dans le tableau, ligne à part dans la synthèse (lot 111 C2a)", () => {
+    const invoice = (kind: string, numero: string, ht: number, tva: number) => ({
+      numero,
+      issuedOn: "2026-12-10",
+      kind,
+      document: { client: { company: "SCI LES OLIVIERS" } },
+      totalHtCents: ht,
+      totalTvaCents: tva,
+      totalTtcCents: ht + tva,
+      pdf: null,
+    });
+    const invoices = [
+      invoice("libre", "FAC-2026-0007", 11_500, 1_400),
+      invoice("avoir", "AV-2026-0001", 1_000, 100),
+    ];
+    const summary = accountantSummaryCsv(invoices, null);
+    expect(summary).toContain('"Factures émises";"1";"115,00";"14,00";"129,00"');
+    expect(summary).toContain('"Avoirs émis";"1";"-10,00";"-1,00";"-11,00"');
+    const files = unzipSync(
+      accountantArchive({ company: "E", period: "décembre 2026", invoices, expenses: null }),
+    );
+    const csv = strFromU8(files["factures.csv"] as Uint8Array);
+    expect(csv).toContain('"AV-2026-0001";"2026-12-10";"Avoir";"SCI LES OLIVIERS"');
+    expect(csv).toContain('"-10,00";"-1,00";"-11,00"');
+    expect(csv).toContain('"Facture libre"');
+  });
 });

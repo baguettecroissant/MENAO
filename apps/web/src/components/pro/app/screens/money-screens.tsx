@@ -172,7 +172,11 @@ export function InvoicesScreen() {
   return (
     <MoneyFrame>
       {invoices ? (
-        <InvoiceList invoices={invoices} accounting={teamCan(teamPosition, "accounting")} />
+        <InvoiceList
+          invoices={invoices}
+          accounting={teamCan(teamPosition, "accounting")}
+          artisanId={artisanId}
+        />
       ) : (
         <PageLoading />
       )}

@@ -20,7 +20,12 @@ export type InvoiceCsvRow = {
   paidOn: string;
   /** Mode d'encaissement (« Paiement en ligne (Stripe) »), chaîne vide si inconnu. */
   paymentMode: string;
+  /** Avoir (lot 111 C2a) : montants exportés en négatif. */
+  credit?: boolean;
 };
+
+/** Avoir : montants à retrancher dans les exports (stockés positifs en base). */
+export const isCreditNote = (kind: string) => kind === "avoir";
 
 /** Mode d'encaissement d'un règlement noté par l'entreprise (lot 111 C1), pour l'export. */
 export const SETTLEMENT_MODES: Record<string, string> = {
@@ -44,9 +49,9 @@ export function invoicesCsv(headers: readonly string[], rows: readonly InvoiceCs
       r.client,
       r.chantier,
       r.quoteNumero,
-      amount(r.totalHtCents),
-      amount(r.totalTvaCents),
-      amount(r.totalTtcCents),
+      amount(r.credit ? -r.totalHtCents : r.totalHtCents),
+      amount(r.credit ? -r.totalTvaCents : r.totalTvaCents),
+      amount(r.credit ? -r.totalTtcCents : r.totalTtcCents),
       r.paidOn,
       r.paymentMode,
     ]),
@@ -70,7 +75,7 @@ export function invoiceCsvParties(
   paymentMode: string;
 } {
   const doc = (document ?? {}) as {
-    client?: { first_name?: string | null; last_name?: string | null };
+    client?: { first_name?: string | null; last_name?: string | null; company?: string | null };
     chantier?: { title?: string };
     quote?: { numero?: string | null };
     invoice?: { paid_on?: string | null; payment?: { method?: string } };
@@ -79,7 +84,9 @@ export function invoiceCsvParties(
   const recorded = method ? SETTLEMENT_MODES[method] : undefined;
   const paidOn = typeof doc.invoice?.paid_on === "string" ? doc.invoice.paid_on.slice(0, 10) : "";
   return {
-    client: [doc.client?.first_name, doc.client?.last_name].filter(Boolean).join(" "),
+    client:
+      doc.client?.company ||
+      [doc.client?.first_name, doc.client?.last_name].filter(Boolean).join(" "),
     chantier: doc.chantier?.title ?? "",
     quoteNumero: doc.quote?.numero ?? "",
     paidOn,

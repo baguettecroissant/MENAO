@@ -1,5 +1,5 @@
 import type { Database } from "@menao/db";
-import { invoiceCsvParties, invoicesCsv } from "@menao/documents";
+import { invoiceCsvParties, invoicesCsv, isCreditNote } from "@menao/documents";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fr } from "@/i18n/fr";
@@ -42,11 +42,15 @@ async function myArtisanId(): Promise<string | null> {
 export type ArtisanInvoice = {
   id: string;
   numero: string;
-  kind: Database["public"]["Enums"]["payment_kind"];
+  kind: Database["public"]["Enums"]["invoice_kind"];
   issuedOn: string;
   totalTtcCents: number;
   client: string;
   chantier: string;
+  /** Facture libre (lot 111 C2a) : réglée le, à régler avant le ; avoir : facture annulée. */
+  paidOn?: string | null;
+  dueOn?: string | null;
+  creditedInvoiceId?: string | null;
 };
 
 /**
@@ -59,7 +63,9 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
   if (!artisanId) return null;
   const { data, error } = await supabase
     .from("invoices")
-    .select("id, numero, kind, issued_on, total_ttc_cents, document")
+    .select(
+      "id, numero, kind, issued_on, total_ttc_cents, document, paid_on, due_on, credited_invoice_id",
+    )
     .eq("artisan_id", artisanId)
     .order("issued_on", { ascending: false })
     .order("numero", { ascending: false });
@@ -74,6 +80,9 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
       totalTtcCents: invoice.total_ttc_cents,
       client,
       chantier,
+      paidOn: invoice.paid_on,
+      dueOn: invoice.due_on,
+      creditedInvoiceId: invoice.credited_invoice_id,
     };
   });
 }
@@ -103,6 +112,7 @@ export async function shareInvoicesCsv(): Promise<boolean> {
         totalHtCents: invoice.total_ht_cents,
         totalTvaCents: invoice.total_tva_cents,
         totalTtcCents: invoice.total_ttc_cents,
+        credit: isCreditNote(invoice.kind),
       })),
     );
     const file = new File(Paths.cache, t.csv.filename);
