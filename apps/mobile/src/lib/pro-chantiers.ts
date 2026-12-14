@@ -1,4 +1,5 @@
 import {
+  balanceDeductionsCents,
   cancelReport,
   isExampleId,
   journalSummary,
@@ -328,7 +329,7 @@ export async function loadArtisanFollowUp(
       .eq("chantier_id", chantierId),
     supabase
       .from("invoices")
-      .select("id, numero, kind, issued_on")
+      .select("id, numero, kind, issued_on, total_ttc_cents, credited_invoice_id")
       .eq("chantier_id", chantierId)
       .order("issued_on"),
     supabase
@@ -405,13 +406,31 @@ export async function loadArtisanFollowUp(
       return url ? [url] : [];
     });
   const signed = quote?.status === "signe" ? quote : null;
-  const progress = signed
+  const paid = signed
     ? paymentProgress(
         signed.total_ttc_cents,
         (payments ?? [])
           .filter((p) => p.quote_id === signed.id)
           .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
       )
+    : null;
+  // Reste au solde : situations et avoirs déduits, comme app.quote_balance (lot 111 C2b).
+  const progress = paid
+    ? {
+        ...paid,
+        remainingCents: Math.max(
+          0,
+          paid.remainingCents -
+            balanceDeductionsCents(
+              (invoices ?? []).map((i) => ({
+                id: i.id,
+                kind: i.kind,
+                totalTtcCents: i.total_ttc_cents,
+                creditedInvoiceId: i.credited_invoice_id,
+              })),
+            ),
+        ),
+      }
     : null;
   const balance = (payments ?? []).find((p) => p.kind === "solde" && p.status === "paye") ?? null;
   return {

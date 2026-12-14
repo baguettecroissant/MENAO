@@ -386,3 +386,92 @@ describe("facture libre et avoir (lot 111 C2a)", () => {
     expect(m.totals.map(([label]) => label)).toContain("Avoir AV-2026-0001");
   });
 });
+
+describe("facture de situation (lot 111 C2b)", () => {
+  // Situation n° 2 du test pgTAP 230 : 9 840 € HT de travaux, acompte de 30 % repris (× 0,7).
+  const situation: InvoiceDocument = {
+    ...doc,
+    invoice: {
+      ...doc.invoice,
+      numero: "FAC-2026-0031",
+      kind: "situation",
+      paid_on: null,
+      due_on: "2027-01-14",
+      total_ht_cents: 688_800,
+      total_tva_cents: 68_880,
+      total_ttc_cents: 757_680,
+      vat_breakdown: [{ rateBp: 1000, baseHtCents: 688_800, tvaCents: 68_880 }],
+    },
+    quote: { numero: "DEVIS-2026-0031", total_ttc_cents: 2_428_800 },
+    situation: {
+      number: 2,
+      rows: [
+        {
+          title: "Cloisons",
+          ht_cents: 960_000,
+          previous_percent: 50,
+          percent: 100,
+          period_ht_cents: 480_000,
+        },
+        {
+          title: "Doublage",
+          ht_cents: 720_000,
+          previous_percent: 25,
+          percent: 75,
+          period_ht_cents: 360_000,
+        },
+        {
+          title: "Faux plafonds",
+          ht_cents: 360_000,
+          previous_percent: 0,
+          percent: 40,
+          period_ht_cents: 144_000,
+        },
+        {
+          title: "Finitions",
+          ht_cents: 168_000,
+          previous_percent: 0,
+          percent: 0,
+          period_ht_cents: 0,
+        },
+      ],
+      work_ht_cents: 1_644_000,
+      work_percent: 74,
+    },
+  };
+
+  it("titre numéroté, une ligne par partie avancée, reprise des acomptes, échéance", async () => {
+    const data = invoicePdfData(situation);
+    const m = invoiceDocumentModel(data);
+    expect(m.title).toBe("FACTURE DE SITUATION N° 2");
+    expect(m.quoteLine).toBe("Devis n° DEVIS-2026-0031");
+    expect(m.rows.map((r) => r.designation)).toEqual([
+      "Cloisons : avancement de 50 % à 100 %",
+      "Doublage : avancement de 25 % à 75 %",
+      "Faux plafonds : avancement de 0 % à 40 %",
+      "Remise du devis et acomptes repris au prorata",
+    ]);
+    expect(m.rows.at(-1)?.total).toBe(`– ${money(295_200)}`);
+    expect(m.totals.at(-1)?.[1]).toBe(money(757_680));
+    expect(m.paymentLine).toBe("À régler au plus tard le 14 janvier 2027.");
+    expect(m.mentions.some((x) => x.startsWith("Travaux réalisés à ce jour"))).toBe(true);
+    const pdf = await PDFDocument.load(await renderInvoicePdf(data));
+    expect(pdf.getPageCount()).toBe(1);
+  });
+
+  it("facture de solde : la situation est déduite", () => {
+    const m = invoiceDocumentModel({
+      ...invoicePdfData(doc),
+      kind: "solde",
+      lines: [{ designation: "Travaux", detail: "", totalHtCents: 30000 }],
+      quoteTotals: {
+        totalHtCents: 30000,
+        totalTvaCents: 3000,
+        totalTtcCents: 33000,
+        vat: [{ rateBp: 1000, baseHtCents: 30000, tvaCents: 3000 }],
+      },
+      deposits: [{ numero: "FAC-2026-0031", kind: "situation", paidOn: null, totalTtcCents: 9900 }],
+    });
+    expect(m.totals.map(([label]) => label)).toContain("Situation (facture FAC-2026-0031)");
+  });
+});

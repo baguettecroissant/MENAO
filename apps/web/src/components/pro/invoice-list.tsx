@@ -152,7 +152,10 @@ export function InvoiceList({
               const creditedCents = credited.get(invoice.id) ?? 0;
               const remainingCents = invoice.total_ttc_cents - creditedCents;
               const avoir = invoice.kind === "avoir";
-              const toPay = invoice.kind === "libre" && !invoice.paid_on && remainingCents > 0;
+              const toPay =
+                (invoice.kind === "libre" || invoice.kind === "situation") &&
+                !invoice.paid_on &&
+                remainingCents > 0;
               const menu = manage
                 ? [
                     ...(toPay
@@ -242,7 +245,7 @@ export function InvoiceList({
       {crediting && <CreditNoteDrawer invoice={crediting} onClose={() => setCrediting(null)} />}
       {settling && (
         <SettlementDrawer
-          heading={`${t.kinds.libre} ${settling.numero}`}
+          heading={`${t.kinds[settling.kind]} ${settling.numero}`}
           amountCents={settling.total_ttc_cents - (credited.get(settling.id) ?? 0)}
           clientName={(settling.document as Snapshot).invoice?.title ?? null}
           onRecord={({ method, receivedOn, reference }) =>

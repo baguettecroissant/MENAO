@@ -3,8 +3,11 @@ import {
   QUOTE_UNITS,
   SETTLEMENT_METHODS,
   SETTLEMENT_REFERENCE_MAX_LENGTH,
+  parseAiAgents,
   type PaymentKind,
   type SettlementMethod,
+  type SituationLine,
+  type VatPart,
 } from "@menao/core";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
@@ -175,4 +178,101 @@ export async function loadFreeInvoiceSetup(): Promise<{
     clients: carnet.clients.filter((c) => c.origin === "client" && !c.archived),
     assujetti: data?.assujetti_tva ?? true,
   };
+}
+
+/** Données de l'écran « Facture de situation » (lot 111 C2b, ADR 0483), comme sur le site. */
+export type SituationSetup = {
+  /** Droit de la formule (Premium et Ultimate). */
+  allowed: boolean;
+  number: number;
+  lines: SituationLine[];
+  quoteVat: VatPart[];
+  quoteTotalTtcCents: number;
+  depositsTtcCents: number;
+  previousProgress: Record<string, number>;
+  previousVat: VatPart[];
+};
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const vatParts = (json: unknown): VatPart[] =>
+  Array.isArray(json)
+    ? json.map((v: Record<string, unknown>) => ({
+        rateBp: num(v.rateBp),
+        baseHtCents: num(v.baseHtCents),
+        tvaCents: num(v.tvaCents),
+      }))
+    : [];
+
+export async function loadSituationSetup(chantierId: string): Promise<SituationSetup | null> {
+  const [{ data: quote }, { data: agents }] = await Promise.all([
+    supabase
+      .from("quotes")
+      .select("id, total_ttc_cents, vat_breakdown")
+      .eq("chantier_id", chantierId)
+      .eq("status", "signe")
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.rpc("my_ai_agents"),
+  ]);
+  if (!quote) return null;
+  const [lines, situations, payments] = await Promise.all([
+    supabase
+      .from("quote_lines")
+      .select("section, total_ht_cents, vat_rate_bp, is_option")
+      .eq("quote_id", quote.id),
+    supabase
+      .from("invoices")
+      .select("vat_breakdown, situation:document->situation")
+      .eq("quote_id", quote.id)
+      .eq("kind", "situation"),
+    supabase
+      .from("payments")
+      .select("amount_cents")
+      .eq("quote_id", quote.id)
+      .eq("status", "paye")
+      .in("kind", ["acompte", "demarrage"]),
+  ]);
+  if (lines.error || situations.error || payments.error) return null;
+  const previous = (situations.data ?? [])
+    .map((s) => ({
+      vat: vatParts(s.vat_breakdown),
+      situation: (s.situation ?? {}) as { number?: number; progress?: Record<string, unknown> },
+    }))
+    .sort((a, b) => num(b.situation.number) - num(a.situation.number));
+  const last = previous[0]?.situation.progress ?? {};
+  return {
+    allowed: parseAiAgents(agents).agents.situations,
+    number: previous.length + 1,
+    lines: (lines.data ?? []).map((l) => ({
+      section: l.section,
+      totalHtCents: l.total_ht_cents,
+      vatRateBp: l.vat_rate_bp,
+      isOption: l.is_option,
+    })),
+    quoteVat: vatParts(quote.vat_breakdown),
+    quoteTotalTtcCents: quote.total_ttc_cents,
+    depositsTtcCents: Math.min(
+      (payments.data ?? []).reduce((sum, p) => sum + p.amount_cents, 0),
+      quote.total_ttc_cents,
+    ),
+    previousProgress: Object.fromEntries(Object.entries(last).map(([k, v]) => [k, num(v)])),
+    previousVat: previous.flatMap((p) => p.vat),
+  };
+}
+
+export async function issueSituation(input: {
+  id: string;
+  chantierId: string;
+  progress: Record<string, number>;
+  dueOn: string;
+}): Promise<Result> {
+  const { data, error } = await supabase.rpc("artisan_issue_situation", {
+    p_id: input.id,
+    p_chantier_id: input.chantierId,
+    p_progress: input.progress,
+    p_due_on: input.dueOn,
+  });
+  if (error) return { ok: false, error: message(error) };
+  return { ok: true, numero: (data as { numero?: string } | null)?.numero ?? null };
 }

@@ -137,7 +137,10 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
               const creditedCents = credited.get(invoice.id) ?? 0;
               const remainingCents = invoice.totalTtcCents - creditedCents;
               const avoir = invoice.kind === "avoir";
-              const toPay = invoice.kind === "libre" && !invoice.paidOn && remainingCents > 0;
+              const toPay =
+                (invoice.kind === "libre" || invoice.kind === "situation") &&
+                !invoice.paidOn &&
+                remainingCents > 0;
               return (
                 <ListRow
                   key={invoice.id}
@@ -150,6 +153,7 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
                             setActions({
                               id: invoice.id,
                               numero: invoice.numero,
+                              kind: invoice.kind,
                               client: invoice.client,
                               remainingCents,
                               toPay,

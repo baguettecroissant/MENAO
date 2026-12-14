@@ -10017,6 +10017,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      artisan_issue_situation: {
+        Args: { p_chantier_id: string; p_due_on?: string; p_id: string; p_progress: Json };
+        Returns: Json;
+      };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };

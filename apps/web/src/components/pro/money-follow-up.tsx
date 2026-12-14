@@ -201,7 +201,13 @@ export function MoneyFollowUp({
                             {item.client || item.title}
                           </a>
                           <span className="text-[0.8125rem] text-muted-foreground">
-                            {[t.kinds.libre, item.numero, item.client ? item.title : null]
+                            {[
+                              item.kind === "situation"
+                                ? t.situationNumber(item.situation ?? 1)
+                                : t.kinds.libre,
+                              item.numero,
+                              item.client ? item.title : null,
+                            ]
                               .filter(Boolean)
                               .join(" · ")}
                           </span>
@@ -228,6 +234,7 @@ export function MoneyFollowUp({
                           <InvoiceSettleButton
                             invoiceId={item.invoiceId}
                             numero={item.numero}
+                            kind={item.kind}
                             amountCents={item.amountCents}
                             clientName={item.client || null}
                           />

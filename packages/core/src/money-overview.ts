@@ -31,9 +31,16 @@ export type MoneyOpenItem = {
   reminders: number;
 };
 
-/** Facture libre à régler (lot 111 C2a, ADR 0482) : sans chantier ni relance automatique. */
+/**
+ * Facture à régler sans relance : facture libre (lot 111 C2a, ADR 0482), sans chantier, ou
+ * situation (C2b, ADR 0483), rattachée à son chantier.
+ */
 export type MoneyOpenInvoice = {
+  kind: "libre" | "situation";
   invoiceId: string;
+  /** Situation : son chantier et son numéro d'ordre. */
+  chantierId: string | null;
+  situation: number | null;
   numero: string;
   /** Objet de la facture. */
   title: string;
@@ -109,9 +116,15 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
         reminders: cents(item.relances),
       })),
     openInvoices: list(r.a_encaisser)
-      .filter((item) => item.tranche === "libre" && str(item.invoice_id))
+      .filter(
+        (item) =>
+          (item.tranche === "libre" || item.tranche === "situation") && str(item.invoice_id),
+      )
       .map((item) => ({
+        kind: item.tranche === "situation" ? ("situation" as const) : ("libre" as const),
         invoiceId: str(item.invoice_id),
+        chantierId: str(item.situation_chantier_id) || null,
+        situation: cents(item.situation) || null,
         numero: str(item.numero),
         title: str(item.chantier),
         client: str(item.client),

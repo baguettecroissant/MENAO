@@ -1,0 +1,201 @@
+import { SITUATION_MAX_PERCENT, situationAmounts, situationGroups } from "@menao/core";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { CompactDatePicker } from "@/components/date-time-fields";
+import { FicheButton, FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { fr } from "@/i18n/fr";
+import { toIsoDate } from "@/lib/dates";
+import { formatCents } from "@/lib/format";
+import { issueSituation, loadSituationSetup, type SituationSetup } from "@/lib/pro-settlements";
+import { uploadId } from "@/lib/uploads";
+import { useFocusData } from "@/lib/use-focus-data";
+import { Chip, Notice, TextField, toast } from "@/ui";
+import { theme } from "@/ui/theme";
+
+const t = fr.proSituation;
+const { colors, font, spacing } = theme;
+const dayIn = (days: number) => toIsoDate(new Date(Date.now() + days * 86_400_000));
+const rate = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
+const STEPS = [25, 50, 75, 100];
+
+/**
+ * Facture de situation (lot 111 C2b, ADR 0483), comme sur le site : avancement cumulé par partie
+ * du devis signé, aperçu des montants (@menao/core) ; la base refait le calcul et numérote.
+ */
+export default function SituationScreen() {
+  const { chantier } = useLocalSearchParams<{ chantier: string }>();
+  const [setup] = useFocusData(
+    () => loadSituationSetup(chantier ?? ""),
+    undefined,
+    `situation-${chantier}`,
+  );
+  if (setup === undefined) {
+    return (
+      <FicheScreen title={t.open}>
+        <FicheSkeleton />
+      </FicheScreen>
+    );
+  }
+  if (setup === null || !chantier) {
+    return (
+      <FicheScreen title={t.open}>
+        <Notice tone="error">{fr.errors.generic}</Notice>
+      </FicheScreen>
+    );
+  }
+  if (!setup.allowed) {
+    return (
+      <FicheScreen title={t.open}>
+        <Notice tone="info">{t.locked}</Notice>
+      </FicheScreen>
+    );
+  }
+  return <SituationForm chantierId={chantier} setup={setup} />;
+}
+
+function SituationForm({ chantierId, setup }: { chantierId: string; setup: SituationSetup }) {
+  const groups = situationGroups(setup.lines);
+  const [id] = useState(() => uploadId());
+  const [progress, setProgress] = useState<Record<string, number>>(() =>
+    Object.fromEntries(groups.map((g) => [g.key, setup.previousProgress[g.key] ?? 0])),
+  );
+  const [dueOn, setDueOn] = useState(dayIn(30));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const amounts = situationAmounts({
+    lines: setup.lines,
+    quoteVat: setup.quoteVat,
+    quoteTotalTtcCents: setup.quoteTotalTtcCents,
+    depositsTtcCents: setup.depositsTtcCents,
+    progress,
+    previous: setup.previousVat,
+  });
+  const raised = groups.some((g) => (progress[g.key] ?? 0) > (setup.previousProgress[g.key] ?? 0));
+
+  async function submit() {
+    if (amounts.complete) return setError(t.complete);
+    if (!raised || amounts.totalTtcCents <= 0) return setError(t.nothing);
+    setError(null);
+    setBusy(true);
+    const r = await issueSituation({ id, chantierId, progress, dueOn });
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    toast.success(t.done(r.numero ?? ""));
+    router.back();
+  }
+
+  return (
+    <FicheScreen
+      title={t.title(setup.number)}
+      footer={
+        <FicheButton
+          label={t.submit}
+          tall
+          loading={busy}
+          disabled={amounts.complete || !raised}
+          onPress={() => void submit()}
+        />
+      }
+    >
+      <Text style={styles.muted}>{t.intro}</Text>
+      {groups.map((g) => {
+        const before = setup.previousProgress[g.key] ?? 0;
+        const value = progress[g.key] ?? before;
+        const title = g.title ?? t.noSection;
+        const set = (next: number) =>
+          setProgress((p) => ({
+            ...p,
+            [g.key]: Math.min(SITUATION_MAX_PERCENT, Math.max(before, Math.round(next) || 0)),
+          }));
+        return (
+          <FicheCard key={g.key}>
+            <View style={styles.head}>
+              <Text style={[styles.label, styles.flex]} numberOfLines={2}>
+                {title}
+              </Text>
+              <Text style={styles.muted}>{formatCents(g.htCents)} HT</Text>
+            </View>
+            <View style={styles.chips}>
+              {STEPS.filter((step) => step >= before).map((step) => (
+                <Chip
+                  key={step}
+                  label={`${step} %`}
+                  selected={value === step}
+                  onPress={() => set(step)}
+                />
+              ))}
+            </View>
+            <TextField
+              label={`${t.percent} · ${title}`}
+              keyboardType="number-pad"
+              value={String(value)}
+              maxLength={3}
+              onChangeText={(text) => set(Number(text.replace(/\D/g, "")))}
+            />
+            {before > 0 ? <Text style={styles.small}>{t.already(before)}</Text> : null}
+          </FicheCard>
+        );
+      })}
+
+      <FicheCard>
+        <Text style={styles.small}>
+          {t.work(formatCents(amounts.workHtCents), amounts.workPercent)}
+        </Text>
+        {setup.depositsTtcCents > 0 ? (
+          <Text style={styles.small}>{t.deposits(formatCents(setup.depositsTtcCents))}</Text>
+        ) : null}
+        <View style={styles.total}>
+          <Text style={styles.muted}>{t.totalHt}</Text>
+          <Text style={styles.muted}>{formatCents(amounts.totalHtCents)}</Text>
+        </View>
+        {amounts.vat.map((v) => (
+          <View key={v.rateBp} style={styles.total}>
+            <Text style={styles.muted}>{t.vat(rate(v.rateBp))}</Text>
+            <Text style={styles.muted}>{formatCents(v.tvaCents)}</Text>
+          </View>
+        ))}
+        <View style={styles.total}>
+          <Text style={styles.strong}>{t.totalTtc}</Text>
+          <Text style={styles.strong}>{formatCents(amounts.totalTtcCents)}</Text>
+        </View>
+      </FicheCard>
+      {amounts.complete ? <Notice tone="info">{t.complete}</Notice> : null}
+
+      <FicheCard>
+        <View style={styles.total}>
+          <Text style={styles.label}>{t.dueOn}</Text>
+          <CompactDatePicker
+            label={t.dueOn}
+            date={dueOn}
+            minDate={dayIn(0)}
+            maxDate={dayIn(365)}
+            onDate={setDueOn}
+          />
+        </View>
+      </FicheCard>
+      <Text style={styles.muted}>{t.notice}</Text>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+    </FicheScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  head: { flexDirection: "row", alignItems: "baseline", gap: spacing(3) },
+  label: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  muted: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
+  strong: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
+  total: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: spacing(3),
+  },
+});

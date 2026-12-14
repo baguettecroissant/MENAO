@@ -54,6 +54,18 @@ export type InvoicePdfData = {
     paidOn: string | null;
     totalTtcCents: number;
   }[];
+  /** Facture de situation (lot 111 C2b). */
+  situation?: {
+    number: number;
+    rows: {
+      title: string | null;
+      previousPercent: number;
+      percent: number;
+      periodHtCents: number;
+    }[];
+    workHtCents: number;
+    workPercent: number;
+  };
 };
 
 export type InvoiceDocumentModel = {
@@ -101,6 +113,15 @@ export const INVOICE_TEXTS = {
   depositDeducted: (numero: string) => `Acompte versé (facture ${numero})`,
   startDeducted: (numero: string) => `Acompte versé au démarrage (facture ${numero})`,
   creditDeducted: (numero: string) => `Avoir ${numero}`,
+  situationDeducted: (numero: string) => `Situation (facture ${numero})`,
+  // Lot 111 C2b. TODO(legal) : mentions d'une facture de situation (expert-comptable).
+  situationTitle: (n: number) => `FACTURE DE SITUATION N° ${n}`,
+  situationRow: (title: string | null, before: number, now: number) =>
+    `${title ?? "Travaux"} : avancement de ${before} % à ${now} %`,
+  situationAdjustment: "Remise du devis et acomptes repris au prorata",
+  situationWork: (amount: string, percent: number) =>
+    `Travaux réalisés à ce jour : ${amount} HT, soit ${percent} % du devis.`,
+  situationNote: "Le montant de cette situation sera déduit de la facture de solde.",
   balanceHt: "Solde HT",
   balanceVat: (rate: string) => `TVA ${rate} sur le solde`,
   balanceTtc: "Solde TTC",
@@ -138,7 +159,10 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
   const balance = d.kind === "solde" && d.lines && d.quoteTotals;
   const free = d.kind === "libre" && d.lines;
   return {
-    title: T.title[d.kind],
+    title:
+      d.kind === "situation" && d.situation
+        ? T.situationTitle(d.situation.number)
+        : T.title[d.kind],
     numberLine: T.number(d.numero),
     dateLine: T.date(dateLong(d.issuedOn)),
     quoteLine: d.quote.numero ? T.quote(d.quote.numero) : null,
@@ -158,24 +182,26 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
               total: money(d.totals.totalHtCents),
             },
           ]
-        : balance || free
-          ? (d.lines ?? []).map((l) => ({
-              designation: winAnsi(`${l.designation} (${l.detail})`),
-              total: money(l.totalHtCents),
-            }))
-          : [
-              {
-                designation: winAnsi(
-                  (d.kind === "demarrage" ? T.startLine : T.depositLine)(
-                    d.quote.tranchePercent ??
-                      (d.kind === "acompte" ? d.quote.depositPercent : null),
-                    d.quote.numero,
-                    money(d.quote.totalTtcCents),
+        : d.kind === "situation" && d.situation
+          ? situationRows(d.situation, d.totals.totalHtCents)
+          : balance || free
+            ? (d.lines ?? []).map((l) => ({
+                designation: winAnsi(`${l.designation} (${l.detail})`),
+                total: money(l.totalHtCents),
+              }))
+            : [
+                {
+                  designation: winAnsi(
+                    (d.kind === "demarrage" ? T.startLine : T.depositLine)(
+                      d.quote.tranchePercent ??
+                        (d.kind === "acompte" ? d.quote.depositPercent : null),
+                      d.quote.numero,
+                      money(d.quote.totalTtcCents),
+                    ),
                   ),
-                ),
-                total: money(d.totals.totalHtCents),
-              },
-            ],
+                  total: money(d.totals.totalHtCents),
+                },
+              ],
     totals: balance
       ? balanceTotals(d, exempt)
       : exempt
@@ -205,7 +231,15 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
             ? d.paidOn
               ? []
               : [T.latePayment]
-            : [T.depositNote]),
+            : d.kind === "situation"
+              ? [
+                  ...(d.situation
+                    ? [T.situationWork(money(d.situation.workHtCents), d.situation.workPercent)]
+                    : []),
+                  T.situationNote,
+                  ...(d.paidOn ? [] : [T.latePayment]),
+                ]
+              : [T.depositNote]),
       ...(exempt ? [QUOTE_TEXTS.vatExempt] : []),
     ].map(winAnsi),
     footer: winAnsi(T.footer(d.issuer.name, d.issuer.siret)),
@@ -222,9 +256,11 @@ function balanceTotals(d: InvoicePdfData, exempt: boolean): [string, string][] {
         winAnsi(
           (dep.kind === "avoir"
             ? T.creditDeducted
-            : dep.kind === "demarrage"
-              ? T.startDeducted
-              : T.depositDeducted)(dep.numero),
+            : dep.kind === "situation"
+              ? T.situationDeducted
+              : dep.kind === "demarrage"
+                ? T.startDeducted
+                : T.depositDeducted)(dep.numero),
         ),
         winAnsi(T.deducted(money(dep.totalTtcCents))),
       ] as [string, string],
@@ -249,4 +285,34 @@ function balanceTotals(d: InvoicePdfData, exempt: boolean): [string, string][] {
     ),
     [T.balanceTtc, money(d.totals.totalTtcCents)],
   ];
+}
+
+/**
+ * Lignes d'une situation : travaux de la période par partie (HT avant remise), puis l'écart avec
+ * le montant facturé (remise du devis et acomptes repris), pour que les lignes tombent juste.
+ */
+function situationRows(
+  s: NonNullable<InvoicePdfData["situation"]>,
+  totalHtCents: number,
+): { designation: string; total: string }[] {
+  const rows = s.rows
+    .filter((r) => r.percent > r.previousPercent)
+    .map((r) => ({
+      designation: winAnsi(T.situationRow(r.title, r.previousPercent, r.percent)),
+      total: money(r.periodHtCents),
+    }));
+  const period = s.rows.reduce(
+    (sum, r) => sum + (r.percent > r.previousPercent ? r.periodHtCents : 0),
+    0,
+  );
+  const adjustment = totalHtCents - period;
+  return adjustment === 0
+    ? rows
+    : [
+        ...rows,
+        {
+          designation: winAnsi(T.situationAdjustment),
+          total: adjustment < 0 ? winAnsi(T.deducted(money(-adjustment))) : money(adjustment),
+        },
+      ];
 }

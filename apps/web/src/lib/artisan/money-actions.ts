@@ -234,6 +234,33 @@ export async function issueCreditNote(
   return { ok: true, numero: (data as { numero?: string } | null)?.numero ?? null };
 }
 
+const situationSchema = z.object({
+  id: z.uuid(),
+  chantierId: z.uuid(),
+  progress: z.record(z.string().max(200), z.number().int().min(0).max(100)),
+  dueOn: z.iso.date(),
+});
+
+/** Facture de situation (lot 111 C2b, ADR 0483) : la base recalcule les montants et numérote. */
+export async function issueSituation(
+  input: z.input<typeof situationSchema>,
+): Promise<SettlementResult & { invoiceId?: string }> {
+  const parsed = situationSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("artisan_issue_situation", {
+    p_id: parsed.data.id,
+    p_chantier_id: parsed.data.chantierId,
+    p_progress: parsed.data.progress,
+    p_due_on: parsed.data.dueOn,
+  });
+  if (error) return { ok: false, error: rpcError(error) };
+  revalidatePath(PATH);
+  revalidatePath(`/pro/chantiers/${parsed.data.chantierId}`);
+  const result = data as { numero?: string; invoice_id?: string } | null;
+  return { ok: true, numero: result?.numero ?? null, invoiceId: result?.invoice_id };
+}
+
 const settleInvoiceSchema = z.object({
   invoiceId: z.uuid(),
   method: z.enum(SETTLEMENT_METHODS),

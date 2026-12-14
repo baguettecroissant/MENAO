@@ -34,6 +34,8 @@ export type AiAgentsRights = {
   quoteDraft: boolean;
   /** Clients professionnels dans le carnet (ADR 0480) : Premium et Ultimate. */
   clientsPro: boolean;
+  /** Factures de situation (ADR 0483) : Premium et Ultimate. */
+  situations: boolean;
 };
 
 export type AiAgentsCall = { agent: string; seconds: number; at: string };
@@ -84,6 +86,7 @@ export function parseAiAgents(raw: unknown): AiAgentsState {
       priceUpdates: bool(a.prix_a_jour),
       quoteDraft: bool(a.brouillon_devis),
       clientsPro: bool(a.clients_pro),
+      situations: bool(a.situations),
     },
     month: typeof r.mois === "string" ? r.mois : null,
     includedSeconds: int(r.secondes_incluses),

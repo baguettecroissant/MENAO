@@ -59,6 +59,19 @@ export type InvoiceDocument = {
     paid_on: string | null;
     total_ttc_cents: number;
   }[];
+  /** Facture de situation (lot 111 C2b) : numéro, avancement par partie, travaux faits. */
+  situation?: {
+    number: number;
+    rows: {
+      title: string | null;
+      ht_cents: number;
+      previous_percent: number;
+      percent: number;
+      period_ht_cents: number;
+    }[];
+    work_ht_cents: number;
+    work_percent: number;
+  };
   /** PDF conservé tel qu'émis, s'il a déjà été produit. */
   pdf_path?: string | null;
 };
@@ -120,6 +133,21 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
       totalTvaCents: invoice.total_tva_cents,
       totalTtcCents: invoice.total_ttc_cents,
     },
+    ...(invoice.kind === "situation" && doc.situation
+      ? {
+          situation: {
+            number: doc.situation.number,
+            rows: doc.situation.rows.map((r) => ({
+              title: r.title,
+              previousPercent: r.previous_percent,
+              percent: r.percent,
+              periodHtCents: r.period_ht_cents,
+            })),
+            workHtCents: doc.situation.work_ht_cents,
+            workPercent: doc.situation.work_percent,
+          },
+        }
+      : {}),
     ...(doc.lines && doc.quote_totals
       ? {
           lines: balanceLines(doc.lines, doc.quote_totals.total_ht_cents),

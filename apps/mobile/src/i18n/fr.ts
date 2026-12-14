@@ -1174,6 +1174,7 @@ export const fr = {
       libre: "Facture libre",
       situation: "Situation",
     } as Record<string, string>,
+    situationNumber: (n: number) => `Situation n° ${n}`,
     dueOn: (date: string) => `À régler avant le ${date}`,
     dueSince: (days: number) =>
       days === 0 ? "Dû aujourd'hui" : days === 1 ? "Dû depuis 1 jour" : `Dû depuis ${days} jours`,
@@ -2166,7 +2167,7 @@ export const fr = {
         demarrage: "Facture d'acompte (démarrage)",
         solde: "Facture de solde",
         libre: "Facture",
-        situation: "Situation",
+        situation: "Facture de situation",
         avoir: "Avoir",
       },
       meta: (numero: string, date: string) => `${numero} · ${date}`,
@@ -5062,6 +5063,31 @@ export const fr = {
   },
   /** Carnet de clients et devis « Mon client » (F-285, ADR 0480). */
   // Règlements et réception notés par l'entreprise (lot 111 C1, ADR 0481).
+  // Lot 111 C2b (F-288, ADR 0483) : facture de situation, comme sur le site.
+  proSituation: {
+    open: "Facture de situation",
+    title: (n: number) => `Situation n° ${n}`,
+    locked:
+      "Les factures de situation (avancement des travaux, acomptes repris) sont comprises dans les formules Premium et Ultimate.",
+    intro:
+      "Indiquez l'avancement de chaque partie du devis, depuis le début du chantier. Seule la différence avec la situation précédente est facturée.",
+    noSection: "Travaux",
+    percent: "Avancement (%)",
+    already: (percent: number) => `Déjà facturé : ${percent} %`,
+    work: (amount: string, percent: number) =>
+      `Travaux réalisés : ${amount} HT, soit ${percent} % du devis`,
+    deposits: (amount: string) => `Acomptes versés (${amount}) repris au prorata`,
+    totalHt: "Total HT",
+    vat: (rate: string) => `TVA ${rate}`,
+    totalTtc: "Montant de la situation",
+    dueOn: "À régler avant le",
+    complete: "Tout est à 100 % : le dernier pourcentage se facture avec le solde, à la réception.",
+    nothing: "Augmentez l'avancement d'au moins une partie.",
+    notice:
+      "La facture est numérotée et rangée dans les documents du chantier. Son montant sera déduit de la facture de solde.",
+    submit: "Émettre la situation",
+    done: (numero: string) => `Situation ${numero} émise.`,
+  },
   proSettlement: {
     open: "J'ai reçu le règlement",
     title: "J'ai reçu un règlement",
