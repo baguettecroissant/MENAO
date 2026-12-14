@@ -3,6 +3,7 @@
  * facture. Partagé par l'Edge Function generate-pdf et le web (ADR 0024).
  */
 import type { VatPart } from "../../core/src/invoice.ts";
+import { unitForQuantity } from "../../core/src/quote.ts";
 import { money, quantity, unit } from "./format.ts";
 import type { InvoiceKind, InvoicePdfData } from "./invoice-model.ts";
 import { addressLines, issuerData, partiesData, type QuoteDocument } from "./quote-data.ts";
@@ -185,7 +186,7 @@ function balanceLines(lines: readonly FreeOrQuoteLine[], quoteHtCents: number) {
   const billed = lines.filter((l) => !l.is_option);
   const rows = billed.map((l) => ({
     designation: l.designation,
-    detail: `${quantity(l.quantity_milli)} ${l.unit_label ?? unit(l.unit)} × ${money(l.unit_price_ht_cents)} HT`,
+    detail: `${quantity(l.quantity_milli)} ${l.unit_label ?? unitForQuantity(unit(l.unit), l.quantity_milli)} × ${money(l.unit_price_ht_cents)} HT`,
     totalHtCents: l.total_ht_cents,
   }));
   const discount = billed.reduce((sum, l) => sum + l.total_ht_cents, 0) - quoteHtCents;

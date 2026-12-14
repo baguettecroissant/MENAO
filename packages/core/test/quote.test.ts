@@ -16,6 +16,7 @@ import {
   QUOTE_UNITS,
   allowedVatRates,
   formatQuantity,
+  unitForQuantity,
   isValidDepositPercent,
   isValidDurationDays,
   lineTotalHtCents,
@@ -123,6 +124,15 @@ describe("saisie des montants et quantités", () => {
     expect(formatQuantity(4000)).toBe("4");
     expect(formatQuantity(1)).toBe("0,001");
     expect(formatQuantity(1_234_500)).toBe("1\u202f234,5");
+  });
+
+  it("accorde l'unité avec la quantité (« 3 jours », « 1,5 jour »)", () => {
+    expect(unitForQuantity("jour", 3000)).toBe("jours");
+    expect(unitForQuantity("forfait", 2000)).toBe("forfaits");
+    expect(unitForQuantity("jour", 1000)).toBe("jour");
+    expect(unitForQuantity("jour", 1500)).toBe("jour");
+    expect(unitForQuantity("h", 3000)).toBe("h");
+    expect(unitForQuantity("le lot", 3000)).toBe("le lot");
   });
 
   it("unité proposée selon le type de ligne", () => {

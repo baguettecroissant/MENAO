@@ -1,5 +1,6 @@
 import {
   formatQuantity,
+  unitForQuantity,
   formatRateBp,
   lineTotalHtCents,
   lineTtcCents,
@@ -70,7 +71,7 @@ export function LineCard({
       ? null
       : markupRateBp(lineTotalHtCents(line.quantityMilli, line.unitPriceHtCents), costCents);
   const amount = t.lineAmount(
-    `${formatQuantity(line.quantityMilli)} ${line.unitLabel || t.unitsShort[line.unit]}${
+    `${formatQuantity(line.quantityMilli)} ${line.unitLabel || unitForQuantity(t.unitsShort[line.unit], line.quantityMilli)}${
       estimated ? ` · ${fr.proQuoteDraft.estimatedShort}` : ""
     }`,
     formatCents(line.unitPriceHtCents),

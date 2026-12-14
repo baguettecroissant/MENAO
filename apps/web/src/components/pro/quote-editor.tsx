@@ -12,6 +12,7 @@ import {
   blockingDraftLines,
   isBlockingDraftLine,
   formatQuantity,
+  unitForQuantity,
   formatRateBp,
   lineCostCents,
   markupRateBp,
@@ -1090,7 +1091,9 @@ export function QuoteEditor({
             <div className="flex flex-col gap-2 border-b border-border bg-warning-soft/40 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
               <p className="flex-1 text-[0.8125rem] text-label">
                 {td.reviewHint(reviewing)}
-                {showMargin && marginOf.counted < marginOf.lines ? ` ${td.costHint}` : ""}
+                {showMargin && marginOf.counted > 0 && marginOf.counted < marginOf.lines
+                  ? ` ${td.costHint}`
+                  : ""}
               </p>
               <Button
                 type="button"
@@ -1184,7 +1187,8 @@ export function QuoteEditor({
                           assujettiTva={assujettiTva}
                           otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
                           costCents={
-                            margin === null
+                            // Aucun coût saisi sur ce devis : pas de « Coût inconnu » par ligne.
+                            margin === null || marginOf.counted === 0
                               ? undefined
                               : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
                           }
@@ -1559,7 +1563,8 @@ function LineCard({
         <p className="text-base font-semibold">{line.designation}</p>
         {line.description && <p className="text-sm text-muted-foreground">{line.description}</p>}
         <p className="text-sm text-label">
-          {formatQuantity(line.quantityMilli)} {line.unitLabel || t.unitsShort[line.unit]}
+          {formatQuantity(line.quantityMilli)}{" "}
+          {line.unitLabel || unitForQuantity(t.unitsShort[line.unit], line.quantityMilli)}
           {origin?.estimated ? ` · ${td.estimatedShort}` : ""} × {money(line.unitPriceHtCents)} HT
         </p>
       </div>
@@ -1686,7 +1691,7 @@ function OriginPanel({
         {origin.estimated && (
           <li>
             {td.originQuantity(
-              `${formatQuantity(line.quantityMilli)} ${unit}`,
+              `${formatQuantity(line.quantityMilli)} ${unitForQuantity(unit, line.quantityMilli)}`,
               origin.quantityNote,
             )}
           </li>
