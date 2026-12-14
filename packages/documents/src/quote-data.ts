@@ -75,6 +75,8 @@ export type QuoteDocument = {
     adresse: string | null;
     code_postal: string | null;
     ville_nom: string | null;
+    /** Origine du chantier (lot 111) : « client » = client du carnet ; absente des anciens devis. */
+    origin?: "menao" | "client";
   };
   /** Note en bas des devis (F-236), figée à l'envoi ; absente des devis d'avant. */
   note?: string | null;
@@ -98,11 +100,13 @@ export function addressLines(
   commune: string | null,
 ): string[] {
   const value = label?.trim();
+  const city = [codePostal, commune].filter(Boolean).join(" ");
   if (value) {
     const m = /^(.+?)\s+(\d{5}\s+\S.*)$/.exec(value);
-    return m?.[1] && m[2] ? [m[1], m[2]] : [value];
+    if (m?.[1] && m[2]) return [m[1], m[2]];
+    // Voie seule (client du carnet, lot 111) : code postal et commune sont à part.
+    return city && !/\b\d{5}\b/.test(value) ? [value, city] : [value];
   }
-  const city = [codePostal, commune].filter(Boolean).join(" ");
   return city ? [city] : [];
 }
 
@@ -165,6 +169,7 @@ export function quotePdfData(doc: QuoteDocument): QuotePdfData {
     note: doc.note ?? null,
     issuer: issuerData(doc.issuer, quote.issued_on),
     ...partiesData(doc.client, doc.chantier),
+    ...(doc.chantier.origin === "client" ? { ownClient: true } : {}),
     startDate: terms?.start_date ?? null,
     duration: terms ? days(terms.duration_days) : null,
     schedule: (terms?.schedule ?? []).map((t) => ({

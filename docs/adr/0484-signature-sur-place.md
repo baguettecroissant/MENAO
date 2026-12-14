@@ -35,3 +35,19 @@ L221-18, R221-1 et annexe).
   jusqu'au 7e jour inclus après la signature, jour de Paris (`onsitePaymentWaitUntil`, lu sur
   `signature_requests.consents.par = 'sur_place'`). Décompte à faire valider.
 - Travaux demandés avant la fin du délai de 14 jours (L221-25) : demande expresse à recueillir.
+
+## Retouches après l'essai complet sur staging (14/12/2026)
+
+- PDF : la voie seule d'un client du carnet est suivie du code postal et de la commune ; quand
+  l'annexe de rétractation est jointe, toutes les pages sont renumérotées (« Page 1 / 2 ») et
+  l'annexe porte son propre pied (« Annexe au devis n° … »).
+- Le document du devis porte l'origine du chantier (`chantier.origin`, migration
+  20261217090000) : un devis pour un client du carnet dit « Règlement directement à
+  l'entreprise », sans promettre un paiement en ligne par Stripe.
+- Pendant les 7 jours, l'étape « Devis signé » ne dit plus que le client « doit payer
+  l'acompte ».
+- Envoi du devis : l'échéancier à choisir est signalé sous le bouton grisé. Fiche client :
+  « Devis signés » / « Chantiers », sans « 0,00 € ». « Pas encore ouvert » n'apparaît plus
+  après une signature sur place.
+- Fiche chantier du site : deux lectures lancées en parallèle (délai de 7 jours, photos de
+  visite) au lieu d'être attendues l'une après l'autre.

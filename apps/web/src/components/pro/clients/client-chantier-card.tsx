@@ -45,6 +45,10 @@ export function ClientChantierCard({
     liens !== null &&
     !example &&
     ["devis_envoye", "devis_en_revision", "devis_signe", "devis_refuse"].includes(status);
+  // « Pas encore ouvert » seulement tant qu'une réponse est attendue : un devis signé sur place
+  // (lot 111 D) n'est jamais ouvert par le lien.
+  const opened = liens !== null && liens.open_count > 0 && !!liens.last_opened_at;
+  const awaitingReply = status === "devis_envoye" || status === "devis_en_revision";
   const canResend = liens !== null && !example && status === "devis_envoye" && !!c.client.email;
 
   function withLink(use: (url: string) => Promise<void> | void) {
@@ -143,18 +147,20 @@ export function ClientChantierCard({
 
       {liens && (
         <div className="flex flex-col gap-3 rounded-[1.25rem] bg-background p-4">
-          <div className="flex items-start gap-2.5">
-            <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <p className="text-sm">
-              {liens.open_count > 0 && liens.last_opened_at ? (
-                <span className="font-semibold">
-                  {t.opened(liens.open_count, formatDayTime(liens.last_opened_at))}
-                </span>
-              ) : (
-                <span className="text-muted-foreground">{t.notOpened}</span>
-              )}
-            </p>
-          </div>
+          {(opened || awaitingReply) && (
+            <div className="flex items-start gap-2.5">
+              <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <p className="text-sm">
+                {opened && liens.last_opened_at ? (
+                  <span className="font-semibold">
+                    {t.opened(liens.open_count, formatDayTime(liens.last_opened_at))}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">{t.notOpened}</span>
+                )}
+              </p>
+            </div>
+          )}
           {linkOpen && (
             <>
               <p className="text-[0.8125rem] text-muted-foreground">{t.linkHint}</p>

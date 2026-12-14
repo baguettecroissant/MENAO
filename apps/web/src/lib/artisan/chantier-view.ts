@@ -97,45 +97,54 @@ export async function loadChantierView(
     rights.assign ? getChantierTeam(supabase, id) : Promise.resolve(null),
   ]);
   if (!c) return { kind: "absent" };
-  const onsitePaymentUntil = rights.money
-    ? await loadOnsitePaymentUntil(supabase, c.chantier.id)
-    : null;
+  // Lancée tout de suite, attendue avec les autres lectures (un aller-retour de moins).
+  const onsite = rights.money
+    ? loadOnsitePaymentUntil(supabase, c.chantier.id)
+    : Promise.resolve(null);
   if (FOLLOW_UP.includes(c.chantier.status)) {
-    return {
-      kind: "suivi",
-      c,
-      rights,
-      team,
-      onsitePaymentUntil,
-      data: await loadFollowUp(supabase, c),
-    };
+    const [onsitePaymentUntil, data] = await Promise.all([onsite, loadFollowUp(supabase, c)]);
+    return { kind: "suivi", c, rights, team, onsitePaymentUntil, data };
   }
   const awaitingFirstQuote = rights.money && c.chantier.status === "rdv_planifie";
-  const [{ data: signed }, { data: trades }, { data: draft }, { data: sentQuote }, draftCard] =
-    await Promise.all([
-      c.photos.length
-        ? supabase.storage.from("project-photos").createSignedUrls(c.photos, 3600)
-        : Promise.resolve({ data: [] }),
-      supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
-      supabase
-        .from("quotes")
-        .select("id")
-        .eq("chantier_id", id)
-        .eq("status", "brouillon")
-        .maybeSingle(),
-      // F-21 : dernière version envoyée (réponse du client, PDF).
-      supabase
-        .from("quotes")
-        .select(
-          "id, status, numero, total_ttc_cents, sent_at, valid_until, refusal_reason, client_message, signed_at",
-        )
-        .eq("chantier_id", id)
-        .neq("status", "brouillon")
-        .order("version", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      awaitingFirstQuote ? loadQuoteDraftCard(supabase, c.id) : Promise.resolve(null),
-    ]);
+  const [
+    { data: signed },
+    { data: trades },
+    { data: draft },
+    { data: sentQuote },
+    draftCard,
+    onsitePaymentUntil,
+    { data: visitRows },
+  ] = await Promise.all([
+    c.photos.length
+      ? supabase.storage.from("project-photos").createSignedUrls(c.photos, 3600)
+      : Promise.resolve({ data: [] }),
+    supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
+    supabase
+      .from("quotes")
+      .select("id")
+      .eq("chantier_id", id)
+      .eq("status", "brouillon")
+      .maybeSingle(),
+    // F-21 : dernière version envoyée (réponse du client, PDF).
+    supabase
+      .from("quotes")
+      .select(
+        "id, status, numero, total_ttc_cents, sent_at, valid_until, refusal_reason, client_message, signed_at",
+      )
+      .eq("chantier_id", id)
+      .neq("status", "brouillon")
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    awaitingFirstQuote ? loadQuoteDraftCard(supabase, c.id) : Promise.resolve(null),
+    onsite,
+    // Photos de la visite (F-270, ADR 0466), dans l'ordre d'ajout.
+    supabase
+      .from("visit_photos")
+      .select("storage_path")
+      .eq("chantier_id", c.chantier.id)
+      .order("created_at"),
+  ]);
   // F-31, F-35 : acompte du devis signé et sa facture.
   const [{ data: deposit }, { data: invoice }] =
     sentQuote?.status === "signe"
@@ -156,12 +165,6 @@ export async function loadChantierView(
         ])
       : [{ data: null }, { data: null }];
   const planned = c.chantier.status === "rdv_planifie" && c.appointment?.status === "planifie";
-  // Photos de la visite (F-270, ADR 0466), dans l'ordre d'ajout.
-  const { data: visitRows } = await supabase
-    .from("visit_photos")
-    .select("storage_path")
-    .eq("chantier_id", c.chantier.id)
-    .order("created_at");
   const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
   const visitUrls = await signedUrlMap(supabase, "chantier-photos", visitPaths);
   return {

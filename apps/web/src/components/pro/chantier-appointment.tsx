@@ -187,7 +187,11 @@ export function ChantierAppointmentView({
     />
   ) : rights.money && status === "devis_signe" ? (
     <NextStepCard
-      title={st.next.depositWaiting(clientFirstName)}
+      title={
+        onsitePaymentUntil
+          ? st.next.depositOnsiteWait(clientFirstName)
+          : st.next.depositWaiting(clientFirstName)
+      }
       text={st.next.depositWaitingText}
       action={
         <>

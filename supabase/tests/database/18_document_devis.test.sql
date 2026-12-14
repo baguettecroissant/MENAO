@@ -82,7 +82,7 @@ select is(current_setting('test.document')::jsonb -> 'issuer',
 select is(current_setting('test.document')::jsonb -> 'client',
   '{"first_name":"Camille","last_name":"Exemple"}'::jsonb, 'client : prénom et nom');
 select is(current_setting('test.document')::jsonb -> 'chantier',
-  '{"title":"Installation de prises","adresse":"1 Rue de l''Exemple 06000 Nice","code_postal":"06000","ville_nom":"Nice"}'::jsonb,
+  '{"title":"Installation de prises","adresse":"1 Rue de l''Exemple 06000 Nice","code_postal":"06000","ville_nom":"Nice","origin":"menao"}'::jsonb,
   'chantier : intitulé et adresse');
 select is(current_setting('test.document')::jsonb -> 'terms', 'null'::jsonb, 'brouillon : modalités fixées à l''envoi');
 select is(public.quote_document('a8000000-0000-4000-8000-000000000000'), null, 'devis inconnu : rien');

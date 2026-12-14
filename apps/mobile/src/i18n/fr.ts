@@ -3585,6 +3585,9 @@ export const fr = {
       sentText: (client: string) => `En attente de la réponse ${deMot(client)}.`,
       signedTitle: "Devis signé",
       signedText: (client: string) => `En attente du paiement de l'acompte par ${client}.`,
+      // Signature sur place (lot 111 D) : rien à demander pendant 7 jours (L221-10).
+      signedOnsiteText: (client: string) =>
+        `Signé chez ${client} : l'acompte attend la fin du délai de 7 jours.`,
     },
   },
   /** Notation du client par l'artisan (F-23, ADR 0106) : mêmes textes que le site. */

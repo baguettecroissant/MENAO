@@ -411,7 +411,9 @@ export function QuoteSendForm({
           >
             {pending ? t.sending : t.submit}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">{t.footer}</p>
+          <p className="text-center text-xs text-muted-foreground" aria-live="polite">
+            {schedule === null ? t.chooseSchedule : t.footer}
+          </p>
         </div>
       </div>
     </form>

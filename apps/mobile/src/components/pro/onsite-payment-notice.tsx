@@ -22,16 +22,22 @@ async function loadOnsitePaymentUntil(chantierId: string): Promise<string | null
   return onsitePaymentWaitUntil(signedAt, parisToday());
 }
 
-/**
- * Avertissement du délai de 7 jours sans paiement après une signature sur place (lot 111 D),
- * comme sur le site : aucun blocage. TODO(legal) : L221-10.
- */
-export function OnsitePaymentNotice({ chantierId }: { chantierId: string }) {
+/** Fin du délai de 7 jours (AAAA-MM-JJ) tant qu'il court, sinon null ou undefined (chargement). */
+export function useOnsitePaymentUntil(chantierId: string): string | null | undefined {
   const [until] = useFocusData(
     () => loadOnsitePaymentUntil(chantierId),
     undefined,
     `paiement-sur-place-${chantierId}`,
   );
+  return until;
+}
+
+/**
+ * Avertissement du délai de 7 jours sans paiement après une signature sur place (lot 111 D),
+ * comme sur le site : aucun blocage. TODO(legal) : L221-10.
+ */
+export function OnsitePaymentNotice({ chantierId }: { chantierId: string }) {
+  const until = useOnsitePaymentUntil(chantierId);
   if (!until) return null;
   const [y, m, d] = until.split("-").map(Number);
   const date = new Intl.DateTimeFormat("fr-FR", {
