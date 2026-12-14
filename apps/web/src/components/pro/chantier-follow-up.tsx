@@ -6,6 +6,7 @@ import {
   paymentProgress,
   type ChantierRights,
   type ScheduleTrancheStatus,
+  settleableKinds,
 } from "@menao/core";
 import type { Database } from "@menao/db";
 import { CircleCheck, ShieldCheck } from "lucide-react";
@@ -49,6 +50,7 @@ import {
   StepperCard,
 } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
+import { ReceptionButton, SettlementButton } from "./settlement-drawer";
 import {
   RequestBrief,
   RequestClientCard,
@@ -214,6 +216,25 @@ export function ArtisanFollowUpView({
       (p) => p.kind === "demarrage" && p.quote_id === quote?.id && p.status === "paye",
     ) ?? null;
   const st = fr.pro.sheet;
+  // « J'ai reçu le règlement » (lot 111 C1) : l'étape due selon l'état du chantier.
+  const settleKind = settleableKinds(status).find((kind) =>
+    kind === "demarrage"
+      ? (data.startTrancheCents ?? 0) > 0 && startPayment === null
+      : kind === "solde"
+        ? balancePayment === null && balanceCents > 0
+        : false,
+  );
+  const settle =
+    rights.money && settleKind ? (
+      <ExampleLock locked={example} note>
+        <SettlementButton
+          chantierId={id}
+          kind={settleKind}
+          amountCents={settleKind === "solde" ? balanceCents : (data.startTrancheCents ?? null)}
+          clientName={clientName}
+        />
+      </ExampleLock>
+    ) : null;
   // Carte « Prochaine étape » (ADR 0246) : ce qu'il faut faire maintenant, avec le bouton qui le fait.
   const nextStep =
     rights.decisions && canDeclareFinished(status) ? (
@@ -239,7 +260,21 @@ export function ArtisanFollowUpView({
         text={st.next.reservesText(clientFirstName)}
         action={
           <ExampleLock locked={example} note>
-            <SignalLiftButton chantierId={id} clientName={clientFirstName} />
+            {mine ? (
+              <ReceptionButton chantierId={id} clientName={clientFirstName} lift />
+            ) : (
+              <SignalLiftButton chantierId={id} clientName={clientFirstName} />
+            )}
+          </ExampleLock>
+        }
+      />
+    ) : status === "travaux_termines" && mine && rights.decisions ? (
+      <NextStepCard
+        title={fr.pro.reception.next(clientFirstName)}
+        text={fr.pro.reception.nextText}
+        action={
+          <ExampleLock locked={example} note>
+            <ReceptionButton chantierId={id} clientName={clientFirstName} />
           </ExampleLock>
         }
       />
@@ -247,6 +282,12 @@ export function ArtisanFollowUpView({
       <NextStepCard
         title={st.next.reception(clientFirstName)}
         text={tf.awaitingReception(clientFirstName)}
+      />
+    ) : status === "receptionne" && settleKind === "solde" ? (
+      <NextStepCard
+        title={fr.pro.settlement.nextBalance(clientFirstName)}
+        text={fr.pro.settlement.nextBalanceText}
+        action={settle}
       />
     ) : rights.decisions && status === "acompte_paye" ? (
       <NextStepCard title={st.next.start} text={st.next.startText} />
@@ -490,6 +531,7 @@ export function ArtisanFollowUpView({
                   }}
                   quoteHref={quote.numero ? `/devis/${quote.id}/pdf` : null}
                   schedule={data.schedule}
+                  settle={status === "receptionne" ? null : settle}
                   links={invoices.map((i) => ({
                     href: `/factures/${i.id}/pdf`,
                     label: t.dossier.invoice[i.kind],

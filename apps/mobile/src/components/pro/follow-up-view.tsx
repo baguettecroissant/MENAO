@@ -49,6 +49,7 @@ import {
 import { PhotoUpload, PhotoUploadStatus, usePhotoUpload } from "@/components/pro/photo-upload";
 import { RequestBlocks } from "@/components/pro/request-blocks";
 import { ReviewCard } from "@/components/pro/review-card";
+import { ReceptionButton, SettlementButton } from "@/components/pro/settlement-sheet";
 import { StartDateForm } from "@/components/pro/start-date-form";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDateNumeric, formatDayAndTime, formatDayMonth } from "@/lib/format";
@@ -164,6 +165,24 @@ export function FollowUpView({
       </ExampleLock>
     ) : undefined;
 
+  // « J'ai reçu le règlement » (lot 111 C1) : démarrage pendant les travaux, solde à la réception.
+  const startDue =
+    (f.startCents ?? 0) > 0 &&
+    !f.startPaidAt &&
+    (status === "en_cours" || status === "travaux_termines" || status === "reserves_a_lever");
+  const balanceDue = status === "receptionne" && (f.progress?.remainingCents ?? 0) > 0;
+  const settle =
+    rights.money && !example && (startDue || balanceDue) ? (
+      <SettlementButton
+        chantierId={id}
+        kind={balanceDue ? "solde" : "demarrage"}
+        amountCents={balanceDue ? (f.progress?.remainingCents ?? null) : (f.startCents ?? null)}
+        clientName={capitalize(client)}
+        variant={balanceDue ? "primary" : "secondary"}
+        onDone={() => void onChanged()}
+      />
+    ) : null;
+
   const nextStep = (() => {
     switch (status) {
       case "acompte_paye":
@@ -215,6 +234,7 @@ export function FollowUpView({
                   <LinkText label={t.finishEarly} onPress={() => setFinishOpen(true)} />
                 </ExampleLock>
               ) : null}
+              {settle}
             </StageNextCard>
           );
         }
@@ -238,6 +258,7 @@ export function FollowUpView({
                 />
               </ExampleLock>
             ) : null}
+            {settle}
           </StageNextCard>
         ) : null;
       case "travaux_termines":
@@ -245,9 +266,17 @@ export function FollowUpView({
           <StageNextCard
             stage={stage}
             icon={Hourglass}
-            title={tf.next.receptionTitle}
-            text={t.awaitingReception(client)}
+            title={mine ? fr.proSettlement.reception.next(client) : tf.next.receptionTitle}
+            text={mine ? fr.proSettlement.reception.nextText : t.awaitingReception(client)}
           >
+            {mine && rights.decisions && !example ? (
+              <ReceptionButton
+                chantierId={id}
+                clientName={capitalize(client)}
+                onDone={() => void onChanged()}
+              />
+            ) : null}
+            {settle}
             {/* Photos des réserves visibles avant la signature du PV (F-270, ADR 0466). */}
             <PhotoRow title={t.reservePhotos} urls={f.receptionPhotos.reserve} />
           </StageNextCard>
@@ -287,8 +316,18 @@ export function FollowUpView({
                 />
               </>
             ) : rights.decisions && !example ? (
-              <LiftPanel chantierId={id} client={client} onDone={onChanged} />
+              mine ? (
+                <ReceptionButton
+                  chantierId={id}
+                  clientName={capitalize(client)}
+                  lift
+                  onDone={() => void onChanged()}
+                />
+              ) : (
+                <LiftPanel chantierId={id} client={client} onDone={onChanged} />
+              )
             ) : null}
+            {settle}
           </StageNextCard>
         );
       case "receptionne":
@@ -306,7 +345,9 @@ export function FollowUpView({
                   )
                 : null
             }
-          />
+          >
+            {settle}
+          </StageNextCard>
         );
       case "cloture":
         return (

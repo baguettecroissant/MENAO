@@ -22,6 +22,14 @@ export type InvoiceCsvRow = {
   paymentMode: string;
 };
 
+/** Mode d'encaissement d'un règlement noté par l'entreprise (lot 111 C1), pour l'export. */
+export const SETTLEMENT_MODES: Record<string, string> = {
+  virement: "Virement (noté par l'entreprise)",
+  cheque: "Chèque (noté par l'entreprise)",
+  especes: "Espèces (notées par l'entreprise)",
+  carte_hors_menao: "Carte hors MENAO (notée par l'entreprise)",
+};
+
 /** Champ CSV entre guillemets (séparateur « ; », ouverture directe dans un tableur français). */
 const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
@@ -48,8 +56,8 @@ export function invoicesCsv(headers: readonly string[], rows: readonly InvoiceCs
 
 /**
  * Instantané de la facture (`invoices.document`) : client, chantier, devis et date d'encaissement,
- * pour l'export. Une facture n'est émise qu'au paiement en ligne de la tranche (Stripe Connect,
- * CLAUDE.md règle 12) : le mode d'encaissement est `paidMode` dès que la date est connue (F-267).
+ * pour l'export. Paiement en ligne (Stripe Connect, CLAUDE.md règle 12) : `paidMode` dès que la date
+ * est connue (F-267) ; règlement noté par l'entreprise (lot 111 C1) : son moyen.
  */
 export function invoiceCsvParties(
   document: unknown,
@@ -65,14 +73,16 @@ export function invoiceCsvParties(
     client?: { first_name?: string | null; last_name?: string | null };
     chantier?: { title?: string };
     quote?: { numero?: string | null };
-    invoice?: { paid_on?: string | null };
+    invoice?: { paid_on?: string | null; payment?: { method?: string } };
   };
+  const method = doc.invoice?.payment?.method;
+  const recorded = method ? SETTLEMENT_MODES[method] : undefined;
   const paidOn = typeof doc.invoice?.paid_on === "string" ? doc.invoice.paid_on.slice(0, 10) : "";
   return {
     client: [doc.client?.first_name, doc.client?.last_name].filter(Boolean).join(" "),
     chantier: doc.chantier?.title ?? "",
     quoteNumero: doc.quote?.numero ?? "",
     paidOn,
-    paymentMode: paidOn ? paidMode : "",
+    paymentMode: paidOn ? (recorded ?? paidMode) : "",
   };
 }

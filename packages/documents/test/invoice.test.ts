@@ -74,6 +74,12 @@ describe("facture d'acompte (F-35)", () => {
     expect(m.paymentLine).toBe(
       "Payée le 10 octobre 2026, par paiement en ligne (Stripe), directement à l'entreprise.",
     );
+    const virement = invoiceDocumentModel(
+      invoicePdfData({ ...doc, invoice: { ...doc.invoice, payment: { method: "virement" } } }),
+    );
+    expect(virement.paymentLine).toBe(
+      "Payée le 10 octobre 2026, par virement, directement à l'entreprise.",
+    );
     expect(m.mentions).toEqual([
       "Nature de l'opération : prestation de services.",
       "Le montant de cet acompte sera déduit de la facture de solde.",

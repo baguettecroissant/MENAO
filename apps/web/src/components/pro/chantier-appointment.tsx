@@ -26,6 +26,7 @@ import { PhotoUpload } from "./chantier-journal-forms";
 import { ChantierHeaderActions, StepperCard } from "./chantier-sheet";
 import { PhotoStrip } from "./detail";
 import { ExampleLock } from "./examples";
+import { SettlementButton } from "./settlement-drawer";
 import { StageTag } from "./live/live-kit";
 import { ClientChantierCard } from "./clients/client-chantier-card";
 import { ExpertiseButton } from "./expertise-button";
@@ -172,6 +173,16 @@ export function ChantierAppointmentView({
     <NextStepCard
       title={st.next.depositWaiting(clientFirstName)}
       text={st.next.depositWaitingText}
+      action={
+        <ExampleLock locked={example} note>
+          <SettlementButton
+            chantierId={c.chantier.id}
+            kind="acompte"
+            clientName={clientFirstName}
+            variant="primary"
+          />
+        </ExampleLock>
+      }
     />
   ) : null;
 

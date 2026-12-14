@@ -19,6 +19,8 @@ export type InvoiceDocument = {
     total_tva_cents: number;
     total_ttc_cents: number;
     vat_breakdown: VatPart[];
+    /** Règlement noté par l'entreprise (lot 111 C1) ; absent pour un paiement en ligne. */
+    payment?: { method?: string; reference?: string };
   };
   quote: {
     numero: string | null;
@@ -55,6 +57,7 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
     numero: invoice.numero,
     issuedOn: invoice.issued_on,
     paidOn: invoice.paid_on,
+    paymentMethod: invoice.payment?.method ?? null,
     quote: {
       numero: quote.numero,
       totalTtcCents: quote.total_ttc_cents,
