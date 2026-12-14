@@ -166,7 +166,10 @@ describe("lot 37 : écarts, retards et prochain rappel", () => {
     expect(overview?.open.map((o) => o.chantierId)).toEqual(["c1"]);
     expect(overview?.openInvoices).toEqual([
       {
+        kind: "libre",
         invoiceId: "i1",
+        chantierId: null,
+        situation: null,
         numero: "FAC-2026-0007",
         title: "Dépannage plafond",
         client: "SCI LES OLIVIERS",

@@ -472,15 +472,17 @@ export function CreditNoteDrawer({
   );
 }
 
-/** « J'ai reçu le règlement » d'une facture libre, depuis « À encaisser ». */
+/** « J'ai reçu le règlement » d'une facture libre ou d'une situation, depuis « À encaisser ». */
 export function InvoiceSettleButton({
   invoiceId,
   numero,
+  kind = "libre",
   amountCents,
   clientName,
 }: {
   invoiceId: string;
   numero: string;
+  kind?: "libre" | "situation";
   amountCents: number;
   clientName: string | null;
 }) {
@@ -492,7 +494,7 @@ export function InvoiceSettleButton({
       </Button>
       {open && (
         <SettlementDrawer
-          heading={`${fr.pro.invoices.kinds.libre} ${numero}`}
+          heading={`${fr.pro.invoices.kinds[kind]} ${numero}`}
           amountCents={amountCents}
           clientName={clientName}
           onRecord={({ method, receivedOn, reference }) =>

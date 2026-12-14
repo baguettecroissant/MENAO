@@ -34,6 +34,7 @@ export * from "./spot-check";
 export * from "./payment";
 export * from "./settlement";
 export * from "./invoice";
+export * from "./situation";
 export * from "./chantier-follow-up";
 export * from "./chantier-progress";
 export * from "./client-home";

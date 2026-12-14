@@ -18,10 +18,12 @@ const { colors, font, spacing } = theme;
 export type InvoiceActionsTarget = {
   id: string;
   numero: string;
+  /** Type de facture (libellé du règlement : facture libre ou situation). */
+  kind: string;
   client: string;
   /** Reste après les avoirs déjà émis, en centimes. */
   remainingCents: number;
-  /** Facture libre encore à régler. */
+  /** Facture libre ou situation encore à régler. */
   toPay: boolean;
   /** Un avoir est possible (pas un avoir, reste > 0). */
   creditable: boolean;
@@ -97,7 +99,7 @@ export function InvoiceActionsSheet({
       </BottomSheet>
       <SettlementSheet
         visible={step === "settle"}
-        heading={`${t.kinds.libre} ${target.numero}`}
+        heading={`${(t.kinds as Record<string, string>)[target.kind] ?? t.kinds.libre} ${target.numero}`}
         amountCents={target.remainingCents}
         clientName={target.client || null}
         onRecord={({ method, receivedOn, reference }) =>

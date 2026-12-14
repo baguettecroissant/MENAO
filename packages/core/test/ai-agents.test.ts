@@ -45,6 +45,7 @@ describe("agents IA des formules (ADR 0231)", () => {
       quoteDraft: true,
       // Clients professionnels du carnet : Premium et Ultimate (ADR 0480).
       clientsPro: true,
+      situations: false,
     });
     // Formule Base, ou réponse sans ces droits : rien n'est accordé par défaut.
     expect(parseAiAgents({ agents: {} }).agents.catalogImport).toBe(false);

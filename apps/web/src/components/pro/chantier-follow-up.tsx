@@ -1,4 +1,5 @@
 import {
+  balanceDeductionsCents,
   DEFAULT_CHANTIER_START_TIME,
   artisanStage,
   canDeclareFinished,
@@ -51,6 +52,7 @@ import {
 } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
 import { ReceptionButton, SettlementButton } from "./settlement-drawer";
+import { SituationButton } from "./situation-drawer";
 import {
   RequestBrief,
   RequestClientCard,
@@ -84,7 +86,9 @@ export type FollowUpData = {
     Tables["payments"]["Row"],
     "quote_id" | "kind" | "status" | "amount_cents" | "paid_at"
   >[];
-  invoices: Pick<Tables["invoices"]["Row"], "id" | "numero" | "kind" | "issued_on">[];
+  invoices: (Pick<Tables["invoices"]["Row"], "id" | "numero" | "kind" | "issued_on"> &
+    // Lot 111 C2b : situations et avoirs, déduits du solde.
+    Partial<Pick<Tables["invoices"]["Row"], "total_ttc_cents" | "credited_invoice_id">>)[];
   /** Paiement au démarrage prévu par le devis signé (F-146). */
   startTrancheCents?: number;
   /** Échéancier du devis signé, tranche par tranche (lot 102, ADR 0444). */
@@ -202,8 +206,20 @@ export function ArtisanFollowUpView({
             .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
         )
       : null;
-  // Solde restant (réceptionné) : total du devis − paiements reçus.
-  const balanceCents = progress?.remainingCents ?? 0;
+  // Solde restant (réceptionné) : total du devis − paiements reçus − situations et avoirs
+  // (comme app.quote_balance, lot 111 C2b).
+  const balanceCents = Math.max(
+    0,
+    (progress?.remainingCents ?? 0) -
+      balanceDeductionsCents(
+        invoices.map((i) => ({
+          id: i.id,
+          kind: i.kind,
+          totalTtcCents: i.total_ttc_cents ?? 0,
+          creditedInvoiceId: i.credited_invoice_id ?? null,
+        })),
+      ),
+  );
   const stage = artisanStage(status);
   const open = isJournalOpen(status);
   const next = nextIntervention({ status, appointmentAt: null, startAt });
@@ -224,15 +240,23 @@ export function ArtisanFollowUpView({
         ? balancePayment === null && balanceCents > 0
         : false,
   );
+  // Facture de situation (lot 111 C2b, ADR 0483) : pendant les travaux, avant la réception.
+  const situation =
+    rights.money &&
+    quote?.status === "signe" &&
+    (status === "planifie" || status === "en_cours" || status === "travaux_termines");
   const settle =
-    rights.money && settleKind ? (
+    rights.money && (settleKind || situation) ? (
       <ExampleLock locked={example} note>
-        <SettlementButton
-          chantierId={id}
-          kind={settleKind}
-          amountCents={settleKind === "solde" ? balanceCents : (data.startTrancheCents ?? null)}
-          clientName={clientName}
-        />
+        {settleKind && (
+          <SettlementButton
+            chantierId={id}
+            kind={settleKind}
+            amountCents={settleKind === "solde" ? balanceCents : (data.startTrancheCents ?? null)}
+            clientName={clientName}
+          />
+        )}
+        {situation && <SituationButton chantierId={id} />}
       </ExampleLock>
     ) : null;
   // Carte « Prochaine étape » (ADR 0246) : ce qu'il faut faire maintenant, avec le bouton qui le fait.
@@ -526,7 +550,7 @@ export function ArtisanFollowUpView({
                       : null
                   }
                   balance={{
-                    amountCents: balancePayment?.amount_cents ?? progress.remainingCents,
+                    amountCents: balancePayment?.amount_cents ?? balanceCents,
                     paid: balancePayment !== null,
                   }}
                   quoteHref={quote.numero ? `/devis/${quote.id}/pdf` : null}

@@ -16,7 +16,10 @@ export async function invoicePdfBytes(
   const storage = admin.storage.from("invoices");
   // Facture libre réglée après son émission (lot 111 C2a) : PDF « acquitté » à part, l'original
   // « à régler » reste conservé tel qu'émis.
-  const settled = doc.invoice.kind === "libre" && doc.invoice.paid_on && doc.invoice.due_on;
+  const settled =
+    (doc.invoice.kind === "libre" || doc.invoice.kind === "situation") &&
+    doc.invoice.paid_on &&
+    doc.invoice.due_on;
   const path =
     doc.pdf_path ?? `${doc.invoice.artisan_id}/${doc.invoice.id}${settled ? "-acquittee" : ""}.pdf`;
   const { data: stored } = await storage.download(path);

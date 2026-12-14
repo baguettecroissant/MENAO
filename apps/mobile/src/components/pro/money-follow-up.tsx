@@ -119,21 +119,23 @@ export function MoneyFollowUp({
             />
           ))
         )}
-        {/* Factures libres à régler (lot 111 C2a) : pas de relance, règlement noté. */}
+        {/* Factures libres (lot 111 C2a) et situations (C2b) à régler : pas de relance, règlement noté. */}
         {overview.openInvoices.map((item) => {
+          const kindLabel =
+            item.kind === "situation" ? t.situationNumber(item.situation ?? 1) : t.kinds.libre;
           const late = item.dueOn !== null && item.dueOn < now.toISOString().slice(0, 10);
           return (
             <View key={item.invoiceId} style={[styles.row, styles.rowBorder]}>
               <Pressable
                 role="button"
-                aria-label={`${item.client || item.title}, ${t.kinds.libre} ${item.numero}, ${formatCents(item.amountCents)}`}
+                aria-label={`${item.client || item.title}, ${kindLabel} ${item.numero}, ${formatCents(item.amountCents)}`}
                 onPress={() => void sharePdf({ invoiceId: item.invoiceId }, item.numero)}
                 style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}
               >
                 <View style={styles.rowTitles}>
                   <Text style={styles.strong}>{item.client || item.title}</Text>
                   <Text style={styles.meta}>
-                    {[t.kinds.libre, item.numero, item.client ? item.title : null]
+                    {[kindLabel, item.numero, item.client ? item.title : null]
                       .filter(Boolean)
                       .join(" · ")}
                   </Text>
@@ -225,7 +227,7 @@ export function MoneyFollowUp({
       {settlingInvoice ? (
         <SettlementSheet
           visible
-          heading={`${t.kinds.libre} ${settlingInvoice.numero}`}
+          heading={`${settlingInvoice.kind === "situation" ? t.situationNumber(settlingInvoice.situation ?? 1) : t.kinds.libre} ${settlingInvoice.numero}`}
           amountCents={settlingInvoice.amountCents}
           clientName={settlingInvoice.client || null}
           onRecord={({ method, receivedOn, reference }) =>

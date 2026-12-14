@@ -4790,7 +4790,7 @@ export const fr = {
         demarrage: "Facture d'acompte (démarrage)",
         solde: "Facture de solde",
         libre: "Facture",
-        situation: "Situation",
+        situation: "Facture de situation",
         avoir: "Avoir",
       },
       meta: (numero: string, date: string) => `${numero} · ${date}`,
@@ -8266,6 +8266,7 @@ export const fr = {
         libre: "Facture libre",
         situation: "Situation",
       } as Record<string, string>,
+      situationNumber: (n: number) => `Situation n° ${n}`,
       dueOn: (date: string) => `À régler avant le ${date}`,
       dueSince: (days: number) =>
         days === 0
@@ -8376,6 +8377,37 @@ export const fr = {
       submit: "Émettre l'avoir",
       saving: "Émission…",
       done: (numero: string) => `Avoir ${numero} émis.`,
+    },
+    // Lot 111 C2b (F-288, ADR 0483) : facture de situation sur un chantier en cours.
+    situation: {
+      open: "Facture de situation",
+      title: (n: number) => `Situation n° ${n}`,
+      cancel: "Retour",
+      loading: "Chargement du devis…",
+      loadError: "Impossible de charger le devis. Réessayez.",
+      locked:
+        "Les factures de situation (avancement des travaux, acomptes repris) sont comprises dans les formules Premium et Ultimate.",
+      intro:
+        "Indiquez l'avancement de chaque partie du devis, depuis le début du chantier. Seule la différence avec la situation précédente est facturée.",
+      noSection: "Travaux",
+      progressOf: (title: string) => `Avancement : ${title}`,
+      already: (percent: number) => `Déjà facturé : ${percent} %`,
+      work: (amount: string, percent: number) =>
+        `Travaux réalisés : ${amount} HT, soit ${percent} % du devis`,
+      deposits: (amount: string) => `Acomptes versés (${amount}) repris au prorata`,
+      totalHt: "Total HT",
+      vat: (rate: string) => `TVA ${rate}`,
+      totalTtc: "Montant de la situation",
+      dueOn: "À régler avant le",
+      complete:
+        "Tout est à 100 % : le dernier pourcentage se facture avec le solde, à la réception.",
+      nothing: "Augmentez l'avancement d'au moins une partie.",
+      notice:
+        "La facture est numérotée et envoyée dans les documents du chantier. Son montant sera déduit de la facture de solde.",
+      submit: "Émettre la situation",
+      saving: "Émission…",
+      done: (numero: string) => `Situation ${numero} émise.`,
+      seePdf: "Voir le PDF",
     },
     settlement: {
       open: "J'ai reçu le règlement",

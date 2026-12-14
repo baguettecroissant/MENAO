@@ -18,6 +18,7 @@ import {
   CircleCheck,
   Flag,
   Hourglass,
+  Layers,
   Mic,
   ShieldAlert,
   Wrench,
@@ -509,6 +510,18 @@ export function FollowUpView({
               schedule={f.schedule}
               status={status}
               example={example}
+            />
+          ) : null}
+          {/* Facture de situation (lot 111 C2b, ADR 0483) : pendant les travaux. */}
+          {rights.money &&
+          f.quote &&
+          !example &&
+          (status === "planifie" || status === "en_cours" || status === "travaux_termines") ? (
+            <FicheButton
+              label={fr.proSituation.open}
+              icon={Layers}
+              variant="secondary"
+              onPress={() => router.push({ pathname: "/pro-situation", params: { chantier: id } })}
             />
           ) : null}
           <PlanningCard
