@@ -6448,39 +6448,6 @@ export type Database = {
           },
         ];
       };
-      quote_number_counters: {
-        Row: {
-          artisan_id: string;
-          created_at: string;
-          last_number: number;
-          updated_at: string;
-          year: number;
-        };
-        ComputedFields: never;
-        Insert: {
-          artisan_id: string;
-          created_at?: string;
-          last_number: number;
-          updated_at?: string;
-          year: number;
-        };
-        Update: {
-          artisan_id?: string;
-          created_at?: string;
-          last_number?: number;
-          updated_at?: string;
-          year?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "quote_number_counters_artisan_id_fkey";
-            columns: ["artisan_id"];
-            isOneToOne: false;
-            referencedRelation: "artisans";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       quote_links: {
         Row: {
           artisan_id: string;
@@ -6532,6 +6499,39 @@ export type Database = {
             columns: ["quote_id"];
             isOneToOne: false;
             referencedRelation: "quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      quote_number_counters: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          last_number: number;
+          updated_at: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          last_number: number;
+          updated_at?: string;
+          year: number;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          last_number?: number;
+          updated_at?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_number_counters_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
             referencedColumns: ["id"];
           },
         ];
