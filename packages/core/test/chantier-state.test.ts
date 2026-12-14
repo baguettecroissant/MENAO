@@ -92,7 +92,7 @@ describe("machine à états du chantier (spec §9)", () => {
     expect(new Set(keys).size).toBe(keys.length);
     // 15 transitions du parcours, 5 annulations, 10 ouvertures de litige, 1 clôture de litige,
     // 5 paiements du démarrage journalisés (F-268).
-    expect(CHANTIER_TRANSITIONS).toHaveLength(36);
+    expect(CHANTIER_TRANSITIONS).toHaveLength(37);
   });
 
   it("le paiement du démarrage est journalisé sans changer l'état (F-268)", () => {

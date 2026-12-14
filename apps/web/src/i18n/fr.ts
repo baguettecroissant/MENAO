@@ -14899,6 +14899,7 @@ export const fr = {
           reserves_levees: "Réserves levées",
           solde_paye: "Solde payé",
           demarrage_paye: "Paiement du démarrage reçu",
+          chantier_client: "Chantier créé pour un client de l'artisan",
           litige_ouvert: "Litige ouvert",
           litige_resolu: "Litige clos, chantier repris",
           litige_annule: "Litige clos, chantier annulé",

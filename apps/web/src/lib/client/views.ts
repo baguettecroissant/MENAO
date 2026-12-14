@@ -300,11 +300,11 @@ export async function loadMessagesView({ supabase }: Session) {
     : { data: [] };
   const byProject = await projectTradeCodes(
     supabase,
-    (links ?? []).map((l) => l.project_id),
+    (links ?? []).flatMap((l) => (l.project_id ? [l.project_id] : [])),
   );
   const tradeCodes = Object.fromEntries(
     (links ?? []).flatMap((l) => {
-      const code = byProject[l.project_id];
+      const code = l.project_id ? byProject[l.project_id] : undefined;
       return code ? [[l.id, code] as const] : [];
     }),
   );

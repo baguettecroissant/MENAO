@@ -4,6 +4,8 @@
 // décident de l'accès). Devis : aperçu du brouillon non conservé, devis envoyé conservé tel
 // qu'envoyé (F-21), devis signé chez le prestataire (F-13). Facture : produite une fois, conservée
 // telle qu'émise. PV : signé chez le prestataire, sinon aperçu. DPGF : produit à la demande.
+// Client de l'artisan sans compte (ADR 0480) : devis lu par client_quote_document avec le jeton
+// de son lien.
 // ADR 0020, 0021, 0022, 0024, 0027, 0287.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -32,6 +34,7 @@ import { documentLogo } from "../_shared/logo.ts";
 import { sentQuotePdf } from "../_shared/quote-pdf.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const TOKEN = /^[0-9a-f]{64}$/;
 
 function pdfResponse(pdf: Uint8Array<ArrayBuffer>, filename: string): Response {
   return new Response(pdf, {
@@ -43,8 +46,14 @@ function pdfResponse(pdf: Uint8Array<ArrayBuffer>, filename: string): Response {
   });
 }
 
-async function quotePdf(supabase: SupabaseClient, quoteId: string): Promise<Response> {
-  const { data, error } = await supabase.rpc("quote_document", { p_quote_id: quoteId });
+async function quotePdf(
+  supabase: SupabaseClient,
+  quote: { id: string } | { token: string },
+): Promise<Response> {
+  const { data, error } =
+    "token" in quote
+      ? await supabase.rpc("client_quote_document", { p_token: quote.token })
+      : await supabase.rpc("quote_document", { p_quote_id: quote.id });
   if (error) {
     console.error("generate-pdf : quote_document en échec", error.code);
     return json({ status: "error" }, 500);
@@ -143,12 +152,17 @@ Deno.serve(async (req) => {
     invoiceId?: unknown;
     receptionId?: unknown;
     tenderId?: unknown;
+    token?: unknown;
   } | null;
   const quoteId = typeof body?.quoteId === "string" ? body.quoteId : "";
   const invoiceId = typeof body?.invoiceId === "string" ? body.invoiceId : "";
   const receptionId = typeof body?.receptionId === "string" ? body.receptionId : "";
   const tenderId = typeof body?.tenderId === "string" ? body.tenderId : "";
-  if (![quoteId, invoiceId, receptionId, tenderId].some((id) => UUID.test(id))) {
+  const token = typeof body?.token === "string" ? body.token : "";
+  if (
+    !TOKEN.test(token) &&
+    ![quoteId, invoiceId, receptionId, tenderId].some((id) => UUID.test(id))
+  ) {
     return json({ status: "invalid" }, 400);
   }
 
@@ -157,7 +171,10 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  if (TOKEN.test(token)) return quotePdf(supabase, { token });
   if (UUID.test(tenderId)) return tenderPdf(supabase, tenderId);
   if (UUID.test(receptionId)) return receptionPdf(supabase, receptionId);
-  return UUID.test(invoiceId) ? invoicePdf(supabase, invoiceId) : quotePdf(supabase, quoteId);
+  return UUID.test(invoiceId)
+    ? invoicePdf(supabase, invoiceId)
+    : quotePdf(supabase, { id: quoteId });
 });

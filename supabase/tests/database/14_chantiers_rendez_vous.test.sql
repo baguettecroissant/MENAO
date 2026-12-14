@@ -45,6 +45,7 @@ select results_eq(
        ('acompte_paye', 'date_confirmee', 'planifie'),
        ('acompte_paye', 'litige_ouvert', 'en_litige'),
        ('demande_envoyee', 'annulation', 'annule'),
+       ('demande_envoyee', 'chantier_client', 'rdv_planifie'),
        ('demande_envoyee', 'rdv_fixe', 'rdv_planifie'),
        ('devis_en_revision', 'annulation', 'annule'),
        ('devis_en_revision', 'devis_envoye', 'devis_envoye'),
@@ -79,7 +80,7 @@ select results_eq(
        ('travaux_termines', 'pv_avec_reserves', 'reserves_a_lever'),
        ('travaux_termines', 'pv_sans_reserves', 'receptionne')
      ) v(a, b, c) order by 1, 2 $$,
-  '36 transitions autorisées, identiques à packages/core');
+  '37 transitions autorisées, identiques à packages/core');
 
 -- ---------- Artisan X1 : fixe le rendez-vous ----------
 select pg_temp.connecter('e2000000-0000-4000-8000-000000000001', 'artisan');
@@ -249,7 +250,7 @@ set local role anon;
 select throws_ok('select 1 from public.chantiers', '42501', null, 'visiteur : aucun accès aux chantiers');
 select throws_ok('select 1 from public.chantier_events', '42501', null, 'visiteur : aucun accès aux journaux');
 select throws_ok('select 1 from public.appointments', '42501', null, 'visiteur : aucun accès aux rendez-vous');
-select is((select count(*)::int from public.chantier_transitions), 36, 'visiteur : référentiel des transitions lisible');
+select is((select count(*)::int from public.chantier_transitions), 37, 'visiteur : référentiel des transitions lisible');
 select throws_ok(
   $$ select public.artisan_fix_appointment('e6000000-0000-4000-8000-000000000001', current_date + 2, '10:00') $$,
   '42501', null, 'visiteur : aucune fonction de chantier');

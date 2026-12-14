@@ -130,6 +130,8 @@ export const NOTIFICATION_TYPES = [
   "brouillon_devis_pret",
   // Visite encore à venir annulée par l'artisan après l'envoi du devis (ADR 0466).
   "rdv_annule",
+  // Devis envoyé au client de l'artisan, sans compte MENAO, par lien sécurisé (ADR 0480).
+  "devis_client",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -158,6 +160,9 @@ export const EMAIL_FOOTER =
 /** Pied des e-mails envoyés aux candidats conseillers (ADR 0380) : ils n'ont pas de compte. */
 export const RECRUITMENT_EMAIL_FOOTER =
   "Vous recevez cet e-mail car vous avez candidaté pour devenir conseiller MENAO. Vos données sont gardées 2 ans au plus ; demandez leur suppression depuis la page Contact. Message envoyé automatiquement : merci de ne pas y répondre.";
+/** Pied des e-mails au client d'un artisan (ADR 0480) : pas de compte, donc pas de préférences. */
+export const CLIENT_QUOTE_EMAIL_FOOTER =
+  "Vous recevez cet e-mail car un artisan vous a envoyé un devis avec MENAO, son logiciel de devis et de suivi de chantier. Message envoyé automatiquement : pour toute question, contactez directement l'artisan.";
 /** Les e-mails aux candidats conseillers (sans compte, donc sans préférences). */
 export const isRecruitmentEmail = (type: NotificationType) => type.startsWith("recrutement_");
 /** Lien du pied de page vers les préférences d'e-mail (page /notifications, ADR 0219). */
@@ -560,12 +565,79 @@ export function notificationContent(
               `${artisan} vous a envoyé son devis pour ${quoted(titre)} il y a quelques jours.`,
               "Vous pouvez le signer en ligne, demander une modification ou le refuser : l'artisan sera prévenu.",
             ],
-        quote: null,
+        // Mot de l'artisan joint à ses relances (ADR 0480).
+        quote: text(data, "message"),
         cta: {
           label: "Voir le devis",
           url: link(quoteId ? `/mon-espace/devis/${quoteId}` : "/mon-espace"),
         },
       };
+    }
+    // Devis au client de l'artisan, sans compte (ADR 0480) : envoi, relances, devis signé. Le
+    // lien porte un jeton à usage de lecture, effacé de la file une fois l'e-mail parti.
+    case "devis_client": {
+      const lien = text(data, "lien");
+      const url = link(lien && /^[0-9a-f]{64}$/.test(lien) ? `/devis/${lien}` : "/");
+      const numero = text(data, "numero");
+      const montant = amount(data, "montant_ttc");
+      const day = dateDay(text(data, "date_fin"));
+      const what = `${numero ? `n° ${numero} ` : ""}pour ${quoted(titre)}`;
+      switch (text(data, "moment")) {
+        case "signe":
+          return {
+            subject: `Votre devis signé avec ${artisan}`,
+            preview: `Le devis ${what} est signé. Gardez-le précieusement.`,
+            title: "Votre devis est signé",
+            paragraphs: [
+              hello(ctx.firstName),
+              `Merci : le devis ${deMot(artisan)} ${what} est signé.`,
+              "Vous pouvez le relire et le télécharger à tout moment depuis le lien ci-dessous. L'artisan revient vers vous pour la suite.",
+            ],
+            quote: null,
+            cta: { label: "Voir le devis signé", url },
+          };
+        case "expire_bientot":
+          return {
+            subject: day
+              ? `Votre devis expire le ${day}`
+              : `Le devis ${deMot(artisan)} expire bientôt`,
+            preview: `Le devis ${deMot(artisan)} ${what} est valable${day ? ` jusqu'au ${day}` : " encore quelques jours"}.`,
+            title: "Votre devis expire bientôt",
+            paragraphs: [
+              hello(ctx.firstName),
+              `Le devis ${deMot(artisan)} ${what} est valable${day ? ` jusqu'au ${day}` : " encore quelques jours"}.`,
+              "Vous pouvez le signer en ligne en quelques minutes, ou le refuser : l'artisan sera prévenu.",
+            ],
+            quote: text(data, "message"),
+            cta: { label: "Voir le devis", url },
+          };
+        case "sans_reponse":
+          return {
+            subject: `Le devis ${deMot(artisan)} vous attend`,
+            preview: `${artisan} vous a envoyé un devis ${what}.`,
+            title: "Un devis vous attend",
+            paragraphs: [
+              hello(ctx.firstName),
+              `${artisan} vous a envoyé son devis ${what} il y a quelques jours.`,
+              "Vous pouvez le signer en ligne, sans créer de compte, ou le refuser : l'artisan sera prévenu.",
+            ],
+            quote: text(data, "message"),
+            cta: { label: "Voir le devis", url },
+          };
+        default:
+          return {
+            subject: `Votre devis de ${artisan}`,
+            preview: `${artisan} vous envoie son devis ${what}${montant ? `, ${montant} TTC` : ""}.`,
+            title: "Votre devis est prêt",
+            paragraphs: [
+              hello(ctx.firstName),
+              `${artisan} vous envoie son devis ${what}${montant ? `, d'un montant ${deMot(montant)} TTC` : ""}${day ? `, valable jusqu'au ${day}` : ""}.`,
+              "Lisez-le en ligne et signez-le en quelques minutes, sans créer de compte. Vous pouvez aussi le refuser : l'artisan sera prévenu.",
+            ],
+            quote: text(data, "message"),
+            cta: { label: "Voir et signer le devis", url },
+          };
+      }
     }
     // Devis expiré sans réponse (ADR 0183) : l'artisan est prévenu.
     case "devis_expire": {
