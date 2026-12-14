@@ -1,6 +1,7 @@
 import "server-only";
 import {
   chantierRights,
+  onsitePaymentWaitUntil,
   parisToday,
   type ChantierRights,
   type ChantierStatus,
@@ -33,7 +34,31 @@ const FOLLOW_UP: readonly ChantierStatus[] = [
 
 type AppointmentProps = ComponentProps<typeof ChantierAppointmentView>;
 
-type Common = { c: ChantierDetail; rights: ChantierRights; team: ChantierTeamMember[] | null };
+type Common = {
+  c: ChantierDetail;
+  rights: ChantierRights;
+  team: ChantierTeamMember[] | null;
+  /** Devis signé sur place : fin du délai sans paiement (L221-10, ADR 0484), sinon null. */
+  onsitePaymentUntil: string | null;
+};
+
+/** Signature sur place encore dans les 7 jours (lot 111 D) : un avertissement, aucun blocage. */
+async function loadOnsitePaymentUntil(supabase: Client, chantierId: string) {
+  const { data } = await supabase
+    .from("signature_requests")
+    .select("consents, quotes!inner(chantier_id, signed_at)")
+    .eq("quotes.chantier_id", chantierId)
+    .eq("status", "signee")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const consents = data?.consents as { par?: string; hors_etablissement?: boolean } | null;
+  const signedAt = (data?.quotes as { signed_at: string | null } | null)?.signed_at;
+  if (consents?.par !== "sur_place" || consents.hors_etablissement !== true || !signedAt) {
+    return null;
+  }
+  return onsitePaymentWaitUntil(signedAt, parisToday());
+}
 
 /**
  * Tout ce qu'affiche la fiche d'un chantier (ADR 0410) : vue du rendez-vous jusqu'à l'acompte
@@ -72,8 +97,18 @@ export async function loadChantierView(
     rights.assign ? getChantierTeam(supabase, id) : Promise.resolve(null),
   ]);
   if (!c) return { kind: "absent" };
+  const onsitePaymentUntil = rights.money
+    ? await loadOnsitePaymentUntil(supabase, c.chantier.id)
+    : null;
   if (FOLLOW_UP.includes(c.chantier.status)) {
-    return { kind: "suivi", c, rights, team, data: await loadFollowUp(supabase, c) };
+    return {
+      kind: "suivi",
+      c,
+      rights,
+      team,
+      onsitePaymentUntil,
+      data: await loadFollowUp(supabase, c),
+    };
   }
   const awaitingFirstQuote = rights.money && c.chantier.status === "rdv_planifie";
   const [{ data: signed }, { data: trades }, { data: draft }, { data: sentQuote }, draftCard] =
@@ -134,6 +169,7 @@ export async function loadChantierView(
     c,
     rights,
     team,
+    onsitePaymentUntil,
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     trades: trades ?? [],
     hasDraft: draft !== null,

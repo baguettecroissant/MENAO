@@ -5,6 +5,9 @@
 // la fin de la signature passe par la page de retour du site, qui rouvre l'application (ADR 0060).
 // Client de l'artisan sans compte (ADR 0480) : le jeton du lien reçu remplace la session, et
 // client_start_signature / client_quote_document en vérifient la validité.
+// Signature sur place (lot 111 D, ADR 0484) : le patron ouvre la signature pour son client sur son
+// propre téléphone (artisan_start_onsite_signature) ; code de confirmation par e-mail, et pour un
+// particulier, information et formulaire de rétractation joints au PDF.
 // Aucune donnée personnelle dans les journaux. ADR 0022, 0027.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { appReturnUrl } from "../../../packages/core/src/app-return.ts";
@@ -15,6 +18,11 @@ import {
   type ReceptionDocument,
 } from "../../../packages/documents/src/reception-data.ts";
 import { renderReceptionPdf } from "../../../packages/documents/src/reception-pdf.ts";
+import {
+  withdrawalDataFromQuote,
+  withdrawalModel,
+} from "../../../packages/documents/src/withdrawal-model.ts";
+import { appendWithdrawalAnnex } from "../../../packages/documents/src/withdrawal-pdf.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { docuseal } from "../_shared/docuseal.ts";
 import { env } from "../_shared/env.ts";
@@ -27,6 +35,9 @@ const TOKEN = /^[0-9a-f]{64}$/;
 type Started = {
   request_id: string;
   quote_id?: string;
+  /** Signature sur place : chantier de retour et rétractation (particulier). */
+  chantier_id?: string;
+  retractation?: boolean;
   signing_url: string | null;
   valid_until: string;
   signer: { name: string | null; email: string; phone: string | null };
@@ -132,6 +143,7 @@ Deno.serve(async (req) => {
     app?: unknown;
     token?: unknown;
     email?: unknown;
+    onsite?: unknown;
   } | null;
   const token = typeof body?.token === "string" ? body.token : "";
   const chantierId = typeof body?.chantierId === "string" ? body.chantierId : "";
@@ -148,23 +160,32 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const byLink = TOKEN.test(token);
-  if (!byLink && UUID.test(chantierId)) {
+  const onsite = !byLink && body?.onsite === true && UUID.test(quoteId);
+  if (!byLink && !onsite && UUID.test(chantierId)) {
     const reserves = typeof body?.reserves === "string" ? body.reserves : null;
     return receptionSignature(supabase, chantierId, reserves, body?.consents, fromApp);
   }
+  const email = typeof body?.email === "string" ? body.email : undefined;
   const { data: start, error } = byLink
     ? await supabase.rpc("client_start_signature", {
         p_token: token,
         p_consents: body?.consents ?? {},
-        p_email: typeof body?.email === "string" ? body.email : undefined,
+        p_email: email,
       })
-    : await supabase.rpc("particulier_start_signature", {
-        p_quote_id: quoteId,
-        p_consents: body?.consents ?? {},
-      });
+    : onsite
+      ? await supabase.rpc("artisan_start_onsite_signature", {
+          p_quote_id: quoteId,
+          p_consents: body?.consents ?? {},
+          p_email: email,
+        })
+      : await supabase.rpc("particulier_start_signature", {
+          p_quote_id: quoteId,
+          p_consents: body?.consents ?? {},
+        });
   if (error) return refused(error);
   const started = start as Started;
-  if (started.signing_url) return json({ status: "ok", url: started.signing_url });
+  // Sur place : toujours une nouvelle demande (la précédente est abandonnée en base).
+  if (started.signing_url && !onsite) return json({ status: "ok", url: started.signing_url });
   if (byLink) quoteId = started.quote_id ?? "";
   if (!UUID.test(quoteId)) return json({ status: "not_found" }, 404);
 
@@ -175,8 +196,14 @@ Deno.serve(async (req) => {
   const doc = document as QuoteDocument;
   const admin = adminClient();
   try {
-    const pdf = await sentQuotePdf(admin, doc);
+    const sent = await sentQuotePdf(admin, doc);
+    // Contrat hors établissement avec un particulier : information et formulaire de rétractation.
+    const pdf =
+      onsite && started.retractation
+        ? await appendWithdrawalAnnex(sent, withdrawalModel(withdrawalDataFromQuote(doc)))
+        : sent;
     const site = siteUrl();
+    const onsiteChantier = started.chantier_id ?? "";
     const request = await docuseal.createSigningRequest({
       pdfBase64: base64(pdf),
       filename: `${doc.quote.numero ?? "devis"}.pdf`,
@@ -186,13 +213,26 @@ Deno.serve(async (req) => {
         phone: started.signer.phone,
       },
       externalId: quoteId,
-      completedRedirectUrl: byLink
-        ? `${site}/devis/${token}?signature=terminee`
-        : fromApp
-          ? appReturnUrl(site, { screen: "devis", id: quoteId, state: "signature" })
-          : `${site}/mon-espace/devis/${quoteId}?signature=terminee`,
+      completedRedirectUrl: onsite
+        ? fromApp
+          ? appReturnUrl(site, {
+              screen: "pro-chantier",
+              id: onsiteChantier,
+              state: "signature",
+            })
+          : `${site}/pro/chantiers/${onsiteChantier}?signature=sur-place`
+        : byLink
+          ? `${site}/devis/${token}?signature=terminee`
+          : fromApp
+            ? appReturnUrl(site, {
+                screen: "devis",
+                id: quoteId,
+                state: "signature",
+              })
+            : `${site}/mon-espace/devis/${quoteId}?signature=terminee`,
       // Plus de signature possible après la fin de validité du devis (heure de Paris).
       expireAt: parisLocalToDate(started.valid_until, "23:59").toISOString(),
+      ...(onsite ? { verification: "email" as const } : {}),
     });
     const { error: updateError } = await admin
       .from("signature_requests")

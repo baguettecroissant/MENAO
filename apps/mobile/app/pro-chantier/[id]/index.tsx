@@ -15,6 +15,7 @@ import {
   FilePen,
   Flag,
   Hourglass,
+  PenLine,
 } from "lucide-react-native";
 import { useCallback } from "react";
 import { Alert, StyleSheet, View } from "react-native";
@@ -22,6 +23,7 @@ import { PhotoRow } from "@/components/chantier/photo-row";
 import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
+import { OnsitePaymentNotice } from "@/components/pro/onsite-payment-notice";
 import { SettlementButton } from "@/components/pro/settlement-sheet";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ClientChantierCard } from "@/components/pro/client-chantier-card";
@@ -194,7 +196,22 @@ export default function ArtisanChantierScreen() {
             icon={Hourglass}
             title={tf.next.sentTitle}
             text={tf.next.sentText(client)}
-          />
+          >
+            {/* Signature sur place, sur ce téléphone (lot 111 D, ADR 0484). */}
+            {rights.money && data.sentQuote && !example ? (
+              <FicheButton
+                label={fr.proOnsiteSignature.open}
+                icon={PenLine}
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: "/pro-signature-sur-place",
+                    params: { devis: data.sentQuote!.id },
+                  })
+                }
+              />
+            ) : null}
+          </StageNextCard>
         );
       case "devis_signe":
         return (
@@ -204,6 +221,7 @@ export default function ArtisanChantierScreen() {
             title={tf.next.signedTitle}
             text={tf.next.signedText(client)}
           >
+            {rights.money && !example ? <OnsitePaymentNotice chantierId={id} /> : null}
             {/* Acompte reçu hors MENAO (chèque, virement…) : noté ici (lot 111 C1). */}
             {rights.money && !example ? (
               <SettlementButton

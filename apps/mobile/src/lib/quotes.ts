@@ -9,10 +9,14 @@ import {
   type QuoteDocument,
   type QuoteDocumentModel,
   type QuotePdfData,
+  withdrawalDataFromQuote,
+  withdrawalModel,
+  type WithdrawalModel,
 } from "@menao/documents";
 import type { Database } from "@menao/db";
 import { fr } from "@/i18n/fr";
 import { env } from "./env";
+import { formatCents } from "./format";
 import { functionError, sqlError, type Opened } from "./functions";
 import { supabase } from "./supabase";
 
@@ -175,4 +179,96 @@ export async function requestQuoteRevision(
     p_message: message,
   });
   return error ? sqlError(error) : null;
+}
+
+/** Signature du devis sur place, sur le téléphone de l'artisan (lot 111 D, ADR 0484). */
+export type OnsiteSignatureSetup = {
+  quoteId: string;
+  chantierId: string;
+  numero: string | null;
+  totalTtcCents: number;
+  clientName: string;
+  schedule: string;
+  menao: boolean;
+  withdrawal: WithdrawalModel | null;
+  needEmail: boolean;
+};
+
+export async function loadOnsiteSignature(quoteId: string): Promise<OnsiteSignatureSetup | null> {
+  const [{ data: document }, { data: quote }] = await Promise.all([
+    supabase.rpc("quote_document", { p_quote_id: quoteId }),
+    supabase
+      .from("quotes")
+      .select(
+        "chantier_id, chantiers(origin, clients(kind, email, first_name, last_name, company_name))",
+      )
+      .eq("id", quoteId)
+      .maybeSingle(),
+  ]);
+  const chantier = quote?.chantiers as {
+    origin: string;
+    clients: {
+      kind: string;
+      email: string | null;
+      first_name: string | null;
+      last_name: string | null;
+      company_name: string | null;
+    } | null;
+  } | null;
+  if (!document || !quote || !chantier) return null;
+  const doc = document as unknown as QuoteDocument;
+  const carnet = chantier.clients;
+  const menao = chantier.origin !== "client";
+  const data = quotePdfData(doc);
+  const parts = fr.quote.signature.scheduleParts;
+  const hasDeposit = data.schedule.some((s) => s.trigger === "signature" && s.amountCents > 0);
+  return {
+    quoteId,
+    chantierId: quote.chantier_id,
+    numero: doc.quote.numero,
+    totalTtcCents: doc.quote.total_ttc_cents,
+    clientName:
+      [carnet?.first_name ?? doc.client.first_name, carnet?.last_name ?? doc.client.last_name]
+        .filter(Boolean)
+        .join(" ") ||
+      carnet?.company_name ||
+      fr.proOnsiteSignature.yourClient,
+    schedule: [
+      ...data.schedule.map((s) => parts[s.trigger](formatCents(s.amountCents))),
+      ...(hasDeposit ? [] : [parts.noDeposit]),
+    ].join(", "),
+    menao,
+    withdrawal: carnet?.kind === "pro" ? null : withdrawalModel(withdrawalDataFromQuote(doc)),
+    needEmail: !menao && !carnet?.email,
+  };
+}
+
+export async function startOnsiteSignature(input: {
+  quoteId: string;
+  consents: string[];
+  email: string | null;
+  menao: boolean;
+}): Promise<Opened> {
+  const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
+    "signature-create",
+    {
+      body: {
+        quoteId: input.quoteId,
+        onsite: true,
+        app: true,
+        email: input.email ?? undefined,
+        consents: {
+          ...Object.fromEntries(input.consents.map((c) => [c, true])),
+          versions: {
+            ...(input.menao ? { cgu: LEGAL_DOCUMENT_VERSIONS.cgu } : {}),
+            confidentialite: LEGAL_DOCUMENT_VERSIONS.confidentialite,
+          },
+        },
+      },
+    },
+  );
+  if (error || !data?.url) {
+    return { error: await functionError(error, fr.quote.signature.unavailable) };
+  }
+  return { url: data.url };
 }

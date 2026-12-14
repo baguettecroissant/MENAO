@@ -24,6 +24,24 @@ export type SignatureConsent = (typeof SIGNATURE_CONSENTS)[number];
  */
 export const LINK_SIGNATURE_CONSENTS = ["document", "cgu_prestataire", "echeancier"] as const;
 
+/**
+ * Cases de la signature sur place, sur le téléphone de l'artisan (lot 111 D, ADR 0484), comme
+ * artisan_start_onsite_signature : rétractation pour un particulier (contrat hors établissement),
+ * conditions de MENAO pour un client venu par MENAO.
+ */
+export function onsiteSignatureConsents(options: {
+  menao: boolean;
+  retractation: boolean;
+}): string[] {
+  return [
+    "document",
+    ...(options.retractation ? ["retractation"] : []),
+    "echeancier",
+    "cgu_prestataire",
+    ...(options.menao ? ["cgu_menao"] : []),
+  ];
+}
+
 export type SigningRequestInput = {
   /** PDF du devis envoyé, encodé en base64. */
   pdfBase64: string;
@@ -34,6 +52,8 @@ export type SigningRequestInput = {
   completedRedirectUrl: string;
   /** Fin de validité du devis : plus de signature possible ensuite. */
   expireAt: string;
+  /** Code de confirmation imposé : par e-mail pour la signature sur place (ADR 0484). */
+  verification?: "email";
 };
 
 export type SigningRequest = { submissionId: string; submitterId: string; signingUrl: string };
@@ -93,4 +113,32 @@ export async function verifyDocusealSignature(
     await crypto.subtle.sign("HMAC", key, encoder.encode(`${timestamp}.${rawBody}`)),
   );
   return safeEqual(expected, signature);
+}
+
+/** Jour civil à Paris d'un instant (sans import : fichier chargé aussi par Deno). */
+function parisDayOf(at: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(at));
+}
+
+/** Délai sans paiement après une signature hors établissement (C. conso. L221-10), en jours. */
+export const ONSITE_PAYMENT_WAIT_DAYS = 7;
+
+/**
+ * Fin du délai sans paiement après une signature sur place (lot 111 D, ADR 0484) : date (AAAA-MM-JJ,
+ * dernier jour du délai, jour de signature à Paris) tant qu'il court, sinon null. Seulement un avertissement à l'artisan,
+ * aucun blocage (choix de l'utilisateur du 14/12/2026).
+ * TODO(legal) : point de départ du délai et décompte à faire valider par l'avocate.
+ */
+export function onsitePaymentWaitUntil(signedAt: string, today: string): string | null {
+  if (!signedAt) return null;
+  const [y, m, d] = (signedAt.length > 10 ? parisDayOf(signedAt) : signedAt).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const end = new Date(Date.UTC(y, m - 1, d + ONSITE_PAYMENT_WAIT_DAYS));
+  const until = end.toISOString().slice(0, 10);
+  return today <= until ? until : null;
 }

@@ -51,6 +51,7 @@ import {
   StepperCard,
 } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
+import { OnsitePaymentNotice } from "./onsite-signature";
 import { ReceptionButton, SettlementButton } from "./settlement-drawer";
 import { SituationButton } from "./situation-drawer";
 import {
@@ -144,9 +145,12 @@ export function ArtisanFollowUpView({
   example = false,
   rights = FULL_RIGHTS,
   teamCard = null,
+  onsitePaymentUntil = null,
 }: {
   c: ChantierDetail;
   data: FollowUpData;
+  /** Devis signé sur place : fin du délai sans paiement (L221-10, ADR 0484). */
+  onsitePaymentUntil?: string | null;
   tab: "suivi" | "dossier";
   startConfirmed: boolean;
   today: string;
@@ -247,17 +251,20 @@ export function ArtisanFollowUpView({
     (status === "planifie" || status === "en_cours" || status === "travaux_termines");
   const settle =
     rights.money && (settleKind || situation) ? (
-      <ExampleLock locked={example} note>
-        {settleKind && (
-          <SettlementButton
-            chantierId={id}
-            kind={settleKind}
-            amountCents={settleKind === "solde" ? balanceCents : (data.startTrancheCents ?? null)}
-            clientName={clientName}
-          />
-        )}
-        {situation && <SituationButton chantierId={id} />}
-      </ExampleLock>
+      <>
+        <OnsitePaymentNotice until={onsitePaymentUntil} />
+        <ExampleLock locked={example} note>
+          {settleKind && (
+            <SettlementButton
+              chantierId={id}
+              kind={settleKind}
+              amountCents={settleKind === "solde" ? balanceCents : (data.startTrancheCents ?? null)}
+              clientName={clientName}
+            />
+          )}
+          {situation && <SituationButton chantierId={id} />}
+        </ExampleLock>
+      </>
     ) : null;
   // Carte « Prochaine étape » (ADR 0246) : ce qu'il faut faire maintenant, avec le bouton qui le fait.
   const nextStep =

@@ -7,8 +7,11 @@
 export const APP_SCHEME = "menao";
 export const APP_RETURN_PATH = "/retour-application";
 
-/** Devis et chantier (particulier) ; compte de paiement Stripe de l'artisan (ADR 0124). */
-export const APP_RETURN_SCREENS = ["devis", "chantier", "paiements"] as const;
+/**
+ * Devis et chantier (particulier) ; compte de paiement Stripe de l'artisan (ADR 0124) ; fiche
+ * chantier de l'artisan après une signature sur place (ADR 0484).
+ */
+export const APP_RETURN_SCREENS = ["devis", "chantier", "paiements", "pro-chantier"] as const;
 export type AppReturnScreen = (typeof APP_RETURN_SCREENS)[number];
 
 /**
@@ -58,6 +61,7 @@ export function appReturnSitePath(target: AppReturn): string {
   if (target.screen === "paiements") {
     return `/pro/onboarding/paiements?${target.state === "connect" ? "retour=1" : "lien=expire"}`;
   }
+  if (target.screen === "pro-chantier") return `/pro/chantiers/${target.id}`;
   if (target.screen === "devis") {
     const base = `/mon-espace/devis/${target.id}`;
     if (target.state === "signature") return `${base}?signature=terminee`;

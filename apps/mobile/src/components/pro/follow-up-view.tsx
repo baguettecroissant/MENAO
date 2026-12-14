@@ -52,6 +52,7 @@ import { RequestBlocks } from "@/components/pro/request-blocks";
 import { ReviewCard } from "@/components/pro/review-card";
 import { ReceptionButton, SettlementButton } from "@/components/pro/settlement-sheet";
 import { StartDateForm } from "@/components/pro/start-date-form";
+import { OnsitePaymentNotice } from "@/components/pro/onsite-payment-notice";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDateNumeric, formatDayAndTime, formatDayMonth } from "@/lib/format";
 import { loadConversationPreview } from "@/lib/messages";
@@ -489,6 +490,8 @@ export function FollowUpView({
             photoUrlByPath={f.photoUrlByPath}
             authors={f.journalAuthors}
           />
+          {/* Devis signé sur place : 7 jours sans paiement (lot 111 D, ADR 0484). */}
+          {rights.money && f.quote && !example ? <OnsitePaymentNotice chantierId={id} /> : null}
           {rights.money && f.quote ? (
             <MoneyCard
               totalCents={f.quote.totalTtcCents}

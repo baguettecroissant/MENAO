@@ -6,8 +6,8 @@ import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
 
-export type ConsentItem = {
-  name: SignatureConsent;
+export type ConsentItem<N extends string = SignatureConsent> = {
+  name: N;
   label: string;
   /** Conditions à lire (prestataire, CGU, confidentialité), ouvertes dans le navigateur. */
   links: readonly { label: string; url: string }[];
@@ -18,16 +18,16 @@ export type ConsentItem = {
  * liens que sur le site. Refonte « Nette » (lot 11) : cases bleu nuit dans une carte blanche,
  * séparées par un trait fin.
  */
-export function ConsentList({
+export function ConsentList<N extends string = SignatureConsent>({
   items,
   checked,
   onChange,
   errors,
 }: {
-  items: readonly ConsentItem[];
-  checked: Partial<Record<SignatureConsent, boolean>>;
-  onChange: (name: SignatureConsent, value: boolean) => void;
-  errors: Partial<Record<SignatureConsent, string>>;
+  items: readonly ConsentItem<N>[];
+  checked: Partial<Record<N, boolean>>;
+  onChange: (name: N, value: boolean) => void;
+  errors: Partial<Record<N, string>>;
 }) {
   return (
     <View style={styles.card}>

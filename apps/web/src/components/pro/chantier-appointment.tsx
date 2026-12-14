@@ -45,6 +45,7 @@ import {
   SheetPage,
   SheetSection,
 } from "./sheet";
+import { OnsitePaymentNotice, OnsiteSignButton, OnsiteSignatureReturned } from "./onsite-signature";
 import { SentQuoteBlock, type DepositPayment, type SentQuote } from "./sent-quote";
 
 /** Étapes où l'artisan ajoute des photos de la visite (F-270, record_visit_photo). */
@@ -85,6 +86,7 @@ export function ChantierAppointmentView({
   teamCard = null,
   visitPhotoUrls = [],
   visitUpcoming = false,
+  onsitePaymentUntil = null,
 }: {
   c: ChantierDetail;
   photoUrls: string[];
@@ -97,6 +99,8 @@ export function ChantierAppointmentView({
   /** Brouillon préparé dès l'acceptation (F-235, maquette du lot 94). */
   draftCard?: QuoteDraftCardState | null;
   sentQuote: SentQuote | null;
+  /** Devis signé sur place : fin du délai sans paiement (L221-10, ADR 0484). */
+  onsitePaymentUntil?: string | null;
   deposit: DepositPayment | null;
   invoice: { id: string; numero: string } | null;
   minDate: string;
@@ -168,20 +172,35 @@ export function ChantierAppointmentView({
   ) : rights.money &&
     status === "devis_envoye" &&
     !(sentQuote && quoteExpired(sentQuote, parisToday())) ? (
-    <NextStepCard title={st.next.quoteWaiting(clientFirstName)} text={st.next.quoteWaitingText} />
+    <NextStepCard
+      title={st.next.quoteWaiting(clientFirstName)}
+      text={st.next.quoteWaitingText}
+      // Signature sur place, sur le téléphone de l'artisan (lot 111 D, ADR 0484).
+      action={
+        sentQuote && !example ? (
+          <>
+            <OnsiteSignButton quoteId={sentQuote.id} />
+            <OnsiteSignatureReturned />
+          </>
+        ) : undefined
+      }
+    />
   ) : rights.money && status === "devis_signe" ? (
     <NextStepCard
       title={st.next.depositWaiting(clientFirstName)}
       text={st.next.depositWaitingText}
       action={
-        <ExampleLock locked={example} note>
-          <SettlementButton
-            chantierId={c.chantier.id}
-            kind="acompte"
-            clientName={clientFirstName}
-            variant="primary"
-          />
-        </ExampleLock>
+        <>
+          <OnsitePaymentNotice until={onsitePaymentUntil} />
+          <ExampleLock locked={example} note>
+            <SettlementButton
+              chantierId={c.chantier.id}
+              kind="acompte"
+              clientName={clientFirstName}
+              variant="primary"
+            />
+          </ExampleLock>
+        </>
       }
     />
   ) : null;

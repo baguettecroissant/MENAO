@@ -5063,6 +5063,39 @@ export const fr = {
   },
   /** Carnet de clients et devis « Mon client » (F-285, ADR 0480). */
   // Règlements et réception notés par l'entreprise (lot 111 C1, ADR 0481).
+  // Lot 111 D (F-289, ADR 0484) : signature du devis sur place, comme sur le site.
+  proOnsiteSignature: {
+    open: "Faire signer sur place",
+    title: "Signature sur place",
+    yourClient: "votre client",
+    handOver: (name: string) =>
+      `Tendez le téléphone à ${name}. Il relit le devis, coche les cases, puis signe avec le doigt.`,
+    quote: (numero: string) => `Devis ${numero}`,
+    readQuote: "Lire le devis (PDF)",
+    consents: {
+      document: "J'ai lu et j'accepte le devis.",
+      retractation:
+        "J'ai reçu l'information sur mon droit de rétractation et le formulaire de rétractation.",
+      echeancier: (schedule: string) => `J'accepte l'échéancier : ${schedule}.`,
+      cgu_prestataire:
+        "J'accepte les conditions d'utilisation de DocuSeal, prestataire de signature électronique.",
+      cgu_menao:
+        "J'accepte les conditions générales d'utilisation et la politique de confidentialité de MENAO.",
+    } as Record<string, string | ((schedule: string) => string)>,
+    withdrawalOpen: "Lire l'information et le formulaire de rétractation",
+    withdrawalClose: "Masquer l'information",
+    withdrawalAttached: "Ils sont joints au devis signé, envoyé par e-mail.",
+    email: "Adresse e-mail du client",
+    emailHint: "Il y reçoit le code de confirmation et le devis signé.",
+    emailError: "Adresse e-mail invalide.",
+    otp: "Un code est envoyé par e-mail au client pour confirmer sa signature.",
+    checkAll: "Le client doit cocher toutes les cases pour signer.",
+    submit: "Continuer vers la signature",
+    returned: "Signature reçue : le devis passe à « Signé » dans quelques secondes.",
+    // TODO(legal) : L221-10, aucun paiement avant 7 jours après une signature hors établissement.
+    paymentWait: (date: string) =>
+      `Devis signé chez le client : la loi interdit de demander ou d'encaisser un paiement avant le ${date} inclus (7 jours).`,
+  },
   // Lot 111 C2b (F-288, ADR 0483) : facture de situation, comme sur le site.
   proSituation: {
     open: "Facture de situation",
