@@ -46,6 +46,8 @@ export const CHANTIER_EVENTS = [
   "renouvellement_devis",
   // Paiement du démarrage inscrit au journal, sans changer l'état (F-268, ADR 0464).
   "demarrage_paye",
+  // Chantier créé par l'artisan pour un client de son carnet (lot 111 B) : directement au devis.
+  "chantier_client",
 ] as const;
 export type ChantierEvent = (typeof CHANTIER_EVENTS)[number];
 
@@ -107,6 +109,7 @@ export const CHANTIER_TRANSITIONS: readonly (readonly [
   ChantierStatus,
 ])[] = [
   ["demande_envoyee", "rdv_fixe", "rdv_planifie"],
+  ["demande_envoyee", "chantier_client", "rdv_planifie"],
   ["rdv_planifie", "devis_envoye", "devis_envoye"],
   ["devis_envoye", "devis_refuse", "devis_refuse"],
   ["devis_envoye", "revision_demandee", "devis_en_revision"],

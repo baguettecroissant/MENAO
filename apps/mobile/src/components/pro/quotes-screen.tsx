@@ -1,6 +1,6 @@
 import { isExampleId, quoteFigures } from "@menao/core";
 import { router } from "expo-router";
-import { FileText, Layers } from "lucide-react-native";
+import { FilePlus, FileText, Layers } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
@@ -24,6 +24,7 @@ import { haptic } from "@/lib/haptics";
 import { loadArtisanQuotes, type ArtisanQuote } from "@/lib/pro-documents";
 import { loadChantierThumbs } from "@/lib/pro-money-ensemble";
 import { prefetchChantier } from "@/lib/prefetch";
+import { useExamplesActive } from "@/lib/examples";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Screen, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -125,6 +126,7 @@ export function ArtisanQuotesScreen({
   const [rows, reload] = useFocusData(loadArtisanQuotes, undefined, "tab:devis");
   const [thumbs] = useFocusData(loadChantierThumbs);
   const [group, setGroup] = useState<QuoteGroup | null>(null);
+  const examples = useExamplesActive();
   // Squelette des lignes pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(rows !== undefined);
 
@@ -182,6 +184,15 @@ export function ArtisanQuotesScreen({
         ) : null}
         {onLibrary ? (
           <MoneyActions>
+            {/* « Nouveau devis » pour un client de l'artisan (F-285, ADR 0480). */}
+            {!examples ? (
+              <FicheButton
+                label={fr.proClients.newQuote}
+                icon={FilePlus}
+                grow
+                onPress={() => router.push("/pro-clients")}
+              />
+            ) : null}
             <FicheButton
               label={fr.tabs.library}
               variant="secondary"

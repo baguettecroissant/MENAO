@@ -110,7 +110,8 @@ export type QuoteSendView =
       /** Dates des travaux de la version précédente (nouvelle version d'un devis), reprises à l'envoi. */
       previousDates: { startDate: string | null; durationDays: string | null };
       margin: { client: string; title: string; reviewHref: string } | null;
-      client: { name: string; email: string | null; phone: string | null };
+      /** `mine` : client du carnet, devis envoyé par lien (F-285, ADR 0480). */
+      client: { name: string; email: string | null; phone: string | null; mine: boolean };
       chantier: { title: string; summary: string | null };
     };
 
@@ -361,7 +362,12 @@ export async function loadQuoteSendView(
             reviewHref: `/pro/chantiers/${id}/devis`,
           }
         : null,
-    client: { name: clientName, email: c.client.email ?? null, phone: c.client.phone ?? null },
+    client: {
+      name: c.carnet?.display_name ?? clientName,
+      email: c.client.email ?? null,
+      phone: c.client.phone ?? null,
+      mine: c.origin === "client",
+    },
     chantier: {
       title: c.chantier.title,
       // Sans redire le titre (F-265, point 48).

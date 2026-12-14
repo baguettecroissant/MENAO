@@ -203,6 +203,9 @@ type ExampleChantierStatus = "rdv_planifie" | "devis_envoye" | "en_cours";
 
 /** Détail d'un chantier (forme de artisan_chantier_detail). */
 export type ExampleChantierDetail = ExampleRequestDetail & {
+  origin: "menao";
+  carnet: null;
+  liens: null;
   chantier: {
     id: string;
     status: ExampleChantierStatus;
@@ -356,6 +359,9 @@ export function exampleChantiers(now: Date = new Date()): ExampleChantierDetail[
     autres_metiers: [],
     date_souhaitee: null,
     photos: [],
+    origin: "menao" as const,
+    carnet: null,
+    liens: null,
   };
   return [
     {

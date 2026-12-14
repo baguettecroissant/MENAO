@@ -4985,6 +4985,73 @@ export const fr = {
       close: "Fermer",
     },
   },
+  /** Carnet de clients et devis « Mon client » (F-285, ADR 0480). */
+  proClients: {
+    title: "Mes clients",
+    newQuote: "Nouveau devis",
+    chip: "Mon client",
+    chipMenao: "Client MENAO",
+    kinds: { particulier: "Particulier", pro: "Professionnel" },
+    search: "Rechercher un client",
+    empty: "Aucun client pour l'instant. Ajoutez le premier en dix secondes.",
+    noMatch: "Aucun client ne correspond.",
+    newClient: "Nouveau client",
+    newParticulier: "Nouveau particulier",
+    newPro: "Nouvelle entreprise",
+    proLockedText:
+      "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans les formules Premium et Ultimate.",
+    summary: (chantiers: number) =>
+      chantiers === 0
+        ? "Aucun chantier"
+        : chantiers === 1
+          ? "1 chantier"
+          : `${chantiers} chantiers`,
+    menaoHint: "Venu par votre fiche MENAO : ouvrez son chantier.",
+    archive: "Ranger ce client",
+    unarchive: "Ressortir ce client",
+    forWho: "Pour qui ?",
+    chantierTitle: "Titre du chantier",
+    chantierPlaceholder: "Rénovation du séjour",
+    otherAddress: "Adresse du chantier différente de celle du client",
+    create: "Créer le devis",
+    form: {
+      companyName: "Nom de l'entreprise",
+      siren: "SIREN (facultatif)",
+      vat: "N° de TVA intracommunautaire (facultatif)",
+      firstName: "Prénom",
+      lastName: "Nom",
+      email: "E-mail",
+      emailHint: "Pour lui envoyer le devis et le devis signé.",
+      phone: "Téléphone",
+      address: "Adresse",
+      postcode: "Code postal",
+      city: "Ville",
+      notes: "Notes privées",
+      save: "Enregistrer le client",
+      saved: "Client enregistré.",
+    },
+    openChantier: "Ouvrir son dernier chantier",
+    card: {
+      title: "Mon client",
+      call: "Appeler",
+      write: "Écrire",
+      linkHint:
+        "Lien personnel et sécurisé : votre client lit, signe ou refuse le devis sans créer de compte.",
+      share: "Partager le lien du devis",
+      shareMessage: (title: string, url: string) => `Votre devis pour ${title} : ${url}`,
+      resend: "Renvoyer par e-mail",
+      resent: "E-mail renvoyé.",
+      noEmail: "Pas d'e-mail dans la fiche : partagez le lien par SMS ou WhatsApp.",
+      notOpened: "Devis pas encore ouvert",
+      opened: (count: number, date: string) =>
+        `Ouvert ${count === 1 ? "1 fois" : `${count} fois`}, la dernière le ${date}`,
+    },
+    next: {
+      quoteTitle: "Préparez le devis",
+      quoteText: (name: string) =>
+        `${name} le reçoit par un lien personnel : il le lit, le signe ou demande une modification, sans créer de compte.`,
+    },
+  },
   proChantiers: {
     title: "Chantiers",
     all: "Tous mes chantiers",

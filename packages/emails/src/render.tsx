@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  CLIENT_QUOTE_EMAIL_FOOTER,
   EMAIL_FOOTER,
   EMAIL_PREFERENCES_LABEL,
   RECRUITMENT_EMAIL_FOOTER,
@@ -44,6 +45,9 @@ export function renderNotification(
   // Candidats conseillers (ADR 0380) : pas de compte, donc pas de préférences d'e-mail.
   if (isRecruitmentEmail(type))
     return renderContent(content, ctx.siteUrl, RECRUITMENT_EMAIL_FOOTER);
+  // Client d'un artisan (ADR 0480) : pas de compte non plus.
+  if (type === "devis_client")
+    return renderContent(content, ctx.siteUrl, CLIENT_QUOTE_EMAIL_FOOTER);
   const preferencesUrl = `${ctx.siteUrl.replace(/\/+$/, "")}/notifications`;
   return {
     subject: content.subject,

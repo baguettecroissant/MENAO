@@ -27,6 +27,7 @@ import { ChantierHeaderActions, StepperCard } from "./chantier-sheet";
 import { PhotoStrip } from "./detail";
 import { ExampleLock } from "./examples";
 import { StageTag } from "./live/live-kit";
+import { ClientChantierCard } from "./clients/client-chantier-card";
 import { ExpertiseButton } from "./expertise-button";
 import { QuoteDraftCard, QuoteDraftChecks } from "./quote-draft-card";
 import {
@@ -120,6 +121,9 @@ export function ChantierAppointmentView({
     c.appointment.status !== "annule" &&
     VISIT_PHOTO_STATUSES.includes(status);
 
+  // Chantier d'un client du carnet (F-285, ADR 0480) : ni demande, ni messagerie, ni expertise
+  // MENAO ; la carte « Mon client » porte le lien du devis.
+  const mine = c.origin === "client";
   const st = fr.pro.sheet;
   const clientFirstName = c.client.first_name ?? fr.pro.followUp.yourClientFallback;
   const stage = artisanStage(status);
@@ -145,12 +149,18 @@ export function ChantierAppointmentView({
   const nextStep = draftShown ? null : awaitingQuote ? (
     <NextStepCard
       title={
-        status === "devis_en_revision" ? st.next.quoteRevision(clientFirstName) : st.next.quote
+        status === "devis_en_revision"
+          ? st.next.quoteRevision(clientFirstName)
+          : mine
+            ? st.next.clientQuote
+            : st.next.quote
       }
       text={
         status === "devis_en_revision"
           ? st.next.quoteRevisionText
-          : st.next.quoteText(clientFirstName)
+          : mine
+            ? st.next.clientQuoteText(clientFirstName)
+            : st.next.quoteText(clientFirstName)
       }
       action={quoteLink}
     />
@@ -173,6 +183,7 @@ export function ChantierAppointmentView({
         cover={cover}
         chips={
           <>
+            {mine && <SheetChip tone="primary">{fr.pro.clients.chip}</SheetChip>}
             {stage && <StageTag stage={stage} onImage={cover !== null} />}
             {/* L'étape remplace l'état (« Étape 3 sur 6 · Signé ») ; l'état reste hors des étapes. */}
             {!stage && (
@@ -188,7 +199,7 @@ export function ChantierAppointmentView({
           .join(" · ")}
         aside={
           <ChantierHeaderActions
-            messageHref={`${base}/messages/${c.chantier.id}`}
+            messageHref={mine ? null : `${base}/messages/${c.chantier.id}`}
             phone={c.client.phone}
           />
         }
@@ -214,10 +225,14 @@ export function ChantierAppointmentView({
                   />
                 </ExampleLock>
               )}
-              <RequestBrief detail={c} />
-              <RequestClientWords detail={c} photoUrls={photoUrls} title={t.reminder} />
+              {!mine && (
+                <>
+                  <RequestBrief detail={c} />
+                  <RequestClientWords detail={c} photoUrls={photoUrls} title={t.reminder} />
+                </>
+              )}
               {draftCard && status === "rdv_planifie" && <QuoteDraftChecks state={draftCard} />}
-              <RequestDetails detail={c} />
+              {!mine && <RequestDetails detail={c} />}
             </>
           }
           aside={
@@ -282,7 +297,11 @@ export function ChantierAppointmentView({
                   )}
                 </SheetSection>
               )}
-              <RequestClientCard detail={c} callInHeader />
+              {mine ? (
+                <ClientChantierCard c={c} example={example} />
+              ) : (
+                <RequestClientCard detail={c} callInHeader />
+              )}
               {teamCard}
               {visitPhotosOpen && (
                 <SheetSection id="photos-visite" title={t.visitPhotos}>
@@ -303,12 +322,12 @@ export function ChantierAppointmentView({
                   <NotesBlock chantierId={c.chantier.id} notes={c.appointment.notes} />
                 </ExampleLock>
               )}
-              {rights.decisions && active && (
+              {rights.decisions && active && !mine && (
                 <ExampleLock locked={example}>
                   <ExpertiseButton requestId={c.id} trades={trades} variant="card" />
                 </ExampleLock>
               )}
-              {status !== "annule" && (
+              {status !== "annule" && !mine && (
                 <ExampleLock locked={example}>
                   <ReportProblemLink href={`/pro/chantiers/${c.chantier.id}/signaler`} />
                 </ExampleLock>

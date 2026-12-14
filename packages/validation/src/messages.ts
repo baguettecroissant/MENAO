@@ -204,4 +204,10 @@ export const messages = {
   receptionDateInvalid: (value: string) =>
     `Date de fermeture invalide : « ${value} ». Écrivez-la comme 24/12/2026, entre 2020 et 2040.`,
   receptionTooManyDates: "Cent dates de fermeture au plus.",
+  // Carnet de clients (F-285, ADR 0480).
+  clientNameRequired: "Indiquez le nom ou le prénom du client.",
+  clientCompanyRequired: "Indiquez le nom de l'entreprise.",
+  sirenInvalid: "Le SIREN compte 9 chiffres.",
+  clientTitleRequired: "Donnez un titre au chantier.",
+  quoteReminderDaysInvalid: "Indiquez un nombre de jours entre 0 et 30.",
 } as const;

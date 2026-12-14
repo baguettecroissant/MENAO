@@ -78,7 +78,7 @@ export function ChantierFrame({
         title={c.chantier.title}
         tags={stage === null ? tags : null}
         unread={unread}
-        onMessage={() => router.push(`/conversation/${id}`)}
+        onMessage={c.origin === "client" ? null : () => router.push(`/conversation/${id}`)}
         onCall={phone ? () => Linking.openURL(`tel:${phone}`) : null}
         onRoute={
           route

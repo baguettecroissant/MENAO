@@ -3,6 +3,8 @@
 // de données, appelées au nom du client, décident de l'accès ; le PDF du devis envoyé est transmis
 // tel quel, le PV est produit à partir de ses données figées. Depuis l'application (`app: true`),
 // la fin de la signature passe par la page de retour du site, qui rouvre l'application (ADR 0060).
+// Client de l'artisan sans compte (ADR 0480) : le jeton du lien reçu remplace la session, et
+// client_start_signature / client_quote_document en vérifient la validité.
 // Aucune donnée personnelle dans les journaux. ADR 0022, 0027.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { appReturnUrl } from "../../../packages/core/src/app-return.ts";
@@ -20,9 +22,11 @@ import { documentLogo } from "../_shared/logo.ts";
 import { sentQuotePdf } from "../_shared/quote-pdf.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const TOKEN = /^[0-9a-f]{64}$/;
 
 type Started = {
   request_id: string;
+  quote_id?: string;
   signing_url: string | null;
   valid_until: string;
   signer: { name: string | null; email: string; phone: string | null };
@@ -126,10 +130,15 @@ Deno.serve(async (req) => {
     reserves?: unknown;
     consents?: unknown;
     app?: unknown;
+    token?: unknown;
+    email?: unknown;
   } | null;
-  const quoteId = typeof body?.quoteId === "string" ? body.quoteId : "";
+  const token = typeof body?.token === "string" ? body.token : "";
   const chantierId = typeof body?.chantierId === "string" ? body.chantierId : "";
-  if (!UUID.test(quoteId) && !UUID.test(chantierId)) return json({ status: "invalid" }, 400);
+  let quoteId = typeof body?.quoteId === "string" ? body.quoteId : "";
+  if (!TOKEN.test(token) && !UUID.test(quoteId) && !UUID.test(chantierId)) {
+    return json({ status: "invalid" }, 400);
+  }
   // Une signature déjà ouverte est reprise avec son lien, donc avec son adresse de fin d'origine.
   const fromApp = body?.app === true;
 
@@ -138,19 +147,30 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  if (UUID.test(chantierId)) {
+  const byLink = TOKEN.test(token);
+  if (!byLink && UUID.test(chantierId)) {
     const reserves = typeof body?.reserves === "string" ? body.reserves : null;
     return receptionSignature(supabase, chantierId, reserves, body?.consents, fromApp);
   }
-  const { data: start, error } = await supabase.rpc("particulier_start_signature", {
-    p_quote_id: quoteId,
-    p_consents: body?.consents ?? {},
-  });
+  const { data: start, error } = byLink
+    ? await supabase.rpc("client_start_signature", {
+        p_token: token,
+        p_consents: body?.consents ?? {},
+        p_email: typeof body?.email === "string" ? body.email : undefined,
+      })
+    : await supabase.rpc("particulier_start_signature", {
+        p_quote_id: quoteId,
+        p_consents: body?.consents ?? {},
+      });
   if (error) return refused(error);
   const started = start as Started;
   if (started.signing_url) return json({ status: "ok", url: started.signing_url });
+  if (byLink) quoteId = started.quote_id ?? "";
+  if (!UUID.test(quoteId)) return json({ status: "not_found" }, 404);
 
-  const { data: document } = await supabase.rpc("quote_document", { p_quote_id: quoteId });
+  const { data: document } = byLink
+    ? await supabase.rpc("client_quote_document", { p_token: token })
+    : await supabase.rpc("quote_document", { p_quote_id: quoteId });
   if (!document) return json({ status: "not_found" }, 404);
   const doc = document as QuoteDocument;
   const admin = adminClient();
@@ -166,9 +186,11 @@ Deno.serve(async (req) => {
         phone: started.signer.phone,
       },
       externalId: quoteId,
-      completedRedirectUrl: fromApp
-        ? appReturnUrl(site, { screen: "devis", id: quoteId, state: "signature" })
-        : `${site}/mon-espace/devis/${quoteId}?signature=terminee`,
+      completedRedirectUrl: byLink
+        ? `${site}/devis/${token}?signature=terminee`
+        : fromApp
+          ? appReturnUrl(site, { screen: "devis", id: quoteId, state: "signature" })
+          : `${site}/mon-espace/devis/${quoteId}?signature=terminee`,
       // Plus de signature possible après la fin de validité du devis (heure de Paris).
       expireAt: parisLocalToDate(started.valid_until, "23:59").toISOString(),
     });

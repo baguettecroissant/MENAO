@@ -60,6 +60,7 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/factures$/, () => "/pro/argent?vue=factures"],
   [/^\/pro\/depenses$/, () => "/pro/argent?vue=depenses"],
   [/^\/pro\/comptable$/, () => "/pro-comptable"],
+  [/^\/pro\/clients$/, () => "/pro-clients"],
   [/^\/pro\/secretaire$/, () => "/pro-secretaire"],
   [/^\/pro\/secretaire\/brancher$/, () => "/pro-secretaire-brancher"],
   // Fiche d'un appel de la secrétaire (F-276, ADR 0472).

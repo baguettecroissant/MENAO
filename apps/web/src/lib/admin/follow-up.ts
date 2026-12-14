@@ -59,7 +59,9 @@ export async function chantierCounts(supabase: Client, query: string | null) {
 }
 
 /** Coordonnées d'un compte : nom et téléphone du profil, e-mail (admin_user_emails). */
-async function contact(supabase: Client, userId: string) {
+async function contact(supabase: Client, userId: string | null) {
+  // Chantier « Mon client » (F-285) : pas de compte particulier.
+  if (!userId) return { name: null, phone: null, email: null };
   const [{ data: profile }, { data: emails }] = await Promise.all([
     supabase
       .from("profiles")

@@ -68,6 +68,28 @@ export function parseRequestDetail(data: unknown): RequestDetail | null {
  * d'origine, état, date de démarrage, rendez-vous et notes privées.
  */
 export const artisanChantierDetailSchema = requestDetailSchema.extend({
+  // Chantier venu d'une demande MENAO ou créé pour un client du carnet (F-285, ADR 0480).
+  origin: z.enum(["menao", "client"]).catch("menao"),
+  carnet: z
+    .object({
+      client_id: z.string(),
+      kind: z.enum(["particulier", "pro"]),
+      display_name: z.string(),
+      company_name: z.string().nullable(),
+      siren: z.string().nullable(),
+    })
+    .nullable()
+    .catch(null),
+  // Suivi d'ouverture du dernier devis envoyé par lien.
+  liens: z
+    .object({
+      quote_id: z.string(),
+      opened_at: z.string().nullable(),
+      last_opened_at: z.string().nullable(),
+      open_count: z.number(),
+    })
+    .nullable()
+    .catch(null),
   chantier: z.object({
     id: z.string(),
     status: z.enum(CHANTIER_STATUSES),

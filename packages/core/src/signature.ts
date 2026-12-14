@@ -16,6 +16,14 @@ export const SIGNATURE_CONSENTS = [
 ] as const;
 export type SignatureConsent = (typeof SIGNATURE_CONSENTS)[number];
 
+/**
+ * Cases du client de l'artisan qui signe par un lien, sans compte (ADR 0480) : il n'accepte pas
+ * les conditions de MENAO, dont il n'utilise pas le service. Mêmes cases que client_start_signature.
+ * TODO(legal) : information du client sur le traitement de ses données par MENAO, sous-traitant de
+ * l'artisan.
+ */
+export const LINK_SIGNATURE_CONSENTS = ["document", "cgu_prestataire", "echeancier"] as const;
+
 export type SigningRequestInput = {
   /** PDF du devis envoyé, encodé en base64. */
   pdfBase64: string;

@@ -1,0 +1,222 @@
+import { trancheAmount } from "@menao/core";
+import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/documents";
+import { Eye, Lock, Mail, Phone } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Logo } from "@/components/brand/logo";
+import { ScheduleBar } from "@/components/pro/payment-schedule";
+import { QuotePaper } from "@/components/pro/quote-paper";
+import { SheetRow, sheetCard } from "@/components/pro/sheet";
+import { QuoteLinkOpened, QuoteLinkSignForm } from "@/components/project/quote-link-sign";
+import { QuoteResponse } from "@/components/project/quote-response";
+import { Alert, buttonClasses } from "@/components/ui";
+import { fr } from "@/i18n/fr";
+import { formatDay } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+
+const t = fr.clientQuote;
+const tl = fr.quoteLink;
+const TOKEN = /^[0-9a-f]{64}$/;
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+
+// Lien personnel : jamais indexé, jamais mis en cache.
+export const metadata: Metadata = {
+  title: `${tl.metaTitle} — MENAO`,
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+type LinkView = {
+  document: QuoteDocument;
+  quote_status: "envoye" | "signe" | "refuse" | "revision_demandee" | "remplace";
+  valid_until: string | null;
+  expired: boolean;
+  can_answer: boolean;
+  superseded: boolean;
+  client_email: boolean;
+};
+
+/**
+ * Devis reçu par lien par le client d'un artisan, sans compte (F-285, ADR 0480, maquette lot 111
+ * « Le lien ») : le devis tel qu'envoyé, le total et l'échéancier, puis signer, demander une
+ * modification ou refuser. Le jeton du lien est le seul droit, vérifié par la base.
+ */
+export default async function QuoteLinkPage({ params, searchParams }: PageProps<"/devis/[id]">) {
+  const { id: token } = await params;
+  if (!TOKEN.test(token)) notFound();
+  const { signature } = await searchParams;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("client_quote_view", { p_token: token });
+  const view = data as LinkView | null;
+
+  if (!view) {
+    return (
+      <LinkShell>
+        <section className={`${sheetCard} mx-auto max-w-lg text-center`}>
+          <h1 className="text-xl font-bold">{tl.goneTitle}</h1>
+          <p className="text-sm text-label">{tl.goneText}</p>
+        </section>
+      </LinkShell>
+    );
+  }
+
+  const doc = quotePdfData(view.document);
+  const model = quoteDocumentModel(doc);
+  const artisan = doc.issuer.tradeName ?? doc.issuer.name;
+  const deposit = trancheAmount(doc.schedule, "signature");
+  const parts = t.scheduleParts;
+  const schedule = [
+    ...doc.schedule.map((s) => parts[s.trigger](euros.format(s.amountCents / 100))),
+    ...(deposit > 0 ? [] : [parts.noDeposit]),
+  ].join(", ");
+  const status = view.quote_status;
+  const signedAt = view.document.quote.signed_at;
+  const logoUrl = view.document.issuer.logo_path ? `/devis/${token}/logo` : null;
+
+  return (
+    <LinkShell>
+      <QuoteLinkOpened token={token} />
+      <header className="flex flex-col gap-1.5">
+        <h1 className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-[2.25rem]">
+          {tl.from(artisan)}
+        </h1>
+        <p className="text-sm text-label">
+          {tl.chantier(doc.site.title, doc.numero)}
+          {status === "envoye" && view.valid_until && !view.expired && (
+            <> · {t.validUntil(formatDay(view.valid_until))}</>
+          )}
+        </p>
+      </header>
+      <div className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {view.superseded && <Alert tone="info">{tl.superseded}</Alert>}
+          {status === "envoye" && view.expired && view.valid_until && (
+            <Alert tone="info">{tl.expired(formatDay(view.valid_until))}</Alert>
+          )}
+          {status === "envoye" && signature === "terminee" && (
+            <Alert tone="info">{tl.signatureReturned}</Alert>
+          )}
+          {status === "signe" && (
+            <Alert tone="success">
+              {signedAt ? tl.signed(formatDay(signedAt)) : t.statuses.signe}{" "}
+              {deposit > 0
+                ? tl.depositDue(euros.format(deposit / 100), artisan)
+                : tl.afterSign(artisan)}
+            </Alert>
+          )}
+          {status === "revision_demandee" && !view.superseded && (
+            <Alert tone="info">{tl.revisionSent}</Alert>
+          )}
+          {status === "refuse" && <Alert tone="info">{tl.refused}</Alert>}
+          <QuotePaper model={model} label={t.document} clipped={false} logoUrl={logoUrl} />
+          <a
+            href={`/devis/${token}/pdf`}
+            target="_blank"
+            rel="noopener"
+            className={`${buttonClasses({ variant: "outline", block: false })} self-start`}
+          >
+            <Eye aria-hidden="true" className="size-4" />
+            {status === "signe" ? t.downloadSigned : t.viewPdf}
+            <span className="sr-only"> {t.newTab}</span>
+          </a>
+        </div>
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <section aria-labelledby="total-devis" className={sheetCard}>
+            <div className="flex flex-col gap-1">
+              <h2 id="total-devis" className="font-sans text-sm font-semibold text-label">
+                {t.totalTtc}
+              </h2>
+              <span className="font-display text-[2.25rem] leading-none font-bold tracking-[-0.03em] tabular-nums">
+                {euros.format(doc.totals.totalTtcCents / 100)}
+              </span>
+            </div>
+            <dl>
+              <SheetRow label={t.totalHt}>{euros.format(doc.totals.totalHtCents / 100)}</SheetRow>
+              <SheetRow label={t.totalTva}>{euros.format(doc.totals.totalTvaCents / 100)}</SheetRow>
+            </dl>
+            {doc.schedule.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-xl bg-background p-3.5">
+                <span className="text-[0.8125rem] font-bold tracking-[0.04em] text-muted-foreground uppercase">
+                  {t.toPay}
+                </span>
+                <ScheduleBar tranches={doc.schedule} height="h-2.5" />
+                {doc.schedule.map((tranche) => (
+                  <div
+                    key={`${tranche.trigger}-${tranche.percent}`}
+                    className="flex justify-between gap-3 text-sm"
+                  >
+                    <span className="text-label">
+                      {tranche.trigger === "signature"
+                        ? t.trancheSignature(tranche.percent)
+                        : tranche.trigger === "demarrage"
+                          ? t.trancheDemarrage(tranche.percent)
+                          : t.trancheReception}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {euros.format(tranche.amountCents / 100)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {view.can_answer && (
+              <>
+                <QuoteLinkSignForm
+                  token={token}
+                  schedule={schedule}
+                  askEmail={!view.client_email}
+                />
+                <QuoteResponse token={token} />
+              </>
+            )}
+            <p className="text-center text-xs text-muted-foreground">{tl.noMoney}</p>
+          </section>
+          {(doc.issuer.phone || doc.issuer.email) && (
+            <section className={sheetCard} aria-labelledby="contact-artisan">
+              <h2 id="contact-artisan" className="font-sans text-sm font-semibold text-label">
+                {tl.contact}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {doc.issuer.phone && (
+                  <a
+                    href={`tel:${doc.issuer.phone.replace(/\s/g, "")}`}
+                    className={buttonClasses({ variant: "outline", size: "sm", block: false })}
+                  >
+                    <Phone aria-hidden="true" className="size-4" />
+                    {tl.call}
+                  </a>
+                )}
+                {doc.issuer.email && (
+                  <a
+                    href={`mailto:${doc.issuer.email}`}
+                    className={buttonClasses({ variant: "outline", size: "sm", block: false })}
+                  >
+                    <Mail aria-hidden="true" className="size-4" />
+                    {tl.write}
+                  </a>
+                )}
+              </div>
+            </section>
+          )}
+        </aside>
+      </div>
+    </LinkShell>
+  );
+}
+
+function LinkShell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="app-nette min-h-dvh bg-background">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+        <div className="flex items-center justify-between gap-3">
+          <Logo className="[&>span:last-child]:text-[1.25rem]" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Lock aria-hidden="true" className="size-3.5" />
+            {fr.quoteLink.secure}
+          </span>
+        </div>
+        {children}
+      </div>
+    </main>
+  );
+}

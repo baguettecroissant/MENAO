@@ -1,0 +1,337 @@
+"use client";
+
+import type { CarnetClient, ClientFormInput, ClientKind } from "@menao/validation";
+import { Building2, Lock, Search, User } from "lucide-react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
+import { fr } from "@/i18n/fr";
+import { searchCompanies, type CompanySuggestion } from "@/lib/artisan/company-search";
+import { saveClient } from "@/lib/artisan/clients-actions";
+
+const t = fr.pro.clients;
+const tf = t.form;
+
+type Values = Record<keyof Omit<ClientFormInput, "kind">, string>;
+
+const fromClient = (c: CarnetClient | null): Values => ({
+  firstName: c?.first_name ?? "",
+  lastName: c?.last_name ?? "",
+  companyName: c?.company_name ?? "",
+  siren: c?.siren ?? "",
+  vatNumber: c?.vat_number ?? "",
+  email: c?.email ?? "",
+  phone: c?.phone ?? "",
+  adresse: c?.adresse ?? "",
+  codePostal: c?.code_postal ?? "",
+  villeNom: c?.ville_nom ?? "",
+  notes: c?.notes ?? "",
+});
+
+/** Rue seule : l'Annuaire des entreprises rend parfois l'adresse avec le code postal et la ville. */
+function street(s: CompanySuggestion): string {
+  const full = s.address ?? "";
+  const tail = [s.postcode, s.city].filter(Boolean).join(" ");
+  return tail && full.toUpperCase().endsWith(tail.toUpperCase())
+    ? full.slice(0, -tail.length).trim()
+    : full;
+}
+
+/**
+ * Fiche d'un client du carnet (F-285, ADR 0480, maquette lot 111 « Nouveau client ») : particulier
+ * ou professionnel ; pour un pro, recherche au registre (même API de l'État que l'inscription).
+ */
+export function ClientForm({
+  client = null,
+  initialKind = "particulier",
+  clientsPro,
+  onSaved,
+  onCancel,
+}: {
+  client?: CarnetClient | null;
+  initialKind?: ClientKind;
+  /** Clients pros compris dans la formule (Premium et Ultimate). */
+  clientsPro: boolean;
+  onSaved: (id: string) => void;
+  onCancel: () => void;
+}) {
+  const [kind, setKind] = useState<ClientKind>(client?.kind ?? initialKind);
+  const [values, setValues] = useState<Values>(() => fromClient(client));
+  const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const set = (key: keyof Values) => (e: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [key]: e.target.value }));
+  const proLocked = kind === "pro" && !clientsPro && client?.kind !== "pro";
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (proLocked) return;
+    setError(null);
+    start(async () => {
+      const result = await saveClient(client?.client_id ?? null, { kind, ...values });
+      if (result.ok) onSaved(result.id);
+      else {
+        setErrors(result.fieldErrors ?? {});
+        setError(result.error ?? null);
+      }
+    });
+  }
+
+  const err = (key: string) => errors[key];
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      {error && <Alert tone="error">{error}</Alert>}
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1.5 text-sm font-semibold">{tf.kind}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(["particulier", "pro"] as const).map((k) => (
+            <label
+              key={k}
+              className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-input border border-border bg-surface px-3.5 text-[0.9375rem] font-medium has-[:checked]:border-foreground has-[:checked]:bg-background has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
+            >
+              <input
+                type="radio"
+                name="kind"
+                value={k}
+                checked={kind === k}
+                onChange={() => setKind(k)}
+                className="sr-only"
+              />
+              {k === "pro" ? (
+                <Building2 aria-hidden="true" className="size-4 shrink-0" />
+              ) : (
+                <User aria-hidden="true" className="size-4 shrink-0" />
+              )}
+              {t.kinds[k]}
+              {k === "pro" && !clientsPro && (
+                <Lock aria-label={t.proLocked} className="ml-auto size-3.5 text-muted-foreground" />
+              )}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {proLocked ? (
+        <Alert tone="info">{t.proLockedText}</Alert>
+      ) : (
+        <>
+          {kind === "pro" && (
+            <>
+              {!client && (
+                <CompanyLookup
+                  onPick={(s) =>
+                    setValues((v) => ({
+                      ...v,
+                      companyName: s.name,
+                      siren: s.siren,
+                      adresse: street(s),
+                      codePostal: s.postcode ?? "",
+                      villeNom: s.city ?? "",
+                    }))
+                  }
+                />
+              )}
+              <Field
+                label={tf.companyName}
+                name="companyName"
+                value={values.companyName}
+                onChange={set("companyName")}
+                errors={err("companyName")}
+                autoComplete="organization"
+                required
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label={tf.siren}
+                  labelNote={`(${tf.optional})`}
+                  name="siren"
+                  inputMode="numeric"
+                  value={values.siren}
+                  onChange={set("siren")}
+                  errors={err("siren")}
+                />
+                <Field
+                  label={tf.vat}
+                  labelNote={`(${tf.optional})`}
+                  name="vatNumber"
+                  value={values.vatNumber}
+                  onChange={set("vatNumber")}
+                  errors={err("vatNumber")}
+                />
+              </div>
+            </>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={kind === "pro" ? tf.contactFirstName : tf.firstName}
+              name="firstName"
+              autoComplete="given-name"
+              value={values.firstName}
+              onChange={set("firstName")}
+              errors={err("firstName")}
+            />
+            <Field
+              label={kind === "pro" ? tf.contactLastName : tf.lastName}
+              name="lastName"
+              autoComplete="family-name"
+              value={values.lastName}
+              onChange={set("lastName")}
+              errors={err("lastName")}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={tf.email}
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={values.email}
+              onChange={set("email")}
+              errors={err("email")}
+              hint={tf.emailHint}
+            />
+            <Field
+              label={tf.phone}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              value={values.phone}
+              onChange={set("phone")}
+              errors={err("phone")}
+            />
+          </div>
+          <Field
+            label={kind === "pro" ? tf.billingAddress : tf.address}
+            name="adresse"
+            autoComplete="street-address"
+            value={values.adresse}
+            onChange={set("adresse")}
+            errors={err("adresse")}
+          />
+          <div className="grid grid-cols-[8rem_1fr] gap-4">
+            <Field
+              label={tf.postcode}
+              name="codePostal"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              value={values.codePostal}
+              onChange={set("codePostal")}
+              errors={err("codePostal")}
+            />
+            <Field
+              label={tf.city}
+              name="villeNom"
+              autoComplete="address-level2"
+              value={values.villeNom}
+              onChange={set("villeNom")}
+              errors={err("villeNom")}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="client-notes" className="text-sm font-semibold">
+              {tf.notes}
+            </label>
+            <textarea
+              id="client-notes"
+              name="notes"
+              rows={3}
+              maxLength={1000}
+              value={values.notes}
+              onChange={set("notes")}
+              aria-describedby="client-notes-hint"
+              className={`${inputClasses} min-h-20 py-3`}
+            />
+            <Hint id="client-notes-hint">{tf.notesHint}</Hint>
+          </div>
+        </>
+      )}
+      <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <Button type="button" variant="outline" block={false} onClick={onCancel}>
+          {tf.cancel}
+        </Button>
+        {!proLocked && (
+          <Button type="submit" block={false} disabled={pending}>
+            {pending ? tf.saving : tf.save}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** Recherche au registre par SIREN ou nom ; un choix remplit nom, SIREN et adresse du siège. */
+function CompanyLookup({ onPick }: { onPick: (s: CompanySuggestion) => void }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<CompanySuggestion[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [found, setFound] = useState(false);
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      searchCompanies(q, controller.signal)
+        .then((r) => setResults(r.slice(0, 5)))
+        .catch(() => setResults([]))
+        .finally(() => setLoading(false));
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+  // Moins de 3 caractères : aucune proposition (les anciennes ne s'affichent plus).
+  const shown = query.trim().length >= 3 ? results : [];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="company-lookup" className="text-sm font-semibold">
+        {tf.companySearch}
+      </label>
+      <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          id="company-lookup"
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setFound(false);
+          }}
+          autoComplete="off"
+          className={`${inputClasses} pl-10`}
+        />
+      </div>
+      {loading && <Hint>{tf.companySearching}</Hint>}
+      {found && <Hint tone="success">{tf.companyFound}</Hint>}
+      {shown.length > 0 && !found && (
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-input border border-border bg-surface">
+          {shown.map((r) => (
+            <li key={r.siret}>
+              <button
+                type="button"
+                onClick={() => {
+                  onPick(r);
+                  setFound(true);
+                  setResults([]);
+                }}
+                className="flex w-full flex-col items-start px-4 py-2.5 text-left hover:bg-background focus-visible:bg-background focus-visible:outline-none"
+              >
+                <span className="text-sm font-semibold">{r.name}</span>
+                <span className="text-[0.8125rem] text-muted-foreground">
+                  {[r.siren.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"), r.city]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

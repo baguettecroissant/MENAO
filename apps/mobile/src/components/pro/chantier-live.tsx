@@ -74,7 +74,8 @@ export function ChantierBanner({
   /** Pastilles d'un chantier hors des six étapes (annulé, refusé, litige). */
   tags?: ReactNode;
   unread?: number;
-  onMessage: () => void;
+  /** Messagerie MENAO ; aucune pour un client du carnet (ADR 0480). */
+  onMessage: (() => void) | null;
   onCall: (() => void) | null;
   onRoute: (() => void) | null;
 }) {
@@ -113,12 +114,14 @@ export function ChantierBanner({
         <RoundButton icon={ChevronLeft} label={fr.nav.back} onPress={goBack} />
         <View style={styles.bannerActions}>
           {onRoute ? <RoundButton icon={Navigation} label={t.route} onPress={onRoute} /> : null}
-          <RoundButton
-            icon={MessageCircle}
-            label={unread > 0 ? t.messageUnread(unread) : t.message}
-            badge={unread}
-            onPress={onMessage}
-          />
+          {onMessage ? (
+            <RoundButton
+              icon={MessageCircle}
+              label={unread > 0 ? t.messageUnread(unread) : t.message}
+              badge={unread}
+              onPress={onMessage}
+            />
+          ) : null}
           {onCall ? <RoundButton icon={Phone} label={t.call} onPress={onCall} /> : null}
         </View>
       </View>

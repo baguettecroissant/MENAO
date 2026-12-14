@@ -7,6 +7,7 @@ export * from "./artisan-signup";
 export * from "./artisan-profile";
 export * from "./auth";
 export * from "./charter";
+export * from "./client";
 export * from "./client-rating";
 export * from "./company-search";
 export * from "./connect-details";

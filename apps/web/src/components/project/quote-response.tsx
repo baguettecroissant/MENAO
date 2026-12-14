@@ -7,26 +7,32 @@ import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { refuseQuote, requestQuoteRevision } from "@/lib/project/quote-actions";
+import { refuseQuoteByLink, requestRevisionByLink } from "@/lib/project/quote-link-actions";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.clientQuote;
 
+/** Devis de l'espace MENAO (identifiant) ou reçu par lien sans compte (jeton, ADR 0480). */
+type Target = { quoteId: string } | { token: string };
+
 /** Réponse du client au devis (F-21) : demander une modification ou refuser, dans un tiroir. */
-export function QuoteResponse({ quoteId }: { quoteId: string }) {
+export function QuoteResponse(target: Target) {
   return (
     // Toujours l'un sous l'autre : le panneau du devis est étroit (check-up particulier, ADR 0454).
     <div className="flex flex-col gap-2">
-      <RevisionButton quoteId={quoteId} />
-      <RefusalButton quoteId={quoteId} />
+      <RevisionButton target={target} />
+      <RefusalButton target={target} />
     </div>
   );
 }
 
-function RevisionButton({ quoteId }: { quoteId: string }) {
+function RevisionButton({ target }: { target: Target }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    requestQuoteRevision.bind(null, quoteId),
+    "token" in target
+      ? requestRevisionByLink.bind(null, target.token)
+      : requestQuoteRevision.bind(null, target.quoteId),
     initialFormState,
   );
   useActionSuccess(state, close);
@@ -65,11 +71,13 @@ function RevisionButton({ quoteId }: { quoteId: string }) {
   );
 }
 
-function RefusalButton({ quoteId }: { quoteId: string }) {
+function RefusalButton({ target }: { target: Target }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    refuseQuote.bind(null, quoteId),
+    "token" in target
+      ? refuseQuoteByLink.bind(null, target.token)
+      : refuseQuote.bind(null, target.quoteId),
     initialFormState,
   );
   useActionSuccess(state, close);

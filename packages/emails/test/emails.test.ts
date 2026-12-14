@@ -923,6 +923,58 @@ describe("contenu des notifications (F-41)", () => {
       expect(soon.paragraphs[2]).toContain("demander une nouvelle version");
     });
 
+    it("devis au client de l'artisan (ADR 0480) : lien sécurisé, mot de l'artisan, devis signé", () => {
+      const lien = "a".repeat(64);
+      const data = {
+        quote_id: quoteId,
+        titre: "Séjour",
+        artisan: "Paul",
+        numero: "D-2026-0007",
+        montant_ttc: 660000,
+        date_fin: "2026-12-24",
+        lien,
+      };
+      const sent = notificationContent(
+        "devis_client",
+        { ...data, moment: "envoi", message: "Merci pour la visite." },
+        ctx,
+      );
+      expect(sent.subject).toBe("Votre devis de Paul");
+      expect(sent.cta.url).toBe(`https://menao.example/devis/${lien}`);
+      expect(sent.quote).toBe("Merci pour la visite.");
+      expect(sent.paragraphs[1]).toContain("valable jusqu'au jeudi 24 décembre");
+      expect(sent.paragraphs[2]).toContain("sans créer de compte");
+      const late = notificationContent("devis_client", { ...data, moment: "sans_reponse" }, ctx);
+      expect(late.subject).toBe("Le devis de Paul vous attend");
+      const signed = notificationContent("devis_client", { ...data, moment: "signe" }, ctx);
+      expect(signed.title).toBe("Votre devis est signé");
+      // Jeton absent ou mal formé : jamais de lien construit avec.
+      const bad = notificationContent(
+        "devis_client",
+        { ...data, lien: "../x", moment: "envoi" },
+        ctx,
+      );
+      expect(bad.cta.url).toBe("https://menao.example/");
+      const html = renderNotification("devis_client", { ...data, moment: "envoi" }, ctx);
+      expect(html.text).toContain("un artisan vous a envoyé un devis avec MENAO");
+      expect(html.text).not.toContain("Gérer mes e-mails");
+    });
+
+    it("relance d'un devis : le mot de l'artisan est joint", () => {
+      const c = notificationContent(
+        "devis_relance",
+        {
+          quote_id: quoteId,
+          titre: "Prises",
+          artisan: "Jean",
+          moment: "sans_reponse",
+          message: "Je reste joignable.",
+        },
+        ctx,
+      );
+      expect(c.quote).toBe("Je reste joignable.");
+    });
+
     it("devis expiré : l'artisan est prévenu, sans promettre ce qu'il ne peut pas faire", () => {
       const c = notificationContent(
         "devis_expire",

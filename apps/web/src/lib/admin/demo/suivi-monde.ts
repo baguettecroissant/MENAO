@@ -752,6 +752,7 @@ const ACTORS: Record<ChantierEvent, DemoChantierEvent["actor"]> = {
   annulation: "particulier",
   renouvellement_devis: "artisan",
   demarrage_paye: "systeme",
+  chantier_client: "artisan",
 };
 
 function eventPath(n: number, status: ChantierStatus): ChantierEvent[] {

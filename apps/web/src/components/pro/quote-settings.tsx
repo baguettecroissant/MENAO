@@ -7,6 +7,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { LibrarySettingsForm } from "@/components/pro/library-settings-form";
+import { QuoteRemindersCard } from "@/components/pro/clients/quote-reminders-card";
 import { QuotePresentation } from "@/components/pro/quote-presentation";
 import { Alert, Button, Card, CardTitle, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -286,7 +287,12 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
             />
           </div>
         )}
-        {tab === "presentation" && <QuotePresentation initial={view.presentation} />}
+        {tab === "presentation" && (
+          <div className="flex flex-col gap-5">
+            <QuotePresentation initial={view.presentation} />
+            <QuoteRemindersCard initial={view.reminders} />
+          </div>
+        )}
       </div>
     </div>
   );

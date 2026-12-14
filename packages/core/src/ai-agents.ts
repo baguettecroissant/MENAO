@@ -32,6 +32,8 @@ export type AiAgentsRights = {
   priceUpdates: boolean;
   /** Brouillon de devis préparé dès l'acceptation (ADR 0433) : Premium et Ultimate. */
   quoteDraft: boolean;
+  /** Clients professionnels dans le carnet (ADR 0480) : Premium et Ultimate. */
+  clientsPro: boolean;
 };
 
 export type AiAgentsCall = { agent: string; seconds: number; at: string };
@@ -81,6 +83,7 @@ export function parseAiAgents(raw: unknown): AiAgentsState {
       catalogImport: bool(a.import_catalogue),
       priceUpdates: bool(a.prix_a_jour),
       quoteDraft: bool(a.brouillon_devis),
+      clientsPro: bool(a.clients_pro),
     },
     month: typeof r.mois === "string" ? r.mois : null,
     includedSeconds: int(r.secondes_incluses),

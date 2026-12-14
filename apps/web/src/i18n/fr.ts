@@ -5682,6 +5682,36 @@ export const fr = {
     },
     backToQuote: "Retour au devis",
   },
+  /** Devis reçu par lien par le client d'un artisan, sans compte (F-285, ADR 0480). */
+  quoteLink: {
+    metaTitle: "Votre devis",
+    from: (artisan: string) => `${artisan} vous envoie un devis`,
+    chantier: (title: string, numero: string | null) => (numero ? `${title} · ${numero}` : title),
+    goneTitle: "Ce lien ne fonctionne plus",
+    goneText:
+      "Le devis a peut-être été remplacé ou retiré. Demandez à l'artisan de vous renvoyer son devis.",
+    superseded:
+      "Une nouvelle version de ce devis vous a été envoyée : ouvrez le lien du dernier e-mail reçu, ou demandez-le à l'artisan.",
+    expired: (date: string) =>
+      `Ce devis n'est plus valable depuis le ${date}. Demandez une nouvelle version à l'artisan.`,
+    signed: (date: string) => `Devis signé le ${date}.`,
+    afterSign: (artisan: string) => `${artisan} revient vers vous pour la suite des travaux.`,
+    depositDue: (amount: string, artisan: string) =>
+      `Il reste l'acompte de ${amount} à verser à ${artisan}, qui vous indiquera comment le régler.`,
+    noMoney: "MENAO ne touche jamais à l'argent de vos travaux.",
+    revisionSent:
+      "Votre demande de modification est partie : l'artisan vous enverra une nouvelle version.",
+    refused: "Vous avez refusé ce devis. L'artisan est prévenu.",
+    signatureReturned:
+      "Merci ! Votre signature est en cours d'enregistrement : actualisez la page dans quelques instants.",
+    contact: "Une question ?",
+    call: "Appeler",
+    write: "Écrire",
+    email: "Votre adresse e-mail",
+    emailHint: "Pour recevoir le devis signé.",
+    signTitle: "Accepter et signer",
+    secure: "Lien personnel et sécurisé",
+  },
   /** Page de retour après une signature ou un paiement ouverts depuis l'application (ADR 0060). */
   /** Aperçu de la zone d'intervention sur le Plan IGN (ADR 0126, 0127). */
   zoneMap: {
@@ -6103,6 +6133,8 @@ export const fr = {
         argent: "Vue d'ensemble",
         devis: "Devis",
         factures: "Factures",
+        // Carnet de clients (F-285, ADR 0480).
+        clients: "Clients",
         depenses: "Dépenses",
       },
       moneyIntro: "Vos encaissements, vos devis, vos factures et vos dépenses.",
@@ -7927,6 +7959,11 @@ export const fr = {
         client: "Client",
         clientNotice:
           "Le client recevra une notification et pourra consulter le devis dans son espace personnel.",
+        // Client du carnet (F-285, ADR 0480).
+        clientLinkNotice:
+          "Votre client reçoit le devis par e-mail avec un lien personnel : il le lit, le signe ou demande une modification, sans créer de compte.",
+        clientLinkNoEmail:
+          "Pas d'e-mail dans sa fiche : après l'envoi, copiez le lien du devis depuis la fiche du chantier pour le lui envoyer par SMS ou WhatsApp.",
         chantier: "Rappel du chantier",
         insuranceMissing:
           "Votre assurance décennale est incomplète ou expirée : elle doit figurer sur le devis.",
@@ -8261,6 +8298,119 @@ export const fr = {
      */
     /** Rubrique « Secrétaire » (ADR 0244) : appels à traiter, historique, essai, réglages. */
     // Fonction comprise dans une formule supérieure (ADR 0363).
+    /** Carnet de clients et devis « Mon client » (F-285, ADR 0480, maquette lot 111). */
+    clients: {
+      title: "Clients",
+      newQuote: "Nouveau devis",
+      chip: "Mon client",
+      chipMenao: "Client MENAO",
+      kinds: { particulier: "Particulier", pro: "Professionnel" } as Record<string, string>,
+      search: "Rechercher un client",
+      empty: "Aucun client pour l'instant. Ajoutez le premier en dix secondes.",
+      noMatch: "Aucun client ne correspond.",
+      newParticulier: "Nouveau particulier",
+      newPro: "Nouvelle entreprise",
+      proLocked: "Premium et Ultimate",
+      proLockedText:
+        "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans les formules Premium et Ultimate.",
+      archived: "Rangés",
+      showArchived: (n: number) => `Voir les clients rangés (${n})`,
+      hideArchived: "Masquer les clients rangés",
+      archive: "Ranger ce client",
+      unarchive: "Ressortir ce client",
+      edit: "Modifier la fiche",
+      summary: (chantiers: number) =>
+        chantiers === 0
+          ? "Aucun chantier"
+          : chantiers === 1
+            ? "1 chantier"
+            : `${chantiers} chantiers`,
+      signed: "Signé",
+      lastActivity: (date: string) => `Dernière activité le ${date}`,
+      menaoHint: "Venu par votre fiche MENAO",
+      openChantier: "Ouvrir son chantier",
+      // Tiroir « Nouveau devis » : deux portes, le client, le chantier.
+      drawer: {
+        title: "Nouveau devis",
+        back: "Fermer",
+        forWho: "Pour qui ?",
+        mine: "Un de mes clients",
+        mineHint: "Carnet ou nouveau client",
+        menao: "Un chantier MENAO",
+        menaoHint: "Depuis une demande acceptée",
+        menaoGo: "Voir mes chantiers",
+        chantierTitle: "Le chantier",
+        titleLabel: "Titre du chantier",
+        titlePlaceholder: "Rénovation du séjour",
+        otherAddress: "Adresse du chantier différente de celle du client",
+        create: "Créer le devis",
+        creating: "Création…",
+        backToClients: "Changer de client",
+        templateHint:
+          "Vos modèles et vos ouvrages vous attendent dans l'éditeur : partez d'un devis vierge ou d'un modèle.",
+      },
+      form: {
+        newTitle: "Nouveau client",
+        editTitle: "Modifier le client",
+        kind: "Type de client",
+        companySearch: "SIREN ou nom de l'entreprise",
+        companyFound: "Trouvée au registre : nom, SIREN et adresse du siège remplis.",
+        companySearching: "Recherche au registre…",
+        companyName: "Nom de l'entreprise",
+        siren: "SIREN",
+        vat: "N° de TVA intracommunautaire",
+        optional: "facultatif",
+        firstName: "Prénom",
+        lastName: "Nom",
+        contactFirstName: "Prénom du contact",
+        contactLastName: "Nom du contact",
+        email: "E-mail",
+        emailHint: "Pour lui envoyer le devis et le devis signé.",
+        phone: "Téléphone",
+        address: "Adresse",
+        billingAddress: "Adresse de facturation",
+        postcode: "Code postal",
+        city: "Ville",
+        notes: "Notes privées",
+        notesHint: "Visibles par votre entreprise seulement.",
+        save: "Enregistrer le client",
+        saving: "Enregistrement…",
+        cancel: "Annuler",
+        saved: "Client enregistré.",
+      },
+      // Fiche d'un chantier « Mon client ».
+      card: {
+        title: "Mon client",
+        call: "Appeler",
+        mail: "Écrire",
+        link: "Lien du devis",
+        linkHint:
+          "Personnel et sécurisé : votre client lit, signe ou refuse le devis sans créer de compte.",
+        copy: "Copier le lien",
+        copied: "Lien copié",
+        share: "Partager",
+        shareText: (title: string) => `Votre devis pour ${title}`,
+        resend: "Renvoyer par e-mail",
+        resent: "E-mail renvoyé.",
+        noEmail: "Pas d'e-mail dans la fiche : partagez le lien par SMS ou WhatsApp.",
+        notOpened: "Pas encore ouvert",
+        opened: (count: number, date: string) =>
+          `Ouvert ${count === 1 ? "1 fois" : `${count} fois`}, la dernière le ${date}`,
+      },
+      reminders: {
+        title: "Relances des devis sans réponse",
+        intro:
+          "MENAO relance vos clients par e-mail quand un devis reste sans réponse, puis peu avant la fin de sa validité.",
+        days: "Relance après",
+        daysUnit: "jours sans réponse",
+        daysHint: "0 pour ne pas relancer.",
+        beforeEnd: "Relancer aussi 3 jours avant la fin de validité",
+        message: "Votre mot, ajouté aux relances",
+        messageHint: "Facultatif, 500 caractères au plus.",
+        save: "Enregistrer",
+        saved: "Relances enregistrées.",
+      },
+    },
     planLocked: {
       included: "Comprise dans les formules Premium et Ultimate.",
       cta: "Voir les formules",
@@ -10728,6 +10878,10 @@ export const fr = {
       next: {
         quote: "Le rendez-vous est passé ? Préparez le devis.",
         quoteText: (name: string) => `${name} le reçoit par e-mail et peut le signer en ligne.`,
+        // Client du carnet (F-285, ADR 0480) : pas de rendez-vous MENAO.
+        clientQuote: "Préparez le devis.",
+        clientQuoteText: (name: string) =>
+          `${name} le reçoit par un lien personnel : il le lit, le signe ou demande une modification, sans créer de compte.`,
         quoteRevision: (name: string) => `${name} demande une modification du devis.`,
         quoteRevisionText: "Corrigez le devis puis renvoyez-le.",
         quoteWaiting: (name: string) => `Devis envoyé : ${name} doit le signer.`,
@@ -14899,6 +15053,7 @@ export const fr = {
           reserves_levees: "Réserves levées",
           solde_paye: "Solde payé",
           demarrage_paye: "Paiement du démarrage reçu",
+          chantier_client: "Chantier créé pour un client de l'artisan",
           litige_ouvert: "Litige ouvert",
           litige_resolu: "Litige clos, chantier repris",
           litige_annule: "Litige clos, chantier annulé",

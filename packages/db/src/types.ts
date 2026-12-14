@@ -1252,6 +1252,9 @@ export type Database = {
           margin_alert_bp: number | null;
           price_max_age_months: number;
           quote_note: string | null;
+          quote_reminder_before_end: boolean;
+          quote_reminder_days: number;
+          quote_reminder_message: string | null;
           seeded_at: string | null;
           supply_coef_bp: number;
           updated_at: string;
@@ -1268,6 +1271,9 @@ export type Database = {
           margin_alert_bp?: number | null;
           price_max_age_months?: number;
           quote_note?: string | null;
+          quote_reminder_before_end?: boolean;
+          quote_reminder_days?: number;
+          quote_reminder_message?: string | null;
           seeded_at?: string | null;
           supply_coef_bp?: number;
           updated_at?: string;
@@ -1283,6 +1289,9 @@ export type Database = {
           margin_alert_bp?: number | null;
           price_max_age_months?: number;
           quote_note?: string | null;
+          quote_reminder_before_end?: boolean;
+          quote_reminder_days?: number;
+          quote_reminder_message?: string | null;
           seeded_at?: string | null;
           supply_coef_bp?: number;
           updated_at?: string;
@@ -2618,12 +2627,14 @@ export type Database = {
         Row: {
           adresse: string | null;
           artisan_id: string;
+          client_id: string | null;
           code_postal: string | null;
           created_at: string;
           id: string;
-          particulier_id: string;
-          project_id: string;
-          request_id: string;
+          origin: string;
+          particulier_id: string | null;
+          project_id: string | null;
+          request_id: string | null;
           review_reminded_at: string | null;
           start_at: string | null;
           status: Database["public"]["Enums"]["chantier_status"];
@@ -2635,12 +2646,14 @@ export type Database = {
         Insert: {
           adresse?: string | null;
           artisan_id: string;
+          client_id?: string | null;
           code_postal?: string | null;
           created_at?: string;
           id?: string;
-          particulier_id: string;
-          project_id: string;
-          request_id: string;
+          origin?: string;
+          particulier_id?: string | null;
+          project_id?: string | null;
+          request_id?: string | null;
           review_reminded_at?: string | null;
           start_at?: string | null;
           status?: Database["public"]["Enums"]["chantier_status"];
@@ -2651,12 +2664,14 @@ export type Database = {
         Update: {
           adresse?: string | null;
           artisan_id?: string;
+          client_id?: string | null;
           code_postal?: string | null;
           created_at?: string;
           id?: string;
-          particulier_id?: string;
-          project_id?: string;
-          request_id?: string;
+          origin?: string;
+          particulier_id?: string | null;
+          project_id?: string | null;
+          request_id?: string | null;
           review_reminded_at?: string | null;
           start_at?: string | null;
           status?: Database["public"]["Enums"]["chantier_status"];
@@ -2670,6 +2685,13 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chantiers_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
             referencedColumns: ["id"];
           },
           {
@@ -2829,6 +2851,75 @@ export type Database = {
             foreignKeyName: "client_reminder_settings_artisan_id_fkey";
             columns: ["artisan_id"];
             isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clients: {
+        Row: {
+          adresse: string | null;
+          archived_at: string | null;
+          artisan_id: string;
+          code_postal: string | null;
+          company_name: string | null;
+          created_at: string;
+          email: string | null;
+          first_name: string | null;
+          id: string;
+          kind: string;
+          last_name: string | null;
+          notes: string | null;
+          phone: string | null;
+          siren: string | null;
+          updated_at: string;
+          vat_number: string | null;
+          ville_nom: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          adresse?: string | null;
+          archived_at?: string | null;
+          artisan_id: string;
+          code_postal?: string | null;
+          company_name?: string | null;
+          created_at?: string;
+          email?: string | null;
+          first_name?: string | null;
+          id?: string;
+          kind?: string;
+          last_name?: string | null;
+          notes?: string | null;
+          phone?: string | null;
+          siren?: string | null;
+          updated_at?: string;
+          vat_number?: string | null;
+          ville_nom?: string | null;
+        };
+        Update: {
+          adresse?: string | null;
+          archived_at?: string | null;
+          artisan_id?: string;
+          code_postal?: string | null;
+          company_name?: string | null;
+          created_at?: string;
+          email?: string | null;
+          first_name?: string | null;
+          id?: string;
+          kind?: string;
+          last_name?: string | null;
+          notes?: string | null;
+          phone?: string | null;
+          siren?: string | null;
+          updated_at?: string;
+          vat_number?: string | null;
+          ville_nom?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clients_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
             referencedRelation: "artisans";
             referencedColumns: ["id"];
           },
@@ -4945,6 +5036,7 @@ export type Database = {
           attempts: number;
           candidate_id: string | null;
           channel: Database["public"]["Enums"]["notification_channel"];
+          client_id: string | null;
           created_at: string;
           data: NonNullable<Json>;
           id: string;
@@ -4968,6 +5060,7 @@ export type Database = {
           attempts?: number;
           candidate_id?: string | null;
           channel?: Database["public"]["Enums"]["notification_channel"];
+          client_id?: string | null;
           created_at?: string;
           data?: NonNullable<Json>;
           id?: string;
@@ -4990,6 +5083,7 @@ export type Database = {
           attempts?: number;
           candidate_id?: string | null;
           channel?: Database["public"]["Enums"]["notification_channel"];
+          client_id?: string | null;
           created_at?: string;
           data?: NonNullable<Json>;
           id?: string;
@@ -5014,6 +5108,13 @@ export type Database = {
             columns: ["candidate_id"];
             isOneToOne: false;
             referencedRelation: "commercial_candidates";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
             referencedColumns: ["id"];
           },
           {
@@ -6340,6 +6441,61 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "quote_lines_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: false;
+            referencedRelation: "quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      quote_links: {
+        Row: {
+          artisan_id: string;
+          channel: string;
+          created_at: string;
+          id: string;
+          last_opened_at: string | null;
+          open_count: number;
+          opened_at: string | null;
+          quote_id: string;
+          revoked_at: string | null;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          channel: string;
+          created_at?: string;
+          id?: string;
+          last_opened_at?: string | null;
+          open_count?: number;
+          opened_at?: string | null;
+          quote_id: string;
+          revoked_at?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          artisan_id?: string;
+          channel?: string;
+          created_at?: string;
+          id?: string;
+          last_opened_at?: string | null;
+          open_count?: number;
+          opened_at?: string | null;
+          quote_id?: string;
+          revoked_at?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_links_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_links_quote_id_fkey";
             columns: ["quote_id"];
             isOneToOne: false;
             referencedRelation: "quotes";
@@ -9551,6 +9707,10 @@ export type Database = {
         Args: { p_add: string[]; p_seen: string[]; p_updates: Json };
         Returns: Json;
       };
+      artisan_archive_client: {
+        Args: { p_archived: boolean; p_client_id: string };
+        Returns: undefined;
+      };
       artisan_calendar_events: {
         Args: { p_token: string };
         Returns: {
@@ -9582,9 +9742,11 @@ export type Database = {
           appointment_at: string;
           chantier_id: string;
           client_first_name: string;
+          client_id: string;
           client_last_name: string;
           code_postal: string;
           created_at: string;
+          origin: string;
           particulier_id: string;
           photo_path: string;
           request_id: string;
@@ -9624,10 +9786,45 @@ export type Database = {
         };
         Returns: string;
       };
+      artisan_clients: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          adresse: string;
+          archived: boolean;
+          chantiers: number;
+          client_id: string;
+          code_postal: string;
+          company_name: string;
+          display_name: string;
+          email: string;
+          first_name: string;
+          kind: string;
+          last_activity_at: string;
+          last_chantier_id: string;
+          last_name: string;
+          notes: string;
+          origin: string;
+          phone: string;
+          signed_ttc_cents: number;
+          siren: string;
+          vat_number: string;
+          ville_nom: string;
+        }[];
+      };
       artisan_confirm_planning: { Args: Record<PropertyKey, never>; Returns: string };
       artisan_confirm_start: {
         Args: { p_chantier_id: string; p_date: string; p_time: string };
         Returns: undefined;
+      };
+      artisan_create_client_chantier: {
+        Args: {
+          p_adresse?: string;
+          p_client_id: string;
+          p_code_postal?: string;
+          p_title: string;
+          p_ville_nom?: string;
+        };
+        Returns: string;
       };
       artisan_create_plan_tender: {
         Args: {
@@ -9772,6 +9969,7 @@ export type Database = {
           score: number;
         }[];
       };
+      artisan_quote_link: { Args: { p_quote_id: string }; Returns: string };
       artisan_quotes: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -9824,6 +10022,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_date: string; p_time: string };
         Returns: undefined;
       };
+      artisan_resend_quote_email: { Args: { p_quote_id: string }; Returns: undefined };
       artisan_respond_request: {
         Args: {
           p_accept: boolean;
@@ -9847,6 +10046,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_notes: string };
         Returns: undefined;
       };
+      artisan_save_client: { Args: { p_client: Json; p_client_id: string }; Returns: string };
       artisan_save_dictation: {
         Args: { p_chantier_id: string; p_transcript: string };
         Returns: undefined;
@@ -9925,6 +10125,10 @@ export type Database = {
       };
       artisan_set_quote_presentation: {
         Args: { p_default_vat_bp: number; p_note: string; p_validity_days: number };
+        Returns: undefined;
+      };
+      artisan_set_quote_reminders: {
+        Args: { p_before_end: boolean; p_days: number; p_message: string };
         Returns: undefined;
       };
       artisan_set_quote_terms: {
@@ -10056,7 +10260,18 @@ export type Database = {
       };
       clear_external_busy: { Args: Record<PropertyKey, never>; Returns: undefined };
       clear_test_attestations: { Args: Record<PropertyKey, never>; Returns: undefined };
+      client_quote_document: { Args: { p_token: string }; Returns: Json };
+      client_quote_opened: { Args: { p_token: string }; Returns: undefined };
+      client_quote_view: { Args: { p_token: string }; Returns: Json };
       client_ratings_visible: { Args: Record<PropertyKey, never>; Returns: boolean };
+      client_refuse_quote: {
+        Args: {
+          p_comment?: string;
+          p_reason: Database["public"]["Enums"]["quote_refusal_reason"];
+          p_token: string;
+        };
+        Returns: undefined;
+      };
       client_reputation: {
         Args: { p_request_id: string };
         Returns: {
@@ -10065,6 +10280,14 @@ export type Database = {
           ratings: number;
           welcome: number;
         }[];
+      };
+      client_request_quote_revision: {
+        Args: { p_message: string; p_token: string };
+        Returns: string;
+      };
+      client_start_signature: {
+        Args: { p_consents: Json; p_email?: string; p_token: string };
+        Returns: Json;
       };
       coach_release_voice: {
         Args: { p_seconds: number; p_usage: string; p_user: string };
@@ -11373,7 +11596,8 @@ export type Database = {
         | "litige_annule"
         | "annulation"
         | "renouvellement_devis"
-        | "demarrage_paye";
+        | "demarrage_paye"
+        | "chantier_client";
       chantier_status:
         | "demande_envoyee"
         | "rdv_planifie"
@@ -11513,7 +11737,8 @@ export type Database = {
         | "recap_demain"
         | "recap_semaine"
         | "brouillon_devis_pret"
-        | "rdv_annule";
+        | "rdv_annule"
+        | "devis_client";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -11732,6 +11957,7 @@ export const Constants = {
         "annulation",
         "renouvellement_devis",
         "demarrage_paye",
+        "chantier_client",
       ],
       chantier_status: [
         "demande_envoyee",
@@ -11888,6 +12114,7 @@ export const Constants = {
         "recap_semaine",
         "brouillon_devis_pret",
         "rdv_annule",
+        "devis_client",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
