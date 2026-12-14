@@ -243,3 +243,146 @@ describe("facture d'acompte (F-35)", () => {
     expect(pdf.getPageCount()).toBe(1);
   });
 });
+
+describe("facture libre et avoir (lot 111 C2a)", () => {
+  const free: InvoiceDocument = {
+    ...doc,
+    invoice: {
+      ...doc.invoice,
+      numero: "FAC-2026-0007",
+      kind: "libre",
+      title: "Dépannage plafond",
+      paid_on: null,
+      due_on: "2026-11-09",
+      total_ht_cents: 11500,
+      total_tva_cents: 1400,
+      total_ttc_cents: 12900,
+      vat_breakdown: [
+        { rateBp: 1000, baseHtCents: 9000, tvaCents: 900 },
+        { rateBp: 2000, baseHtCents: 2500, tvaCents: 500 },
+      ],
+    },
+    quote: { numero: null, total_ttc_cents: 12900, deposit_percent: null },
+    client: {
+      first_name: "Marc",
+      last_name: "Exemple",
+      company: "SCI LES OLIVIERS",
+      siren: "123456789",
+      adresse: "2 rue du Test",
+      code_postal: "06000",
+      ville_nom: "Nice",
+    },
+    chantier: {
+      title: "Dépannage plafond",
+      adresse: "2 rue du Test",
+      code_postal: "06000",
+      ville_nom: "Nice",
+    },
+    lines: [
+      {
+        designation: "Main d'œuvre",
+        quantity_milli: 1500,
+        unit: "h",
+        unit_price_ht_cents: 6000,
+        vat_rate_bp: 1000,
+        total_ht_cents: 9000,
+      },
+      {
+        designation: "Plaque de plâtre",
+        quantity_milli: 2000,
+        unit: "u",
+        unit_label: "la plaque",
+        unit_price_ht_cents: 1250,
+        vat_rate_bp: 2000,
+        total_ht_cents: 2500,
+      },
+    ],
+  };
+
+  it("facture libre à régler : lignes, client professionnel, échéance et pénalités", () => {
+    const m = invoiceDocumentModel(invoicePdfData(free));
+    expect(m.title).toBe("FACTURE");
+    expect(m.quoteLine).toBeNull();
+    expect(m.clientLines).toEqual([
+      "SCI LES OLIVIERS",
+      "Marc Exemple",
+      "2 rue du Test",
+      "06000 Nice",
+      "SIREN 123456789",
+    ]);
+    expect(m.rows).toHaveLength(2);
+    expect(m.rows[1]?.designation).toContain("la plaque");
+    expect(m.totals.at(-1)?.[1]).toBe(money(12900));
+    expect(m.paymentLine).toBe("À régler au plus tard le 9 novembre 2026.");
+    expect(m.mentions.some((x) => x.includes("40"))).toBe(true);
+  });
+
+  it("facture libre réglée : moyen du règlement, sans pénalités", () => {
+    const m = invoiceDocumentModel(
+      invoicePdfData({
+        ...free,
+        invoice: { ...free.invoice, paid_on: "2026-10-12", payment: { method: "cheque" } },
+      }),
+    );
+    expect(m.paymentLine).toBe("Payée le 12 octobre 2026, par chèque, directement à l'entreprise.");
+    expect(m.mentions.some((x) => x.includes("40"))).toBe(false);
+  });
+
+  it("avoir : facture annulée, motif, montants", async () => {
+    const credit: InvoiceDocument = {
+      ...doc,
+      invoice: {
+        ...doc.invoice,
+        numero: "AV-2026-0001",
+        kind: "avoir",
+        paid_on: null,
+        reason: "Bloc-porte non posé",
+        credited: {
+          id: "ad000000-0000-4000-8000-000000000001",
+          numero: "FAC-2026-0001",
+          issued_on: "2026-10-10",
+          total_ttc_cents: 9900,
+        },
+        total_ht_cents: 1000,
+        total_tva_cents: 100,
+        total_ttc_cents: 1100,
+        vat_breakdown: [{ rateBp: 1000, baseHtCents: 1000, tvaCents: 100 }],
+      },
+    };
+    const data = invoicePdfData(credit);
+    const m = invoiceDocumentModel(data);
+    expect(m.title).toBe("AVOIR");
+    expect(m.numberLine).toBe("N° AV-2026-0001");
+    expect(m.rows).toEqual([
+      {
+        designation:
+          "Avoir sur la facture n° FAC-2026-0001 du 10 octobre 2026 : Bloc-porte non posé",
+        total: money(1000),
+      },
+    ]);
+    expect(m.paymentLine).toBeNull();
+    expect(m.mentions.some((x) => x.startsWith("Cet avoir"))).toBe(true);
+    const pdf = await PDFDocument.load(await renderInvoicePdf(data));
+    expect(pdf.getPageCount()).toBe(1);
+    expect(invoicePdfFilename(data)).toBe("AV-2026-0001.pdf");
+  });
+
+  it("facture de solde : l'avoir est déduit comme un acompte", () => {
+    const m = invoiceDocumentModel({
+      ...invoicePdfData(doc),
+      kind: "solde",
+      lines: [{ designation: "Travaux", detail: "", totalHtCents: 30000 }],
+      quoteTotals: {
+        totalHtCents: 30000,
+        totalTvaCents: 3000,
+        totalTtcCents: 33000,
+        vat: [{ rateBp: 1000, baseHtCents: 30000, tvaCents: 3000 }],
+      },
+      deposits: [
+        { numero: "FAC-2026-0001", kind: "acompte", paidOn: "2026-10-10", totalTtcCents: 9900 },
+        { numero: "AV-2026-0001", kind: "avoir", paidOn: null, totalTtcCents: 1100 },
+      ],
+    });
+    expect(m.totals.map(([label]) => label)).toContain("Avoir AV-2026-0001");
+  });
+});

@@ -127,6 +127,7 @@ export function ListRow({
   status,
   badge,
   icon,
+  trailing,
 }: {
   href?: string;
   /** Fichier ouvert dans un nouvel onglet (PDF), pas une page. */
@@ -147,6 +148,8 @@ export function ListRow({
     tone: ListTone;
     /** Masquée sur téléphone, où la place manque. */ wideOnly?: boolean;
   };
+  /** Action à droite de la ligne, hors du lien (menu « … »). */
+  trailing?: ReactNode;
 }) {
   const Icon = icon?.icon;
   const body = (
@@ -192,25 +195,30 @@ export function ListRow({
   const row = "flex min-h-[4.5rem] items-center gap-4 px-4 py-3.5 sm:px-5";
   const linkRow =
     "transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none";
-  return (
-    <li>
-      {href && external ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener"
-          aria-label={label}
-          className={`${row} ${linkRow}`}
-        >
-          {body}
-        </a>
-      ) : href ? (
-        <Link href={href as Route} aria-label={label} className={`${row} ${linkRow}`}>
-          {body}
-        </Link>
-      ) : (
-        <div className={row}>{body}</div>
-      )}
+  const content =
+    href && external ? (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener"
+        aria-label={label}
+        className={`${row} ${linkRow}`}
+      >
+        {body}
+      </a>
+    ) : href ? (
+      <Link href={href as Route} aria-label={label} className={`${row} ${linkRow}`}>
+        {body}
+      </Link>
+    ) : (
+      <div className={row}>{body}</div>
+    );
+  return trailing ? (
+    <li className="flex items-center">
+      <div className="min-w-0 flex-1">{content}</div>
+      <div className="shrink-0 pr-2 sm:pr-3">{trailing}</div>
     </li>
+  ) : (
+    <li>{content}</li>
   );
 }

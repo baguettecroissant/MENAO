@@ -13,7 +13,7 @@
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
 
-export type InvoiceKind = "acompte" | "solde" | "demarrage";
+export type InvoiceKind = "acompte" | "solde" | "demarrage" | "libre" | "avoir" | "situation";
 
 export type InvoicePdfData = {
   kind: InvoiceKind;
@@ -23,6 +23,11 @@ export type InvoicePdfData = {
   paidOn: string | null;
   /** Règlement noté par l'entreprise (virement, chèque…) ; null pour un paiement en ligne. */
   paymentMethod?: string | null;
+  /** Facture libre à régler (lot 111 C2a) : échéance. */
+  dueOn?: string | null;
+  /** Avoir (lot 111 C2a) : motif et facture annulée. */
+  reason?: string | null;
+  credited?: { numero: string; issuedOn: string } | null;
   quote: {
     numero: string | null;
     totalTtcCents: number;
@@ -35,7 +40,7 @@ export type InvoicePdfData = {
   site: { title: string; addressLines: string[] };
   vat: { rateBp: number; baseHtCents: number; tvaCents: number }[];
   totals: { totalHtCents: number; totalTvaCents: number; totalTtcCents: number };
-  /** Facture de solde : lignes et totaux du devis, acomptes déjà facturés. */
+  /** Facture de solde : lignes et totaux du devis, acomptes déjà facturés ; facture libre : ses lignes. */
   lines?: { designation: string; detail: string; totalHtCents: number }[];
   quoteTotals?: {
     totalHtCents: number;
@@ -74,6 +79,9 @@ export const INVOICE_TEXTS = {
     acompte: "FACTURE D'ACOMPTE",
     demarrage: "FACTURE D'ACOMPTE",
     solde: "FACTURE DE SOLDE",
+    libre: "FACTURE",
+    situation: "FACTURE DE SITUATION",
+    avoir: "AVOIR",
   } satisfies Record<InvoiceKind, string>,
   number: (n: string) => `N° ${n}`,
   date: (d: string) => `Date : ${d}`,
@@ -92,6 +100,7 @@ export const INVOICE_TEXTS = {
   worksNet: "Total des travaux",
   depositDeducted: (numero: string) => `Acompte versé (facture ${numero})`,
   startDeducted: (numero: string) => `Acompte versé au démarrage (facture ${numero})`,
+  creditDeducted: (numero: string) => `Avoir ${numero}`,
   balanceHt: "Solde HT",
   balanceVat: (rate: string) => `TVA ${rate} sur le solde`,
   balanceTtc: "Solde TTC",
@@ -109,6 +118,15 @@ export const INVOICE_TEXTS = {
   } as Record<string, (date: string) => string>,
   nature: "Nature de l'opération : prestation de services.",
   depositNote: "Le montant de cet acompte sera déduit de la facture de solde.",
+  // Lot 111 C2a. TODO(legal) : mentions de la facture à régler et de l'avoir, à faire valider par
+  // l'expert-comptable (pénalités, indemnité forfaitaire due par les seuls professionnels).
+  creditLine: (numero: string, date: string, reason: string) =>
+    `Avoir sur la facture n° ${numero} du ${date} : ${reason}`,
+  creditNote:
+    "Cet avoir annule tout ou partie de la facture citée : le montant est déduit de ce qui reste dû, ou remboursé.",
+  due: (date: string) => `À régler au plus tard le ${date}.`,
+  latePayment:
+    "En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal ; pour un client professionnel, indemnité forfaitaire pour frais de recouvrement de 40 €. Pas d'escompte pour paiement anticipé.",
   footer: (name: string, siret: string | null) =>
     `${name}${siret ? ` · SIRET ${siret}` : ""} · Facture établie avec MENAO`,
 };
@@ -118,6 +136,7 @@ const T = INVOICE_TEXTS;
 export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
   const exempt = d.issuer.vatExempt;
   const balance = d.kind === "solde" && d.lines && d.quoteTotals;
+  const free = d.kind === "libre" && d.lines;
   return {
     title: T.title[d.kind],
     numberLine: T.number(d.numero),
@@ -129,23 +148,34 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
     siteLines: d.site.addressLines.map(winAnsi),
     subjectLine: winAnsi(QUOTE_TEXTS.subject(d.site.title)),
     insuranceLine: insuranceLine(d.issuer),
-    rows: balance
-      ? (d.lines ?? []).map((l) => ({
-          designation: winAnsi(`${l.designation} (${l.detail})`),
-          total: money(l.totalHtCents),
-        }))
-      : [
-          {
-            designation: winAnsi(
-              (d.kind === "demarrage" ? T.startLine : T.depositLine)(
-                d.quote.tranchePercent ?? (d.kind === "acompte" ? d.quote.depositPercent : null),
-                d.quote.numero,
-                money(d.quote.totalTtcCents),
+    rows:
+      d.kind === "avoir" && d.credited
+        ? [
+            {
+              designation: winAnsi(
+                T.creditLine(d.credited.numero, dateLong(d.credited.issuedOn), d.reason ?? ""),
               ),
-            ),
-            total: money(d.totals.totalHtCents),
-          },
-        ],
+              total: money(d.totals.totalHtCents),
+            },
+          ]
+        : balance || free
+          ? (d.lines ?? []).map((l) => ({
+              designation: winAnsi(`${l.designation} (${l.detail})`),
+              total: money(l.totalHtCents),
+            }))
+          : [
+              {
+                designation: winAnsi(
+                  (d.kind === "demarrage" ? T.startLine : T.depositLine)(
+                    d.quote.tranchePercent ??
+                      (d.kind === "acompte" ? d.quote.depositPercent : null),
+                    d.quote.numero,
+                    money(d.quote.totalTtcCents),
+                  ),
+                ),
+                total: money(d.totals.totalHtCents),
+              },
+            ],
     totals: balance
       ? balanceTotals(d, exempt)
       : exempt
@@ -162,10 +192,20 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
           ],
     paymentLine: d.paidOn
       ? winAnsi((T.paidRecorded[d.paymentMethod ?? ""] ?? T.paid)(dateLong(d.paidOn)))
-      : null,
+      : d.dueOn
+        ? winAnsi(T.due(dateLong(d.dueOn)))
+        : null,
     mentions: [
       T.nature,
-      ...(d.kind === "solde" ? [T.balanceNote] : [T.depositNote]),
+      ...(d.kind === "solde"
+        ? [T.balanceNote]
+        : d.kind === "avoir"
+          ? [T.creditNote]
+          : d.kind === "libre"
+            ? d.paidOn
+              ? []
+              : [T.latePayment]
+            : [T.depositNote]),
       ...(exempt ? [QUOTE_TEXTS.vatExempt] : []),
     ].map(winAnsi),
     footer: winAnsi(T.footer(d.issuer.name, d.issuer.siret)),
@@ -179,7 +219,13 @@ function balanceTotals(d: InvoicePdfData, exempt: boolean): [string, string][] {
   const deposits = (d.deposits ?? []).map(
     (dep) =>
       [
-        winAnsi((dep.kind === "demarrage" ? T.startDeducted : T.depositDeducted)(dep.numero)),
+        winAnsi(
+          (dep.kind === "avoir"
+            ? T.creditDeducted
+            : dep.kind === "demarrage"
+              ? T.startDeducted
+              : T.depositDeducted)(dep.numero),
+        ),
         winAnsi(T.deducted(money(dep.totalTtcCents))),
       ] as [string, string],
   );

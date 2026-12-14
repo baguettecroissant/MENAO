@@ -43,6 +43,18 @@ describe("invoiceFigures", () => {
       ),
     ).toEqual({ monthCents: 77_400, monthCount: 2, yearCents: 315_000 });
   });
+
+  it("avoir : déduit du total, pas compté comme une facture (lot 111 C2a)", () => {
+    expect(
+      invoiceFigures(
+        [
+          { issuedOn: "2026-12-14", totalTtcCents: 12_900 },
+          { issuedOn: "2026-12-15", totalTtcCents: -1_100 },
+        ],
+        "2026-12-15",
+      ),
+    ).toEqual({ monthCents: 11_800, monthCount: 1, yearCents: 11_800 });
+  });
 });
 
 describe("expenseMonthFigures", () => {

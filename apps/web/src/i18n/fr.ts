@@ -4789,6 +4789,9 @@ export const fr = {
         acompte: "Facture d'acompte",
         demarrage: "Facture d'acompte (démarrage)",
         solde: "Facture de solde",
+        libre: "Facture",
+        situation: "Situation",
+        avoir: "Avoir",
       },
       meta: (numero: string, date: string) => `${numero} · ${date}`,
       openPdf: "PDF, nouvel onglet",
@@ -8150,9 +8153,25 @@ export const fr = {
       subtitle:
         "Factures émises en votre nom à chaque paiement reçu, numérotées sans interruption.",
       link: "Mes factures",
-      empty: "Aucune facture pour le moment : elles sont émises à chaque paiement reçu.",
+      empty:
+        "Aucune facture pour le moment : elles sont émises à chaque paiement reçu, ou en facture libre.",
       export: "Exporter pour le comptable (CSV)",
-      kinds: { acompte: "Acompte", demarrage: "Acompte au démarrage", solde: "Solde" },
+      kinds: {
+        acompte: "Acompte",
+        demarrage: "Acompte au démarrage",
+        solde: "Solde",
+        libre: "Facture libre",
+        situation: "Situation",
+        avoir: "Avoir",
+      },
+      toPay: "À régler",
+      dueBy: (date: string) => `à régler avant le ${date}`,
+      credited: "annulée par avoir",
+      partlyCredited: (amount: string) => `avoir de ${amount}`,
+      creditOf: (numero: string) => `sur ${numero}`,
+      rowMenu: (numero: string) => `Actions de la facture ${numero}`,
+      viewPdf: "Voir le PDF",
+      settle: "J'ai reçu le règlement",
       line: (kind: string, date: string, client: string | null) =>
         [kind, date, client].filter(Boolean).join(" · "),
       view: (numero: string) => `Voir la facture ${numero} (PDF)`,
@@ -8240,10 +8259,14 @@ export const fr = {
       previous: (month: string, value: string) => `${month} : ${value}`,
       openTitle: "À encaisser",
       openEmpty: "Rien à encaisser : tous vos paiements sont à jour.",
-      kinds: { acompte: "Acompte", demarrage: "Démarrage", solde: "Solde" } as Record<
-        string,
-        string
-      >,
+      kinds: {
+        acompte: "Acompte",
+        demarrage: "Démarrage",
+        solde: "Solde",
+        libre: "Facture libre",
+        situation: "Situation",
+      } as Record<string, string>,
+      dueOn: (date: string) => `À régler avant le ${date}`,
       dueSince: (days: number) =>
         days === 0
           ? "Dû depuis aujourd'hui"
@@ -8300,6 +8323,60 @@ export const fr = {
     // Fonction comprise dans une formule supérieure (ADR 0363).
     /** Carnet de clients et devis « Mon client » (F-285, ADR 0480, maquette lot 111). */
     // Règlements notés par l'entreprise (lot 111 C1, ADR 0481).
+    // Facture libre (lot 111 C2a, ADR 0482) : petit travail sans devis, client du carnet.
+    freeInvoice: {
+      open: "Facture libre",
+      title: "Nouvelle facture libre",
+      cancel: "Retour",
+      client: "Client",
+      clientPlaceholder: "Choisissez un client",
+      noClient: "Ajoutez d'abord ce client dans « Mes clients ».",
+      clientsLink: "Ouvrir Mes clients",
+      subject: "Objet",
+      subjectPlaceholder: "Dépannage, petite réparation…",
+      lines: "Lignes",
+      designation: "Désignation",
+      quantity: "Quantité",
+      unit: "Unité",
+      unitPrice: "Prix unitaire HT",
+      vat: "TVA",
+      vatOptions: { 2000: "20 %", 1000: "10 %", 550: "5,5 %", 0: "Non applicable" } as Record<
+        number,
+        string
+      >,
+      addLine: "Ajouter une ligne",
+      removeLine: (n: number) => `Retirer la ligne ${n}`,
+      totalHt: "Total HT",
+      totalTtc: "Total TTC",
+      alreadyPaid: "Déjà réglée",
+      dueOn: "À régler avant le",
+      lineError: "Complétez chaque ligne : désignation, quantité et prix.",
+      clientError: "Choisissez un client.",
+      subjectError: "Donnez un objet à la facture.",
+      submit: "Émettre la facture",
+      saving: "Émission…",
+      done: (numero: string) => `Facture ${numero} émise.`,
+      notice:
+        "Même numérotation que vos autres factures. Une fois émise, elle ne se modifie plus : un avoir l'annule si besoin.",
+    },
+    // Avoir (lot 111 C2a) : annule tout ou partie d'une facture émise.
+    creditNote: {
+      open: "Faire un avoir",
+      title: (numero: string) => `Avoir sur la facture ${numero}`,
+      cancel: "Retour",
+      all: (amount: string) => `Toute la facture (${amount})`,
+      part: "Une partie",
+      amount: "Montant TTC de l'avoir",
+      reason: "Motif",
+      reasonPlaceholder: "Bloc-porte non posé, geste commercial…",
+      notice:
+        "Sur un chantier en cours, l'avoir réduit le solde à régler. Après la clôture, c'est à vous de rembourser le client.",
+      amountError: "Montant invalide.",
+      reasonError: "Indiquez le motif de l'avoir.",
+      submit: "Émettre l'avoir",
+      saving: "Émission…",
+      done: (numero: string) => `Avoir ${numero} émis.`,
+    },
     settlement: {
       open: "J'ai reçu le règlement",
       title: "Enregistrer un règlement",

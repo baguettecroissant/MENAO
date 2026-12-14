@@ -84,18 +84,31 @@ export function SettlementButton({
   );
 }
 
+export type RecordSettlement = (input: {
+  id: string;
+  method: SettlementMethod;
+  receivedOn: string;
+  reference: string;
+}) => Promise<{ ok: true; numero: string | null } | { ok: false; error: string }>;
+
 export function SettlementSheet({
   visible,
-  chantierId,
-  kind,
+  chantierId = null,
+  kind = null,
+  heading = null,
+  onRecord,
   amountCents,
   clientName,
   onClose,
   onDone,
 }: {
   visible: boolean;
-  chantierId: string;
-  kind: PaymentKind;
+  chantierId?: string | null;
+  kind?: PaymentKind | null;
+  /** Ce qui est réglé, à la place de l'étape (facture libre, lot 111 C2a). */
+  heading?: string | null;
+  /** Enregistrement, à la place d'une étape de chantier (facture libre). */
+  onRecord?: RecordSettlement;
   amountCents: number | null;
   clientName: string | null;
   onClose: () => void;
@@ -107,6 +120,8 @@ export function SettlementSheet({
         <SettlementForm
           chantierId={chantierId}
           kind={kind}
+          heading={heading}
+          onRecord={onRecord}
           amountCents={amountCents}
           clientName={clientName}
           onDone={onDone}
@@ -119,12 +134,16 @@ export function SettlementSheet({
 function SettlementForm({
   chantierId,
   kind,
+  heading,
+  onRecord,
   amountCents,
   clientName,
   onDone,
 }: {
-  chantierId: string;
-  kind: PaymentKind;
+  chantierId: string | null;
+  kind: PaymentKind | null;
+  heading: string | null;
+  onRecord?: RecordSettlement;
   amountCents: number | null;
   clientName: string | null;
   onDone: () => void;
@@ -138,7 +157,11 @@ function SettlementForm({
 
   async function submit() {
     setBusy(true);
-    const r = await recordSettlement({ id, chantierId, kind, method, receivedOn, reference });
+    const r = onRecord
+      ? await onRecord({ id, method, receivedOn, reference })
+      : chantierId && kind
+        ? await recordSettlement({ id, chantierId, kind, method, receivedOn, reference })
+        : ({ ok: false, error: fr.errors.generic } as const);
     setBusy(false);
     if (!r.ok) {
       toast.error(r.error);
@@ -152,7 +175,7 @@ function SettlementForm({
     <View style={styles.form}>
       <View style={styles.tranche}>
         <View style={styles.trancheText}>
-          <Text style={styles.trancheTitle}>{t.kinds[kind]}</Text>
+          <Text style={styles.trancheTitle}>{heading ?? (kind ? t.kinds[kind] : "")}</Text>
           {clientName ? <Text style={styles.muted}>{clientName}</Text> : null}
         </View>
         <Text style={amountCents !== null ? styles.amount : styles.muted}>

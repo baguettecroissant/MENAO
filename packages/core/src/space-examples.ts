@@ -1579,6 +1579,7 @@ export function exampleMoneyOverview(now: Date = new Date()): MoneyOverview {
         reminders: 0,
       },
     ],
+    openInvoices: [],
     withoutInvoice: [
       {
         chantierId: EXAMPLE_IDS.chantierChauffeEau,

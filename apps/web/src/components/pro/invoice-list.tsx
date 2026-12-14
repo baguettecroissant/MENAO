@@ -1,11 +1,17 @@
+"use client";
+
 import { invoiceFigures, parisToday } from "@menao/core";
-import { Receipt } from "lucide-react";
+import { Receipt, ReceiptText, Undo2 } from "lucide-react";
+import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ListHeader, ListPanel, ListRow } from "@/components/list-kit";
 import { MoreMenu } from "@/components/more-menu";
 import { fr } from "@/i18n/fr";
 import { MoneyFigures } from "./money-figures";
 import { ExampleBadge, ExampleLock } from "./examples";
+import { CreditNoteDrawer, FreeInvoiceButton } from "./invoice-drawers";
+import { SettlementDrawer } from "./settlement-drawer";
+import { settleInvoice } from "@/lib/artisan/money-actions";
 
 const t = fr.pro.invoices;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -22,9 +28,9 @@ const shortDate = new Intl.DateTimeFormat("fr-FR", {
 });
 
 type Snapshot = {
-  client?: { first_name?: string | null; last_name?: string | null };
+  client?: { first_name?: string | null; last_name?: string | null; company?: string | null };
   chantier?: { title?: string };
-  invoice?: { payment?: { method?: string } };
+  invoice?: { payment?: { method?: string }; title?: string; credited?: { numero?: string } };
 };
 
 /** Facture de la liste (table invoices) ; `document` : copie figée à l'émission. */
@@ -35,6 +41,10 @@ export type InvoiceListItem = {
   issued_on: string;
   total_ttc_cents: number;
   document: unknown;
+  /** Facture libre (lot 111 C2a) : règlement et échéance ; avoir : facture annulée. */
+  paid_on?: string | null;
+  due_on?: string | null;
+  credited_invoice_id?: string | null;
 };
 
 /**
@@ -46,15 +56,38 @@ export function InvoiceList({
   invoices,
   example = false,
   accounting = true,
+  artisanId = null,
 }: {
   invoices: readonly InvoiceListItem[];
   example?: boolean;
   /** Export et envoi au comptable : le patron seulement (ADR 0241). */
   accounting?: boolean;
+  /** Facture libre, avoir et règlement (lot 111 C2a) : le patron, hors exemples. */
+  artisanId?: string | null;
 }) {
   const fig = fr.pro.sheet.figures;
+  const manage = accounting && !example && artisanId !== null;
+  const [crediting, setCrediting] = useState<{
+    id: string;
+    numero: string;
+    remainingCents: number;
+  } | null>(null);
+  const [settling, setSettling] = useState<InvoiceListItem | null>(null);
+  // Avoirs émis sur chaque facture (montant TTC), lus dans la liste.
+  const credited = new Map<string, number>();
+  for (const i of invoices) {
+    if (i.kind === "avoir" && i.credited_invoice_id) {
+      credited.set(
+        i.credited_invoice_id,
+        (credited.get(i.credited_invoice_id) ?? 0) + i.total_ttc_cents,
+      );
+    }
+  }
   const figures = invoiceFigures(
-    invoices.map((i) => ({ issuedOn: i.issued_on, totalTtcCents: i.total_ttc_cents })),
+    invoices.map((i) => ({
+      issuedOn: i.issued_on,
+      totalTtcCents: i.kind === "avoir" ? -i.total_ttc_cents : i.total_ttc_cents,
+    })),
     parisToday(),
   );
   return (
@@ -79,29 +112,32 @@ export function InvoiceList({
           level={2}
           title={t.title}
           actions={
-            accounting && (
-              <ExampleLock locked={example}>
-                <MoreMenu
-                  label={fr.pro.lists.more}
-                  items={[
-                    ...(invoices.length > 0
-                      ? [
-                          {
-                            kind: "download" as const,
-                            href: "/pro/factures/export",
-                            label: t.export,
-                          },
-                        ]
-                      : []),
-                    {
-                      kind: "link" as const,
-                      href: "/pro/comptable",
-                      label: fr.pro.accountant.link,
-                    },
-                  ]}
-                />
-              </ExampleLock>
-            )
+            <div className="flex items-center gap-2">
+              {manage && artisanId && <FreeInvoiceButton artisanId={artisanId} />}
+              {accounting && (
+                <ExampleLock locked={example}>
+                  <MoreMenu
+                    label={fr.pro.lists.more}
+                    items={[
+                      ...(invoices.length > 0
+                        ? [
+                            {
+                              kind: "download" as const,
+                              href: "/pro/factures/export",
+                              label: t.export,
+                            },
+                          ]
+                        : []),
+                      {
+                        kind: "link" as const,
+                        href: "/pro/comptable",
+                        label: fr.pro.accountant.link,
+                      },
+                    ]}
+                  />
+                </ExampleLock>
+              )}
+            </div>
           }
         />
         {invoices.length === 0 ? (
@@ -110,21 +146,68 @@ export function InvoiceList({
           <ListPanel label={t.title}>
             {invoices.map((invoice) => {
               const doc = invoice.document as Snapshot;
-              const client = [doc.client?.first_name, doc.client?.last_name]
-                .filter(Boolean)
-                .join(" ");
+              const client =
+                doc.client?.company ||
+                [doc.client?.first_name, doc.client?.last_name].filter(Boolean).join(" ");
+              const creditedCents = credited.get(invoice.id) ?? 0;
+              const remainingCents = invoice.total_ttc_cents - creditedCents;
+              const avoir = invoice.kind === "avoir";
+              const toPay = invoice.kind === "libre" && !invoice.paid_on && remainingCents > 0;
+              const menu = manage
+                ? [
+                    ...(toPay
+                      ? [
+                          {
+                            kind: "action" as const,
+                            label: t.settle,
+                            onSelect: () => setSettling(invoice),
+                          },
+                        ]
+                      : []),
+                    ...(!avoir && remainingCents > 0
+                      ? [
+                          {
+                            kind: "action" as const,
+                            label: fr.pro.creditNote.open,
+                            onSelect: () =>
+                              setCrediting({
+                                id: invoice.id,
+                                numero: invoice.numero,
+                                remainingCents,
+                              }),
+                          },
+                        ]
+                      : []),
+                  ]
+                : [];
               return (
                 <ListRow
                   key={invoice.id}
                   href={example ? undefined : `/factures/${invoice.id}/pdf`}
                   external
                   label={t.view(invoice.numero)}
-                  icon={{ icon: Receipt, tone: "success" }}
+                  icon={{
+                    icon: avoir ? Undo2 : invoice.kind === "libre" ? ReceiptText : Receipt,
+                    tone: avoir ? "neutral" : toPay ? "warning" : "success",
+                    // Menu « … » à droite : sur téléphone, la place va au nom du client.
+                    wideOnly: manage,
+                  }}
                   title={client || invoice.numero}
                   badge={example ? <ExampleBadge /> : undefined}
                   detail={[
                     invoice.numero,
                     shortDate.format(new Date(invoice.issued_on)),
+                    avoir && doc.invoice?.credited?.numero
+                      ? t.creditOf(doc.invoice.credited.numero)
+                      : null,
+                    toPay && invoice.due_on
+                      ? t.dueBy(shortDate.format(new Date(invoice.due_on)))
+                      : null,
+                    creditedCents > 0
+                      ? remainingCents <= 0
+                        ? t.credited
+                        : t.partlyCredited(euros.format(creditedCents / 100))
+                      : null,
                     // Règlement noté par l'entreprise (lot 111 C1) : son moyen.
                     doc.invoice?.payment?.method
                       ? `${fr.pro.settlement.methods[doc.invoice.payment.method] ?? ""} · ${fr.pro.settlement.recorded}`
@@ -132,15 +215,42 @@ export function InvoiceList({
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                  context={doc.chantier?.title ?? ""}
-                  value={euros.format(invoice.total_ttc_cents / 100)}
-                  status={{ text: t.kinds[invoice.kind], tone: "success" }}
+                  context={doc.invoice?.title ?? doc.chantier?.title ?? ""}
+                  value={euros.format(
+                    (avoir ? -invoice.total_ttc_cents : invoice.total_ttc_cents) / 100,
+                  )}
+                  status={
+                    toPay
+                      ? { text: t.toPay, tone: "warning" }
+                      : { text: t.kinds[invoice.kind], tone: avoir ? "neutral" : "success" }
+                  }
+                  trailing={
+                    manage ? (
+                      menu.length > 0 ? (
+                        <MoreMenu label={t.rowMenu(invoice.numero)} items={menu} compact />
+                      ) : (
+                        <span aria-hidden="true" className="block size-11" />
+                      )
+                    ) : undefined
+                  }
                 />
               );
             })}
           </ListPanel>
         )}
       </div>
+      {crediting && <CreditNoteDrawer invoice={crediting} onClose={() => setCrediting(null)} />}
+      {settling && (
+        <SettlementDrawer
+          heading={`${t.kinds.libre} ${settling.numero}`}
+          amountCents={settling.total_ttc_cents - (credited.get(settling.id) ?? 0)}
+          clientName={(settling.document as Snapshot).invoice?.title ?? null}
+          onRecord={({ method, receivedOn, reference }) =>
+            settleInvoice({ invoiceId: settling.id, method, receivedOn, reference })
+          }
+          onClose={() => setSettling(null)}
+        />
+      )}
     </main>
   );
 }

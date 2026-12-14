@@ -14,7 +14,11 @@ export async function invoicePdfBytes(
   doc: InvoiceDocument,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const storage = admin.storage.from("invoices");
-  const path = doc.pdf_path ?? `${doc.invoice.artisan_id}/${doc.invoice.id}.pdf`;
+  // Facture libre réglée après son émission (lot 111 C2a) : PDF « acquitté » à part, l'original
+  // « à régler » reste conservé tel qu'émis.
+  const settled = doc.invoice.kind === "libre" && doc.invoice.paid_on && doc.invoice.due_on;
+  const path =
+    doc.pdf_path ?? `${doc.invoice.artisan_id}/${doc.invoice.id}${settled ? "-acquittee" : ""}.pdf`;
   const { data: stored } = await storage.download(path);
   if (stored) return new Uint8Array(await stored.arrayBuffer());
   // Copie dans un ArrayBuffer simple, type attendu par Response et par le stockage.

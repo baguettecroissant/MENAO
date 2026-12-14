@@ -5,7 +5,7 @@
 import type { VatPart } from "../../core/src/invoice.ts";
 import { money, quantity, unit } from "./format.ts";
 import type { InvoiceKind, InvoicePdfData } from "./invoice-model.ts";
-import { issuerData, partiesData, type QuoteDocument } from "./quote-data.ts";
+import { addressLines, issuerData, partiesData, type QuoteDocument } from "./quote-data.ts";
 
 export type InvoiceDocument = {
   invoice: {
@@ -21,19 +21,32 @@ export type InvoiceDocument = {
     vat_breakdown: VatPart[];
     /** Règlement noté par l'entreprise (lot 111 C1) ; absent pour un paiement en ligne. */
     payment?: { method?: string; reference?: string };
+    /** Facture libre (lot 111 C2a) : objet et échéance si elle reste à régler. */
+    title?: string;
+    due_on?: string | null;
+    /** Avoir (lot 111 C2a) : motif et facture annulée. */
+    reason?: string;
+    credited?: { id: string; numero: string; issued_on: string; total_ttc_cents: number };
   };
   quote: {
     numero: string | null;
-    total_ttc_cents: number;
-    deposit_percent: number | null;
+    total_ttc_cents?: number;
+    deposit_percent?: number | null;
     /** Part réglée par cette facture d'acompte (factures émises depuis F-146). */
     tranche_percent?: number | null;
   };
   issuer: QuoteDocument["issuer"];
-  client: QuoteDocument["client"];
+  /** Client du carnet (lot 111) : entreprise, SIREN et adresse de facturation, si renseignés. */
+  client: QuoteDocument["client"] & {
+    company?: string;
+    siren?: string;
+    adresse?: string;
+    code_postal?: string;
+    ville_nom?: string;
+  };
   chantier: QuoteDocument["chantier"];
-  /** Facture de solde : lignes et totaux du devis, acomptes déjà facturés. */
-  lines?: QuoteDocument["lines"];
+  /** Facture de solde : lignes du devis ; facture libre : ses lignes. */
+  lines?: FreeOrQuoteLine[];
   quote_totals?: {
     total_ht_cents: number;
     total_tva_cents: number;
@@ -50,22 +63,57 @@ export type InvoiceDocument = {
   pdf_path?: string | null;
 };
 
+/** Ligne d'une facture de solde (devis) ou d'une facture libre (sans type ni description). */
+type FreeOrQuoteLine = Partial<QuoteDocument["lines"][number]> &
+  Pick<
+    QuoteDocument["lines"][number],
+    | "designation"
+    | "quantity_milli"
+    | "unit"
+    | "unit_price_ht_cents"
+    | "vat_rate_bp"
+    | "total_ht_cents"
+  >;
+
 export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
   const { invoice, quote } = doc;
+  const parties = partiesData(doc.client, doc.chantier);
+  // Client du carnet : raison sociale, adresse de facturation et SIREN (lot 111).
+  const street = doc.client.adresse?.trim() || null;
+  const city = [doc.client.code_postal, doc.client.ville_nom].filter(Boolean).join(" ");
+  const billing =
+    street && !/\d{5}/.test(street)
+      ? [street, ...(city ? [city] : [])]
+      : addressLines(street, doc.client.code_postal ?? null, doc.client.ville_nom ?? null);
+  const person = [doc.client.first_name, doc.client.last_name].filter(Boolean).join(" ");
+  const client = {
+    name: doc.client.company || parties.client.name,
+    addressLines: [
+      ...(doc.client.company && person ? [person] : []),
+      ...(billing.length > 0 ? billing : parties.client.addressLines),
+      ...(doc.client.siren ? [`SIREN ${doc.client.siren}`] : []),
+    ],
+  };
   return {
     kind: invoice.kind,
     numero: invoice.numero,
     issuedOn: invoice.issued_on,
     paidOn: invoice.paid_on,
     paymentMethod: invoice.payment?.method ?? null,
+    dueOn: invoice.due_on ?? null,
+    reason: invoice.reason ?? null,
+    credited: invoice.credited
+      ? { numero: invoice.credited.numero, issuedOn: invoice.credited.issued_on }
+      : null,
     quote: {
       numero: quote.numero,
-      totalTtcCents: quote.total_ttc_cents,
-      depositPercent: quote.deposit_percent,
+      totalTtcCents: quote.total_ttc_cents ?? invoice.total_ttc_cents,
+      depositPercent: quote.deposit_percent ?? null,
       tranchePercent: quote.tranche_percent ?? null,
     },
     issuer: issuerData(doc.issuer, invoice.issued_on),
-    ...partiesData(doc.client, doc.chantier),
+    client,
+    site: parties.site,
     vat: invoice.vat_breakdown,
     totals: {
       totalHtCents: invoice.total_ht_cents,
@@ -88,7 +136,14 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
             totalTtcCents: dep.total_ttc_cents,
           })),
         }
-      : {}),
+      : invoice.kind === "libre" && doc.lines
+        ? {
+            lines: balanceLines(
+              doc.lines,
+              doc.lines.reduce((sum, l) => sum + (l.is_option ? 0 : l.total_ht_cents), 0),
+            ),
+          }
+        : {}),
   };
 }
 
@@ -98,7 +153,7 @@ export const invoicePdfFilename = (data: InvoicePdfData) => `${data.numero}.pdf`
  * Lignes de la facture de solde (lot 111) : les options ne sont pas facturées ; une remise du devis
  * (écart entre les lignes et le total HT du devis) apparaît comme une ligne « Remise ».
  */
-function balanceLines(lines: QuoteDocument["lines"], quoteHtCents: number) {
+function balanceLines(lines: readonly FreeOrQuoteLine[], quoteHtCents: number) {
   const billed = lines.filter((l) => !l.is_option);
   const rows = billed.map((l) => ({
     designation: l.designation,

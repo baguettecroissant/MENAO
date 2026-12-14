@@ -84,17 +84,26 @@ export function SettlementButton({
   );
 }
 
-function SettlementDrawer({
-  chantierId,
-  kind,
+type RecordInput = { id: string; method: SettlementMethod; receivedOn: string; reference: string };
+type RecordResult = { ok: true; numero: string | null } | { ok: false; error: string };
+
+export function SettlementDrawer({
+  chantierId = null,
+  kind = null,
+  heading = null,
   amountCents,
   clientName,
+  onRecord,
   onClose,
 }: {
-  chantierId: string;
-  kind: PaymentKind;
+  chantierId?: string | null;
+  kind?: PaymentKind | null;
+  /** Libellé de ce qui est réglé, à la place de l'étape (facture libre, lot 111 C2a). */
+  heading?: string | null;
   amountCents: number | null;
   clientName: string | null;
+  /** Enregistrement, à la place d'une étape de chantier (facture libre). */
+  onRecord?: (input: RecordInput) => Promise<RecordResult>;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -118,14 +127,11 @@ function SettlementDrawer({
     }
     setError(null);
     startTransition(async () => {
-      const result = await recordSettlement({
-        id,
-        chantierId,
-        kind,
-        method,
-        receivedOn,
-        reference,
-      });
+      const result: RecordResult = onRecord
+        ? await onRecord({ id, method, receivedOn, reference })
+        : chantierId && kind
+          ? await recordSettlement({ id, chantierId, kind, method, receivedOn, reference })
+          : { ok: false, error: fr.errors.generic };
       if (!result.ok) {
         setError(result.error);
         return;
@@ -149,7 +155,7 @@ function SettlementDrawer({
         <form onSubmit={submit} className="flex flex-col gap-5">
           <div className="flex items-center justify-between gap-3 rounded-card border-2 border-primary px-4 py-3">
             <span className="flex flex-col">
-              <span className="font-semibold">{t.kinds[kind]}</span>
+              <span className="font-semibold">{heading ?? (kind ? t.kinds[kind] : "")}</span>
               {clientName && (
                 <span className="text-[0.8125rem] text-muted-foreground">{clientName}</span>
               )}

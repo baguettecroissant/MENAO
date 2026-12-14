@@ -6,7 +6,7 @@
  */
 import { zipSync, type Zippable } from "fflate";
 import { expensesCsv } from "./expenses-csv.ts";
-import { invoiceCsvParties, invoicesCsv } from "./invoices-csv.ts";
+import { invoiceCsvParties, invoicesCsv, isCreditNote } from "./invoices-csv.ts";
 
 /** Textes de l'archive (en-têtes repris des exports du site). */
 export const ACCOUNTANT_EXPORT_TEXTS = {
@@ -28,6 +28,9 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
     acompte: "Acompte",
     demarrage: "Acompte au démarrage",
     solde: "Solde",
+    libre: "Facture libre",
+    situation: "Facture de situation",
+    avoir: "Avoir",
   } as Record<string, string>,
   expenseHeaders: [
     "Date",
@@ -54,7 +57,7 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
   } as Record<string, string>,
   // Synthèse de la période (agent comptable avancé, ADR 0237) : totaux, sans commentaire.
   summaryHeaders: ["Pièces", "Nombre", "Total HT", "TVA", "Total TTC"],
-  summaryRows: { invoices: "Factures émises", expenses: "Dépenses" },
+  summaryRows: { invoices: "Factures émises", creditNotes: "Avoirs émis", expenses: "Dépenses" },
   /**
    * Note de l'archive (F-267) : fidèle à ce que contient le ZIP. Les dossiers ne sont annoncés que
    * s'ils existent, et les pièces absentes sont listées pour que le comptable les demande.
@@ -244,6 +247,7 @@ export function accountantArchive({
           totalHtCents: invoice.totalHtCents,
           totalTvaCents: invoice.totalTvaCents,
           totalTtcCents: invoice.totalTtcCents,
+          credit: isCreditNote(invoice.kind),
         })),
       ),
     );
@@ -330,16 +334,27 @@ export function accountantSummaryCsv(
   const row = (
     label: string,
     items: readonly { totalHtCents: number; totalTvaCents: number; totalTtcCents: number }[],
+    sign = 1,
   ) => [
     label,
     String(items.length),
-    amount(items.reduce((sum, i) => sum + i.totalHtCents, 0)),
-    amount(items.reduce((sum, i) => sum + i.totalTvaCents, 0)),
-    amount(items.reduce((sum, i) => sum + i.totalTtcCents, 0)),
+    amount(sign * items.reduce((sum, i) => sum + i.totalHtCents, 0)),
+    amount(sign * items.reduce((sum, i) => sum + i.totalTvaCents, 0)),
+    amount(sign * items.reduce((sum, i) => sum + i.totalTtcCents, 0)),
   ];
+  // Avoirs (lot 111 C2a) : ligne à part, en négatif ; absente s'il n'y en a pas.
+  const credits = invoices?.filter((i) => isCreditNote(i.kind)) ?? [];
   const lines = [
     [...t.summaryHeaders],
-    ...(invoices ? [row(t.summaryRows.invoices, invoices)] : []),
+    ...(invoices
+      ? [
+          row(
+            t.summaryRows.invoices,
+            invoices.filter((i) => !isCreditNote(i.kind)),
+          ),
+        ]
+      : []),
+    ...(credits.length > 0 ? [row(t.summaryRows.creditNotes, credits, -1)] : []),
     ...(expenses ? [row(t.summaryRows.expenses, expenses)] : []),
   ];
   return `${String.fromCharCode(0xfeff)}${lines.map((r) => r.map(cell).join(";")).join("\r\n")}\r\n`;

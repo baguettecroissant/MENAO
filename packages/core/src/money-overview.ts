@@ -31,6 +31,20 @@ export type MoneyOpenItem = {
   reminders: number;
 };
 
+/** Facture libre à régler (lot 111 C2a, ADR 0482) : sans chantier ni relance automatique. */
+export type MoneyOpenInvoice = {
+  invoiceId: string;
+  numero: string;
+  /** Objet de la facture. */
+  title: string;
+  client: string;
+  /** Reste dû après les avoirs. */
+  amountCents: number;
+  /** Émission, et date limite de règlement (AAAA-MM-JJ). */
+  since: string | null;
+  dueOn: string | null;
+};
+
 export type MoneyPaidItem = {
   chantierId: string;
   chantier: string;
@@ -47,6 +61,7 @@ export type MoneyOverview = {
   current: MoneyMonth;
   previous: MoneyMonth;
   open: MoneyOpenItem[];
+  openInvoices: MoneyOpenInvoice[];
   withoutInvoice: MoneyPaidItem[];
 };
 
@@ -93,6 +108,17 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
         lastReminder: str(item.derniere_relance) || null,
         reminders: cents(item.relances),
       })),
+    openInvoices: list(r.a_encaisser)
+      .filter((item) => item.tranche === "libre" && str(item.invoice_id))
+      .map((item) => ({
+        invoiceId: str(item.invoice_id),
+        numero: str(item.numero),
+        title: str(item.chantier),
+        client: str(item.client),
+        amountCents: cents(item.montant_cents),
+        since: str(item.depuis) || null,
+        dueOn: str(item.echeance) || null,
+      })),
     withoutInvoice: list(r.sans_facture)
       .filter((item) => str(item.chantier_id))
       .map((item) => ({
@@ -106,7 +132,7 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
 }
 
 /** Total à encaisser, en centimes. */
-export function openTotalCents(items: readonly MoneyOpenItem[]): number {
+export function openTotalCents(items: readonly { amountCents: number }[]): number {
   return items.reduce((sum, item) => sum + item.amountCents, 0);
 }
 

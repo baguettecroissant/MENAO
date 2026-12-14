@@ -1,5 +1,5 @@
 import { roleFromAppMetadata } from "@menao/core";
-import { invoiceCsvParties, invoicesCsv } from "@menao/documents";
+import { invoiceCsvParties, invoicesCsv, isCreditNote } from "@menao/documents";
 import { fr } from "@/i18n/fr";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,6 +38,7 @@ export async function GET() {
       totalHtCents: invoice.total_ht_cents,
       totalTvaCents: invoice.total_tva_cents,
       totalTtcCents: invoice.total_ttc_cents,
+      credit: isCreditNote(invoice.kind),
     })),
   );
   return new Response(csv, {

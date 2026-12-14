@@ -4092,6 +4092,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      credit_note_number_counters: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          last_number: number;
+          updated_at: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          last_number: number;
+          updated_at?: string;
+          year: number;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          last_number?: number;
+          updated_at?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "credit_note_number_counters_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       departements: {
         Row: {
           code: string;
@@ -4347,16 +4380,24 @@ export type Database = {
       invoices: {
         Row: {
           artisan_id: string;
-          chantier_id: string;
+          chantier_id: string | null;
+          client_id: string | null;
           created_at: string;
+          credited_invoice_id: string | null;
           document: NonNullable<Json>;
+          due_on: string | null;
           id: string;
+          issued_by: string | null;
           issued_on: string;
-          kind: Database["public"]["Enums"]["payment_kind"];
+          kind: Database["public"]["Enums"]["invoice_kind"];
           numero: string;
-          payment_id: string;
+          paid_on: string | null;
+          payment_id: string | null;
+          payment_method: string | null;
+          payment_reference: string | null;
           pdf_path: string | null;
-          quote_id: string;
+          quote_id: string | null;
+          reason: string | null;
           total_ht_cents: number;
           total_ttc_cents: number;
           total_tva_cents: number;
@@ -4366,16 +4407,24 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           artisan_id: string;
-          chantier_id: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
           created_at?: string;
+          credited_invoice_id?: string | null;
           document: NonNullable<Json>;
+          due_on?: string | null;
           id?: string;
+          issued_by?: string | null;
           issued_on: string;
-          kind: Database["public"]["Enums"]["payment_kind"];
+          kind: Database["public"]["Enums"]["invoice_kind"];
           numero: string;
-          payment_id: string;
+          paid_on?: string | null;
+          payment_id?: string | null;
+          payment_method?: string | null;
+          payment_reference?: string | null;
           pdf_path?: string | null;
-          quote_id: string;
+          quote_id?: string | null;
+          reason?: string | null;
           total_ht_cents: number;
           total_ttc_cents: number;
           total_tva_cents: number;
@@ -4384,16 +4433,24 @@ export type Database = {
         };
         Update: {
           artisan_id?: string;
-          chantier_id?: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
           created_at?: string;
+          credited_invoice_id?: string | null;
           document?: NonNullable<Json>;
+          due_on?: string | null;
           id?: string;
+          issued_by?: string | null;
           issued_on?: string;
-          kind?: Database["public"]["Enums"]["payment_kind"];
+          kind?: Database["public"]["Enums"]["invoice_kind"];
           numero?: string;
-          payment_id?: string;
+          paid_on?: string | null;
+          payment_id?: string | null;
+          payment_method?: string | null;
+          payment_reference?: string | null;
           pdf_path?: string | null;
-          quote_id?: string;
+          quote_id?: string | null;
+          reason?: string | null;
           total_ht_cents?: number;
           total_ttc_cents?: number;
           total_tva_cents?: number;
@@ -4413,6 +4470,20 @@ export type Database = {
             columns: ["chantier_id"];
             isOneToOne: false;
             referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_credited_invoice_id_fkey";
+            columns: ["credited_invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
             referencedColumns: ["id"];
           },
           {
@@ -9931,6 +10002,21 @@ export type Database = {
           ville_nom: string;
         }[];
       };
+      artisan_issue_credit_note: {
+        Args: { p_amount_cents: number; p_id: string; p_invoice_id: string; p_reason: string };
+        Returns: Json;
+      };
+      artisan_issue_free_invoice: {
+        Args: {
+          p_client_id: string;
+          p_due_on?: string;
+          p_id: string;
+          p_lines: Json;
+          p_paid?: Json;
+          p_title: string;
+        };
+        Returns: Json;
+      };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };
@@ -10165,6 +10251,15 @@ export type Database = {
         Returns: undefined;
       };
       artisan_set_work_prices: { Args: { p_prices: Json }; Returns: undefined };
+      artisan_settle_invoice: {
+        Args: {
+          p_invoice_id: string;
+          p_method: string;
+          p_received_on: string;
+          p_reference?: string;
+        };
+        Returns: undefined;
+      };
       artisan_settle_quote_draft: { Args: { p_request_id: string }; Returns: undefined };
       artisan_signal_reserves_lifted: {
         Args: { p_chantier_id: string; p_message: string };
@@ -11654,6 +11749,7 @@ export type Database = {
       expense_origin: "manuelle" | "facture_electronique" | "lecture_ia";
       free_month_reason: "parrainage" | "demarrage";
       free_month_status: "a_appliquer" | "applique";
+      invoice_kind: "acompte" | "demarrage" | "solde" | "libre" | "avoir" | "situation";
       launch_member_kind: "associe" | "commercial" | "validation" | "autre";
       launch_phase: "preparation" | "pre_ouverture" | "lancement" | "essais" | "apres";
       launch_task_status: "a_faire" | "en_cours" | "fait";
@@ -12030,6 +12126,7 @@ export const Constants = {
       expense_origin: ["manuelle", "facture_electronique", "lecture_ia"],
       free_month_reason: ["parrainage", "demarrage"],
       free_month_status: ["a_appliquer", "applique"],
+      invoice_kind: ["acompte", "demarrage", "solde", "libre", "avoir", "situation"],
       launch_member_kind: ["associe", "commercial", "validation", "autre"],
       launch_phase: ["preparation", "pre_ouverture", "lancement", "essais", "apres"],
       launch_task_status: ["a_faire", "en_cours", "fait"],
