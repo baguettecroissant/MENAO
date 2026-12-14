@@ -7974,6 +7974,7 @@ export const fr = {
         submit: "Envoyer le devis",
         sending: "Envoi du devis…",
         footer: "Retrouvez tous vos devis dans l'onglet « Devis ».",
+        chooseSchedule: "Choisissez l'échéancier de paiement pour envoyer le devis.",
       },
       sent: {
         title: "Devis envoyé",
@@ -8532,6 +8533,9 @@ export const fr = {
             ? "1 chantier"
             : `${chantiers} chantiers`,
       signed: "Signé",
+      signedTotal: "Devis signés",
+      nothingSigned: "Aucun pour l'instant",
+      chantiersLabel: "Chantiers",
       lastActivity: (date: string) => `Dernière activité le ${date}`,
       menaoHint: "Venu par votre fiche MENAO",
       openChantier: "Ouvrir son chantier",
@@ -11093,6 +11097,9 @@ export const fr = {
         quoteWaiting: (name: string) => `Devis envoyé : ${name} doit le signer.`,
         quoteWaitingText: "Vous serez prévenu dès sa réponse.",
         depositWaiting: (name: string) => `Devis signé : ${name} doit payer l'acompte.`,
+        // Signature sur place (lot 111 D) : rien à demander pendant 7 jours (L221-10).
+        depositOnsiteWait: (name: string) =>
+          `Devis signé chez ${name} : l'acompte attend la fin du délai de 7 jours.`,
         depositWaitingText: "La date de démarrage se fixe une fois l'acompte reçu.",
         start: "Confirmez la date de démarrage des travaux.",
         startText: "Le client est prévenu de la date choisie.",

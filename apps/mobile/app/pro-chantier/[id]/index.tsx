@@ -23,7 +23,7 @@ import { PhotoRow } from "@/components/chantier/photo-row";
 import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
-import { OnsitePaymentNotice } from "@/components/pro/onsite-payment-notice";
+import { OnsitePaymentNotice, useOnsitePaymentUntil } from "@/components/pro/onsite-payment-notice";
 import { SettlementButton } from "@/components/pro/settlement-sheet";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ClientChantierCard } from "@/components/pro/client-chantier-card";
@@ -81,6 +81,8 @@ export default function ArtisanChantierScreen() {
   const [loaded, reload] = useFocusData(load, undefined, chantierScreenKey(id));
   // Non-lus sur « Message » en haut de la fiche, avant l'acompte comme après (ADR 0446).
   const [conversation] = useFocusData(useCallback(() => loadConversationPreview(id), [id]));
+  // Devis signé sur place : 7 jours sans paiement (lot 111 D), pour le texte de l'étape.
+  const onsiteUntil = useOnsitePaymentUntil(id);
   // Place dans l'équipe (ADR 0241) : argent, décisions et attribution selon les droits.
   const rights = chantierRights(useTeamPosition() ?? "patron");
 
@@ -219,7 +221,7 @@ export default function ArtisanChantierScreen() {
             stage={stage}
             icon={CircleCheck}
             title={tf.next.signedTitle}
-            text={tf.next.signedText(client)}
+            text={onsiteUntil ? tf.next.signedOnsiteText(client) : tf.next.signedText(client)}
           >
             {rights.money && !example ? <OnsitePaymentNotice chantierId={id} /> : null}
             {/* Acompte reçu hors MENAO (chèque, virement…) : noté ici (lot 111 C1). */}

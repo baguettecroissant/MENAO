@@ -257,13 +257,17 @@ function ClientFiche({
 
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-[1.25rem] bg-background p-4">
-          <dt className="text-xs font-semibold text-muted-foreground">{t.signed}</dt>
-          <dd className="font-display text-xl font-bold tabular-nums">
-            {euros.format(c.signed_ttc_cents / 100)}
-          </dd>
+          <dt className="text-xs font-semibold text-muted-foreground">{t.signedTotal}</dt>
+          {c.signed_ttc_cents > 0 ? (
+            <dd className="font-display text-xl font-bold tabular-nums">
+              {euros.format(c.signed_ttc_cents / 100)}
+            </dd>
+          ) : (
+            <dd className="pt-1 text-[0.9375rem] text-muted-foreground">{t.nothingSigned}</dd>
+          )}
         </div>
         <div className="rounded-[1.25rem] bg-background p-4">
-          <dt className="text-xs font-semibold text-muted-foreground">{t.title}</dt>
+          <dt className="text-xs font-semibold text-muted-foreground">{t.chantiersLabel}</dt>
           <dd className="font-display text-xl font-bold">{t.summary(c.chantiers)}</dd>
         </div>
       </dl>

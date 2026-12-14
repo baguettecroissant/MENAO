@@ -2,8 +2,9 @@
  * Annexe « Information et formulaire de rétractation » ajoutée au PDF du devis signé sur place
  * (lot 111 D, ADR 0484). Contenu : withdrawalModel (withdrawal-model.ts).
  */
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
 import { winAnsi } from "./format.ts";
+import { QUOTE_TEXTS } from "./quote-model.ts";
 import { COLOR, Canvas, PAGE, embedFonts } from "./pdf-layout.ts";
 import type { WithdrawalModel } from "./withdrawal-model.ts";
 
@@ -12,6 +13,7 @@ export async function appendWithdrawalAnnex(
   m: WithdrawalModel,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.load(pdf);
+  const quotePages = doc.getPageCount();
   const fonts = await embedFonts(doc);
   const c = new Canvas(doc, fonts);
   const title = (value: string) => {
@@ -35,5 +37,28 @@ export async function appendWithdrawalAnnex(
     c.paragraph(winAnsi(line), 10);
     c.y -= 10;
   }
+  // Numérotation reprise sur l'ensemble : le « Page 1 / 1 » du devis devient « Page 1 / 2 ».
+  const pages = doc.getPages();
+  const right = PAGE.width - PAGE.margin;
+  pages.forEach((page, i) => {
+    page.drawRectangle({ x: right - 80, y: 17, width: 80, height: 14, color: rgb(1, 1, 1) });
+    const label = winAnsi(QUOTE_TEXTS.page(i + 1, pages.length));
+    page.drawText(label, {
+      x: right - fonts.regular.widthOfTextAtSize(label, 7),
+      y: 22,
+      size: 7,
+      font: fonts.regular,
+      color: COLOR.muted,
+    });
+    if (i >= quotePages) {
+      page.drawText(winAnsi(m.footer), {
+        x: PAGE.margin,
+        y: 22,
+        size: 7,
+        font: fonts.regular,
+        color: COLOR.muted,
+      });
+    }
+  });
   return doc.save();
 }

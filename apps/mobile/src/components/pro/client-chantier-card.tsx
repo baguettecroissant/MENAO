@@ -93,17 +93,20 @@ export function ClientChantierCard({
       ) : null}
       {liens ? (
         <View style={styles.link}>
-          <View style={styles.row}>
-            <Eye size={16} color={colors["muted-foreground"]} />
-            <Text style={[styles.meta, liens.open_count > 0 && styles.strong]}>
-              {liens.open_count > 0 && liens.last_opened_at
-                ? t.opened(
-                    liens.open_count,
-                    `${formatDay(liens.last_opened_at)} à ${formatTime(liens.last_opened_at)}`,
-                  )
-                : t.notOpened}
-            </Text>
-          </View>
+          {/* « Pas encore ouvert » seulement tant qu'une réponse est attendue (signature sur place). */}
+          {liens.open_count > 0 || status === "devis_envoye" || status === "devis_en_revision" ? (
+            <View style={styles.row}>
+              <Eye size={16} color={colors["muted-foreground"]} />
+              <Text style={[styles.meta, liens.open_count > 0 && styles.strong]}>
+                {liens.open_count > 0 && liens.last_opened_at
+                  ? t.opened(
+                      liens.open_count,
+                      `${formatDay(liens.last_opened_at)} à ${formatTime(liens.last_opened_at)}`,
+                    )
+                  : t.notOpened}
+              </Text>
+            </View>
+          ) : null}
           {linkOpen ? (
             <>
               <Text style={styles.hint}>{t.linkHint}</Text>

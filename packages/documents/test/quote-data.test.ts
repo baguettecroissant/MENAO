@@ -6,6 +6,7 @@ import {
   quotePdfFilename,
   type QuoteDocument,
 } from "../src/quote-data.ts";
+import { QUOTE_TEXTS, quoteDocumentModel } from "../src/quote-model.ts";
 
 const decennale = {
   assureur: "Assurances Exemple",
@@ -153,12 +154,29 @@ describe("données du devis (quote_document)", () => {
     expect(quotePdfFilename(d)).toBe("DEVIS-2026-0018.pdf");
   });
 
+  it("client de l'artisan (carnet) : règlement direct, sans promettre Stripe", () => {
+    const mine = { ...doc, chantier: { ...doc.chantier, origin: "client" as const } };
+    const own = quoteDocumentModel(quotePdfData(mine)).mentions;
+    expect(own).toContain(QUOTE_TEXTS.paymentDirect);
+    expect(own.some((x) => x.includes("Stripe"))).toBe(false);
+    expect(quoteDocumentModel(quotePdfData(doc)).mentions).toContain(QUOTE_TEXTS.payment);
+  });
+
   it("adresse en deux lignes, téléphone au format français", () => {
     expect(addressLines("1 Rue de l'Exemple 06000 Nice", "06000", "Nice")).toEqual([
       "1 Rue de l'Exemple",
       "06000 Nice",
     ]);
-    expect(addressLines("Lieu-dit Les Pins", "06000", "Nice")).toEqual(["Lieu-dit Les Pins"]);
+    // Voie seule (client du carnet) : code postal et commune ajoutés dessous.
+    expect(addressLines("Lieu-dit Les Pins", "06000", "Nice")).toEqual([
+      "Lieu-dit Les Pins",
+      "06000 Nice",
+    ]);
+    expect(addressLines("12 rue de l'Essai", "06000", "Nice")).toEqual([
+      "12 rue de l'Essai",
+      "06000 Nice",
+    ]);
+    expect(addressLines("Lieu-dit Les Pins", null, null)).toEqual(["Lieu-dit Les Pins"]);
     expect(addressLines(null, "06000", "Nice")).toEqual(["06000 Nice"]);
     expect(addressLines(null, null, null)).toEqual([]);
     expect(phoneNumber("+33612345678")).toBe("06 12 34 56 78");

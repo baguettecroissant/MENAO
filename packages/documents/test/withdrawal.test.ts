@@ -28,4 +28,8 @@ describe("rétractation d'un devis signé sur place (lot 111 D)", () => {
     const out = await PDFDocument.load(await appendWithdrawalAnnex(await quote.save(), m));
     expect(out.getPageCount()).toBe(2);
   });
+
+  it("pied de l'annexe : devis cité", () => {
+    expect(m.footer).toContain("DEVIS-2026-0041");
+  });
 });

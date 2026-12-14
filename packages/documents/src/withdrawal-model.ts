@@ -19,6 +19,8 @@ export type WithdrawalModel = {
   formTitle: string;
   formIntro: string;
   formLines: string[];
+  /** Pied des pages de l'annexe. */
+  footer: string;
 };
 
 export function withdrawalModel(d: WithdrawalData): WithdrawalModel {
@@ -47,6 +49,9 @@ export function withdrawalModel(d: WithdrawalData): WithdrawalModel {
       "Date : ....................................................",
       "(*) Rayez la mention inutile.",
     ],
+    footer: d.quoteNumero
+      ? `Annexe au devis n° ${d.quoteNumero} · Information et formulaire de rétractation`
+      : "Annexe au devis · Information et formulaire de rétractation",
   };
 }
 

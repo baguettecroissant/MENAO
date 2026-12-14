@@ -21,6 +21,8 @@ import {
 export type QuotePdfData = {
   /** Brouillon : filigrane « APERÇU », numéro et modalités fixés à l'envoi. */
   preview: boolean;
+  /** Client de l'artisan (carnet, lot 111) : règlement direct, pas forcément en ligne. */
+  ownClient?: boolean;
   numero: string | null;
   /** Date d'émission (AAAA-MM-JJ). */
   issuedOn: string;
@@ -169,6 +171,7 @@ export const QUOTE_TEXTS = {
         : `${percent} % à la réception des travaux, soit ${amount}`,
   payment:
     "Règlement en ligne via MENAO, par paiement sécurisé Stripe versé directement à l'entreprise, selon l'échéancier ci-dessus.",
+  paymentDirect: "Règlement directement à l'entreprise, selon l'échéancier ci-dessus.",
   received: "Devis reçu avant l'exécution des travaux.",
   reducedVat:
     "Taux réduit de TVA : travaux dans un logement achevé depuis plus de deux ans ; le client atteste remplir les conditions d'application.",
@@ -265,7 +268,7 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
     quoteNote: d.quoteNote?.trim() ? winAnsi(d.quoteNote.replace(/\s+/g, " ").trim()) : null,
     mentions: [
       ...(d.lines.some((l) => l.isOption) ? [T.optionsMention] : []),
-      T.payment,
+      d.ownClient ? T.paymentDirect : T.payment,
       T.received,
       ...(issuer.vatExempt ? [T.vatExempt] : reduced ? [T.reducedVat] : []),
     ].map(winAnsi),
