@@ -10280,6 +10280,10 @@ export type Database = {
           welcome: number;
         }[];
       };
+      client_request_quote_revision: {
+        Args: { p_message: string; p_token: string };
+        Returns: string;
+      };
       client_start_signature: {
         Args: { p_consents: Json; p_email?: string; p_token: string };
         Returns: Json;

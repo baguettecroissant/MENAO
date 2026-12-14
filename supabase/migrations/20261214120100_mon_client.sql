@@ -1424,3 +1424,102 @@ AS $function$
            + 10 * p.chantiers_termines + 5 * p.anciennete) / 100)::smallint
   from parts p
 $function$;
+
+-- ---------------------------------------------------------------------------------------------
+-- Demande de modification : même règle pour le client MENAO et le client du lien.
+-- ---------------------------------------------------------------------------------------------
+
+/**
+ * Demande de modification d'un devis envoyé (F-21) : le devis passe en « modification demandée »
+ * et une nouvelle version reprend ses lignes, sa remise, sa note et les coûts privés de l'artisan.
+ * Le droit sur le devis est vérifié par l'appelant.
+ */
+create function app.request_quote_revision(p_quote_id uuid, p_message text, p_par text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  q public.quotes;
+  v_message text := btrim(coalesce(p_message, ''));
+  v_draft uuid;
+begin
+  select * into q from public.quotes where id = p_quote_id for update;
+  if q.status <> 'envoye'
+     or (select status from public.chantiers where id = q.chantier_id) <> 'devis_envoye' then
+    raise exception 'Ce devis n''attend plus de réponse' using errcode = '22023';
+  end if;
+  if char_length(v_message) not between 10 and 1000 then
+    raise exception 'Décrivez la modification souhaitée (10 à 1 000 caractères)' using errcode = '22023';
+  end if;
+  if q.version >= 99 then
+    raise exception 'Nombre maximal de versions atteint' using errcode = '22023';
+  end if;
+
+  update public.quotes set status = 'revision_demandee', responded_at = now(), client_message = v_message
+  where id = q.id;
+  insert into public.quotes (chantier_id, artisan_id, version, supersedes_id)
+  values (q.chantier_id, q.artisan_id, q.version + 1, q.id)
+  returning id into v_draft;
+  insert into public.quote_lines (quote_id, position, type, designation, description, quantity_milli,
+    unit, unit_price_ht_cents, vat_rate_bp, total_ht_cents, section, is_option, unit_label)
+  select v_draft, l.position, l.type, l.designation, l.description, l.quantity_milli, l.unit,
+    l.unit_price_ht_cents, l.vat_rate_bp, l.total_ht_cents, l.section, l.is_option, l.unit_label
+  from public.quote_lines l
+  where l.quote_id = q.id;
+  -- Remise et note du devis (lot 111) : reprises avec les lignes.
+  update public.quotes set discount_percent_bp = q.discount_percent_bp,
+    discount_amount_cents = q.discount_amount_cents, note = q.note
+  where id = v_draft;
+  -- Coûts privés de l'artisan : repris aussi.
+  insert into public.quote_line_costs (quote_id, position, unit_cost_cents, work_id, origin)
+  select v_draft, c.position, c.unit_cost_cents, c.work_id, c.origin
+  from public.quote_line_costs c
+  where c.quote_id = q.id;
+  perform app.refresh_quote_totals(v_draft);
+
+  perform public.transition_chantier(q.chantier_id, 'revision_demandee',
+    jsonb_build_object('quote_id', q.id, 'numero', q.numero, 'message', v_message)
+    || case when p_par is null then '{}'::jsonb else jsonb_build_object('par', p_par) end);
+  return v_draft;
+end;
+$$;
+revoke execute on function app.request_quote_revision(uuid, text, text) from public, anon, authenticated;
+
+create or replace function public.particulier_request_quote_revision(p_quote_id uuid, p_message text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.quotes q join public.chantiers c on c.id = q.chantier_id
+    where q.id = p_quote_id and c.particulier_id = auth.uid()
+  ) then
+    raise exception 'Devis introuvable' using errcode = '42501';
+  end if;
+  return app.request_quote_revision(p_quote_id, p_message, null);
+end;
+$$;
+
+/** Le client du lien demande une modification (même règle que dans l'espace MENAO). */
+create function public.client_request_quote_revision(p_token text, p_message text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  l public.quote_links;
+begin
+  l := app.quote_link_of(p_token);
+  if l.id is null then
+    raise exception 'Lien introuvable ou expiré' using errcode = '42501';
+  end if;
+  return app.request_quote_revision(l.quote_id, p_message, 'lien');
+end;
+$$;
+revoke execute on function public.client_request_quote_revision(text, text) from public;
+grant execute on function public.client_request_quote_revision(text, text) to anon, authenticated;

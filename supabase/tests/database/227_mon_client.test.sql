@@ -292,6 +292,26 @@ select results_eq(
 select lives_ok('select app.remind_quotes()', 'troisième passage');
 select is(pg_temp.relances(), 1, 'une seule relance');
 
+-- ---------- Demande de modification par le lien ----------
+select pg_temp.connecter('e2272000-0000-4000-8000-000000000001', 'artisan');
+set local role authenticated;
+select set_config('test.lien3', public.artisan_quote_link(current_setting('test.devis3')::uuid), true);
+set local role anon;
+select pg_temp.anonyme();
+select throws_ok(format('select public.client_request_quote_revision(%L, %L)', current_setting('test.lien3'), 'Court'),
+  '22023', 'Décrivez la modification souhaitée (10 à 1 000 caractères)', 'modification décrite');
+select lives_ok(format('select public.client_request_quote_revision(%L, %L)', current_setting('test.lien3'),
+  'Pouvez-vous ajouter la crédence en verre ?'), 'le client demande une modification');
+select is((public.client_quote_view(current_setting('test.lien3'))) ->> 'can_answer', 'false', 'plus de réponse sur l''ancienne version');
+reset role;
+select results_eq(
+  $$ select c.status::text, (select count(*)::int from public.quotes q where q.chantier_id = c.id),
+       (select status::text from public.quotes q where q.chantier_id = c.id and q.version = 2)
+     from public.chantiers c where c.id = current_setting('test.chantier3')::uuid $$,
+  $$ values ('devis_en_revision'::text, 2, 'brouillon'::text) $$, 'nouvelle version en brouillon pour l''artisan');
+select is((select details ->> 'par' from public.chantier_events where chantier_id = current_setting('test.chantier3')::uuid
+  and event = 'revision_demandee'), 'lien', 'journal : demandée par le lien');
+
 -- ---------- Carnet, notification sans destinataire ----------
 select pg_temp.connecter('e2272000-0000-4000-8000-000000000001', 'artisan');
 set local role authenticated;
