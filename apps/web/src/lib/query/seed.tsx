@@ -4,6 +4,36 @@ import { hashKey, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 /**
+ * Premier chargement du document : l'écran du navigateur attend que la page du serveur ait rangé
+ * ses données (`Seed`) avant de démarrer, sinon il lancerait sa propre lecture en parallèle de
+ * celle du serveur (fiche lue deux fois). `ScreenSwitch` lit ce signal ; il passe aussi à vrai à
+ * la fin du chargement du document, pour les pages sans données.
+ */
+let seedReady = false;
+const seedListeners = new Set<() => void>();
+
+export function markSeedReady() {
+  if (seedReady) return;
+  seedReady = true;
+  for (const listener of seedListeners) listener();
+}
+
+export const seedReadyStore = {
+  subscribe(listener: () => void) {
+    seedListeners.add(listener);
+    if (!seedReady && typeof document !== "undefined") {
+      // Page sans données du serveur : le document chargé, rien de plus à attendre.
+      const settle = () => window.setTimeout(markSeedReady, 50);
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", settle, { once: true });
+      } else settle();
+    }
+    return () => seedListeners.delete(listener);
+  },
+  get: () => seedReady,
+};
+
+/**
  * Données envoyées par le serveur avec la page (navigation sans serveur, ADR 0413) : rangées dans
  * le cache du navigateur dès leur arrivée. La page ne les affiche pas elle-même : c'est l'écran du
  * navigateur qui lit le cache. Sert au premier chargement et après chaque enregistrement
@@ -37,11 +67,13 @@ export function Seed<T>({
     const state = queryClient.getQueryState(queryKey);
     if (state?.data === undefined && state?.fetchStatus !== "fetching") {
       void queryClient.prefetchQuery({ queryKey, queryFn: () => seed });
+      markSeedReady();
       // Page jamais ouverte, atteinte par le serveur après un enregistrement (redirection d'une
       // action) : les autres écrans sont aussi à relire. Au premier chargement, le cache est vide.
       markFamily();
       return;
     }
+    markSeedReady();
     let live = true;
     seed.then(
       (data) => {

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
+import { seedReadyStore } from "@/lib/query/seed";
 import { whenIdle, type BaseScreen, type FoundScreen } from "./screens";
 
 const noSubscription = () => () => undefined;
@@ -58,11 +59,14 @@ export function ScreenSwitch<S extends BaseScreen>({
   const screen = found?.screen ?? null;
   // Au chargement de la page, le navigateur reprend d'abord ce que le serveur a dessiné (le
   // squelette) : l'écran ne s'affiche qu'ensuite, même si ses données sont déjà dans le cache.
-  const started = useSyncExternalStore(
+  const hydrated = useSyncExternalStore(
     noSubscription,
     () => true,
     () => false,
   );
+  // Ouverture directe : l'écran démarre une fois les données du serveur rangées (pas de 2e lecture).
+  const seeded = useSyncExternalStore(seedReadyStore.subscribe, seedReadyStore.get, () => false);
+  const started = hydrated && seeded;
 
   // Liens vers un écran : changement d'adresse sur place, avant le routeur de Next (qui laisse
   // passer un clic déjà traité).
