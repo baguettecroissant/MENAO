@@ -63,8 +63,11 @@ export function NewQuoteButton() {
 export function NewQuoteDrawer({
   onClose,
   clientId = null,
+  start = "door",
 }: {
   onClose: () => void;
+  /** Accueil (F-291) : s'ouvre sur le choix du client, la porte « Un de mes clients » déjà prise. */
+  start?: "door" | "clients";
   /** Client déjà choisi (fiche du carnet) : le tiroir s'ouvre sur le chantier. */
   clientId?: string | null;
 }) {
@@ -76,7 +79,7 @@ export function NewQuoteDrawer({
     queryFn: () => fetchCarnet(supabase),
   });
   const [step, setStep] = useState<Step>(
-    clientId ? { kind: "chantier", clientId } : { kind: "door" },
+    clientId ? { kind: "chantier", clientId } : { kind: start },
   );
   const refresh = () => queryClient.invalidateQueries({ queryKey: carnetKey(artisanId) });
 

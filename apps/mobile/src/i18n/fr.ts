@@ -4850,7 +4850,7 @@ export const fr = {
       dicter: "Dicter un devis",
       dicterDetail: "Parlez, MENAO écrit les lignes",
       devis: "Nouveau devis",
-      devisDetail: "Pour un chantier qui attend votre devis",
+      devisDetail: "Pour un de vos clients ou un chantier MENAO",
       depense: "Dépense",
       depenseDetail: "Photo du ticket ou de la facture",
       rdv: "Rendez-vous",
@@ -4873,6 +4873,11 @@ export const fr = {
     agendaDetail: "Visites et démarrages à venir",
     close: "Fermer",
     chooseQuoteTitle: "Pour quel chantier ?",
+    // « Nouveau devis » du bouton (+) (F-291) : un client du carnet ou un nouveau, puis les chantiers.
+    chooseQuoteFor: "Pour qui ?",
+    forMyClient: "Pour un de mes clients",
+    forMyClientHint: "Carnet ou nouveau client",
+    awaitingQuote: "Chantiers en attente de devis",
     chooseQuoteIntro: "Les chantiers dont le client attend votre devis.",
     choosePhotoTitle: "Sur quel chantier ?",
     choosePhotoIntro:

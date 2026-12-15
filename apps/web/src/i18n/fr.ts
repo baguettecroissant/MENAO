@@ -6472,6 +6472,9 @@ export const fr = {
         shortcuts: {
           title: "Raccourcis",
           quote: "Préparer un devis",
+          /** Menu du bouton : un client du carnet ou un nouveau (F-291). */
+          forMyClient: "Pour un de mes clients",
+          forMyClientHint: "Carnet ou nouveau client",
           /** Menu du bouton : les chantiers qui attendent un devis, puis tous les devis. */
           quoteMenu: "Chantiers en attente de devis",
           allQuotes: "Tous mes devis",
