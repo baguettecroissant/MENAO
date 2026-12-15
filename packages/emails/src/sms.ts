@@ -126,7 +126,9 @@ export function smsContent(
             ? "le solde"
             : data.tranche === "demarrage"
               ? "le paiement au démarrage"
-              : "l'acompte";
+              : data.tranche === "acompte_avenant"
+                ? "l'acompte de l'avenant"
+                : "l'acompte";
         const amount = euros(data.montant);
         return `${company} (via MENAO) : ${what}${amount ? ` de ${amount}` : ""} pour ${t} reste à régler. Paiement en ligne : ${space}`;
       }

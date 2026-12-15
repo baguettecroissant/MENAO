@@ -29,6 +29,9 @@ export type MoneyOpenItem = {
   /** Dernière relance envoyée au client (ADR 0238), et leur nombre. */
   lastReminder: string | null;
   reminders: number;
+  /** Acompte d'un avenant (lot 112 F2) : son avenant et son numéro ; null sinon. */
+  amendmentId?: string | null;
+  amendmentNumber?: number | null;
 };
 
 /**
@@ -52,6 +55,25 @@ export type MoneyOpenInvoice = {
   dueOn: string | null;
 };
 
+/**
+ * Trop-perçu à rembourser au client (lot 112 F2) : avoir émis à la signature d'un avenant, pas
+ * encore remboursé. Hors de « à encaisser ».
+ */
+export type MoneyRefundItem = {
+  invoiceId: string;
+  /** Numéro de l'avoir (AV-…). */
+  numero: string;
+  chantierId: string;
+  chantier: string;
+  amendmentId: string;
+  amendmentNumber: number | null;
+  client: string;
+  amountCents: number;
+  since: string | null;
+  /** Un paiement par carte via MENAO existe : « Rembourser par carte » possible. */
+  canRefundByCard: boolean;
+};
+
 export type MoneyPaidItem = {
   chantierId: string;
   chantier: string;
@@ -69,6 +91,8 @@ export type MoneyOverview = {
   previous: MoneyMonth;
   open: MoneyOpenItem[];
   openInvoices: MoneyOpenInvoice[];
+  /** Trop-perçus à rembourser (lot 112 F2). */
+  refunds: MoneyRefundItem[];
   withoutInvoice: MoneyPaidItem[];
 };
 
@@ -80,7 +104,7 @@ const cents = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const kindOf = (value: unknown): PaymentKind =>
-  value === "solde" || value === "demarrage" ? value : "acompte";
+  value === "solde" || value === "demarrage" || value === "acompte_avenant" ? value : "acompte";
 
 function month(raw: unknown): MoneyMonth {
   const m = record(raw);
@@ -114,6 +138,8 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
         failed: item.echec === true,
         lastReminder: str(item.derniere_relance) || null,
         reminders: cents(item.relances),
+        amendmentId: str(item.amendment_id) || null,
+        amendmentNumber: cents(item.avenant) || null,
       })),
     openInvoices: list(r.a_encaisser)
       .filter(
@@ -131,6 +157,20 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
         amountCents: cents(item.montant_cents),
         since: str(item.depuis) || null,
         dueOn: str(item.echeance) || null,
+      })),
+    refunds: list(r.a_rembourser)
+      .filter((item) => str(item.invoice_id) && str(item.chantier_id))
+      .map((item) => ({
+        invoiceId: str(item.invoice_id),
+        numero: str(item.numero),
+        chantierId: str(item.chantier_id),
+        chantier: str(item.chantier),
+        amendmentId: str(item.amendment_id),
+        amendmentNumber: cents(item.avenant) || null,
+        client: str(item.client),
+        amountCents: cents(item.montant_cents),
+        since: str(item.depuis) || null,
+        canRefundByCard: item.can_refund_by_card === true,
       })),
     withoutInvoice: list(r.sans_facture)
       .filter((item) => str(item.chantier_id))

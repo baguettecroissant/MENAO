@@ -1173,8 +1173,14 @@ export const fr = {
       solde: "Solde",
       libre: "Facture libre",
       situation: "Situation",
+      acompte_avenant: "Acompte avenant",
     } as Record<string, string>,
     situationNumber: (n: number) => `Situation n° ${n}`,
+    // Lot 112 F2 : acompte d'un avenant signé, trop-perçu à rembourser.
+    amendmentDeposit: (n: number | null) => (n ? `Acompte avenant n° ${n}` : "Acompte avenant"),
+    refundsTitle: "À rembourser",
+    refundMeta: (numero: string, avenant: number | null) =>
+      avenant ? `Avoir ${numero} · avenant n° ${avenant}` : `Avoir ${numero}`,
     dueOn: (date: string) => `À régler avant le ${date}`,
     dueSince: (days: number) =>
       days === 0 ? "Dû aujourd'hui" : days === 1 ? "Dû depuis 1 jour" : `Dû depuis ${days} jours`,
@@ -2169,7 +2175,10 @@ export const fr = {
         libre: "Facture",
         situation: "Facture de situation",
         avoir: "Avoir",
+        acompte_avenant: "Facture d'acompte (avenant)",
       },
+      // Lot 112 F2 : « Facture d'acompte · avenant n° 2 », « Avoir · avenant n° 3 ».
+      invoiceOfAmendment: (title: string, n: number) => `${title} · avenant n° ${n}`,
       meta: (numero: string, date: string) => `${numero} · ${date}`,
       noDocuments: "Les documents du chantier (devis, factures) apparaîtront ici.",
       total: "Total du chantier",
@@ -3930,7 +3939,9 @@ export const fr = {
       libre: "Facture libre",
       situation: "Situation",
       avoir: "Avoir",
+      acompte_avenant: "Acompte avenant",
     },
+    kindOfAmendment: (kind: string, n: number) => `${kind} n° ${n}`,
     view: (numero: string) => `Partager la facture ${numero} (PDF)`,
     /** Chiffres clés de l'onglet (refonte « Nette », lot 2), comme sur le site. */
     figures: {
@@ -4012,6 +4023,7 @@ export const fr = {
         "Total TTC",
         "Encaissée le",
         "Mode d'encaissement",
+        "Avenant",
       ],
       // Une facture n'est émise qu'au paiement en ligne de la tranche (F-267).
       paymentMode: "Paiement en ligne (Stripe)",
@@ -5207,6 +5219,38 @@ export const fr = {
     newTotal: "Nouveau total",
     payment: "Paiement",
     paymentValue: "Ajouté au solde",
+    // Lot 112 F2 (F-296) : acompte à la signature de l'avenant, trop-perçu et remboursement.
+    paymentDeposit: (percent: number) => `Acompte ${percent} % à la signature`,
+    paymentTitle: "Paiement de l'avenant",
+    paymentModes: {
+      solde: { title: "Ajouté au solde", hint: "Tout à la réception, avec le solde" },
+      acompte: { title: "Acompte à la signature", hint: "Le reste s'ajoute au solde" },
+    },
+    depositPercentLabel: "Acompte de l'avenant, en %",
+    depositProposed: "Proposé : le % d'acompte du devis",
+    depositInvalid: "Indiquez un acompte de 1 à 99 %.",
+    atSignature: "À la signature",
+    addedToBalance: "Ajouté au solde",
+    depositTitle: "Acompte de l'avenant",
+    depositLine: (percent: number | null) => (percent ? `Acompte ${percent} %` : "Acompte"),
+    depositStatus: {
+      a_payer: "Demandé",
+      en_cours: "Paiement en cours",
+      paye: "Payé",
+      au_solde: "Compris dans le solde",
+    } as Record<string, string>,
+    depositPaidOn: (date: string) => `Payé le ${date}`,
+    depositInvoice: (numero: string) => `Facture d'acompte ${numero}`,
+    withBalance: "Avec le solde",
+    // TODO(legal) : L221-10, acompte d'un avenant signé hors établissement (même avertissement que le devis).
+    onsiteWait: (date: string) =>
+      `Avenant signé chez le client : la loi interdit de demander ou d'encaisser un paiement avant le ${date} inclus (7 jours).`,
+    menaoTitle: "Ce que fait MENAO",
+    balanceBefore: "Reste à facturer avant l'avenant",
+    amendmentTtc: (n: number | null) => (n ? `Avenant n° ${n} TTC` : "Avenant TTC"),
+    balanceAfter: "Solde à régler",
+    overpaid: "Trop-perçu",
+    creditAtSignature: (numero: string) => `Avoir ${numero} à la signature`,
     save: "Enregistrer",
     saved: "Brouillon enregistré.",
     onsite: "Sur place",
@@ -5244,6 +5288,31 @@ export const fr = {
       emailHint: "Il y reçoit le code de confirmation et l'avenant signé.",
     },
   },
+  // Lot 112 F2 (F-296) : remboursement d'un trop-perçu après un avenant, par le patron.
+  amendmentRefund: {
+    open: "Rembourser",
+    title: (name: string | null) => (name ? `Rembourser ${name}` : "Rembourser le client"),
+    sheetTitle: "Rembourser le trop-perçu",
+    close: "Fermer",
+    todo: "À faire",
+    refunded: (date: string | null) => (date ? `Remboursé le ${date}` : "Remboursé"),
+    byCard: "Par carte, via Stripe",
+    byCardHint: "Sur la carte payée via MENAO, depuis votre compte",
+    byHand: "Virement ou chèque",
+    byHandHint: "Vous notez le remboursement fait",
+    submit: (amount: string) => `Rembourser ${amount}`,
+    confirmTitle: "Rembourser par carte ?",
+    confirmText: (amount: string) =>
+      `${amount} sont remboursés sur la carte de votre client, depuis votre compte Stripe. Ce n'est pas annulable.`,
+    confirm: "Rembourser",
+    keep: "Retour",
+    method: "Moyen",
+    refundedOn: "Remboursé le",
+    cardDone: "Remboursement par carte effectué.",
+    done: "Remboursement enregistré.",
+    cardFailed:
+      "Le remboursement par carte n'a pas pu être fait. Réessayez, ou notez un remboursement fait autrement.",
+  },
   // Lot 111 C2b (F-288, ADR 0483) : facture de situation, comme sur le site.
   proSituation: {
     open: "Facture de situation",
@@ -5263,6 +5332,12 @@ export const fr = {
     totalTtc: "Montant de la situation",
     dueOn: "À régler avant le",
     complete: "Tout est à 100 % : le dernier pourcentage se facture avec le solde, à la réception.",
+    // Lot 112 F2 (F-296) : une partie par avenant signé, moins-values déduites en entier.
+    amendmentsTitle: "Avenants signés",
+    amendmentMoins: (label: string) => `${label} · moins-values`,
+    removed: "Retiré : déduit en entier",
+    workQuote: "Travaux faits · devis",
+    workAmendments: "Travaux faits · avenants",
     nothing: "Augmentez l'avancement d'au moins une partie.",
     notice:
       "La facture est numérotée et rangée dans les documents du chantier. Son montant sera déduit de la facture de solde.",
@@ -5277,6 +5352,7 @@ export const fr = {
       acompte: "Acompte à la signature",
       demarrage: "Paiement au démarrage",
       solde: "Solde à la réception",
+      acompte_avenant: "Acompte de l'avenant",
     } as Record<string, string>,
     amountPlanned: "Montant de l'échéancier",
     methods: {
@@ -5550,6 +5626,46 @@ export const fr = {
       negative
         ? "Le montant de l'avenant est déduit du solde, payé à la réception des travaux."
         : "Le montant de l'avenant s'ajoute au solde, payé à la réception des travaux.",
+    // Lot 112 F2 (F-296) : acompte à la signature de l'avenant, trop-perçu remboursé.
+    paymentDeposit: (percent: number, amount: string) =>
+      `Acompte de ${percent} % (${amount}) à la signature, le reste s'ajoute au solde payé à la réception.`,
+    deposit: {
+      title: "Acompte de l'avenant",
+      signedTag: (n: number | null) => (n ? `Avenant n° ${n} signé` : "Avenant signé"),
+      lead: (percent: number, n: number | null) =>
+        `${percent} % de l'avenant${n ? ` n° ${n}` : ""}, le reste avec le solde à la réception.`,
+      amendmentTtc: (n: number | null) => (n ? `Avenant n° ${n} TTC` : "Avenant TTC"),
+      line: (percent: number) => `Acompte ${percent} %`,
+      withBalance: "Avec le solde",
+      payNow: "À payer maintenant",
+      payCard: "Payer par carte",
+      payTransfer: "Payer par virement",
+      transferText: (company: string) =>
+        `Demandez ses coordonnées bancaires à ${company} : il note votre virement dès réception.`,
+      transferWrite: (company: string) => `Écrire à ${company}`,
+      transferKeep: "Fermer",
+      yourArtisan: "votre artisan",
+      direct: (company: string) =>
+        `Paiement versé directement à ${company}. La facture d'acompte arrive par e-mail.`,
+      unavailable:
+        "Le paiement de l'acompte n'est pas disponible pour le moment. Réessayez dans un instant.",
+      inProgress: "Paiement de l'acompte en cours de confirmation.",
+      returned: "Paiement reçu : l'acompte passe à « Payé » dans quelques secondes.",
+      // TODO(legal) : L221-10, acompte d'un avenant signé hors établissement.
+      onsiteWait: (date: string) =>
+        `Avenant signé chez vous : aucun paiement ne peut vous être demandé avant le ${date} inclus (7 jours).`,
+      cta: "Payer l'acompte",
+      row: (n: number | null) => (n ? `Acompte avenant n° ${n}` : "Acompte avenant"),
+      status: {
+        a_payer: "À payer",
+        en_cours: "Paiement en cours",
+        paye: "Payé",
+        au_solde: "Compris dans le solde",
+      } as Record<string, string>,
+      paidOn: (date: string) => `Payé le ${date}`,
+    },
+    owes: (company: string, amount: string) => `${company} vous doit ${amount}`,
+    refundedOn: (date: string) => `Remboursé le ${date}`,
     readPdf: "Lire le PDF",
     ask: "Poser une question",
     sign: "Signer l'avenant",

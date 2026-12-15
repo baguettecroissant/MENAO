@@ -5,11 +5,12 @@ import {
   parisToday,
   situationAmounts,
   situationGroups,
+  type SituationAmendment,
   type SituationLine,
   type VatPart,
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Layers } from "lucide-react";
+import { Layers, Lock } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
 import { Drawer } from "@/components/drawer";
 import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
@@ -33,8 +34,9 @@ function addDays(day: string, days: number): string {
 
 /**
  * « Facture de situation » (lot 111 C2b, ADR 0483), sur la fiche d'un chantier en cours :
- * avancement cumulé par partie du devis signé, aperçu des montants (@menao/core) ; la base
- * refait le calcul, numérote et produit le PDF.
+ * avancement cumulé par partie du devis signé, puis par avenant signé (lot 112 F2 : moins-values
+ * déduites en entier), aperçu des montants (@menao/core) ; la base refait le calcul, numérote et
+ * produit le PDF.
  */
 export function SituationButton({ chantierId }: { chantierId: string }) {
   const [open, setOpen] = useState(false);
@@ -92,6 +94,8 @@ type Setup = {
   depositsTtcCents: number;
   previousProgress: Record<string, number>;
   previousVat: VatPart[];
+  /** Avenants signés (lot 112 F2) : une partie chacun, clé `avenant:<id>`. */
+  amendments: (SituationAmendment & { number: number | null })[];
 };
 
 export function SituationForm({
@@ -107,8 +111,13 @@ export function SituationForm({
 }) {
   const groups = situationGroups(setup.lines);
   const [id] = useState(() => crypto.randomUUID());
+  // Parties : celles du devis, puis une par avenant signé ayant des plus-values (lot 112 F2).
+  const keys = [
+    ...groups.map((g) => g.key),
+    ...setup.amendments.filter((a) => a.plusLines.length > 0).map((a) => a.key),
+  ];
   const [progress, setProgress] = useState<Record<string, number>>(() =>
-    Object.fromEntries(groups.map((g) => [g.key, setup.previousProgress[g.key] ?? 0])),
+    Object.fromEntries(keys.map((key) => [key, setup.previousProgress[key] ?? 0])),
   );
   const [dueOn, setDueOn] = useState(() => addDays(parisToday(), 30));
   const [error, setError] = useState<string | null>(null);
@@ -122,8 +131,12 @@ export function SituationForm({
     depositsTtcCents: setup.depositsTtcCents,
     progress,
     previous: setup.previousVat,
+    amendments: setup.amendments,
   });
-  const raised = groups.some((g) => (progress[g.key] ?? 0) > (setup.previousProgress[g.key] ?? 0));
+  const raised = keys.some((key) => (progress[key] ?? 0) > (setup.previousProgress[key] ?? 0));
+  const amendmentDeposits = setup.amendments.reduce((sum, a) => sum + a.depositsTtcCents, 0);
+  const amendmentsWork =
+    amounts.amendments.reduce((sum, p) => sum + p.workHtCents, 0) - amounts.moinsHtCents;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -166,63 +179,80 @@ export function SituationForm({
     <form onSubmit={submit} className="flex flex-col gap-5">
       <Hint>{t.intro}</Hint>
       <ul className="flex flex-col gap-4">
-        {groups.map((g) => {
-          const before = setup.previousProgress[g.key] ?? 0;
-          const value = progress[g.key] ?? before;
-          const title = g.title ?? t.noSection;
-          const set = (next: number) =>
-            setProgress((p) => ({
-              ...p,
-              [g.key]: Math.min(SITUATION_MAX_PERCENT, Math.max(before, Math.round(next) || 0)),
-            }));
-          return (
-            <li key={g.key} className="flex flex-col gap-2 rounded-card border border-border p-3.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold">{title}</span>
-                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                  {euro(g.htCents)} HT
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  min={0}
-                  max={SITUATION_MAX_PERCENT}
-                  step={5}
-                  value={value}
-                  aria-label={t.progressOf(title)}
-                  onChange={(e) => set(Number(e.target.value))}
-                  className="min-w-0 flex-1 accent-foreground"
-                />
-                <label className="flex shrink-0 items-center gap-1 text-[0.9375rem] tabular-nums">
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={before}
-                    max={SITUATION_MAX_PERCENT}
-                    value={value}
-                    aria-label={t.progressOf(title)}
-                    onChange={(e) => set(Number(e.target.value))}
-                    className={`${inputClasses} !min-h-10 w-[4.5rem] !px-2 text-right tabular-nums`}
-                  />
-                  %
-                </label>
-              </div>
-              {before > 0 && (
-                <span className="text-xs text-muted-foreground">{t.already(before)}</span>
-              )}
-            </li>
-          );
-        })}
+        {groups.map((g) => (
+          <ProgressPart
+            key={g.key}
+            title={g.title ?? t.noSection}
+            htCents={g.htCents}
+            before={setup.previousProgress[g.key] ?? 0}
+            value={progress[g.key] ?? 0}
+            onChange={(value) => setProgress((p) => ({ ...p, [g.key]: value }))}
+          />
+        ))}
       </ul>
+      {setup.amendments.length > 0 && (
+        <section aria-labelledby="situation-avenants" className="flex flex-col gap-3">
+          <h3
+            id="situation-avenants"
+            className="text-[0.8125rem] font-bold tracking-[0.04em] text-muted-foreground uppercase"
+          >
+            {t.amendments}
+          </h3>
+          <ul className="flex flex-col gap-4">
+            {setup.amendments.flatMap((a) => {
+              const part = amounts.amendments.find((p) => p.key === a.key);
+              const plusHt = part?.plusHtCents ?? 0;
+              const moinsHt = part?.moinsHtCents ?? 0;
+              return [
+                ...(a.plusLines.length > 0
+                  ? [
+                      <ProgressPart
+                        key={a.key}
+                        title={a.label}
+                        htCents={plusHt}
+                        before={setup.previousProgress[a.key] ?? 0}
+                        value={progress[a.key] ?? 0}
+                        onChange={(value) => setProgress((p) => ({ ...p, [a.key]: value }))}
+                      />,
+                    ]
+                  : []),
+                ...(moinsHt > 0
+                  ? [
+                      <li
+                        key={`${a.key}-moins`}
+                        className="flex flex-col gap-2 rounded-card border border-border p-3.5"
+                      >
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="min-w-0 truncate font-semibold">{a.label}</span>
+                          <span className="shrink-0 text-sm font-semibold text-danger tabular-nums">
+                            {euro(-moinsHt)} HT
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                          <Lock aria-hidden="true" className="size-3.5" />
+                          {t.removed}
+                        </span>
+                      </li>,
+                    ]
+                  : []),
+              ];
+            })}
+          </ul>
+        </section>
+      )}
 
       <dl className="flex flex-col gap-1.5 rounded-card bg-background p-3.5 text-[0.9375rem]">
         <dt className="text-sm text-muted-foreground">
           {t.work(euro(amounts.workHtCents), amounts.workPercent)}
         </dt>
-        {setup.depositsTtcCents > 0 && (
+        {setup.amendments.length > 0 && (
           <dt className="text-sm text-muted-foreground">
-            {t.deposits(euro(setup.depositsTtcCents))}
+            {t.amendmentsWork(euro(amendmentsWork))}
+          </dt>
+        )}
+        {setup.depositsTtcCents + amendmentDeposits > 0 && (
+          <dt className="text-sm text-muted-foreground">
+            {t.deposits(euro(setup.depositsTtcCents + amendmentDeposits))}
           </dt>
         )}
         <div className="mt-1 flex justify-between gap-3">
@@ -257,5 +287,59 @@ export function SituationForm({
         {pending ? t.saving : t.submit}
       </Button>
     </form>
+  );
+}
+
+/** Une partie (du devis ou d'un avenant) : avancement cumulé en %, jamais en baisse. */
+function ProgressPart({
+  title,
+  htCents,
+  before,
+  value,
+  onChange,
+}: {
+  title: string;
+  htCents: number;
+  before: number;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const set = (next: number) =>
+    onChange(Math.min(SITUATION_MAX_PERCENT, Math.max(before, Math.round(next) || 0)));
+  return (
+    <li className="flex flex-col gap-2 rounded-card border border-border p-3.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate font-semibold">{title}</span>
+        <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+          {euro(htCents)} HT
+        </span>
+      </div>
+      <div className="flex items-center gap-3">
+        <input
+          type="range"
+          min={0}
+          max={SITUATION_MAX_PERCENT}
+          step={5}
+          value={value}
+          aria-label={t.progressOf(title)}
+          onChange={(e) => set(Number(e.target.value))}
+          className="min-w-0 flex-1 accent-foreground"
+        />
+        <label className="flex shrink-0 items-center gap-1 text-[0.9375rem] tabular-nums">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={before}
+            max={SITUATION_MAX_PERCENT}
+            value={value}
+            aria-label={t.progressOf(title)}
+            onChange={(e) => set(Number(e.target.value))}
+            className={`${inputClasses} !min-h-10 w-[4.5rem] !px-2 text-right tabular-nums`}
+          />
+          %
+        </label>
+      </div>
+      {before > 0 && <span className="text-xs text-muted-foreground">{t.already(before)}</span>}
+    </li>
   );
 }

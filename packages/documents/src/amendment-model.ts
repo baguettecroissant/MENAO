@@ -23,6 +23,13 @@ export type AmendmentPdfData = {
   site: { title: string; addressLines: string[] };
   /** Jours de travaux en plus (positif) ou en moins (négatif). */
   extraDays: number;
+  /**
+   * Paiement (lot 112 F2) : ajouté au solde (par défaut), ou acompte à la signature et le reste au
+   * solde. Absent : ajouté au solde.
+   */
+  payment?:
+    | { mode: "solde" }
+    | { mode: "acompte"; depositPercent: number; depositCents: number; toBalanceCents: number };
   lines: {
     direction: "plus" | "moins";
     type: QuoteLineType;
@@ -122,6 +129,10 @@ export const AMENDMENT_TEXTS = {
       ? `Effet sur le planning : ${days === 1 ? "1 jour" : `${days} jours`} de travaux en plus.`
       : `Effet sur le planning : ${days === -1 ? "1 jour" : `${-days} jours`} de travaux en moins.`,
   payment: "Paiement : ajouté au solde, à la réception des travaux.",
+  // Lot 112 F2. TODO(legal) : acompte d'un avenant signé hors établissement (délai de rétractation,
+  // article L221-10 du Code de la consommation), même avertissement que l'acompte du devis.
+  paymentDeposit: (percent: number, deposit: string, rest: string) =>
+    `Paiement : acompte de ${percent} % à la signature (${deposit}), le reste (${rest}) ajouté au solde, à la réception des travaux.`,
   unchanged: "Les autres lignes et conditions du devis restent inchangées.",
   footer: (name: string, siret: string | null) =>
     `${name}${siret ? ` · SIRET ${siret}` : ""} · Avenant établi avec MENAO`,
@@ -196,7 +207,15 @@ export function amendmentDocumentModel(d: AmendmentPdfData): AmendmentDocumentMo
       [winAnsi(T.contractAfter), money(c.afterTtcCents)],
     ],
     planningLine: d.extraDays ? winAnsi(T.planning(d.extraDays)) : null,
-    paymentLine: winAnsi(T.payment),
+    paymentLine: winAnsi(
+      d.payment?.mode === "acompte"
+        ? T.paymentDeposit(
+            d.payment.depositPercent,
+            money(d.payment.depositCents),
+            money(d.payment.toBalanceCents),
+          )
+        : T.payment,
+    ),
     mentions: [
       T.unchanged,
       ...(exempt ? [QUOTE_TEXTS.vatExempt] : reduced ? [QUOTE_TEXTS.reducedVat] : []),

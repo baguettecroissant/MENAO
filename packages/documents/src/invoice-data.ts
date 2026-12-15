@@ -28,6 +28,21 @@ export type InvoiceDocument = {
     /** Avoir (lot 111 C2a) : motif et facture annulée. */
     reason?: string;
     credited?: { id: string; numero: string; issued_on: string; total_ttc_cents: number };
+    /** Avoir de trop-perçu après un avenant (lot 112 F2) : remboursement dû au client. */
+    overpayment?: boolean;
+  };
+  /**
+   * Avenant de la facture (lot 112 F2) : facture d'acompte d'un avenant, ou avoir de trop-perçu
+   * émis à sa signature.
+   */
+  amendment?: {
+    id: string;
+    number: number;
+    signed_on: string | null;
+    total_ht_cents?: number;
+    total_tva_cents?: number;
+    total_ttc_cents: number;
+    deposit_percent?: number | null;
   };
   quote: {
     numero: string | null;
@@ -58,7 +73,10 @@ export type InvoiceDocument = {
     numero: string;
     kind?: InvoiceKind;
     paid_on: string | null;
+    /** Négatif pour un avoir de trop-perçu (rendu au client, rajouté au reste). */
     total_ttc_cents: number;
+    /** Numéro de l'avenant : acompte d'avenant ou avoir de trop-perçu (lot 112 F2). */
+    avenant?: number | null;
   }[];
   /** Facture de situation (lot 111 C2b) : numéro, avancement par partie, travaux faits. */
   situation?: {
@@ -72,6 +90,25 @@ export type InvoiceDocument = {
     }[];
     work_ht_cents: number;
     work_percent: number;
+    /** Avenants signés (lot 112 F2) : une partie par avenant ; absent sur les situations d'avant. */
+    amendments?: {
+      id: string;
+      key: string;
+      number: number;
+      signed_on: string | null;
+      /** Plus-values HT de l'avenant (marché de sa partie). */
+      ht_cents: number;
+      previous_percent: number;
+      percent: number;
+      period_ht_cents: number;
+      work_ht_cents: number;
+      moins_ht_cents: number;
+      /** Moins-values déduites par cette situation (en entier, la première après la signature). */
+      moins_period_ht_cents: number;
+      deposit_ttc_cents: number;
+    }[];
+    moins_period_ht_cents?: number;
+    amendment_deposits_ttc_cents?: number;
   };
   /**
    * Facture de solde avec avenants signés (lot 112 F1, ADR 0488) : chaque avenant (montants
@@ -134,6 +171,18 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
     credited: invoice.credited
       ? { numero: invoice.credited.numero, issuedOn: invoice.credited.issued_on }
       : null,
+    ...(doc.amendment &&
+    (invoice.kind === "acompte_avenant" || (invoice.kind === "avoir" && invoice.overpayment))
+      ? {
+          amendment: {
+            number: doc.amendment.number,
+            signedOn: doc.amendment.signed_on,
+            totalTtcCents: doc.amendment.total_ttc_cents,
+            depositPercent: doc.amendment.deposit_percent ?? null,
+            overpayment: invoice.kind === "avoir",
+          },
+        }
+      : {}),
     quote: {
       numero: quote.numero,
       totalTtcCents: quote.total_ttc_cents ?? invoice.total_ttc_cents,
@@ -161,6 +210,20 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
             })),
             workHtCents: doc.situation.work_ht_cents,
             workPercent: doc.situation.work_percent,
+            ...(doc.situation.amendments?.length
+              ? {
+                  amendments: doc.situation.amendments.map((a) => ({
+                    number: a.number,
+                    signedOn: a.signed_on,
+                    htCents: a.ht_cents,
+                    previousPercent: a.previous_percent,
+                    percent: a.percent,
+                    periodHtCents: a.period_ht_cents,
+                    workHtCents: a.work_ht_cents,
+                    moinsPeriodHtCents: a.moins_period_ht_cents,
+                  })),
+                }
+              : {}),
           },
         }
       : {}),
@@ -178,6 +241,7 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
             ...(dep.kind ? { kind: dep.kind } : {}),
             paidOn: dep.paid_on,
             totalTtcCents: dep.total_ttc_cents,
+            ...(dep.avenant ? { amendmentNumber: dep.avenant } : {}),
           })),
           ...(invoice.kind === "solde" && doc.amendments?.length
             ? {

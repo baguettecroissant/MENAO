@@ -1,6 +1,7 @@
 import {
   amendmentTotals,
   type AmendmentDirection,
+  type AmendmentPaymentMode,
   type AmendmentLine,
   type QuoteLineType,
   type QuoteUnit,
@@ -33,6 +34,50 @@ export type AmendmentView = {
   issuer: string;
   sentAt: string | null;
   signedAt: string | null;
+  /** Paiement de l'avenant (lot 112 F2) : ajouté au solde, ou acompte à la signature. */
+  payment: AmendmentPaymentView;
+  /** Acompte demandé d'un avenant signé (null : aucun). */
+  deposit: AmendmentDepositState | null;
+  /** Avoirs de trop-perçu émis à la signature. */
+  creditNotes: AmendmentCreditNote[];
+  /** Trop-perçu à rendre au client (null : aucun). */
+  refund: AmendmentRefundState | null;
+};
+
+export type AmendmentPaymentView = {
+  mode: AmendmentPaymentMode;
+  depositPercent: number | null;
+  depositCents: number;
+  toBalanceCents: number;
+};
+
+/** État de l'acompte (app.amendment_state) : au_solde = chantier réceptionné, compris au solde. */
+export type AmendmentDepositState = {
+  amountCents: number;
+  status: "a_payer" | "en_cours" | "paye" | "au_solde";
+  canPay: boolean;
+  paidOn: string | null;
+  method: string | null;
+  invoiceId: string | null;
+  invoiceNumero: string | null;
+};
+
+export type AmendmentCreditNote = {
+  invoiceId: string;
+  numero: string;
+  issuedOn: string | null;
+  amountCents: number;
+  creditedNumero: string | null;
+  refundStatus: "a_rembourser" | "rembourse" | null;
+  refundedOn: string | null;
+  refundMethod: string | null;
+};
+
+export type AmendmentRefundState = {
+  amountCents: number;
+  status: "a_rembourser" | "rembourse";
+  refundedOn: string | null;
+  canRefundByCard: boolean;
 };
 
 const STATUSES: readonly AmendmentStatus[] = ["brouillon", "envoye", "signe", "refuse", "annule"];
@@ -54,6 +99,53 @@ function line(raw: unknown): AmendmentLine {
     unitPriceHtCents: num(l.unit_price_ht_cents),
     vatRateBp: num(l.vat_rate_bp),
     quoteLineId: str(l.quote_line_id),
+  };
+}
+
+const DEPOSIT_STATUSES = ["a_payer", "en_cours", "paye", "au_solde"] as const;
+
+/** Acompte d'un avenant signé (state.deposit, aussi dans client_amendments). */
+export function parseAmendmentDeposit(raw: unknown): AmendmentDepositState | null {
+  const d = obj(raw);
+  const status = DEPOSIT_STATUSES.find((s) => s === d.status);
+  if (!status || num(d.amount_cents) <= 0) return null;
+  return {
+    amountCents: num(d.amount_cents),
+    status,
+    canPay: d.can_pay === true,
+    paidOn: str(d.paid_on),
+    method: str(d.method),
+    invoiceId: str(d.invoice_id),
+    invoiceNumero: str(d.invoice_numero),
+  };
+}
+
+/** Trop-perçu d'un avenant (state.refund, aussi dans client_amendments). */
+export function parseAmendmentRefund(raw: unknown): AmendmentRefundState | null {
+  const r = obj(raw);
+  if (num(r.amount_cents) <= 0) return null;
+  return {
+    amountCents: num(r.amount_cents),
+    status: r.status === "rembourse" ? "rembourse" : "a_rembourser",
+    refundedOn: str(r.refunded_on),
+    canRefundByCard: r.can_refund_by_card === true,
+  };
+}
+
+function creditNote(raw: unknown): AmendmentCreditNote {
+  const n = obj(raw);
+  return {
+    invoiceId: str(n.invoice_id) ?? "",
+    numero: str(n.numero) ?? "",
+    issuedOn: str(n.issued_on),
+    amountCents: num(n.amount_cents),
+    creditedNumero: str(n.credited_numero),
+    refundStatus:
+      n.refund_status === "rembourse" || n.refund_status === "a_rembourser"
+        ? n.refund_status
+        : null,
+    refundedOn: str(n.refunded_on),
+    refundMethod: str(n.refund_method),
   };
 }
 
@@ -100,6 +192,25 @@ export function parseAmendmentDocument(raw: unknown): AmendmentView | null {
     issuer: str(issuer.nom_commercial) ?? str(issuer.raison_sociale) ?? "",
     sentAt: str(state.sent_at),
     signedAt: str(state.signed_at),
+    // L'état (app.amendment_state) fait foi ; le document figé d'un avenant envoyé avant F2 n'a
+    // pas ces champs.
+    payment: {
+      mode: (state.payment_mode ?? a.payment_mode) === "acompte" ? "acompte" : "solde",
+      depositPercent:
+        typeof (state.deposit_percent ?? a.deposit_percent) === "number"
+          ? ((state.deposit_percent ?? a.deposit_percent) as number)
+          : null,
+      depositCents: num(state.deposit_cents ?? a.deposit_cents),
+      toBalanceCents:
+        typeof (state.to_balance_cents ?? a.to_balance_cents) === "number"
+          ? ((state.to_balance_cents ?? a.to_balance_cents) as number)
+          : num(a.total_ttc_cents),
+    },
+    deposit: parseAmendmentDeposit(state.deposit),
+    creditNotes: (Array.isArray(state.credit_notes) ? state.credit_notes : [])
+      .map(creditNote)
+      .filter((n) => n.invoiceId),
+    refund: parseAmendmentRefund(state.refund),
   };
 }
 

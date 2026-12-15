@@ -49,17 +49,53 @@ export type ChantierAmendment = {
   number: number | null;
   status: "brouillon" | "envoye" | "signe" | "refuse" | "annule";
   total_ttc_cents: number;
+  /** Lot 112 F2 (patron) : acompte demandé (dû ou payé) et trop-perçu à rembourser. */
+  deposit: "a_payer" | "paye" | null;
+  refund: boolean;
 };
 
 /** Patron ou chef d'équipe : l'ouvrier ne prépare pas d'avenant (la base lui refuse tout). */
-async function loadAmendments(supabase: Client, chantierId: string, rights: ChantierRights) {
+async function loadAmendments(
+  supabase: Client,
+  chantierId: string,
+  rights: ChantierRights,
+): Promise<ChantierAmendment[]> {
   if (!rights.decisions) return [];
-  const { data } = await supabase
-    .from("quote_amendments")
-    .select("id, number, status, total_ttc_cents")
-    .eq("chantier_id", chantierId)
-    .order("created_at");
-  return data ?? [];
+  const [{ data }, { data: payments }, { data: credits }] = await Promise.all([
+    supabase
+      .from("quote_amendments")
+      .select("id, number, status, total_ttc_cents, payment_mode, deposit_percent")
+      .eq("chantier_id", chantierId)
+      .order("created_at"),
+    rights.money
+      ? supabase
+          .from("payments")
+          .select("amendment_id, status")
+          .eq("chantier_id", chantierId)
+          .eq("kind", "acompte_avenant")
+      : Promise.resolve({ data: null }),
+    rights.money
+      ? supabase
+          .from("invoices")
+          .select("amendment_id")
+          .eq("chantier_id", chantierId)
+          .eq("kind", "avoir")
+          .eq("refund_status", "a_rembourser")
+      : Promise.resolve({ data: null }),
+  ]);
+  return (data ?? []).map((a) => {
+    const asked =
+      rights.money && a.status === "signe" && a.payment_mode === "acompte" && a.total_ttc_cents > 0;
+    const paid = (payments ?? []).some((p) => p.amendment_id === a.id && p.status === "paye");
+    return {
+      id: a.id,
+      number: a.number,
+      status: a.status,
+      total_ttc_cents: a.total_ttc_cents,
+      deposit: asked ? (paid ? "paye" : "a_payer") : null,
+      refund: (credits ?? []).some((c) => c.amendment_id === a.id),
+    };
+  });
 }
 
 /** Signature sur place encore dans les 7 jours (lot 111 D) : un avertissement, aucun blocage. */

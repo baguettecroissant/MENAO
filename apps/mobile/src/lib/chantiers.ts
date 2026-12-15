@@ -148,14 +148,23 @@ export async function loadMyChantiers(): Promise<MyChantiers | null> {
 
 export const artisanAvatar = avatarOf;
 
+export type InvoiceDocumentKind = ReturnType<typeof invoiceDocumentKind>;
+
 export type ChantierDocument = {
-  kind: "devis" | "acompte" | "demarrage" | "solde" | "pv";
+  kind: "devis" | InvoiceDocumentKind | "pv";
   numero: string;
   date: string;
   id: string;
   /** Devis signé (PDF signé chez le prestataire). */
   signed: boolean;
+  /** Facture d'acompte d'un avenant ou avoir de trop-perçu (lot 112 F2) : numéro de l'avenant. */
+  amendmentNumber?: number | null;
 };
+
+/** Numéro de l'avenant d'une facture lue avec `amendment:quote_amendments(number)`. */
+export const invoiceAmendmentNumber = (invoice: {
+  amendment?: { number: number | null } | null;
+}): number | null => invoice.amendment?.number ?? null;
 
 /**
  * Documents d'un chantier, dans l'ordre du dossier, comme sur le site : dernière version envoyée
@@ -172,7 +181,13 @@ export function chantierDocuments(input: {
       }
     | null
     | undefined;
-  invoices: readonly { id: string; numero: string; kind: string; issued_on: string }[];
+  invoices: readonly {
+    id: string;
+    numero: string;
+    kind: string;
+    issued_on: string;
+    amendment?: { number: number | null } | null;
+  }[];
   reception:
     { id: string; numero: string; status: string; signed_at: string | null } | null | undefined;
   createdAt: string;
@@ -197,6 +212,7 @@ export function chantierDocuments(input: {
       date: i.issued_on,
       id: i.id,
       signed: false,
+      amendmentNumber: invoiceAmendmentNumber(i),
     })),
     ...(reception?.status === "signe" && reception.signed_at
       ? [
@@ -212,9 +228,20 @@ export function chantierDocuments(input: {
   ];
 }
 
-/** Type d'une facture dans le dossier : acompte, acompte du démarrage ou solde. */
-export function invoiceDocumentKind(kind: string): "acompte" | "demarrage" | "solde" {
-  return kind === "solde" ? "solde" : kind === "demarrage" ? "demarrage" : "acompte";
+/**
+ * Type d'une facture dans le dossier : acompte, acompte du démarrage, solde, situation, avoir ou
+ * acompte d'un avenant (lot 112 F2) ; les autres comptent comme un acompte.
+ */
+export function invoiceDocumentKind(
+  kind: string,
+): "acompte" | "demarrage" | "solde" | "situation" | "avoir" | "acompte_avenant" {
+  return kind === "solde" ||
+    kind === "demarrage" ||
+    kind === "situation" ||
+    kind === "avoir" ||
+    kind === "acompte_avenant"
+    ? kind
+    : "acompte";
 }
 
 export type DocumentSection = {
@@ -240,7 +267,7 @@ export async function loadMyDocuments(): Promise<DocumentSection[] | null> {
         .order("version", { ascending: false }),
       supabase
         .from("invoices")
-        .select("id, chantier_id, numero, kind, issued_on")
+        .select("id, chantier_id, numero, kind, issued_on, amendment:quote_amendments(number)")
         .order("issued_on"),
       supabase
         .from("receptions")
@@ -350,7 +377,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     supabase.from("payments").select("kind, status, amount_cents, paid_at").eq("chantier_id", id),
     supabase
       .from("invoices")
-      .select("id, numero, kind, issued_on")
+      .select("id, numero, kind, issued_on, amendment:quote_amendments(number)")
       .eq("chantier_id", id)
       .order("issued_on"),
     supabase

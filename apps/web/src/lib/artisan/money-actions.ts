@@ -89,6 +89,8 @@ const settlementSchema = z.object({
   method: z.enum(SETTLEMENT_METHODS),
   receivedOn: z.iso.date(),
   reference: z.string().max(SETTLEMENT_REFERENCE_MAX_LENGTH).optional(),
+  // Acompte d'un avenant signé (lot 112 F2) : son avenant.
+  amendmentId: z.uuid().optional(),
 });
 
 export type SettlementResult = { ok: true; numero: string | null } | { ok: false; error: string };
@@ -105,6 +107,7 @@ export async function recordSettlement(input: {
   method: string;
   receivedOn: string;
   reference?: string;
+  amendmentId?: string;
 }): Promise<SettlementResult> {
   const parsed = settlementSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: fr.errors.generic };
@@ -116,6 +119,7 @@ export async function recordSettlement(input: {
     p_method: parsed.data.method,
     p_received_on: parsed.data.receivedOn,
     p_reference: parsed.data.reference?.trim() || undefined,
+    ...(parsed.data.amendmentId ? { p_amendment_id: parsed.data.amendmentId } : {}),
   });
   if (error) {
     return {
@@ -124,6 +128,7 @@ export async function recordSettlement(input: {
     };
   }
   revalidatePath(PATH);
+  if (parsed.data.amendmentId) revalidatePath(`/pro/chantiers/${parsed.data.chantierId}`, "layout");
   const numero = (data as { numero?: string | null } | null)?.numero ?? null;
   return { ok: true, numero };
 }

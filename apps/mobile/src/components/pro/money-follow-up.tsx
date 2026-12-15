@@ -19,7 +19,7 @@ import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
 import { formatCents, formatDayMonth } from "@/lib/format";
 import { sharePdf } from "@/lib/pdf";
-import { settleInvoice } from "@/lib/pro-settlements";
+import { recordSettlement, settleInvoice } from "@/lib/pro-settlements";
 import { sendPaymentReminder, setAutoReminders } from "@/lib/pro-quotes";
 import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -28,6 +28,12 @@ const t = fr.moneyOverview;
 const { colors, font, radius, spacing } = theme;
 type OpenItem = MoneyOverview["open"][number];
 type OpenInvoice = MoneyOverview["openInvoices"][number];
+
+/** « Acompte », « Solde »… ou « Acompte avenant n° 2 » (lot 112 F2). */
+const kindLabel = (item: OpenItem) =>
+  item.kind === "acompte_avenant"
+    ? t.amendmentDeposit(item.amendmentNumber ?? null)
+    : (t.kinds[item.kind] ?? "");
 
 const LEVEL_TONES: Record<ReturnType<typeof openItemLevel>, FicheTone> = {
   recent: "neutral",
@@ -110,7 +116,7 @@ export function MoneyFollowUp({
         ) : (
           overview.open.map((item) => (
             <OpenRow
-              key={`${item.chantierId}-${item.kind}`}
+              key={`${item.chantierId}-${item.kind}-${item.amendmentId ?? ""}`}
               item={item}
               now={now}
               auto={auto}
@@ -250,6 +256,18 @@ export function MoneyFollowUp({
           visible
           chantierId={settling.chantierId}
           kind={settling.kind}
+          heading={settling.kind === "acompte_avenant" ? kindLabel(settling) : null}
+          onRecord={
+            settling.kind === "acompte_avenant"
+              ? (input) =>
+                  recordSettlement({
+                    ...input,
+                    chantierId: settling.chantierId,
+                    kind: "acompte_avenant",
+                    amendmentId: settling.amendmentId ?? null,
+                  })
+              : undefined
+          }
           amountCents={settling.amountCents}
           clientName={settling.chantier}
           onClose={() => setSettling(null)}
@@ -289,13 +307,13 @@ function OpenRow({
     <View style={[styles.row, styles.rowBorder]}>
       <Pressable
         role="link"
-        aria-label={`${item.chantier}, ${t.kinds[item.kind]}, ${formatCents(item.amountCents)}`}
+        aria-label={`${item.chantier}, ${kindLabel(item)}, ${formatCents(item.amountCents)}`}
         onPress={() => router.push(`/pro-chantier/${item.chantierId}` as Href)}
         style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}
       >
         <View style={styles.rowTitles}>
           <Text style={styles.strong}>{item.chantier}</Text>
-          <Text style={styles.meta}>{t.kinds[item.kind]}</Text>
+          <Text style={styles.meta}>{kindLabel(item)}</Text>
         </View>
         <Text style={styles.strong}>{formatCents(item.amountCents)}</Text>
       </Pressable>

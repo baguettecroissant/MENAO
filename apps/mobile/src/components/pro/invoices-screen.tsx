@@ -186,7 +186,13 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
                   status={
                     toPay
                       ? { text: t.toPay, tone: "warning" }
-                      : { text: t.kinds[invoice.kind], tone: "neutral" }
+                      : {
+                          text:
+                            invoice.kind === "acompte_avenant" && invoice.amendmentNumber
+                              ? t.kindOfAmendment(t.kinds[invoice.kind], invoice.amendmentNumber)
+                              : t.kinds[invoice.kind],
+                          tone: "neutral",
+                        }
                   }
                   statusBelow
                 />

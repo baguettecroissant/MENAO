@@ -22,7 +22,7 @@ const TONES = {
 
 /**
  * Bloc « Avenants » de la fiche du chantier (lot 112 F1, F-295, maquette P112Avenant) : n°,
- * état, montant TTC signé, et le bouton « Avenant » entre la signature du devis et la réception.
+ * état, montant TTC signé, acompte demandé et trop-perçu à rembourser (lot 112 F2), et le bouton « Avenant » entre la signature du devis et la réception.
  * Patron et chef d'équipe (le chef ne voit que ses brouillons, par la base).
  */
 export function ChantierAmendments({
@@ -64,8 +64,14 @@ export function ChantierAmendments({
                   <span className="font-semibold">
                     {a.number ? t.numbered(a.number) : t.draftName}
                   </span>
-                  <span>
+                  <span className="flex flex-wrap gap-1.5">
                     <SheetChip tone={TONES[a.status]}>{t.statuses[a.status]}</SheetChip>
+                    {a.deposit && (
+                      <SheetChip tone={a.deposit === "paye" ? "success" : "warning"}>
+                        {a.deposit === "paye" ? t.chips.depositPaid : t.chips.depositDue}
+                      </SheetChip>
+                    )}
+                    {a.refund && <SheetChip tone="warning">{t.chips.refund}</SheetChip>}
                   </span>
                 </span>
                 <span className="font-semibold whitespace-nowrap tabular-nums">

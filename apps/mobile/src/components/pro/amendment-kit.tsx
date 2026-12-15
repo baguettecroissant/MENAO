@@ -12,7 +12,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { loadChantierAmendments, type AmendmentStatus } from "@/lib/amendments";
-import { formatCents, formatSignedCents } from "@/lib/format";
+import { formatCents, formatDayMonth, formatSignedCents } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
 import { theme } from "@/ui/theme";
 
@@ -140,6 +140,33 @@ export function AmendmentsCard({
               text={t.status[a.status] ?? a.status}
               tone={AMENDMENT_STATUS_TONE[a.status]}
             />
+            {/* Lot 112 F2 : acompte de l'avenant et trop-perçu à rembourser. */}
+            {a.state?.deposit ? (
+              <Text style={styles.small}>
+                {[
+                  fr.moneyOverview.amendmentDeposit(a.number),
+                  formatCents(a.state.deposit.amountCents),
+                  a.state.deposit.status === "paye" && a.state.deposit.paidOn
+                    ? t.depositPaidOn(formatDayMonth(a.state.deposit.paidOn))
+                    : t.depositStatus[a.state.deposit.status],
+                ].join(" · ")}
+              </Text>
+            ) : null}
+            {a.state?.refund ? (
+              <Text style={styles.small}>
+                {[
+                  t.overpaid,
+                  formatCents(a.state.refund.amountCents),
+                  a.state.refund.status === "rembourse"
+                    ? fr.amendmentRefund.refunded(
+                        a.state.refund.refundedOn
+                          ? formatDayMonth(a.state.refund.refundedOn)
+                          : null,
+                      )
+                    : fr.amendmentRefund.todo,
+                ].join(" · ")}
+              </Text>
+            ) : null}
           </View>
           <Text style={[styles.amount, a.totalTtcCents < 0 && styles.negative]}>
             {formatSignedCents(a.totalTtcCents)}

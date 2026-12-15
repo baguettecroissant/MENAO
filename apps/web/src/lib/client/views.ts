@@ -327,7 +327,7 @@ export async function loadDocumentsView({ supabase }: Session) {
         .order("version", { ascending: false }),
       supabase
         .from("invoices")
-        .select("id, chantier_id, numero, kind, issued_on")
+        .select("id, chantier_id, numero, kind, issued_on, avenant:document->amendment->number")
         .order("issued_on"),
       supabase
         .from("receptions")
@@ -357,7 +357,10 @@ export async function loadDocumentsView({ supabase }: Session) {
         .filter((i) => i.chantier_id === c.chantier_id)
         .map((i) => ({
           href: `/factures/${i.id}/pdf`,
-          title: d.invoice[i.kind],
+          title:
+            typeof i.avenant === "number"
+              ? d.invoiceAmendment(d.invoice[i.kind], i.avenant)
+              : d.invoice[i.kind],
           kind: "facture" as const,
           meta: d.meta(i.numero, formatDay(i.issued_on)),
         })),
@@ -571,7 +574,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
       .eq("chantier_id", id),
     supabase
       .from("invoices")
-      .select("id, numero, kind, issued_on")
+      .select("id, numero, kind, issued_on, avenant:document->amendment->number")
       .eq("chantier_id", id)
       .order("issued_on"),
     // F-25, F-26 : PV de réception.
@@ -601,14 +604,14 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     // Avenants envoyés (lot 112 F1, ADR 0488) : la base ne montre jamais les brouillons.
     supabase
       .from("quote_amendments")
-      .select("id, quote_id, number, status, signed_at")
+      .select("id, quote_id, number, status, signed_at, payment_mode, total_ttc_cents")
       .eq("chantier_id", id)
       .neq("status", "brouillon")
       .order("number"),
   ]);
   const rows = updates ?? [];
   const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
-  const [photos, tradeCodes, visitUrls, pending] = await Promise.all([
+  const [photos, tradeCodes, visitUrls, pending, signedMoney] = await Promise.all([
     signedUrlMap(
       supabase,
       "chantier-photos",
@@ -621,6 +624,17 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     Promise.all(
       (amendmentRows ?? [])
         .filter((a) => a.status === "envoye")
+        .map(async (a) => {
+          const { data } = await supabase.rpc("amendment_document", { p_amendment_id: a.id });
+          return parseAmendmentDocument(data);
+        }),
+    ),
+    // Avenants signés avec un acompte ou un trop-perçu possible (lot 112 F2) : leur état.
+    Promise.all(
+      (amendmentRows ?? [])
+        .filter(
+          (a) => a.status === "signe" && (a.payment_mode === "acompte" || a.total_ttc_cents < 0),
+        )
         .map(async (a) => {
           const { data } = await supabase.rpc("amendment_document", { p_amendment_id: a.id });
           return parseAmendmentDocument(data);
@@ -650,6 +664,10 @@ export async function loadChantierView({ supabase }: Session, id: string) {
       return url ? [url] : [];
     }),
     amendmentsToSign: pending.filter((a): a is AmendmentView => a !== null),
+    /** Avenants signés avec un acompte à payer ou un trop-perçu (lot 112 F2). */
+    amendmentsMoney: signedMoney.filter(
+      (a): a is AmendmentView => a !== null && (a.deposit !== null || a.refund !== null),
+    ),
     /** Avenants signés : documents du dossier. */
     signedAmendments: (amendmentRows ?? []).filter((a) => a.status === "signe"),
   };

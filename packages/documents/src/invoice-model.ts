@@ -13,11 +13,17 @@
  * avenant (± TTC) et le total des travaux, puis les déductions habituelles.
  * TODO(legal) (lot 112 F1) : présentation d'une facture de solde après avenants (rappel de chaque
  * avenant, ventilation de la TVA des travaux par taux) à faire confirmer par l'expert-comptable.
+ * Lot 112 F2 (ADR 0489) : facture d'acompte d'un avenant (« Avenant n° X au DEVIS-… »), avoir de
+ * trop-perçu après un avenant en moins, situations avec une partie par avenant signé, facture de
+ * solde qui déduit les acomptes d'avenant et rajoute les avoirs de trop-perçu (remboursés à part).
+ * TODO(legal) (lot 112 F2) : mentions de l'avoir de trop-perçu (motif, remboursement, délai) et
+ * présentation d'une situation avec avenants, à faire valider par l'expert-comptable.
  */
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
 
-export type InvoiceKind = "acompte" | "solde" | "demarrage" | "libre" | "avoir" | "situation";
+export type InvoiceKind =
+  "acompte" | "solde" | "demarrage" | "libre" | "avoir" | "situation" | "acompte_avenant";
 
 export type InvoicePdfData = {
   kind: InvoiceKind;
@@ -32,6 +38,18 @@ export type InvoicePdfData = {
   /** Avoir (lot 111 C2a) : motif et facture annulée. */
   reason?: string | null;
   credited?: { numero: string; issuedOn: string } | null;
+  /**
+   * Avenant (lot 112 F2) : facture d'acompte de l'avenant, ou avoir de trop-perçu émis à sa
+   * signature (`overpayment`).
+   */
+  amendment?: {
+    number: number;
+    signedOn: string | null;
+    /** TTC signé de l'avenant (négatif pour une moins-value). */
+    totalTtcCents: number;
+    depositPercent: number | null;
+    overpayment: boolean;
+  } | null;
   quote: {
     numero: string | null;
     totalTtcCents: number;
@@ -56,7 +74,10 @@ export type InvoicePdfData = {
     numero: string;
     kind?: InvoiceKind;
     paidOn: string | null;
+    /** Négatif pour un avoir de trop-perçu (rendu au client, rajouté au reste). */
     totalTtcCents: number;
+    /** Acompte d'avenant ou avoir de trop-perçu (lot 112 F2) : numéro de l'avenant. */
+    amendmentNumber?: number;
   }[];
   /** Facture de solde avec avenants signés (lot 112 F1) : date de signature du devis, si connue. */
   quoteSignedOn?: string | null;
@@ -81,6 +102,18 @@ export type InvoicePdfData = {
     }[];
     workHtCents: number;
     workPercent: number;
+    /** Avenants signés (lot 112 F2) : une partie par avenant, moins-values déduites en entier. */
+    amendments?: {
+      number: number;
+      signedOn: string | null;
+      htCents: number;
+      previousPercent: number;
+      percent: number;
+      periodHtCents: number;
+      /** Travaux de l'avenant faits à ce jour, HT. */
+      workHtCents: number;
+      moinsPeriodHtCents: number;
+    }[];
   };
 };
 
@@ -110,10 +143,24 @@ export const INVOICE_TEXTS = {
     libre: "FACTURE",
     situation: "FACTURE DE SITUATION",
     avoir: "AVOIR",
+    acompte_avenant: "FACTURE D'ACOMPTE",
   } satisfies Record<InvoiceKind, string>,
   number: (n: string) => `N° ${n}`,
   date: (d: string) => `Date : ${d}`,
   quote: (n: string) => `Devis n° ${n}`,
+  // Lot 112 F2 : référence de la facture d'acompte d'un avenant et de l'avoir de trop-perçu.
+  amendmentQuote: (n: number, quote: string | null) =>
+    `Avenant n° ${n}${quote ? ` au ${quote}` : ""}`,
+  amendmentDepositLine: (
+    percent: number | null,
+    n: number,
+    date: string | null,
+    quote: string | null,
+    total: string,
+  ) =>
+    `Acompte${percent ? ` de ${percent} %` : ""} sur l'avenant n° ${n}${date ? ` du ${date}` : ""}${quote ? ` au devis n° ${quote}` : ""} (montant de l'avenant TTC : ${total})`,
+  overpaymentNote: (n: number, date: string | null) =>
+    `Avoir émis après l'avenant n° ${n}${date ? ` signé le ${date}` : ""} : la moins-value dépasse ce qui restait à régler. Le trop-perçu est remboursé au client par l'entreprise.`,
   columns: { designation: "Désignation", total: "Total HT" },
   depositLine: (percent: number | null, quote: string | null, total: string) =>
     `Acompte${percent ? ` de ${percent} %` : ""} sur le devis${quote ? ` n° ${quote}` : ""} (montant total TTC : ${total})`,
@@ -134,15 +181,31 @@ export const INVOICE_TEXTS = {
   contractTtc: "Total des travaux TTC",
   depositDeducted: (numero: string) => `Acompte versé (facture ${numero})`,
   startDeducted: (numero: string) => `Acompte versé au démarrage (facture ${numero})`,
+  amendmentDepositDeducted: (numero: string, n: number | null) =>
+    `Acompte avenant${n ? ` n° ${n}` : ""} versé (facture ${numero})`,
   creditDeducted: (numero: string) => `Avoir ${numero}`,
+  overpaymentAdded: (numero: string, n: number | null) =>
+    `Avoir ${numero} : trop-perçu${n ? ` de l'avenant n° ${n}` : ""}, remboursé au client`,
   situationDeducted: (numero: string) => `Situation (facture ${numero})`,
   // Lot 111 C2b. TODO(legal) : mentions d'une facture de situation (expert-comptable).
   situationTitle: (n: number) => `FACTURE DE SITUATION N° ${n}`,
   situationRow: (title: string | null, before: number, now: number) =>
     `${title ?? "Travaux"} : avancement de ${before} % à ${now} %`,
   situationAdjustment: "Remise du devis et acomptes repris au prorata",
-  situationWork: (amount: string, percent: number) =>
-    `Travaux réalisés à ce jour : ${amount} HT, soit ${percent} % du devis.`,
+  situationWork: (amount: string, percent: number, withAmendments = false) =>
+    `Travaux réalisés à ce jour : ${amount} HT, soit ${percent} % du ${withAmendments ? "devis et des avenants signés" : "devis"}.`,
+  // Lot 112 F2 : une partie par avenant signé, moins-values déduites en entier.
+  situationAmendmentRow: (
+    n: number,
+    date: string | null,
+    before: number,
+    now: number,
+    done: string,
+    market: string,
+  ) =>
+    `Avenant n° ${n}${date ? ` du ${date}` : ""} : avancement de ${before} % à ${now} % (fait : ${done} HT sur ${market} HT)`,
+  situationAmendmentMoins: (n: number, date: string | null) =>
+    `Avenant n° ${n}${date ? ` du ${date}` : ""} : moins-values déduites`,
   situationNote: "Le montant de cette situation sera déduit de la facture de solde.",
   balanceHt: "Solde HT",
   balanceVat: (rate: string) => `TVA ${rate} sur le solde`,
@@ -187,7 +250,11 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
         : T.title[d.kind],
     numberLine: T.number(d.numero),
     dateLine: T.date(dateLong(d.issuedOn)),
-    quoteLine: d.quote.numero ? T.quote(d.quote.numero) : null,
+    quoteLine: d.amendment
+      ? T.amendmentQuote(d.amendment.number, d.quote.numero)
+      : d.quote.numero
+        ? T.quote(d.quote.numero)
+        : null,
     issuerName: winAnsi(d.issuer.name),
     issuerLines: issuerLines(d.issuer),
     clientLines: [d.client.name, ...d.client.addressLines].filter(Boolean).map(winAnsi),
@@ -214,19 +281,34 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
                 })),
                 ...(balance ? amendmentRows(d) : []),
               ]
-            : [
-                {
-                  designation: winAnsi(
-                    (d.kind === "demarrage" ? T.startLine : T.depositLine)(
-                      d.quote.tranchePercent ??
-                        (d.kind === "acompte" ? d.quote.depositPercent : null),
-                      d.quote.numero,
-                      money(d.quote.totalTtcCents),
+            : d.kind === "acompte_avenant" && d.amendment
+              ? [
+                  {
+                    designation: winAnsi(
+                      T.amendmentDepositLine(
+                        d.amendment.depositPercent,
+                        d.amendment.number,
+                        d.amendment.signedOn ? dateLong(d.amendment.signedOn) : null,
+                        d.quote.numero,
+                        money(d.amendment.totalTtcCents),
+                      ),
                     ),
-                  ),
-                  total: money(d.totals.totalHtCents),
-                },
-              ],
+                    total: money(d.totals.totalHtCents),
+                  },
+                ]
+              : [
+                  {
+                    designation: winAnsi(
+                      (d.kind === "demarrage" ? T.startLine : T.depositLine)(
+                        d.quote.tranchePercent ??
+                          (d.kind === "acompte" ? d.quote.depositPercent : null),
+                        d.quote.numero,
+                        money(d.quote.totalTtcCents),
+                      ),
+                    ),
+                    total: money(d.totals.totalHtCents),
+                  },
+                ],
     totals: balance
       ? balanceTotals(d, exempt)
       : exempt
@@ -251,7 +333,17 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
       ...(d.kind === "solde"
         ? [T.balanceNote]
         : d.kind === "avoir"
-          ? [T.creditNote]
+          ? [
+              T.creditNote,
+              ...(d.amendment?.overpayment
+                ? [
+                    T.overpaymentNote(
+                      d.amendment.number,
+                      d.amendment.signedOn ? dateLong(d.amendment.signedOn) : null,
+                    ),
+                  ]
+                : []),
+            ]
           : d.kind === "libre"
             ? d.paidOn
               ? []
@@ -259,7 +351,13 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
             : d.kind === "situation"
               ? [
                   ...(d.situation
-                    ? [T.situationWork(money(d.situation.workHtCents), d.situation.workPercent)]
+                    ? [
+                        T.situationWork(
+                          money(d.situation.workHtCents),
+                          d.situation.workPercent,
+                          Boolean(d.situation.amendments?.length),
+                        ),
+                      ]
                     : []),
                   T.situationNote,
                   ...(d.paidOn ? [] : [T.latePayment]),
@@ -293,15 +391,22 @@ function balanceTotals(d: InvoicePdfData, exempt: boolean): [string, string][] {
     (dep) =>
       [
         winAnsi(
-          (dep.kind === "avoir"
-            ? T.creditDeducted
-            : dep.kind === "situation"
-              ? T.situationDeducted
-              : dep.kind === "demarrage"
-                ? T.startDeducted
-                : T.depositDeducted)(dep.numero),
+          dep.kind === "avoir" && dep.totalTtcCents < 0
+            ? T.overpaymentAdded(dep.numero, dep.amendmentNumber ?? null)
+            : dep.kind === "acompte_avenant"
+              ? T.amendmentDepositDeducted(dep.numero, dep.amendmentNumber ?? null)
+              : (dep.kind === "avoir"
+                  ? T.creditDeducted
+                  : dep.kind === "situation"
+                    ? T.situationDeducted
+                    : dep.kind === "demarrage"
+                      ? T.startDeducted
+                      : T.depositDeducted)(dep.numero),
         ),
-        winAnsi(T.deducted(money(dep.totalTtcCents))),
+        // Avoir de trop-perçu (montant négatif) : rajouté, l'argent est rendu au client à part.
+        dep.totalTtcCents < 0
+          ? signed(-dep.totalTtcCents)
+          : winAnsi(T.deducted(money(dep.totalTtcCents))),
       ] as [string, string],
   );
   if (d.amendments?.length) {
@@ -375,10 +480,38 @@ function situationRows(
       designation: winAnsi(T.situationRow(r.title, r.previousPercent, r.percent)),
       total: money(r.periodHtCents),
     }));
-  const period = s.rows.reduce(
-    (sum, r) => sum + (r.percent > r.previousPercent ? r.periodHtCents : 0),
-    0,
-  );
+  // Avenants signés (lot 112 F2) : avancement de leur partie, puis moins-values déduites en entier.
+  for (const a of s.amendments ?? []) {
+    const date = a.signedOn ? dateLong(a.signedOn) : null;
+    if (a.percent > a.previousPercent) {
+      rows.push({
+        designation: winAnsi(
+          T.situationAmendmentRow(
+            a.number,
+            date,
+            a.previousPercent,
+            a.percent,
+            money(a.workHtCents),
+            money(a.htCents),
+          ),
+        ),
+        total: money(a.periodHtCents),
+      });
+    }
+    if (a.moinsPeriodHtCents > 0) {
+      rows.push({
+        designation: winAnsi(T.situationAmendmentMoins(a.number, date)),
+        total: winAnsi(T.deducted(money(a.moinsPeriodHtCents))),
+      });
+    }
+  }
+  const period =
+    s.rows.reduce((sum, r) => sum + (r.percent > r.previousPercent ? r.periodHtCents : 0), 0) +
+    (s.amendments ?? []).reduce(
+      (sum, a) =>
+        sum + (a.percent > a.previousPercent ? a.periodHtCents : 0) - a.moinsPeriodHtCents,
+      0,
+    );
   const adjustment = totalHtCents - period;
   return adjustment === 0
     ? rows

@@ -580,6 +580,11 @@ verify_jwt = true
 [functions.deposit-checkout]
 verify_jwt = true
 
+# Remboursement par carte d'un trop-perçu après un avenant (lot 112 F2) : responsable de
+# l'entreprise connecté ; remboursement sur le compte Stripe de l'artisan, sans frais MENAO.
+[functions.refund-create]
+verify_jwt = true
+
 # Signature du devis (F-13) : client connecté ; webhook DocuSeal signé en HMAC, sans jeton.
 [functions.signature-create]
 verify_jwt = true

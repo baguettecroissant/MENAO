@@ -1,13 +1,19 @@
 import { SITUATION_MAX_PERCENT, situationAmounts, situationGroups } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { Lock } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { CompactDatePicker } from "@/components/date-time-fields";
 import { FicheButton, FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { toIsoDate } from "@/lib/dates";
-import { formatCents } from "@/lib/format";
-import { issueSituation, loadSituationSetup, type SituationSetup } from "@/lib/pro-settlements";
+import { formatCents, formatSignedCents } from "@/lib/format";
+import {
+  amendmentsWorkHtCents,
+  issueSituation,
+  loadSituationSetup,
+  type SituationSetup,
+} from "@/lib/pro-settlements";
 import { uploadId } from "@/lib/uploads";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Chip, Notice, TextField, toast } from "@/ui";
@@ -22,6 +28,8 @@ const STEPS = [25, 50, 75, 100];
 /**
  * Facture de situation (lot 111 C2b, ADR 0483), comme sur le site : avancement cumulé par partie
  * du devis signé, aperçu des montants (@menao/core) ; la base refait le calcul et numérote.
+ * Avenants signés (lot 112 F2, maquette P112F2Situations) : une partie par avenant avec son
+ * avancement (jamais en baisse), ses moins-values « Retiré : déduit en entier », sans curseur.
  */
 export default function SituationScreen() {
   const { chantier } = useLocalSearchParams<{ chantier: string }>();
@@ -57,8 +65,15 @@ export default function SituationScreen() {
 function SituationForm({ chantierId, setup }: { chantierId: string; setup: SituationSetup }) {
   const groups = situationGroups(setup.lines);
   const [id] = useState(() => uploadId());
+  // Parties : celles du devis, puis une par avenant signé avec des plus-values (lot 112 F2).
+  const parts = [
+    ...groups,
+    ...setup.amendments
+      .filter((a) => a.plusHtCents > 0)
+      .map((a) => ({ key: a.key, title: a.label, htCents: a.plusHtCents })),
+  ];
   const [progress, setProgress] = useState<Record<string, number>>(() =>
-    Object.fromEntries(groups.map((g) => [g.key, setup.previousProgress[g.key] ?? 0])),
+    Object.fromEntries(parts.map((g) => [g.key, setup.previousProgress[g.key] ?? 0])),
   );
   const [dueOn, setDueOn] = useState(dayIn(30));
   const [error, setError] = useState<string | null>(null);
@@ -71,8 +86,10 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
     depositsTtcCents: setup.depositsTtcCents,
     progress,
     previous: setup.previousVat,
+    amendments: setup.amendments,
   });
-  const raised = groups.some((g) => (progress[g.key] ?? 0) > (setup.previousProgress[g.key] ?? 0));
+  const raised = parts.some((g) => (progress[g.key] ?? 0) > (setup.previousProgress[g.key] ?? 0));
+  const amendmentDeposits = setup.amendments.reduce((sum, a) => sum + a.depositsTtcCents, 0);
 
   async function submit() {
     if (amounts.complete) return setError(t.complete);
@@ -103,51 +120,72 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
       }
     >
       <Text style={styles.muted}>{t.intro}</Text>
-      {groups.map((g) => {
-        const before = setup.previousProgress[g.key] ?? 0;
-        const value = progress[g.key] ?? before;
-        const title = g.title ?? t.noSection;
-        const set = (next: number) =>
-          setProgress((p) => ({
-            ...p,
-            [g.key]: Math.min(SITUATION_MAX_PERCENT, Math.max(before, Math.round(next) || 0)),
-          }));
-        return (
-          <FicheCard key={g.key}>
-            <View style={styles.head}>
-              <Text style={[styles.label, styles.flex]} numberOfLines={2}>
-                {title}
-              </Text>
-              <Text style={styles.muted}>{formatCents(g.htCents)} HT</Text>
-            </View>
-            <View style={styles.chips}>
-              {STEPS.filter((step) => step >= before).map((step) => (
-                <Chip
-                  key={step}
-                  label={`${step} %`}
-                  selected={value === step}
-                  onPress={() => set(step)}
-                />
-              ))}
-            </View>
-            <TextField
-              label={`${t.percent} · ${title}`}
-              keyboardType="number-pad"
-              value={String(value)}
-              maxLength={3}
-              onChangeText={(text) => set(Number(text.replace(/\D/g, "")))}
+      {groups.map((g) => (
+        <PartCard
+          key={g.key}
+          title={g.title ?? t.noSection}
+          htCents={g.htCents}
+          before={setup.previousProgress[g.key] ?? 0}
+          value={progress[g.key] ?? setup.previousProgress[g.key] ?? 0}
+          onChange={(next) => setProgress((p) => ({ ...p, [g.key]: next }))}
+        />
+      ))}
+      {setup.amendments.length > 0 ? (
+        <Text role="heading" style={styles.overline}>
+          {t.amendmentsTitle}
+        </Text>
+      ) : null}
+      {setup.amendments.map((a) => (
+        <View key={a.key} style={styles.amendment}>
+          {a.plusHtCents > 0 ? (
+            <PartCard
+              title={a.label}
+              htCents={a.plusHtCents}
+              before={setup.previousProgress[a.key] ?? 0}
+              value={progress[a.key] ?? setup.previousProgress[a.key] ?? 0}
+              onChange={(next) => setProgress((p) => ({ ...p, [a.key]: next }))}
             />
-            {before > 0 ? <Text style={styles.small}>{t.already(before)}</Text> : null}
-          </FicheCard>
-        );
-      })}
+          ) : null}
+          {a.moinsHtCents > 0 ? (
+            <FicheCard>
+              <View style={styles.head}>
+                <Text style={[styles.label, styles.flex]} numberOfLines={2}>
+                  {t.amendmentMoins(a.label)}
+                </Text>
+                <Text style={styles.negative}>{formatSignedCents(-a.moinsHtCents)} HT</Text>
+              </View>
+              <View style={styles.removed}>
+                <Lock size={14} color={colors["muted-foreground"]} />
+                <Text style={styles.small}>{t.removed}</Text>
+              </View>
+            </FicheCard>
+          ) : null}
+        </View>
+      ))}
 
       <FicheCard>
-        <Text style={styles.small}>
-          {t.work(formatCents(amounts.workHtCents), amounts.workPercent)}
-        </Text>
-        {setup.depositsTtcCents > 0 ? (
-          <Text style={styles.small}>{t.deposits(formatCents(setup.depositsTtcCents))}</Text>
+        {setup.amendments.length > 0 ? (
+          <>
+            <View style={styles.total}>
+              <Text style={styles.muted}>{t.workQuote}</Text>
+              <Text style={styles.muted}>
+                {formatCents(amounts.workHtCents - amendmentsWorkHtCents(amounts))}
+              </Text>
+            </View>
+            <View style={styles.total}>
+              <Text style={styles.muted}>{t.workAmendments}</Text>
+              <Text style={styles.muted}>{formatSignedCents(amendmentsWorkHtCents(amounts))}</Text>
+            </View>
+          </>
+        ) : (
+          <Text style={styles.small}>
+            {t.work(formatCents(amounts.workHtCents), amounts.workPercent)}
+          </Text>
+        )}
+        {setup.depositsTtcCents + amendmentDeposits > 0 ? (
+          <Text style={styles.small}>
+            {t.deposits(formatCents(setup.depositsTtcCents + amendmentDeposits))}
+          </Text>
         ) : null}
         <View style={styles.total}>
           <Text style={styles.muted}>{t.totalHt}</Text>
@@ -184,8 +222,65 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
   );
 }
 
+/** Partie à faire avancer (devis ou avenant) : pastilles 25/50/75/100 %, champ, déjà facturé. */
+function PartCard({
+  title,
+  htCents,
+  before,
+  value,
+  onChange,
+}: {
+  title: string;
+  htCents: number;
+  /** Avancement de la situation précédente : jamais en dessous. */
+  before: number;
+  value: number;
+  onChange: (next: number) => void;
+}) {
+  const set = (next: number) =>
+    onChange(Math.min(SITUATION_MAX_PERCENT, Math.max(before, Math.round(next) || 0)));
+  return (
+    <FicheCard>
+      <View style={styles.head}>
+        <Text style={[styles.label, styles.flex]} numberOfLines={2}>
+          {title}
+        </Text>
+        <Text style={styles.muted}>{formatCents(htCents)} HT</Text>
+      </View>
+      <View style={styles.chips}>
+        {STEPS.filter((step) => step >= before).map((step) => (
+          <Chip
+            key={step}
+            label={`${step} %`}
+            selected={value === step}
+            onPress={() => set(step)}
+          />
+        ))}
+      </View>
+      <TextField
+        label={`${t.percent} · ${title}`}
+        keyboardType="number-pad"
+        value={String(value)}
+        maxLength={3}
+        onChangeText={(text) => set(Number(text.replace(/\D/g, "")))}
+      />
+      {before > 0 ? <Text style={styles.small}>{t.already(before)}</Text> : null}
+    </FicheCard>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  amendment: { gap: spacing(3) },
+  overline: {
+    fontFamily: font.semibold,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    color: colors["muted-foreground"],
+  },
+  negative: { fontFamily: font.semibold, fontSize: 14, color: colors.danger },
+  removed: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   head: { flexDirection: "row", alignItems: "baseline", gap: spacing(3) },
   label: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },

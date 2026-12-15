@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   AMENDMENT_OPEN_STATUSES,
+  amendmentCreditVat,
+  amendmentDepositVat,
   amendmentLinesFromVoice,
   amendmentPayment,
   amendmentTotals,
   canAmend,
   chantierTotalTtcCents,
+  overpaymentAllocation,
+  overpaymentCents,
   type AmendmentLine,
 } from "../src/amendment";
 
@@ -216,6 +220,58 @@ describe("dictée de l'avenant", () => {
         unitPriceHtCents: 15_000,
         quoteLineId: "l2",
       }),
+    ]);
+  });
+});
+
+describe("acompte et avoir d'un avenant (lot 112 F2)", () => {
+  it("acompte réparti entre les taux en plus de l'avenant, au prorata", () => {
+    const t = amendmentTotals([plus(10, 10_000), moins(1, 2000, 2000)]);
+    // 1 000 € HT à 10 % (1 100 TTC) et −20 € HT à 20 % (−24 TTC) : total 1 076 €.
+    const { depositCents } = amendmentPayment(t.totalTtcCents, {
+      mode: "acompte",
+      depositPercent: 30,
+    });
+    expect(depositCents).toBe(32_280);
+    expect(amendmentDepositVat(t.vat, depositCents)).toEqual([
+      { rateBp: 1000, baseHtCents: 29_345, tvaCents: 2_935 },
+    ]);
+    expect(amendmentDepositVat(t.vat, 0)).toEqual([]);
+  });
+
+  it("avoir de trop-perçu réparti entre les taux en moins de l'avenant", () => {
+    const t = amendmentTotals([
+      moins(1, 100_000, 1000),
+      moins(1, 50_000, 2000),
+      plus(1, 1000, 550),
+    ]);
+    const vat = amendmentCreditVat(t.vat, 51_790);
+    expect(vat.reduce((s, v) => s + v.baseHtCents + v.tvaCents, 0)).toBe(51_790);
+    expect(vat.map((v) => v.rateBp)).toEqual([1000, 2000]);
+    expect(vat).toEqual([
+      { rateBp: 1000, baseHtCents: 30_465, tvaCents: 3_046 },
+      { rateBp: 2000, baseHtCents: 15_233, tvaCents: 3_046 },
+    ]);
+  });
+
+  it("trop-perçu : du plus récent au plus ancien, chaque facture jusqu'à son reste", () => {
+    expect(overpaymentCents(112_000)).toBe(0);
+    expect(overpaymentCents(112_000 - 163_790)).toBe(51_790);
+    expect(
+      overpaymentAllocation(
+        [
+          { invoiceId: "solde", remainingCents: 30_000 },
+          { invoiceId: "vide", remainingCents: 0 },
+          { invoiceId: "acompte", remainingCents: 100_000 },
+        ],
+        51_790,
+      ),
+    ).toEqual([
+      { invoiceId: "solde", amountCents: 30_000 },
+      { invoiceId: "acompte", amountCents: 21_790 },
+    ]);
+    expect(overpaymentAllocation([{ invoiceId: "a", remainingCents: 100 }], 500)).toEqual([
+      { invoiceId: "a", amountCents: 100 },
     ]);
   });
 });

@@ -18,8 +18,16 @@ export type AmendmentDocument = {
     issued_on: string;
     /** Jours de travaux en plus (positif) ou en moins (négatif). */
     extra_days: number;
-    /** F1 : toujours « solde » (ajouté au solde, à la réception). */
-    payment: "solde";
+    /**
+     * Paiement : ajouté au solde (F1, et avenants figés avant F2), ou acompte à la signature et le
+     * reste au solde (lot 112 F2).
+     */
+    payment: "solde" | "acompte";
+    payment_mode?: "solde" | "acompte";
+    /** Acompte : pourcentage (1 à 99) ; montants au centime inférieur, comme l'échéancier. */
+    deposit_percent?: number | null;
+    deposit_cents?: number;
+    to_balance_cents?: number;
     lines: {
       direction: "plus" | "moins";
       type: QuoteLineType;
@@ -67,6 +75,40 @@ export type AmendmentDocument = {
     refused_at: string | null;
     cancelled_at: string | null;
     signed_pdf_path: string | null;
+    /** Lot 112 F2 : paiement de l'avenant (état actuel, même pour un document figé avant F2). */
+    payment_mode?: "solde" | "acompte";
+    deposit_percent?: number | null;
+    deposit_cents?: number;
+    to_balance_cents?: number;
+    /** Acompte de l'avenant signé : a_payer | en_cours | paye | au_solde (compris dans le solde). */
+    deposit?: {
+      amount_cents: number;
+      status: "a_payer" | "en_cours" | "paye" | "au_solde";
+      can_pay: boolean;
+      payment_id: string | null;
+      paid_on: string | null;
+      method: string | null;
+      invoice_id: string | null;
+      invoice_numero: string | null;
+    } | null;
+    /** Avoirs de trop-perçu émis à la signature. */
+    credit_notes?: {
+      invoice_id: string;
+      numero: string;
+      issued_on: string;
+      amount_cents: number;
+      credited_numero: string;
+      refund_status: "a_rembourser" | "rembourse" | null;
+      refunded_on: string | null;
+      refund_method: string | null;
+    }[];
+    /** Trop-perçu à rembourser au client, puis remboursé. */
+    refund?: {
+      amount_cents: number;
+      status: "a_rembourser" | "rembourse";
+      refunded_on: string | null;
+      can_refund_by_card: boolean;
+    } | null;
   };
 };
 
@@ -85,6 +127,16 @@ export function amendmentPdfData(doc: AmendmentDocument): AmendmentPdfData {
     issuer: issuerData(doc.issuer, a.issued_on),
     ...partiesData(doc.client, doc.chantier),
     extraDays: a.extra_days,
+    // Paiement figé dans le document (lot 112 F2) ; absent des avenants d'avant : ajouté au solde.
+    payment:
+      a.payment === "acompte" && a.deposit_percent && (a.deposit_cents ?? 0) > 0
+        ? {
+            mode: "acompte",
+            depositPercent: a.deposit_percent,
+            depositCents: a.deposit_cents ?? 0,
+            toBalanceCents: a.to_balance_cents ?? a.total_ttc_cents - (a.deposit_cents ?? 0),
+          }
+        : { mode: "solde" },
     lines: a.lines.map((l) => ({
       direction: l.direction,
       type: l.type,

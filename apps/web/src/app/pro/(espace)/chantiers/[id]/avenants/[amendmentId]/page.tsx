@@ -4,6 +4,9 @@ import {
   canAmend,
   chantierRights,
   chantierTotalTtcCents,
+  DEFAULT_DEPOSIT_PERCENT,
+  onsitePaymentWaitUntil,
+  parisToday,
   paymentProgress,
   quoteVatBp,
   type AmendmentLine,
@@ -13,6 +16,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AmendmentEditor } from "@/components/pro/amendment-editor";
 import { fr } from "@/i18n/fr";
+import { parseAmendmentDocument } from "@/lib/amendments/view";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { requireTeamPermission } from "@/lib/artisan/space";
 
@@ -41,7 +45,7 @@ export default async function AmendmentPage({
     supabase
       .from("quotes")
       .select(
-        "id, numero, signed_at, total_ttc_cents, assujetti:document->issuer->assujetti_tva, quote_lines(id, position, type, designation, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, is_option)",
+        "id, numero, signed_at, total_ttc_cents, payment_schedule, assujetti:document->issuer->assujetti_tva, quote_lines(id, position, type, designation, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, is_option)",
       )
       .eq("chantier_id", id)
       .eq("status", "signe")
@@ -53,7 +57,7 @@ export default async function AmendmentPage({
       : supabase
           .from("quote_amendments")
           .select(
-            "id, quote_id, status, number, extra_days, transcript, transcript_language, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
+            "id, quote_id, status, number, extra_days, transcript, transcript_language, payment_mode, deposit_percent, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
           )
           .eq("id", amendmentId)
           .eq("chantier_id", id)
@@ -62,7 +66,15 @@ export default async function AmendmentPage({
   if (!c || !quote) notFound();
   if (isNew ? !canAmend(c.chantier.status) : !amendment) notFound();
 
-  const [{ data: siblings }, { data: payments }, { data: invoices }] = await Promise.all([
+  // Avenant envoyé ou signé (lot 112 F2) : état de l'acompte et du trop-perçu (patron).
+  const sent = amendment && amendment.status !== "brouillon" && rights.money;
+  const [
+    { data: siblings },
+    { data: payments },
+    { data: invoices },
+    { data: document },
+    { data: onsite },
+  ] = await Promise.all([
     supabase
       .from("quote_amendments")
       .select("id, number, status, total_ttc_cents")
@@ -73,8 +85,22 @@ export default async function AmendmentPage({
     rights.money
       ? supabase
           .from("invoices")
-          .select("id, kind, total_ttc_cents, credited_invoice_id")
+          .select("id, kind, total_ttc_cents, credited_invoice_id, amendment_id")
           .eq("chantier_id", id)
+      : Promise.resolve({ data: null }),
+    sent
+      ? supabase.rpc("amendment_document", { p_amendment_id: amendment.id })
+      : Promise.resolve({ data: null }),
+    // Avenant signé sur place chez un particulier : 7 jours sans paiement (L221-10), avertissement.
+    sent && amendment.status === "signe"
+      ? supabase
+          .from("signature_requests")
+          .select("consents")
+          .eq("amendment_id", amendment.id)
+          .eq("status", "signee")
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
@@ -119,14 +145,27 @@ export default async function AmendmentPage({
     beforeCents -
       paidCents -
       balanceDeductionsCents(
-        (invoices ?? []).map((i) => ({
-          id: i.id,
-          kind: i.kind,
-          totalTtcCents: i.total_ttc_cents ?? 0,
-          creditedInvoiceId: i.credited_invoice_id ?? null,
-        })),
+        // Avoirs de trop-perçu (lot 112 F2) : rendus au client, ils ne réduisent pas le solde.
+        (invoices ?? [])
+          .filter((i) => !(i.kind === "avoir" && i.amendment_id))
+          .map((i) => ({
+            id: i.id,
+            kind: i.kind,
+            totalTtcCents: i.total_ttc_cents ?? 0,
+            creditedInvoiceId: i.credited_invoice_id ?? null,
+          })),
       ),
   );
+  const state = parseAmendmentDocument(document);
+  const consents = onsite?.consents as { par?: string; hors_etablissement?: boolean } | null;
+  const onsiteUntil =
+    consents?.par === "sur_place" && consents.hors_etablissement === true && state?.signedAt
+      ? onsitePaymentWaitUntil(state.signedAt, parisToday())
+      : null;
+  // % d'acompte du devis signé, proposé pour l'acompte de l'avenant (sinon celui par défaut).
+  const quoteDeposit = (Array.isArray(quote.payment_schedule) ? quote.payment_schedule : [])
+    .map((t) => t as { trigger?: string; percent?: number })
+    .find((t) => t.trigger === "signature")?.percent;
   // Numéro à venir (le patron voit tous les avenants) : donné pour de bon à l'envoi.
   const nextNumber = rights.money ? Math.max(0, ...others.map((s) => s.number ?? 0)) + 1 : null;
 
@@ -140,6 +179,25 @@ export default async function AmendmentPage({
       clientName={c.client.first_name ?? c.carnet?.display_name ?? null}
       initialLines={lines}
       initialExtraDays={amendment?.extra_days ?? 0}
+      initialPayment={{
+        mode: amendment?.payment_mode ?? "solde",
+        depositPercent: amendment?.deposit_percent ?? null,
+      }}
+      proposedDepositPercent={
+        quoteDeposit && quoteDeposit >= 1 && quoteDeposit <= 99
+          ? quoteDeposit
+          : DEFAULT_DEPOSIT_PERCENT
+      }
+      state={
+        state
+          ? {
+              deposit: state.deposit,
+              creditNotes: state.creditNotes,
+              refund: state.refund,
+              onsiteUntil,
+            }
+          : null
+      }
       initialTranscript={amendment?.transcript ?? null}
       signedLines={signed}
       rates={rates}

@@ -45,7 +45,12 @@ export function documentInfo(d: ChantierDocument) {
         : t.dossier.quote
       : d.kind === "pv"
         ? t.reception.pvDocument
-        : t.dossier.invoice[d.kind];
+        : d.amendmentNumber
+          ? t.dossier.invoiceOfAmendment(
+              t.dossier.invoice[d.kind === "acompte_avenant" ? "acompte" : d.kind],
+              d.amendmentNumber,
+            )
+          : t.dossier.invoice[d.kind];
   const type: "devis" | "pv" | "facture" =
     d.kind === "devis" || d.kind === "pv" ? d.kind : "facture";
   const meta = t.dossier.meta(d.numero, formatDateNumeric(d.date));

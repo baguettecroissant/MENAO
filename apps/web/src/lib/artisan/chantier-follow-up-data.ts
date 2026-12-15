@@ -45,7 +45,9 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
       .eq("chantier_id", id),
     supabase
       .from("invoices")
-      .select("id, numero, kind, issued_on, total_ttc_cents, credited_invoice_id")
+      .select(
+        "id, numero, kind, issued_on, total_ttc_cents, credited_invoice_id, avenant:document->amendment->number",
+      )
       .eq("chantier_id", id)
       .order("issued_on"),
     supabase

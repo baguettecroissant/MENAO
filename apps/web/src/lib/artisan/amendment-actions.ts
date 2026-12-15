@@ -2,11 +2,14 @@
 
 import {
   AMENDMENT_DIRECTIONS,
+  AMENDMENT_PAYMENT_MODES,
   AMENDMENT_MAX_EXTRA_DAYS,
   AMENDMENT_MAX_LINES,
   LEGAL_DOCUMENT_VERSIONS,
   QUOTE_LINE_TYPES,
   QUOTE_UNITS,
+  SETTLEMENT_METHODS,
+  settlementDateError,
 } from "@menao/core";
 import { withdrawalDataFromQuote, withdrawalModel, type QuoteDocument } from "@menao/documents";
 import { FunctionsHttpError } from "@supabase/supabase-js";
@@ -46,6 +49,9 @@ const saveSchema = z.object({
   extraDays: z.number().int().min(-AMENDMENT_MAX_EXTRA_DAYS).max(AMENDMENT_MAX_EXTRA_DAYS),
   transcript: z.string().max(5000).nullish(),
   language: z.string().max(5).nullish(),
+  // Paiement de l'avenant (lot 112 F2) : ajouté au solde, ou acompte de 1 à 99 % à la signature.
+  paymentMode: z.enum(AMENDMENT_PAYMENT_MODES).optional(),
+  depositPercent: z.number().int().min(1).max(99).nullish(),
 });
 
 /** Brouillon créé (id null) ou remplacé ; renvoie son identifiant. */
@@ -63,6 +69,14 @@ export async function saveAmendment(
     p_extra_days: d.extraDays,
     ...(d.transcript ? { p_transcript: d.transcript } : {}),
     ...(d.language ? { p_language: d.language } : {}),
+    ...(d.paymentMode
+      ? {
+          p_payment_mode: d.paymentMode,
+          ...(d.paymentMode === "acompte" && d.depositPercent
+            ? { p_deposit_percent: d.depositPercent }
+            : {}),
+        }
+      : {}),
   });
   if (error || !data) return { ok: false, error: error ? rpcError(error) : fr.errors.generic };
   return { ok: true, id: data };
@@ -187,4 +201,79 @@ export async function startOnsiteAmendmentSignature(
     return { ok: false, error: body?.message ?? fr.clientQuote.signature.unavailable };
   }
   return { ok: true, url: data.url };
+}
+
+// ---------------------------------------------------------------------------
+// Trop-perçu (lot 112 F2, F-296, ADR 0489) : avoir émis à la signature, remboursé par le patron.
+// MENAO ne touche jamais l'argent (règle 12) : carte via le compte Stripe de l'artisan, ou noté.
+// ---------------------------------------------------------------------------
+
+/** Aujourd'hui, heure de Paris (AAAA-MM-JJ). */
+const parisDay = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+const refundSchema = z.object({
+  invoiceId: z.uuid(),
+  chantierId: z.uuid(),
+  method: z.enum(SETTLEMENT_METHODS),
+  refundedOn: z.iso.date(),
+});
+
+/** « Noter le remboursement » : virement, chèque, espèces ou carte hors MENAO (patron). */
+export async function recordAmendmentRefund(input: z.input<typeof refundSchema>): Promise<Result> {
+  const parsed = refundSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.errors.generic };
+  const dateError = settlementDateError(parsed.data.refundedOn, parisDay());
+  if (dateError) {
+    return { ok: false, error: fr.pro.settlement.dateErrors[dateError] ?? fr.errors.generic };
+  }
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_record_refund", {
+    p_invoice_id: parsed.data.invoiceId,
+    p_method: parsed.data.method,
+    p_refunded_on: parsed.data.refundedOn,
+  });
+  if (error) return { ok: false, error: rpcError(error) };
+  revalidatePath(`/pro/chantiers/${parsed.data.chantierId}`, "layout");
+  revalidatePath("/pro/argent");
+  return { ok: true };
+}
+
+/**
+ * « Rembourser par carte » : remboursement Stripe sur le compte connecté de l'artisan, réparti sur
+ * les paiements par carte du chantier (Edge Function refund-create, la base vérifie tout).
+ */
+export async function refundAmendmentByCard(
+  invoiceId: string,
+  chantierId: string,
+): Promise<Result> {
+  if (!z.uuid().safeParse(invoiceId).success || !z.uuid().safeParse(chantierId).success)
+    return { ok: false, error: fr.errors.generic };
+  const { supabase } = await requireArtisan();
+  const { data, error } = await supabase.functions.invoke<{ status: string; message?: string }>(
+    "refund-create",
+    { body: { invoiceId } },
+  );
+  if (error || (data?.status !== "rembourse" && data?.status !== "deja_rembourse")) {
+    const body =
+      error instanceof FunctionsHttpError
+        ? ((await error.context.json().catch(() => null)) as { message?: string } | null)
+        : null;
+    const status = error instanceof FunctionsHttpError ? error.context.status : null;
+    return {
+      ok: false,
+      error:
+        (status === 409 || status === 422) && body?.message
+          ? body.message
+          : fr.pro.amendment.refund.error,
+    };
+  }
+  revalidatePath(`/pro/chantiers/${chantierId}`, "layout");
+  revalidatePath("/pro/argent");
+  return { ok: true };
 }
