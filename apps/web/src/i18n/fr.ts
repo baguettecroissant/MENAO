@@ -11427,6 +11427,32 @@ export const fr = {
       startPayment: "Au démarrage",
       startPaid: "Démarrage reçu",
       startHint: "dû le jour où les travaux commencent",
+      // Avenants et situations (F-297, maquette P112F2Acompte) : total et paiements du chantier.
+      amendmentsSigned: "Avenants signés",
+      chantierTotal: "Total du chantier",
+      payments: {
+        title: "Paiements du chantier",
+        collected: (amount: string) => `${amount} encaissés`,
+        acompte: "Acompte du devis",
+        demarrage: "Démarrage",
+        situation: (n: number | null) => (n ? `Situation n°\u00a0${n}` : "Situation"),
+        acompte_avenant: (n: number | null) =>
+          n ? `Acompte avenant n°\u00a0${n}` : "Acompte avenant",
+        solde: "Solde",
+        paidOn: (day: string, feminine: boolean) => `${feminine ? "Payée" : "Payé"} le ${day}`,
+        paid: (feminine: boolean) => (feminine ? "Payée" : "Payé"),
+        askedOn: (day: string, feminine: boolean) =>
+          `${feminine ? "Demandée" : "Demandé"} le ${day}`,
+        askedToday: (feminine: boolean) => `${feminine ? "Demandée" : "Demandé"} aujourd'hui`,
+        asked: (feminine: boolean) => (feminine ? "Demandée" : "Demandé"),
+        atStart: "Au démarrage",
+        atReception: "À la réception",
+        included: (numbers: readonly number[]) =>
+          numbers.length === 1
+            ? `avenant n°\u00a0${numbers[0]} compris`
+            : `avenants n°\u00a0${numbers.slice(0, -1).join(", ")} et ${numbers.at(-1)} compris`,
+        spoken: (label: string, amount: string, detail: string) => `${label}, ${amount}, ${detail}`,
+      },
       seeQuote: "Voir le devis",
       planning: "Planning",
       appointment: "Rendez-vous",

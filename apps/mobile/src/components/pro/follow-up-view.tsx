@@ -513,6 +513,8 @@ export function FollowUpView({
               }
               schedule={f.schedule}
               status={status}
+              money={f.money ?? null}
+              chantierId={c.chantier.id}
               example={example}
             />
           ) : null}

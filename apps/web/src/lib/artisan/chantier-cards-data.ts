@@ -26,10 +26,14 @@ export async function fetchChantierCards(
   const paths = [
     ...new Set(activity.chantiers.flatMap((c) => (c.photo_path ? [c.photo_path] : []))),
   ];
-  const [signed, payments, quotes] = await Promise.all([
+  const [signed, payments, quotes, amendments] = await Promise.all([
     paths.length ? supabase.storage.from("chantier-photos").createSignedUrls(paths, 3600) : null,
     money ? supabase.from("payments").select("quote_id, status, amount_cents") : null,
     money ? supabase.rpc("artisan_quotes") : null,
+    // Avenants signés (F-297) : comptés dans le total du chantier.
+    money
+      ? supabase.from("quote_amendments").select("quote_id, total_ttc_cents").eq("status", "signe")
+      : null,
   ]);
   const byPath = new Map(
     (signed?.data ?? []).flatMap((s) =>
@@ -41,17 +45,21 @@ export async function fetchChantierCards(
     const url = c.photo_path ? byPath.get(c.photo_path) : undefined;
     if (url) photos[c.chantier_id] = url;
   }
-  // Devis signé de chaque chantier et paiements reçus dessus (paymentProgress, @menao/core).
+  // Devis signé (et avenants signés) de chaque chantier et paiements reçus dessus
+  // (paymentProgress, @menao/core).
   const result: ChantierCardsData["money"] = {};
   for (const q of quotes?.data ?? []) {
     if (q.status !== "signe") continue;
+    const totalCents = (amendments?.data ?? [])
+      .filter((a) => a.quote_id === q.quote_id)
+      .reduce((sum, a) => sum + a.total_ttc_cents, q.total_ttc_cents);
     const { paidCents } = paymentProgress(
-      q.total_ttc_cents,
+      totalCents,
       (payments?.data ?? [])
         .filter((p) => p.quote_id === q.quote_id)
         .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
     );
-    result[q.chantier_id] = { paidCents, totalCents: q.total_ttc_cents };
+    result[q.chantier_id] = { paidCents, totalCents };
   }
   return { photos, money: result };
 }

@@ -276,6 +276,41 @@ describe("contenu des notifications (F-41)", () => {
     );
   });
 
+  it("acompte d'un avenant reçu (ADR 0490) : par carte ou noté, sans montant, lien vers l'avenant", () => {
+    const amendmentId = "44444444-4444-4444-8444-444444444444";
+    const data = {
+      ...ids,
+      amendment_id: amendmentId,
+      destinataire: "artisan",
+      titre: "Sol",
+      client: "Camille",
+      avenant: 2,
+      facture: "FAC-2027-0002",
+    };
+    const carte = notificationContent("acompte_avenant_paye", data, {
+      ...ctx,
+      firstName: "Xavier",
+    });
+    expect(carte.subject).toBe("Acompte de l'avenant n°\u00a02 reçu");
+    expect(carte.title).toBe("Acompte de l'avenant n°\u00a02 reçu");
+    expect(carte.paragraphs[1]).toBe(
+      `Camille a payé l'acompte de l'avenant n°\u00a02 pour ${quoted("Sol")}, directement sur votre compte Stripe.`,
+    );
+    expect(carte.paragraphs[2]).toContain("FAC-2027-0002");
+    expect(carte.cta.url).toBe(
+      `https://menao.example/pro/chantiers/${ids.chantier_id}/avenants/${amendmentId}`,
+    );
+    expect([carte.subject, carte.preview, ...carte.paragraphs].join(" ")).not.toMatch(/€/);
+
+    const note = notificationContent("acompte_avenant_paye", { ...data, moyen: "virement" }, ctx);
+    expect(note.paragraphs[1]).toBe(
+      `Le règlement de l'acompte de l'avenant n°\u00a02 pour ${quoted("Sol")} est noté.`,
+    );
+    expect(notificationContent("acompte_avenant_paye", {}, ctx).subject).toBe(
+      "Acompte de l'avenant reçu",
+    );
+  });
+
   it("acompte payé : version artisan (Stripe, date à confirmer) et version client", () => {
     const data = { ...ids, titre: "Prises", client: "Camille", artisan: "Xavier", montant: 9900 };
     const artisan = notificationContent(
@@ -1774,6 +1809,25 @@ describe("échéancier réglable (F-146)", () => {
     const client = notificationContent("demarrage_paye", { ...data, destinataire: "client" }, ctx);
     expect(client.title).toBe("Paiement reçu");
     expect(client.paragraphs[1]).toContain(eur(192000));
+  });
+
+  it("relance de l'acompte d'un avenant : numéro de l'avenant (ADR 0490)", () => {
+    const data = {
+      chantier_id: chantierId,
+      titre: "Doublage du salon",
+      artisan: "Plâtrerie Paul",
+      tranche: "acompte_avenant",
+      montant: 52470,
+    };
+    const c = notificationContent("paiement_relance", { ...data, avenant: 2 }, ctx);
+    expect(c.subject).toBe(
+      `Rappel : l'acompte de l'avenant n°\u00a02 de votre chantier ${quoted("Doublage du salon")}`,
+    );
+    expect(c.title).toBe("Acompte de l'avenant à régler");
+    expect(c.paragraphs[1]).toContain(`l'acompte de l'avenant n°\u00a02 de ${eur(52470)}`);
+    expect(notificationContent("paiement_relance", data, ctx).subject).toBe(
+      `Rappel : l'acompte de l'avenant de votre chantier ${quoted("Doublage du salon")}`,
+    );
   });
 
   it("relance du paiement au démarrage", () => {

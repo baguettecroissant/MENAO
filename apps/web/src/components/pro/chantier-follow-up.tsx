@@ -6,6 +6,7 @@ import {
   isJournalOpen,
   paymentProgress,
   type ChantierRights,
+  type ChantierPayments,
   type ScheduleTrancheStatus,
   settleableKinds,
 } from "@menao/core";
@@ -103,6 +104,8 @@ export type FollowUpData = {
   startTrancheCents?: number;
   /** Échéancier du devis signé, tranche par tranche (lot 102, ADR 0444). */
   schedule?: ScheduleTrancheStatus[];
+  /** Argent du chantier lu en base (chantier_money_summary, F-297) : avenants et situations. */
+  money?: ChantierPayments | null;
   /** Dernière photo du fil, en bandeau de la fiche (lot 102). */
   coverUrl?: string | null;
   updates: Pick<
@@ -220,23 +223,26 @@ export function ArtisanFollowUpView({
             .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
         )
       : null;
-  // Solde restant (réceptionné) : total du devis − paiements reçus − situations et avoirs
-  // (comme app.quote_balance, lot 111 C2b).
-  const balanceCents = Math.max(
-    0,
-    (progress?.remainingCents ?? 0) -
-      balanceDeductionsCents(
-        // Avoir de trop-perçu (lot 112 F2) : rendu au client, il ne réduit pas le solde.
-        invoices
-          .filter((i) => !(i.kind === "avoir" && typeof i.avenant === "number"))
-          .map((i) => ({
-            id: i.id,
-            kind: i.kind,
-            totalTtcCents: i.total_ttc_cents ?? 0,
-            creditedInvoiceId: i.credited_invoice_id ?? null,
-          })),
-      ),
-  );
+  // Solde restant (réceptionné) : lu en base (app.quote_balance, F-297), avenants compris ; à
+  // défaut (exemples), total du devis − paiements reçus − situations et avoirs (lot 111 C2b).
+  const money = data.money ?? null;
+  const balanceCents = money
+    ? money.balanceCents
+    : Math.max(
+        0,
+        (progress?.remainingCents ?? 0) -
+          balanceDeductionsCents(
+            // Avoir de trop-perçu (lot 112 F2) : rendu au client, il ne réduit pas le solde.
+            invoices
+              .filter((i) => !(i.kind === "avoir" && typeof i.avenant === "number"))
+              .map((i) => ({
+                id: i.id,
+                kind: i.kind,
+                totalTtcCents: i.total_ttc_cents ?? 0,
+                creditedInvoiceId: i.credited_invoice_id ?? null,
+              })),
+          ),
+      );
   const stage = artisanStage(status);
   const open = isJournalOpen(status);
   const next = nextIntervention({ status, appointmentAt: null, startAt });
@@ -288,7 +294,7 @@ export function ArtisanFollowUpView({
           rights.money && progress
             ? st.next.finishTextBalance(
                 clientFirstName,
-                euros.format(progress.remainingCents / 100),
+                euros.format((money ? money.balanceCents : progress.remainingCents) / 100),
               )
             : st.next.finishText(clientFirstName)
         }
@@ -575,6 +581,7 @@ export function ArtisanFollowUpView({
                   }}
                   quoteHref={quote.numero ? `/devis/${quote.id}/pdf` : null}
                   schedule={data.schedule}
+                  money={money}
                   settle={status === "receptionne" ? null : settle}
                   links={invoices.map((i) => ({
                     href: `/factures/${i.id}/pdf`,

@@ -272,3 +272,8 @@ export function formatListDate(iso: string, now: Date = new Date()): string {
 export function keepHyphens(text: string): string {
   return text.replace(/(\p{L})-(?=\p{L})/gu, "$1‑");
 }
+
+/** « 2 déc. » (heure de Paris) : paiements du chantier (F-297, maquette P112F2Acompte). */
+export function formatDayMonthAbbr(iso: string): string {
+  return dayMonthNoWeekday.format(new Date(iso));
+}

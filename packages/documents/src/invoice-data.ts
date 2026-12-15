@@ -30,6 +30,11 @@ export type InvoiceDocument = {
     credited?: { id: string; numero: string; issued_on: string; total_ttc_cents: number };
     /** Avoir de trop-perçu après un avenant (lot 112 F2) : remboursement dû au client. */
     overpayment?: boolean;
+    /**
+     * Avoir de trop-perçu (F-297) : « a_rembourser » si la facture créditée était payée ; null si
+     * elle ne l'était pas (l'avoir réduit seulement ce qui reste dû). Absent : ancien document.
+     */
+    refund_status?: string | null;
   };
   /**
    * Avenant de la facture (lot 112 F2) : facture d'acompte d'un avenant, ou avoir de trop-perçu
@@ -180,6 +185,8 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
             totalTtcCents: doc.amendment.total_ttc_cents,
             depositPercent: doc.amendment.deposit_percent ?? null,
             overpayment: invoice.kind === "avoir",
+            // Rien à rembourser quand la facture créditée n'était pas payée (F-297).
+            refund: invoice.kind === "avoir" && invoice.refund_status !== null,
           },
         }
       : {}),

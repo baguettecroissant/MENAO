@@ -259,47 +259,7 @@ export function MoneyFollowUp({
 
       <div className="flex flex-col gap-4 lg:sticky lg:top-6">
         {/* Trop-perçus à rembourser (lot 112 F2) : rappel tant que ce n'est pas fait. */}
-        {overview.refunds.length > 0 && (
-          <Card className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{t.refundsTitle}</h2>
-            <ul className="flex flex-col divide-y divide-border">
-              {overview.refunds.map((item) => (
-                <li
-                  key={item.invoiceId}
-                  className="flex items-start justify-between gap-3 py-2.5 first:pt-0"
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <Link
-                      href={`${base}/chantiers/${item.chantierId}` as Route}
-                      className="truncate text-sm font-semibold hover:underline"
-                    >
-                      {item.client || item.chantier}
-                    </Link>
-                    <span className="text-[0.8125rem] text-muted-foreground">
-                      {t.refundItem(item.numero, item.amendmentNumber)}
-                      {item.since ? ` · ${formatDay(item.since)}` : ""}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1.5">
-                    <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
-                      {money(item.amountCents)}
-                    </span>
-                    <ExampleLock locked={example}>
-                      <Link
-                        href={
-                          `${base}/chantiers/${item.chantierId}/avenants/${item.amendmentId}` as Route
-                        }
-                        className="text-sm font-semibold text-primary-strong hover:underline"
-                      >
-                        {t.refundOpen}
-                      </Link>
-                    </ExampleLock>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
+        <MoneyRefunds refunds={overview.refunds} base={base} example={example} />
         <Card className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{t.autoTitle}</h2>
@@ -358,5 +318,62 @@ export function MoneyFollowUp({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * « À rembourser » (lot 112 F2) : avoirs de trop-perçu pas encore remboursés, rappelés dans Argent
+ * quelle que soit la formule (F-297), avec le lien vers l'avenant pour rembourser.
+ */
+export function MoneyRefunds({
+  refunds,
+  base = "/pro",
+  example = false,
+}: {
+  refunds: MoneyOverview["refunds"];
+  base?: string;
+  example?: boolean;
+}) {
+  if (refunds.length === 0) return null;
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">{t.refundsTitle}</h2>
+      <ul className="flex flex-col divide-y divide-border">
+        {refunds.map((item) => (
+          <li
+            key={item.invoiceId}
+            className="flex items-start justify-between gap-3 py-2.5 first:pt-0"
+          >
+            <span className="flex min-w-0 flex-col">
+              <Link
+                href={`${base}/chantiers/${item.chantierId}` as Route}
+                className="truncate text-sm font-semibold hover:underline"
+              >
+                {item.client || item.chantier}
+              </Link>
+              <span className="text-[0.8125rem] text-muted-foreground">
+                {t.refundItem(item.numero, item.amendmentNumber)}
+                {item.since ? ` · ${formatDay(item.since)}` : ""}
+              </span>
+            </span>
+            <span className="flex shrink-0 flex-col items-end gap-1.5">
+              <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+                {money(item.amountCents)}
+              </span>
+              <ExampleLock locked={example}>
+                <Link
+                  href={
+                    `${base}/chantiers/${item.chantierId}/avenants/${item.amendmentId}` as Route
+                  }
+                  className="text-sm font-semibold text-primary-strong hover:underline"
+                >
+                  {t.refundOpen}
+                </Link>
+              </ExampleLock>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

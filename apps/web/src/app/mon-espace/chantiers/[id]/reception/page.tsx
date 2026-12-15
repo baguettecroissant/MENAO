@@ -63,7 +63,8 @@ export default async function ReceptionPage({
         preview={preview}
         withReserves={reserves === "1"}
         artisanName={c.artisan_name}
-        balance={euros.format(progress.remainingCents / 100)}
+        // Reste réel lu en base (app.quote_balance) : avenants et situations compris (F-297).
+        balance={euros.format((c.balance_cents ?? progress.remainingCents) / 100)}
         logoUrl={logoUrl}
       />
     </ClientFlowPage>

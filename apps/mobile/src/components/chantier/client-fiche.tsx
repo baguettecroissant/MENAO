@@ -5,6 +5,7 @@ import {
   remainingTranches,
   type NextIntervention,
   type ScheduleTrancheStatus,
+  type ChantierPayments,
 } from "@menao/core";
 import { router } from "expo-router";
 import { MessageCircle, Phone } from "lucide-react-native";
@@ -20,7 +21,8 @@ import {
   NextStepCard,
 } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { formatCents, formatDayAndTime } from "@/lib/format";
+import { paymentLineLabel } from "@/lib/chantier-payments";
+import { formatCents, formatDayAndTime, formatSignedCents } from "@/lib/format";
 import { Body } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -194,11 +196,14 @@ export function ArtisanCard({
  * acomptes, F-262). Sans devis signé, le texte habituel de l'échéancier.
  */
 export function ClientMoneyCard({
+  money = null,
   totalTtcCents,
   progress,
   tranches,
   beforeReception,
 }: {
+  /** Argent du chantier lu en base (F-297) : avec des avenants ou des situations, il fait foi. */
+  money?: ChantierPayments | null;
   totalTtcCents: number | null;
   progress: { paidCents: number; remainingCents: number } | null;
   /** Échéancier du devis signé, chaque tranche reçue ou non. */
@@ -207,6 +212,54 @@ export function ClientMoneyCard({
   beforeReception: boolean;
 }) {
   const m = t.fiche.money;
+  if (
+    money &&
+    (money.amendmentCount > 0 ||
+      money.lines.some((l) => l.kind === "situation" || l.kind === "acompte_avenant"))
+  ) {
+    const tp = fr.proChantierPayments;
+    return (
+      <FicheCard padding={5} gap={2.5}>
+        <CardHeading title={m.title} size={17} />
+        <View>
+          <FicheRow label={m.signedQuote} value={formatCents(money.quoteTotalCents)} />
+          {money.amendmentCount > 0 ? (
+            <>
+              <FicheRow
+                label={tp.amendmentsSigned}
+                value={formatSignedCents(money.amendmentsTotalCents)}
+              />
+              <FicheRow label={tp.chantierTotal} value={formatCents(money.totalCents)} />
+            </>
+          ) : null}
+          {money.collectedCents > 0 ? (
+            <FicheRow
+              label={m.alreadyPaid}
+              value={formatCents(money.collectedCents)}
+              tone="success"
+            />
+          ) : null}
+          {money.lines
+            .filter((l) => l.state !== "paye" && (l.amountCents > 0 || l.kind === "solde"))
+            .map((l) => (
+              <FicheRow
+                key={l.key}
+                label={
+                  l.kind === "solde"
+                    ? beforeReception
+                      ? m.balanceAfter
+                      : m.balance
+                    : l.kind === "demarrage"
+                      ? m.atStart
+                      : paymentLineLabel(l)
+                }
+                value={formatCents(l.amountCents)}
+              />
+            ))}
+        </View>
+      </FicheCard>
+    );
+  }
   const paid = tranches.filter((tr) => tr.paidAt !== null);
   // Seul l'acompte est payé : « Acompte payé » ; sinon « Déjà payé ».
   const onlyDeposit = paid.length === 1 && paid[0]?.trigger === "signature";

@@ -9,6 +9,8 @@ import {
   requestsAwaitingAnswer,
   reviewStars,
   scheduleStatus,
+  chantierPayments,
+  parseChantierMoneySummary,
   type ChantierStatus,
   type PaymentStatus,
 } from "@menao/core";
@@ -554,6 +556,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     workSlots,
     { data: visitRows },
     { data: amendmentRows },
+    { data: moneySummary },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -608,8 +611,11 @@ export async function loadChantierView({ supabase }: Session, id: string) {
       .eq("chantier_id", id)
       .neq("status", "brouillon")
       .order("number"),
+    // Argent du chantier (F-297) : avenants, situations, vrai solde (app.quote_balance).
+    supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
   ]);
   const rows = updates ?? [];
+  const summary = parseChantierMoneySummary(moneySummary);
   const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
   const [photos, tradeCodes, visitUrls, pending, signedMoney] = await Promise.all([
     signedUrlMap(
@@ -651,6 +657,8 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     payments: payments ?? [],
     // Échéancier daté (lot 107), même calcul que la fiche de l'artisan (scheduleStatus).
     schedule: scheduleOf(quotes?.[0] ?? null, payments ?? []),
+    /** Argent du chantier lu en base (F-297) : null sans devis signé. */
+    money: summary ? chantierPayments(summary) : null,
     invoices: invoices ?? [],
     reception: reception ?? null,
     reviewed: review !== null,

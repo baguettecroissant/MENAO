@@ -1,12 +1,15 @@
 import {
   balanceDeductionsCents,
   cancelReport,
+  chantierPayments,
+  parseChantierMoneySummary,
   isExampleId,
   journalSummary,
   journalTimeline,
   paymentProgress,
   scheduleStatus,
   trancheAmount,
+  type ChantierPayments,
   type ScheduleTrancheStatus,
   type ArtisanCancelReason,
   type ChantierStatus,
@@ -266,6 +269,8 @@ export type ArtisanFollowUp = {
   balanceCents: number | null;
   /** Échéancier du devis signé, tranche par tranche, reçue ou non (lot 101). */
   schedule?: ScheduleTrancheStatus[];
+  /** Argent du chantier lu en base (chantier_money_summary, F-297) : avenants, situations. */
+  money?: ChantierPayments | null;
   /** Paiement au démarrage prévu (F-146) : montant (0 : aucun) et date de paiement. */
   startCents?: number;
   startPaidAt?: string | null;
@@ -312,6 +317,7 @@ export async function loadArtisanFollowUp(
     { data: ratingsVisible },
     { data: receptionPhotos },
     { data: lastWorkDay },
+    { data: moneySummary },
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -385,7 +391,12 @@ export async function loadArtisanFollowUp(
       .order("ends_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // Argent du chantier (F-297) : avenants, situations, reste au solde (app.quote_balance).
+    // Réservé au patron et au chef d'équipe : sinon une erreur, ignorée.
+    supabase.rpc("chantier_money_summary", { p_chantier_id: chantierId }),
   ]);
+  const summary = parseChantierMoneySummary(moneySummary);
+  const money = summary ? chantierPayments(summary) : null;
   const entries = (updates ?? []).map((u) => ({
     id: u.id,
     kind: u.kind,
@@ -417,25 +428,28 @@ export async function loadArtisanFollowUp(
           .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
       )
     : null;
-  // Reste au solde : situations et avoirs déduits, comme app.quote_balance (lot 111 C2b).
+  // Reste au solde : lu en base (app.quote_balance, F-297), avenants compris ; à défaut,
+  // situations et avoirs déduits, comme app.quote_balance (lot 111 C2b).
   const progress = paid
     ? {
         ...paid,
-        remainingCents: Math.max(
-          0,
-          paid.remainingCents -
-            balanceDeductionsCents(
-              // Avoir de trop-perçu (lot 112 F2) : rendu au client, il ne réduit pas le solde.
-              (invoices ?? [])
-                .filter((i) => !(i.kind === "avoir" && i.amendment))
-                .map((i) => ({
-                  id: i.id,
-                  kind: i.kind,
-                  totalTtcCents: i.total_ttc_cents,
-                  creditedInvoiceId: i.credited_invoice_id,
-                })),
+        remainingCents: money
+          ? money.balanceCents
+          : Math.max(
+              0,
+              paid.remainingCents -
+                balanceDeductionsCents(
+                  // Avoir de trop-perçu (lot 112 F2) : rendu au client, il ne réduit pas le solde.
+                  (invoices ?? [])
+                    .filter((i) => !(i.kind === "avoir" && i.amendment))
+                    .map((i) => ({
+                      id: i.id,
+                      kind: i.kind,
+                      totalTtcCents: i.total_ttc_cents,
+                      creditedInvoiceId: i.credited_invoice_id,
+                    })),
+                ),
             ),
-        ),
       }
     : null;
   const balance = (payments ?? []).find((p) => p.kind === "solde" && p.status === "paye") ?? null;
@@ -484,6 +498,7 @@ export async function loadArtisanFollowUp(
     ],
     quote: signed ? { totalTtcCents: signed.total_ttc_cents, startDate: signed.start_date } : null,
     progress,
+    money,
     finishedAt: finished?.created_at ?? null,
     receivedAt: received?.created_at ?? null,
     balancePaidAt: balance?.paid_at ?? null,

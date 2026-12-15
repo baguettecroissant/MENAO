@@ -31,7 +31,12 @@ describe("préférences de notification (F-41)", () => {
       expect(notificationCategory(type)).toBe("transactionnel");
     }
     // Avenants (ADR 0488) : toujours envoyés, comme le devis.
-    for (const type of ["avenant_recu", "avenant_signe", "avenant_refuse"]) {
+    for (const type of [
+      "avenant_recu",
+      "avenant_signe",
+      "avenant_refuse",
+      "acompte_avenant_paye",
+    ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }
   });

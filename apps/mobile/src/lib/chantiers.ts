@@ -1,10 +1,13 @@
 import {
+  chantierPayments,
+  parseChantierMoneySummary,
   shortTitle,
   decennaleInsurer,
   journalSummary,
   journalTimeline,
   scheduleStatus,
   type JournalDay,
+  type ChantierPayments,
   type JournalSummary,
   type ScheduleTrancheStatus,
 } from "@menao/core";
@@ -323,6 +326,8 @@ export type ChantierDetail = {
   payments: { status: Database["public"]["Enums"]["payment_status"]; amountCents: number }[];
   /** Échéancier du devis signé, chaque tranche reçue ou non (F-262). */
   tranches: ScheduleTrancheStatus[];
+  /** Argent du chantier lu en base (chantier_money_summary, F-297) : avenants, situations. */
+  money?: ChantierPayments | null;
   documents: ChantierDocument[];
   reception: ChantierReception | null;
   /** Signalement encore ouvert sur ce chantier (F-42). */
@@ -360,6 +365,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     workSlots,
     { data: receptionPhotos },
     { data: visitRows },
+    { data: moneySummary },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -401,7 +407,10 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       .eq("chantier_id", id)
       .order("created_at"),
     supabase.from("visit_photos").select("storage_path").eq("chantier_id", id).order("created_at"),
+    // Argent du chantier (F-297) : avenants, situations, vrai solde (app.quote_balance).
+    supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
   ]);
+  const moneyRead = parseChantierMoneySummary(moneySummary);
   const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
   const entries = (updates ?? []).map((u) => ({
     id: u.id,
@@ -466,6 +475,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
       : null,
     openTicketId: openTicket?.id ?? null,
     insurer: decennaleInsurer(quote?.decennale),
+    money: moneyRead ? chantierPayments(moneyRead) : null,
     decennaleAttestation: (attestation ?? []).length > 0,
     reviewed: review !== null,
     workSlots: workSlots.get(id) ?? [],

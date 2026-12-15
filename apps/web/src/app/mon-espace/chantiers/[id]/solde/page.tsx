@@ -49,7 +49,8 @@ export default async function BalancePage({
   const company =
     (issuer as { issuer?: { raison_sociale?: string | null } } | null)?.issuer?.raison_sociale ??
     c.artisan_name;
-  const amount = euros.format(progress.remainingCents / 100);
+  // Reste réel lu en base (app.quote_balance) : avenants et situations compris (F-297).
+  const amount = euros.format((c.balance_cents ?? progress.remainingCents) / 100);
 
   // Refonte « Nette » (ADR 0256) : le chantier à gauche, le paiement à droite.
   return (

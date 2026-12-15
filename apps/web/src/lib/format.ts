@@ -216,3 +216,7 @@ export function formatDayRelative(
   if (day === isoDay.format(new Date(now.getTime() + 86_400_000))) return labels.tomorrow;
   return otherwise(iso);
 }
+
+/** « 2 déc. » (heure de Paris) : paiements du chantier (F-297, maquette P112F2Acompte). */
+export const formatDayMonthAbbr = (iso: string) =>
+  firstOfMonth(dayMonthNoWeekday.format(new Date(iso)));

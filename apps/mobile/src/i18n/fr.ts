@@ -3585,6 +3585,35 @@ export const fr = {
     },
   },
   /** Fiche « Nette » d'un chantier côté artisan (F-92) : en-tête, prochaine étape, onglets. */
+  // « Paiements du chantier » (F-297, maquette P112F2Acompte) : avenants et situations compris.
+  proChantierPayments: {
+    title: "Paiements du chantier",
+    total: (count: number) =>
+      count === 0
+        ? "Total du chantier"
+        : `Total avec ${count} ${count === 1 ? "avenant" : "avenants"}`,
+    collected: (amount: string) => `${amount} encaissés`,
+    signedQuote: "Devis signé",
+    amendmentsSigned: "Avenants signés",
+    chantierTotal: "Total du chantier",
+    acompte: "Acompte du devis",
+    demarrage: "Démarrage",
+    situation: (n: number | null) => (n ? `Situation n°\u00a0${n}` : "Situation"),
+    acompte_avenant: (n: number | null) => (n ? `Acompte avenant n°\u00a0${n}` : "Acompte avenant"),
+    solde: "Solde",
+    paidOn: (day: string, feminine: boolean) => `${feminine ? "Payée" : "Payé"} le ${day}`,
+    paid: (feminine: boolean) => (feminine ? "Payée" : "Payé"),
+    askedOn: (day: string, feminine: boolean) => `${feminine ? "Demandée" : "Demandé"} le ${day}`,
+    askedToday: (feminine: boolean) => `${feminine ? "Demandée" : "Demandé"} aujourd'hui`,
+    asked: (feminine: boolean) => (feminine ? "Demandée" : "Demandé"),
+    atStart: "Au démarrage",
+    atReception: "À la réception",
+    included: (numbers: readonly number[]) =>
+      numbers.length === 1
+        ? `avenant n°\u00a0${numbers[0]} compris`
+        : `avenants n°\u00a0${numbers.slice(0, -1).join(", ")} et ${numbers.at(-1)} compris`,
+    spoken: (label: string, amount: string, detail: string) => `${label}, ${amount}, ${detail}`,
+  },
   proChantierFiche: {
     title: "Chantier",
     quick: { message: "Message", call: "Appeler", route: "Itinéraire" },

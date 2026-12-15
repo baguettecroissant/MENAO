@@ -135,6 +135,20 @@ describe("avoir de trop-perçu (lot 112 F2)", () => {
     expect(pdf.getPageCount()).toBe(1);
   });
 
+  it("facture créditée pas encore payée : montant déduit de ce qui reste dû, rien à rembourser (F-297)", () => {
+    const m = invoiceDocumentModel(
+      invoicePdfData({ ...avoir, invoice: { ...avoir.invoice, refund_status: null } }),
+    );
+    expect(m.mentions).toContain(
+      "Avoir émis après l'avenant n° 2 signé le 15 décembre 2026 : la moins-value dépasse ce qui restait à facturer. Son montant est déduit de ce qui reste dû sur la facture n° FAC-2026-0038.",
+    );
+    expect(m.mentions.some((x) => x.includes("remboursé au client"))).toBe(false);
+    const refund = invoiceDocumentModel(
+      invoicePdfData({ ...avoir, invoice: { ...avoir.invoice, refund_status: "a_rembourser" } }),
+    );
+    expect(refund.mentions.some((x) => x.includes("remboursé au client"))).toBe(true);
+  });
+
   it("avoir commercial (sans avenant) : inchangé", () => {
     const { amendment: _a, ...plain } = avoir;
     const m = invoiceDocumentModel(

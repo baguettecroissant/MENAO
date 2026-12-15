@@ -1,5 +1,7 @@
 import {
   LEGAL_DOCUMENT_VERSIONS,
+  chantierPayments,
+  parseChantierMoneySummary,
   parisToday,
   paymentProgress,
   trancheAmount,
@@ -72,7 +74,8 @@ export async function loadReception(chantierId: string): Promise<ReceptionStart 
       signedOn: quote.quote.signed_at ? parisToday(new Date(quote.quote.signed_at)) : null,
       paidCents: progress.paidCents,
     }),
-    balanceCents: progress.remainingCents,
+    // Reste réel lu en base (app.quote_balance) : avenants et situations compris (F-297).
+    balanceCents: c.balance_cents ?? progress.remainingCents,
     logoUrl: await logoUrl(quote.issuer.logo_path),
   };
 }
@@ -143,21 +146,26 @@ export async function loadBalance(chantierId: string): Promise<BalanceStart | nu
   if (c.status !== "receptionne" || !c.quote_id || c.balance_status === "paye") {
     return { ready: false };
   }
-  const [{ data: quote }, { data: payments }, { data: document }] = await Promise.all([
-    supabase.from("quotes").select("total_ttc_cents").eq("id", c.quote_id).single(),
-    supabase.from("payments").select("status, amount_cents").eq("quote_id", c.quote_id),
-    supabase.rpc("quote_document", { p_quote_id: c.quote_id }),
-  ]);
-  const total = quote?.total_ttc_cents ?? 0;
-  const progress = toProgress(total, payments);
+  const [{ data: quote }, { data: payments }, { data: document }, { data: moneySummary }] =
+    await Promise.all([
+      supabase.from("quotes").select("total_ttc_cents").eq("id", c.quote_id).single(),
+      supabase.from("payments").select("status, amount_cents").eq("quote_id", c.quote_id),
+      supabase.rpc("quote_document", { p_quote_id: c.quote_id }),
+      // Argent du chantier (F-297) : avenants compris, lu en base.
+      supabase.rpc("chantier_money_summary", { p_chantier_id: chantierId }),
+    ]);
+  const summary = parseChantierMoneySummary(moneySummary);
+  const money = summary ? chantierPayments(summary) : null;
+  const total = money?.totalCents ?? quote?.total_ttc_cents ?? 0;
+  const progress = toProgress(quote?.total_ttc_cents ?? 0, payments);
   const issuer = (document as unknown as QuoteDocument | null)?.issuer;
   return {
     ready: true,
     title: c.title,
     address: chantierAddress(c),
     totalCents: total,
-    paidCents: progress.paidCents,
-    remainingCents: progress.remainingCents,
+    paidCents: money?.collectedCents ?? progress.paidCents,
+    remainingCents: c.balance_cents ?? progress.remainingCents,
     company: issuer?.raison_sociale ?? c.artisan_name,
     inProgress: c.balance_status === "en_cours",
   };
