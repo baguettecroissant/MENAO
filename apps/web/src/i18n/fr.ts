@@ -8075,6 +8075,54 @@ export const fr = {
         empty:
           "Aucune ligne n'a pu être tirée de la dictée. Citez les fournitures, les quantités et les prix.",
         unavailable: "La génération des lignes a échoué. Réessayez dans un instant.",
+        // Dictée multilingue (F-292, ADR 0485) : langue, vérification avant d'appliquer.
+        language: {
+          label: "Langue de la dictée",
+          auto: "Automatique",
+          hint: "Parlez dans votre langue : le devis reste en français.",
+          saveFailed: "La langue n'a pas pu être enregistrée. Réessayez.",
+          names: {
+            fr: "Français",
+            pt: "Português",
+            es: "Español",
+            it: "Italiano",
+            en: "English",
+            de: "Deutsch",
+            nl: "Nederlands",
+          } as Record<string, string>,
+          // Langue reconnue par le modèle (code ISO), en français.
+          detected: {
+            fr: "français",
+            pt: "portugais",
+            es: "espagnol",
+            it: "italien",
+            en: "anglais",
+            de: "allemand",
+            nl: "néerlandais",
+            ro: "roumain",
+            pl: "polonais",
+            tr: "turc",
+            ar: "arabe",
+          } as Record<string, string>,
+        },
+        review: {
+          title: (n: number) => (n <= 1 ? "1 changement proposé" : `${n} changements proposés`),
+          said: (language: string | null) =>
+            language ? `Ce que vous avez dit · ${language}` : "Ce que vous avez dit",
+          understood: "Compris en français",
+          added: "Nouveau",
+          updated: "Modifié",
+          removed: "Retiré",
+          libraryPrice: "Prix de vos ouvrages",
+          quotePrice: "Prix de vos devis",
+          toPrice: "Prix à compléter",
+          keepPrice: "Prix gardé",
+          pick: (designation: string) => `Garder : ${designation}`,
+          redo: "Redicter",
+          apply: (n: number) => (n <= 1 ? "Appliquer au devis" : `Appliquer ${n} changements`),
+          none: "Cochez au moins un changement.",
+        },
+        removedNotice: (n: number) => (n > 1 ? `${n} lignes retirées.` : "1 ligne retirée."),
       },
       // Devis en conversation avec Manon (F-85, ADR 0234).
       // Reprise d'un DPGF chiffré (F-138, ADR 0289).

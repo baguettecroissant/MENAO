@@ -202,7 +202,13 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await expect(leads.getByText("Objectif enregistré.")).toBeVisible();
   await expect(leads.getByText(/^Modifié le /)).toBeVisible();
   await leads.getByLabel("Demandes par mois").fill("4");
-  await leads.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  // Attendre la fin de l'enregistrement avant de quitter la page (sinon l'objectif à 5 s'affiche).
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.url().includes("/admin/reglages"),
+    ),
+    leads.getByRole("button", { name: "Enregistrer", exact: true }).click(),
+  ]);
   await page.goto("/admin/objectifs");
   await expect(page.getByText("Objectif par défaut : 4 demandes par mois")).toBeVisible();
 

@@ -185,6 +185,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await dictation.getByRole("button", { name: "Sauvegarder cet enregistrement" }).click();
   await expect(dictation.getByText("Enregistrement sauvegardé.", { exact: true })).toBeVisible();
   await dictation.getByRole("button", { name: "Générer les lignes" }).click();
+  // Vérification avant d'appliquer (F-292) : les changements arrivent cochés.
+  await expect(dictation.getByText("Siphon PVC 40 mm")).toBeVisible();
+  await dictation.getByRole("button", { name: /^Appliquer/ }).click();
   await expect(editor.getByText("2 lignes ajoutées : vérifiez-les.")).toBeVisible();
   await expect(editor.getByText("Siphon PVC 40 mm")).toBeVisible();
   await expect(editor.getByText("À vérifier", { exact: true })).toHaveCount(2);

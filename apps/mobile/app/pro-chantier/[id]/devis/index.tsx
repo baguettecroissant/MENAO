@@ -423,18 +423,25 @@ function QuoteEditor({
    * Lignes de la dictée (F-265) : celles qui modifient une ligne du devis la remplacent à sa
    * place (« À vérifier »), les autres s'ajoutent à la fin.
    */
-  function applyDictation(voice: VoiceLine[]) {
-    const { updates, added } = applyVoiceLines(lines, voice);
+  function applyDictation(voice: VoiceLine[], removes: number[] = []) {
+    const { updates, added, removed } = applyVoiceLines(lines, voice, removes);
     const changed = new Map(updates.map((u) => [u.index, u.line]));
+    const dropped = new Set(removed);
     setLines((current) => [
-      ...current.map((l, i) => {
-        const next = changed.get(i);
-        return next ? { ...next, key: l.key, generated: true } : l;
-      }),
+      ...current
+        .map((l, i) => {
+          const next = changed.get(i);
+          return next ? { ...next, key: l.key, generated: true } : l;
+        })
+        .filter((_, i) => !dropped.has(i)),
       ...added.map((line) => ({ ...line, key: newKey(), generated: true })),
     ]);
     setDictating(false);
-    setNotice(t.dictation.applied(added.length, updates.length));
+    setNotice(
+      added.length + updates.length
+        ? t.dictation.applied(added.length, updates.length)
+        : t.dictation.removedNotice(removed.length),
+    );
   }
 
   /** Suppression d'une ligne, après confirmation (F-265, point 36). */

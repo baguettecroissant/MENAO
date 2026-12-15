@@ -34,10 +34,13 @@ export function useDictation({
   onText,
   onError,
   maxSeconds = MAX_DICTATION_SECONDS,
+  extra,
 }: {
   onText: (text: string) => void;
   onError: (error: DictationError | null) => void;
   maxSeconds?: number;
+  /** Champs ajoutés à la transcription (dictée du devis : contexte et langue, F-292). */
+  extra?: Record<string, string>;
 }) {
   const [state, setState] = useState<DictationState>("idle");
   const [seconds, setSeconds] = useState(0);
@@ -120,6 +123,7 @@ export function useDictation({
       captured,
       format.current.sampleRate,
       format.current.channels,
+      extra,
     );
     setState("idle");
     if ("text" in outcome) onText(outcome.text);

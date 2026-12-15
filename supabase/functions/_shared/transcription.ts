@@ -5,8 +5,11 @@ import { openRouterBaseUrl } from "./ai.ts";
 
 export interface TranscriptionProvider {
   readonly model: string;
-  /** wav : WAV PCM 16 bits mono ; base64 : le même contenu encodé. */
-  transcribe(wav: Uint8Array, base64: string): Promise<string>;
+  /**
+   * wav : WAV PCM 16 bits mono ; base64 : le même contenu encodé. language : code de la langue
+   * parlée (« fr »), ou null pour la reconnaissance automatique (dictée multilingue, F-292).
+   */
+  transcribe(wav: Uint8Array, base64: string, language: string | null): Promise<string>;
 }
 
 class OpenRouterTranscription implements TranscriptionProvider {
@@ -15,14 +18,14 @@ class OpenRouterTranscription implements TranscriptionProvider {
     readonly model: string,
   ) {}
 
-  async transcribe(_wav: Uint8Array, base64: string): Promise<string> {
+  async transcribe(_wav: Uint8Array, base64: string, language: string | null): Promise<string> {
     const res = await fetch(`${openRouterBaseUrl()}/v1/audio/transcriptions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: this.model,
         input_audio: { data: base64, format: "wav" },
-        language: "fr",
+        ...(language ? { language } : {}),
       }),
       signal: AbortSignal.timeout(30_000),
     });
@@ -39,10 +42,10 @@ class MistralTranscription implements TranscriptionProvider {
     readonly model: string,
   ) {}
 
-  async transcribe(wav: Uint8Array): Promise<string> {
+  async transcribe(wav: Uint8Array, _base64: string, language: string | null): Promise<string> {
     const form = new FormData();
     form.append("model", this.model);
-    form.append("language", "fr");
+    if (language) form.append("language", language);
     form.append("file", new Blob([wav.slice()], { type: "audio/wav" }), "dictee.wav");
     const res = await fetch("https://api.mistral.ai/v1/audio/transcriptions", {
       method: "POST",
