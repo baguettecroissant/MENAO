@@ -13,7 +13,7 @@ import { LibraryView } from "@/components/pro/library-view";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import { MoneyEnsembleView } from "@/components/pro/live/money-ensemble-view";
 import { PaymentMoment } from "@/components/pro/live/payment-moment";
-import { MoneyFollowUp } from "@/components/pro/money-follow-up";
+import { MoneyFollowUp, MoneyRefunds } from "@/components/pro/money-follow-up";
 import { PaymentDefaultsForm } from "@/components/pro/payment-defaults-form";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
@@ -84,10 +84,10 @@ export function MoneyEnsembleScreen() {
     queryFn: () => fetchAdvancedAccounting(supabase),
     staleTime: 10 * 60_000,
   });
+  // Lu pour toutes les formules : les trop-perçus à rembourser s'affichent partout (F-297).
   const { data: overview } = useQuery({
     queryKey: moneyOverviewKey,
     queryFn: () => fetchMoneyOverview(supabase),
-    enabled: advanced === true,
   });
   useLiveRefresh("argent", artisanId, LIVE, MONEY_KEY);
   const model = data ? moneyEnsembleModel(data, now, params.get("annee")) : null;
@@ -96,7 +96,13 @@ export function MoneyEnsembleScreen() {
       {model ? (
         <>
           <MoneyEnsembleView model={model}>
-            {overview?.included && <MoneyFollowUp overview={overview} now={now} />}
+            {overview?.included && advanced === true ? (
+              <MoneyFollowUp overview={overview} now={now} />
+            ) : overview ? (
+              <div className="lg:max-w-[21rem]">
+                <MoneyRefunds refunds={overview.refunds} />
+              </div>
+            ) : null}
           </MoneyEnsembleView>
           <PaymentMoment artisanId={artisanId} payment={model.lastPayment} />
         </>

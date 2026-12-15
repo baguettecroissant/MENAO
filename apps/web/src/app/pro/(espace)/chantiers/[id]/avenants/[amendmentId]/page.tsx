@@ -11,6 +11,7 @@ import {
   quoteVatBp,
   type AmendmentLine,
   type SignedQuoteLine,
+  parseChantierMoneySummary,
 } from "@menao/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -74,6 +75,7 @@ export default async function AmendmentPage({
     { data: invoices },
     { data: document },
     { data: onsite },
+    { data: moneySummary },
   ] = await Promise.all([
     supabase
       .from("quote_amendments")
@@ -101,6 +103,10 @@ export default async function AmendmentPage({
           .order("updated_at", { ascending: false })
           .limit(1)
           .maybeSingle()
+      : Promise.resolve({ data: null }),
+    // Avenant signé (F-297) : le solde actuel du chantier, lu en base (app.quote_balance).
+    sent && amendment.status === "signe"
+      ? supabase.rpc("chantier_money_summary", { p_chantier_id: id })
       : Promise.resolve({ data: null }),
   ]);
 
@@ -209,7 +215,10 @@ export default async function AmendmentPage({
         signedAmendmentsTtcCents: beforeCents - quote.total_ttc_cents,
         beforeTtcCents: beforeCents,
         paidCents,
-        balanceCents,
+        balanceCents:
+          amendment?.status === "signe"
+            ? (parseChantierMoneySummary(moneySummary)?.balanceCents ?? balanceCents)
+            : balanceCents,
       }}
     />
   );

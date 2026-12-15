@@ -647,9 +647,11 @@ export function AmendmentEditor({
                         ? t.contract.deposit(percent)
                         : t.contract.toBalance}
                     </SheetRow>
+                    {/* Avenant signé (F-297) : le solde actuel du chantier, sans « avant → après ». */}
                     <SheetRow label={t.contract.balance}>
-                      {money(contract.balanceCents)} →{" "}
-                      {money(status === "signe" ? contract.balanceCents : balanceAfter)}
+                      {status === "signe"
+                        ? money(contract.balanceCents)
+                        : `${money(contract.balanceCents)} → ${money(balanceAfter)}`}
                     </SheetRow>
                   </dl>
                 </SheetSection>
@@ -820,6 +822,22 @@ function PaymentCard({
       </div>
     );
   };
+  // Avenant envoyé ou signé (F-297) : lecture seule, « Acompte 30 % » ou « Ajouté au solde » et
+  // les deux montants, sans choix ni champ.
+  if (!editable) {
+    const percent = Number.parseInt(percentText, 10);
+    return (
+      <SheetSection id="avenant-paiement" title={tp.title}>
+        <p className="text-sm font-semibold">
+          {mode === "acompte" && percentValid ? t.contract.deposit(percent) : t.contract.toBalance}
+        </p>
+        <dl>
+          <SheetRow label={tp.atSignature}>{money(split.depositCents)}</SheetRow>
+          <SheetRow label={tp.toBalance}>{money(split.toBalanceCents)}</SheetRow>
+        </dl>
+      </SheetSection>
+    );
+  }
   return (
     <SheetSection id="avenant-paiement" title={tp.title}>
       <div role="radiogroup" aria-label={tp.title} className="flex flex-col gap-2.5">

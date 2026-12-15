@@ -1,5 +1,11 @@
 import "server-only";
-import { journalSummary, scheduleStatus, trancheAmount } from "@menao/core";
+import {
+  chantierPayments,
+  journalSummary,
+  parseChantierMoneySummary,
+  scheduleStatus,
+  trancheAmount,
+} from "@menao/core";
 import type { FollowUpData } from "@/components/pro/chantier-follow-up";
 import { appointmentAgenda } from "@/lib/artisan/agenda";
 import type { ChantierDetail } from "@/lib/artisan/chantiers";
@@ -28,6 +34,7 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
     { data: ratingsVisible },
     { data: updateAuthors },
     { data: reserveRows },
+    { data: moneySummary },
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -110,7 +117,11 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
       .eq("chantier_id", id)
       .eq("phase", "reserve")
       .order("created_at"),
+    // Argent du chantier (F-297) : avenants, situations, reste au solde (app.quote_balance).
+    // Réservé au patron et au chef d'équipe (droit « argent ») : sinon une erreur, ignorée.
+    supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
   ]);
+  const summary = parseChantierMoneySummary(moneySummary);
   const reservePaths = (reserveRows ?? []).map((r) => r.storage_path);
   const journalPaths = journalSummary(
     (updates ?? []).map((u) => ({
@@ -136,6 +147,7 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.storage_path;
   return {
     quote,
+    money: summary ? chantierPayments(summary) : null,
     // Échéancier du devis signé et état de chaque tranche (scheduleStatus, @menao/core).
     schedule:
       quote?.status === "signe"

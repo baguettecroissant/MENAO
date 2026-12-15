@@ -10581,6 +10581,7 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      chantier_money_summary: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_team: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_update_authors: { Args: { p_chantier_id: string }; Returns: Json };
       choose_welcome_gift: {
@@ -10645,6 +10646,7 @@ export type Database = {
         Returns: Json;
       };
       client_amendments: { Args: { p_token: string }; Returns: Json };
+      client_chantier_money_summary: { Args: { p_token: string }; Returns: Json };
       client_quote_document: { Args: { p_token: string }; Returns: Json };
       client_quote_opened: { Args: { p_token: string }; Returns: undefined };
       client_quote_view: { Args: { p_token: string }; Returns: Json };
@@ -12155,7 +12157,8 @@ export type Database = {
         | "devis_client"
         | "avenant_recu"
         | "avenant_signe"
-        | "avenant_refuse";
+        | "avenant_refuse"
+        | "acompte_avenant_paye";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -12549,6 +12552,7 @@ export const Constants = {
         "avenant_recu",
         "avenant_signe",
         "avenant_refuse",
+        "acompte_avenant_paye",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

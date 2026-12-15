@@ -92,6 +92,36 @@ function ChoiceCard({
 }
 
 /**
+ * « Paiement de l'avenant » d'un avenant envoyé ou signé (F-297) : lecture seule, « Acompte 30 % »
+ * (ou « Ajouté au solde ») et les deux montants, sans champ à modifier.
+ */
+export function AmendmentPaymentSummary({
+  totalTtcCents,
+  mode,
+  depositPercent,
+}: {
+  totalTtcCents: number;
+  mode: AmendmentPaymentMode;
+  depositPercent: number;
+}) {
+  if (totalTtcCents <= 0) return null;
+  const preview = amendmentPayment(totalTtcCents, { mode, depositPercent });
+  const deposit = mode === "acompte" && depositPercent > 0;
+  return (
+    <FicheCard padding={4} gap={2.5}>
+      <CardHeading title={t.paymentTitle} size={17} />
+      <Text style={styles.choiceTitle}>
+        {deposit ? t.depositLine(depositPercent) : t.paymentModes.solde.title}
+      </Text>
+      <View style={styles.split}>
+        <FicheRow label={t.atSignature} value={formatCents(preview.depositCents)} />
+        <FicheRow label={t.addedToBalance} value={formatSignedCents(preview.toBalanceCents)} />
+      </View>
+    </FicheCard>
+  );
+}
+
+/**
  * « Paiement de l'avenant » (brouillon) : ajouté au solde, ou acompte à la signature avec son
  * pourcentage (proposé : celui du devis) ; aperçu « À la signature » / « Ajouté au solde »
  * (amendmentPayment). Rien pour un avenant qui ne fait pas monter le total.

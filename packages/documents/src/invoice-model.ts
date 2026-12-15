@@ -49,6 +49,8 @@ export type InvoicePdfData = {
     totalTtcCents: number;
     depositPercent: number | null;
     overpayment: boolean;
+    /** Avoir de trop-perçu : remboursé au client (facture créditée payée), sinon déduit (F-297). */
+    refund?: boolean;
   } | null;
   quote: {
     numero: string | null;
@@ -161,6 +163,9 @@ export const INVOICE_TEXTS = {
     `Acompte${percent ? ` de ${percent} %` : ""} sur l'avenant n° ${n}${date ? ` du ${date}` : ""}${quote ? ` au devis n° ${quote}` : ""} (montant de l'avenant TTC : ${total})`,
   overpaymentNote: (n: number, date: string | null) =>
     `Avoir émis après l'avenant n° ${n}${date ? ` signé le ${date}` : ""} : la moins-value dépasse ce qui restait à régler. Le trop-perçu est remboursé au client par l'entreprise.`,
+  // F-297 : facture créditée pas encore payée, rien à rembourser.
+  overpaymentDeductedNote: (n: number, date: string | null, credited: string | null) =>
+    `Avoir émis après l'avenant n° ${n}${date ? ` signé le ${date}` : ""} : la moins-value dépasse ce qui restait à facturer. Son montant est déduit de ce qui reste dû sur la facture${credited ? ` n° ${credited}` : " citée"}.`,
   columns: { designation: "Désignation", total: "Total HT" },
   depositLine: (percent: number | null, quote: string | null, total: string) =>
     `Acompte${percent ? ` de ${percent} %` : ""} sur le devis${quote ? ` n° ${quote}` : ""} (montant total TTC : ${total})`,
@@ -337,10 +342,16 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
               T.creditNote,
               ...(d.amendment?.overpayment
                 ? [
-                    T.overpaymentNote(
-                      d.amendment.number,
-                      d.amendment.signedOn ? dateLong(d.amendment.signedOn) : null,
-                    ),
+                    d.amendment.refund === false
+                      ? T.overpaymentDeductedNote(
+                          d.amendment.number,
+                          d.amendment.signedOn ? dateLong(d.amendment.signedOn) : null,
+                          d.credited?.numero ?? null,
+                        )
+                      : T.overpaymentNote(
+                          d.amendment.number,
+                          d.amendment.signedOn ? dateLong(d.amendment.signedOn) : null,
+                        ),
                   ]
                 : []),
             ]

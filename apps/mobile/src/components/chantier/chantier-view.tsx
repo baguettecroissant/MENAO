@@ -153,7 +153,7 @@ export function ChantierView({
       <ReceptionBlocks
         detail={detail}
         retour={retour}
-        balanceCents={progress?.remainingCents ?? 0}
+        balanceCents={c.balance_cents ?? progress?.remainingCents ?? 0}
         onChanged={onChanged}
       />
       {reviewInvited(status, detail.reviewed) ? (
@@ -219,6 +219,7 @@ export function ChantierView({
       </FicheCard>
 
       <ClientMoneyCard
+        money={detail.money ?? null}
         totalTtcCents={c.quote_total_ttc_cents}
         progress={progress}
         tranches={detail.tranches}

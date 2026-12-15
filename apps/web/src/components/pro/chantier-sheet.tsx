@@ -1,10 +1,13 @@
 import {
   journalTimeline,
+  parisToday,
   type ArtisanStage,
+  type ChantierPaymentLine,
+  type ChantierPayments,
   type ChantierUpdate,
   type ScheduleTrancheStatus,
 } from "@menao/core";
-import { Check, MessageCircle, Phone } from "lucide-react";
+import { CalendarDays, Check, Clock, MessageCircle, Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -14,6 +17,7 @@ import {
   formatDayInline,
   formatDayLong,
   formatDayMonth,
+  formatDayMonthAbbr,
   formatTime,
   formatTimeAgo,
 } from "@/lib/format";
@@ -130,6 +134,7 @@ export function ChantierMoneyCard({
   links,
   schedule = null,
   settle = null,
+  money = null,
 }: {
   totalCents: number;
   signed: boolean;
@@ -148,9 +153,15 @@ export function ChantierMoneyCard({
   schedule?: readonly ScheduleTrancheStatus[] | null;
   /** « J'ai reçu le règlement » de l'étape due (lot 111 C1). */
   settle?: ReactNode;
+  /**
+   * Argent du chantier lu en base (`chantier_money_summary`, F-297) : avec des avenants ou des
+   * situations, devis signé, avenants signés et total du chantier, puis une ligne par paiement.
+   */
+  money?: ChantierPayments | null;
 }) {
   const share = totalCents > 0 ? Math.min(1, paidCents / totalCents) : 0;
-  const bars = signed && schedule && schedule.length > 0 ? schedule : null;
+  const detailed = signed && money !== null && hasDetailedPayments(money);
+  const bars = !detailed && signed && schedule && schedule.length > 0 ? schedule : null;
   return (
     <SheetSection
       id="argent-du-chantier"
@@ -176,8 +187,10 @@ export function ChantierMoneyCard({
           {euro(totalCents)}
         </span>
       </div>
+      {detailed && money && money.amendmentCount > 0 && <AmendmentTotals money={money} />}
+      {detailed && money && <ChantierPaymentLines payments={money} />}
       {bars && <ScheduleBars tranches={bars} paidCents={paidCents} />}
-      {signed && !bars && (
+      {signed && !bars && !detailed && (
         <span
           role="meter"
           aria-label={fr.pro.dashboard.activity.inProgress.paid(euro(paidCents), euro(totalCents))}
@@ -192,7 +205,7 @@ export function ChantierMoneyCard({
           />
         </span>
       )}
-      {!bars && (deposit || start || balance) && (
+      {!bars && !detailed && (deposit || start || balance) && (
         <dl className="flex flex-col">
           {deposit && (
             <MoneyLine
@@ -248,6 +261,138 @@ export function ChantierMoneyCard({
         </ul>
       )}
     </SheetSection>
+  );
+}
+
+/** Avenants signés et total du chantier, sous le devis signé (F-297). */
+function AmendmentTotals({ money }: { money: ChantierPayments }) {
+  return (
+    <dl className="flex flex-col gap-1 text-sm">
+      <div className="flex justify-between gap-3">
+        <dt className="text-muted-foreground">{st.amendmentsSigned}</dt>
+        <dd className="font-semibold tabular-nums">{signedEuro(money.amendmentsTotalCents)}</dd>
+      </div>
+      <div className="flex justify-between gap-3">
+        <dt className="text-muted-foreground">{st.chantierTotal}</dt>
+        <dd className="font-bold tabular-nums">{euro(money.totalCents)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/**
+ * Paiements du chantier côté client (F-297) quand il y a des avenants ou des situations : devis
+ * signé, avenants signés, total, puis une ligne par paiement, comme la fiche de l'artisan.
+ */
+export function ChantierPaymentsCard({ money }: { money: ChantierPayments }) {
+  return (
+    <section aria-label={st.payments.title} className={`${sheetCard} gap-3`}>
+      <div className="flex flex-col gap-1">
+        <span className="text-[0.8125rem] text-muted-foreground">{st.signedQuote}</span>
+        <span className="font-display text-[1.5rem] leading-tight font-bold tracking-[-0.03em] tabular-nums">
+          {euro(money.quoteTotalCents)}
+        </span>
+      </div>
+      {money.amendmentCount > 0 && <AmendmentTotals money={money} />}
+      <ChantierPaymentLines payments={money} />
+    </section>
+  );
+}
+
+/** Avec des avenants ou des situations, les paiements se lisent ligne par ligne (F-297). */
+export const hasDetailedPayments = (money: ChantierPayments | null | undefined) =>
+  !!money &&
+  (money.amendmentCount > 0 ||
+    money.lines.some((l) => l.kind === "situation" || l.kind === "acompte_avenant"));
+
+const signedEuro = (cents: number) => (cents > 0 ? `+${euro(cents)}` : euro(cents));
+
+/** Texte sous le nom d'une ligne : payé ou demandé (date, facture), à venir, avenants compris. */
+export function paymentLineDetail(line: ChantierPaymentLine, today: string): string {
+  const p = st.payments;
+  const feminine = line.kind === "situation";
+  const parts: string[] = [];
+  if (line.state === "paye") {
+    parts.push(line.date ? p.paidOn(formatDayMonthAbbr(line.date), feminine) : p.paid(feminine));
+  } else if (line.state === "demande") {
+    parts.push(
+      !line.date
+        ? p.asked(feminine)
+        : parisToday(new Date(line.date)) === today
+          ? p.askedToday(feminine)
+          : p.askedOn(formatDayMonthAbbr(line.date), feminine),
+    );
+  } else {
+    parts.push(line.kind === "demarrage" ? p.atStart : p.atReception);
+  }
+  if (line.invoiceNumero) parts.push(line.invoiceNumero);
+  if (line.kind === "solde" && line.amendmentNumbers && line.amendmentNumbers.length > 0) {
+    parts.push(p.included(line.amendmentNumbers));
+  }
+  return parts.join(" · ");
+}
+
+/** Libellé d'une ligne des paiements du chantier. */
+export function paymentLineLabel(line: ChantierPaymentLine): string {
+  const p = st.payments;
+  switch (line.kind) {
+    case "situation":
+      return p.situation(line.situationNumber ?? null);
+    case "acompte_avenant":
+      return p.acompte_avenant(line.amendmentNumber ?? null);
+    default:
+      return p[line.kind];
+  }
+}
+
+/**
+ * Paiements du chantier (F-297, maquette P112F2Acompte) : une ligne par paiement — payé (coche
+ * verte), demandé (horloge orange) ou à venir (calendrier gris) —, montant et facture.
+ */
+function ChantierPaymentLines({ payments }: { payments: ChantierPayments }) {
+  const today = parisToday();
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold">{st.payments.title}</h3>
+      <ul className="flex flex-col">
+        {payments.lines.map((line) => {
+          const label = paymentLineLabel(line);
+          const detail = paymentLineDetail(line, today);
+          const Icon =
+            line.state === "paye" ? Check : line.state === "demande" ? Clock : CalendarDays;
+          return (
+            <li
+              key={line.key}
+              aria-label={st.payments.spoken(label, euro(line.amountCents), detail)}
+              className="flex items-center gap-3 border-t border-border py-2.5"
+            >
+              <span
+                aria-hidden="true"
+                className={`grid size-8 shrink-0 place-items-center rounded-full ${
+                  line.state === "paye"
+                    ? "bg-success-soft text-success"
+                    : line.state === "demande"
+                      ? "bg-warning-soft text-warning"
+                      : "bg-background text-muted-foreground"
+                }`}
+              >
+                <Icon className="size-4" strokeWidth={2.4} />
+              </span>
+              <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col">
+                <span className="text-sm font-semibold">{label}</span>
+                <span className="text-xs text-muted-foreground">{detail}</span>
+              </span>
+              <span aria-hidden="true" className="text-sm font-semibold tabular-nums">
+                {euro(line.amountCents)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm font-bold text-success tabular-nums">
+        {st.payments.collected(euro(payments.collectedCents))}
+      </p>
+    </div>
   );
 }
 

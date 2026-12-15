@@ -33,6 +33,7 @@ import { AMENDMENT_STATUS_TONE, AmendmentLineCard } from "@/components/pro/amend
 import {
   AmendmentDepositCard,
   AmendmentPaymentCard,
+  AmendmentPaymentSummary,
   AmendmentRefundCards,
 } from "@/components/pro/amendment-money";
 import {
@@ -542,6 +543,15 @@ function AmendmentEditor({
             setPercentError(null);
             setDirty(true);
           }}
+        />
+      ) : null}
+
+      {/* Avenant envoyé, ou signé sans carte d'acompte : paiement en lecture seule (F-297). */}
+      {!draft && !(patron && status === "signe" && amendmentId && data.state?.deposit) ? (
+        <AmendmentPaymentSummary
+          totalTtcCents={totals.totalTtcCents}
+          mode={paymentMode}
+          depositPercent={Number(percentText) || 0}
         />
       ) : null}
 

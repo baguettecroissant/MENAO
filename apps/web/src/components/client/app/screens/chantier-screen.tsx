@@ -37,6 +37,7 @@ import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/rece
 import { WarrantyCard } from "@/components/chantier/warranty-card";
 import { PageLoading } from "@/components/page-loading";
 import { AmendmentCard, SignedAmendmentCard } from "@/components/project/amendment-card";
+import { ChantierPaymentsCard, hasDetailedPayments } from "@/components/pro/chantier-sheet";
 import { PhotoStrip } from "@/components/pro/detail";
 import { SheetChip, SheetColumns, SheetHeader, SheetPage, sheetCard } from "@/components/pro/sheet";
 import { CancelChantierButton } from "@/components/project/cancel-buttons";
@@ -340,7 +341,10 @@ export function ChantierScreen({ params }: ScreenProps) {
             ) : (
               <>
                 {/* Lot 107 : l'échéancier daté d'abord, les documents ensuite (maquette). */}
-                {view.schedule.length > 0 ? (
+                {/* Avenants ou situations (F-297) : les paiements ligne par ligne, vrai solde. */}
+                {hasDetailedPayments(view.money) && view.money ? (
+                  <ChantierPaymentsCard money={view.money} />
+                ) : view.schedule.length > 0 ? (
                   <DatedPaymentSchedule
                     tranches={view.schedule}
                     totalTtcCents={quote?.total_ttc_cents ?? null}
@@ -414,14 +418,14 @@ export function ChantierScreen({ params }: ScreenProps) {
       {status === "reserves_a_lever" && (
         <ConfirmLiftActions
           chantierId={id}
-          balance={euros.format((progress?.remainingCents ?? 0) / 100)}
+          balance={euros.format((view.money?.balanceCents ?? progress?.remainingCents ?? 0) / 100)}
         />
       )}
       {status === "travaux_termines" && (
         <ReceptionActions
           chantierId={id}
           artisanName={c.artisan_name}
-          balance={euros.format((progress?.remainingCents ?? 0) / 100)}
+          balance={euros.format((view.money?.balanceCents ?? progress?.remainingCents ?? 0) / 100)}
         />
       )}
     </SheetPage>

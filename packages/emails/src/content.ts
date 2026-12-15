@@ -136,6 +136,8 @@ export const NOTIFICATION_TYPES = [
   "avenant_recu",
   "avenant_signe",
   "avenant_refuse",
+  // Acompte d'un avenant payé par carte ou noté, pour l'artisan (ADR 0490).
+  "acompte_avenant_paye",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1048,6 +1050,42 @@ export function notificationContent(
                 `Avec cet avenant, votre client a déjà payé plus que le nouveau total : l'avoir ${amendmentCredit(data)} a été émis. Remboursez-lui le trop-perçu depuis l'avenant, par carte ou en notant votre remboursement.`,
               ]
             : []),
+        ],
+        quote: null,
+        cta: {
+          label: "Voir l'avenant",
+          url: link(
+            chantierId && amendmentId
+              ? `/pro/chantiers/${chantierId}/avenants/${amendmentId}`
+              : chantierId
+                ? `/pro/chantiers/${chantierId}`
+                : "/pro/chantiers",
+          ),
+        },
+      };
+    }
+    case "acompte_avenant_paye": {
+      // F-297 (ADR 0490) : acompte d'un avenant reçu, sans montant (copié au chef d'équipe).
+      const client = text(data, "client") ?? "Votre client";
+      const n = integer(data, "avenant");
+      const what = `l'acompte de l'avenant${n ? ` n°\u00a0${n}` : ""}`;
+      const facture = text(data, "facture");
+      const noted = text(data, "moyen") !== null;
+      const amendmentId = uuid(data, "amendment_id");
+      return {
+        subject: `Acompte de l'avenant${n ? ` n°\u00a0${n}` : ""} reçu`,
+        preview: noted
+          ? `Règlement de ${what} noté pour ${quoted(titre)}.`
+          : `${client} a payé ${what} pour ${quoted(titre)}.`,
+        title: `Acompte de l'avenant${n ? ` n°\u00a0${n}` : ""} reçu`,
+        paragraphs: [
+          hello(ctx.firstName),
+          noted
+            ? `Le règlement de ${what} pour ${quoted(titre)} est noté.`
+            : `${client} a payé ${what} pour ${quoted(titre)}, directement sur votre compte Stripe.`,
+          facture
+            ? `La facture d'acompte ${facture} est disponible dans le dossier du chantier ; le reste de l'avenant s'ajoute au solde.`
+            : "La facture d'acompte est disponible dans le dossier du chantier ; le reste de l'avenant s'ajoute au solde.",
         ],
         quote: null,
         cta: {

@@ -1,6 +1,7 @@
 import {
   artisanStageIndex,
   referenceCode,
+  type ChantierPayments,
   type ChantierStatus,
   type ScheduleTrancheStatus,
 } from "@menao/core";
@@ -14,7 +15,7 @@ import { ExampleLock } from "@/components/examples";
 import { ChantierBanner, StageStepper } from "@/components/pro/chantier-live";
 import { CardHeading, FicheCard, FicheRow, FicheScreen } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { formatCents, formatDayAndTime, formatDayMonth } from "@/lib/format";
+import { formatCents, formatDayAndTime, formatDayMonth, formatSignedCents } from "@/lib/format";
 import type { DepositPayment } from "@/lib/pro-chantiers";
 import { TrancheBars } from "@/components/pro/payment-schedule";
 import { LinkText } from "@/ui";
@@ -114,6 +115,8 @@ export function MoneyCard({
   start = null,
   schedule,
   status = null,
+  money = null,
+  chantierId = null,
   example,
 }: {
   totalCents: number;
@@ -131,10 +134,23 @@ export function MoneyCard({
   schedule?: readonly ScheduleTrancheStatus[];
   /** État du chantier : tranche due marquée « à encaisser » (F-268). */
   status?: ChantierStatus | null;
+  /** Argent du chantier lu en base (chantier_money_summary, F-297). */
+  money?: ChantierPayments | null;
+  /** Lien « Paiements du chantier » (F-297). */
+  chantierId?: string | null;
   example: boolean;
 }) {
+  const tp = fr.proChantierPayments;
   const links = (
     <>
+      {chantierId && money ? (
+        <ExampleLock locked={example}>
+          <LinkText
+            label={tp.title}
+            onPress={() => router.push(`/pro-chantier/${chantierId}/paiements`)}
+          />
+        </ExampleLock>
+      ) : null}
       {quoteId ? (
         <ExampleLock locked={example}>
           <LinkText
@@ -161,6 +177,47 @@ export function MoneyCard({
       ) : null}
     </>
   );
+  // Avenants ou situations (F-297) : devis signé, avenants signés, total du chantier et ce qui
+  // est encaissé, lus en base ; le détail ligne par ligne dans « Paiements du chantier ».
+  if (
+    money &&
+    (money.amendmentCount > 0 ||
+      money.lines.some((l) => l.kind === "situation" || l.kind === "acompte_avenant"))
+  ) {
+    const solde = money.lines.find((l) => l.kind === "solde");
+    return (
+      <FicheCard gap={3}>
+        <View style={styles.scheduleHead}>
+          <Text role="heading" style={styles.scheduleTitle}>
+            {t.money.title}
+          </Text>
+          <Text style={styles.scheduleTotal}>{formatCents(money.totalCents)}</Text>
+        </View>
+        <View>
+          <MoneyRow label={tp.signedQuote} amount={formatCents(money.quoteTotalCents)} />
+          {money.amendmentCount > 0 ? (
+            <>
+              <MoneyRow
+                label={tp.amendmentsSigned}
+                amount={formatSignedCents(money.amendmentsTotalCents)}
+              />
+              <MoneyRow label={tp.chantierTotal} amount={formatCents(money.totalCents)} strong />
+            </>
+          ) : null}
+          {solde ? (
+            <MoneyLine
+              done={solde.state === "paye"}
+              label={solde.state === "paye" ? t.money.balanceReceived : t.money.balance}
+              detail={solde.state === "paye" ? null : t.money.balanceWhen}
+              amount={solde.amountCents}
+            />
+          ) : null}
+        </View>
+        <Text style={styles.collected}>{tp.collected(formatCents(money.collectedCents))}</Text>
+        <View style={styles.links}>{links}</View>
+      </FicheCard>
+    );
+  }
   // Espace artisan « vivant » (lot 101) : l'échéancier en barres, vert quand c'est reçu, sous le
   // titre « Argent du chantier » comme sur le site (F-268, point 66).
   if (schedule && schedule.length > 0) {
@@ -257,7 +314,33 @@ export function MoneyCard({
           />
         </ExampleLock>
       ) : null}
+      {chantierId && money ? (
+        <ExampleLock locked={example}>
+          <LinkText
+            label={tp.title}
+            onPress={() => router.push(`/pro-chantier/${chantierId}/paiements`)}
+          />
+        </ExampleLock>
+      ) : null}
     </FicheCard>
+  );
+}
+
+/** Ligne « Devis signé », « Avenants signés », « Total du chantier » (F-297). */
+function MoneyRow({
+  label,
+  amount,
+  strong = false,
+}: {
+  label: string;
+  amount: string;
+  strong?: boolean;
+}) {
+  return (
+    <View style={styles.moneyRow}>
+      <Text style={styles.meta}>{label}</Text>
+      <Text style={strong ? styles.lineAmount : styles.rowAmount}>{amount}</Text>
+    </View>
   );
 }
 
@@ -402,6 +485,15 @@ const styles = StyleSheet.create({
   scheduleTitle: { fontFamily: font.bold, fontSize: 17, color: colors.foreground },
   scheduleTotal: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
   links: { flexDirection: "row", flexWrap: "wrap", gap: spacing(4) },
+  moneyRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: spacing(3),
+    paddingVertical: spacing(1),
+  },
+  rowAmount: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  collected: { fontFamily: font.semibold, fontSize: 13, color: colors.success },
   notes: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   lockRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing(1.5) },
 });
