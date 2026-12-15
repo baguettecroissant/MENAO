@@ -64,5 +64,6 @@ describe("SMS des rappels au client (ADR 0239)", () => {
 
   it("type sans SMS : rien", () => {
     expect(smsContent("devis_recu", {}, "menao.fr")).toBeNull();
+    expect(smsContent("avenant_recu", {}, "menao.fr")).toBeNull();
   });
 });

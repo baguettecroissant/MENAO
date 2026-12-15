@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
+import { ChantierAmendments } from "@/components/pro/chantier-amendments";
 import { ChantierAppointmentView } from "@/components/pro/chantier-appointment";
 import { ArtisanFollowUpView } from "@/components/pro/chantier-follow-up";
 import { ChantierTeamCard } from "@/components/pro/chantier-team";
@@ -44,7 +45,19 @@ export function ChantierScreen({ params }: ScreenProps) {
 
   if (!view) return <PageLoading />;
   if (view.kind === "absent") notFound();
-  const teamCard = view.team ? <ChantierTeamCard chantierId={id} members={view.team} /> : null;
+  // Avenants (lot 112 F1, ADR 0488) au-dessus de l'équipe, dans la colonne de droite.
+  const teamCard = (
+    <>
+      {view.rights.decisions && (
+        <ChantierAmendments
+          chantierId={id}
+          status={view.c.chantier.status}
+          amendments={view.amendments}
+        />
+      )}
+      {view.team && <ChantierTeamCard chantierId={id} members={view.team} />}
+    </>
+  );
 
   if (view.kind === "suivi") {
     return (

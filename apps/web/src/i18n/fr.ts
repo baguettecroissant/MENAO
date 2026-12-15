@@ -5715,6 +5715,35 @@ export const fr = {
     signTitle: "Accepter et signer",
     secure: "Lien personnel et sécurisé",
   },
+  // Lot 112 F1 (F-295, ADR 0488) : avenant reçu par le client, maquette P112Client.
+  clientAmendment: {
+    proposes: (artisan: string) => `${artisan} vous propose un avenant`,
+    numbered: (n: number | null, numero: string | null) =>
+      `${n ? `Avenant n° ${n}` : "Avenant"}${numero ? ` au ${numero}` : ""}`,
+    changes: "Ce qui change (TTC)",
+    quote: "Devis signé",
+    amendment: "Avenant",
+    after: "Nouveau total",
+    planning: (days: number) =>
+      days > 0
+        ? `Les travaux durent ${days} jour${days > 1 ? "s" : ""} ouvré${days > 1 ? "s" : ""} de plus.`
+        : `Les travaux durent ${-days} jour${days < -1 ? "s" : ""} ouvré${days < -1 ? "s" : ""} de moins.`,
+    payment: "Paiement : ajouté au solde, à la réception.",
+    readPdf: "Lire le PDF",
+    ask: "Poser une question",
+    sign: "Signer l'avenant",
+    submitting: "Ouverture de la signature…",
+    consent: "J'ai lu et j'accepte l'avenant.",
+    checkAll: "Cochez toutes les cases pour signer l'avenant.",
+    emailHint: "Pour recevoir l'avenant signé.",
+    refuse: "Refuser",
+    refuseConfirm: "Confirmer le refus",
+    refusing: "Envoi…",
+    refused: "Vous avez refusé l'avenant. L'artisan est prévenu.",
+    signedReturn:
+      "Merci ! Votre signature est en cours d'enregistrement : actualisez la page dans quelques instants.",
+    document: (n: number) => `Avenant n° ${n}`,
+  },
   /** Page de retour après une signature ou un paiement ouverts depuis l'application (ADR 0060). */
   /** Aperçu de la zone d'intervention sur le Plan IGN (ADR 0126, 0127). */
   zoneMap: {
@@ -8465,6 +8494,121 @@ export const fr = {
       // TODO(legal) : L221-10, aucun paiement avant 7 jours après une signature hors établissement.
       paymentWait: (date: string) =>
         `Devis signé chez le client : la loi interdit de demander ou d'encaisser un paiement avant le ${date} inclus (7 jours).`,
+    },
+    // Lot 112 F1 (F-295, ADR 0488) : avenant au devis signé, maquette P112Avenant.
+    amendment: {
+      blockTitle: "Avenants",
+      add: "Avenant",
+      numbered: (n: number) => `Avenant n° ${n}`,
+      draftName: "Brouillon d'avenant",
+      title: "Avenant",
+      statuses: {
+        brouillon: "Brouillon",
+        envoye: "Envoyé",
+        signe: "Signé",
+        refuse: "Refusé",
+        annule: "Annulé",
+      },
+      signedReturn:
+        "Signature reçue. Elle s'enregistre en quelques secondes : actualisez la page, l'avenant passera à « Signé ».",
+      invalid: "Lignes de l'avenant invalides.",
+      back: "Chantier",
+      toQuote: (numero: string | null, signedOn: string | null) =>
+        `Au ${numero ?? "devis"}${signedOn ? ` signé le ${signedOn}` : " signé"}`,
+      saveState: {
+        saved: "brouillon enregistré",
+        saving: "enregistrement…",
+        error: "brouillon non enregistré",
+      },
+      onsite: {
+        open: "Signer sur place",
+        loading: "Préparation de l'avenant…",
+        title: (n: number | null, numero: string | null) =>
+          `${n ? `Avenant n° ${n}` : "Avenant"}${numero ? ` au ${numero}` : ""}`,
+        read: "Lire l'avenant (PDF)",
+        consent: "J'ai lu et j'accepte l'avenant.",
+        handOver: (name: string) =>
+          `Tendez le téléphone à ${name}. Il relit l'avenant, coche les cases, puis signe avec le doigt.`,
+        emailHint: "Il y reçoit le code de confirmation et l'avenant signé.",
+        withdrawalAttached: "Ils sont joints à l'avenant signé, envoyé par e-mail.",
+      },
+      send: (name: string) => `Envoyer à ${name}`,
+      sending: "Envoi…",
+      yourClient: "votre client",
+      cancel: "Annuler l'avenant",
+      cancelling: "Annulation…",
+      remove: "Supprimer le brouillon",
+      removing: "Suppression…",
+      readPdf: "Lire le PDF",
+      notStarted:
+        "Tant que l'avenant n'est pas signé, les travaux en plus restent à ne pas commencer.",
+      dictated: "Phrase dictée",
+      redictate: "Redicter",
+      dictate: "Dicter",
+      dictationTitle: "Dicter l'avenant",
+      dictationBack: "Retour",
+      lines: "Ce qui change",
+      columns: {
+        type: "Type",
+        designation: "Désignation",
+        quantity: "Qté",
+        unitPrice: "PU HT",
+        total: "Total HT",
+      },
+      directions: { plus: "Plus-value", moins: "Moins-value" },
+      addPlus: "Ajouter une plus-value",
+      addMinus: "Ajouter une moins-value",
+      takeLine: "Reprendre une ligne",
+      editLine: (designation: string) => `Modifier ${designation}`,
+      lineForm: {
+        addPlus: "Plus-value",
+        addMinus: "Moins-value",
+        edit: "Modification de la ligne",
+        back: "Retour",
+        direction: "Sens",
+        save: "Valider",
+        delete: "Supprimer la ligne",
+        designationError: "Indiquez une désignation.",
+        quantityError: "Quantité invalide.",
+        priceError: "Prix invalide.",
+      },
+      take: {
+        title: "Reprendre une ligne du devis",
+        back: "Retour",
+        intro: "Choisissez une ligne du devis signé.",
+        newQuantity: "Nouvelle quantité",
+        change: "Changer la quantité",
+        removeLine: "Retirer la ligne",
+        same: "La quantité n'a pas changé.",
+        other: "Autre ligne",
+      },
+      planning: "Effet sur le planning",
+      planningHint: "Jours ouvrés en plus (+) ou en moins (−).",
+      days: (n: number) =>
+        n === 0
+          ? "Aucun"
+          : `${n > 0 ? "+" : "−"}${Math.abs(n)} jour${Math.abs(n) > 1 ? "s" : ""} ouvré${Math.abs(n) > 1 ? "s" : ""}`,
+      fewerDays: "Un jour de moins",
+      moreDays: "Un jour de plus",
+      totals: {
+        title: "Total de l'avenant",
+        plus: "Plus-values HT",
+        minus: "Moins-values HT",
+        ht: "Avenant HT",
+        tva: "TVA",
+        ttc: "Avenant TTC",
+      },
+      contract: {
+        title: "Le chantier, avant et après",
+        quote: "Devis signé",
+        signedAmendments: "Avenants déjà signés",
+        amendment: "Avenant",
+        after: "Nouveau total",
+        paid: "Déjà encaissé",
+        payment: "Paiement de l'avenant",
+        toBalance: "Ajouté au solde",
+        balance: "Solde à la réception",
+      },
     },
     // Lot 111 C2b (F-288, ADR 0483) : facture de situation sur un chantier en cours.
     situation: {
@@ -15318,6 +15462,8 @@ export const fr = {
           solde_paye: "Solde payé",
           demarrage_paye: "Paiement du démarrage reçu",
           chantier_client: "Chantier créé pour un client de l'artisan",
+          avenant_envoye: "Avenant envoyé",
+          avenant_signe: "Avenant signé",
           litige_ouvert: "Litige ouvert",
           litige_resolu: "Litige clos, chantier repris",
           litige_annule: "Litige clos, chantier annulé",

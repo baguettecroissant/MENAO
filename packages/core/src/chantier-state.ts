@@ -48,6 +48,9 @@ export const CHANTIER_EVENTS = [
   "demarrage_paye",
   // Chantier créé par l'artisan pour un client de son carnet (lot 111 B) : directement au devis.
   "chantier_client",
+  // Avenant envoyé, puis signé : inscrits au journal sans changer l'état (F-295, ADR 0488).
+  "avenant_envoye",
+  "avenant_signe",
 ] as const;
 export type ChantierEvent = (typeof CHANTIER_EVENTS)[number];
 
@@ -102,6 +105,18 @@ const DEMARRAGE_PAYABLE = [
   "en_litige",
 ] as const satisfies readonly ChantierStatus[];
 
+/**
+ * États où un avenant s'envoie et se signe, entre la signature du devis et la réception (même
+ * liste que AMENDMENT_OPEN_STATUSES, amendment.ts) : journalisés sans changer l'état (F-295).
+ */
+const AMENDABLE = [
+  "devis_signe",
+  "acompte_paye",
+  "planifie",
+  "en_cours",
+  "travaux_termines",
+] as const satisfies readonly ChantierStatus[];
+
 /** (état de départ, événement, état d'arrivée). « litige_resolu » ramène à l'état d'avant le litige. */
 export const CHANTIER_TRANSITIONS: readonly (readonly [
   ChantierStatus,
@@ -128,6 +143,10 @@ export const CHANTIER_TRANSITIONS: readonly (readonly [
   ...ACTIVE_CHANTIER_STATUSES.map((s) => [s, "litige_ouvert", "en_litige"] as const),
   ["en_litige", "litige_annule", "annule"],
   ...DEMARRAGE_PAYABLE.map((s) => [s, "demarrage_paye", s] as const),
+  ...AMENDABLE.flatMap((s) => [
+    [s, "avenant_envoye", s] as const,
+    [s, "avenant_signe", s] as const,
+  ]),
 ];
 
 /**

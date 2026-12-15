@@ -42,6 +42,8 @@ insert into public.requests (id, project_id, artisan_id, particulier_id, contact
 select results_eq(
   $$ select from_status::text, event::text, to_status::text from public.chantier_transitions order by 1, 2 $$,
   $$ select * from (values
+       ('acompte_paye', 'avenant_envoye', 'acompte_paye'),
+       ('acompte_paye', 'avenant_signe', 'acompte_paye'),
        ('acompte_paye', 'date_confirmee', 'planifie'),
        ('acompte_paye', 'litige_ouvert', 'en_litige'),
        ('demande_envoyee', 'annulation', 'annule'),
@@ -58,12 +60,18 @@ select results_eq(
        ('devis_envoye', 'revision_demandee', 'devis_en_revision'),
        ('devis_signe', 'acompte_paye', 'acompte_paye'),
        ('devis_signe', 'annulation', 'annule'),
+       ('devis_signe', 'avenant_envoye', 'devis_signe'),
+       ('devis_signe', 'avenant_signe', 'devis_signe'),
        ('devis_signe', 'litige_ouvert', 'en_litige'),
+       ('en_cours', 'avenant_envoye', 'en_cours'),
+       ('en_cours', 'avenant_signe', 'en_cours'),
        ('en_cours', 'demarrage_paye', 'en_cours'),
        ('en_cours', 'fin_declaree', 'travaux_termines'),
        ('en_cours', 'litige_ouvert', 'en_litige'),
        ('en_litige', 'demarrage_paye', 'en_litige'),
        ('en_litige', 'litige_annule', 'annule'),
+       ('planifie', 'avenant_envoye', 'planifie'),
+       ('planifie', 'avenant_signe', 'planifie'),
        ('planifie', 'demarrage', 'en_cours'),
        ('planifie', 'litige_ouvert', 'en_litige'),
        ('rdv_planifie', 'annulation', 'annule'),
@@ -75,12 +83,14 @@ select results_eq(
        ('reserves_a_lever', 'demarrage_paye', 'reserves_a_lever'),
        ('reserves_a_lever', 'litige_ouvert', 'en_litige'),
        ('reserves_a_lever', 'reserves_levees', 'receptionne'),
+       ('travaux_termines', 'avenant_envoye', 'travaux_termines'),
+       ('travaux_termines', 'avenant_signe', 'travaux_termines'),
        ('travaux_termines', 'demarrage_paye', 'travaux_termines'),
        ('travaux_termines', 'litige_ouvert', 'en_litige'),
        ('travaux_termines', 'pv_avec_reserves', 'reserves_a_lever'),
        ('travaux_termines', 'pv_sans_reserves', 'receptionne')
      ) v(a, b, c) order by 1, 2 $$,
-  '37 transitions autorisées, identiques à packages/core');
+  '47 transitions autorisées, identiques à packages/core');
 
 -- ---------- Artisan X1 : fixe le rendez-vous ----------
 select pg_temp.connecter('e2000000-0000-4000-8000-000000000001', 'artisan');
@@ -250,7 +260,7 @@ set local role anon;
 select throws_ok('select 1 from public.chantiers', '42501', null, 'visiteur : aucun accès aux chantiers');
 select throws_ok('select 1 from public.chantier_events', '42501', null, 'visiteur : aucun accès aux journaux');
 select throws_ok('select 1 from public.appointments', '42501', null, 'visiteur : aucun accès aux rendez-vous');
-select is((select count(*)::int from public.chantier_transitions), 37, 'visiteur : référentiel des transitions lisible');
+select is((select count(*)::int from public.chantier_transitions), 47, 'visiteur : référentiel des transitions lisible');
 select throws_ok(
   $$ select public.artisan_fix_appointment('e6000000-0000-4000-8000-000000000001', current_date + 2, '10:00') $$,
   '42501', null, 'visiteur : aucune fonction de chantier');

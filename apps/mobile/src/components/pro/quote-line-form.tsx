@@ -47,10 +47,13 @@ export function LineForm({
   library = false,
   startSearching = false,
   sections = [],
+  amendment = false,
   onSubmit,
   onSubmitMany,
   onCancel,
 }: {
+  /** Ligne d'avenant (F-295) : ni partie, ni option, ni unité libre. */
+  amendment?: boolean;
   title: string;
   initial: QuoteLineInput | null;
   /** Parties déjà au devis, proposées en puces (lot 111). */
@@ -236,14 +239,16 @@ export function LineForm({
           </View>
         </>
       )}
-      <Pressable
-        role="button"
-        onPress={() => setFreeUnit(!freeUnit)}
-        style={styles.searchToggle}
-        hitSlop={8}
-      >
-        <Text style={styles.small}>{freeUnit ? te.unitList : te.unitOther}</Text>
-      </Pressable>
+      {amendment ? null : (
+        <Pressable
+          role="button"
+          onPress={() => setFreeUnit(!freeUnit)}
+          style={styles.searchToggle}
+          hitSlop={8}
+        >
+          <Text style={styles.small}>{freeUnit ? te.unitList : te.unitOther}</Text>
+        </Pressable>
+      )}
       <TextField
         label={priceLabel}
         value={price}
@@ -275,39 +280,43 @@ export function LineForm({
           <Text style={styles.strong}>{ttc !== null ? formatCents(ttc) : t.none}</Text>
         </View>
       </View>
-      <TextField
-        label={te.section}
-        value={section}
-        onChangeText={setSection}
-        maxLength={QUOTE_SECTION_MAX_LENGTH}
-        placeholder={te.sectionPlaceholder}
-        hint={te.sectionHint}
-        error={errors.section}
-      />
-      {sections.length > 0 ? (
-        <View style={styles.units}>
-          {sections.map((name) => (
-            <Chip
-              key={name}
-              label={name}
-              selected={section.trim() === name}
-              onPress={() => setSection(section.trim() === name ? "" : name)}
+      {amendment ? null : (
+        <>
+          <TextField
+            label={te.section}
+            value={section}
+            onChangeText={setSection}
+            maxLength={QUOTE_SECTION_MAX_LENGTH}
+            placeholder={te.sectionPlaceholder}
+            hint={te.sectionHint}
+            error={errors.section}
+          />
+          {sections.length > 0 ? (
+            <View style={styles.units}>
+              {sections.map((name) => (
+                <Chip
+                  key={name}
+                  label={name}
+                  selected={section.trim() === name}
+                  onPress={() => setSection(section.trim() === name ? "" : name)}
+                />
+              ))}
+            </View>
+          ) : null}
+          <View style={styles.option}>
+            <View style={styles.optionText}>
+              <Text style={styles.strong}>{te.option}</Text>
+              <Text style={styles.small}>{te.optionHint}</Text>
+            </View>
+            <Switch
+              value={isOption}
+              onValueChange={setIsOption}
+              aria-label={te.option}
+              trackColor={{ true: colors.violet, false: colors.border }}
             />
-          ))}
-        </View>
-      ) : null}
-      <View style={styles.option}>
-        <View style={styles.optionText}>
-          <Text style={styles.strong}>{te.option}</Text>
-          <Text style={styles.small}>{te.optionHint}</Text>
-        </View>
-        <Switch
-          value={isOption}
-          onValueChange={setIsOption}
-          aria-label={te.option}
-          trackColor={{ true: colors.violet, false: colors.border }}
-        />
-      </View>
+          </View>
+        </>
+      )}
       <Button label={t.validate} variant="secondary" onPress={submit} />
       <Button label={t.cancelLine} variant="ghost" onPress={onCancel} />
     </View>

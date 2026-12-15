@@ -36,6 +36,7 @@ import { ChantierGauge } from "@/components/client/space/parts";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";
 import { PageLoading } from "@/components/page-loading";
+import { AmendmentCard } from "@/components/project/amendment-card";
 import { PhotoStrip } from "@/components/pro/detail";
 import { SheetChip, SheetColumns, SheetHeader, SheetPage, sheetCard } from "@/components/pro/sheet";
 import { CancelChantierButton } from "@/components/project/cancel-buttons";
@@ -120,6 +121,12 @@ export function ChantierScreen({ params }: ScreenProps) {
           },
         ]
       : []),
+    // Avenants signés (lot 112 F1, ADR 0488), après le devis.
+    ...view.signedAmendments.map((a) => ({
+      href: `/devis/${a.quote_id}/avenants/${a.id}/pdf`,
+      title: fr.clientAmendment.document(a.number ?? 0),
+      meta: a.signed_at ? formatDay(a.signed_at) : "",
+    })),
     ...view.invoices.map((i) => ({
       href: `/factures/${i.id}/pdf`,
       title: t.dossier.invoice[i.kind],
@@ -222,6 +229,17 @@ export function ChantierScreen({ params }: ScreenProps) {
           }
         />
       )}
+      {search.get("avenant") === "signe" && (
+        <Alert tone="info">{fr.clientAmendment.signedReturn}</Alert>
+      )}
+      {view.amendmentsToSign.map((a) => (
+        <AmendmentCard
+          key={a.id}
+          view={a}
+          pdfHref={`/devis/${a.quote.id}/avenants/${a.id}/pdf`}
+          messageHref={`/mon-espace/messages/${id}`}
+        />
+      ))}
       {(status === "en_litige" || view.openTicketId) && (
         <Alert tone="info">
           {status === "en_litige" ? fr.dispute.ongoing : fr.dispute.pending}

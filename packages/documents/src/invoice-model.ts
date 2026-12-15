@@ -9,6 +9,10 @@
  * (« Facture de solde » ou « facture définitive »), rappel de chaque facture d'acompte (numéro,
  * montant TTC, déjà fait dans `balanceTotals`) et ventilation de la TVA déjà facturée, à faire
  * confirmer par l'expert-comptable.
+ * Avenants signés (lot 112 F1, ADR 0488) : la facture de solde reprend le devis signé, chaque
+ * avenant (± TTC) et le total des travaux, puis les déductions habituelles.
+ * TODO(legal) (lot 112 F1) : présentation d'une facture de solde après avenants (rappel de chaque
+ * avenant, ventilation de la TVA des travaux par taux) à faire confirmer par l'expert-comptable.
  */
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
@@ -54,6 +58,18 @@ export type InvoicePdfData = {
     paidOn: string | null;
     totalTtcCents: number;
   }[];
+  /** Facture de solde avec avenants signés (lot 112 F1) : date de signature du devis, si connue. */
+  quoteSignedOn?: string | null;
+  /** Avenants signés, montants signés (négatifs pour une moins-value) ; lignes HT signées. */
+  amendments?: {
+    number: number;
+    signedOn: string | null;
+    totalHtCents: number;
+    totalTtcCents: number;
+    lines: { designation: string; detail: string; totalHtCents: number }[];
+  }[];
+  /** Total des travaux TTC : devis signé + avenants signés. */
+  contractTotalTtcCents?: number;
   /** Facture de situation (lot 111 C2b). */
   situation?: {
     number: number;
@@ -110,6 +126,12 @@ export const INVOICE_TEXTS = {
   worksHt: "Total HT des travaux",
   worksTtc: "Total TTC des travaux",
   worksNet: "Total des travaux",
+  // Lot 112 F1 : devis signé, avenants signés, total des travaux.
+  signedQuote: (numero: string | null, date: string | null) =>
+    `${numero ?? "Devis"}${date ? ` signé le ${date}` : " signé"}`,
+  amendment: (n: number, date: string | null) =>
+    `Avenant n° ${n}${date ? ` signé le ${date}` : " signé"}`,
+  contractTtc: "Total des travaux TTC",
   depositDeducted: (numero: string) => `Acompte versé (facture ${numero})`,
   startDeducted: (numero: string) => `Acompte versé au démarrage (facture ${numero})`,
   creditDeducted: (numero: string) => `Avoir ${numero}`,
@@ -185,10 +207,13 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
         : d.kind === "situation" && d.situation
           ? situationRows(d.situation, d.totals.totalHtCents)
           : balance || free
-            ? (d.lines ?? []).map((l) => ({
-                designation: winAnsi(`${l.designation} (${l.detail})`),
-                total: money(l.totalHtCents),
-              }))
+            ? [
+                ...(d.lines ?? []).map((l) => ({
+                  designation: winAnsi(`${l.designation} (${l.detail})`),
+                  total: money(l.totalHtCents),
+                })),
+                ...(balance ? amendmentRows(d) : []),
+              ]
             : [
                 {
                   designation: winAnsi(
@@ -246,6 +271,20 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
   };
 }
 
+/** Montant signé : « + X » ou « – X » (pas de signe moins en WinAnsi). */
+const signed = (cents: number) =>
+  cents < 0 ? winAnsi(T.deducted(money(-cents))) : winAnsi(`+ ${money(cents)}`);
+
+/** Lignes des avenants signés, après celles du devis (HT signé). */
+function amendmentRows(d: InvoicePdfData): { designation: string; total: string }[] {
+  return (d.amendments ?? []).flatMap((a) =>
+    a.lines.map((l) => ({
+      designation: winAnsi(l.detail ? `${l.designation} (${l.detail})` : l.designation),
+      total: signed(l.totalHtCents),
+    })),
+  );
+}
+
 /** Totaux de la facture de solde : travaux, acomptes déduits, puis solde (dernière ligne). */
 function balanceTotals(d: InvoicePdfData, exempt: boolean): [string, string][] {
   const works = d.quoteTotals;
@@ -265,6 +304,41 @@ function balanceTotals(d: InvoicePdfData, exempt: boolean): [string, string][] {
         winAnsi(T.deducted(money(dep.totalTtcCents))),
       ] as [string, string],
   );
+  if (d.amendments?.length) {
+    // Devis signé, chaque avenant, total des travaux, puis les déductions et le solde.
+    const contract: [string, string][] = [
+      [
+        winAnsi(T.signedQuote(d.quote.numero, d.quoteSignedOn ? dateLong(d.quoteSignedOn) : null)),
+        money(works.totalTtcCents),
+      ],
+      ...d.amendments.map(
+        (a) =>
+          [
+            winAnsi(T.amendment(a.number, a.signedOn ? dateLong(a.signedOn) : null)),
+            signed(a.totalTtcCents),
+          ] as [string, string],
+      ),
+      [
+        exempt ? T.worksNet : T.contractTtc,
+        money(
+          d.contractTotalTtcCents ??
+            works.totalTtcCents + d.amendments.reduce((sum, a) => sum + a.totalTtcCents, 0),
+        ),
+      ],
+    ];
+    return exempt
+      ? [...contract, ...deposits, [T.balanceNet, money(d.totals.totalTtcCents)]]
+      : [
+          ...contract,
+          ...deposits,
+          [T.balanceHt, money(d.totals.totalHtCents)],
+          ...d.vat.map(
+            (v) =>
+              [winAnsi(T.balanceVat(vatRate(v.rateBp))), money(v.tvaCents)] as [string, string],
+          ),
+          [T.balanceTtc, money(d.totals.totalTtcCents)],
+        ];
+  }
   if (exempt) {
     return [
       [T.worksNet, money(works.totalTtcCents)],

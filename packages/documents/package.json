@@ -11,7 +11,8 @@
     "./reception-pdf": "./src/reception-pdf.ts",
     "./registry-pdf": "./src/registry-pdf.ts",
     "./accountant-export": "./src/accountant-export.ts",
-    "./withdrawal-pdf": "./src/withdrawal-pdf.ts"
+    "./withdrawal-pdf": "./src/withdrawal-pdf.ts",
+    "./amendment-pdf": "./src/amendment-pdf.ts"
   },
   "scripts": {
     "lint": "eslint .",

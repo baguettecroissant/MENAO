@@ -51,14 +51,24 @@ export function QuoteDictation({
   defaultVatBp,
   existing,
   onLines,
+  context = "devis",
 }: {
   chantierId: string;
+  /**
+   * Avenant (lot 112 F1, ADR 0488) : les lignes envoyées sont celles du devis signé, la dictée est
+   * gardée avec l'avenant (pas de bouton « Enregistrer la dictée » du devis).
+   */
+  context?: "devis" | "avenant";
   savedTranscript: string | null;
   defaultVatBp: number;
   /** Lignes du devis, dans l'ordre : `replaces` des lignes reçues y renvoie. */
   existing: readonly VoiceExistingLine[];
-  /** Lignes cochées, et lignes du devis à retirer (index à partir de 0). */
-  onLines: (lines: VoiceLine[], removes: number[]) => void;
+  /** Lignes cochées, et lignes du devis à retirer (index à partir de 0) ; texte et langue dictés. */
+  onLines: (
+    lines: VoiceLine[],
+    removes: number[],
+    dictation: { transcript: string; language: string | null },
+  ) => void;
 }) {
   const id = useId();
   const [phase, setPhase] = useState<Phase>("idle");
@@ -225,6 +235,7 @@ export function QuoteDictation({
         chantierId,
         transcript,
         defaultVatBp,
+        ...(context === "avenant" ? { context } : {}),
         lines: existing.slice(0, VOICE_MAX_LINES).map((l) => ({
           designation: l.designation,
           quantityMilli: l.quantityMilli,
@@ -373,7 +384,14 @@ export function QuoteDictation({
             type="button"
             block={false}
             className="flex-1 whitespace-nowrap"
-            onClick={() => (count ? onLines(chosen, removing) : setError(tr.none))}
+            onClick={() =>
+              count
+                ? onLines(chosen, removing, {
+                    transcript: proposal.transcript,
+                    language: proposal.language,
+                  })
+                : setError(tr.none)
+            }
           >
             <Check aria-hidden="true" className="size-4" />
             {tr.apply(count)}
@@ -500,18 +518,20 @@ export function QuoteDictation({
       {error && <Alert tone="error">{error}</Alert>}
       {info && <Alert tone="success">{info}</Alert>}
 
-      <div className="flex flex-col items-center gap-1 text-center">
-        <button
-          type="button"
-          onClick={save}
-          disabled={!hasText || busy || saving}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-sm font-medium text-primary-strong hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:text-subtle-foreground disabled:hover:bg-transparent"
-        >
-          {t.save}
-          <Save aria-hidden="true" className="size-4" />
-        </button>
-        <p className="text-xs text-muted-foreground">{t.saveHint}</p>
-      </div>
+      {context === "devis" && (
+        <div className="flex flex-col items-center gap-1 text-center">
+          <button
+            type="button"
+            onClick={save}
+            disabled={!hasText || busy || saving}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-sm font-medium text-primary-strong hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:text-subtle-foreground disabled:hover:bg-transparent"
+          >
+            {t.save}
+            <Save aria-hidden="true" className="size-4" />
+          </button>
+          <p className="text-xs text-muted-foreground">{t.saveHint}</p>
+        </div>
+      )}
 
       <Button type="button" size="lg" onClick={generate} disabled={!hasText || busy}>
         {generating ? t.generating : t.generate}

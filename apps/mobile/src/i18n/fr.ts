@@ -5151,6 +5151,99 @@ export const fr = {
     paymentWait: (date: string) =>
       `Devis signé chez le client : la loi interdit de demander ou d'encaisser un paiement avant le ${date} inclus (7 jours).`,
   },
+  // Lot 112 F1 (F-295, ADR 0488) : avenant au devis signé, comme sur le site.
+  proAmendment: {
+    open: "Avenant",
+    cardTitle: "Avenants",
+    title: "Avenant",
+    newTitle: "Nouvel avenant",
+    number: (n: number) => `Avenant n° ${n}`,
+    status: {
+      brouillon: "Brouillon",
+      envoye: "Envoyé",
+      signe: "Signé",
+      refuse: "Refusé",
+      annule: "Annulé",
+    } as Record<string, string>,
+    quoteRef: (numero: string, date: string | null) =>
+      date ? `Au ${numero} signé le ${date}` : `Au ${numero}`,
+    draftSaved: "brouillon enregistré",
+    notSigned:
+      "Tant que l'avenant n'est pas signé, les travaux en plus restent à ne pas commencer.",
+    dictate: "Dicter",
+    redictate: "Redicter",
+    dictationTitle: "Dictez l'avenant",
+    dictationClose: "Fermer",
+    dictationExample:
+      "Exemple : « 6 m² de faïence en plus, on retire 4 mètres de plinthes, et un jour de plus. »",
+    linesTitle: "Ce qui change",
+    plus: "Plus-value",
+    moins: "Moins-value",
+    addPlus: "Ajouter une plus-value",
+    addMoins: "Ajouter une moins-value",
+    takeBack: "Reprendre une ligne du devis",
+    takeBackTitle: "Reprendre une ligne du devis",
+    takeBackClose: "Fermer",
+    edit: (designation: string) => `Modifier ${designation}`,
+    remove: (designation: string) => `Supprimer ${designation}`,
+    tooManyLines: "Un avenant compte 50 lignes au plus.",
+    noLines: "Ajoutez au moins une ligne.",
+    planning: "Effet sur le planning",
+    days: (n: number) =>
+      n === 0
+        ? "Aucun"
+        : `${n > 0 ? "+" : "−"}${Math.abs(n)} jour${Math.abs(n) > 1 ? "s" : ""} ouvré${Math.abs(n) > 1 ? "s" : ""}`,
+    lessDay: "Un jour de moins",
+    moreDay: "Un jour de plus",
+    plusHt: "Plus-values HT",
+    moinsHt: "Moins-values HT",
+    totalHt: "Avenant HT",
+    vat: (rate: string) => `TVA ${rate}`,
+    totalTtc: "Avenant TTC",
+    contractTitle: "Le chantier, avant et après",
+    quote: "Devis signé",
+    quoteAndAmendments: "Devis et avenants signés",
+    amendment: "Avenant",
+    newTotal: "Nouveau total",
+    payment: "Paiement",
+    paymentValue: "Ajouté au solde",
+    save: "Enregistrer",
+    saved: "Brouillon enregistré.",
+    onsite: "Sur place",
+    send: "Envoyer",
+    sendTitle: "Envoyer l'avenant ?",
+    sendText: "Votre client le reçoit pour le lire et le signer. Il ne se modifie plus ensuite.",
+    onsiteTitle: "Faire signer sur place ?",
+    onsiteText:
+      "L'avenant est envoyé à votre client (il prend son numéro), puis il le signe sur ce téléphone.",
+    confirmKeep: "Retour",
+    sent: (n: number) => `Avenant n° ${n} envoyé.`,
+    readPdf: "Lire le PDF",
+    deleteDraft: "Supprimer le brouillon",
+    deleteTitle: "Supprimer ce brouillon ?",
+    deleteConfirm: "Supprimer",
+    deleted: "Brouillon supprimé.",
+    cancel: "Annuler l'avenant",
+    cancelTitle: "Annuler cet avenant ?",
+    cancelText: "La signature en attente est abandonnée. L'avenant garde son numéro.",
+    cancelConfirm: "Annuler l'avenant",
+    cancelled: "Avenant annulé.",
+    signedReturn: "Signature reçue : l'avenant passe à « Signé » dans quelques secondes.",
+    onsiteScreen: {
+      handOver: (name: string) =>
+        `Tendez le téléphone à ${name}. Il relit l'avenant, coche les cases, puis signe avec le doigt.`,
+      readAmendment: "Lire l'avenant (PDF)",
+      consents: {
+        document: "J'ai lu et j'accepte l'avenant.",
+        retractation:
+          "J'ai reçu l'information sur mon droit de rétractation et le formulaire de rétractation.",
+        cgu_prestataire:
+          "J'accepte les conditions d'utilisation de DocuSeal, prestataire de signature électronique.",
+      } as Record<string, string>,
+      withdrawalAttached: "Ils sont joints à l'avenant signé, envoyé par e-mail.",
+      emailHint: "Il y reçoit le code de confirmation et l'avenant signé.",
+    },
+  },
   // Lot 111 C2b (F-288, ADR 0483) : facture de situation, comme sur le site.
   proSituation: {
     open: "Facture de situation",
@@ -5441,6 +5534,46 @@ export const fr = {
     failed: "Les photos n'ont pas pu être ouvertes. Réessayez.",
   },
   /** Documents PDF (devis, factures, PV), proposés au partage du téléphone. */
+  // Avenant reçu par le particulier (F-295, ADR 0488), comme sur le site.
+  amendment: {
+    proposes: (company: string) => `${company} vous propose un avenant`,
+    number: (n: number) => `Avenant n° ${n}`,
+    changes: "Ce qui change (TTC)",
+    quote: "Devis signé",
+    amendment: "Avenant",
+    newTotal: "Nouveau total",
+    planning: (days: number) =>
+      days > 0
+        ? `Le chantier dure ${days} jour${days > 1 ? "s" : ""} ouvré${days > 1 ? "s" : ""} de plus.`
+        : `Le chantier dure ${-days} jour${days < -1 ? "s" : ""} ouvré${days < -1 ? "s" : ""} de moins.`,
+    payment: (negative: boolean) =>
+      negative
+        ? "Le montant de l'avenant est déduit du solde, payé à la réception des travaux."
+        : "Le montant de l'avenant s'ajoute au solde, payé à la réception des travaux.",
+    readPdf: "Lire le PDF",
+    ask: "Poser une question",
+    sign: "Signer l'avenant",
+    refuse: "Refuser",
+    refuseTitle: "Refuser l'avenant ?",
+    refuseText: (company: string) => `${company} est prévenu. Le devis signé reste inchangé.`,
+    refuseConfirm: "Refuser",
+    refuseKeep: "Retour",
+    refused: "Avenant refusé.",
+    status: {
+      envoye: "À signer",
+      signe: "Signé",
+      refuse: "Refusé",
+      annule: "Annulé",
+    } as Record<string, string>,
+    signature: {
+      title: "Signer l'avenant",
+      intro: "Relisez l'avenant, cochez les cases, puis signez avec un code de confirmation.",
+      consents: {
+        document: "J'ai lu et j'accepte l'avenant.",
+      },
+      signed: "Signature reçue : l'avenant passe à « Signé » dans quelques secondes.",
+    },
+  },
   pdf: {
     failed: "Le document n'a pas pu être téléchargé. Réessayez dans un instant.",
   },

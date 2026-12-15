@@ -62,9 +62,14 @@ export function voiceUserContent(
   existingCatalogue: string,
   referenceCatalogue: string,
   dictation: string,
+  amendment = false,
 ) {
+  // Avenant (ADR 0488) : le devis est signé, la dictée décrit ce qui change pendant les travaux.
+  const context = amendment
+    ? "Le devis ci-dessous est signé : la dictée décrit un avenant (travaux en plus, en moins ou quantités changées). Une quantité changée se donne avec remplace et la nouvelle quantité totale ; une prestation supprimée, avec retirer.\n"
+    : "";
   const current = existingCatalogue
-    ? `<devis_actuel>\n${existingCatalogue}\n</devis_actuel>\n`
+    ? `${context}<devis_actuel>\n${existingCatalogue}\n</devis_actuel>\n`
     : "";
   const known = referenceCatalogue ? `<references>\n${referenceCatalogue}\n</references>\n` : "";
   return `${current}${known}<dictee>\n${dictation}\n</dictee>`;

@@ -5,6 +5,10 @@
 // (bibliothèque, anciens devis), jamais inventé. Sortie structurée validée par Zod puis normalisée par @menao/core ; les
 // lignes restent à vérifier par l'artisan. Ni e-mail, ni téléphone, ni nom envoyé au modèle ;
 // le journal ne garde que des métriques (CLAUDE.md règle 11). ADR 0019.
+// Avenant (lot 112 F1, ADR 0488) : `context: "avenant"`, chantier entre la signature du devis et
+// la réception, dictée du patron ou d'un chef d'équipe ; les lignes du devis signé arrivent dans
+// `lines` et l'écran convertit la réponse (amendmentLinesFromVoice).
+import { AMENDMENT_OPEN_STATUSES } from "../../../packages/core/src/amendment-status.ts";
 import { scrubPersonalData } from "../../../packages/core/src/project.ts";
 import { referenceCatalogue } from "../../../packages/core/src/quote-draft.ts";
 import {
@@ -23,7 +27,7 @@ import {
   withinHourlyLimits,
   type AiRun,
 } from "../_shared/ai.ts";
-import { adminClient, json } from "../_shared/artisan.ts";
+import { adminClient, json, teamArtisanId } from "../_shared/artisan.ts";
 import { loadReferences } from "../_shared/references.ts";
 import { withCors } from "../_shared/cors.ts";
 import { parseVoiceOutput, VOICE_MAX_TOKENS, VOICE_SYSTEM, voiceUserContent } from "./voice.ts";
@@ -47,8 +51,10 @@ Deno.serve(
       chantierId?: unknown;
       defaultVatBp?: unknown;
       lines?: unknown;
+      context?: unknown;
     } | null;
     const transcript = typeof body?.transcript === "string" ? body.transcript.trim() : "";
+    const amendment = body?.context === "avenant";
     const chantierId = typeof body?.chantierId === "string" ? body.chantierId : "";
     if (!transcript || transcript.length > TRANSCRIPT_MAX_LENGTH || !UUID.test(chantierId)) {
       return json({ status: "invalid" }, 400);
@@ -66,9 +72,19 @@ Deno.serve(
       user_id: string;
       assujetti_tva: boolean | null;
     } | null;
-    if (!chantier || artisan?.user_id !== user.id) return json({ status: "forbidden" }, 403);
-    if (chantier.status !== "rdv_planifie" && chantier.status !== "devis_en_revision") {
-      return json({ status: "invalid" }, 409);
+    if (!chantier || !artisan) return json({ status: "forbidden" }, 403);
+    if (amendment) {
+      // Avenant : chantier de son entreprise (patron ou chef d'équipe), entre la signature et la réception.
+      const team = await teamArtisanId(admin, user.id, { managers: true });
+      if (team !== chantier.artisan_id) return json({ status: "forbidden" }, 403);
+      if (!(AMENDMENT_OPEN_STATUSES as readonly string[]).includes(chantier.status as string)) {
+        return json({ status: "invalid" }, 409);
+      }
+    } else {
+      if (artisan.user_id !== user.id) return json({ status: "forbidden" }, 403);
+      if (chantier.status !== "rdv_planifie" && chantier.status !== "devis_en_revision") {
+        return json({ status: "invalid" }, 409);
+      }
     }
 
     if (
@@ -156,7 +172,7 @@ Deno.serve(
         messages: [
           {
             role: "user",
-            content: voiceUserContent(existing.length ? catalogue : "", known, clean),
+            content: voiceUserContent(existing.length ? catalogue : "", known, clean, amendment),
           },
         ],
         output_config: {

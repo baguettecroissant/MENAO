@@ -6312,6 +6312,180 @@ export type Database = {
         };
         Relationships: [];
       };
+      quote_amendment_lines: {
+        Row: {
+          amendment_id: string;
+          created_at: string;
+          description: string | null;
+          designation: string;
+          direction: Database["public"]["Enums"]["amendment_direction"];
+          id: string;
+          position: number;
+          quantity_milli: number;
+          quote_line_id: string | null;
+          total_ht_cents: number;
+          type: Database["public"]["Enums"]["quote_line_type"];
+          unit: Database["public"]["Enums"]["quote_unit"];
+          unit_price_ht_cents: number;
+          vat_rate_bp: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          amendment_id: string;
+          created_at?: string;
+          description?: string | null;
+          designation: string;
+          direction: Database["public"]["Enums"]["amendment_direction"];
+          id?: string;
+          position: number;
+          quantity_milli: number;
+          quote_line_id?: string | null;
+          total_ht_cents: number;
+          type: Database["public"]["Enums"]["quote_line_type"];
+          unit: Database["public"]["Enums"]["quote_unit"];
+          unit_price_ht_cents: number;
+          vat_rate_bp: number;
+        };
+        Update: {
+          amendment_id?: string;
+          created_at?: string;
+          description?: string | null;
+          designation?: string;
+          direction?: Database["public"]["Enums"]["amendment_direction"];
+          id?: string;
+          position?: number;
+          quantity_milli?: number;
+          quote_line_id?: string | null;
+          total_ht_cents?: number;
+          type?: Database["public"]["Enums"]["quote_line_type"];
+          unit?: Database["public"]["Enums"]["quote_unit"];
+          unit_price_ht_cents?: number;
+          vat_rate_bp?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_amendment_lines_amendment_id_fkey";
+            columns: ["amendment_id"];
+            isOneToOne: false;
+            referencedRelation: "quote_amendments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_amendment_lines_quote_line_id_fkey";
+            columns: ["quote_line_id"];
+            isOneToOne: false;
+            referencedRelation: "quote_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      quote_amendments: {
+        Row: {
+          artisan_id: string;
+          cancelled_at: string | null;
+          chantier_id: string;
+          created_at: string;
+          created_by: string | null;
+          document: Json | null;
+          extra_days: number;
+          id: string;
+          moins_ht_cents: number;
+          number: number | null;
+          plus_ht_cents: number;
+          quote_id: string;
+          refused_at: string | null;
+          sent_at: string | null;
+          signature_proof_path: string | null;
+          signed_at: string | null;
+          signed_pdf_path: string | null;
+          status: Database["public"]["Enums"]["amendment_status"];
+          total_ht_cents: number;
+          total_ttc_cents: number;
+          total_tva_cents: number;
+          transcript: string | null;
+          transcript_language: string | null;
+          updated_at: string;
+          vat_breakdown: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          cancelled_at?: string | null;
+          chantier_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          document?: Json | null;
+          extra_days?: number;
+          id?: string;
+          moins_ht_cents?: number;
+          number?: number | null;
+          plus_ht_cents?: number;
+          quote_id: string;
+          refused_at?: string | null;
+          sent_at?: string | null;
+          signature_proof_path?: string | null;
+          signed_at?: string | null;
+          signed_pdf_path?: string | null;
+          status?: Database["public"]["Enums"]["amendment_status"];
+          total_ht_cents?: number;
+          total_ttc_cents?: number;
+          total_tva_cents?: number;
+          transcript?: string | null;
+          transcript_language?: string | null;
+          updated_at?: string;
+          vat_breakdown?: NonNullable<Json>;
+        };
+        Update: {
+          artisan_id?: string;
+          cancelled_at?: string | null;
+          chantier_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          document?: Json | null;
+          extra_days?: number;
+          id?: string;
+          moins_ht_cents?: number;
+          number?: number | null;
+          plus_ht_cents?: number;
+          quote_id?: string;
+          refused_at?: string | null;
+          sent_at?: string | null;
+          signature_proof_path?: string | null;
+          signed_at?: string | null;
+          signed_pdf_path?: string | null;
+          status?: Database["public"]["Enums"]["amendment_status"];
+          total_ht_cents?: number;
+          total_ttc_cents?: number;
+          total_tva_cents?: number;
+          transcript?: string | null;
+          transcript_language?: string | null;
+          updated_at?: string;
+          vat_breakdown?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_amendments_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_amendments_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_amendments_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: false;
+            referencedRelation: "quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       quote_auto_drafts: {
         Row: {
           artisan_id: string;
@@ -7725,6 +7899,7 @@ export type Database = {
       };
       signature_requests: {
         Row: {
+          amendment_id: string | null;
           completed_at: string | null;
           consents: NonNullable<Json>;
           created_at: string;
@@ -7740,6 +7915,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          amendment_id?: string | null;
           completed_at?: string | null;
           consents: NonNullable<Json>;
           created_at?: string;
@@ -7754,6 +7930,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          amendment_id?: string | null;
           completed_at?: string | null;
           consents?: NonNullable<Json>;
           created_at?: string;
@@ -7768,6 +7945,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "signature_requests_amendment_id_fkey";
+            columns: ["amendment_id"];
+            isOneToOne: false;
+            referencedRelation: "quote_amendments";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "signature_requests_quote_id_fkey";
             columns: ["quote_id"];
@@ -9753,6 +9937,7 @@ export type Database = {
           type: string;
         }[];
       };
+      amendment_document: { Args: { p_amendment_id: string }; Returns: Json };
       apply_as_commercial: {
         Args: {
           p_availability: string;
@@ -9808,6 +9993,7 @@ export type Database = {
           title: string;
         }[];
       };
+      artisan_cancel_amendment: { Args: { p_id: string }; Returns: undefined };
       artisan_cancel_chantier: {
         Args: {
           p_chantier_id: string;
@@ -9930,6 +10116,7 @@ export type Database = {
         Returns: string;
       };
       artisan_declare_finished: { Args: { p_chantier_id: string }; Returns: undefined };
+      artisan_delete_amendment: { Args: { p_id: string }; Returns: undefined };
       artisan_delete_dictation: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_delete_expense: { Args: { p_expense_id: string }; Returns: string };
       artisan_delete_quote_template: { Args: { p_id: string }; Returns: undefined };
@@ -10159,6 +10346,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      artisan_save_amendment: {
+        Args: {
+          p_chantier_id: string;
+          p_extra_days: number;
+          p_id: string;
+          p_language?: string;
+          p_lines: Json;
+          p_transcript?: string;
+        };
+        Returns: string;
+      };
       artisan_save_appointment_notes: {
         Args: { p_chantier_id: string; p_notes: string };
         Returns: undefined;
@@ -10215,6 +10413,7 @@ export type Database = {
         Returns: string;
       };
       artisan_seed_library: { Args: Record<PropertyKey, never>; Returns: number };
+      artisan_send_amendment: { Args: { p_id: string }; Returns: Json };
       artisan_send_payment_reminder: {
         Args: { p_chantier_id: string; p_kind: Database["public"]["Enums"]["payment_kind"] };
         Returns: string;
@@ -10272,6 +10471,10 @@ export type Database = {
       artisan_signal_reserves_lifted: {
         Args: { p_chantier_id: string; p_message: string };
         Returns: undefined;
+      };
+      artisan_start_onsite_amendment_signature: {
+        Args: { p_amendment_id: string; p_consents: Json; p_email?: string };
+        Returns: Json;
       };
       artisan_start_onsite_signature: {
         Args: { p_consents: Json; p_email?: string; p_quote_id: string };
@@ -10391,10 +10594,16 @@ export type Database = {
       };
       clear_external_busy: { Args: Record<PropertyKey, never>; Returns: undefined };
       clear_test_attestations: { Args: Record<PropertyKey, never>; Returns: undefined };
+      client_amendment_document: {
+        Args: { p_amendment_id: string; p_token: string };
+        Returns: Json;
+      };
+      client_amendments: { Args: { p_token: string }; Returns: Json };
       client_quote_document: { Args: { p_token: string }; Returns: Json };
       client_quote_opened: { Args: { p_token: string }; Returns: undefined };
       client_quote_view: { Args: { p_token: string }; Returns: Json };
       client_ratings_visible: { Args: Record<PropertyKey, never>; Returns: boolean };
+      client_refuse_amendment: { Args: { p_id: string; p_token: string }; Returns: undefined };
       client_refuse_quote: {
         Args: {
           p_comment?: string;
@@ -10415,6 +10624,10 @@ export type Database = {
       client_request_quote_revision: {
         Args: { p_message: string; p_token: string };
         Returns: string;
+      };
+      client_start_amendment_signature: {
+        Args: { p_amendment_id: string; p_consents: Json; p_email?: string; p_token: string };
+        Returns: Json;
       };
       client_start_signature: {
         Args: { p_consents: Json; p_email?: string; p_token: string };
@@ -10990,6 +11203,7 @@ export type Database = {
       };
       particulier_choose_slot: { Args: { p_proposal_id: string; p_slot: string }; Returns: string };
       particulier_confirm_reserves_lifted: { Args: { p_chantier_id: string }; Returns: undefined };
+      particulier_refuse_amendment: { Args: { p_id: string }; Returns: undefined };
       particulier_refuse_quote: {
         Args: {
           p_comment?: string;
@@ -11041,6 +11255,10 @@ export type Database = {
           request_id: string;
           slots: string[];
         }[];
+      };
+      particulier_start_amendment_signature: {
+        Args: { p_amendment_id: string; p_consents: Json };
+        Returns: Json;
       };
       particulier_start_balance: { Args: { p_chantier_id: string }; Returns: Json };
       particulier_start_demarrage: { Args: { p_chantier_id: string }; Returns: Json };
@@ -11146,6 +11364,15 @@ export type Database = {
           p_statut: string;
         };
         Returns: Json;
+      };
+      record_amendment_signature: {
+        Args: {
+          p_proof_path: string;
+          p_request_id: string;
+          p_signed_at: string;
+          p_signed_pdf_path: string;
+        };
+        Returns: string;
       };
       record_chantier_photo: {
         Args: { p_chantier_id: string; p_storage_path: string; p_user_id: string };
@@ -11686,6 +11913,8 @@ export type Database = {
       accountant_period: "mensuel" | "trimestriel";
       acquisition_channel:
         "terrain" | "meta" | "google" | "flyer" | "salon" | "presse" | "radio" | "autre";
+      amendment_direction: "plus" | "moins";
+      amendment_status: "brouillon" | "envoye" | "signe" | "refuse" | "annule";
       app_role:
         | "particulier"
         | "artisan"
@@ -11728,7 +11957,9 @@ export type Database = {
         | "annulation"
         | "renouvellement_devis"
         | "demarrage_paye"
-        | "chantier_client";
+        | "chantier_client"
+        | "avenant_envoye"
+        | "avenant_signe";
       chantier_status:
         | "demande_envoyee"
         | "rdv_planifie"
@@ -11870,7 +12101,10 @@ export type Database = {
         | "recap_semaine"
         | "brouillon_devis_pret"
         | "rdv_annule"
-        | "devis_client";
+        | "devis_client"
+        | "avenant_recu"
+        | "avenant_signe"
+        | "avenant_refuse";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -12045,6 +12279,8 @@ export const Constants = {
         "radio",
         "autre",
       ],
+      amendment_direction: ["plus", "moins"],
+      amendment_status: ["brouillon", "envoye", "signe", "refuse", "annule"],
       app_role: [
         "particulier",
         "artisan",
@@ -12090,6 +12326,8 @@ export const Constants = {
         "renouvellement_devis",
         "demarrage_paye",
         "chantier_client",
+        "avenant_envoye",
+        "avenant_signe",
       ],
       chantier_status: [
         "demande_envoyee",
@@ -12248,6 +12486,9 @@ export const Constants = {
         "brouillon_devis_pret",
         "rdv_annule",
         "devis_client",
+        "avenant_recu",
+        "avenant_signe",
+        "avenant_refuse",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
