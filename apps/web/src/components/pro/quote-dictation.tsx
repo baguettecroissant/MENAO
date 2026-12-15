@@ -359,13 +359,20 @@ export function QuoteDictation({
         </div>
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex items-center gap-3">
-          <Button type="button" variant="secondary" onClick={() => setProposal(null)}>
+          <Button
+            type="button"
+            variant="secondary"
+            block={false}
+            className="shrink-0"
+            onClick={() => setProposal(null)}
+          >
             <Mic aria-hidden="true" className="size-4" />
             {tr.redo}
           </Button>
           <Button
             type="button"
-            className="flex-1"
+            block={false}
+            className="flex-1 whitespace-nowrap"
             onClick={() => (count ? onLines(chosen, removing) : setError(tr.none))}
           >
             <Check aria-hidden="true" className="size-4" />
