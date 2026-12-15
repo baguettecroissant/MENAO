@@ -4,6 +4,7 @@ import { fr } from "@/i18n/fr";
 import { appTheme } from "@/lib/fonts";
 import { shareImage } from "@/lib/site/images";
 import { SITE_URL, indexingAllowed } from "@/lib/site/seo";
+import { STYLE_RECOVERY_SCRIPT } from "@/lib/style-recovery";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,6 +32,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // Refonte « Nette » (ADR 0261) : Inter et Inter Tight sur tout le site, site public compris
     // (polices auto-hébergées par next/font, aucun appel à Google côté visiteur).
     <html lang="fr" className={appTheme}>
+      <head>
+        {/* Feuille de style d'une ancienne version introuvable : un rechargement (ADR 0486). */}
+        <script dangerouslySetInnerHTML={{ __html: STYLE_RECOVERY_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
