@@ -8,10 +8,21 @@
 // Signature sur place (lot 111 D, ADR 0484) : le patron ouvre la signature pour son client sur son
 // propre téléphone (artisan_start_onsite_signature) ; code de confirmation par e-mail, et pour un
 // particulier, information et formulaire de rétractation joints au PDF.
+// Avenant (lot 112 F1, ADR 0488) : `amendmentId`, par le particulier (particulier_start_amendment_
+// signature), par le lien du devis signé (client_start_amendment_signature) ou sur place
+// (artisan_start_onsite_amendment_signature, annexe de rétractation pour un particulier) ; PDF
+// produit depuis les données figées à l'envoi.
 // Aucune donnée personnelle dans les journaux. ADR 0022, 0027.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { appReturnUrl } from "../../../packages/core/src/app-return.ts";
 import { parisLocalToDate } from "../../../packages/core/src/appointment.ts";
+import {
+  amendmentPdfData,
+  amendmentPdfFilename,
+  withdrawalDataFromAmendment,
+  type AmendmentDocument,
+} from "../../../packages/documents/src/amendment-data.ts";
+import { renderAmendmentPdf } from "../../../packages/documents/src/amendment-pdf.ts";
 import type { QuoteDocument } from "../../../packages/documents/src/quote-data.ts";
 import {
   receptionPdfData,
@@ -51,8 +62,22 @@ type StartedReception = {
   signer: { name: string | null; email: string; phone: string | null };
 };
 
+type StartedAmendment = {
+  request_id: string;
+  amendment_id: string;
+  quote_id: string;
+  chantier_id: string;
+  signing_url?: string | null;
+  /** Absente aujourd'hui : 30 jours de signature (AMENDMENT_SIGNING_DAYS). */
+  valid_until?: string | null;
+  /** Signature sur place d'un particulier : annexe de rétractation. */
+  retractation?: boolean;
+  signer: { name: string | null; email: string; phone: string | null };
+};
+
 /** Signature ouverte chez le prestataire pendant 30 jours au plus. */
 const RECEPTION_SIGNING_DAYS = 30;
+const AMENDMENT_SIGNING_DAYS = 30;
 
 function base64(bytes: Uint8Array): string {
   let binary = "";
@@ -130,6 +155,108 @@ async function receptionSignature(
   }
 }
 
+/** Lot 112 F1 : avenant signé par le particulier, par le lien du devis signé ou sur place. */
+async function amendmentSignature(
+  supabase: SupabaseClient,
+  amendmentId: string,
+  options: {
+    token: string | null;
+    onsite: boolean;
+    consents: unknown;
+    email: string | undefined;
+    fromApp: boolean;
+  },
+): Promise<Response> {
+  const { token, onsite, fromApp } = options;
+  const consents = options.consents ?? {};
+  const { data: start, error } = token
+    ? await supabase.rpc("client_start_amendment_signature", {
+        p_token: token,
+        p_amendment_id: amendmentId,
+        p_consents: consents,
+        p_email: options.email,
+      })
+    : onsite
+      ? await supabase.rpc("artisan_start_onsite_amendment_signature", {
+          p_amendment_id: amendmentId,
+          p_consents: consents,
+          p_email: options.email,
+        })
+      : await supabase.rpc("particulier_start_amendment_signature", {
+          p_amendment_id: amendmentId,
+          p_consents: consents,
+        });
+  if (error) return refused(error);
+  const started = start as StartedAmendment;
+  // Sur place : toujours une nouvelle demande (la précédente est abandonnée en base).
+  if (started.signing_url && !onsite) return json({ status: "ok", url: started.signing_url });
+
+  const { data: document } = token
+    ? await supabase.rpc("client_amendment_document", {
+        p_token: token,
+        p_amendment_id: amendmentId,
+      })
+    : await supabase.rpc("amendment_document", { p_amendment_id: amendmentId });
+  if (!document) return json({ status: "not_found" }, 404);
+  const doc = document as AmendmentDocument;
+  const admin = adminClient();
+  try {
+    const data = amendmentPdfData(doc);
+    // Accès vérifié par amendment_document : logo lu avec la clé serveur.
+    const logo = await documentLogo(admin, doc.issuer.logo_path);
+    const rendered = await renderAmendmentPdf(data, { logo });
+    // Contrat hors établissement avec un particulier : information et formulaire de rétractation.
+    // TODO(legal) : délai de rétractation d'un avenant signé hors établissement, à faire valider.
+    const pdf =
+      onsite && started.retractation
+        ? await appendWithdrawalAnnex(rendered, withdrawalModel(withdrawalDataFromAmendment(doc)))
+        : rendered;
+    const site = siteUrl();
+    const chantierId = started.chantier_id;
+    const request = await docuseal.createSigningRequest({
+      pdfBase64: base64(pdf),
+      filename: amendmentPdfFilename(data),
+      signer: {
+        name: started.signer.name ?? started.signer.email,
+        email: started.signer.email,
+        phone: started.signer.phone,
+      },
+      externalId: amendmentId,
+      completedRedirectUrl: onsite
+        ? fromApp
+          ? appReturnUrl(site, { screen: "pro-chantier", id: chantierId, state: "signature" })
+          : `${site}/pro/chantiers/${chantierId}?avenant=signe`
+        : token
+          ? `${site}/devis/${token}?avenant=signe`
+          : fromApp
+            ? appReturnUrl(site, { screen: "chantier", id: chantierId, state: "signature" })
+            : `${site}/mon-espace/chantiers/${chantierId}?avenant=signe`,
+      expireAt: (started.valid_until
+        ? parisLocalToDate(started.valid_until, "23:59")
+        : new Date(Date.now() + AMENDMENT_SIGNING_DAYS * 86_400_000)
+      ).toISOString(),
+      ...(onsite ? { verification: "email" as const } : {}),
+    });
+    const { error: updateError } = await admin
+      .from("signature_requests")
+      .update({
+        external_submission_id: request.submissionId,
+        external_submitter_id: request.submitterId,
+        signing_url: request.signingUrl,
+      })
+      .eq("id", started.request_id)
+      .eq("status", "en_attente");
+    if (updateError) throw new Error(updateError.message);
+    return json({ status: "ok", url: request.signingUrl });
+  } catch (e) {
+    console.error(
+      "signature-create : avenant, demande chez le prestataire en échec",
+      e instanceof Error ? e.message : "erreur inconnue",
+    );
+    return json({ status: "unavailable" }, 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
   const authorization = req.headers.get("Authorization") ?? "";
@@ -137,6 +264,7 @@ Deno.serve(async (req) => {
 
   const body = (await req.json().catch(() => null)) as {
     quoteId?: unknown;
+    amendmentId?: unknown;
     chantierId?: unknown;
     reserves?: unknown;
     consents?: unknown;
@@ -148,7 +276,13 @@ Deno.serve(async (req) => {
   const token = typeof body?.token === "string" ? body.token : "";
   const chantierId = typeof body?.chantierId === "string" ? body.chantierId : "";
   let quoteId = typeof body?.quoteId === "string" ? body.quoteId : "";
-  if (!TOKEN.test(token) && !UUID.test(quoteId) && !UUID.test(chantierId)) {
+  const amendmentId = typeof body?.amendmentId === "string" ? body.amendmentId : "";
+  if (
+    !TOKEN.test(token) &&
+    !UUID.test(quoteId) &&
+    !UUID.test(chantierId) &&
+    !UUID.test(amendmentId)
+  ) {
     return json({ status: "invalid" }, 400);
   }
   // Une signature déjà ouverte est reprise avec son lien, donc avec son adresse de fin d'origine.
@@ -160,6 +294,15 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const byLink = TOKEN.test(token);
+  if (UUID.test(amendmentId)) {
+    return amendmentSignature(supabase, amendmentId, {
+      token: byLink ? token : null,
+      onsite: !byLink && body?.onsite === true,
+      consents: body?.consents,
+      email: typeof body?.email === "string" ? body.email : undefined,
+      fromApp,
+    });
+  }
   const onsite = !byLink && body?.onsite === true && UUID.test(quoteId);
   if (!byLink && !onsite && UUID.test(chantierId)) {
     const reserves = typeof body?.reserves === "string" ? body.reserves : null;

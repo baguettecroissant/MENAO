@@ -8,6 +8,11 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Drawer } from "@/components/drawer";
 import { Alert, Button, Field, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { amendmentSignatureConsents } from "@/lib/amendments/view";
+import {
+  loadOnsiteAmendmentSignature,
+  startOnsiteAmendmentSignature,
+} from "@/lib/artisan/amendment-actions";
 import {
   loadOnsiteSignature,
   startOnsiteSignature,
@@ -15,6 +20,7 @@ import {
 } from "@/lib/artisan/onsite-signature-actions";
 
 const t = fr.pro.onsiteSignature;
+const ta = fr.pro.amendment.onsite;
 const tl = fr.clientQuote.signature.links;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const linkClasses = "text-xs font-medium text-primary-strong underline-offset-2 hover:underline";
@@ -26,27 +32,49 @@ const linkClasses = "text-xs font-medium text-primary-strong underline-offset-2 
  */
 export function OnsiteSignButton({
   quoteId,
+  amendmentId,
   variant = "outline",
+  label = t.open,
+  block = true,
 }: {
-  quoteId: string;
+  quoteId?: string;
+  /** Avenant envoyé (lot 112 F1) : même signature sur place, cases de l'avenant. */
+  amendmentId?: string;
   variant?: "primary" | "outline";
+  label?: string;
+  block?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant={variant} size="lg" onClick={() => setOpen(true)}>
+      <Button type="button" variant={variant} size="lg" block={block} onClick={() => setOpen(true)}>
         <PenLine aria-hidden="true" className="size-4" />
-        {t.open}
+        {label}
       </Button>
-      {open && <OnsiteSignDrawer quoteId={quoteId} onClose={() => setOpen(false)} />}
+      {open && (
+        <OnsiteSignDrawer
+          quoteId={quoteId}
+          amendmentId={amendmentId}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
 
-function OnsiteSignDrawer({ quoteId, onClose }: { quoteId: string; onClose: () => void }) {
+export function OnsiteSignDrawer({
+  quoteId,
+  amendmentId,
+  onClose,
+}: {
+  quoteId?: string;
+  amendmentId?: string;
+  onClose: () => void;
+}) {
   const { data, isError } = useQuery({
-    queryKey: ["onsite-signature", quoteId],
-    queryFn: () => loadOnsiteSignature(quoteId),
+    queryKey: ["onsite-signature", amendmentId ?? quoteId],
+    queryFn: () =>
+      amendmentId ? loadOnsiteAmendmentSignature(amendmentId) : loadOnsiteSignature(quoteId ?? ""),
     staleTime: 0,
     gcTime: 0,
   });
@@ -56,7 +84,7 @@ function OnsiteSignDrawer({ quoteId, onClose }: { quoteId: string; onClose: () =
       {error ? (
         <Alert tone="error">{error}</Alert>
       ) : !data?.ok ? (
-        <p className="text-sm text-muted-foreground">{t.loading}</p>
+        <p className="text-sm text-muted-foreground">{amendmentId ? ta.loading : t.loading}</p>
       ) : (
         <OnsiteSignForm setup={data.setup} />
       )}
@@ -65,16 +93,16 @@ function OnsiteSignDrawer({ quoteId, onClose }: { quoteId: string; onClose: () =
 }
 
 export function OnsiteSignForm({ setup }: { setup: OnsiteSignatureSetup }) {
-  const names = onsiteSignatureConsents({
-    menao: setup.menao,
-    retractation: setup.withdrawal !== null,
-  });
+  const amendment = setup.amendment ?? null;
+  const names = amendment
+    ? amendmentSignatureConsents(setup.withdrawal !== null)
+    : onsiteSignatureConsents({ menao: setup.menao, retractation: setup.withdrawal !== null });
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const labels: Record<string, string> = {
-    document: t.consents.document,
+    document: amendment ? ta.consent : t.consents.document,
     retractation: t.consents.retractation,
     echeancier: t.consents.echeancier(setup.schedule),
     cgu_prestataire: t.consents.cgu_prestataire,
@@ -88,13 +116,23 @@ export function OnsiteSignForm({ setup }: { setup: OnsiteSignatureSetup }) {
     if (setup.needEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return setError(t.emailError);
     setError(null);
     start(async () => {
-      const r = await startOnsiteSignature({
-        quoteId: setup.quoteId,
-        consents: Object.fromEntries(names.map((n) => [n, true as const])),
-        email: setup.needEmail ? mail : undefined,
-        menao: setup.menao,
-        retractation: setup.withdrawal !== null,
-      });
+      const consents = Object.fromEntries(names.map((n) => [n, true as const]));
+      const email = setup.needEmail ? mail : undefined;
+      const retractation = setup.withdrawal !== null;
+      const r = amendment
+        ? await startOnsiteAmendmentSignature({
+            amendmentId: amendment.id,
+            consents,
+            email,
+            retractation,
+          })
+        : await startOnsiteSignature({
+            quoteId: setup.quoteId,
+            consents,
+            email,
+            menao: setup.menao,
+            retractation,
+          });
       if (!r.ok) {
         setError(r.error);
         return;
@@ -105,21 +143,34 @@ export function OnsiteSignForm({ setup }: { setup: OnsiteSignatureSetup }) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <p className="text-[0.9375rem] text-muted-foreground">{t.handOver(setup.clientName)}</p>
+      <p className="text-[0.9375rem] text-muted-foreground">
+        {amendment ? ta.handOver(setup.clientName) : t.handOver(setup.clientName)}
+      </p>
       <div className="flex flex-col gap-1 rounded-card border border-border px-4 py-3">
-        {setup.numero && (
-          <span className="text-sm text-muted-foreground">{t.quote(setup.numero)}</span>
+        {amendment ? (
+          <span className="text-sm text-muted-foreground">
+            {ta.title(amendment.number, setup.numero)}
+          </span>
+        ) : (
+          setup.numero && (
+            <span className="text-sm text-muted-foreground">{t.quote(setup.numero)}</span>
+          )
         )}
         <span className="font-display text-3xl font-bold tabular-nums">
+          {amendment && setup.totalTtcCents > 0 ? "+" : ""}
           {euros.format(setup.totalTtcCents / 100)}
         </span>
         <a
-          href={`/devis/${setup.quoteId}/pdf`}
+          href={
+            amendment
+              ? `/devis/${setup.quoteId}/avenants/${amendment.id}/pdf`
+              : `/devis/${setup.quoteId}/pdf`
+          }
           target="_blank"
           rel="noopener"
           className={`${linkClasses} self-start`}
         >
-          {t.readQuote}
+          {amendment ? ta.read : t.readQuote}
         </a>
       </div>
 
@@ -171,7 +222,9 @@ export function OnsiteSignForm({ setup }: { setup: OnsiteSignatureSetup }) {
                   {setup.withdrawal.formLines.map((l) => (
                     <p key={l}>{l}</p>
                   ))}
-                  <p className="text-foreground">{t.withdrawalAttached}</p>
+                  <p className="text-foreground">
+                    {amendment ? ta.withdrawalAttached : t.withdrawalAttached}
+                  </p>
                 </div>
               </details>
             )}
@@ -188,7 +241,7 @@ export function OnsiteSignForm({ setup }: { setup: OnsiteSignatureSetup }) {
           autoComplete="off"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          hint={t.emailHint}
+          hint={amendment ? ta.emailHint : t.emailHint}
           required
         />
       )}

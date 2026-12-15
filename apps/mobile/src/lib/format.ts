@@ -49,6 +49,12 @@ export function formatCentsWhole(cents: number): string {
   return formatCents(Math.round(cents / 100) * 100).replace(/,00(?=\s*€)/u, "");
 }
 
+/** Montant signé au centime : « +1 240,00 € », « −980,00 € » (vrai signe moins). */
+export function formatSignedCents(cents: number): string {
+  const text = formatCents(Math.abs(cents));
+  return cents < 0 ? `−${text}` : `+${text}`;
+}
+
 /** Écart signé arrondi à l'euro : « +1 240 € », « −980 € » (vrai signe moins). */
 export function formatSignedCentsWhole(cents: number): string {
   const text = formatCentsWhole(Math.abs(cents));

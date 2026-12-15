@@ -6,8 +6,18 @@
 // telle qu'émise. PV : signé chez le prestataire, sinon aperçu. DPGF : produit à la demande.
 // Client de l'artisan sans compte (ADR 0480) : devis lu par client_quote_document avec le jeton
 // de son lien.
+// Avenant (lot 112 F1, ADR 0488) : amendment_document (patron, chef d'équipe pour son brouillon,
+// particulier) ou client_amendment_document avec le jeton du lien du devis signé ; brouillon en
+// aperçu, avenant envoyé produit à la demande depuis ses données figées, avenant signé : PDF signé
+// conservé (bucket quote-signatures).
 // ADR 0020, 0021, 0022, 0024, 0027, 0287.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  amendmentPdfData,
+  amendmentPdfFilename,
+  type AmendmentDocument,
+} from "../../../packages/documents/src/amendment-data.ts";
+import { renderAmendmentPdf } from "../../../packages/documents/src/amendment-pdf.ts";
 import {
   invoicePdfData,
   invoicePdfFilename,
@@ -128,6 +138,43 @@ async function receptionPdf(supabase: SupabaseClient, receptionId: string): Prom
   );
 }
 
+/** Avenant : le PDF signé s'il existe, sinon produit depuis ses données (figées à l'envoi). */
+async function amendmentPdf(
+  supabase: SupabaseClient,
+  amendmentId: string,
+  token: string | null,
+): Promise<Response> {
+  const { data, error } = token
+    ? await supabase.rpc("client_amendment_document", {
+        p_token: token,
+        p_amendment_id: amendmentId,
+      })
+    : await supabase.rpc("amendment_document", { p_amendment_id: amendmentId });
+  if (error) {
+    console.error("generate-pdf : amendment_document en échec", error.code);
+    return json({ status: "error" }, 500);
+  }
+  if (!data) return json({ status: "not_found" }, 404);
+  const doc = data as AmendmentDocument;
+  const document = amendmentPdfData(doc);
+  const filename = amendmentPdfFilename(document);
+  // Accès vérifié ci-dessus : PDF signé et logo lus avec la clé serveur.
+  const admin = adminClient();
+  if (doc.state?.status === "signe" && doc.state.signed_pdf_path) {
+    const { data: signed } = await admin.storage
+      .from("quote-signatures")
+      .download(doc.state.signed_pdf_path);
+    if (signed) {
+      return pdfResponse(
+        new Uint8Array(await signed.arrayBuffer()),
+        filename.replace(/\.pdf$/, "-signe.pdf"),
+      );
+    }
+  }
+  const logo = await documentLogo(admin, doc.issuer.logo_path);
+  return pdfResponse(new Uint8Array(await renderAmendmentPdf(document, { logo })), filename);
+}
+
 /** DPGF chiffré d'un appel d'offres (F-136, ADR 0287) : produit à la demande, jamais conservé. */
 async function tenderPdf(supabase: SupabaseClient, tenderId: string): Promise<Response> {
   const { data, error } = await supabase.rpc("tender_document", { p_tender_id: tenderId });
@@ -167,6 +214,7 @@ Deno.serve(async (req) => {
     invoiceId?: unknown;
     receptionId?: unknown;
     tenderId?: unknown;
+    amendmentId?: unknown;
     token?: unknown;
     logo?: unknown;
   } | null;
@@ -174,10 +222,11 @@ Deno.serve(async (req) => {
   const invoiceId = typeof body?.invoiceId === "string" ? body.invoiceId : "";
   const receptionId = typeof body?.receptionId === "string" ? body.receptionId : "";
   const tenderId = typeof body?.tenderId === "string" ? body.tenderId : "";
+  const amendmentId = typeof body?.amendmentId === "string" ? body.amendmentId : "";
   const token = typeof body?.token === "string" ? body.token : "";
   if (
     !TOKEN.test(token) &&
-    ![quoteId, invoiceId, receptionId, tenderId].some((id) => UUID.test(id))
+    ![quoteId, invoiceId, receptionId, tenderId, amendmentId].some((id) => UUID.test(id))
   ) {
     return json({ status: "invalid" }, 400);
   }
@@ -187,6 +236,10 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  // Avenant : avec le jeton du lien du devis signé (client du carnet), sinon au nom de l'utilisateur.
+  if (UUID.test(amendmentId)) {
+    return amendmentPdf(supabase, amendmentId, TOKEN.test(token) ? token : null);
+  }
   if (TOKEN.test(token)) {
     return body?.logo === true ? linkLogo(supabase, token) : quotePdf(supabase, { token });
   }

@@ -2,7 +2,9 @@
 // HMAC (X-Docuseal-Signature) et traités une seule fois (webhook_events, CLAUDE.md règle 9).
 // Signature terminée : document signé et fichier de preuve téléchargés aussitôt (liens
 // temporaires), conservés dans un bucket privé (quote-signatures pour les devis,
-// reception-signatures pour les PV), puis document et chantier mis à jour. ADR 0022, 0027.
+// reception-signatures pour les PV), puis document et chantier mis à jour. Avenant (lot 112 F1,
+// ADR 0488) : bucket quote-signatures, dossier du devis, avenant-<n>-signe.pdf, puis
+// record_amendment_signature. ADR 0022, 0027, 0488.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { verifyDocusealSignature } from "../../../packages/core/src/signature.ts";
 import { webhookErrorCode } from "../../../packages/core/src/webhook.ts";
@@ -76,7 +78,7 @@ Deno.serve(async (req) => {
   const { data: request } = await admin
     .from("signature_requests")
     .select(
-      "id, quote_id, reception_id, status, external_submission_id, quotes(artisan_id), receptions(artisan_id)",
+      "id, quote_id, reception_id, amendment_id, status, external_submission_id, quotes(artisan_id), receptions(artisan_id), quote_amendments(artisan_id, quote_id, number)",
     )
     .eq("external_submitter_id", submitterId)
     .maybeSingle();
@@ -96,19 +98,40 @@ Deno.serve(async (req) => {
     } else if (request.status === "en_attente") {
       const signed = await docuseal.getCompletedSignature(request.external_submission_id ?? "");
       if (!signed.documentUrl) throw new Error("document signé absent");
-      // PV de réception (F-25) ou devis (F-13) : même conservation, dossiers distincts.
+      // PV de réception (F-25), devis (F-13) ou avenant (lot 112 F1) : même conservation, dossiers
+      // distincts ; l'avenant dans le dossier de son devis.
       const reception = Boolean(request.reception_id);
+      const amendment = request.amendment_id
+        ? (request.quote_amendments as unknown as {
+            artisan_id: string;
+            quote_id: string;
+            number: number | null;
+          } | null)
+        : null;
+      if (request.amendment_id && !amendment?.number) throw new Error("avenant introuvable");
       const owner = (reception ? request.receptions : request.quotes) as unknown as {
         artisan_id: string;
       } | null;
       const bucket = reception ? "reception-signatures" : "quote-signatures";
-      const folder = `${owner?.artisan_id}/${reception ? request.reception_id : request.quote_id}`;
-      const signedPath = `${folder}/${reception ? "pv-signe" : "devis-signe"}.pdf`;
+      const folder = amendment
+        ? `${amendment.artisan_id}/${amendment.quote_id}`
+        : `${owner?.artisan_id}/${reception ? request.reception_id : request.quote_id}`;
+      const signedPath = amendment
+        ? `${folder}/avenant-${amendment.number}-signe.pdf`
+        : `${folder}/${reception ? "pv-signe" : "devis-signe"}.pdf`;
       await keep(admin, bucket, signedPath, signed.documentUrl);
-      const proofPath = signed.auditLogUrl ? `${folder}/preuve-signature.pdf` : null;
+      const proofPath = signed.auditLogUrl
+        ? amendment
+          ? `${folder}/avenant-${amendment.number}-preuve-signature.pdf`
+          : `${folder}/preuve-signature.pdf`
+        : null;
       if (proofPath && signed.auditLogUrl) await keep(admin, bucket, proofPath, signed.auditLogUrl);
       const { data: outcome, error } = await admin.rpc(
-        reception ? "record_reception_signature" : "record_quote_signature",
+        amendment
+          ? "record_amendment_signature"
+          : reception
+            ? "record_reception_signature"
+            : "record_quote_signature",
         {
           p_request_id: request.id,
           p_signed_at: signed.completedAt ?? event.data?.completed_at ?? new Date().toISOString(),
@@ -120,7 +143,7 @@ Deno.serve(async (req) => {
       if (outcome === "non_signable" || outcome === "remplace") {
         console.warn(
           "signature-webhook : document plus signable, signature non enregistrée",
-          request.reception_id ?? request.quote_id,
+          request.amendment_id ?? request.reception_id ?? request.quote_id,
         );
       }
     }

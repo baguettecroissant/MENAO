@@ -32,6 +32,7 @@ import { chantierTag } from "@/components/chantier/parts";
 import { PhotoRow } from "@/components/chantier/photo-row";
 import { ExampleLock } from "@/components/examples";
 import { JournalTimeline } from "@/components/journal-timeline";
+import { AmendmentsCard } from "@/components/pro/amendment-kit";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ChantierFrame, MoneyCard, NotesCard, PlanningCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
@@ -527,6 +528,8 @@ export function FollowUpView({
               onPress={() => router.push({ pathname: "/pro-situation", params: { chantier: id } })}
             />
           ) : null}
+          {/* Avenants (F-295) : patron, ou chef d'équipe pour ses brouillons. */}
+          {rights.decisions && !example ? <AmendmentsCard chantierId={id} status={status} /> : null}
           <PlanningCard
             startAt={startAt}
             onEdit={

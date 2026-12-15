@@ -3,6 +3,7 @@
  * facture. Partagé par l'Edge Function generate-pdf et le web (ADR 0024).
  */
 import type { VatPart } from "../../core/src/invoice.ts";
+import type { AmendmentDocument } from "./amendment-data.ts";
 import { money, quantity, unit } from "./format.ts";
 import type { InvoiceKind, InvoicePdfData } from "./invoice-model.ts";
 import { addressLines, issuerData, partiesData, type QuoteDocument } from "./quote-data.ts";
@@ -72,6 +73,21 @@ export type InvoiceDocument = {
     work_ht_cents: number;
     work_percent: number;
   };
+  /**
+   * Facture de solde avec avenants signés (lot 112 F1, ADR 0488) : chaque avenant (montants
+   * signés, lignes figées à l'envoi) et le total des travaux (devis + avenants).
+   */
+  amendments?: {
+    numero: number;
+    signed_on: string | null;
+    total_ht_cents: number;
+    total_tva_cents: number;
+    total_ttc_cents: number;
+    lines?: AmendmentDocument["amendment"]["lines"] | null;
+  }[];
+  contract_total_ttc_cents?: number;
+  /** Date de signature du devis (AAAA-MM-JJ), si la base la donne. */
+  quote_signed_on?: string | null;
   /** PDF conservé tel qu'émis, s'il a déjà été produit. */
   pdf_path?: string | null;
 };
@@ -163,6 +179,22 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
             paidOn: dep.paid_on,
             totalTtcCents: dep.total_ttc_cents,
           })),
+          ...(invoice.kind === "solde" && doc.amendments?.length
+            ? {
+                quoteSignedOn: doc.quote_signed_on ?? null,
+                amendments: doc.amendments.map((a) => ({
+                  number: a.numero,
+                  signedOn: a.signed_on,
+                  totalHtCents: a.total_ht_cents,
+                  totalTtcCents: a.total_ttc_cents,
+                  lines: amendmentRows(a.numero, a.lines ?? null, a.total_ht_cents),
+                })),
+                contractTotalTtcCents:
+                  doc.contract_total_ttc_cents ??
+                  doc.quote_totals.total_ttc_cents +
+                    doc.amendments.reduce((sum, a) => sum + a.total_ttc_cents, 0),
+              }
+            : {}),
         }
       : invoice.kind === "libre" && doc.lines
         ? {
@@ -191,4 +223,21 @@ function balanceLines(lines: readonly FreeOrQuoteLine[], quoteHtCents: number) {
   const discount = billed.reduce((sum, l) => sum + l.total_ht_cents, 0) - quoteHtCents;
   if (discount > 0) rows.push({ designation: "Remise", detail: "", totalHtCents: -discount });
   return rows;
+}
+
+/**
+ * Lignes d'un avenant sur la facture de solde, montants HT signés ; sans lignes (avenant figé
+ * avant leur reprise), une ligne « Avenant n° N » au total HT.
+ */
+function amendmentRows(
+  number: number,
+  lines: AmendmentDocument["amendment"]["lines"] | null,
+  totalHtCents: number,
+) {
+  if (!lines?.length) return [{ designation: `Avenant n° ${number}`, detail: "", totalHtCents }];
+  return lines.map((l) => ({
+    designation: `Avenant n° ${number}, ${l.direction === "moins" ? "moins-value" : "plus-value"} : ${l.designation}`,
+    detail: `${quantity(l.quantity_milli)} ${unit(l.unit)} × ${money(l.unit_price_ht_cents)} HT`,
+    totalHtCents: l.direction === "moins" ? -l.total_ht_cents : l.total_ht_cents,
+  }));
 }

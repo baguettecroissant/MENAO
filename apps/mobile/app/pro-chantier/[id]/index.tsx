@@ -1,6 +1,7 @@
 import {
   ARTISAN_CANCELLABLE_STATUSES,
   artisanStage,
+  canAmend,
   chantierRights,
   type ChantierStatus,
   isExampleId,
@@ -20,6 +21,7 @@ import {
 import { useCallback } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { PhotoRow } from "@/components/chantier/photo-row";
+import { AmendmentButton, AmendmentsCard } from "@/components/pro/amendment-kit";
 import { ExampleLock } from "@/components/examples";
 import { ChantierFrame, NotesCard } from "@/components/pro/chantier-fiche";
 import { StageNextCard } from "@/components/pro/chantier-live";
@@ -233,6 +235,10 @@ export default function ArtisanChantierScreen() {
                 onDone={() => void reload()}
               />
             ) : null}
+            {/* Avenant au devis signé (F-295) : patron, ou chef d'équipe pour un brouillon. */}
+            {rights.decisions && !example && canAmend(status) ? (
+              <AmendmentButton chantierId={id} />
+            ) : null}
           </StageNextCard>
         );
       default:
@@ -281,6 +287,9 @@ export default function ArtisanChantierScreen() {
             invoice={data.depositInvoice}
           />
         </ExampleLock>
+      ) : null}
+      {rights.decisions && !example && status === "devis_signe" ? (
+        <AmendmentsCard chantierId={id} status={status} action={false} />
       ) : null}
       {mine ? (
         <ClientChantierCard c={c} example={example} />

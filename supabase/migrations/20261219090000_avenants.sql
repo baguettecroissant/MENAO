@@ -1160,7 +1160,8 @@ as $$
       'total_ttc_cents', a.total_ttc_cents,
       'lines', a.document #> '{amendment,lines}'
     ) order by a.number),
-    'contract_total_ttc_cents', max(q.total_ttc_cents) + sum(a.total_ttc_cents)
+    'contract_total_ttc_cents', max(q.total_ttc_cents) + sum(a.total_ttc_cents),
+    'quote_signed_on', (max(q.signed_at) at time zone 'Europe/Paris')::date
   ) end
   from public.quotes q
   left join public.quote_amendments a on a.quote_id = q.id and a.status = 'signe'

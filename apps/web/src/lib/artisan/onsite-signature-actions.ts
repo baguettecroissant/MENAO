@@ -33,6 +33,8 @@ export type OnsiteSignatureSetup = {
   withdrawal: WithdrawalModel | null;
   /** Le carnet n'a pas l'adresse e-mail du client : elle est demandée. */
   needEmail: boolean;
+  /** Avenant à signer (lot 112 F1, ADR 0488) au lieu du devis. */
+  amendment?: { id: string; number: number | null };
 };
 
 export async function loadOnsiteSignature(

@@ -17,6 +17,7 @@ import type { ChantierDocument } from "@/components/chantier/chantier-dossier";
 import type { ConversationMessage } from "@/components/messages/conversation";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
+import { parseAmendmentDocument, type AmendmentView } from "@/lib/amendments/view";
 import { avatarUrl, signedUrlMap } from "@/lib/chantier/storage";
 import { documentLogoUrl } from "@/lib/documents/logo";
 import { formatDay } from "@/lib/format";
@@ -549,6 +550,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     { data: attestation },
     workSlots,
     { data: visitRows },
+    { data: amendmentRows },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -596,10 +598,17 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     upcomingWorkSlots(supabase, [id]),
     // Photos prises par l'artisan pendant la visite (F-270, ADR 0466).
     supabase.from("visit_photos").select("storage_path").eq("chantier_id", id).order("created_at"),
+    // Avenants envoyés (lot 112 F1, ADR 0488) : la base ne montre jamais les brouillons.
+    supabase
+      .from("quote_amendments")
+      .select("id, quote_id, number, status, signed_at")
+      .eq("chantier_id", id)
+      .neq("status", "brouillon")
+      .order("number"),
   ]);
   const rows = updates ?? [];
   const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
-  const [photos, tradeCodes, visitUrls] = await Promise.all([
+  const [photos, tradeCodes, visitUrls, pending] = await Promise.all([
     signedUrlMap(
       supabase,
       "chantier-photos",
@@ -608,6 +617,15 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     // Métier écrit comme sur les cartes de l'accueil (« Électricité ») : check-up, ADR 0454.
     projectTradeCodes(supabase, [c.project_id]),
     signedUrlMap(supabase, "chantier-photos", visitPaths),
+    // Avenants à signer : leur document (ce qui change, nouveau total).
+    Promise.all(
+      (amendmentRows ?? [])
+        .filter((a) => a.status === "envoye")
+        .map(async (a) => {
+          const { data } = await supabase.rpc("amendment_document", { p_amendment_id: a.id });
+          return parseAmendmentDocument(data);
+        }),
+    ),
   ]);
   return {
     kind: "chantier" as const,
@@ -631,6 +649,9 @@ export async function loadChantierView({ supabase }: Session, id: string) {
       const url = visitUrls.get(path);
       return url ? [url] : [];
     }),
+    amendmentsToSign: pending.filter((a): a is AmendmentView => a !== null),
+    /** Avenants signés : documents du dossier. */
+    signedAmendments: (amendmentRows ?? []).filter((a) => a.status === "signe"),
   };
 }
 

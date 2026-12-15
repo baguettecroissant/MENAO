@@ -359,6 +359,8 @@ export async function linesFromDictation(
   transcript: string,
   defaultVatBp: number,
   existing: readonly VoiceExistingLine[] = [],
+  /** Avenant (F-295) : les lignes envoyées sont celles du devis signé. */
+  context: "devis" | "avenant" = "devis",
 ): Promise<
   | {
       lines: VoiceLine[];
@@ -380,6 +382,7 @@ export async function linesFromDictation(
       chantierId,
       transcript: transcript.slice(0, 5000),
       defaultVatBp,
+      ...(context === "avenant" ? { context } : {}),
       // Lignes déjà au devis (F-265) : la dictée peut en modifier une.
       lines: existing.slice(0, VOICE_MAX_LINES).map((l) => ({
         designation: l.designation,

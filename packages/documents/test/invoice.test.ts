@@ -475,3 +475,141 @@ describe("facture de situation (lot 111 C2b)", () => {
     expect(m.totals.map(([label]) => label)).toContain("Situation (facture FAC-2026-0031)");
   });
 });
+
+describe("facture de solde avec avenants (lot 112 F1)", () => {
+  // Devis de 330 € TTC, acompte de 99 €, avenant n° 1 de +255,20 € et n° 2 de −28,60 € TTC.
+  const solde: InvoiceDocument = {
+    ...doc,
+    invoice: {
+      ...doc.invoice,
+      numero: "FAC-2026-0002",
+      kind: "solde",
+      total_ht_cents: 43960,
+      total_tva_cents: 4396,
+      total_ttc_cents: 48356,
+      vat_breakdown: [{ rateBp: 1000, baseHtCents: 43960, tvaCents: 4396 }],
+    },
+    lines: [
+      {
+        type: "materiel",
+        designation: "Prise de courant",
+        description: null,
+        quantity_milli: 4000,
+        unit: "u",
+        unit_price_ht_cents: 7500,
+        vat_rate_bp: 1000,
+        total_ht_cents: 30000,
+      },
+    ],
+    quote_totals: {
+      total_ht_cents: 30000,
+      total_tva_cents: 3000,
+      total_ttc_cents: 33000,
+      vat_breakdown: [{ rateBp: 1000, baseHtCents: 30000, tvaCents: 3000 }],
+    },
+    deposits: [{ numero: "FAC-2026-0001", paid_on: "2026-10-10", total_ttc_cents: 9900 }],
+    quote_signed_on: "2026-10-09",
+    amendments: [
+      {
+        numero: 1,
+        signed_on: "2026-10-15",
+        total_ht_cents: 23200,
+        total_tva_cents: 2320,
+        total_ttc_cents: 25520,
+        lines: [
+          {
+            direction: "plus",
+            type: "main_oeuvre",
+            designation: "Faïence",
+            description: null,
+            quantity_milli: 6000,
+            unit: "m2",
+            unit_price_ht_cents: 5200,
+            vat_rate_bp: 1000,
+            total_ht_cents: 31200,
+          },
+          {
+            direction: "moins",
+            type: "materiel",
+            designation: "Plinthes",
+            description: null,
+            quantity_milli: 4000,
+            unit: "ml",
+            unit_price_ht_cents: 2000,
+            vat_rate_bp: 1000,
+            total_ht_cents: 8000,
+          },
+        ],
+      },
+      {
+        numero: 2,
+        signed_on: "2026-10-20",
+        total_ht_cents: -2600,
+        total_tva_cents: -260,
+        total_ttc_cents: -2860,
+        lines: null,
+      },
+    ],
+    contract_total_ttc_cents: 55660,
+  };
+
+  it("devis signé, chaque avenant, total des travaux, acompte déduit, solde", () => {
+    const m = invoiceDocumentModel(invoicePdfData(solde));
+    expect(m.totals.slice(0, 5)).toEqual([
+      ["DEVIS-2026-0001 signé le 9 octobre 2026", money(33000)],
+      ["Avenant n° 1 signé le 15 octobre 2026", `+ ${money(25520)}`],
+      ["Avenant n° 2 signé le 20 octobre 2026", `– ${money(2860)}`],
+      ["Total des travaux TTC", money(55660)],
+      ["Acompte versé (facture FAC-2026-0001)", `– ${money(9900)}`],
+    ]);
+    expect(m.totals.slice(5).map(([label]) => label)).toEqual([
+      "Solde HT",
+      expect.stringMatching(/^TVA 10.* sur le solde$/),
+      "Solde TTC",
+    ]);
+    expect(m.totals.at(-1)?.[1]).toBe(money(48356));
+  });
+
+  it("lignes : celles du devis, puis celles des avenants (HT signé)", () => {
+    const m = invoiceDocumentModel(invoicePdfData(solde));
+    expect(m.rows).toEqual([
+      { designation: `Prise de courant (4 u × ${money(7500)} HT)`, total: money(30000) },
+      {
+        designation: `Avenant n° 1, plus-value : Faïence (6 m² × ${money(5200)} HT)`,
+        total: `+ ${money(31200)}`,
+      },
+      {
+        designation: `Avenant n° 1, moins-value : Plinthes (4 ml × ${money(2000)} HT)`,
+        total: `– ${money(8000)}`,
+      },
+      { designation: "Avenant n° 2", total: `– ${money(2600)}` },
+    ]);
+  });
+
+  it("franchise en base : total des travaux, solde net ; PDF d'une page", async () => {
+    const m = invoiceDocumentModel(
+      invoicePdfData({
+        ...solde,
+        issuer: { ...solde.issuer, assujetti_tva: false, tva_intracom: null },
+        quote_signed_on: null,
+      }),
+    );
+    expect(m.totals.map(([label]) => label)).toEqual([
+      "DEVIS-2026-0001 signé",
+      "Avenant n° 1 signé le 15 octobre 2026",
+      "Avenant n° 2 signé le 20 octobre 2026",
+      "Total des travaux",
+      "Acompte versé (facture FAC-2026-0001)",
+      "Solde net",
+    ]);
+    const pdf = await PDFDocument.load(await renderInvoicePdf(invoicePdfData(solde)));
+    expect(pdf.getPageCount()).toBe(1);
+  });
+
+  it("sans avenant : la facture de solde ne change pas", () => {
+    const { amendments: _a, contract_total_ttc_cents: _c, ...plain } = solde;
+    const m = invoiceDocumentModel(invoicePdfData(plain));
+    expect(m.totals[0]?.[0]).toBe("Total HT des travaux");
+    expect(m.rows).toHaveLength(1);
+  });
+});

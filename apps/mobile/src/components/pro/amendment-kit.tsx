@@ -1,0 +1,193 @@
+import { amendmentLineHtCents, canAmend, formatQuantity, type AmendmentLine } from "@menao/core";
+import { router } from "expo-router";
+import { ChevronRight, FilePlus2, Pencil, Trash2 } from "lucide-react-native";
+import { useCallback } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  CardHeading,
+  FicheButton,
+  FicheCard,
+  FicheTag,
+  type FicheTone,
+} from "@/components/pro/fiche-kit";
+import { fr } from "@/i18n/fr";
+import { loadChantierAmendments, type AmendmentStatus } from "@/lib/amendments";
+import { formatCents, formatSignedCents } from "@/lib/format";
+import { useFocusData } from "@/lib/use-focus-data";
+import { theme } from "@/ui/theme";
+
+const t = fr.proAmendment;
+const { colors, font, spacing } = theme;
+const unitsShort = fr.proQuote.unitsShort as Record<string, string>;
+
+export const AMENDMENT_STATUS_TONE: Record<AmendmentStatus, FicheTone> = {
+  brouillon: "neutral",
+  envoye: "primary",
+  signe: "success",
+  refuse: "danger",
+  annule: "neutral",
+};
+
+/** Pastille du sens de la ligne : Plus-value en vert, Moins-value en rouge. */
+export function DirectionPill({ direction }: { direction: AmendmentLine["direction"] }) {
+  return (
+    <FicheTag
+      text={direction === "moins" ? t.moins : t.plus}
+      tone={direction === "moins" ? "danger" : "success"}
+    />
+  );
+}
+
+/**
+ * Ligne d'avenant (maquette P112Avenant) : pastille du sens, désignation, « quantité × prix HT »,
+ * total HT signé à droite (calcul de @menao/core) ; modifier et supprimer dans un brouillon.
+ */
+export function AmendmentLineCard({
+  line,
+  onEdit,
+  onDelete,
+}: {
+  line: AmendmentLine;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  const ht = amendmentLineHtCents(line);
+  const signed = line.direction === "moins" ? -ht : ht;
+  return (
+    <View style={styles.line}>
+      <View style={styles.lineMain}>
+        <DirectionPill direction={line.direction} />
+        <Text style={styles.designation}>{line.designation}</Text>
+        {line.description ? <Text style={styles.small}>{line.description}</Text> : null}
+        <Text style={styles.small}>
+          {fr.proQuote.lineAmount(
+            `${formatQuantity(line.quantityMilli)} ${unitsShort[line.unit] ?? line.unit}`,
+            formatCents(line.unitPriceHtCents),
+          )}
+        </Text>
+        {onEdit || onDelete ? (
+          <View style={styles.lineActions}>
+            {onEdit ? (
+              <Pressable
+                role="button"
+                aria-label={t.edit(line.designation)}
+                hitSlop={8}
+                onPress={onEdit}
+              >
+                <Pencil size={16} color={colors["primary-strong"]} />
+              </Pressable>
+            ) : null}
+            {onDelete ? (
+              <Pressable
+                role="button"
+                aria-label={t.remove(line.designation)}
+                hitSlop={8}
+                onPress={onDelete}
+              >
+                <Trash2 size={16} color={colors.danger} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+      <Text style={[styles.amount, signed < 0 && styles.negative]}>
+        {formatSignedCents(signed)}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * « Avenants » sur la fiche du chantier (patron et chef d'équipe) : avenants du chantier (le chef
+ * ne voit que ses brouillons, la base filtre) et l'action « Avenant » entre la signature du devis
+ * et la réception.
+ */
+export function AmendmentsCard({
+  chantierId,
+  status,
+  action = true,
+}: {
+  chantierId: string;
+  status: string;
+  /** Bouton « Avenant » dans la carte (sinon ailleurs sur la fiche). */
+  action?: boolean;
+}) {
+  const [list] = useFocusData(
+    useCallback(() => loadChantierAmendments(chantierId), [chantierId]),
+    undefined,
+    `avenants:${chantierId}`,
+  );
+  const open = canAmend(status);
+  if (!list || (list.length === 0 && (!open || !action))) return null;
+  return (
+    <FicheCard padding={5} gap={3}>
+      <CardHeading title={t.cardTitle} />
+      {list.map((a) => (
+        <Pressable
+          key={a.id}
+          role="link"
+          onPress={() =>
+            router.push({
+              pathname: "/pro-chantier/[id]/avenant",
+              params: { id: chantierId, avenant: a.id },
+            })
+          }
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
+          <View style={styles.rowMain}>
+            <Text style={styles.rowTitle}>{a.number ? t.number(a.number) : t.newTitle}</Text>
+            <FicheTag
+              text={t.status[a.status] ?? a.status}
+              tone={AMENDMENT_STATUS_TONE[a.status]}
+            />
+          </View>
+          <Text style={[styles.amount, a.totalTtcCents < 0 && styles.negative]}>
+            {formatSignedCents(a.totalTtcCents)}
+          </Text>
+          <ChevronRight size={16} color={colors["muted-foreground"]} />
+        </Pressable>
+      ))}
+      {open && action ? <AmendmentButton chantierId={chantierId} /> : null}
+    </FicheCard>
+  );
+}
+
+/** Action « Avenant » : nouvel avenant au devis signé. */
+export function AmendmentButton({ chantierId }: { chantierId: string }) {
+  return (
+    <FicheButton
+      label={t.open}
+      icon={FilePlus2}
+      variant="secondary"
+      onPress={() =>
+        router.push({ pathname: "/pro-chantier/[id]/avenant", params: { id: chantierId } })
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
+  lineMain: { flex: 1, minWidth: 0, gap: spacing(1), alignItems: "flex-start" },
+  lineActions: { flexDirection: "row", gap: spacing(5), paddingTop: spacing(1) },
+  designation: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  amount: {
+    fontFamily: font.semibold,
+    fontSize: 15,
+    color: colors.foreground,
+    fontVariant: ["tabular-nums"],
+  },
+  negative: { color: colors.danger },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    paddingVertical: spacing(2),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  rowMain: { flex: 1, minWidth: 0, gap: spacing(1), alignItems: "flex-start" },
+  rowTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  pressed: { opacity: 0.7 },
+});

@@ -7,10 +7,12 @@ import { Logo } from "@/components/brand/logo";
 import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { QuotePaper } from "@/components/pro/quote-paper";
 import { SheetRow, sheetCard } from "@/components/pro/sheet";
+import { AmendmentCard } from "@/components/project/amendment-card";
 import { QuoteLinkOpened, QuoteLinkSignForm } from "@/components/project/quote-link-sign";
 import { QuoteResponse } from "@/components/project/quote-response";
 import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { parseAmendmentDocument, type AmendmentView } from "@/lib/amendments/view";
 import { formatDay } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -36,6 +38,30 @@ type LinkView = {
   client_email: boolean;
 };
 
+/** Avenant du devis signé vu par le lien (client_amendments, lot 112 F1). */
+type LinkAmendment = { id: string; number: number | null; status: string; can_answer: boolean };
+
+/** Avenants du devis signé : à signer (document complet) et signés (PDF). */
+async function loadAmendments(supabase: Awaited<ReturnType<typeof createClient>>, token: string) {
+  const { data } = await supabase.rpc("client_amendments", { p_token: token });
+  const rows = (Array.isArray(data) ? data : []) as LinkAmendment[];
+  const toSign = await Promise.all(
+    rows
+      .filter((a) => a.can_answer)
+      .map(async (a) => {
+        const { data: doc } = await supabase.rpc("client_amendment_document", {
+          p_token: token,
+          p_amendment_id: a.id,
+        });
+        return parseAmendmentDocument(doc);
+      }),
+  );
+  return {
+    toSign: toSign.filter((a): a is AmendmentView => a !== null).reverse(),
+    signed: rows.filter((a) => a.status === "signe").reverse(),
+  };
+}
+
 /**
  * Devis reçu par lien par le client d'un artisan, sans compte (F-285, ADR 0480, maquette lot 111
  * « Le lien ») : le devis tel qu'envoyé, le total et l'échéancier, puis signer, demander une
@@ -44,7 +70,7 @@ type LinkView = {
 export default async function QuoteLinkPage({ params, searchParams }: PageProps<"/devis/[id]">) {
   const { id: token } = await params;
   if (!TOKEN.test(token)) notFound();
-  const { signature } = await searchParams;
+  const { signature, avenant } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.rpc("client_quote_view", { p_token: token });
   const view = data as LinkView | null;
@@ -70,6 +96,8 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
     ...(deposit > 0 ? [] : [parts.noDeposit]),
   ].join(", ");
   const status = view.quote_status;
+  const amendments =
+    status === "signe" ? await loadAmendments(supabase, token) : { toSign: [], signed: [] };
   const signedAt = view.document.quote.signed_at;
   const logoUrl = view.document.issuer.logo_path ? `/devis/${token}/logo` : null;
 
@@ -108,6 +136,16 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
             <Alert tone="info">{tl.revisionSent}</Alert>
           )}
           {status === "refuse" && <Alert tone="info">{tl.refused}</Alert>}
+          {avenant === "signe" && <Alert tone="info">{fr.clientAmendment.signedReturn}</Alert>}
+          {amendments.toSign.map((a) => (
+            <AmendmentCard
+              key={a.id}
+              view={a}
+              pdfHref={`/devis/${token}/avenants/${a.id}/pdf`}
+              token={token}
+              askEmail={!view.client_email}
+            />
+          ))}
           <QuotePaper model={model} label={t.document} clipped={false} logoUrl={logoUrl} />
           <a
             href={`/devis/${token}/pdf`}
@@ -119,6 +157,19 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
             {status === "signe" ? t.downloadSigned : t.viewPdf}
             <span className="sr-only"> {t.newTab}</span>
           </a>
+          {amendments.signed.map((a) => (
+            <a
+              key={a.id}
+              href={`/devis/${token}/avenants/${a.id}/pdf`}
+              target="_blank"
+              rel="noopener"
+              className={`${buttonClasses({ variant: "outline", block: false })} self-start`}
+            >
+              <Eye aria-hidden="true" className="size-4" />
+              {fr.clientAmendment.document(a.number ?? 0)}
+              <span className="sr-only"> {t.newTab}</span>
+            </a>
+          ))}
         </div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           <section aria-labelledby="total-devis" className={sheetCard}>

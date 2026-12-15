@@ -40,7 +40,27 @@ type Common = {
   team: ChantierTeamMember[] | null;
   /** Devis signé sur place : fin du délai sans paiement (L221-10, ADR 0484), sinon null. */
   onsitePaymentUntil: string | null;
+  /** Avenants (lot 112 F1, ADR 0488) : tous pour le patron, ses brouillons pour le chef (RLS). */
+  amendments: ChantierAmendment[];
 };
+
+export type ChantierAmendment = {
+  id: string;
+  number: number | null;
+  status: "brouillon" | "envoye" | "signe" | "refuse" | "annule";
+  total_ttc_cents: number;
+};
+
+/** Patron ou chef d'équipe : l'ouvrier ne prépare pas d'avenant (la base lui refuse tout). */
+async function loadAmendments(supabase: Client, chantierId: string, rights: ChantierRights) {
+  if (!rights.decisions) return [];
+  const { data } = await supabase
+    .from("quote_amendments")
+    .select("id, number, status, total_ttc_cents")
+    .eq("chantier_id", chantierId)
+    .order("created_at");
+  return data ?? [];
+}
 
 /** Signature sur place encore dans les 7 jours (lot 111 D) : un avertissement, aucun blocage. */
 async function loadOnsitePaymentUntil(supabase: Client, chantierId: string) {
@@ -101,9 +121,14 @@ export async function loadChantierView(
   const onsite = rights.money
     ? loadOnsitePaymentUntil(supabase, c.chantier.id)
     : Promise.resolve(null);
+  const amendmentRows = loadAmendments(supabase, c.chantier.id, rights);
   if (FOLLOW_UP.includes(c.chantier.status)) {
-    const [onsitePaymentUntil, data] = await Promise.all([onsite, loadFollowUp(supabase, c)]);
-    return { kind: "suivi", c, rights, team, onsitePaymentUntil, data };
+    const [onsitePaymentUntil, data, amendments] = await Promise.all([
+      onsite,
+      loadFollowUp(supabase, c),
+      amendmentRows,
+    ]);
+    return { kind: "suivi", c, rights, team, onsitePaymentUntil, amendments, data };
   }
   const awaitingFirstQuote = rights.money && c.chantier.status === "rdv_planifie";
   const [
@@ -114,6 +139,7 @@ export async function loadChantierView(
     draftCard,
     onsitePaymentUntil,
     { data: visitRows },
+    amendments,
   ] = await Promise.all([
     c.photos.length
       ? supabase.storage.from("project-photos").createSignedUrls(c.photos, 3600)
@@ -144,6 +170,7 @@ export async function loadChantierView(
       .select("storage_path")
       .eq("chantier_id", c.chantier.id)
       .order("created_at"),
+    amendmentRows,
   ]);
   // F-31, F-35 : acompte du devis signé et sa facture.
   const [{ data: deposit }, { data: invoice }] =
@@ -173,6 +200,7 @@ export async function loadChantierView(
     rights,
     team,
     onsitePaymentUntil,
+    amendments,
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     trades: trades ?? [],
     hasDraft: draft !== null,

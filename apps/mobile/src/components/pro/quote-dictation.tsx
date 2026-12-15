@@ -55,22 +55,33 @@ type Proposal = {
  * quote-from-voice, à vérifier dans l'éditeur. Les lignes déjà au devis partent avec la dictée :
  * « Passer à 11,4 m² » modifie la ligne au lieu d'en ajouter une (F-265). Dictée multilingue
  * (F-292, maquette du lot 112) : langue réglée ou automatique, changements cochés à vérifier
- * avant d'appliquer, phrase d'origine et traduction.
+ * avant d'appliquer, phrase d'origine et traduction. Mode avenant (F-295) : lignes du devis signé
+ * envoyées, texte gardé avec le brouillon de l'avenant (pas de sauvegarde à part).
  */
 export function QuoteDictation({
   chantierId,
   defaultVatBp,
   existing,
   onLines,
+  mode = "devis",
+  initialTranscript = "",
 }: {
   chantierId: string;
   defaultVatBp: number;
   /** Lignes du devis, dans l'ordre : `replaces` des lignes reçues y renvoie. */
   existing: readonly VoiceExistingLine[];
-  /** Lignes cochées, et lignes du devis à retirer (index à partir de 0). */
-  onLines: (lines: VoiceLine[], removes: number[]) => void;
+  /** Lignes cochées, lignes du devis à retirer (index à partir de 0), texte et langue dictés. */
+  onLines: (
+    lines: VoiceLine[],
+    removes: number[],
+    said: { transcript: string; language: string | null },
+  ) => void;
+  mode?: "devis" | "avenant";
+  /** Avenant : dernière dictée enregistrée avec le brouillon. */
+  initialTranscript?: string;
 }) {
-  const [transcript, setTranscript] = useState("");
+  const amendment = mode === "avenant";
+  const [transcript, setTranscript] = useState(initialTranscript);
   const [language, setLanguage] = useState<DictationLanguage | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
@@ -104,6 +115,7 @@ export function QuoteDictation({
 
   // Dictée sauvegardée auparavant pour ce chantier : reprise dans le texte.
   useEffect(() => {
+    if (amendment) return;
     let active = true;
     loadSavedDictation(chantierId).then((saved) => {
       if (active && saved) setTranscript((current) => current || saved);
@@ -111,7 +123,7 @@ export function QuoteDictation({
     return () => {
       active = false;
     };
-  }, [chantierId]);
+  }, [chantierId, amendment]);
 
   useEffect(() => {
     let active = true;
@@ -155,7 +167,7 @@ export function QuoteDictation({
     setError(null);
     setInfo(null);
     setGenerating(true);
-    const result = await linesFromDictation(chantierId, transcript, defaultVatBp, existing);
+    const result = await linesFromDictation(chantierId, transcript, defaultVatBp, existing, mode);
     setGenerating(false);
     if ("error" in result) return setError(result.error);
     setSkipped(new Set());
@@ -267,7 +279,14 @@ export function QuoteDictation({
           <View style={styles.grow}>
             <Button
               label={tr.apply(count)}
-              onPress={() => (count ? onLines(chosen, removing) : setError(tr.none))}
+              onPress={() =>
+                count
+                  ? onLines(chosen, removing, {
+                      transcript: proposal.transcript,
+                      language: proposal.language,
+                    })
+                  : setError(tr.none)
+              }
             />
           </View>
         </View>
@@ -279,7 +298,9 @@ export function QuoteDictation({
     <View style={styles.panel}>
       <View style={styles.example}>
         <Sparkles size={14} color={colors["primary-strong"]} />
-        <Text style={styles.exampleText}>{t.example}</Text>
+        <Text style={styles.exampleText}>
+          {amendment ? fr.proAmendment.dictationExample : t.example}
+        </Text>
       </View>
       <View style={styles.language}>
         <View style={styles.languageHead}>
@@ -389,25 +410,27 @@ export function QuoteDictation({
       </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {info ? <Notice tone="success">{info}</Notice> : null}
-      <View style={styles.saveBlock}>
-        <Pressable
-          role="button"
-          disabled={!hasText || busy || saving}
-          onPress={save}
-          style={({ pressed }) => [styles.saveRow, pressed && styles.pressed]}
-        >
-          <Text style={[styles.saveText, (!hasText || busy || saving) && styles.saveOff]}>
-            {t.save}
-          </Text>
-          <Save
-            size={15}
-            color={
-              !hasText || busy || saving ? colors["subtle-foreground"] : colors["primary-strong"]
-            }
-          />
-        </Pressable>
-        <Text style={[styles.small, styles.center]}>{t.saveHint}</Text>
-      </View>
+      {amendment ? null : (
+        <View style={styles.saveBlock}>
+          <Pressable
+            role="button"
+            disabled={!hasText || busy || saving}
+            onPress={save}
+            style={({ pressed }) => [styles.saveRow, pressed && styles.pressed]}
+          >
+            <Text style={[styles.saveText, (!hasText || busy || saving) && styles.saveOff]}>
+              {t.save}
+            </Text>
+            <Save
+              size={15}
+              color={
+                !hasText || busy || saving ? colors["subtle-foreground"] : colors["primary-strong"]
+              }
+            />
+          </Pressable>
+          <Text style={[styles.small, styles.center]}>{t.saveHint}</Text>
+        </View>
+      )}
       {generating ? <AiProgress steps={fr.aiProgress.quote} /> : null}
       <Button
         label={generating ? t.generating : t.generate}

@@ -8,6 +8,7 @@
  * nouveau délai) et délai de rétractation d'un avenant signé hors établissement, à faire relire.
  */
 
+import { AMENDMENT_OPEN_STATUSES as OPEN_STATUSES, canAmend } from "./amendment-status";
 import type { ChantierStatus } from "./chantier-state";
 import type { VatPart } from "./invoice";
 import {
@@ -46,17 +47,12 @@ export type AmendmentTotals = {
   vat: VatPart[];
 };
 
-/** Avenant possible entre la signature du devis et la réception des travaux. */
-export const AMENDMENT_OPEN_STATUSES = [
-  "devis_signe",
-  "acompte_paye",
-  "planifie",
-  "en_cours",
-  "travaux_termines",
-] as const satisfies readonly ChantierStatus[];
-
-export const canAmend = (status: string) =>
-  (AMENDMENT_OPEN_STATUSES as readonly string[]).includes(status);
+/**
+ * Avenant possible entre la signature du devis et la réception des travaux. Liste dans
+ * amendment-status.ts (sans import, lue aussi par les Edge Functions), vérifiée ici.
+ */
+export const AMENDMENT_OPEN_STATUSES = OPEN_STATUSES satisfies readonly ChantierStatus[];
+export { canAmend };
 
 /** Plus d'avenants par devis : au-delà, un nouveau devis est plus clair. */
 export const AMENDMENT_MAX_PER_QUOTE = 20;

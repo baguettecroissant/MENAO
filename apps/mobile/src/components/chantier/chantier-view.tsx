@@ -11,6 +11,7 @@ import { router } from "expo-router";
 import { CalendarDays, CircleCheck, CircleX, ShieldAlert } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { actionOf, addressOf, rehire, tagOf } from "./chantier-card";
+import { ClientAmendments } from "./client-amendments";
 import { ArtisanCard, ClientMoneyCard, ClientNextStep } from "./client-fiche";
 import { DocumentsCard } from "./dossier";
 import { PhotoRow } from "./photo-row";
@@ -141,6 +142,13 @@ export function ChantierView({
         chantierId={c.chantier_id}
         artisan={c.artisan_name}
         calendar={{ title: c.title, location: address }}
+      />
+      {/* Avenant proposé par l'artisan (F-295) : lire, signer ou refuser. */}
+      <ClientAmendments
+        chantierId={c.chantier_id}
+        status={status}
+        artisan={c.artisan_name}
+        retour={retour}
       />
       <ReceptionBlocks
         detail={detail}
