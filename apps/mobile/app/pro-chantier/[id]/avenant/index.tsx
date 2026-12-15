@@ -6,9 +6,11 @@ import {
   amendmentTotals,
   chantierTotalTtcCents,
   formatQuantity,
+  isValidAmendmentDepositPercent,
   quoteVatBp,
   type AmendmentDirection,
   type AmendmentLine,
+  type AmendmentPaymentMode,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -28,6 +30,11 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { AMENDMENT_STATUS_TONE, AmendmentLineCard } from "@/components/pro/amendment-kit";
+import {
+  AmendmentDepositCard,
+  AmendmentPaymentCard,
+  AmendmentRefundCards,
+} from "@/components/pro/amendment-money";
 import {
   CardHeading,
   FicheButton,
@@ -63,6 +70,9 @@ import { theme } from "@/ui/theme";
 const t = fr.proAmendment;
 const { colors, font, radius, spacing } = theme;
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
+
+/** Acompte proposé quand le devis n'en avait pas (lot 112 F2). */
+const DEFAULT_DEPOSIT_PERCENT = 30;
 
 /** Ordre des états d'un avenant : un état relu plus avancé remplace l'état local. */
 const STATUS_RANK: Record<AmendmentStatus, number> = {
@@ -126,6 +136,14 @@ function AmendmentEditor({
   const [dictating, setDictating] = useState(false);
   const [takingBack, setTakingBack] = useState(false);
   const [pdfFailed, setPdfFailed] = useState(false);
+  // Paiement de l'avenant (lot 112 F2) : ajouté au solde par défaut, ou acompte à la signature.
+  const [paymentMode, setPaymentMode] = useState<AmendmentPaymentMode>(
+    data.amendment?.paymentMode ?? "solde",
+  );
+  const [percentText, setPercentText] = useState(
+    String(data.amendment?.depositPercent ?? data.quote.depositPercent ?? DEFAULT_DEPOSIT_PERCENT),
+  );
+  const [percentError, setPercentError] = useState<string | null>(null);
 
   // Avenant relu (retour d'une signature, annulation ailleurs) : l'état le plus avancé l'emporte.
   const remote = data.amendment && data.amendment.id === amendmentId ? data.amendment : null;
@@ -148,6 +166,13 @@ function AmendmentEditor({
   }
 
   async function save(): Promise<string | null> {
+    // Un avenant qui ne fait pas monter le total n'a jamais d'acompte (la base le revérifie).
+    const mode: AmendmentPaymentMode = totals.totalTtcCents > 0 ? paymentMode : "solde";
+    const percent = Number(percentText);
+    if (mode === "acompte" && !isValidAmendmentDepositPercent(percent)) {
+      setPercentError(t.depositInvalid);
+      return null;
+    }
     setSaving(true);
     setError(null);
     const result = await saveAmendment({
@@ -157,6 +182,8 @@ function AmendmentEditor({
       extraDays,
       transcript,
       language,
+      paymentMode: mode,
+      depositPercent: mode === "acompte" ? percent : null,
     });
     setSaving(false);
     if ("error" in result) {
@@ -496,6 +523,53 @@ function AmendmentEditor({
         </View>
       </FicheCard>
 
+      {draft ? (
+        <AmendmentPaymentCard
+          totalTtcCents={totals.totalTtcCents}
+          mode={paymentMode}
+          percentText={percentText}
+          proposed={
+            data.quote.depositPercent !== null && percentText === String(data.quote.depositPercent)
+          }
+          error={percentError}
+          onMode={(mode) => {
+            setPaymentMode(mode);
+            setPercentError(null);
+            setDirty(true);
+          }}
+          onPercent={(text) => {
+            setPercentText(text);
+            setPercentError(null);
+            setDirty(true);
+          }}
+        />
+      ) : null}
+
+      {/* Avenant signé (lot 112 F2) : acompte demandé, trop-perçu et remboursement. */}
+      {patron && status === "signe" && amendmentId && data.state?.deposit ? (
+        <AmendmentDepositCard
+          state={data.state}
+          deposit={data.state.deposit}
+          number={number}
+          chantierId={chantierId}
+          amendmentId={amendmentId}
+          clientName={data.clientName}
+          onsiteUntil={data.onsiteUntil}
+          patron={patron}
+          onChanged={() => void onChanged()}
+        />
+      ) : null}
+      {patron && status === "signe" && data.state?.refund ? (
+        <AmendmentRefundCards
+          state={data.state}
+          number={number}
+          totalTtcCents={totals.totalTtcCents}
+          clientName={data.clientName}
+          patron={patron}
+          onChanged={() => void onChanged()}
+        />
+      ) : null}
+
       {/* Le chantier, avant et après : montants du contrat, réservés au patron. */}
       {patron ? (
         <FicheCard padding={4} gap={2}>
@@ -508,7 +582,14 @@ function AmendmentEditor({
           />
           <FicheRow label={t.amendment} value={formatSignedCents(totals.totalTtcCents)} />
           <FicheRow label={t.planning} value={t.days(extraDays)} />
-          <FicheRow label={t.payment} value={t.paymentValue} />
+          <FicheRow
+            label={t.payment}
+            value={
+              totals.totalTtcCents > 0 && paymentMode === "acompte" && Number(percentText) > 0
+                ? t.paymentDeposit(Number(percentText))
+                : t.paymentValue
+            }
+          />
           <View style={styles.totalLine}>
             <Text style={styles.totalLabel}>{t.newTotal}</Text>
             <Text style={styles.totalValue}>{formatCents(after)}</Text>

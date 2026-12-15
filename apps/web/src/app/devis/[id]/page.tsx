@@ -7,7 +7,7 @@ import { Logo } from "@/components/brand/logo";
 import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { QuotePaper } from "@/components/pro/quote-paper";
 import { SheetRow, sheetCard } from "@/components/pro/sheet";
-import { AmendmentCard } from "@/components/project/amendment-card";
+import { AmendmentCard, SignedAmendmentCard } from "@/components/project/amendment-card";
 import { QuoteLinkOpened, QuoteLinkSignForm } from "@/components/project/quote-link-sign";
 import { QuoteResponse } from "@/components/project/quote-response";
 import { Alert, buttonClasses } from "@/components/ui";
@@ -39,25 +39,36 @@ type LinkView = {
 };
 
 /** Avenant du devis signé vu par le lien (client_amendments, lot 112 F1). */
-type LinkAmendment = { id: string; number: number | null; status: string; can_answer: boolean };
+type LinkAmendment = {
+  id: string;
+  number: number | null;
+  status: string;
+  can_answer: boolean;
+  /** Lot 112 F2 : acompte demandé et trop-perçu (null : aucun). */
+  deposit?: unknown;
+  refund?: unknown;
+};
 
 /** Avenants du devis signé : à signer (document complet) et signés (PDF). */
 async function loadAmendments(supabase: Awaited<ReturnType<typeof createClient>>, token: string) {
   const { data } = await supabase.rpc("client_amendments", { p_token: token });
   const rows = (Array.isArray(data) ? data : []) as LinkAmendment[];
-  const toSign = await Promise.all(
-    rows
-      .filter((a) => a.can_answer)
-      .map(async (a) => {
-        const { data: doc } = await supabase.rpc("client_amendment_document", {
-          p_token: token,
-          p_amendment_id: a.id,
-        });
-        return parseAmendmentDocument(doc);
-      }),
-  );
+  const document = (a: LinkAmendment) =>
+    supabase
+      .rpc("client_amendment_document", { p_token: token, p_amendment_id: a.id })
+      .then(({ data: doc }) => parseAmendmentDocument(doc));
+  const [toSign, money] = await Promise.all([
+    Promise.all(rows.filter((a) => a.can_answer).map(document)),
+    // Avenants signés avec un acompte ou un trop-perçu (lot 112 F2) : information seule.
+    Promise.all(
+      rows
+        .filter((a) => a.status === "signe" && (a.deposit != null || a.refund != null))
+        .map(document),
+    ),
+  ]);
   return {
     toSign: toSign.filter((a): a is AmendmentView => a !== null).reverse(),
+    money: money.filter((a): a is AmendmentView => a !== null).reverse(),
     signed: rows.filter((a) => a.status === "signe").reverse(),
   };
 }
@@ -97,7 +108,9 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
   ].join(", ");
   const status = view.quote_status;
   const amendments =
-    status === "signe" ? await loadAmendments(supabase, token) : { toSign: [], signed: [] };
+    status === "signe"
+      ? await loadAmendments(supabase, token)
+      : { toSign: [], money: [], signed: [] };
   const signedAt = view.document.quote.signed_at;
   const logoUrl = view.document.issuer.logo_path ? `/devis/${token}/logo` : null;
 
@@ -145,6 +158,9 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
               token={token}
               askEmail={!view.client_email}
             />
+          ))}
+          {amendments.money.map((a) => (
+            <SignedAmendmentCard key={a.id} view={a} canPayOnline={false} />
           ))}
           <QuotePaper model={model} label={t.document} clipped={false} logoUrl={logoUrl} />
           <a

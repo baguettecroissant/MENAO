@@ -1,5 +1,10 @@
 import type { Database } from "@menao/db";
-import { invoiceCsvParties, invoicesCsv, isCreditNote } from "@menao/documents";
+import {
+  invoiceAmendmentLabel,
+  invoiceCsvParties,
+  invoicesCsv,
+  isCreditNote,
+} from "@menao/documents";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fr } from "@/i18n/fr";
@@ -51,6 +56,8 @@ export type ArtisanInvoice = {
   paidOn?: string | null;
   dueOn?: string | null;
   creditedInvoiceId?: string | null;
+  /** Acompte d'un avenant ou avoir de trop-perçu (lot 112 F2) : numéro de l'avenant. */
+  amendmentNumber?: number | null;
 };
 
 /**
@@ -64,7 +71,7 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
   const { data, error } = await supabase
     .from("invoices")
     .select(
-      "id, numero, kind, issued_on, total_ttc_cents, document, paid_on, due_on, credited_invoice_id",
+      "id, numero, kind, issued_on, total_ttc_cents, document, paid_on, due_on, credited_invoice_id, amendment:quote_amendments(number)",
     )
     .eq("artisan_id", artisanId)
     .order("issued_on", { ascending: false })
@@ -83,6 +90,7 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
       paidOn: invoice.paid_on,
       dueOn: invoice.due_on,
       creditedInvoiceId: invoice.credited_invoice_id,
+      amendmentNumber: invoice.amendment?.number ?? null,
     };
   });
 }
@@ -113,7 +121,10 @@ export async function shareInvoicesCsv(): Promise<boolean> {
         totalTvaCents: invoice.total_tva_cents,
         totalTtcCents: invoice.total_ttc_cents,
         credit: isCreditNote(invoice.kind),
+        amendment: invoiceAmendmentLabel(invoice.document),
       })),
+      // Colonne « Avenant » (lot 112 F2), comme sur le site.
+      { amendmentColumn: true },
     );
     const file = new File(Paths.cache, t.csv.filename);
     file.create({ overwrite: true });

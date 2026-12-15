@@ -1,5 +1,6 @@
 // Edge Function stripe-webhook (F-15, F-31) : seule écriture des abonnements, des paiements des
-// chantiers (comptes connectés des artisans) et des recharges de minutes (ADR 0233). Signature vérifiée, traitement idempotent (table
+// chantiers (comptes connectés des artisans, dont l'acompte d'un avenant, lot 112 F2) et des
+// recharges de minutes (ADR 0233). Signature vérifiée, traitement idempotent (table
 // webhook_events), CLAUDE.md règle 9. Aucune donnée personnelle journalisée.
 import Stripe from "stripe";
 import { connectAccountFromStripe } from "../../../packages/core/src/connect.ts";
@@ -152,7 +153,14 @@ async function saveVoiceTopUp(admin: SupabaseClient, session: Stripe.Checkout.Se
   if (error) throw error;
 }
 
-/** Paiement retrouvé par les métadonnées posées à la création (devis, tranche) ; compte et montant vérifiés en base. */
+const CHANTIER_KINDS = new Set(["acompte", "solde", "demarrage", "acompte_avenant"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Paiement retrouvé par les métadonnées posées à la création (devis, tranche, et avenant pour
+ * l'acompte d'un avenant, lot 112 F2) ; compte et montant vérifiés en base. Rejoué, il ne change
+ * rien (record_payment est idempotent, comme la facture qu'il crée).
+ */
 async function savePayment(
   admin: SupabaseClient,
   account: string,
@@ -161,13 +169,14 @@ async function savePayment(
 ) {
   const quoteId = session.metadata?.menao_quote_id;
   const kind = session.metadata?.menao_kind;
+  const amendmentId = session.metadata?.menao_amendment_id;
   const status = paymentStatusFromCheckout(type, session.payment_status);
-  if (
-    session.mode !== "payment" ||
-    !quoteId ||
-    (kind !== "acompte" && kind !== "solde" && kind !== "demarrage") ||
-    !status
-  ) {
+  if (session.mode !== "payment" || !quoteId || !kind || !CHANTIER_KINDS.has(kind) || !status) {
+    return;
+  }
+  // Acompte d'avenant : l'avenant est obligatoire (plusieurs par devis) ; sinon, jamais d'avenant.
+  if (kind === "acompte_avenant" && (!amendmentId || !UUID.test(amendmentId))) {
+    console.error(`stripe-webhook : acompte d'avenant sans avenant (${type})`);
     return;
   }
   const { data: outcome, error } = await admin.rpc("record_payment", {
@@ -178,6 +187,7 @@ async function savePayment(
     p_payment_intent_id: typeof session.payment_intent === "string" ? session.payment_intent : null,
     p_amount_cents: session.amount_total ?? 0,
     p_status: status,
+    ...(kind === "acompte_avenant" ? { p_amendment_id: amendmentId } : {}),
   });
   if (error) throw error;
   if (outcome === "incoherent" || outcome === "inconnu") {

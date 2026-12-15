@@ -1,6 +1,6 @@
 import { amendmentTotals, canAmend } from "@menao/core";
 import { router } from "expo-router";
-import { FileText, MessageCircle } from "lucide-react-native";
+import { CreditCard, FileText, MessageCircle } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { AMENDMENT_STATUS_TONE, DirectionPill } from "@/components/pro/amendment-kit";
@@ -14,7 +14,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { loadClientAmendments, refuseAmendment, type ClientAmendment } from "@/lib/amendments";
-import { formatCents, formatSignedCents } from "@/lib/format";
+import { formatCents, formatDayMonth, formatSignedCents } from "@/lib/format";
 import { sharePdf } from "@/lib/pdf";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Body, Notice, toast } from "@/ui";
@@ -28,7 +28,8 @@ const { colors, font, spacing } = theme;
  * propose un avenant » avec ce qui change (TTC), devis signé, avenant et nouveau total, planning et
  * paiement, « Lire le PDF », « Poser une question », « Signer l'avenant » et « Refuser » ; les
  * avenants déjà traités en liste. `retour` : signature tout juste faite, relue jusqu'à son
- * enregistrement (webhook).
+ * enregistrement (webhook). Lot 112 F2 : acompte d'un avenant signé (« Payer l'acompte ») et
+ * trop-perçu (« <Entreprise> vous doit … », puis « Remboursé le … »).
  */
 export function ClientAmendments({
   chantierId,
@@ -42,7 +43,9 @@ export function ClientAmendments({
   retour?: string;
 }) {
   const waiting = useCallback(
-    (list: ClientAmendment[]) => retour === "avenant" && list.some((a) => a.status === "envoye"),
+    (list: ClientAmendment[]) =>
+      (retour === "avenant" && list.some((a) => a.status === "envoye")) ||
+      (retour === "acompte-avenant" && list.some((a) => a.state?.deposit?.status === "a_payer")),
     [retour],
   );
   const [list, reload] = useFocusData(
@@ -59,6 +62,10 @@ export function ClientAmendments({
       {retour === "avenant" && pending.length > 0 ? (
         <Notice tone="success">{t.signature.signed}</Notice>
       ) : null}
+      {retour === "acompte-avenant" &&
+      others.some((a) => a.state?.deposit?.status === "a_payer") ? (
+        <Notice tone="success">{t.deposit.returned}</Notice>
+      ) : null}
       {pending.map((a) => (
         <Offer
           key={a.id}
@@ -72,15 +79,22 @@ export function ClientAmendments({
       {others.length > 0 ? (
         <FicheCard padding={5} gap={2}>
           {others.map((a, i) => (
-            <View key={a.id} style={[styles.row, i > 0 && styles.separator]}>
-              <View style={styles.grow}>
-                <Text style={styles.rowTitle}>{a.number ? t.number(a.number) : t.amendment}</Text>
-                <FicheTag
-                  text={t.status[a.status] ?? a.status}
-                  tone={AMENDMENT_STATUS_TONE[a.status]}
-                />
+            <View key={a.id} style={[styles.item, i > 0 && styles.separator]}>
+              <View style={styles.row}>
+                <View style={styles.grow}>
+                  <Text style={styles.rowTitle}>{a.number ? t.number(a.number) : t.amendment}</Text>
+                  <FicheTag
+                    text={t.status[a.status] ?? a.status}
+                    tone={AMENDMENT_STATUS_TONE[a.status]}
+                  />
+                </View>
+                <Text style={styles.amount}>{formatSignedCents(a.totalTtcCents)}</Text>
               </View>
-              <Text style={styles.amount}>{formatSignedCents(a.totalTtcCents)}</Text>
+              <AmendmentMoney
+                amendment={a}
+                chantierId={chantierId}
+                artisan={a.company ?? artisan}
+              />
             </View>
           ))}
         </FicheCard>
@@ -147,7 +161,11 @@ function Offer({
         <FicheRow label={t.newTotal} value={formatCents(a.afterTtcCents)} />
       </View>
       {a.extraDays !== 0 ? <Body muted>{t.planning(a.extraDays)}</Body> : null}
-      <Body muted>{t.payment(a.totalTtcCents < 0)}</Body>
+      <Body muted>
+        {a.paymentMode === "acompte" && a.depositCents > 0 && a.depositPercent
+          ? t.paymentDeposit(a.depositPercent, formatCents(a.depositCents))
+          : t.payment(a.totalTtcCents < 0)}
+      </Body>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {canAnswer ? (
         <View style={styles.actions}>
@@ -189,7 +207,67 @@ function Offer({
   );
 }
 
+/**
+ * Argent d'un avenant signé, côté particulier : l'acompte (montant, état, « Payer l'acompte » tant
+ * qu'il se paie) et le trop-perçu (« <Entreprise> vous doit … », puis « Remboursé le … »).
+ */
+function AmendmentMoney({
+  amendment: a,
+  chantierId,
+  artisan,
+}: {
+  amendment: ClientAmendment;
+  chantierId: string;
+  artisan: string;
+}) {
+  const deposit = a.state?.deposit ?? null;
+  const refund = a.state?.refund ?? null;
+  if (!deposit && !refund) return null;
+  return (
+    <View style={styles.money}>
+      {deposit ? (
+        <View style={styles.row}>
+          <View style={styles.grow}>
+            <Text style={styles.designation}>{t.deposit.row(a.number)}</Text>
+            <Text style={styles.meta}>
+              {deposit.status === "paye" && deposit.paidOn
+                ? t.deposit.paidOn(formatDayMonth(deposit.paidOn))
+                : t.deposit.status[deposit.status]}
+            </Text>
+          </View>
+          <Text style={styles.amount}>{formatCents(deposit.amountCents)}</Text>
+        </View>
+      ) : null}
+      {deposit?.canPay ? (
+        <FicheButton
+          label={t.deposit.cta}
+          icon={CreditCard}
+          onPress={() =>
+            router.push({
+              pathname: "/chantier/[id]/avenant",
+              params: { id: chantierId, avenant: a.id },
+            })
+          }
+        />
+      ) : null}
+      {refund ? (
+        refund.status === "rembourse" ? (
+          <Notice tone="success">
+            {refund.refundedOn
+              ? t.refundedOn(formatDayMonth(refund.refundedOn))
+              : fr.amendmentRefund.refunded(null)}
+          </Notice>
+        ) : (
+          <Notice tone="info">{t.owes(artisan, formatCents(refund.amountCents))}</Notice>
+        )
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  item: { gap: spacing(2) },
+  money: { gap: spacing(2) },
   grow: { flex: 1, minWidth: 0, gap: spacing(1), alignItems: "flex-start" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   separator: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing(2) },

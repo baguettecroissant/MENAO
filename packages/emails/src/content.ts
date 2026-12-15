@@ -425,6 +425,51 @@ function amendmentAmount(data: Record<string, unknown>): string | null {
     : `un montant ${deMot(montant)} TTC`;
 }
 
+/**
+ * Paiement de l'avenant (lot 112 F2) : acompte demandé à la signature (en %, sans montant : la
+ * notification est aussi copiée au chef d'équipe), sinon ajouté au solde.
+ */
+function amendmentPercent(data: Record<string, unknown>): number | null {
+  const percent = integer(data, "acompte_pourcent");
+  return percent !== null && percent >= 1 && percent <= 99 ? percent : null;
+}
+
+/** « Le montant de l'avenant s'ajoute au solde… » ou « Un acompte de 30 % … ». */
+function amendmentPaymentText(data: Record<string, unknown>): string {
+  const percent = amendmentPercent(data);
+  return percent
+    ? `Un acompte de ${percent}\u00a0% du montant de l'avenant est demandé à la signature ; le reste s'ajoute au solde, réglé à la réception des travaux.`
+    : "Le montant de l'avenant s'ajoute au solde, réglé à la réception des travaux.";
+}
+
+/**
+ * Avenant signé, côté client (lot 112 F2) : acompte à régler, ou avoir de trop-perçu et
+ * remboursement par l'entreprise. Rien pour un avenant simplement ajouté au solde.
+ * TODO(legal) : délai de remboursement du trop-perçu à indiquer au client, à faire confirmer.
+ */
+function signedAmendmentClientTexts(data: Record<string, unknown>, artisan: string): string[] {
+  const percent = amendmentPercent(data);
+  const credit = amendmentCredit(data);
+  return [
+    ...(percent
+      ? [
+          `Un acompte de ${percent}\u00a0% du montant de l'avenant est à régler à ${artisan} ; le reste s'ajoute au solde, réglé à la réception des travaux.`,
+        ]
+      : []),
+    ...(credit
+      ? [
+          `Avec cet avenant, vous avez déjà payé plus que le nouveau total des travaux : ${artisan} a émis l'avoir ${credit} et vous remboursera la différence.`,
+        ]
+      : []),
+  ];
+}
+
+/** Avoir de trop-perçu émis à la signature (lot 112 F2) : « AV-2026-0003 », sinon null. */
+function amendmentCredit(data: Record<string, unknown>): string | null {
+  const numero = text(data, "avoir_numero");
+  return numero ? numero.slice(0, 120) : null;
+}
+
 /** Effet sur le planning : « 2 jours de travaux en plus », « 1 jour de travaux en moins ». */
 function amendmentDays(data: Record<string, unknown>): string | null {
   const value = data.jours;
@@ -664,7 +709,7 @@ export function notificationContent(
             paragraphs: [
               hello(ctx.firstName),
               `${artisan} vous propose ${amendment} pour ${quoted(titre)}${value ? `, pour ${value}` : ""}.`,
-              `Les autres lignes du devis signé restent inchangées. ${days ? `Planning : ${days}. ` : ""}Le montant de l'avenant s'ajoute au solde, réglé à la réception des travaux.`,
+              `Les autres lignes du devis signé restent inchangées. ${days ? `Planning : ${days}. ` : ""}${amendmentPaymentText(data)}`,
               "Lisez-le en ligne et signez-le en quelques minutes, sans créer de compte. Vous pouvez aussi le refuser : l'artisan sera prévenu.",
             ],
             quote: null,
@@ -680,6 +725,7 @@ export function notificationContent(
             paragraphs: [
               hello(ctx.firstName),
               `Merci : ${amendment} pour ${quoted(titre)} est signé.`,
+              ...signedAmendmentClientTexts(data, artisan),
               "Vous pouvez le relire et le télécharger à tout moment depuis le lien ci-dessous.",
             ],
             quote: null,
@@ -967,7 +1013,7 @@ export function notificationContent(
         paragraphs: [
           hello(ctx.firstName),
           `${artisan} vous propose ${what} pour votre projet ${quoted(titre)}${value ? `, pour ${value}` : ""}.`,
-          `Les autres lignes du devis signé restent inchangées. ${days ? `Planning : ${days}. ` : ""}Le montant de l'avenant s'ajoute au solde, réglé à la réception des travaux.`,
+          `Les autres lignes du devis signé restent inchangées. ${days ? `Planning : ${days}. ` : ""}${amendmentPaymentText(data)}`,
           "Consultez-le dans votre espace pour le signer ou le refuser.",
         ],
         quote: null,
@@ -992,8 +1038,16 @@ export function notificationContent(
           hello(ctx.firstName),
           `${client} a ${signed ? "signé" : "refusé"} ${what} pour ${quoted(titre)}${value ? `, pour ${value}` : ""}.`,
           signed
-            ? "Les travaux de l'avenant peuvent commencer. Son montant s'ajoute au solde du chantier."
+            ? amendmentPercent(data)
+              ? `Les travaux de l'avenant peuvent commencer. Un acompte de ${amendmentPercent(data)}\u00a0% est demandé à votre client ; le reste s'ajoute au solde du chantier.`
+              : "Les travaux de l'avenant peuvent commencer. Son montant s'ajoute au solde du chantier."
             : "Les travaux de l'avenant ne sont pas à faire. Le devis signé reste inchangé.",
+          // Trop-perçu (lot 112 F2) : avoir émis par MENAO, remboursement à faire par l'artisan.
+          ...(signed && amendmentCredit(data)
+            ? [
+                `Avec cet avenant, votre client a déjà payé plus que le nouveau total : l'avoir ${amendmentCredit(data)} a été émis. Remboursez-lui le trop-perçu depuis l'avenant, par carte ou en notant votre remboursement.`,
+              ]
+            : []),
         ],
         quote: null,
         cta: {
@@ -1640,7 +1694,16 @@ export function notificationContent(
       const tranche = text(data, "tranche");
       const solde = tranche === "solde";
       const demarrage = tranche === "demarrage";
-      const what = solde ? "le solde" : demarrage ? "le paiement prévu au démarrage" : "l'acompte";
+      // Acompte d'un avenant signé (lot 112 F2) : relancé comme un acompte.
+      const avenant = tranche === "acompte_avenant";
+      const avenantNumber = integer(data, "avenant");
+      const what = solde
+        ? "le solde"
+        : demarrage
+          ? "le paiement prévu au démarrage"
+          : avenant
+            ? `l'acompte de l'avenant${avenantNumber ? ` n°\u00a0${avenantNumber}` : ""}`
+            : "l'acompte";
       const montant = amount(data, "montant");
       return {
         subject: `Rappel : ${what} de votre chantier ${quoted(titre)}`,
@@ -1649,7 +1712,9 @@ export function notificationContent(
           ? "Solde à régler"
           : demarrage
             ? "Paiement au démarrage à régler"
-            : "Acompte à régler",
+            : avenant
+              ? "Acompte de l'avenant à régler"
+              : "Acompte à régler",
         paragraphs: [
           hello(ctx.firstName),
           `${artisan} vous rappelle ${queMot(what)}${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)} reste à régler.`,

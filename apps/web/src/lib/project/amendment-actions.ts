@@ -9,6 +9,7 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { amendmentSignatureConsents } from "@/lib/amendments/view";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
+import { env } from "@/env";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -86,4 +87,28 @@ export async function refuseAmendment(target: {
     revalidatePath("/mon-espace", "layout");
   }
   return { success: t.refused };
+}
+
+/**
+ * « Payer l'acompte » d'un avenant signé (lot 112 F2, F-296) : paiement Stripe Checkout ouvert
+ * directement sur le compte de l'artisan (aucune commission MENAO), comme l'acompte du devis.
+ * Particulier connecté seulement : le client du carnet n'a pas de paiement par le lien.
+ */
+export async function payAmendmentDeposit(amendmentId: string): Promise<FormState> {
+  if (!z.uuid().safeParse(amendmentId).success) return { error: fr.errors.generic };
+  const supabase = await createClient();
+  const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
+    "deposit-checkout",
+    { body: { amendmentId, origin: env.NEXT_PUBLIC_SITE_URL } },
+  );
+  if (error || !data?.url) {
+    const body =
+      error instanceof FunctionsHttpError && error.context.status === 409
+        ? ((await error.context.json().catch(() => null)) as { message?: string } | null)
+        : null;
+    // Paiements fermés jusqu'au lancement (ADR 0387).
+    const closed = error instanceof FunctionsHttpError && error.context.status === 503;
+    return { error: body?.message ?? (closed ? fr.launch.paymentsClosed : t.depositUnavailable) };
+  }
+  redirect(data.url as Route);
 }

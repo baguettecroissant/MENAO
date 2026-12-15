@@ -10,7 +10,7 @@
 
 import { AMENDMENT_OPEN_STATUSES as OPEN_STATUSES, canAmend } from "./amendment-status";
 import type { ChantierStatus } from "./chantier-state";
-import type { VatPart } from "./invoice";
+import { depositInvoiceVat, type VatPart } from "./invoice";
 import {
   formatQuantity,
   lineTotalHtCents,
@@ -129,6 +129,64 @@ export function amendmentPayment(
 
 export const isValidAmendmentDepositPercent = (value: number) =>
   Number.isInteger(value) && value >= 1 && value <= 99;
+
+/** Parts d'un même sens (bases > 0 ou < 0), en valeur absolue, dans l'ordre des taux. */
+function partsOfSign(vat: readonly VatPart[], sign: 1 | -1): VatPart[] {
+  return vat
+    .filter((v) => Math.sign(v.baseHtCents) === sign)
+    .map((v) => ({
+      rateBp: v.rateBp,
+      baseHtCents: sign * v.baseHtCents,
+      tvaCents: sign * v.tvaCents,
+    }));
+}
+
+function shareVat(parts: readonly VatPart[], amountCents: number): VatPart[] {
+  const total = parts.reduce((s, v) => s + v.baseHtCents + v.tvaCents, 0);
+  return depositInvoiceVat(parts, total, amountCents);
+}
+
+/**
+ * Facture d'acompte d'un avenant (lot 112 F2) : le montant payé réparti entre les taux en plus de
+ * l'avenant (bases positives), au prorata de leur TTC, comme l'acompte du devis
+ * (`depositInvoiceVat`). Même calcul en base (`app.amendment_share_vat`).
+ */
+export function amendmentDepositVat(vat: readonly VatPart[], depositCents: number): VatPart[] {
+  return shareVat(partsOfSign(vat, 1), depositCents);
+}
+
+/**
+ * Avoir de trop-perçu (lot 112 F2) : le montant réparti entre les taux en moins de l'avenant
+ * (bases négatives, en valeur absolue), au prorata de leur TTC. Même calcul en base.
+ * TODO(legal) : ventilation de la TVA de l'avoir après une moins-value à faire valider.
+ */
+export function amendmentCreditVat(vat: readonly VatPart[], amountCents: number): VatPart[] {
+  return shareVat(partsOfSign(vat, -1), amountCents);
+}
+
+/** Trop-perçu : ce que le client a payé en trop quand le reste à facturer devient négatif. */
+export const overpaymentCents = (balanceCents: number) => Math.max(0, -balanceCents);
+
+/**
+ * Factures créditées par l'avoir de trop-perçu : de la plus récente à la plus ancienne (ordre
+ * donné), chacune jusqu'à son reste non crédité. Ce qui dépasse le total des restes n'est pas
+ * réparti (en base, la signature n'émet alors que ce qui tient).
+ */
+export function overpaymentAllocation(
+  invoices: readonly { invoiceId: string; remainingCents: number }[],
+  amountCents: number,
+): { invoiceId: string; amountCents: number }[] {
+  const out: { invoiceId: string; amountCents: number }[] = [];
+  let left = Math.max(0, amountCents);
+  for (const invoice of invoices) {
+    if (left <= 0) break;
+    const share = Math.min(left, Math.max(0, invoice.remainingCents));
+    if (share <= 0) continue;
+    out.push({ invoiceId: invoice.invoiceId, amountCents: share });
+    left -= share;
+  }
+  return out;
+}
 
 export type SignedQuoteLine = {
   id: string;

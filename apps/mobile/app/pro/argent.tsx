@@ -3,10 +3,12 @@ import { useState } from "react";
 import { ArtisanExpensesScreen } from "@/components/pro/expenses-screen";
 import { ArtisanInvoicesScreen } from "@/components/pro/invoices-screen";
 import { LibraryScreen } from "@/components/pro/library-screen";
+import { MoneyRefunds } from "@/components/pro/amendment-money";
 import { MoneyFollowUp } from "@/components/pro/money-follow-up";
 import { MONEY_VIEWS, MoneySwitcher, type MoneyView } from "@/components/pro/money-switcher";
 import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
+import { useExamplesActive } from "@/lib/examples";
 import { loadMoneyOverview } from "@/lib/pro-quotes";
 import { useFocusData } from "@/lib/use-focus-data";
 import { withTeamPermission } from "@/components/team-gate";
@@ -28,6 +30,7 @@ function MoneyTab() {
   const { vue } = useLocalSearchParams<{ vue?: string }>();
   const [view, setView] = useState<MoneyView>(asView(vue));
   const [overview, reloadOverview] = useFocusData(loadMoneyOverview, undefined, "tab:suivi");
+  const examples = useExamplesActive();
   // Nouveau lien vers l'onglet : la vue demandée remplace la vue en cours.
   const [lastVue, setLastVue] = useState(vue);
   if (vue !== lastVue) {
@@ -41,8 +44,18 @@ function MoneyTab() {
         switcher={switcher}
         onOpen={setView}
         followUp={
-          overview?.included ? (
-            <MoneyFollowUp overview={overview} onRefresh={reloadOverview} />
+          overview ? (
+            <>
+              {/* Trop-perçus à rembourser (lot 112 F2), quelle que soit la formule. */}
+              <MoneyRefunds
+                refunds={overview.refunds}
+                locked={examples}
+                onRefresh={reloadOverview}
+              />
+              {overview.included ? (
+                <MoneyFollowUp overview={overview} onRefresh={reloadOverview} />
+              ) : null}
+            </>
           ) : null
         }
         onRefreshFollowUp={reloadOverview}

@@ -57,12 +57,17 @@ export function SettlementButton({
   amountCents = null,
   clientName = null,
   variant = "outline",
+  amendmentId = null,
+  heading = null,
 }: {
   chantierId: string;
   kind: PaymentKind;
   amountCents?: number | null;
   clientName?: string | null;
   variant?: "outline" | "primary";
+  /** Acompte d'un avenant signé (lot 112 F2). */
+  amendmentId?: string | null;
+  heading?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -77,6 +82,8 @@ export function SettlementButton({
           kind={kind}
           amountCents={amountCents}
           clientName={clientName}
+          amendmentId={amendmentId}
+          heading={heading}
           onClose={() => setOpen(false)}
         />
       )}
@@ -93,6 +100,7 @@ export function SettlementDrawer({
   heading = null,
   amountCents,
   clientName,
+  amendmentId = null,
   onRecord,
   onClose,
 }: {
@@ -102,6 +110,7 @@ export function SettlementDrawer({
   heading?: string | null;
   amountCents: number | null;
   clientName: string | null;
+  amendmentId?: string | null;
   /** Enregistrement, à la place d'une étape de chantier (facture libre). */
   onRecord?: (input: RecordInput) => Promise<RecordResult>;
   onClose: () => void;
@@ -130,7 +139,15 @@ export function SettlementDrawer({
       const result: RecordResult = onRecord
         ? await onRecord({ id, method, receivedOn, reference })
         : chantierId && kind
-          ? await recordSettlement({ id, chantierId, kind, method, receivedOn, reference })
+          ? await recordSettlement({
+              id,
+              chantierId,
+              kind,
+              method,
+              receivedOn,
+              reference,
+              ...(amendmentId ? { amendmentId } : {}),
+            })
           : { ok: false, error: fr.errors.generic };
       if (!result.ok) {
         setError(result.error);

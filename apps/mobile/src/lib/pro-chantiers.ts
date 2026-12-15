@@ -16,7 +16,7 @@ import {
 import type { Database } from "@menao/db";
 import { parseArtisanChantierDetail, type ArtisanChantierDetail } from "@menao/validation";
 import { fr } from "@/i18n/fr";
-import { invoiceDocumentKind, type ChantierDocument } from "./chantiers";
+import { invoiceAmendmentNumber, invoiceDocumentKind, type ChantierDocument } from "./chantiers";
 import { REVIEW_COLUMNS, toArtisanReview, type ArtisanReview } from "./pro-reviews";
 import { supabase } from "./supabase";
 import {
@@ -329,7 +329,9 @@ export async function loadArtisanFollowUp(
       .eq("chantier_id", chantierId),
     supabase
       .from("invoices")
-      .select("id, numero, kind, issued_on, total_ttc_cents, credited_invoice_id")
+      .select(
+        "id, numero, kind, issued_on, total_ttc_cents, credited_invoice_id, amendment:quote_amendments(number)",
+      )
       .eq("chantier_id", chantierId)
       .order("issued_on"),
     supabase
@@ -410,7 +412,8 @@ export async function loadArtisanFollowUp(
     ? paymentProgress(
         signed.total_ttc_cents,
         (payments ?? [])
-          .filter((p) => p.quote_id === signed.id)
+          // Acompte d'un avenant (lot 112 F2) : hors de l'échéancier du devis.
+          .filter((p) => p.quote_id === signed.id && p.kind !== "acompte_avenant")
           .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
       )
     : null;
@@ -422,12 +425,15 @@ export async function loadArtisanFollowUp(
           0,
           paid.remainingCents -
             balanceDeductionsCents(
-              (invoices ?? []).map((i) => ({
-                id: i.id,
-                kind: i.kind,
-                totalTtcCents: i.total_ttc_cents,
-                creditedInvoiceId: i.credited_invoice_id,
-              })),
+              // Avoir de trop-perçu (lot 112 F2) : rendu au client, il ne réduit pas le solde.
+              (invoices ?? [])
+                .filter((i) => !(i.kind === "avoir" && i.amendment))
+                .map((i) => ({
+                  id: i.id,
+                  kind: i.kind,
+                  totalTtcCents: i.total_ttc_cents,
+                  creditedInvoiceId: i.credited_invoice_id,
+                })),
             ),
         ),
       }
@@ -462,6 +468,7 @@ export async function loadArtisanFollowUp(
         date: i.issued_on,
         id: i.id,
         signed: false,
+        amendmentNumber: invoiceAmendmentNumber(i),
       })),
       ...(reception?.status === "signe" && reception.signed_at
         ? [

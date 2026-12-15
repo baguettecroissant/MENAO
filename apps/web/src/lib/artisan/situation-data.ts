@@ -1,4 +1,10 @@
-import { parseAiAgents, type SituationLine, type VatPart } from "@menao/core";
+import {
+  parseAiAgents,
+  type SituationAmendment,
+  type SituationLine,
+  type VatPart,
+} from "@menao/core";
+import { fr } from "@/i18n/fr";
 import type { AgendaClient } from "./agenda-data";
 import { MONEY_KEY } from "./money-data";
 
@@ -17,6 +23,11 @@ export type SituationSetup = {
   depositsTtcCents: number;
   previousProgress: Record<string, number>;
   previousVat: VatPart[];
+  /**
+   * Avenants signés (lot 112 F2, F-296) : une partie chacun (clé `avenant:<id>`), avec leur numéro ;
+   * l'acompte payé de chacun est repris sur sa partie.
+   */
+  amendments: (SituationAmendment & { number: number | null })[];
 };
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -46,7 +57,7 @@ export async function fetchSituationSetup(
     supabase.rpc("my_ai_agents"),
   ]);
   if (error || !quote) throw new Error(error?.message ?? "devis signé introuvable");
-  const [lines, situations, payments] = await Promise.all([
+  const [lines, situations, payments, amendments, amendmentPayments] = await Promise.all([
     supabase
       .from("quote_lines")
       .select("section, total_ht_cents, vat_rate_bp, is_option")
@@ -62,10 +73,29 @@ export async function fetchSituationSetup(
       .eq("quote_id", quote.id)
       .eq("status", "paye")
       .in("kind", ["acompte", "demarrage"]),
+    // Seuls les avenants signés comptent (comme artisan_issue_situation).
+    supabase
+      .from("quote_amendments")
+      .select(
+        "id, number, signed_at, quote_amendment_lines(direction, vat_rate_bp, total_ht_cents)",
+      )
+      .eq("quote_id", quote.id)
+      .eq("status", "signe")
+      .order("number"),
+    supabase
+      .from("payments")
+      .select("amendment_id, amount_cents")
+      .eq("quote_id", quote.id)
+      .eq("status", "paye")
+      .eq("kind", "acompte_avenant"),
   ]);
-  if (lines.error || situations.error || payments.error) {
-    throw new Error((lines.error ?? situations.error ?? payments.error)?.message);
-  }
+  const failed =
+    lines.error ??
+    situations.error ??
+    payments.error ??
+    amendments.error ??
+    amendmentPayments.error;
+  if (failed) throw new Error(failed.message);
   const previous = (situations.data ?? [])
     .map((s) => ({
       vat: vatParts(s.vat_breakdown),
@@ -92,5 +122,26 @@ export async function fetchSituationSetup(
       Object.entries(last).map(([key, value]) => [key, num(value)]),
     ),
     previousVat: previous.flatMap((p) => p.vat),
+    amendments: (amendments.data ?? []).map((a) => {
+      const all = (a.quote_amendment_lines ?? []).map((l) => ({
+        direction: l.direction,
+        vatRateBp: l.vat_rate_bp,
+        totalHtCents: l.total_ht_cents,
+      }));
+      const part = (direction: string) =>
+        all
+          .filter((l) => l.direction === direction)
+          .map(({ vatRateBp, totalHtCents }) => ({ vatRateBp, totalHtCents }));
+      return {
+        key: `avenant:${a.id}`,
+        label: fr.pro.situation.amendmentPart(a.number),
+        number: a.number,
+        plusLines: part("plus"),
+        moinsLines: part("moins"),
+        depositsTtcCents: (amendmentPayments.data ?? [])
+          .filter((p) => p.amendment_id === a.id)
+          .reduce((sum, p) => sum + p.amount_cents, 0),
+      };
+    }),
   };
 }

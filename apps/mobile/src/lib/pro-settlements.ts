@@ -6,6 +6,7 @@ import {
   parseAiAgents,
   type PaymentKind,
   type SettlementMethod,
+  type SituationAmendment,
   type SituationLine,
   type VatPart,
 } from "@menao/core";
@@ -32,6 +33,7 @@ const settlementSchema = z.object({
   method: z.enum(SETTLEMENT_METHODS),
   receivedOn: z.iso.date(),
   reference: z.string().max(SETTLEMENT_REFERENCE_MAX_LENGTH),
+  amendmentId: z.uuid().nullable().optional(),
 });
 
 export async function recordSettlement(input: {
@@ -41,6 +43,8 @@ export async function recordSettlement(input: {
   method: SettlementMethod;
   receivedOn: string;
   reference: string;
+  /** Acompte d'un avenant (lot 112 F2) : son avenant. */
+  amendmentId?: string | null;
 }): Promise<Result> {
   const parsed = settlementSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: fr.errors.generic };
@@ -51,6 +55,9 @@ export async function recordSettlement(input: {
     p_method: parsed.data.method,
     p_received_on: parsed.data.receivedOn,
     p_reference: parsed.data.reference.trim() || undefined,
+    ...(parsed.data.kind === "acompte_avenant" && parsed.data.amendmentId
+      ? { p_amendment_id: parsed.data.amendmentId }
+      : {}),
   });
   if (error) return { ok: false, error: message(error) };
   return { ok: true, numero: (data as { numero?: string | null } | null)?.numero ?? null };
@@ -191,6 +198,15 @@ export type SituationSetup = {
   depositsTtcCents: number;
   previousProgress: Record<string, number>;
   previousVat: VatPart[];
+  /**
+   * Avenants signés (lot 112 F2), du plus ancien au plus récent : une partie par avenant (clé
+   * `avenant:<id>`), avec son numéro et ses montants HT pour l'écran.
+   */
+  amendments: (SituationAmendment & {
+    number: number | null;
+    plusHtCents: number;
+    moinsHtCents: number;
+  })[];
 };
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -216,7 +232,7 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
     supabase.rpc("my_ai_agents"),
   ]);
   if (!quote) return null;
-  const [lines, situations, payments] = await Promise.all([
+  const [lines, situations, payments, amendments, amendmentDeposits] = await Promise.all([
     supabase
       .from("quote_lines")
       .select("section, total_ht_cents, vat_rate_bp, is_option")
@@ -232,8 +248,32 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
       .eq("quote_id", quote.id)
       .eq("status", "paye")
       .in("kind", ["acompte", "demarrage"]),
+    // Avenants signés (lot 112 F2) et leurs acomptes payés, repris sur leur propre partie.
+    supabase
+      .from("quote_amendments")
+      .select(
+        "id, number, signed_at, plus_ht_cents, moins_ht_cents, quote_amendment_lines(direction, vat_rate_bp, total_ht_cents)",
+      )
+      .eq("quote_id", quote.id)
+      .eq("status", "signe")
+      .order("signed_at"),
+    supabase
+      .from("payments")
+      .select("amendment_id, amount_cents")
+      .eq("quote_id", quote.id)
+      .eq("status", "paye")
+      .eq("kind", "acompte_avenant"),
   ]);
-  if (lines.error || situations.error || payments.error) return null;
+  if (
+    lines.error ||
+    situations.error ||
+    payments.error ||
+    amendments.error ||
+    amendmentDeposits.error
+  ) {
+    return null;
+  }
+  const now = new Date().toISOString();
   const previous = (situations.data ?? [])
     .map((s) => ({
       vat: vatParts(s.vat_breakdown),
@@ -258,8 +298,34 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
     ),
     previousProgress: Object.fromEntries(Object.entries(last).map(([k, v]) => [k, num(v)])),
     previousVat: previous.flatMap((p) => p.vat),
+    amendments: (amendments.data ?? [])
+      .filter((a) => a.signed_at !== null && a.signed_at <= now)
+      .map((a) => {
+        const of = (direction: "plus" | "moins") =>
+          (a.quote_amendment_lines ?? [])
+            .filter((l) => l.direction === direction)
+            .map((l) => ({ vatRateBp: l.vat_rate_bp, totalHtCents: l.total_ht_cents }));
+        return {
+          key: `avenant:${a.id}`,
+          label: a.number ? fr.proAmendment.number(a.number) : fr.proAmendment.title,
+          number: a.number,
+          plusHtCents: a.plus_ht_cents,
+          moinsHtCents: a.moins_ht_cents,
+          plusLines: of("plus"),
+          moinsLines: of("moins"),
+          depositsTtcCents: (amendmentDeposits.data ?? [])
+            .filter((p) => p.amendment_id === a.id)
+            .reduce((sum, p) => sum + p.amount_cents, 0),
+        };
+      }),
   };
 }
+
+/** Travaux faits des avenants, HT : plus-values faites moins les moins-values (lot 112 F2). */
+export const amendmentsWorkHtCents = (amounts: {
+  amendments: readonly { workHtCents: number }[];
+  moinsHtCents: number;
+}) => amounts.amendments.reduce((sum, a) => sum + a.workHtCents, 0) - amounts.moinsHtCents;
 
 export async function issueSituation(input: {
   id: string;

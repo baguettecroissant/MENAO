@@ -6,7 +6,12 @@
  */
 import { zipSync, type Zippable } from "fflate";
 import { expensesCsv } from "./expenses-csv.ts";
-import { invoiceCsvParties, invoicesCsv, isCreditNote } from "./invoices-csv.ts";
+import {
+  invoiceAmendmentLabel,
+  invoiceCsvParties,
+  invoicesCsv,
+  isCreditNote,
+} from "./invoices-csv.ts";
 
 /** Textes de l'archive (en-têtes repris des exports du site). */
 export const ACCOUNTANT_EXPORT_TEXTS = {
@@ -22,6 +27,8 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
     "Total TTC",
     "Encaissée le",
     "Mode d'encaissement",
+    // Lot 112 F2 : avenants de la facture (dernière colonne, les autres gardent leur place).
+    "Avenant",
   ],
   paymentMode: "Paiement en ligne (Stripe)",
   invoiceKinds: {
@@ -31,7 +38,16 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
     libre: "Facture libre",
     situation: "Facture de situation",
     avoir: "Avoir",
+    acompte_avenant: "Acompte d'avenant",
   } as Record<string, string>,
+  /** `avenants.csv` (lot 112 F2) : avenants signés dans la période. */
+  amendmentHeaders: ["Signé le", "Avenant", "Devis", "HT", "TVA", "TTC", "Paiement"],
+  amendmentNumber: (n: number) => `n° ${n}`,
+  amendmentPayment: {
+    solde: "Ajouté au solde",
+    acompte: (percent: number) => `Acompte ${percent} %`,
+    credit: (numeros: readonly string[]) => `Avoir ${numeros.join(", ")}`,
+  },
   expenseHeaders: [
     "Date",
     "Fournisseur",
@@ -86,6 +102,12 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
       }
       lines.push("");
     }
+    if (c.amendments) {
+      lines.push(
+        `Avenants signés : ${c.amendments} (avenants.csv, avec leur montant et leur paiement).`,
+        "",
+      );
+    }
     if (c.expenses) {
       const { count, pieces, missing } = c.expenses;
       lines.push(
@@ -139,6 +161,8 @@ export type AccountantReadme = {
   company: string;
   period: string;
   invoices: { count: number; pdfs: number; missing: string[] } | null;
+  /** Avenants signés dans la période (lot 112 F2) ; absent ou 0 : pas de fichier avenants.csv. */
+  amendments?: number;
   expenses: { count: number; pieces: number; missing: string[] } | null;
   summary: boolean;
 };
@@ -155,6 +179,22 @@ export type AccountantInvoice = {
   totalTtcCents: number;
   /** PDF de la facture, ou null s'il n'a pas pu être produit. */
   pdf: Uint8Array | null;
+};
+
+/** Avenant signé dans la période (lot 112 F2), pour `avenants.csv`. */
+export type AccountantAmendment = {
+  /** AAAA-MM-JJ, heure de Paris. */
+  signedOn: string;
+  number: number;
+  quoteNumero: string | null;
+  /** Montants signés : négatifs pour une moins-value. */
+  totalHtCents: number;
+  totalTvaCents: number;
+  totalTtcCents: number;
+  paymentMode: "solde" | "acompte";
+  depositPercent: number | null;
+  /** Avoirs de trop-perçu émis à sa signature (numéros AV-…). */
+  creditNotes: string[];
 };
 
 export type AccountantExpense = {
@@ -220,12 +260,18 @@ export function accountantArchive({
   company,
   period,
   invoices,
+  amendments = null,
   expenses,
   summary = false,
 }: {
   company: string;
   period: string;
   invoices: AccountantInvoice[] | null;
+  /**
+   * Avenants signés dans la période (lot 112 F2), avec les factures : `avenants.csv`, seulement
+   * s'il y en a (l'archive d'un artisan sans avenant ne change pas).
+   */
+  amendments?: AccountantAmendment[] | null;
   expenses: AccountantExpense[] | null;
   /** Ajoute `synthese.csv` (Premium et Entreprise, ADR 0237). */
   summary?: boolean;
@@ -248,13 +294,17 @@ export function accountantArchive({
           totalTvaCents: invoice.totalTvaCents,
           totalTtcCents: invoice.totalTtcCents,
           credit: isCreditNote(invoice.kind),
+          amendment: invoiceAmendmentLabel(invoice.document),
         })),
+        { amendmentColumn: true },
       ),
     );
     for (const invoice of invoices) {
       if (invoice.pdf) files[`factures/${invoice.numero}.pdf`] = stored(invoice.pdf);
     }
   }
+  const withAmendments = Boolean(invoices && amendments && amendments.length > 0);
+  if (withAmendments && amendments) files["avenants.csv"] = text(amendmentsCsv(amendments));
 
   if (expenses) {
     files["depenses.csv"] = text(
@@ -299,6 +349,7 @@ export function accountantArchive({
         pdfs: invoices.filter((i) => i.pdf).length,
         missing: invoices.filter((i) => !i.pdf).map((i) => i.numero),
       },
+      ...(withAmendments && amendments ? { amendments: amendments.length } : {}),
       expenses: expenses && {
         count: expenses.length,
         pieces: expenses.filter((e) => e.piece).length,
@@ -356,6 +407,33 @@ export function accountantSummaryCsv(
       : []),
     ...(credits.length > 0 ? [row(t.summaryRows.creditNotes, credits, -1)] : []),
     ...(expenses ? [row(t.summaryRows.expenses, expenses)] : []),
+  ];
+  return `${String.fromCharCode(0xfeff)}${lines.map((r) => r.map(cell).join(";")).join("\r\n")}\r\n`;
+}
+
+/**
+ * `avenants.csv` (lot 112 F2) : avenants signés dans la période, montants signés (négatifs pour une
+ * moins-value) et leur paiement : ajouté au solde, acompte à la signature, ou avoir de trop-perçu.
+ */
+export function amendmentsCsv(amendments: readonly AccountantAmendment[]): string {
+  const t = ACCOUNTANT_EXPORT_TEXTS;
+  const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+  const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+  const lines = [
+    [...t.amendmentHeaders],
+    ...amendments.map((a) => [
+      a.signedOn,
+      t.amendmentNumber(a.number),
+      a.quoteNumero ?? "",
+      amount(a.totalHtCents),
+      amount(a.totalTvaCents),
+      amount(a.totalTtcCents),
+      a.creditNotes.length > 0
+        ? t.amendmentPayment.credit(a.creditNotes)
+        : a.paymentMode === "acompte" && a.depositPercent
+          ? t.amendmentPayment.acompte(a.depositPercent)
+          : t.amendmentPayment.solde,
+    ]),
   ];
   return `${String.fromCharCode(0xfeff)}${lines.map((r) => r.map(cell).join(";")).join("\r\n")}\r\n`;
 }

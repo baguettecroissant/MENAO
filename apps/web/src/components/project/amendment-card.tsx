@@ -9,7 +9,12 @@ import { Alert, Button, FieldError, Hint, buttonClasses, inputClasses } from "@/
 import { fr } from "@/i18n/fr";
 import { amendmentLineTtcCents, signedEuros, type AmendmentView } from "@/lib/amendments/view";
 import { initialFormState } from "@/lib/auth/form";
-import { refuseAmendment, startAmendmentSignature } from "@/lib/project/amendment-actions";
+import { formatDay } from "@/lib/format";
+import {
+  payAmendmentDeposit,
+  refuseAmendment,
+  startAmendmentSignature,
+} from "@/lib/project/amendment-actions";
 
 const t = fr.clientAmendment;
 const ts = fr.clientQuote.signature;
@@ -89,7 +94,16 @@ export function AmendmentCard({
       </dl>
       <div className="flex flex-col gap-1 text-sm text-label">
         {view.extraDays !== 0 && <p>{t.planning(view.extraDays)}</p>}
-        <p>{t.payment}</p>
+        <p>
+          {view.payment.mode === "acompte" &&
+          view.payment.depositPercent &&
+          view.payment.depositCents > 0
+            ? t.paymentDeposit(
+                view.payment.depositPercent,
+                euros.format(view.payment.depositCents / 100),
+              )
+            : t.payment}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <a
@@ -132,6 +146,106 @@ export function AmendmentCard({
         {pending ? t.refusing : refusing ? t.refuseConfirm : t.refuse}
       </Button>
     </section>
+  );
+}
+
+/**
+ * Avenant signé (lot 112 F2, F-296, maquettes P112F2Acompte et P112F2Avoir) : acompte demandé à
+ * la signature (« Payer par carte » pour le particulier connecté ; sur la page du lien,
+ * l'information seule), et trop-perçu (« <Entreprise> vous doit … », puis « Remboursé le … »).
+ */
+export function SignedAmendmentCard({
+  view,
+  canPayOnline,
+}: {
+  view: AmendmentView;
+  /** Particulier connecté : paiement par carte ouvert (deposit-checkout). */
+  canPayOnline: boolean;
+}) {
+  const deposit = view.deposit;
+  const due = deposit && (deposit.status === "a_payer" || deposit.status === "en_cours");
+  const refund = view.refund;
+  if (!due && !refund) return null;
+  const titleId = `avenant-signe-${view.id}`;
+  return (
+    <section aria-labelledby={titleId} className={sheetCard}>
+      <span className="inline-flex items-center gap-1.5 self-start rounded-chip bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+        {t.signed(view.number)}
+      </span>
+      {due && deposit ? (
+        <>
+          <div className="flex flex-col gap-1">
+            <h2 id={titleId} className="text-lg sm:text-xl">
+              {t.depositTitle}
+            </h2>
+            {view.payment.depositPercent && (
+              <p className="text-sm text-label">
+                {t.depositIntro(view.payment.depositPercent, view.number)}
+              </p>
+            )}
+          </div>
+          <dl className="rounded-xl bg-background p-3.5">
+            <SheetRow label={t.amendmentTtc(view.number)}>
+              {euros.format(view.totals.totalTtcCents / 100)}
+            </SheetRow>
+            {view.payment.depositPercent && (
+              <SheetRow label={t.depositLine(view.payment.depositPercent)}>
+                {euros.format(deposit.amountCents / 100)}
+              </SheetRow>
+            )}
+            <SheetRow label={t.withBalance}>
+              {euros.format((view.totals.totalTtcCents - deposit.amountCents) / 100)}
+            </SheetRow>
+          </dl>
+          {deposit.status === "en_cours" ? (
+            <Alert tone="info">{t.depositPending}</Alert>
+          ) : (
+            <>
+              <div className="flex flex-col items-center gap-1 rounded-card bg-foreground px-4 py-5 text-background">
+                <span className="text-sm opacity-80">{t.payNow}</span>
+                <span className="font-display text-[2rem] leading-none font-bold tracking-[-0.02em] tabular-nums">
+                  {euros.format(deposit.amountCents / 100)}
+                </span>
+              </div>
+              {canPayOnline && deposit.canPay && <PayDepositButton amendmentId={view.id} />}
+            </>
+          )}
+          <p className="text-center text-xs text-muted-foreground">{t.direct(view.issuer)}</p>
+        </>
+      ) : (
+        <h2 id={titleId} className="sr-only">
+          {t.signed(view.number)}
+        </h2>
+      )}
+      {refund && (
+        <div className="flex flex-col gap-1 rounded-card bg-background p-3.5 text-sm">
+          <span className="font-semibold">
+            {t.owes(view.issuer, euros.format(refund.amountCents / 100))}
+          </span>
+          {refund.status === "rembourse" && (
+            <span className="text-success">
+              {t.refunded(refund.refundedOn ? formatDay(refund.refundedOn) : null)}
+            </span>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PayDepositButton({ amendmentId }: { amendmentId: string }) {
+  const [state, formAction, pending] = useActionState(
+    payAmendmentDeposit.bind(null, amendmentId),
+    initialFormState,
+  );
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      <Button type="submit" size="lg" disabled={pending}>
+        {pending ? t.paying : t.payCard}
+      </Button>
+    </form>
   );
 }
 

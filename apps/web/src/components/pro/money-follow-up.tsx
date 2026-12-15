@@ -114,7 +114,7 @@ export function MoneyFollowUp({
                 const line = info(item);
                 return (
                   <li
-                    key={`${item.chantierId}-${item.kind}`}
+                    key={`${item.chantierId}-${item.kind}-${item.amendmentId ?? ""}`}
                     className="flex flex-col gap-2.5 border-t border-border px-4 py-4 sm:px-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -127,7 +127,9 @@ export function MoneyFollowUp({
                             {item.chantier}
                           </Link>
                           <span className="text-[0.8125rem] text-muted-foreground">
-                            {t.kinds[item.kind]}
+                            {item.kind === "acompte_avenant" && item.amendmentNumber
+                              ? t.amendmentDeposit(item.amendmentNumber)
+                              : t.kinds[item.kind]}
                           </span>
                         </span>
                         <span className="font-semibold whitespace-nowrap tabular-nums @2xl:hidden">
@@ -173,6 +175,12 @@ export function MoneyFollowUp({
                             kind={item.kind}
                             amountCents={item.amountCents}
                             clientName={item.chantier}
+                            amendmentId={item.amendmentId ?? null}
+                            heading={
+                              item.kind === "acompte_avenant" && item.amendmentNumber
+                                ? t.amendmentDeposit(item.amendmentNumber)
+                                : null
+                            }
                           />
                         </ExampleLock>
                       </span>
@@ -250,6 +258,48 @@ export function MoneyFollowUp({
       </section>
 
       <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+        {/* Trop-perçus à rembourser (lot 112 F2) : rappel tant que ce n'est pas fait. */}
+        {overview.refunds.length > 0 && (
+          <Card className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{t.refundsTitle}</h2>
+            <ul className="flex flex-col divide-y divide-border">
+              {overview.refunds.map((item) => (
+                <li
+                  key={item.invoiceId}
+                  className="flex items-start justify-between gap-3 py-2.5 first:pt-0"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <Link
+                      href={`${base}/chantiers/${item.chantierId}` as Route}
+                      className="truncate text-sm font-semibold hover:underline"
+                    >
+                      {item.client || item.chantier}
+                    </Link>
+                    <span className="text-[0.8125rem] text-muted-foreground">
+                      {t.refundItem(item.numero, item.amendmentNumber)}
+                      {item.since ? ` · ${formatDay(item.since)}` : ""}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+                      {money(item.amountCents)}
+                    </span>
+                    <ExampleLock locked={example}>
+                      <Link
+                        href={
+                          `${base}/chantiers/${item.chantierId}/avenants/${item.amendmentId}` as Route
+                        }
+                        className="text-sm font-semibold text-primary-strong hover:underline"
+                      >
+                        {t.refundOpen}
+                      </Link>
+                    </ExampleLock>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         <Card className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{t.autoTitle}</h2>

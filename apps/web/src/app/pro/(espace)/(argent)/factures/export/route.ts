@@ -1,5 +1,10 @@
 import { roleFromAppMetadata } from "@menao/core";
-import { invoiceCsvParties, invoicesCsv, isCreditNote } from "@menao/documents";
+import {
+  invoiceAmendmentLabel,
+  invoiceCsvParties,
+  invoicesCsv,
+  isCreditNote,
+} from "@menao/documents";
 import { fr } from "@/i18n/fr";
 import { createClient } from "@/lib/supabase/server";
 
@@ -39,7 +44,10 @@ export async function GET() {
       totalTvaCents: invoice.total_tva_cents,
       totalTtcCents: invoice.total_ttc_cents,
       credit: isCreditNote(invoice.kind),
+      amendment: invoiceAmendmentLabel(invoice.document),
     })),
+    // Colonne « Avenant » (lot 112 F2), comme l'export envoyé au comptable.
+    { amendmentColumn: true },
   );
   return new Response(csv, {
     headers: {

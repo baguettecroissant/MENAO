@@ -3,8 +3,11 @@ import {
   QUOTE_LINE_TYPES,
   QUOTE_UNITS,
   isExampleId,
+  onsitePaymentWaitUntil,
+  parisToday,
   type AmendmentDirection,
   type AmendmentLine,
+  type AmendmentPaymentMode,
   type QuoteLineType,
   type QuoteUnit,
   type SignedQuoteLine,
@@ -17,6 +20,8 @@ import {
 } from "@menao/documents";
 import type { Database, Json } from "@menao/db";
 import { fr } from "@/i18n/fr";
+import { parseAmendmentState, type AmendmentState } from "./amendment-state";
+import { env } from "./env";
 import { functionError, sqlError, type Opened } from "./functions";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
@@ -29,6 +34,15 @@ import { myArtisanKey } from "./team";
  */
 
 export type AmendmentStatus = Database["public"]["Enums"]["amendment_status"];
+export {
+  balanceBeforeAmendmentCents,
+  parseAmendmentState,
+  pendingRefunds,
+  type AmendmentCreditNote,
+  type AmendmentDeposit,
+  type AmendmentRefund,
+  type AmendmentState,
+} from "./amendment-state";
 
 export type AmendmentSummary = {
   id: string;
@@ -36,9 +50,40 @@ export type AmendmentSummary = {
   status: AmendmentStatus;
   totalTtcCents: number;
   extraDays: number;
+  /** Avenant signé (lot 112 F2) : acompte et trop-perçu, lus par la base ; null sinon. */
+  state: AmendmentState | null;
 };
 
+/** État d'un avenant (patron, ou particulier une fois envoyé ; la base filtre). */
+export async function loadAmendmentState(amendmentId: string): Promise<AmendmentState | null> {
+  const { data } = await supabase.rpc("amendment_document", { p_amendment_id: amendmentId });
+  return parseAmendmentState(obj(data)?.state);
+}
+
+/**
+ * Avenant signé chez le client hors établissement, encore dans les 7 jours (L221-10, comme le
+ * devis, ADR 0484) : fin du délai (AAAA-MM-JJ), sinon null. TODO(legal) : acompte d'un avenant
+ * signé hors établissement à faire valider.
+ */
+export async function loadAmendmentOnsiteUntil(amendmentId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from("signature_requests")
+    .select("consents, completed_at")
+    .eq("amendment_id", amendmentId)
+    .eq("status", "signee")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const consents = data?.consents as { par?: string; hors_etablissement?: boolean } | null;
+  if (consents?.par !== "sur_place" || consents.hors_etablissement !== true) return null;
+  return data?.completed_at ? onsitePaymentWaitUntil(data.completed_at, parisToday()) : null;
+}
 const num = (value: unknown) => (typeof value === "number" ? value : Number(value ?? 0));
+const str = (value: unknown) => (typeof value === "string" && value ? value : null);
+const obj = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 const isDirection = (value: unknown): value is AmendmentDirection =>
   value === "plus" || value === "moins";
 const isType = (value: unknown): value is QuoteLineType =>
@@ -54,13 +99,17 @@ export async function loadChantierAmendments(chantierId: string): Promise<Amendm
     .select("id, number, status, total_ttc_cents, extra_days")
     .eq("chantier_id", chantierId)
     .order("created_at", { ascending: false });
-  return (data ?? []).map((a) => ({
-    id: a.id,
-    number: a.number,
-    status: a.status,
-    totalTtcCents: num(a.total_ttc_cents),
-    extraDays: a.extra_days,
-  }));
+  // Avenants signés : acompte et trop-perçu (lot 112 F2), un appel par avenant signé.
+  return Promise.all(
+    (data ?? []).map(async (a) => ({
+      id: a.id,
+      number: a.number,
+      status: a.status,
+      totalTtcCents: num(a.total_ttc_cents),
+      extraDays: a.extra_days,
+      state: a.status === "signe" ? await loadAmendmentState(a.id) : null,
+    })),
+  );
 }
 
 export type AmendmentEditorData = {
@@ -75,6 +124,8 @@ export type AmendmentEditorData = {
     transcriptLanguage: string | null;
     extraDays: number;
     lines: AmendmentLine[];
+    paymentMode: AmendmentPaymentMode;
+    depositPercent: number | null;
   } | null;
   quote: {
     id: string;
@@ -82,7 +133,15 @@ export type AmendmentEditorData = {
     signedAt: string | null;
     totalTtcCents: number;
     lines: SignedQuoteLine[];
+    /** Part de l'acompte à la signature du devis (%), proposée pour l'avenant ; null sans acompte. */
+    depositPercent: number | null;
   };
+  /** Prénom du client (ou sa société), pour « Rembourser … ». */
+  clientName: string | null;
+  /** Avenant envoyé ou signé (lot 112 F2) : acompte, trop-perçu ; null pour un brouillon. */
+  state: AmendmentState | null;
+  /** Avenant signé sur place : fin du délai de 7 jours sans paiement, sinon null. */
+  onsiteUntil: string | null;
   /** Devis signé + avenants déjà signés (hors celui-ci), TTC. */
   beforeTtcCents: number;
   assujettiTva: boolean;
@@ -124,7 +183,7 @@ export async function loadAmendmentEditor(
     supabase
       .from("quotes")
       .select(
-        "id, numero, signed_at, total_ttc_cents, quote_lines(id, position, type, designation, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp)",
+        "id, numero, signed_at, total_ttc_cents, payment_schedule, client:document->client, quote_lines(id, position, type, designation, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp)",
       )
       .eq("chantier_id", chantierId)
       .eq("status", "signe")
@@ -140,7 +199,7 @@ export async function loadAmendmentEditor(
       ? supabase
           .from("quote_amendments")
           .select(
-            "id, quote_id, number, status, transcript, transcript_language, extra_days, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
+            "id, quote_id, number, status, transcript, transcript_language, extra_days, payment_mode, deposit_percent, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
           )
           .eq("id", amendmentId)
           .eq("chantier_id", chantierId)
@@ -149,12 +208,25 @@ export async function loadAmendmentEditor(
       : Promise.resolve(null),
   ]);
   if (!chantier || !quote || (amendmentId && !amendment)) return null;
-  // Avenants déjà signés du devis (lisibles par le patron seulement).
-  const { data: signed } = await supabase
-    .from("quote_amendments")
-    .select("id, total_ttc_cents")
-    .eq("quote_id", amendment?.quote_id ?? quote.id)
-    .eq("status", "signe");
+  // Avenants déjà signés du devis (lisibles par le patron seulement) ; état et délai de 7 jours
+  // d'un avenant envoyé ou signé (lot 112 F2).
+  const sent = amendment && amendment.status !== "brouillon" ? amendment.id : null;
+  const [{ data: signed }, state, onsiteUntil] = await Promise.all([
+    supabase
+      .from("quote_amendments")
+      .select("id, total_ttc_cents")
+      .eq("quote_id", amendment?.quote_id ?? quote.id)
+      .eq("status", "signe"),
+    sent ? loadAmendmentState(sent) : Promise.resolve(null),
+    sent && amendment?.status === "signe" ? loadAmendmentOnsiteUntil(sent) : Promise.resolve(null),
+  ]);
+  const depositPercent = (
+    Array.isArray(quote.payment_schedule) ? quote.payment_schedule : []
+  ).reduce<number>((sum, s) => {
+    const tranche = obj(s);
+    return tranche?.trigger === "signature" ? sum + num(tranche.percent) : sum;
+  }, 0);
+  const client = obj(quote.client);
   const signedTtc = (signed ?? [])
     .filter((a) => a.id !== amendmentId)
     .reduce((sum, a) => sum + num(a.total_ttc_cents), 0);
@@ -186,6 +258,8 @@ export async function loadAmendmentEditor(
           transcript: amendment.transcript,
           transcriptLanguage: amendment.transcript_language,
           extraDays: amendment.extra_days,
+          paymentMode: amendment.payment_mode,
+          depositPercent: amendment.deposit_percent,
           lines: [...(amendment.quote_amendment_lines ?? [])]
             .sort((a, b) => a.position - b.position)
             .flatMap((l) => {
@@ -200,7 +274,11 @@ export async function loadAmendmentEditor(
       signedAt: quote.signed_at,
       totalTtcCents: num(quote.total_ttc_cents),
       lines: signedLines,
+      depositPercent: depositPercent > 0 ? depositPercent : null,
     },
+    clientName: str(client?.company) ?? str(client?.first_name),
+    state,
+    onsiteUntil,
     beforeTtcCents: num(quote.total_ttc_cents) + signedTtc,
     assujettiTva: artisan?.assujetti_tva ?? true,
   };
@@ -214,6 +292,9 @@ export async function saveAmendment(input: {
   extraDays: number;
   transcript: string | null;
   language: string | null;
+  /** Paiement de l'avenant (lot 112 F2) : ajouté au solde, ou acompte à la signature (1 à 99 %). */
+  paymentMode: AmendmentPaymentMode;
+  depositPercent: number | null;
 }): Promise<{ id: string } | { error: string }> {
   const { data, error } = await supabase.rpc("artisan_save_amendment", {
     // Nouvel avenant : identifiant absent (la base le crée).
@@ -233,6 +314,10 @@ export async function saveAmendment(input: {
     p_extra_days: input.extraDays,
     ...(input.transcript ? { p_transcript: input.transcript.slice(0, 5000) } : {}),
     ...(input.language ? { p_language: input.language } : {}),
+    p_payment_mode: input.paymentMode,
+    ...(input.paymentMode === "acompte" && input.depositPercent !== null
+      ? { p_deposit_percent: input.depositPercent }
+      : {}),
   });
   if (error || !data) return { error: error ? sqlError(error) : fr.errors.generic };
   return { id: data };
@@ -268,10 +353,29 @@ export type ClientAmendment = {
   beforeTtcCents: number;
   afterTtcCents: number;
   quoteNumero: string | null;
+  /** Paiement prévu (lot 112 F2), figé à l'envoi : acompte à la signature ou tout au solde. */
+  paymentMode: AmendmentPaymentMode;
+  depositPercent: number | null;
+  depositCents: number;
+  toBalanceCents: number;
+  /** Avenant signé : acompte et trop-perçu, lus par la base ; null sinon. */
+  state: AmendmentState | null;
+  /** Entreprise, figée à l'envoi (« LB Plâtrerie vous doit … »). */
+  company: string | null;
+  /** Titre du chantier, figé à l'envoi. */
+  chantierTitle: string | null;
 };
 
 type AmendmentDocumentJson = {
-  amendment?: { lines?: Record<string, unknown>[] };
+  issuer?: { nom_commercial?: unknown; raison_sociale?: unknown } | null;
+  chantier?: { title?: unknown } | null;
+  amendment?: {
+    lines?: Record<string, unknown>[];
+    payment_mode?: unknown;
+    deposit_percent?: unknown;
+    deposit_cents?: unknown;
+    to_balance_cents?: unknown;
+  };
   quote?: { numero?: string | null };
   contract?: { before_ttc_cents?: unknown; after_ttc_cents?: unknown };
 };
@@ -300,25 +404,92 @@ export async function loadClientAmendments(chantierId: string): Promise<ClientAm
     .eq("chantier_id", chantierId)
     .neq("status", "brouillon")
     .order("number", { ascending: false });
-  return (data ?? []).map((a) => {
-    const doc = a.document as AmendmentDocumentJson | null;
-    const total = num(a.total_ttc_cents);
-    const before = num(doc?.contract?.before_ttc_cents);
-    return {
-      id: a.id,
-      number: a.number,
-      status: a.status,
-      totalTtcCents: total,
-      extraDays: a.extra_days,
-      lines: documentLines(doc),
-      beforeTtcCents: before,
-      afterTtcCents:
-        doc?.contract?.after_ttc_cents !== undefined
-          ? num(doc.contract.after_ttc_cents)
-          : before + total,
-      quoteNumero: doc?.quote?.numero ?? null,
-    };
-  });
+  return Promise.all(
+    (data ?? []).map(async (a) => {
+      const doc = a.document as AmendmentDocumentJson | null;
+      const total = num(a.total_ttc_cents);
+      const before = num(doc?.contract?.before_ttc_cents);
+      const acompte = doc?.amendment?.payment_mode === "acompte";
+      const depositCents = acompte ? num(doc?.amendment?.deposit_cents) : 0;
+      return {
+        id: a.id,
+        number: a.number,
+        status: a.status,
+        totalTtcCents: total,
+        extraDays: a.extra_days,
+        lines: documentLines(doc),
+        beforeTtcCents: before,
+        afterTtcCents:
+          doc?.contract?.after_ttc_cents !== undefined
+            ? num(doc.contract.after_ttc_cents)
+            : before + total,
+        quoteNumero: doc?.quote?.numero ?? null,
+        paymentMode: acompte ? ("acompte" as const) : ("solde" as const),
+        depositPercent: acompte ? num(doc?.amendment?.deposit_percent) || null : null,
+        depositCents,
+        toBalanceCents:
+          doc?.amendment?.to_balance_cents !== undefined
+            ? num(doc.amendment.to_balance_cents)
+            : total - depositCents,
+        state: a.status === "signe" ? await loadAmendmentState(a.id) : null,
+        company: str(doc?.issuer?.nom_commercial) ?? str(doc?.issuer?.raison_sociale),
+        chantierTitle: str(doc?.chantier?.title),
+      };
+    }),
+  );
+}
+
+/**
+ * Acompte d'un avenant signé, payé par le particulier (lot 112 F2) : Stripe Checkout sur le compte
+ * de l'artisan (sans commission, règle 12), retour par la page de retour du site. Fermé avant le
+ * lancement comme l'acompte du devis (réponse « payments_closed » de la fonction).
+ */
+export async function startAmendmentDeposit(amendmentId: string): Promise<Opened> {
+  const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
+    "deposit-checkout",
+    { body: { amendmentId, origin: env.siteUrl, app: true } },
+  );
+  if (error || !data?.url) {
+    return { error: await functionError(error, fr.amendment.deposit.unavailable) };
+  }
+  return { url: data.url };
+}
+
+export const REFUND_METHODS = ["virement", "cheque", "especes", "carte_hors_menao"] as const;
+export type RefundMethod = (typeof REFUND_METHODS)[number];
+
+/**
+ * Remboursement du trop-perçu par carte (patron) : Edge Function refund-create, remboursement
+ * Stripe depuis le compte de l'artisan, sans frais MENAO (règle 12). Un appel par avoir ; null si
+ * tout est remboursé, sinon le message d'erreur.
+ */
+export async function refundByCard(invoiceIds: readonly string[]): Promise<string | null> {
+  for (const invoiceId of invoiceIds) {
+    const { data, error } = await supabase.functions.invoke<{ status: string }>("refund-create", {
+      body: { invoiceId },
+    });
+    if (error || (data?.status !== "rembourse" && data?.status !== "deja_rembourse")) {
+      return functionError(error, fr.amendmentRefund.cardFailed);
+    }
+  }
+  return null;
+}
+
+/** Remboursement noté par le patron (virement, chèque, espèces…) ; null si tout est noté. */
+export async function recordRefund(input: {
+  invoiceIds: readonly string[];
+  method: RefundMethod;
+  refundedOn: string;
+}): Promise<string | null> {
+  for (const invoiceId of input.invoiceIds) {
+    const { error } = await supabase.rpc("artisan_record_refund", {
+      p_invoice_id: invoiceId,
+      p_method: input.method,
+      p_refunded_on: input.refundedOn,
+    });
+    if (error) return sqlError(error);
+  }
+  return null;
 }
 
 export async function refuseAmendment(id: string): Promise<string | null> {

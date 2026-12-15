@@ -31,6 +31,8 @@ type Snapshot = {
   client?: { first_name?: string | null; last_name?: string | null; company?: string | null };
   chantier?: { title?: string };
   invoice?: { payment?: { method?: string }; title?: string; credited?: { numero?: string } };
+  /** Acompte d'avenant ou avoir de trop-perçu (lot 112 F2). */
+  amendment?: { number?: number };
 };
 
 /** Facture de la liste (table invoices) ; `document` : copie figée à l'émission. */
@@ -202,6 +204,9 @@ export function InvoiceList({
                     shortDate.format(new Date(invoice.issued_on)),
                     avoir && doc.invoice?.credited?.numero
                       ? t.creditOf(doc.invoice.credited.numero)
+                      : null,
+                    typeof doc.amendment?.number === "number"
+                      ? fr.clientAmendment.document(doc.amendment.number)
                       : null,
                     toPay && invoice.due_on
                       ? t.dueBy(shortDate.format(new Date(invoice.due_on)))

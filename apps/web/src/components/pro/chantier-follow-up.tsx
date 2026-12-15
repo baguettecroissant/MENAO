@@ -66,6 +66,12 @@ import { ReviewSection, type ChantierReview } from "./review-section";
 import { NextStepCard, SheetColumns, SheetHeader, SheetPage } from "./sheet";
 
 const t = fr.chantier;
+
+/** Libellé d'une facture du dossier ; acompte d'avenant ou avoir de trop-perçu : son n° (F2). */
+const invoiceTitle = (i: { kind: keyof typeof t.dossier.invoice; avenant?: unknown }) =>
+  typeof i.avenant === "number"
+    ? t.dossier.invoiceAmendment(t.dossier.invoice[i.kind], i.avenant)
+    : t.dossier.invoice[i.kind];
 const tf = fr.pro.followUp;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const FULL_RIGHTS: ChantierRights = {
@@ -89,7 +95,10 @@ export type FollowUpData = {
   >[];
   invoices: (Pick<Tables["invoices"]["Row"], "id" | "numero" | "kind" | "issued_on"> &
     // Lot 111 C2b : situations et avoirs, déduits du solde.
-    Partial<Pick<Tables["invoices"]["Row"], "total_ttc_cents" | "credited_invoice_id">>)[];
+    Partial<Pick<Tables["invoices"]["Row"], "total_ttc_cents" | "credited_invoice_id">> & {
+      /** N° de l'avenant (acompte d'avenant, avoir de trop-perçu ; lot 112 F2). */
+      avenant?: unknown;
+    })[];
   /** Paiement au démarrage prévu par le devis signé (F-146). */
   startTrancheCents?: number;
   /** Échéancier du devis signé, tranche par tranche (lot 102, ADR 0444). */
@@ -188,7 +197,7 @@ export function ArtisanFollowUpView({
       : []),
     ...invoices.map((i) => ({
       href: `/factures/${i.id}/pdf`,
-      title: t.dossier.invoice[i.kind],
+      title: invoiceTitle(i),
       meta: t.dossier.meta(i.numero, formatDateNumeric(i.issued_on)),
     })),
     ...(reception?.status === "signe" && reception.signed_at
@@ -206,7 +215,8 @@ export function ArtisanFollowUpView({
       ? paymentProgress(
           quote.total_ttc_cents,
           payments
-            .filter((p) => p.quote_id === quote.id)
+            // Acompte d'un avenant (lot 112 F2) : hors de l'échéancier du devis.
+            .filter((p) => p.quote_id === quote.id && p.kind !== "acompte_avenant")
             .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
         )
       : null;
@@ -216,12 +226,15 @@ export function ArtisanFollowUpView({
     0,
     (progress?.remainingCents ?? 0) -
       balanceDeductionsCents(
-        invoices.map((i) => ({
-          id: i.id,
-          kind: i.kind,
-          totalTtcCents: i.total_ttc_cents ?? 0,
-          creditedInvoiceId: i.credited_invoice_id ?? null,
-        })),
+        // Avoir de trop-perçu (lot 112 F2) : rendu au client, il ne réduit pas le solde.
+        invoices
+          .filter((i) => !(i.kind === "avoir" && typeof i.avenant === "number"))
+          .map((i) => ({
+            id: i.id,
+            kind: i.kind,
+            totalTtcCents: i.total_ttc_cents ?? 0,
+            creditedInvoiceId: i.credited_invoice_id ?? null,
+          })),
       ),
   );
   const stage = artisanStage(status);
@@ -565,7 +578,7 @@ export function ArtisanFollowUpView({
                   settle={status === "receptionne" ? null : settle}
                   links={invoices.map((i) => ({
                     href: `/factures/${i.id}/pdf`,
-                    label: t.dossier.invoice[i.kind],
+                    label: invoiceTitle(i),
                   }))}
                 />
               )}

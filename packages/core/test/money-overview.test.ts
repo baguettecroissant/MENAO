@@ -182,4 +182,64 @@ describe("lot 37 : écarts, retards et prochain rappel", () => {
       62900,
     );
   });
+
+  it("acompte d'avenant à encaisser, trop-perçu à rembourser à part (lot 112 F2)", () => {
+    const overview = parseMoneyOverview({
+      mois: {},
+      a_encaisser: [
+        {
+          chantier_id: "c1",
+          chantier: "Salle de bains",
+          tranche: "acompte_avenant",
+          amendment_id: "a1",
+          avenant: 2,
+          montant_cents: 3300,
+          depuis: "2026-12-15T10:00:00Z",
+        },
+      ],
+      a_rembourser: [
+        {
+          invoice_id: "v1",
+          numero: "AV-2026-0003",
+          chantier_id: "c2",
+          chantier: "Cuisine",
+          amendment_id: "a2",
+          avenant: 1,
+          client: "Hélène Exemple",
+          montant_cents: 51790,
+          depuis: "2026-12-15T11:00:00Z",
+          can_refund_by_card: true,
+        },
+        { invoice_id: "", montant_cents: 10 },
+      ],
+    });
+    expect(overview?.open).toEqual([
+      expect.objectContaining({
+        chantierId: "c1",
+        kind: "acompte_avenant",
+        amendmentId: "a1",
+        amendmentNumber: 2,
+        amountCents: 3300,
+      }),
+    ]);
+    expect(overview?.refunds).toEqual([
+      {
+        invoiceId: "v1",
+        numero: "AV-2026-0003",
+        chantierId: "c2",
+        chantier: "Cuisine",
+        amendmentId: "a2",
+        amendmentNumber: 1,
+        client: "Hélène Exemple",
+        amountCents: 51790,
+        since: "2026-12-15T11:00:00Z",
+        canRefundByCard: true,
+      },
+    ]);
+    // Les remboursements ne comptent pas dans « à encaisser ».
+    expect(openTotalCents([...(overview?.open ?? []), ...(overview?.openInvoices ?? [])])).toBe(
+      3300,
+    );
+    expect(parseMoneyOverview({ mois: {} })?.refunds).toEqual([]);
+  });
 });

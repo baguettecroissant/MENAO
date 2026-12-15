@@ -8,21 +8,34 @@ import {
   QUOTE_UNITS,
   amendmentLineHtCents,
   amendmentLinesFromVoice,
+  amendmentPayment,
   amendmentTotals,
   chantierTotalTtcCents,
   formatEurosInput,
   formatQuantity,
+  isValidAmendmentDepositPercent,
   parseEuros,
   parseQuantity,
   type AmendmentDirection,
   type AmendmentLine,
+  type AmendmentPaymentMode,
   type QuoteLineType,
   type QuoteUnit,
   type SignedQuoteLine,
   type VoiceLine,
 } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileText, Minus, Mic, PenLine, Plus, Send, Undo2 } from "lucide-react";
+import {
+  Building2,
+  CreditCard,
+  FileText,
+  Minus,
+  Mic,
+  PenLine,
+  Plus,
+  Send,
+  Undo2,
+} from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
@@ -33,8 +46,14 @@ import {
   useState,
   useTransition,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { Drawer } from "@/components/drawer";
+import {
+  AmendmentDepositCard,
+  AmendmentOverpaymentCard,
+  AmendmentRefundCard,
+} from "@/components/pro/amendment-money";
 import { OnsiteSignButton, OnsiteSignDrawer } from "@/components/pro/onsite-signature";
 import { QuoteDictation } from "@/components/pro/quote-dictation";
 import {
@@ -47,7 +66,13 @@ import {
 } from "@/components/pro/sheet";
 import { Alert, Button, Field, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { signedEuros, type AmendmentStatus } from "@/lib/amendments/view";
+import {
+  signedEuros,
+  type AmendmentCreditNote,
+  type AmendmentDepositState,
+  type AmendmentRefundState,
+  type AmendmentStatus,
+} from "@/lib/amendments/view";
 import {
   cancelAmendment,
   deleteAmendment,
@@ -103,6 +128,9 @@ export function AmendmentEditor({
   initialLines,
   initialExtraDays,
   initialTranscript,
+  initialPayment,
+  proposedDepositPercent,
+  state,
   signedLines,
   rates,
   defaultVat,
@@ -120,6 +148,18 @@ export function AmendmentEditor({
   initialLines: AmendmentLine[];
   initialExtraDays: number;
   initialTranscript: string | null;
+  /** Paiement de l'avenant (lot 112 F2) : ajouté au solde, ou acompte à la signature. */
+  initialPayment: { mode: AmendmentPaymentMode; depositPercent: number | null };
+  /** % d'acompte proposé : celui du devis signé. */
+  proposedDepositPercent: number;
+  /** Avenant envoyé ou signé, vu par le patron : acompte, avoirs de trop-perçu, remboursement. */
+  state: {
+    deposit: AmendmentDepositState | null;
+    creditNotes: AmendmentCreditNote[];
+    refund: AmendmentRefundState | null;
+    /** Signé sur place chez un particulier : fin du délai sans paiement (L221-10). */
+    onsiteUntil: string | null;
+  } | null;
   /** Lignes du devis signé, dans l'ordre (dictée et « Reprendre une ligne »). */
   signedLines: SignedQuoteLine[];
   rates: readonly number[];
@@ -161,12 +201,18 @@ export function AmendmentEditor({
   >(null);
   const [onsite, setOnsite] = useState(false);
   const [pending, start] = useTransition();
+  const [paymentMode, setPaymentMode] = useState<AmendmentPaymentMode>(initialPayment.mode);
+  const [percentText, setPercentText] = useState(
+    String(initialPayment.depositPercent ?? proposedDepositPercent),
+  );
+  const percent = Number(percentText);
+  const percentValid = isValidAmendmentDepositPercent(percent);
 
   // Dernier état, lu par l'enregistrement (qui peut partir après d'autres modifications).
-  const latest = useRef({ id, lines, extraDays, dictation });
+  const latest = useRef({ id, lines, extraDays, dictation, paymentMode, percent });
   useEffect(() => {
-    latest.current = { ...latest.current, lines, extraDays, dictation };
-  }, [lines, extraDays, dictation]);
+    latest.current = { ...latest.current, lines, extraDays, dictation, paymentMode, percent };
+  }, [lines, extraDays, dictation, paymentMode, percent]);
   const queue = useRef<Promise<string | null>>(Promise.resolve(amendmentId));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
@@ -185,6 +231,12 @@ export function AmendmentEditor({
         extraDays: now.extraDays,
         transcript: now.dictation.transcript || null,
         language: now.dictation.language,
+        // Pourcentage en cours de saisie (invalide) : paiement laissé tel quel.
+        ...(now.paymentMode === "solde"
+          ? { paymentMode: "solde" as const }
+          : isValidAmendmentDepositPercent(now.percent)
+            ? { paymentMode: "acompte" as const, depositPercent: now.percent }
+            : {}),
       });
       if (!result.ok) {
         setSave("error");
@@ -226,6 +278,16 @@ export function AmendmentEditor({
 
   const totals = amendmentTotals(lines);
   const after = chantierTotalTtcCents(contract.beforeTtcCents, [totals.totalTtcCents]);
+  // Paiement (lot 112 F2) : jamais d'acompte sur un avenant nul ou en moins-value.
+  const withDeposit = paymentMode === "acompte" && totals.totalTtcCents > 0;
+  const split = amendmentPayment(totals.totalTtcCents, {
+    mode: withDeposit ? "acompte" : "solde",
+    depositPercent: percentValid ? percent : 0,
+  });
+  const balanceAfter = Math.max(0, contract.balanceCents + split.toBalanceCents);
+  // Trop-perçu prévu (pas encore signé) : la moins-value dépasse ce qui reste à facturer.
+  const excessCents =
+    status === "signe" ? 0 : Math.max(0, -(contract.balanceCents + totals.totalTtcCents));
   const client = clientName ?? t.yourClient;
   const title = number ? t.numbered(number) : t.title;
   const signedOn = quote.signedAt ? formatDayMonth(quote.signedAt) : null;
@@ -494,6 +556,61 @@ export function AmendmentEditor({
           }
           aside={
             <>
+              {totals.totalTtcCents > 0 && (
+                <PaymentCard
+                  editable={editable}
+                  mode={paymentMode}
+                  percentText={percentText}
+                  percentValid={percentValid}
+                  split={split}
+                  onMode={(mode) => {
+                    setPaymentMode(mode);
+                    touch();
+                  }}
+                  onPercent={(value) => {
+                    setPercentText(value);
+                    touch();
+                  }}
+                />
+              )}
+              {withDeposit && status === "brouillon" && <HowPaysCard client={client} />}
+              {state?.deposit && (
+                <AmendmentDepositCard
+                  chantierId={chantierId}
+                  amendmentId={id ?? ""}
+                  number={number}
+                  percent={initialPayment.depositPercent}
+                  deposit={state.deposit}
+                  onsiteUntil={state.onsiteUntil}
+                  clientName={clientName}
+                />
+              )}
+              {patron && (excessCents > 0 || (state && state.creditNotes.length > 0)) && (
+                <AmendmentOverpaymentCard
+                  number={number}
+                  totalTtcCents={totals.totalTtcCents}
+                  restBeforeCents={
+                    state && state.creditNotes.length > 0
+                      ? -totals.totalTtcCents -
+                        state.creditNotes.reduce((sum, n) => sum + n.amountCents, 0)
+                      : contract.balanceCents
+                  }
+                  excessCents={
+                    state && state.creditNotes.length > 0
+                      ? state.creditNotes.reduce((sum, n) => sum + n.amountCents, 0)
+                      : excessCents
+                  }
+                  creditNotes={state?.creditNotes ?? []}
+                />
+              )}
+              {patron && state?.refund && (
+                <AmendmentRefundCard
+                  chantierId={chantierId}
+                  client={client}
+                  refund={state.refund}
+                  creditNotes={state.creditNotes}
+                />
+              )}
               <SheetSection id="avenant-totaux" title={t.totals.title}>
                 <dl>
                   <SheetRow label={t.totals.plus}>{money(totals.plusHtCents)}</SheetRow>
@@ -525,14 +642,14 @@ export function AmendmentEditor({
                     </SheetRow>
                     <SheetRow label={t.contract.after}>{money(after)}</SheetRow>
                     <SheetRow label={t.contract.paid}>{money(contract.paidCents)}</SheetRow>
-                    <SheetRow label={t.contract.payment}>{t.contract.toBalance}</SheetRow>
+                    <SheetRow label={t.contract.payment}>
+                      {withDeposit && percentValid
+                        ? t.contract.deposit(percent)
+                        : t.contract.toBalance}
+                    </SheetRow>
                     <SheetRow label={t.contract.balance}>
                       {money(contract.balanceCents)} →{" "}
-                      {money(
-                        status === "signe"
-                          ? contract.balanceCents
-                          : contract.balanceCents + totals.totalTtcCents,
-                      )}
+                      {money(status === "signe" ? contract.balanceCents : balanceAfter)}
                     </SheetRow>
                   </dl>
                 </SheetSection>
@@ -649,6 +766,126 @@ export function AmendmentEditor({
       </Drawer>
       {onsite && id && <OnsiteSignDrawer amendmentId={id} onClose={() => setOnsite(false)} />}
     </SheetPage>
+  );
+}
+
+/**
+ * « Paiement de l'avenant » (lot 112 F2, maquette P112F2Acompte) : ajouté au solde (par défaut) ou
+ * acompte à la signature (% proposé : celui du devis), aperçu calculé par @menao/core.
+ */
+function PaymentCard({
+  editable,
+  mode,
+  percentText,
+  percentValid,
+  split,
+  onMode,
+  onPercent,
+}: {
+  editable: boolean;
+  mode: AmendmentPaymentMode;
+  percentText: string;
+  percentValid: boolean;
+  split: { depositCents: number; toBalanceCents: number };
+  onMode: (mode: AmendmentPaymentMode) => void;
+  onPercent: (value: string) => void;
+}) {
+  const tp = t.payment;
+  const name = useId();
+  const percentId = useId();
+  const option = (value: AmendmentPaymentMode, title: string, hint: string, extra?: ReactNode) => {
+    const checked = mode === value;
+    return (
+      <div
+        className={`flex flex-col gap-2.5 rounded-card px-3.5 py-3 ${
+          checked ? "border-2 border-primary bg-primary-soft" : "border border-border"
+        }`}
+      >
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm has-disabled:cursor-default">
+          <input
+            type="radio"
+            name={name}
+            value={value}
+            checked={checked}
+            disabled={!editable}
+            onChange={() => onMode(value)}
+            className="mt-0.5 size-[1.125rem] shrink-0 accent-primary"
+          />
+          <span className="flex flex-col">
+            <span className="font-semibold">{title}</span>
+            <span className="text-label">{hint}</span>
+          </span>
+        </label>
+        {extra}
+      </div>
+    );
+  };
+  return (
+    <SheetSection id="avenant-paiement" title={tp.title}>
+      <div role="radiogroup" aria-label={tp.title} className="flex flex-col gap-2.5">
+        {(editable || mode === "solde") && option("solde", tp.solde, tp.soldeHint)}
+        {(editable || mode === "acompte") &&
+          option(
+            "acompte",
+            tp.acompte,
+            tp.acompteHint,
+            mode === "acompte" ? (
+              <div className="flex items-center gap-3 pl-7">
+                <label htmlFor={percentId} className="sr-only">
+                  {tp.percent}
+                </label>
+                <span className="flex items-center gap-1 text-sm font-semibold">
+                  <input
+                    id={percentId}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    value={percentText}
+                    readOnly={!editable}
+                    aria-invalid={percentValid ? undefined : true}
+                    onChange={(e) => onPercent(e.target.value)}
+                    className={`${inputClasses} !min-h-10 w-[4.5rem] !px-2 text-right tabular-nums`}
+                  />
+                  %
+                </span>
+                {editable && <span className="text-xs text-muted-foreground">{tp.proposed}</span>}
+              </div>
+            ) : undefined,
+          )}
+      </div>
+      {mode === "acompte" && !percentValid && (
+        <p className="text-sm text-danger">{tp.percentError}</p>
+      )}
+      <dl>
+        <SheetRow label={tp.atSignature}>{money(split.depositCents)}</SheetRow>
+        <SheetRow label={tp.toBalance}>{money(split.toBalanceCents)}</SheetRow>
+      </dl>
+    </SheetSection>
+  );
+}
+
+/** « Comment <client> paie » : mêmes moyens que l'acompte du devis (maquette P112F2Acompte). */
+function HowPaysCard({ client }: { client: string }) {
+  const th = t.howPays;
+  return (
+    <SheetSection id="avenant-comment-payer" title={th.title(client)}>
+      <ul className="flex flex-col gap-2.5 text-sm">
+        <li className="flex items-start gap-2.5">
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success">
+            <CreditCard aria-hidden="true" className="size-4" />
+          </span>
+          {th.card}
+        </li>
+        <li className="flex items-start gap-2.5">
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-strong">
+            <Building2 aria-hidden="true" className="size-4" />
+          </span>
+          {th.noted}
+        </li>
+      </ul>
+      <p className="text-xs text-muted-foreground">{th.same}</p>
+    </SheetSection>
   );
 }
 

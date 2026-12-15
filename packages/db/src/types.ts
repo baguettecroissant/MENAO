@@ -4382,6 +4382,7 @@ export type Database = {
       };
       invoices: {
         Row: {
+          amendment_id: string | null;
           artisan_id: string;
           chantier_id: string | null;
           client_id: string | null;
@@ -4401,6 +4402,10 @@ export type Database = {
           pdf_path: string | null;
           quote_id: string | null;
           reason: string | null;
+          refund_method: string | null;
+          refund_status: string | null;
+          refunded_on: string | null;
+          stripe_refunds: Json | null;
           total_ht_cents: number;
           total_ttc_cents: number;
           total_tva_cents: number;
@@ -4409,6 +4414,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          amendment_id?: string | null;
           artisan_id: string;
           chantier_id?: string | null;
           client_id?: string | null;
@@ -4428,6 +4434,10 @@ export type Database = {
           pdf_path?: string | null;
           quote_id?: string | null;
           reason?: string | null;
+          refund_method?: string | null;
+          refund_status?: string | null;
+          refunded_on?: string | null;
+          stripe_refunds?: Json | null;
           total_ht_cents: number;
           total_ttc_cents: number;
           total_tva_cents: number;
@@ -4435,6 +4445,7 @@ export type Database = {
           vat_breakdown: NonNullable<Json>;
         };
         Update: {
+          amendment_id?: string | null;
           artisan_id?: string;
           chantier_id?: string | null;
           client_id?: string | null;
@@ -4454,6 +4465,10 @@ export type Database = {
           pdf_path?: string | null;
           quote_id?: string | null;
           reason?: string | null;
+          refund_method?: string | null;
+          refund_status?: string | null;
+          refunded_on?: string | null;
+          stripe_refunds?: Json | null;
           total_ht_cents?: number;
           total_ttc_cents?: number;
           total_tva_cents?: number;
@@ -4461,6 +4476,13 @@ export type Database = {
           vat_breakdown?: NonNullable<Json>;
         };
         Relationships: [
+          {
+            foreignKeyName: "invoices_amendment_id_fkey";
+            columns: ["amendment_id"];
+            isOneToOne: false;
+            referencedRelation: "quote_amendments";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "invoices_artisan_id_fkey";
             columns: ["artisan_id"];
@@ -5551,6 +5573,7 @@ export type Database = {
       };
       payments: {
         Row: {
+          amendment_id: string | null;
           amount_cents: number;
           artisan_id: string;
           chantier_id: string;
@@ -5571,6 +5594,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          amendment_id?: string | null;
           amount_cents: number;
           artisan_id: string;
           chantier_id: string;
@@ -5590,6 +5614,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          amendment_id?: string | null;
           amount_cents?: number;
           artisan_id?: string;
           chantier_id?: string;
@@ -5609,6 +5634,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "payments_amendment_id_fkey";
+            columns: ["amendment_id"];
+            isOneToOne: false;
+            referencedRelation: "quote_amendments";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "payments_artisan_id_fkey";
             columns: ["artisan_id"];
@@ -6386,11 +6418,13 @@ export type Database = {
           chantier_id: string;
           created_at: string;
           created_by: string | null;
+          deposit_percent: number | null;
           document: Json | null;
           extra_days: number;
           id: string;
           moins_ht_cents: number;
           number: number | null;
+          payment_mode: Database["public"]["Enums"]["amendment_payment_mode"];
           plus_ht_cents: number;
           quote_id: string;
           refused_at: string | null;
@@ -6414,11 +6448,13 @@ export type Database = {
           chantier_id: string;
           created_at?: string;
           created_by?: string | null;
+          deposit_percent?: number | null;
           document?: Json | null;
           extra_days?: number;
           id?: string;
           moins_ht_cents?: number;
           number?: number | null;
+          payment_mode?: Database["public"]["Enums"]["amendment_payment_mode"];
           plus_ht_cents?: number;
           quote_id: string;
           refused_at?: string | null;
@@ -6441,11 +6477,13 @@ export type Database = {
           chantier_id?: string;
           created_at?: string;
           created_by?: string | null;
+          deposit_percent?: number | null;
           document?: Json | null;
           extra_days?: number;
           id?: string;
           moins_ht_cents?: number;
           number?: number | null;
+          payment_mode?: Database["public"]["Enums"]["amendment_payment_mode"];
           plus_ht_cents?: number;
           quote_id?: string;
           refused_at?: string | null;
@@ -10295,8 +10333,13 @@ export type Database = {
         Args: { p_chantier_id: string; p_received_on: string; p_reserves?: string };
         Returns: Database["public"]["Enums"]["chantier_status"];
       };
+      artisan_record_refund: {
+        Args: { p_invoice_id: string; p_method: string; p_refunded_on?: string };
+        Returns: Json;
+      };
       artisan_record_settlement: {
         Args: {
+          p_amendment_id?: string;
           p_chantier_id: string;
           p_id: string;
           p_kind: Database["public"]["Enums"]["payment_kind"];
@@ -10349,10 +10392,12 @@ export type Database = {
       artisan_save_amendment: {
         Args: {
           p_chantier_id: string;
+          p_deposit_percent?: number;
           p_extra_days: number;
           p_id: string;
           p_language?: string;
           p_lines: Json;
+          p_payment_mode?: string;
           p_transcript?: string;
         };
         Returns: string;
@@ -10480,6 +10525,7 @@ export type Database = {
         Args: { p_consents: Json; p_email?: string; p_quote_id: string };
         Returns: Json;
       };
+      artisan_start_refund: { Args: { p_invoice_id: string }; Returns: Json };
       artisan_undo_price_raise: { Args: { p_raise_id: string }; Returns: number };
       artisan_update_appointment: {
         Args: { p_chantier_id: string; p_date: string; p_duration_minutes: number; p_time: string };
@@ -11256,6 +11302,7 @@ export type Database = {
           slots: string[];
         }[];
       };
+      particulier_start_amendment_deposit: { Args: { p_amendment_id: string }; Returns: Json };
       particulier_start_amendment_signature: {
         Args: { p_amendment_id: string; p_consents: Json };
         Returns: Json;
@@ -11389,6 +11436,7 @@ export type Database = {
       };
       record_payment: {
         Args: {
+          p_amendment_id?: string;
           p_amount_cents: number;
           p_kind: Database["public"]["Enums"]["payment_kind"];
           p_payment_intent_id: string;
@@ -11421,6 +11469,7 @@ export type Database = {
         };
         Returns: string;
       };
+      record_refund: { Args: { p_invoice_id: string; p_refunds: Json }; Returns: string };
       record_registry_check: {
         Args: { p_artisan_id: string; p_document?: Json; p_outcome: string };
         Returns: Json;
@@ -11914,6 +11963,7 @@ export type Database = {
       acquisition_channel:
         "terrain" | "meta" | "google" | "flyer" | "salon" | "presse" | "radio" | "autre";
       amendment_direction: "plus" | "moins";
+      amendment_payment_mode: "solde" | "acompte";
       amendment_status: "brouillon" | "envoye" | "signe" | "refuse" | "annule";
       app_role:
         | "particulier"
@@ -11992,7 +12042,8 @@ export type Database = {
       expense_origin: "manuelle" | "facture_electronique" | "lecture_ia";
       free_month_reason: "parrainage" | "demarrage";
       free_month_status: "a_appliquer" | "applique";
-      invoice_kind: "acompte" | "demarrage" | "solde" | "libre" | "avoir" | "situation";
+      invoice_kind:
+        "acompte" | "demarrage" | "solde" | "libre" | "avoir" | "situation" | "acompte_avenant";
       launch_member_kind: "associe" | "commercial" | "validation" | "autre";
       launch_phase: "preparation" | "pre_ouverture" | "lancement" | "essais" | "apres";
       launch_task_status: "a_faire" | "en_cours" | "fait";
@@ -12108,7 +12159,7 @@ export type Database = {
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
-      payment_kind: "acompte" | "solde" | "demarrage";
+      payment_kind: "acompte" | "solde" | "demarrage" | "acompte_avenant";
       payment_status: "en_attente" | "en_cours" | "paye" | "echoue" | "annule";
       project_budget: "moins_1000" | "1000_5000" | "5000_15000" | "15000_50000" | "plus_50000";
       project_date_mode: "des_que_possible" | "date" | "inconnue";
@@ -12280,6 +12331,7 @@ export const Constants = {
         "autre",
       ],
       amendment_direction: ["plus", "moins"],
+      amendment_payment_mode: ["solde", "acompte"],
       amendment_status: ["brouillon", "envoye", "signe", "refuse", "annule"],
       app_role: [
         "particulier",
@@ -12376,7 +12428,15 @@ export const Constants = {
       expense_origin: ["manuelle", "facture_electronique", "lecture_ia"],
       free_month_reason: ["parrainage", "demarrage"],
       free_month_status: ["a_appliquer", "applique"],
-      invoice_kind: ["acompte", "demarrage", "solde", "libre", "avoir", "situation"],
+      invoice_kind: [
+        "acompte",
+        "demarrage",
+        "solde",
+        "libre",
+        "avoir",
+        "situation",
+        "acompte_avenant",
+      ],
       launch_member_kind: ["associe", "commercial", "validation", "autre"],
       launch_phase: ["preparation", "pre_ouverture", "lancement", "essais", "apres"],
       launch_task_status: ["a_faire", "en_cours", "fait"],
@@ -12493,7 +12553,7 @@ export const Constants = {
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
       partner_status: ["actif", "suspendu"],
-      payment_kind: ["acompte", "solde", "demarrage"],
+      payment_kind: ["acompte", "solde", "demarrage", "acompte_avenant"],
       payment_status: ["en_attente", "en_cours", "paye", "echoue", "annule"],
       project_budget: ["moins_1000", "1000_5000", "5000_15000", "15000_50000", "plus_50000"],
       project_date_mode: ["des_que_possible", "date", "inconnue"],

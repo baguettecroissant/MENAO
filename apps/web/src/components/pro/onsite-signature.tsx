@@ -262,7 +262,14 @@ export function OnsiteSignatureReturned() {
 }
 
 /** Délai de 7 jours sans paiement après une signature sur place (L221-10) : avertissement seul. */
-export function OnsitePaymentNotice({ until }: { until: string | null }) {
+export function OnsitePaymentNotice({
+  until,
+  text = t.paymentWait,
+}: {
+  until: string | null;
+  /** Texte de l'avertissement (avenant signé sur place, lot 112 F2). */
+  text?: (date: string) => string;
+}) {
   if (!until) return null;
   const [y, m, d] = until.split("-").map(Number);
   const date = new Intl.DateTimeFormat("fr-FR", {
@@ -270,5 +277,5 @@ export function OnsitePaymentNotice({ until }: { until: string | null }) {
     month: "long",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)));
-  return <Alert tone="info">{t.paymentWait(date)}</Alert>;
+  return <Alert tone="info">{text(date)}</Alert>;
 }

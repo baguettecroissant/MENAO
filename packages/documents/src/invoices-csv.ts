@@ -22,6 +22,12 @@ export type InvoiceCsvRow = {
   paymentMode: string;
   /** Avoir (lot 111 C2a) : montants exportés en négatif. */
   credit?: boolean;
+  /**
+   * Avenants de la facture (lot 112 F2) : « n° 2 » (acompte d'avenant, avoir de trop-perçu),
+   * « n° 1, n° 2 » (situation ou solde qui les incluent), chaîne vide sinon. Exporté seulement
+   * avec l'option `amendmentColumn` (dernière colonne).
+   */
+  amendment?: string;
 };
 
 /** Avoir : montants à retrancher dans les exports (stockés positifs en base). */
@@ -39,7 +45,11 @@ export const SETTLEMENT_MODES: Record<string, string> = {
 const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
-export function invoicesCsv(headers: readonly string[], rows: readonly InvoiceCsvRow[]): string {
+export function invoicesCsv(
+  headers: readonly string[],
+  rows: readonly InvoiceCsvRow[],
+  options: { amendmentColumn?: boolean } = {},
+): string {
   const lines = [
     [...headers],
     ...rows.map((r) => [
@@ -54,6 +64,8 @@ export function invoicesCsv(headers: readonly string[], rows: readonly InvoiceCs
       amount(r.credit ? -r.totalTtcCents : r.totalTtcCents),
       r.paidOn,
       r.paymentMode,
+      // Colonne « Avenant » en dernier (lot 112 F2) : les colonnes d'avant gardent leur place.
+      ...(options.amendmentColumn ? [r.amendment ?? ""] : []),
     ]),
   ];
   return `${String.fromCharCode(0xfeff)}${lines.map((row) => row.map(cell).join(";")).join("\r\n")}\r\n`;
@@ -92,4 +104,28 @@ export function invoiceCsvParties(
     paidOn,
     paymentMode: paidOn ? (recorded ?? paidMode) : "",
   };
+}
+
+/**
+ * Avenants d'une facture, lus dans son instantané (lot 112 F2) : « n° 2 » pour un acompte d'avenant
+ * ou un avoir de trop-perçu, « n° 1, n° 2 » pour une situation ou un solde qui les incluent,
+ * chaîne vide sinon (factures d'avant et chantiers sans avenant).
+ */
+export function invoiceAmendmentLabel(document: unknown): string {
+  const doc = (document ?? {}) as {
+    amendment?: { number?: unknown } | null;
+    amendments?: { numero?: unknown }[] | null;
+    situation?: { amendments?: { number?: unknown }[] | null } | null;
+  };
+  const numbers = [
+    doc.amendment?.number,
+    ...(Array.isArray(doc.amendments) ? doc.amendments.map((a) => a?.numero) : []),
+    ...(Array.isArray(doc.situation?.amendments)
+      ? doc.situation.amendments.map((a) => a?.number)
+      : []),
+  ].filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n > 0);
+  return [...new Set(numbers)]
+    .sort((a, b) => a - b)
+    .map((n) => `n° ${n}`)
+    .join(", ");
 }

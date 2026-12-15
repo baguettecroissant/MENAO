@@ -180,8 +180,10 @@ select is((public.artisan_send_amendment(current_setting('test.av3')::uuid) ->> 
   'le suivant prend le n° 3 (aucun numéro repris)');
 select set_config('test.av_trop', public.artisan_save_amendment(null, current_setting('test.chantier')::uuid,
   '[{"direction":"moins","type":"autre","designation":"Tout","quantityMilli":1000,"unit":"forfait","unitPriceHtCents":200000,"vatRateBp":1000}]', 0)::text, true);
-select throws_ok(format('select public.artisan_send_amendment(%L)', current_setting('test.av_trop')), '22023',
-  'Cette moins-value dépasse ce qui reste à payer au solde (1099,99 € au plus)', 'moins-value plus grande que le solde refusée');
+-- Lot 112 F2 : une moins-value plus grande que le solde n'est plus refusée (avoir de trop-perçu à la
+-- signature, test 235) ; ce brouillon est supprimé pour garder les numéros suivants.
+select lives_ok(format('select public.artisan_delete_amendment(%L)', current_setting('test.av_trop')),
+  'moins-value plus grande que le solde : brouillon supprimé (trop-perçu testé en 235)');
 
 -- ---------- Particulier : les avenants envoyés ----------
 select pg_temp.connecter('e2341000-0000-4000-8000-000000000001', 'particulier');

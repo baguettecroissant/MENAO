@@ -3,8 +3,11 @@
  * commission (ADR 0011, CLAUDE.md règle 12). Logique pure, aussi chargée par Deno.
  */
 
-/** Acompte (signature), solde (réception), paiement au démarrage des travaux (F-146). */
-export const PAYMENT_KINDS = ["acompte", "solde", "demarrage"] as const;
+/**
+ * Acompte (signature), solde (réception), paiement au démarrage des travaux (F-146), acompte d'un
+ * avenant signé (lot 112 F2, rattaché à son avenant).
+ */
+export const PAYMENT_KINDS = ["acompte", "solde", "demarrage", "acompte_avenant"] as const;
 export type PaymentKind = (typeof PAYMENT_KINDS)[number];
 
 export const PAYMENT_STATUSES = ["en_attente", "en_cours", "paye", "echoue", "annule"] as const;

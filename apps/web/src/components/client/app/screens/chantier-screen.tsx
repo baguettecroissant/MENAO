@@ -36,7 +36,7 @@ import { ChantierGauge } from "@/components/client/space/parts";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";
 import { PageLoading } from "@/components/page-loading";
-import { AmendmentCard } from "@/components/project/amendment-card";
+import { AmendmentCard, SignedAmendmentCard } from "@/components/project/amendment-card";
 import { PhotoStrip } from "@/components/pro/detail";
 import { SheetChip, SheetColumns, SheetHeader, SheetPage, sheetCard } from "@/components/pro/sheet";
 import { CancelChantierButton } from "@/components/project/cancel-buttons";
@@ -129,7 +129,10 @@ export function ChantierScreen({ params }: ScreenProps) {
     })),
     ...view.invoices.map((i) => ({
       href: `/factures/${i.id}/pdf`,
-      title: t.dossier.invoice[i.kind],
+      title:
+        typeof i.avenant === "number"
+          ? t.dossier.invoiceAmendment(t.dossier.invoice[i.kind], i.avenant)
+          : t.dossier.invoice[i.kind],
       meta: t.dossier.meta(i.numero, formatDay(i.issued_on)),
     })),
     ...(reception?.status === "signe" && reception.signed_at
@@ -239,6 +242,9 @@ export function ChantierScreen({ params }: ScreenProps) {
           pdfHref={`/devis/${a.quote.id}/avenants/${a.id}/pdf`}
           messageHref={`/mon-espace/messages/${id}`}
         />
+      ))}
+      {view.amendmentsMoney.map((a) => (
+        <SignedAmendmentCard key={a.id} view={a} canPayOnline />
       ))}
       {(status === "en_litige" || view.openTicketId) && (
         <Alert tone="info">

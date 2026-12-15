@@ -15,8 +15,10 @@ import {
   type AccountantPeriod,
 } from "../../../packages/core/src/accountant.ts";
 import { parisToday } from "../../../packages/core/src/project.ts";
+import { parisDay } from "../../../packages/core/src/subscription-term.ts";
 import {
   accountantArchive,
+  type AccountantAmendment,
   type AccountantExpense,
   type AccountantInvoice,
 } from "../../../packages/documents/src/accountant-export.ts";
@@ -105,6 +107,60 @@ async function loadInvoices(admin: SupabaseClient, job: Job): Promise<Accountant
   return invoices;
 }
 
+/**
+ * Avenants signés dans la période (lot 112 F2), jour de signature à l'heure de Paris, avec les
+ * avoirs de trop-perçu émis à leur signature : `avenants.csv`.
+ */
+async function loadAmendments(admin: SupabaseClient, job: Job): Promise<AccountantAmendment[]> {
+  // Un jour de marge de chaque côté (fuseau), puis le jour exact à Paris.
+  const from = new Date(Date.parse(`${job.start}T00:00:00Z`) - 86_400_000).toISOString();
+  const to = new Date(Date.parse(`${job.end}T00:00:00Z`) + 2 * 86_400_000).toISOString();
+  const { data, error } = await admin
+    .from("quote_amendments")
+    .select(
+      "id, number, signed_at, total_ht_cents, total_tva_cents, total_ttc_cents, payment_mode, deposit_percent, quote:quotes(numero)",
+    )
+    .eq("artisan_id", job.artisanId)
+    .eq("status", "signe")
+    .gte("signed_at", from)
+    .lt("signed_at", to)
+    .order("signed_at")
+    .order("number");
+  if (error) throw new Error("avenants illisibles");
+  const rows = (data ?? []).filter((row) => {
+    const day = row.signed_at ? parisDay(row.signed_at as string) : "";
+    return day >= job.start && day <= job.end;
+  });
+  if (rows.length === 0) return [];
+  const { data: credits, error: creditError } = await admin
+    .from("invoices")
+    .select("numero, amendment_id")
+    .eq("artisan_id", job.artisanId)
+    .eq("kind", "avoir")
+    .in(
+      "amendment_id",
+      rows.map((row) => row.id),
+    )
+    .order("numero");
+  if (creditError) throw new Error("avoirs illisibles");
+  return rows.map((row) => {
+    const quote = row.quote as unknown as { numero: string | null } | null;
+    return {
+      signedOn: parisDay(row.signed_at as string),
+      number: row.number as number,
+      quoteNumero: quote?.numero ?? null,
+      totalHtCents: row.total_ht_cents,
+      totalTvaCents: row.total_tva_cents,
+      totalTtcCents: row.total_ttc_cents,
+      paymentMode: row.payment_mode === "acompte" ? "acompte" : "solde",
+      depositPercent: row.deposit_percent ?? null,
+      creditNotes: (credits ?? [])
+        .filter((c) => c.amendment_id === row.id)
+        .map((c) => c.numero as string),
+    };
+  });
+}
+
 async function loadExpenses(admin: SupabaseClient, job: Job): Promise<AccountantExpense[]> {
   const { data, error } = await admin
     .from("expenses")
@@ -163,6 +219,7 @@ async function runExport(
 ): Promise<Outcome> {
   const exportId = crypto.randomUUID();
   let invoices: AccountantInvoice[] | null = null;
+  let amendments: AccountantAmendment[] | null = null;
   let expenses: AccountantExpense[] | null = null;
   let storagePath: string | null = null;
   let error: string | null = null;
@@ -178,6 +235,7 @@ async function runExport(
       : { data: null };
 
     invoices = job.includeInvoices ? await loadInvoices(admin, job) : null;
+    amendments = job.includeInvoices ? await loadAmendments(admin, job) : null;
     expenses = job.includeExpenses ? await loadExpenses(admin, job) : null;
     // Agent comptable avancé (Premium et Ultimate, ADR 0237) : synthèse ajoutée à l'archive.
     const { data: agents } = await admin.rpc("voice_artisan_agents", {
@@ -186,7 +244,14 @@ async function runExport(
     const summary =
       (agents as { agents?: { comptable_avance?: unknown } } | null)?.agents?.comptable_avance ===
       true;
-    const archive = accountantArchive({ company, period: job.label, invoices, expenses, summary });
+    const archive = accountantArchive({
+      company,
+      period: job.label,
+      invoices,
+      amendments,
+      expenses,
+      summary,
+    });
 
     storagePath = `${job.artisanId}/${job.key}-${exportId}.zip`;
     const { error: uploadError } = await admin.storage
