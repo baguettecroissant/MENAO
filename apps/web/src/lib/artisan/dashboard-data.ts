@@ -431,6 +431,7 @@ export function dashboardModel(
       shortcuts: {
         // Le chantier se choisit dans le menu du bouton, jamais d'office (07/12/2026).
         quote: "/pro/devis",
+        forMyClient: true,
         quoteChoices: awaitingQuote.map((c) => ({
           href: `/pro/chantiers/${c.chantier_id}/devis`,
           title: c.title,

@@ -54,6 +54,8 @@ export type DashboardShortcutLinks = {
   quote: string;
   /** Chantiers qui attendent un devis, au choix dans le menu du bouton. */
   quoteChoices?: readonly QuoteChoice[];
+  /** « Pour un de mes clients » en tête du menu : espace pro seulement (pas les exemples). */
+  forMyClient?: boolean;
   block: string;
   /** Partager la fiche : le patron seulement (ADR 0241). */
   share?: string;
@@ -77,6 +79,7 @@ export function DashboardActions({ links }: { links: DashboardShortcutLinks }) {
       <QuoteShortcut
         href={links.quote}
         choices={links.quoteChoices ?? []}
+        forMyClient={links.forMyClient ?? false}
         className={`${pill} col-span-2 min-h-[3.125rem] bg-primary px-5 text-base text-primary-foreground hover:bg-primary-hover sm:order-last sm:min-h-11 sm:text-sm`}
       />
       <Link
