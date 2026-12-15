@@ -15,13 +15,15 @@ export async function transcribeCapture(
   chunks: readonly Uint8Array[],
   sampleRate: number,
   channels: number,
+  /** Dictée du devis (F-292) : { context: "devis", language: "pt" | "auto" }. */
+  extra: Record<string, string> = {},
 ): Promise<DictationOutcome> {
   const { wav, silent } = captureToWav(chunks, sampleRate, channels);
   if (silent) return { error: "silent" };
   if (!(await ensureSession())) return { error: "session" };
   const { data, error } = await supabase.functions.invoke<{ status: string; text?: string }>(
     "transcribe",
-    { body: { audio: toBase64(wav) } },
+    { body: { audio: toBase64(wav), ...extra } },
   );
   const payload =
     error instanceof FunctionsHttpError

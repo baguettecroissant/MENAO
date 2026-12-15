@@ -1,6 +1,8 @@
 import {
   belowMarginAlert,
   chantierRecapSummary,
+  type DictationLanguage,
+  isDictationLanguage,
   exampleMoneyOverview,
   lineCostCents,
   parseAiAgents,
@@ -357,24 +359,36 @@ export async function linesFromDictation(
   transcript: string,
   defaultVatBp: number,
   existing: readonly VoiceExistingLine[] = [],
-): Promise<{ lines: VoiceLine[] } | { error: string }> {
-  const { data, error } = await supabase.functions.invoke<{ status: string; lines?: VoiceLine[] }>(
-    "quote-from-voice",
-    {
-      body: {
-        chantierId,
-        transcript: transcript.slice(0, 5000),
-        defaultVatBp,
-        // Lignes déjà au devis (F-265) : la dictée peut en modifier une.
-        lines: existing.slice(0, VOICE_MAX_LINES).map((l) => ({
-          designation: l.designation,
-          quantityMilli: l.quantityMilli,
-          unit: l.unit,
-          unitPriceHtCents: l.unitPriceHtCents,
-        })),
-      },
+): Promise<
+  | {
+      lines: VoiceLine[];
+      /** Lignes du devis à retirer (F-292), index à partir de 0. */
+      removes: number[];
+      language: string | null;
+      translation: string | null;
+    }
+  | { error: string }
+> {
+  const { data, error } = await supabase.functions.invoke<{
+    status: string;
+    lines?: VoiceLine[];
+    removes?: number[];
+    language?: string | null;
+    translation?: string | null;
+  }>("quote-from-voice", {
+    body: {
+      chantierId,
+      transcript: transcript.slice(0, 5000),
+      defaultVatBp,
+      // Lignes déjà au devis (F-265) : la dictée peut en modifier une.
+      lines: existing.slice(0, VOICE_MAX_LINES).map((l) => ({
+        designation: l.designation,
+        quantityMilli: l.quantityMilli,
+        unit: l.unit,
+        unitPriceHtCents: l.unitPriceHtCents,
+      })),
     },
-  );
+  });
   const payload =
     error instanceof FunctionsHttpError
       ? ((await error.context.json().catch(() => null)) as typeof data)
@@ -382,7 +396,15 @@ export async function linesFromDictation(
         ? null
         : data;
   const t = fr.proQuote.dictation;
-  if (payload?.status === "ok" && payload.lines?.length) return { lines: payload.lines };
+  const removes = (payload?.removes ?? []).filter((i) => Number.isInteger(i) && existing[i]);
+  if (payload?.status === "ok" && (payload.lines?.length || removes.length)) {
+    return {
+      lines: payload.lines ?? [],
+      removes,
+      language: payload.language ?? null,
+      translation: payload.translation ?? null,
+    };
+  }
   if (payload?.status === "empty" || payload?.status === "ok") return { error: t.empty };
   if (payload?.status === "rate_limited") return { error: t.rateLimited };
   return { error: t.unavailable };
@@ -601,4 +623,21 @@ export async function setAutoReminders(enabled: boolean): Promise<string | null>
   const { error } = await supabase.rpc("set_payment_reminders_auto", { p_enabled: enabled });
   if (!error) return null;
   return error.code === "42501" ? error.message : fr.errors.generic;
+}
+
+/** Langue de la dictée réglée par l'entreprise (F-292) ; null : automatique. */
+export async function loadDictationLanguage(): Promise<DictationLanguage | null> {
+  const { data } = await supabase
+    .from("artisan_pricing_settings")
+    .select("dictation_language")
+    .maybeSingle();
+  return isDictationLanguage(data?.dictation_language) ? data.dictation_language : null;
+}
+
+/** Enregistre la langue de la dictée (null : automatique) ; false en cas d'échec. */
+export async function saveDictationLanguage(language: DictationLanguage | null): Promise<boolean> {
+  const { error } = await supabase.rpc("artisan_set_dictation_language", {
+    p_language: language ?? "",
+  });
+  return !error;
 }

@@ -516,8 +516,9 @@ export function QuoteEditor({
    * Lignes de la dictée (F-265) : celles qui modifient une ligne du devis la remplacent à sa
    * place (« À vérifier »), les autres s'ajoutent à la fin.
    */
-  function applyDictation(voice: VoiceLine[]) {
-    const { updates, added } = applyVoiceLines(lines, voice);
+  function applyDictation(voice: VoiceLine[], removes: number[] = []) {
+    const { updates, added, removed } = applyVoiceLines(lines, voice, removes);
+    const dropped = new Set(removed);
     const changed = new Map(updates.map((u) => [u.index, u.line]));
     const appended = added.map((line) => ({
       ...line,
@@ -525,14 +526,20 @@ export function QuoteEditor({
       generated: true,
     }));
     setLines((current) => [
-      ...current.map((l, i) => {
-        const next = changed.get(i);
-        return next ? { ...next, key: l.key, generated: true } : l;
-      }),
+      ...current
+        .map((l, i) => {
+          const next = changed.get(i);
+          return next ? { ...next, key: l.key, generated: true } : l;
+        })
+        .filter((_, i) => !dropped.has(i)),
       ...appended,
     ]);
     setDictating(false);
-    setNotice(t.dictation.applied(appended.length, updates.length));
+    setNotice(
+      appended.length + updates.length
+        ? t.dictation.applied(appended.length, updates.length)
+        : t.dictation.removedNotice(removed.length),
+    );
     const first = updates[0] ? lines[updates[0].index] : appended[0];
     if (first) setReveal({ key: first.key });
   }

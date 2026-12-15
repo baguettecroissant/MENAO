@@ -472,6 +472,38 @@ export function formatQuantity(quantityMilli: number): string {
 
 export const VOICE_MAX_LINES = 50;
 
+/**
+ * Langues proposées pour la dictée du devis (F-292, ADR 0485) : celles que le modèle de
+ * transcription reconnaît bien. null en base = reconnaissance automatique. Le devis reste en
+ * français quelle que soit la langue dictée.
+ */
+export const DICTATION_LANGUAGES = ["fr", "pt", "es", "it", "en", "de", "nl"] as const;
+export type DictationLanguage = (typeof DICTATION_LANGUAGES)[number];
+
+export function isDictationLanguage(value: unknown): value is DictationLanguage {
+  return typeof value === "string" && (DICTATION_LANGUAGES as readonly string[]).includes(value);
+}
+
+/** Code de langue rendu par le modèle (« PT », « pt-BR ») → « pt » ; null s'il est illisible. */
+export function normalizeDictationLanguage(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const m = /^([a-z]{2})(?:[-_][a-z0-9]+)?$/.exec(value.trim().toLowerCase());
+  return m ? (m[1] ?? null) : null;
+}
+
+/** Référence de prix de l'entreprise que la dictée peut reprendre (bibliothèque, anciens devis). */
+export type VoiceReference = {
+  id: string;
+  source: "bibliotheque" | "devis" | "menao";
+  unitPriceHtCents: number | null;
+  unitCostCents: number | null;
+  vatRateBp: number | null;
+  workId: string | null;
+};
+
+/** Prix repris d'une ligne dictée, montré à l'artisan avant d'appliquer (absent : prix dicté ou à compléter). */
+export type VoicePriceSource = "bibliotheque" | "devis";
+
 /** Ligne telle que décrite par quoteFromVoiceJsonSchema (prix en euros, TVA en %). */
 export type RawVoiceLine = {
   type: string;
@@ -483,6 +515,8 @@ export type RawVoiceLine = {
   tva: number | null;
   /** Numéro (à partir de 1) de la ligne du devis que la dictée modifie ; null : nouvelle ligne. */
   remplace?: number | null;
+  /** Référence de prix de l'entreprise (F-292) quand le prix n'est pas dicté ; null sinon. */
+  ref?: string | null;
 };
 
 export type VoiceLine = {
@@ -502,6 +536,11 @@ export type VoiceLine = {
   keepPrice?: true;
   /** Ligne modifiée sans taux dicté : son taux reste. */
   keepVat?: true;
+  /** Prix repris (F-292) de la bibliothèque ou d'un ancien devis ; absent : dicté ou à compléter. */
+  priceSource?: VoicePriceSource;
+  /** Coût privé et ouvrage de la bibliothèque repris avec le prix. */
+  unitCostCents?: number | null;
+  workId?: string | null;
 };
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
@@ -517,10 +556,14 @@ export function quoteFromVoiceJsonSchema() {
     prix_unitaire_ht: nullable({ type: "number" }),
     tva: nullable({ type: "number" }),
     remplace: nullable({ type: "integer" }),
+    ref: nullable({ type: "string" }),
   };
   return {
     type: "object" as const,
     properties: {
+      langue: { type: "string" },
+      traduction: nullable({ type: "string" }),
+      retirer: { type: "array" as const, items: { type: "integer" } },
       lignes: {
         type: "array" as const,
         items: {
@@ -531,7 +574,7 @@ export function quoteFromVoiceJsonSchema() {
         },
       },
     },
-    required: ["lignes"],
+    required: ["langue", "traduction", "retirer", "lignes"],
     additionalProperties: false,
   };
 }
@@ -550,8 +593,11 @@ export function normalizeVoiceLines(
     defaultVatBp: number;
     /** Lignes déjà au devis, envoyées avec la dictée : une ligne peut en modifier une. */
     existingCount?: number;
+    /** Prix de l'entreprise (F-292) : repris pour une nouvelle ligne sans prix dicté. */
+    references?: readonly VoiceReference[];
   },
 ): VoiceLine[] {
+  const refs = new Map((options.references ?? []).map((r) => [r.id, r]));
   const lines: VoiceLine[] = [];
   const replaced = new Set<number>();
   for (const r of raw) {
@@ -600,9 +646,56 @@ export function normalizeVoiceLines(
       if (r.prix_unitaire_ht === null) line.keepPrice = true;
       if (dictatedVat === undefined && options.assujettiTva) line.keepVat = true;
     }
+    if (
+      (r.prix_unitaire_ht === null || r.prix_unitaire_ht === undefined) &&
+      line.replaces === undefined
+    ) {
+      // Jamais de prix inventé : seulement un prix de l'entreprise elle-même.
+      const ref = typeof r.ref === "string" ? refs.get(r.ref.trim()) : undefined;
+      const price = ref?.unitPriceHtCents ?? 0;
+      if (
+        ref &&
+        ref.source !== "menao" &&
+        price > 0 &&
+        price <= QUOTE_LIMITS.maxUnitPriceCents &&
+        lineTotalHtCents(quantityMilli, price) <= QUOTE_LIMITS.maxLineTotalCents
+      ) {
+        line.unitPriceHtCents = price;
+        line.priceSource = ref.source;
+        line.unitCostCents = ref.unitCostCents;
+        line.workId = ref.workId;
+        if (
+          options.assujettiTva &&
+          dictatedVat === undefined &&
+          (VAT_RATES_BP as readonly number[]).includes(ref.vatRateBp ?? -1)
+        ) {
+          line.vatRateBp = ref.vatRateBp as number;
+        }
+      }
+    }
     lines.push(line);
   }
   return lines;
+}
+
+/**
+ * Lignes du devis à retirer (F-292, « on ne fait plus la corniche ») : numéros à partir de 1
+ * rendus par le modèle → index à partir de 0, valides, une seule fois, sans les lignes que la
+ * même dictée modifie.
+ */
+export function normalizeVoiceRemovals(
+  value: unknown,
+  existingCount: number,
+  replaced: ReadonlySet<number> = new Set(),
+): number[] {
+  if (!Array.isArray(value)) return [];
+  const out = new Set<number>();
+  for (const n of value) {
+    if (typeof n !== "number" || !Number.isInteger(n)) continue;
+    const index = n - 1;
+    if (index >= 0 && index < existingCount && !replaced.has(index)) out.add(index);
+  }
+  return [...out].sort((a, b) => a - b);
 }
 
 /** Champs d'une ligne du devis repris par la dictée. */
@@ -625,13 +718,19 @@ type VoiceTarget = {
 export function applyVoiceLines<T extends VoiceTarget>(
   existing: readonly T[],
   voice: readonly VoiceLine[],
-): { updates: { index: number; line: T }[]; added: VoiceLine[] } {
+  removes: readonly number[] = [],
+): {
+  updates: { index: number; line: T }[];
+  added: Omit<VoiceLine, "replaces" | "keepPrice" | "keepVat" | "priceSource">[];
+  /** Lignes du devis retirées (F-292), index à partir de 0, jamais une ligne modifiée. */
+  removed: number[];
+} {
   const updates: { index: number; line: T }[] = [];
-  const added: VoiceLine[] = [];
+  const added: Omit<VoiceLine, "replaces" | "keepPrice" | "keepVat" | "priceSource">[] = [];
   for (const v of voice) {
     const current = v.replaces === undefined ? undefined : existing[v.replaces];
     if (!current || v.replaces === undefined) {
-      const { replaces: _r, keepPrice: _p, keepVat: _v, ...line } = v;
+      const { replaces: _r, keepPrice: _p, keepVat: _v, priceSource: _s, ...line } = v;
       added.push(line);
       continue;
     }
@@ -649,7 +748,11 @@ export function applyVoiceLines<T extends VoiceTarget>(
       },
     });
   }
-  return { updates, added };
+  const changed = new Set(updates.map((u) => u.index));
+  const removed = [...new Set(removes)]
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < existing.length && !changed.has(i))
+    .sort((a, b) => a - b);
+  return { updates, added, removed };
 }
 
 /** Lignes du devis telles qu'envoyées avec la dictée (50 au plus), pour que l'IA les modifie. */

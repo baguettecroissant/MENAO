@@ -1,6 +1,9 @@
 // Edge Function transcribe (F-05) : transcrit une dictée (WAV PCM mono, 2 minutes au plus) et
 // renvoie le texte, inséré dans le champ de saisie. Ni l'audio ni le texte ne sont conservés.
+// Dictée du devis (F-292, ADR 0485) : langue réglée par l'entreprise, ou reconnue toute seule ;
+// les autres dictées (demande du particulier) restent en français.
 import { MAX_DICTATION_SECONDS } from "../../../packages/core/src/project.ts";
+import { isDictationLanguage } from "../../../packages/core/src/quote.ts";
 import { wavDurationSeconds } from "../../../packages/core/src/audio.ts";
 import { logAiRuns, withinHourlyLimits } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
@@ -22,7 +25,18 @@ Deno.serve(
     const user = userData?.user;
     if (!user) return json({ status: "forbidden" }, 401);
 
-    const body = (await req.json().catch(() => null)) as { audio?: unknown } | null;
+    const body = (await req.json().catch(() => null)) as {
+      audio?: unknown;
+      context?: unknown;
+      language?: unknown;
+    } | null;
+    // Devis : la langue choisie (« pt »), sinon automatique ; ailleurs : français.
+    const language =
+      body?.context === "devis"
+        ? isDictationLanguage(body.language)
+          ? body.language
+          : null
+        : "fr";
     const base64 = typeof body?.audio === "string" ? body.audio : "";
     if (base64.length === 0 || base64.length > MAX_BASE64_LENGTH) {
       return json({ status: "invalid" }, 400);
@@ -59,7 +73,7 @@ Deno.serve(
 
     const started = Date.now();
     try {
-      const text = (await provider.transcribe(wav, base64)).trim();
+      const text = (await provider.transcribe(wav, base64, language)).trim();
       await logAiRuns(admin, [
         {
           function_name: "transcribe",

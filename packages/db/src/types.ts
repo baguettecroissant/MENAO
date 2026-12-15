@@ -1246,6 +1246,7 @@ export type Database = {
           artisan_id: string;
           auto_draft: boolean;
           default_vat_bp: number | null;
+          dictation_language: string | null;
           hour_cost_cents: number | null;
           hour_price_cents: number | null;
           library_onboarded_at: string | null;
@@ -1265,6 +1266,7 @@ export type Database = {
           artisan_id: string;
           auto_draft?: boolean;
           default_vat_bp?: number | null;
+          dictation_language?: string | null;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
@@ -1283,6 +1285,7 @@ export type Database = {
           artisan_id?: string;
           auto_draft?: boolean;
           default_vat_bp?: number | null;
+          dictation_language?: string | null;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
@@ -10229,6 +10232,7 @@ export type Database = {
         Returns: string;
       };
       artisan_set_auto_draft: { Args: { p_on: boolean }; Returns: undefined };
+      artisan_set_dictation_language: { Args: { p_language: string }; Returns: undefined };
       artisan_set_expense_paid: {
         Args: { p_expense_id: string; p_paid_on: string };
         Returns: boolean;
