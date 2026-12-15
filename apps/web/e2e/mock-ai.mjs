@@ -81,6 +81,9 @@ function analysis(description, model) {
 
 function quoteLines() {
   return JSON.stringify({
+    langue: "fr",
+    traduction: null,
+    retirer: [],
     lignes: [
       {
         type: "materiel",

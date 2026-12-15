@@ -37,9 +37,10 @@ const TRANSCRIPT_MAX_LENGTH = 5000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const rawSchema = z.object({
-  langue: z.string(),
-  traduction: z.string().nullable(),
-  retirer: z.array(z.number()),
+  // Absents d'une ancienne réponse : français, sans traduction ni retrait.
+  langue: z.string().nullable().optional(),
+  traduction: z.string().nullable().optional(),
+  retirer: z.array(z.number()).nullable().optional(),
   lignes: z.array(
     z.object({
       type: z.string(),
@@ -228,7 +229,7 @@ Deno.serve(
         references,
       });
       const removes = normalizeVoiceRemovals(
-        parsed.data.retirer,
+        parsed.data.retirer ?? [],
         existing.length,
         new Set(lines.flatMap((l) => (l.replaces === undefined ? [] : [l.replaces]))),
       );
