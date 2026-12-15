@@ -622,7 +622,7 @@ function QuoteEditor({
         <View style={styles.draft}>
           <Text style={styles.draftText}>
             {td.reviewHint(reviewing)}
-            {margin.counted < margin.lines ? ` ${td.costHint}` : ""}
+            {margin.counted > 0 && margin.counted < margin.lines ? ` ${td.costHint}` : ""}
           </Text>
           <View style={styles.draftActions}>
             <Button label={td.validateAll} variant="secondary" onPress={validateAll} />
@@ -755,7 +755,8 @@ function QuoteEditor({
                     assujettiTva={draft.assujettiTva}
                     otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
                     costCents={
-                      example
+                      // Aucun coût saisi sur ce devis : pas de « Coût inconnu » sur chaque ligne.
+                      example || margin.counted === 0
                         ? undefined
                         : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
                     }

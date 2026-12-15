@@ -460,6 +460,16 @@ export function parseQuantity(input: string): number | null {
 
 const quantityFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
 
+/**
+ * Unité accordée avec la quantité, pour l'affichage d'une ligne : « 3 jours », « 2 forfaits »,
+ * « 1,5 jour ». Les abréviations (h, m², kg…) et les unités libres de l'artisan ne changent pas.
+ */
+export function unitForQuantity(unitLabel: string, quantityMilli: number): string {
+  return quantityMilli >= 2000 && (unitLabel === "jour" || unitLabel === "forfait")
+    ? `${unitLabel}s`
+    : unitLabel;
+}
+
 /** 2500 → « 2,5 ». */
 export function formatQuantity(quantityMilli: number): string {
   return quantityFormat.format(quantityMilli / 1000);

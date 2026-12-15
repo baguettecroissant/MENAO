@@ -1,6 +1,6 @@
 "use client";
 
-import { formatQuantity } from "@menao/core";
+import { formatQuantity, unitForQuantity } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, ClipboardCheck, LoaderCircle, Sparkles } from "lucide-react";
 import type { Route } from "next";
@@ -316,7 +316,8 @@ export function QuoteDraftCard({
                   <span className="text-sm font-medium">{line.designation}</span>
                   <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                     <span>
-                      {formatQuantity(line.quantityMilli)} {fr.pro.quote.unitsShort[line.unit]}
+                      {formatQuantity(line.quantityMilli)}{" "}
+                      {unitForQuantity(fr.pro.quote.unitsShort[line.unit], line.quantityMilli)}
                       {line.origin.estimated ? ` · ${t.estimatedShort}` : ""}
                     </span>
                     <span>·</span>
