@@ -105,7 +105,8 @@ if (estimation) {
   const system = Math.ceil(VOICE_SYSTEM.length / CHARS_PER_TOKEN);
   const schema = Math.ceil(JSON.stringify(quoteFromVoiceJsonSchema()).length / CHARS_PER_TOKEN);
   let input = 0;
-  for (const c of cases) input += system + schema + Math.ceil(userContent(c).length / CHARS_PER_TOKEN);
+  for (const c of cases)
+    input += system + schema + Math.ceil(userContent(c).length / CHARS_PER_TOKEN);
   const output = cases.length * TOKENS_OUTPUT;
   const prices = await fetch(`${openRouterBaseUrl()}/v1/models`).then((r) => r.json());
   const price = (
@@ -224,7 +225,11 @@ outer: for (let pass = 1; pass <= passes; pass++) {
           format: { type: "json_schema", schema: quoteFromVoiceJsonSchema() },
         },
       });
-      const usage = response.usage as { input_tokens?: number; output_tokens?: number; cost?: number };
+      const usage = response.usage as {
+        input_tokens?: number;
+        output_tokens?: number;
+        cost?: number;
+      };
       spent += usage.cost ?? (usage.input_tokens ?? 0) * 3e-6 + (usage.output_tokens ?? 0) * 15e-6;
       const text = response.content.find((b) => b.type === "text")?.text ?? "";
       result = parseVoiceOutput(text, {
@@ -248,7 +253,15 @@ outer: for (let pass = 1; pass <= passes; pass++) {
         check.ok ? "" : `\n    ${check.erreurs.join("\n    ")}`
       }`,
     );
-    report.push({ cas: c.id, passe: pass, ...check, langue: result?.language, traduction: result?.translation, lignes: result?.lines, retraits: result?.removes });
+    report.push({
+      cas: c.id,
+      passe: pass,
+      ...check,
+      langue: result?.language,
+      traduction: result?.translation,
+      lignes: result?.lines,
+      retraits: result?.removes,
+    });
   }
 }
 
