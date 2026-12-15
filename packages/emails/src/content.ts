@@ -132,6 +132,10 @@ export const NOTIFICATION_TYPES = [
   "rdv_annule",
   // Devis envoyé au client de l'artisan, sans compte MENAO, par lien sécurisé (ADR 0480).
   "devis_client",
+  // Avenant au devis signé (ADR 0488) : reçu par le particulier, signé ou refusé pour l'artisan.
+  "avenant_recu",
+  "avenant_signe",
+  "avenant_refuse",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -405,6 +409,30 @@ function recapDay(jour: string): string {
 
 const hello = (firstName: string | null) => (firstName ? `Bonjour ${firstName},` : "Bonjour,");
 
+/** Avenant (ADR 0488) : « l'avenant n° 2 au devis n° DEVIS-2026-0041 », sans ce qui manque. */
+function amendmentName(data: Record<string, unknown>): string {
+  const n = integer(data, "avenant");
+  const numero = text(data, "numero");
+  return `l'avenant${n ? ` n°\u00a0${n}` : ""}${numero ? ` au devis n°\u00a0${numero}` : ""}`;
+}
+
+/** Montant d'un avenant : « de 255,20 € TTC » ou « une moins-value de 110,00 € TTC », sinon rien. */
+function amendmentAmount(data: Record<string, unknown>): string | null {
+  const montant = amount(data, "montant_ttc");
+  if (!montant) return null;
+  return data.sens === "moins"
+    ? `une moins-value de ${montant} TTC`
+    : `un montant ${deMot(montant)} TTC`;
+}
+
+/** Effet sur le planning : « 2 jours de travaux en plus », « 1 jour de travaux en moins ». */
+function amendmentDays(data: Record<string, unknown>): string | null {
+  const value = data.jours;
+  if (typeof value !== "number" || !Number.isInteger(value) || value === 0) return null;
+  const n = Math.abs(value);
+  return `${n}\u00a0jour${n > 1 ? "s" : ""} de travaux en ${value > 0 ? "plus" : "moins"}`;
+}
+
 /** Jours de travaux (ADR 0401) : « lundi 8 décembre, de 08h00 à 17h00 », dans l'ordre. */
 function workDays(data: Record<string, unknown>): string[] {
   const value = data.jours;
@@ -624,6 +652,40 @@ export function notificationContent(
             quote: text(data, "message"),
             cta: { label: "Voir le devis", url },
           };
+        // Avenant au devis signé (ADR 0488) : à signer, puis signé.
+        case "avenant": {
+          const amendment = amendmentName(data);
+          const value = amendmentAmount(data);
+          const days = amendmentDays(data);
+          return {
+            subject: `${artisan} vous propose un avenant`,
+            preview: `${artisan} vous propose ${amendment} pour ${quoted(titre)}.`,
+            title: "Un avenant à votre devis",
+            paragraphs: [
+              hello(ctx.firstName),
+              `${artisan} vous propose ${amendment} pour ${quoted(titre)}${value ? `, pour ${value}` : ""}.`,
+              `Les autres lignes du devis signé restent inchangées. ${days ? `Planning : ${days}. ` : ""}Le montant de l'avenant s'ajoute au solde, réglé à la réception des travaux.`,
+              "Lisez-le en ligne et signez-le en quelques minutes, sans créer de compte. Vous pouvez aussi le refuser : l'artisan sera prévenu.",
+            ],
+            quote: null,
+            cta: { label: "Voir et signer l'avenant", url },
+          };
+        }
+        case "avenant_signe": {
+          const amendment = amendmentName(data);
+          return {
+            subject: `Votre avenant signé avec ${artisan}`,
+            preview: `${amendment.charAt(0).toUpperCase()}${amendment.slice(1)} est signé.`,
+            title: "Votre avenant est signé",
+            paragraphs: [
+              hello(ctx.firstName),
+              `Merci : ${amendment} pour ${quoted(titre)} est signé.`,
+              "Vous pouvez le relire et le télécharger à tout moment depuis le lien ci-dessous.",
+            ],
+            quote: null,
+            cta: { label: "Voir l'avenant signé", url },
+          };
+        }
         default:
           return {
             subject: `Votre devis de ${artisan}`,
@@ -890,6 +952,59 @@ export function notificationContent(
         cta: {
           label: "Voir le devis",
           url: link(quoteId ? `/mon-espace/devis/${quoteId}` : "/mon-espace"),
+        },
+      };
+    }
+    // Avenant au devis signé (ADR 0488) : proposé au particulier, signé ou refusé pour l'artisan.
+    case "avenant_recu": {
+      const what = amendmentName(data);
+      const value = amendmentAmount(data);
+      const days = amendmentDays(data);
+      return {
+        subject: `${artisan} vous propose un avenant`,
+        preview: `${artisan} vous propose ${what} pour ${quoted(titre)}.`,
+        title: "Un avenant à votre devis",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${artisan} vous propose ${what} pour votre projet ${quoted(titre)}${value ? `, pour ${value}` : ""}.`,
+          `Les autres lignes du devis signé restent inchangées. ${days ? `Planning : ${days}. ` : ""}Le montant de l'avenant s'ajoute au solde, réglé à la réception des travaux.`,
+          "Consultez-le dans votre espace pour le signer ou le refuser.",
+        ],
+        quote: null,
+        cta: {
+          label: "Voir l'avenant",
+          url: link(chantierId ? `/mon-espace/chantiers/${chantierId}` : "/mon-espace"),
+        },
+      };
+    }
+    case "avenant_signe":
+    case "avenant_refuse": {
+      const client = text(data, "client") ?? "Le client";
+      const what = amendmentName(data);
+      const value = amendmentAmount(data);
+      const amendmentId = uuid(data, "amendment_id");
+      const signed = type === "avenant_signe";
+      return {
+        subject: signed ? `${client} a signé votre avenant` : `${client} a refusé votre avenant`,
+        preview: `${what.charAt(0).toUpperCase()}${what.slice(1)} pour ${quoted(titre)} est ${signed ? "signé" : "refusé"}.`,
+        title: signed ? "Avenant signé" : "Avenant refusé",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${client} a ${signed ? "signé" : "refusé"} ${what} pour ${quoted(titre)}${value ? `, pour ${value}` : ""}.`,
+          signed
+            ? "Les travaux de l'avenant peuvent commencer. Son montant s'ajoute au solde du chantier."
+            : "Les travaux de l'avenant ne sont pas à faire. Le devis signé reste inchangé.",
+        ],
+        quote: null,
+        cta: {
+          label: "Voir l'avenant",
+          url: link(
+            chantierId && amendmentId
+              ? `/pro/chantiers/${chantierId}/avenants/${amendmentId}`
+              : chantierId
+                ? `/pro/chantiers/${chantierId}`
+                : "/pro/chantiers",
+          ),
         },
       };
     }

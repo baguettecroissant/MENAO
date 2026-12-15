@@ -14,6 +14,7 @@ import {
   isAwaitingQuote,
   nextChantierStatus,
 } from "../src/chantier-state";
+import { AMENDMENT_OPEN_STATUSES } from "../src/amendment";
 
 describe("machine à états du chantier (spec §9)", () => {
   it("parcours complet jusqu'à la clôture, avec révision du devis et réserves", () => {
@@ -92,7 +93,7 @@ describe("machine à états du chantier (spec §9)", () => {
     expect(new Set(keys).size).toBe(keys.length);
     // 15 transitions du parcours, 5 annulations, 10 ouvertures de litige, 1 clôture de litige,
     // 5 paiements du démarrage journalisés (F-268).
-    expect(CHANTIER_TRANSITIONS).toHaveLength(37);
+    expect(CHANTIER_TRANSITIONS).toHaveLength(47);
   });
 
   it("le paiement du démarrage est journalisé sans changer l'état (F-268)", () => {
@@ -107,6 +108,23 @@ describe("machine à états du chantier (spec §9)", () => {
     }
     expect(nextChantierStatus("planifie", "demarrage_paye")).toBeNull();
     expect(nextChantierStatus("cloture", "demarrage_paye")).toBeNull();
+  });
+
+  it("avenant envoyé et signé : journalisés sans changer l'état, de la signature à la réception (F-295)", () => {
+    for (const s of AMENDMENT_OPEN_STATUSES) {
+      expect(nextChantierStatus(s, "avenant_envoye")).toBe(s);
+      expect(nextChantierStatus(s, "avenant_signe")).toBe(s);
+    }
+    for (const s of [
+      "devis_envoye",
+      "reserves_a_lever",
+      "receptionne",
+      "cloture",
+      "en_litige",
+    ] as const) {
+      expect(nextChantierStatus(s, "avenant_envoye")).toBeNull();
+      expect(nextChantierStatus(s, "avenant_signe")).toBeNull();
+    }
   });
 
   it("l'artisan annule un chantier tant qu'aucun devis n'est signé", () => {

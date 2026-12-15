@@ -15318,6 +15318,8 @@ export const fr = {
           solde_paye: "Solde payé",
           demarrage_paye: "Paiement du démarrage reçu",
           chantier_client: "Chantier créé pour un client de l'artisan",
+          avenant_envoye: "Avenant envoyé",
+          avenant_signe: "Avenant signé",
           litige_ouvert: "Litige ouvert",
           litige_resolu: "Litige clos, chantier repris",
           litige_annule: "Litige clos, chantier annulé",

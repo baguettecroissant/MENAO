@@ -232,6 +232,50 @@ describe("contenu des notifications (F-41)", () => {
     expect(signe.cta.url).toBe(`https://menao.example/pro/chantiers/${ids.chantier_id}`);
   });
 
+  it("avenant reçu, signé, refusé (ADR 0488) : numéro, montant ou moins-value, liens", () => {
+    const amendmentId = "44444444-4444-4444-8444-444444444444";
+    const data = {
+      ...ids,
+      amendment_id: amendmentId,
+      titre: "Sol",
+      numero: "DEVIS-2026-0041",
+      avenant: 1,
+      montant_ttc: 25520,
+      sens: "plus",
+      jours: -1,
+    };
+    const recu = notificationContent("avenant_recu", { ...data, artisan: "Xavier" }, ctx);
+    expect(recu.subject).toBe("Xavier vous propose un avenant");
+    expect(recu.paragraphs[1]).toBe(
+      `Xavier vous propose l'avenant n°\u00a01 au devis n°\u00a0DEVIS-2026-0041 pour votre projet ${quoted("Sol")}, pour un montant de 255,20\u00a0€ TTC.`,
+    );
+    expect(recu.paragraphs[2]).toContain("Planning : 1\u00a0jour de travaux en moins.");
+    expect(recu.cta.url).toBe(`https://menao.example/mon-espace/chantiers/${ids.chantier_id}`);
+
+    const signe = notificationContent(
+      "avenant_signe",
+      { ...data, client: "Camille", montant_ttc: 11000, sens: "moins" },
+      { ...ctx, firstName: "Xavier" },
+    );
+    expect(signe.subject).toBe("Camille a signé votre avenant");
+    expect(signe.paragraphs[1]).toBe(
+      `Camille a signé l'avenant n°\u00a01 au devis n°\u00a0DEVIS-2026-0041 pour ${quoted("Sol")}, pour une moins-value de 110,00\u00a0€ TTC.`,
+    );
+    expect(signe.cta.url).toBe(
+      `https://menao.example/pro/chantiers/${ids.chantier_id}/avenants/${amendmentId}`,
+    );
+
+    const refuse = notificationContent(
+      "avenant_refuse",
+      { ...data, client: "Camille" },
+      { ...ctx, firstName: "Xavier" },
+    );
+    expect(refuse.subject).toBe("Camille a refusé votre avenant");
+    expect(refuse.paragraphs[2]).toBe(
+      "Les travaux de l'avenant ne sont pas à faire. Le devis signé reste inchangé.",
+    );
+  });
+
   it("acompte payé : version artisan (Stripe, date à confirmer) et version client", () => {
     const data = { ...ids, titre: "Prises", client: "Camille", artisan: "Xavier", montant: 9900 };
     const artisan = notificationContent(
@@ -958,6 +1002,33 @@ describe("contenu des notifications (F-41)", () => {
       const html = renderNotification("devis_client", { ...data, moment: "envoi" }, ctx);
       expect(html.text).toContain("un artisan vous a envoyé un devis avec MENAO");
       expect(html.text).not.toContain("Gérer mes e-mails");
+    });
+
+    it("avenant au client de l'artisan (ADR 0488) : lien sécurisé, montant, planning, puis signé", () => {
+      const lien = "b".repeat(64);
+      const data = {
+        titre: "Séjour",
+        artisan: "Paul",
+        numero: "D-2026-0007",
+        avenant: 2,
+        montant_ttc: 25520,
+        sens: "plus",
+        jours: 2,
+        lien,
+      };
+      const sent = notificationContent("devis_client", { ...data, moment: "avenant" }, ctx);
+      expect(sent.subject).toBe("Paul vous propose un avenant");
+      expect(sent.cta).toEqual({
+        label: "Voir et signer l'avenant",
+        url: `https://menao.example/devis/${lien}`,
+      });
+      expect(sent.paragraphs[1]).toBe(
+        `Paul vous propose l'avenant n°\u00a02 au devis n°\u00a0D-2026-0007 pour ${quoted("Séjour")}, pour un montant de 255,20\u00a0€ TTC.`,
+      );
+      expect(sent.paragraphs[2]).toContain("Planning : 2\u00a0jours de travaux en plus.");
+      const signed = notificationContent("devis_client", { ...data, moment: "avenant_signe" }, ctx);
+      expect(signed.title).toBe("Votre avenant est signé");
+      expect(signed.preview).toBe("L'avenant n°\u00a02 au devis n°\u00a0D-2026-0007 est signé.");
     });
 
     it("relance d'un devis : le mot de l'artisan est joint", () => {
