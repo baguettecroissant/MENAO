@@ -79,6 +79,11 @@ de voie rapide. Maquette validée : P115Boite (lot 115). Décisions validées le
   `20261225090000_depenses_a_verifier.sql`.
 - Edge Functions à déployer : `expense-inbox` (nouvelle), `read-expense` (lecture partagée) et
   `notify` (texte de `ticket_envoye`, `packages/emails`).
+- Une pièce validée garde d'abord son fichier sous `<artisan>/a-verifier/…` ; depuis F-305, le site
+  et l'appli appellent ensuite `expense-inbox` (`action: "ranger"`, patron seul), qui copie le
+  fichier sous `<artisan>/<dépense>/…` (comme `process-upload`), met à jour `document_path` puis
+  retire l'original. Le déplacement ne se fait pas en SQL (les fichiers sont dans Storage). En
+  cas d'échec, la dépense garde sa pièce à l'ancien emplacement.
 - Une pièce écartée est supprimée pour de bon, fichier compris. Une pièce validée devient une
   dépense ordinaire (origine « lue par l'IA » si elle a été lue) et suit ses règles.
 - Le mot de l'ouvrier est repris dans les notes de la dépense.

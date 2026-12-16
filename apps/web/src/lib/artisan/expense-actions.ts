@@ -23,6 +23,21 @@ import { requireArtisan } from "./requests";
 
 const UPLOAD_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}$/;
 
+type Client = Awaited<ReturnType<typeof requireArtisan>>["supabase"];
+
+/**
+ * Pièces « À vérifier » validées (F-305) : leur fichier rejoint le dossier des dépenses saisies
+ * (expense-inbox, action « ranger »). Un échec n'empêche rien : la dépense garde sa pièce, rangée
+ * sous « a-verifier ».
+ */
+async function fileValidatedPieces(supabase: Client, expenseIds: string[]): Promise<void> {
+  if (expenseIds.length === 0) return;
+  await supabase.functions.invoke("expense-inbox", {
+    method: "POST",
+    body: { action: "ranger", expenseIds },
+  });
+}
+
 export type ExpenseReadResult =
   | {
       status: "ok";
@@ -150,6 +165,9 @@ export async function saveExpense(
         p_lines: expenseLines,
       });
   if (error || !id) return { error: fr.errors.generic, values };
+  // Pièce validée sans nouveau fichier : le sien quitte « a-verifier » (process-upload le remplace
+  // sinon).
+  if (pieceId && !documentPath) await fileValidatedPieces(supabase, [id]);
 
   let documentFailed = false;
   if (documentPath) {
@@ -229,6 +247,7 @@ export async function validateExpensePiece(
     p_expense: null,
     p_lines: null,
   });
+  if (!error && id) await fileValidatedPieces(supabase, [id]);
   revalidatePath("/pro/depenses");
   return !error && !!id;
 }
@@ -246,7 +265,7 @@ export async function validateExpensePieces(
   const { supabase } = await requireArtisan();
   const inbox = await fetchExpenseInbox(supabase);
   const allowed = new Set(bulkValidatablePieces(inbox.pieces, inbox.recorded).map((p) => p.id));
-  let validated = 0;
+  const validated: string[] = [];
   for (const choice of parsed.data) {
     if (!allowed.has(choice.id)) continue;
     const { data: id, error } = await supabase.rpc("artisan_validate_expense_piece", {
@@ -255,10 +274,11 @@ export async function validateExpensePieces(
       p_expense: null,
       p_lines: null,
     });
-    if (!error && id) validated += 1;
+    if (!error && id) validated.push(id);
   }
+  await fileValidatedPieces(supabase, validated);
   revalidatePath("/pro/depenses");
-  return validated;
+  return validated.length;
 }
 
 /** « Écarter » : la pièce quitte la boîte et son fichier est supprimé. */

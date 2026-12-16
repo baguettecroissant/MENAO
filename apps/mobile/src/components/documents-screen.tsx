@@ -1,9 +1,8 @@
-import { router } from "expo-router";
 import { FileText } from "lucide-react-native";
 import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { documentInfo } from "@/components/chantier/dossier";
+import { documentInfo, openChantierDocument } from "@/components/chantier/dossier";
 import { EmptyState } from "@/components/empty-state";
 import { type FicheTone } from "@/components/pro/fiche-kit";
 import { IconSquare } from "@/components/pro/tools-kit";
@@ -22,8 +21,9 @@ const { colors, font, radius, spacing } = theme;
  * Couleur du carré d'icône de chaque type de document. Plus de pastille « Devis » ou « Facture » à
  * droite : le titre (« Devis signé », « Facture d'acompte ») le dit déjà (F-239).
  */
-const KIND: Record<"devis" | "facture" | "pv", FicheTone> = {
+const KIND: Record<"devis" | "avenant" | "facture" | "pv", FicheTone> = {
   devis: "primary",
+  avenant: "primary",
   facture: "success",
   pv: "neutral",
 };
@@ -95,7 +95,7 @@ function DocumentLine({ document: d }: { document: ChantierDocument }) {
     <Tappable
       role="link"
       aria-label={fr.documentPreview.open(title, meta)}
-      onPress={() => router.push(`/document/${type}/${d.id}`)}
+      onPress={() => void openChantierDocument(d)}
       style={styles.row}
     >
       <IconSquare icon={FileText} tone={KIND[type]} size={38} />

@@ -6,6 +6,10 @@
 //  - « depot_groupe » : le patron seul, depuis Dépenses (jusqu'à 20 fichiers, envoyés un par un) ;
 //  - « ticket » : un chef d'équipe ou un ouvrier, pour un chantier qu'il voit. La réponse ne dit
 //    que « reçu » : jamais ce qui a été lu, aucun montant (l'argent est au patron, ADR 0466).
+//  - « ranger » (F-305) : après la validation de pièces par le patron, leur fichier quitte
+//    « <artisan>/a-verifier/… » pour le dossier des dépenses saisies, « <artisan>/<dépense>/… »
+//    (comme process-upload). Copie, puis chemin mis à jour, puis ancien fichier retiré : un échec
+//    laisse au pire une copie en trop, jamais une dépense sans pièce.
 // Lecture : même compteur horaire que read-expense, par entreprise. Limite atteinte, lecture en
 // échec ou image trop lourde : la pièce arrive quand même, non lue, le patron la complète.
 // Aucune donnée de la pièce n'est journalisée (CLAUDE.md règle 11).
@@ -37,6 +41,8 @@ const EXTENSIONS: Record<DetectedFileType, string> = { pdf: "pdf", jpeg: "jpg", 
 /** Dépôts par heure : trois dépôts groupés de 20 fichiers pour le patron, 20 tickets par membre. */
 const DEPOSITS_PER_HOUR = { depot_groupe: 60, ticket: 20 } as const;
 const NOTE_MAX_LENGTH = 300;
+/** « Tout valider » : 300 pièces au plus en attente (plafond de la boîte). */
+const FILE_MAX_EXPENSES = 300;
 
 type Source = keyof typeof DEPOSITS_PER_HOUR;
 
@@ -55,7 +61,11 @@ Deno.serve(
       source?: unknown;
       chantierId?: unknown;
       note?: unknown;
+      action?: unknown;
+      expenseIds?: unknown;
     } | null;
+    if (body?.action === "ranger")
+      return await fileValidatedPieces(admin, user.id, body.expenseIds);
     const path = typeof body?.path === "string" ? body.path : "";
     const source: Source | null =
       body?.source === "depot_groupe" || body?.source === "ticket" ? body.source : null;
@@ -164,3 +174,61 @@ Deno.serve(
     }
   }),
 );
+
+/**
+ * Pièces validées (F-305) : chaque dépense du patron dont le fichier est encore sous
+ * « <artisan>/a-verifier/ » le voit rangé sous « <artisan>/<dépense>/<nom> », comme une dépense
+ * saisie normalement. Ignore toute autre dépense ; répond le nombre de fichiers rangés.
+ */
+async function fileValidatedPieces(
+  admin: ReturnType<typeof adminClient>,
+  userId: string,
+  expenseIds: unknown,
+): Promise<Response> {
+  const ids = Array.isArray(expenseIds)
+    ? expenseIds.filter((id): id is string => typeof id === "string")
+    : [];
+  if (
+    ids.length === 0 ||
+    ids.length > FILE_MAX_EXPENSES ||
+    ids.length !== (expenseIds as unknown[]).length ||
+    !ids.every((id) => new RegExp(`^${UUID}$`).test(id))
+  ) {
+    return json({ status: "invalid" }, 400);
+  }
+  try {
+    // Le patron seul (ADR 0466), comme la validation.
+    const artisanId = await teamArtisanId(admin, userId, { owner: true });
+    if (!artisanId) return json({ status: "forbidden" }, 403);
+    const pending = `${artisanId}/a-verifier/`;
+    const { data: expenses, error } = await admin
+      .from("expenses")
+      .select("id, document_path")
+      .eq("artisan_id", artisanId)
+      .in("id", ids)
+      .like("document_path", `${pending}%`);
+    if (error) throw error;
+    let filed = 0;
+    for (const expense of expenses ?? []) {
+      const from = expense.document_path as string;
+      const name = from.split("/").pop() ?? "";
+      if (!name) continue;
+      const to = `${artisanId}/${expense.id}/${name}`;
+      const { error: copyError } = await admin.storage.from("expense-documents").copy(from, to);
+      if (copyError) continue;
+      const { data: moved } = await admin
+        .from("expenses")
+        .update({ document_path: to })
+        .eq("id", expense.id)
+        .eq("document_path", from)
+        .select("id");
+      // Chemin inchangé (pièce remplacée entre-temps) : la copie est retirée, l'original reste.
+      await admin.storage.from("expense-documents").remove([moved?.length ? from : to]);
+      if (moved?.length) filed += 1;
+    }
+    return json({ status: "ok", filed });
+  } catch (error) {
+    console.error("expense-inbox : rangement en échec", error instanceof Error ? error.name : "");
+    return json({ status: "unavailable" }, 503);
+  }
+}

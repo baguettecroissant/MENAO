@@ -154,7 +154,7 @@ export const artisanAvatar = avatarOf;
 export type InvoiceDocumentKind = ReturnType<typeof invoiceDocumentKind>;
 
 export type ChantierDocument = {
-  kind: "devis" | InvoiceDocumentKind | "pv";
+  kind: "devis" | "avenant" | InvoiceDocumentKind | "pv";
   numero: string;
   date: string;
   id: string;
@@ -169,9 +169,33 @@ export const invoiceAmendmentNumber = (invoice: {
   amendment?: { number: number | null } | null;
 }): number | null => invoice.amendment?.number ?? null;
 
+/** Avenant signé lu dans `quote_amendments` (ce que la base laisse lire, RLS). */
+export type SignedAmendmentRow = { id: string; number: number | null; signed_at: string | null };
+
+/**
+ * Avenants signés dans le dossier du chantier (lot 112 F1, ADR 0488), après le devis, comme sur le
+ * site : « Avenant n° n », daté de la signature ; le PDF signé s'ouvre au toucher.
+ */
+export function amendmentDocuments(rows: readonly SignedAmendmentRow[]): ChantierDocument[] {
+  return rows.flatMap((a) =>
+    a.number && a.signed_at
+      ? [
+          {
+            kind: "avenant" as const,
+            numero: "",
+            date: a.signed_at,
+            id: a.id,
+            signed: true,
+            amendmentNumber: a.number,
+          },
+        ]
+      : [],
+  );
+}
+
 /**
  * Documents d'un chantier, dans l'ordre du dossier, comme sur le site : dernière version envoyée
- * du devis, factures d'acompte et de solde, PV de réception signé.
+ * du devis, avenants signés, factures d'acompte et de solde, PV de réception signé.
  */
 export function chantierDocuments(input: {
   quote:
@@ -194,6 +218,8 @@ export function chantierDocuments(input: {
   reception:
     { id: string; numero: string; status: string; signed_at: string | null } | null | undefined;
   createdAt: string;
+  /** Avenants signés du chantier (lot 112 F1) ; aucun si absent. */
+  amendments?: readonly SignedAmendmentRow[];
 }): ChantierDocument[] {
   const { quote, reception } = input;
   return [
@@ -208,6 +234,7 @@ export function chantierDocuments(input: {
           },
         ]
       : []),
+    ...amendmentDocuments(input.amendments ?? []),
     ...input.invoices.map((i) => ({
       // Facture du démarrage nommée comme sur le site (F-262).
       kind: invoiceDocumentKind(i.kind),
@@ -366,6 +393,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     { data: receptionPhotos },
     { data: visitRows },
     { data: moneySummary },
+    { data: signedAmendments },
   ] = await Promise.all([
     supabase
       .from("chantier_updates")
@@ -409,6 +437,13 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     supabase.from("visit_photos").select("storage_path").eq("chantier_id", id).order("created_at"),
     // Argent du chantier (F-297) : avenants, situations, vrai solde (app.quote_balance).
     supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
+    // Avenants signés : documents du dossier (lot 112 F1), comme sur le site.
+    supabase
+      .from("quote_amendments")
+      .select("id, number, signed_at")
+      .eq("chantier_id", id)
+      .eq("status", "signe")
+      .order("signed_at"),
   ]);
   const moneyRead = parseChantierMoneySummary(moneySummary);
   const visitPaths = (visitRows ?? []).map((r) => r.storage_path);
@@ -440,6 +475,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     invoices: invoices ?? [],
     reception,
     createdAt: c.created_at,
+    amendments: signedAmendments ?? [],
   });
   return {
     c,

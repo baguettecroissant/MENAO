@@ -75,9 +75,11 @@ Décisions de l'utilisateur, validées avec la maquette :
 - **Garde sur les moins-values** : à l'envoi et à la signature, une moins-value qui ferait passer
   le solde restant sous 1 centime est refusée (message affichable) ; l'avoir viendra en F2. Une
   facture de solde nulle ou négative n'est jamais émise.
-- **Refus et annulation** ne passent pas par le journal du chantier : le refus notifie
-  l'artisan, l'annulation abandonne les signatures en attente ; les deux restent datés sur
-  l'avenant.
+- **Refus et annulation** ne passaient pas par le journal du chantier ; depuis F-305
+  (`20261228080000`, `20261228090000`), ils y sont inscrits (`avenant_refuse` avec `par`,
+  `avenant_annule`), sans changer l'état, dans tout état qui suit la signature du devis (un
+  avenant envoyé peut recevoir sa réponse après la réception). Le refus notifie toujours
+  l'artisan, l'annulation abandonne toujours les signatures en attente.
 - **Planning** à la signature : jours en plus ajoutés en jours ouvrés (lundi au vendredi) après
   le dernier jour de travaux, aux mêmes heures ; jours en moins retirés parmi les derniers jours à
   venir seulement ; rien si le chantier n'a pas de jours de travaux.

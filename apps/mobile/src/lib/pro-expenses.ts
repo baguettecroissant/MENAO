@@ -18,6 +18,7 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "./examples";
+import { fileValidatedPieces } from "./expense-inbox";
 import { loadUpcomingAgendaItems } from "./pro-agenda";
 import { processDeposit } from "./photos";
 import { supabase } from "./supabase";
@@ -246,7 +247,11 @@ export async function saveExpense(
           p_lines: expenseLines,
         });
   if (error || !id) return null;
-  if (!documentPath) return { id, documentFailed: false };
+  if (!documentPath) {
+    // Pièce « À vérifier » validée sans nouveau fichier : le sien quitte « a-verifier » (F-305).
+    if (pieceId && expenseId === null) await fileValidatedPieces([id]);
+    return { id, documentFailed: false };
+  }
   const status = await processDeposit({ purpose: "expense_document", expenseId: id }, documentPath);
   return { id, documentFailed: status !== "ok" };
 }

@@ -143,18 +143,38 @@ export function sendExpenseTicket(
   return depositPiece(photo, { source: "ticket", chantierId, note });
 }
 
-/** « Valider » une pièce telle qu'elle a été lue, sur le chantier affiché (null : « À classer »). */
-export async function validateExpensePiece(
-  pieceId: string,
-  chantierId: string | null,
-): Promise<boolean> {
+/**
+ * Pièces « À vérifier » validées (F-305), comme sur le site : leur fichier rejoint le dossier des
+ * dépenses saisies (expense-inbox, action « ranger »). Un échec n'empêche rien : la dépense garde
+ * sa pièce, rangée sous « a-verifier ».
+ */
+export async function fileValidatedPieces(expenseIds: readonly string[]): Promise<void> {
+  if (expenseIds.length === 0) return;
+  await supabase.functions.invoke("expense-inbox", {
+    method: "POST",
+    body: { action: "ranger", expenseIds },
+  });
+}
+
+/** Validation seule, sans rangement du fichier (« Tout valider » range tout à la fin). */
+async function validatePiece(pieceId: string, chantierId: string | null): Promise<string | null> {
   const { data, error } = await supabase.rpc("artisan_validate_expense_piece", {
     p_piece_id: pieceId,
     p_chantier_id: chantierId as string,
     p_expense: null,
     p_lines: null,
   });
-  return !error && !!data;
+  return !error && data ? data : null;
+}
+
+/** « Valider » une pièce telle qu'elle a été lue, sur le chantier affiché (null : « À classer »). */
+export async function validateExpensePiece(
+  pieceId: string,
+  chantierId: string | null,
+): Promise<boolean> {
+  const id = await validatePiece(pieceId, chantierId);
+  if (id) await fileValidatedPieces([id]);
+  return id !== null;
 }
 
 /**
@@ -164,12 +184,14 @@ export async function validateExpensePiece(
  */
 export async function validateAllExpensePieces(): Promise<number> {
   const inbox = await loadExpenseInbox();
-  let validated = 0;
+  const validated: string[] = [];
   for (const piece of bulkValidatablePieces(inbox.pieces, inbox.recorded)) {
     const { chantierId } = expensePieceChantier(piece, inbox.chantiers);
-    if (await validateExpensePiece(piece.id, chantierId)) validated += 1;
+    const id = await validatePiece(piece.id, chantierId);
+    if (id) validated.push(id);
   }
-  return validated;
+  await fileValidatedPieces(validated);
+  return validated.length;
 }
 
 /** « Écarter » : la pièce quitte la boîte et son fichier est supprimé. */
