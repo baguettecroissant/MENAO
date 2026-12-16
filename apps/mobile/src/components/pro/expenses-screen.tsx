@@ -28,6 +28,7 @@ import {
   MoreButton,
   Swipe,
 } from "@/components/list-kit";
+import { ExpenseEmailCard } from "@/components/pro/expense-email-card";
 import { ExpenseInboxCard } from "@/components/pro/expense-inbox-card";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { MoneyActions, MoneyFigures } from "@/components/pro/money-kit";
@@ -35,7 +36,11 @@ import { TabHeader } from "@/components/tab-header";
 import { TopBar } from "@/components/top-bar";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
-import { depositExpensePieces, loadExpenseInbox } from "@/lib/expense-inbox";
+import {
+  depositExpensePieces,
+  loadExpenseInboundAddress,
+  loadExpenseInbox,
+} from "@/lib/expense-inbox";
 import { formatCents, formatDayMonthNumeric } from "@/lib/format";
 import { pickPhotos } from "@/lib/photos";
 import {
@@ -83,6 +88,8 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
   // Pièces « À vérifier » (F-302, ADR 0495) : à part des dépenses, qu'elles ne touchent pas avant
   // d'être validées.
   const [inbox, reloadInbox] = useFocusData(loadExpenseInbox);
+  // Adresse de transfert par e-mail (F-304, ADR 0497) : null tant que la réception est fermée.
+  const [emailAddress] = useFocusData(loadExpenseInboundAddress);
   // Dépôt groupé en cours : « Lecture 3 sur 12… ».
   const [depositing, setDepositing] = useState<string | null>(null);
   const examples = useExamplesActive();
@@ -241,6 +248,7 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
           </MoneyActions>
         </ExampleLock>
         {depositing ? <Notice tone="info">{depositing}</Notice> : null}
+        {emailAddress && !examples ? <ExpenseEmailCard address={emailAddress} /> : null}
         {inbox && !examples ? <ExpenseInboxCard inbox={inbox} onChanged={reload} /> : null}
 
         {list.length > 0 ? (

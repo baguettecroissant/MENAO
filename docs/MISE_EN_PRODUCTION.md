@@ -63,6 +63,7 @@ Projets Supabase : staging `izwdfxynzegntubminth`, production `ffidtbwxiyqybyfdq
 - [ ] Déposer les vidéos de l'aide à l'inscription dans le compartiment public `aide-videos` (ADR 0349) : `SUPABASE_ACCESS_TOKEN=… node scripts/aide-videos.mjs --project ffidtbwxiyqybyfdqmkj --dossier medias/films/aide/sortie` (versions légères fabriquées hors dépôt).
 - [ ] Recrutement des conseillers (ADR 0380) : régler le barème des primes (Réglages › Commerciaux), puis poser au moins une réunion d'information avec son lien de visio (Apporteurs › Candidats › Gérer les réunions) avant de diffuser `/devenir-conseiller`.
 - [ ] Rythme des conseillers (ADR 0381) : saisir l'objectif commun et ses dates (Lancement › Rythme › Régler les objectifs) ; faire valider la clause d'objectifs du contrat des conseillers par l'avocat avant les premières signatures.
+- [ ] Factures reçues par e-mail (ADR 0497) : migrations, fonctions `expense-email` et `notify`, domaine de réception `factures.menao.fr` dans Resend et son enregistrement MX, webhook `email.received`, secrets `RESEND_INBOUND_WEBHOOK_SECRET` et `RESEND_INBOUND_API_KEY`, puis `factures_email_actives` à `true` (étapes dans l'ADR). Fermé par défaut.
 - [ ] Recrutement avec CV (ADR 0382) : migrations, puis redéployer `process-upload` et `notify` ; vérifier que les sessions anonymes sont actives sur le projet (dépôt du CV).
 
 ### Authentification (Ensemble)

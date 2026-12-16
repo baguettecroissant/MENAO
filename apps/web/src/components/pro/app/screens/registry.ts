@@ -15,9 +15,11 @@ import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan
 import type { MenuViewName } from "@/lib/artisan/menu-views-actions";
 import {
   advancedAccountingKey,
+  expenseInboundAddressKey,
   expenseInboxKey,
   expensesKey,
   fetchAdvancedAccounting,
+  fetchExpenseInboundAddress,
   fetchExpenseInbox,
   fetchExpenses,
   fetchInvoices,
@@ -265,6 +267,12 @@ export const SCREENS: readonly ScreenDef[] = [
       void queryClient.prefetchQuery({
         queryKey: expenseInboxKey(space.artisanId),
         queryFn: () => fetchExpenseInbox(supabase),
+      });
+      // Adresse de transfert par e-mail (F-304, ADR 0497).
+      void queryClient.prefetchQuery({
+        queryKey: expenseInboundAddressKey(space.artisanId),
+        queryFn: () => fetchExpenseInboundAddress(supabase),
+        staleTime: Infinity,
       });
     },
   },

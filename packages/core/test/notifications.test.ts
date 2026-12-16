@@ -44,6 +44,9 @@ describe("préférences de notification (F-41)", () => {
       "retenue_reserve_levee",
       // Ticket envoyé par l'équipe (lot 115 C, ADR 0495) : jamais désactivable, sans e-mail.
       "ticket_envoye",
+      // Factures reçues par e-mail (ADR 0497) : jamais désactivables.
+      "factures_email_recues",
+      "factures_email_refusees",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }

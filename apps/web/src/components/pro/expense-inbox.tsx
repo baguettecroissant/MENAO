@@ -56,9 +56,16 @@ const pill = "!min-h-10 !rounded-pill !px-4 !text-sm";
  * « Zéro saisie » (lot 115 C, F-302, ADR 0495, maquette P115Boite) : le dépôt groupé (jusqu'à 20
  * factures, lues une par une) et la boîte « À vérifier ». Une pièce en attente ne compte nulle
  * part : elle devient une dépense quand le patron la valide. Doublons et « Tout valider » :
- * @menao/core (expense-inbox).
+ * @menao/core (expense-inbox). `emailAddress` (F-304, ADR 0497) : adresse de transfert de
+ * l'entreprise, à droite du dépôt ; null tant que la réception par e-mail n'est pas en service.
  */
-export function ExpenseInbox({ inbox }: { inbox: ExpenseInboxData }) {
+export function ExpenseInbox({
+  inbox,
+  emailAddress = null,
+}: {
+  inbox: ExpenseInboxData;
+  emailAddress?: string | null;
+}) {
   const { artisanId } = useProSpace();
   const queryClient = useQueryClient();
   const [supabase] = useState(createClient);
@@ -143,41 +150,44 @@ export function ExpenseInbox({ inbox }: { inbox: ExpenseInboxData }) {
         aria-hidden="true"
         onChange={(event) => void deposit(event.target.files)}
       />
-      <div
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          void deposit(event.dataTransfer.files);
-        }}
-        className={`flex flex-wrap items-center gap-3.5 rounded-[1.125rem] border-2 border-dashed p-[1.125rem] transition-colors ${
-          dragging ? "border-primary bg-primary-softer" : "border-border bg-surface"
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#efe8ff] text-[#7c3aed]"
+      <div className="flex flex-col gap-3.5 lg:flex-row">
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            void deposit(event.dataTransfer.files);
+          }}
+          className={`flex min-w-0 flex-1 flex-wrap items-center gap-3.5 rounded-[1.125rem] border-2 border-dashed p-[1.125rem] transition-colors ${
+            dragging ? "border-primary bg-primary-softer" : "border-border bg-surface"
+          }`}
         >
-          <Files className="size-[1.375rem]" />
-        </span>
-        <span className="flex min-w-48 flex-1 flex-col">
-          <b className="text-[0.9375rem]">{b.dropTitle}</b>
-          <span className="text-[0.8125rem] text-label">{b.dropText}</span>
-        </span>
-        <Button
-          type="button"
-          variant="secondary"
-          block={false}
-          className={pill}
-          disabled={progress !== null}
-          onClick={() => fileInput.current?.click()}
-        >
-          {b.choose}
-        </Button>
+          <span
+            aria-hidden="true"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#efe8ff] text-[#7c3aed]"
+          >
+            <Files className="size-[1.375rem]" />
+          </span>
+          <span className="flex min-w-48 flex-1 flex-col">
+            <b className="text-[0.9375rem]">{b.dropTitle}</b>
+            <span className="text-[0.8125rem] text-label">{b.dropText}</span>
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            block={false}
+            className={pill}
+            disabled={progress !== null}
+            onClick={() => fileInput.current?.click()}
+          >
+            {b.choose}
+          </Button>
+        </div>
+        {emailAddress && <EmailForward address={emailAddress} />}
       </div>
       {progress && <Alert tone="info">{b.progress(progress.done, progress.total)}</Alert>}
       {notice && <Alert tone="error">{notice}</Alert>}
@@ -247,6 +257,55 @@ export function ExpenseInbox({ inbox }: { inbox: ExpenseInboxData }) {
         </section>
       )}
     </>
+  );
+}
+
+/**
+ * « Ou transférez-les par e-mail » (maquette P115Boite, F-304) : l'adresse de l'entreprise, à
+ * donner à ses fournisseurs ou pour transférer ses factures, et le bouton « Copier ».
+ */
+function EmailForward({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Copie refusée par le navigateur : l'adresse reste sélectionnable.
+    }
+  }
+  const at = address.lastIndexOf("@");
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3.5 rounded-[1.125rem] border border-border bg-surface p-[1.125rem]">
+      <span
+        aria-hidden="true"
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
+      >
+        <Mail className="size-[1.375rem]" />
+      </span>
+      <span className="flex min-w-48 flex-1 flex-col">
+        <b id="depenses-adresse-email" className="text-[0.9375rem]">
+          {b.emailTitle}
+        </b>
+        {/* Coupée de préférence avant « @ » quand la place manque. */}
+        <span className="font-mono text-[0.8125rem] font-semibold [overflow-wrap:anywhere] text-primary-strong select-all">
+          {address.slice(0, at)}
+          <wbr />
+          {address.slice(at)}
+        </span>
+      </span>
+      <Button
+        type="button"
+        variant="secondary"
+        block={false}
+        className={pill}
+        aria-describedby="depenses-adresse-email"
+        onClick={() => void copy()}
+      >
+        <span aria-live="polite">{copied ? b.emailCopied : b.emailCopy}</span>
+      </Button>
+    </div>
   );
 }
 

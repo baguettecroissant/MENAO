@@ -10178,6 +10178,10 @@ export const fr = {
         dropTitle: "Déposez vos factures ici",
         dropText: "Jusqu'à 20 d'un coup, PDF ou photos. MENAO les lit une par une.",
         choose: "Choisir des fichiers",
+        // Adresse de transfert par e-mail (F-304, ADR 0497, maquette P115Boite).
+        emailTitle: "Ou transférez-les par e-mail",
+        emailCopy: "Copier",
+        emailCopied: "Copié",
         progress: (done: number, total: number) => `Lecture ${done} sur ${total}…`,
         tooMany: (max: number) => `Seuls les ${max} premiers fichiers ont été déposés.`,
         failed: (n: number) =>
@@ -17524,7 +17528,10 @@ export const fr = {
         failures: "Échecs",
         error: "Dernière erreur",
       },
-      sources: { stripe: "Stripe", docuseal: "DocuSeal" } as Record<string, string>,
+      sources: { stripe: "Stripe", docuseal: "DocuSeal", resend: "Resend" } as Record<
+        string,
+        string
+      >,
       states: {
         en_echec: "En échec",
         bloquee: "Bloquée",
@@ -17545,6 +17552,7 @@ export const fr = {
         "account.updated": "Compte Stripe d'un artisan mis à jour",
         "form.completed": "Signature terminée",
         "form.declined": "Signature refusée",
+        "email.received": "Factures reçues par e-mail",
       } as Record<string, string>,
       lastFailure: (date: string) => `dernier échec le ${date}`,
       blockedHint: "Ni traitée ni en échec un quart d'heure après sa réception.",

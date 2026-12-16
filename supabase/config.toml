@@ -454,6 +454,12 @@ DOCUSEAL_API_URL = "env(DOCUSEAL_API_URL)"
 DOCUSEAL_API_KEY = "env(DOCUSEAL_API_KEY)"
 DOCUSEAL_WEBHOOK_SECRET = "env(DOCUSEAL_WEBHOOK_SECRET)"
 DOCUSEAL_OTP = "env(DOCUSEAL_OTP)"
+# Factures reçues par e-mail (F-304, ADR 0497) : secret du webhook de réception de Resend (whsec_…),
+# clé API qui lit les e-mails reçus (défaut : RESEND_API_KEY) et domaine de réception (défaut :
+# factures.menao.fr).
+RESEND_INBOUND_WEBHOOK_SECRET = "env(RESEND_INBOUND_WEBHOOK_SECRET)"
+RESEND_INBOUND_API_KEY = "env(RESEND_INBOUND_API_KEY)"
+EXPENSE_INBOUND_DOMAIN = "env(EXPENSE_INBOUND_DOMAIN)"
 
 # Vérification Sirene (F-14) : réservée aux utilisateurs connectés.
 [functions.sirene-check]
@@ -571,6 +577,11 @@ verify_jwt = true
 # de l'équipe ; compte connecté, droits vérifiés dans la fonction.
 [functions.expense-inbox]
 verify_jwt = true
+
+# Factures reçues par e-mail (F-304, ADR 0497) : webhook de réception de Resend, signé (Svix), sans
+# jeton ; l'entreprise est retrouvée par l'adresse du destinataire.
+[functions.expense-email]
+verify_jwt = false
 
 # Envoi au comptable (F-63, ADR 0187) : appelée par la base avec le secret de notify (envois
 # automatiques), ou par l'artisan connecté (« Envoyer maintenant »), vérifié dans la fonction.

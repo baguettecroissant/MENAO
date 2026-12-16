@@ -4408,6 +4408,9 @@ export const fr = {
           ? `${n} photos n'ont pas pu être déposées. Réessayez.`
           : "1 photo n'a pas pu être déposée. Réessayez.",
       rateLimited: "Trop de dépôts en une heure. Réessayez un peu plus tard.",
+      // Adresse de transfert par e-mail (F-304, ADR 0497) : le bouton ouvre la feuille de partage.
+      emailTitle: "Transférez vos factures par e-mail",
+      emailCopy: "Copier ou partager",
     },
     export: "Exporter (CSV)",
     exportFailed: "L'export n'a pas pu être préparé. Réessayez dans un instant.",
