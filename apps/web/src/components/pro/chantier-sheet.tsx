@@ -90,11 +90,30 @@ export function StepperCard({ stage }: { stage: ArtisanStage }) {
   );
 }
 
+export type ChantierTab = "suivi" | "argent" | "dossier";
+
 /**
- * Onglets Suivi / Dossier (chaque onglet a son adresse) : pilules, l'onglet actif en bleu nuit. La
- * conversation s'ouvre par le bouton « Message » de l'en-tête (lot A, ADR 0446).
+ * Onglets Suivi / Argent / Dossier (chaque onglet a son adresse) : pilules, l'onglet actif en bleu
+ * nuit. « Argent » (rentabilité et dépenses, F-301, ADR 0494) seulement avec le droit « argent ».
+ * La conversation s'ouvre par le bouton « Message » de l'en-tête (lot A, ADR 0446).
  */
-export function ChantierPillTabs({ base, active }: { base: string; active: "suivi" | "dossier" }) {
+export function ChantierPillTabs({
+  base,
+  active,
+  money = false,
+}: {
+  base: string;
+  active: ChantierTab;
+  money?: boolean;
+}) {
+  const names: readonly ChantierTab[] = money
+    ? ["suivi", "argent", "dossier"]
+    : ["suivi", "dossier"];
+  const labels = {
+    suivi: fr.pro.sheet.tabSuivi,
+    argent: fr.pro.sheet.tabArgent,
+    dossier: fr.pro.sheet.tabDossier,
+  };
   const tab =
     "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap transition-colors focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:flex-none";
   return (
@@ -102,10 +121,10 @@ export function ChantierPillTabs({ base, active }: { base: string; active: "suiv
       aria-label={t.tabsLabel}
       className="flex gap-1 self-stretch rounded-pill border border-border bg-surface p-1 shadow-card sm:self-start"
     >
-      {(["suivi", "dossier"] as const).map((name) => (
+      {names.map((name) => (
         <Link
           key={name}
-          href={(name === "suivi" ? base : `${base}?onglet=dossier`) as Route}
+          href={(name === "suivi" ? base : `${base}?onglet=${name}`) as Route}
           scroll={false}
           aria-label={t.tabs[name]}
           aria-current={active === name ? "page" : undefined}
@@ -113,7 +132,7 @@ export function ChantierPillTabs({ base, active }: { base: string; active: "suiv
             active === name ? "bg-foreground font-semibold text-surface" : "hover:bg-background"
           }`}
         >
-          {name === "suivi" ? fr.pro.sheet.tabSuivi : fr.pro.sheet.tabDossier}
+          {labels[name]}
         </Link>
       ))}
     </nav>

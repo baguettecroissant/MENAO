@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { ChantierProfitListCard } from "@/components/pro/chantier-profit-card";
 import { MonthBars } from "@/components/pro/live-kit";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
@@ -191,6 +192,7 @@ export function MoneyEnsembleScreen({
             />
           ) : null}
         </View>
+        <ChantierProfitListCard lines={data.chantierProfits} />
       </Animated.View>
       {followUp}
     </Screen>

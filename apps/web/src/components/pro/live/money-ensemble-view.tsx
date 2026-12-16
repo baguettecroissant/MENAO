@@ -30,6 +30,9 @@ const STATE_CHIP: Record<RecentQuoteState, string> = {
   revision_demandee: "bg-warning-soft text-warning",
 };
 
+/** Couleur de la marge d'un chantier : bonne, faible, à perte (maquette P115Chantier). */
+const PROFIT_TONE = { good: "text-success", low: "text-[#ea580c]", loss: "text-danger" };
+
 type Model = ReturnType<typeof moneyEnsembleModel>;
 
 /**
@@ -47,7 +50,7 @@ export function MoneyEnsembleView({
   /** Sous la vue d'ensemble : le suivi (à encaisser, relances), selon la formule (ADR 0447). */
   children?: ReactNode;
 }) {
-  const { ensemble, figures, quoteCounts, recentQuotes, revenue } = model;
+  const { ensemble, figures, quoteCounts, recentQuotes, revenue, chantierProfits } = model;
   const month = formatMonthName(ensemble.month);
   const previous = formatMonthName(ensemble.previousMonth);
   const { margin } = ensemble;
@@ -125,55 +128,99 @@ export function MoneyEnsembleView({
         </div>
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-          {/* Marge du mois : factures HT − dépenses HT. */}
-          <section aria-labelledby="argent-marge" className={`${card} flex flex-col gap-3.5 p-5`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h3 id="argent-marge" className="text-[0.9375rem] font-bold">
-                {t.marginTitle(month)}
-              </h3>
-              <span className="text-[0.8125rem] text-muted-foreground">{t.marginHint}</span>
-            </div>
-            <p
-              className={`font-display text-[2.125rem] leading-none font-bold tracking-[-0.03em] tabular-nums ${
-                margin.marginCents < 0 ? "text-danger" : ""
-              }`}
-            >
-              {eur(margin.marginCents)}
-            </p>
-            <span
-              role="img"
-              aria-label={t.marginLabel(month)}
-              className="flex h-3.5 overflow-hidden rounded-pill bg-background"
-            >
-              <span
-                className="bg-success"
-                style={{ flexGrow: Math.max(0, margin.marginCents), flexBasis: 0 }}
-              />
-              <span
-                className="bg-[#f59e0b]"
-                style={{ flexGrow: margin.expensesCents, flexBasis: 0 }}
-              />
-            </span>
-            <dl className="flex flex-col gap-1 text-sm">
-              <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-2.5 rounded-full bg-success" />
-                <dt>{t.invoiced}</dt>
-                <dd className="font-bold tabular-nums">{eur(margin.incomeCents)}</dd>
+          <div className="flex min-w-0 flex-col gap-5">
+            {/* Marge du mois : factures HT − dépenses HT. */}
+            <section aria-labelledby="argent-marge" className={`${card} flex flex-col gap-3.5 p-5`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h3 id="argent-marge" className="text-[0.9375rem] font-bold">
+                  {t.marginTitle(month)}
+                </h3>
+                <span className="text-[0.8125rem] text-muted-foreground">{t.marginHint}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-2.5 rounded-full bg-[#f59e0b]" />
-                <dt>{t.expenses(ensemble.expensesCount)}</dt>
-                <dd className="font-bold tabular-nums">{eur(margin.expensesCents)}</dd>
-              </div>
-            </dl>
-            <Link
-              href={`${base}/depenses/nouvelle` as Route}
-              className="inline-flex min-h-10 items-center gap-2 self-start rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-            >
-              <Receipt aria-hidden="true" className="size-4" />
-              {t.addExpense}
-            </Link>
-          </section>
+              <p
+                className={`font-display text-[2.125rem] leading-none font-bold tracking-[-0.03em] tabular-nums ${
+                  margin.marginCents < 0 ? "text-danger" : ""
+                }`}
+              >
+                {eur(margin.marginCents)}
+              </p>
+              <span
+                role="img"
+                aria-label={t.marginLabel(month)}
+                className="flex h-3.5 overflow-hidden rounded-pill bg-background"
+              >
+                <span
+                  className="bg-success"
+                  style={{ flexGrow: Math.max(0, margin.marginCents), flexBasis: 0 }}
+                />
+                <span
+                  className="bg-[#f59e0b]"
+                  style={{ flexGrow: margin.expensesCents, flexBasis: 0 }}
+                />
+              </span>
+              <dl className="flex flex-col gap-1 text-sm">
+                <div className="flex items-center gap-2">
+                  <span aria-hidden="true" className="size-2.5 rounded-full bg-success" />
+                  <dt>{t.invoiced}</dt>
+                  <dd className="font-bold tabular-nums">{eur(margin.incomeCents)}</dd>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span aria-hidden="true" className="size-2.5 rounded-full bg-[#f59e0b]" />
+                  <dt>{t.expenses(ensemble.expensesCount)}</dt>
+                  <dd className="font-bold tabular-nums">{eur(margin.expensesCents)}</dd>
+                </div>
+              </dl>
+              <Link
+                href={`${base}/depenses/nouvelle` as Route}
+                className="inline-flex min-h-10 items-center gap-2 self-start rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              >
+                <Receipt aria-hidden="true" className="size-4" />
+                {t.addExpense}
+              </Link>
+            </section>
+
+            {/* Marge de mes chantiers (lot 115 B, F-301) : qui rapporte, qui coûte. */}
+            {chantierProfits.length > 0 && (
+              <section
+                aria-labelledby="argent-marge-chantiers"
+                className={`${card} flex flex-col px-5 pt-4 pb-1.5`}
+              >
+                <h3 id="argent-marge-chantiers" className="pb-2 text-[0.9375rem] font-bold">
+                  {t.profitsTitle}
+                </h3>
+                <ul className="flex flex-col">
+                  {chantierProfits.map((p) => (
+                    <li key={p.chantierId} className="border-t border-border">
+                      <Link
+                        href={`${base}/chantiers/${p.chantierId}?onglet=argent` as Route}
+                        aria-label={t.openProfit(p.title)}
+                        className="-mx-2 flex items-center gap-3 rounded-input px-2 py-3 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                      >
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <b className="truncate text-[0.90625rem]">{p.title}</b>
+                          <span className="truncate text-[0.78125rem] text-muted-foreground">
+                            {t.profitLine(p.clientName, p.expenseCount)}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end">
+                          <b className="text-[0.90625rem] tabular-nums">
+                            {p.marginCents < 0 ? `− ${eur(-p.marginCents)}` : eur(p.marginCents)}
+                          </b>
+                          <span className={`text-xs font-semibold ${PROFIT_TONE[p.tone]}`}>
+                            {p.tone === "loss"
+                              ? t.profitLoss
+                              : p.marginPercent !== null
+                                ? t.profitPercent(p.marginPercent)
+                                : null}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
 
           {/* Devis récents, une couleur par état. */}
           <section

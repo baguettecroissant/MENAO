@@ -10295,6 +10295,17 @@ export type Database = {
       };
       artisan_cancel_visit: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_chantier_detail: { Args: { p_chantier_id: string }; Returns: Json };
+      artisan_chantier_profits: {
+        Args: { p_chantier_id?: string };
+        Returns: {
+          chantier_id: string;
+          expense_count: number;
+          expenses_ht_cents: number;
+          planned_purchases_cents: number;
+          signed_at: string;
+          signed_ht_cents: number;
+        }[];
+      };
       artisan_chantiers: {
         Args: Record<PropertyKey, never>;
         Returns: {

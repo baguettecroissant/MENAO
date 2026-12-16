@@ -4718,7 +4718,11 @@ export const fr = {
     verified: "Artisan vérifié par MENAO",
     call: "Appeler",
     tabsLabel: "Sections du chantier",
-    tabs: { suivi: "Suivi du chantier", dossier: "Dossier du chantier" },
+    tabs: {
+      suivi: "Suivi du chantier",
+      argent: "Argent du chantier",
+      dossier: "Dossier du chantier",
+    },
     startPlanned: (date: string) => `Démarrage prévu le ${date}`,
     startPlannedFor: (date: string, days: number) =>
       `Démarrage prévu le ${date} · ${days === 1 ? "1 jour" : `${days} jours`}`,
@@ -10199,6 +10203,24 @@ export const fr = {
           open: "Ouvrir la pièce",
           previewAlt: "Aperçu de la pièce",
         },
+        /** Chantier proposé d'après la pièce lue (lot 115 B, F-301, ADR 0494). */
+        proposal: {
+          title: "Chantier proposé",
+          written: (
+            kind: string,
+            hint: { reference?: string; clientName?: string; deliveryAddress?: string },
+          ) =>
+            `Écrit sur ${kind === "ticket" ? "le ticket" : "la facture"} : « ${[
+              hint.reference && `Réf. chantier ${hint.reference}`,
+              hint.clientName && `client ${hint.clientName}`,
+              hint.deliveryAddress &&
+                `livraison ${/^\d/.test(hint.deliveryAddress) ? "au" : "à"} ${hint.deliveryAddress}`,
+            ]
+              .filter(Boolean)
+              .join(", ")} »`,
+          confirm: "C'est bien ça",
+          change: "Changer",
+        },
         reading: {
           progress: "Lecture de la pièce…",
           done: "Champs remplis d'après la pièce : vérifiez-les avant d'enregistrer.",
@@ -11615,7 +11637,26 @@ export const fr = {
         nextSteps: "Échéancier, dates des travaux et durée de validité à l'étape « Envoi ».",
       },
       tabSuivi: "Suivi",
+      tabArgent: "Argent",
       tabDossier: "Dossier",
+      /** Onglet « Argent » du chantier : rentabilité et dépenses (lot 115 B, F-301, ADR 0494). */
+      profit: {
+        title: "Rentabilité du chantier",
+        onlyYou: "Vous seul la voyez",
+        signedHt: "Devis signé HT",
+        expensesHt: (n: number) => `Dépenses HT · ${n} pièce${n > 1 ? "s" : ""}`,
+        margin: "Marge réelle",
+        marginShare: (percent: number) => `${percent} % du devis`,
+        loss: "à perte",
+        planned: "Achats prévus au devis",
+        actual: "Achats réels à ce jour",
+        over: (amount: string) => `${amount} de plus que prévu`,
+        under: (amount: string) => `${amount} de moins que prévu`,
+        expensesTitle: "Dépenses du chantier",
+        addExpense: "Ajouter une dépense",
+        noExpenses: "Aucune dépense rattachée à ce chantier.",
+        openExpense: (title: string) => `Ouvrir la dépense ${title}`,
+      },
       journalVisible: (name: string) => `${name} voit ce fil`,
       journalEmpty: "Aucune photo ni aucun message pour l'instant.",
       today: "Aujourd'hui",
@@ -18642,6 +18683,13 @@ export const fr = {
       invoiced: "Facturé HT",
       expenses: (n: number) => `Dépenses HT · ${n} pièce${n > 1 ? "s" : ""}`,
       addExpense: "Ajouter une dépense",
+      // « Marge de mes chantiers » (lot 115 B, F-301, ADR 0494).
+      profitsTitle: "Marge de mes chantiers",
+      profitLine: (client: string | null, n: number) =>
+        [client, `${n} dépense${n > 1 ? "s" : ""}`].filter(Boolean).join(" · "),
+      profitPercent: (percent: number) => `${percent} %`,
+      profitLoss: "à perte",
+      openProfit: (title: string) => `Ouvrir l'argent du chantier ${title}`,
       quotesTitle: "Devis récents",
       allQuotes: "Voir tous les devis",
       noQuotes: "Aucun devis pour l'instant.",

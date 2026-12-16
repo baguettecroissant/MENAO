@@ -7,8 +7,10 @@ import {
   activityInputFromRows,
   activityYear,
   activityYears,
+  chantierProfitList,
   dashboardActivity,
   moneyEnsemble,
+  parseChantierProfits,
   previousMonthCents,
   type PaymentKind,
 } from "@menao/core";
@@ -107,6 +109,8 @@ export function moneyEnsembleModel(data: MoneyEnsembleData, now: Date, yearParam
     },
     quoteCounts: counts,
     recentQuotes,
+    /** « Marge de mes chantiers » (F-301) : chantiers qui ont des dépenses rattachées. */
+    chantierProfits: chantierProfitList(parseChantierProfits(data.profits), data.chantiers),
     lastPayment,
     revenue: {
       activity,

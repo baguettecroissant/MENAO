@@ -4,7 +4,12 @@
  * de paiement est indiqué par l'artisan. Montants en centimes, TTC toujours calculé (HT + TVA).
  * Catégories, types de pièce et limites : expense-reading.ts (partagé avec l'Edge Function).
  */
-import type { ExpenseCategory, ExpenseKind, ExpensePrefill } from "./expense-reading";
+import type {
+  ExpenseCategory,
+  ExpenseChantierHint,
+  ExpenseKind,
+  ExpensePrefill,
+} from "./expense-reading";
 import { formatEurosInput } from "./quote";
 
 /** Dépense de la liste et de la fiche (table expenses, avec le titre du chantier). */
@@ -196,4 +201,127 @@ export function defaultExpenseChantier(
   const known = (id: string | null | undefined) =>
     id && options.some((option) => option.id === id) ? id : null;
   return known(asked) ?? known(todayChantierId) ?? "";
+}
+
+/** Chantier comparé à ce qui est écrit sur une pièce (colonnes de `artisan_chantiers`). */
+export type ExpenseChantierCandidate = {
+  id: string;
+  title: string;
+  client_first_name?: string | null;
+  client_last_name?: string | null;
+  adresse?: string | null;
+  ville_nom?: string | null;
+  code_postal?: string | null;
+  status?: string | null;
+};
+
+/** Chantier du choix d'une dépense : son libellé, et de quoi le rapprocher d'une pièce. */
+export type ExpenseChantierOption = ExpenseChantierCandidate & { label: string };
+
+/** Ligne de `artisan_chantiers` → chantier du formulaire d'une dépense (site et appli). */
+export function expenseChantierOption(chantier: {
+  chantier_id: string;
+  title: string;
+  client_first_name?: string | null;
+  client_last_name?: string | null;
+  adresse?: string | null;
+  ville_nom?: string | null;
+  code_postal?: string | null;
+  status?: string | null;
+}): ExpenseChantierOption {
+  return {
+    id: chantier.chantier_id,
+    label: expenseChantierLabel(chantier),
+    title: chantier.title,
+    client_first_name: chantier.client_first_name ?? null,
+    client_last_name: chantier.client_last_name ?? null,
+    adresse: chantier.adresse ?? null,
+    ville_nom: chantier.ville_nom ?? null,
+    code_postal: chantier.code_postal ?? null,
+    status: chantier.status ?? null,
+  };
+}
+
+/** Chantier proposé pour une dépense, avec ce qui est écrit sur la pièce (affiché à l'artisan). */
+export type ExpenseChantierProposal = { chantierId: string; hint: ExpenseChantierHint };
+
+/** Chantiers hors du rapprochement : terminés, refusés ou annulés. */
+const CLOSED_FOR_PROPOSAL: ReadonlySet<string> = new Set(["cloture", "annule", "devis_refuse"]);
+
+/** Mots qui ne désignent personne : articles, civilités, formes juridiques. */
+const NAME_STOP_WORDS: ReadonlySet<string> = new Set([
+  ...["de", "du", "des", "la", "le", "les", "et", "mr", "mme", "mlle", "monsieur", "madame"],
+  ...["sci", "sarl", "sas", "sasu", "eurl", "sa", "snc", "scp", "ste", "societe", "ets"],
+  ...["entreprise", "chantier", "client", "ref", "reference"],
+]);
+
+/** Mots d'une adresse qui ne désignent aucune rue. */
+const STREET_STOP_WORDS: ReadonlySet<string> = new Set([
+  ...["rue", "avenue", "av", "boulevard", "bd", "chemin", "route", "place", "impasse", "allee"],
+  ...["quai", "cours", "square", "passage", "voie", "lotissement", "residence", "bis", "ter"],
+  ...NAME_STOP_WORDS,
+]);
+
+/** Mots d'un texte, sans accents ni majuscules (lettres et chiffres seulement). */
+const wordsOf = (value: string | null | undefined): string[] =>
+  fold(value ?? "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+const significant = (words: readonly string[], stop: ReadonlySet<string>, min: number) =>
+  words.filter((word) => word.length >= min && !stop.has(word) && !/^\d+$/.test(word));
+
+/**
+ * Chantier proposé pour une dépense d'après ce qui est écrit sur la pièce (F-301, ADR 0494) :
+ * référence, nom du client, adresse de livraison relevés par l'IA, comparés ici aux chantiers en
+ * cours de l'artisan, sans accents ni majuscules, par mots entiers.
+ *  - le nom du client (nom de famille, ou tous les mots du nom d'une société) figure dans la
+ *    référence ou le nom relevé ;
+ *  - ou la rue du chantier (et son numéro) figure dans l'adresse de livraison ;
+ *  - la ville ou le code postal ne font que départager : seuls, ils ne proposent rien.
+ * Un seul chantier doit ressortir ; à égalité, rien n'est proposé. Ce n'est qu'une proposition :
+ * l'artisan confirme, la dépense n'est jamais rangée toute seule.
+ */
+export function proposeExpenseChantier(
+  hint: ExpenseChantierHint | null | undefined,
+  chantiers: readonly ExpenseChantierCandidate[],
+): ExpenseChantierProposal | null {
+  if (!hint) return null;
+  const named = new Set([...wordsOf(hint.reference), ...wordsOf(hint.clientName)]);
+  const delivered = new Set(wordsOf(hint.deliveryAddress));
+  if (named.size === 0 && delivered.size === 0) return null;
+
+  let best: { id: string; score: number } | null = null;
+  let tied = false;
+  for (const chantier of chantiers) {
+    if (chantier.status && CLOSED_FOR_PROPOSAL.has(chantier.status)) continue;
+    // Particulier : son nom de famille ; société (nom rangé dans le prénom) : tous ses mots.
+    const name = significant(
+      wordsOf(
+        chantier.client_last_name?.trim() ? chantier.client_last_name : chantier.client_first_name,
+      ),
+      NAME_STOP_WORDS,
+      3,
+    );
+    const byName = name.length > 0 && name.every((word) => named.has(word));
+    // La rue, avec son numéro quand le chantier en a un (« France » seul ne désigne rien).
+    const address = wordsOf(chantier.adresse);
+    const street = significant(address, STREET_STOP_WORDS, 4);
+    const numbers = address.filter((word) => /^\d+$/.test(word));
+    const byStreet =
+      street.length > 0 && [...street, ...numbers].every((word) => delivered.has(word));
+    if (!byName && !byStreet) continue;
+    const city = wordsOf(chantier.ville_nom);
+    const byCity =
+      (city.length > 0 && city.every((word) => delivered.has(word))) ||
+      Boolean(chantier.code_postal && delivered.has(chantier.code_postal.trim()));
+    const score = (byName ? 2 : 0) + (byStreet ? 2 : 0) + (byCity ? 1 : 0);
+    if (!best || score > best.score) {
+      best = { id: chantier.id, score };
+      tied = false;
+    } else if (score === best.score) {
+      tied = true;
+    }
+  }
+  return best && !tied ? { chantierId: best.id, hint } : null;
 }

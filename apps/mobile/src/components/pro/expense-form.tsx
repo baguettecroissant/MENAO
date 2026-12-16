@@ -6,13 +6,18 @@ import {
   expensePrefillValues,
   parisToday,
   parseEuros,
+  profitClientName,
+  proposeExpenseChantier,
+  shortChantierTitle,
+  type ExpenseChantierOption,
+  type ExpenseChantierProposal,
   type ExpenseLinePrefill,
   type ExpensePrefill,
   type ExpenseReadingWarning,
 } from "@menao/core";
 import { expenseFormSchema } from "@menao/validation";
 import { router } from "expo-router";
-import { Camera, FileText, ImageIcon, X } from "lucide-react-native";
+import { Camera, Check, FileText, ImageIcon, Sparkles, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
@@ -92,7 +97,7 @@ export function ExpenseFormView({
   initial: ExpenseFormValues;
   initialLines: ExpenseLinePrefill[];
   hasDocument: boolean;
-  chantiers: { id: string; label: string }[];
+  chantiers: ExpenseChantierOption[];
   /** « Photo du ticket » (rubrique Argent) : l'appareil photo s'ouvre dès l'arrivée. */
   takePhoto?: boolean;
 }) {
@@ -103,6 +108,10 @@ export function ExpenseFormView({
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Chantier proposé d'après la pièce (F-301) : jamais choisi tout seul, l'artisan confirme. Une
+  // fois proposé, le choix du chantier reste en haut, à la place de la carte.
+  const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(null);
+  const [chantierOnTop, setChantierOnTop] = useState<"closed" | "open" | null>(null);
   // Pièce déposée dès qu'elle est choisie, pour sa lecture, puis réutilisée à l'enregistrement ;
   // retirée si elle est remplacée ou si l'écran est quitté sans enregistrer.
   const deposit = useRef<{ photo: PickedPhoto; path: Promise<string | null> } | null>(null);
@@ -134,6 +143,8 @@ export function ExpenseFormView({
     const chosen = picked.photos[0];
     if (!chosen) return;
     setPhoto(chosen);
+    setProposal(null);
+    setChantierOnTop(null);
     const previous = deposit.current;
     const path = depositPhoto("expense_document", chosen).then((result) =>
       "path" in result ? result.path : null,
@@ -155,6 +166,7 @@ export function ExpenseFormView({
     const filled = Object.keys(result.fields).length > 1 || result.lines.length > 0;
     setValues((current) => applyPrefill(current, result.fields));
     if (filled) setLines(result.lines);
+    setProposal(proposeExpenseChantier(result.chantierHint, chantiers));
     setReading({ step: "done", filled, warnings: result.warnings });
   }
 
@@ -162,6 +174,8 @@ export function ExpenseFormView({
     void deposit.current?.path.then((path) => (path ? discardDeposit(path) : undefined));
     deposit.current = null;
     setPhoto(null);
+    setProposal(null);
+    setChantierOnTop(null);
     setReading(null);
   }
 
@@ -211,6 +225,22 @@ export function ExpenseFormView({
     ...EXPENSE_CATEGORIES.map((c) => ({ value: c as string, label: t.categories[c] })),
   ];
   const kindOptions = EXPENSE_KINDS.map((k) => ({ value: k as string, label: t.kinds[k] }));
+  // La carte disparaît dès que le chantier proposé est celui du formulaire.
+  const proposed =
+    proposal && proposal.chantierId !== values.chantierId
+      ? (chantiers.find((c) => c.id === proposal.chantierId) ?? null)
+      : null;
+  const chantierField = (initiallyOpen: boolean) => (
+    <SelectField
+      label={f.fields.chantier}
+      value={values.chantierId}
+      options={chantierOptions}
+      onChange={(value) => set("chantierId", value)}
+      hint={f.fields.chantierHint}
+      error={errors.chantierId}
+      initiallyOpen={initiallyOpen}
+    />
+  );
 
   return (
     <FicheScreen
@@ -305,6 +335,23 @@ export function ExpenseFormView({
           />
         </FicheCard>
       )}
+      {proposed && proposal ? (
+        <ChantierProposalCard
+          chantier={proposed}
+          written={f.proposal.written(values.kind, proposal.hint)}
+          onConfirm={() => {
+            set("chantierId", proposed.id);
+            setProposal(null);
+            setChantierOnTop("closed");
+          }}
+          onChange={() => {
+            setProposal(null);
+            setChantierOnTop("open");
+          }}
+        />
+      ) : chantierOnTop ? (
+        chantierField(chantierOnTop === "open")
+      ) : null}
       {reading?.step === "failed" ? <Notice tone="info">{f.reading.failed}</Notice> : null}
       {reading?.step === "done"
         ? reading.warnings.map((warning) => (
@@ -363,14 +410,7 @@ export function ExpenseFormView({
           style={styles.half}
         />
       </FieldPair>
-      <SelectField
-        label={f.fields.chantier}
-        value={values.chantierId}
-        options={chantierOptions}
-        onChange={(value) => set("chantierId", value)}
-        hint={f.fields.chantierHint}
-        error={errors.chantierId}
-      />
+      {proposed || chantierOnTop ? null : chantierField(false)}
       <FieldPair>
         <DateField
           label={f.fields.issuedOn}
@@ -464,7 +504,115 @@ export function ExpenseFormView({
   );
 }
 
+/**
+ * « Chantier proposé » (lot 115 B, F-301, ADR 0494, maquette P115Chantier) : le chantier rapproché
+ * par @menao/core de ce qui est écrit sur la pièce, à confirmer ou à changer. Tant que l'artisan ne
+ * confirme pas, le chantier du formulaire ne bouge pas.
+ */
+function ChantierProposalCard({
+  chantier,
+  written,
+  onConfirm,
+  onChange,
+}: {
+  chantier: ExpenseChantierOption;
+  written: string;
+  onConfirm: () => void;
+  onChange: () => void;
+}) {
+  const title = shortChantierTitle(chantier.title);
+  const client = profitClientName(chantier.client_first_name, chantier.client_last_name);
+  const sub = [client, chantier.ville_nom?.trim()].filter(Boolean).join(" · ");
+  return (
+    <View style={styles.proposal}>
+      <View style={styles.proposalHead}>
+        <Sparkles size={15} color={colors["primary-strong"]} />
+        <Text role="heading" aria-level={2} style={styles.proposalLabel}>
+          {f.proposal.title}
+        </Text>
+      </View>
+      <View style={styles.proposalChantier}>
+        <View style={styles.proposalAvatar}>
+          <Text style={styles.proposalInitial}>{(client ?? title).charAt(0).toUpperCase()}</Text>
+        </View>
+        <View style={styles.proposalText}>
+          <Text style={styles.proposalTitle} numberOfLines={1}>
+            {title}
+          </Text>
+          {sub ? (
+            <Text style={styles.proposalSub} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <Text style={styles.proposalWritten}>{written}</Text>
+      <View style={styles.proposalActions}>
+        <Tappable
+          role="button"
+          aria-label={f.proposal.confirm}
+          onPress={onConfirm}
+          style={[styles.proposalButton, styles.proposalConfirm]}
+        >
+          <Check size={15} color="#fff" strokeWidth={2.4} />
+          <Text style={[styles.proposalButtonText, { color: "#fff" }]}>{f.proposal.confirm}</Text>
+        </Tappable>
+        <Tappable
+          role="button"
+          aria-label={f.proposal.change}
+          onPress={onChange}
+          style={[styles.proposalButton, styles.proposalChange]}
+        >
+          <Text style={styles.proposalButtonText}>{f.proposal.change}</Text>
+        </Tappable>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  proposal: {
+    gap: spacing(2),
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    backgroundColor: colors["primary-soft"],
+    padding: 14,
+  },
+  proposalHead: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
+  proposalLabel: { fontFamily: font.semibold, fontSize: 12.5, color: colors["primary-strong"] },
+  proposalChantier: { flexDirection: "row", alignItems: "center", gap: 10 },
+  proposalAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    // Dégradé de la maquette remplacé par un aplat (aucune bibliothèque de dégradé dans l'appli).
+    backgroundColor: "#6366f1",
+  },
+  proposalInitial: { fontFamily: font.display, fontSize: 18, color: "#fff" },
+  proposalText: { flex: 1, minWidth: 0 },
+  proposalTitle: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
+  proposalSub: { fontFamily: font.regular, fontSize: 12.5, color: colors.label },
+  proposalWritten: {
+    fontFamily: font.regular,
+    fontSize: 12.5,
+    lineHeight: 17.5,
+    color: colors.label,
+  },
+  proposalActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
+  proposalButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 38,
+    borderRadius: 999,
+    paddingHorizontal: spacing(3),
+  },
+  proposalConfirm: { backgroundColor: colors.primary },
+  proposalChange: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  proposalButtonText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
   lead: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   read: {
     gap: spacing(3),

@@ -1,6 +1,8 @@
 // Edge Function read-expense (F-62, ADR 0186) : lit une facture ou un ticket fournisseur (photo ou
 // PDF) déjà déposé dans « uploads/<user_id>/<uuid> » et renvoie les champs de la dépense à
-// pré-remplir : fournisseur, numéro, dates, montants, catégorie, lignes. Le fichier reste en place
+// pré-remplir : fournisseur, numéro, dates, montants, catégorie, lignes, et ce que la pièce dit du
+// chantier (référence, client, adresse de livraison ; F-301, ADR 0494) : le chantier est proposé par
+// @menao/core dans le formulaire, jamais choisi ici. Le fichier reste en place
 // pour process-upload, qui le vérifie et le range à l'enregistrement de la dépense. Rien n'est
 // conservé à part les métriques de l'appel (ai_runs) ; l'artisan vérifie les champs (CLAUDE.md
 // règle 11).
@@ -48,6 +50,10 @@ const rawSchema = z.object({
   categorie: z.string().nullable(),
   titre: z.string().nullable(),
   paye: z.boolean().nullable(),
+  // F-301 : facultatifs, une réponse sans eux reste valide.
+  reference_chantier: z.string().nullable().optional(),
+  client_chantier: z.string().nullable().optional(),
+  adresse_livraison: z.string().nullable().optional(),
   lignes: z.array(rawLine),
 });
 
@@ -64,6 +70,9 @@ Champs (null quand l'information n'est pas inscrite ou pas lisible avec certitud
 - categorie : materiaux (fournitures et matériaux), outillage, location (location de matériel ou d'engin), sous_traitance, carburant (carburant, péage, stationnement) ou autre.
 - titre : quelques mots qui résument l'achat, sans le nom du fournisseur (par exemple « Tableau électrique et disjoncteurs »), 60 caractères au plus.
 - paye : true si la pièce indique qu'elle est déjà réglée (moyen de paiement imprimé : CB, carte bancaire, espèces, chèque, virement reçu, rendu monnaie, mention « payé » ou « acquitté »), false si elle indique un montant restant à payer ou une échéance non réglée, null si rien ne l'indique.
+- reference_chantier : référence, nom ou numéro de chantier que le fournisseur a porté sur la pièce pour l'artisan (« Réf. chantier », « Chantier », « Votre référence », « Affaire »), recopié tel qu'imprimé. Ce n'est ni le numéro de la pièce ni un numéro de commande interne du fournisseur.
+- client_chantier : nom du client final ou du chantier chez qui la marchandise est destinée, s'il est imprimé (jamais le nom de l'artisan ni celui du fournisseur).
+- adresse_livraison : adresse ou ville de livraison ou du chantier, seulement si elle est imprimée et différente de l'adresse du fournisseur ; recopiée telle qu'imprimée.
 - lignes : les articles de la pièce, dans l'ordre (100 au plus). Pour chacun : designation, reference (référence de l'article), quantite, unite (u, h, jour, m, ml, m2, m3, kg, l ou forfait ; null si aucune ne correspond), prix_unitaire_ht et total_ht en euros, tels qu'imprimés. Une ligne sans désignation n'est pas relevée.
 
 Les dates françaises s'écrivent jour/mois/année : 03/04/2026 est le 3 avril 2026. Les montants français s'écrivent avec une virgule : 1 161,60 vaut 1161.60.
@@ -183,6 +192,7 @@ Deno.serve(
         fields: reading.fields,
         lines: reading.lines,
         warnings: reading.warnings,
+        ...(reading.chantierHint && { chantierHint: reading.chantierHint }),
       });
     } catch (error) {
       run.latency_ms = Date.now() - started;

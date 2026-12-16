@@ -7,6 +7,7 @@ import {
   paymentProgress,
   type ChantierRights,
   type ChantierPayments,
+  type ChantierProfit,
   type ScheduleTrancheStatus,
   settleableKinds,
 } from "@menao/core";
@@ -41,6 +42,11 @@ import {
   formatTime,
   parisInputValues,
 } from "@/lib/format";
+import {
+  ChantierExpensesCard,
+  ChantierProfitCard,
+  type ChantierExpenseItem,
+} from "./chantier-profit";
 import { ClientRatingForm } from "./client-rating-form";
 import { LockedJournalActions, MessageComposer, PhotoUpload } from "./chantier-journal-forms";
 import { PhotoStrip } from "./detail";
@@ -48,6 +54,7 @@ import {
   ChantierHeaderActions,
   ChantierMoneyCard,
   ChantierPillTabs,
+  type ChantierTab,
   JournalTimelineCard,
   StepperCard,
 } from "./chantier-sheet";
@@ -106,6 +113,11 @@ export type FollowUpData = {
   schedule?: ScheduleTrancheStatus[];
   /** Argent du chantier lu en base (chantier_money_summary, F-297) : avenants et situations. */
   money?: ChantierPayments | null;
+  /**
+   * Rentabilité du chantier et dépenses rattachées (F-301, ADR 0494) : onglet « Argent ». Null ou
+   * absent : sans droit « argent », ou exemples.
+   */
+  profit?: (ChantierProfit & { expenses: ChantierExpenseItem[] }) | null;
   /** Dernière photo du fil, en bandeau de la fiche (lot 102). */
   coverUrl?: string | null;
   updates: Pick<
@@ -163,7 +175,7 @@ export function ArtisanFollowUpView({
   data: FollowUpData;
   /** Devis signé sur place : fin du délai sans paiement (L221-10, ADR 0484). */
   onsitePaymentUntil?: string | null;
-  tab: "suivi" | "dossier";
+  tab: ChantierTab;
   startConfirmed: boolean;
   today: string;
   now: Date;
@@ -226,6 +238,9 @@ export function ArtisanFollowUpView({
   // Solde restant (réceptionné) : lu en base (app.quote_balance, F-297), avenants compris ; à
   // défaut (exemples), total du devis − paiements reçus − situations et avoirs (lot 111 C2b).
   const money = data.money ?? null;
+  // Onglet « Argent » (F-301) : avec le droit « argent » et la rentabilité lue ; sinon « Suivi ».
+  const profit = rights.money && !example ? (data.profit ?? null) : null;
+  const shownTab: ChantierTab = tab === "argent" && !profit ? "suivi" : tab;
   const balanceCents = money
     ? money.balanceCents
     : Math.max(
@@ -480,8 +495,17 @@ export function ArtisanFollowUpView({
                     visibleToNetwork={data.ratingsVisible}
                   />
                 ))}
-              <ChantierPillTabs base={`${base}/chantiers/${id}`} active={tab} />
-              {tab === "suivi" ? (
+              <ChantierPillTabs
+                base={`${base}/chantiers/${id}`}
+                active={shownTab}
+                money={profit !== null}
+              />
+              {shownTab === "argent" && profit ? (
+                <>
+                  <ChantierProfitCard profit={profit} />
+                  <ChantierExpensesCard chantierId={id} expenses={profit.expenses} />
+                </>
+              ) : shownTab === "suivi" ? (
                 <>
                   <JournalTimelineCard
                     updates={data.updates.map((u) => ({

@@ -35,6 +35,7 @@ import { JournalTimeline } from "@/components/journal-timeline";
 import { AmendmentsCard } from "@/components/pro/amendment-kit";
 import { ChantierTeamCard } from "@/components/pro/chantier-team-card";
 import { ChantierFrame, MoneyCard, NotesCard, PlanningCard } from "@/components/pro/chantier-fiche";
+import { ChantierProfitCard } from "@/components/pro/chantier-profit-card";
 import { StageNextCard } from "@/components/pro/chantier-live";
 import { DictationButton } from "@/components/dictation-button";
 import { ClientChantierCard } from "@/components/pro/client-chantier-card";
@@ -518,6 +519,8 @@ export function FollowUpView({
               example={example}
             />
           ) : null}
+          {/* Rentabilité du chantier (lot 115 B, F-301, ADR 0494) : patron seul. */}
+          {rights.money && f.quote && !example ? <ChantierProfitCard chantierId={id} /> : null}
           {/* Facture de situation (lot 111 C2b, ADR 0483) : pendant les travaux. */}
           {rights.money &&
           f.quote &&

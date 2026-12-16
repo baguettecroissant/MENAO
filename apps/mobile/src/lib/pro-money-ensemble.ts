@@ -6,8 +6,10 @@ import {
   exampleExpenses,
   moneyEnsemble,
   parisMonth,
+  type ChantierProfitLine,
   type MoneyEnsemble,
 } from "@menao/core";
+import { loadChantierProfitList } from "./chantier-profit";
 import { examplesActive } from "./examples";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
@@ -25,6 +27,8 @@ export type MoneyEnsembleData = {
   pending: { cents: number; count: number };
   /** Dépenses lues (sinon les cartes Dépenses et Marge sont masquées). */
   expensesKnown: boolean;
+  /** « Marge de mes chantiers » (F-301, ADR 0494) : chantiers qui ont des dépenses rattachées. */
+  chantierProfits: ChantierProfitLine[];
 };
 
 function build(
@@ -32,6 +36,7 @@ function build(
   invoices: readonly { issuedOn: string; htCents: number }[],
   expenses: readonly { issuedOn: string; htCents: number }[] | null,
   now: Date,
+  chantierProfits: ChantierProfitLine[] = [],
 ): MoneyEnsembleData {
   const activity = dashboardActivity(input, Number(parisMonth(now).slice(0, 4)), now);
   return {
@@ -51,6 +56,7 @@ function build(
     },
     pending: { cents: activity.quotes.pendingTotalCents, count: activity.quotes.pending.length },
     expensesKnown: expenses !== null,
+    chantierProfits,
   };
 }
 
@@ -80,6 +86,7 @@ export async function loadMoneyEnsemble(): Promise<MoneyEnsembleData | null> {
     supabase.from("expenses").select("issued_on, total_ht_cents").gte("issued_on", monthStart),
   ]);
   if (payments.error || quotes.error || chantiers.error) return null;
+  const chantierProfits = await loadChantierProfitList(chantiers.data ?? []);
   return build(
     activityInputFromRows({
       payments: payments.data ?? [],
@@ -91,6 +98,7 @@ export async function loadMoneyEnsemble(): Promise<MoneyEnsembleData | null> {
       ? null
       : (expenses.data ?? []).map((e) => ({ issuedOn: e.issued_on, htCents: e.total_ht_cents })),
     now,
+    chantierProfits,
   );
 }
 

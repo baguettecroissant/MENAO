@@ -142,6 +142,7 @@ export function SelectField<V extends string>({
   hint,
   error,
   style,
+  initiallyOpen = false,
 }: {
   label: string;
   value: V;
@@ -150,8 +151,10 @@ export function SelectField<V extends string>({
   hint?: string;
   error?: string;
   style?: StyleProp<ViewStyle>;
+  /** La liste s'ouvre dès l'affichage du champ (« Changer » du chantier proposé, F-301). */
+  initiallyOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const current = options.find((o) => o.value === value)?.label ?? "";
   return (
     <FieldFrame label={label} hint={hint} error={error} style={style}>

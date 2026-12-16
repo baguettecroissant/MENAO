@@ -1,8 +1,10 @@
 import "server-only";
 import {
   chantierPayments,
+  chantierProfit,
   journalSummary,
   parseChantierMoneySummary,
+  parseChantierProfits,
   scheduleStatus,
   trancheAmount,
 } from "@menao/core";
@@ -16,9 +18,27 @@ import type { createClient } from "@/lib/supabase/server";
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 /** Données du suivi d'un chantier (F-22) : devis, paiements, journal, réception, avis… */
-export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise<FollowUpData> {
+export async function loadFollowUp(
+  supabase: Client,
+  c: ChantierDetail,
+  /** Droit « argent » (ADR 0241) : sans lui, la rentabilité n'est pas lue. */
+  money = true,
+): Promise<FollowUpData> {
   const id = c.chantier.id;
   const status = c.chantier.status;
+  // Rentabilité du chantier (F-301, ADR 0494) : totaux de la base et dépenses rattachées, lancés
+  // tout de suite et attendus avec le reste.
+  const profitRows = money
+    ? Promise.all([
+        supabase.rpc("artisan_chantier_profits", { p_chantier_id: id }),
+        supabase
+          .from("expenses")
+          .select("id, title, supplier_name, kind, issued_on, total_ht_cents")
+          .eq("chantier_id", id)
+          .order("issued_on")
+          .order("created_at"),
+      ])
+    : null;
   const [
     { data: quote },
     { data: payments },
@@ -122,6 +142,11 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
     supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
   ]);
   const summary = parseChantierMoneySummary(moneySummary);
+  const [{ data: profits }, { data: chantierExpenses }] = (await profitRows) ?? [
+    { data: null },
+    { data: null },
+  ];
+  const profitRow = parseChantierProfits(profits)[0];
   const reservePaths = (reserveRows ?? []).map((r) => r.storage_path);
   const journalPaths = journalSummary(
     (updates ?? []).map((u) => ({
@@ -148,6 +173,7 @@ export async function loadFollowUp(supabase: Client, c: ChantierDetail): Promise
   return {
     quote,
     money: summary ? chantierPayments(summary) : null,
+    profit: profitRow ? { ...chantierProfit(profitRow), expenses: chantierExpenses ?? [] } : null,
     // Échéancier du devis signé et état de chaque tranche (scheduleStatus, @menao/core).
     schedule:
       quote?.status === "signe"

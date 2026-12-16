@@ -46,6 +46,8 @@ export const EXPENSE_LIMITS = {
   /** 10 millions d'euros : au-delà, une erreur de lecture ou de saisie. */
   maxAmountCents: 1_000_000_000,
   maxQuantityMilli: 100_000_000,
+  /** Ce qui est écrit sur la pièce à propos du chantier (F-301) : jamais enregistré. */
+  chantierHintMaxLength: 160,
 } as const;
 
 /** Taille maximale d'une image lue par le modèle ; un PDF va jusqu'à MAX_UPLOAD_BYTES (10 Mo). */
@@ -79,7 +81,23 @@ export type RawExpenseReading = {
    * Facultatif pour les réponses enregistrées avant ce champ (évaluation).
    */
   paye?: boolean | null;
+  /**
+   * Ce que la pièce dit du chantier (F-301, ADR 0494) : référence ou nom de chantier porté par le
+   * fournisseur, nom du client final, adresse de livraison. Recopiés tels qu'imprimés ; le
+   * rapprochement avec un chantier se fait dans `proposeExpenseChantier` (expenses.ts), pas par le
+   * modèle. Facultatifs pour les réponses enregistrées avant ces champs.
+   */
+  reference_chantier?: string | null;
+  client_chantier?: string | null;
+  adresse_livraison?: string | null;
   lignes: RawLine[];
+};
+
+/** Ce qui est écrit sur la pièce à propos du chantier ; seuls les champs lus sont présents. */
+export type ExpenseChantierHint = {
+  reference?: string;
+  clientName?: string;
+  deliveryAddress?: string;
 };
 
 /** Champs du formulaire de la dépense, pré-remplis avec ce qui a été lu. */
@@ -120,7 +138,31 @@ export type ExpenseReading = {
   fields: ExpensePrefill;
   lines: ExpenseLinePrefill[];
   warnings: ExpenseReadingWarning[];
+  /** Chantier écrit sur la pièce (F-301) ; absent quand rien n'est lu. */
+  chantierHint?: ExpenseChantierHint;
 };
+
+/**
+ * Relit ce que read-expense a renvoyé à propos du chantier (site et appli) : trois textes courts au
+ * plus, rien d'autre ; undefined quand rien n'est lu.
+ */
+export function parseExpenseChantierHint(value: unknown): ExpenseChantierHint | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const read = (field: unknown) =>
+    typeof field === "string"
+      ? field.replace(/\s+/g, " ").trim().slice(0, EXPENSE_LIMITS.chantierHintMaxLength)
+      : "";
+  const reference = read(raw.reference);
+  const clientName = read(raw.clientName);
+  const deliveryAddress = read(raw.deliveryAddress);
+  const hint: ExpenseChantierHint = {
+    ...(reference && { reference }),
+    ...(clientName && { clientName }),
+    ...(deliveryAddress && { deliveryAddress }),
+  };
+  return Object.keys(hint).length > 0 ? hint : undefined;
+}
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
 
@@ -147,6 +189,9 @@ export function expenseReadingJsonSchema() {
     categorie: nullable({ type: "string", enum: [...EXPENSE_CATEGORIES] }),
     titre: nullable({ type: "string" }),
     paye: nullable({ type: "boolean" }),
+    reference_chantier: nullable({ type: "string" }),
+    client_chantier: nullable({ type: "string" }),
+    adresse_livraison: nullable({ type: "string" }),
     lignes: {
       type: "array",
       items: {
@@ -258,5 +303,21 @@ export function normalizeExpenseReading(raw: RawExpenseReading): ExpenseReading 
     .filter((line): line is ExpenseLinePrefill => line !== null)
     .slice(0, EXPENSE_LIMITS.maxLines);
 
-  return { fields, lines, warnings };
+  const hintText = (value: string | null | undefined) =>
+    cleanText(value ?? null, EXPENSE_LIMITS.chantierHintMaxLength);
+  const chantierReference = hintText(raw.reference_chantier);
+  const clientName = hintText(raw.client_chantier);
+  const deliveryAddress = hintText(raw.adresse_livraison);
+  const chantierHint: ExpenseChantierHint = {
+    ...(chantierReference && { reference: chantierReference }),
+    ...(clientName && { clientName }),
+    ...(deliveryAddress && { deliveryAddress }),
+  };
+
+  return {
+    fields,
+    lines,
+    warnings,
+    ...(Object.keys(chantierHint).length > 0 && { chantierHint }),
+  };
 }

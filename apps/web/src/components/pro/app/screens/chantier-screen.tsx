@@ -64,7 +64,13 @@ export function ChantierScreen({ params }: ScreenProps) {
       <ArtisanFollowUpView
         c={view.c}
         data={view.data}
-        tab={search.get("onglet") === "dossier" ? "dossier" : "suivi"}
+        tab={
+          search.get("onglet") === "dossier"
+            ? "dossier"
+            : search.get("onglet") === "argent"
+              ? "argent"
+              : "suivi"
+        }
         startConfirmed={search.get("demarrage") === "confirme"}
         today={today}
         now={now}
