@@ -4,6 +4,7 @@
  * Les imports portent leur extension : ce paquet est aussi chargé par Deno (fonction notify).
  */
 import { aLieu, deLieu, deMot, queMot } from "../../core/src/french.ts";
+import { RECAP_DUES_LONG, readRecapDues, recapDuesSentence } from "../../core/src/recap-dues.ts";
 import { shortTitle } from "../../core/src/short-title.ts";
 
 export const NOTIFICATION_TYPES = [
@@ -1851,15 +1852,22 @@ export function notificationContent(
       const pending = recapPending(data);
       const calls = count(data, "appels");
       const first = events[0];
+      // Échéances fournisseurs (F-303, ADR 0496) : pour le patron seul, la base n'en transmet
+      // qu'à lui. Elles font le corps de la notification ; sans elles, rien ne change.
+      const dues = readRecapDues(data);
+      const duesLong = recapDuesSentence(dues, RECAP_DUES_LONG);
       return {
         subject: counts ? `Demain : ${counts}` : "Votre journée de demain",
-        preview: first
-          ? `${first.line}${events.length > 1 ? `, puis ${events.length - 1} autre${events.length > 2 ? "s" : ""}` : ""}.`
-          : "Rien de prévu demain.",
+        preview:
+          recapDuesSentence(dues) ??
+          (first
+            ? `${first.line}${events.length > 1 ? `, puis ${events.length - 1} autre${events.length > 2 ? "s" : ""}` : ""}.`
+            : "Rien de prévu demain."),
         title: valid ? `Demain, ${recapDay(valid)}` : "Votre journée de demain",
         paragraphs: [
           hello(ctx.firstName),
           ...(events.length ? events.map((e) => e.line) : ["Rien de prévu demain."]),
+          ...(duesLong ? [duesLong] : []),
           ...(pending ? [pending] : []),
           ...(calls
             ? [`Aujourd'hui, Manon a pris ${calls} appel${calls > 1 ? "s" : ""} pour vous.`]
@@ -1878,6 +1886,11 @@ export function notificationContent(
       const counts = recapCounts(events);
       const pending = recapPending(data);
       const calls = count(data, "appels");
+      // Échéances fournisseurs (F-303, ADR 0496) : le dimanche, ce récapitulatif remplace celui
+      // du soir ; le patron y retrouve la même phrase, à la suite.
+      const dues = readRecapDues(data);
+      const duesShort = recapDuesSentence(dues);
+      const duesLong = recapDuesSentence(dues, RECAP_DUES_LONG);
       const days = monday ? Array.from({ length: 7 }, (_, i) => shiftDay(monday, i)) : [];
       const byDay = days
         .map((day) => ({ day, list: events.filter((e) => e.jour === day) }))
@@ -1892,9 +1905,9 @@ export function notificationContent(
         : null;
       return {
         subject: range ? `Votre semaine ${range}` : "Votre semaine",
-        preview: counts
-          ? `Cette semaine : ${counts}.`
-          : (pending ?? "Rien de prévu pour l'instant."),
+        preview: `${
+          counts ? `Cette semaine : ${counts}.` : (pending ?? "Rien de prévu pour l'instant.")
+        }${duesShort ? ` ${duesShort}` : ""}`,
         title: "Votre semaine",
         paragraphs: [
           hello(ctx.firstName),
@@ -1904,6 +1917,7 @@ export function notificationContent(
               )
             : ["Rien de prévu cette semaine pour l'instant."]),
           ...(byDay.length && free.length ? [`Rien de prévu ${listing(free)}.`] : []),
+          ...(duesLong ? [duesLong] : []),
           ...(pending ? [pending] : []),
           ...(calls
             ? [

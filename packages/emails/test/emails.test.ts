@@ -1797,6 +1797,57 @@ describe("récapitulatifs de l'artisan (ADR 0432)", () => {
     expect(c.paragraphs).toContain("Rien de prévu cette semaine pour l'instant.");
     expect(c.preview).toBe("En attente : 1 demande sans réponse.");
   });
+
+  // F-303 (ADR 0496) : échéances fournisseurs, transmises au patron seul par la base.
+  const plain = (value: string) => value.replace(/[\u00a0\u202f]/g, " ");
+  const echeances = [
+    { fournisseur: "Point P", montant_cents: 128460, echeance: "2026-12-11" },
+    { fournisseur: "Kiloutou", montant_cents: 18600, echeance: "2026-11-30" },
+  ];
+
+  it("le soir, patron : les échéances font le corps de la notification (maquette du lot 115)", () => {
+    const c = notificationContent(
+      "recap_demain",
+      { jour: "2026-12-07", evenements: events.slice(0, 2), echeances, a_verifier: 2, demandes: 1 },
+      ctx,
+    );
+    expect(c.subject).toBe("Demain : 1 rendez-vous et 1 chantier");
+    expect(plain(c.preview)).toBe(
+      "À payer cette semaine : Point P, 1 284,60 €, vendredi. En retard : Kiloutou, 186,00 €. 2 pièces à vérifier.",
+    );
+    const lines = c.paragraphs.map(plain);
+    const dues = lines.indexOf(plain(c.preview));
+    // Dans l'e-mail : après la journée, avant ce qui attend.
+    expect(dues).toBe(3);
+    expect(lines[dues + 1]).toBe("En attente : 1 demande sans réponse.");
+    expect(c.cta.url).toBe("https://menao.example/pro/agenda");
+  });
+
+  it("le soir, chef d'équipe ou rien de dû : le récapitulatif d'avant, à l'identique", () => {
+    const data = { jour: "2026-12-07", evenements: events.slice(0, 2), demandes: 1 };
+    const before = notificationContent("recap_demain", data, ctx);
+    for (const extra of [{ echeances: [] }, { a_verifier: 0 }, { echeances: [], a_verifier: 0 }]) {
+      expect(notificationContent("recap_demain", { ...data, ...extra }, ctx)).toEqual(before);
+    }
+    expect(before.preview).toBe(
+      "09h00 · Rendez-vous chez Camille à Nice («\u00a0Salle de bain\u00a0»), puis 1 autre.",
+    );
+    expect(before.paragraphs.join(" ")).not.toMatch(/À payer|En retard|à vérifier/);
+  });
+
+  it("le dimanche, patron : la même phrase, à la suite", () => {
+    const c = notificationContent(
+      "recap_semaine",
+      { jour: "2026-12-07", evenements: events, echeances, devis: 2 },
+      ctx,
+    );
+    expect(plain(c.preview)).toBe(
+      "Cette semaine : 1 rendez-vous et 2 chantiers. À payer cette semaine : Point P, 1 284,60 €, vendredi. En retard : Kiloutou, 186,00 €.",
+    );
+    expect(c.paragraphs.map(plain)).toContain(
+      "À payer cette semaine : Point P, 1 284,60 €, vendredi. En retard : Kiloutou, 186,00 €.",
+    );
+  });
 });
 
 describe("relance d'un paiement dû (ADR 0238)", () => {

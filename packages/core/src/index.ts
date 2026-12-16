@@ -91,6 +91,7 @@ export * from "./money-ensemble";
 export * from "./expense-reading";
 export * from "./expenses";
 export * from "./expense-inbox";
+export * from "./recap-dues";
 export * from "./chantier-profit";
 export * from "./accountant";
 export * from "./phone-calendar";
