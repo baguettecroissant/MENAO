@@ -1,3 +1,4 @@
+import { LOGO_SYMBOL } from "@/components/brand/logo-paths";
 import type { CSSProperties } from "react";
 import type { QrData } from "@/lib/qr";
 
@@ -65,16 +66,16 @@ export function BrandQr({
             fill="none"
           >
             <path
-              d="M9.5 10.5 16 5.5l6.5 5"
+              d={LOGO_SYMBOL.roof}
               stroke={BLUE}
-              strokeWidth="3.4"
+              strokeWidth={LOGO_SYMBOL.roofWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <path
-              d="M5 16.5c5.8 7.2 16.2 7.2 22 0"
+              d={LOGO_SYMBOL.smile}
               stroke={BLUE}
-              strokeWidth="4.6"
+              strokeWidth={LOGO_SYMBOL.smileWidth}
               strokeLinecap="round"
             />
           </svg>

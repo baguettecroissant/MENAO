@@ -1,5 +1,6 @@
 "use client";
 
+import { LOGO_SYMBOL } from "@/components/brand/logo-paths";
 import { highlightParts } from "@menao/core";
 import {
   BrickWall,
@@ -43,25 +44,32 @@ function DrawnMark() {
   return (
     <svg viewBox="0 0 32 28" fill="none" aria-hidden="true" className="size-14">
       <defs>
-        <linearGradient id={id} x1="16" y1="2" x2="16" y2="26" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#86a0fb" />
-          <stop offset="1" stopColor="#4869f6" />
+        <linearGradient
+          id={id}
+          x1={LOGO_SYMBOL.gradient.x1}
+          y1="0"
+          x2={LOGO_SYMBOL.gradient.x2}
+          y2="0"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor={LOGO_SYMBOL.gradient.from} />
+          <stop offset="1" stopColor={LOGO_SYMBOL.gradient.to} />
         </linearGradient>
       </defs>
       <path
-        d="M9.5 10.5 16 5.5l6.5 5"
+        d={LOGO_SYMBOL.roof}
         pathLength={1}
         stroke={`url(#${id})`}
-        strokeWidth="3.4"
+        strokeWidth={LOGO_SYMBOL.roofWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
         className="animate-menao-draw"
       />
       <path
-        d="M5 16.5c5.8 7.2 16.2 7.2 22 0"
+        d={LOGO_SYMBOL.smile}
         pathLength={1}
         stroke={`url(#${id})`}
-        strokeWidth="4.6"
+        strokeWidth={LOGO_SYMBOL.smileWidth}
         strokeLinecap="round"
         className="animate-menao-draw [animation-delay:450ms]"
       />
