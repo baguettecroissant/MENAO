@@ -1,6 +1,6 @@
 "use client";
 
-import { LOGO_SYMBOL } from "@/components/brand/logo-paths";
+import { LOGO_SYMBOL, LOGO_SYMBOL_DRAWN } from "@/components/brand/logo-paths";
 import { highlightParts } from "@menao/core";
 import {
   BrickWall,
@@ -57,19 +57,19 @@ function DrawnMark() {
         </linearGradient>
       </defs>
       <path
-        d={LOGO_SYMBOL.roof}
+        d={LOGO_SYMBOL_DRAWN.roof}
         pathLength={1}
         stroke={`url(#${id})`}
-        strokeWidth={LOGO_SYMBOL.roofWidth}
+        strokeWidth={LOGO_SYMBOL_DRAWN.roofWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
         className="animate-menao-draw"
       />
       <path
-        d={LOGO_SYMBOL.smile}
+        d={LOGO_SYMBOL_DRAWN.smile}
         pathLength={1}
         stroke={`url(#${id})`}
-        strokeWidth={LOGO_SYMBOL.smileWidth}
+        strokeWidth={LOGO_SYMBOL_DRAWN.smileWidth}
         strokeLinecap="round"
         className="animate-menao-draw [animation-delay:450ms]"
       />

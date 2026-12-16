@@ -53,9 +53,9 @@ export function artisanBadgeSvg(verified: boolean): string {
     `<stop offset="0" stop-color="#1a2b85"/><stop offset="1" stop-color="#4869f6"/></linearGradient></defs>` +
     `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" fill="#ffffff" stroke="#d7ddf3"/>` +
     `<rect x="10" y="10" width="44" height="44" rx="10" fill="url(#menao-badge-fond)"/>` +
-    `<g transform="translate(14.4 16.9) scale(1.1)" fill="none" stroke="#ffffff" stroke-linecap="round">` +
-    `<path d="M10.07 9.76 16 5.84 21.93 9.76" stroke-width="5.08" stroke-linejoin="round"/>` +
-    `<path d="M5.23 17.43C10.96 23.82 21.04 23.82 26.77 17.43" stroke-width="5.07"/></g>` +
+    `<g transform="translate(14.4 16.9) scale(1.1)" fill="#ffffff">` +
+    `<path d="M8.632 7.68L14.682 3.695C15.502 3.153 16.498 3.153 17.318 3.695L23.368 7.68C24.54 8.456 24.832 10.009 24.071 11.151C23.309 12.308 21.756 12.616 20.599 11.839L16 8.822L11.401 11.839C10.244 12.616 8.691 12.308 7.929 11.151C7.168 10.009 7.46 8.456 8.632 7.68Z"/>` +
+    `<path d="M3.33 19.017C2.392 17.962 2.51 16.366 3.55 15.457C4.59 14.535 6.171 14.637 7.109 15.662C9.365 18.153 12.47 19.691 16 19.691C19.53 19.691 22.635 18.153 24.891 15.662C25.829 14.637 27.41 14.535 28.45 15.457C29.49 16.366 29.608 17.962 28.67 19.017C25.521 22.532 21.083 24.715 16 24.715C10.917 24.715 6.479 22.532 3.33 19.017Z"/></g>` +
     check +
     `<text x="68" y="29" font-family="${FONT}" font-size="15" font-weight="700" fill="#0b1438">${escapeXml(line1)}</text>` +
     `<text x="68" y="47" font-family="${FONT}" font-size="12.5" font-weight="600" fill="#3451d1">${escapeXml(line2)}</text>` +
