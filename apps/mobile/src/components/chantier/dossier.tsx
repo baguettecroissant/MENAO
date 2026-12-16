@@ -1,11 +1,13 @@
 import { router } from "expo-router";
 import { ChevronRight, FileText } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import type { ChantierDocument } from "@/lib/chantiers";
 import { formatDateNumeric } from "@/lib/format";
+import { sharePdf } from "@/lib/pdf";
 import { CardHeading, FicheCard } from "@/components/pro/fiche-kit";
-import { Body } from "@/ui";
+import { Body, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.chantier;
@@ -43,39 +45,69 @@ export function documentInfo(d: ChantierDocument) {
       ? d.signed
         ? t.dossier.signedQuote
         : t.dossier.quote
-      : d.kind === "pv"
-        ? t.reception.pvDocument
-        : d.amendmentNumber
-          ? t.dossier.invoiceOfAmendment(
-              t.dossier.invoice[d.kind === "acompte_avenant" ? "acompte" : d.kind],
-              d.amendmentNumber,
-            )
-          : t.dossier.invoice[d.kind];
-  const type: "devis" | "pv" | "facture" =
-    d.kind === "devis" || d.kind === "pv" ? d.kind : "facture";
-  const meta = t.dossier.meta(d.numero, formatDateNumeric(d.date));
+      : d.kind === "avenant"
+        ? fr.amendment.number(d.amendmentNumber ?? 0)
+        : d.kind === "pv"
+          ? t.reception.pvDocument
+          : d.amendmentNumber
+            ? t.dossier.invoiceOfAmendment(
+                t.dossier.invoice[d.kind === "acompte_avenant" ? "acompte" : d.kind],
+                d.amendmentNumber,
+              )
+            : t.dossier.invoice[d.kind];
+  const type: "devis" | "avenant" | "pv" | "facture" =
+    d.kind === "devis" || d.kind === "avenant" || d.kind === "pv" ? d.kind : "facture";
+  // Avenant signé (lot 112 F1) : sans numéro propre, daté de la signature, comme sur le site.
+  const meta =
+    d.kind === "avenant"
+      ? formatDateNumeric(d.date)
+      : t.dossier.meta(d.numero, formatDateNumeric(d.date));
   return { title, type, meta };
+}
+
+/**
+ * Ouvre un document du chantier : son aperçu (devis, facture, PV), ou, pour un avenant signé qui
+ * n'a pas d'aperçu dans l'appli, son PDF signé proposé au partage (comme « Lire le PDF »). Faux si
+ * le PDF n'a pas pu être produit.
+ */
+export async function openChantierDocument(d: ChantierDocument): Promise<boolean> {
+  const { type } = documentInfo(d);
+  if (type === "avenant") {
+    return sharePdf(
+      { amendmentId: d.id },
+      d.amendmentNumber ? `avenant-${d.amendmentNumber}` : "avenant",
+    );
+  }
+  router.push(`/document/${type}/${d.id}`);
+  return true;
 }
 
 /** Document du chantier : un appui ouvre son aperçu, d'où il se télécharge en PDF. */
 function DocumentRow({ document: d }: { document: ChantierDocument }) {
-  const { title, type, meta } = documentInfo(d);
+  const { title, meta } = documentInfo(d);
+  const [failed, setFailed] = useState(false);
   return (
-    <Pressable
-      role="link"
-      aria-label={fr.documentPreview.open(title, meta)}
-      style={({ pressed }) => [styles.document, pressed && styles.pressed]}
-      onPress={() => router.push(`/document/${type}/${d.id}`)}
-    >
-      <View style={styles.docIcon}>
-        <FileText size={20} color={colors.primary} />
-      </View>
-      <View style={styles.flex}>
-        <Text style={styles.docTitle}>{title}</Text>
-        <Text style={styles.meta}>{meta}</Text>
-      </View>
-      <ChevronRight size={18} color={colors["muted-foreground"]} />
-    </Pressable>
+    <>
+      <Pressable
+        role="link"
+        aria-label={fr.documentPreview.open(title, meta)}
+        style={({ pressed }) => [styles.document, pressed && styles.pressed]}
+        onPress={async () => {
+          setFailed(false);
+          setFailed(!(await openChantierDocument(d)));
+        }}
+      >
+        <View style={styles.docIcon}>
+          <FileText size={20} color={colors.primary} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.docTitle}>{title}</Text>
+          <Text style={styles.meta}>{meta}</Text>
+        </View>
+        <ChevronRight size={18} color={colors["muted-foreground"]} />
+      </Pressable>
+      {failed ? <Notice tone="error">{fr.pdf.failed}</Notice> : null}
+    </>
   );
 }
 

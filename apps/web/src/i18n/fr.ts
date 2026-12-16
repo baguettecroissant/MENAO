@@ -15800,6 +15800,8 @@ export const fr = {
           chantier_client: "Chantier créé pour un client de l'artisan",
           avenant_envoye: "Avenant envoyé",
           avenant_signe: "Avenant signé",
+          avenant_refuse: "Avenant refusé",
+          avenant_annule: "Avenant annulé",
           litige_ouvert: "Litige ouvert",
           litige_resolu: "Litige clos, chantier repris",
           litige_annule: "Litige clos, chantier annulé",

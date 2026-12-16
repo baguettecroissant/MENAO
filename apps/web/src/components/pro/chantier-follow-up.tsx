@@ -107,6 +107,11 @@ export type FollowUpData = {
       /** N° de l'avenant (acompte d'avenant, avoir de trop-perçu ; lot 112 F2). */
       avenant?: unknown;
     })[];
+  /** Avenants signés (lot 112 F1, ADR 0488) : documents du dossier ; patron seulement (RLS). */
+  signedAmendments?: Pick<
+    Tables["quote_amendments"]["Row"],
+    "id" | "quote_id" | "number" | "signed_at"
+  >[];
   /** Paiement au démarrage prévu par le devis signé (F-146). */
   startTrancheCents?: number;
   /** Échéancier du devis signé, tranche par tranche (lot 102, ADR 0444). */
@@ -210,6 +215,12 @@ export function ArtisanFollowUpView({
           },
         ]
       : []),
+    // Avenants signés (lot 112 F1, ADR 0488), après le devis, comme chez le particulier.
+    ...(data.signedAmendments ?? []).map((a) => ({
+      href: `/devis/${a.quote_id}/avenants/${a.id}/pdf`,
+      title: fr.clientAmendment.document(a.number ?? 0),
+      meta: a.signed_at ? formatDateNumeric(a.signed_at) : "",
+    })),
     ...invoices.map((i) => ({
       href: `/factures/${i.id}/pdf`,
       title: invoiceTitle(i),

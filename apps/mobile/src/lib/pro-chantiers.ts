@@ -19,7 +19,12 @@ import {
 import type { Database } from "@menao/db";
 import { parseArtisanChantierDetail, type ArtisanChantierDetail } from "@menao/validation";
 import { fr } from "@/i18n/fr";
-import { invoiceAmendmentNumber, invoiceDocumentKind, type ChantierDocument } from "./chantiers";
+import {
+  amendmentDocuments,
+  invoiceAmendmentNumber,
+  invoiceDocumentKind,
+  type ChantierDocument,
+} from "./chantiers";
 import { REVIEW_COLUMNS, toArtisanReview, type ArtisanReview } from "./pro-reviews";
 import { supabase } from "./supabase";
 import {
@@ -318,6 +323,7 @@ export async function loadArtisanFollowUp(
     { data: receptionPhotos },
     { data: lastWorkDay },
     { data: moneySummary },
+    { data: signedAmendments },
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -394,6 +400,14 @@ export async function loadArtisanFollowUp(
     // Argent du chantier (F-297) : avenants, situations, reste au solde (app.quote_balance).
     // Réservé au patron et au chef d'équipe : sinon une erreur, ignorée.
     supabase.rpc("chantier_money_summary", { p_chantier_id: chantierId }),
+    // Avenants signés : documents du dossier (lot 112 F1). Patron seulement (RLS) : le chef ne
+    // lit que ses brouillons, l'ouvrier rien.
+    supabase
+      .from("quote_amendments")
+      .select("id, number, signed_at")
+      .eq("chantier_id", chantierId)
+      .eq("status", "signe")
+      .order("signed_at"),
   ]);
   const summary = parseChantierMoneySummary(moneySummary);
   const money = summary ? chantierPayments(summary) : null;
@@ -476,6 +490,7 @@ export async function loadArtisanFollowUp(
             },
           ]
         : []),
+      ...amendmentDocuments(signedAmendments ?? []),
       ...(invoices ?? []).map((i) => ({
         kind: invoiceDocumentKind(i.kind),
         numero: i.numero,

@@ -12518,7 +12518,9 @@ export type Database = {
         | "demarrage_paye"
         | "chantier_client"
         | "avenant_envoye"
-        | "avenant_signe";
+        | "avenant_signe"
+        | "avenant_refuse"
+        | "avenant_annule";
       chantier_status:
         | "demande_envoyee"
         | "rdv_planifie"
@@ -12899,6 +12901,8 @@ export const Constants = {
         "chantier_client",
         "avenant_envoye",
         "avenant_signe",
+        "avenant_refuse",
+        "avenant_annule",
       ],
       chantier_status: [
         "demande_envoyee",

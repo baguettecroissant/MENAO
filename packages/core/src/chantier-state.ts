@@ -51,6 +51,9 @@ export const CHANTIER_EVENTS = [
   // Avenant envoyé, puis signé : inscrits au journal sans changer l'état (F-295, ADR 0488).
   "avenant_envoye",
   "avenant_signe",
+  // Avenant refusé par le client ou annulé par le patron : inscrits au journal (F-305).
+  "avenant_refuse",
+  "avenant_annule",
 ] as const;
 export type ChantierEvent = (typeof CHANTIER_EVENTS)[number];
 
@@ -117,6 +120,20 @@ const AMENDABLE = [
   "travaux_termines",
 ] as const satisfies readonly ChantierStatus[];
 
+/**
+ * États où un avenant envoyé peut encore recevoir sa réponse : tout ce qui suit la signature du
+ * devis (rien n'oblige le client à répondre avant la réception). Son refus et son annulation y
+ * sont journalisés sans changer l'état (F-305).
+ */
+const AMENDMENT_ANSWERABLE = [
+  ...AMENDABLE,
+  "reserves_a_lever",
+  "receptionne",
+  "cloture",
+  "en_litige",
+  "annule",
+] as const satisfies readonly ChantierStatus[];
+
 /** (état de départ, événement, état d'arrivée). « litige_resolu » ramène à l'état d'avant le litige. */
 export const CHANTIER_TRANSITIONS: readonly (readonly [
   ChantierStatus,
@@ -146,6 +163,10 @@ export const CHANTIER_TRANSITIONS: readonly (readonly [
   ...AMENDABLE.flatMap((s) => [
     [s, "avenant_envoye", s] as const,
     [s, "avenant_signe", s] as const,
+  ]),
+  ...AMENDMENT_ANSWERABLE.flatMap((s) => [
+    [s, "avenant_refuse", s] as const,
+    [s, "avenant_annule", s] as const,
   ]),
 ];
 

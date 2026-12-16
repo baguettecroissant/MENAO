@@ -55,6 +55,7 @@ export async function loadFollowUp(
     { data: updateAuthors },
     { data: reserveRows },
     { data: moneySummary },
+    { data: signedAmendments },
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -140,6 +141,14 @@ export async function loadFollowUp(
     // Argent du chantier (F-297) : avenants, situations, reste au solde (app.quote_balance).
     // Réservé au patron et au chef d'équipe (droit « argent ») : sinon une erreur, ignorée.
     supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
+    // Avenants signés (lot 112 F1) : documents du dossier. Patron seulement (RLS) : le chef ne
+    // lit que ses brouillons, l'ouvrier rien.
+    supabase
+      .from("quote_amendments")
+      .select("id, quote_id, number, signed_at")
+      .eq("chantier_id", id)
+      .eq("status", "signe")
+      .order("signed_at"),
   ]);
   const summary = parseChantierMoneySummary(moneySummary);
   const [{ data: profits }, { data: chantierExpenses }] = (await profitRows) ?? [
@@ -196,6 +205,7 @@ export async function loadFollowUp(
     ),
     payments: payments ?? [],
     invoices: invoices ?? [],
+    signedAmendments: signedAmendments ?? [],
     updates: updates ?? [],
     finishedAt: finished?.created_at ?? null,
     reception,
