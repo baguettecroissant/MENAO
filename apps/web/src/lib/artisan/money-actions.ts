@@ -290,3 +290,26 @@ export async function settleInvoice(
   revalidatePath(PATH);
   return { ok: true, numero: null };
 }
+
+/**
+ * Virement annoncé par le client (lot 113, ADR 0491) : « Je l'ai reçu » note le règlement par
+ * virement (situation : facture marquée payée), « Pas encore » le remet à encaisser.
+ */
+export async function answerTransfer(
+  noticeId: string,
+  received: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!z.uuid().safeParse(noticeId).success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = received
+    ? await supabase.rpc("artisan_confirm_transfer", { p_notice_id: noticeId })
+    : await supabase.rpc("artisan_dismiss_transfer", { p_notice_id: noticeId });
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+    };
+  }
+  revalidatePath(PATH);
+  return { ok: true };
+}

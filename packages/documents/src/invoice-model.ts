@@ -35,6 +35,8 @@ export type InvoicePdfData = {
   paymentMethod?: string | null;
   /** Facture libre à régler (lot 111 C2a) : échéance. */
   dueOn?: string | null;
+  /** Facture à régler (lot 113) : IBAN de l'entreprise, pour un virement. */
+  iban?: string | null;
   /** Avoir (lot 111 C2a) : motif et facture annulée. */
   reason?: string | null;
   credited?: { numero: string; issuedOn: string } | null;
@@ -133,6 +135,8 @@ export type InvoiceDocumentModel = {
   rows: { designation: string; total: string }[];
   totals: [label: string, value: string][];
   paymentLine: string | null;
+  /** Facture à régler (lot 113) : coordonnées du virement, référence = numéro de facture. */
+  transferLine: string | null;
   mentions: string[];
   footer: string;
 };
@@ -227,6 +231,9 @@ export const INVOICE_TEXTS = {
     especes: (date: string) => `Payée le ${date}, en espèces, directement à l'entreprise.`,
     carte_hors_menao: (date: string) => `Payée le ${date}, par carte, directement à l'entreprise.`,
   } as Record<string, (date: string) => string>,
+  // Lot 113 (ADR 0491). TODO(legal) : coordonnées bancaires sur la facture, à faire valider.
+  transfer: (iban: string, numero: string) =>
+    `Règlement par virement : IBAN ${iban}, référence ${numero}.`,
   nature: "Nature de l'opération : prestation de services.",
   depositNote: "Le montant de cet acompte sera déduit de la facture de solde.",
   // Lot 111 C2a. TODO(legal) : mentions de la facture à régler et de l'avoir, à faire valider par
@@ -332,6 +339,10 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
       ? winAnsi((T.paidRecorded[d.paymentMethod ?? ""] ?? T.paid)(dateLong(d.paidOn)))
       : d.dueOn
         ? winAnsi(T.due(dateLong(d.dueOn)))
+        : null,
+    transferLine:
+      !d.paidOn && d.iban && d.kind !== "avoir"
+        ? winAnsi(T.transfer(d.iban.replace(/(.{4})(?=.)/g, "$1 "), d.numero))
         : null,
     mentions: [
       T.nature,

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { ExampleLock } from "@/components/pro/examples";
 import { AutoRemindersForm, RemindButton } from "@/components/pro/money-reminders";
 import { InvoiceSettleButton } from "@/components/pro/invoice-drawers";
+import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { SettlementButton } from "@/components/pro/settlement-drawer";
 import { Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -258,6 +259,8 @@ export function MoneyFollowUp({
       </section>
 
       <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+        {/* Virements annoncés par le client (lot 113) : l'artisan confirme ou non. */}
+        <MoneyTransfers transfers={overview.transfers} base={base} example={example} />
         {/* Trop-perçus à rembourser (lot 112 F2) : rappel tant que ce n'est pas fait. */}
         <MoneyRefunds refunds={overview.refunds} base={base} example={example} />
         <Card className="flex flex-col gap-3">

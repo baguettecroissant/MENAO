@@ -1179,6 +1179,16 @@ export const fr = {
     // Lot 112 F2 : acompte d'un avenant signé, trop-perçu à rembourser.
     amendmentDeposit: (n: number | null) => (n ? `Acompte avenant n° ${n}` : "Acompte avenant"),
     refundsTitle: "À rembourser",
+    // Virements annoncés par le client depuis le lien ou son espace (lot 113, ADR 0491).
+    transfersTitle: "Virements annoncés",
+    transferItem: (client: string, item: string) => `${client} · ${item}`,
+    transferAnnounced: (when: string) => `Virement annoncé ${when} · à vérifier`,
+    transferReceived: "Je l'ai reçu",
+    transferNotYet: "Pas encore",
+    transferDoneReceived: "Règlement noté.",
+    transferDoneNotYet: "C'est noté : le paiement reste à encaisser.",
+    transfersNote:
+      "Un virement annoncé n'est jamais compté comme payé : c'est l'artisan qui confirme.",
     refundMeta: (numero: string, avenant: number | null) =>
       avenant ? `Avoir ${numero} · avenant n° ${avenant}` : `Avoir ${numero}`,
     dueOn: (date: string) => `À régler avant le ${date}`,
@@ -6221,6 +6231,17 @@ export const fr = {
       onlineHint: "Compte Stripe à votre nom",
       settings: "Factures, dépenses, comptable",
       settingsHint: "Dans l'onglet Argent",
+      // Lot 113 (ADR 0491) : IBAN facultatif, sur les liens de paiement et les factures.
+      iban: "IBAN pour les virements",
+      ibanHint: "Facultatif : affiché sur vos liens de paiement et vos factures",
+      ibanAdd: "Ajouter",
+      ibanEdit: "Modifier",
+      ibanLabel: "IBAN",
+      ibanSave: "Enregistrer",
+      ibanCancel: "Annuler",
+      ibanSaved: "IBAN enregistré.",
+      ibanRemoved: "IBAN retiré.",
+      ibanEmptyHint: "Laissez vide pour le retirer.",
     },
     compliance: {
       title: "Dossier et conformité",

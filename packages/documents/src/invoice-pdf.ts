@@ -144,6 +144,7 @@ export async function renderInvoicePdf(
   c.y -= 14;
 
   if (m.paymentLine) c.paragraph(m.paymentLine, 9, { bold: true });
+  if (m.transferLine) c.paragraph(m.transferLine, 9);
   c.y -= 2;
   for (const mention of m.mentions) c.paragraph(mention, 8, { color: COLOR.muted });
 

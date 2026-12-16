@@ -36,6 +36,8 @@ describe("préférences de notification (F-41)", () => {
       "avenant_signe",
       "avenant_refuse",
       "acompte_avenant_paye",
+      "virement_annonce",
+      "situation_payee",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }

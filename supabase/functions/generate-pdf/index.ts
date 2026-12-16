@@ -5,7 +5,8 @@
 // qu'envoyé (F-21), devis signé chez le prestataire (F-13). Facture : produite une fois, conservée
 // telle qu'émise. PV : signé chez le prestataire, sinon aperçu. DPGF : produit à la demande.
 // Client de l'artisan sans compte (ADR 0480) : devis lu par client_quote_document avec le jeton
-// de son lien.
+// de son lien ; ses factures (facture acquittée, situation à régler, lot 113) par
+// client_invoice_document avec le même jeton.
 // Avenant (lot 112 F1, ADR 0488) : amendment_document (patron, chef d'équipe pour son brouillon,
 // particulier) ou client_amendment_document avec le jeton du lien du devis signé ; brouillon en
 // aperçu, avenant envoyé produit à la demande depuis ses données figées, avenant signé : PDF signé
@@ -93,8 +94,15 @@ async function quotePdf(
   return pdfResponse(await sentQuotePdf(admin, doc), filename);
 }
 
-async function invoicePdf(supabase: SupabaseClient, invoiceId: string): Promise<Response> {
-  const { data, error } = await supabase.rpc("invoice_document", { p_invoice_id: invoiceId });
+async function invoicePdf(
+  supabase: SupabaseClient,
+  invoiceId: string,
+  token: string | null = null,
+): Promise<Response> {
+  // Client du carnet (lot 113) : facture de son chantier, avec le jeton du lien du devis.
+  const { data, error } = token
+    ? await supabase.rpc("client_invoice_document", { p_token: token, p_invoice_id: invoiceId })
+    : await supabase.rpc("invoice_document", { p_invoice_id: invoiceId });
   if (error) {
     console.error("generate-pdf : invoice_document en échec", error.code);
     return json({ status: "error" }, 500);
@@ -240,6 +248,7 @@ Deno.serve(async (req) => {
   if (UUID.test(amendmentId)) {
     return amendmentPdf(supabase, amendmentId, TOKEN.test(token) ? token : null);
   }
+  if (TOKEN.test(token) && UUID.test(invoiceId)) return invoicePdf(supabase, invoiceId, token);
   if (TOKEN.test(token)) {
     return body?.logo === true ? linkLogo(supabase, token) : quotePdf(supabase, { token });
   }

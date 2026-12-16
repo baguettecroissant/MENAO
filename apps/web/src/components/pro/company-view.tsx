@@ -24,6 +24,7 @@ import { ButtonLink, StatusBadge, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
 import { formatDay } from "@/lib/format";
+import { CompanyIbanLine } from "./company-iban";
 import { exampleHref } from "./examples";
 import { SheetChip } from "./sheet";
 import { WelcomeGiftCard } from "./welcome-gift-card";
@@ -63,6 +64,8 @@ export type CompanyData = {
   charter: HubLineStatus;
   payments: HubLineStatus;
   moneySettings: boolean;
+  /** IBAN facultatif (lot 113) : responsable seulement ; undefined ou absent pour l'équipe. */
+  iban?: { value: string | null } | null;
   plan: {
     name: string | null;
     status: { label: string; short: string } | null;
@@ -134,7 +137,7 @@ export function CompanyView({
       </Card>,
     );
   }
-  if (company.payments || company.moneySettings) {
+  if (company.payments || company.moneySettings || company.iban) {
     left.push(
       <Card key="paye" id="paye" title={t.money.title} hint={t.money.hint}>
         {company.payments && (
@@ -147,6 +150,7 @@ export function CompanyView({
             href={link("/pro/onboarding/paiements")}
           />
         )}
+        {company.iban && <CompanyIbanLine iban={company.iban.value} example={example} />}
         {company.moneySettings && (
           <Line
             icon={Wallet}

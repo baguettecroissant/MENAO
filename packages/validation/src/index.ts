@@ -33,3 +33,4 @@ export * from "./pro-callback";
 export * from "./commercial-application";
 export * from "./reception";
 export * from "./logement";
+export * from "./iban";

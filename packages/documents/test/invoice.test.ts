@@ -328,6 +328,27 @@ describe("facture libre et avoir (lot 111 C2a)", () => {
     expect(m.mentions.some((x) => x.includes("40"))).toBe(false);
   });
 
+  it("facture à régler avec l'IBAN de l'entreprise (lot 113) : virement, référence = numéro", () => {
+    const iban = "FR7630006000011234567890189";
+    const due = invoiceDocumentModel(
+      invoicePdfData({ ...free, invoice: { ...free.invoice, iban } }),
+    );
+    expect(due.transferLine).toBe(
+      `Règlement par virement : IBAN FR76 3000 6000 0112 3456 7890 189, référence ${free.invoice.numero}.`,
+    );
+    const paid = invoiceDocumentModel(
+      invoicePdfData({
+        ...free,
+        invoice: { ...free.invoice, iban, paid_on: "2026-10-12", payment: { method: "stripe" } },
+      }),
+    );
+    expect(paid.transferLine).toBeNull();
+    expect(paid.paymentLine).toBe(
+      "Payée le 12 octobre 2026, par paiement en ligne (Stripe), directement à l'entreprise.",
+    );
+    expect(invoiceDocumentModel(invoicePdfData(free)).transferLine).toBeNull();
+  });
+
   it("avoir : facture annulée, motif, montants", async () => {
     const credit: InvoiceDocument = {
       ...doc,
