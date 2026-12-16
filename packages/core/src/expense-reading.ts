@@ -167,6 +167,14 @@ export function parseExpenseChantierHint(value: unknown): ExpenseChantierHint | 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
 
 /** Schéma JSON de la sortie structurée du modèle. */
+/**
+ * Plafond de l'API pour les sorties structurées : 16 champs au plus dont le type est une union
+ * (`anyOf`, ou un tableau de types comme ["string", "null"]). Au-delà, l'appel est refusé (400) et
+ * aucune pièce n'est lue. Les indices de chantier (F-301) sont donc des chaînes simples, vides
+ * quand rien n'est imprimé.
+ */
+export const EXPENSE_READING_MAX_UNION_FIELDS = 16;
+
 export function expenseReadingJsonSchema() {
   const line = {
     designation: nullable({ type: "string" }),
@@ -189,9 +197,9 @@ export function expenseReadingJsonSchema() {
     categorie: nullable({ type: "string", enum: [...EXPENSE_CATEGORIES] }),
     titre: nullable({ type: "string" }),
     paye: nullable({ type: "boolean" }),
-    reference_chantier: nullable({ type: "string" }),
-    client_chantier: nullable({ type: "string" }),
-    adresse_livraison: nullable({ type: "string" }),
+    reference_chantier: { type: "string" },
+    client_chantier: { type: "string" },
+    adresse_livraison: { type: "string" },
     lignes: {
       type: "array",
       items: {
