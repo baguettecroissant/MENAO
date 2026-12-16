@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { subscriptionPayback } from "@menao/core";
 import { Eye, QrCode, X } from "lucide-react";
 import type { Route } from "next";
@@ -56,7 +57,7 @@ export function ShowArtisan({
     <main className="min-h-dvh bg-[#0e1426] text-white">
       <div className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pt-5 pb-10">
         <div className="flex items-center justify-between">
-          <span className="text-2xl font-extrabold tracking-tight">menao</span>
+          <Logo tone="white" />
           <button
             type="button"
             aria-label={t.close}

@@ -1,3 +1,4 @@
+import { LOGO_SYMBOL, LOGO_WORDMARK } from "@/components/brand/logo-paths";
 import type { CSSProperties, ReactNode } from "react";
 import { Check, Phone } from "lucide-react";
 import { fr } from "@/i18n/fr";
@@ -79,16 +80,16 @@ function Symbol({
   return (
     <svg viewBox="0 0 32 28" width={width} fill="none" aria-hidden="true" style={{ opacity }}>
       <path
-        d="M9.5 10.5 16 5.5l6.5 5"
+        d={LOGO_SYMBOL.roof}
         stroke={color}
-        strokeWidth={3.4 * weight}
+        strokeWidth={LOGO_SYMBOL.roofWidth * weight}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M5 16.5c5.8 7.2 16.2 7.2 22 0"
+        d={LOGO_SYMBOL.smile}
         stroke={color}
-        strokeWidth={4.6 * weight}
+        strokeWidth={LOGO_SYMBOL.smileWidth * weight}
         strokeLinecap="round"
       />
     </svg>
@@ -96,10 +97,18 @@ function Symbol({
 }
 
 function Wordmark({ size, color }: { size: number; color: string }) {
+  const height = Math.round(size * 0.62 * 10) / 10;
   return (
-    <span style={{ ...display, fontWeight: 700, fontSize: size, letterSpacing: "-0.03em", color }}>
-      menao
-    </span>
+    <svg
+      viewBox={LOGO_WORDMARK.viewBox}
+      height={height}
+      width={Math.round(((height * LOGO_WORDMARK.width) / LOGO_WORDMARK.height) * 10) / 10}
+      fill={color}
+      role="img"
+      aria-label="MENAO"
+    >
+      <path d={LOGO_WORDMARK.d} />
+    </svg>
   );
 }
 
@@ -623,7 +632,7 @@ function Seal({ size, uid }: { size: number; uid: string }) {
       </text>
       <g transform={`translate(${r - size * 0.2} ${r - size * 0.17}) scale(${(size * 0.4) / 32})`}>
         <path
-          d="M9.5 10.5 16 5.5l6.5 5"
+          d={LOGO_SYMBOL.roof}
           stroke="#ffffff"
           strokeWidth={3.4}
           strokeLinecap="round"
@@ -631,7 +640,7 @@ function Seal({ size, uid }: { size: number; uid: string }) {
           fill="none"
         />
         <path
-          d="M5 16.5c5.8 7.2 16.2 7.2 22 0"
+          d={LOGO_SYMBOL.smile}
           stroke="#ffffff"
           strokeWidth={4.6}
           strokeLinecap="round"

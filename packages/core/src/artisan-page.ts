@@ -54,8 +54,8 @@ export function artisanBadgeSvg(verified: boolean): string {
     `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" fill="#ffffff" stroke="#d7ddf3"/>` +
     `<rect x="10" y="10" width="44" height="44" rx="10" fill="url(#menao-badge-fond)"/>` +
     `<g transform="translate(14.4 16.9) scale(1.1)" fill="none" stroke="#ffffff" stroke-linecap="round">` +
-    `<path d="M9.5 10.5 16 5.5l6.5 5" stroke-width="3.4" stroke-linejoin="round"/>` +
-    `<path d="M5 16.5c5.8 7.2 16.2 7.2 22 0" stroke-width="4.6"/></g>` +
+    `<path d="M10.07 9.76 16 5.84 21.93 9.76" stroke-width="5.08" stroke-linejoin="round"/>` +
+    `<path d="M5.23 17.43C10.96 23.82 21.04 23.82 26.77 17.43" stroke-width="5.07"/></g>` +
     check +
     `<text x="68" y="29" font-family="${FONT}" font-size="15" font-weight="700" fill="#0b1438">${escapeXml(line1)}</text>` +
     `<text x="68" y="47" font-family="${FONT}" font-size="12.5" font-weight="600" fill="#3451d1">${escapeXml(line2)}</text>` +

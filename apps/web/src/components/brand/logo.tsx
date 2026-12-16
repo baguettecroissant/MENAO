@@ -1,8 +1,9 @@
 import { useId } from "react";
+import { LOGO_SYMBOL, LOGO_WORDMARK } from "./logo-paths";
 
 /**
- * Logo MENAO redessiné en SVG d'après les maquettes : un toit (chevron) au-dessus d'un sourire,
- * en dégradé bleu, suivi du mot « menao ».
+ * Logo officiel MENAO (version de Mickaël, ADR 0493) : un toit au-dessus d'un sourire,
+ * en dégradé bleu horizontal, suivi du mot « menao » dessiné (pas une police).
  */
 export function LogoMark({
   className = "size-7",
@@ -12,30 +13,45 @@ export function LogoMark({
   tone?: "brand" | "white";
 }) {
   const id = useId();
+  const g = LOGO_SYMBOL.gradient;
   const stroke = tone === "white" ? "#ffffff" : `url(#${id})`;
   return (
-    <svg viewBox="0 0 32 28" fill="none" aria-hidden="true" className={className}>
+    <svg viewBox={LOGO_SYMBOL.viewBox} fill="none" aria-hidden="true" className={className}>
       {tone === "brand" && (
         <defs>
-          <linearGradient id={id} x1="16" y1="2" x2="16" y2="26" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#86a0fb" />
-            <stop offset="1" stopColor="#4869f6" />
+          <linearGradient id={id} x1={g.x1} y1="0" x2={g.x2} y2="0" gradientUnits="userSpaceOnUse">
+            <stop stopColor={g.from} />
+            <stop offset="1" stopColor={g.to} />
           </linearGradient>
         </defs>
       )}
       <path
-        d="M9.5 10.5 16 5.5l6.5 5"
+        d={LOGO_SYMBOL.roof}
         stroke={stroke}
-        strokeWidth="3.4"
+        strokeWidth={LOGO_SYMBOL.roofWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M5 16.5c5.8 7.2 16.2 7.2 22 0"
+        d={LOGO_SYMBOL.smile}
         stroke={stroke}
-        strokeWidth="4.6"
+        strokeWidth={LOGO_SYMBOL.smileWidth}
         strokeLinecap="round"
       />
+    </svg>
+  );
+}
+
+/** Mot « menao » du logo, à la couleur du texte (currentColor), haut de 1em par défaut. */
+export function LogoWordmark({ className = "h-[1em] w-auto" }: { className?: string }) {
+  return (
+    <svg
+      viewBox={LOGO_WORDMARK.viewBox}
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d={LOGO_WORDMARK.d} />
     </svg>
   );
 }
@@ -48,14 +64,14 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <LogoMark tone={tone} />
-      <span
-        className={`text-[1.5rem] leading-none font-semibold tracking-[-0.03em] ${
-          tone === "white" ? "text-white" : "text-foreground"
-        }`}
-      >
-        menao
+    <span
+      role="img"
+      aria-label="MENAO"
+      className={`inline-flex items-center gap-[0.32em] leading-none ${className.includes("text-[") ? "" : "text-[1.5rem]"} ${className}`}
+    >
+      <LogoMark tone={tone} className="h-[1.1em] w-auto shrink-0" />
+      <span className={`inline-flex ${tone === "white" ? "text-white" : "text-foreground"}`}>
+        <LogoWordmark className="h-[0.7em] w-auto" />
       </span>
     </span>
   );
