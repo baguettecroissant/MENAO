@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EXPENSE_LINE_UNITS,
+  EXPENSE_READING_MAX_UNION_FIELDS,
   expenseReadingJsonSchema,
   normalizeExpenseReading,
   parseExpenseChantierHint,
@@ -397,6 +398,18 @@ describe("chantier lu sur la pièce (F-301)", () => {
     for (const key of ["reference_chantier", "client_chantier", "adresse_livraison"]) {
       expect(schema.required).toContain(key);
     }
+  });
+
+  it("schéma : 16 champs à type union au plus, sinon l'API refuse l'appel", () => {
+    const unions = (node: unknown): number => {
+      if (!node || typeof node !== "object") return 0;
+      const record = node as Record<string, unknown>;
+      const self = Array.isArray(record.type) || Array.isArray(record.anyOf) ? 1 : 0;
+      return self + Object.values(record).reduce<number>((sum, value) => sum + unions(value), 0);
+    };
+    expect(unions(expenseReadingJsonSchema())).toBeLessThanOrEqual(
+      EXPENSE_READING_MAX_UNION_FIELDS,
+    );
   });
 });
 
