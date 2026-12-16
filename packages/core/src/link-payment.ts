@@ -1,11 +1,12 @@
 /**
  * Payer depuis le lien, sans compte (lot 113, F-298, ADR 0491) : la somme due maintenant. Le
  * client du carnet paie une somme à la fois, la plus ancienne demandée d'abord (acompte du devis,
- * démarrage, situation, acompte d'avenant, solde). Les montants viennent de `chantierPayments`
+ * démarrage, situation, acompte d'avenant, solde, retenue de garantie réclamée). Les montants viennent de `chantierPayments`
  * (lus dans `chantier_money_summary`) ; la base refait le même choix et le même calcul au moment de
  * payer (`app.chantier_due_items`), seule à décider du montant encaissé.
  */
 import type { ChantierPaymentLine, ChantierPayments } from "./chantier-payments";
+import { parseRetention, type RetentionView } from "./retention";
 
 /**
  * Clé d'une somme due, la même qu'en base (`due_key` des annonces de virement) : « acompte »,
@@ -32,11 +33,14 @@ export function dueNow(payments: Pick<ChantierPayments, "lines">): ChantierPayme
   return dueLines(payments)[0] ?? null;
 }
 
-/** Reste à payer sur le chantier : total (devis + avenants signés) − encaissé, jamais négatif. */
+/**
+ * Reste à payer sur le chantier : total (devis + avenants signés) − encaissé − retenue de garantie
+ * pas encore due (lot 114), jamais négatif.
+ */
 export function remainingCents(
-  payments: Pick<ChantierPayments, "totalCents" | "collectedCents">,
+  payments: Pick<ChantierPayments, "totalCents" | "collectedCents"> & { heldCents?: number },
 ): number {
-  return Math.max(0, payments.totalCents - payments.collectedCents);
+  return Math.max(0, payments.totalCents - payments.collectedCents - (payments.heldCents ?? 0));
 }
 
 /**
@@ -45,7 +49,7 @@ export function remainingCents(
  */
 export type LinkDue = {
   key: DueKey;
-  kind: "acompte" | "demarrage" | "situation" | "acompte_avenant" | "solde";
+  kind: "acompte" | "demarrage" | "situation" | "acompte_avenant" | "solde" | "retenue";
   amountCents: number;
   /** Date de la demande (signature, début des travaux, émission, réception). */
   since: string | null;
@@ -67,9 +71,18 @@ export type LinkPaymentView = {
   announcedAt: string | null;
   /** L'artisan peut recevoir un paiement par carte (compte Stripe prêt). */
   card: boolean;
+  /** Retenue de garantie du chantier (lot 114) : réserve possible tant qu'elle n'est pas payée. */
+  retention: RetentionView;
 };
 
-const DUE_KINDS = ["acompte", "demarrage", "situation", "acompte_avenant", "solde"] as const;
+const DUE_KINDS = [
+  "acompte",
+  "demarrage",
+  "situation",
+  "acompte_avenant",
+  "solde",
+  "retenue",
+] as const;
 const rec = (v: unknown): Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
@@ -102,5 +115,6 @@ export function parseLinkPaymentView(value: unknown): LinkPaymentView | null {
     reference: text(r.reference),
     announcedAt: text(r.announced_at),
     card: r.card === true,
+    retention: parseRetention(r.retention),
   };
 }

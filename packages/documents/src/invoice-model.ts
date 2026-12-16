@@ -18,6 +18,11 @@
  * solde qui déduit les acomptes d'avenant et rajoute les avoirs de trop-perçu (remboursés à part).
  * TODO(legal) (lot 112 F2) : mentions de l'avoir de trop-perçu (motif, remboursement, délai) et
  * présentation d'une situation avec avenants, à faire valider par l'expert-comptable.
+ * Retenue de garantie (lot 114, ADR 0492) : la facture garde son total ; la retenue figée à
+ * l'émission est déduite après le total, puis « Net à payer » (dernière ligne) et une mention de la
+ * retenue cumulée, ou totale au solde. Caution bancaire : simple mention.
+ * TODO(legal) (lot 114) : présentation de la retenue sur la facture, mention de la caution de
+ * substitution et délai de libération (loi du 16 juillet 1971), à faire valider.
  */
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
@@ -119,7 +124,25 @@ export type InvoicePdfData = {
       moinsPeriodHtCents: number;
     }[];
   };
+  /** Retenue de garantie (lot 114) figée à l'émission, ou caution bancaire (simple mention). */
+  retention?: InvoiceRetention | null;
 };
+
+export type InvoiceRetention =
+  | { mode: "caution" }
+  | {
+      mode: "retenue";
+      percent: number;
+      /** Retenue de cette facture. */
+      cents: number;
+      /** Retenue cumulée sur le chantier, cette facture comprise. */
+      cumulativeCents: number;
+      /** Facture de solde : la retenue atteint son total. */
+      final: boolean;
+      /** Solde : travaux TTC du chantier (base de la retenue) et date de libération. */
+      baseCents: number | null;
+      releaseOn: string | null;
+    };
 
 export type InvoiceDocumentModel = {
   title: string;
@@ -222,6 +245,15 @@ export const INVOICE_TEXTS = {
   balanceNet: "Solde net",
   // Tiret demi-cadratin : le signe moins n'existe pas en WinAnsi (polices standard du PDF).
   deducted: (amount: string) => `\u2013 ${amount}`,
+  // Lot 114 (ADR 0492) : retenue de garantie.
+  retention: (percent: number) => `Retenue de garantie ${percent} % des travaux facturés`,
+  retentionComplement: "Retenue de garantie, complément",
+  netToPay: "Net à payer",
+  retentionCumulative: (amount: string) =>
+    `Retenue de garantie cumulée : ${amount}, libérable un an après la réception des travaux.`,
+  retentionTotal: (amount: string, percent: number, base: string | null, date: string | null) =>
+    `Retenue de garantie totale : ${amount} (${percent} %${base ? ` de ${base}` : ""}), libérable ${date ? `le ${date}` : "un an après la réception des travaux"} sauf réserve non levée.`,
+  retentionCaution: "Retenue de garantie remplacée par une caution bancaire.",
   balanceNote: "Facture de solde : les acomptes versés sont déduits du total des travaux.",
   paid: (date: string) =>
     `Payée le ${date}, par paiement en ligne (Stripe), directement à l'entreprise.`,
@@ -321,20 +353,23 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
                     total: money(d.totals.totalHtCents),
                   },
                 ],
-    totals: balance
-      ? balanceTotals(d, exempt)
-      : exempt
-        ? [
-            [T.totalHt, money(d.totals.totalHtCents)],
-            [T.totalNet, money(d.totals.totalTtcCents)],
-          ]
-        : [
-            [T.totalHt, money(d.totals.totalHtCents)],
-            ...d.vat.map(
-              (v) => [T.vatLine(vatRate(v.rateBp)), money(v.tvaCents)] as [string, string],
-            ),
-            [T.totalTtc, money(d.totals.totalTtcCents)],
-          ],
+    totals: [
+      ...(balance
+        ? balanceTotals(d, exempt)
+        : exempt
+          ? ([
+              [T.totalHt, money(d.totals.totalHtCents)],
+              [T.totalNet, money(d.totals.totalTtcCents)],
+            ] as [string, string][])
+          : [
+              [T.totalHt, money(d.totals.totalHtCents)] as [string, string],
+              ...d.vat.map(
+                (v) => [T.vatLine(vatRate(v.rateBp)), money(v.tvaCents)] as [string, string],
+              ),
+              [T.totalTtc, money(d.totals.totalTtcCents)] as [string, string],
+            ]),
+      ...retentionTotals(d),
+    ],
     paymentLine: d.paidOn
       ? winAnsi((T.paidRecorded[d.paymentMethod ?? ""] ?? T.paid)(dateLong(d.paidOn)))
       : d.dueOn
@@ -385,10 +420,44 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
                   ...(d.paidOn ? [] : [T.latePayment]),
                 ]
               : [T.depositNote]),
+      ...retentionMentions(d),
       ...(exempt ? [QUOTE_TEXTS.vatExempt] : []),
     ].map(winAnsi),
     footer: winAnsi(T.footer(d.issuer.name, d.issuer.siret)),
   };
+}
+
+/** Retenue de garantie de la facture (lot 114) : déduite après le total, puis le net à payer. */
+function retentionTotals(d: InvoicePdfData): [string, string][] {
+  const r = d.retention;
+  if (r?.mode !== "retenue" || r.cents <= 0) return [];
+  return [
+    [
+      winAnsi(
+        r.final && r.cumulativeCents > r.cents ? T.retentionComplement : T.retention(r.percent),
+      ),
+      winAnsi(T.deducted(money(r.cents))),
+    ],
+    [T.netToPay, money(Math.max(0, d.totals.totalTtcCents - r.cents))],
+  ];
+}
+
+/** Mention de la retenue : cumulée (situation), totale et date de libération (solde), caution. */
+function retentionMentions(d: InvoicePdfData): string[] {
+  const r = d.retention;
+  if (!r) return [];
+  if (r.mode === "caution") return [T.retentionCaution];
+  if (r.cumulativeCents <= 0) return [];
+  return [
+    r.final
+      ? T.retentionTotal(
+          money(r.cumulativeCents),
+          r.percent,
+          r.baseCents ? money(r.baseCents) : null,
+          r.releaseOn ? dateLong(r.releaseOn) : null,
+        )
+      : T.retentionCumulative(money(r.cumulativeCents)),
+  ];
 }
 
 /** Montant signé : « + X » ou « – X » (pas de signe moins en WinAnsi). */

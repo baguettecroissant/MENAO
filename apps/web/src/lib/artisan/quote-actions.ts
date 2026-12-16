@@ -2,6 +2,8 @@
 
 import {
   type LibraryQuoteLine,
+  RETENTION_MAX_PERCENT,
+  RETENTION_MIN_PERCENT,
   parisToday,
   parseLineOrigin,
   quoteStartDateError,
@@ -45,6 +47,17 @@ const lineCosts = z
   )
   .max(200);
 
+/** Retenue de garantie du devis (lot 114, F-299) : aucune, retenue de 1 à 5 %, ou caution. */
+const quoteRetentionSchema = z
+  .discriminatedUnion("mode", [
+    z.object({
+      mode: z.literal("retenue"),
+      percent: z.number().int().min(RETENTION_MIN_PERCENT).max(RETENTION_MAX_PERCENT),
+    }),
+    z.object({ mode: z.literal("caution") }),
+  ])
+  .nullable();
+
 /**
  * F-19 « Enregistrer » : remplace les lignes du brouillon ; totaux calculés en base. `costs` :
  * coût unitaire privé de chaque ligne (bibliothèque d'ouvrages, ADR 0294) et son origine (brouillon
@@ -56,6 +69,7 @@ export async function saveQuoteDraft(
   lines: unknown,
   costs?: unknown,
   terms?: unknown,
+  retention?: unknown,
 ): Promise<SaveQuoteResult> {
   if (!z.uuid().safeParse(chantierId).success) return { ok: false, error: fr.errors.generic };
   const parsed = quoteLinesSchema.safeParse(lines);
@@ -66,6 +80,11 @@ export async function saveQuoteDraft(
   const parsedTerms = terms === undefined ? null : quoteTermsSchema.safeParse(terms);
   if (parsedTerms && !parsedTerms.success)
     return { ok: false, error: parsedTerms.error.issues[0]?.message ?? fr.errors.generic };
+  // Retenue de garantie (lot 114) : absente = inchangée, null = retirée.
+  const parsedRetention =
+    retention === undefined ? null : quoteRetentionSchema.safeParse(retention);
+  if (parsedRetention && !parsedRetention.success)
+    return { ok: false, error: fr.pro.quote.retention.invalid };
   const { supabase } = await requireArtisan();
   const { data: quoteId, error } = await supabase.rpc("artisan_save_quote_draft", {
     p_chantier_id: chantierId,
@@ -91,6 +110,20 @@ export async function saveQuoteDraft(
       return {
         ok: false,
         error: termsError.code === "22023" ? termsError.message : fr.errors.generic,
+      };
+  }
+  if (quoteId && parsedRetention?.success) {
+    const value = parsedRetention.data;
+    const { error: retentionError } = await supabase.rpc("artisan_set_quote_retention", {
+      p_quote_id: quoteId,
+      // Arguments nuls acceptés par la base (aucune retenue) : le générateur les écrit sans null.
+      p_mode: (value?.mode ?? null) as string,
+      p_percent: (value?.mode === "retenue" ? value.percent : null) as number,
+    });
+    if (retentionError)
+      return {
+        ok: false,
+        error: retentionError.code === "22023" ? retentionError.message : fr.errors.generic,
       };
   }
   revalidatePath("/pro", "layout");

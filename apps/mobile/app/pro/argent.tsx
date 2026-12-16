@@ -5,6 +5,7 @@ import { ArtisanInvoicesScreen } from "@/components/pro/invoices-screen";
 import { LibraryScreen } from "@/components/pro/library-screen";
 import { MoneyRefunds } from "@/components/pro/amendment-money";
 import { MoneyFollowUp } from "@/components/pro/money-follow-up";
+import { MoneyRetentions } from "@/components/pro/money-retentions";
 import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { MONEY_VIEWS, MoneySwitcher, type MoneyView } from "@/components/pro/money-switcher";
 import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
@@ -56,6 +57,12 @@ function MoneyTab() {
               {/* Trop-perçus à rembourser (lot 112 F2), quelle que soit la formule. */}
               <MoneyRefunds
                 refunds={overview.refunds}
+                locked={examples}
+                onRefresh={reloadOverview}
+              />
+              {/* Retenues de garantie (lot 114), quelle que soit la formule. */}
+              <MoneyRetentions
+                retentions={overview.retentions}
                 locked={examples}
                 onRefresh={reloadOverview}
               />

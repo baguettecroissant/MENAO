@@ -5,7 +5,8 @@
 // Checkout est créé directement sur le compte Stripe de l'artisan (charge directe, ADR 0011),
 // sans commission ni application_fee (CLAUDE.md règle 12), avec une clé d'idempotence par
 // paiement préparé. Métadonnées lues par stripe-webhook : celles de deposit-checkout (devis,
-// tranche, avenant) ; pour une situation, menao_kind « situation » et menao_invoice_id.
+// tranche, avenant) ; pour une situation, menao_kind « situation » et menao_invoice_id ; pour la
+// retenue de garantie (lot 114), menao_kind « retenue ».
 // Fonction à part de deposit-checkout : ni utilisateur ni auth.uid(), droits et limites propres.
 // Aucune donnée personnelle ni jeton journalisés.
 import { adminClient, json } from "../_shared/artisan.ts";
@@ -19,6 +20,8 @@ const LABELS: Record<string, string> = {
   solde: "Solde",
   acompte_avenant: "Acompte avenant",
   situation: "Situation",
+  // Lot 114 (ADR 0492) : retenue de garantie réclamée à l'échéance, sans nouvelle facture.
+  retenue: "Retenue de garantie",
 };
 
 type Started = {

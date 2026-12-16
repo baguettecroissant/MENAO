@@ -14,7 +14,7 @@ import {
   upcomingIntervention,
   type ChantierStatus,
 } from "@menao/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
 import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
@@ -41,14 +41,16 @@ import { ChantierPaymentsCard, hasDetailedPayments } from "@/components/pro/chan
 import { PhotoStrip } from "@/components/pro/detail";
 import { SheetChip, SheetColumns, SheetHeader, SheetPage, sheetCard } from "@/components/pro/sheet";
 import { CancelChantierButton } from "@/components/project/cancel-buttons";
+import { RetentionReserve } from "@/components/project/retention-reserve";
 import { ReviewInvite } from "@/components/review/review-invite";
 import { Alert, ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { updateAuthorMap } from "@/lib/chantier/authors";
 import { chantierTag } from "@/lib/chantier/view";
-import { clientQuery } from "@/lib/client/queries";
+import { clientKey, clientQuery } from "@/lib/client/queries";
 import { formatDay, keepHyphens } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
+import { reportRetentionReserve } from "@/lib/project/reception-actions";
 
 const t = fr.chantier;
 const cancellable: readonly ChantierStatus[] = CLIENT_CANCELLABLE_STATUSES;
@@ -71,6 +73,7 @@ export function ChantierScreen({ params }: ScreenProps) {
   const search = useSearchParams();
   const [now] = useState(() => new Date());
   const returnedFromPayment = search.get("paiement") === "termine";
+  const queryClient = useQueryClient();
   const { data: view } = useQuery({
     ...clientQuery("chantier", id),
     // Retour de Stripe (F-268, point 80) : relu toutes les 3 s, une minute au plus, jusqu'à la
@@ -343,7 +346,18 @@ export function ChantierScreen({ params }: ScreenProps) {
                 {/* Lot 107 : l'échéancier daté d'abord, les documents ensuite (maquette). */}
                 {/* Avenants ou situations (F-297) : les paiements ligne par ligne, vrai solde. */}
                 {hasDetailedPayments(view.money) && view.money ? (
-                  <ChantierPaymentsCard money={view.money} />
+                  <>
+                    <ChantierPaymentsCard money={view.money} />
+                    {/* Retenue de garantie (lot 114) : réserve possible tant qu'elle n'est pas payée. */}
+                    <RetentionReserve
+                      report={reportRetentionReserve.bind(null, c.chantier_id)}
+                      retention={view.retention}
+                      company={c.artisan_name}
+                      onReported={() =>
+                        void queryClient.invalidateQueries({ queryKey: clientKey("chantier", id) })
+                      }
+                    />
+                  </>
                 ) : view.schedule.length > 0 ? (
                   <DatedPaymentSchedule
                     tranches={view.schedule}

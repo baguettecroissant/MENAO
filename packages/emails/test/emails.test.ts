@@ -2099,3 +2099,101 @@ describe("brouillon de devis prêt (ADR 0433)", () => {
     );
   });
 });
+
+describe("retenue de garantie (lot 114, ADR 0492)", () => {
+  const lien = "d".repeat(64);
+  const client = {
+    titre: "Hall d'entrée",
+    artisan: "LB Plâtrerie",
+    lien,
+    quote_id: ids.chantier_id,
+  };
+
+  it("réclamée au client du carnet : lien et bouton « Payer », réserve possible", () => {
+    const c = notificationContent(
+      "devis_client",
+      { ...client, moment: "retenue", tranche: "retenue", montant: 41250, echeance: "2027-01-03" },
+      ctx,
+    );
+    expect(c.subject).toBe("LB Plâtrerie : retenue de garantie à régler");
+    expect(c.paragraphs[1]).toContain("libérable depuis le 3 janvier 2027");
+    expect(c.paragraphs[2]).toContain("signalez-la depuis le même lien");
+    expect(c.cta).toEqual({ label: "Payer 412,50 €", url: `https://menao.example/devis/${lien}` });
+    const relance = notificationContent(
+      "devis_client",
+      { ...client, moment: "relance_paiement", tranche: "retenue", montant: 41250 },
+      ctx,
+    );
+    expect(relance.subject).toBe("Rappel : retenue de garantie à régler");
+    expect(relance.paragraphs[1]).toContain("la retenue de garantie de 412,50 €");
+  });
+
+  it("réserve levée et reçu sans facture acquittée", () => {
+    const levee = notificationContent("devis_client", { ...client, moment: "reserve_levee" }, ctx);
+    expect(levee.subject).toBe("LB Plâtrerie a levé votre réserve");
+    expect(levee.cta.url).toBe(`https://menao.example/devis/${lien}`);
+    const recu = notificationContent(
+      "devis_client",
+      { ...client, moment: "recu", tranche: "retenue", montant: 41250 },
+      ctx,
+    );
+    expect(recu.title).toBe("Paiement reçu");
+    expect([recu.preview, ...recu.paragraphs].join(" ")).not.toMatch(/facture acquittée/);
+    expect(recu.cta).toEqual({
+      label: "Voir le chantier",
+      url: `https://menao.example/devis/${lien}`,
+    });
+  });
+
+  it("particulier avec compte : rappel de la retenue, réserve levée", () => {
+    const data = { ...ids, titre: "Hall d'entrée", artisan: "LB Plâtrerie", montant: 41250 };
+    const relance = notificationContent("paiement_relance", { ...data, tranche: "retenue" }, ctx);
+    expect(relance.title).toBe("Retenue de garantie à régler");
+    expect(relance.subject).toBe(
+      `Retenue de garantie de votre chantier ${quoted("Hall d'entrée")} à régler`,
+    );
+    expect(relance.cta.url).toBe(`https://menao.example/mon-espace/chantiers/${ids.chantier_id}`);
+    const levee = notificationContent("retenue_reserve_levee", data, ctx);
+    expect(levee.title).toBe("Réserve levée");
+    expect(levee.cta.url).toBe(`https://menao.example/mon-espace/chantiers/${ids.chantier_id}`);
+  });
+
+  it("échéance à l'artisan : 30 jours avant puis le jour J ; copie d'équipe sans montant", () => {
+    const data = {
+      ...ids,
+      titre: "Hall d'entrée",
+      client: "M. Roux",
+      montant: 41250,
+      echeance: "2027-01-03",
+    };
+    const j30 = notificationContent("retenue_echeance", { ...data, moment: "j30" }, ctx);
+    expect(j30.subject).toBe("412,50 € à récupérer dans 30 jours");
+    expect(j30.preview).toBe("Retenue de garantie de M. Roux, libérable le 3 janvier.");
+    expect(j30.cta.url).toBe("https://menao.example/pro/argent");
+    const jour = notificationContent("retenue_echeance", { ...data, moment: "jour" }, ctx);
+    expect(jour.subject).toBe("Retenue de M. Roux libérable aujourd'hui");
+    expect(jour.preview).toBe("Réclamez-la en une touche : il reçoit le lien pour payer.");
+    const copie = notificationContent(
+      "retenue_echeance",
+      { ...data, moment: "j30", montant: undefined },
+      ctx,
+    );
+    expect([copie.subject, copie.preview, ...copie.paragraphs].join(" ")).not.toMatch(/€/);
+  });
+
+  it("réserve signalée : texte du client cité, bouton vers Argent", () => {
+    const c = notificationContent(
+      "retenue_reserve",
+      { ...ids, titre: "Hall d'entrée", client: "SCI Les Pins", reserve: "La porte frotte." },
+      ctx,
+    );
+    expect(c.subject).toBe("SCI Les Pins signale une réserve");
+    expect(c.quote).toBe("La porte frotte.");
+    expect(c.cta.url).toBe("https://menao.example/pro/argent");
+  });
+
+  it("récapitulatif du soir : retenues à réclamer", () => {
+    const c = notificationContent("recap_demain", { jour: "2026-12-07", retenues: 2 }, ctx);
+    expect(c.paragraphs).toContain("En attente : 2 retenues de garantie à réclamer.");
+  });
+});

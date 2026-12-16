@@ -313,3 +313,56 @@ export async function answerTransfer(
   revalidatePath(PATH);
   return { ok: true };
 }
+
+// ---------------------------------------------------------------------------
+// Retenues de garantie (lot 114, F-299, ADR 0492)
+// ---------------------------------------------------------------------------
+
+type RetentionResult = { ok: true } | { ok: false; error: string };
+
+const retentionError = (error: { code?: string; message: string }): RetentionResult => ({
+  ok: false,
+  error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+});
+
+/**
+ * « Réclamer » : la retenue libérable devient due ; le client reçoit le lien pour payer, puis les
+ * relances. Une seconde touche ne renvoie rien.
+ */
+export async function claimRetention(chantierId: string): Promise<RetentionResult> {
+  if (!z.uuid().safeParse(chantierId).success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("artisan_claim_retention", { p_chantier_id: chantierId });
+  if (error) return retentionError(error);
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
+/** « Réserve levée » : le client est prévenu, la retenue redevient réclamable. */
+export async function liftRetentionReserve(chantierId: string): Promise<RetentionResult> {
+  if (!z.uuid().safeParse(chantierId).success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("artisan_lift_retention_reserve", {
+    p_chantier_id: chantierId,
+  });
+  if (error) return retentionError(error);
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
+/** Date de réception saisie (chantier sans PV signé) : la retenue est libérable un an après. */
+export async function setRetentionReception(
+  chantierId: string,
+  receivedOn: string,
+): Promise<RetentionResult> {
+  if (!z.uuid().safeParse(chantierId).success || !z.iso.date().safeParse(receivedOn).success)
+    return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("artisan_set_retention_reception", {
+    p_chantier_id: chantierId,
+    p_received_on: receivedOn,
+  });
+  if (error) return retentionError(error);
+  revalidatePath(PATH);
+  return { ok: true };
+}

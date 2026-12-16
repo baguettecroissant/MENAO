@@ -232,6 +232,7 @@ describe("lecture de la page de paiement du lien", () => {
       reference: "FAC-2026-0052",
       announcedAt: null,
       card: true,
+      retention: null,
       due: {
         key: "situation:6f1c2f0e-0000-4000-8000-000000000001",
         kind: "situation",

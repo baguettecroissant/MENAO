@@ -28,6 +28,12 @@ export type InvoiceCsvRow = {
    * avec l'option `amendmentColumn` (dernière colonne).
    */
   amendment?: string;
+  /**
+   * Retenue de garantie de la facture (lot 114, ADR 0492), en centimes : la facture garde son
+   * total, la retenue est payée un an après la réception. Exportée seulement avec l'option
+   * `retentionColumn` (dernière colonne).
+   */
+  retentionCents?: number;
 };
 
 /** Avoir : montants à retrancher dans les exports (stockés positifs en base). */
@@ -48,7 +54,7 @@ const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 export function invoicesCsv(
   headers: readonly string[],
   rows: readonly InvoiceCsvRow[],
-  options: { amendmentColumn?: boolean } = {},
+  options: { amendmentColumn?: boolean; retentionColumn?: boolean } = {},
 ): string {
   const lines = [
     [...headers],
@@ -66,6 +72,10 @@ export function invoicesCsv(
       r.paymentMode,
       // Colonne « Avenant » en dernier (lot 112 F2) : les colonnes d'avant gardent leur place.
       ...(options.amendmentColumn ? [r.amendment ?? ""] : []),
+      // Colonne « Retenue de garantie » ensuite (lot 114), vide sans retenue.
+      ...(options.retentionColumn
+        ? [r.retentionCents ? amount(r.credit ? -r.retentionCents : r.retentionCents) : ""]
+        : []),
     ]),
   ];
   return `${String.fromCharCode(0xfeff)}${lines.map((row) => row.map(cell).join(";")).join("\r\n")}\r\n`;
@@ -128,4 +138,21 @@ export function invoiceAmendmentLabel(document: unknown): string {
     .sort((a, b) => a - b)
     .map((n) => `n° ${n}`)
     .join(", ");
+}
+
+/**
+ * Retenue de garantie d'une facture, lue dans son instantané (lot 114) : centimes retenus sur une
+ * situation ou un solde, 0 sinon (factures d'avant, caution bancaire, devis sans retenue).
+ */
+export function invoiceRetentionCents(document: unknown): number {
+  const doc = (document ?? {}) as {
+    invoice?: { retention?: { mode?: unknown; cents?: unknown } | null } | null;
+  };
+  const r = doc.invoice?.retention;
+  return r?.mode === "retenue" &&
+    typeof r.cents === "number" &&
+    Number.isInteger(r.cents) &&
+    r.cents > 0
+    ? r.cents
+    : 0;
 }

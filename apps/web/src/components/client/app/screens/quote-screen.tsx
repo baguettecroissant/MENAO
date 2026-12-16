@@ -1,6 +1,6 @@
 "use client";
 
-import { depositAboveAdvice, trancheAmount } from "@menao/core";
+import { depositAboveAdvice, scheduleWithRetention, trancheAmount } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, MessageCircle, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
@@ -209,23 +209,31 @@ export function QuoteScreen({ params }: ScreenProps) {
                   {t.toPay}
                 </span>
                 <ScheduleBar tranches={data.schedule} height="h-2.5" />
-                {data.schedule.map((tranche) => (
+                {scheduleWithRetention(
+                  data.schedule,
+                  data.retention?.mode === "retenue" ? data.retention.amountCents : 0,
+                ).map((tranche) => (
                   <div
                     key={`${tranche.trigger}-${tranche.percent}`}
                     className="flex justify-between gap-3 text-sm"
                   >
                     <span className="text-label">
-                      {tranche.trigger === "signature"
-                        ? t.trancheSignature(tranche.percent)
-                        : tranche.trigger === "demarrage"
-                          ? t.trancheDemarrage(tranche.percent)
-                          : t.trancheReception}
+                      {tranche.trigger === "retenue"
+                        ? t.trancheRetention
+                        : tranche.trigger === "signature"
+                          ? t.trancheSignature(tranche.percent)
+                          : tranche.trigger === "demarrage"
+                            ? t.trancheDemarrage(tranche.percent)
+                            : t.trancheReception}
                     </span>
                     <span className="font-semibold tabular-nums">
                       {euros.format(tranche.amountCents / 100)}
                     </span>
                   </div>
                 ))}
+                {data.retention?.mode === "caution" && (
+                  <p className="text-[0.8125rem] text-muted-foreground">{t.retentionCaution}</p>
+                )}
               </div>
             )}
             {actions}

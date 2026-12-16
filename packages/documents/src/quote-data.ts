@@ -31,6 +31,8 @@ export type QuoteDocument = {
     /** Devis signé (F-13) : PDF signé chez le prestataire, conservé. */
     signed_at?: string | null;
     signed_pdf_path?: string | null;
+    /** Retenue de garantie (lot 114), seulement quand l'option est prise. */
+    retention?: { mode: "retenue" | "caution"; percent?: number; amount_cents?: number };
   };
   lines: {
     type: QuoteLineType;
@@ -191,6 +193,7 @@ export function quotePdfData(doc: QuoteDocument): QuotePdfData {
       ...(l.unit_label ? { unitLabel: l.unit_label } : {}),
     })),
     quoteNote: doc.quote_note ?? null,
+    ...(quote.retention ? { retention: quoteRetention(quote.retention) } : {}),
     discount: quote.discount_ht_cents
       ? { amountCents: quote.discount_ht_cents, percentBp: quote.discount_percent_bp ?? null }
       : null,
@@ -201,6 +204,16 @@ export function quotePdfData(doc: QuoteDocument): QuotePdfData {
       vat: quote.vat_breakdown,
     },
   };
+}
+
+/** Option de retenue de garantie du devis (lot 114) : retenue (taux, montant) ou caution. */
+function quoteRetention(
+  r: NonNullable<QuoteDocument["quote"]["retention"]>,
+): QuotePdfData["retention"] {
+  if (r.mode === "caution") return { mode: "caution" };
+  return r.percent
+    ? { mode: "retenue", percent: r.percent, amountCents: r.amount_cents ?? 0 }
+    : null;
 }
 
 /** « devis-apercu.pdf » pour un brouillon, sinon le numéro du devis. */

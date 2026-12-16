@@ -38,6 +38,10 @@ describe("préférences de notification (F-41)", () => {
       "acompte_avenant_paye",
       "virement_annonce",
       "situation_payee",
+      // Retenue de garantie (lot 114, ADR 0492).
+      "retenue_echeance",
+      "retenue_reserve",
+      "retenue_reserve_levee",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }

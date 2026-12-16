@@ -10,10 +10,12 @@ import {
   quoteMargin,
   parisToday,
   refreshLineCosts,
+  retentionOf,
   quoteStartDateError,
   quoteValidityError,
   type MoneyOverview,
   type PaymentKind,
+  type QuoteRetention,
   VOICE_MAX_LINES,
   type VoiceExistingLine,
   type VoiceLine,
@@ -91,11 +93,13 @@ export type QuoteDraft = {
   terms?: QuoteTerms;
 };
 
-/** Remise et note du devis (lot 111), comme sur le site. */
+/** Remise et note du devis (lot 111), retenue de garantie (lot 114), comme sur le site. */
 export type QuoteTerms = {
   discountPercentBp: number | null;
   discountAmountCents: number | null;
   note: string | null;
+  /** Absente : inchangée ; null : sans retenue (ADR 0492). */
+  retention?: QuoteRetention;
 };
 
 /** Ligne enregistrée → ligne de l'éditeur ; partie, option et unité libre seulement si utiles. */
@@ -150,7 +154,7 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
     supabase
       .from("quotes")
       .select(
-        "id, discount_percent_bp, discount_amount_cents, note, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
+        "id, discount_percent_bp, discount_amount_cents, note, retention_mode, retention_percent, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
       )
       .eq("chantier_id", chantierId)
       .eq("status", "brouillon")
@@ -240,6 +244,12 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
       discountPercentBp: draft?.discount_percent_bp ?? null,
       discountAmountCents: draft?.discount_amount_cents ?? null,
       note: draft?.note ?? null,
+      retention:
+        draft?.retention_mode === "caution"
+          ? { mode: "caution" }
+          : draft?.retention_mode === "retenue" && draft.retention_percent
+            ? { mode: "retenue", percent: draft.retention_percent }
+            : null,
     },
   };
 }
@@ -309,6 +319,16 @@ export async function saveQuoteDraft(
       p_note: (parsedTerms.data.note ?? null) as string,
     });
     if (termsError) return sqlError(termsError);
+  }
+  // Retenue de garantie (lot 114) : absente = inchangée.
+  if (quoteId && terms && terms.retention !== undefined) {
+    const { error: retentionError } = await supabase.rpc("artisan_set_quote_retention", {
+      p_quote_id: quoteId,
+      // Le générateur de types écrit ces arguments sans null : la base les accepte nuls.
+      p_mode: (terms.retention?.mode ?? null) as string,
+      p_percent: (terms.retention?.mode === "retenue" ? terms.retention.percent : null) as number,
+    });
+    if (retentionError) return sqlError(retentionError);
   }
   return null;
 }
@@ -416,6 +436,8 @@ export async function linesFromDictation(
 export type QuoteSendContext = {
   quoteId: string;
   totalTtcCents: number;
+  /** Retenue de garantie du devis (lot 114) : annoncée à part dans l'échéancier ; 0 sans. */
+  retentionCents: number;
   defaultDeposit: number;
   /** Part par défaut payée au démarrage des travaux (F-146). */
   defaultStart: number;
@@ -463,7 +485,9 @@ export async function loadQuoteSendContext(
   const [{ data: draft }, artisan, { data: detail }] = await Promise.all([
     supabase
       .from("quotes")
-      .select("id, total_ttc_cents, supersedes_id, discount_ht_cents")
+      .select(
+        "id, total_ttc_cents, supersedes_id, discount_ht_cents, retention_mode, retention_percent",
+      )
       .eq("chantier_id", chantierId)
       .eq("status", "brouillon")
       .maybeSingle(),
@@ -517,6 +541,10 @@ export async function loadQuoteSendContext(
     quoteId: draft.id,
     lowMargin,
     totalTtcCents: draft.total_ttc_cents,
+    retentionCents:
+      draft.retention_mode === "retenue" && draft.retention_percent
+        ? retentionOf(draft.total_ttc_cents, draft.retention_percent)
+        : 0,
     defaultDeposit: artisan.default_deposit_percent,
     defaultStart: artisan.default_start_percent,
     data,

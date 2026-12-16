@@ -7,6 +7,7 @@ import {
   formatPercentBp,
   parseEuros,
   parsePercentBp,
+  type QuoteRetention,
 } from "@menao/core";
 import {
   Check,
@@ -47,6 +48,8 @@ export type QuoteTerms = {
   discountPercentBp: number | null;
   discountAmountCents: number | null;
   note: string | null;
+  /** Retenue de garantie (lot 114) ; absente = pas lue, laissée telle quelle en base. */
+  retention?: QuoteRetention;
 };
 
 export const NO_TERMS: QuoteTerms = {

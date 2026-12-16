@@ -2,6 +2,7 @@ import {
   chantierPayments,
   parseChantierMoneySummary,
   parseLinkPaymentView,
+  scheduleWithRetention,
   trancheAmount,
 } from "@menao/core";
 import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/documents";
@@ -15,6 +16,7 @@ import { SheetRow, sheetCard } from "@/components/pro/sheet";
 import { AmendmentCard, SignedAmendmentCard } from "@/components/project/amendment-card";
 import { LinkPaymentPanel } from "@/components/project/link-payment";
 import { LinkShell } from "@/components/project/link-shell";
+import { RetentionReserve } from "@/components/project/retention-reserve";
 import { QuoteLinkOpened, QuoteLinkSignForm } from "@/components/project/quote-link-sign";
 import { QuoteResponse } from "@/components/project/quote-response";
 import { Alert, buttonClasses } from "@/components/ui";
@@ -22,6 +24,7 @@ import { fr } from "@/i18n/fr";
 import { parseAmendmentDocument, type AmendmentView } from "@/lib/amendments/view";
 import { formatDay } from "@/lib/format";
 import { paymentsOpen } from "@/lib/launch";
+import { reportReserveByLink } from "@/lib/project/link-payment-actions";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.clientQuote;
@@ -110,8 +113,11 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
   const artisan = doc.issuer.tradeName ?? doc.issuer.name;
   const deposit = trancheAmount(doc.schedule, "signature");
   const parts = t.scheduleParts;
+  // Retenue de garantie (lot 114) : la tranche de la réception est nette, la retenue suit.
+  const retention = doc.retention?.mode === "retenue" ? doc.retention : null;
+  const tranches = scheduleWithRetention(doc.schedule, retention?.amountCents ?? 0);
   const schedule = [
-    ...doc.schedule.map((s) => parts[s.trigger](euros.format(s.amountCents / 100))),
+    ...tranches.map((s) => parts[s.trigger](euros.format(s.amountCents / 100))),
     ...(deposit > 0 ? [] : [parts.noDeposit]),
   ].join(", ");
   const status = view.quote_status;
@@ -213,6 +219,13 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
         </div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           {pay && <LinkPaymentPanel token={token} view={pay} cardOpen={paymentsOpen} />}
+          {pay && (
+            <RetentionReserve
+              report={reportReserveByLink.bind(null, token)}
+              retention={pay.retention}
+              company={pay.company}
+            />
+          )}
           {money && <ChantierPaymentsCard money={money} />}
           <section aria-labelledby="total-devis" className={sheetCard}>
             <div className="flex flex-col gap-1">
@@ -233,23 +246,28 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
                   {t.toPay}
                 </span>
                 <ScheduleBar tranches={doc.schedule} height="h-2.5" />
-                {doc.schedule.map((tranche) => (
+                {tranches.map((tranche) => (
                   <div
                     key={`${tranche.trigger}-${tranche.percent}`}
                     className="flex justify-between gap-3 text-sm"
                   >
                     <span className="text-label">
-                      {tranche.trigger === "signature"
-                        ? t.trancheSignature(tranche.percent)
-                        : tranche.trigger === "demarrage"
-                          ? t.trancheDemarrage(tranche.percent)
-                          : t.trancheReception}
+                      {tranche.trigger === "retenue"
+                        ? t.trancheRetention
+                        : tranche.trigger === "signature"
+                          ? t.trancheSignature(tranche.percent)
+                          : tranche.trigger === "demarrage"
+                            ? t.trancheDemarrage(tranche.percent)
+                            : t.trancheReception}
                     </span>
                     <span className="font-semibold tabular-nums">
                       {euros.format(tranche.amountCents / 100)}
                     </span>
                   </div>
                 ))}
+                {doc.retention?.mode === "caution" && (
+                  <p className="text-[0.8125rem] text-muted-foreground">{t.retentionCaution}</p>
+                )}
               </div>
             )}
             {view.can_answer && (

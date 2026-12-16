@@ -1,6 +1,10 @@
 "use server";
 
-import { LEGAL_DOCUMENT_VERSIONS, onsiteSignatureConsents } from "@menao/core";
+import {
+  LEGAL_DOCUMENT_VERSIONS,
+  onsiteSignatureConsents,
+  scheduleWithRetention,
+} from "@menao/core";
 import {
   quotePdfData,
   withdrawalDataFromQuote,
@@ -65,7 +69,11 @@ export async function loadOnsiteSignature(
   const parts = fr.clientQuote.scheduleParts;
   const hasDeposit = data.schedule.some((s) => s.trigger === "signature" && s.amountCents > 0);
   const schedule = [
-    ...data.schedule.map((s) => parts[s.trigger](euros.format(s.amountCents / 100))),
+    // Retenue de garantie (lot 114) : solde net à la réception, retenue un an après.
+    ...scheduleWithRetention(
+      data.schedule,
+      data.retention?.mode === "retenue" ? data.retention.amountCents : 0,
+    ).map((s) => parts[s.trigger](euros.format(s.amountCents / 100))),
     ...(hasDeposit ? [] : [parts.noDeposit]),
   ].join(", ");
   const clientName =

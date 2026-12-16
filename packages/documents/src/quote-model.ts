@@ -57,6 +57,12 @@ export type QuotePdfData = {
     trigger: "signature" | "demarrage" | "reception";
     amountCents: number;
   }[];
+  /**
+   * Retenue de garantie (lot 114, ADR 0492), seulement quand l'option est prise : taux et montant
+   * prévu sur le devis, ou caution bancaire (simple mention).
+   */
+  retention?:
+    { mode: "retenue"; percent: number; amountCents: number } | { mode: "caution" } | null;
   lines: {
     type: QuoteLineType;
     designation: string;
@@ -169,6 +175,12 @@ export const QUOTE_TEXTS = {
       : trigger === "demarrage"
         ? `${percent} % au démarrage des travaux, soit ${amount}`
         : `${percent} % à la réception des travaux, soit ${amount}`,
+  // Lot 114 (ADR 0492). TODO(legal) : mention de la retenue de garantie au devis (loi du 16 juillet
+  // 1971, plafond de 5 %, caution de substitution), à faire valider.
+  trancheNetOfRetention: (line: string) => `${line}, retenue de garantie déduite`,
+  retentionTranche: (percent: number, amount: string) =>
+    `Retenue de garantie de ${percent} %, un an après la réception des travaux, soit ${amount}`,
+  retentionCaution: "Retenue de garantie remplacée par une caution bancaire.",
   payment:
     "Règlement en ligne via MENAO, par paiement sécurisé Stripe versé directement à l'entreprise, selon l'échéancier ci-dessus.",
   paymentDirect: "Règlement directement à l'entreprise, selon l'échéancier ci-dessus.",
@@ -259,9 +271,7 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
           ),
           [T.totalTtc, money(d.totals.totalTtcCents)],
         ],
-    scheduleLines: d.schedule.map((s) =>
-      winAnsi(T.tranche(s.percent, s.trigger, money(s.amountCents))),
-    ),
+    scheduleLines: scheduleLines(d),
     scheduleNote: d.schedule.length ? null : winAnsi(T.schedulePending),
     // Sur une ligne : les retours à la ligne de la note deviennent des espaces (PDF en WinAnsi).
     note: d.note?.trim() ? winAnsi(T.note(d.note.replace(/\s+/g, " ").trim())) : null,
@@ -270,11 +280,38 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
       ...(d.lines.some((l) => l.isOption) ? [T.optionsMention] : []),
       d.ownClient ? T.paymentDirect : T.payment,
       T.received,
+      ...(d.retention?.mode === "caution" ? [T.retentionCaution] : []),
       ...(issuer.vatExempt ? [T.vatExempt] : reduced ? [T.reducedVat] : []),
     ].map(winAnsi),
     footer: winAnsi(T.footer(issuer.name, issuer.siret)),
     confidential: d.preview ? null : winAnsi(T.confidential(d.client.name)),
   };
+}
+
+/**
+ * Échéancier (F-21) ; avec une retenue de garantie (lot 114), la dernière tranche (réception) est
+ * nette de la retenue, puis une ligne pour la retenue, payée un an après la réception.
+ */
+function scheduleLines(d: QuotePdfData): string[] {
+  const retention =
+    d.retention?.mode === "retenue" && d.retention.amountCents > 0 ? d.retention : null;
+  const lines = d.schedule.map((s) => T.tranche(s.percent, s.trigger, money(s.amountCents)));
+  if (retention) {
+    const reception = d.schedule.findIndex((s) => s.trigger === "reception");
+    const at = reception >= 0 ? reception : d.schedule.length - 1;
+    const tranche = d.schedule[at];
+    if (tranche) {
+      lines[at] = T.trancheNetOfRetention(
+        T.tranche(
+          tranche.percent,
+          tranche.trigger,
+          money(Math.max(0, tranche.amountCents - retention.amountCents)),
+        ),
+      );
+    }
+    lines.push(T.retentionTranche(retention.percent, money(retention.amountCents)));
+  }
+  return lines.map(winAnsi);
 }
 
 type Line = QuotePdfData["lines"][number];

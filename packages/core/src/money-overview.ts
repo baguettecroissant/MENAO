@@ -6,6 +6,7 @@
  */
 
 import type { PaymentKind } from "./payment";
+import { parseMoneyRetentions, type MoneyRetentionItem } from "./retention";
 
 export type MoneyMonth = {
   /** « 2026-11 ». */
@@ -114,6 +115,8 @@ export type MoneyOverview = {
   refunds: MoneyRefundItem[];
   /** Virements annoncés par les clients, à vérifier (lot 113). */
   transfers: MoneyTransferNotice[];
+  /** Retenues de garantie pas encore payées (lot 114), à part de ce qui est à encaisser. */
+  retentions: MoneyRetentionItem[];
   withoutInvoice: MoneyPaidItem[];
 };
 
@@ -125,7 +128,9 @@ const cents = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const kindOf = (value: unknown): PaymentKind =>
-  value === "solde" || value === "demarrage" || value === "acompte_avenant" ? value : "acompte";
+  value === "solde" || value === "demarrage" || value === "acompte_avenant" || value === "retenue"
+    ? value
+    : "acompte";
 
 function month(raw: unknown): MoneyMonth {
   const m = record(raw);
@@ -208,6 +213,7 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
         amountCents: cents(item.montant_cents),
         announcedAt: str(item.le) || null,
       })),
+    retentions: parseMoneyRetentions(r.retenues),
     withoutInvoice: list(r.sans_facture)
       .filter((item) => str(item.chantier_id))
       .map((item) => ({

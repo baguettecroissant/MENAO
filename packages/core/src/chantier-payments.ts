@@ -5,12 +5,15 @@
  * `chantier_money_summary` (F-297) : le reste à facturer vient de `app.quote_balance` (règle 5 : total
  * − tout ce qui est déjà payé ou facturé, seule source) ; le solde affiché en est la part qui n'est
  * pas demandée à part (acompte, démarrage, acomptes d'avenant pas encore réglés).
+ * Retenue de garantie (lot 114, ADR 0492) : situations et solde nets de leur retenue, et une ligne
+ * « retenue » à part, à venir jusqu'à ce que l'artisan la réclame (jamais un impayé).
  */
 import { trancheDue } from "./schedule-status";
 import { CHANTIER_STATUSES, type ChantierStatus } from "./chantier-state";
+import { parseRetention, type RetentionView } from "./retention";
 
 export type ChantierPaymentKind =
-  "acompte" | "demarrage" | "situation" | "acompte_avenant" | "solde";
+  "acompte" | "demarrage" | "situation" | "acompte_avenant" | "solde" | "retenue";
 export type ChantierPaymentState = "paye" | "demande" | "a_venir";
 
 export type ChantierPaymentLine = {
@@ -26,6 +29,10 @@ export type ChantierPaymentLine = {
   amendmentNumber?: number;
   /** Solde : numéros des avenants signés compris. */
   amendmentNumbers?: number[];
+  /** Retenue : date de libération (AAAA-MM-JJ), si la réception est connue. */
+  releaseOn?: string | null;
+  /** Retenue bloquée par une réserve du client. */
+  blocked?: boolean;
 };
 
 export type ChantierPaymentsInput = {
@@ -69,7 +76,11 @@ export type ChantierPaymentsInput = {
     amendmentId: string | null;
     creditedInvoiceId: string | null;
     situationNumber: number | null;
+    /** Retenue de garantie figée sur la facture (situation, solde). */
+    retentionCents?: number;
   }[];
+  /** Retenue de garantie du devis signé (lot 114) ; absente ou null sans option. */
+  retention?: RetentionView;
 };
 
 export type ChantierPayments = {
@@ -84,6 +95,8 @@ export type ChantierPayments = {
   collectedCents: number;
   /** Reste à facturer au solde (`app.quote_balance`), hors situations déjà émises. */
   balanceCents: number;
+  /** Retenue de garantie pas encore due (ni réclamée ni payée, ou bloquée). */
+  heldCents: number;
   lines: ChantierPaymentLine[];
 };
 
@@ -153,7 +166,9 @@ export function chantierPayments(input: ChantierPaymentsInput): ChantierPayments
     const credited = input.invoices
       .filter((i) => i.kind === "avoir" && i.creditedInvoiceId === s.id)
       .reduce((sum, i) => sum + i.totalTtcCents, 0);
-    const amount = s.paidOn ? s.totalTtcCents : s.totalTtcCents - credited;
+    // Retenue de garantie (lot 114) : jamais demandée avec la situation.
+    const retention = s.retentionCents ?? 0;
+    const amount = s.paidOn ? s.totalTtcCents - retention : s.totalTtcCents - credited - retention;
     if (amount <= 0) continue;
     middle.push({
       sortKey: s.issuedOn,
@@ -211,6 +226,7 @@ export function chantierPayments(input: ChantierPaymentsInput): ChantierPayments
   const balance = Math.max(0, input.balanceCents);
   const amendmentNumbers = input.amendments.map((a) => a.number).sort((x, y) => x - y);
   const soldePayment = paid.find((p) => p.kind === "solde");
+  const retention = input.retention?.mode === "retenue" ? input.retention : null;
   lines.push(
     soldePayment
       ? {
@@ -231,12 +247,43 @@ export function chantierPayments(input: ChantierPaymentsInput): ChantierPayments
               : input.status === "receptionne"
                 ? "demande"
                 : "a_venir",
-          amountCents: Math.max(0, balance - pending.reduce((sum, l) => sum + l.amountCents, 0)),
+          amountCents: Math.max(
+            0,
+            balance -
+              pending.reduce((sum, l) => sum + l.amountCents, 0) -
+              (retention?.balanceRetentionCents ?? 0),
+          ),
           date: input.status === "receptionne" ? input.receivedAt : null,
           invoiceNumero: null,
           amendmentNumbers,
         },
   );
+
+  // Retenue de garantie : à part, à venir tant qu'elle n'est pas réclamée (ou bloquée).
+  let heldCents = 0;
+  if (retention && retention.totalCents > 0) {
+    const retentionPayment = paid.find((p) => p.kind === "retenue");
+    const state = retentionPayment
+      ? "paye"
+      : retention.state === "reclamee"
+        ? "demande"
+        : "a_venir";
+    if (state === "a_venir") heldCents = retention.totalCents;
+    lines.push({
+      key: "retenue",
+      kind: "retenue",
+      state,
+      amountCents: retentionPayment ? retentionPayment.amountCents : retention.totalCents,
+      date: retentionPayment
+        ? retentionPayment.paidAt
+        : state === "demande"
+          ? retention.claimedAt
+          : retention.releaseOn,
+      invoiceNumero: null,
+      releaseOn: retention.releaseOn,
+      blocked: retention.state === "bloquee",
+    });
+  }
 
   return {
     quoteTotalCents: input.quoteTotalTtcCents,
@@ -244,6 +291,7 @@ export function chantierPayments(input: ChantierPaymentsInput): ChantierPayments
     totalCents,
     amendmentCount: input.amendments.length,
     balanceCents: balance,
+    heldCents,
     collectedCents: lines
       .filter((l) => l.state === "paye")
       .reduce((sum, l) => sum + l.amountCents, 0),
@@ -276,6 +324,7 @@ export function parseChantierMoneySummary(value: unknown): ChantierMoneySummary 
     chantierId,
     quoteId,
     quoteNumero: str(r.quote_numero),
+    retention: parseRetention(r.retention),
     status,
     balanceCents: int(r.balance_cents),
     quoteTotalTtcCents: int(r.quote_total_cents),
@@ -330,6 +379,7 @@ export function parseChantierMoneySummary(value: unknown): ChantierMoneySummary 
               amendmentId: str(i.amendment_id),
               creditedInvoiceId: str(i.credited_invoice_id),
               situationNumber: typeof i.situation_number === "number" ? i.situation_number : null,
+              retentionCents: int(i.retention_cents),
             },
           ]
         : [];

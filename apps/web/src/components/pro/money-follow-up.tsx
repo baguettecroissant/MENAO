@@ -12,6 +12,7 @@ import Link from "next/link";
 import { ExampleLock } from "@/components/pro/examples";
 import { AutoRemindersForm, RemindButton } from "@/components/pro/money-reminders";
 import { InvoiceSettleButton } from "@/components/pro/invoice-drawers";
+import { MoneyRetentions } from "@/components/pro/money-retentions";
 import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { SettlementButton } from "@/components/pro/settlement-drawer";
 import { Card, StatusBadge } from "@/components/ui";
@@ -77,186 +78,190 @@ export function MoneyFollowUp({
   const count = overview.open.length + overview.openInvoices.length;
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <section
-        aria-labelledby="a-encaisser"
-        className="@container overflow-hidden rounded-card border border-border bg-surface shadow-card"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-3 sm:px-5">
-          <h2 id="a-encaisser" className="text-lg font-semibold">
-            {t.openTitle}
-          </h2>
-          {count > 0 && (
-            <span className="text-sm text-muted-foreground">
-              {t.openTotal(
-                money(openTotalCents([...overview.open, ...overview.openInvoices])),
-                count,
-              )}
-            </span>
-          )}
-        </div>
-        {count === 0 ? (
-          <p className="border-t border-border px-4 py-5 text-sm text-muted-foreground sm:px-5">
-            {t.openEmpty}
-          </p>
-        ) : (
-          <>
-            <div
-              aria-hidden="true"
-              className="hidden gap-4 bg-background px-5 py-2 text-xs font-bold text-muted-foreground @2xl:flex"
-            >
-              <span className="flex-1">{t.columns.item}</span>
-              <span className="w-52 text-center">{t.columns.reminders}</span>
-              <span className="w-36 text-right">{t.columns.amount}</span>
-            </div>
-            <ul className="flex flex-col">
-              {overview.open.map((item) => {
-                const days = daysSince(item.since, now);
-                const level = openItemLevel(days);
-                const line = info(item);
-                return (
-                  <li
-                    key={`${item.chantierId}-${item.kind}-${item.amendmentId ?? ""}`}
-                    className="flex flex-col gap-2.5 border-t border-border px-4 py-4 sm:px-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="flex min-w-0 flex-col">
-                          <Link
-                            href={`${base}/chantiers/${item.chantierId}` as Route}
-                            className="truncate font-semibold hover:underline"
-                          >
-                            {item.chantier}
-                          </Link>
-                          <span className="text-[0.8125rem] text-muted-foreground">
-                            {item.kind === "acompte_avenant" && item.amendmentNumber
-                              ? t.amendmentDeposit(item.amendmentNumber)
-                              : t.kinds[item.kind]}
-                          </span>
-                        </span>
-                        <span className="font-semibold whitespace-nowrap tabular-nums @2xl:hidden">
-                          {money(item.amountCents)}
-                        </span>
-                      </div>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        {days !== null && (
-                          <StatusBadge
-                            tone={
-                              level === "en_retard"
-                                ? "danger"
-                                : level === "a_relancer"
-                                  ? "warning"
-                                  : "neutral"
-                            }
-                          >
-                            {t.dueSince(days)}
-                          </StatusBadge>
-                        )}
-                        {item.failed && <StatusBadge tone="danger">{t.failed}</StatusBadge>}
-                      </span>
-                      {line && <span className="text-xs text-muted-foreground">{line}</span>}
-                    </div>
-                    <div className="flex items-center justify-between gap-3 @2xl:contents">
-                      <span className="@2xl:flex @2xl:w-52 @2xl:justify-center">
-                        <ReminderTrail sent={item.reminders} />
-                      </span>
-                      <span className="flex flex-col items-end gap-2 @2xl:w-36">
-                        <span className="font-display hidden text-lg font-bold whitespace-nowrap tabular-nums @2xl:block">
-                          {money(item.amountCents)}
-                        </span>
-                        <ExampleLock locked={example}>
-                          <RemindButton
-                            chantierId={item.chantierId}
-                            kind={item.kind}
-                            allowed={canRemindNow(item.lastReminder, now)}
-                          />
-                        </ExampleLock>
-                        <ExampleLock locked={example}>
-                          <SettlementButton
-                            chantierId={item.chantierId}
-                            kind={item.kind}
-                            amountCents={item.amountCents}
-                            clientName={item.chantier}
-                            amendmentId={item.amendmentId ?? null}
-                            heading={
-                              item.kind === "acompte_avenant" && item.amendmentNumber
+      <div className="flex min-w-0 flex-col gap-5">
+        <section
+          aria-labelledby="a-encaisser"
+          className="@container overflow-hidden rounded-card border border-border bg-surface shadow-card"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-3 sm:px-5">
+            <h2 id="a-encaisser" className="text-lg font-semibold">
+              {t.openTitle}
+            </h2>
+            {count > 0 && (
+              <span className="text-sm text-muted-foreground">
+                {t.openTotal(
+                  money(openTotalCents([...overview.open, ...overview.openInvoices])),
+                  count,
+                )}
+              </span>
+            )}
+          </div>
+          {count === 0 ? (
+            <p className="border-t border-border px-4 py-5 text-sm text-muted-foreground sm:px-5">
+              {t.openEmpty}
+            </p>
+          ) : (
+            <>
+              <div
+                aria-hidden="true"
+                className="hidden gap-4 bg-background px-5 py-2 text-xs font-bold text-muted-foreground @2xl:flex"
+              >
+                <span className="flex-1">{t.columns.item}</span>
+                <span className="w-52 text-center">{t.columns.reminders}</span>
+                <span className="w-36 text-right">{t.columns.amount}</span>
+              </div>
+              <ul className="flex flex-col">
+                {overview.open.map((item) => {
+                  const days = daysSince(item.since, now);
+                  const level = openItemLevel(days);
+                  const line = info(item);
+                  return (
+                    <li
+                      key={`${item.chantierId}-${item.kind}-${item.amendmentId ?? ""}`}
+                      className="flex flex-col gap-2.5 border-t border-border px-4 py-4 sm:px-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="flex min-w-0 flex-col">
+                            <Link
+                              href={`${base}/chantiers/${item.chantierId}` as Route}
+                              className="truncate font-semibold hover:underline"
+                            >
+                              {item.chantier}
+                            </Link>
+                            <span className="text-[0.8125rem] text-muted-foreground">
+                              {item.kind === "acompte_avenant" && item.amendmentNumber
                                 ? t.amendmentDeposit(item.amendmentNumber)
-                                : null
-                            }
-                          />
-                        </ExampleLock>
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-              {/* Factures libres à régler (lot 111 C2a) : pas de relance, règlement noté. */}
-              {overview.openInvoices.map((item) => {
-                const today = now.toISOString().slice(0, 10);
-                const late = item.dueOn !== null && item.dueOn < today;
-                return (
-                  <li
-                    key={item.invoiceId}
-                    className="flex flex-col gap-2.5 border-t border-border px-4 py-4 sm:px-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="flex min-w-0 flex-col">
-                          <a
-                            href={`/factures/${item.invoiceId}/pdf`}
-                            target="_blank"
-                            rel="noopener"
-                            className="truncate font-semibold hover:underline"
-                          >
-                            {item.client || item.title}
-                          </a>
-                          <span className="text-[0.8125rem] text-muted-foreground">
-                            {[
-                              item.kind === "situation"
-                                ? t.situationNumber(item.situation ?? 1)
-                                : t.kinds.libre,
-                              item.numero,
-                              item.client ? item.title : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
+                                : t.kinds[item.kind]}
+                            </span>
                           </span>
+                          <span className="font-semibold whitespace-nowrap tabular-nums @2xl:hidden">
+                            {money(item.amountCents)}
+                          </span>
+                        </div>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {days !== null && (
+                            <StatusBadge
+                              tone={
+                                level === "en_retard"
+                                  ? "danger"
+                                  : level === "a_relancer"
+                                    ? "warning"
+                                    : "neutral"
+                              }
+                            >
+                              {t.dueSince(days)}
+                            </StatusBadge>
+                          )}
+                          {item.failed && <StatusBadge tone="danger">{t.failed}</StatusBadge>}
                         </span>
-                        <span className="font-semibold whitespace-nowrap tabular-nums @2xl:hidden">
-                          {money(item.amountCents)}
+                        {line && <span className="text-xs text-muted-foreground">{line}</span>}
+                      </div>
+                      <div className="flex items-center justify-between gap-3 @2xl:contents">
+                        <span className="@2xl:flex @2xl:w-52 @2xl:justify-center">
+                          <ReminderTrail sent={item.reminders} />
+                        </span>
+                        <span className="flex flex-col items-end gap-2 @2xl:w-36">
+                          <span className="font-display hidden text-lg font-bold whitespace-nowrap tabular-nums @2xl:block">
+                            {money(item.amountCents)}
+                          </span>
+                          <ExampleLock locked={example}>
+                            <RemindButton
+                              chantierId={item.chantierId}
+                              kind={item.kind}
+                              allowed={canRemindNow(item.lastReminder, now)}
+                            />
+                          </ExampleLock>
+                          <ExampleLock locked={example}>
+                            <SettlementButton
+                              chantierId={item.chantierId}
+                              kind={item.kind}
+                              amountCents={item.amountCents}
+                              clientName={item.chantier}
+                              amendmentId={item.amendmentId ?? null}
+                              heading={
+                                item.kind === "acompte_avenant" && item.amendmentNumber
+                                  ? t.amendmentDeposit(item.amendmentNumber)
+                                  : null
+                              }
+                            />
+                          </ExampleLock>
                         </span>
                       </div>
-                      {item.dueOn && (
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          <StatusBadge tone={late ? "danger" : "neutral"}>
-                            {t.dueOn(formatDay(item.dueOn))}
-                          </StatusBadge>
+                    </li>
+                  );
+                })}
+                {/* Factures libres à régler (lot 111 C2a) : pas de relance, règlement noté. */}
+                {overview.openInvoices.map((item) => {
+                  const today = now.toISOString().slice(0, 10);
+                  const late = item.dueOn !== null && item.dueOn < today;
+                  return (
+                    <li
+                      key={item.invoiceId}
+                      className="flex flex-col gap-2.5 border-t border-border px-4 py-4 sm:px-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="flex min-w-0 flex-col">
+                            <a
+                              href={`/factures/${item.invoiceId}/pdf`}
+                              target="_blank"
+                              rel="noopener"
+                              className="truncate font-semibold hover:underline"
+                            >
+                              {item.client || item.title}
+                            </a>
+                            <span className="text-[0.8125rem] text-muted-foreground">
+                              {[
+                                item.kind === "situation"
+                                  ? t.situationNumber(item.situation ?? 1)
+                                  : t.kinds.libre,
+                                item.numero,
+                                item.client ? item.title : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          </span>
+                          <span className="font-semibold whitespace-nowrap tabular-nums @2xl:hidden">
+                            {money(item.amountCents)}
+                          </span>
+                        </div>
+                        {item.dueOn && (
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge tone={late ? "danger" : "neutral"}>
+                              {t.dueOn(formatDay(item.dueOn))}
+                            </StatusBadge>
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-end gap-3 @2xl:contents">
+                        <span className="hidden @2xl:block @2xl:w-52" />
+                        <span className="flex flex-col items-end gap-2 @2xl:w-36">
+                          <span className="font-display hidden text-lg font-bold whitespace-nowrap tabular-nums @2xl:block">
+                            {money(item.amountCents)}
+                          </span>
+                          <ExampleLock locked={example}>
+                            <InvoiceSettleButton
+                              invoiceId={item.invoiceId}
+                              numero={item.numero}
+                              kind={item.kind}
+                              amountCents={item.amountCents}
+                              clientName={item.client || null}
+                            />
+                          </ExampleLock>
                         </span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-end gap-3 @2xl:contents">
-                      <span className="hidden @2xl:block @2xl:w-52" />
-                      <span className="flex flex-col items-end gap-2 @2xl:w-36">
-                        <span className="font-display hidden text-lg font-bold whitespace-nowrap tabular-nums @2xl:block">
-                          {money(item.amountCents)}
-                        </span>
-                        <ExampleLock locked={example}>
-                          <InvoiceSettleButton
-                            invoiceId={item.invoiceId}
-                            numero={item.numero}
-                            kind={item.kind}
-                            amountCents={item.amountCents}
-                            clientName={item.client || null}
-                          />
-                        </ExampleLock>
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </section>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </section>
+        {/* Retenues de garantie (lot 114) : à part de ce qui est à encaisser. */}
+        <MoneyRetentions retentions={overview.retentions} base={base} example={example} />
+      </div>
 
       <div className="flex flex-col gap-4 lg:sticky lg:top-6">
         {/* Virements annoncés par le client (lot 113) : l'artisan confirme ou non. */}

@@ -41,7 +41,7 @@ export function paymentLineLabel(line: ChantierPaymentLine): string {
 
 /** « Payé le 2 déc. · FAC-2026-0040 », « Demandé aujourd'hui », « À la réception · avenants… ». */
 export function paymentLineDetail(line: ChantierPaymentLine, today: string = parisToday()): string {
-  const feminine = line.kind === "situation";
+  const feminine = line.kind === "situation" || line.kind === "retenue";
   const parts: string[] = [];
   if (line.state === "paye") {
     parts.push(line.date ? t.paidOn(formatDayMonthAbbr(line.date), feminine) : t.paid(feminine));
@@ -52,6 +52,15 @@ export function paymentLineDetail(line: ChantierPaymentLine, today: string = par
         : parisToday(new Date(line.date)) === today
           ? t.askedToday(feminine)
           : t.askedOn(formatDayMonthAbbr(line.date), feminine),
+    );
+  } else if (line.kind === "retenue") {
+    // Retenue de garantie (lot 114) : à part, jamais un impayé.
+    parts.push(
+      line.blocked
+        ? t.reserveBlocked
+        : line.releaseOn
+          ? t.releaseOn(formatDayMonthAbbr(line.releaseOn))
+          : t.releaseAfterReception,
     );
   } else {
     parts.push(line.kind === "demarrage" ? t.atStart : t.atReception);

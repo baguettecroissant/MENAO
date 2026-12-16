@@ -154,7 +154,16 @@ async function saveVoiceTopUp(admin: SupabaseClient, session: Stripe.Checkout.Se
   if (error) throw error;
 }
 
-const CHANTIER_KINDS = new Set(["acompte", "solde", "demarrage", "acompte_avenant", "situation"]);
+// Retenue de garantie (lot 114, ADR 0492) : payée par carte depuis le lien, enregistrée par
+// record_payment comme une tranche, sans nouvelle facture.
+const CHANTIER_KINDS = new Set([
+  "acompte",
+  "solde",
+  "demarrage",
+  "acompte_avenant",
+  "situation",
+  "retenue",
+]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
