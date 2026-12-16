@@ -6,6 +6,7 @@ import {
   matchesExpenseFilter,
   matchesExpenseQuery,
   parisToday,
+  EXPENSE_BULK_MAX_FILES,
   type ExpenseFilter,
   type ExpenseStatus,
 } from "@menao/core";
@@ -27,13 +28,16 @@ import {
   MoreButton,
   Swipe,
 } from "@/components/list-kit";
+import { ExpenseInboxCard } from "@/components/pro/expense-inbox-card";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { MoneyActions, MoneyFigures } from "@/components/pro/money-kit";
 import { TabHeader } from "@/components/tab-header";
 import { TopBar } from "@/components/top-bar";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
+import { depositExpensePieces, loadExpenseInbox } from "@/lib/expense-inbox";
 import { formatCents, formatDayMonthNumeric } from "@/lib/format";
+import { pickPhotos } from "@/lib/photos";
 import {
   deleteExpense,
   hideExpense,
@@ -75,7 +79,12 @@ const ICON_TONE: Record<ExpenseStatus, ListTone> = {
  * (`switcher`) ; sinon écran ouvert par-dessus les onglets, avec la barre de retour.
  */
 export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {}) {
-  const [expenses, reload] = useFocusData(loadExpenses, undefined, "tab:depenses");
+  const [expenses, reloadExpenses] = useFocusData(loadExpenses, undefined, "tab:depenses");
+  // Pièces « À vérifier » (F-302, ADR 0495) : à part des dépenses, qu'elles ne touchent pas avant
+  // d'être validées.
+  const [inbox, reloadInbox] = useFocusData(loadExpenseInbox);
+  // Dépôt groupé en cours : « Lecture 3 sur 12… ».
+  const [depositing, setDepositing] = useState<string | null>(null);
   const examples = useExamplesActive();
   const [filter, setFilter] = useState<ExpenseFilter>("toutes");
   const [query, setQuery] = useState("");
@@ -96,6 +105,26 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
       </Screen>
     );
   }
+  const reload = async () => {
+    await Promise.all([reloadExpenses(), reloadInbox()]);
+  };
+
+  // Dépôt groupé (F-302) : jusqu'à 20 photos de la photothèque, lues une par une, qui arrivent
+  // dans « À vérifier ».
+  async function depositMany() {
+    setFailure(null);
+    const picked = await pickPhotos("library", EXPENSE_BULK_MAX_FILES);
+    if ("error" in picked) return setFailure(picked.error);
+    if (picked.photos.length === 0) return;
+    const result = await depositExpensePieces(picked.photos, (done, total) =>
+      setDepositing(t.inbox.progress(done, total)),
+    );
+    setDepositing(null);
+    await reloadInbox();
+    if (result.rateLimited) setFailure(t.inbox.rateLimited);
+    else if (result.failed > 0) setFailure(t.inbox.failed(result.failed));
+  }
+
   const today = parisToday();
   const list = (expenses ?? []).map((expense) =>
     expense.id in paidOverrides
@@ -204,12 +233,15 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
             />
             <MoreButton
               items={[
+                { label: t.inbox.pick, onPress: () => void depositMany() },
                 ...(list.length > 0 ? [{ label: t.export, onPress: exportCsv }] : []),
                 { label: t.einvoice.button, soon: t.einvoice.soon, note: t.einvoice.text },
               ]}
             />
           </MoneyActions>
         </ExampleLock>
+        {depositing ? <Notice tone="info">{depositing}</Notice> : null}
+        {inbox && !examples ? <ExpenseInboxCard inbox={inbox} onChanged={reload} /> : null}
 
         {list.length > 0 ? (
           <>

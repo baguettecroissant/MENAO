@@ -17,6 +17,7 @@ import {
   Flag,
   Hourglass,
   PenLine,
+  Receipt,
 } from "lucide-react-native";
 import { useCallback } from "react";
 import { Alert, StyleSheet, View } from "react-native";
@@ -277,6 +278,15 @@ export default function ArtisanChantierScreen() {
       {/* Brouillon préparé par MENAO dès l'acceptation (F-235, ADR 0433). */}
       {rights.money && status === "rdv_planifie" && !example ? (
         <QuoteDraftCard requestId={c.id} chantierId={id} action={data.hasDraft} />
+      ) : null}
+      {/* Chef d'équipe ou ouvrier : ticket envoyé au patron, sans aucun montant (F-302, ADR 0495). */}
+      {!rights.money && !example && active ? (
+        <FicheButton
+          label={fr.proTicket.title}
+          variant="secondary"
+          icon={Receipt}
+          onPress={() => router.push({ pathname: "/pro-ticket", params: { chantier: id } })}
+        />
       ) : null}
       {rights.assign && !example ? <ChantierTeamCard chantierId={id} /> : null}
       {rights.money && data.sentQuote ? (

@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { expensesKey, fetchExpenses } from "@/lib/artisan/money-data";
+import {
+  expenseInboxKey,
+  expensesKey,
+  fetchExpenseInbox,
+  fetchExpenses,
+} from "@/lib/artisan/money-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { Seed } from "@/lib/query/seed";
 
@@ -12,5 +17,11 @@ export const metadata: Metadata = { title: `${fr.pro.expenses.title} — MENAO` 
  */
 export default async function ExpensesPage() {
   const { supabase, artisanId } = await requireTeamPermission("money");
-  return <Seed queryKey={expensesKey(artisanId)} seed={fetchExpenses(supabase)} />;
+  return (
+    <>
+      <Seed queryKey={expensesKey(artisanId)} seed={fetchExpenses(supabase)} />
+      {/* Pièces « À vérifier » (F-302, ADR 0495) : hors des dépenses tant qu'elles ne sont pas validées. */}
+      <Seed queryKey={expenseInboxKey(artisanId)} seed={fetchExpenseInbox(supabase)} />
+    </>
+  );
 }

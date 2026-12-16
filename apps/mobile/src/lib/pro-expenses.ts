@@ -206,33 +206,45 @@ export async function saveExpense(
   lines: ExpenseLineInput[],
   documentPath: string | null,
   origin: ExpenseFormOrigin = "manuelle",
+  /** Pièce « À vérifier » ouverte et corrigée (F-302, ADR 0495) : l'enregistrer la valide. */
+  pieceId: string | null = null,
 ): Promise<{ id: string; documentFailed: boolean } | null> {
-  const { data: id, error } = await supabase.rpc("artisan_save_expense", {
-    p_expense_id: expenseId as string,
-    p_expense: {
-      title: form.title,
-      supplier_name: form.supplierName,
-      reference: form.reference,
-      kind: form.kind,
-      category: form.category,
-      issued_on: form.issuedOn,
-      due_on: form.dueOn,
-      paid_on: form.paidOn,
-      chantier_id: form.chantierId,
-      total_ht_cents: form.totalHtCents,
-      total_tva_cents: form.totalTvaCents,
-      notes: form.notes,
-      origin,
-    },
-    p_lines: lines.map((line) => ({
-      designation: line.designation,
-      reference: line.reference,
-      quantity_milli: line.quantityMilli,
-      unit: line.unit,
-      unit_price_ht_cents: line.unitPriceHtCents,
-      total_ht_cents: line.totalHtCents,
-    })),
-  });
+  const expense = {
+    title: form.title,
+    supplier_name: form.supplierName,
+    reference: form.reference,
+    kind: form.kind,
+    category: form.category,
+    issued_on: form.issuedOn,
+    due_on: form.dueOn,
+    paid_on: form.paidOn,
+    chantier_id: form.chantierId,
+    total_ht_cents: form.totalHtCents,
+    total_tva_cents: form.totalTvaCents,
+    notes: form.notes,
+    origin,
+  };
+  const expenseLines = lines.map((line) => ({
+    designation: line.designation,
+    reference: line.reference,
+    quantity_milli: line.quantityMilli,
+    unit: line.unit,
+    unit_price_ht_cents: line.unitPriceHtCents,
+    total_ht_cents: line.totalHtCents,
+  }));
+  const { data: id, error } =
+    pieceId && expenseId === null
+      ? await supabase.rpc("artisan_validate_expense_piece", {
+          p_piece_id: pieceId,
+          p_chantier_id: form.chantierId as string,
+          p_expense: expense,
+          p_lines: expenseLines,
+        })
+      : await supabase.rpc("artisan_save_expense", {
+          p_expense_id: expenseId as string,
+          p_expense: expense,
+          p_lines: expenseLines,
+        });
   if (error || !id) return null;
   if (!documentPath) return { id, documentFailed: false };
   const status = await processDeposit({ purpose: "expense_document", expenseId: id }, documentPath);

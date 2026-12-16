@@ -90,6 +90,9 @@ export function ExpenseFormView({
   hasDocument,
   chantiers,
   takePhoto = false,
+  pieceId = null,
+  documentUrl = null,
+  initialProposal = null,
 }: {
   /** Titre de la barre du haut (« Nouvelle dépense », « Modifier la dépense »). */
   title: string;
@@ -100,6 +103,15 @@ export function ExpenseFormView({
   chantiers: ExpenseChantierOption[];
   /** « Photo du ticket » (rubrique Argent) : l'appareil photo s'ouvre dès l'arrivée. */
   takePhoto?: boolean;
+  /**
+   * Pièce « À vérifier » ouverte pour être corrigée (F-302, ADR 0495) : déjà lue et rangée,
+   * l'enregistrement la valide (elle devient cette dépense).
+   */
+  pieceId?: string | null;
+  /** Photo de cette pièce (URL signée), montrée au-dessus des champs. */
+  documentUrl?: string | null;
+  /** Chantier proposé d'après ce qui est écrit sur cette pièce, à confirmer comme après une lecture. */
+  initialProposal?: ExpenseChantierProposal | null;
 }) {
   const [values, setValues] = useState(initial);
   const [lines, setLines] = useState(initialLines);
@@ -110,7 +122,7 @@ export function ExpenseFormView({
   const [saving, setSaving] = useState(false);
   // Chantier proposé d'après la pièce (F-301) : jamais choisi tout seul, l'artisan confirme. Une
   // fois proposé, le choix du chantier reste en haut, à la place de la carte.
-  const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(null);
+  const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(initialProposal);
   const [chantierOnTop, setChantierOnTop] = useState<"closed" | "open" | null>(null);
   // Pièce déposée dès qu'elle est choisie, pour sa lecture, puis réutilisée à l'enregistrement ;
   // retirée si elle est remplacée ou si l'écran est quitté sans enregistrer.
@@ -202,6 +214,7 @@ export function ExpenseFormView({
       documentPath,
       // Pièce lue par l'IA (F-269) : origine enregistrée, jamais rétrogradée à la modification.
       expenseFormOrigin(reading?.step === "done" && reading.filled),
+      pieceId,
     );
     setSaving(false);
     if (!result) return setFailure(f.error);
@@ -315,6 +328,14 @@ export function ExpenseFormView({
       ) : (
         <FicheCard padding={4.5} gap={3}>
           <CardHeading title={f.document.title} size={17} />
+          {documentUrl ? (
+            <Image
+              source={{ uri: documentUrl }}
+              style={styles.piece}
+              resizeMode="contain"
+              accessibilityLabel={f.document.chosen}
+            />
+          ) : null}
           <Text style={styles.lead}>{hasDocument ? f.document.current : f.document.lead}</Text>
           <FicheButton
             label={f.document.camera}
@@ -571,6 +592,7 @@ function ChantierProposalCard({
 }
 
 const styles = StyleSheet.create({
+  piece: { width: "100%", height: 220, borderRadius: 14, backgroundColor: colors["primary-soft"] },
   proposal: {
     gap: spacing(2),
     borderRadius: 18,

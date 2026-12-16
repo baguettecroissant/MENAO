@@ -20,6 +20,7 @@ import {
   Hourglass,
   Layers,
   Mic,
+  Receipt,
   ShieldAlert,
   Wrench,
 } from "lucide-react-native";
@@ -547,6 +548,15 @@ export function FollowUpView({
                 : null
             }
           />
+          {/* Chef d'équipe ou ouvrier : ticket envoyé au patron, sans aucun montant (F-302, ADR 0495). */}
+          {!rights.money && !example && status !== "cloture" && status !== "annule" ? (
+            <FicheButton
+              label={fr.proTicket.title}
+              variant="secondary"
+              icon={Receipt}
+              onPress={() => router.push({ pathname: "/pro-ticket", params: { chantier: id } })}
+            />
+          ) : null}
           {rights.assign && !example ? <ChantierTeamCard chantierId={id} /> : null}
           {c.appointment ? (
             <NotesCard chantierId={id} notes={c.appointment.notes} example={example} />

@@ -2053,6 +2053,37 @@ describe("bonne réception d'une candidature (ADR 0382)", () => {
   });
 });
 
+describe("ticket envoyé par l'équipe (ADR 0495)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Ludovic" };
+  const eur = (cents: number) =>
+    new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+
+  it("ticket lu : prénom, fournisseur, montant et chantier, comme sur la maquette", () => {
+    const c = notificationContent(
+      "ticket_envoye",
+      {
+        prenom: "Karim",
+        fournisseur: "Leroy Merlin",
+        montant: 9420,
+        titre: "Rénovation du séjour",
+        chantier_id: "22222222-2222-4222-8222-222222222222",
+      },
+      ctx,
+    );
+    expect(c.subject).toBe("Karim a envoyé un ticket");
+    expect(c.preview).toBe(`Leroy Merlin, ${eur(9420)}, pour Rénovation du séjour. À vérifier.`);
+    expect(c.cta.url).toBe("https://menao.example/pro/depenses");
+  });
+
+  it("ticket non lu, prénom inconnu : sans montant, sans casse", () => {
+    expect(notificationContent("ticket_envoye", { titre: "Salle de bains" }, ctx)).toMatchObject({
+      subject: "Un ticket a été envoyé",
+      preview: "Pour Salle de bains. À vérifier.",
+    });
+    expect(notificationContent("ticket_envoye", {}, ctx).preview).toBe("À vérifier.");
+  });
+});
+
 describe("brouillon de devis prêt (ADR 0433)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Ludovic" };
   const eur = (cents: number) =>

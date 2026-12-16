@@ -7,9 +7,12 @@ import {
   DEFAULT_START_PERCENT,
   expenseChantierOption,
   parseAiAgents,
+  parseExpensePieces,
   parseMoneyOverview,
   type ExpenseChantierOption,
+  type ExpensePiece,
   type ExpenseRow,
+  type RecordedExpense,
 } from "@menao/core";
 import type { AgendaActivity, AgendaClient } from "./agenda-data";
 import { PRO_KEY } from "./agenda-queries";
@@ -63,6 +66,61 @@ export async function fetchExpenses(supabase: AgendaClient): Promise<ExpenseRow[
     .order("issued_on", { ascending: false })
     .order("created_at", { ascending: false });
   return ((data ?? []) as ExpenseSelected[]).map(toExpenseRow);
+}
+
+/**
+ * Pièces « À vérifier » (F-302, ADR 0495) : ce qui est arrivé sans saisie (dépôt groupé, ticket d'un
+ * membre de l'équipe), les plus récentes d'abord, et de quoi repérer les doublons parmi les
+ * dépenses enregistrées. Le patron seul (RLS) ; rien pour les autres comptes.
+ */
+export const expenseInboxKey = (artisanId: string) =>
+  [...MONEY_KEY, "a-verifier", artisanId] as const;
+
+export const EXPENSE_PIECE_COLUMNS =
+  "id, source, sender_first_name, note, chantier_id, chantier_hint, is_read, title, supplier_name, reference, kind, category, issued_on, due_on, paid, total_ht_cents, total_tva_cents, lines, document_mime, created_at";
+
+export type ExpenseInboxData = { pieces: ExpensePiece[]; recorded: RecordedExpense[] };
+
+export async function fetchExpenseInbox(supabase: AgendaClient): Promise<ExpenseInboxData> {
+  const { data } = await supabase
+    .from("expense_pieces")
+    .select(EXPENSE_PIECE_COLUMNS)
+    .order("created_at", { ascending: false });
+  const pieces = parseExpensePieces(data);
+  if (pieces.length === 0) return { pieces, recorded: [] };
+  // Dépenses déjà enregistrées, pour l'alerte de doublon (expensePieceDuplicate, @menao/core).
+  const { data: expenses } = await supabase
+    .from("expenses")
+    .select(
+      "supplier_name, reference, issued_on, total_ht_cents, total_tva_cents, total_ttc_cents, created_at",
+    );
+  return {
+    pieces,
+    recorded: (expenses ?? []).map((expense) => ({
+      supplier_name: expense.supplier_name,
+      reference: expense.reference,
+      issued_on: expense.issued_on,
+      total_ttc_cents: expense.total_ttc_cents ?? expense.total_ht_cents + expense.total_tva_cents,
+      created_at: expense.created_at,
+    })),
+  };
+}
+
+/** Pièce d'une ligne de « À vérifier » : URL signée de 10 minutes (espace privé, règle 8). */
+export async function fetchExpensePieceDocumentUrl(
+  supabase: AgendaClient,
+  pieceId: string,
+): Promise<string | null> {
+  const { data: piece } = await supabase
+    .from("expense_pieces")
+    .select("document_path")
+    .eq("id", pieceId)
+    .maybeSingle();
+  if (!piece) return null;
+  const { data } = await supabase.storage
+    .from("expense-documents")
+    .createSignedUrl(piece.document_path, 600);
+  return data?.signedUrl ?? null;
 }
 
 /** « Suivi » dans la formule (agent comptable avancé, ADR 0237) : onglet affiché ou non. */
