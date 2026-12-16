@@ -5,9 +5,10 @@
 import {
   DEFAULT_DEPOSIT_PERCENT,
   DEFAULT_START_PERCENT,
-  expenseChantierLabel,
+  expenseChantierOption,
   parseAiAgents,
   parseMoneyOverview,
+  type ExpenseChantierOption,
   type ExpenseRow,
 } from "@menao/core";
 import type { AgendaActivity, AgendaClient } from "./agenda-data";
@@ -100,8 +101,8 @@ export async function fetchPaymentDefaults(supabase: AgendaClient, artisanId: st
  */
 export function expenseChantierOptions(
   chantiers: AgendaActivity["chantiers"],
-): { id: string; label: string }[] {
-  return chantiers.map((c) => ({ id: c.chantier_id, label: expenseChantierLabel(c) }));
+): ExpenseChantierOption[] {
+  return chantiers.map(expenseChantierOption);
 }
 
 /**
@@ -121,6 +122,7 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     { data: chantiers },
     { data: invoices },
     { data: expenses },
+    { data: profits },
   ] = await Promise.all([
     supabase
       .from("payments")
@@ -129,6 +131,8 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     supabase.rpc("artisan_chantiers"),
     supabase.from("invoices").select("issued_on, total_ht_cents").eq("artisan_id", artisanId),
     supabase.from("expenses").select("issued_on, total_ht_cents"),
+    // Rentabilité par chantier (F-301, ADR 0494) : rien sans le droit « argent ».
+    supabase.rpc("artisan_chantier_profits"),
   ]);
   const quoteRows = (quotes ?? []).filter((q) => q.status !== "remplace");
   const chantierRows = (chantiers ?? []).map((c) => ({
@@ -164,6 +168,7 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     chantiers: chantierRows,
     invoices: invoices ?? [],
     expenses: expenses ?? [],
+    profits: profits ?? [],
     photoUrls,
   };
 }

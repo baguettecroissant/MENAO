@@ -3,15 +3,18 @@ import {
   EXPENSE_LINE_UNITS,
   expenseReadingJsonSchema,
   normalizeExpenseReading,
+  parseExpenseChantierHint,
   type RawExpenseReading,
 } from "../src/expense-reading";
 import {
   defaultExpenseChantier,
   expenseChantierLabel,
+  expenseChantierOption,
   expenseFormOrigin,
   expensePrefillValues,
   expenseStatus,
   expensesSummary,
+  proposeExpenseChantier,
   shortChantierTitle,
   matchesExpenseFilter,
   matchesExpenseQuery,
@@ -336,5 +339,193 @@ describe("formulaire de dépense pré-rempli (F-269)", () => {
     expect(defaultExpenseChantier(options, "inconnu", "b")).toBe("b");
     expect(defaultExpenseChantier(options, undefined, "z")).toBe("");
     expect(defaultExpenseChantier([], null, null)).toBe("");
+  });
+});
+
+describe("chantier lu sur la pièce (F-301)", () => {
+  it("référence, client et adresse de livraison nettoyés ; rien quand rien n'est lu", () => {
+    const reading = normalizeExpenseReading(
+      raw({
+        reference_chantier: "  GARCIA ",
+        client_chantier: null,
+        adresse_livraison: "12  rue  de France, 06000 Nice",
+      }),
+    );
+    expect(reading.chantierHint).toEqual({
+      reference: "GARCIA",
+      deliveryAddress: "12 rue de France, 06000 Nice",
+    });
+    expect(
+      normalizeExpenseReading(
+        raw({ reference_chantier: " ", client_chantier: null, adresse_livraison: null }),
+      ).chantierHint,
+    ).toBeUndefined();
+  });
+
+  it("réponse sans ces champs (enregistrée avant) : toujours valide, aucune proposition", () => {
+    const reading = normalizeExpenseReading(raw());
+    expect(reading.chantierHint).toBeUndefined();
+    expect(reading.fields.supplierName).toBe("Négoce Exemple");
+  });
+
+  it("pièce illisible ou autre document : rien n'est retenu", () => {
+    expect(
+      normalizeExpenseReading(raw({ lisible: false, reference_chantier: "GARCIA" })).chantierHint,
+    ).toBeUndefined();
+    expect(
+      normalizeExpenseReading(raw({ type_document: "autre", client_chantier: "Garcia" }))
+        .chantierHint,
+    ).toBeUndefined();
+  });
+
+  it("réponse de la fonction relue : textes seulement, rien d'inconnu", () => {
+    expect(
+      parseExpenseChantierHint({
+        reference: " GARCIA ",
+        clientName: 3,
+        autre: "x",
+        deliveryAddress: "",
+      }),
+    ).toEqual({ reference: "GARCIA" });
+    expect(parseExpenseChantierHint({})).toBeUndefined();
+    expect(parseExpenseChantierHint(null)).toBeUndefined();
+    expect(parseExpenseChantierHint("GARCIA")).toBeUndefined();
+  });
+
+  it("schéma : les trois champs sont demandés au modèle", () => {
+    const schema = expenseReadingJsonSchema();
+    for (const key of ["reference_chantier", "client_chantier", "adresse_livraison"]) {
+      expect(schema.required).toContain(key);
+    }
+  });
+});
+
+describe("proposeExpenseChantier (F-301)", () => {
+  const chantiers = [
+    {
+      id: "garcia",
+      title: "Rénovation du séjour",
+      client_first_name: "Hélène",
+      client_last_name: "Garcia",
+      adresse: "12 rue de France",
+      ville_nom: "Nice",
+      code_postal: "06000",
+      status: "en_cours",
+    },
+    {
+      id: "pins",
+      title: "Hall d'entrée",
+      client_first_name: "SCI Les Pins",
+      client_last_name: null,
+      adresse: "3 avenue des Chênes",
+      ville_nom: "Antibes",
+      code_postal: "06600",
+      status: "planifie",
+    },
+    {
+      id: "roux",
+      title: "Salle de bains",
+      client_first_name: "Marc",
+      client_last_name: "Le Roux",
+      adresse: "8 chemin des Collines",
+      ville_nom: "Nice",
+      code_postal: "06200",
+      status: "en_cours",
+    },
+  ];
+
+  it("nom du client dans la référence, sans accents ni casse", () => {
+    expect(
+      proposeExpenseChantier({ reference: "GARCIA", deliveryAddress: "Nice" }, chantiers),
+    ).toEqual({
+      chantierId: "garcia",
+      hint: { reference: "GARCIA", deliveryAddress: "Nice" },
+    });
+    expect(proposeExpenseChantier({ clientName: "Mme GARCÍA Hélène" }, chantiers)?.chantierId).toBe(
+      "garcia",
+    );
+  });
+
+  it("nom d'une société : tous ses mots, hors formes juridiques et articles", () => {
+    expect(proposeExpenseChantier({ clientName: "sci les pins" }, chantiers)?.chantierId).toBe(
+      "pins",
+    );
+    expect(
+      proposeExpenseChantier({ reference: "Chantier PINS / lot 2" }, chantiers)?.chantierId,
+    ).toBe("pins");
+    // « Le Roux » : le mot qui compte est « Roux », en mot entier.
+    expect(proposeExpenseChantier({ reference: "LE ROUX" }, chantiers)?.chantierId).toBe("roux");
+    expect(proposeExpenseChantier({ reference: "ROUXEL" }, chantiers)).toBeNull();
+  });
+
+  it("adresse de livraison : la rue du chantier suffit, la ville seule non", () => {
+    expect(
+      proposeExpenseChantier({ deliveryAddress: "12 RUE DE FRANCE 06000 NICE" }, chantiers)
+        ?.chantierId,
+    ).toBe("garcia");
+    expect(proposeExpenseChantier({ deliveryAddress: "Livraison à Nice" }, chantiers)).toBeNull();
+    expect(proposeExpenseChantier({ deliveryAddress: "06600 Antibes" }, chantiers)).toBeNull();
+  });
+
+  it("deux chantiers possibles : la ville départage, sinon rien n'est proposé", () => {
+    const twins = [
+      ...chantiers,
+      {
+        id: "garcia-2",
+        title: "Cuisine",
+        client_first_name: "Hélène",
+        client_last_name: "Garcia",
+        adresse: "40 boulevard Wilson",
+        ville_nom: "Antibes",
+        code_postal: "06600",
+        status: "en_cours",
+      },
+    ];
+    expect(proposeExpenseChantier({ reference: "GARCIA" }, twins)).toBeNull();
+    expect(
+      proposeExpenseChantier({ reference: "GARCIA", deliveryAddress: "Antibes" }, twins)
+        ?.chantierId,
+    ).toBe("garcia-2");
+  });
+
+  it("chantiers terminés ou annulés écartés ; rien de lu, rien de proposé", () => {
+    const closed = chantiers.map((c) => ({
+      ...c,
+      status: c.id === "garcia" ? "cloture" : "annule",
+    }));
+    expect(proposeExpenseChantier({ reference: "GARCIA" }, closed)).toBeNull();
+    expect(proposeExpenseChantier(undefined, chantiers)).toBeNull();
+    expect(proposeExpenseChantier({}, chantiers)).toBeNull();
+    expect(proposeExpenseChantier({ reference: "CMD 4471" }, chantiers)).toBeNull();
+    expect(proposeExpenseChantier({ reference: "GARCIA" }, [])).toBeNull();
+  });
+
+  it("un prénom seul ne suffit pas", () => {
+    expect(proposeExpenseChantier({ clientName: "Hélène" }, chantiers)).toBeNull();
+  });
+});
+
+describe("expenseChantierOption (F-301)", () => {
+  it("libellé du choix et champs du rapprochement", () => {
+    expect(
+      expenseChantierOption({
+        chantier_id: "c1",
+        title: "Rénovation du séjour",
+        client_first_name: "Hélène",
+        client_last_name: "Garcia",
+        ville_nom: "Nice",
+        status: "en_cours",
+      }),
+    ).toEqual({
+      id: "c1",
+      label: "Rénovation du séjour · Hélène G. · Nice",
+      title: "Rénovation du séjour",
+      client_first_name: "Hélène",
+      client_last_name: "Garcia",
+      adresse: null,
+      ville_nom: "Nice",
+      code_postal: null,
+      status: "en_cours",
+    });
   });
 });

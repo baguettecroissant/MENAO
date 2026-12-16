@@ -161,7 +161,7 @@ export async function loadChantierView(
   if (FOLLOW_UP.includes(c.chantier.status)) {
     const [onsitePaymentUntil, data, amendments] = await Promise.all([
       onsite,
-      loadFollowUp(supabase, c),
+      loadFollowUp(supabase, c, rights.money),
       amendmentRows,
     ]);
     return { kind: "suivi", c, rights, team, onsitePaymentUntil, amendments, data };

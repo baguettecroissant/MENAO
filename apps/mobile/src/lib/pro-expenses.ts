@@ -1,8 +1,11 @@
 import {
   artisanDay,
   exampleExpenses,
-  expenseChantierLabel,
+  expenseChantierOption,
   parisToday,
+  parseExpenseChantierHint,
+  type ExpenseChantierHint,
+  type ExpenseChantierOption,
   type ExpenseFormOrigin,
   type ExpenseLinePrefill,
   type ExpensePrefill,
@@ -131,15 +134,15 @@ export async function loadExpenseView(
  * Chantiers proposés dans le formulaire, les plus récents d'abord, comme sur le site : titre court,
  * client et ville (`expenseChantierLabel`, F-269).
  */
-export async function loadExpenseChantiers(): Promise<{ id: string; label: string }[]> {
+export async function loadExpenseChantiers(): Promise<ExpenseChantierOption[]> {
   if (examplesActive()) return [];
   const { data } = await supabase.rpc("artisan_chantiers");
-  return (data ?? []).map((c) => ({ id: c.chantier_id, label: expenseChantierLabel(c) }));
+  return (data ?? []).map(expenseChantierOption);
 }
 
 /** Formulaire d'une nouvelle dépense : chantiers proposés et chantier du jour (F-269). */
 export async function loadNewExpenseChantiers(): Promise<{
-  options: { id: string; label: string }[];
+  options: ExpenseChantierOption[];
   today: string | null;
 }> {
   if (examplesActive()) return { options: [], today: null };
@@ -165,6 +168,8 @@ export type ExpenseReadResult =
       fields: ExpensePrefill;
       lines: ExpenseLinePrefill[];
       warnings: ExpenseReadingWarning[];
+      /** Ce que la pièce dit du chantier (F-301) : sert à proposer un chantier, jamais enregistré. */
+      chantierHint?: ExpenseChantierHint;
     }
   | { status: "unavailable" };
 
@@ -178,6 +183,7 @@ export async function readExpense(path: string): Promise<ExpenseReadResult> {
     fields?: ExpensePrefill;
     lines?: ExpenseLinePrefill[];
     warnings?: ExpenseReadingWarning[];
+    chantierHint?: unknown;
   }>("read-expense", { body: { path } });
   if (error || data?.status !== "ok") return { status: "unavailable" };
   return {
@@ -185,6 +191,7 @@ export async function readExpense(path: string): Promise<ExpenseReadResult> {
     fields: data.fields ?? {},
     lines: data.lines ?? [],
     warnings: data.warnings ?? [],
+    chantierHint: parseExpenseChantierHint(data.chantierHint),
   };
 }
 

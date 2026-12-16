@@ -3644,6 +3644,27 @@ export const fr = {
   },
   /** Fiche « Nette » d'un chantier côté artisan (F-92) : en-tête, prochaine étape, onglets. */
   // « Paiements du chantier » (F-297, maquette P112F2Acompte) : avenants et situations compris.
+  /** Rentabilité du chantier (lot 115 B, F-301, ADR 0494), comme sur le site. */
+  proChantierProfit: {
+    title: "Rentabilité du chantier",
+    onlyYou: "Vous seul la voyez",
+    signedHt: "Devis signé HT",
+    expensesHt: (n: number) => `Dépenses HT · ${n} pièce${n > 1 ? "s" : ""}`,
+    margin: "Marge réelle",
+    marginShare: (percent: number) => `${percent} % du devis`,
+    loss: "à perte",
+    planned: "Achats prévus au devis",
+    actual: "Achats réels à ce jour",
+    over: (amount: string) => `${amount} de plus que prévu`,
+    under: (amount: string) => `${amount} de moins que prévu`,
+    addExpense: "Ajouter une dépense",
+    // « Marge de mes chantiers » (onglet Argent).
+    listTitle: "Marge de mes chantiers",
+    line: (client: string | null, n: number) =>
+      [client, `${n} dépense${n > 1 ? "s" : ""}`].filter(Boolean).join(" · "),
+    percent: (percent: number) => `${percent} %`,
+    spoken: (title: string, amount: string, share: string) => `${title} : ${amount}, ${share}`,
+  },
   proChantierPayments: {
     title: "Paiements du chantier",
     total: (count: number) =>
@@ -4382,6 +4403,24 @@ export const fr = {
     form: {
       newTitle: "Nouvelle dépense",
       editTitle: "Modifier la dépense",
+      /** Chantier proposé d'après la pièce lue (lot 115 B, F-301, ADR 0494), comme sur le site. */
+      proposal: {
+        title: "Chantier proposé",
+        written: (
+          kind: string,
+          hint: { reference?: string; clientName?: string; deliveryAddress?: string },
+        ) =>
+          `Écrit sur ${kind === "ticket" ? "le ticket" : "la facture"} : « ${[
+            hint.reference && `Réf. chantier ${hint.reference}`,
+            hint.clientName && `client ${hint.clientName}`,
+            hint.deliveryAddress &&
+              `livraison ${/^\d/.test(hint.deliveryAddress) ? "au" : "à"} ${hint.deliveryAddress}`,
+          ]
+            .filter(Boolean)
+            .join(", ")} »`,
+        confirm: "C'est bien ça",
+        change: "Changer",
+      },
       document: {
         title: "Pièce",
         lead: "Photographiez la facture ou le ticket, ou choisissez un fichier : MENAO lit les montants pour vous.",

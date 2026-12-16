@@ -3,6 +3,8 @@
 import {
   EXPENSE_FORM_ORIGINS,
   parisToday,
+  parseExpenseChantierHint,
+  type ExpenseChantierHint,
   type ExpenseLinePrefill,
   type ExpensePrefill,
   type ExpenseReadingWarning,
@@ -24,6 +26,8 @@ export type ExpenseReadResult =
       fields: ExpensePrefill;
       lines: ExpenseLinePrefill[];
       warnings: ExpenseReadingWarning[];
+      /** Ce que la pièce dit du chantier (F-301) : sert à proposer un chantier, jamais enregistré. */
+      chantierHint?: ExpenseChantierHint;
     }
   | { status: "unavailable" };
 
@@ -39,6 +43,7 @@ export async function readExpense(path: string): Promise<ExpenseReadResult> {
     fields?: ExpensePrefill;
     lines?: ExpenseLinePrefill[];
     warnings?: ExpenseReadingWarning[];
+    chantierHint?: unknown;
   }>("read-expense", { method: "POST", body: { path } });
   if (error || data?.status !== "ok") return { status: "unavailable" };
   return {
@@ -46,6 +51,7 @@ export async function readExpense(path: string): Promise<ExpenseReadResult> {
     fields: data.fields ?? {},
     lines: data.lines ?? [],
     warnings: data.warnings ?? [],
+    chantierHint: parseExpenseChantierHint(data.chantierHint),
   };
 }
 

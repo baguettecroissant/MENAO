@@ -8,12 +8,27 @@ import {
   expensePrefillValues,
   formatQuantity,
   parseEuros,
+  profitClientName,
+  proposeExpenseChantier,
+  shortChantierTitle,
+  type ExpenseChantierOption,
+  type ExpenseChantierProposal,
   type ExpenseLinePrefill,
   type ExpensePrefill,
   type ExpenseReadingWarning,
 } from "@menao/core";
 import { unit as unitLabel } from "@menao/documents";
-import { Camera, CircleCheck, FileText, Plus, ReceiptText, Upload, X } from "lucide-react";
+import {
+  Camera,
+  Check,
+  CircleCheck,
+  FileText,
+  Plus,
+  ReceiptText,
+  Sparkles,
+  Upload,
+  X,
+} from "lucide-react";
 import type { Route } from "next";
 import { useActionState, useEffect, useRef, useState, type ComponentProps } from "react";
 import {
@@ -90,7 +105,7 @@ export function ExpenseForm({
   /** Pièce déjà enregistrée (modification) : URL signée et type, pour l'aperçu. */
   documentUrl?: string | null;
   documentMime?: string | null;
-  chantiers: { id: string; label: string }[];
+  chantiers: ExpenseChantierOption[];
 }) {
   const [state, formAction, pending] = useActionState(
     saveExpense.bind(null, expenseId),
@@ -105,6 +120,9 @@ export function ExpenseForm({
   const [preview, setPreview] = useState<{ url: string | null; name: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [notesOpen, setNotesOpen] = useState(initial.notes.trim() !== "");
+  // Chantier proposé d'après la pièce (F-301) : jamais choisi tout seul, l'artisan confirme.
+  const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(null);
+  const [chantierChanging, setChantierChanging] = useState(false);
   const cameraInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const errors = state.fieldErrors ?? {};
@@ -117,6 +135,7 @@ export function ExpenseForm({
     setUploadError(null);
     if (document) void discardRaw(document.path);
     setDocument(null);
+    setProposal(null);
     setPreview({
       url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
       name: file.name,
@@ -140,6 +159,8 @@ export function ExpenseForm({
     const filled = Object.keys(result.fields).length > 1 || result.lines.length > 0;
     setValues((current) => applyPrefill(current, result.fields));
     if (filled) setLines(result.lines);
+    setProposal(proposeExpenseChantier(result.chantierHint, chantiers));
+    setChantierChanging(false);
     setReading({ step: "done", filled, warnings: result.warnings });
   }
 
@@ -147,6 +168,7 @@ export function ExpenseForm({
     if (document) void discardRaw(document.path);
     setDocument(null);
     setPreview(null);
+    setProposal(null);
     setReading({ step: "idle" });
   }
 
@@ -163,6 +185,11 @@ export function ExpenseForm({
   const ttc = ht !== null && tva !== null ? ht + tva : null;
 
   const busy = reading.step === "reading";
+  // La carte disparaît dès que le chantier proposé est celui du formulaire.
+  const proposed =
+    proposal && proposal.chantierId !== values.chantierId
+      ? (chantiers.find((chantier) => chantier.id === proposal.chantierId) ?? null)
+      : null;
   const pickFile = () => fileInput.current?.click();
   // Pièce affichée : celle qui vient d'être choisie, sinon celle déjà enregistrée.
   const shown = preview
@@ -455,21 +482,41 @@ export function ExpenseForm({
               ))}
             </SelectField>
           </div>
-          <SelectField
-            label={f.fields.chantier}
-            name="chantierId"
-            value={values.chantierId}
-            onChange={(event) => set("chantierId")(event.target.value)}
-            hint={f.fields.chantierHint}
-            errors={errors.chantierId}
-          >
-            <option value="">{f.fields.chantierNone}</option>
-            {chantiers.map((chantier) => (
-              <option key={chantier.id} value={chantier.id}>
-                {chantier.label}
-              </option>
-            ))}
-          </SelectField>
+          {proposed && proposal ? (
+            <>
+              <input type="hidden" name="chantierId" value={values.chantierId} />
+              <ChantierProposalCard
+                chantier={proposed}
+                written={f.proposal.written(values.kind, proposal.hint)}
+                onConfirm={() => {
+                  set("chantierId")(proposed.id);
+                  setProposal(null);
+                }}
+                onChange={() => {
+                  setProposal(null);
+                  setChantierChanging(true);
+                }}
+              />
+            </>
+          ) : (
+            <SelectField
+              label={f.fields.chantier}
+              name="chantierId"
+              value={values.chantierId}
+              onChange={(event) => set("chantierId")(event.target.value)}
+              hint={f.fields.chantierHint}
+              errors={errors.chantierId}
+              // « Changer » : le choix du chantier prend la main.
+              autoFocus={chantierChanging}
+            >
+              <option value="">{f.fields.chantierNone}</option>
+              {chantiers.map((chantier) => (
+                <option key={chantier.id} value={chantier.id}>
+                  {chantier.label}
+                </option>
+              ))}
+            </SelectField>
+          )}
         </Card>
 
         <Card className="flex flex-col gap-3">
@@ -602,6 +649,67 @@ export function ExpenseForm({
         </div>
       </div>
     </form>
+  );
+}
+
+/**
+ * « Chantier proposé » (lot 115 B, F-301, ADR 0494, maquette P115Chantier) : le chantier rapproché
+ * par @menao/core de ce qui est écrit sur la pièce, à confirmer ou à changer. Tant que l'artisan ne
+ * confirme pas, le chantier du formulaire ne bouge pas.
+ */
+function ChantierProposalCard({
+  chantier,
+  written,
+  onConfirm,
+  onChange,
+}: {
+  chantier: ExpenseChantierOption;
+  written: string;
+  onConfirm: () => void;
+  onChange: () => void;
+}) {
+  const title = shortChantierTitle(chantier.title);
+  const client = profitClientName(chantier.client_first_name, chantier.client_last_name);
+  const pill =
+    "inline-flex h-[2.375rem] items-center gap-1.5 rounded-pill px-3 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+  return (
+    <section
+      aria-label={f.proposal.title}
+      className="flex flex-col gap-2 rounded-[1.125rem] border-2 border-primary bg-primary-soft p-3.5"
+    >
+      <p className="flex items-center gap-2 text-[0.78125rem] font-semibold text-primary-strong">
+        <Sparkles aria-hidden="true" className="size-[0.9375rem]" />
+        {f.proposal.title}
+      </p>
+      <div className="flex items-center gap-2.5">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f472b6,#6366f1)] font-display text-lg font-extrabold text-white"
+        >
+          {(client ?? title).charAt(0).toUpperCase()}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b className="truncate text-[0.9375rem]">{title}</b>
+          <span className="truncate text-[0.78125rem] text-label">
+            {[client, chantier.ville_nom?.trim()].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+      </div>
+      <p className="text-[0.78125rem] leading-[1.4] text-label">{written}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={onConfirm} className={`${pill} bg-primary text-white`}>
+          <Check aria-hidden="true" className="size-[0.9375rem]" />
+          {f.proposal.confirm}
+        </button>
+        <button
+          type="button"
+          onClick={onChange}
+          className={`${pill} border border-border bg-surface text-foreground`}
+        >
+          {f.proposal.change}
+        </button>
+      </div>
+    </section>
   );
 }
 
