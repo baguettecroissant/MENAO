@@ -66,32 +66,11 @@ export function cardInitials(name: string): string {
 const display: CSSProperties = { fontFamily: "var(--font-display, 'Inter Tight', sans-serif)" };
 
 /** Toit et sourire du logo (viewBox 32 × 28), d'une couleur. */
-function Symbol({
-  width,
-  color,
-  opacity = 1,
-  weight = 1,
-}: {
-  width: number;
-  color: string;
-  opacity?: number;
-  weight?: number;
-}) {
+function Symbol({ width, color, opacity = 1 }: { width: number; color: string; opacity?: number }) {
   return (
     <svg viewBox="0 0 32 28" width={width} fill="none" aria-hidden="true" style={{ opacity }}>
-      <path
-        d={LOGO_SYMBOL.roof}
-        stroke={color}
-        strokeWidth={LOGO_SYMBOL.roofWidth * weight}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d={LOGO_SYMBOL.smile}
-        stroke={color}
-        strokeWidth={LOGO_SYMBOL.smileWidth * weight}
-        strokeLinecap="round"
-      />
+      <path d={LOGO_SYMBOL.roof} fill={color} />
+      <path d={LOGO_SYMBOL.smile} fill={color} />
     </svg>
   );
 }
@@ -101,6 +80,7 @@ function Wordmark({ size, color }: { size: number; color: string }) {
   return (
     <svg
       viewBox={LOGO_WORDMARK.viewBox}
+      overflow="visible"
       height={height}
       width={Math.round(((height * LOGO_WORDMARK.width) / LOGO_WORDMARK.height) * 10) / 10}
       fill={color}
@@ -283,7 +263,7 @@ function SignatureRecto({ card, qrAlt, qr }: FaceProps) {
   return (
     <Face background={GRADIENT}>
       <div style={{ position: "absolute", right: -70, bottom: -78 }}>
-        <Symbol width={330} color="#ffffff" opacity={0.09} weight={1.1} />
+        <Symbol width={330} color="#ffffff" opacity={0.09} />
       </div>
       <div
         style={{
@@ -521,7 +501,7 @@ function BleuRecto({ card, qrAlt, qr }: FaceProps) {
   return (
     <Face background={BLUE}>
       <div style={{ position: "absolute", left: -46, top: 30 }}>
-        <Symbol width={230} color="#ffffff" opacity={0.16} weight={1.2} />
+        <Symbol width={230} color="#ffffff" opacity={0.16} />
       </div>
       <div
         style={{
@@ -631,21 +611,8 @@ function Seal({ size, uid }: { size: number; uid: string }) {
         <textPath href={`#${id}`}>{t.seal}</textPath>
       </text>
       <g transform={`translate(${r - size * 0.2} ${r - size * 0.17}) scale(${(size * 0.4) / 32})`}>
-        <path
-          d={LOGO_SYMBOL.roof}
-          stroke="#ffffff"
-          strokeWidth={3.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        <path
-          d={LOGO_SYMBOL.smile}
-          stroke="#ffffff"
-          strokeWidth={4.6}
-          strokeLinecap="round"
-          fill="none"
-        />
+        <path d={LOGO_SYMBOL.roof} fill="#ffffff" />
+        <path d={LOGO_SYMBOL.smile} fill="#ffffff" />
       </g>
     </svg>
   );

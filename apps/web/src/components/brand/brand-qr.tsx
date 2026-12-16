@@ -65,19 +65,8 @@ export function BrandQr({
             viewBox="0 0 32 28"
             fill="none"
           >
-            <path
-              d={LOGO_SYMBOL.roof}
-              stroke={BLUE}
-              strokeWidth={LOGO_SYMBOL.roofWidth}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d={LOGO_SYMBOL.smile}
-              stroke={BLUE}
-              strokeWidth={LOGO_SYMBOL.smileWidth}
-              strokeLinecap="round"
-            />
+            <path d={LOGO_SYMBOL.roof} fill={BLUE} />
+            <path d={LOGO_SYMBOL.smile} fill={BLUE} />
           </svg>
         </>
       )}

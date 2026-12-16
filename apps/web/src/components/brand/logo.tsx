@@ -14,9 +14,15 @@ export function LogoMark({
 }) {
   const id = useId();
   const g = LOGO_SYMBOL.gradient;
-  const stroke = tone === "white" ? "#ffffff" : `url(#${id})`;
+  const fill = tone === "white" ? "#ffffff" : `url(#${id})`;
   return (
-    <svg viewBox={LOGO_SYMBOL.viewBox} fill="none" aria-hidden="true" className={className}>
+    <svg
+      viewBox={LOGO_SYMBOL.viewBox}
+      fill="none"
+      aria-hidden="true"
+      overflow="visible"
+      className={className}
+    >
       {tone === "brand" && (
         <defs>
           <linearGradient id={id} x1={g.x1} y1="0" x2={g.x2} y2="0" gradientUnits="userSpaceOnUse">
@@ -25,19 +31,8 @@ export function LogoMark({
           </linearGradient>
         </defs>
       )}
-      <path
-        d={LOGO_SYMBOL.roof}
-        stroke={stroke}
-        strokeWidth={LOGO_SYMBOL.roofWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d={LOGO_SYMBOL.smile}
-        stroke={stroke}
-        strokeWidth={LOGO_SYMBOL.smileWidth}
-        strokeLinecap="round"
-      />
+      <path d={LOGO_SYMBOL.roof} fill={fill} />
+      <path d={LOGO_SYMBOL.smile} fill={fill} />
     </svg>
   );
 }
@@ -49,6 +44,8 @@ export function LogoWordmark({ className = "h-[1em] w-auto" }: { className?: str
       viewBox={LOGO_WORDMARK.viewBox}
       fill="currentColor"
       aria-hidden="true"
+      // Les lettres rondes touchent le bord du cadre : sans cela, le navigateur les rogne.
+      overflow="visible"
       className={className}
     >
       <path d={LOGO_WORDMARK.d} />
@@ -67,7 +64,7 @@ export function Logo({
     <span
       role="img"
       aria-label="MENAO"
-      className={`inline-flex items-center gap-[0.32em] leading-none ${className.includes("text-[") ? "" : "text-[1.5rem]"} ${className}`}
+      className={`inline-flex items-center gap-[0.35em] leading-none ${className.includes("text-[") ? "" : "text-[1.5rem]"} ${className}`}
     >
       <LogoMark tone={tone} className="h-[1.1em] w-auto shrink-0" />
       <span className={`inline-flex ${tone === "white" ? "text-white" : "text-foreground"}`}>
