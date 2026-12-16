@@ -653,6 +653,33 @@ export type Database = {
           },
         ];
       };
+      artisan_bank_details: {
+        Row: {
+          artisan_id: string;
+          iban: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          iban: string;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          iban?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_bank_details_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_blocked_slots: {
         Row: {
           artisan_id: string;
@@ -4376,6 +4403,74 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invoice_payments: {
+        Row: {
+          amount_cents: number;
+          artisan_id: string;
+          chantier_id: string;
+          created_at: string;
+          id: string;
+          invoice_id: string;
+          paid_at: string | null;
+          status: Database["public"]["Enums"]["payment_status"];
+          stripe_account_id: string;
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          artisan_id: string;
+          chantier_id: string;
+          created_at?: string;
+          id?: string;
+          invoice_id: string;
+          paid_at?: string | null;
+          status?: Database["public"]["Enums"]["payment_status"];
+          stripe_account_id: string;
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          artisan_id?: string;
+          chantier_id?: string;
+          created_at?: string;
+          id?: string;
+          invoice_id?: string;
+          paid_at?: string | null;
+          status?: Database["public"]["Enums"]["payment_status"];
+          stripe_account_id?: string;
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_payments_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_payments_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_payments_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
             referencedColumns: ["id"];
           },
         ];
@@ -8790,6 +8885,81 @@ export type Database = {
         };
         Relationships: [];
       };
+      transfer_notices: {
+        Row: {
+          amendment_id: string | null;
+          amount_cents: number;
+          artisan_id: string;
+          chantier_id: string;
+          created_at: string;
+          due_key: string;
+          id: string;
+          invoice_id: string | null;
+          kind: string;
+          resolved_at: string | null;
+          source: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amendment_id?: string | null;
+          amount_cents: number;
+          artisan_id: string;
+          chantier_id: string;
+          created_at?: string;
+          due_key: string;
+          id?: string;
+          invoice_id?: string | null;
+          kind: string;
+          resolved_at?: string | null;
+          source: string;
+          status?: string;
+        };
+        Update: {
+          amendment_id?: string | null;
+          amount_cents?: number;
+          artisan_id?: string;
+          chantier_id?: string;
+          created_at?: string;
+          due_key?: string;
+          id?: string;
+          invoice_id?: string | null;
+          kind?: string;
+          resolved_at?: string | null;
+          source?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transfer_notices_amendment_id_fkey";
+            columns: ["amendment_id"];
+            isOneToOne: false;
+            referencedRelation: "quote_amendments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfer_notices_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfer_notices_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfer_notices_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       visit_photos: {
         Row: {
           author_id: string | null;
@@ -10123,6 +10293,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_date: string; p_time: string };
         Returns: undefined;
       };
+      artisan_confirm_transfer: { Args: { p_notice_id: string }; Returns: string };
       artisan_create_client_chantier: {
         Args: {
           p_adresse?: string;
@@ -10161,6 +10332,7 @@ export type Database = {
       artisan_delete_tender: { Args: { p_tender_id: string }; Returns: string[] };
       artisan_delete_work_slot: { Args: { p_id: string }; Returns: undefined };
       artisan_dismiss_menao_library: { Args: Record<PropertyKey, never>; Returns: undefined };
+      artisan_dismiss_transfer: { Args: { p_notice_id: string }; Returns: string };
       artisan_fix_appointment: {
         Args: { p_date: string; p_request_id: string; p_time: string };
         Returns: string;
@@ -10481,6 +10653,7 @@ export type Database = {
         Args: { p_expense_id: string; p_paid_on: string };
         Returns: boolean;
       };
+      artisan_set_iban: { Args: { p_iban: string }; Returns: string };
       artisan_set_plan_trades: {
         Args: { p_tender_id: string; p_trades: string[] };
         Returns: undefined;
@@ -10646,7 +10819,11 @@ export type Database = {
         Returns: Json;
       };
       client_amendments: { Args: { p_token: string }; Returns: Json };
+      client_announce_transfer: { Args: { p_token: string }; Returns: string };
       client_chantier_money_summary: { Args: { p_token: string }; Returns: Json };
+      client_invoice_document: { Args: { p_invoice_id: string; p_token: string }; Returns: Json };
+      client_link_payment: { Args: { p_token: string }; Returns: Json };
+      client_link_receipt: { Args: { p_ref: string; p_token: string }; Returns: Json };
       client_quote_document: { Args: { p_token: string }; Returns: Json };
       client_quote_opened: { Args: { p_token: string }; Returns: undefined };
       client_quote_view: { Args: { p_token: string }; Returns: Json };
@@ -10677,6 +10854,7 @@ export type Database = {
         Args: { p_amendment_id: string; p_consents: Json; p_email?: string; p_token: string };
         Returns: Json;
       };
+      client_start_link_payment: { Args: { p_token: string }; Returns: Json };
       client_start_signature: {
         Args: { p_consents: Json; p_email?: string; p_token: string };
         Returns: Json;
@@ -11199,6 +11377,7 @@ export type Database = {
       my_voice_topups: { Args: Record<PropertyKey, never>; Returns: Json };
       my_welcome_gift: { Args: Record<PropertyKey, never>; Returns: Json };
       my_zone_demand: { Args: Record<PropertyKey, never>; Returns: Json };
+      particulier_announce_transfer: { Args: { p_chantier_id: string }; Returns: string };
       particulier_cancel_chantier: {
         Args: {
           p_chantier_id: string;
@@ -11251,6 +11430,7 @@ export type Database = {
       };
       particulier_choose_slot: { Args: { p_proposal_id: string; p_slot: string }; Returns: string };
       particulier_confirm_reserves_lifted: { Args: { p_chantier_id: string }; Returns: undefined };
+      particulier_pay_view: { Args: { p_chantier_id: string }; Returns: Json };
       particulier_refuse_amendment: { Args: { p_id: string }; Returns: undefined };
       particulier_refuse_quote: {
         Args: {
@@ -11425,6 +11605,17 @@ export type Database = {
       };
       record_chantier_photo: {
         Args: { p_chantier_id: string; p_storage_path: string; p_user_id: string };
+        Returns: string;
+      };
+      record_invoice_payment: {
+        Args: {
+          p_amount_cents: number;
+          p_invoice_id: string;
+          p_payment_intent_id: string;
+          p_session_id: string;
+          p_status: Database["public"]["Enums"]["payment_status"];
+          p_stripe_account_id: string;
+        };
         Returns: string;
       };
       record_message_attachment: {
@@ -12158,7 +12349,9 @@ export type Database = {
         | "avenant_recu"
         | "avenant_signe"
         | "avenant_refuse"
-        | "acompte_avenant_paye";
+        | "acompte_avenant_paye"
+        | "virement_annonce"
+        | "situation_payee";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -12553,6 +12746,8 @@ export const Constants = {
         "avenant_signe",
         "avenant_refuse",
         "acompte_avenant_paye",
+        "virement_annonce",
+        "situation_payee",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

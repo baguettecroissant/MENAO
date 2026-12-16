@@ -21,6 +21,7 @@ import Animated from "react-native-reanimated";
 import { ExampleLock } from "@/components/examples";
 import { ListGroup } from "@/components/list-kit";
 import { ProgressRing } from "@/components/progress-ring";
+import { CompanyIban } from "@/components/pro/company-iban";
 import {
   FicheButton,
   FicheScreen,
@@ -79,7 +80,8 @@ function CompanyContent({
   const { renewal } = business.compliance;
   // Le nom de la personne connectée n'est celui du gérant que pour le patron : un chef ou un
   // ouvrier ne voit jamais son propre nom à cette place (F-267).
-  const owner = (hub.teamPosition ?? "patron") === "patron" ? hub.name : null;
+  const patron = (hub.teamPosition ?? "patron") === "patron";
+  const owner = patron ? hub.name : null;
   const details = [owner, business.legalForm, hub.city].filter(Boolean).join(" · ");
   const shownPlan = can("subscription") ? plan : null;
   return (
@@ -187,7 +189,7 @@ function CompanyContent({
         </Animated.View>
       ) : null}
 
-      {can("subscription") || can("money") ? (
+      {can("subscription") || can("money") || patron ? (
         <Animated.View entering={enter(3)}>
           <Card title={t.money.title} hint={t.money.hint}>
             <ListGroup>
@@ -213,6 +215,7 @@ function CompanyContent({
                 />
               ) : null}
             </ListGroup>
+            {patron ? <CompanyIban example={example} /> : null}
           </Card>
         </Animated.View>
       ) : null}

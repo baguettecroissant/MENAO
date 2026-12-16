@@ -138,6 +138,10 @@ export const NOTIFICATION_TYPES = [
   "avenant_refuse",
   // Acompte d'un avenant payé par carte ou noté, pour l'artisan (ADR 0490).
   "acompte_avenant_paye",
+  // Payer depuis le lien (lot 113, ADR 0491) : virement annoncé par le client, situation payée
+  // par carte, pour l'artisan.
+  "virement_annonce",
+  "situation_payee",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -544,6 +548,33 @@ const listing = (items: readonly string[]) =>
 /** Guillemets français avec espaces insécables (jamais de « » » seul en début de ligne). */
 export const quoted = (value: string) => `«\u00a0${value}\u00a0»`;
 
+/**
+ * Somme d'argent du chantier (lot 113) : « l'acompte », « le solde », « la facture de situation
+ * n° 1 »… et son intitulé court (« Situation n° 1 »).
+ */
+function moneyItem(data: Record<string, unknown>): { what: string; label: string } {
+  const n = integer(data, "avenant");
+  const sit = integer(data, "situation");
+  switch (text(data, "tranche")) {
+    case "situation":
+      return {
+        what: `la facture de situation n°\u00a0${sit ?? 1}`,
+        label: `Situation n°\u00a0${sit ?? 1}`,
+      };
+    case "solde":
+      return { what: "le solde", label: "Solde" };
+    case "demarrage":
+      return { what: "le paiement prévu au démarrage", label: "Paiement au démarrage" };
+    case "acompte_avenant":
+      return {
+        what: `l'acompte de l'avenant${n ? ` n°\u00a0${n}` : ""}`,
+        label: `Acompte de l'avenant${n ? ` n°\u00a0${n}` : ""}`,
+      };
+    default:
+      return { what: "l'acompte", label: "Acompte" };
+  }
+}
+
 export function notificationContent(
   type: NotificationType,
   data: Record<string, unknown>,
@@ -716,6 +747,70 @@ export function notificationContent(
             ],
             quote: null,
             cta: { label: "Voir et signer l'avenant", url },
+          };
+        }
+        // Payer depuis le lien, sans compte (lot 113, ADR 0491) : facture de situation à régler,
+        // relance d'une somme due, reçu d'un paiement par carte.
+        // TODO(legal) : contenu et fréquence des relances au client, mentions du reçu de paiement.
+        case "facture": {
+          const item = moneyItem(data);
+          const due = amount(data, "montant");
+          const until = dateDay(text(data, "echeance"));
+          return {
+            subject: `${artisan} : ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)} à régler`,
+            preview: `${item.what.charAt(0).toUpperCase()}${item.what.slice(1)}${due ? ` (${due})` : ""} de votre chantier ${quoted(titre)} est disponible.`,
+            title: "Une facture à régler",
+            paragraphs: [
+              hello(ctx.firstName),
+              `${item.what.charAt(0).toUpperCase()}${item.what.slice(1)}${due ? ` (${due})` : ""} de votre chantier ${quoted(titre)} est disponible${until ? `, à régler avant le ${until}` : ""}.`,
+              "Vous pouvez la consulter et la payer en ligne, sans créer de compte : par carte ou par virement.",
+              `Le paiement est versé directement à ${artisan}.`,
+            ],
+            quote: null,
+            cta: { label: due ? `Payer ${due}` : "Payer", url },
+          };
+        }
+        case "relance_paiement": {
+          const item = moneyItem(data);
+          const due = amount(data, "montant");
+          return {
+            subject: `Rappel : ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)} à régler`,
+            preview: `${artisan} vous rappelle ${item.what}${due ? ` ${deMot(due)}` : ""} à régler.`,
+            title: `${item.label} à régler`,
+            paragraphs: [
+              hello(ctx.firstName),
+              `Voici un petit rappel pour ${item.what}${due ? ` ${deMot(due)}` : ""} de votre chantier ${quoted(titre)}. Vous pouvez le consulter et le payer en ligne, sans créer de compte.`,
+              `Le paiement est versé directement à ${artisan}.`,
+              "Si vous avez déjà réglé, merci de ne pas tenir compte de ce message.",
+            ],
+            quote: null,
+            cta: { label: due ? `Payer ${due}` : "Payer", url },
+          };
+        }
+        case "recu": {
+          const item = moneyItem(data);
+          const paid = amount(data, "montant");
+          const facture = text(data, "facture");
+          const invoiceId = uuid(data, "invoice_id");
+          return {
+            subject: paid ? `Paiement reçu : ${paid}` : "Paiement reçu",
+            preview: `${item.label}${paid ? `, ${paid}` : ""} versés directement à ${artisan}.`,
+            title: "Paiement reçu",
+            paragraphs: [
+              hello(ctx.firstName),
+              `Merci : votre paiement${paid ? ` ${deMot(paid)}` : ""} pour ${item.what} de votre chantier ${quoted(titre)} est reçu. Il est versé directement à ${artisan}.`,
+              facture
+                ? `La facture acquittée ${facture} est disponible en ligne.`
+                : "La facture acquittée est disponible en ligne.",
+            ],
+            quote: null,
+            cta: {
+              label: "La facture acquittée",
+              url:
+                lien && /^[0-9a-f]{64}$/.test(lien) && invoiceId
+                  ? link(`/devis/${lien}/factures/${invoiceId}/pdf`)
+                  : url,
+            },
           };
         }
         case "avenant_signe": {
@@ -1061,6 +1156,48 @@ export function notificationContent(
                 ? `/pro/chantiers/${chantierId}`
                 : "/pro/chantiers",
           ),
+        },
+      };
+    }
+    // Lot 113 (ADR 0491) : le client dit avoir fait un virement ; rien n'est marqué payé sans
+    // l'artisan (montant absent de la copie au chef d'équipe).
+    case "virement_annonce": {
+      const client = text(data, "client") ?? "Votre client";
+      const item = moneyItem(data);
+      const due = amount(data, "montant");
+      return {
+        subject: `${client} dit avoir fait un virement`,
+        preview: `${item.label}${due ? `, ${due}` : ""}. Vérifiez votre compte puis confirmez.`,
+        title: "Virement annoncé",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${client} dit avoir fait un virement pour ${item.what}${due ? ` (${due})` : ""} de ${quoted(titre)}.`,
+          "Vérifiez votre compte, puis confirmez dans Argent : « Je l'ai reçu » le note comme payé, « Pas encore » le remet à encaisser.",
+          "Un virement annoncé n'est jamais compté comme payé : c'est vous qui confirmez.",
+        ],
+        quote: null,
+        cta: { label: "Vérifier dans Argent", url: link("/pro/argent") },
+      };
+    }
+    // Lot 113 (ADR 0491) : situation payée par carte depuis le lien, sur le compte Stripe.
+    case "situation_payee": {
+      const client = text(data, "client") ?? "Votre client";
+      const item = moneyItem({ ...data, tranche: "situation" });
+      const paid = amount(data, "montant");
+      const facture = text(data, "facture");
+      return {
+        subject: paid ? `${client} a payé ${paid}` : `${client} a payé ${item.what}`,
+        preview: `${item.label}, par carte. L'argent arrive sur votre compte Stripe.`,
+        title: "Situation payée",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${client} a payé ${item.what}${facture ? ` (${facture})` : ""} pour ${quoted(titre)}, directement sur votre compte Stripe.`,
+          "La facture est marquée payée dans le dossier du chantier.",
+        ],
+        quote: null,
+        cta: {
+          label: "Voir le chantier",
+          url: link(chantierId ? `/pro/chantiers/${chantierId}` : "/pro/chantiers"),
         },
       };
     }

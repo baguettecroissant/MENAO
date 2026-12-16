@@ -171,4 +171,5 @@ export * from "./discovery";
 export * from "./chantier-filters";
 export * from "./schedule-status";
 export * from "./chantier-payments";
+export * from "./link-payment";
 export * from "./request-review";

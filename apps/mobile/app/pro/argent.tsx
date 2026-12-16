@@ -5,6 +5,7 @@ import { ArtisanInvoicesScreen } from "@/components/pro/invoices-screen";
 import { LibraryScreen } from "@/components/pro/library-screen";
 import { MoneyRefunds } from "@/components/pro/amendment-money";
 import { MoneyFollowUp } from "@/components/pro/money-follow-up";
+import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { MONEY_VIEWS, MoneySwitcher, type MoneyView } from "@/components/pro/money-switcher";
 import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
@@ -46,6 +47,12 @@ function MoneyTab() {
         followUp={
           overview ? (
             <>
+              {/* Virements annoncés par le client (lot 113), quelle que soit la formule. */}
+              <MoneyTransfers
+                transfers={overview.transfers}
+                locked={examples}
+                onRefresh={reloadOverview}
+              />
               {/* Trop-perçus à rembourser (lot 112 F2), quelle que soit la formule. */}
               <MoneyRefunds
                 refunds={overview.refunds}

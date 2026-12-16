@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   lateOpenCount,
+  openItemDueKey,
+  transferFor,
   moneyMonthDeltas,
   nextAutoReminder,
   canRemindNow,
@@ -241,5 +243,73 @@ describe("lot 37 : écarts, retards et prochain rappel", () => {
       3300,
     );
     expect(parseMoneyOverview({ mois: {} })?.refunds).toEqual([]);
+  });
+});
+
+describe("virements annoncés (lot 113, ADR 0491)", () => {
+  it("lus avec leur somme due, rattachés à la ligne « à encaisser » par chantier et clé", () => {
+    const overview = parseMoneyOverview({
+      mois: {},
+      a_encaisser: [
+        { chantier_id: "c1", chantier: "Séjour", tranche: "acompte", montant_cents: 84000 },
+        {
+          invoice_id: "i1",
+          tranche: "situation",
+          situation_chantier_id: "c2",
+          numero: "FAC-2026-0052",
+          montant_cents: 145200,
+        },
+      ],
+      virements_annonces: [
+        {
+          id: "n1",
+          chantier_id: "c1",
+          chantier: "Séjour",
+          client: "M. Roux",
+          tranche: "acompte",
+          due_key: "acompte",
+          montant_cents: 84000,
+          le: "2026-12-14T18:00:00Z",
+        },
+        {
+          id: "n2",
+          chantier_id: "c2",
+          chantier: "Cuisine",
+          client: "Hélène Garcia",
+          tranche: "situation",
+          due_key: "situation:i1",
+          situation: 1,
+          numero: "FAC-2026-0052",
+          montant_cents: 145200,
+          le: "2026-12-15T08:00:00Z",
+        },
+        { id: "", chantier_id: "c3", due_key: "solde" },
+      ],
+    });
+    expect(overview?.transfers).toEqual([
+      {
+        id: "n1",
+        chantierId: "c1",
+        chantier: "Séjour",
+        client: "M. Roux",
+        kind: "acompte",
+        dueKey: "acompte",
+        amendmentNumber: null,
+        situationNumber: null,
+        invoiceNumero: null,
+        amountCents: 84000,
+        announcedAt: "2026-12-14T18:00:00Z",
+      },
+      expect.objectContaining({ id: "n2", kind: "situation", situationNumber: 1 }),
+    ]);
+    const [acompte] = overview?.open ?? [];
+    const [sit] = overview?.openInvoices ?? [];
+    expect(acompte && openItemDueKey(acompte)).toBe("acompte");
+    expect(sit && openItemDueKey(sit)).toBe("situation:i1");
+    expect(transferFor(overview?.transfers ?? [], "c1", "acompte")?.id).toBe("n1");
+    expect(transferFor(overview?.transfers ?? [], "c2", "situation:i1")?.id).toBe("n2");
+    expect(transferFor(overview?.transfers ?? [], "c1", "solde")).toBeNull();
+    expect(openItemDueKey({ kind: "acompte_avenant", amendmentId: "a1" })).toBe("avenant:a1");
+    expect(parseMoneyOverview({ mois: {} })?.transfers).toEqual([]);
   });
 });

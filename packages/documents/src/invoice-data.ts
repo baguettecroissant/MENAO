@@ -25,6 +25,8 @@ export type InvoiceDocument = {
     /** Facture libre (lot 111 C2a) : objet et échéance si elle reste à régler. */
     title?: string;
     due_on?: string | null;
+    /** IBAN du responsable, figé à l'émission d'une facture à régler (lot 113, ADR 0491). */
+    iban?: string | null;
     /** Avoir (lot 111 C2a) : motif et facture annulée. */
     reason?: string;
     credited?: { id: string; numero: string; issued_on: string; total_ttc_cents: number };
@@ -172,6 +174,7 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
     paidOn: invoice.paid_on,
     paymentMethod: invoice.payment?.method ?? null,
     dueOn: invoice.due_on ?? null,
+    iban: invoice.iban ?? null,
     reason: invoice.reason ?? null,
     credited: invoice.credited
       ? { numero: invoice.credited.numero, issuedOn: invoice.credited.issued_on }

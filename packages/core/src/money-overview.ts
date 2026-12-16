@@ -74,6 +74,25 @@ export type MoneyRefundItem = {
   canRefundByCard: boolean;
 };
 
+/**
+ * Virement annoncé par le client (« J'ai fait le virement », lot 113, ADR 0491) : à vérifier par
+ * l'artisan, jamais compté comme payé. `dueKey` : la somme due annoncée (`acompte`, `demarrage`,
+ * `solde`, `avenant:<id>` ou `situation:<id de la facture>`).
+ */
+export type MoneyTransferNotice = {
+  id: string;
+  chantierId: string;
+  chantier: string;
+  client: string;
+  kind: PaymentKind | "situation";
+  dueKey: string;
+  amendmentNumber: number | null;
+  situationNumber: number | null;
+  invoiceNumero: string | null;
+  amountCents: number;
+  announcedAt: string | null;
+};
+
 export type MoneyPaidItem = {
   chantierId: string;
   chantier: string;
@@ -93,6 +112,8 @@ export type MoneyOverview = {
   openInvoices: MoneyOpenInvoice[];
   /** Trop-perçus à rembourser (lot 112 F2). */
   refunds: MoneyRefundItem[];
+  /** Virements annoncés par les clients, à vérifier (lot 113). */
+  transfers: MoneyTransferNotice[];
   withoutInvoice: MoneyPaidItem[];
 };
 
@@ -172,6 +193,21 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
         since: str(item.depuis) || null,
         canRefundByCard: item.can_refund_by_card === true,
       })),
+    transfers: list(r.virements_annonces)
+      .filter((item) => str(item.id) && str(item.chantier_id) && str(item.due_key))
+      .map((item) => ({
+        id: str(item.id),
+        chantierId: str(item.chantier_id),
+        chantier: str(item.chantier),
+        client: str(item.client),
+        kind: item.tranche === "situation" ? ("situation" as const) : kindOf(item.tranche),
+        dueKey: str(item.due_key),
+        amendmentNumber: cents(item.avenant) || null,
+        situationNumber: cents(item.situation) || null,
+        invoiceNumero: str(item.numero) || null,
+        amountCents: cents(item.montant_cents),
+        announcedAt: str(item.le) || null,
+      })),
     withoutInvoice: list(r.sans_facture)
       .filter((item) => str(item.chantier_id))
       .map((item) => ({
@@ -182,6 +218,23 @@ export function parseMoneyOverview(raw: unknown): MoneyOverview | null {
         paidAt: str(item.le) || null,
       })),
   };
+}
+
+/** Clé de la somme due d'une ligne « à encaisser » (même clé que les virements annoncés). */
+export function openItemDueKey(
+  item: { kind: PaymentKind; amendmentId?: string | null } | { invoiceId: string },
+): string {
+  if ("invoiceId" in item) return `situation:${item.invoiceId}`;
+  return item.kind === "acompte_avenant" ? `avenant:${item.amendmentId ?? ""}` : item.kind;
+}
+
+/** Virement annoncé pour cette ligne « à encaisser » (même chantier, même somme due), s'il y en a un. */
+export function transferFor(
+  transfers: readonly MoneyTransferNotice[],
+  chantierId: string | null,
+  dueKey: string,
+): MoneyTransferNotice | null {
+  return transfers.find((t) => t.chantierId === chantierId && t.dueKey === dueKey) ?? null;
 }
 
 /** Total à encaisser, en centimes. */

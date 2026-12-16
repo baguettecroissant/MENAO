@@ -1,19 +1,27 @@
-import { trancheAmount } from "@menao/core";
+import {
+  chantierPayments,
+  parseChantierMoneySummary,
+  parseLinkPaymentView,
+  trancheAmount,
+} from "@menao/core";
 import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/documents";
-import { Eye, Lock, Mail, Phone } from "lucide-react";
+import { Eye, Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Logo } from "@/components/brand/logo";
 import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { QuotePaper } from "@/components/pro/quote-paper";
+import { ChantierPaymentsCard } from "@/components/pro/chantier-sheet";
 import { SheetRow, sheetCard } from "@/components/pro/sheet";
 import { AmendmentCard, SignedAmendmentCard } from "@/components/project/amendment-card";
+import { LinkPaymentPanel } from "@/components/project/link-payment";
+import { LinkShell } from "@/components/project/link-shell";
 import { QuoteLinkOpened, QuoteLinkSignForm } from "@/components/project/quote-link-sign";
 import { QuoteResponse } from "@/components/project/quote-response";
 import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { parseAmendmentDocument, type AmendmentView } from "@/lib/amendments/view";
 import { formatDay } from "@/lib/format";
+import { paymentsOpen } from "@/lib/launch";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.clientQuote;
@@ -107,10 +115,21 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
     ...(deposit > 0 ? [] : [parts.noDeposit]),
   ].join(", ");
   const status = view.quote_status;
-  const amendments =
+  const [amendments, pay, money] =
     status === "signe"
-      ? await loadAmendments(supabase, token)
-      : { toSign: [], money: [], signed: [] };
+      ? await Promise.all([
+          loadAmendments(supabase, token),
+          // Lot 113 (ADR 0491) : la somme due maintenant et les paiements du chantier, en base.
+          supabase
+            .rpc("client_link_payment", { p_token: token })
+            .then(({ data: d }) => parseLinkPaymentView(d)),
+          supabase.rpc("client_chantier_money_summary", { p_token: token }).then(({ data: d }) => {
+            const summary = parseChantierMoneySummary(d);
+            return summary ? chantierPayments(summary) : null;
+          }),
+        ])
+      : [{ toSign: [], money: [], signed: [] }, null, null];
+  const dueNow = pay?.due ?? null;
   const signedAt = view.document.quote.signed_at;
   const logoUrl = view.document.issuer.logo_path ? `/devis/${token}/logo` : null;
 
@@ -140,9 +159,11 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
           {status === "signe" && (
             <Alert tone="success">
               {signedAt ? tl.signed(formatDay(signedAt)) : t.statuses.signe}{" "}
-              {deposit > 0
-                ? tl.depositDue(euros.format(deposit / 100), artisan)
-                : tl.afterSign(artisan)}
+              {dueNow
+                ? null
+                : deposit > 0
+                  ? tl.depositDue(euros.format(deposit / 100), artisan)
+                  : tl.afterSign(artisan)}
             </Alert>
           )}
           {status === "revision_demandee" && !view.superseded && (
@@ -159,9 +180,12 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
               askEmail={!view.client_email}
             />
           ))}
-          {amendments.money.map((a) => (
-            <SignedAmendmentCard key={a.id} view={a} canPayOnline={false} />
-          ))}
+          {/* Acompte d'avenant dû : payé depuis « À payer maintenant » (lot 113). */}
+          {amendments.money
+            .filter((a) => !pay || !a.deposit || a.deposit.status !== "a_payer")
+            .map((a) => (
+              <SignedAmendmentCard key={a.id} view={a} canPayOnline={false} />
+            ))}
           <QuotePaper model={model} label={t.document} clipped={false} logoUrl={logoUrl} />
           <a
             href={`/devis/${token}/pdf`}
@@ -188,6 +212,8 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
           ))}
         </div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          {pay && <LinkPaymentPanel token={token} view={pay} cardOpen={paymentsOpen} />}
+          {money && <ChantierPaymentsCard money={money} />}
           <section aria-labelledby="total-devis" className={sheetCard}>
             <div className="flex flex-col gap-1">
               <h2 id="total-devis" className="font-sans text-sm font-semibold text-label">
@@ -268,22 +294,5 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
         </aside>
       </div>
     </LinkShell>
-  );
-}
-
-function LinkShell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="app-nette min-h-dvh bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
-        <div className="flex items-center justify-between gap-3">
-          <Logo className="[&>span:last-child]:text-[1.25rem]" />
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Lock aria-hidden="true" className="size-3.5" />
-            {fr.quoteLink.secure}
-          </span>
-        </div>
-        {children}
-      </div>
-    </main>
   );
 }

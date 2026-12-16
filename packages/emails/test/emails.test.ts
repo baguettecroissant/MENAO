@@ -1066,6 +1066,73 @@ describe("contenu des notifications (F-41)", () => {
       expect(signed.preview).toBe("L'avenant n°\u00a02 au devis n°\u00a0D-2026-0007 est signé.");
     });
 
+    it("payer depuis le lien (ADR 0491) : facture, relance et reçu au client, bouton « Payer »", () => {
+      const lien = "c".repeat(64);
+      const invoiceId = "00000000-0000-4000-8000-0000000000f1";
+      const data = { titre: "Séjour", artisan: "LB Exemple", lien, montant: 145200 };
+      const facture = notificationContent(
+        "devis_client",
+        { ...data, moment: "facture", tranche: "situation", situation: 1, echeance: "2027-01-14" },
+        ctx,
+      );
+      expect(facture.subject).toBe("LB Exemple : situation n°\u00a01 à régler");
+      expect(facture.paragraphs[1]).toContain("à régler avant le jeudi 14 janvier");
+      expect(facture.paragraphs[2]).toContain("sans créer de compte");
+      expect(facture.paragraphs[3]).toBe("Le paiement est versé directement à LB Exemple.");
+      expect(facture.cta).toEqual({
+        label: "Payer 1\u202f452,00\u00a0€",
+        url: `https://menao.example/devis/${lien}`,
+      });
+      const relance = notificationContent(
+        "devis_client",
+        { ...data, moment: "relance_paiement", tranche: "acompte", montant: 84000 },
+        ctx,
+      );
+      expect(relance.subject).toBe("Rappel : acompte à régler");
+      expect(relance.cta.label).toBe("Payer 840,00\u00a0€");
+      expect(relance.cta.url).toBe(`https://menao.example/devis/${lien}`);
+      const recu = notificationContent(
+        "devis_client",
+        { ...data, moment: "recu", tranche: "situation", situation: 1, invoice_id: invoiceId },
+        ctx,
+      );
+      expect(recu.title).toBe("Paiement reçu");
+      expect(recu.cta.url).toBe(`https://menao.example/devis/${lien}/factures/${invoiceId}/pdf`);
+      // Jeton mal formé : jamais de lien construit avec.
+      const bad = notificationContent(
+        "devis_client",
+        { ...data, lien: "../x", moment: "recu", invoice_id: invoiceId },
+        ctx,
+      );
+      expect(bad.cta.url).toBe("https://menao.example/");
+    });
+
+    it("virement annoncé et situation payée : l'artisan vérifie, la copie d'équipe sans montant", () => {
+      const data = {
+        ...ids,
+        titre: "Séjour",
+        client: "M. Roux",
+        tranche: "acompte",
+        montant: 84000,
+      };
+      const annonce = notificationContent("virement_annonce", data, { ...ctx, firstName: "Paul" });
+      expect(annonce.subject).toBe("M. Roux dit avoir fait un virement");
+      expect(annonce.preview).toBe("Acompte, 840,00\u00a0€. Vérifiez votre compte puis confirmez.");
+      expect(annonce.cta.url).toBe("https://menao.example/pro/argent");
+      const copie = notificationContent("virement_annonce", { ...data, montant: undefined }, ctx);
+      expect([copie.subject, copie.preview, ...copie.paragraphs].join(" ")).not.toMatch(/€/);
+      const payee = notificationContent(
+        "situation_payee",
+        { ...ids, titre: "Séjour", client: "Hélène", situation: 1, montant: 145200 },
+        ctx,
+      );
+      expect(payee.subject).toBe("Hélène a payé 1\u202f452,00\u00a0€");
+      expect(payee.preview).toBe(
+        "Situation n°\u00a01, par carte. L'argent arrive sur votre compte Stripe.",
+      );
+      expect(payee.cta.url).toBe(`https://menao.example/pro/chantiers/${ids.chantier_id}`);
+    });
+
     it("relance d'un devis : le mot de l'artisan est joint", () => {
       const c = notificationContent(
         "devis_relance",

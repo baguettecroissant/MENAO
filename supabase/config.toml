@@ -580,6 +580,11 @@ verify_jwt = true
 [functions.deposit-checkout]
 verify_jwt = true
 
+# Paiement depuis le lien du devis, sans compte (lot 113, ADR 0491) : appelée par le site avec la
+# clé publique ; le jeton du lien est vérifié en base ; paiement sur le compte Stripe de l'artisan.
+[functions.link-checkout]
+verify_jwt = true
+
 # Remboursement par carte d'un trop-perçu après un avenant (lot 112 F2) : responsable de
 # l'entreprise connecté ; remboursement sur le compte Stripe de l'artisan, sans frais MENAO.
 [functions.refund-create]

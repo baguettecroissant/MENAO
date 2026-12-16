@@ -33,25 +33,38 @@ export async function loadCompanyView(): Promise<CompanyView> {
   const ctx = await getOnboardingContext(true);
   const { artisan, snapshot, subscription } = ctx;
   const showPlan = can("subscription");
-  const [logoUrl, { data: teamData }, { data: giftData }, { data: plan }, { data: agents }] =
-    await Promise.all([
-      documentLogoUrl(space.supabase, artisan.logo_path),
-      can("team") ? space.supabase.rpc("my_team") : Promise.resolve({ data: null }),
-      // Cadeau de bienvenue du filleul (ADR 0154), en haut de la page comme avant.
-      space.teamPosition === "patron"
-        ? space.supabase.rpc("my_welcome_gift")
-        : Promise.resolve({ data: null }),
-      showPlan && subscription?.plan_code
-        ? space.supabase
-            .from("plans")
-            .select("nom, prix_mensuel_ht_centimes, avantages")
-            .eq("code", subscription.plan_code)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      showPlan && subscription
-        ? space.supabase.rpc("my_ai_agents")
-        : Promise.resolve({ data: null }),
-    ]);
+  const patron = space.teamPosition === "patron";
+  const [
+    logoUrl,
+    { data: teamData },
+    { data: giftData },
+    { data: plan },
+    { data: agents },
+    { data: bank },
+  ] = await Promise.all([
+    documentLogoUrl(space.supabase, artisan.logo_path),
+    can("team") ? space.supabase.rpc("my_team") : Promise.resolve({ data: null }),
+    // Cadeau de bienvenue du filleul (ADR 0154), en haut de la page comme avant.
+    space.teamPosition === "patron"
+      ? space.supabase.rpc("my_welcome_gift")
+      : Promise.resolve({ data: null }),
+    showPlan && subscription?.plan_code
+      ? space.supabase
+          .from("plans")
+          .select("nom, prix_mensuel_ht_centimes, avantages")
+          .eq("code", subscription.plan_code)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    showPlan && subscription ? space.supabase.rpc("my_ai_agents") : Promise.resolve({ data: null }),
+    // IBAN facultatif (lot 113, ADR 0491) : lu par le responsable seul (RLS).
+    patron
+      ? space.supabase
+          .from("artisan_bank_details")
+          .select("iban")
+          .eq("artisan_id", artisan.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
   const now = new Date();
   const validated = artisan.status === "valide" || artisan.status === "suspendu";
@@ -128,6 +141,7 @@ export async function loadCompanyView(): Promise<CompanyView> {
       charter: can("dossier") ? statuses.charter : null,
       payments: can("subscription") ? statuses.payments : null,
       moneySettings: can("money"),
+      iban: patron ? { value: bank?.iban ?? null } : null,
       plan: showPlan
         ? {
             name: plan?.nom ?? null,

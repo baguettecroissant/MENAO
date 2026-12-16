@@ -1,5 +1,6 @@
 // Edge Function stripe-webhook (F-15, F-31) : seule écriture des abonnements, des paiements des
-// chantiers (comptes connectés des artisans, dont l'acompte d'un avenant, lot 112 F2) et des
+// chantiers (comptes connectés des artisans, dont l'acompte d'un avenant, lot 112 F2, et les
+// situations payées depuis le lien du devis, lot 113) et des
 // recharges de minutes (ADR 0233). Signature vérifiée, traitement idempotent (table
 // webhook_events), CLAUDE.md règle 9. Aucune donnée personnelle journalisée.
 import Stripe from "stripe";
@@ -153,7 +154,7 @@ async function saveVoiceTopUp(admin: SupabaseClient, session: Stripe.Checkout.Se
   if (error) throw error;
 }
 
-const CHANTIER_KINDS = new Set(["acompte", "solde", "demarrage", "acompte_avenant"]);
+const CHANTIER_KINDS = new Set(["acompte", "solde", "demarrage", "acompte_avenant", "situation"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
@@ -177,6 +178,29 @@ async function savePayment(
   // Acompte d'avenant : l'avenant est obligatoire (plusieurs par devis) ; sinon, jamais d'avenant.
   if (kind === "acompte_avenant" && (!amendmentId || !UUID.test(amendmentId))) {
     console.error(`stripe-webhook : acompte d'avenant sans avenant (${type})`);
+    return;
+  }
+  // Situation payée par carte depuis le lien (lot 113, ADR 0491) : la facture existe déjà,
+  // record_invoice_payment la marque payée (idempotent).
+  if (kind === "situation") {
+    const invoiceId = session.metadata?.menao_invoice_id;
+    if (!invoiceId || !UUID.test(invoiceId)) {
+      console.error(`stripe-webhook : situation sans facture (${type})`);
+      return;
+    }
+    const { data: outcome, error } = await admin.rpc("record_invoice_payment", {
+      p_invoice_id: invoiceId,
+      p_stripe_account_id: account,
+      p_session_id: session.id,
+      p_payment_intent_id:
+        typeof session.payment_intent === "string" ? session.payment_intent : null,
+      p_amount_cents: session.amount_total ?? 0,
+      p_status: status,
+    });
+    if (error) throw error;
+    if (outcome === "incoherent" || outcome === "inconnu" || outcome === "double") {
+      console.error(`stripe-webhook : paiement de situation ${outcome} (${type})`);
+    }
     return;
   }
   const { data: outcome, error } = await admin.rpc("record_payment", {

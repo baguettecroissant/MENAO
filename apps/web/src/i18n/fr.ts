@@ -5718,6 +5718,46 @@ export const fr = {
     signTitle: "Accepter et signer",
     secure: "Lien personnel et sécurisé",
   },
+  // Lot 113 (F-298, ADR 0491) : payer depuis le lien, sans compte (maquette lot 113).
+  linkPayment: {
+    payNow: "À payer maintenant",
+    due: {
+      acompte: "Acompte",
+      demarrage: "Paiement au démarrage",
+      solde: "Solde",
+      acompte_avenant: (n: number | null) =>
+        n ? `Acompte de l'avenant n° ${n}` : "Acompte de l'avenant",
+      situation: (n: number | null) => `Situation n° ${n ?? 1}`,
+    },
+    before: (date: string) => `avant le ${date}`,
+    payCard: "Payer par carte",
+    paying: "Ouverture du paiement…",
+    unavailable: "Le paiement n'a pas pu s'ouvrir. Réessayez dans quelques instants.",
+    transferTitle: "Payer par virement",
+    transferTo: (company: string) => `Sur le compte de ${company}`,
+    iban: (iban: string) => `IBAN ${iban}`,
+    reference: (reference: string) => `Référence : ${reference}`,
+    asAgreed: (company: string) => `Réglez ${company} comme convenu avec lui`,
+    announce: "J'ai fait le virement",
+    announcing: "Envoi…",
+    announced: (date: string, company: string) =>
+      `Virement annoncé le ${date} : ${company} confirme dès qu'il l'a reçu.`,
+    payments: "Les paiements du chantier",
+    // Page de remerciement après un paiement par carte (maquette « C'est payé »).
+    thanksTitle: "Paiement reçu",
+    thanks: (firstName: string | null) =>
+      firstName ? `Paiement reçu. Merci ${firstName}.` : "Paiement reçu. Merci.",
+    paidDirect: (amount: string, company: string, email: string | null) =>
+      `${amount} versés directement à ${company}.${email ? ` Le reçu part à ${email}.` : ""}`,
+    pending: "Paiement en cours de confirmation : actualisez la page dans quelques instants.",
+    paidOn: "Payé le",
+    paidOnCard: (date: string) => `${date}, par carte`,
+    remaining: "Reste à payer",
+    invoice: "La facture acquittée",
+    appInvite: "Suivre le chantier et ses photos dans l'appli MENAO",
+    createAccess: "Créer mon accès",
+    backToQuote: "Revenir au chantier",
+  },
   // Lot 112 F1 (F-295, ADR 0488) : avenant reçu par le client, maquette P112Client.
   clientAmendment: {
     proposes: (artisan: string) => `${artisan} vous propose un avenant`,
@@ -6483,6 +6523,18 @@ export const fr = {
         onlineHint: "Compte Stripe à votre nom",
         settings: "Réglages de l'argent",
         settingsHint: "Échéancier, devis et comptable : dans Argent",
+        // Lot 113 (ADR 0491) : IBAN facultatif, sur les liens de paiement et les factures.
+        iban: "IBAN pour les virements",
+        ibanHint: "Facultatif : affiché sur vos liens de paiement et vos factures",
+        ibanAdd: "Ajouter",
+        ibanEdit: "Modifier",
+        ibanLabel: "IBAN",
+        ibanSave: "Enregistrer",
+        ibanSaving: "Enregistrement…",
+        ibanCancel: "Annuler",
+        ibanSaved: "IBAN enregistré.",
+        ibanRemoved: "IBAN retiré.",
+        ibanEmptyHint: "Laissez vide pour le retirer.",
       },
       planCard: {
         title: "Ma formule",
@@ -8382,6 +8434,16 @@ export const fr = {
       refundItem: (numero: string, n: number | null) =>
         `${n ? `Avenant n° ${n} · ` : ""}Avoir ${numero}`,
       refundOpen: "Rembourser",
+      // Virements annoncés par le client depuis le lien ou son espace (lot 113, ADR 0491).
+      transfersTitle: "Virements annoncés",
+      transferItem: (client: string, item: string) => `${client} · ${item}`,
+      transferAnnounced: (when: string) => `Virement annoncé ${when} · à vérifier`,
+      transferReceived: "Je l'ai reçu",
+      transferNotYet: "Pas encore",
+      transferDoneReceived: "Règlement noté.",
+      transferDoneNotYet: "C'est noté : le paiement reste à encaisser.",
+      transfersNote:
+        "Un virement annoncé n'est jamais compté comme payé : c'est l'artisan qui confirme.",
       dueOn: (date: string) => `À régler avant le ${date}`,
       dueSince: (days: number) =>
         days === 0
