@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
 import {
+  expenseInboundAddressKey,
   expenseInboxKey,
   expensesKey,
+  fetchExpenseInboundAddress,
   fetchExpenseInbox,
   fetchExpenses,
 } from "@/lib/artisan/money-data";
@@ -22,6 +24,11 @@ export default async function ExpensesPage() {
       <Seed queryKey={expensesKey(artisanId)} seed={fetchExpenses(supabase)} />
       {/* Pièces « À vérifier » (F-302, ADR 0495) : hors des dépenses tant qu'elles ne sont pas validées. */}
       <Seed queryKey={expenseInboxKey(artisanId)} seed={fetchExpenseInbox(supabase)} />
+      {/* Adresse de transfert par e-mail (F-304, ADR 0497) : null tant que la réception est fermée. */}
+      <Seed
+        queryKey={expenseInboundAddressKey(artisanId)}
+        seed={fetchExpenseInboundAddress(supabase)}
+      />
     </>
   );
 }

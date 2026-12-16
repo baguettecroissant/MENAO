@@ -2135,6 +2135,76 @@ describe("ticket envoyé par l'équipe (ADR 0495)", () => {
   });
 });
 
+describe("factures reçues par e-mail (ADR 0497)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Ludovic" };
+
+  it("deux factures lues : comme sur la maquette", () => {
+    const c = notificationContent(
+      "factures_email_recues",
+      { nombre: 2, fournisseurs: ["Point P", "Rexel"], email_id: "x" },
+      ctx,
+    );
+    expect(c.subject).toBe("2 factures reçues par e-mail");
+    expect(c.preview).toBe("Point P et Rexel sont lues. À vérifier dans Dépenses.");
+    expect(c.cta.url).toBe("https://menao.example/pro/depenses");
+  });
+
+  it("une seule facture, puis plus de trois fournisseurs", () => {
+    expect(
+      notificationContent("factures_email_recues", { nombre: 1, fournisseurs: ["Point P"] }, ctx),
+    ).toMatchObject({
+      subject: "1 facture reçue par e-mail",
+      preview: "Point P est lue. À vérifier dans Dépenses.",
+    });
+    expect(
+      notificationContent(
+        "factures_email_recues",
+        { nombre: 6, fournisseurs: ["Point P", "Rexel", "Cedeo", "Würth", "Kiloutou"] },
+        ctx,
+      ).preview,
+    ).toBe("Point P, Rexel, Cedeo et 2 autres sont lues. À vérifier dans Dépenses.");
+  });
+
+  it("aucun fournisseur lu, données inattendues : sans casse", () => {
+    expect(
+      notificationContent("factures_email_recues", { nombre: 3, fournisseurs: [] }, ctx).preview,
+    ).toBe("À vérifier dans Dépenses.");
+    expect(
+      notificationContent("factures_email_recues", { fournisseurs: "Point P" }, ctx),
+    ).toMatchObject({
+      subject: "1 facture reçue par e-mail",
+      preview: "À vérifier dans Dépenses.",
+    });
+  });
+
+  it("pièces refusées : l'explication, raison par raison", () => {
+    const c = notificationContent(
+      "factures_email_refusees",
+      { trop_nombreuses: 3, trop_lourdes: 1, type_refuse: 2, boite_pleine: 1 },
+      ctx,
+    );
+    expect(c.subject).toBe("Des pièces reçues par e-mail n'ont pas été gardées");
+    expect(c.paragraphs).toEqual([
+      "Bonjour Ludovic,",
+      "Un message reçu sur votre adresse de factures contenait des pièces que MENAO n'a pas pu garder :",
+      "3 pièces en trop : 20 pièces au plus par message.",
+      "1 pièce de plus de 10 Mo.",
+      "2 pièces qui ne sont ni un PDF ni une image (JPEG ou PNG).",
+      "1 pièce refusée : votre liste « À vérifier » est pleine (300 pièces en attente).",
+      "Renvoyez-les en plusieurs messages, ou déposez-les dans Dépenses.",
+    ]);
+    expect(c.preview).toBe("3 pièces en trop : 20 pièces au plus par message.");
+    expect(c.cta.url).toBe("https://menao.example/pro/depenses");
+  });
+
+  it("trop de messages en une heure, données vides", () => {
+    expect(
+      notificationContent("factures_email_refusees", { trop_de_messages: true }, ctx).paragraphs,
+    ).toContain("Trop de messages reçus en une heure : un message n'a pas été lu.");
+    expect(notificationContent("factures_email_refusees", {}, ctx).paragraphs).toHaveLength(3);
+  });
+});
+
 describe("brouillon de devis prêt (ADR 0433)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Ludovic" };
   const eur = (cents: number) =>

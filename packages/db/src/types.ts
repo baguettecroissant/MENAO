@@ -4262,6 +4262,63 @@ export type Database = {
           },
         ];
       };
+      expense_email_receipts: {
+        Row: {
+          artisan_id: string;
+          attachment_id: string;
+          created_at: string;
+          email_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          attachment_id: string;
+          created_at?: string;
+          email_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          attachment_id?: string;
+          created_at?: string;
+          email_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_email_receipts_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expense_inbound_addresses: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          local_part: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          local_part: string;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          local_part?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_inbound_addresses_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       expense_lines: {
         Row: {
           designation: string;
@@ -9619,6 +9676,16 @@ export type Database = {
         Args: { p_date: string; p_end: string; p_label?: string; p_start: string };
         Returns: string;
       };
+      add_expense_email_piece: {
+        Args: {
+          p_artisan_id: string;
+          p_attachment_id: string;
+          p_document_mime: string;
+          p_document_path: string;
+          p_email_id: string;
+        };
+        Returns: string;
+      };
       add_expense_piece: {
         Args: {
           p_artisan_id: string;
@@ -10536,6 +10603,7 @@ export type Database = {
       artisan_dismiss_expense_piece: { Args: { p_piece_id: string }; Returns: string };
       artisan_dismiss_menao_library: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_dismiss_transfer: { Args: { p_notice_id: string }; Returns: string };
+      artisan_expense_inbound_address: { Args: Record<PropertyKey, never>; Returns: string };
       artisan_fix_appointment: {
         Args: { p_date: string; p_request_id: string; p_time: string };
         Returns: string;
@@ -10755,6 +10823,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      artisan_rotate_expense_inbound_address: { Args: Record<PropertyKey, never>; Returns: string };
       artisan_save_accountant_settings: {
         Args: {
           p_email: string;
@@ -11439,6 +11508,13 @@ export type Database = {
       delete_artisan_absence: { Args: { p_id: string }; Returns: undefined };
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
       disable_artisan_calendar_feed: { Args: Record<PropertyKey, never>; Returns: undefined };
+      expense_inbound_target: {
+        Args: { p_local_part: string };
+        Returns: {
+          artisan_id: string;
+          owner_id: string;
+        }[];
+      };
       expense_ticket_artisan: {
         Args: { p_chantier_id: string; p_user_id: string };
         Returns: string;
@@ -11601,6 +11677,14 @@ export type Database = {
       my_voice_topups: { Args: Record<PropertyKey, never>; Returns: Json };
       my_welcome_gift: { Args: Record<PropertyKey, never>; Returns: Json };
       my_zone_demand: { Args: Record<PropertyKey, never>; Returns: Json };
+      notify_expense_email: {
+        Args: { p_artisan_id: string; p_count: number; p_email_id: string; p_suppliers: string[] };
+        Returns: boolean;
+      };
+      notify_expense_email_refusal: {
+        Args: { p_artisan_id: string; p_email_id: string; p_reasons: Json };
+        Returns: boolean;
+      };
       particulier_announce_transfer: { Args: { p_chantier_id: string }; Returns: string };
       particulier_cancel_chantier: {
         Args: {
@@ -12109,6 +12193,10 @@ export type Database = {
         Returns: undefined;
       };
       set_decennale_non_soumis: { Args: { p_value: boolean }; Returns: undefined };
+      set_expense_email_piece_reading: {
+        Args: { p_piece_id: string; p_reading: Json };
+        Returns: boolean;
+      };
       set_lot_start: {
         Args: {
           p_date: string;
@@ -12584,7 +12672,9 @@ export type Database = {
         | "retenue_echeance"
         | "retenue_reserve"
         | "retenue_reserve_levee"
-        | "ticket_envoye";
+        | "ticket_envoye"
+        | "factures_email_recues"
+        | "factures_email_refusees";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -12986,6 +13076,8 @@ export const Constants = {
         "retenue_reserve",
         "retenue_reserve_levee",
         "ticket_envoye",
+        "factures_email_recues",
+        "factures_email_refusees",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

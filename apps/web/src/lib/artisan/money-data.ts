@@ -6,6 +6,7 @@ import {
   DEFAULT_DEPOSIT_PERCENT,
   DEFAULT_START_PERCENT,
   expenseChantierOption,
+  expenseInboundAddress,
   parseAiAgents,
   parseExpensePieces,
   parseMoneyOverview,
@@ -104,6 +105,22 @@ export async function fetchExpenseInbox(supabase: AgendaClient): Promise<Expense
       created_at: expense.created_at,
     })),
   };
+}
+
+/**
+ * Adresse e-mail de transfert des factures (F-304, ADR 0497) : une par entreprise, créée à la
+ * première demande. Null tant que la réception n'est pas en service (réglage en base), et pour
+ * tout autre compte que le patron : le bloc n'est alors pas affiché. Hors de MONEY_KEY : elle ne
+ * change pas avec les dépenses.
+ */
+export const expenseInboundAddressKey = (artisanId: string) =>
+  [...PRO_KEY, "adresse-factures", artisanId] as const;
+
+export async function fetchExpenseInboundAddress(supabase: AgendaClient): Promise<string | null> {
+  const { data } = await supabase.rpc("artisan_expense_inbound_address");
+  return typeof data === "string" && data !== ""
+    ? expenseInboundAddress(data, process.env.NEXT_PUBLIC_EXPENSE_INBOUND_DOMAIN)
+    : null;
 }
 
 /** Pièce d'une ligne de « À vérifier » : URL signée de 10 minutes (espace privé, règle 8). */

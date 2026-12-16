@@ -151,6 +151,10 @@ export const NOTIFICATION_TYPES = [
   // Ticket envoyé par un membre de l'équipe, pour le patron (lot 115 C, ADR 0495) : application et
   // push seulement, jamais d'e-mail (app.email_wanted).
   "ticket_envoye",
+  // Factures reçues par e-mail, pour le patron (lot 115 C, ADR 0497) : application et push
+  // seulement (app.email_wanted) ; pièces refusées : l'explication, avec e-mail.
+  "factures_email_recues",
+  "factures_email_refusees",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1328,6 +1332,68 @@ export function notificationContent(
         preview: `${summary}À vérifier.`,
         title: subject,
         paragraphs: [hello(ctx.firstName), `${summary}À vérifier dans Dépenses.`],
+        quote: null,
+        cta: { label: "Voir les dépenses", url: link("/pro/depenses") },
+      };
+    }
+    // Lot 115 C (ADR 0497) : factures arrivées sur l'adresse e-mail de l'entreprise, au patron
+    // seul. Une notification par message : nombre de pièces gardées et fournisseurs lus.
+    case "factures_email_recues": {
+      const n = Math.max(1, count(data, "nombre"));
+      const names = Array.isArray(data.fournisseurs)
+        ? data.fournisseurs.filter((name): name is string => typeof name === "string" && !!name)
+        : [];
+      const shown = names.slice(0, 3);
+      const others = names.length - shown.length;
+      const list =
+        others > 0
+          ? `${shown.join(", ")} et ${others} autre${others > 1 ? "s" : ""}`
+          : shown.length > 1
+            ? `${shown.slice(0, -1).join(", ")} et ${shown.at(-1)}`
+            : (shown[0] ?? "");
+      const read = list ? `${list} ${names.length > 1 ? "sont lues" : "est lue"}. ` : "";
+      const subject = n > 1 ? `${n} factures reçues par e-mail` : "1 facture reçue par e-mail";
+      return {
+        subject,
+        preview: `${read}À vérifier dans Dépenses.`,
+        title: subject,
+        paragraphs: [hello(ctx.firstName), `${read}À vérifier dans Dépenses.`],
+        quote: null,
+        cta: { label: "Voir les dépenses", url: link("/pro/depenses") },
+      };
+    }
+    // Pièces d'un message refusées (ADR 0497) : l'explication, au patron seul, jamais à
+    // l'expéditeur. Rien du message n'est repris, seulement des compteurs.
+    case "factures_email_refusees": {
+      const pieces = (n: number) => `${n} pièce${n > 1 ? "s" : ""}`;
+      const tooMany = count(data, "trop_nombreuses");
+      const tooHeavy = count(data, "trop_lourdes");
+      const wrongType = count(data, "type_refuse");
+      const full = count(data, "boite_pleine");
+      const reasons = [
+        tooMany > 0 ? `${pieces(tooMany)} en trop : 20 pièces au plus par message.` : null,
+        tooHeavy > 0 ? `${pieces(tooHeavy)} de plus de 10 Mo.` : null,
+        wrongType > 0
+          ? `${pieces(wrongType)} qui ne ${wrongType > 1 ? "sont" : "est"} ni un PDF ni une image (JPEG ou PNG).`
+          : null,
+        full > 0
+          ? `${pieces(full)} refusée${full > 1 ? "s" : ""} : votre liste « À vérifier » est pleine (300 pièces en attente).`
+          : null,
+        data.trop_de_messages === true
+          ? "Trop de messages reçus en une heure : un message n'a pas été lu."
+          : null,
+      ].filter((reason): reason is string => reason !== null);
+      const subject = "Des pièces reçues par e-mail n'ont pas été gardées";
+      return {
+        subject,
+        preview: reasons[0] ?? "À vérifier dans Dépenses.",
+        title: subject,
+        paragraphs: [
+          hello(ctx.firstName),
+          "Un message reçu sur votre adresse de factures contenait des pièces que MENAO n'a pas pu garder :",
+          ...reasons,
+          "Renvoyez-les en plusieurs messages, ou déposez-les dans Dépenses.",
+        ],
         quote: null,
         cta: { label: "Voir les dépenses", url: link("/pro/depenses") },
       };

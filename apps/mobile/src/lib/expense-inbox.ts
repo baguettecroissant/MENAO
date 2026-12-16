@@ -2,6 +2,7 @@ import {
   EXPENSE_BULK_MAX_FILES,
   bulkValidatablePieces,
   expenseChantierOption,
+  expenseInboundAddress,
   expensePieceChantier,
   parseExpensePieces,
   type ExpenseChantierOption,
@@ -59,6 +60,19 @@ export async function loadExpenseInbox(): Promise<ExpenseInbox> {
     })),
     chantiers: (chantiers ?? []).map(expenseChantierOption),
   };
+}
+
+/**
+ * Adresse e-mail de transfert des factures (F-304, ADR 0497), comme sur le site : créée à la
+ * première demande. Null tant que la réception n'est pas en service (réglage en base), pour tout
+ * autre compte que le patron, dans les exemples et en cas d'erreur : la carte n'est pas affichée.
+ */
+export async function loadExpenseInboundAddress(): Promise<string | null> {
+  if (examplesActive()) return null;
+  const { data, error } = await supabase.rpc("artisan_expense_inbound_address");
+  return !error && typeof data === "string" && data !== ""
+    ? expenseInboundAddress(data, process.env.EXPO_PUBLIC_EXPENSE_INBOUND_DOMAIN)
+    : null;
 }
 
 /** Une pièce ouverte pour être corrigée, avec l'URL signée de son fichier (10 minutes). */

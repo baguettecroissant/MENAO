@@ -26,9 +26,11 @@ import { LIBRARY_AFTER_ACTION, libraryQuery } from "@/lib/artisan/library-querie
 import {
   MONEY_KEY,
   advancedAccountingKey,
+  expenseInboundAddressKey,
   expenseInboxKey,
   expensesKey,
   fetchAdvancedAccounting,
+  fetchExpenseInboundAddress,
   fetchExpenseInbox,
   fetchExpenses,
   fetchInvoices,
@@ -212,12 +214,23 @@ export function ExpensesScreen() {
     queryKey: expenseInboxKey(artisanId),
     queryFn: () => fetchExpenseInbox(supabase),
   });
+  // Adresse de transfert par e-mail (F-304, ADR 0497) : null tant que la réception est fermée.
+  const { data: emailAddress } = useQuery({
+    queryKey: expenseInboundAddressKey(artisanId),
+    queryFn: () => fetchExpenseInboundAddress(supabase),
+    staleTime: Infinity,
+  });
   return (
     <MoneyFrame>
       {expenses ? (
         <ExpenseList
           expenses={expenses}
-          inbox={<ExpenseInbox inbox={inbox ?? { pieces: [], recorded: [] }} />}
+          inbox={
+            <ExpenseInbox
+              inbox={inbox ?? { pieces: [], recorded: [] }}
+              emailAddress={emailAddress ?? null}
+            />
+          }
           filter={parseExpenseFilter(params.get("statut") ?? undefined)}
           query={(params.get("q") ?? "").slice(0, 100)}
           today={parisToday()}
