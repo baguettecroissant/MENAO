@@ -1582,6 +1582,7 @@ export function exampleMoneyOverview(now: Date = new Date()): MoneyOverview {
     openInvoices: [],
     refunds: [],
     transfers: [],
+    retentions: [],
     withoutInvoice: [
       {
         chantierId: EXAMPLE_IDS.chantierChauffeEau,

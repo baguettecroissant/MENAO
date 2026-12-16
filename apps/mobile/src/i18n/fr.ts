@@ -1174,6 +1174,7 @@ export const fr = {
       libre: "Facture libre",
       situation: "Situation",
       acompte_avenant: "Acompte avenant",
+      retenue: "Retenue de garantie",
     } as Record<string, string>,
     situationNumber: (n: number) => `Situation n° ${n}`,
     // Lot 112 F2 : acompte d'un avenant signé, trop-perçu à rembourser.
@@ -1189,6 +1190,36 @@ export const fr = {
     transferDoneNotYet: "C'est noté : le paiement reste à encaisser.",
     transfersNote:
       "Un virement annoncé n'est jamais compté comme payé : c'est l'artisan qui confirme.",
+    // Retenues de garantie (lot 114, ADR 0492) : à part, jamais un impayé.
+    retentionsTitle: "Retenues de garantie",
+    retentionsTotal: (amount: string, n: number) =>
+      `${amount} retenus sur ${n} ${n > 1 ? "chantiers" : "chantier"}`,
+    retentionItem: (client: string, chantier: string) =>
+      client && chantier ? `${client} · ${chantier}` : client || chantier,
+    retentionSoon: (date: string, days: number) =>
+      `Libérable le ${date}, ${days === 1 ? "demain" : `dans ${days} jours`}`,
+    retentionOn: (date: string) => `Libérable le ${date}`,
+    retentionToday: "Libérable aujourd'hui",
+    retentionSince: (date: string) => `Libérable depuis le ${date}`,
+    retentionClaimed: (date: string) => `Réclamée le ${date} · lien de paiement envoyé`,
+    retentionPaying: "Paiement en cours",
+    retentionReserve: (date: string) => `Réserve signalée par le client le ${date}`,
+    retentionNoReception: "Libérable un an après la réception",
+    retentionClaim: "Réclamer",
+    retentionClaimDone: "Retenue réclamée : le client reçoit le lien pour payer.",
+    retentionSeeReserve: "Voir la réserve",
+    retentionReceptionButton: "Date de réception",
+    retentionReceptionTitle: "Date de réception des travaux",
+    retentionReceptionHint:
+      "Sans procès-verbal signé dans MENAO, la retenue se libère un an après cette date.",
+    retentionReceptionSave: "Enregistrer la date",
+    retentionReceptionDone: "Date de réception enregistrée.",
+    retentionReserveBy: (client: string) => `${client || "Le client"} signale une réserve`,
+    retentionReserveQuote: (text: string, date: string) => `« ${text} » · ${date}`,
+    retentionLift: "Réserve levée",
+    retentionLifted: "Réserve levée : le client est prévenu, la retenue redevient réclamable.",
+    retentionReply: "Répondre",
+    close: "Fermer",
     refundMeta: (numero: string, avenant: number | null) =>
       avenant ? `Avoir ${numero} · avenant n° ${avenant}` : `Avoir ${numero}`,
     dueOn: (date: string) => `À régler avant le ${date}`,
@@ -3438,6 +3469,20 @@ export const fr = {
       withOptions: "Si les options sont prises",
       note: "Note du devis",
       noteHint: "Imprimée sur ce devis seulement.",
+      // Retenue de garantie (F-299, lot 114).
+      retention: {
+        title: "Retenue de garantie",
+        hint: "Le client garde une part jusqu'à un an après la réception",
+        onInvoices: "Retenue sur les factures",
+        onInvoicesHint: "Prise sur les situations et le solde, jamais sur les acomptes",
+        percentLabel: "Taux de la retenue, en %",
+        percentMax: "5 % au plus",
+        caution: "Remplacée par une caution bancaire",
+        cautionHint: "Rien n'est retenu, la caution est citée sur le devis",
+        amount: "Retenue sur ce devis",
+        release: "Libérable",
+        releaseValue: "un an après la réception",
+      },
       autosaving: "Enregistrement…",
     },
     // « TVA du devis » en tête des lignes (F-236, lot 95).
@@ -3477,6 +3522,9 @@ export const fr = {
         amount: string,
       ) =>
         `${percent} % ${trigger === "signature" ? "à la signature du devis" : trigger === "demarrage" ? "au démarrage des travaux" : "à la réception du chantier"}, soit ${amount}`,
+      // Retenue de garantie (lot 114) : la tranche de la réception est nette de la retenue.
+      retentionTranche: (amount: string) =>
+        `Retenue de garantie, un an après la réception, soit ${amount}`,
       saveDefault: "En faire mon échéancier par défaut",
       chooseSchedule: "Choisissez l'échéancier à appliquer.",
       datesTitle: "Dates des travaux",
@@ -3611,6 +3659,10 @@ export const fr = {
     situation: (n: number | null) => (n ? `Situation n°\u00a0${n}` : "Situation"),
     acompte_avenant: (n: number | null) => (n ? `Acompte avenant n°\u00a0${n}` : "Acompte avenant"),
     solde: "Solde",
+    retenue: "Retenue de garantie",
+    releaseOn: (day: string) => `Libérable le ${day}`,
+    releaseAfterReception: "Un an après la réception",
+    reserveBlocked: "Réserve signalée par le client",
     paidOn: (day: string, feminine: boolean) => `${feminine ? "Payée" : "Payé"} le ${day}`,
     paid: (feminine: boolean) => (feminine ? "Payée" : "Payé"),
     askedOn: (day: string, feminine: boolean) => `${feminine ? "Demandée" : "Demandé"} le ${day}`,
@@ -4063,6 +4115,7 @@ export const fr = {
         "Encaissée le",
         "Mode d'encaissement",
         "Avenant",
+        "Retenue de garantie",
       ],
       // Une facture n'est émise qu'au paiement en ligne de la tranche (F-267).
       paymentMode: "Paiement en ligne (Stripe)",
@@ -5392,6 +5445,7 @@ export const fr = {
       demarrage: "Paiement au démarrage",
       solde: "Solde à la réception",
       acompte_avenant: "Acompte de l'avenant",
+      retenue: "Retenue de garantie",
     } as Record<string, string>,
     amountPlanned: "Montant de l'échéancier",
     methods: {

@@ -84,7 +84,7 @@ export async function loadQuoteEditorView(
     supabase
       .from("quotes")
       .select(
-        "id, discount_percent_bp, discount_amount_cents, note, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
+        "id, discount_percent_bp, discount_amount_cents, note, retention_mode, retention_percent, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
       )
       .eq("chantier_id", id)
       .eq("status", "brouillon")
@@ -232,6 +232,13 @@ export async function loadQuoteEditorView(
         discountPercentBp: draft?.discount_percent_bp ?? null,
         discountAmountCents: draft?.discount_amount_cents ?? null,
         note: draft?.note ?? null,
+        // Retenue de garantie (lot 114) : éteinte par défaut.
+        retention:
+          draft?.retention_mode === "retenue" && draft.retention_percent
+            ? { mode: "retenue", percent: draft.retention_percent }
+            : draft?.retention_mode === "caution"
+              ? { mode: "caution" }
+              : null,
       },
       // Un devis par chantier (la dernière version) : les versions remplacées ne comptent pas.
       pastQuotes: (past ?? [])

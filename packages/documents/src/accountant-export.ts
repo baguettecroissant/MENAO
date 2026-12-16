@@ -9,6 +9,7 @@ import { expensesCsv } from "./expenses-csv.ts";
 import {
   invoiceAmendmentLabel,
   invoiceCsvParties,
+  invoiceRetentionCents,
   invoicesCsv,
   isCreditNote,
 } from "./invoices-csv.ts";
@@ -29,6 +30,8 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
     "Mode d'encaissement",
     // Lot 112 F2 : avenants de la facture (dernière colonne, les autres gardent leur place).
     "Avenant",
+    // Lot 114 : retenue de garantie de la facture, après.
+    "Retenue de garantie",
   ],
   paymentMode: "Paiement en ligne (Stripe)",
   invoiceKinds: {
@@ -295,8 +298,9 @@ export function accountantArchive({
           totalTtcCents: invoice.totalTtcCents,
           credit: isCreditNote(invoice.kind),
           amendment: invoiceAmendmentLabel(invoice.document),
+          retentionCents: invoiceRetentionCents(invoice.document),
         })),
-        { amendmentColumn: true },
+        { amendmentColumn: true, retentionColumn: true },
       ),
     );
     for (const invoice of invoices) {

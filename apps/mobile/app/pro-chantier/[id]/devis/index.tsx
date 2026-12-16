@@ -51,6 +51,7 @@ import {
 import { QuoteConversation } from "@/components/pro/quote-conversation";
 import { QuoteDictation } from "@/components/pro/quote-dictation";
 import { QuickCard, QuickStack, QuoteSteps, SavedState } from "@/components/pro/quote-kit";
+import { QuoteRetentionCard } from "@/components/pro/quote-retention";
 import { LineCard } from "@/components/pro/quote-line-card";
 import { LineForm } from "@/components/pro/quote-line-form";
 import { fr } from "@/i18n/fr";
@@ -77,13 +78,19 @@ const tv = fr.proQuote.quoteVat;
 const te = fr.proQuote.elite;
 /** Enregistrement automatique après une seconde sans modification (lot 111). */
 const AUTOSAVE_MS = 1000;
-const NO_TERMS: QuoteTerms = { discountPercentBp: null, discountAmountCents: null, note: null };
+const NO_TERMS: QuoteTerms = {
+  discountPercentBp: null,
+  discountAmountCents: null,
+  note: null,
+  retention: null,
+};
 const priceInput = (cents: number) =>
   (cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, useGrouping: false });
 const termsPayload = (terms: QuoteTerms): QuoteTerms => ({
   discountPercentBp: terms.discountPercentBp,
   discountAmountCents: terms.discountAmountCents,
   note: terms.note?.trim() || null,
+  retention: terms.retention ?? null,
 });
 const { colors, font, radius, spacing } = theme;
 const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
@@ -864,6 +871,14 @@ function QuoteEditor({
             hint={te.noteHint}
           />
         </FicheCard>
+      ) : null}
+      {lines.length > 0 && !example ? (
+        // Retenue de garantie (F-299, lot 114, ADR 0492).
+        <QuoteRetentionCard
+          value={terms.retention ?? null}
+          totalTtcCents={totals.totalTtcCents}
+          onChange={(retention) => setTerms({ ...terms, retention })}
+        />
       ) : null}
       {lines.length > 0 && !example ? (
         // « Votre marge » (ADR 0294) : pour l'artisan seul, sur les lignes au coût connu.

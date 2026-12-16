@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 type Receipt = {
-  kind: "acompte" | "demarrage" | "solde" | "acompte_avenant" | "situation";
+  kind: "acompte" | "demarrage" | "solde" | "acompte_avenant" | "situation" | "retenue";
   amount_cents: number;
   paid: boolean;
   paid_at: string | null;

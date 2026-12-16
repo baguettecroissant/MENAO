@@ -50,3 +50,29 @@ export async function announceTransferByLink(token: string): Promise<FormState> 
   revalidatePath(`/devis/${token}`);
   return {};
 }
+
+/**
+ * « Signaler une réserve » (lot 114, F-299) : la retenue de garantie reste bloquée, les relances
+ * s'arrêtent et l'artisan est prévenu. Le texte est contrôlé par la base (3 à 1 000 caractères).
+ */
+export async function reportReserveByLink(
+  token: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!TOKEN.test(token)) return { error: fr.errors.generic };
+  const text = String(formData.get("reserve") ?? "").trim();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("client_report_retention_reserve", {
+    p_token: token,
+    p_text: text,
+  });
+  if (error) {
+    return {
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+      values: { reserve: text },
+    };
+  }
+  revalidatePath(`/devis/${token}`);
+  return {};
+}

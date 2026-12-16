@@ -2,6 +2,7 @@ import { roleFromAppMetadata } from "@menao/core";
 import {
   invoiceAmendmentLabel,
   invoiceCsvParties,
+  invoiceRetentionCents,
   invoicesCsv,
   isCreditNote,
 } from "@menao/documents";
@@ -45,9 +46,11 @@ export async function GET() {
       totalTtcCents: invoice.total_ttc_cents,
       credit: isCreditNote(invoice.kind),
       amendment: invoiceAmendmentLabel(invoice.document),
+      retentionCents: invoiceRetentionCents(invoice.document),
     })),
-    // Colonne « Avenant » (lot 112 F2), comme l'export envoyé au comptable.
-    { amendmentColumn: true },
+    // Colonnes « Avenant » (lot 112 F2) et « Retenue de garantie » (lot 114), comme l'export
+    // envoyé au comptable.
+    { amendmentColumn: true, retentionColumn: true },
   );
   return new Response(csv, {
     headers: {

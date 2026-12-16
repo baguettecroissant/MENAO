@@ -3,6 +3,7 @@ import {
   formatRateBp,
   parisToday,
   paymentSchedule,
+  scheduleWithRetention,
   paymentScheduleError,
   quoteValidUntil,
 } from "@menao/core";
@@ -194,9 +195,11 @@ function QuoteSendScreen() {
             {balanceError ?? errors.depositPercent ?? errors.startPercent}
           </Text>
         ) : null}
-        {tranches.map((tranche) => (
+        {scheduleWithRetention(tranches, ctx.retentionCents).map((tranche) => (
           <Text key={tranche.trigger} style={styles.small}>
-            {s.tranche(tranche.percent, tranche.trigger, formatCents(tranche.amountCents))}
+            {tranche.trigger === "retenue"
+              ? s.retentionTranche(formatCents(tranche.amountCents))
+              : s.tranche(tranche.percent, tranche.trigger, formatCents(tranche.amountCents))}
           </Text>
         ))}
         <Text style={styles.small}>{s.zeroHint}</Text>

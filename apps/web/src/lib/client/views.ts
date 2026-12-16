@@ -659,6 +659,8 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     schedule: scheduleOf(quotes?.[0] ?? null, payments ?? []),
     /** Argent du chantier lu en base (F-297) : null sans devis signé. */
     money: summary ? chantierPayments(summary) : null,
+    /** Retenue de garantie (lot 114) : réserve possible tant qu'elle n'est pas payée. */
+    retention: summary?.retention ?? null,
     invoices: invoices ?? [],
     reception: reception ?? null,
     reviewed: review !== null,

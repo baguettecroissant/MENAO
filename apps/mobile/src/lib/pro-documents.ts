@@ -2,6 +2,7 @@ import type { Database } from "@menao/db";
 import {
   invoiceAmendmentLabel,
   invoiceCsvParties,
+  invoiceRetentionCents,
   invoicesCsv,
   isCreditNote,
 } from "@menao/documents";
@@ -122,9 +123,10 @@ export async function shareInvoicesCsv(): Promise<boolean> {
         totalTtcCents: invoice.total_ttc_cents,
         credit: isCreditNote(invoice.kind),
         amendment: invoiceAmendmentLabel(invoice.document),
+        retentionCents: invoiceRetentionCents(invoice.document),
       })),
-      // Colonne « Avenant » (lot 112 F2), comme sur le site.
-      { amendmentColumn: true },
+      // Colonnes « Avenant » (lot 112 F2) et « Retenue de garantie » (lot 114), comme sur le site.
+      { amendmentColumn: true, retentionColumn: true },
     );
     const file = new File(Paths.cache, t.csv.filename);
     file.create({ overwrite: true });

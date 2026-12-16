@@ -457,11 +457,13 @@ describe("export comptable avec avenants (lot 112 F2)", () => {
     );
     expect(Object.keys(files).sort()).toEqual(["LISEZ-MOI.txt", "avenants.csv", "factures.csv"]);
     const factures = strFromU8(files["factures.csv"] as Uint8Array).split("\r\n");
-    expect(factures[0]?.endsWith(';"Mode d\'encaissement";"Avenant"')).toBe(true);
-    expect(factures[1]).toBe(
-      '"FAC-2026-0040";"2026-12-16";"Acompte d\'avenant";"";"";"DEVIS-2026-0041";"10,00";"1,00";"11,00";"2026-12-16";"Paiement en ligne (Stripe)";"n° 2"',
+    expect(factures[0]?.endsWith(';"Mode d\'encaissement";"Avenant";"Retenue de garantie"')).toBe(
+      true,
     );
-    expect(factures[2]?.endsWith(';"";""')).toBe(true);
+    expect(factures[1]).toBe(
+      '"FAC-2026-0040";"2026-12-16";"Acompte d\'avenant";"";"";"DEVIS-2026-0041";"10,00";"1,00";"11,00";"2026-12-16";"Paiement en ligne (Stripe)";"n° 2";""',
+    );
+    expect(factures[2]?.endsWith(';"";"";""')).toBe(true);
     const avenants = strFromU8(files["avenants.csv"] as Uint8Array).split("\r\n");
     expect(avenants.slice(0, 4)).toEqual([
       '"Signé le";"Avenant";"Devis";"HT";"TVA";"TTC";"Paiement"',

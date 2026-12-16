@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
+  formatDay,
   formatDayInline,
   formatDayLong,
   formatDayMonth,
@@ -303,14 +304,16 @@ export function ChantierPaymentsCard({ money }: { money: ChantierPayments }) {
 export const hasDetailedPayments = (money: ChantierPayments | null | undefined) =>
   !!money &&
   (money.amendmentCount > 0 ||
-    money.lines.some((l) => l.kind === "situation" || l.kind === "acompte_avenant"));
+    money.lines.some(
+      (l) => l.kind === "situation" || l.kind === "acompte_avenant" || l.kind === "retenue",
+    ));
 
 const signedEuro = (cents: number) => (cents > 0 ? `+${euro(cents)}` : euro(cents));
 
 /** Texte sous le nom d'une ligne : payé ou demandé (date, facture), à venir, avenants compris. */
 export function paymentLineDetail(line: ChantierPaymentLine, today: string): string {
   const p = st.payments;
-  const feminine = line.kind === "situation";
+  const feminine = line.kind === "situation" || line.kind === "retenue";
   const parts: string[] = [];
   if (line.state === "paye") {
     parts.push(line.date ? p.paidOn(formatDayMonthAbbr(line.date), feminine) : p.paid(feminine));
@@ -321,6 +324,15 @@ export function paymentLineDetail(line: ChantierPaymentLine, today: string): str
         : parisToday(new Date(line.date)) === today
           ? p.askedToday(feminine)
           : p.askedOn(formatDayMonthAbbr(line.date), feminine),
+    );
+  } else if (line.kind === "retenue") {
+    // Retenue de garantie (lot 114) : bloquée par une réserve, ou libérable à sa date.
+    parts.push(
+      line.blocked
+        ? p.blocked
+        : line.releaseOn
+          ? p.releaseOn(formatDay(line.releaseOn))
+          : p.atReception,
     );
   } else {
     parts.push(line.kind === "demarrage" ? p.atStart : p.atReception);

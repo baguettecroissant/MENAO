@@ -142,6 +142,11 @@ export const NOTIFICATION_TYPES = [
   // par carte, pour l'artisan.
   "virement_annonce",
   "situation_payee",
+  // Retenue de garantie (lot 114, ADR 0492) : échéance à l'artisan (30 jours avant puis le jour J),
+  // réserve signalée par le client, réserve levée pour le particulier.
+  "retenue_echeance",
+  "retenue_reserve",
+  "retenue_reserve_levee",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -307,6 +312,18 @@ function dateDay(value: string | null): string | null {
 }
 
 const fullDayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
+const monthDayFormat = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+/** Date AAAA-MM-JJ → « 3 janvier » (notification courte). */
+function dateMonthDay(value: string | null): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : monthDayFormat.format(date);
+}
 
 /** Date AAAA-MM-JJ → « 15 mars 2028 » (échéances lointaines, l'année compte). */
 function dateFull(value: string | null): string | null {
@@ -389,6 +406,8 @@ function recapPending(data: Record<string, unknown>): string | null {
   const devis = count(data, "devis");
   const paiements = count(data, "a_encaisser");
   const total = amount(data, "a_encaisser_cents");
+  // Lot 114 : retenues de garantie libérables, à réclamer.
+  const retenues = count(data, "retenues");
   const parts = [
     ...(demandes ? [`${demandes} demande${demandes > 1 ? "s" : ""} sans réponse`] : []),
     ...(devis ? [`${devis} devis envoyé${devis > 1 ? "s" : ""} sans réponse`] : []),
@@ -397,6 +416,7 @@ function recapPending(data: Record<string, unknown>): string | null {
           `${paiements} paiement${paiements > 1 ? "s" : ""} à encaisser${total ? ` (${total})` : ""}`,
         ]
       : []),
+    ...(retenues ? [`${retenues} retenue${retenues > 1 ? "s" : ""} de garantie à réclamer`] : []),
   ];
   return parts.length ? `En attente : ${parts.join(", ")}.` : null;
 }
@@ -570,6 +590,9 @@ function moneyItem(data: Record<string, unknown>): { what: string; label: string
         what: `l'acompte de l'avenant${n ? ` n°\u00a0${n}` : ""}`,
         label: `Acompte de l'avenant${n ? ` n°\u00a0${n}` : ""}`,
       };
+    // Lot 114 (ADR 0492) : retenue de garantie libérée, réclamée par l'artisan.
+    case "retenue":
+      return { what: "la retenue de garantie", label: "Retenue de garantie" };
     default:
       return { what: "l'acompte", label: "Acompte" };
   }
@@ -787,11 +810,60 @@ export function notificationContent(
             cta: { label: due ? `Payer ${due}` : "Payer", url },
           };
         }
+        // Retenue de garantie (lot 114, ADR 0492) : réclamée par l'artisan un an après la
+        // réception, puis réserve levée (la retenue redevient due).
+        // TODO(legal) : délai de paiement de la retenue à sa libération, forme de la réserve.
+        case "retenue": {
+          const due = amount(data, "montant");
+          const since = dateFull(text(data, "echeance"));
+          return {
+            subject: `${artisan} : retenue de garantie à régler`,
+            preview: `La retenue de garantie${due ? ` (${due})` : ""} de votre chantier ${quoted(titre)} est libérable.`,
+            title: "Retenue de garantie à régler",
+            paragraphs: [
+              hello(ctx.firstName),
+              `Un an après la réception des travaux, la retenue de garantie${due ? ` (${due})` : ""} de votre chantier ${quoted(titre)} est libérable${since ? ` depuis le ${since}` : ""}.`,
+              "Vous pouvez la payer en ligne, sans créer de compte : par carte ou par virement. Si une réserve n'est pas levée, signalez-la depuis le même lien : la retenue reste bloquée le temps de régler le problème.",
+              `Le paiement est versé directement à ${artisan}.`,
+            ],
+            quote: null,
+            cta: { label: due ? `Payer ${due}` : "Payer", url },
+          };
+        }
+        case "reserve_levee":
+          return {
+            subject: `${artisan} a levé votre réserve`,
+            preview: `La retenue de garantie de votre chantier ${quoted(titre)} est de nouveau à régler.`,
+            title: "Réserve levée",
+            paragraphs: [
+              hello(ctx.firstName),
+              `${artisan} indique avoir levé la réserve que vous aviez signalée sur votre chantier ${quoted(titre)}.`,
+              "La retenue de garantie est de nouveau à régler. Vous pouvez la payer en ligne, sans créer de compte, ou signaler une nouvelle réserve depuis le même lien si le problème persiste.",
+            ],
+            quote: null,
+            cta: { label: "Voir et payer", url },
+          };
         case "recu": {
           const item = moneyItem(data);
           const paid = amount(data, "montant");
           const facture = text(data, "facture");
           const invoiceId = uuid(data, "invoice_id");
+          // Retenue de garantie (lot 114) : réglée sans nouvelle facture (elle figure déjà sur
+          // les situations et le solde).
+          if (text(data, "tranche") === "retenue") {
+            return {
+              subject: paid ? `Paiement reçu : ${paid}` : "Paiement reçu",
+              preview: `${item.label}${paid ? `, ${paid}` : ""} versés directement à ${artisan}.`,
+              title: "Paiement reçu",
+              paragraphs: [
+                hello(ctx.firstName),
+                `Merci : votre paiement${paid ? ` ${deMot(paid)}` : ""} pour ${item.what} de votre chantier ${quoted(titre)} est reçu. Il est versé directement à ${artisan}.`,
+                "La retenue figure déjà sur les factures du chantier : aucune nouvelle facture n'est émise.",
+              ],
+              quote: null,
+              cta: { label: "Voir le chantier", url },
+            };
+          }
           return {
             subject: paid ? `Paiement reçu : ${paid}` : "Paiement reçu",
             preview: `${item.label}${paid ? `, ${paid}` : ""} versés directement à ${artisan}.`,
@@ -1179,6 +1251,64 @@ export function notificationContent(
         cta: { label: "Vérifier dans Argent", url: link("/pro/argent") },
       };
     }
+    // Retenue de garantie (lot 114, ADR 0492) : échéance à l'artisan, 30 jours avant puis le jour J
+    // (montant absent de la copie au chef d'équipe).
+    case "retenue_echeance": {
+      const client = text(data, "client");
+      const whose = client ? deMot(client) : `de ${quoted(titre)}`;
+      const due = amount(data, "montant");
+      const day = dateMonthDay(text(data, "echeance"));
+      const full = dateFull(text(data, "echeance"));
+      const today = text(data, "moment") === "jour";
+      return {
+        subject: today
+          ? `Retenue ${whose} libérable aujourd'hui`
+          : due
+            ? `${due} à récupérer dans 30\u00a0jours`
+            : "Retenue de garantie à récupérer dans 30\u00a0jours",
+        preview: today
+          ? "Réclamez-la en une touche : il reçoit le lien pour payer."
+          : `Retenue de garantie ${whose}, libérable ${day ? `le ${day}` : "dans 30\u00a0jours"}.`,
+        title: today ? "Retenue de garantie libérable" : "Retenue de garantie bientôt libérable",
+        paragraphs: [
+          hello(ctx.firstName),
+          `La retenue de garantie ${whose}${client ? ` sur ${quoted(titre)}` : ""}${due ? ` (${due})` : ""} est libérable ${today ? "aujourd'hui" : full ? `le ${full}` : "dans 30\u00a0jours"}, un an après la réception des travaux.`,
+          today
+            ? "Réclamez-la depuis Argent : votre client est prévenu et peut la payer directement sur votre compte."
+            : "Le jour venu, réclamez-la depuis Argent : votre client est prévenu et peut la payer directement sur votre compte.",
+        ],
+        quote: null,
+        cta: { label: "Voir dans Argent", url: link("/pro/argent") },
+      };
+    }
+    case "retenue_reserve": {
+      const client = text(data, "client") ?? "Votre client";
+      return {
+        subject: `${client} signale une réserve`,
+        preview: `Sur ${quoted(titre)} : la retenue de garantie est bloquée.`,
+        title: "Réserve signalée",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${client} signale une réserve sur ${quoted(titre)}. La retenue de garantie est bloquée et les relances sont arrêtées.`,
+          "Une fois le problème réglé, marquez la réserve levée dans Argent : votre client est prévenu et la retenue redevient due.",
+        ],
+        quote: text(data, "reserve"),
+        cta: { label: "Voir la réserve", url: link("/pro/argent") },
+      };
+    }
+    case "retenue_reserve_levee":
+      return {
+        subject: `${artisan} a levé votre réserve`,
+        preview: `La retenue de garantie de votre chantier ${quoted(titre)} est de nouveau à régler.`,
+        title: "Réserve levée",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${artisan} indique avoir levé la réserve que vous aviez signalée sur votre chantier ${quoted(titre)}.`,
+          `La retenue de garantie est de nouveau à régler. Le paiement est versé directement à ${artisan}.`,
+        ],
+        quote: null,
+        cta: myChantier("Voir mon chantier"),
+      };
     // Lot 113 (ADR 0491) : situation payée par carte depuis le lien, sur le compte Stripe.
     case "situation_payee": {
       const client = text(data, "client") ?? "Votre client";
@@ -1872,33 +2002,49 @@ export function notificationContent(
       // Acompte d'un avenant signé (lot 112 F2) : relancé comme un acompte.
       const avenant = tranche === "acompte_avenant";
       const avenantNumber = integer(data, "avenant");
-      const what = solde
-        ? "le solde"
-        : demarrage
-          ? "le paiement prévu au démarrage"
-          : avenant
-            ? `l'acompte de l'avenant${avenantNumber ? ` n°\u00a0${avenantNumber}` : ""}`
-            : "l'acompte";
+      // Retenue de garantie (lot 114, ADR 0492) : réclamée par l'artisan à l'échéance.
+      const retenue = tranche === "retenue";
+      const what = retenue
+        ? "la retenue de garantie"
+        : solde
+          ? "le solde"
+          : demarrage
+            ? "le paiement prévu au démarrage"
+            : avenant
+              ? `l'acompte de l'avenant${avenantNumber ? ` n°\u00a0${avenantNumber}` : ""}`
+              : "l'acompte";
       const montant = amount(data, "montant");
       return {
-        subject: `Rappel : ${what} de votre chantier ${quoted(titre)}`,
+        subject: retenue
+          ? `Retenue de garantie de votre chantier ${quoted(titre)} à régler`
+          : `Rappel : ${what} de votre chantier ${quoted(titre)}`,
         preview: `${artisan} vous rappelle ${what}${montant ? ` ${deMot(montant)}` : ""} à régler.`,
-        title: solde
-          ? "Solde à régler"
-          : demarrage
-            ? "Paiement au démarrage à régler"
-            : avenant
-              ? "Acompte de l'avenant à régler"
-              : "Acompte à régler",
+        title: retenue
+          ? "Retenue de garantie à régler"
+          : solde
+            ? "Solde à régler"
+            : demarrage
+              ? "Paiement au démarrage à régler"
+              : avenant
+                ? "Acompte de l'avenant à régler"
+                : "Acompte à régler",
         paragraphs: [
           hello(ctx.firstName),
           `${artisan} vous rappelle ${queMot(what)}${montant ? ` ${deMot(montant)}` : ""} pour ${quoted(titre)} reste à régler.`,
-          `Le paiement se fait en ligne, de façon sécurisée, directement sur le compte ${deMot(artisan)}.`,
+          retenue
+            ? `Un an après la réception des travaux, elle est libérable. Le paiement est versé directement à ${artisan}.`
+            : `Le paiement se fait en ligne, de façon sécurisée, directement sur le compte ${deMot(artisan)}.`,
           "Si vous avez déjà réglé, merci de ne pas tenir compte de ce message.",
         ],
         quote: null,
         cta: myChantier(
-          solde ? "Régler le solde" : demarrage ? "Régler le paiement" : "Régler l'acompte",
+          retenue
+            ? "Voir mon chantier"
+            : solde
+              ? "Régler le solde"
+              : demarrage
+                ? "Régler le paiement"
+                : "Régler l'acompte",
         ),
       };
     }

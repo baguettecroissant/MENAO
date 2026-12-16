@@ -5,7 +5,7 @@
 import type { VatPart } from "../../core/src/invoice.ts";
 import type { AmendmentDocument } from "./amendment-data.ts";
 import { money, quantity, unit } from "./format.ts";
-import type { InvoiceKind, InvoicePdfData } from "./invoice-model.ts";
+import type { InvoiceKind, InvoicePdfData, InvoiceRetention } from "./invoice-model.ts";
 import { addressLines, issuerData, partiesData, type QuoteDocument } from "./quote-data.ts";
 
 export type InvoiceDocument = {
@@ -37,6 +37,16 @@ export type InvoiceDocument = {
      * elle ne l'était pas (l'avoir réduit seulement ce qui reste dû). Absent : ancien document.
      */
     refund_status?: string | null;
+    /** Retenue de garantie (lot 114, ADR 0492) figée à l'émission, ou caution bancaire. */
+    retention?: {
+      mode: "retenue" | "caution";
+      percent?: number;
+      cents?: number;
+      cumulative_cents?: number;
+      final?: boolean;
+      base_cents?: number;
+      release_on?: string;
+    };
   };
   /**
    * Avenant de la facture (lot 112 F2) : facture d'acompte d'un avenant, ou avoir de trop-perçu
@@ -208,6 +218,7 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
       totalTvaCents: invoice.total_tva_cents,
       totalTtcCents: invoice.total_ttc_cents,
     },
+    ...(invoice.retention ? { retention: invoiceRetention(invoice.retention) } : {}),
     ...(invoice.kind === "situation" && doc.situation
       ? {
           situation: {
@@ -278,6 +289,23 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
             ),
           }
         : {}),
+  };
+}
+
+/** Retenue de garantie de la facture (lot 114) : retenue figée ou caution bancaire. */
+function invoiceRetention(
+  r: NonNullable<InvoiceDocument["invoice"]["retention"]>,
+): InvoiceRetention | null {
+  if (r.mode === "caution") return { mode: "caution" };
+  if (!r.percent) return null;
+  return {
+    mode: "retenue",
+    percent: r.percent,
+    cents: r.cents ?? 0,
+    cumulativeCents: r.cumulative_cents ?? r.cents ?? 0,
+    final: r.final ?? false,
+    baseCents: r.base_cents ?? null,
+    releaseOn: r.release_on ?? null,
   };
 }
 

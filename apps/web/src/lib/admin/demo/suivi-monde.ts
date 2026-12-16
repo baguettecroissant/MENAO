@@ -650,7 +650,8 @@ export type DemoPayment = {
 
 export type DemoInvoice = {
   id: string;
-  kind: Enums["payment_kind"];
+  // La retenue de garantie (lot 114) se paie sans facture.
+  kind: Exclude<Enums["payment_kind"], "retenue">;
   numero: string;
   issuedAgo: number;
   totalCents: number;
@@ -923,13 +924,19 @@ function buildChantiers(projects: DemoProject[], year: string): DemoChantier[] {
       events,
       quotes,
       payments,
-      invoices: paid.map((p, index) => ({
-        id: demoId("e5", n * 10 + index + 1),
-        kind: p.kind,
-        numero: `FAC-${year}-${pad(200 + n * 4 + index, 4)}`,
-        issuedAgo: p.paidAgo ?? p.createdAgo,
-        totalCents: p.amountCents,
-      })),
+      invoices: paid.flatMap((p, index) =>
+        p.kind === "retenue"
+          ? []
+          : [
+              {
+                id: demoId("e5", n * 10 + index + 1),
+                kind: p.kind,
+                numero: `FAC-${year}-${pad(200 + n * 4 + index, 4)}`,
+                issuedAgo: p.paidAgo ?? p.createdAgo,
+                totalCents: p.amountCents,
+              },
+            ],
+      ),
       receptions,
       quoteCents: (signed ?? pending)?.totalCents ?? null,
       paidCents: paid.reduce((sum, p) => sum + p.amountCents, 0),

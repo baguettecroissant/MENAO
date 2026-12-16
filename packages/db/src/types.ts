@@ -2546,6 +2546,80 @@ export type Database = {
           },
         ];
       };
+      chantier_retentions: {
+        Row: {
+          alert_day_at: string | null;
+          alert_j30_at: string | null;
+          artisan_id: string;
+          chantier_id: string;
+          claimed_at: string | null;
+          created_at: string;
+          percent: number;
+          quote_id: string;
+          received_on: string | null;
+          reserve_at: string | null;
+          reserve_lifted_at: string | null;
+          reserve_source: string | null;
+          reserve_text: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alert_day_at?: string | null;
+          alert_j30_at?: string | null;
+          artisan_id: string;
+          chantier_id: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          percent: number;
+          quote_id: string;
+          received_on?: string | null;
+          reserve_at?: string | null;
+          reserve_lifted_at?: string | null;
+          reserve_source?: string | null;
+          reserve_text?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          alert_day_at?: string | null;
+          alert_j30_at?: string | null;
+          artisan_id?: string;
+          chantier_id?: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          percent?: number;
+          quote_id?: string;
+          received_on?: string | null;
+          reserve_at?: string | null;
+          reserve_lifted_at?: string | null;
+          reserve_source?: string | null;
+          reserve_text?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chantier_retentions_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chantier_retentions_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: true;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chantier_retentions_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: false;
+            referencedRelation: "quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       chantier_transitions: {
         Row: {
           event: Database["public"]["Enums"]["chantier_event"];
@@ -4500,6 +4574,7 @@ export type Database = {
           refund_method: string | null;
           refund_status: string | null;
           refunded_on: string | null;
+          retention_cents: number;
           stripe_refunds: Json | null;
           total_ht_cents: number;
           total_ttc_cents: number;
@@ -4532,6 +4607,7 @@ export type Database = {
           refund_method?: string | null;
           refund_status?: string | null;
           refunded_on?: string | null;
+          retention_cents?: number;
           stripe_refunds?: Json | null;
           total_ht_cents: number;
           total_ttc_cents: number;
@@ -4563,6 +4639,7 @@ export type Database = {
           refund_method?: string | null;
           refund_status?: string | null;
           refunded_on?: string | null;
+          retention_cents?: number;
           stripe_refunds?: Json | null;
           total_ht_cents?: number;
           total_ttc_cents?: number;
@@ -6985,6 +7062,8 @@ export type Database = {
           payment_schedule: Json | null;
           refusal_reason: Database["public"]["Enums"]["quote_refusal_reason"] | null;
           responded_at: string | null;
+          retention_mode: string | null;
+          retention_percent: number | null;
           sent_at: string | null;
           signature_proof_path: string | null;
           signed_at: string | null;
@@ -7017,6 +7096,8 @@ export type Database = {
           payment_schedule?: Json | null;
           refusal_reason?: Database["public"]["Enums"]["quote_refusal_reason"] | null;
           responded_at?: string | null;
+          retention_mode?: string | null;
+          retention_percent?: number | null;
           sent_at?: string | null;
           signature_proof_path?: string | null;
           signed_at?: string | null;
@@ -7048,6 +7129,8 @@ export type Database = {
           payment_schedule?: Json | null;
           refusal_reason?: Database["public"]["Enums"]["quote_refusal_reason"] | null;
           responded_at?: string | null;
+          retention_mode?: string | null;
+          retention_percent?: number | null;
           sent_at?: string | null;
           signature_proof_path?: string | null;
           signed_at?: string | null;
@@ -10251,6 +10334,7 @@ export type Database = {
         Returns: undefined;
       };
       artisan_choose_plan: { Args: { p_plan: string }; Returns: undefined };
+      artisan_claim_retention: { Args: { p_chantier_id: string }; Returns: string };
       artisan_claim_reward: {
         Args: {
           p_address: string;
@@ -10421,6 +10505,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_due_on?: string; p_id: string; p_progress: Json };
         Returns: Json;
       };
+      artisan_lift_retention_reserve: { Args: { p_chantier_id: string }; Returns: string };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };
@@ -10666,6 +10751,10 @@ export type Database = {
         Args: { p_before_end: boolean; p_days: number; p_message: string };
         Returns: undefined;
       };
+      artisan_set_quote_retention: {
+        Args: { p_mode: string; p_percent: number; p_quote_id: string };
+        Returns: undefined;
+      };
       artisan_set_quote_terms: {
         Args: {
           p_discount_amount_cents: number;
@@ -10674,6 +10763,10 @@ export type Database = {
           p_quote_id: string;
         };
         Returns: undefined;
+      };
+      artisan_set_retention_reception: {
+        Args: { p_chantier_id: string; p_received_on: string };
+        Returns: string;
       };
       artisan_set_work_prices: { Args: { p_prices: Json }; Returns: undefined };
       artisan_settle_invoice: {
@@ -10836,6 +10929,10 @@ export type Database = {
           p_token: string;
         };
         Returns: undefined;
+      };
+      client_report_retention_reserve: {
+        Args: { p_text: string; p_token: string };
+        Returns: string;
       };
       client_reputation: {
         Args: { p_request_id: string };
@@ -11439,6 +11536,10 @@ export type Database = {
           p_reason: Database["public"]["Enums"]["quote_refusal_reason"];
         };
         Returns: undefined;
+      };
+      particulier_report_retention_reserve: {
+        Args: { p_chantier_id: string; p_text: string };
+        Returns: string;
       };
       particulier_request_quote_revision: {
         Args: { p_message: string; p_quote_id: string };
@@ -12351,11 +12452,14 @@ export type Database = {
         | "avenant_refuse"
         | "acompte_avenant_paye"
         | "virement_annonce"
-        | "situation_payee";
+        | "situation_payee"
+        | "retenue_echeance"
+        | "retenue_reserve"
+        | "retenue_reserve_levee";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
-      payment_kind: "acompte" | "solde" | "demarrage" | "acompte_avenant";
+      payment_kind: "acompte" | "solde" | "demarrage" | "acompte_avenant" | "retenue";
       payment_status: "en_attente" | "en_cours" | "paye" | "echoue" | "annule";
       project_budget: "moins_1000" | "1000_5000" | "5000_15000" | "15000_50000" | "plus_50000";
       project_date_mode: "des_que_possible" | "date" | "inconnue";
@@ -12748,11 +12852,14 @@ export const Constants = {
         "acompte_avenant_paye",
         "virement_annonce",
         "situation_payee",
+        "retenue_echeance",
+        "retenue_reserve",
+        "retenue_reserve_levee",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
       partner_status: ["actif", "suspendu"],
-      payment_kind: ["acompte", "solde", "demarrage", "acompte_avenant"],
+      payment_kind: ["acompte", "solde", "demarrage", "acompte_avenant", "retenue"],
       payment_status: ["en_attente", "en_cours", "paye", "echoue", "annule"],
       project_budget: ["moins_1000", "1000_5000", "5000_15000", "15000_50000", "plus_50000"],
       project_date_mode: ["des_que_possible", "date", "inconnue"],

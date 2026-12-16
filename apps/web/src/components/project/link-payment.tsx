@@ -53,16 +53,20 @@ export function LinkPaymentPanel({
     initialFormState,
   );
   if (!due) return null;
-  const detail = [
-    linkDueLabel(due),
-    ...(due.dueOn ? [t.before(formatDayMonth(due.dueOn))] : []),
-    ...(due.invoiceNumero ? [due.invoiceNumero] : []),
-  ].join(" · ");
+  // Retenue de garantie réclamée (lot 114, maquette P114Alerte) : son intitulé en tête.
+  const retention = due.kind === "retenue";
+  const detail = retention
+    ? t.retentionHint
+    : [
+        linkDueLabel(due),
+        ...(due.dueOn ? [t.before(formatDayMonth(due.dueOn))] : []),
+        ...(due.invoiceNumero ? [due.invoiceNumero] : []),
+      ].join(" · ");
   return (
     <section aria-labelledby="a-payer" className={sheetCard}>
       <div className="flex flex-col items-center gap-1 rounded-card bg-foreground px-4 py-5 text-center text-background">
         <h2 id="a-payer" className="font-sans text-sm font-semibold opacity-80">
-          {t.payNow}
+          {retention ? t.due.retenue : t.payNow}
         </h2>
         <span className="font-display text-[2.25rem] leading-none font-bold tracking-[-0.03em] tabular-nums">
           {euros.format(due.amountCents / 100)}

@@ -122,3 +122,29 @@ export async function payStart(chantierId: string): Promise<FormState> {
   }
   redirect(data.url as Route);
 }
+
+/**
+ * « Signaler une réserve » depuis l'espace du particulier (lot 114, F-299) : la retenue de garantie
+ * reste bloquée, les relances s'arrêtent et l'artisan est prévenu.
+ */
+export async function reportRetentionReserve(
+  chantierId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
+  const reserve = text(formData, "reserve") ?? "";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("particulier_report_retention_reserve", {
+    p_chantier_id: chantierId,
+    p_text: reserve,
+  });
+  if (error) {
+    return {
+      error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+      values: { reserve },
+    };
+  }
+  revalidatePath(`/mon-espace/chantiers/${chantierId}`);
+  return {};
+}

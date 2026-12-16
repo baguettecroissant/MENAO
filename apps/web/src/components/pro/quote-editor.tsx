@@ -84,6 +84,7 @@ import {
   hasTerms,
   type QuoteTerms,
 } from "./quote-editor-elite";
+import { RetentionCard } from "./quote-retention-card";
 import { QuoteDictation } from "./quote-dictation";
 
 const t = fr.pro.quote;
@@ -173,6 +174,8 @@ export function editorContent(
     })),
     // Remise et note (lot 111) : seulement quand il y en a, sinon même contenu qu'avant.
     ...(terms && hasTerms(terms) ? [termsPayload(terms)] : []),
+    // Retenue de garantie (lot 114) : seulement quand elle est mise.
+    ...(terms?.retention ? [{ retention: terms.retention }] : []),
   ]);
 }
 
@@ -182,6 +185,7 @@ function termsPayload(terms: QuoteTerms): QuoteTerms {
     discountPercentBp: terms.discountPercentBp,
     discountAmountCents: terms.discountAmountCents,
     note: terms.note?.trim() || null,
+    ...(terms.retention !== undefined ? { retention: terms.retention } : {}),
   };
 }
 
@@ -448,7 +452,13 @@ export function QuoteEditor({
     const toSaveCosts = costs;
     const toSaveTerms = termsPayload(terms);
     startTransition(async () => {
-      const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts, toSaveTerms);
+      const result = await saveQuoteDraft(
+        chantierId,
+        toSave,
+        toSaveCosts,
+        toSaveTerms,
+        toSaveTerms.retention,
+      );
       if (result.ok) {
         setSnapshot(editorContent(toSave, toSaveCosts, toSaveTerms));
         setHasSaved(true);
@@ -482,7 +492,13 @@ export function QuoteEditor({
     const toSaveTerms = termsPayload(terms);
     startGenerating(async () => {
       if (unsaved) {
-        const result = await saveQuoteDraft(chantierId, toSave, toSaveCosts, toSaveTerms);
+        const result = await saveQuoteDraft(
+          chantierId,
+          toSave,
+          toSaveCosts,
+          toSaveTerms,
+          toSaveTerms.retention,
+        );
         if (!result.ok) {
           setError(result.error);
           return;
@@ -765,6 +781,7 @@ export function QuoteEditor({
     setLines((current) => [...current, ...next]);
     if (template && !hasTerms(terms)) {
       setTerms({
+        ...terms,
         discountPercentBp: template.discountPercentBp,
         discountAmountCents: null,
         note: template.note,
@@ -1292,6 +1309,13 @@ export function QuoteEditor({
         <ForgottenPanel items={forgotten.map(forgottenItem)} onAdd={addForgotten} />
         {lines.length > 0 && (
           <TermsCard terms={terms} discountHtCents={totals.discountHtCents} onChange={setTerms} />
+        )}
+        {lines.length > 0 && terms.retention !== undefined && (
+          <RetentionCard
+            retention={terms.retention}
+            totalTtcCents={totals.totalTtcCents}
+            onChange={(retention) => setTerms({ ...terms, retention })}
+          />
         )}
         {showMargin && (
           <div className="lg:hidden">

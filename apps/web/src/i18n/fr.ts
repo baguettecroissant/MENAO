@@ -5573,6 +5573,9 @@ export const fr = {
     trancheSignature: (percent: number) => `Acompte à la signature · ${percent} %`,
     trancheDemarrage: (percent: number) => `Au démarrage des travaux · ${percent} %`,
     trancheReception: "Solde à la réception",
+    // Retenue de garantie (lot 114) : gardée par le client, payée un an après la réception.
+    trancheRetention: "Retenue de garantie · un an après la réception",
+    retentionCaution: "Retenue de garantie remplacée par une caution bancaire",
     // Devis sans acompte (F-146, maquette lot 40).
     noDeposit: {
       chip: "Sans acompte",
@@ -5585,6 +5588,7 @@ export const fr = {
       signature: (amount: string) => `acompte ${deMot(amount)} à la signature`,
       demarrage: (amount: string) => `${amount} au démarrage des travaux`,
       reception: (amount: string) => `solde ${deMot(amount)} à la réception des travaux`,
+      retenue: (amount: string) => `retenue de garantie ${deMot(amount)} un an après la réception`,
       noDeposit: "sans acompte",
     },
     document: "Contenu du devis",
@@ -5728,7 +5732,19 @@ export const fr = {
       acompte_avenant: (n: number | null) =>
         n ? `Acompte de l'avenant n° ${n}` : "Acompte de l'avenant",
       situation: (n: number | null) => `Situation n° ${n ?? 1}`,
+      retenue: "Retenue de garantie libérée",
     },
+    // Retenue de garantie (lot 114, maquette P114Alerte).
+    retentionHint: "Un an après la réception, sans réserve en cours",
+    reserveTitle: "Une réserve n'est pas levée ?",
+    reserveText: (company: string) =>
+      `Dites-le à ${company} avant de payer : la retenue reste bloquée le temps de régler le problème.`,
+    reserveOpen: "Signaler une réserve",
+    reserveLabel: "Votre réserve",
+    reserveSend: "Envoyer",
+    reserveSending: "Envoi…",
+    reserveCancel: "Annuler",
+    reserveSent: (date: string) => `Réserve signalée le ${date}.`,
     before: (date: string) => `avant le ${date}`,
     payCard: "Payer par carte",
     paying: "Ouverture du paiement…",
@@ -7813,6 +7829,22 @@ export const fr = {
     },
     quote: {
       title: "Envoyer un devis",
+      // Retenue de garantie du devis (lot 114, F-299).
+      retention: {
+        title: "Retenue de garantie",
+        hint: "Le client garde une part jusqu'à un an après la réception",
+        toggle: "Retenue de garantie sur ce devis",
+        onInvoices: "Retenue sur les factures",
+        onInvoicesHint: "Prise sur les situations et le solde, jamais sur les acomptes",
+        percent: "Taux de la retenue",
+        percentMax: "5 % au plus",
+        caution: "Remplacée par une caution bancaire",
+        cautionHint: "Rien n'est retenu, la caution est citée sur le devis",
+        amount: "Retenue sur ce devis",
+        release: "Libérable",
+        releaseWhen: "un an après la réception",
+        invalid: "Retenue de garantie : de 1 à 5 %.",
+      },
       // Bibliothèque d'ouvrages et marge dans le devis (ADR 0294) : pour l'artisan seul.
       library: {
         heading: "Votre bibliothèque",
@@ -8349,6 +8381,8 @@ export const fr = {
           "Mode d'encaissement",
           // Lot 112 F2 : avenants de la facture, en dernière colonne.
           "Avenant",
+          // Lot 114 : retenue de garantie de la facture, après.
+          "Retenue de garantie",
         ],
         // Une facture n'est émise qu'au paiement en ligne de la tranche (F-267).
         paymentMode: "Paiement en ligne (Stripe)",
@@ -8426,9 +8460,34 @@ export const fr = {
         acompte_avenant: "Acompte avenant",
         libre: "Facture libre",
         situation: "Situation",
+        retenue: "Retenue de garantie",
       } as Record<string, string>,
       situationNumber: (n: number) => `Situation n° ${n}`,
       amendmentDeposit: (n: number) => `Acompte avenant n° ${n}`,
+      // Retenues de garantie (lot 114, F-299, maquette P114Alerte).
+      retentions: {
+        title: "Retenues de garantie",
+        total: (amount: string, n: number) =>
+          `${amount} retenus sur ${n} chantier${n > 1 ? "s" : ""}`,
+        item: (client: string, chantier: string) => [client, chantier].filter(Boolean).join(" · "),
+        releaseOn: (day: string) => `Libérable le ${day}`,
+        releaseIn: (day: string, days: number) =>
+          `Libérable le ${day}, dans ${days} jour${days > 1 ? "s" : ""}`,
+        releaseToday: "Libérable aujourd'hui",
+        releaseSince: (day: string) => `Libérable depuis le ${day}`,
+        afterReception: "Libérable un an après la réception",
+        claimedOn: (day: string) => `Réclamée le ${day}`,
+        reserveOn: (day: string) => `Réserve signalée par le client le ${day}`,
+        claim: "Réclamer",
+        seeReserve: "Voir la réserve",
+        reserveBy: (client: string) => `${client || "Votre client"} signale une réserve`,
+        reserveQuote: (text: string, day: string) => `« ${text} » · ${day}`,
+        lift: "Réserve levée",
+        answer: "Répondre",
+        receptionAsk: "Indiquer la date de réception",
+        receptionLabel: "Date de réception des travaux",
+        receptionSave: "Enregistrer",
+      },
       // Trop-perçus à rembourser (lot 112 F2) : avoir émis à la signature d'un avenant.
       refundsTitle: "À rembourser",
       refundItem: (numero: string, n: number | null) =>
@@ -11501,6 +11560,10 @@ export const fr = {
         acompte_avenant: (n: number | null) =>
           n ? `Acompte avenant n°\u00a0${n}` : "Acompte avenant",
         solde: "Solde",
+        retenue: "Retenue de garantie",
+        // Retenue de garantie pas encore due (lot 114).
+        releaseOn: (day: string) => `Libérable le ${day}`,
+        blocked: "Réserve en cours",
         paidOn: (day: string, feminine: boolean) => `${feminine ? "Payée" : "Payé"} le ${day}`,
         paid: (feminine: boolean) => (feminine ? "Payée" : "Payé"),
         askedOn: (day: string, feminine: boolean) =>
@@ -18599,6 +18662,7 @@ export const fr = {
         demarrage: "le démarrage",
         solde: "le solde",
         acompte_avenant: "l'acompte de l'avenant",
+        retenue: "la retenue de garantie",
       },
       someone: "Votre client",
       open: "Voir le chantier",

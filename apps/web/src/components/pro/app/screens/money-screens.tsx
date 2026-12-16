@@ -14,6 +14,7 @@ import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import { MoneyEnsembleView } from "@/components/pro/live/money-ensemble-view";
 import { PaymentMoment } from "@/components/pro/live/payment-moment";
 import { MoneyFollowUp, MoneyRefunds } from "@/components/pro/money-follow-up";
+import { MoneyRetentions } from "@/components/pro/money-retentions";
 import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { PaymentDefaultsForm } from "@/components/pro/payment-defaults-form";
 import { QuoteList } from "@/components/pro/quote-list";
@@ -100,9 +101,12 @@ export function MoneyEnsembleScreen() {
             {overview?.included && advanced === true ? (
               <MoneyFollowUp overview={overview} now={now} />
             ) : overview ? (
-              <div className="flex flex-col gap-4 lg:max-w-[21rem]">
-                <MoneyTransfers transfers={overview.transfers} />
-                <MoneyRefunds refunds={overview.refunds} />
+              <div className="flex flex-col gap-4">
+                <MoneyRetentions retentions={overview.retentions} />
+                <div className="flex flex-col gap-4 lg:max-w-[21rem]">
+                  <MoneyTransfers transfers={overview.transfers} />
+                  <MoneyRefunds refunds={overview.refunds} />
+                </div>
               </div>
             ) : null}
           </MoneyEnsembleView>
