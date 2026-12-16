@@ -321,3 +321,64 @@ export function normalizeExpenseReading(raw: RawExpenseReading): ExpenseReading 
     ...(Object.keys(chantierHint).length > 0 && { chantierHint }),
   };
 }
+
+/** Ligne d'une pièce « À vérifier », dans les colonnes de la base (comme `expense_lines`). */
+export type ExpensePieceLineColumns = {
+  designation: string;
+  reference: string | null;
+  quantity_milli: number | null;
+  unit: ExpenseLineUnit | null;
+  unit_price_ht_cents: number | null;
+  total_ht_cents: number | null;
+};
+
+/** Ce que la lecture pose sur une pièce « À vérifier » (table `expense_pieces`, F-302). */
+export type ExpensePieceColumns = {
+  /** La lecture a relevé quelque chose (sinon l'artisan remplit tout lui-même). */
+  is_read: boolean;
+  title: string | null;
+  supplier_name: string | null;
+  reference: string | null;
+  kind: ExpenseKind | null;
+  category: ExpenseCategory | null;
+  issued_on: string | null;
+  due_on: string | null;
+  paid: boolean;
+  total_ht_cents: number | null;
+  total_tva_cents: number | null;
+  lines: ExpensePieceLineColumns[];
+  chantier_hint: ExpenseChantierHint | null;
+};
+
+/**
+ * Lecture d'une pièce → colonnes de la pièce « À vérifier » (F-302, ADR 0495) : seuls les champs
+ * lus sont posés ; une pièce illisible, d'un autre type ou non lue (limite horaire, lecture en
+ * échec) arrive vide, l'artisan la complète. Fichier autonome : importé par l'Edge Function
+ * expense-inbox.
+ */
+export function expensePieceColumns(reading: ExpenseReading | null): ExpensePieceColumns {
+  const fields = reading?.fields ?? {};
+  const lines = reading?.lines ?? [];
+  return {
+    is_read: Object.keys(fields).length > 1 || lines.length > 0,
+    title: fields.title ?? null,
+    supplier_name: fields.supplierName ?? null,
+    reference: fields.reference ?? null,
+    kind: fields.kind ?? null,
+    category: fields.category ?? null,
+    issued_on: fields.issuedOn ?? null,
+    due_on: fields.dueOn ?? null,
+    paid: fields.paid === true,
+    total_ht_cents: fields.totalHtCents ?? null,
+    total_tva_cents: fields.totalTvaCents ?? null,
+    lines: lines.map((line) => ({
+      designation: line.designation,
+      reference: line.reference,
+      quantity_milli: line.quantityMilli,
+      unit: line.unit,
+      unit_price_ht_cents: line.unitPriceHtCents,
+      total_ht_cents: line.totalHtCents,
+    })),
+    chantier_hint: reading?.chantierHint ?? null,
+  };
+}

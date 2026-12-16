@@ -10,6 +10,7 @@ import {
 } from "@menao/core";
 import { Plus, Receipt, Search } from "lucide-react";
 import type { Route } from "next";
+import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { MoreMenu } from "@/components/more-menu";
@@ -52,6 +53,7 @@ export function ExpenseList({
   base = "/pro",
   example = false,
   accounting = true,
+  inbox,
 }: {
   expenses: readonly ExpenseRow[];
   filter: ExpenseFilter;
@@ -61,6 +63,8 @@ export function ExpenseList({
   example?: boolean;
   /** Export et envoi au comptable : le patron seulement (ADR 0241). */
   accounting?: boolean;
+  /** Dépôt groupé et pièces « À vérifier » (F-302, ADR 0495), sous le titre ; absent des exemples. */
+  inbox?: ReactNode;
 }) {
   const rows = expenses.filter(
     (e) => matchesExpenseFilter(e, filter, today) && matchesExpenseQuery(e, query),
@@ -143,6 +147,7 @@ export function ExpenseList({
             </ExampleLock>
           }
         />
+        {inbox}
 
         {expenses.length === 0 ? (
           <EmptyState illustration="documents">{t.empty}</EmptyState>

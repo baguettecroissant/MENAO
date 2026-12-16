@@ -1,6 +1,15 @@
 "use client";
 
-import { artisanDay, defaultExpenseChantier, formatEurosInput, parisToday } from "@menao/core";
+import {
+  artisanDay,
+  defaultExpenseChantier,
+  expensePieceChantier,
+  expensePiecePrefill,
+  expensePieceTitle,
+  expensePrefillValues,
+  formatEurosInput,
+  parisToday,
+} from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
@@ -19,7 +28,12 @@ import { ficheQuery } from "@/lib/artisan/fiche-queries";
 import { libraryQuery } from "@/lib/artisan/library-queries";
 import { quoteSettingsQuery } from "@/lib/artisan/quote-settings-queries";
 import { agendaActivityQuery, agendaItemsQuery } from "@/lib/artisan/agenda-queries";
-import { expenseChantierOptions } from "@/lib/artisan/money-data";
+import {
+  expenseChantierOptions,
+  expenseInboxKey,
+  fetchExpenseInbox,
+  fetchExpensePieceDocumentUrl,
+} from "@/lib/artisan/money-data";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
 import type { ScreenProps } from "./registry";
@@ -212,8 +226,84 @@ function ExpensePage({
   );
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Pièce « À vérifier » ouverte pour être corrigée (F-302, ADR 0495, « Ouvrir ») : le formulaire
+ * d'une dépense, rempli avec ce qui a été lu, la pièce à côté. L'enregistrer valide la pièce. Le
+ * chantier n'est jamais rangé tout seul : celui du ticket est présélectionné, celui que désigne la
+ * pièce est proposé (carte « Chantier proposé », ADR 0494).
+ */
+function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
+  const f = fr.pro.expenses.form;
+  const { artisanId } = useProSpace();
+  const [supabase] = useState(createClient);
+  const [today] = useState(parisToday);
+  // Formulaire de saisie : jamais relu sous les doigts de l'artisan.
+  const { data: inbox } = useQuery({
+    queryKey: expenseInboxKey(artisanId),
+    queryFn: () => fetchExpenseInbox(supabase),
+    refetchOnWindowFocus: false,
+  });
+  const { data: documentUrl } = useQuery({
+    queryKey: [...expenseInboxKey(artisanId), "piece", pieceId],
+    queryFn: () => fetchExpensePieceDocumentUrl(supabase, pieceId),
+    refetchOnWindowFocus: false,
+    // Lien signé de 10 minutes.
+    staleTime: 5 * 60_000,
+  });
+  const chantiers = useExpenseChantiers();
+  if (!inbox || !chantiers || documentUrl === undefined) return <PageLoading />;
+  const piece = inbox.pieces.find((candidate) => candidate.id === pieceId);
+  if (!piece) notFound();
+  const { paid, ...prefill } = expensePrefillValues(expensePiecePrefill(piece));
+  const place = expensePieceChantier(piece, chantiers);
+  return (
+    <ExpensePage back="/pro/depenses" backLabel={f.back} title={f.newTitle}>
+      <ExpenseForm
+        expenseId={null}
+        pieceId={piece.id}
+        initial={{
+          supplierName: "",
+          reference: "",
+          kind: "facture",
+          category: "",
+          issuedOn: today,
+          dueOn: "",
+          paidOn: "",
+          totalHt: "",
+          totalTva: "",
+          ...prefill,
+          title: expensePieceTitle(piece) ?? "",
+          paid: paid ? "on" : "",
+          // Ticket : le chantier indiqué par l'ouvrier, que le patron confirme en enregistrant.
+          chantierId: place.hint ? "" : (place.chantierId ?? ""),
+          notes: piece.note ?? "",
+        }}
+        initialLines={piece.lines}
+        hasDocument={documentUrl !== null}
+        documentUrl={documentUrl}
+        documentMime={piece.document_mime}
+        chantiers={chantiers}
+        initialProposal={
+          place.hint && place.chantierId ? { chantierId: place.chantierId, hint: place.hint } : null
+        }
+      />
+    </ExpensePage>
+  );
+}
+
 /** Nouvelle dépense (F-62) : pièce en photo ou en PDF, lue par l'IA, puis vérifiée. */
 export function NewExpenseScreen() {
+  const pieceId = useSearchParams().get("piece");
+  return pieceId && UUID.test(pieceId) ? (
+    <PieceExpenseScreen pieceId={pieceId} />
+  ) : (
+    <ManualExpenseScreen />
+  );
+}
+
+function ManualExpenseScreen() {
   const f = fr.pro.expenses.form;
   const params = useSearchParams();
   // Jour du formulaire fixé à l'ouverture (pas de changement en cours de saisie).

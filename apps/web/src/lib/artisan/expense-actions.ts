@@ -2,6 +2,7 @@
 
 import {
   EXPENSE_FORM_ORIGINS,
+  bulkValidatablePieces,
   parisToday,
   parseExpenseChantierHint,
   type ExpenseChantierHint,
@@ -10,12 +11,14 @@ import {
   type ExpenseReadingWarning,
 } from "@menao/core";
 import { expenseFormSchema, expenseLinesSchema } from "@menao/validation";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
+import { fetchExpenseInbox } from "./money-data";
 import { requireArtisan } from "./requests";
 
 const UPLOAD_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}$/;
@@ -107,33 +110,45 @@ export async function saveExpense(
   const form = parsed.data;
   // Pièce lue par l'IA (F-269) : origine enregistrée, jamais rétrogradée à la modification.
   const origin = EXPENSE_FORM_ORIGINS.find((o) => o === text(formData, "origin")) ?? "manuelle";
+  // Pièce « À vérifier » ouverte et corrigée (F-302) : l'enregistrer la valide.
+  const pieceId = expenseId === null ? (text(formData, "pieceId") ?? "") : "";
+  if (pieceId && !z.uuid().safeParse(pieceId).success) return { error: fr.errors.generic, values };
   const { supabase } = await requireArtisan();
-  const { data: id, error } = await supabase.rpc("artisan_save_expense", {
-    p_expense_id: expenseId as string,
-    p_expense: {
-      title: form.title,
-      supplier_name: form.supplierName,
-      reference: form.reference,
-      kind: form.kind,
-      category: form.category,
-      issued_on: form.issuedOn,
-      due_on: form.dueOn,
-      paid_on: form.paidOn,
-      chantier_id: form.chantierId,
-      total_ht_cents: form.totalHtCents,
-      total_tva_cents: form.totalTvaCents,
-      notes: form.notes,
-      origin,
-    },
-    p_lines: parsedLines.data.map((line) => ({
-      designation: line.designation,
-      reference: line.reference,
-      quantity_milli: line.quantityMilli,
-      unit: line.unit,
-      unit_price_ht_cents: line.unitPriceHtCents,
-      total_ht_cents: line.totalHtCents,
-    })),
-  });
+  const expense = {
+    title: form.title,
+    supplier_name: form.supplierName,
+    reference: form.reference,
+    kind: form.kind,
+    category: form.category,
+    issued_on: form.issuedOn,
+    due_on: form.dueOn,
+    paid_on: form.paidOn,
+    chantier_id: form.chantierId,
+    total_ht_cents: form.totalHtCents,
+    total_tva_cents: form.totalTvaCents,
+    notes: form.notes,
+    origin,
+  };
+  const expenseLines = parsedLines.data.map((line) => ({
+    designation: line.designation,
+    reference: line.reference,
+    quantity_milli: line.quantityMilli,
+    unit: line.unit,
+    unit_price_ht_cents: line.unitPriceHtCents,
+    total_ht_cents: line.totalHtCents,
+  }));
+  const { data: id, error } = pieceId
+    ? await supabase.rpc("artisan_validate_expense_piece", {
+        p_piece_id: pieceId,
+        p_chantier_id: form.chantierId as string,
+        p_expense: expense,
+        p_lines: expenseLines,
+      })
+    : await supabase.rpc("artisan_save_expense", {
+        p_expense_id: expenseId as string,
+        p_expense: expense,
+        p_lines: expenseLines,
+      });
   if (error || !id) return { error: fr.errors.generic, values };
 
   let documentFailed = false;
@@ -170,4 +185,91 @@ export async function deleteExpense(expenseId: string): Promise<void> {
   if (!error && path) await supabase.storage.from("expense-documents").remove([path]);
   revalidatePath("/pro/depenses");
   redirect("/pro/depenses");
+}
+
+export type ExpensePieceDepositStatus = "ok" | "rate_limited" | "failed";
+
+/**
+ * Dépôt groupé (F-302, ADR 0495) : une pièce déjà déposée dans « uploads » part dans « À vérifier »
+ * par l'Edge Function expense-inbox, qui la range et la fait lire. Appelée fichier par fichier.
+ */
+export async function depositExpensePiece(path: string): Promise<ExpensePieceDepositStatus> {
+  if (typeof path !== "string" || !UPLOAD_PATH.test(path)) return "failed";
+  const { supabase } = await requireArtisan();
+  const { data, error } = await supabase.functions.invoke<{ status: string }>("expense-inbox", {
+    method: "POST",
+    body: { path, source: "depot_groupe" },
+  });
+  if (!error && data?.status === "ok") {
+    revalidatePath("/pro/depenses");
+    return "ok";
+  }
+  // Trop de dépôts en une heure : dit à part, les fichiers suivants ne passeront pas non plus.
+  return error instanceof FunctionsHttpError && error.context.status === 429
+    ? "rate_limited"
+    : "failed";
+}
+
+const pieceChoice = z.object({ id: z.uuid(), chantierId: z.uuid().nullable() });
+
+/**
+ * « Valider » une pièce telle qu'elle a été lue, sur le chantier affiché (null : « À classer ») :
+ * elle devient une dépense. Renvoie false si elle n'a pas pu être validée (pièce incomplète…).
+ */
+export async function validateExpensePiece(
+  pieceId: string,
+  chantierId: string | null,
+): Promise<boolean> {
+  const choice = pieceChoice.safeParse({ id: pieceId, chantierId });
+  if (!choice.success) return false;
+  const { supabase } = await requireArtisan();
+  const { data: id, error } = await supabase.rpc("artisan_validate_expense_piece", {
+    p_piece_id: choice.data.id,
+    p_chantier_id: choice.data.chantierId as string,
+    p_expense: null,
+    p_lines: null,
+  });
+  revalidatePath("/pro/depenses");
+  return !error && !!id;
+}
+
+/**
+ * « Tout valider » : seulement les pièces sans alerte, recalculées ici (bulkValidatablePieces) ; un
+ * doublon possible ou une pièce à compléter n'est jamais validé d'un coup, même s'il est demandé.
+ * Renvoie le nombre de pièces validées.
+ */
+export async function validateExpensePieces(
+  choices: { id: string; chantierId: string | null }[],
+): Promise<number> {
+  const parsed = z.array(pieceChoice).max(300).safeParse(choices);
+  if (!parsed.success) return 0;
+  const { supabase } = await requireArtisan();
+  const inbox = await fetchExpenseInbox(supabase);
+  const allowed = new Set(bulkValidatablePieces(inbox.pieces, inbox.recorded).map((p) => p.id));
+  let validated = 0;
+  for (const choice of parsed.data) {
+    if (!allowed.has(choice.id)) continue;
+    const { data: id, error } = await supabase.rpc("artisan_validate_expense_piece", {
+      p_piece_id: choice.id,
+      p_chantier_id: choice.chantierId as string,
+      p_expense: null,
+      p_lines: null,
+    });
+    if (!error && id) validated += 1;
+  }
+  revalidatePath("/pro/depenses");
+  return validated;
+}
+
+/** « Écarter » : la pièce quitte la boîte et son fichier est supprimé. */
+export async function dismissExpensePiece(pieceId: string): Promise<boolean> {
+  if (!z.uuid().safeParse(pieceId).success) return false;
+  const { supabase } = await requireArtisan();
+  const { data: path, error } = await supabase.rpc("artisan_dismiss_expense_piece", {
+    p_piece_id: pieceId,
+  });
+  if (error) return false;
+  if (path) await supabase.storage.from("expense-documents").remove([path]);
+  revalidatePath("/pro/depenses");
+  return true;
 }

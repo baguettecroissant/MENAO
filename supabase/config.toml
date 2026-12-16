@@ -567,6 +567,11 @@ verify_jwt = true
 [functions.read-expense]
 verify_jwt = true
 
+# Pièces « À vérifier » des dépenses (F-302, ADR 0495) : dépôt groupé du patron, ticket d'un membre
+# de l'équipe ; compte connecté, droits vérifiés dans la fonction.
+[functions.expense-inbox]
+verify_jwt = true
+
 # Envoi au comptable (F-63, ADR 0187) : appelée par la base avec le secret de notify (envois
 # automatiques), ou par l'artisan connecté (« Envoyer maintenant »), vérifié dans la fonction.
 [functions.accountant-export]

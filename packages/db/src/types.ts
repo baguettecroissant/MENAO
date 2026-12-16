@@ -4307,6 +4307,100 @@ export type Database = {
           },
         ];
       };
+      expense_pieces: {
+        Row: {
+          artisan_id: string;
+          category: Database["public"]["Enums"]["expense_category"] | null;
+          chantier_hint: Json | null;
+          chantier_id: string | null;
+          created_at: string;
+          document_mime: string;
+          document_path: string;
+          due_on: string | null;
+          id: string;
+          is_read: boolean;
+          issued_on: string | null;
+          kind: Database["public"]["Enums"]["expense_kind"] | null;
+          lines: NonNullable<Json>;
+          note: string | null;
+          paid: boolean;
+          reference: string | null;
+          sender_first_name: string | null;
+          sent_by: string | null;
+          source: Database["public"]["Enums"]["expense_piece_source"];
+          supplier_name: string | null;
+          title: string | null;
+          total_ht_cents: number | null;
+          total_tva_cents: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          category?: Database["public"]["Enums"]["expense_category"] | null;
+          chantier_hint?: Json | null;
+          chantier_id?: string | null;
+          created_at?: string;
+          document_mime: string;
+          document_path: string;
+          due_on?: string | null;
+          id?: string;
+          is_read?: boolean;
+          issued_on?: string | null;
+          kind?: Database["public"]["Enums"]["expense_kind"] | null;
+          lines?: NonNullable<Json>;
+          note?: string | null;
+          paid?: boolean;
+          reference?: string | null;
+          sender_first_name?: string | null;
+          sent_by?: string | null;
+          source: Database["public"]["Enums"]["expense_piece_source"];
+          supplier_name?: string | null;
+          title?: string | null;
+          total_ht_cents?: number | null;
+          total_tva_cents?: number | null;
+        };
+        Update: {
+          artisan_id?: string;
+          category?: Database["public"]["Enums"]["expense_category"] | null;
+          chantier_hint?: Json | null;
+          chantier_id?: string | null;
+          created_at?: string;
+          document_mime?: string;
+          document_path?: string;
+          due_on?: string | null;
+          id?: string;
+          is_read?: boolean;
+          issued_on?: string | null;
+          kind?: Database["public"]["Enums"]["expense_kind"] | null;
+          lines?: NonNullable<Json>;
+          note?: string | null;
+          paid?: boolean;
+          reference?: string | null;
+          sender_first_name?: string | null;
+          sent_by?: string | null;
+          source?: Database["public"]["Enums"]["expense_piece_source"];
+          supplier_name?: string | null;
+          title?: string | null;
+          total_ht_cents?: number | null;
+          total_tva_cents?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_pieces_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expense_pieces_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       expenses: {
         Row: {
           artisan_id: string;
@@ -9525,6 +9619,19 @@ export type Database = {
         Args: { p_date: string; p_end: string; p_label?: string; p_start: string };
         Returns: string;
       };
+      add_expense_piece: {
+        Args: {
+          p_artisan_id: string;
+          p_chantier_id: string;
+          p_document_mime: string;
+          p_document_path: string;
+          p_note: string;
+          p_reading: Json;
+          p_source: Database["public"]["Enums"]["expense_piece_source"];
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       add_ticket_message: { Args: { p_body: string; p_ticket_id: string }; Returns: string };
       admin_acquisition_codes: {
         Args: Record<PropertyKey, never>;
@@ -10426,6 +10533,7 @@ export type Database = {
       artisan_delete_quote_template: { Args: { p_id: string }; Returns: undefined };
       artisan_delete_tender: { Args: { p_tender_id: string }; Returns: string[] };
       artisan_delete_work_slot: { Args: { p_id: string }; Returns: undefined };
+      artisan_dismiss_expense_piece: { Args: { p_piece_id: string }; Returns: string };
       artisan_dismiss_menao_library: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_dismiss_transfer: { Args: { p_notice_id: string }; Returns: string };
       artisan_fix_appointment: {
@@ -10817,6 +10925,10 @@ export type Database = {
           p_tender_id: string;
         };
         Returns: undefined;
+      };
+      artisan_validate_expense_piece: {
+        Args: { p_chantier_id: string; p_expense: Json; p_lines: Json; p_piece_id: string };
+        Returns: string;
       };
       artisans_feminine_trades: { Args: { p_artisan_ids: string[] }; Returns: string[] };
       attribute_project_partner: {
@@ -11327,6 +11439,10 @@ export type Database = {
       delete_artisan_absence: { Args: { p_id: string }; Returns: undefined };
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
       disable_artisan_calendar_feed: { Args: Record<PropertyKey, never>; Returns: undefined };
+      expense_ticket_artisan: {
+        Args: { p_chantier_id: string; p_user_id: string };
+        Returns: string;
+      };
       fill_test_onboarding: { Args: { p_steps: string[] }; Returns: undefined };
       forget_push_tokens: { Args: { p_tokens: string[] }; Returns: undefined };
       forget_web_push: { Args: { p_endpoints: string[] }; Returns: undefined };
@@ -12345,6 +12461,7 @@ export type Database = {
         "materiaux" | "outillage" | "location" | "sous_traitance" | "carburant" | "autre";
       expense_kind: "facture" | "ticket";
       expense_origin: "manuelle" | "facture_electronique" | "lecture_ia";
+      expense_piece_source: "depot_groupe" | "ticket" | "email";
       free_month_reason: "parrainage" | "demarrage";
       free_month_status: "a_appliquer" | "applique";
       invoice_kind:
@@ -12466,7 +12583,8 @@ export type Database = {
         | "situation_payee"
         | "retenue_echeance"
         | "retenue_reserve"
-        | "retenue_reserve_levee";
+        | "retenue_reserve_levee"
+        | "ticket_envoye";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -12737,6 +12855,7 @@ export const Constants = {
       ],
       expense_kind: ["facture", "ticket"],
       expense_origin: ["manuelle", "facture_electronique", "lecture_ia"],
+      expense_piece_source: ["depot_groupe", "ticket", "email"],
       free_month_reason: ["parrainage", "demarrage"],
       free_month_status: ["a_appliquer", "applique"],
       invoice_kind: [
@@ -12866,6 +12985,7 @@ export const Constants = {
         "retenue_echeance",
         "retenue_reserve",
         "retenue_reserve_levee",
+        "ticket_envoye",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

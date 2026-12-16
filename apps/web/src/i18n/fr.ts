@@ -10171,6 +10171,38 @@ export const fr = {
       toClassify: "À classer",
       ht: (amount: string) => `${amount} HT`,
       open: (title: string) => `Ouvrir la dépense ${title}`,
+      // « À vérifier » (lot 115 C, F-302, ADR 0495, maquette P115Boite) : dépôt groupé et pièces en
+      // attente de validation. Textes de la maquette, plus ceux qu'impose le fonctionnement
+      // (avancement, échecs, pièce non lue, mise à l'écart).
+      inbox: {
+        dropTitle: "Déposez vos factures ici",
+        dropText: "Jusqu'à 20 d'un coup, PDF ou photos. MENAO les lit une par une.",
+        choose: "Choisir des fichiers",
+        progress: (done: number, total: number) => `Lecture ${done} sur ${total}…`,
+        tooMany: (max: number) => `Seuls les ${max} premiers fichiers ont été déposés.`,
+        failed: (n: number) =>
+          n > 1
+            ? `${n} fichiers n'ont pas pu être déposés. Réessayez.`
+            : "1 fichier n'a pas pu être déposé. Réessayez.",
+        rateLimited: "Trop de dépôts en une heure. Réessayez un peu plus tard.",
+        title: "À vérifier",
+        validateAll: (n: number) => `Tout valider (${n})`,
+        open: "Ouvrir",
+        validate: "Valider",
+        dismiss: "Écarter",
+        dismissConfirm: "Écarter cette pièce ? Elle sera supprimée.",
+        unread: "Pièce non lue",
+        incomplete: "À compléter",
+        duplicateRecorded: (day: string) => `Déjà saisie le ${day} ?`,
+        duplicatePending: "En double dans cette liste ?",
+        actionFailed: "L'action n'a pas abouti. Réessayez.",
+        sources: {
+          depot_groupe: "Dépôt groupé",
+          email: "Reçue par e-mail",
+          ticket: (firstName: string) => `Envoyée par ${firstName}`,
+          ticketAnonymous: "Envoyée par votre équipe",
+        },
+      },
       // Bouton prévu pour la réception par la plateforme agréée (décision D13), pas encore active.
       einvoice: {
         button: "Factures électroniques",

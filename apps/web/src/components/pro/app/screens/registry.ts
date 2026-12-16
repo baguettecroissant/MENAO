@@ -15,8 +15,10 @@ import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan
 import type { MenuViewName } from "@/lib/artisan/menu-views-actions";
 import {
   advancedAccountingKey,
+  expenseInboxKey,
   expensesKey,
   fetchAdvancedAccounting,
+  fetchExpenseInbox,
   fetchExpenses,
   fetchInvoices,
   fetchMoneyEnsemble,
@@ -254,11 +256,17 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => money().then((m) => ({ default: m.ExpensesScreen }))),
     load: money,
-    preload: ({ queryClient, supabase, space }) =>
+    preload: ({ queryClient, supabase, space }) => {
       void queryClient.prefetchQuery({
         queryKey: expensesKey(space.artisanId),
         queryFn: () => fetchExpenses(supabase),
-      }),
+      });
+      // Pièces « À vérifier » (F-302, ADR 0495).
+      void queryClient.prefetchQuery({
+        queryKey: expenseInboxKey(space.artisanId),
+        queryFn: () => fetchExpenseInbox(supabase),
+      });
+    },
   },
   {
     path: "/pro/bibliotheque",

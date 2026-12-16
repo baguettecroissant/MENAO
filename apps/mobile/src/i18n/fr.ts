@@ -4360,8 +4360,55 @@ export const fr = {
       undoFailed: "Cette hausse ne peut plus être annulée.",
     },
   },
+  // « Envoyer un ticket » (lot 115 C, F-302, ADR 0495, maquette P115Boite) : l'ouvrier ou le chef
+  // d'équipe envoie la photo d'un ticket au patron, sans voir aucun montant de l'entreprise.
+  proTicket: {
+    title: "Envoyer un ticket",
+    photoAlt: "Photo du ticket",
+    camera: "Prendre en photo",
+    library: "Choisir une photo",
+    retake: "Reprendre la photo",
+    chantier: "Chantier",
+    note: "Un mot pour le patron (facultatif)",
+    send: "Envoyer au patron",
+    hint: "Votre patron vérifie et range la dépense.",
+    sent: "Ticket envoyé à votre patron.",
+    noPhoto: "Ajoutez la photo du ticket.",
+    noChantier: "Choisissez le chantier.",
+    failed: "Le ticket n'a pas pu être envoyé. Réessayez.",
+    rateLimited: "Trop d'envois en une heure. Réessayez un peu plus tard.",
+  },
   proExpenses: {
     title: "Dépenses",
+    // « À vérifier » (lot 115 C, F-302, ADR 0495) : pièces arrivées sans saisie, à valider.
+    inbox: {
+      title: "À vérifier",
+      validateAll: (n: number) => `Tout valider (${n})`,
+      open: (name: string) => `Ouvrir la pièce ${name}`,
+      validate: "Valider",
+      dismiss: "Écarter",
+      dismissed: "Pièce écartée.",
+      validated: (n: number) => (n > 1 ? `${n} dépenses validées.` : "Dépense validée."),
+      unread: "Pièce non lue",
+      incomplete: "À compléter",
+      duplicateRecorded: (day: string) => `Déjà saisie le ${day} ?`,
+      duplicatePending: "En double dans cette liste ?",
+      actionFailed: "L'action n'a pas abouti. Réessayez.",
+      sources: {
+        depot_groupe: "Dépôt groupé",
+        email: "Reçue par e-mail",
+        ticket: (firstName: string) => `Envoyée par ${firstName}`,
+        ticketAnonymous: "Envoyée par votre équipe",
+      },
+      // Dépôt groupé depuis la photothèque (jusqu'à 20 photos, lues une par une).
+      pick: "Choisir plusieurs photos",
+      progress: (done: number, total: number) => `Lecture ${done} sur ${total}…`,
+      failed: (n: number) =>
+        n > 1
+          ? `${n} photos n'ont pas pu être déposées. Réessayez.`
+          : "1 photo n'a pas pu être déposée. Réessayez.",
+      rateLimited: "Trop de dépôts en une heure. Réessayez un peu plus tard.",
+    },
     export: "Exporter (CSV)",
     exportFailed: "L'export n'a pas pu être préparé. Réessayez dans un instant.",
     empty:

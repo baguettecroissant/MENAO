@@ -97,6 +97,8 @@ export function ExpenseForm({
   documentUrl = null,
   documentMime = null,
   chantiers,
+  pieceId = null,
+  initialProposal = null,
 }: {
   expenseId: string | null;
   initial: ExpenseFormValues;
@@ -106,6 +108,13 @@ export function ExpenseForm({
   documentUrl?: string | null;
   documentMime?: string | null;
   chantiers: ExpenseChantierOption[];
+  /**
+   * Pièce « À vérifier » ouverte pour être corrigée (F-302, ADR 0495) : déjà lue et rangée,
+   * l'enregistrement la valide (elle devient cette dépense).
+   */
+  pieceId?: string | null;
+  /** Chantier proposé d'après ce qui est écrit sur cette pièce, à confirmer comme après une lecture. */
+  initialProposal?: ExpenseChantierProposal | null;
 }) {
   const [state, formAction, pending] = useActionState(
     saveExpense.bind(null, expenseId),
@@ -121,7 +130,7 @@ export function ExpenseForm({
   const [dragging, setDragging] = useState(false);
   const [notesOpen, setNotesOpen] = useState(initial.notes.trim() !== "");
   // Chantier proposé d'après la pièce (F-301) : jamais choisi tout seul, l'artisan confirme.
-  const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(null);
+  const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(initialProposal);
   const [chantierChanging, setChantierChanging] = useState(false);
   const cameraInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -205,6 +214,7 @@ export function ExpenseForm({
       className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_27.5rem]"
     >
       <input type="hidden" name="documentPath" value={document?.path ?? ""} />
+      {pieceId && <input type="hidden" name="pieceId" value={pieceId} />}
       <input
         type="hidden"
         name="origin"

@@ -147,6 +147,9 @@ export const NOTIFICATION_TYPES = [
   "retenue_echeance",
   "retenue_reserve",
   "retenue_reserve_levee",
+  // Ticket envoyé par un membre de l'équipe, pour le patron (lot 115 C, ADR 0495) : application et
+  // push seulement, jamais d'e-mail (app.email_wanted).
+  "ticket_envoye",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1309,6 +1312,25 @@ export function notificationContent(
         quote: null,
         cta: myChantier("Voir mon chantier"),
       };
+    // Lot 115 C (ADR 0495) : ticket envoyé par un ouvrier ou un chef d'équipe, au patron seul. Ce
+    // qui a été lu (fournisseur, montant) et le chantier indiqué ; la pièce attend dans « À vérifier ».
+    case "ticket_envoye": {
+      const sender = text(data, "prenom");
+      const where = rawTitre ? `pour ${shortTitle(rawTitre)}` : null;
+      const read = [text(data, "fournisseur"), amount(data, "montant"), where]
+        .filter(Boolean)
+        .join(", ");
+      const summary = read ? `${read.charAt(0).toUpperCase()}${read.slice(1)}. ` : "";
+      const subject = sender ? `${sender} a envoyé un ticket` : "Un ticket a été envoyé";
+      return {
+        subject,
+        preview: `${summary}À vérifier.`,
+        title: subject,
+        paragraphs: [hello(ctx.firstName), `${summary}À vérifier dans Dépenses.`],
+        quote: null,
+        cta: { label: "Voir les dépenses", url: link("/pro/depenses") },
+      };
+    }
     // Lot 113 (ADR 0491) : situation payée par carte depuis le lien, sur le compte Stripe.
     case "situation_payee": {
       const client = text(data, "client") ?? "Votre client";

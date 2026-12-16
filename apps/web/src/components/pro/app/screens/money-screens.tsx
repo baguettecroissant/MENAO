@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ClientsView } from "@/components/pro/clients/clients-view";
 import { NewQuoteButton } from "@/components/pro/clients/new-quote-drawer";
+import { ExpenseInbox } from "@/components/pro/expense-inbox";
 import { ExpenseList } from "@/components/pro/expense-list";
 import { InvoiceList } from "@/components/pro/invoice-list";
 import { LibraryView } from "@/components/pro/library-view";
@@ -25,8 +26,10 @@ import { LIBRARY_AFTER_ACTION, libraryQuery } from "@/lib/artisan/library-querie
 import {
   MONEY_KEY,
   advancedAccountingKey,
+  expenseInboxKey,
   expensesKey,
   fetchAdvancedAccounting,
+  fetchExpenseInbox,
   fetchExpenses,
   fetchInvoices,
   fetchMoneyEnsemble,
@@ -204,11 +207,17 @@ export function ExpensesScreen() {
     queryKey: expensesKey(artisanId),
     queryFn: () => fetchExpenses(supabase),
   });
+  // Pièces « À vérifier » (F-302) : hors de la liste et de ses chiffres tant qu'elles ne sont pas validées.
+  const { data: inbox } = useQuery({
+    queryKey: expenseInboxKey(artisanId),
+    queryFn: () => fetchExpenseInbox(supabase),
+  });
   return (
     <MoneyFrame>
       {expenses ? (
         <ExpenseList
           expenses={expenses}
+          inbox={<ExpenseInbox inbox={inbox ?? { pieces: [], recorded: [] }} />}
           filter={parseExpenseFilter(params.get("statut") ?? undefined)}
           query={(params.get("q") ?? "").slice(0, 100)}
           today={parisToday()}

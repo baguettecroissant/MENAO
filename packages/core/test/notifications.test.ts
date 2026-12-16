@@ -42,6 +42,8 @@ describe("préférences de notification (F-41)", () => {
       "retenue_echeance",
       "retenue_reserve",
       "retenue_reserve_levee",
+      // Ticket envoyé par l'équipe (lot 115 C, ADR 0495) : jamais désactivable, sans e-mail.
+      "ticket_envoye",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }
