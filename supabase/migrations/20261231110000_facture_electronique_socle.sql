@@ -136,6 +136,7 @@ as $$
     'email', u.email,
     'phone', ap.phone,
     'logo_path', a.logo_path,
+    'doc_style', app.document_style(a.id),
     'decennale_non_soumis', a.decennale_non_soumis,
     'decennale', (
       select jsonb_build_object('assureur', d.assureur, 'numero', d.numero,
