@@ -6,6 +6,7 @@
  * TODO(legal) non collectés à ce jour : RCS ou RM et capital social des sociétés, médiateur de la
  * consommation, information sur le droit de rétractation.
  */
+import type { DocumentStyle } from "../../core/src/document-style.ts";
 import type { QuoteLineType, QuoteUnit } from "../../core/src/quote.ts";
 import {
   dateLong,
@@ -19,6 +20,8 @@ import {
 } from "./format.ts";
 
 export type QuotePdfData = {
+  /** Modèle et couleur (lot 116, ADR 0499) ; absent : Classique bleu. */
+  style?: DocumentStyle;
   /** Brouillon : filigrane « APERÇU », numéro et modalités fixés à l'envoi. */
   preview: boolean;
   /** Client de l'artisan (carnet, lot 111) : règlement direct, pas forcément en ligne. */

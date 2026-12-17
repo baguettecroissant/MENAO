@@ -12,7 +12,8 @@
     "./registry-pdf": "./src/registry-pdf.ts",
     "./accountant-export": "./src/accountant-export.ts",
     "./withdrawal-pdf": "./src/withdrawal-pdf.ts",
-    "./amendment-pdf": "./src/amendment-pdf.ts"
+    "./amendment-pdf": "./src/amendment-pdf.ts",
+    "./preview": "./src/quote-preview.ts"
   },
   "scripts": {
     "lint": "eslint .",

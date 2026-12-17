@@ -57,6 +57,10 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/suivi$/, () => "/pro/argent"],
   [/^\/pro\/bibliotheque$/, () => "/pro/argent?vue=bibliotheque"],
   [/^\/pro\/devis$/, () => "/pro/argent?vue=devis"],
+  // « Mes réglages de devis » (lot 116) ; l'ancienne page « Mes paiements » (échéancier) est
+  // devenue le bloc « Mes conditions ».
+  [/^\/pro\/devis\/reglages$/, () => "/pro-reglages-devis"],
+  [/^\/pro\/paiements$/, () => "/pro-reglages-devis/conditions"],
   [/^\/pro\/factures$/, () => "/pro/argent?vue=factures"],
   [/^\/pro\/depenses$/, () => "/pro/argent?vue=depenses"],
   [/^\/pro\/comptable$/, () => "/pro-comptable"],

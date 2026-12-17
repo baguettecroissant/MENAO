@@ -6,16 +6,24 @@ import { PDFDocument, degrees, rgb } from "pdf-lib";
 import { SIGNER_ROLE } from "../../core/src/signature.ts";
 import { winAnsi } from "./format.ts";
 import {
-  CONTENT,
   COLOR,
   Canvas,
   PAGE,
-  drawIssuer,
   embedFonts,
   embedLogo,
   wrap,
   type DocumentAssets,
 } from "./pdf-layout.ts";
+import {
+  documentTheme,
+  drawHeader,
+  drawParties,
+  drawTableHeader,
+  rowBackground,
+  rowEnd,
+  totalBand,
+  type Theme,
+} from "./pdf-theme.ts";
 import { QUOTE_TEXTS as T, quoteDocumentModel, type QuotePdfData } from "./quote-model.ts";
 
 /**
@@ -42,31 +50,21 @@ const VALUE_COLUMNS = [
   { key: "total", width: 75 },
 ] as const;
 
-function tableHeader(c: Canvas) {
-  c.ensure(22);
-  c.y -= 18;
-  c.page.drawRectangle({
-    x: PAGE.margin,
-    y: c.y - 5,
-    width: CONTENT,
-    height: 18,
-    color: COLOR.soft,
-  });
-  c.text(winAnsi(T.columns.designation), PAGE.margin + 4, c.y, 8, {
-    bold: true,
-    color: COLOR.muted,
-  });
+function tableHeader(c: Canvas, theme: Theme) {
   let x = PAGE.margin + DESIGNATION_WIDTH;
-  for (const column of VALUE_COLUMNS) {
-    c.text(winAnsi(T.columns[column.key]), x + 4, c.y, 8, {
-      bold: true,
-      color: COLOR.muted,
-      align: "right",
-      width: column.width - 8,
-    });
-    x += column.width;
-  }
-  c.y -= 8;
+  drawTableHeader(c, theme, [
+    { label: winAnsi(T.columns.designation), x: PAGE.margin + 4 },
+    ...VALUE_COLUMNS.map((column) => {
+      const cell = {
+        label: winAnsi(T.columns[column.key]),
+        x: x + 4,
+        width: column.width - 8,
+        align: "right" as const,
+      };
+      x += column.width;
+      return cell;
+    }),
+  ]);
 }
 
 /** Rendu du PDF (A4) : en-tête, client, tableau paginé, totaux, échéancier, mentions, accord. */
@@ -74,8 +72,22 @@ export async function renderQuotePdf(
   data: QuotePdfData,
   assets: DocumentAssets = {},
 ): Promise<Uint8Array> {
-  const m = quoteDocumentModel(data);
   const doc = await PDFDocument.create();
+  await drawQuote(doc, data, assets);
+  return doc.save();
+}
+
+/**
+ * Dessin du devis sur un document pdf-lib, partagé par le PDF et l'aperçu des réglages
+ * (quote-preview.ts, lot 116) : l'aperçu est exactement le PDF, au pixel près.
+ */
+export async function drawQuote(
+  doc: PDFDocument,
+  data: QuotePdfData,
+  assets: DocumentAssets = {},
+): Promise<void> {
+  const m = quoteDocumentModel(data);
+  const theme = documentTheme(data.style);
   doc.setTitle(data.preview || !data.numero ? "Devis (aperçu)" : `Devis ${data.numero}`);
   doc.setAuthor(m.issuerName);
   doc.setCreator("MENAO");
@@ -86,46 +98,28 @@ export async function renderQuotePdf(
   const right = PAGE.width - PAGE.margin;
 
   // En-tête : artisan à gauche, titre et références à droite.
-  const top = c.y;
   const logo = await embedLogo(doc, assets.logo);
-  const left = drawIssuer(c, top, { name: m.issuerName, lines: m.issuerLines, logo }, 300);
-  c.text(m.title, right - 200, top - 18, 22, {
-    bold: true,
-    color: COLOR.primary,
-    align: "right",
-    width: 200,
+  drawHeader(c, theme, {
+    issuer: { name: m.issuerName, lines: m.issuerLines, logo },
+    issuerWidth: 300,
+    title: m.title,
+    titleSize: 22,
+    titleWidth: 200,
+    lines: [
+      { text: winAnsi(m.numberLine), bold: !data.preview },
+      { text: winAnsi(m.dateLine) },
+      { text: winAnsi(m.validityLine), muted: true },
+    ],
+    linesWidth: 220,
   });
-  c.text(winAnsi(m.numberLine), right - 220, top - 34, 9, {
-    bold: !data.preview,
-    align: "right",
-    width: 220,
-  });
-  c.text(winAnsi(m.dateLine), right - 220, top - 46, 9, { align: "right", width: 220 });
-  c.text(winAnsi(m.validityLine), right - 220, top - 58, 9, {
-    color: COLOR.muted,
-    align: "right",
-    width: 220,
-  });
-  c.y = Math.min(left, top - 58) - 18;
 
   // Client et chantier.
-  const boxLines = Math.max(m.clientLines.length, m.siteLines.length + 1);
-  const boxHeight = 22 + boxLines * 11;
-  c.page.drawRectangle({
-    x: PAGE.margin,
-    y: c.y - boxHeight,
-    width: CONTENT,
-    height: boxHeight,
-    color: COLOR.soft,
+  drawParties(c, theme, {
+    clientLabel: winAnsi(T.client),
+    siteLabel: winAnsi(T.site),
+    clientLines: m.clientLines,
+    siteLines: m.siteLines,
   });
-  const colX = PAGE.margin + CONTENT / 2 + 8;
-  c.text(winAnsi(T.client), PAGE.margin + 10, c.y - 14, 8, { bold: true, color: COLOR.muted });
-  c.text(winAnsi(T.site), colX, c.y - 14, 8, { bold: true, color: COLOR.muted });
-  m.clientLines.forEach((line, i) =>
-    c.text(line, PAGE.margin + 10, c.y - 27 - i * 11, 9, { bold: i === 0 }),
-  );
-  m.siteLines.forEach((line, i) => c.text(line, colX, c.y - 27 - i * 11, 9));
-  c.y -= boxHeight + 6;
 
   c.paragraph(m.subjectLine, 10, { bold: true });
   if (m.insuranceLine) c.paragraph(m.insuranceLine, 8, { color: COLOR.muted });
@@ -133,51 +127,63 @@ export async function renderQuotePdf(
   c.y -= 4;
 
   // Tableau des lignes, paginé (l'en-tête du tableau est répété).
-  tableHeader(c);
+  const t = theme.table;
+  tableHeader(c, theme);
+  let index = 0;
   for (const row of m.rows) {
     // Lot 111 : titre de partie sur toute la largeur, sous-total en gras, option en gris.
     if (row.kind === "section") {
-      if (c.ensure(22)) tableHeader(c);
-      c.y -= 6;
-      c.text(row.designation, PAGE.margin + 4, c.y - 10, 9.5, { bold: true });
-      c.y -= 16;
+      if (c.ensure(t.section.before + t.section.after)) tableHeader(c, theme);
+      c.y -= t.section.before;
+      c.text(row.designation, PAGE.margin + 4, c.y - t.section.offset, t.section.size, {
+        bold: true,
+        ...(theme.template === "classique" ? {} : { color: theme.primary }),
+      });
+      c.y -= t.section.after;
       c.rule();
+      index = 0;
       continue;
     }
     if (row.kind === "subtotal") {
-      if (c.ensure(16)) tableHeader(c);
-      c.text(row.designation, PAGE.margin + 4, c.y - 11, 8.5, { bold: true, color: COLOR.muted });
-      c.text(row.total, right - 125, c.y - 11, 9, { bold: true, align: "right", width: 120 });
-      c.y -= 16;
+      if (c.ensure(t.subtotal)) tableHeader(c, theme);
+      const y = c.y - t.subtotal + 5;
+      c.text(row.designation, PAGE.margin + 4, y, t.size - 0.5, { bold: true, color: COLOR.muted });
+      c.text(row.total, right - 125, y, t.size, { bold: true, align: "right", width: 120 });
+      c.y -= t.subtotal;
       c.rule();
       continue;
     }
     const option = row.kind === "option";
-    const designation = wrap(row.designation, fonts.bold, 9, DESIGNATION_WIDTH - 8);
+    const designation = wrap(row.designation, fonts.bold, t.size, DESIGNATION_WIDTH - 8);
     const description = row.description
-      ? wrap(row.description, fonts.regular, 7.5, DESIGNATION_WIDTH - 8)
+      ? wrap(row.description, fonts.regular, t.descSize, DESIGNATION_WIDTH - 8)
       : [];
-    const height = designation.length * 11 + description.length * 9.5 + 8;
-    if (c.ensure(height)) tableHeader(c);
-    const rowTop = c.y - 11;
+    const height = designation.length * t.line + description.length * t.descLine + t.pad;
+    if (c.ensure(height)) tableHeader(c, theme);
+    rowBackground(c, theme, index++, height);
+    const rowTop = c.y - t.line;
     designation.forEach((line, i) =>
-      c.text(line, PAGE.margin + 4, rowTop - i * 11, 9, {
+      c.text(line, PAGE.margin + 4, rowTop - i * t.line, t.size, {
         bold: true,
         ...(option ? { color: COLOR.muted } : {}),
       }),
     );
     description.forEach((line, i) =>
-      c.text(line, PAGE.margin + 4, rowTop - designation.length * 11 - i * 9.5 + 1, 7.5, {
-        color: COLOR.muted,
-      }),
+      c.text(
+        line,
+        PAGE.margin + 4,
+        rowTop - designation.length * t.line - i * t.descLine + 1,
+        t.descSize,
+        { color: COLOR.muted },
+      ),
     );
     let x = PAGE.margin + DESIGNATION_WIDTH;
     for (const column of VALUE_COLUMNS) {
-      c.text(row[column.key], x + 4, rowTop, 9, { align: "right", width: column.width - 8 });
+      c.text(row[column.key], x + 4, rowTop, t.size, { align: "right", width: column.width - 8 });
       x += column.width;
     }
     c.y -= height;
-    c.rule();
+    rowEnd(c, theme);
   }
 
   // Totaux, alignés à droite.
@@ -186,17 +192,15 @@ export async function renderQuotePdf(
   m.totals.forEach(([label, value], i) => {
     const last = i === m.totals.length - 1;
     c.y -= last ? 16 : 13;
-    if (last) {
-      c.page.drawRectangle({
-        x: right - 230,
-        y: c.y - 5,
-        width: 230,
-        height: 18,
-        color: COLOR.soft,
-      });
-    }
-    c.text(winAnsi(label), right - 225, c.y, last ? 10 : 9, { bold: last });
-    c.text(value, right - 125, c.y, last ? 10 : 9, { bold: last, align: "right", width: 120 });
+    const ink = last ? totalBand(c, theme, right - 230, 230) : undefined;
+    const tone = ink ? { color: ink } : {};
+    c.text(winAnsi(label), right - 225, c.y, last ? 10 : 9, { bold: last, ...tone });
+    c.text(value, right - 125, c.y, last ? 10 : 9, {
+      bold: last,
+      align: "right",
+      width: 120,
+      ...tone,
+    });
   });
   c.y -= 14;
 
@@ -253,7 +257,7 @@ export async function renderQuotePdf(
         y: 230,
         size: 18,
         font: fonts.bold,
-        color: COLOR.primary,
+        color: theme.primary,
         opacity: 0.06,
         rotate: degrees(40),
       });
@@ -279,12 +283,10 @@ export async function renderQuotePdf(
         y: 300,
         size: 96,
         font: fonts.bold,
-        color: COLOR.primary,
+        color: theme.primary,
         opacity: 0.08,
         rotate: degrees(40),
       });
     }
   });
-
-  return doc.save();
 }

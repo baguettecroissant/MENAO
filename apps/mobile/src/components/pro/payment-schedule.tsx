@@ -7,7 +7,8 @@ import {
 import { fr } from "@/i18n/fr";
 import { formatCents } from "@/lib/format";
 import { Check } from "lucide-react-native";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import type { Ref } from "react";
+import { StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { theme } from "@/ui/theme";
 
 /**
@@ -109,6 +110,9 @@ export function TrancheRow({
   label,
   invalid = false,
   first = false,
+  amount,
+  onBlur,
+  inputRef,
 }: {
   trigger: PaymentTrigger;
   title: string;
@@ -120,6 +124,10 @@ export function TrancheRow({
   label?: string;
   invalid?: boolean;
   first?: boolean;
+  /** Montant de la tranche sur un devis d'exemple (réglages de devis, lot 116). */
+  amount?: string;
+  onBlur?: () => void;
+  inputRef?: Ref<TextInputInstance>;
 }) {
   return (
     <View style={[styles.row, !first && styles.rowBorder]}>
@@ -127,12 +135,15 @@ export function TrancheRow({
       <View style={styles.rowText}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowHint}>{hint}</Text>
+        {amount ? <Text style={styles.rowAmount}>{amount}</Text> : null}
       </View>
       {onChange ? (
         <View style={[styles.field, invalid && styles.fieldInvalid]}>
           <TextInput
+            ref={inputRef}
             value={value}
             onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
+            onBlur={onBlur}
             keyboardType="number-pad"
             maxLength={2}
             accessibilityLabel={label ?? title}
@@ -199,6 +210,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors["muted-foreground"],
   },
+  rowAmount: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: colors.label },
   field: {
     width: 84,
     height: 44,

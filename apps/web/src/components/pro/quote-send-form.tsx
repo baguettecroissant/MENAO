@@ -341,7 +341,7 @@ export function QuoteSendForm({
               </>
             )}
             <Link
-              href={"/pro/paiements" as Route}
+              href={"/pro/devis/reglages?bloc=conditions" as Route}
               className="self-start text-[0.84rem] font-semibold text-primary-strong hover:underline"
             >
               {t.defaultsLink}

@@ -3,6 +3,7 @@
  * la base) → données de l'avenant (lot 112 F1, F-295, ADR 0488). Partagé par l'Edge Function
  * generate-pdf, signature-create et le web. Émetteur, client et chantier : ceux du devis signé.
  */
+import { documentStyle } from "../../core/src/document-style.ts";
 import type { QuoteLineType, QuoteUnit } from "../../core/src/quote.ts";
 import type { AmendmentPdfData } from "./amendment-model.ts";
 import { issuerData, partiesData, type QuoteDocument } from "./quote-data.ts";
@@ -125,6 +126,7 @@ export function amendmentPdfData(doc: AmendmentDocument): AmendmentPdfData {
       totalTtcCents: quote.total_ttc_cents,
     },
     issuer: issuerData(doc.issuer, a.issued_on),
+    style: documentStyle(doc.issuer.doc_style),
     ...partiesData(doc.client, doc.chantier),
     extraDays: a.extra_days,
     // Paiement figé dans le document (lot 112 F2) ; absent des avenants d'avant : ajouté au solde.

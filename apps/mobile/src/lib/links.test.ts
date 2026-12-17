@@ -58,6 +58,12 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath("/pro/argent")).toBe("/pro/argent");
     expect(appRouteForSitePath("/pro/suivi")).toBe("/pro/argent");
     expect(appRouteForSitePath("/pro/bibliotheque")).toBe("/pro/argent?vue=bibliotheque");
+    // « Mes réglages de devis » (lot 116) : l'ancien « Mes paiements » ouvre « Mes conditions » ;
+    // les paiements en ligne (Stripe) gardent leur écran.
+    expect(appRouteForSitePath("/pro/devis/reglages")).toBe("/pro-reglages-devis");
+    expect(appRouteForSitePath("/pro/devis/reglages?bloc=conditions")).toBe("/pro-reglages-devis");
+    expect(appRouteForSitePath("/pro/paiements")).toBe("/pro-reglages-devis/conditions");
+    expect(appRouteForSitePath("/pro/onboarding/paiements")).toBe("/pro-paiements");
     expect(appRouteForSitePath("/pro/comptable")).toBe("/pro-comptable");
     expect(appRouteForSitePath("/pro/clients")).toBe("/pro-clients");
     expect(appRouteForSitePath("/pro/secretaire")).toBe("/pro-secretaire");

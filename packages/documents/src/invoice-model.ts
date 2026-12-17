@@ -24,6 +24,7 @@
  * TODO(legal) (lot 114) : présentation de la retenue sur la facture, mention de la caution de
  * substitution et délai de libération (loi du 16 juillet 1971), à faire valider.
  */
+import type { DocumentStyle } from "../../core/src/document-style.ts";
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
 
@@ -31,6 +32,8 @@ export type InvoiceKind =
   "acompte" | "solde" | "demarrage" | "libre" | "avoir" | "situation" | "acompte_avenant";
 
 export type InvoicePdfData = {
+  /** Modèle et couleur (lot 116, ADR 0499) ; absent : Classique bleu. */
+  style?: DocumentStyle;
   kind: InvoiceKind;
   numero: string;
   /** Dates AAAA-MM-JJ. */

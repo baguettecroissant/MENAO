@@ -2,6 +2,7 @@
  * Données renvoyées par la fonction SQL quote_document (noms de la base) → données du devis.
  * Partagé par l'Edge Function generate-pdf et l'aperçu web (ADR 0020).
  */
+import { documentStyle } from "../../core/src/document-style.ts";
 import { FORMES_JURIDIQUES } from "../../core/src/legal-forms.ts";
 import {
   QUOTE_VALIDITY_DAYS,
@@ -62,6 +63,8 @@ export type QuoteDocument = {
     phone: string | null;
     /** Logo des documents (bucket privé artisan-logos), figé à l'envoi ; absent des anciens devis. */
     logo_path?: string | null;
+    /** Habillage du document (lot 116, ADR 0499), figé à l'envoi ; absent des anciens documents. */
+    doc_style?: unknown;
     /** Activité non soumise à l'assurance décennale obligatoire ; absent des anciens devis. */
     decennale_non_soumis?: boolean;
     decennale: {
@@ -170,6 +173,7 @@ export function quotePdfData(doc: QuoteDocument): QuotePdfData {
     validityDays: doc.validity_days ?? QUOTE_VALIDITY_DAYS,
     note: doc.note ?? null,
     issuer: issuerData(doc.issuer, quote.issued_on),
+    style: documentStyle(doc.issuer.doc_style),
     ...partiesData(doc.client, doc.chantier),
     ...(doc.chantier.origin === "client" ? { ownClient: true } : {}),
     startDate: terms?.start_date ?? null,

@@ -15,12 +15,21 @@ import {
   COLOR,
   Canvas,
   PAGE,
-  drawIssuer,
   embedFonts,
   embedLogo,
   wrap,
   type DocumentAssets,
 } from "./pdf-layout.ts";
+import {
+  documentTheme,
+  drawHeader,
+  drawParties,
+  drawTableHeader,
+  rowBackground,
+  rowEnd,
+  totalBand,
+  type Theme,
+} from "./pdf-theme.ts";
 import { QUOTE_TEXTS } from "./quote-model.ts";
 import { SIGNATURE_TAGS } from "./quote-pdf.ts";
 
@@ -37,50 +46,41 @@ const VALUE_COLUMNS = [
 const PLUS = rgb(0.06, 0.52, 0.29);
 const MOINS = rgb(0.78, 0.16, 0.16);
 
-function tableHeader(c: Canvas) {
-  c.ensure(22);
-  c.y -= 18;
-  c.page.drawRectangle({
-    x: PAGE.margin,
-    y: c.y - 5,
-    width: CONTENT,
-    height: 18,
-    color: COLOR.soft,
-  });
-  const head = { bold: true, color: COLOR.muted };
-  c.text(winAnsi(T.columns.kind), PAGE.margin + 4, c.y, 8, head);
-  c.text(winAnsi(T.columns.designation), PAGE.margin + KIND_WIDTH + 4, c.y, 8, head);
+function tableHeader(c: Canvas, theme: Theme) {
   let x = PAGE.margin + KIND_WIDTH + DESIGNATION_WIDTH;
-  for (const column of VALUE_COLUMNS) {
-    c.text(winAnsi(T.columns[column.key]), x + 4, c.y, 8, {
-      ...head,
-      align: "right",
-      width: column.width - 8,
-    });
-    x += column.width;
-  }
-  c.y -= 8;
+  drawTableHeader(c, theme, [
+    { label: winAnsi(T.columns.kind), x: PAGE.margin + 4 },
+    { label: winAnsi(T.columns.designation), x: PAGE.margin + KIND_WIDTH + 4 },
+    ...VALUE_COLUMNS.map((column) => {
+      const cell = {
+        label: winAnsi(T.columns[column.key]),
+        x: x + 4,
+        width: column.width - 8,
+        align: "right" as const,
+      };
+      x += column.width;
+      return cell;
+    }),
+  ]);
 }
 
 /** Lignes « libellé · montant » alignées à droite ; la dernière en gras sur fond clair. */
-function amountsBlock(c: Canvas, rows: [string, string][]) {
+function amountsBlock(c: Canvas, theme: Theme, rows: [string, string][]) {
   const right = PAGE.width - PAGE.margin;
   c.ensure(rows.length * 14 + 12);
   c.y -= 6;
   rows.forEach(([label, value], i) => {
     const last = i === rows.length - 1;
     c.y -= last ? 16 : 13;
-    if (last) {
-      c.page.drawRectangle({
-        x: right - 260,
-        y: c.y - 5,
-        width: 260,
-        height: 18,
-        color: COLOR.soft,
-      });
-    }
-    c.text(winAnsi(label), right - 255, c.y, last ? 10 : 9, { bold: last });
-    c.text(value, right - 125, c.y, last ? 10 : 9, { bold: last, align: "right", width: 120 });
+    const ink = last ? totalBand(c, theme, right - 260, 260) : undefined;
+    const tone = ink ? { color: ink } : {};
+    c.text(winAnsi(label), right - 255, c.y, last ? 10 : 9, { bold: last, ...tone });
+    c.text(value, right - 125, c.y, last ? 10 : 9, {
+      bold: last,
+      align: "right",
+      width: 120,
+      ...tone,
+    });
   });
   c.y -= 14;
 }
@@ -91,6 +91,7 @@ export async function renderAmendmentPdf(
   assets: DocumentAssets = {},
 ): Promise<Uint8Array> {
   const m = amendmentDocumentModel(data);
+  const theme = documentTheme(data.style);
   const doc = await PDFDocument.create();
   doc.setTitle(
     data.preview || data.number === null
@@ -106,89 +107,72 @@ export async function renderAmendmentPdf(
   const right = PAGE.width - PAGE.margin;
 
   // En-tête : artisan à gauche, titre et références à droite.
-  const top = c.y;
   const logo = await embedLogo(doc, assets.logo);
-  const left = drawIssuer(c, top, { name: m.issuerName, lines: m.issuerLines, logo }, 280);
-  c.text(m.title, right - 200, top - 18, 22, {
-    bold: true,
-    color: COLOR.primary,
-    align: "right",
-    width: 200,
+  drawHeader(c, theme, {
+    issuer: { name: m.issuerName, lines: m.issuerLines, logo },
+    issuerWidth: 280,
+    title: m.title,
+    titleSize: 22,
+    titleWidth: 200,
+    lines: [
+      { text: winAnsi(m.numberLine), bold: !data.preview },
+      { text: winAnsi(m.quoteLine) },
+      { text: winAnsi(m.dateLine), muted: true },
+    ],
+    linesWidth: 230,
   });
-  c.text(winAnsi(m.numberLine), right - 230, top - 34, 9, {
-    bold: !data.preview,
-    align: "right",
-    width: 230,
-  });
-  c.text(winAnsi(m.quoteLine), right - 230, top - 46, 9, { align: "right", width: 230 });
-  c.text(winAnsi(m.dateLine), right - 230, top - 58, 9, {
-    color: COLOR.muted,
-    align: "right",
-    width: 230,
-  });
-  c.y = Math.min(left, top - 58) - 18;
 
   // Client et chantier.
-  const boxLines = Math.max(m.clientLines.length, m.siteLines.length + 1);
-  const boxHeight = 22 + boxLines * 11;
-  c.page.drawRectangle({
-    x: PAGE.margin,
-    y: c.y - boxHeight,
-    width: CONTENT,
-    height: boxHeight,
-    color: COLOR.soft,
+  drawParties(c, theme, {
+    clientLabel: winAnsi(QUOTE_TEXTS.client),
+    siteLabel: winAnsi(QUOTE_TEXTS.site),
+    clientLines: m.clientLines,
+    siteLines: m.siteLines,
   });
-  const colX = PAGE.margin + CONTENT / 2 + 8;
-  c.text(winAnsi(QUOTE_TEXTS.client), PAGE.margin + 10, c.y - 14, 8, {
-    bold: true,
-    color: COLOR.muted,
-  });
-  c.text(winAnsi(QUOTE_TEXTS.site), colX, c.y - 14, 8, { bold: true, color: COLOR.muted });
-  m.clientLines.forEach((line, i) =>
-    c.text(line, PAGE.margin + 10, c.y - 27 - i * 11, 9, { bold: i === 0 }),
-  );
-  m.siteLines.forEach((line, i) => c.text(line, colX, c.y - 27 - i * 11, 9));
-  c.y -= boxHeight + 6;
 
   c.paragraph(m.subjectLine, 10, { bold: true });
   if (m.insuranceLine) c.paragraph(m.insuranceLine, 8, { color: COLOR.muted });
   c.y -= 4;
 
   // Lignes de l'avenant, paginées (l'en-tête du tableau est répété).
-  tableHeader(c);
-  for (const row of m.rows) {
-    const designation = wrap(row.designation, fonts.bold, 9, DESIGNATION_WIDTH - 8);
+  const t = theme.table;
+  tableHeader(c, theme);
+  m.rows.forEach((row, index) => {
+    const designation = wrap(row.designation, fonts.bold, t.size, DESIGNATION_WIDTH - 8);
     const description = row.description
-      ? wrap(row.description, fonts.regular, 7.5, DESIGNATION_WIDTH - 8)
+      ? wrap(row.description, fonts.regular, t.descSize, DESIGNATION_WIDTH - 8)
       : [];
-    const height = designation.length * 11 + description.length * 9.5 + 8;
-    if (c.ensure(height)) tableHeader(c);
-    const rowTop = c.y - 11;
+    const height = designation.length * t.line + description.length * t.descLine + t.pad;
+    if (c.ensure(height)) tableHeader(c, theme);
+    rowBackground(c, theme, index, height);
+    const rowTop = c.y - t.line;
     c.text(row.kind, PAGE.margin + 4, rowTop, 7.5, {
       bold: true,
       color: row.direction === "moins" ? MOINS : PLUS,
     });
     const textX = PAGE.margin + KIND_WIDTH + 4;
-    designation.forEach((line, i) => c.text(line, textX, rowTop - i * 11, 9, { bold: true }));
+    designation.forEach((line, i) =>
+      c.text(line, textX, rowTop - i * t.line, t.size, { bold: true }),
+    );
     description.forEach((line, i) =>
-      c.text(line, textX, rowTop - designation.length * 11 - i * 9.5 + 1, 7.5, {
+      c.text(line, textX, rowTop - designation.length * t.line - i * t.descLine + 1, t.descSize, {
         color: COLOR.muted,
       }),
     );
     let x = PAGE.margin + KIND_WIDTH + DESIGNATION_WIDTH;
     for (const column of VALUE_COLUMNS) {
-      c.text(row[column.key], x + 4, rowTop, 9, { align: "right", width: column.width - 8 });
+      c.text(row[column.key], x + 4, rowTop, t.size, { align: "right", width: column.width - 8 });
       x += column.width;
     }
     c.y -= height;
-    c.rule();
-  }
+    rowEnd(c, theme);
+  });
 
   // Totaux de l'avenant, puis le chantier avant et après.
-  amountsBlock(c, m.totals);
+  amountsBlock(c, theme, m.totals);
   c.ensure(m.contract.length * 14 + 40);
   c.paragraph(m.contractTitle, 9.5, { bold: true });
-  amountsBlock(c, m.contract);
+  amountsBlock(c, theme, m.contract);
 
   // Planning, paiement et mentions.
   if (m.planningLine) c.paragraph(m.planningLine, 8.5, { bold: true });
@@ -238,7 +222,7 @@ export async function renderAmendmentPdf(
         y: 230,
         size: 18,
         font: fonts.bold,
-        color: COLOR.primary,
+        color: theme.primary,
         opacity: 0.06,
         rotate: degrees(40),
       });
@@ -264,7 +248,7 @@ export async function renderAmendmentPdf(
         y: 300,
         size: 96,
         font: fonts.bold,
-        color: COLOR.primary,
+        color: theme.primary,
         opacity: 0.08,
         rotate: degrees(40),
       });
