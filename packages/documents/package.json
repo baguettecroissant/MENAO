@@ -21,12 +21,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fflate": "0.8.3",
+    "fflate": "0.8.4",
     "pdf-lib": "1.17.1"
   },
   "devDependencies": {
     "@menao/config": "workspace:^",
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "eslint": "9.39.5",
     "vitest": "5.1.2"
   }
