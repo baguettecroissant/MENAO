@@ -3,8 +3,10 @@ import { fr } from "@/i18n/fr";
 import {
   fetchMoneyEnsemble,
   fetchMoneyOverview,
+  fetchVatPending,
   moneyEnsembleKey,
   moneyOverviewKey,
+  vatPendingKey,
 } from "@/lib/artisan/money-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { Seed } from "@/lib/query/seed";
@@ -16,12 +18,16 @@ export const metadata: Metadata = { title: `${fr.proLive.money.title} — MENAO`
  * est affiché par le navigateur (ADR 0413) ; le serveur vérifie le droit et envoie les données.
  */
 export default async function MoneyEnsemblePage() {
-  const { supabase, artisanId } = await requireTeamPermission("money");
+  const { supabase, artisanId, teamPosition } = await requireTeamPermission("money");
   return (
     <>
       <Seed queryKey={moneyEnsembleKey(artisanId)} seed={fetchMoneyEnsemble(supabase, artisanId)} />
       {/* À encaisser et relances, venus de l'ancien onglet « Suivi » (lot 104, ADR 0447). */}
       <Seed queryKey={moneyOverviewKey} seed={fetchMoneyOverview(supabase)} />
+      {/* « Confirmez votre TVA » (lot 118, ADR 0502) : responsable de l'entreprise seulement. */}
+      {teamPosition === "patron" && (
+        <Seed queryKey={vatPendingKey(artisanId)} seed={fetchVatPending(supabase, artisanId)} />
+      )}
     </>
   );
 }

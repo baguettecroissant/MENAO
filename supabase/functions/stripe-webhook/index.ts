@@ -1,11 +1,15 @@
 // Edge Function stripe-webhook (F-15, F-31) : seule écriture des abonnements, des paiements des
 // chantiers (comptes connectés des artisans, dont l'acompte d'un avenant, lot 112 F2, et les
-// situations payées depuis le lien du devis, lot 113) et des
-// recharges de minutes (ADR 0233). Signature vérifiée, traitement idempotent (table
+// situations payées depuis le lien du devis, lot 113), des avoirs après un remboursement fait
+// dans Stripe (lot 118) et des recharges de minutes (ADR 0233). Signature vérifiée, traitement idempotent (table
 // webhook_events), CLAUDE.md règle 9. Aucune donnée personnelle journalisée.
 import Stripe from "stripe";
 import { connectAccountFromStripe } from "../../../packages/core/src/connect.ts";
 import { paymentStatusFromCheckout } from "../../../packages/core/src/payment.ts";
+import {
+  refundsToCredit,
+  type StripeRefundLike,
+} from "../../../packages/core/src/stripe-refund.ts";
 import { webhookErrorCode } from "../../../packages/core/src/webhook.ts";
 import {
   invoiceSubscriptionId,
@@ -115,6 +119,14 @@ Deno.serve(async (req) => {
         event.data.object as Stripe.Checkout.Session,
       );
     }
+    // Remboursement fait directement dans Stripe par l'artisan (lot 118, ADR 0502) : avoir
+    // automatique sur la facture du paiement, une seule fois par remboursement.
+    if (
+      event.account &&
+      (event.type === "charge.refunded" || event.type === "charge.refund.updated")
+    ) {
+      await saveRefunds(admin, stripe, event.account, event.type, event.data.object);
+    }
     if (event.type === "account.updated") {
       const account = connectAccountFromStripe(event.data.object);
       if (account && !(await saveConnectAccount(admin, account))) {
@@ -221,6 +233,42 @@ async function savePayment(
   if (error) throw error;
   if (outcome === "incoherent" || outcome === "inconnu") {
     console.error(`stripe-webhook : paiement ${outcome} (${type})`);
+  }
+}
+
+/**
+ * Remboursements d'un paiement de chantier : la liste est relue chez Stripe (l'événement
+ * charge.refunded ne la porte pas toujours) ; record_stripe_refund écarte les doublons.
+ */
+async function saveRefunds(
+  admin: SupabaseClient,
+  stripe: Stripe,
+  account: string,
+  type: string,
+  object: unknown,
+) {
+  let refunds: StripeRefundLike[];
+  if (type === "charge.refund.updated") {
+    refunds = [object as StripeRefundLike];
+  } else {
+    const charge = object as Stripe.Charge;
+    const list = await stripe.refunds.list(
+      { charge: charge.id, limit: 100 },
+      { stripeAccount: account },
+    );
+    refunds = list.data as unknown as StripeRefundLike[];
+  }
+  for (const r of refundsToCredit(refunds)) {
+    const { data: outcome, error } = await admin.rpc("record_stripe_refund", {
+      p_stripe_account_id: account,
+      p_payment_intent_id: r.paymentIntentId,
+      p_refund_id: r.refundId,
+      p_amount_cents: r.amountCents,
+    });
+    if (error) throw error;
+    if (outcome === "incoherent" || outcome === "inconnu") {
+      console.error(`stripe-webhook : remboursement ${outcome} (${type})`);
+    }
   }
 }
 

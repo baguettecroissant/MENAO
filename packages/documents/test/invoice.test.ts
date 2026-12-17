@@ -634,3 +634,65 @@ describe("facture de solde avec avenants (lot 112 F1)", () => {
     expect(m.rows).toHaveLength(1);
   });
 });
+
+describe("facture électronique, lot A (lot 118)", () => {
+  it("anciennes factures : mentions inchangées", () => {
+    const m = invoiceDocumentModel(invoicePdfData(doc));
+    expect(m.mentions[0]).toBe("Nature de l'opération : prestation de services.");
+    expect(m.mentions.join(" ")).not.toMatch(/débits/);
+    expect(m.issuerName).toBe("ARTISAN EXEMPLE");
+  });
+
+  it("EI, immatriculation, capital et option sur les débits", () => {
+    const m = invoiceDocumentModel(
+      invoicePdfData({
+        ...doc,
+        issuer: {
+          ...doc.issuer,
+          raison_sociale: "LUDOVIC BERNARD",
+          forme_juridique_code: "1000",
+          immatriculation: "RM de Nice 000 000 026",
+          capital_social_cents: 500000,
+          tva_sur_debits: true,
+        },
+      }),
+    );
+    expect(m.issuerName).toBe("LUDOVIC BERNARD EI");
+    expect(m.issuerLines).toContain("RM de Nice 000 000 026");
+    expect(m.issuerLines).toContain(`Capital social : ${money(500000)}`);
+    expect(m.mentions).toContain("Option pour le paiement de la taxe d'après les débits");
+  });
+
+  it("pas d'option sur les débits sans TVA", () => {
+    const m = invoiceDocumentModel(
+      invoicePdfData({
+        ...doc,
+        issuer: { ...doc.issuer, assujetti_tva: false, tva_sur_debits: true },
+      }),
+    );
+    expect(m.mentions.join(" ")).not.toMatch(/débits/);
+  });
+
+  it("fournitures seules : livraison de biens", () => {
+    const m = invoiceDocumentModel(
+      invoicePdfData({ ...doc, invoice: { ...doc.invoice, operation_category: "biens" } }),
+    );
+    expect(m.mentions[0]).toBe("Nature de l'opération : livraison de biens.");
+  });
+
+  it("client professionnel : SIREN et numéro de TVA", () => {
+    const m = invoiceDocumentModel(
+      invoicePdfData({
+        ...doc,
+        client: {
+          ...doc.client,
+          company: "Riviera Gestion",
+          siren: "834112907",
+          vat_number: "FR61834112907",
+        },
+      }),
+    );
+    expect(m.clientLines).toContain("SIREN 834112907");
+    expect(m.clientLines).toContain("TVA FR61834112907");
+  });
+});

@@ -1241,6 +1241,23 @@ describe("contenu des notifications (F-41)", () => {
       expect(payee.cta.url).toBe(`https://menao.example/pro/chantiers/${ids.chantier_id}`);
     });
 
+    it("avoir créé après un remboursement fait dans Stripe (lot 118)", () => {
+      const c = notificationContent(
+        "avoir_remboursement",
+        {
+          ...ids,
+          titre: "Faux plafond",
+          facture: "FAC-2027-0042",
+          avoir: "AV-2027-0007",
+          montant: 30000,
+        },
+        ctx,
+      );
+      expect(c.subject).toBe("Avoir créé : remboursement de 300,00\u00a0€");
+      expect(c.paragraphs.join(" ")).toContain("l'avoir AV-2027-0007 sur la facture FAC-2027-0042");
+      expect(c.cta.url).toBe("https://menao.example/pro/factures");
+    });
+
     it("relance d'un devis : le mot de l'artisan est joint", () => {
       const c = notificationContent(
         "devis_relance",

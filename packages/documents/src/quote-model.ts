@@ -39,6 +39,11 @@ export type QuotePdfData = {
     legalForm: string | null;
     vatNumber: string | null;
     vatExempt: boolean;
+    /** Immatriculation (RM ou RCS) et capital social (lot 118, ADR 0502). */
+    registration?: string;
+    capitalCents?: number;
+    /** Option pour le paiement de la TVA d'après les débits (lot 118). */
+    vatOnDebits?: boolean;
     email: string | null;
     phone: string | null;
     insurance: { insurer: string | null; policy: string | null; coverage: string | null } | null;
@@ -143,6 +148,9 @@ export const QUOTE_TEXTS = {
   siret: (s: string) => `SIRET : ${s}`,
   vatNumber: (v: string) => `TVA intracommunautaire : ${v}`,
   vatExempt: "TVA non applicable, art. 293 B du CGI",
+  // Lot 118 (ADR 0502). TODO(legal) : formulation des mentions, à faire valider.
+  capital: (amount: string) => `Capital social : ${amount}`,
+  vatOnDebits: "Option pour le paiement de la taxe d'après les débits",
   client: "Client",
   site: "Adresse du chantier",
   subject: (t: string) => `Objet : ${t}`,
@@ -211,6 +219,8 @@ export function issuerLines(issuer: Issuer): string[] {
     ...issuer.addressLines,
     ...(issuer.legalForm ? [issuer.legalForm] : []),
     ...(issuer.siret ? [T.siret(issuer.siret)] : []),
+    ...(issuer.registration ? [issuer.registration] : []),
+    ...(issuer.capitalCents ? [T.capital(money(issuer.capitalCents))] : []),
     issuer.vatExempt ? T.vatExempt : issuer.vatNumber ? T.vatNumber(issuer.vatNumber) : "",
     [issuer.email, issuer.phone && phoneNumber(issuer.phone)].filter(Boolean).join(" · "),
   ]

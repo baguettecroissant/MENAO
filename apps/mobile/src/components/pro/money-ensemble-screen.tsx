@@ -77,9 +77,12 @@ export function MoneyEnsembleScreen({
   switcher,
   onOpen,
   followUp,
+  notice,
   onRefreshFollowUp,
 }: {
   switcher?: ReactNode;
+  /** Sous le titre : un bandeau discret, jamais bloquant (« Confirmez votre TVA », lot 118). */
+  notice?: ReactNode;
   onOpen: (view: "devis" | "depenses") => void;
   /** Sous la vue d'ensemble : le suivi (à encaisser, relances), selon la formule (ADR 0447). */
   followUp?: ReactNode;
@@ -114,6 +117,7 @@ export function MoneyEnsembleScreen({
   return (
     <Screen onRefresh={reload}>
       <TabHeader title={fr.tabs.money}>{switcher}</TabHeader>
+      {notice}
       <Animated.View entering={reveal} style={styles.revealed}>
         <View style={styles.hero}>
           <View style={styles.heroHead}>

@@ -4,6 +4,7 @@
  */
 import { documentStyle } from "../../core/src/document-style.ts";
 import { FORMES_JURIDIQUES } from "../../core/src/legal-forms.ts";
+import { issuerDisplayName } from "../../core/src/vat-regime.ts";
 import {
   QUOTE_VALIDITY_DAYS,
   type PaymentTrigger,
@@ -56,6 +57,11 @@ export type QuoteDocument = {
     siret: string | null;
     tva_intracom: string | null;
     assujetti_tva: boolean | null;
+    /** TVA de l'artisan (lot 118, ADR 0502), figée à l'envoi ; absente des anciens documents. */
+    regime_tva?: string | null;
+    tva_sur_debits?: boolean;
+    immatriculation?: string | null;
+    capital_social_cents?: number | null;
     adresse_ligne: string | null;
     code_postal: string | null;
     commune: string | null;
@@ -123,7 +129,11 @@ export function issuerData(
   const decennale = issuer.decennale;
   const insured = decennale && (!decennale.date_fin || decennale.date_fin >= onDate);
   return {
-    name: issuer.raison_sociale ?? issuer.nom_commercial ?? "",
+    // « EI » après le nom d'un entrepreneur individuel (lot 118, ADR 0502).
+    name: issuerDisplayName(
+      issuer.raison_sociale ?? issuer.nom_commercial ?? "",
+      issuer.forme_juridique_code,
+    ),
     tradeName: issuer.nom_commercial,
     addressLines: [
       issuer.adresse_ligne ?? "",
@@ -135,6 +145,11 @@ export function issuerData(
       : null,
     vatNumber: issuer.tva_intracom,
     vatExempt: issuer.assujetti_tva === false,
+    ...(issuer.immatriculation ? { registration: issuer.immatriculation } : {}),
+    ...(typeof issuer.capital_social_cents === "number" && issuer.capital_social_cents > 0
+      ? { capitalCents: issuer.capital_social_cents }
+      : {}),
+    ...(issuer.tva_sur_debits && issuer.assujetti_tva !== false ? { vatOnDebits: true } : {}),
     email: issuer.email,
     phone: issuer.phone,
     insurance: insured

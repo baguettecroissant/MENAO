@@ -43,10 +43,13 @@ type Model = ReturnType<typeof moneyEnsembleModel>;
 export function MoneyEnsembleView({
   model,
   base = "/pro",
+  notice,
   children,
 }: {
   model: Model;
   base?: string;
+  /** En tête de la vue : un bandeau discret, jamais bloquant (« Confirmez votre TVA »). */
+  notice?: ReactNode;
   /** Sous la vue d'ensemble : le suivi (à encaisser, relances), selon la formule (ADR 0447). */
   children?: ReactNode;
 }) {
@@ -59,6 +62,7 @@ export function MoneyEnsembleView({
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
         <h2 className="sr-only">{t.title}</h2>
+        {notice}
 
         {/* Le mois en cours face au mois précédent entier, barres des derniers mois. */}
         <section

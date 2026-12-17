@@ -6587,6 +6587,47 @@ export const fr = {
       teamCard: {
         invite: "Inviter un membre",
       },
+      // Lot 118 (F-311, ADR 0502) : régime de TVA et mentions des factures, confirmés une fois.
+      vat: {
+        title: "Ma TVA et mes factures",
+        hint: "Ce qui s'imprime sur vos devis et vos factures",
+        readOnly: "Seul le responsable de l'entreprise peut modifier ces réglages.",
+        regime: {
+          label: "Régime de TVA",
+          help: "Proposé d'après votre forme juridique. Votre comptable le connaît : en cas de doute, demandez-lui.",
+          options: {
+            franchise: { title: "Franchise", hint: "Pas de TVA facturée" },
+            reel_simplifie: { title: "Réel simplifié", hint: "Le plus courant" },
+            reel_normal: { title: "Réel normal", hint: "Déclaration mensuelle" },
+          },
+        },
+        due: {
+          label: "Quand la TVA est due",
+          help: "Pour des travaux, la TVA est due quand vous êtes payé, sauf si vous avez choisi l'option sur les débits.",
+          receipts: { title: "À l'encaissement", hint: "Par défaut pour les travaux" },
+          debits: { title: "Sur les débits", hint: "Option choisie aux impôts" },
+        },
+        mentions: {
+          label: "Mentions sur vos factures",
+          immatriculation: "Immatriculation",
+          immatriculationHint: "Répertoire des métiers ou RCS",
+          immatriculationPlaceholder: "RM de Nice 912 345 678",
+          capital: "Capital social",
+          capitalSuffix: "€",
+          capitalNone: "Sans objet pour une EI",
+          individualHelp:
+            "« EI » est ajouté à votre nom d'office, comme le demande la loi pour un entrepreneur individuel.",
+        },
+        save: "Enregistrer ma TVA",
+        saving: "Enregistrement…",
+        saved: "TVA enregistrée.",
+        // Bandeau d'Argent tant que le régime n'est pas confirmé (jamais bloquant).
+        banner: {
+          title: "Confirmez votre TVA",
+          text: "Une question, une seule fois. Elle prépare vos factures à la facture électronique.",
+          action: "Confirmer",
+        },
+      },
     },
     /** Ma vitrine › « Partager » (lot 104, ADR 0447) : se faire connaître, au même endroit. */
     share: {

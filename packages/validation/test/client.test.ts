@@ -24,8 +24,11 @@ describe("carnet de clients (F-285)", () => {
     expect(clientFormSchema.safeParse({ kind: "particulier" }).success).toBe(false);
   });
 
-  it("pro : entreprise obligatoire, SIREN à 9 chiffres, TVA nettoyée", () => {
+  it("pro : entreprise et SIREN obligatoires, SIREN à 9 chiffres, TVA nettoyée", () => {
     expect(clientFormSchema.safeParse({ kind: "pro", siren: "123456789" }).success).toBe(false);
+    const sansSiren = clientFormSchema.safeParse({ kind: "pro", companyName: "SCI" });
+    expect(sansSiren.success).toBe(false);
+    expect(sansSiren.error?.issues[0]?.path).toEqual(["siren"]);
     expect(
       clientFormSchema.safeParse({ kind: "pro", companyName: "SCI", siren: "1234" }).success,
     ).toBe(false);

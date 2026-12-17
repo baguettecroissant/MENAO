@@ -97,7 +97,10 @@ export const clientFormSchema = z
         message: messages.clientCompanyRequired,
       });
     }
-    if (v.kind === "pro" && v.siren && !/^\d{9}$/.test(v.siren)) {
+    // Lot 118 (ADR 0502) : SIREN obligatoire pour un professionnel (facture électronique).
+    if (v.kind === "pro" && !v.siren) {
+      ctx.addIssue({ code: "custom", path: ["siren"], message: messages.sirenRequired });
+    } else if (v.kind === "pro" && v.siren && !/^\d{9}$/.test(v.siren)) {
       ctx.addIssue({ code: "custom", path: ["siren"], message: messages.sirenInvalid });
     }
     if (v.vatNumber && v.vatNumber.length > 20) {

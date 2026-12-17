@@ -25,6 +25,7 @@ import { fr } from "@/i18n/fr";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
 import { formatDay } from "@/lib/format";
 import { CompanyIbanLine } from "./company-iban";
+import { CompanyVatCard, type CompanyVat } from "./company-vat";
 import { exampleHref } from "./examples";
 import { SheetChip } from "./sheet";
 import { WelcomeGiftCard } from "./welcome-gift-card";
@@ -76,6 +77,8 @@ export type CompanyData = {
   } | null;
   team: { used: number; seats: number } | null;
   welcomeGift: WelcomeGift | null;
+  /** « Ma TVA et mes factures » (lot 118, ADR 0502) : absent sur l'exemple. */
+  vat?: CompanyVat | null;
 };
 
 const CHIP_TONE = {
@@ -237,6 +240,8 @@ export function CompanyView({
             </ButtonLink>
           )}
         </section>
+
+        {company.vat && <CompanyVatCard vat={company.vat} example={example} />}
 
         {company.welcomeGift && <WelcomeGiftCard gift={company.welcomeGift} />}
 

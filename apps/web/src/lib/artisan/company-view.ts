@@ -1,6 +1,8 @@
 import "server-only";
 import {
   FORMES_JURIDIQUES,
+  isIndividualEntrepreneur,
+  isVatRegime,
   companyDocumentLines,
   daysUntil,
   documentsToRenew,
@@ -8,6 +10,7 @@ import {
   parseAiAgents,
   parseTeam,
   profileHubStatuses,
+  suggestedVatRegime,
   teamCan,
   voiceGauge,
 } from "@menao/core";
@@ -161,6 +164,18 @@ export async function loadCompanyView(): Promise<CompanyView> {
           }
         : null,
       team: team ? { used: team.used, seats: team.seats } : null,
+      // « Ma TVA et mes factures » (lot 118, F-311, ADR 0502) : le responsable la modifie, l'équipe
+      // la voit. Tant qu'elle n'est pas confirmée, le régime proposé d'après la forme juridique.
+      vat: {
+        regime: isVatRegime(artisan.regime_tva)
+          ? artisan.regime_tva
+          : suggestedVatRegime(artisan.assujetti_tva),
+        debits: artisan.tva_sur_debits,
+        immatriculation: artisan.immatriculation,
+        capitalCents: artisan.capital_social_cents,
+        individual: isIndividualEntrepreneur(artisan.forme_juridique_code),
+        canEdit: patron,
+      },
       welcomeGift: parseWelcomeGift(giftData),
     },
   };

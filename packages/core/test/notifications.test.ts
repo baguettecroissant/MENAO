@@ -47,6 +47,8 @@ describe("préférences de notification (F-41)", () => {
       // Factures reçues par e-mail (ADR 0497) : jamais désactivables.
       "factures_email_recues",
       "factures_email_refusees",
+      // Avoir après un remboursement fait dans Stripe (lot 118, ADR 0502).
+      "avoir_remboursement",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }

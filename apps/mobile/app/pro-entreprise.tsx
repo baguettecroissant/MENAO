@@ -1,6 +1,13 @@
 import { frenchVatNumber } from "@menao/core";
 import { router, type Href } from "expo-router";
-import { ChevronRight, ImagePlus, MapPin, Wrench, type LucideIcon } from "lucide-react-native";
+import {
+  ChevronRight,
+  ImagePlus,
+  MapPin,
+  Receipt,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
@@ -131,6 +138,8 @@ function CompanyContent({
       <View style={styles.links}>
         <LinkRow icon={Wrench} title={t.trades} hint={t.tradesHint} href="/pro-metiers" />
         <LinkRow icon={MapPin} title={t.zone} hint={t.zoneHint} href="/pro-zone" border />
+        {/* Lot 118 (ADR 0502) : régime de TVA et mentions des factures. */}
+        <LinkRow icon={Receipt} title={t.vat} hint={t.vatHint} href="/pro-tva" border />
       </View>
     </FicheScreen>
   );

@@ -10,6 +10,7 @@ import {
   parseAiAgents,
   parseExpensePieces,
   parseMoneyOverview,
+  vatSettingsPending,
   type ExpenseChantierOption,
   type ExpensePiece,
   type ExpenseRow,
@@ -23,6 +24,21 @@ export const MONEY_KEY = [...PRO_KEY, "argent"] as const;
 export const quotesKey = (artisanId: string) => [...MONEY_KEY, "devis", artisanId] as const;
 export const invoicesKey = (artisanId: string) => [...MONEY_KEY, "factures", artisanId] as const;
 export const expensesKey = (artisanId: string) => [...MONEY_KEY, "depenses", artisanId] as const;
+
+/**
+ * « Confirmez votre TVA » (lot 118, F-311, ADR 0502) : vrai tant que le régime de TVA n'est pas
+ * confirmé. Le bandeau ne concerne que le responsable de l'entreprise.
+ */
+export const vatPendingKey = (artisanId: string) => [...MONEY_KEY, "tva", artisanId] as const;
+export async function fetchVatPending(supabase: AgendaClient, artisanId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("artisans")
+    .select("regime_tva")
+    .eq("id", artisanId)
+    .maybeSingle();
+  // Fiche illisible : pas de bandeau plutôt qu'un bandeau à tort.
+  return data ? vatSettingsPending(data.regime_tva) : false;
+}
 
 /** Devis de l'artisan (artisan_quotes), du plus récent au plus ancien. */
 export async function fetchQuotes(supabase: AgendaClient) {

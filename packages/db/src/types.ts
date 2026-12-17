@@ -2033,6 +2033,7 @@ export type Database = {
           base_label: string | null;
           base_location: unknown;
           budget_minimum: Database["public"]["Enums"]["project_budget"] | null;
+          capital_social_cents: number | null;
           compte_essai: boolean;
           connect_charges_enabled: boolean;
           connect_details_submitted: boolean;
@@ -2058,6 +2059,7 @@ export type Database = {
           google_url: string | null;
           id: string;
           image_logo: boolean;
+          immatriculation: string | null;
           indexable: boolean;
           is_dirigeant: boolean | null;
           logo_path: string | null;
@@ -2074,6 +2076,7 @@ export type Database = {
           radius_km: number | null;
           raison_sociale: string | null;
           refusal_reason: string | null;
+          regime_tva: string | null;
           registre_statut: string | null;
           registre_verifie_le: string | null;
           rge_checked_at: string | null;
@@ -2088,7 +2091,9 @@ export type Database = {
           stripe_customer_id: string | null;
           submitted_at: string | null;
           suspension_reason: string | null;
+          tva_confirmee_le: string | null;
           tva_intracom: string | null;
+          tva_sur_debits: boolean;
           updated_at: string;
           user_id: string;
           zone_mode: Database["public"]["Enums"]["zone_mode"] | null;
@@ -2107,6 +2112,7 @@ export type Database = {
           base_label?: string | null;
           base_location?: unknown;
           budget_minimum?: Database["public"]["Enums"]["project_budget"] | null;
+          capital_social_cents?: number | null;
           compte_essai?: boolean;
           connect_charges_enabled?: boolean;
           connect_details_submitted?: boolean;
@@ -2132,6 +2138,7 @@ export type Database = {
           google_url?: string | null;
           id?: string;
           image_logo?: boolean;
+          immatriculation?: string | null;
           indexable?: boolean;
           is_dirigeant?: boolean | null;
           logo_path?: string | null;
@@ -2148,6 +2155,7 @@ export type Database = {
           radius_km?: number | null;
           raison_sociale?: string | null;
           refusal_reason?: string | null;
+          regime_tva?: string | null;
           registre_statut?: string | null;
           registre_verifie_le?: string | null;
           rge_checked_at?: string | null;
@@ -2162,7 +2170,9 @@ export type Database = {
           stripe_customer_id?: string | null;
           submitted_at?: string | null;
           suspension_reason?: string | null;
+          tva_confirmee_le?: string | null;
           tva_intracom?: never;
+          tva_sur_debits?: boolean;
           updated_at?: string;
           user_id: string;
           zone_mode?: Database["public"]["Enums"]["zone_mode"] | null;
@@ -2180,6 +2190,7 @@ export type Database = {
           base_label?: string | null;
           base_location?: unknown;
           budget_minimum?: Database["public"]["Enums"]["project_budget"] | null;
+          capital_social_cents?: number | null;
           compte_essai?: boolean;
           connect_charges_enabled?: boolean;
           connect_details_submitted?: boolean;
@@ -2205,6 +2216,7 @@ export type Database = {
           google_url?: string | null;
           id?: string;
           image_logo?: boolean;
+          immatriculation?: string | null;
           indexable?: boolean;
           is_dirigeant?: boolean | null;
           logo_path?: string | null;
@@ -2221,6 +2233,7 @@ export type Database = {
           radius_km?: number | null;
           raison_sociale?: string | null;
           refusal_reason?: string | null;
+          regime_tva?: string | null;
           registre_statut?: string | null;
           registre_verifie_le?: string | null;
           rge_checked_at?: string | null;
@@ -2235,7 +2248,9 @@ export type Database = {
           stripe_customer_id?: string | null;
           submitted_at?: string | null;
           suspension_reason?: string | null;
+          tva_confirmee_le?: string | null;
           tva_intracom?: never;
+          tva_sur_debits?: boolean;
           updated_at?: string;
           user_id?: string;
           zone_mode?: Database["public"]["Enums"]["zone_mode"] | null;
@@ -4727,6 +4742,7 @@ export type Database = {
           issued_on: string;
           kind: Database["public"]["Enums"]["invoice_kind"];
           numero: string;
+          operation_category: string;
           paid_on: string | null;
           payment_id: string | null;
           payment_method: string | null;
@@ -4738,6 +4754,7 @@ export type Database = {
           refund_status: string | null;
           refunded_on: string | null;
           retention_cents: number;
+          stripe_refund_id: string | null;
           stripe_refunds: Json | null;
           total_ht_cents: number;
           total_ttc_cents: number;
@@ -4760,6 +4777,7 @@ export type Database = {
           issued_on: string;
           kind: Database["public"]["Enums"]["invoice_kind"];
           numero: string;
+          operation_category?: string;
           paid_on?: string | null;
           payment_id?: string | null;
           payment_method?: string | null;
@@ -4771,6 +4789,7 @@ export type Database = {
           refund_status?: string | null;
           refunded_on?: string | null;
           retention_cents?: number;
+          stripe_refund_id?: string | null;
           stripe_refunds?: Json | null;
           total_ht_cents: number;
           total_ttc_cents: number;
@@ -4792,6 +4811,7 @@ export type Database = {
           issued_on?: string;
           kind?: Database["public"]["Enums"]["invoice_kind"];
           numero?: string;
+          operation_category?: string;
           paid_on?: string | null;
           payment_id?: string | null;
           payment_method?: string | null;
@@ -4803,6 +4823,7 @@ export type Database = {
           refund_status?: string | null;
           refunded_on?: string | null;
           retention_cents?: number;
+          stripe_refund_id?: string | null;
           stripe_refunds?: Json | null;
           total_ht_cents?: number;
           total_ttc_cents?: number;
@@ -12288,6 +12309,15 @@ export type Database = {
         Args: { p_artisan_id: string; p_result: Json; p_siret: string };
         Returns: undefined;
       };
+      record_stripe_refund: {
+        Args: {
+          p_amount_cents: number;
+          p_payment_intent_id: string;
+          p_refund_id: string;
+          p_stripe_account_id: string;
+        };
+        Returns: string;
+      };
       record_subscription_payment: { Args: { p_stripe_subscription_id: string }; Returns: boolean };
       record_ticket_photo: {
         Args: { p_storage_path: string; p_ticket_id: string; p_user_id: string };
@@ -12423,6 +12453,15 @@ export type Database = {
           p_voice?: string;
         };
         Returns: undefined;
+      };
+      save_vat_settings: {
+        Args: {
+          p_capital_cents?: number;
+          p_debits: boolean;
+          p_immatriculation?: string;
+          p_regime: string;
+        };
+        Returns: Json;
       };
       secretary_call_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
       secretary_call_relay: { Args: { p_call_id: string }; Returns: Json };
@@ -13015,7 +13054,8 @@ export type Database = {
         | "factures_email_refusees"
         | "signalement_decide"
         | "artisan_injoignable"
-        | "nouvelle_selection";
+        | "nouvelle_selection"
+        | "avoir_remboursement";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -13427,6 +13467,7 @@ export const Constants = {
         "signalement_decide",
         "artisan_injoignable",
         "nouvelle_selection",
+        "avoir_remboursement",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
