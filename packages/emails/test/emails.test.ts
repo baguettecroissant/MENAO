@@ -110,6 +110,114 @@ describe("contenu des notifications (F-41)", () => {
     expect(c.cta.label).toBe("Choisir un autre artisan");
   });
 
+  it("annulation sans autre artisan (lot 117) : retour au choix des artisans du projet", () => {
+    const projectId = "33333333-3333-4333-8333-333333333333";
+    const c = notificationContent(
+      "chantier_annule",
+      { titre: "Prises", artisan: "Xavier", project_id: projectId, nouvelle_selection: true },
+      ctx,
+    );
+    expect(c.cta).toEqual({
+      label: "Choisir d'autres artisans",
+      url: `https://menao.example/recherche/${projectId}/artisans`,
+    });
+    // Sans le drapeau, ou sans projet : rien ne change.
+    for (const data of [{ project_id: projectId }, { nouvelle_selection: true }]) {
+      expect(notificationContent("chantier_annule", { titre: "Prises", ...data }, ctx).cta).toEqual(
+        {
+          label: "Choisir un autre artisan",
+          url: "https://menao.example/mon-espace",
+        },
+      );
+    }
+  });
+
+  it("artisan injoignable (lot 117) : le particulier est prévenu, lien vers son chantier", () => {
+    const c = notificationContent(
+      "artisan_injoignable",
+      { artisan: "Xavier Plomberie", titre: "Réparer une fuite", chantier_id: ids.chantier_id },
+      ctx,
+    );
+    expect(c.subject).toBe("Xavier Plomberie n'arrive pas à vous joindre");
+    expect(c.paragraphs).toEqual([
+      "Bonjour Camille,",
+      "Xavier Plomberie a essayé de vous joindre plusieurs fois pour votre projet «\u00a0Réparer une fuite\u00a0», sans réponse. Répondez-lui dans la conversation ou rappelez-le.",
+    ]);
+    expect(c.cta).toEqual({
+      label: "Répondre",
+      url: `https://menao.example/mon-espace/chantiers/${ids.chantier_id}`,
+    });
+    expect(notificationContent("artisan_injoignable", {}, ctx).cta.url).toBe(
+      "https://menao.example/mon-espace",
+    );
+  });
+
+  it("signalement décidé (lot 117) : retenu, retenu d'office ou non retenu avec la note", () => {
+    const pro = { ...ctx, firstName: "Noé" };
+    const data = { request_id: ids.request_id, titre: "Réparer une fuite" };
+    const confirmed = notificationContent(
+      "signalement_decide",
+      { ...data, confirme: true, auto: false },
+      pro,
+    );
+    expect(confirmed.subject).toBe("Demande signalée : elle ne compte pas");
+    expect(confirmed.paragraphs[1]).toBe(
+      "Votre signalement pour «\u00a0Réparer une fuite\u00a0» est retenu : cette demande ne compte ni dans votre plafond du mois, ni dans votre objectif.",
+    );
+    expect(confirmed.cta).toEqual({
+      label: "Voir la demande",
+      url: `https://menao.example/pro/demandes/${ids.request_id}`,
+    });
+    const auto = notificationContent(
+      "signalement_decide",
+      { ...data, confirme: true, auto: true },
+      pro,
+    );
+    expect(auto.subject).toBe("Demande signalée : elle ne compte pas");
+    expect(auto.paragraphs[1]).toBe(
+      "Sans réponse de l'équipe sous 48 heures, votre signalement pour «\u00a0Réparer une fuite\u00a0» est retenu d'office : cette demande ne compte ni dans votre plafond du mois, ni dans votre objectif.",
+    );
+    expect(auto.quote).toBeNull();
+    const refused = notificationContent(
+      "signalement_decide",
+      { ...data, confirme: false, auto: false, note: "  Le client a répondu le lendemain.  " },
+      pro,
+    );
+    expect(refused.subject).toBe("Signalement non retenu");
+    expect(refused.paragraphs[1]).toBe(
+      "Votre signalement pour «\u00a0Réparer une fuite\u00a0» n'est pas retenu : la demande compte.",
+    );
+    expect(refused.quote).toBe("Le client a répondu le lendemain.");
+  });
+
+  it("nouvelle sélection (lot 117) : artisans choisis par l'équipe, page d'envoi présélectionnée", () => {
+    const projectId = "33333333-3333-4333-8333-333333333333";
+    const a = "44444444-4444-4444-8444-444444444444";
+    const b = "55555555-5555-4555-8555-555555555555";
+    const c = notificationContent(
+      "nouvelle_selection",
+      {
+        project_id: projectId,
+        titre: "Réparer une fuite",
+        artisan_ids: [a, "pas-un-uuid", b],
+        artisans: ["Plomberie Fictive", "Eau Exemple"],
+      },
+      ctx,
+    );
+    expect(c.subject).toBe("De nouveaux artisans pour votre projet");
+    expect(c.paragraphs[1]).toBe(
+      "L'équipe MENAO a choisi pour «\u00a0Réparer une fuite\u00a0» : Plomberie Fictive, Eau Exemple. Vérifiez et envoyez votre demande : rien ne part sans vous.",
+    );
+    // Même adresse que sendPagePath(projectId, [a, b]) du site.
+    expect(c.cta).toEqual({
+      label: "Voir la sélection",
+      url: `https://menao.example/recherche/${projectId}/envoyer?artisan=${a}&artisan=${b}`,
+    });
+    expect(notificationContent("nouvelle_selection", {}, ctx).cta.url).toBe(
+      "https://menao.example/mon-espace",
+    );
+  });
+
   it("annulation par le client (F-11, F-12) : demande ou chantier, motif et commentaire", () => {
     const pro = { ...ctx, firstName: "Xavier" };
     const demande = notificationContent(

@@ -108,6 +108,7 @@ function Plan({ plan }: { plan: MyPlan }) {
           }
           current={plan.requests.received}
           total={plan.requests.limit}
+          note={uncountedNote(plan)}
         />
         {plan.voice && voiceTotal > 0 ? (
           <Gauge
@@ -290,7 +291,9 @@ function Highlights({ plan }: { plan: MyPlan }) {
           text={h.requests.text}
         >
           <Meter
-            label={h.requests.meta(plan.requests.received)}
+            label={[h.requests.meta(plan.requests.received), uncountedNote(plan)]
+              .filter(Boolean)
+              .join(" · ")}
             current={plan.requests.received}
             total={plan.requests.limit}
           />
@@ -427,6 +430,7 @@ function Gauge({
   current,
   total,
   color = colors.primary,
+  note = null,
 }: {
   label: string;
   value: string;
@@ -434,6 +438,8 @@ function Gauge({
   /** Limite ; null : illimité, sans barre. */
   total: number | null;
   color?: string;
+  /** Précision sous la barre (demandes qui ne comptent pas). */
+  note?: string | null;
 }) {
   return (
     <View style={styles.gauge}>
@@ -444,8 +450,14 @@ function Gauge({
       {total !== null && total > 0 ? (
         <ProgressBar value={Math.min(current, total)} target={total} label={label} color={color} />
       ) : null}
+      {note ? <Text style={styles.gaugeValue}>{note}</Text> : null}
     </View>
   );
+}
+
+/** Demandes du mois signalées et retenues (ADR 0501) : « dont n qui ne compte(nt) pas ». */
+function uncountedNote(plan: MyPlan): string | null {
+  return plan.requests.uncounted > 0 ? t.usage.uncounted(plan.requests.uncounted) : null;
 }
 
 const styles = StyleSheet.create({

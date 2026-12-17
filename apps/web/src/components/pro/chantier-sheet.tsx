@@ -22,6 +22,7 @@ import {
   formatTime,
   formatTimeAgo,
 } from "@/lib/format";
+import { CallLink } from "./call-link";
 import { StageTrack } from "./live/live-kit";
 import { SheetSection, sheetCard } from "./sheet";
 
@@ -43,11 +44,14 @@ const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
 export function ChantierHeaderActions({
   messageHref,
   phone,
+  requestId = null,
   unread = 0,
 }: {
   /** Messagerie MENAO ; aucune pour un client du carnet (ADR 0480). */
   messageHref: string | null;
   phone: string | null;
+  /** Demande MENAO d'origine : l'appel compte comme essai de contact (lot 117, ADR 0501). */
+  requestId?: string | null;
   unread?: number;
 }) {
   const secondary = `${buttonClasses({ variant: "secondary", block: false })} flex-1 sm:flex-none`;
@@ -66,10 +70,10 @@ export function ChantierHeaderActions({
         </Link>
       )}
       {phone && (
-        <a href={`tel:${phone}`} className={secondary}>
+        <CallLink requestId={requestId} phone={phone} className={secondary}>
           <Phone aria-hidden="true" className="size-4" />
           {t.call}
-        </a>
+        </CallLink>
       )}
     </div>
   );

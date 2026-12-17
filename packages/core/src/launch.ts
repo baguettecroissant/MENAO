@@ -3,13 +3,14 @@
  * le site public ouvre (référencement, découverte par le public et les futurs collaborateurs),
  * mais les demandes de devis des particuliers et tous les paiements Stripe restent fermés jusqu'au
  * lancement. Chaque interrupteur s'ouvre en passant sa valeur à `true`, dans une seule PR.
+ *
+ * Demandes de devis (lot 117, F-309, ADR 0501) : plus d'interrupteur dans le code. Une seule date,
+ * réglée par l'équipe et vérifiée par la base (`requests_opening`), lue par le site, l'application
+ * et Manon.
  */
 
 /** Site public ouvert : plus de page d'attente, indexation en production. */
 export const SITE_OPEN = true;
-
-/** Demandes de devis des particuliers (recherche d'artisans, demande préparée, widget). */
-export const REQUESTS_OPEN = false;
 
 /**
  * Paiements Stripe : abonnement des artisans, compte de paiement (Connect), acomptes et soldes des
@@ -30,6 +31,65 @@ export function requestStepOpen(step: RequestStep, requestsOpen: boolean): boole
 
 /** Date d'ouverture au public (décision des dirigeants, annoncée sur le site : lot 110, F-283). */
 export const LAUNCH_DATE = "2027-04-01";
+
+/** Ouverture des demandes lue dans la base (`requests_opening`, ADR 0501). */
+export interface RequestsOpening {
+  /** Date et heure d'ouverture (ISO 8601). */
+  opensAt: string;
+  /** Demandes ouvertes maintenant. */
+  open: boolean;
+  /** Code SMS demandé au particulier avant son premier envoi. */
+  sms: boolean;
+}
+
+/** Valeur prudente si la base ne répond pas : fermé, à la date annoncée. */
+export const DEFAULT_REQUESTS_OPENING: RequestsOpening = {
+  opensAt: `${LAUNCH_DATE}T00:00:00+02:00`,
+  open: false,
+  sms: true,
+};
+
+/** Réponse de `requests_opening` lue et contrôlée ; valeur prudente si elle est inattendue. */
+export function parseRequestsOpening(data: unknown): RequestsOpening {
+  if (!data || typeof data !== "object") return DEFAULT_REQUESTS_OPENING;
+  const d = data as Record<string, unknown>;
+  const opensAt =
+    typeof d.opens_at === "string" && !Number.isNaN(Date.parse(d.opens_at))
+      ? d.opens_at
+      : DEFAULT_REQUESTS_OPENING.opensAt;
+  return {
+    opensAt,
+    open: d.open === true,
+    sms: d.sms !== false,
+  };
+}
+
+/** Jour d'ouverture en France (« AAAA-MM-JJ »). */
+export function openingDay(opensAt: string): string {
+  return parisDay(new Date(opensAt));
+}
+
+const MONTHS = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+
+/** « 1er avril 2027 » : la date d'ouverture en toutes lettres (jour de Paris). */
+export function openingLabel(opensAt: string, withYear = true): string {
+  const [year, month, day] = openingDay(opensAt).split("-").map(Number);
+  const d = day === 1 ? "1er" : String(day);
+  return `${d} ${MONTHS[(month ?? 1) - 1]}${withYear ? ` ${year}` : ""}`;
+}
 
 /** Date du jour en France (« AAAA-MM-JJ »), quel que soit le fuseau de l'appareil. */
 function parisDay(now: Date): string {

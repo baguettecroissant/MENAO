@@ -1,10 +1,11 @@
 import { router } from "expo-router";
-import { REQUESTS_OPEN } from "@menao/core";
+import { openingLabel } from "@menao/core";
 import { Check, ChevronRight, Clock, ShieldCheck } from "lucide-react-native";
 import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import { ClientHomeScreen } from "@/components/client-home";
 import { HomeFrame, NeedEntry, Steps, TradeRow } from "@/components/home-kit";
 import { fr } from "@/i18n/fr";
+import { useRequestsOpening } from "@/lib/requests-opening";
 import { useSession } from "@/lib/session";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -30,6 +31,7 @@ export function HomeScreen() {
 }
 
 function GuestHome() {
+  const opening = useRequestsOpening();
   return (
     <HomeFrame>
       <View style={styles.photo}>
@@ -40,11 +42,14 @@ function GuestHome() {
         </View>
       </View>
       <View style={styles.head}>
-        {/* Avant l'ouverture des demandes (ADR 0387), la date tout de suite (lot 100, F-244). */}
-        {REQUESTS_OPEN ? null : (
+        {/* Avant l'ouverture des demandes (ADR 0387), la date tout de suite (lot 100, F-244), lue
+            dans la base (lot 117, ADR 0501). */}
+        {opening.open ? null : (
           <View style={styles.opening}>
             <Clock size={15} color={colors.warning} />
-            <Text style={styles.openingText}>{fr.launch.opening}</Text>
+            <Text style={styles.openingText}>
+              {fr.launch.opening(openingLabel(opening.opensAt))}
+            </Text>
           </View>
         )}
         <Text role="heading" aria-level={1} style={styles.title}>

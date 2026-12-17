@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SMS_MAX_LENGTH, gsmLength, gsmSafe, smsContent } from "../src/sms.ts";
+import { SMS_MAX_LENGTH, gsmLength, gsmSafe, phoneCodeSms, smsContent } from "../src/sms.ts";
 
 describe("SMS des rappels au client (ADR 0239)", () => {
   it("alphabet GSM : accents remplacés, guillemets droits", () => {
@@ -65,5 +65,16 @@ describe("SMS des rappels au client (ADR 0239)", () => {
   it("type sans SMS : rien", () => {
     expect(smsContent("devis_recu", {}, "menao.fr")).toBeNull();
     expect(smsContent("avenant_recu", {}, "menao.fr")).toBeNull();
+    // Lot 117 (ADR 0501) : e-mail et push seulement.
+    expect(smsContent("artisan_injoignable", {}, "menao.fr")).toBeNull();
+    expect(smsContent("nouvelle_selection", {}, "menao.fr")).toBeNull();
+    expect(smsContent("signalement_decide", {}, "menao.fr")).toBeNull();
+  });
+
+  it("code de vérification du téléphone (lot 117) : un SMS court, alphabet GSM", () => {
+    const text = phoneCodeSms("042917");
+    expect(text).toBe("Votre code MENAO : 042917. Valable 10 minutes.");
+    expect(gsmSafe(text)).toBe(text);
+    expect(gsmLength(text)).toBeLessThanOrEqual(SMS_MAX_LENGTH);
   });
 });

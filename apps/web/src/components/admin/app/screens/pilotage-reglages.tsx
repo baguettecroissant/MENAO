@@ -10,6 +10,7 @@ import { SummaryTile, SummaryTiles } from "@/components/admin/money";
 import { PartnerSettingsForm } from "@/components/admin/partner-forms";
 import { ClientRatingsSetting } from "@/components/admin/platform-setting";
 import { ReceptionCard } from "@/components/admin/reception-card";
+import { RequestsOpeningForm } from "@/components/admin/requests-opening-form";
 import { AddReferenceForm, RenameReferenceForm } from "@/components/admin/reference-forms";
 import {
   SettingsCard,
@@ -70,6 +71,7 @@ export function SettingsScreen() {
             change={c.demandes}
           >
             <DefaultLeadTargetForm target={s.leadsTarget} saved={fait === "objectif"} />
+            <RequestsOpeningForm day={s.requestsOpening.day} sms={s.requestsOpening.sms} />
           </SettingsCard>
 
           {s.reception && (

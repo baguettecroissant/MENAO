@@ -86,9 +86,11 @@ import {
   voicePreparedRequestPath,
   voiceText,
   voiceWorkDescription,
+  workRequestKeptResult,
   type ReceptionStatus,
   type VoiceToolCall,
 } from "../../../packages/core/src/voice-assistant.ts";
+import { openingLabel, parseRequestsOpening } from "../../../packages/core/src/launch.ts";
 import { isDeliverableAddress } from "../../../packages/emails/src/address.ts";
 import {
   renderVoiceAppointment,
@@ -512,12 +514,24 @@ const WORK_REQUEST_FAILED =
  * fait analyser le besoin (analyze-need crée le projet), valide les critères et compte les
  * artisans disponibles ; un jeton de transfert de 7 jours part par e-mail. Le particulier crée son
  * espace ou se connecte, vérifie et envoie lui-même.
+ * Lot 117 (ADR 0501) : avant l'ouverture des demandes (`requests_opening`), le projet est noté
+ * (`voice_keep_for_opening`) et l'e-mail part le jour J (fonction notify) ; aucun artisan n'est
+ * compté ni annoncé. Numéro dicté identique au numéro qui appelle (`callerPhone`, lu dans le
+ * message authentifié de Vapi) : numéro vérifié, sans code SMS au moment de l'envoi.
  */
-async function prepareWorkRequest(admin: Admin, call: VoiceToolCall): Promise<ToolResult> {
+async function prepareWorkRequest(
+  admin: Admin,
+  call: VoiceToolCall,
+  callerPhone: string | null,
+): Promise<ToolResult> {
+  const { data: openingData } = await admin.rpc("requests_opening");
+  // Base injoignable : valeur prudente (fermé, à la date annoncée).
+  const opening = parseRequestsOpening(openingData);
   const description = voiceWorkDescription(call.args);
   const phone = spokenPhoneToE164(call.args.telephone);
   const email = spokenEmail(call.args.email);
   const firstName = voiceText(call.args.prenom, 60);
+  const phoneVerified = phone !== null && phone === callerPhone;
   if (!description) {
     return {
       toolCallId: call.id,
@@ -533,16 +547,19 @@ async function prepareWorkRequest(admin: Admin, call: VoiceToolCall): Promise<To
     };
   }
   if (!firstName) return { toolCallId: call.id, error: "Il manque le prénom." };
+  // Avant l'ouverture, aucun e-mail ne part pendant l'appel (celui du jour J part avec notify).
   const provider = notificationProvider();
-  if (!provider) return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+  if (opening.open && !provider) return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
   // Vapi peut rejouer une requête : une seule demande par appel d'outil.
   if (!(await allowed(admin, `voice-assistant:travaux:${call.id}`, 1, 86_400))) {
     return {
       toolCallId: call.id,
-      result: "Cette demande est déjà préparée et envoyée par e-mail.",
+      result: opening.open
+        ? "Cette demande est déjà préparée et envoyée par e-mail."
+        : "Ce projet est déjà noté pour l'ouverture des demandes.",
     };
   }
-  if (!(await canEmail(admin, email))) {
+  if (opening.open && !(await canEmail(admin, email))) {
     return {
       toolCallId: call.id,
       result:
@@ -588,6 +605,37 @@ async function prepareWorkRequest(admin: Admin, call: VoiceToolCall): Promise<To
   const { error: criteriaError } = await owner.rpc("validate_project_criteria", {
     p_project_id: projectId,
   });
+
+  // Demandes fermées : projet noté, e-mail le jour de l'ouverture, aucun artisan compté.
+  if (!opening.open) {
+    const { error: keepError } = await admin.rpc("voice_keep_for_opening", {
+      p_project_id: projectId,
+      p_first_name: firstName,
+      p_email: email,
+      p_phone: phone,
+      p_phone_verified: phoneVerified,
+    });
+    if (keepError) {
+      if (keepError.code === "22023") {
+        return {
+          toolCallId: call.id,
+          result:
+            "Trois projets ont déjà été notés pour ce numéro aujourd'hui : n'en note pas d'autre. Dis au particulier que les projets déjà notés lui seront envoyés par e-mail le jour de l'ouverture.",
+        };
+      }
+      console.error("voice-assistant : projet non noté pour l'ouverture", keepError.code);
+      return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+    }
+    return {
+      toolCallId: call.id,
+      result: workRequestKeptResult({
+        opening: openingLabel(opening.opensAt),
+        recognised: !criteriaError,
+      }),
+    };
+  }
+  if (!provider) return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+
   let available = 0;
   if (!criteriaError) {
     const { data: matches } = await owner.rpc("match_artisans", {
@@ -613,6 +661,16 @@ async function prepareWorkRequest(admin: Admin, call: VoiceToolCall): Promise<To
     }
     console.error("voice-assistant : demande non préparée", error?.code ?? "");
     return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+  }
+  // Numéro de l'appel (lot 117) : pas de code SMS à l'envoi de cette demande.
+  if (phoneVerified) {
+    const { error: verifiedError } = await admin
+      .from("voice_work_requests")
+      .update({ phone_verified: true })
+      .eq("project_id", projectId);
+    if (verifiedError) {
+      console.error("voice-assistant : numéro vérifié non noté", verifiedError.code);
+    }
   }
 
   const { data: project } = await admin
@@ -1396,7 +1454,9 @@ async function runTool(
     if (call.name === "demander_rappel") return await requestCallback(admin, call);
     if (call.name === "proposer_creneaux") return await proposeSlots(admin, call);
     if (call.name === "reserver_creneau") return await bookSlot(admin, call);
-    if (call.name === "preparer_demande_travaux") return await prepareWorkRequest(admin, call);
+    if (call.name === "preparer_demande_travaux") {
+      return await prepareWorkRequest(admin, call, callerPhoneFromVapi(message));
+    }
     if (call.name === "envoyer_etat_demandes") return await sendRequestsStatus(admin, call);
     return { toolCallId: call.id, error: "Outil inconnu." };
   } catch (error) {

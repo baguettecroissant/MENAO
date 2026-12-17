@@ -235,6 +235,7 @@ export function ChantierAppointmentView({
           <ChantierHeaderActions
             messageHref={mine ? null : `${base}/messages/${c.chantier.id}`}
             phone={c.client.phone}
+            requestId={mine ? null : c.id}
           />
         }
       />

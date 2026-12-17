@@ -406,6 +406,7 @@ export function ArtisanFollowUpView({
           <ChantierHeaderActions
             messageHref={mine ? null : `${base}/messages/${id}`}
             phone={c.client.phone}
+            requestId={mine ? null : c.id}
             unread={conversation?.unread ?? 0}
           />
         }

@@ -3518,6 +3518,10 @@ export const fr = {
       title: (firstName: string) => `${firstName}, votre demande est prête`,
       intro:
         "Manon a préparé votre demande au téléphone. Rien n'est encore envoyé aux artisans : créez votre espace MENAO gratuit ou connectez-vous, puis vérifiez votre demande et envoyez-la.",
+      // Lien de l'e-mail « C'est ouvert » (lot 117, ADR 0501) : projet gardé avant l'ouverture.
+      titleOpening: "Votre projet vous attend",
+      introOpening:
+        "Les demandes de devis sont ouvertes. Rien n'est encore envoyé aux artisans : créez votre espace MENAO gratuit ou connectez-vous, puis vérifiez votre demande et envoyez-la.",
       project: "Votre demande",
       expiredTitle: "Ce lien n'est plus valable",
       expired:
@@ -4196,6 +4200,16 @@ export const fr = {
         many
           ? "Chaque artisan a 72 heures pour vous répondre."
           : "Réponse attendue sous 72 heures.",
+      // Code SMS avant le premier envoi (lot 117, ADR 0501).
+      codeTitle: "Confirmez votre numéro",
+      codeText: (phone: string) => `Nous avons envoyé un code par SMS au ${phone}.`,
+      codeLabel: "Code reçu",
+      codeSubmit: "Confirmer et envoyer",
+      codeResend: "Renvoyer le code",
+      codeResent: "Nouveau code envoyé.",
+      codeInvalid: "Saisissez les 6 chiffres du code.",
+      codeWrong: "Code incorrect.",
+      codeExpired: "Code expiré : demandez-en un nouveau.",
       transferError:
         "Nous n'avons pas pu rattacher votre projet à votre compte. Recommencez votre recherche depuis l'accueil.",
       notParticulier: "Connectez-vous avec un compte particulier pour envoyer une demande.",
@@ -6043,12 +6057,12 @@ export const fr = {
   /** Ouverture progressive (F-188, ADR 0387) : demandes de devis et paiements fermés. */
   launch: {
     // Annonce du lancement (lot 110, F-283) : fenêtre de la recherche, demande préparée, widget.
+    // Date lue dans la base (lot 117, ADR 0501) : « 1er avril », « 1er avril 2027 ».
     requestsTitleBefore: "Rendez-vous le ",
-    requestsTitleDate: "1er avril",
     requestsTitleAfter: ".",
-    requestsTitle: "Rendez-vous le 1er avril.",
+    requestsTitle: (day: string) => `Rendez-vous le ${day}.`,
     daysLeft: (n: number) => (n <= 1 ? "jour avant l'ouverture" : "jours avant l'ouverture"),
-    requestsText: "MENAO ouvre au public le 1er avril 2027. Ce qui vous attend :",
+    requestsText: (date: string) => `MENAO ouvre au public le ${date}. Ce qui vous attend :`,
     promises: [
       "Des artisans vérifiés un à un",
       "Jusqu'à 3 devis, gratuitement",
@@ -6061,12 +6075,15 @@ export const fr = {
     notifyNote: "Un seul e-mail, le jour de l'ouverture, puis plus rien.",
     notifyInvalid: "Indiquez une adresse e-mail valide.",
     notifyFailed: "L'inscription n'a pas abouti. Réessayez dans un instant.",
-    notifyDone: "C'est noté ! Vous recevrez un e-mail le 1er avril pour envoyer votre demande.",
+    notifyDone: (day: string) =>
+      `C'est noté ! Vous recevrez un e-mail le ${day} pour envoyer votre demande.`,
+    notifyDoneProject: (day: string) =>
+      `C'est noté ! Le ${day}, vous recevrez un e-mail avec votre projet pour l'envoyer aux artisans.`,
     artisanQuestion: "Vous êtes artisan ?",
     artisanLink: "Rejoindre MENAO",
     close: "Fermer",
     requestsArtisan: "Vous êtes artisan ? Rejoindre MENAO",
-    requestsClosed: "Les demandes de devis ouvrent le 1er avril 2027.",
+    requestsClosed: (date: string) => `Les demandes de devis ouvrent le ${date}.`,
     paymentsTitle: "Ouvre au lancement de MENAO",
     paymentsText:
       "Le choix de la formule et le compte de paiement s'ouvriront au lancement. Rien à faire pour l'instant : nous vous préviendrons par e-mail.",
@@ -10534,6 +10551,9 @@ export const fr = {
         `Vous avez reçu les ${limit} demandes du mois prévues par la formule ${plan}. Passez à ${next} pour en recevoir davantage.`,
       depassee: (received: number, limit: number, plan: string, next: string) =>
         `${received} demandes reçues ce mois-ci, au-delà des ${limit} prévues par la formule ${plan}. Passez à ${next} pour en recevoir davantage.`,
+      // Lot 117 (ADR 0501) : demandes signalées et retenues, hors du décompte.
+      uncounted: (n: number) =>
+        n > 1 ? `${n} demandes signalées ne comptent pas.` : "1 demande signalée ne compte pas.",
       cta: "Voir les formules",
     },
     // Appels d'offres et DPGF (F-136, ADR 0287) : formule Ultimate.
@@ -11932,16 +11952,38 @@ export const fr = {
       sent: "Merci ! L'équipe MENAO a bien reçu votre signalement.",
     },
     /** « Je pense que ce n'est pas un vrai particulier » (ADR 0157), sur chaque demande. */
-    fakeClient: {
-      open: "Je pense que ce n'est pas un vrai particulier",
-      title: "Signaler un faux particulier",
+    // Signalement d'une demande (lot 117, ADR 0501) : remplace « faux particulier » (ADR 0157).
+    requestReport: {
+      open: "Signaler cette demande",
+      title: "Signaler cette demande",
       intro:
-        "Un professionnel qui se fait passer pour un particulier pour connaître vos prix ? Dites-le-nous : l'équipe MENAO vérifie la demande, en toute discrétion.",
-      detail: "Ce qui vous fait penser cela",
+        "L'équipe MENAO vérifie sous 48 heures. Si le signalement est retenu, la demande ne compte ni dans votre plafond du mois, ni dans votre objectif.",
+      reason: "Motif",
+      reasons: {
+        injoignable: "Client injoignable",
+        faux_particulier: "Faux particulier",
+        doublon: "Demande en double",
+        pas_serieuse: "Demande pas sérieuse",
+      },
+      reasonRequired: "Choisissez un motif.",
+      unreachable: "Client injoignable : ",
+      attemptsLeft: (n: number) =>
+        `encore ${n} essai${n > 1 ? "s" : ""} depuis MENAO (message ou appel)`,
+      hoursLeft: (n: number) => `possible dans ${n} h`,
+      clientReplied: "le client a répondu",
+      afterAccept: "possible après avoir accepté la demande",
+      detail: "Précisez",
       detailNote: "(facultatif)",
       submit: "Envoyer le signalement",
-      sent: "Merci : l'équipe MENAO va vérifier cette demande.",
+      sent: "Merci : l'équipe MENAO vérifie cette demande sous 48 heures.",
+      status: {
+        en_verification: "Signalement en vérification",
+        confirme: "Ne compte pas",
+        refuse: "Signalement non retenu",
+      },
+      auto: "retenu d'office",
     },
+    phoneVerified: "Numéro vérifié",
     /**
      * Pages Espace Pro par métier (ADR 0134) : acquisition des artisans sur Google et dans les
      * assistants IA (« chantiers de plombier dans les Alpes-Maritimes »). Aucun chiffre inventé.
@@ -15551,6 +15593,17 @@ export const fr = {
         radius: "Rayon : un nombre entier entre 0 et 100 km.",
       },
     },
+    // Ouverture des demandes (lot 117, ADR 0501), dans les Réglages : section Demandes.
+    requestsOpening: {
+      title: "Ouverture des demandes",
+      lead: "Avant cette date, aucune demande ne part, même en contournant l'écran. Le jour J, les personnes inscrites reçoivent un seul e-mail avec leur projet.",
+      date: "Date d'ouverture",
+      sms: "Code SMS avant le premier envoi d'un particulier",
+      smsHint: "Une fois par numéro, portables français seulement.",
+      save: "Enregistrer l'ouverture",
+      saved: "Réglage enregistré.",
+      invalid: "Indiquez une date.",
+    },
     leads: {
       title: "Objectifs de demandes",
       intro:
@@ -17844,6 +17897,9 @@ export const fr = {
         "conversation.consultee": "Conversation du chantier consultée",
         "demande.transmise": "Demandes vérifiées et transmises aux artisans",
         "demande.bloquee": "Demandes retenues : particulier à vérifier",
+        "demande.signalement": "Signalement d'une demande décidé (retenu ou non)",
+        "demande.nouvelle_selection": "Nouvelle sélection d'artisans envoyée au particulier",
+        "demandes.ouverture": "Date d'ouverture des demandes et code SMS réglés",
         "demo_commerciale.activee": "Démonstration de l'espace conseiller activée",
         "demo_commerciale.desactivee": "Démonstration de l'espace conseiller désactivée",
         "demo_commerciale.lien_change": "Lien de démonstration renouvelé",
@@ -18045,6 +18101,8 @@ export const fr = {
         invitation_artisan:
           "Invitation d'un artisan par un client : le rappeler (« Un de vos clients vous recommande »)",
         rappel_pro: "Artisan à rappeler (demande faite depuis l'assistant des pages Pro)",
+        // Lot 117 (ADR 0501) : mauvaise demande signalée, décision sous 48 heures.
+        demande_signalee: "Demande signalée par l'artisan (décision sous 48 h)",
       },
       dispute: {
         chantier: (title: string, status: string) => `Chantier : ${title} (${status})`,
@@ -18131,6 +18189,55 @@ export const fr = {
         } as Record<string, readonly { label: string; body: string }[]>,
       },
       // Demandes retenues par le recoupement automatique (ADR 0157).
+      // Lot 117 (ADR 0501) : signalement d'une demande par l'artisan, décision sous 48 heures.
+      requestReport: {
+        title: "Signalement de l'artisan",
+        reason: "Motif",
+        reasons: {
+          injoignable: "Client injoignable",
+          faux_particulier: "Faux particulier",
+          doublon: "Demande en double",
+          pas_serieuse: "Demande pas sérieuse",
+        } as Record<string, string>,
+        artisan: "Artisan",
+        plan: "Formule",
+        detail: "Précision de l'artisan",
+        attempts: (messages: number, calls: number) =>
+          `${messages} message${messages > 1 ? "s" : ""} et ${calls} appel${calls > 1 ? "s" : ""} depuis MENAO`,
+        firstAttempt: (date: string) => `premier essai le ${date}`,
+        clientReplied: "Le client a répondu depuis le premier essai.",
+        noReply: "Aucune réponse du client depuis le premier essai.",
+        crossChecks: "Recoupements",
+        crossCheck: {
+          telephone: "téléphone d'un artisan inscrit",
+          nom: "nom d'un artisan inscrit",
+          adresse: "adresse d'un artisan inscrit",
+        } as Record<string, string>,
+        rule: "Sans décision sous 48 heures, le signalement est retenu d'office : la demande ne compte pas.",
+        noteLabel: "Note pour l'artisan (facultative)",
+        confirm: "Retenir : la demande ne compte pas",
+        refuse: "Ne pas retenir",
+        confirmed: "Signalement retenu : la demande ne compte pas.",
+        refused: "Signalement non retenu : la demande compte.",
+        status: {
+          en_verification: "En vérification",
+          confirme: "Retenu",
+          refuse: "Non retenu",
+        } as Record<string, string>,
+        auto: "retenu d'office",
+      },
+      // Nouvelle sélection quand plus aucun artisan ne suit le projet (lot 117, ADR 0501).
+      selection: {
+        title: "Nouvelle sélection",
+        intro:
+          "Artisans proposés par le classement habituel, sans ceux déjà contactés. Le particulier reçoit la sélection et choisit : rien ne part sans lui.",
+        none: "Aucun autre artisan disponible pour ce projet.",
+        distance: (km: number) => `${km.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} km`,
+        availableNow: "disponible",
+        submit: "Envoyer la sélection au particulier",
+        pick: "Choisissez au moins un artisan.",
+        sent: "Sélection envoyée au particulier.",
+      },
       heldRequests: {
         title: "Demandes retenues",
         intro:

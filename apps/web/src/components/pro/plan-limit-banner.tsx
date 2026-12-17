@@ -39,7 +39,10 @@ export function PlanLimitBanner({ usage }: { usage: PlanUsage }) {
           : "border-warning/30 bg-warning-soft text-warning"
       }`}
     >
-      <p>{text}</p>
+      <p>
+        {text}
+        {usage.requests.uncounted > 0 ? ` ${t.uncounted(usage.requests.uncounted)}` : null}
+      </p>
       <Link
         href={"/pro/onboarding/formule" as Route}
         className="shrink-0 font-semibold underline underline-offset-2"

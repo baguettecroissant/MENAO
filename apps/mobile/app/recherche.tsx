@@ -46,11 +46,11 @@ import { haptic } from "@/lib/haptics";
 import { describeProjectPhoto } from "@/lib/photo-description";
 import { forgetLaunchDraft, keepLaunchDraft, loadLaunchDraft } from "@/lib/launch-alert";
 import { analyzeNeed } from "@/lib/project";
+import { loadRequestsOpening, useRequestsOpening } from "@/lib/requests-opening";
 import { useTrades } from "@/lib/trades";
 import { UPLOAD_CONCURRENCY, uploadBatch } from "@/lib/uploads";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
-import { REQUESTS_OPEN } from "@menao/core";
 
 const { colors, font, radius, spacing } = theme;
 const s = fr.search.suggestions;
@@ -102,6 +102,8 @@ export default function Recherche() {
       ? { artisanId: params.artisan, chantierId: params.depuis }
       : null;
   const trades = useTrades();
+  // Ouverture des demandes lue dans la base (lot 117, ADR 0501) ; fermé tant que rien n'est lu.
+  const opening = useRequestsOpening();
   const [description, setDescription] = useState(() =>
     (params.texte ?? "").slice(0, PROJECT_TEXT_MAX_LENGTH),
   );
@@ -235,7 +237,9 @@ export default function Recherche() {
 
   async function submit() {
     if (!ready || phase !== "idle") return;
-    if (!REQUESTS_OPEN) {
+    // Ouverture pas encore lue : on la demande avant de choisir le chemin.
+    const { open } = opening.loaded ? opening : await loadRequestsOpening();
+    if (!open) {
       // Rien n'est analysé ni envoyé : le projet attend l'ouverture sur le téléphone.
       await keepLaunchDraft({ text: description.trim(), photos: photos.length, urgent });
       return router.push("/projet-garde");
@@ -281,9 +285,12 @@ export default function Recherche() {
   const detectedUrgency = useMemo(() => detectUrgency(description), [description]);
   const urgent = resolveUrgency(urgencyChoice, detectedUrgency !== null);
   const urgencyDetected = urgent && urgencyChoice === "auto" ? detectedUrgency : null;
-  // Projet gardé avant l'ouverture (F-244) : repris tel quel dans la saisie, prêt à envoyer.
+  // Projet gardé avant l'ouverture (F-244) : repris tel quel dans la saisie, prêt à envoyer, une
+  // fois l'ouverture lue dans la base.
+  const draftRestored = useRef(false);
   useEffect(() => {
-    if (!REQUESTS_OPEN || params.texte || rehire) return;
+    if (!opening.open || draftRestored.current || params.texte || rehire) return;
+    draftRestored.current = true;
     let active = true;
     loadLaunchDraft().then((draft) => {
       if (!active || !draft) return;
@@ -293,8 +300,8 @@ export default function Recherche() {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée seulement
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une fois, dès l'ouverture lue
+  }, [opening.open]);
   // Le bouton s'allume tout seul : un léger retour au toucher, une fois par motif repéré.
   const lastReason = useRef<string | null>(null);
   useEffect(() => {

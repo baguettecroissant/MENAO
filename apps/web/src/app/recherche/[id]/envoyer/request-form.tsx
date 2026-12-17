@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Plus, Send } from "lucide-react";
+import { Clock, MessageSquareText, Plus, Send } from "lucide-react";
 import { useActionState, useState } from "react";
 import { PhoneField } from "@/components/form-fields";
 import {
@@ -45,6 +45,8 @@ export function RequestForm({
   const [withMessage, setWithMessage] = useState(Boolean(state.values?.message ?? defaultMessage));
   const [message, setMessage] = useState(state.values?.message ?? defaultMessage ?? "");
   const errors = state.fieldErrors ?? {};
+  // Code SMS demandé avant le premier envoi (lot 117, ADR 0501).
+  const codeSentTo = state.values?.codeSentTo ?? null;
   // Même artisan pour deux métiers (P2-7) : compté une fois.
   const people = new Set([
     ...context.artisanIds,
@@ -54,6 +56,14 @@ export function RequestForm({
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
+      {codeSentTo && (
+        <PhoneCodeStep
+          phone={codeSentTo}
+          errors={errors.code}
+          notice={state.success}
+          pending={pending}
+        />
+      )}
 
       <Card className="flex flex-col gap-4">
         <CardTitle title={t.messageTitle} description={t.messageIntro(names)} />
@@ -170,19 +180,21 @@ export function RequestForm({
         />
       </Card>
 
-      <div className="flex flex-col items-center gap-2 pt-2">
-        <Button
-          type="submit"
-          size="lg"
-          block={false}
-          disabled={pending}
-          className="w-full sm:w-auto"
-        >
-          {t.submit(people)}
-          <Send aria-hidden="true" className="size-4" />
-        </Button>
-        <p className="text-xs text-muted-foreground">{t.deadline(people > 1)}</p>
-      </div>
+      {!codeSentTo && (
+        <div className="flex flex-col items-center gap-2 pt-2">
+          <Button
+            type="submit"
+            size="lg"
+            block={false}
+            disabled={pending}
+            className="w-full sm:w-auto"
+          >
+            {t.submit(people)}
+            <Send aria-hidden="true" className="size-4" />
+          </Button>
+          <p className="text-xs text-muted-foreground">{t.deadline(people > 1)}</p>
+        </div>
+      )}
     </form>
   );
 }
@@ -219,5 +231,78 @@ function TimeField({
       </div>
       {errors?.length ? <FieldError>{errors[0]}</FieldError> : null}
     </div>
+  );
+}
+
+/** Numéro lisible : +33 6 12 34 56 78 → 06 12 34 56 78. */
+function readablePhone(e164: string): string {
+  const national = e164.replace(/^\+33/, "0");
+  return national.length === 10 ? national.replace(/(\d{2})(?=\d)/g, "$1 ") : e164;
+}
+
+/**
+ * Code reçu par SMS (lot 117, ADR 0501) : saisi en haut du formulaire ; la demande part dès que le
+ * code est bon. « Renvoyer le code » soumet le même formulaire sans code.
+ */
+function PhoneCodeStep({
+  phone,
+  errors,
+  notice,
+  pending,
+}: {
+  phone: string;
+  errors?: string[];
+  notice?: string;
+  pending: boolean;
+}) {
+  return (
+    <Card className="flex flex-col gap-4 border-primary/30">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
+          <MessageSquareText aria-hidden="true" className="size-5" />
+        </span>
+        <CardTitle title={t.codeTitle} description={t.codeText(readablePhone(phone))} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="phone-code" className="text-sm font-medium">
+          {t.codeLabel}
+        </label>
+        <input
+          id="phone-code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9 ]*"
+          maxLength={7}
+          autoFocus
+          required
+          aria-invalid={errors?.length ? true : undefined}
+          className={`${inputClasses} max-w-48 text-lg tracking-[0.3em]`}
+        />
+        {errors?.length ? <FieldError>{errors[0]}</FieldError> : null}
+        {notice && !errors?.length ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {notice}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="lg" block={false} disabled={pending}>
+          {t.codeSubmit}
+          <Send aria-hidden="true" className="size-4" />
+        </Button>
+        <Button
+          type="submit"
+          name="resend"
+          value="1"
+          variant="outline"
+          block={false}
+          disabled={pending}
+          formNoValidate
+        >
+          {t.codeResend}
+        </Button>
+      </div>
+    </Card>
   );
 }

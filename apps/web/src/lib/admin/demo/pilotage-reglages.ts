@@ -203,6 +203,8 @@ export const reglagesDemo: AdminDemoViews = {
       // Désactivé tant que la décision juridique n'est pas prise (valeur par défaut).
       ratingsVisible: false,
       leadsTarget: 4,
+      // Ouverture des demandes (lot 117) : date prévue, code SMS allumé.
+      requestsOpening: { day: "2027-04-01", sms: true },
       // Mêmes horaires d'accueil que la boîte de réception de la démonstration.
       reception: demoReception(),
       partners: {

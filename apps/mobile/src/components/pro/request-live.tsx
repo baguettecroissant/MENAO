@@ -11,7 +11,6 @@ import { Check, Euro, MapPin, Send, Sparkles } from "lucide-react-native";
 import { createElement, useEffect, useState, type ReactNode } from "react";
 import {
   Image,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,7 +29,7 @@ import { tradeIcon } from "@/components/trade-icon";
 import { fr } from "@/i18n/fr";
 import { formatAgo, formatDayAndTime, formatTime, parisDateTime } from "@/lib/format";
 import { loadAppointmentAgenda, type AppointmentAgenda } from "@/lib/pro-agenda";
-import { proposeSlots, type InboxItem } from "@/lib/pro-requests";
+import { callRequestClient, proposeSlots, type InboxItem } from "@/lib/pro-requests";
 import { Notice, celebrate } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -389,7 +388,12 @@ export function ProposeSlotsSheet({
           </Pressable>
         ) : null}
         {phone ? (
-          <Pressable role="link" hitSlop={6} onPress={() => Linking.openURL(`tel:${phone}`)}>
+          <Pressable
+            role="link"
+            hitSlop={6}
+            // Appel tracé comme essai de contact (ADR 0501).
+            onPress={() => callRequestClient(requestId, phone)}
+          >
             <Text style={styles.link}>{t.sheet.call(client)}</Text>
           </Pressable>
         ) : null}

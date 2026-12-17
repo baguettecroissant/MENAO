@@ -8,8 +8,11 @@ export type PlanCode = "base" | "premium" | "entreprise";
 
 export type PlanUsage = {
   plan: PlanCode | null;
-  /** Demandes du mois hors demandes directes ; limite nulle : illimitées. */
-  requests: { received: number; limit: number | null };
+  /**
+   * Demandes du mois hors demandes directes ; limite nulle : illimitées. `uncounted` : demandes
+   * signalées et retenues par l'équipe, déjà retirées du décompte (lot 117, ADR 0501).
+   */
+  requests: { received: number; limit: number | null; uncounted: number };
   trades: { count: number; limit: number | null };
 };
 
@@ -32,7 +35,11 @@ export function parsePlanUsage(raw: unknown): PlanUsage {
   const trades = record(r.metiers);
   return {
     plan: PLANS.find((p) => p === r.formule) ?? null,
-    requests: { received: count(requests.recues), limit: limit(requests.limite) },
+    requests: {
+      received: count(requests.recues),
+      limit: limit(requests.limite),
+      uncounted: count(requests.ne_comptent_pas),
+    },
     trades: { count: count(trades.nombre), limit: limit(trades.limite) },
   };
 }

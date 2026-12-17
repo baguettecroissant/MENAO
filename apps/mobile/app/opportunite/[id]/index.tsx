@@ -14,6 +14,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { PartnerRecommendations } from "@/components/pro/partner-recommendations";
 import { RequestBlocks } from "@/components/pro/request-blocks";
+import { RequestReportState } from "@/components/pro/request-report-state";
 import {
   EssentialCard,
   HeroTag,
@@ -39,7 +40,8 @@ const { spacing } = theme;
  * grand avec l'anneau du délai de réponse, titre, « L'essentiel » (résumé de l'analyse) en quatre
  * cases (lieu, surface, budget, trajet), ce que dit le client, autres détails, client, réputation
  * (F-23) et partenaires à recommander (ADR 0174) ; « Ce chantier a besoin d'une expertise » et
- * « Faux particulier » en liens discrets. « Refuser » et « Accepter » dans la barre du bas :
+ * « Signaler cette demande » (lot 117, ADR 0501) en liens discrets, l'état du signalement à la
+ * place du second une fois envoyé. « Refuser » et « Accepter » dans la barre du bas :
  * accepter ouvre « Proposez un passage » (créneaux libres de l'agenda, ADR 0222). Une fois le
  * rendez-vous fixé, la demande s'ouvre sur la fiche du chantier (F-18).
  */
@@ -185,13 +187,17 @@ function OpportunityScreen() {
             />
           </ExampleLock>
         ) : null}
-        <ExampleLock locked={example}>
-          <FicheLink
-            icon={Flag}
-            label={fr.proFakeClient.open}
-            onPress={() => router.push(`/opportunite/${id}/faux-particulier`)}
-          />
-        </ExampleLock>
+        {r.signalement ? (
+          <RequestReportState report={r.signalement} />
+        ) : (
+          <ExampleLock locked={example}>
+            <FicheLink
+              icon={Flag}
+              label={fr.proRequestReport.open}
+              onPress={() => router.push(`/opportunite/${id}/signaler`)}
+            />
+          </ExampleLock>
+        )}
       </View>
       <ProposeSlotsSheet
         visible={proposing}

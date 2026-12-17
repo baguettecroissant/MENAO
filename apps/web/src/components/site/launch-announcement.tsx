@@ -1,6 +1,6 @@
 "use client";
 
-import { daysUntilLaunch } from "@menao/core";
+import { daysUntilLaunch, openingDay, openingLabel } from "@menao/core";
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useSyncExternalStore } from "react";
@@ -13,10 +13,10 @@ const GOLD = "#F4B740";
 
 const noop = () => () => {};
 /** Jours restants calculés dans le navigateur (pages en cache) ; rien côté serveur. */
-function useDaysLeft(): number | null {
+function useDaysLeft(opensAt: string): number | null {
   return useSyncExternalStore(
     noop,
-    () => daysUntilLaunch(new Date()),
+    () => daysUntilLaunch(new Date(), openingDay(opensAt)),
     () => null,
   );
 }
@@ -24,18 +24,23 @@ function useDaysLeft(): number | null {
 /**
  * Annonce du lancement (lot 110, piste B, F-283) : jours restants, « Rendez-vous le 1er avril »,
  * ce qui attend le particulier et « Me prévenir ». Carte sombre, utilisée dans la fenêtre de la
- * recherche et sur les pages où les demandes sont fermées.
+ * recherche et sur les pages où les demandes sont fermées. Date d'ouverture lue dans la base et
+ * projet en cours gardé avec l'alerte (lot 117, ADR 0501).
  */
 export function LaunchAnnouncement({
+  opensAt,
+  projectId,
   titleId,
   onClose,
   className = "",
 }: {
+  opensAt: string;
+  projectId?: string;
   titleId?: string;
   onClose?: () => void;
   className?: string;
 }) {
-  const days = useDaysLeft();
+  const days = useDaysLeft(opensAt);
   const emailId = useId();
   const [state, action, pending] = useActionState<LaunchAlertState, FormData>(
     subscribeLaunchAlert,
@@ -91,12 +96,14 @@ export function LaunchAnnouncement({
         className="font-display text-[1.875rem] leading-[1.02] font-extrabold tracking-tight sm:text-[2.125rem]"
       >
         {t.requestsTitleBefore}
-        <span style={{ color: GOLD }}>{t.requestsTitleDate}</span>
+        <span style={{ color: GOLD }}>{openingLabel(opensAt, false)}</span>
         {t.requestsTitleAfter}
       </h2>
 
       <div className="flex flex-col gap-2.5">
-        <p className="text-[0.9375rem] leading-normal text-white/80">{t.requestsText}</p>
+        <p className="text-[0.9375rem] leading-normal text-white/80">
+          {t.requestsText(openingLabel(opensAt))}
+        </p>
         <ul className="flex flex-col gap-2">
           {t.promises.map((promise) => (
             <li key={promise} className="flex items-center gap-2.5 text-[0.9375rem]">
@@ -122,10 +129,13 @@ export function LaunchAnnouncement({
             className="mt-0.5 size-[1.125rem] shrink-0"
             style={{ color: GOLD }}
           />
-          {t.notifyDone}
+          {projectId
+            ? t.notifyDoneProject(openingLabel(opensAt, false))
+            : t.notifyDone(openingLabel(opensAt, false))}
         </p>
       ) : (
         <form action={action} className="flex flex-col gap-2">
+          {projectId && <input type="hidden" name="projectId" value={projectId} />}
           <label htmlFor={emailId} className="sr-only">
             {t.emailLabel}
           </label>
@@ -174,7 +184,17 @@ export function LaunchAnnouncement({
 }
 
 /** Fenêtre de l'annonce : en bas de l'écran sur téléphone, centrée sur ordinateur. */
-export function LaunchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function LaunchDialog({
+  open,
+  onClose,
+  opensAt,
+  projectId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  opensAt: string;
+  projectId?: string;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -195,7 +215,14 @@ export function LaunchDialog({ open, onClose }: { open: boolean; onClose: () => 
       }}
       className="m-0 mx-auto mt-auto mb-[max(0.75rem,env(safe-area-inset-bottom))] max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-[32.5rem] overflow-y-auto bg-transparent p-0 backdrop:bg-[#0b1230]/55 backdrop:backdrop-blur-[2px] sm:m-auto"
     >
-      {open && <LaunchAnnouncement titleId={titleId} onClose={onClose} />}
+      {open && (
+        <LaunchAnnouncement
+          opensAt={opensAt}
+          projectId={projectId}
+          titleId={titleId}
+          onClose={onClose}
+        />
+      )}
     </dialog>
   );
 }

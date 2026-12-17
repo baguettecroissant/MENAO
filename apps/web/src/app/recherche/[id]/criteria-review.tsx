@@ -103,6 +103,7 @@ export function CriteriaReview({
   today,
   analysis,
   searchOpen,
+  opensAt,
   header,
   directName = null,
 }: {
@@ -126,6 +127,8 @@ export function CriteriaReview({
   analysis: AnalysisHints;
   /** Choix des artisans ouvert (`requestStepOpen`) ; sinon, message du lancement. */
   searchOpen: boolean;
+  /** Date d'ouverture des demandes, lue dans la base (ADR 0501). */
+  opensAt: string;
   /** Titre, introduction et avis de la page, en tête de la colonne principale. */
   header: ReactNode;
   /** Demande directe (ADR 0198, P2-57) : le bouton mène à l'envoi, pas à une liste d'artisans. */
@@ -790,7 +793,12 @@ export function CriteriaReview({
         <SearchButton label={searchLabel} onClick={search} disabled={searchDisabled} />
       </div>
 
-      <LaunchDialog open={closedNotice} onClose={() => setClosedNotice(false)} />
+      <LaunchDialog
+        open={closedNotice}
+        onClose={() => setClosedNotice(false)}
+        opensAt={opensAt}
+        projectId={projectId}
+      />
     </div>
   );
 }

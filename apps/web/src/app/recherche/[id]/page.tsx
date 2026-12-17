@@ -12,7 +12,7 @@ import { RequestSteps } from "@/components/project/request-steps";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getShellAccount } from "@/lib/client/shell";
-import { requestsOpen } from "@/lib/launch";
+import { getRequestsOpening } from "@/lib/launch";
 import { getArtisanProfile } from "@/lib/project/artisans";
 import { createClient } from "@/lib/supabase/server";
 import { CriteriaReview, type Criteria } from "./criteria-review";
@@ -42,7 +42,7 @@ export default async function ProjectReviewPage({
   // Lot d'un chantier à plusieurs métiers (ADR 0167) : ses critères sont ceux du chantier.
   if (project.parent_project_id) redirect(`/recherche/${project.parent_project_id}` as Route);
 
-  const [trades, workTypes, rooms, photos, preferred] = await Promise.all([
+  const [trades, workTypes, rooms, photos, preferred, opening] = await Promise.all([
     supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
     supabase
       .from("work_types")
@@ -60,6 +60,7 @@ export default async function ProjectReviewPage({
     project.preferred_artisan_id
       ? getArtisanProfile(supabase, project.preferred_artisan_id)
       : Promise.resolve(null),
+    getRequestsOpening(),
   ]);
   const directName = preferred?.display_name ?? null;
   const photoRows = photos.data ?? [];
@@ -145,9 +146,10 @@ export default async function ProjectReviewPage({
           })}
           today={parisToday()}
           analysis={analysisHints(project.ai_analysis)}
-          // Demandes fermées jusqu'au lancement (ADR 0387) : saisie et critères ouverts, le choix
-          // des artisans attend (F-271) ; l'envoi reste refusé par le serveur (request-actions.ts).
-          searchOpen={requestStepOpen("artisans", requestsOpen)}
+          // Demandes fermées jusqu'à la date d'ouverture (ADR 0387, 0501) : saisie et critères
+          // ouverts, le choix des artisans attend (F-271) ; l'envoi reste refusé par la base.
+          searchOpen={requestStepOpen("artisans", opening.open)}
+          opensAt={opening.opensAt}
           directName={directName}
         />
       </div>

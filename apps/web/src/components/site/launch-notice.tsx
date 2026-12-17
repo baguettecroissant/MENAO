@@ -1,3 +1,4 @@
+import { openingLabel } from "@menao/core";
 import { Clock } from "lucide-react";
 import { Card } from "@/components/ui";
 import { LaunchAnnouncement } from "./launch-announcement";
@@ -7,15 +8,16 @@ const t = fr.launch;
 
 /**
  * Demandes de devis fermées jusqu'au lancement (F-188, ADR 0387) : à la place de la saisie, de la
- * demande préparée et du widget des partenaires, l'annonce du 1er avril (lot 110, F-283).
+ * demande préparée et du widget des partenaires, l'annonce de l'ouverture (lot 110, F-283), à la
+ * date lue dans la base (lot 117, ADR 0501).
  */
-export function RequestsSoon({ compact = false }: { compact?: boolean }) {
+export function RequestsSoon({ opensAt, compact = false }: { opensAt: string; compact?: boolean }) {
   return (
     <section
-      aria-label={t.requestsTitle}
+      aria-label={t.requestsTitle(openingLabel(opensAt, false))}
       className={`mx-auto w-full max-w-[32.5rem] ${compact ? "py-4" : "px-4 py-12 sm:py-20"}`}
     >
-      <LaunchAnnouncement />
+      <LaunchAnnouncement opensAt={opensAt} />
     </section>
   );
 }

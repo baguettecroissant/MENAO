@@ -410,7 +410,7 @@ export function FicheButton({
   );
 }
 
-/** Lien discret avec icône (expertise, faux particulier, signalement, annulation). */
+/** Lien discret avec icône (expertise, signalement, annulation). */
 export function FicheLink({
   icon: Icon,
   label,

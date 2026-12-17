@@ -84,6 +84,9 @@ select pg_temp.connecter('f2000000-0000-4000-8000-000000000001', 'artisan');
 set local role authenticated;
 select public.artisan_cancel_chantier(current_setting('test.chantier')::uuid, 'Planning complet');
 reset role;
+-- Plus aucun artisan sur la demande : ticket pour l'équipe (lot 117, ADR 0501), vérifié dans le
+-- test 247 ; ses alertes à l'équipe sortent de ce décompte.
+delete from public.notifications where type = 'equipe_nouveau_ticket';
 select results_eq(
   $$ select user_id, data ->> 'motif', data ? 'rendez_vous' from public.notifications where type = 'chantier_annule' $$,
   $$ values ('f1000000-0000-4000-8000-000000000001'::uuid, 'Planning complet'::text, false) $$,

@@ -7,8 +7,8 @@ import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay } from "@/lib/format";
 import { ExampleLock } from "./examples";
 import { ExpertiseButton } from "./expertise-button";
-import { FakeClientReport } from "./fake-client-report";
 import { PartnerRecommendations, type PartnerOption } from "./partner-recommendations";
+import { RequestReport } from "./request-report";
 import { QuoteDraftCard, QuoteDraftChecks } from "./quote-draft-card";
 import {
   RequestBrief,
@@ -174,7 +174,7 @@ export function RequestOpportunityView({
                 </ExampleLock>
               )}
               <ExampleLock locked={example}>
-                <FakeClientReport requestId={r.id} />
+                <RequestReport request={r} />
               </ExampleLock>
             </>
           }

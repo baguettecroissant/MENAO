@@ -1,6 +1,7 @@
-import type { RefusalReason } from "@menao/core";
+import type { RefusalReason, RequestReportReason } from "@menao/core";
 import type { Database } from "@menao/db";
-import { parseRequestDetail, type RequestDetail } from "@menao/validation";
+import { parseRequestDetail, requestReportSchema, type RequestDetail } from "@menao/validation";
+import { Linking } from "react-native";
 import { fr } from "@/i18n/fr";
 import { loadClientReputation, type ClientReputation } from "./client-ratings";
 import { formatLongDate } from "./dates";
@@ -206,13 +207,59 @@ export async function reportExpertise(
   return error ? sqlError(error) : null;
 }
 
-/** « Je pense que ce n'est pas un vrai particulier » (ADR 0157), comme sur le site : ticket pour l'équipe. */
-export async function reportFakeClient(requestId: string, detail: string): Promise<string | null> {
-  const { error } = await supabase.rpc("artisan_report_fake_client", {
+/** Signalement d'une demande et essais de contact tracés dans MENAO (lot 117, ADR 0501). */
+export type RequestReportContext = Pick<RequestDetail, "id" | "status" | "signalement" | "essais">;
+
+/** Ce qu'il faut pour signaler une demande (`artisan_request_detail`) ; null si elle est absente. */
+export async function loadRequestReport(requestId: string): Promise<RequestReportContext | null> {
+  const detail = isExampleId(requestId)
+    ? (exampleOpportunity(requestId)?.detail ?? null)
+    : parseRequestDetail(
+        (await supabase.rpc("artisan_request_detail", { p_request_id: requestId })).data,
+      );
+  return detail
+    ? {
+        id: detail.id,
+        status: detail.status,
+        signalement: detail.signalement,
+        essais: detail.essais,
+      }
+    : null;
+}
+
+/**
+ * « Signaler cette demande » (lot 117, ADR 0501), comme sur le site : motif de la liste, précision
+ * facultative ; l'équipe MENAO vérifie sous 48 heures. Règles vérifiées en base (« injoignable » :
+ * 3 essais depuis MENAO sur 48 heures). Renvoie le message d'erreur à afficher, ou null.
+ */
+export async function reportRequest(
+  requestId: string,
+  reason: RequestReportReason,
+  detail: string,
+): Promise<string | null> {
+  const parsed = requestReportSchema.safeParse({ reason, detail });
+  if (!parsed.success) return fr.errors.generic;
+  const { error } = await supabase.rpc("artisan_report_request", {
     p_request_id: requestId,
-    p_detail: detail.trim().slice(0, 1000),
+    p_reason: parsed.data.reason,
+    ...(parsed.data.detail ? { p_detail: parsed.data.detail } : {}),
   });
   return error ? sqlError(error) : null;
+}
+
+/**
+ * Appel du client lancé depuis une demande acceptée (ADR 0501) : tracé comme essai de contact,
+ * sans attendre ni bloquer l'appel (erreurs ignorées), puis le numéro s'ouvre.
+ */
+export function callRequestClient(requestId: string, phone: string): void {
+  if (!isExampleId(requestId)) {
+    // Un appel à la base ne part qu'une fois `then` appelé.
+    supabase.rpc("artisan_log_call", { p_request_id: requestId }).then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+  void Linking.openURL(`tel:${phone}`);
 }
 
 /** Clé de la fiche d'une demande dans la mémoire des écrans. */

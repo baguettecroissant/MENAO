@@ -132,7 +132,7 @@ export function voiceToolDefinitions() {
     {
       name: "preparer_demande_travaux",
       description:
-        "Pour un particulier qui a des travaux : prépare sa demande sur MENAO et lui envoie un e-mail pour la vérifier et l'envoyer lui-même aux artisans. Rien n'est envoyé aux artisans pendant l'appel. N'appelle cet outil qu'après le récapitulatif, quand le particulier a dit oui, avec son prénom, son numéro et son adresse e-mail relus.",
+        "Pour un particulier qui a des travaux : prépare sa demande sur MENAO. Rien n'est envoyé aux artisans pendant l'appel. Si les demandes de devis sont ouvertes, il reçoit un e-mail pour la vérifier et l'envoyer lui-même aux artisans ; avant leur ouverture, son projet est noté et il reçoit l'e-mail le jour de l'ouverture. Ne promets jamais d'artisans disponibles ni de nombre d'artisans : dis seulement ce que répond l'outil. N'appelle cet outil qu'après le récapitulatif, quand le particulier a dit oui, avec son prénom, son numéro et son adresse e-mail relus.",
       parameters: {
         type: "object",
         properties: {
@@ -319,6 +319,18 @@ export function voiceToolDefinitions() {
  */
 export function voicePreparedRequestPath(token: string): string {
   return `/demande-preparee/${token}`;
+}
+
+/**
+ * Réponse de preparer_demande_travaux avant l'ouverture des demandes de devis (lot 117, ADR 0501) :
+ * le projet est noté et l'e-mail du jour J promis ; aucun artisan annoncé. `opening` : la date
+ * d'ouverture en toutes lettres (« 1er avril 2027 »).
+ */
+export function workRequestKeptResult(input: { opening: string; recognised: boolean }): string {
+  const unrecognised = input.recognised
+    ? ""
+    : " La commune ou le type de travaux n'a pas été reconnu : il pourra le préciser depuis cet e-mail.";
+  return `Projet noté. Les demandes de devis ouvrent le ${input.opening}. Dis au client qu'il recevra ce jour-là un e-mail avec son projet pour choisir ses artisans.${unrecognised} Ne parle pas d'artisans disponibles ni de nombre d'artisans.`;
 }
 
 /** Besoin dicté : au moins quelques mots, borné avant l'analyse. */

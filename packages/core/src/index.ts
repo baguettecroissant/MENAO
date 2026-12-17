@@ -168,6 +168,7 @@ export * from "./library-invoices";
 export * from "./library-raise";
 export * from "./recruitment";
 export * from "./launch";
+export * from "./request-reports";
 export * from "./commercial-coach";
 export * from "./commercial-team";
 export * from "./client-space";
