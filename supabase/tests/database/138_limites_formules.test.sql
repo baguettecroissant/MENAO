@@ -59,7 +59,7 @@ set local role authenticated;
 -- ---------- Base ----------
 select pg_temp.connecter('e1380000-0000-4000-8000-000000000001');
 select is(public.my_plan_usage(),
-  '{"formule": "base", "demandes": {"recues": 2, "limite": 5}, "metiers": {"nombre": 0, "limite": 2}}'::jsonb,
+  '{"formule": "base", "demandes": {"recues": 2, "limite": 5, "ne_comptent_pas": 0}, "metiers": {"nombre": 0, "limite": 2}}'::jsonb,
   'Base : 2 demandes du mois (la directe ne compte pas), limites 5 et 2');
 select throws_ok(
   $$ select public.set_artisan_trades(array['plombier', 'etancheur', 'climaticien'], '{}', 5) $$,

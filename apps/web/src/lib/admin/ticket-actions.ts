@@ -83,3 +83,46 @@ export async function reviewHeldRequests(_prev: FormState, formData: FormData): 
   revalidatePath("/admin/tickets", "layout");
   return { success: release ? t.released(data ?? 1) : t.blocked };
 }
+
+/** Signalement d'une demande (lot 117, ADR 0501) : retenu (la demande ne compte pas) ou non. */
+export async function decideRequestReport(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const reportId = z.uuid().safeParse(text(formData, "reportId"));
+  if (!reportId.success) return { error: fr.errors.generic };
+  const confirm = text(formData, "decision") === "confirm";
+  const note = (text(formData, "note") ?? "").trim().slice(0, 500);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("staff_decide_request_report", {
+    p_report_id: reportId.data,
+    p_confirm: confirm,
+    ...(note ? { p_note: note } : {}),
+  });
+  if (error) {
+    return { error: error.code === "22023" ? error.message : fr.errors.generic, values: { note } };
+  }
+  revalidatePath("/admin/tickets", "layout");
+  const t = fr.admin.tickets.requestReport;
+  return { success: confirm ? t.confirmed : t.refused };
+}
+
+/** Nouvelle sélection envoyée au particulier, qui choisit (lot 117, ADR 0501). */
+export async function sendProjectSelection(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const projectId = z.uuid().safeParse(text(formData, "projectId"));
+  const artisanIds = z.array(z.uuid()).min(1).max(3).safeParse(formData.getAll("artisanId"));
+  const t = fr.admin.tickets.selection;
+  if (!projectId.success) return { error: fr.errors.generic };
+  if (!artisanIds.success) return { error: t.pick };
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("staff_send_selection", {
+    p_project_id: projectId.data,
+    p_artisan_ids: artisanIds.data,
+  });
+  if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
+  revalidatePath("/admin/tickets", "layout");
+  return { success: t.sent };
+}

@@ -601,6 +601,11 @@ verify_jwt = true
 [functions.link-checkout]
 verify_jwt = true
 
+# Code SMS du téléphone du particulier (lot 117, F-309, ADR 0501) : particulier connecté ; le code
+# est créé en base (phone_verification_start, clé serveur) puis envoyé par Brevo.
+[functions.phone-verify]
+verify_jwt = true
+
 # Remboursement par carte d'un trop-perçu après un avenant (lot 112 F2) : responsable de
 # l'entreprise connecté ; remboursement sur le compte Stripe de l'artisan, sans frais MENAO.
 [functions.refund-create]

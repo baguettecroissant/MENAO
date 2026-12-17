@@ -1,8 +1,10 @@
 import { joinNames, remainingSlots, roleFromAppMetadata, type RequestStatus } from "@menao/core";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import {
   encodeLotSelection,
   lotSelectionSchema,
   parseArtisanProfile,
+  phoneCodeSchema,
   requestFormSchema,
   requestLastNameSchema,
   type LotSelection,
@@ -307,7 +309,9 @@ export type RequestValues = {
 
 export type SendOutcome =
   | { ok: true; callbackFrom: string | null; callbackTo: string | null }
-  | { ok: false; fieldErrors?: Partial<Record<keyof RequestValues, string>>; error?: string };
+  | { ok: false; fieldErrors?: Partial<Record<keyof RequestValues, string>>; error?: string }
+  /** Numéro à confirmer par un code SMS avant le premier envoi (ADR 0501), au format +33…. */
+  | { ok: false; verifyPhone: string };
 
 /** Envoi aux artisans choisis (F-11) : règles et éligibilité vérifiées en base. */
 /**
@@ -366,8 +370,54 @@ export async function sendRequests(
           ],
           ...contact,
         });
+  // Refus de la base (lot 117, ADR 0501) : demandes pas encore ouvertes (message de la base) ou
+  // numéro à confirmer par un code SMS.
+  if (error?.code === "22023" && error.hint === "telephone_a_verifier") {
+    return { ok: false, verifyPhone: r.phone };
+  }
   if (error) return { ok: false, error: sqlError(error) };
   return { ok: true, callbackFrom: r.callbackFrom, callbackTo: r.callbackTo };
+}
+
+/**
+ * Code SMS envoyé au numéro (Edge Function `phone-verify`, ADR 0501) : portables français
+ * seulement. « deja_verifie » : rien n'est envoyé, le numéro est déjà confirmé pour ce compte.
+ * `phone` : le numéro au format international retenu par la fonction, à confirmer avec le code.
+ */
+export async function sendPhoneCode(
+  phone: string,
+): Promise<{ status: "envoye" | "deja_verifie"; phone: string } | { error: string }> {
+  const { data, error } = await supabase.functions.invoke<{ status?: string; phone?: unknown }>(
+    "phone-verify",
+    { body: { phone } },
+  );
+  if (!error && (data?.status === "envoye" || data?.status === "deja_verifie")) {
+    return {
+      status: data.status,
+      phone: typeof data.phone === "string" && data.phone ? data.phone : phone,
+    };
+  }
+  // Refus expliqué par la fonction (numéro, délai, trop de codes, SMS indisponible) : son message.
+  if (error instanceof FunctionsHttpError) {
+    const body = (await error.context.json().catch(() => null)) as { error?: unknown } | null;
+    if (typeof body?.error === "string" && body.error) return { error: body.error };
+  }
+  return { error: fr.errors.generic };
+}
+
+/** Code reçu par SMS saisi par le particulier : null s'il est bon, sinon le message à afficher. */
+export async function confirmPhoneCode(phone: string, code: string): Promise<string | null> {
+  const t = fr.request.phoneCheck;
+  const parsed = phoneCodeSchema.safeParse(code);
+  if (!parsed.success) return t.codeInvalid;
+  const { data, error } = await supabase.rpc("verify_phone_code", {
+    p_phone: phone,
+    p_code: parsed.data,
+  });
+  if (error) return sqlError(error);
+  if (data === "ok") return null;
+  if (data === "faux") return t.wrong;
+  return data === "expire" ? t.expired : fr.errors.generic;
 }
 
 /** Accepter en un toucher (ADR 0222) : créneaux proposés par les artisans, à choisir. */

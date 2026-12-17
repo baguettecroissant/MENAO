@@ -246,6 +246,9 @@ function ticketView(id: string | undefined): AdminViews["tickets-fiche"] {
       created_at: at(note.ago),
     })),
     // Aucune photo jointe : rien à télécharger pendant la démonstration.
+    // Lot 117 : aucun signalement ni nouvelle sélection dans les exemples.
+    requestReport: null,
+    selection: [],
     thread: t.thread.map((entry) => ({
       id: entry.id,
       fromStaff: entry.fromStaff,

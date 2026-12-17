@@ -293,3 +293,9 @@ insert into public.artisan_pricing_settings (artisan_id, seeded_at, library_onbo
 insert into public.artisan_works (id, artisan_id, designation, unit, manual_price_cents, source) values
   ('c1490000-0000-4000-8000-000000000011', 'b0000000-0000-4000-8000-000000000011',
    'Remplacement mitigeur fictif', 'u', 16500, 'manuel');
+
+-- Demandes de travaux (lot 117, F-309, ADR 0501) : en local et en CI, demandes ouvertes et sans
+-- code SMS ; les tests qui en ont besoin ferment les demandes ou allument le code eux-mêmes.
+update public.platform_settings set value = to_jsonb('2026-01-01T00:00:00+01:00'::text)
+where key = 'ouverture_demandes';
+update public.platform_settings set value = 'false' where key = 'verification_sms_particulier';

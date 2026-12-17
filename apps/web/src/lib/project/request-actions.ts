@@ -11,6 +11,7 @@ import {
   artisanSelectionSchema,
   encodeLotSelection,
   lotSelectionSchema,
+  phoneCodeSchema,
   requestFormSchema,
   requestLastNameSchema,
   signInSchema,
@@ -21,7 +22,6 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
-import { requestsOpen } from "@/lib/launch";
 import { confirmUrlFor } from "@/lib/auth/confirm-url";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
@@ -224,8 +224,8 @@ export async function sendRequest(
 ): Promise<FormState> {
   const context = parseContext(ctx);
   if (!context) return { error: fr.errors.generic };
-  // Demandes fermées jusqu'au lancement (ADR 0387) : rien ne part aux artisans.
-  if (!requestsOpen) return { error: fr.launch.requestsClosed };
+  // Demandes fermées jusqu'à la date d'ouverture (ADR 0387, 0501) : la base refuse l'envoi et
+  // renvoie la date dans son message.
   const values = {
     message: text(formData, "message") ?? "",
     phone: text(formData, "phone") ?? "",
@@ -253,6 +253,33 @@ export async function sendRequest(
   const r = parsed.data;
 
   const supabase = await createClient();
+  // Code SMS (lot 117, ADR 0501) : renvoi d'un code, ou code saisi avant de renvoyer la demande.
+  const codeState = (extra: FormState) => ({
+    ...extra,
+    values: { ...values, lastName: lastNameValue, codeSentTo: r.phone },
+  });
+  if (formData.get("resend") === "1") {
+    const sent = await sendPhoneCode(supabase, r.phone);
+    return codeState(
+      sent.error ? { error: sent.error } : { success: fr.search.request.codeResent },
+    );
+  }
+  const codeValue = text(formData, "code");
+  if (codeValue !== undefined) {
+    const code = phoneCodeSchema.safeParse(codeValue);
+    if (!code.success) {
+      return codeState({ fieldErrors: { code: [fr.search.request.codeInvalid] } });
+    }
+    const { data: verdict, error: codeError } = await supabase.rpc("verify_phone_code", {
+      p_phone: r.phone,
+      p_code: code.data,
+    });
+    if (codeError) return codeState({ error: fr.errors.generic });
+    if (verdict === "faux") {
+      return codeState({ fieldErrors: { code: [fr.search.request.codeWrong] } });
+    }
+    if (verdict !== "ok") return codeState({ error: fr.search.request.codeExpired });
+  }
   if (lastName?.success) {
     const { data: claims } = await supabase.auth.getClaims();
     const userId = claims?.claims.sub;
@@ -292,6 +319,12 @@ export async function sendRequest(
           ],
           ...contact,
         });
+  if (error?.hint === "telephone_a_verifier") {
+    // Premier envoi avec ce numéro : code par SMS, la demande part après confirmation.
+    const sent = await sendPhoneCode(supabase, r.phone);
+    if (sent.error) return { error: sent.error, values: { ...values, lastName: lastNameValue } };
+    return codeState({});
+  }
   if (error) {
     return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
   }
@@ -299,4 +332,32 @@ export async function sendRequest(
   redirect(
     `/recherche/${context.projectId}/envoyee${context.lots.length ? `?${sent}` : ""}` as Route,
   );
+}
+
+/**
+ * Envoie un code de confirmation par SMS (fonction phone-verify, lot 117, ADR 0501) : portables
+ * français seulement, limites par numéro et par compte vérifiées en base.
+ */
+async function sendPhoneCode(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  phone: string,
+): Promise<{ error?: string }> {
+  const { data, error } = await supabase.functions.invoke<{ status?: string; error?: string }>(
+    "phone-verify",
+    { body: { phone } },
+  );
+  if (!error)
+    return data?.status === "envoye" || data?.status === "deja_verifie"
+      ? {}
+      : { error: fr.errors.generic };
+  // Message de la base (numéro, délai, limite du jour) renvoyé par la fonction.
+  const body: unknown =
+    "context" in error && error.context instanceof Response
+      ? await error.context.json().catch(() => null)
+      : null;
+  const message =
+    body && typeof body === "object" && "error" in body && typeof body.error === "string"
+      ? body.error
+      : null;
+  return { error: message ?? fr.errors.generic };
 }

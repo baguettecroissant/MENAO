@@ -1,5 +1,13 @@
 import "server-only";
-import { buildTower, chantiersByStage, parseChantierStage, parseProjectFilter } from "@menao/core";
+import {
+  REQUEST_REPORT_REASONS,
+  REQUEST_REPORT_STATUSES,
+  buildTower,
+  chantiersByStage,
+  parseChantierStage,
+  parseProjectFilter,
+} from "@menao/core";
+import { z } from "zod";
 import {
   chantierCounts,
   getChantierDetail,
@@ -119,6 +127,30 @@ async function loadTickets({ supabase, role }: AdminSpace, search: AdminSearch) 
   };
 }
 
+const staffRequestReportSchema = z.object({
+  id: z.string(),
+  request_id: z.string(),
+  motif: z.enum(REQUEST_REPORT_REASONS),
+  statut: z.enum(REQUEST_REPORT_STATUSES),
+  auto: z.boolean(),
+  detail: z.string().nullable(),
+  messages: z.number(),
+  appels: z.number(),
+  premier_essai: z.string().nullable(),
+  dernier_essai: z.string().nullable(),
+  client_a_repondu: z.boolean().nullable(),
+  artisan: z.string().nullable(),
+  formule: z.string().nullable(),
+  recoupements: z.array(z.string()),
+  note: z.string().nullable(),
+});
+
+/** Signalement d'une demande lu pour la fiche du ticket (lot 117, ADR 0501). */
+function parseStaffRequestReport(data: unknown) {
+  const parsed = staffRequestReportSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
 /** Fiche d'un ticket (F-56, ADR 0049). Les liens vers les fiches réservées aux admins : pour eux. */
 async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | undefined) {
   if (!id) return null;
@@ -129,6 +161,16 @@ async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | u
   const project = ticket.projects;
   const review = ticket.reviews;
   const reported = ticket.messages;
+  // Lot 117 (ADR 0501) : signalement d'une demande, et nouvelle sélection quand plus aucun
+  // artisan ne suit le projet.
+  const [report, selection] = await Promise.all([
+    ticket.type === "demande_signalee"
+      ? supabase.rpc("staff_request_report", { p_ticket_id: ticket.id })
+      : null,
+    ticket.type === "demande_sans_reponse" && ticket.project_id && ticket.status !== "resolu"
+      ? supabase.rpc("staff_project_selection", { p_project_id: ticket.project_id })
+      : null,
+  ]);
   return {
     admin,
     ticket: {
@@ -181,6 +223,13 @@ async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | u
     chantier: ticket.chantiers
       ? { title: ticket.chantiers.title, status: ticket.chantiers.status }
       : null,
+    requestReport: parseStaffRequestReport(report?.data ?? null),
+    selection: (selection?.data ?? []).map((a) => ({
+      artisan_id: a.artisan_id,
+      display_name: a.display_name,
+      distance_km: a.distance_km,
+      available_now: a.available_now,
+    })),
     declarant: detail.declarant,
     declarantFirstName: detail.declarantFirstName,
     handler: detail.handler,

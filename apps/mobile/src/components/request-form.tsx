@@ -9,17 +9,21 @@ import { CardHeading, FicheCard, FicheTag } from "@/components/pro/fiche-kit";
 import { FieldPair, ToolField } from "@/components/pro/tools-kit";
 import { ArtisanAvatar } from "@/components/request-kit";
 import { fr } from "@/i18n/fr";
+import { formatPhone } from "@/lib/format";
 import type { MatchedArtisan, NeedSummary } from "@/lib/project";
 import {
+  confirmPhoneCode,
   saveRequestLastName,
+  sendPhoneCode,
   sendRequests,
   type RequestValues,
   type SendContext,
 } from "@/lib/requests";
-import { Notice } from "@/ui";
+import { LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const r = fr.request;
+const pc = fr.request.phoneCheck;
 const { colors, font, spacing } = theme;
 const MESSAGE_MAX = 10_000;
 
@@ -30,6 +34,8 @@ const MESSAGE_MAX = 10_000;
  * Écran « Nette » (lot 12, maquette « EnvoyerNette » transposée) : résumé du besoin en haut, grand
  * titre, artisans sélectionnés en liste avec photo ou initiales, message et coordonnées en cartes,
  * bouton collé en bas.
+ * Premier envoi (lot 117, ADR 0501) : si la base demande de confirmer le numéro, un code part par
+ * SMS et l'étape « Confirmez votre numéro » s'affiche ; le code accepté, la demande repart.
  */
 export function RequestForm({
   projectId,
@@ -54,6 +60,10 @@ export function RequestForm({
   const [lastNameError, setLastNameError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Numéro à confirmer (+33…), code saisi et erreur de l'étape « Confirmez votre numéro ».
+  const [verifying, setVerifying] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | undefined>(undefined);
   const set = (patch: Partial<RequestValues>) => setValues((current) => ({ ...current, ...patch }));
   // Même artisan pour deux métiers (P2-7) : compté une fois.
   const count = new Set([
@@ -61,14 +71,8 @@ export function RequestForm({
     ...context.lots.flatMap((lot) => lot.artisans.map((a) => a.id)),
   ]).size;
 
-  async function submit() {
-    setFailure(null);
-    setPending(true);
-    if (askLastName) {
-      const error = await saveRequestLastName(lastName);
-      setLastNameError(error ?? undefined);
-      if (error) return setPending(false);
-    }
+  /** Envoi ; `retried` : déjà relancé une fois après un numéro « déjà vérifié ». */
+  async function send(retried = false): Promise<void> {
     const outcome = await sendRequests(
       projectId,
       context.artisans.map((a) => a.id),
@@ -78,8 +82,25 @@ export function RequestForm({
         artisanIds: lot.artisans.map((a) => a.id),
       })),
     );
-    setPending(false);
+    if (!outcome.ok && "verifyPhone" in outcome) {
+      // Numéro à confirmer : le code part par SMS, puis l'étape du code s'affiche.
+      const sent = await sendPhoneCode(outcome.verifyPhone);
+      if ("error" in sent) {
+        setVerifying(null);
+        return setFailure(sent.error);
+      }
+      if (sent.status === "deja_verifie" && !retried) return send(true);
+      if (sent.status === "deja_verifie") {
+        setVerifying(null);
+        return setFailure(fr.errors.generic);
+      }
+      setCode("");
+      setCodeError(undefined);
+      // Numéro retenu par la fonction (+33…), celui que le code confirme.
+      return setVerifying(sent.phone);
+    }
     if (!outcome.ok) {
+      setVerifying(null);
       setErrors(outcome.fieldErrors ?? {});
       if (outcome.error) setFailure(outcome.error);
       return;
@@ -96,14 +117,83 @@ export function RequestForm({
     });
   }
 
+  async function submit() {
+    setFailure(null);
+    setPending(true);
+    if (askLastName) {
+      const error = await saveRequestLastName(lastName);
+      setLastNameError(error ?? undefined);
+      if (error) return setPending(false);
+    }
+    await send();
+    setPending(false);
+  }
+
+  /** « Confirmer et envoyer » : le code accepté, la demande repart. */
+  async function confirmCode() {
+    if (!verifying) return;
+    setFailure(null);
+    setPending(true);
+    const error = await confirmPhoneCode(verifying, code);
+    setCodeError(error ?? undefined);
+    if (!error) await send();
+    setPending(false);
+  }
+
+  async function resendCode() {
+    if (!verifying || pending) return;
+    setFailure(null);
+    const sent = await sendPhoneCode(verifying);
+    if ("error" in sent) return setFailure(sent.error);
+    setVerifying(sent.phone);
+    setCodeError(undefined);
+    toast.success(pc.resent);
+  }
+
+  const band = (
+    <NeedSummaryBand
+      summary={summary}
+      onEdit={() => router.dismissTo({ pathname: "/projet/[id]", params: { id: projectId } })}
+    />
+  );
+
+  if (verifying) {
+    return (
+      <ActionScreen
+        band={band}
+        title={pc.title}
+        lead={pc.lead(formatPhone(verifying))}
+        footer={
+          <>
+            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            <ActionSubmit label={pc.submit} onPress={confirmCode} loading={pending} />
+          </>
+        }
+      >
+        <FicheCard padding={4.5} gap={3}>
+          <ToolField
+            label={pc.code}
+            value={code}
+            onChangeText={(value) => {
+              setCode(value);
+              setCodeError(undefined);
+            }}
+            error={codeError}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="sms-otp"
+            maxLength={7}
+            autoFocus
+          />
+          <LinkText label={pc.resend} onPress={() => void resendCode()} />
+        </FicheCard>
+      </ActionScreen>
+    );
+  }
+
   return (
     <ActionScreen
-      band={
-        <NeedSummaryBand
-          summary={summary}
-          onEdit={() => router.dismissTo({ pathname: "/projet/[id]", params: { id: projectId } })}
-        />
-      }
+      band={band}
       title={r.title(context.names)}
       lead={r.intro}
       footer={

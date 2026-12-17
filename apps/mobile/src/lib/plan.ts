@@ -46,7 +46,8 @@ export type MyPlan = {
   state: string;
   /** Engagement d'un an (ADR 0383) : dates qui comptent et arrêt possible ; null sans abonnement. */
   term: TermView | null;
-  requests: { received: number; limit: number | null };
+  /** `uncounted` : demandes du mois signalées et retenues, hors du décompte (ADR 0501). */
+  requests: { received: number; limit: number | null; uncounted: number };
   voice: VoiceGauge | null;
   seats: { used: number; total: number } | null;
   /** Formule dont l'écran montre le contenu : Base sans formule en cours. */

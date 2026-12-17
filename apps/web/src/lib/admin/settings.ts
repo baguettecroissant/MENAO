@@ -1,4 +1,5 @@
 import "server-only";
+import { openingDay } from "@menao/core";
 import { getPartnerSettings } from "@/lib/admin/partners";
 import { getReception } from "@/lib/admin/reception";
 import {
@@ -41,7 +42,12 @@ export async function getSettingsPage(supabase: Client) {
     supabase
       .from("platform_settings")
       .select("key, value")
-      .in("key", ["client_ratings_visible", "objectif_demandes_mois"]),
+      .in("key", [
+        "client_ratings_visible",
+        "objectif_demandes_mois",
+        "ouverture_demandes",
+        "verification_sms_particulier",
+      ]),
     getReception(supabase),
     supabase.from("reception_settings").select("updated_at, updated_by").maybeSingle(),
     getPartnerSettings(supabase),
@@ -108,7 +114,13 @@ export async function getSettingsPage(supabase: Client) {
   ) as Record<SettingsSection, SettingsChange>;
 
   const leads = Number(value("objectif_demandes_mois"));
+  // Ouverture des demandes (lot 117, ADR 0501) : jour de Paris et code SMS.
+  const opensAt = value("ouverture_demandes");
   return {
+    requestsOpening: {
+      day: typeof opensAt === "string" ? openingDay(opensAt) : null,
+      sms: value("verification_sms_particulier") === true,
+    },
     ratingsVisible: value("client_ratings_visible") === true,
     leadsTarget: Number.isInteger(leads) && leads > 0 ? leads : 4,
     reception,

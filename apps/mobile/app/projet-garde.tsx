@@ -1,4 +1,4 @@
-import { type LaunchDraft } from "@menao/core";
+import { openingLabel, type LaunchDraft } from "@menao/core";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import {
@@ -22,6 +22,7 @@ import { siteLinks } from "@/lib/env";
 import { haptic } from "@/lib/haptics";
 import { loadLaunchDraft, subscribeLaunchAlert } from "@/lib/launch-alert";
 import { pushSupported } from "@/lib/push";
+import { useRequestsOpening } from "@/lib/requests-opening";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -44,6 +45,7 @@ export default function ProjetGarde() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
+  const opening = useRequestsOpening();
 
   useEffect(() => {
     let active = true;
@@ -115,7 +117,8 @@ export default function ProjetGarde() {
       <View style={styles.info}>
         <Clock size={18} color={colors.warning} style={styles.infoIcon} />
         <Text style={styles.infoText}>
-          <Text style={styles.infoStrong}>{t.requestsTitle}</Text> {t.requestsText}
+          <Text style={styles.infoStrong}>{t.requestsTitle(openingLabel(opening.opensAt))}</Text>{" "}
+          {t.requestsText}
         </Text>
       </View>
 

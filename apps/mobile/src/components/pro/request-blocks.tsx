@@ -3,13 +3,14 @@ import type { RequestDetail } from "@menao/validation";
 import * as WebBrowser from "expo-web-browser";
 import { Clock, Lock, Mail, MapPin, Phone, Sparkles } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { CardHeading, FicheButton, FicheCard, FicheTag } from "@/components/pro/fiche-kit";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
 import { publicUrl } from "@/lib/project";
 import { formatLongDate } from "@/lib/dates";
+import { callRequestClient } from "@/lib/pro-requests";
 import { Card } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -246,7 +247,11 @@ function ClientCard({
       {phone ? (
         <View style={styles.line}>
           {icon(Phone)}
-          <Text style={styles.lineText}>{phone}</Text>
+          <View style={styles.phone}>
+            <Text style={[styles.lineText, styles.phoneText]}>{phone}</Text>
+            {/* Numéro confirmé par un code SMS (lot 117, ADR 0501). */}
+            {r.phone_verified ? <FicheTag text={t.phoneVerified} tone="success" /> : null}
+          </View>
         </View>
       ) : null}
       {email ? (
@@ -280,7 +285,8 @@ function ClientCard({
         <FicheButton
           label={t.call(r.client.first_name)}
           variant="secondary"
-          onPress={() => Linking.openURL(`tel:${phone}`)}
+          // Appel tracé comme essai de contact (ADR 0501).
+          onPress={() => callRequestClient(r.id, phone)}
         />
       ) : null}
       {!accepted ? (
@@ -424,6 +430,14 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.foreground,
   },
+  phone: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: spacing(2),
+  },
+  phoneText: { flex: 0 },
   link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   outside: {
     fontFamily: font.regular,

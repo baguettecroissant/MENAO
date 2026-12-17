@@ -20,6 +20,7 @@ import {
   voiceSquad,
   voicePreparedRequestPath,
   voiceWorkDescription,
+  workRequestKeptResult,
 } from "../src/voice-assistant";
 
 describe("secrétaire vocale (ADR 0225)", () => {
@@ -219,6 +220,20 @@ describe("demande de travaux par téléphone (ADR 0227)", () => {
 
   it("lien de l'e-mail : la page de la demande préparée, hors de /recherche", () => {
     expect(voicePreparedRequestPath("abc")).toBe("/demande-preparee/abc");
+  });
+
+  it("avant l'ouverture (lot 117) : aucun artisan promis, projet noté pour le jour J", () => {
+    const tool = voiceToolDefinitions().find((t) => t.name === "preparer_demande_travaux");
+    expect(tool?.description).toContain("avant leur ouverture, son projet est noté");
+    expect(tool?.description).toContain(
+      "Ne promets jamais d'artisans disponibles ni de nombre d'artisans",
+    );
+    expect(workRequestKeptResult({ opening: "1er avril 2027", recognised: true })).toBe(
+      "Projet noté. Les demandes de devis ouvrent le 1er avril 2027. Dis au client qu'il recevra ce jour-là un e-mail avec son projet pour choisir ses artisans. Ne parle pas d'artisans disponibles ni de nombre d'artisans.",
+    );
+    expect(workRequestKeptResult({ opening: "1er avril 2027", recognised: false })).toContain(
+      "La commune ou le type de travaux n'a pas été reconnu : il pourra le préciser depuis cet e-mail.",
+    );
   });
 
   it("délai facultatif", () => {

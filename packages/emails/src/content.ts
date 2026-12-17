@@ -155,6 +155,12 @@ export const NOTIFICATION_TYPES = [
   // seulement (app.email_wanted) ; pièces refusées : l'explication, avec e-mail.
   "factures_email_recues",
   "factures_email_refusees",
+  // Demandes prêtes pour l'ouverture (lot 117, ADR 0501) : décision sur le signalement d'une
+  // demande (artisan), artisan qui n'arrive pas à joindre le client, nouvelle sélection proposée
+  // par l'équipe (particulier). E-mail et push, jamais de SMS.
+  "signalement_decide",
+  "artisan_injoignable",
+  "nouvelle_selection",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1127,6 +1133,8 @@ export function notificationContent(
           },
         };
       }
+      // Plus aucun artisan ne suit le projet (lot 117, ADR 0501) : retour au choix des artisans.
+      const reselect = data.nouvelle_selection === true ? uuid(data, "project_id") : null;
       return {
         subject: `${artisan} a annulé le rendez-vous`,
         preview: `Votre projet ${quoted(titre)} : vous pouvez choisir un autre artisan.`,
@@ -1137,7 +1145,85 @@ export function notificationContent(
           "Vous pouvez choisir un autre artisan depuis votre espace.",
         ],
         quote: text(data, "motif"),
-        cta: { label: "Choisir un autre artisan", url: link("/mon-espace") },
+        cta: reselect
+          ? { label: "Choisir d'autres artisans", url: link(`/recherche/${reselect}/artisans`) }
+          : { label: "Choisir un autre artisan", url: link("/mon-espace") },
+      };
+    }
+    // Signalement « injoignable » de l'artisan (lot 117, ADR 0501) : le particulier est prévenu.
+    case "artisan_injoignable": {
+      const forProject = rawTitre ? `pour votre projet ${quoted(titre)}` : "pour votre projet";
+      return {
+        subject: `${artisan} n'arrive pas à vous joindre`,
+        preview: "Répondez-lui dans la conversation ou rappelez-le.",
+        title: "Un artisan essaie de vous joindre",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${artisan} a essayé de vous joindre plusieurs fois ${forProject}, sans réponse. Répondez-lui dans la conversation ou rappelez-le.`,
+        ],
+        quote: null,
+        cta: myChantier("Répondre"),
+      };
+    }
+    // Décision sur le signalement d'une demande (lot 117, ADR 0501), par l'équipe ou d'office
+    // sans réponse sous 48 heures.
+    case "signalement_decide": {
+      const requestId = uuid(data, "request_id");
+      const forRequest = rawTitre ? `pour ${quoted(titre)}` : "pour cette demande";
+      const confirmed = data.confirme === true;
+      const uncounted =
+        "cette demande ne compte ni dans votre plafond du mois, ni dans votre objectif.";
+      return {
+        subject: confirmed ? "Demande signalée : elle ne compte pas" : "Signalement non retenu",
+        preview: confirmed
+          ? "Elle ne compte ni dans votre plafond du mois, ni dans votre objectif."
+          : "La demande compte dans votre plafond du mois.",
+        title: confirmed ? "Signalement retenu" : "Signalement non retenu",
+        paragraphs: [
+          hello(ctx.firstName),
+          !confirmed
+            ? `Votre signalement ${forRequest} n'est pas retenu : la demande compte.`
+            : data.auto === true
+              ? `Sans réponse de l'équipe sous 48 heures, votre signalement ${forRequest} est retenu d'office : ${uncounted}`
+              : `Votre signalement ${forRequest} est retenu : ${uncounted}`,
+        ],
+        // Note de l'équipe, s'il y en a une.
+        quote: text(data, "note"),
+        cta: {
+          label: "Voir la demande",
+          url: link(requestId ? `/pro/demandes/${requestId}` : "/pro/demandes"),
+        },
+      };
+    }
+    // Nouvelle sélection proposée par l'équipe (lot 117, ADR 0501) : rien ne part sans le
+    // particulier ; le lien ouvre la page d'envoi avec ces artisans (sendPagePath du site).
+    case "nouvelle_selection": {
+      const projectId = uuid(data, "project_id");
+      const ids = (Array.isArray(data.artisan_ids) ? data.artisan_ids : [])
+        .filter((id): id is string => typeof id === "string" && UUID.test(id))
+        .slice(0, 3);
+      const names = (Array.isArray(data.artisans) ? data.artisans : [])
+        .filter((name): name is string => typeof name === "string" && name.trim() !== "")
+        .map((name) => name.trim())
+        .slice(0, 3);
+      const forProject = rawTitre ? `pour ${quoted(titre)}` : "pour votre projet";
+      const params = new URLSearchParams();
+      for (const id of ids) params.append("artisan", id);
+      return {
+        subject: "De nouveaux artisans pour votre projet",
+        preview: "Vérifiez et envoyez votre demande : rien ne part sans vous.",
+        title: "De nouveaux artisans pour votre projet",
+        paragraphs: [
+          hello(ctx.firstName),
+          names.length
+            ? `L'équipe MENAO a choisi ${forProject} : ${names.join(", ")}. Vérifiez et envoyez votre demande : rien ne part sans vous.`
+            : `L'équipe MENAO a choisi de nouveaux artisans ${forProject}. Vérifiez et envoyez votre demande : rien ne part sans vous.`,
+        ],
+        quote: null,
+        cta: {
+          label: "Voir la sélection",
+          url: link(projectId ? `/recherche/${projectId}/envoyer?${params}` : "/mon-espace"),
+        },
       };
     }
     case "demande_annulee": {

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { RequestsSoon } from "@/components/site/launch-notice";
 import { PartnerWidget } from "@/components/widget/partner-widget";
 import { fr } from "@/i18n/fr";
-import { requestsOpen } from "@/lib/launch";
+import { getRequestsOpening } from "@/lib/launch";
 import { seoCatalog } from "@/lib/site/catalog";
 
 export const metadata: Metadata = {
@@ -19,19 +19,19 @@ export const revalidate = 3600;
  * site en HTTPS (en-têtes dans next.config). Sans en-tête ni pied de page du site.
  */
 export default async function WidgetPage() {
-  const { trades } = await seoCatalog();
+  const [{ trades }, opening] = await Promise.all([seoCatalog(), getRequestsOpening()]);
   const options = trades.map(({ code, label }) => ({ code, label }));
   return (
     <main className="bg-transparent">
       {/* Fond transparent : le widget se fond dans la page du partenaire. */}
       <style>{"html,body{background:transparent}"}</style>
-      {requestsOpen ? (
+      {opening.open ? (
         <Suspense fallback={null}>
           <PartnerWidget trades={options} />
         </Suspense>
       ) : (
-        // Demandes fermées jusqu'au lancement (ADR 0387).
-        <RequestsSoon compact />
+        // Demandes fermées jusqu'à la date d'ouverture (ADR 0387, 0501).
+        <RequestsSoon opensAt={opening.opensAt} compact />
       )}
     </main>
   );

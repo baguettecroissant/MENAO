@@ -12,6 +12,7 @@ import {
   type NotificationType,
 } from "./content.ts";
 import { NotificationEmail } from "./notification-email.tsx";
+import { LAUNCH_ALERT_EMAIL_FOOTER, launchAlertContent, type LaunchAlert } from "./launch-alert.ts";
 import {
   accountantExportContent,
   accountantFooter,
@@ -120,4 +121,9 @@ export function renderVoiceWorkRequest(request: VoiceWorkRequest, siteUrl: strin
 /** Secrétaire vocale (ADR 0226) : confirmation du rendez-vous avec le conseiller du secteur. */
 export function renderVoiceAppointment(rdv: VoiceAppointment, siteUrl: string): RenderedEmail {
   return renderContent(voiceAppointmentContent(rdv, siteUrl), siteUrl, VOICE_EMAIL_FOOTER);
+}
+
+/** « C'est ouvert » (lot 117, ADR 0501) : le seul e-mail de l'alerte d'ouverture. */
+export function renderLaunchAlert(alert: LaunchAlert, siteUrl: string): RenderedEmail {
+  return renderContent(launchAlertContent(alert, siteUrl), siteUrl, LAUNCH_ALERT_EMAIL_FOOTER);
 }

@@ -18,6 +18,7 @@ import { fr } from "@/i18n/fr";
 import { paymentLineDetail } from "@/lib/chantier-payments";
 import { formatCents, formatDayAndTime, formatDayMonth, formatSignedCents } from "@/lib/format";
 import type { DepositPayment } from "@/lib/pro-chantiers";
+import { callRequestClient } from "@/lib/pro-requests";
 import { hasDetailedPayments } from "@/lib/retention-view";
 import { TrancheBars } from "@/components/pro/payment-schedule";
 import { LinkText } from "@/ui";
@@ -82,7 +83,15 @@ export function ChantierFrame({
         tags={stage === null ? tags : null}
         unread={unread}
         onMessage={c.origin === "client" ? null : () => router.push(`/conversation/${id}`)}
-        onCall={phone ? () => Linking.openURL(`tel:${phone}`) : null}
+        onCall={
+          phone
+            ? () =>
+                // Chantier venu d'une demande MENAO : appel tracé comme essai de contact (ADR 0501).
+                c.origin === "client"
+                  ? void Linking.openURL(`tel:${phone}`)
+                  : callRequestClient(c.id, phone)
+            : null
+        }
         onRoute={
           route
             ? () =>

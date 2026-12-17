@@ -175,6 +175,7 @@ async function loadSettings({ supabase }: AdminSpace) {
   return {
     ratingsVisible: s.ratingsVisible,
     leadsTarget: s.leadsTarget,
+    requestsOpening: s.requestsOpening,
     reception: s.reception,
     partners: s.partners,
     commercials: s.commercials,

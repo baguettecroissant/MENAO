@@ -262,7 +262,8 @@ export function RadioCards<V extends string>({
 }: {
   legend: string;
   hideLegend?: boolean;
-  options: readonly { value: V; label: string; detail?: string }[];
+  /** `disabled` : choix grisé, expliqué par `detail` (signalement « injoignable », ADR 0501). */
+  options: readonly { value: V; label: string; detail?: string; disabled?: boolean }[];
   value: V | null;
   onChange: (value: V) => void;
   error?: string;
@@ -278,7 +279,9 @@ export function RadioCards<V extends string>({
               key={option.value}
               role="radio"
               aria-checked={on}
+              aria-disabled={option.disabled}
               aria-label={option.detail ? `${option.label}, ${option.detail}` : option.label}
+              disabled={option.disabled}
               onPress={() => {
                 if (!on) haptic.select();
                 onChange(option.value);
@@ -287,6 +290,7 @@ export function RadioCards<V extends string>({
                 styles.card,
                 styles.cardRow,
                 on && styles.cardOn,
+                option.disabled && styles.cardDisabled,
                 pressed && styles.pressed,
               ]}
             >
@@ -414,7 +418,7 @@ export function CreamNote({ children }: { children: ReactNode }) {
   );
 }
 
-/** Carte de confirmation après l'envoi (expertise, faux particulier) : carré d'icône vert et texte. */
+/** Carte de confirmation après l'envoi (expertise, signalement d'une demande) : carré d'icône vert et texte. */
 export function SentCard({ text }: { text: string }) {
   return (
     <View role="status" style={styles.sent}>
@@ -566,6 +570,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   cardRow: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
+  cardDisabled: { opacity: 0.5 },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
   cardLabel: { fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: colors.foreground },
   detail: {

@@ -7,7 +7,7 @@ import { RequestsSoon } from "@/components/site/launch-notice";
 import { fr } from "@/i18n/fr";
 import { appTheme } from "@/lib/fonts";
 import { oauthProviders } from "@/lib/auth/oauth";
-import { requestsOpen } from "@/lib/launch";
+import { getRequestsOpening } from "@/lib/launch";
 import { matchArtisans } from "@/lib/project/artisans";
 import { preparedRequestPath, sendPagePath } from "@/lib/project/paths";
 import {
@@ -81,11 +81,12 @@ export default async function PreparedRequestPage({
 }: PageProps<"/demande-preparee/[jeton]">) {
   const { jeton } = await params;
   if (!TOKEN.test(jeton)) notFound();
-  // Demandes fermées jusqu'au lancement (ADR 0387).
-  if (!requestsOpen) {
+  // Demandes fermées jusqu'à la date d'ouverture (ADR 0387, 0501).
+  const opening = await getRequestsOpening();
+  if (!opening.open) {
     return (
       <main>
-        <RequestsSoon />
+        <RequestsSoon opensAt={opening.opensAt} />
       </main>
     );
   }
@@ -113,6 +114,9 @@ export default async function PreparedRequestPage({
   const preview = data?.[0];
   if (!preview) return <Expired />;
   const place = [preview.trade_label, preview.ville_nom].filter(Boolean).join(" · ");
+  // Lien de l'e-mail « C'est ouvert » (ADR 0501) : projet gardé sans coordonnées dictées.
+  const firstName = (preview.first_name as string | null) ?? null;
+  const phone = (preview.phone as string | null) ?? null;
 
   // Refonte « Nette » (ADR 0257) : la demande à gauche, le compte à droite, polices Inter.
   return (
@@ -121,9 +125,11 @@ export default async function PreparedRequestPage({
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <h1 className="text-[2rem] leading-[1.05] font-bold tracking-tight sm:text-[2.75rem]">
-              {t.title(preview.first_name)}
+              {firstName ? t.title(firstName) : t.titleOpening}
             </h1>
-            <p className="text-[0.9375rem] leading-relaxed text-label sm:text-base">{t.intro}</p>
+            <p className="text-[0.9375rem] leading-relaxed text-label sm:text-base">
+              {firstName ? t.intro : t.introOpening}
+            </p>
           </div>
           {(preview.summary || place) && (
             <Card className="flex flex-col gap-2">
@@ -141,9 +147,9 @@ export default async function PreparedRequestPage({
             }}
             providers={oauthProviders}
             defaults={{
-              firstName: preview.first_name,
-              email: preview.email,
-              phone: preview.phone.replace(/^\+33/, ""),
+              firstName: firstName ?? undefined,
+              email: (preview.email as string | null) ?? undefined,
+              phone: phone ? phone.replace(/^\+33/, "") : undefined,
             }}
           />
         </div>

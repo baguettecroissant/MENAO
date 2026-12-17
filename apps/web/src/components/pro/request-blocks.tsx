@@ -7,6 +7,7 @@ import {
   MessageSquare,
   Navigation,
   PhoneCall,
+  ShieldCheck,
   Sparkles,
   User,
   Wrench,
@@ -16,6 +17,7 @@ import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import type { RequestDetail } from "@/lib/artisan/requests";
 import { formatClock, formatDay } from "@/lib/format";
+import { CallLink } from "./call-link";
 import { DetailBlock, PhotoStrip } from "./detail";
 import { ExpandableBlock } from "./expandable-text";
 import { SheetChip, SheetSection, sheetCard } from "./sheet";
@@ -65,22 +67,30 @@ export function RequestBlocks({
             </a>
           )}
           {accepted && r.client.phone && (
-            <a
-              href={`tel:${r.client.phone}`}
+            <CallLink
+              requestId={r.id}
+              phone={r.client.phone}
               className="self-start text-muted-foreground hover:text-primary-strong"
             >
               {r.client.phone}
-            </a>
+            </CallLink>
+          )}
+          {accepted && r.client.phone && r.phone_verified && (
+            <p className="inline-flex items-center gap-1 self-start text-xs text-success">
+              <ShieldCheck aria-hidden="true" className="size-3.5" />
+              {fr.pro.phoneVerified}
+            </p>
           )}
         </div>
         {accepted && r.client.phone && (
-          <a
-            href={`tel:${r.client.phone}`}
+          <CallLink
+            requestId={r.id}
+            phone={r.client.phone}
             className={`${buttonClasses({ variant: "outline", size: "sm" })} min-h-10`}
           >
             {t.call(r.client.first_name)}
             <PhoneCall aria-hidden="true" className="size-4" />
-          </a>
+          </CallLink>
         )}
         {!accepted && <p className="text-sm text-muted-foreground">{t.contactAfter}</p>}
         {variant === "opportunite" && (
@@ -369,14 +379,15 @@ export function RequestClientCard({
             </p>
           )}
           {r.client.phone && !callInHeader && (
-            <a
-              href={`tel:${r.client.phone}`}
+            <CallLink
+              requestId={r.id}
+              phone={r.client.phone}
               className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong hover:underline"
             >
               <PhoneCall aria-hidden="true" className="size-4" />
               {t.call(r.client.first_name)}
               <span className="font-normal text-muted-foreground">{r.client.phone}</span>
-            </a>
+            </CallLink>
           )}
           {r.client.email && (
             <a

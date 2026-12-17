@@ -85,8 +85,7 @@ Deno.serve(async (req) => {
       if (snapshot) await saveSubscription(admin, snapshot);
     }
     // Facture d'abonnement payée : premier paiement réel (prime du prescripteur, F-59 ; mois
-    // offerts du parrainage, F-60), mois offert de démarrage (ADR 0160), puis pose des mois
-    // offerts en attente (même à 0 €).
+    // offerts du parrainage, F-60), puis pose des mois offerts en attente (même à 0 €).
     const paidSubscription =
       event.type === "invoice.paid" && !event.account
         ? invoiceSubscriptionId(event.data.object)
@@ -99,10 +98,7 @@ Deno.serve(async (req) => {
         });
         if (error) throw error;
       }
-      const { error: starterError } = await admin.rpc("grant_starter_month", {
-        p_stripe_subscription_id: paidSubscription,
-      });
-      if (starterError) throw starterError;
+      // Mois offert de démarrage (ADR 0160) : plus accordé depuis le 17/12/2026 (ADR 0501).
       await applyFreeMonths(admin, stripe, paidSubscription);
     }
     // Recharge de minutes de voix payée sur le compte de la plateforme (ADR 0233) : créditée une

@@ -11,7 +11,7 @@ describe("limites des formules (ADR 0290)", () => {
       }),
     ).toEqual({
       plan: "base",
-      requests: { received: 8, limit: 10 },
+      requests: { received: 8, limit: 10, uncounted: 0 },
       trades: { count: 2, limit: 2 },
     });
     // Limite nulle : illimité ; formule absente : celle de Base est appliquée par la base.
@@ -19,10 +19,10 @@ describe("limites des formules (ADR 0290)", () => {
       parsePlanUsage({ formule: null, demandes: { recues: 3, limite: null }, metiers: null }),
     ).toEqual({
       plan: null,
-      requests: { received: 3, limit: null },
+      requests: { received: 3, limit: null, uncounted: 0 },
       trades: { count: 0, limit: null },
     });
-    expect(parsePlanUsage(null).requests).toEqual({ received: 0, limit: null });
+    expect(parsePlanUsage(null).requests).toEqual({ received: 0, limit: null, uncounted: 0 });
   });
 
   it("prévient à 80 % de la limite, puis à la limite et au-delà", () => {

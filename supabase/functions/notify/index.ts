@@ -2,10 +2,14 @@
 // push vers l'application (Expo) et vers les navigateurs abonnés (web push, ADR 0396). Appelée chaque minute par la base (pg_cron + pg_net), et dès
 // l'envoi d'un message de la messagerie, avec un secret partagé ; aucune donnée personnelle
 // journalisée (CLAUDE.md règle 11). ADR 0017, 0078, 0201.
+// Jour de l'ouverture des demandes (lot 117, ADR 0501) : « C'est ouvert », un seul e-mail ou push
+// par alerte « Me prévenir », puis l'alerte est effacée.
 import { messagePushContent, notificationContent } from "../../../packages/emails/src/content.ts";
+import { launchAlertPush } from "../../../packages/emails/src/launch-alert.ts";
 import { smsContent } from "../../../packages/emails/src/sms.ts";
 import {
   isDeliverableAddress,
+  renderLaunchAlert,
   renderNotification,
   type NotificationType,
 } from "../../../packages/emails/src/index.ts";
@@ -21,6 +25,7 @@ import { sendWebPush, webPushEnabled, type WebPushSubscription } from "../_share
 
 const BATCH_SIZE = 20;
 const PUSH_BATCH_SIZE = 50;
+const LAUNCH_ALERT_BATCH_SIZE = 50;
 
 type Claimed = {
   id: string;
@@ -170,6 +175,82 @@ async function sendMessagePushes(admin: ReturnType<typeof adminClient>) {
   return pushBatch(admin, targets, "complete_message_push");
 }
 
+type ClaimedLaunchAlert = {
+  id: string;
+  email: string | null;
+  push_token: string | null;
+  path: string | null;
+  first_name: string | null;
+  trade_label: string | null;
+  summary: string | null;
+  ville_nom: string | null;
+};
+
+/** E-mail « C'est ouvert » parti, ou rien à envoyer (pas d'adresse, domaine réservé). */
+async function launchEmailDone(
+  provider: ReturnType<typeof notificationProvider>,
+  a: ClaimedLaunchAlert,
+  siteUrl: string,
+): Promise<boolean> {
+  // Domaines réservés (comptes de démonstration ou de test) : rien ne part, jamais.
+  if (!a.email || !isDeliverableAddress(a.email)) return true;
+  if (!provider) return false;
+  const email = renderLaunchAlert(
+    {
+      firstName: a.first_name,
+      path: a.path ?? "/",
+      tradeLabel: a.trade_label,
+      summary: a.summary,
+      city: a.ville_nom,
+    },
+    siteUrl,
+  );
+  const result = await provider.sendEmail({
+    to: a.email,
+    ...email,
+    idempotencyKey: `ouverture-${a.id}`,
+  });
+  return result.ok;
+}
+
+/**
+ * « C'est ouvert » (lot 117, ADR 0501) : alertes « Me prévenir » réservées par la base (rien tant
+ * que les demandes sont fermées), e-mail et push vers la page du projet gardé. Une alerte est
+ * effacée quand chacun de ses canaux est parti (ou ne pourra jamais partir : domaine réservé,
+ * appareil désinstallé) ; sinon la base la reprend une heure plus tard. Jamais de SMS.
+ */
+async function sendLaunchAlerts(admin: ReturnType<typeof adminClient>, siteUrl: string) {
+  const { data, error } = await admin.rpc("claim_launch_alerts", {
+    p_limit: LAUNCH_ALERT_BATCH_SIZE,
+  });
+  const alerts = error ? [] : ((data ?? []) as ClaimedLaunchAlert[]);
+  if (!alerts.length) return { sent: 0, failed: 0 };
+  const provider = notificationProvider();
+  const withPush = alerts.filter((a) => a.push_token);
+  const pushResults = withPush.length
+    ? await pushProvider().send(
+        withPush.map((a) => ({ to: a.push_token ?? "", ...launchAlertPush(a.path ?? "/") })),
+      )
+    : [];
+  const pushed = new Map(
+    withPush.map((a, i) => {
+      const result = pushResults[i];
+      return [a.id, result !== undefined && (result.ok || result.unregistered)];
+    }),
+  );
+  const done: string[] = [];
+  for (const a of alerts) {
+    const emailDone = await launchEmailDone(provider, a, siteUrl);
+    if (emailDone && (!a.push_token || pushed.get(a.id) === true)) done.push(a.id);
+  }
+  if (done.length) {
+    const { error: doneError } = await admin.rpc("launch_alerts_sent", { p_ids: done });
+    // Non effacées : reprises dans une heure, sans nouvel e-mail (clé d'idempotence de Resend).
+    if (doneError) console.error("notify : alertes d'ouverture non effacées", doneError.code);
+  }
+  return { sent: done.length, failed: alerts.length - done.length };
+}
+
 /** Comparaison à temps constant du secret partagé. */
 function sameSecret(received: string, expected: string): boolean {
   const a = new TextEncoder().encode(received);
@@ -259,9 +340,18 @@ Deno.serve(async (req) => {
   const notificationPushes = await sendPushes(admin);
   const pushed = notificationPushes.pushed + messagePushes.pushed;
   const pushFailed = notificationPushes.pushFailed + messagePushes.pushFailed;
+  const launch = await sendLaunchAlerts(admin, siteUrl);
+  const counts = {
+    sent,
+    failed,
+    sms: sms.sent,
+    smsFailed: sms.failed,
+    pushed,
+    pushFailed,
+    ouverture: launch.sent,
+    ouvertureFailed: launch.failed,
+  };
   // Comptes seulement : ni adresse, ni numéro, ni contenu, ni jeton.
-  console.log(
-    JSON.stringify({ sent, failed, sms: sms.sent, smsFailed: sms.failed, pushed, pushFailed }),
-  );
-  return json({ sent, failed, sms: sms.sent, smsFailed: sms.failed, pushed, pushFailed });
+  console.log(JSON.stringify(counts));
+  return json(counts);
 });

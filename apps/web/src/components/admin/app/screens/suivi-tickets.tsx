@@ -24,6 +24,8 @@ import { SheetChip } from "@/components/pro/sheet";
 import { StatusBadge } from "@/components/ui";
 import { DisputeDecision } from "@/app/admin/(app)/tickets/dispute-decision";
 import { HeldRequestsDecision } from "@/app/admin/(app)/tickets/held-requests-decision";
+import { ProjectSelection } from "@/app/admin/(app)/tickets/project-selection";
+import { RequestReportDecision } from "@/app/admin/(app)/tickets/request-report-decision";
 import { ModerateMessage } from "@/app/admin/(app)/tickets/moderate-message";
 import { ModerateReview } from "@/app/admin/(app)/tickets/moderate-review";
 import { TicketNoteForm } from "@/app/admin/(app)/tickets/[id]/note-form";
@@ -32,6 +34,7 @@ import { setTicketStatus } from "@/lib/admin/actions";
 import { markTicketJunk, takeTicket } from "@/lib/admin/ticket-actions";
 import { formatDay, formatDayTimeInline, formatPhone } from "@/lib/format";
 import { SplitView, useListBeside } from "../split-view";
+import type { AdminViews } from "@/lib/admin/views";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -302,6 +305,22 @@ function TicketSheet({ params }: ScreenProps) {
             )}
           </DetailSection>
 
+          {data.requestReport && (
+            <DetailSection title={t.requestReport.title}>
+              <RequestReportFacts report={data.requestReport} />
+              {open && data.requestReport.statut === "en_verification" && (
+                <RequestReportDecision reportId={data.requestReport.id} />
+              )}
+            </DetailSection>
+          )}
+
+          {ticket.type === "demande_sans_reponse" && ticket.project_id && open && (
+            <DetailSection title={t.selection.title}>
+              <p className="text-sm text-muted-foreground">{t.selection.intro}</p>
+              <ProjectSelection projectId={ticket.project_id} artisans={data.selection} />
+            </DetailSection>
+          )}
+
           {ticket.type === "particulier_a_verifier" && ticket.project_id && (
             <DetailSection title={t.heldRequests.title}>
               <p className="text-sm text-muted-foreground">{t.heldRequests.intro}</p>
@@ -546,5 +565,55 @@ function TicketSheet({ params }: ScreenProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+type StaffRequestReport = NonNullable<NonNullable<AdminViews["tickets-fiche"]>["requestReport"]>;
+
+/** Ce que MENAO a vu (lot 117, ADR 0501) : motif, essais tracés, réponse du client, recoupements. */
+function RequestReportFacts({ report }: { report: StaffRequestReport }) {
+  const r = t.requestReport;
+  return (
+    <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+      <dt className="text-muted-foreground">{r.reason}</dt>
+      <dd className="font-medium">
+        {r.reasons[report.motif] ?? report.motif} · {r.status[report.statut] ?? report.statut}
+        {report.auto ? ` (${r.auto})` : null}
+      </dd>
+      <dt className="text-muted-foreground">{r.artisan}</dt>
+      <dd>
+        {[report.artisan, report.formule ? `${r.plan} ${report.formule}` : null]
+          .filter(Boolean)
+          .join(" · ")}
+      </dd>
+      {report.detail && (
+        <>
+          <dt className="text-muted-foreground">{r.detail}</dt>
+          <dd className="whitespace-pre-line">{report.detail}</dd>
+        </>
+      )}
+      <dt className="text-muted-foreground">{r.attempts(report.messages, report.appels)}</dt>
+      <dd>
+        {[
+          report.premier_essai ? r.firstAttempt(formatDayTimeInline(report.premier_essai)) : null,
+          report.client_a_repondu === null
+            ? null
+            : report.client_a_repondu
+              ? r.clientReplied
+              : r.noReply,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "—"}
+      </dd>
+      {report.recoupements.length > 0 && (
+        <>
+          <dt className="text-muted-foreground">{r.crossChecks}</dt>
+          <dd>{report.recoupements.map((c) => r.crossCheck[c] ?? c).join(", ")}</dd>
+        </>
+      )}
+      {report.statut === "en_verification" && (
+        <dd className="text-xs text-muted-foreground sm:col-span-2">{r.rule}</dd>
+      )}
+    </dl>
   );
 }

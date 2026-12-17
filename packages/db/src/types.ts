@@ -4867,31 +4867,54 @@ export type Database = {
           created_at: string;
           email: string | null;
           email_consent_at: string | null;
+          first_name: string | null;
           id: string;
           notified_at: string | null;
+          phone: string | null;
+          phone_verified: boolean;
           platform: Database["public"]["Enums"]["push_platform"] | null;
+          project_id: string | null;
           push_token: string | null;
+          sending_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           email?: string | null;
           email_consent_at?: string | null;
+          first_name?: string | null;
           id?: string;
           notified_at?: string | null;
+          phone?: string | null;
+          phone_verified?: boolean;
           platform?: Database["public"]["Enums"]["push_platform"] | null;
+          project_id?: string | null;
           push_token?: string | null;
+          sending_at?: string | null;
         };
         Update: {
           created_at?: string;
           email?: string | null;
           email_consent_at?: string | null;
+          first_name?: string | null;
           id?: string;
           notified_at?: string | null;
+          phone?: string | null;
+          phone_verified?: boolean;
           platform?: Database["public"]["Enums"]["push_platform"] | null;
+          project_id?: string | null;
           push_token?: string | null;
+          sending_at?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "launch_alerts_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       launch_members: {
         Row: {
@@ -5999,6 +6022,40 @@ export type Database = {
           },
         ];
       };
+      phone_verifications: {
+        Row: {
+          attempts: number;
+          code_hash: string;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          phone: string;
+          user_id: string;
+          verified_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          code_hash: string;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          phone: string;
+          user_id: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          code_hash?: string;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          phone?: string;
+          user_id?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [];
+      };
       plan_features: {
         Row: {
           categorie: string;
@@ -6264,6 +6321,7 @@ export type Database = {
           project_id: string;
           token_hash: string;
           used_at: string | null;
+          via_ouverture: boolean;
           via_telephone: boolean;
         };
         ComputedFields: never;
@@ -6275,6 +6333,7 @@ export type Database = {
           project_id: string;
           token_hash: string;
           used_at?: string | null;
+          via_ouverture?: boolean;
           via_telephone?: boolean;
         };
         Update: {
@@ -6285,6 +6344,7 @@ export type Database = {
           project_id?: string;
           token_hash?: string;
           used_at?: string | null;
+          via_ouverture?: boolean;
           via_telephone?: boolean;
         };
         Relationships: [
@@ -7646,6 +7706,126 @@ export type Database = {
         };
         Relationships: [];
       };
+      request_call_attempts: {
+        Row: {
+          created_at: string;
+          id: string;
+          request_id: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          request_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          request_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "request_call_attempts_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      request_reports: {
+        Row: {
+          artisan_id: string;
+          auto: boolean;
+          calls_count: number;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          detail: string | null;
+          first_attempt_at: string | null;
+          id: string;
+          last_attempt_at: string | null;
+          messages_count: number;
+          project_id: string;
+          reason: Database["public"]["Enums"]["request_report_reason"];
+          request_id: string;
+          status: Database["public"]["Enums"]["request_report_status"];
+          ticket_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          auto?: boolean;
+          calls_count?: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          detail?: string | null;
+          first_attempt_at?: string | null;
+          id?: string;
+          last_attempt_at?: string | null;
+          messages_count?: number;
+          project_id: string;
+          reason: Database["public"]["Enums"]["request_report_reason"];
+          request_id: string;
+          status?: Database["public"]["Enums"]["request_report_status"];
+          ticket_id?: string | null;
+        };
+        Update: {
+          artisan_id?: string;
+          auto?: boolean;
+          calls_count?: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          detail?: string | null;
+          first_attempt_at?: string | null;
+          id?: string;
+          last_attempt_at?: string | null;
+          messages_count?: number;
+          project_id?: string;
+          reason?: Database["public"]["Enums"]["request_report_reason"];
+          request_id?: string;
+          status?: Database["public"]["Enums"]["request_report_status"];
+          ticket_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "request_reports_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "request_reports_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "request_reports_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: true;
+            referencedRelation: "requests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "request_reports_ticket_id_fkey";
+            columns: ["ticket_id"];
+            isOneToOne: false;
+            referencedRelation: "tickets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       requests: {
         Row: {
           artisan_id: string;
@@ -7662,6 +7842,7 @@ export type Database = {
           id: string;
           message: string | null;
           particulier_id: string;
+          phone_verified: boolean;
           project_id: string;
           refusal_detail: string | null;
           refusal_reason: Database["public"]["Enums"]["refusal_reason"] | null;
@@ -7685,6 +7866,7 @@ export type Database = {
           id?: string;
           message?: string | null;
           particulier_id: string;
+          phone_verified?: boolean;
           project_id: string;
           refusal_detail?: string | null;
           refusal_reason?: Database["public"]["Enums"]["refusal_reason"] | null;
@@ -7707,6 +7889,7 @@ export type Database = {
           id?: string;
           message?: string | null;
           particulier_id?: string;
+          phone_verified?: boolean;
           project_id?: string;
           refusal_detail?: string | null;
           refusal_reason?: Database["public"]["Enums"]["refusal_reason"] | null;
@@ -9246,6 +9429,25 @@ export type Database = {
           },
         ];
       };
+      verified_phones: {
+        Row: {
+          phone: string;
+          user_id: string;
+          verified_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          phone: string;
+          user_id: string;
+          verified_at?: string;
+        };
+        Update: {
+          phone?: string;
+          user_id?: string;
+          verified_at?: string;
+        };
+        Relationships: [];
+      };
       visit_photos: {
         Row: {
           author_id: string | null;
@@ -9498,6 +9700,7 @@ export type Database = {
           first_name: string;
           id: string;
           phone: string;
+          phone_verified: boolean;
           project_id: string;
           transfer_id: string;
         };
@@ -9508,6 +9711,7 @@ export type Database = {
           first_name: string;
           id?: string;
           phone: string;
+          phone_verified?: boolean;
           project_id: string;
           transfer_id: string;
         };
@@ -9517,6 +9721,7 @@ export type Database = {
           first_name?: string;
           id?: string;
           phone?: string;
+          phone_verified?: boolean;
           project_id?: string;
           transfer_id?: string;
         };
@@ -10292,6 +10497,10 @@ export type Database = {
         Args: { p_closed_dates: string[]; p_holidays_closed: boolean; p_hours: Json };
         Returns: undefined;
       };
+      admin_save_request_settings: {
+        Args: { p_opens_at: string; p_sms: boolean };
+        Returns: undefined;
+      };
       admin_search: {
         Args: { p_limit?: number; p_query: string };
         Returns: {
@@ -10745,6 +10954,7 @@ export type Database = {
         Returns: Json;
       };
       artisan_lift_retention_reserve: { Args: { p_chantier_id: string }; Returns: string };
+      artisan_log_call: { Args: { p_request_id: string }; Returns: undefined };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };
@@ -10860,6 +11070,14 @@ export type Database = {
       };
       artisan_report_fake_client: {
         Args: { p_detail?: string; p_request_id: string };
+        Returns: string;
+      };
+      artisan_report_request: {
+        Args: {
+          p_detail?: string;
+          p_reason: Database["public"]["Enums"]["request_report_reason"];
+          p_request_id: string;
+        };
         Returns: string;
       };
       artisan_request_detail: { Args: { p_request_id: string }; Returns: Json };
@@ -11106,6 +11324,20 @@ export type Database = {
           p_size: string;
         };
         Returns: undefined;
+      };
+      claim_launch_alerts: {
+        Args: { p_limit?: number };
+        Returns: {
+          email: string;
+          first_name: string;
+          id: string;
+          path: string;
+          platform: Database["public"]["Enums"]["push_platform"];
+          push_token: string;
+          summary: string;
+          trade_label: string;
+          ville_nom: string;
+        }[];
       };
       claim_message_pushes: {
         Args: { p_limit?: number };
@@ -11602,6 +11834,7 @@ export type Database = {
         Returns: string;
       };
       invoice_document: { Args: { p_invoice_id: string }; Returns: Json };
+      launch_alerts_sent: { Args: { p_ids: string[] }; Returns: undefined };
       launch_offer: { Args: Record<PropertyKey, never>; Returns: Json };
       launch_set_task_status: {
         Args: { p_statut: Database["public"]["Enums"]["launch_task_status"]; p_task: string };
@@ -11705,6 +11938,20 @@ export type Database = {
           etape: string;
           id: string;
           nom: string;
+        }[];
+      };
+      my_request_reports: {
+        Args: { p_limit?: number };
+        Returns: {
+          auto: boolean;
+          client_first_name: string;
+          created_at: string;
+          decided_at: string;
+          id: string;
+          reason: Database["public"]["Enums"]["request_report_reason"];
+          request_id: string;
+          status: Database["public"]["Enums"]["request_report_status"];
+          titre: string;
         }[];
       };
       my_response_stats: {
@@ -11893,6 +12140,7 @@ export type Database = {
           trade_label: string;
         }[];
       };
+      phone_verification_start: { Args: { p_phone: string; p_user: string }; Returns: string };
       prepared_signup_forget: { Args: { p_key: string }; Returns: undefined };
       prepared_signup_open: { Args: { p_key: string }; Returns: Json };
       pro_space_context: {
@@ -12113,6 +12361,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      requests_opening: { Args: Record<PropertyKey, never>; Returns: Json };
       rge_refresh_candidates: {
         Args: { p_limit?: number };
         Returns: {
@@ -12298,13 +12547,32 @@ export type Database = {
       };
       settle_voice_quote_drafts: { Args: { p_chantier_id: string }; Returns: undefined };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
+      staff_decide_request_report: {
+        Args: { p_confirm: boolean; p_note?: string; p_report_id: string };
+        Returns: undefined;
+      };
       staff_mark_ticket_junk: {
         Args: { p_junk?: boolean; p_ticket_id: string };
         Returns: undefined;
       };
+      staff_project_selection: {
+        Args: { p_project_id: string };
+        Returns: {
+          artisan_id: string;
+          available_now: boolean;
+          display_name: string;
+          distance_km: number;
+          hors_zone: boolean;
+        }[];
+      };
+      staff_request_report: { Args: { p_ticket_id: string }; Returns: Json };
       staff_review_held_requests: {
         Args: { p_project_id: string; p_reason?: string; p_release: boolean };
         Returns: number;
+      };
+      staff_send_selection: {
+        Args: { p_artisan_ids: string[]; p_project_id: string };
+        Returns: undefined;
       };
       staff_set_ticket_status: {
         Args: { p_status: Database["public"]["Enums"]["ticket_status"]; p_ticket_id: string };
@@ -12336,6 +12604,7 @@ export type Database = {
           p_email?: string;
           p_email_consent?: boolean;
           p_platform?: Database["public"]["Enums"]["push_platform"];
+          p_project_id?: string;
           p_push_token?: string;
         };
         Returns: undefined;
@@ -12361,6 +12630,7 @@ export type Database = {
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       unregister_web_push: { Args: { p_endpoint: string }; Returns: undefined };
       validate_project_criteria: { Args: { p_project_id: string }; Returns: undefined };
+      verify_phone_code: { Args: { p_code: string; p_phone: string }; Returns: string };
       voice_artisan_agents: { Args: { p_artisan_id: string }; Returns: Json };
       voice_book_commercial_appointment: {
         Args: {
@@ -12399,6 +12669,16 @@ export type Database = {
         Returns: string;
       };
       voice_dossier_for_email: { Args: { p_email: string }; Returns: Json };
+      voice_keep_for_opening: {
+        Args: {
+          p_email: string;
+          p_first_name: string;
+          p_phone: string;
+          p_phone_verified: boolean;
+          p_project_id: string;
+        };
+        Returns: undefined;
+      };
       voice_prepare_work_request: {
         Args: { p_email: string; p_first_name: string; p_phone: string; p_project_id: string };
         Returns: string;
@@ -12732,7 +13012,10 @@ export type Database = {
         | "retenue_reserve_levee"
         | "ticket_envoye"
         | "factures_email_recues"
-        | "factures_email_refusees";
+        | "factures_email_refusees"
+        | "signalement_decide"
+        | "artisan_injoignable"
+        | "nouvelle_selection";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -12753,6 +13036,8 @@ export type Database = {
       reception_status: "en_signature" | "signe";
       referral_status: "en_attente" | "recompense" | "annule";
       refusal_reason: "planning_complet" | "hors_expertise" | "hors_zone" | "autre";
+      request_report_reason: "injoignable" | "faux_particulier" | "doublon" | "pas_serieuse";
+      request_report_status: "en_verification" | "confirme" | "refuse";
       request_status: "envoyee" | "acceptee" | "refusee" | "expiree" | "annulee" | "a_verifier";
       review_decision: "valide" | "refuse" | "complement";
       review_status: "publie" | "masque";
@@ -12775,7 +13060,8 @@ export type Database = {
         | "faux_particulier"
         | "accompagnement"
         | "invitation_artisan"
-        | "rappel_pro";
+        | "rappel_pro"
+        | "demande_signalee";
       tour_outcome: "interesse" | "a_rappeler" | "absent" | "pas_interesse";
       value_for_money: "excellent" | "convenable" | "trop_cher";
       welcome_gift_item: "tshirt" | "casquette";
@@ -13138,6 +13424,9 @@ export const Constants = {
         "ticket_envoye",
         "factures_email_recues",
         "factures_email_refusees",
+        "signalement_decide",
+        "artisan_injoignable",
+        "nouvelle_selection",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
@@ -13159,6 +13448,8 @@ export const Constants = {
       reception_status: ["en_signature", "signe"],
       referral_status: ["en_attente", "recompense", "annule"],
       refusal_reason: ["planning_complet", "hors_expertise", "hors_zone", "autre"],
+      request_report_reason: ["injoignable", "faux_particulier", "doublon", "pas_serieuse"],
+      request_report_status: ["en_verification", "confirme", "refuse"],
       request_status: ["envoyee", "acceptee", "refusee", "expiree", "annulee", "a_verifier"],
       review_decision: ["valide", "refuse", "complement"],
       review_status: ["publie", "masque"],
@@ -13182,6 +13473,7 @@ export const Constants = {
         "accompagnement",
         "invitation_artisan",
         "rappel_pro",
+        "demande_signalee",
       ],
       tour_outcome: ["interesse", "a_rappeler", "absent", "pas_interesse"],
       value_for_money: ["excellent", "convenable", "trop_cher"],

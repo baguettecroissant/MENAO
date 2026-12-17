@@ -197,7 +197,20 @@ export type ExampleRequestDetail = {
     email: string | null;
   };
   chantier_id: string | null;
+  /** Lot 117 (ADR 0501) : numéro vérifié, artisans contactés, aucun signalement ni essai. */
+  phone_verified: boolean;
+  artisans_contactes: number | null;
+  signalement: null;
+  essais: null;
 };
+
+/** Champs du lot 117 communs aux exemples : numéro vérifié par SMS, rien de signalé. */
+const REPORT_FIELDS = {
+  phone_verified: true,
+  artisans_contactes: 3,
+  signalement: null,
+  essais: null,
+} as const;
 
 type ExampleChantierStatus = "rdv_planifie" | "devis_envoye" | "en_cours";
 
@@ -296,6 +309,7 @@ export function exampleRequests(now: Date = new Date()): ExampleRequestDetail[] 
       photos: [],
       client: { first_name: CLIENTS.camille.first_name, last_name: null, phone: null, email: null },
       chantier_id: null,
+      ...REPORT_FIELDS,
     },
     {
       id: EXAMPLE_IDS.demandeFuite,
@@ -329,6 +343,7 @@ export function exampleRequests(now: Date = new Date()): ExampleRequestDetail[] 
       photos: [],
       client: { first_name: CLIENTS.sophie.first_name, last_name: null, phone: null, email: null },
       chantier_id: null,
+      ...REPORT_FIELDS,
     },
   ];
 }
@@ -350,6 +365,7 @@ const accepted = (
 export function exampleChantiers(now: Date = new Date()): ExampleChantierDetail[] {
   const t = now.getTime();
   const base = {
+    ...REPORT_FIELDS,
     refusal_reason: null,
     callback_mode: "des_que_possible" as const,
     callback_from: null,

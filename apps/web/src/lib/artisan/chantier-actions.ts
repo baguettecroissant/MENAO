@@ -15,6 +15,7 @@ import {
   liftMessageSchema,
   expertiseSchema,
   messages,
+  requestReportSchema,
 } from "@menao/validation";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
@@ -199,20 +200,37 @@ export async function reportExpertise(
 }
 
 /** « Je pense que ce n'est pas un vrai particulier » (ADR 0157) : ticket pour l'équipe. */
-export async function reportFakeClient(
+/**
+ * Signalement d'une demande (lot 117, ADR 0501) : motif et précision ; la base vérifie la règle
+ * « injoignable » (3 essais depuis MENAO sur 48 heures) et ouvre le ticket de l'équipe.
+ */
+export async function reportRequest(
   requestId: string,
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
   if (!z.uuid().safeParse(requestId).success) return { error: fr.errors.generic };
-  const detail = (text(formData, "detail") ?? "").trim().slice(0, 1000);
+  const values = { reason: text(formData, "reason") ?? "", detail: text(formData, "detail") ?? "" };
+  const parsed = requestReportSchema.safeParse(values);
+  if (!parsed.success) {
+    return { fieldErrors: { reason: [fr.pro.requestReport.reasonRequired] }, values };
+  }
   const { supabase } = await requireArtisan();
-  const { error } = await supabase.rpc("artisan_report_fake_client", {
+  const { error } = await supabase.rpc("artisan_report_request", {
     p_request_id: requestId,
-    p_detail: detail,
+    p_reason: parsed.data.reason,
+    ...(parsed.data.detail ? { p_detail: parsed.data.detail } : {}),
   });
-  if (error) return { ...rpcError(error), values: { detail } };
-  return { success: fr.pro.fakeClient.sent };
+  if (error) return { ...rpcError(error), values };
+  revalidatePath("/pro", "layout");
+  return { success: fr.pro.requestReport.sent };
+}
+
+/** Appel lancé depuis MENAO (lot 117) : essai de contact tracé, sans bloquer l'appel. */
+export async function logRequestCall(requestId: string): Promise<void> {
+  if (!z.uuid().safeParse(requestId).success) return;
+  const { supabase } = await requireArtisan();
+  await supabase.rpc("artisan_log_call", { p_request_id: requestId });
 }
 
 /** Date et heure de démarrage saisies : format (Zod), puis à venir et au plus un an (@menao/core). */

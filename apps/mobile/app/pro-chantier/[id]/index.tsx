@@ -346,6 +346,17 @@ export default function ArtisanChantierScreen() {
             />
           </ExampleLock>
         ) : null}
+        {/* Demande acceptée devenue chantier : « Client injoignable » se signale d'ici, après
+            3 essais depuis MENAO sur 48 heures (lot 117, ADR 0501). */}
+        {rights.decisions && !mine ? (
+          <ExampleLock locked={example}>
+            <FicheLink
+              icon={Flag}
+              label={fr.proRequestReport.open}
+              onPress={() => router.push(`/opportunite/${c.id}/signaler`)}
+            />
+          </ExampleLock>
+        ) : null}
         {status !== "annule" && !example && !mine ? (
           <FicheLink
             icon={Flag}

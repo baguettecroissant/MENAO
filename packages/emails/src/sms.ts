@@ -149,3 +149,14 @@ export function smsContent(
   text = gsmSafe(build(shortTitle) ?? "");
   return gsmLength(text) <= SMS_MAX_LENGTH ? text : text.slice(0, SMS_MAX_LENGTH);
 }
+
+/** Durée de validité du code de vérification du téléphone (phone_verification_start). */
+export const PHONE_CODE_MINUTES = 10;
+
+/**
+ * SMS du code qui vérifie le téléphone du particulier avant son premier envoi de demande (lot 117,
+ * F-309, ADR 0501) : envoyé par la fonction phone-verify, jamais journalisé.
+ */
+export function phoneCodeSms(code: string): string {
+  return `Votre code MENAO : ${code}. Valable ${PHONE_CODE_MINUTES} minutes.`;
+}

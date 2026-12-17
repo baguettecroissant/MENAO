@@ -1,4 +1,4 @@
-import { CHANTIER_STATUSES } from "@menao/core";
+import { CHANTIER_STATUSES, REQUEST_REPORT_REASONS, REQUEST_REPORT_STATUSES } from "@menao/core";
 import { z } from "zod";
 import { logementSnapshotSchema } from "./logement";
 
@@ -54,8 +54,49 @@ export const requestDetailSchema = z.object({
     avatar_path: z.string().nullable().optional(),
   }),
   chantier_id: z.string().nullable(),
+  // Lot 117 (ADR 0501) : numéro vérifié par SMS, artisans contactés, signalement et essais de
+  // contact tracés (demande acceptée), absents des anciennes réponses.
+  phone_verified: z.boolean().catch(false),
+  artisans_contactes: z.number().nullable().catch(null),
+  signalement: z
+    .object({
+      motif: z.enum(REQUEST_REPORT_REASONS),
+      statut: z.enum(REQUEST_REPORT_STATUSES),
+      cree_le: z.string(),
+      decide_le: z.string().nullable(),
+      auto: z.boolean(),
+    })
+    .nullable()
+    .catch(null),
+  essais: z
+    .object({
+      messages: z.number(),
+      calls: z.number(),
+      first_at: z.string().nullable(),
+      last_at: z.string().nullable(),
+      client_replied: z.boolean(),
+    })
+    .nullable()
+    .catch(null),
 });
 export type RequestDetail = z.infer<typeof requestDetailSchema>;
+
+/** Signalement d'une demande par l'artisan (lot 117, ADR 0501). */
+export const requestReportSchema = z.object({
+  reason: z.enum(REQUEST_REPORT_REASONS),
+  detail: z
+    .string()
+    .trim()
+    .max(1000)
+    .transform((value) => value || null),
+});
+export type RequestReportInput = z.infer<typeof requestReportSchema>;
+
+/** Code reçu par SMS : 6 chiffres (espaces tolérés). */
+export const phoneCodeSchema = z
+  .string()
+  .transform((value) => value.replace(/\s/g, ""))
+  .pipe(z.string().regex(/^\d{6}$/));
 
 /** Réponse de artisan_request_detail lue et contrôlée ; null si elle est absente ou inattendue. */
 export function parseRequestDetail(data: unknown): RequestDetail | null {
