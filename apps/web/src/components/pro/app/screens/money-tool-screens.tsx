@@ -384,23 +384,15 @@ export function EditExpenseScreen({ params }: ScreenProps) {
 }
 
 /**
- * « Mes réglages de devis » (F-235, ADR 0433, maquette du lot 94) : brouillon automatique, ordre
- * des prix, lignes ajoutées à chaque brouillon, réglages de chiffrage.
+ * « Mes réglages de devis » (F-235, ADR 0433 ; lot 116, ADR 0499) : Mes prix, Mes conditions et
+ * Mon document, avec l'aperçu fidèle du devis.
  */
 export function QuoteSettingsScreen() {
-  const t = fr.pro.quoteSettings;
   const { data } = useQuery(quoteSettingsQuery);
   if (!data) return <PageLoading />;
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link
-          href={"/pro/devis" as Route}
-          className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          ← {t.back}
-        </Link>
-        <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{t.title}</h1>
+      <div className="mx-auto flex w-full max-w-app flex-col px-4 py-6 sm:px-6 sm:py-10">
         <QuoteSettings view={data} />
       </div>
     </main>

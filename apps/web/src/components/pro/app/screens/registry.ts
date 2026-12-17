@@ -24,11 +24,9 @@ import {
   fetchExpenses,
   fetchInvoices,
   fetchMoneyEnsemble,
-  fetchPaymentDefaults,
   fetchQuotes,
   invoicesKey,
   moneyEnsembleKey,
-  paymentDefaultsKey,
   quotesKey,
 } from "@/lib/artisan/money-data";
 import type { createClient } from "@/lib/supabase/client";
@@ -283,18 +281,6 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => money().then((m) => ({ default: m.LibraryScreen }))),
     load: money,
     view: "bibliotheque",
-  },
-  {
-    path: "/pro/paiements",
-    title: fr.pro.payments.metaTitle,
-    permission: "money",
-    Screen: lazy(() => money().then((m) => ({ default: m.PaymentsScreen }))),
-    load: money,
-    preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery({
-        queryKey: paymentDefaultsKey(space.artisanId),
-        queryFn: () => fetchPaymentDefaults(supabase, space.artisanId),
-      }),
   },
   // Fiches à identifiant (ADR 0415).
   {

@@ -1,6 +1,6 @@
 import { isExampleId, quoteAwaitsReply, quoteFigures, quoteOpeningState } from "@menao/core";
 import { router } from "expo-router";
-import { BellRing, FilePlus, FileText, Layers } from "lucide-react-native";
+import { FilePlus, FileText, Layers, SlidersHorizontal } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
@@ -214,12 +214,12 @@ export function ArtisanQuotesScreen({
             />
           </MoneyActions>
         ) : null}
-        {/* Relances des devis sans réponse (F-306), comme dans les réglages de devis du site. */}
+        {/* « Mes réglages de devis » (lot 116) : prix, conditions (relances comprises) et document. */}
         {onLibrary && !examples ? (
           <FicheLink
-            icon={BellRing}
-            label={fr.proClients.reminders.title}
-            onPress={() => router.push("/pro-relances-devis")}
+            icon={SlidersHorizontal}
+            label={fr.proQuoteSettings.title}
+            onPress={() => router.push("/pro-reglages-devis")}
           />
         ) : null}
         {rows && rows.length > 0 ? (

@@ -17,7 +17,6 @@ import { PaymentMoment } from "@/components/pro/live/payment-moment";
 import { MoneyFollowUp, MoneyRefunds } from "@/components/pro/money-follow-up";
 import { MoneyRetentions } from "@/components/pro/money-retentions";
 import { MoneyTransfers } from "@/components/pro/money-transfers";
-import { PaymentDefaultsForm } from "@/components/pro/payment-defaults-form";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
 import { fr } from "@/i18n/fr";
@@ -36,12 +35,10 @@ import {
   fetchInvoices,
   fetchMoneyEnsemble,
   fetchMoneyOverview,
-  fetchPaymentDefaults,
   fetchQuotes,
   invoicesKey,
   moneyEnsembleKey,
   moneyOverviewKey,
-  paymentDefaultsKey,
   quotesKey,
 } from "@/lib/artisan/money-data";
 import { moneyEnsembleModel } from "@/lib/artisan/money-ensemble-model";
@@ -236,35 +233,6 @@ export function ExpensesScreen() {
           today={parisToday()}
           accounting={teamCan(teamPosition, "accounting")}
         />
-      ) : (
-        <PageLoading />
-      )}
-    </MoneyFrame>
-  );
-}
-
-/**
- * Argent › Réglages › « Échéancier » (F-146, maquette lot 40) : échéancier par défaut proposé à
- * chaque devis.
- */
-export function PaymentsScreen() {
-  const { artisanId } = useProSpace();
-  const [supabase] = useState(createClient);
-  const { data } = useQuery({
-    queryKey: paymentDefaultsKey(artisanId),
-    queryFn: () => fetchPaymentDefaults(supabase, artisanId),
-  });
-  return (
-    <MoneyFrame>
-      {data ? (
-        <main className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 pt-6 pb-10 sm:px-6">
-          <h2 className="text-2xl font-bold">{fr.pro.payments.title}</h2>
-          <PaymentDefaultsForm
-            key={`${data.deposit}-${data.start}`}
-            deposit={data.deposit}
-            start={data.start}
-          />
-        </main>
       ) : (
         <PageLoading />
       )}

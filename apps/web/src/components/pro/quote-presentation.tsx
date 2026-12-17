@@ -272,7 +272,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
               <span className="text-[0.8125rem] text-muted-foreground">{t.scheduleSource}</span>
             </span>
             <Link
-              href={"/pro/paiements" as Route}
+              href={"/pro/devis/reglages?bloc=conditions" as Route}
               className="shrink-0 text-sm font-semibold text-primary-strong hover:underline"
             >
               {t.scheduleLink} →

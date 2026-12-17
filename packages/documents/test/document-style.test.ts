@@ -223,7 +223,7 @@ describe("modèles et couleurs des documents (lot 116)", () => {
     ];
     for (const template of DOCUMENT_TEMPLATES) {
       const [page] = await previewQuote(sample({ template, color: "marine" }));
-      const written = texts(page!.ops).join("\n");
+      const written = texts(page?.ops ?? []).join("\n");
       for (const piece of body) expect(written).toContain(piece);
       for (const mention of model.mentions) {
         expect(written.replace(/\n/g, " ")).toContain(mention.slice(0, 40));
@@ -244,7 +244,7 @@ describe("modèles et couleurs des documents (lot 116)", () => {
       expect(preview).toHaveLength(pdf.getPageCount());
       pages[template] = preview.length;
     }
-    expect(pages.compact).toBeLessThan(pages.classique!);
+    expect(pages.compact).toBeLessThan(pages.classique ?? 0);
   });
 
   it("aperçu : couleur choisie sur le titre, logo à sa place, bandeau du modèle Moderne", async () => {
@@ -252,13 +252,15 @@ describe("modèles et couleurs des documents (lot 116)", () => {
       width: 200,
       height: 80,
     });
-    const title = classic!.ops.find((op) => op.kind === "text" && op.text === "DEVIS");
+    const classicOps = classic?.ops ?? [];
+    const title = classicOps.find((op) => op.kind === "text" && op.text === "DEVIS");
     expect(title).toMatchObject({ bold: true, size: 22, color: "rgb(15,118,110)" });
-    expect(classic!.ops.find((op) => op.kind === "image")).toMatchObject({ width: 140, x: 40 });
+    expect(classicOps.find((op) => op.kind === "image")).toMatchObject({ width: 140, x: 40 });
     const [modern] = await previewQuote(sample({ template: "moderne", color: "bordeaux" }));
-    const band = modern!.ops[0];
+    const modernOps = modern?.ops ?? [];
+    const band = modernOps[0];
     expect(band).toMatchObject({ kind: "rect", x: 0, width: 595.28, fill: "rgb(159,18,57)" });
-    expect(modern!.ops.find((op) => op.kind === "text" && op.text === "DEVIS")).toMatchObject({
+    expect(modernOps.find((op) => op.kind === "text" && op.text === "DEVIS")).toMatchObject({
       color: "rgb(255,255,255)",
     });
   });

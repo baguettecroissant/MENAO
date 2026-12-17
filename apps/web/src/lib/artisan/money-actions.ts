@@ -78,7 +78,7 @@ export async function savePaymentDefaults(
       values,
     };
   }
-  revalidatePath("/pro/paiements");
+  revalidatePath("/pro/devis/reglages");
   return { success: fr.pro.payments.saved, values };
 }
 
