@@ -112,6 +112,7 @@ function QuoteSettingsList({
             deposit: data.schedule.deposit,
             start: data.schedule.start,
             reminderDays: data.reminders.days,
+            retention: data.retention,
           })}
           onPress={() => router.push("/pro-reglages-devis/conditions")}
         />

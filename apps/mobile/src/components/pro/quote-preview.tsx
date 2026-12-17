@@ -3,6 +3,7 @@ import {
   parisToday,
   type DocumentStyle,
   type DocumentTemplate,
+  type QuoteRetention,
 } from "@menao/core";
 import { sampleQuoteData, type QuotePdfData } from "@menao/documents";
 import type { PreviewLogo, PreviewPage } from "@menao/documents/preview";
@@ -55,6 +56,8 @@ export type PreviewInput = {
   startPercent: number;
   style: DocumentStyle;
   logo: { path: string; url: string } | null;
+  /** Retenue de garantie par défaut (F-308), citée sur le devis d'exemple. */
+  retention?: QuoteRetention;
 };
 
 /** Réglages enregistrés, remplacés par ceux en cours de saisie dans un bloc. */
@@ -71,6 +74,7 @@ export function previewInputFrom(
     startPercent: data.schedule.start,
     style: data.style,
     logo: data.logo,
+    retention: data.retention ?? null,
     ...current,
   };
 }
@@ -129,6 +133,7 @@ export function useQuotePreview(input: PreviewInput | null): {
                 depositPercent: input.depositPercent,
                 startPercent: input.startPercent,
                 style: input.style,
+                retention: input.retention ?? null,
                 today: parisToday(),
               }),
               logo,

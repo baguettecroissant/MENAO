@@ -9,7 +9,8 @@ import { Notice } from "@/ui";
 
 /**
  * Vue d'un chantier (F-12), rechargée à chaque retour sur l'écran. `retour` : fin de la signature
- * du PV ou du paiement du solde, rechargée jusqu'à son enregistrement (webhook).
+ * du PV, du paiement du solde ou de la retenue de garantie, rechargée jusqu'à son enregistrement
+ * (webhook).
  */
 export default function ChantierScreen() {
   const { id, retour } = useLocalSearchParams<{ id: string; retour?: string }>();
@@ -20,7 +21,11 @@ export default function ChantierScreen() {
       ((retour === "reception" && d.c.status === "travaux_termines") ||
         (retour === "paiement" &&
           d.c.status === "receptionne" &&
-          d.c.balance_status !== "en_cours")),
+          d.c.balance_status !== "en_cours") ||
+        (retour === "retenue" &&
+          d.retention?.mode === "retenue" &&
+          d.retention.state === "reclamee" &&
+          !d.retention.inProgress)),
     [retour],
   );
   const [detail, reload] = useFocusData(load, waiting, `chantier:${id}`);

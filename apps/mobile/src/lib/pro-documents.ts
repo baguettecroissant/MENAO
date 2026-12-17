@@ -65,6 +65,8 @@ export type ArtisanInvoice = {
   creditedInvoiceId?: string | null;
   /** Acompte d'un avenant ou avoir de trop-perçu (lot 112 F2) : numéro de l'avenant. */
   amendmentNumber?: number | null;
+  /** Retenue de garantie figée sur la facture (situation, solde ; lot 114) : 0 sans retenue. */
+  retentionCents?: number;
 };
 
 /**
@@ -78,7 +80,7 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
   const { data, error } = await supabase
     .from("invoices")
     .select(
-      "id, numero, kind, issued_on, total_ttc_cents, document, paid_on, due_on, credited_invoice_id, amendment:quote_amendments(number)",
+      "id, numero, kind, issued_on, total_ttc_cents, retention_cents, document, paid_on, due_on, credited_invoice_id, amendment:quote_amendments(number)",
     )
     .eq("artisan_id", artisanId)
     .order("issued_on", { ascending: false })
@@ -98,6 +100,7 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
       dueOn: invoice.due_on,
       creditedInvoiceId: invoice.credited_invoice_id,
       amendmentNumber: invoice.amendment?.number ?? null,
+      retentionCents: invoice.retention_cents,
     };
   });
 }

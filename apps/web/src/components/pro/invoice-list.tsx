@@ -1,6 +1,6 @@
 "use client";
 
-import { invoiceFigures, parisToday } from "@menao/core";
+import { invoiceFigures, netToPayCents, parisToday } from "@menao/core";
 import { Receipt, ReceiptText, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -47,6 +47,8 @@ export type InvoiceListItem = {
   paid_on?: string | null;
   due_on?: string | null;
   credited_invoice_id?: string | null;
+  /** Retenue de garantie prise sur la facture (lot 114) : le client paie le TTC moins elle. */
+  retention_cents?: number;
 };
 
 /**
@@ -152,12 +154,14 @@ export function InvoiceList({
                 doc.client?.company ||
                 [doc.client?.first_name, doc.client?.last_name].filter(Boolean).join(" ");
               const creditedCents = credited.get(invoice.id) ?? 0;
+              const retentionCents = invoice.retention_cents ?? 0;
+              // Un avoir porte sur le TTC ; le client, lui, paie le TTC moins la retenue.
               const remainingCents = invoice.total_ttc_cents - creditedCents;
               const avoir = invoice.kind === "avoir";
               const toPay =
                 (invoice.kind === "libre" || invoice.kind === "situation") &&
                 !invoice.paid_on &&
-                remainingCents > 0;
+                remainingCents - retentionCents > 0;
               const menu = manage
                 ? [
                     ...(toPay
@@ -208,6 +212,14 @@ export function InvoiceList({
                     typeof doc.amendment?.number === "number"
                       ? fr.clientAmendment.document(doc.amendment.number)
                       : null,
+                    retentionCents > 0
+                      ? t.netOfRetention(
+                          euros.format(
+                            netToPayCents(invoice.total_ttc_cents, retentionCents) / 100,
+                          ),
+                          euros.format(retentionCents / 100),
+                        )
+                      : null,
                     toPay && invoice.due_on
                       ? t.dueBy(shortDate.format(new Date(invoice.due_on)))
                       : null,
@@ -251,7 +263,11 @@ export function InvoiceList({
       {settling && (
         <SettlementDrawer
           heading={`${t.kinds[settling.kind]} ${settling.numero}`}
-          amountCents={settling.total_ttc_cents - (credited.get(settling.id) ?? 0)}
+          amountCents={
+            settling.total_ttc_cents -
+            (credited.get(settling.id) ?? 0) -
+            (settling.retention_cents ?? 0)
+          }
           clientName={(settling.document as Snapshot).invoice?.title ?? null}
           onRecord={({ method, receivedOn, reference }) =>
             settleInvoice({ invoiceId: settling.id, method, receivedOn, reference })

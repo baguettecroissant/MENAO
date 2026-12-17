@@ -441,14 +441,24 @@ export function FicheRow({
   label,
   value,
   tone,
+  detail = null,
 }: {
   label: string;
   value: string;
   tone?: "success";
+  /** Précision sous le libellé (« Libérable le 12 déc. »). */
+  detail?: string | null;
 }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
+      {detail ? (
+        <View style={styles.rowText}>
+          <Text style={styles.rowLabel}>{label}</Text>
+          <Text style={styles.rowDetail}>{detail}</Text>
+        </View>
+      ) : (
+        <Text style={styles.rowLabel}>{label}</Text>
+      )}
       <Text style={[styles.rowValue, tone === "success" && styles.rowSuccess]}>{value}</Text>
     </View>
   );
@@ -775,6 +785,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   rowLabel: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
+  rowText: { flexShrink: 1, gap: 1 },
+  rowDetail: { fontFamily: font.regular, fontSize: 12.5, color: colors["subtle-foreground"] },
   rowValue: {
     flexShrink: 1,
     textAlign: "right",

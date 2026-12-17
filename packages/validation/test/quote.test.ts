@@ -11,6 +11,7 @@ import {
   sendQuoteSchema,
   signatureConsentsSchema,
   voiceDraftLines,
+  retentionSchema,
 } from "../src/quote";
 
 const base = {
@@ -166,5 +167,21 @@ describe("signature du devis (F-13)", () => {
     };
     expect(voiceDraftLines([ok, { ...ok, quantityMilli: 0 }, "texte"])).toEqual([ok]);
     expect(voiceDraftLines(null)).toEqual([]);
+  });
+});
+
+describe("retenue de garantie (F-299, F-308)", () => {
+  it("aucune, retenue de 1 à 5 %, ou caution", () => {
+    expect(retentionSchema.parse(null)).toBeNull();
+    expect(retentionSchema.parse({ mode: "retenue", percent: 5 })).toEqual({
+      mode: "retenue",
+      percent: 5,
+    });
+    expect(retentionSchema.parse({ mode: "caution" })).toEqual({ mode: "caution" });
+    expect(retentionSchema.safeParse({ mode: "retenue", percent: 6 }).success).toBe(false);
+    expect(retentionSchema.safeParse({ mode: "retenue", percent: 0 }).success).toBe(false);
+    expect(retentionSchema.safeParse({ mode: "retenue", percent: 2.5 }).success).toBe(false);
+    expect(retentionSchema.safeParse({ mode: "retenue" }).success).toBe(false);
+    expect(retentionSchema.safeParse({ mode: "autre" }).success).toBe(false);
   });
 });

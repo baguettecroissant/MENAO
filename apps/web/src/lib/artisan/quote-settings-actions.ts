@@ -12,6 +12,7 @@ import {
   paymentDefaultsSchema,
   quotePresentationSchema,
   quoteRemindersSchema,
+  retentionSchema,
 } from "@menao/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -179,6 +180,23 @@ export async function saveDocumentStyle(input: {
     artisan_id: artisanId,
     document_template: parsed.data.template,
     document_color: parsed.data.color,
+  });
+  return error ? { ok: false, error: fr.errors.generic } : { ok: true };
+}
+
+/**
+ * Retenue de garantie par défaut (F-308, ADR 0500) : reprise en base par chaque nouveau devis ;
+ * l'artisan la change ensuite devis par devis.
+ */
+export async function saveRetentionDefault(input: unknown): Promise<QuoteSettingsResult> {
+  const parsed = retentionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: fr.pro.quote.retention.invalid };
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  const value = parsed.data;
+  const { error } = await supabase.from("artisan_pricing_settings").upsert({
+    artisan_id: artisanId,
+    default_retention_mode: value?.mode ?? null,
+    default_retention_percent: value?.mode === "retenue" ? value.percent : null,
   });
   return error ? { ok: false, error: fr.errors.generic } : { ok: true };
 }

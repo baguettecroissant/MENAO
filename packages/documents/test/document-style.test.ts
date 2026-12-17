@@ -274,4 +274,32 @@ describe("modèles et couleurs des documents (lot 116)", () => {
     expect(invoicePdfData(invoiceDoc).style).toEqual({ template: "classique", color: "bleu" });
     expect(amendmentPdfData(amendmentDoc).style).toEqual({ template: "classique", color: "bleu" });
   });
+
+  it("exemple des réglages : la retenue par défaut apparaît dans l'échéancier du devis (F-308)", async () => {
+    const settings = {
+      issuer,
+      vatBp: 1000,
+      validityDays: 30,
+      note: "",
+      depositPercent: 30,
+      startPercent: 40,
+      style: { template: "classique", color: "bleu" },
+      today: "2026-12-17",
+    } as const;
+    expect(sampleQuoteData(settings).retention).toBeUndefined();
+    const withRetention = sampleQuoteData({
+      ...settings,
+      retention: { mode: "retenue", percent: 5 },
+    });
+    expect(withRetention.retention).toEqual({
+      mode: "retenue",
+      percent: 5,
+      amountCents: Math.round(SAMPLE_QUOTE_TTC_CENTS * 0.05),
+    });
+    const [page] = await previewQuote(withRetention);
+    expect(texts(page?.ops ?? []).join(" ")).toContain("Retenue de garantie");
+    expect(sampleQuoteData({ ...settings, retention: { mode: "caution" } }).retention).toEqual({
+      mode: "caution",
+    });
+  });
 });

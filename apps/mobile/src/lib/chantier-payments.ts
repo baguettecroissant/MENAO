@@ -39,8 +39,15 @@ export function paymentLineLabel(line: ChantierPaymentLine): string {
   }
 }
 
-/** « Payé le 2 déc. · FAC-2026-0040 », « Demandé aujourd'hui », « À la réception · avenants… ». */
-export function paymentLineDetail(line: ChantierPaymentLine, today: string = parisToday()): string {
+/**
+ * « Payé le 2 déc. · FAC-2026-0040 », « Demandé aujourd'hui », « À la réception · avenants… ».
+ * Le client lit sa propre réserve sur la retenue comme « Réserve en cours », comme sur le site.
+ */
+export function paymentLineDetail(
+  line: ChantierPaymentLine,
+  today: string = parisToday(),
+  audience: "artisan" | "client" = "artisan",
+): string {
   const feminine = line.kind === "situation" || line.kind === "retenue";
   const parts: string[] = [];
   if (line.state === "paye") {
@@ -57,7 +64,9 @@ export function paymentLineDetail(line: ChantierPaymentLine, today: string = par
     // Retenue de garantie (lot 114) : à part, jamais un impayé.
     parts.push(
       line.blocked
-        ? t.reserveBlocked
+        ? audience === "client"
+          ? t.reserveOngoing
+          : t.reserveBlocked
         : line.releaseOn
           ? t.releaseOn(formatDayMonthAbbr(line.releaseOn))
           : t.releaseAfterReception,

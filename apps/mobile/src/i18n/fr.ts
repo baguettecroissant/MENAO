@@ -2296,6 +2296,25 @@ export const fr = {
         balance: "Solde",
         remaining: "Reste à payer",
       },
+      // Retenue de garantie (lot 114, F-308) : textes repris du site (linkPayment).
+      retention: {
+        payTitle: "Retenue de garantie libérée",
+        payHint: "Un an après la réception, sans réserve en cours",
+        dueNow: "À payer maintenant",
+        pay: "Payer la retenue de garantie",
+        unavailable: "Le paiement n'a pas pu s'ouvrir. Réessayez dans quelques instants.",
+        inProgress: "Votre paiement de la retenue de garantie est en cours de confirmation.",
+        processing:
+          "Paiement reçu : sa confirmation est en cours. Il apparaîtra ici dans quelques instants.",
+        reserveTitle: "Une réserve n'est pas levée ?",
+        reserveText: (company: string) =>
+          `Dites-le à ${company} avant de payer : la retenue reste bloquée le temps de régler le problème.`,
+        reserveOpen: "Signaler une réserve",
+        reserveLabel: "Votre réserve",
+        reserveSend: "Envoyer",
+        reserveCancel: "Annuler",
+        reserveSent: (date: string) => `Réserve signalée le ${date}.`,
+      },
     },
   },
   /** Avis du client (F-28) : mêmes textes que le site. */
@@ -2493,6 +2512,8 @@ export const fr = {
     submit: (amount: string) => `Payer ${amount}`,
     unavailable: "Le paiement est momentanément indisponible. Réessayez dans un instant.",
     inProgress: "Votre paiement du solde est en cours de confirmation.",
+    // Retenue de garantie (lot 114) : gardée par le client, payée un an après la réception.
+    retention: "Retenue de garantie · un an après la réception",
   },
   /** Paiement au démarrage des travaux (F-146, maquette lot 40) : mêmes textes que le site. */
   startPayment: {
@@ -3684,6 +3705,8 @@ export const fr = {
     releaseOn: (day: string) => `Libérable le ${day}`,
     releaseAfterReception: "Un an après la réception",
     reserveBlocked: "Réserve signalée par le client",
+    // Même ligne vue par le client (comme le site) : sa propre réserve.
+    reserveOngoing: "Réserve en cours",
     paidOn: (day: string, feminine: boolean) => `${feminine ? "Payée" : "Payé"} le ${day}`,
     paid: (feminine: boolean) => (feminine ? "Payée" : "Payé"),
     askedOn: (day: string, feminine: boolean) => `${feminine ? "Demandée" : "Demandé"} le ${day}`,
@@ -4068,6 +4091,8 @@ export const fr = {
     dueBy: (date: string) => `à régler avant le ${date}`,
     credited: "annulée par avoir",
     partlyCredited: (amount: string) => `avoir de ${amount}`,
+    // Retenue de garantie figée sur la facture (lot 114, F-308) : le total TTC reste affiché.
+    netToPay: (net: string, retention: string) => `Net à payer ${net} · retenue ${retention}`,
     creditOf: (numero: string) => `sur ${numero}`,
     actionsTitle: (numero: string) => `Facture ${numero}`,
     sharePdf: "Partager le PDF",
@@ -5511,6 +5536,10 @@ export const fr = {
     totalHt: "Total HT",
     vat: (rate: string) => `TVA ${rate}`,
     totalTtc: "Montant de la situation",
+    // Retenue de garantie du devis signé (lot 114, F-308) : déduite après le total.
+    retention: (percent: number) => `Retenue de garantie ${percent} %`,
+    netToPay: "Net à payer",
+    retentionCaution: "Retenue remplacée par une caution bancaire",
     dueOn: "À régler avant le",
     complete: "Tout est à 100 % : le dernier pourcentage se facture avec le solde, à la réception.",
     // Lot 112 F2 (F-296) : une partie par avenant signé, moins-values déduites en entier.
@@ -5682,6 +5711,8 @@ export const fr = {
         days > 0 ? `relance après ${days} jour${days > 1 ? "s" : ""}` : "sans relance",
       logo: "logo",
       noLogo: "sans logo",
+      retention: (percent: number) => `retenue ${percent} %`,
+      caution: "caution bancaire",
     },
     validity: { 15: "15 jours", 30: "30 jours", 60: "2 mois", 90: "3 mois" } as Record<
       number,
@@ -5743,9 +5774,16 @@ export const fr = {
       reminderDays: (days: number) => `${days} j`,
       reminderDaysLabel: (days: number) => `${days} jour${days > 1 ? "s" : ""}`,
       beforeEnd: "Et 3 jours avant la fin de validité",
-      moreLabel: "texte de la relance",
+      moreLabel: "texte de la relance, retenue de garantie",
       message: "Votre mot, ajouté aux relances",
       messageHint: "Facultatif, 500 caractères au plus.",
+      // Retenue de garantie par défaut (F-308), mêmes textes que le site.
+      retentionTitle: "Retenue de garantie par défaut",
+      retentionChoices: { aucune: "Aucune", retenue: "Retenue", caution: "Caution bancaire" },
+      retentionPercentLabel: "Taux de la retenue, en %",
+      retentionPercentUnit: "%",
+      retentionPercentMax: "5 % au plus",
+      retentionHint: "Proposée sur chaque nouveau devis ; vous pouvez la changer devis par devis.",
     },
     document: {
       templateTitle: "Modèle",

@@ -131,6 +131,8 @@ export type BalanceStart =
       company: string;
       /** Paiement différé (virement) en attente de confirmation. */
       inProgress: boolean;
+      /** Retenue de garantie gardée par le client (lot 114) : 0 sans retenue. */
+      retentionCents: number;
     };
 
 /**
@@ -168,6 +170,10 @@ export async function loadBalance(chantierId: string): Promise<BalanceStart | nu
     remainingCents: c.balance_cents ?? progress.remainingCents,
     company: issuer?.raison_sociale ?? c.artisan_name,
     inProgress: c.balance_status === "en_cours",
+    retentionCents:
+      summary?.retention?.mode === "retenue" && summary.retention.state !== "payee"
+        ? summary.retention.totalCents
+        : 0,
   };
 }
 
@@ -256,4 +262,35 @@ export async function startStartPayment(chantierId: string): Promise<Opened> {
   if (error || !data?.url)
     return { error: await functionError(error, fr.startPayment.unavailable) };
   return { url: data.url };
+}
+
+/**
+ * « Payer la retenue de garantie » (F-308), comme le solde : réclamée par l'artisan, sans réserve
+ * en cours ; Stripe Checkout sur le compte de l'artisan (règle 12), retour dans l'application.
+ */
+export async function startRetentionPayment(chantierId: string): Promise<Opened> {
+  const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
+    "deposit-checkout",
+    { body: { chantierId, kind: "retenue", origin: env.siteUrl, app: true } },
+  );
+  if (error || !data?.url) {
+    return { error: await functionError(error, fr.chantier.fiche.retention.unavailable) };
+  }
+  return { url: data.url };
+}
+
+/**
+ * « Signaler une réserve » sur la retenue de garantie (lot 114), comme sur le site : elle reste
+ * bloquée et l'artisan est prévenu. Null si c'est fait, sinon le message d'erreur.
+ */
+export async function reportRetentionReserve(
+  chantierId: string,
+  text: string,
+): Promise<string | null> {
+  const { error } = await supabase.rpc("particulier_report_retention_reserve", {
+    p_chantier_id: chantierId,
+    p_text: text.trim(),
+  });
+  if (!error) return null;
+  return error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic;
 }

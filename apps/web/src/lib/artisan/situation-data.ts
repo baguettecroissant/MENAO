@@ -1,5 +1,6 @@
 import {
   parseAiAgents,
+  quoteRetentionFrom,
   type SituationAmendment,
   type SituationLine,
   type VatPart,
@@ -28,6 +29,14 @@ export type SituationSetup = {
    * l'acompte payé de chacun est repris sur sa partie.
    */
   amendments: (SituationAmendment & { number: number | null })[];
+  /**
+   * Retenue de garantie du devis (lot 114 ; aperçu F-308) : taux, retenues déjà prises sur les
+   * situations et le solde, avoirs déduits ; la base refait le même calcul à l'émission.
+   */
+  retention:
+    | { mode: "retenue"; percent: number; previousCents: number; creditsCents: number }
+    | { mode: "caution" }
+    | null;
 };
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -48,7 +57,7 @@ export async function fetchSituationSetup(
   const [{ data: quote, error }, { data: agents }] = await Promise.all([
     supabase
       .from("quotes")
-      .select("id, total_ttc_cents, vat_breakdown")
+      .select("id, total_ttc_cents, vat_breakdown, retention_mode, retention_percent")
       .eq("chantier_id", chantierId)
       .eq("status", "signe")
       .order("version", { ascending: false })
@@ -57,7 +66,7 @@ export async function fetchSituationSetup(
     supabase.rpc("my_ai_agents"),
   ]);
   if (error || !quote) throw new Error(error?.message ?? "devis signé introuvable");
-  const [lines, situations, payments, amendments, amendmentPayments] = await Promise.all([
+  const [lines, situations, payments, amendments, amendmentPayments, retained] = await Promise.all([
     supabase
       .from("quote_lines")
       .select("section, total_ht_cents, vat_rate_bp, is_option")
@@ -88,13 +97,19 @@ export async function fetchSituationSetup(
       .eq("quote_id", quote.id)
       .eq("status", "paye")
       .eq("kind", "acompte_avenant"),
+    supabase
+      .from("invoices")
+      .select("kind, retention_cents, total_ttc_cents, amendment_id")
+      .eq("quote_id", quote.id)
+      .in("kind", ["situation", "solde", "avoir"]),
   ]);
   const failed =
     lines.error ??
     situations.error ??
     payments.error ??
     amendments.error ??
-    amendmentPayments.error;
+    amendmentPayments.error ??
+    retained.error;
   if (failed) throw new Error(failed.message);
   const previous = (situations.data ?? [])
     .map((s) => ({
@@ -103,6 +118,8 @@ export async function fetchSituationSetup(
     }))
     .sort((a, b) => num(b.situation.number) - num(a.situation.number));
   const last = previous[0]?.situation.progress ?? {};
+  const option = quoteRetentionFrom(quote.retention_mode, quote.retention_percent);
+  const invoices = retained.data ?? [];
   return {
     allowed: parseAiAgents(agents).agents.situations,
     number: previous.length + 1,
@@ -143,5 +160,18 @@ export async function fetchSituationSetup(
           .reduce((sum, p) => sum + p.amount_cents, 0),
       };
     }),
+    retention:
+      option?.mode === "retenue"
+        ? {
+            mode: "retenue",
+            percent: option.percent,
+            previousCents: invoices
+              .filter((i) => i.kind !== "avoir")
+              .reduce((sum, i) => sum + i.retention_cents, 0),
+            creditsCents: invoices
+              .filter((i) => i.kind === "avoir" && i.amendment_id === null)
+              .reduce((sum, i) => sum + i.total_ttc_cents, 0),
+          }
+        : option,
   };
 }

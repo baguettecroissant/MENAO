@@ -9,6 +9,7 @@ import {
   type JournalDay,
   type ChantierPayments,
   type JournalSummary,
+  type RetentionView,
   type ScheduleTrancheStatus,
 } from "@menao/core";
 import type { Database } from "@menao/db";
@@ -355,6 +356,8 @@ export type ChantierDetail = {
   tranches: ScheduleTrancheStatus[];
   /** Argent du chantier lu en base (chantier_money_summary, F-297) : avenants, situations. */
   money?: ChantierPayments | null;
+  /** Retenue de garantie du devis signé (lot 114), lue dans le même résumé. */
+  retention?: RetentionView;
   documents: ChantierDocument[];
   reception: ChantierReception | null;
   /** Signalement encore ouvert sur ce chantier (F-42). */
@@ -512,6 +515,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     openTicketId: openTicket?.id ?? null,
     insurer: decennaleInsurer(quote?.decennale),
     money: moneyRead ? chantierPayments(moneyRead) : null,
+    retention: moneyRead?.retention ?? null,
     decennaleAttestation: (attestation ?? []).length > 0,
     reviewed: review !== null,
     workSlots: workSlots.get(id) ?? [],

@@ -124,6 +124,28 @@ export async function payStart(chantierId: string): Promise<FormState> {
 }
 
 /**
+ * « Payer la retenue de garantie » (F-308, ADR 0500) : réclamée par l'artisan, sans réserve en
+ * cours ; paiement Stripe sur le compte de l'artisan, comme le solde.
+ */
+export async function payRetention(chantierId: string): Promise<FormState> {
+  if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
+  const supabase = await createClient();
+  const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
+    "deposit-checkout",
+    { body: { chantierId, kind: "retenue", origin: env.NEXT_PUBLIC_SITE_URL } },
+  );
+  if (error || !data?.url) {
+    const body =
+      error instanceof FunctionsHttpError && error.context.status === 409
+        ? ((await error.context.json().catch(() => null)) as { message?: string } | null)
+        : null;
+    const closed = error instanceof FunctionsHttpError && error.context.status === 503;
+    return { error: body?.message ?? (closed ? fr.launch.paymentsClosed : fr.balance.unavailable) };
+  }
+  redirect(data.url as Route);
+}
+
+/**
  * « Signaler une réserve » depuis l'espace du particulier (lot 114, F-299) : la retenue de garantie
  * reste bloquée, les relances s'arrêtent et l'artisan est prévenu.
  */

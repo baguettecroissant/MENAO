@@ -102,6 +102,10 @@ export default function BalanceScreen() {
         </View>
         <MoneyRow label={t.total} value={formatCents(balance.totalCents)} />
         <MoneyRow label={t.paid} value={formatCents(balance.paidCents)} />
+        {/* Retenue de garantie (lot 114) : le solde en est net, elle se paie un an après. */}
+        {balance.retentionCents > 0 ? (
+          <MoneyRow label={t.retention} value={formatCents(balance.retentionCents)} />
+        ) : null}
         <MoneyRow label={t.today} value={amount} strong />
       </FicheCard>
     </ActionScreen>

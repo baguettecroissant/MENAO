@@ -1,4 +1,4 @@
-import { paymentProgress } from "@menao/core";
+import { parseChantierMoneySummary, paymentProgress } from "@menao/core";
 import { Check, Lock } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -36,11 +36,13 @@ export default async function BalancePage({
   if (c.status !== "receptionne" || !c.quote_id || c.balance_status === "paye") {
     redirect(chantierHref);
   }
-  const [{ data: quote }, { data: payments }, { data: issuer }] = await Promise.all([
-    supabase.from("quotes").select("total_ttc_cents").eq("id", c.quote_id).single(),
-    supabase.from("payments").select("status, amount_cents").eq("quote_id", c.quote_id),
-    supabase.rpc("quote_document", { p_quote_id: c.quote_id }),
-  ]);
+  const [{ data: quote }, { data: payments }, { data: issuer }, { data: money }] =
+    await Promise.all([
+      supabase.from("quotes").select("total_ttc_cents").eq("id", c.quote_id).single(),
+      supabase.from("payments").select("status, amount_cents").eq("quote_id", c.quote_id),
+      supabase.rpc("quote_document", { p_quote_id: c.quote_id }),
+      supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
+    ]);
   const total = quote?.total_ttc_cents ?? 0;
   const progress = paymentProgress(
     total,
@@ -49,8 +51,12 @@ export default async function BalancePage({
   const company =
     (issuer as { issuer?: { raison_sociale?: string | null } } | null)?.issuer?.raison_sociale ??
     c.artisan_name;
-  // Reste réel lu en base (app.quote_balance) : avenants et situations compris (F-297).
+  // Reste réel lu en base : avenants et situations compris (F-297), net de la retenue (F-308).
   const amount = euros.format((c.balance_cents ?? progress.remainingCents) / 100);
+  // Retenue de garantie (lot 114) gardée par le client : le solde en est net.
+  const retention = parseChantierMoneySummary(money)?.retention;
+  const retentionCents =
+    retention?.mode === "retenue" && retention.state !== "payee" ? retention.totalCents : 0;
 
   // Refonte « Nette » (ADR 0256) : le chantier à gauche, le paiement à droite.
   return (
@@ -104,6 +110,12 @@ export default async function BalancePage({
             </dt>
             <dd className="font-semibold">{euros.format(progress.paidCents / 100)}</dd>
           </div>
+          {retentionCents > 0 && (
+            <div className="flex items-baseline justify-between gap-3 py-3">
+              <dt className="text-muted-foreground">{t.retention}</dt>
+              <dd className="font-semibold">{euros.format(retentionCents / 100)}</dd>
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-3 py-3">
             <dt className="font-bold">{t.today}</dt>
             <dd className="font-display text-lg font-bold">{amount}</dd>

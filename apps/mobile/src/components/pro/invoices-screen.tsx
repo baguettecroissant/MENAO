@@ -21,6 +21,7 @@ import { useExamplesActive } from "@/lib/examples";
 import { formatCents, formatDayMonthNumeric } from "@/lib/format";
 import { sharePdf } from "@/lib/pdf";
 import { loadArtisanInvoices, shareInvoicesCsv } from "@/lib/pro-documents";
+import { invoiceNetText } from "@/lib/retention-view";
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Screen, useReveal } from "@/ui";
@@ -136,6 +137,8 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
             {list.map((invoice) => {
               const creditedCents = credited.get(invoice.id) ?? 0;
               const remainingCents = invoice.totalTtcCents - creditedCents;
+              // Retenue de garantie (lot 114) : le client paie le net, le total TTC reste affiché.
+              const retentionCents = invoice.retentionCents ?? 0;
               const avoir = invoice.kind === "avoir";
               const toPay =
                 (invoice.kind === "libre" || invoice.kind === "situation") &&
@@ -156,6 +159,7 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
                               kind: invoice.kind,
                               client: invoice.client,
                               remainingCents,
+                              dueCents: Math.max(0, remainingCents - retentionCents),
                               toPay,
                               creditable: !avoir && remainingCents > 0,
                             })
@@ -167,6 +171,7 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
                   detail={[
                     invoice.numero,
                     formatDayMonthNumeric(invoice.issuedOn),
+                    invoiceNetText(invoice.totalTtcCents, retentionCents),
                     toPay && invoice.dueOn ? t.dueBy(formatDayMonthNumeric(invoice.dueOn)) : null,
                     creditedCents > 0
                       ? remainingCents <= 0

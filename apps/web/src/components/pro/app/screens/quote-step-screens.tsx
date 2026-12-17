@@ -176,6 +176,7 @@ export function QuoteSendScreen({ params }: ScreenProps) {
         today={view.today}
         previousDates={view.previousDates}
         margin={view.margin}
+        retention={view.retention}
       >
         <DetailBlock icon={<User />} title={t.send.client}>
           <div className="flex flex-col gap-0.5 text-sm">

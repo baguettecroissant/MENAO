@@ -21,8 +21,9 @@ import {
   NextStepCard,
 } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { paymentLineLabel } from "@/lib/chantier-payments";
+import { paymentLineDetail, paymentLineLabel } from "@/lib/chantier-payments";
 import { formatCents, formatDayAndTime, formatSignedCents } from "@/lib/format";
+import { hasDetailedPayments } from "@/lib/retention-view";
 import { Body } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -193,7 +194,8 @@ export function ArtisanCard({
 /**
  * « Argent du chantier » : devis signé, déjà payé, puis ce qui reste à payer tranche par tranche
  * (démarrage, solde), toujours recalculé à partir des paiements (règle 5 : solde = total −
- * acomptes, F-262). Sans devis signé, le texte habituel de l'échéancier.
+ * acomptes, F-262). Sans devis signé, le texte habituel de l'échéancier. Retenue de garantie
+ * (lot 114) : sa ligne à part, avec sa date de libération, sa réserve ou sa demande.
  */
 export function ClientMoneyCard({
   money = null,
@@ -212,11 +214,7 @@ export function ClientMoneyCard({
   beforeReception: boolean;
 }) {
   const m = t.fiche.money;
-  if (
-    money &&
-    (money.amendmentCount > 0 ||
-      money.lines.some((l) => l.kind === "situation" || l.kind === "acompte_avenant"))
-  ) {
+  if (hasDetailedPayments(money)) {
     const tp = fr.proChantierPayments;
     return (
       <FicheCard padding={5} gap={2.5}>
@@ -254,6 +252,7 @@ export function ClientMoneyCard({
                       : paymentLineLabel(l)
                 }
                 value={formatCents(l.amountCents)}
+                detail={l.kind === "retenue" ? paymentLineDetail(l, undefined, "client") : null}
               />
             ))}
         </View>

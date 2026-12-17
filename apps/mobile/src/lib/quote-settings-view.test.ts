@@ -7,6 +7,9 @@ import {
   previewSchedule,
   pricesSummary,
   reminderChoices,
+  retentionColumns,
+  retentionPercentInput,
+  retentionSummary,
   scheduleLabel,
   schedulePreset,
   scheduleProblem,
@@ -146,5 +149,56 @@ describe("relances", () => {
     expect(reminderChoices(0)).toEqual([2, 3, 7]);
     expect(reminderChoices(5)).toEqual([2, 3, 5, 7]);
     expect(reminderChoices(14)).toEqual([2, 3, 7, 14]);
+  });
+});
+
+describe("retenue de garantie par défaut (F-308)", () => {
+  const conditions = {
+    vatExempt: false,
+    defaultVatBp: 1000,
+    validityDays: 30,
+    deposit: 30,
+    start: 40,
+    reminderDays: 3,
+  };
+
+  it("s'ajoute au résumé de Mes conditions quand il y en a une", () => {
+    expect(plain(conditionsSummary({ ...conditions, retention: null }))).toBe(
+      "TVA 10 % · 30 jours · 30 / 40 / 30 · relance après 3 jours",
+    );
+    expect(
+      plain(conditionsSummary({ ...conditions, retention: { mode: "retenue", percent: 5 } })),
+    ).toBe("TVA 10 % · 30 jours · 30 / 40 / 30 · relance après 3 jours · retenue 5 %");
+    expect(plain(conditionsSummary({ ...conditions, retention: { mode: "caution" } }))).toBe(
+      "TVA 10 % · 30 jours · 30 / 40 / 30 · relance après 3 jours · caution bancaire",
+    );
+    expect(retentionSummary(null)).toBeNull();
+  });
+
+  it("taux saisi : entier de 1 à 5", () => {
+    expect(["1", " 3 ", "5"].map(retentionPercentInput)).toEqual([1, 3, 5]);
+    expect(["", "0", "6", "2,5", "a", "-1"].map(retentionPercentInput)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("mode et taux écrits ensemble, taux seulement pour une retenue", () => {
+    expect(retentionColumns(null)).toEqual({
+      default_retention_mode: null,
+      default_retention_percent: null,
+    });
+    expect(retentionColumns({ mode: "retenue", percent: 3 })).toEqual({
+      default_retention_mode: "retenue",
+      default_retention_percent: 3,
+    });
+    expect(retentionColumns({ mode: "caution" })).toEqual({
+      default_retention_mode: "caution",
+      default_retention_percent: null,
+    });
   });
 });

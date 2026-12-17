@@ -9,6 +9,7 @@ import {
   quoteTotals,
   quoteValidUntil,
 } from "../../core/src/quote.ts";
+import { retentionOf, type QuoteRetention } from "../../core/src/retention.ts";
 import type { QuotePdfData } from "./quote-model.ts";
 
 /** Lignes fictives : 4 546,00 € HT en deux parties, une page avec le « Bon pour accord ». */
@@ -36,6 +37,8 @@ export type QuoteSampleSettings = {
   depositPercent: number;
   startPercent: number;
   style: DocumentStyle;
+  /** Retenue de garantie par défaut (F-308) : absente ou null, rien sur l'exemple. */
+  retention?: QuoteRetention;
   /** Date du jour (AAAA-MM-JJ) : émission, et début des travaux trois semaines plus tard. */
   today: string;
 };
@@ -76,5 +79,17 @@ export function sampleQuoteData(s: QuoteSampleSettings): QuotePdfData {
     lines,
     totals,
     style: s.style,
+    ...(s.retention
+      ? {
+          retention:
+            s.retention.mode === "caution"
+              ? { mode: "caution" as const }
+              : {
+                  mode: "retenue" as const,
+                  percent: s.retention.percent,
+                  amountCents: retentionOf(totals.totalTtcCents, s.retention.percent),
+                },
+        }
+      : {}),
   };
 }

@@ -9,6 +9,9 @@
 // Acompte d'un avenant signé (lot 112 F2, F-296, ADR 0489) : `{ amendmentId, app? }`,
 // particulier_start_amendment_deposit décide de l'accès et du montant ; métadonnées
 // menao_kind « acompte_avenant » et menao_amendment_id, lues par stripe-webhook.
+// Retenue de garantie réclamée (F-308, ADR 0500) : `{ chantierId, kind: "retenue" }`,
+// particulier_start_retention décide de l'accès et du montant ; menao_kind « retenue », enregistrée
+// par stripe-webhook comme depuis le lien (lot 114), sans nouvelle facture.
 import { createClient } from "@supabase/supabase-js";
 import { appReturnUrl, type AppReturn } from "../../../packages/core/src/app-return.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
@@ -21,6 +24,7 @@ const LABELS = {
   demarrage: "Paiement au démarrage",
   solde: "Solde",
   acompte_avenant: "Acompte avenant",
+  retenue: "Retenue de garantie",
 } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -61,7 +65,9 @@ Deno.serve(async (req) => {
     : onChantier
       ? body?.kind === "demarrage"
         ? "demarrage"
-        : "solde"
+        : body?.kind === "retenue"
+          ? "retenue"
+          : "solde"
       : "acompte";
   const requestedQuote = typeof body?.quoteId === "string" ? body.quoteId : "";
   if (!onAmendment && !onChantier && !UUID.test(requestedQuote)) {
@@ -92,7 +98,11 @@ Deno.serve(async (req) => {
         ? await supabase.rpc("particulier_start_balance", { p_chantier_id: requestedChantier })
         : kind === "demarrage"
           ? await supabase.rpc("particulier_start_demarrage", { p_chantier_id: requestedChantier })
-          : await supabase.rpc("particulier_start_deposit", { p_quote_id: requestedQuote });
+          : kind === "retenue"
+            ? await supabase.rpc("particulier_start_retention", {
+                p_chantier_id: requestedChantier,
+              })
+            : await supabase.rpc("particulier_start_deposit", { p_quote_id: requestedQuote });
   if (error) {
     return error.code === "22023"
       ? json({ status: "refused", message: error.message }, 409)
@@ -157,7 +167,7 @@ Deno.serve(async (req) => {
             : `${origin}/mon-espace/devis/${quoteId}?paiement=termine`,
         cancel_url: appTarget
           ? appReturnUrl(origin, { ...appTarget, state: "annule" })
-          : kind === "acompte_avenant" && toChantier
+          : (kind === "acompte_avenant" || kind === "retenue") && toChantier
             ? `${origin}/mon-espace/chantiers/${chantierId}`
             : kind === "solde"
               ? `${origin}/mon-espace/chantiers/${chantierId}/solde`
