@@ -10,6 +10,7 @@ import { PageLoading } from "@/components/page-loading";
 import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { QuotePaper } from "@/components/pro/quote-paper";
 import { SheetChip, SheetHeader, SheetPage, SheetRow, sheetCard } from "@/components/pro/sheet";
+import { QuoteOpened } from "@/components/project/quote-opened";
 import { QuoteResponse } from "@/components/project/quote-response";
 import { Alert, ButtonLink, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -78,6 +79,8 @@ export function QuoteScreen({ params }: ScreenProps) {
   // et les boutons à droite (dessous sur téléphone).
   return (
     <SheetPage>
+      {/* Suivi d'ouverture pour l'artisan (F-306) : rien de visible ici. */}
+      <QuoteOpened quoteId={id} />
       <SheetHeader
         backHref="/mon-espace"
         backLabel={t.back}

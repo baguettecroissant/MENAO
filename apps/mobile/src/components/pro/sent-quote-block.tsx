@@ -1,7 +1,9 @@
+import { quoteAwaitsReply, quoteOpeningState, type QuoteOpeningInput } from "@menao/core";
 import { FileText } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { DetailBlock } from "./request-blocks";
+import { QuoteOpeningLine } from "./quote-opening-line";
 import { QUOTE_STATUS_TONE } from "./quote-status";
 import { listToneColors } from "@/components/list-kit";
 import { fr } from "@/i18n/fr";
@@ -23,10 +25,13 @@ export function SentQuoteBlock({
   quote,
   deposit,
   invoice,
+  opening = null,
 }: {
   quote: SentQuote;
   deposit: DepositPayment | null;
   invoice: { id: string; numero: string } | null;
+  /** Suivi d'ouverture du devis (F-306) ; null sans suivi ou s'il est déjà sur la carte du client. */
+  opening?: QuoteOpeningInput;
 }) {
   const [failed, setFailed] = useState(false);
   async function share(target: { quoteId: string } | { invoiceId: string }, name: string) {
@@ -59,6 +64,7 @@ export function SentQuoteBlock({
         </Text>
       ) : null}
       {quote.status === "envoye" ? <Text style={styles.text}>{t.waiting}</Text> : null}
+      <QuoteOpeningLine state={quoteOpeningState(opening, quoteAwaitsReply(quote.status))} />
       {quote.status === "signe" && quote.signed_at ? (
         <Text style={styles.success}>{t.signed(formatDay(quote.signed_at))}</Text>
       ) : null}

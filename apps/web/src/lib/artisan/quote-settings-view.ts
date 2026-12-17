@@ -6,6 +6,7 @@ import {
   type QuoteLineType,
   type QuoteUnit,
 } from "@menao/core";
+import { QUOTE_REMINDER_DEFAULTS } from "@menao/validation";
 import { planRights } from "@/lib/artisan/plan-rights";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -107,9 +108,9 @@ export async function loadQuoteSettingsView(
       companyName: artisan?.raison_sociale ?? "",
     },
     reminders: {
-      days: s?.quote_reminder_days ?? 3,
-      beforeEnd: s?.quote_reminder_before_end ?? true,
-      message: s?.quote_reminder_message ?? "",
+      days: s?.quote_reminder_days ?? QUOTE_REMINDER_DEFAULTS.days,
+      beforeEnd: s?.quote_reminder_before_end ?? QUOTE_REMINDER_DEFAULTS.beforeEnd,
+      message: s?.quote_reminder_message ?? QUOTE_REMINDER_DEFAULTS.message,
     },
   };
 }

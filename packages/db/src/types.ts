@@ -7154,6 +7154,46 @@ export type Database = {
           },
         ];
       };
+      quote_space_opens: {
+        Row: {
+          artisan_id: string;
+          last_opened_at: string;
+          open_count: number;
+          opened_at: string;
+          quote_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          last_opened_at?: string;
+          open_count?: number;
+          opened_at?: string;
+          quote_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          last_opened_at?: string;
+          open_count?: number;
+          opened_at?: string;
+          quote_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_space_opens_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_space_opens_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: true;
+            referencedRelation: "quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       quote_templates: {
         Row: {
           artisan_id: string;
@@ -10747,8 +10787,10 @@ export type Database = {
           appointment_at: string;
           chantier_id: string;
           client_name: string;
+          last_opened_at: string;
           line_count: number;
           numero: string;
+          open_count: number;
           quote_id: string;
           sent_at: string;
           status: Database["public"]["Enums"]["quote_status"];
@@ -11739,6 +11781,7 @@ export type Database = {
       particulier_choose_slot: { Args: { p_proposal_id: string; p_slot: string }; Returns: string };
       particulier_confirm_reserves_lifted: { Args: { p_chantier_id: string }; Returns: undefined };
       particulier_pay_view: { Args: { p_chantier_id: string }; Returns: Json };
+      particulier_quote_opened: { Args: { p_quote_id: string }; Returns: undefined };
       particulier_refuse_amendment: { Args: { p_id: string }; Returns: undefined };
       particulier_refuse_quote: {
         Args: {

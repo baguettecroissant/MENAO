@@ -1,10 +1,17 @@
-import { parisToday, quoteExpired } from "@menao/core";
+import {
+  parisToday,
+  quoteAwaitsReply,
+  quoteExpired,
+  quoteOpeningState,
+  type QuoteOpeningInput,
+} from "@menao/core";
 import type { Database } from "@menao/db";
 import { FileText } from "lucide-react";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
 import { DetailBlock } from "./detail";
 import { ExpiredQuoteActions } from "./expired-quote";
+import { QuoteOpeningLine } from "./quote-opening-line";
 
 const t = fr.pro.quote.sent;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -36,12 +43,15 @@ export function SentQuoteBlock({
   deposit,
   invoice,
   chantierId = null,
+  opening = null,
 }: {
   quote: SentQuote;
   deposit: DepositPayment | null;
   invoice: { id: string; numero: string } | null;
   /** Chantier du devis : un devis expiré se renvoie depuis sa fiche (F-236). */
   chantierId?: string | null;
+  /** Suivi d'ouverture du devis (F-306) ; null sans suivi ou s'il est déjà sur la carte du client. */
+  opening?: QuoteOpeningInput;
 }) {
   // Passé sa date de validité, le client ne peut plus signer (contrôlé aussi en base).
   const expired = quoteExpired(quote, parisToday());
@@ -72,6 +82,7 @@ export function SentQuoteBlock({
         </p>
       )}
       {quote.status === "envoye" && !expired && <p className="text-sm">{t.waiting}</p>}
+      <QuoteOpeningLine state={quoteOpeningState(opening, quoteAwaitsReply(quote.status))} />
       {expired && quote.valid_until && (
         <div className="flex flex-col gap-2 rounded-input border border-warning/30 bg-warning-soft/40 p-3">
           <p className="flex flex-wrap items-center justify-between gap-2">

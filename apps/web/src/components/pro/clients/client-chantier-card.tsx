@@ -1,14 +1,15 @@
 "use client";
 
+import { chantierAwaitsQuoteReply, quoteOpeningState } from "@menao/core";
 import type { ArtisanChantierDetail } from "@menao/validation";
-import { Building2, Check, Copy, Eye, Mail, Phone, Send, Share2 } from "lucide-react";
+import { Building2, Check, Copy, Mail, Phone, Send, Share2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { quoteLinkUrl, resendQuoteEmail } from "@/lib/artisan/clients-actions";
-import { formatDayTime } from "@/lib/format";
+import { QuoteOpeningLine } from "../quote-opening-line";
 import { SheetSection } from "../sheet";
 
 const t = fr.pro.clients.card;
@@ -47,8 +48,7 @@ export function ClientChantierCard({
     ["devis_envoye", "devis_en_revision", "devis_signe", "devis_refuse"].includes(status);
   // « Pas encore ouvert » seulement tant qu'une réponse est attendue : un devis signé sur place
   // (lot 111 D) n'est jamais ouvert par le lien.
-  const opened = liens !== null && liens.open_count > 0 && !!liens.last_opened_at;
-  const awaitingReply = status === "devis_envoye" || status === "devis_en_revision";
+  const opening = quoteOpeningState(liens, chantierAwaitsQuoteReply(status));
   const canResend = liens !== null && !example && status === "devis_envoye" && !!c.client.email;
 
   function withLink(use: (url: string) => Promise<void> | void) {
@@ -147,20 +147,7 @@ export function ClientChantierCard({
 
       {liens && (
         <div className="flex flex-col gap-3 rounded-[1.25rem] bg-background p-4">
-          {(opened || awaitingReply) && (
-            <div className="flex items-start gap-2.5">
-              <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <p className="text-sm">
-                {opened && liens.last_opened_at ? (
-                  <span className="font-semibold">
-                    {t.opened(liens.open_count, formatDayTime(liens.last_opened_at))}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">{t.notOpened}</span>
-                )}
-              </p>
-            </div>
-          )}
+          <QuoteOpeningLine state={opening} />
           {linkOpen && (
             <>
               <p className="text-[0.8125rem] text-muted-foreground">{t.linkHint}</p>

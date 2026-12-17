@@ -1,6 +1,6 @@
-import { isExampleId, quoteFigures } from "@menao/core";
+import { isExampleId, quoteAwaitsReply, quoteFigures, quoteOpeningState } from "@menao/core";
 import { router } from "expo-router";
-import { FilePlus, FileText, Layers } from "lucide-react-native";
+import { BellRing, FilePlus, FileText, Layers } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
@@ -9,7 +9,8 @@ import { FiguresSkeleton, FiltersSkeleton, ListRowsSkeleton } from "@/components
 import { ExampleBadge } from "@/components/examples";
 import { ListGroup, ListRow, listToneColors } from "@/components/list-kit";
 import { Thumb } from "@/components/pro/live-kit";
-import { FicheButton } from "@/components/pro/fiche-kit";
+import { FicheButton, FicheLink } from "@/components/pro/fiche-kit";
+import { quoteOpeningText } from "@/components/pro/quote-opening-line";
 import { MoneyActions, MoneyFigures } from "@/components/pro/money-kit";
 import {
   QUOTE_GROUPS,
@@ -44,6 +45,17 @@ function statusText(q: ArtisanQuote): string {
     return t.sentOn(formatDayMonthNumeric(q.sent_at), formatTime(q.sent_at));
   }
   return t.statuses[q.status];
+}
+
+/** « Ouvert … » ou « Devis pas encore ouvert » d'un devis envoyé (F-306), sinon rien. */
+function openingText(q: ArtisanQuote): string | null {
+  const state = quoteOpeningState(
+    typeof q.open_count === "number"
+      ? { open_count: q.open_count, last_opened_at: q.last_opened_at ?? null }
+      : null,
+    quoteAwaitsReply(q.status),
+  );
+  return state ? quoteOpeningText(state) : null;
 }
 
 /**
@@ -202,6 +214,14 @@ export function ArtisanQuotesScreen({
             />
           </MoneyActions>
         ) : null}
+        {/* Relances des devis sans réponse (F-306), comme dans les réglages de devis du site. */}
+        {onLibrary && !examples ? (
+          <FicheLink
+            icon={BellRing}
+            label={fr.proClients.reminders.title}
+            onPress={() => router.push("/pro-relances-devis")}
+          />
+        ) : null}
         {rows && rows.length > 0 ? (
           <GroupChips counts={counts} value={group} onChange={setGroup} />
         ) : null}
@@ -232,6 +252,7 @@ export function ArtisanQuotesScreen({
                   q.status === "brouillon" && q.appointment_at
                     ? t.visit(formatDayMonthNumeric(q.appointment_at), formatTime(q.appointment_at))
                     : null,
+                  openingText(q),
                 ]
                   .filter(Boolean)
                   .join(" · ")}

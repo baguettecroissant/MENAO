@@ -1,13 +1,14 @@
+import { chantierAwaitsQuoteReply, quoteOpeningState } from "@menao/core";
 import type { ArtisanChantierDetail } from "@menao/validation";
-import { Eye, Mail, Phone, Send, Share2 } from "lucide-react-native";
+import { Mail, Phone, Send, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Share, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
-import { formatDay, formatTime } from "@/lib/format";
 import { quoteLinkUrl, resendQuoteEmail } from "@/lib/pro-clients";
 import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
 import { CardHeading, FicheButton, FicheCard } from "./fiche-kit";
+import { QuoteOpeningLine } from "./quote-opening-line";
 
 const t = fr.proClients.card;
 const { colors, font, radius, spacing } = theme;
@@ -94,19 +95,7 @@ export function ClientChantierCard({
       {liens ? (
         <View style={styles.link}>
           {/* « Pas encore ouvert » seulement tant qu'une réponse est attendue (signature sur place). */}
-          {liens.open_count > 0 || status === "devis_envoye" || status === "devis_en_revision" ? (
-            <View style={styles.row}>
-              <Eye size={16} color={colors["muted-foreground"]} />
-              <Text style={[styles.meta, liens.open_count > 0 && styles.strong]}>
-                {liens.open_count > 0 && liens.last_opened_at
-                  ? t.opened(
-                      liens.open_count,
-                      `${formatDay(liens.last_opened_at)} à ${formatTime(liens.last_opened_at)}`,
-                    )
-                  : t.notOpened}
-              </Text>
-            </View>
-          ) : null}
+          <QuoteOpeningLine state={quoteOpeningState(liens, chantierAwaitsQuoteReply(status))} />
           {linkOpen ? (
             <>
               <Text style={styles.hint}>{t.linkHint}</Text>
@@ -153,7 +142,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors["muted-foreground"],
   },
-  strong: { fontFamily: font.semibold, color: colors.foreground },
   hint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   actions: { flexDirection: "row", gap: spacing(2) },
   link: {

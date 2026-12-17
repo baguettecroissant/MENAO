@@ -19,6 +19,16 @@ const rpcError = (error: { code?: string; message: string }): FormState => ({
   error: error.code === "22023" ? error.message : fr.errors.generic,
 });
 
+/**
+ * Ouverture du devis par le particulier, dans son espace (F-306, ADR 0498) : une fois l'écran
+ * affiché. La base ne compte que le particulier du chantier, pour un devis envoyé.
+ */
+export async function markQuoteOpened(quoteId: string): Promise<void> {
+  if (!z.uuid().safeParse(quoteId).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("particulier_quote_opened", { p_quote_id: quoteId });
+}
+
 /** F-21 : le client refuse le devis (motif de la liste, commentaire facultatif pour l'artisan). */
 export async function refuseQuote(
   quoteId: string,

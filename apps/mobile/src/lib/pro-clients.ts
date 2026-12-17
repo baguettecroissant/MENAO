@@ -4,6 +4,8 @@ import {
   clientFormSchema,
   clientRpcPayload,
   parseCarnetClients,
+  QUOTE_REMINDER_DEFAULTS,
+  quoteRemindersSchema,
   type CarnetClient,
   type ClientChantierInput,
   type ClientFormInput,
@@ -86,4 +88,38 @@ export async function quoteLinkUrl(quoteId: string): Promise<Result<{ url: strin
 export async function resendQuoteEmail(quoteId: string): Promise<string | null> {
   const { error } = await supabase.rpc("artisan_resend_quote_email", { p_quote_id: quoteId });
   return error ? rpcError(error) : null;
+}
+
+/** Relances des devis sans réponse (F-285), réglées dans l'appli comme sur le site (F-306). */
+export type QuoteReminders = { days: number; beforeEnd: boolean; message: string };
+
+/** Réglage du patron (RLS : son entreprise) ; défauts de la base sans ligne. Null en cas d'erreur. */
+export async function loadQuoteReminders(): Promise<QuoteReminders | null> {
+  const { data, error } = await supabase
+    .from("artisan_pricing_settings")
+    .select("quote_reminder_days, quote_reminder_before_end, quote_reminder_message")
+    .maybeSingle();
+  if (error) return null;
+  return {
+    days: data?.quote_reminder_days ?? QUOTE_REMINDER_DEFAULTS.days,
+    beforeEnd: data?.quote_reminder_before_end ?? QUOTE_REMINDER_DEFAULTS.beforeEnd,
+    message: data?.quote_reminder_message ?? QUOTE_REMINDER_DEFAULTS.message,
+  };
+}
+
+/** Enregistre les relances (artisan_set_quote_reminders, réservé au patron). */
+export async function saveQuoteReminders(input: {
+  days: string;
+  beforeEnd: boolean;
+  message: string;
+}): Promise<Result> {
+  const parsed = quoteRemindersSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const { error } = await supabase.rpc("artisan_set_quote_reminders", {
+    p_days: parsed.data.days,
+    p_before_end: parsed.data.beforeEnd,
+    // Mot vide : aucun mot ajouté (la base le range à null).
+    p_message: parsed.data.message ?? "",
+  });
+  return error ? { ok: false, error: rpcError(error) } : { ok: true };
 }

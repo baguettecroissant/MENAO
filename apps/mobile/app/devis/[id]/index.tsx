@@ -13,7 +13,7 @@ import { fr } from "@/i18n/fr";
 import { decennaleAttestationUrl } from "@/lib/chantiers";
 import { formatCents, formatDay } from "@/lib/format";
 import { sharePdf, type PdfTarget } from "@/lib/pdf";
-import { loadQuote, type ClientQuote } from "@/lib/quotes";
+import { loadQuote, markQuoteOpened, type ClientQuote } from "@/lib/quotes";
 import { useFocusData } from "@/lib/use-focus-data";
 import { celebrate, LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -64,6 +64,14 @@ export default function QuoteScreen() {
     celebrated.current = true;
     celebrate(paidNow ? fr.moments.depositPaid : fr.moments.quoteSigned);
   }, [signedNow, paidNow]);
+  // Suivi d'ouverture pour l'artisan (F-306) : une fois par affichage de l'écran, devis chargé.
+  const openedFor = useRef<string | null>(null);
+  const loaded = quote ? quote.id : null;
+  useEffect(() => {
+    if (!loaded || openedFor.current === loaded) return;
+    openedFor.current = loaded;
+    void markQuoteOpened(loaded);
+  }, [loaded]);
   const [pdfFailed, setPdfFailed] = useState(false);
   const [downloading, setDownloading] = useState<PdfTarget | null>(null);
 
