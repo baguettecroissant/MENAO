@@ -28,6 +28,7 @@ import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view";
 import { expenseDocumentUrl, loadExpense } from "@/lib/artisan/expenses";
 import { loadExpensePriceChanges } from "@/lib/artisan/library-invoices";
+import { fetchEInvoiceOriginalUrl } from "@/lib/artisan/money-data";
 import { marginAlertBp, savedQuoteMargin } from "@/lib/artisan/library";
 import { loadQuoteDraftCard } from "@/lib/artisan/quote-auto-draft";
 import { loadQuoteEditorView, type QuoteEditorView } from "@/lib/artisan/quote-editor-view";
@@ -65,7 +66,10 @@ export type ConversationView =
 /** Fiche d'une dépense (F-62). */
 export type ExpenseView =
   | { kind: "absent" }
-  | ({ kind: "expense" } & Pick<ExpenseProps, "expense" | "documentUrl" | "priceChanges">);
+  | ({ kind: "expense" } & Pick<
+      ExpenseProps,
+      "expense" | "documentUrl" | "priceChanges" | "originalUrl"
+    >);
 
 /** En-tête des étapes du devis (aperçu, envoi). */
 type QuoteStepHeader = {
@@ -224,14 +228,18 @@ export async function loadConversationView(
 export async function loadExpenseView(supabase: Client, id: string): Promise<ExpenseView> {
   const expense = await loadExpense(supabase, id);
   if (!expense) return { kind: "absent" };
-  const [documentUrl, priceChanges] = await Promise.all([
+  const [documentUrl, priceChanges, originalUrl] = await Promise.all([
     expense.document_path ? expenseDocumentUrl(supabase, expense.document_path) : null,
     // Prix d'achat que cette facture permet de mettre à jour (F-149, lot 44).
     expense.lines.length > 0
       ? loadExpensePriceChanges(supabase, id, expense.issued_on)
       : Promise.resolve(null),
+    // Facture électronique (lot 119) : le fichier reçu du fournisseur.
+    expense.origin === "facture_electronique"
+      ? fetchEInvoiceOriginalUrl(supabase, { expenseId: id })
+      : null,
   ]);
-  return { kind: "expense", expense, documentUrl, priceChanges };
+  return { kind: "expense", expense, documentUrl, priceChanges, originalUrl };
 }
 
 const QUOTE_STATUSES = new Set<ChantierStatus>(["rdv_planifie", "devis_en_revision"]);

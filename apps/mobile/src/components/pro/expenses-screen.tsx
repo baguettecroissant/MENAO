@@ -41,7 +41,7 @@ import {
   loadExpenseInboundAddress,
   loadExpenseInbox,
 } from "@/lib/expense-inbox";
-import { formatCents, formatDayMonthNumeric } from "@/lib/format";
+import { formatCents, formatCentsMinus, formatDayMonthNumeric } from "@/lib/format";
 import { pickPhotos } from "@/lib/photos";
 import {
   deleteExpense,
@@ -333,7 +333,7 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
                     }
                     badge={examples ? <ExampleBadge /> : undefined}
                     icon={{ icon: Receipt, tone: ICON_TONE[status] }}
-                    value={formatCents(expense.total_ttc_cents)}
+                    value={formatCentsMinus(expense.total_ttc_cents)}
                     status={{ text: t.statuses[status], tone: STATUS_TONE[status] }}
                     statusBelow
                   />

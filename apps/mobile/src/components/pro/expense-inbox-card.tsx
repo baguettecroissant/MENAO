@@ -9,7 +9,7 @@ import {
   type ExpensePieceSource,
 } from "@menao/core";
 import { router } from "expo-router";
-import { Check, Files, Mail, Trash2, User, type LucideIcon } from "lucide-react-native";
+import { Check, Files, Mail, Trash2, User, X, Zap, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ListGroup, ListRow, Swipe, type ListTone } from "@/components/list-kit";
@@ -20,7 +20,7 @@ import {
   validateExpensePiece,
   type ExpenseInbox,
 } from "@/lib/expense-inbox";
-import { formatCents, formatDayMonthAbbr } from "@/lib/format";
+import { formatCentsMinus, formatDayMonthAbbr } from "@/lib/format";
 import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -33,6 +33,7 @@ const SOURCE_ICONS: Record<ExpensePieceSource, { icon: LucideIcon; tone: ListTon
   email: { icon: Mail, tone: "primary" },
   depot_groupe: { icon: Files, tone: "primary" },
   ticket: { icon: User, tone: "success" },
+  facture_electronique: { icon: Zap, tone: "primary" },
 };
 
 /**
@@ -109,6 +110,11 @@ export function ExpenseInboxCard({
                   ? b.incomplete
                   : null;
           const source = SOURCE_ICONS[piece.source];
+          // Facture électronique (lot 119) : elle ne s'écarte pas, elle se refuse depuis la pièce
+          // ouverte ; sa source est dite par la pastille, à côté du fournisseur.
+          const received = piece.source === "facture_electronique";
+          const open = () =>
+            router.push({ pathname: "/pro-depense/nouvelle", params: { piece: piece.id } });
           return (
             <Swipe
               key={piece.id}
@@ -128,23 +134,33 @@ export function ExpenseInboxCard({
                           ),
                       },
                     ]),
-                {
-                  label: b.dismiss,
-                  icon: Trash2,
-                  tone: "danger" as const,
-                  onPress: () =>
-                    void run(async () =>
-                      (await dismissExpensePiece(piece.id)) ? b.dismissed : null,
-                    ),
-                },
+                received
+                  ? {
+                      label: t.received.refuse,
+                      icon: X,
+                      tone: "danger" as const,
+                      onPress: () =>
+                        router.push({
+                          pathname: "/pro-depense/nouvelle",
+                          params: { piece: piece.id, refuser: "1" },
+                        }),
+                    }
+                  : {
+                      label: b.dismiss,
+                      icon: Trash2,
+                      tone: "danger" as const,
+                      onPress: () =>
+                        void run(async () =>
+                          (await dismissExpensePiece(piece.id)) ? b.dismissed : null,
+                        ),
+                    },
               ]}
             >
               <ListRow
                 label={b.open(name)}
-                onPress={() =>
-                  router.push({ pathname: "/pro-depense/nouvelle", params: { piece: piece.id } })
-                }
+                onPress={open}
                 title={name}
+                badge={received ? <ReceivedBadge /> : undefined}
                 detail={
                   <>
                     {[
@@ -152,7 +168,7 @@ export function ExpenseInboxCard({
                         ? [t.kinds[piece.kind], piece.reference].filter(Boolean).join(" ")
                         : null,
                       piece.issued_on ? formatDayMonthAbbr(piece.issued_on) : null,
-                      expensePieceSourceLabel(piece, b.sources),
+                      received ? null : expensePieceSourceLabel(piece, b.sources),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -165,7 +181,7 @@ export function ExpenseInboxCard({
                   </>
                 }
                 icon={source}
-                value={ttc === null ? "—" : formatCents(ttc)}
+                value={ttc === null ? "—" : formatCentsMinus(ttc)}
                 status={warning ? { text: warning, tone: "warning" } : undefined}
                 statusBelow
                 disabled={busy}
@@ -178,7 +194,27 @@ export function ExpenseInboxCard({
   );
 }
 
+/** Pastille bleue « Facture électronique » à côté du fournisseur (maquette P119Reception). */
+function ReceivedBadge() {
+  return (
+    <View style={styles.badge}>
+      <Zap size={11} color={colors["primary-strong"]} />
+      <Text style={styles.badgeText}>{b.sources.facture_electronique}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: colors["primary-soft"],
+  },
+  badgeText: { fontFamily: font.bold, fontSize: 11, color: colors["primary-strong"] },
   block: { gap: spacing(2.5) },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },

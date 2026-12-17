@@ -1,7 +1,7 @@
 import { expenseStatus, isExampleId, parisToday, type ExpenseStatus } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Check, ExternalLink, Pencil, ReceiptText, RotateCcw } from "lucide-react-native";
+import { Check, ExternalLink, FileCode, Pencil, ReceiptText, RotateCcw } from "lucide-react-native";
 import { useCallback, useState, type ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { ExampleBadge, ExampleLock } from "@/components/examples";
@@ -18,7 +18,7 @@ import {
   type FicheTone,
 } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { formatCents, formatDay, formatDayMonth } from "@/lib/format";
+import { formatCentsMinus, formatDay, formatDayMonth } from "@/lib/format";
 import {
   deleteExpense,
   expenseScreenKey,
@@ -37,6 +37,7 @@ import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proExpenses;
 const d = t.detail;
+const r = t.received;
 const pc = fr.proLibrary.invoices;
 const { colors, font, spacing } = theme;
 
@@ -91,7 +92,9 @@ function ExpenseScreen() {
   const view =
     paidOverride === null ? expense : { ...expense, paid_on: paidOverride ? today : null };
   const status = expenseStatus(view, today);
-  const { documentUrl, document_path: documentPath } = expense;
+  const { documentUrl, originalUrl, document_path: documentPath } = expense;
+  const received = expense.origin === "facture_electronique";
+  const negative = expense.total_ttc_cents < 0;
   const isImage = expense.document_mime?.startsWith("image/") ?? false;
 
   // Payée ou non : tout de suite à l'écran, puis enregistré ; « Annuler » revient en arrière.
@@ -147,6 +150,7 @@ function ExpenseScreen() {
       <FicheHead
         tags={
           <>
+            {received ? <FicheTag text={r.badge} tone="primary" /> : null}
             {expense.category ? (
               <FicheTag text={t.categories[expense.category]} tone="primary" />
             ) : null}
@@ -195,14 +199,14 @@ function ExpenseScreen() {
       <FicheCard padding={5.5} gap={3}>
         <Text style={styles.totalLabel}>{d.totals.ttc}</Text>
         <Text
-          style={styles.total}
-          accessibilityLabel={`${d.totals.ttc} : ${formatCents(expense.total_ttc_cents)}`}
+          style={[styles.total, negative && { color: colors.danger }]}
+          accessibilityLabel={`${d.totals.ttc} : ${formatCentsMinus(expense.total_ttc_cents)}`}
         >
-          {formatCents(expense.total_ttc_cents)}
+          {formatCentsMinus(expense.total_ttc_cents)}
         </Text>
         <View>
-          <FicheRow label={d.totals.ht} value={formatCents(expense.total_ht_cents)} />
-          <FicheRow label={d.totals.tva} value={formatCents(expense.total_tva_cents)} />
+          <FicheRow label={d.totals.ht} value={formatCentsMinus(expense.total_ht_cents)} />
+          <FicheRow label={d.totals.tva} value={formatCentsMinus(expense.total_tva_cents)} />
         </View>
       </FicheCard>
 
@@ -267,6 +271,14 @@ function ExpenseScreen() {
         ) : documentPath ? null : (
           <Text style={styles.muted}>{d.noDocument}</Text>
         )}
+        {originalUrl ? (
+          <FicheButton
+            label={r.original}
+            variant="secondary"
+            icon={FileCode}
+            onPress={() => void WebBrowser.openBrowserAsync(originalUrl)}
+          />
+        ) : null}
       </FicheCard>
 
       {expense.lines.length > 0 ? (

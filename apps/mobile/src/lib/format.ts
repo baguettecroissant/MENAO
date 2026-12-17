@@ -49,6 +49,14 @@ export function formatCentsWhole(cents: number): string {
   return formatCents(Math.round(cents / 100) * 100).replace(/,00(?=\s*€)/u, "");
 }
 
+/**
+ * Montant au centime : « 48,00 € », et « −48,00 € » avec un vrai signe moins pour l'avoir d'un
+ * fournisseur (facture électronique, lot 119), comme sur le site.
+ */
+export function formatCentsMinus(cents: number): string {
+  return cents < 0 ? `−${formatCents(-cents)}` : formatCents(cents);
+}
+
 /** Montant signé au centime : « +1 240,00 € », « −980,00 € » (vrai signe moins). */
 export function formatSignedCents(cents: number): string {
   const text = formatCents(Math.abs(cents));

@@ -10368,7 +10368,8 @@ export const fr = {
       overdue: (amount: string) => `dont ${amount} en retard`,
       nothingToPay: "Tout est payé.",
       statuses: { a_payer: "À payer", en_retard: "En retard", paye: "Payée" },
-      kinds: { facture: "Facture", ticket: "Ticket" },
+      // « avoir » : avoir d'un fournisseur reçu par facture électronique (lot 119), jamais choisi.
+      kinds: { facture: "Facture", ticket: "Ticket", avoir: "Avoir" },
       categories: {
         materiaux: "Matériaux",
         outillage: "Outillage",
@@ -10414,7 +10415,27 @@ export const fr = {
           email: "Reçue par e-mail",
           ticket: (firstName: string) => `Envoyée par ${firstName}`,
           ticketAnonymous: "Envoyée par votre équipe",
+          facture_electronique: "Facture électronique",
         },
+      },
+      // Facture électronique reçue par la plateforme agréée (lot 119, F-312, ADR 0503, maquette
+      // P119Reception) : montants verrouillés, refus avec motif, fichier d'origine.
+      received: {
+        badge: "Facture électronique",
+        locked: "Les montants viennent du fournisseur, ils ne se modifient pas.",
+        original: "Fichier d'origine",
+        refuse: "Refuser la facture",
+        refuseHelp:
+          "Le fournisseur sera prévenu par la plateforme. La facture reste gardée, marquée refusée.",
+        reasonsLabel: "Motif du refus",
+        reasons: {
+          prix: "Prix incorrect",
+          deja_payee: "Déjà payée",
+          pas_pour_nous: "Pas pour nous",
+          doublon: "En double",
+          autre: "Autre raison",
+        },
+        note: "Note (facultative)",
       },
       // Bouton prévu pour la réception par la plateforme agréée (décision D13), pas encore active.
       einvoice: {

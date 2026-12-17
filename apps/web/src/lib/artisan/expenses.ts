@@ -16,6 +16,8 @@ const COLUMNS = EXPENSE_COLUMNS;
 export const loadExpenses = (supabase: Client): Promise<ExpenseRow[]> => fetchExpenses(supabase);
 
 export type ExpenseDetail = ExpenseRow & {
+  /** « facture_electronique » : reçue par la plateforme agréée, montants verrouillés (lot 119). */
+  origin: string;
   notes: string | null;
   document_path: string | null;
   lines: ExpenseLinePrefill[];
@@ -26,12 +28,13 @@ export async function loadExpense(supabase: Client, id: string): Promise<Expense
   const { data } = await supabase
     .from("expenses")
     .select(
-      `${COLUMNS}, notes, document_path, lines:expense_lines(designation, reference, quantity_milli, unit, unit_price_ht_cents, total_ht_cents, position)`,
+      `${COLUMNS}, origin, notes, document_path, lines:expense_lines(designation, reference, quantity_milli, unit, unit_price_ht_cents, total_ht_cents, position)`,
     )
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const { notes, document_path, lines, ...rest } = data as Selected & {
+  const { origin, notes, document_path, lines, ...rest } = data as Selected & {
+    origin: string;
     notes: string | null;
     document_path: string | null;
     lines: {
@@ -46,6 +49,7 @@ export async function loadExpense(supabase: Client, id: string): Promise<Expense
   };
   return {
     ...toRow(rest),
+    origin,
     notes,
     document_path,
     lines: [...lines]

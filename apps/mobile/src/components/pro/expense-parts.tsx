@@ -3,7 +3,7 @@ import { unit as unitLabel } from "@menao/documents";
 import { X } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
-import { formatCents } from "@/lib/format";
+import { formatCents, formatCentsMinus } from "@/lib/format";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -65,7 +65,7 @@ export function ExpenseLines({
             </Text>
           </View>
           {line.totalHtCents !== null ? (
-            <Text style={styles.lineTotal}>{formatCents(line.totalHtCents)}</Text>
+            <Text style={styles.lineTotal}>{formatCentsMinus(line.totalHtCents)}</Text>
           ) : null}
           {onRemove ? (
             <Tappable

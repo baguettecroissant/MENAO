@@ -109,6 +109,7 @@ export function ExpenseScreen({ params }: ScreenProps) {
       expense={view.expense}
       documentUrl={view.documentUrl}
       priceChanges={view.priceChanges}
+      originalUrl={view.originalUrl}
       today={today}
       documentFailed={search.get("piece") === "echec"}
     />

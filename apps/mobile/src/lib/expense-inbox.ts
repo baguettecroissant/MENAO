@@ -5,6 +5,7 @@ import {
   expenseInboundAddress,
   expensePieceChantier,
   parseExpensePieces,
+  type EInvoiceRefusalReason,
   type ExpenseChantierOption,
   type ExpensePiece,
   type RecordedExpense,
@@ -79,6 +80,8 @@ export async function loadExpenseInboundAddress(): Promise<string | null> {
 export async function loadExpensePieceView(id: string): Promise<{
   piece: ExpensePiece;
   documentUrl: string | null;
+  /** Facture électronique : URL signée du fichier d'origine (null sinon). */
+  originalUrl: string | null;
   chantiers: ExpenseChantierOption[];
 } | null> {
   const [{ data }, { data: chantiers }] = await Promise.all([
@@ -87,12 +90,17 @@ export async function loadExpensePieceView(id: string): Promise<{
   ]);
   const piece = parseExpensePieces(data ? [data] : [])[0];
   if (!data || !piece) return null;
-  const { data: signed } = await supabase.storage
-    .from("expense-documents")
-    .createSignedUrl(data.document_path, 600);
+  const [{ data: signed }, originalUrl] = await Promise.all([
+    supabase.storage.from("expense-documents").createSignedUrl(data.document_path, 600),
+    // Facture électronique (lot 119) : le fichier reçu du fournisseur.
+    piece.source === "facture_electronique"
+      ? loadEInvoiceOriginalUrl({ pieceId: piece.id })
+      : Promise.resolve(null),
+  ]);
   return {
     piece,
     documentUrl: signed?.signedUrl ?? null,
+    originalUrl,
     chantiers: (chantiers ?? []).map(expenseChantierOption),
   };
 }
@@ -209,4 +217,45 @@ export async function loadTicketChantiers(): Promise<ExpenseChantierOption[]> {
   const { data } = await supabase.rpc("artisan_chantiers");
   const closed = new Set(["cloture", "annule", "devis_refuse"]);
   return (data ?? []).filter((c) => !closed.has(c.status)).map(expenseChantierOption);
+}
+
+/**
+ * « Refuser la facture » (lot 119, F-312, ADR 0503), comme sur le site : une facture électronique
+ * ne s'écarte pas. Elle quitte la boîte et reste au registre, marquée refusée (le statut part au
+ * fournisseur par la plateforme) ; son PDF lisible est retiré comme à l'écart.
+ */
+export async function refuseEInvoice(
+  pieceId: string,
+  reason: EInvoiceRefusalReason,
+  note: string,
+): Promise<boolean> {
+  const { data: path, error } = await supabase.rpc("artisan_refuse_einvoice", {
+    p_piece_id: pieceId,
+    p_reason: reason,
+    p_note: note.trim().slice(0, 300),
+  });
+  if (error) return false;
+  if (path) await supabase.storage.from("expense-documents").remove([path]);
+  return true;
+}
+
+/**
+ * « Fichier d'origine » d'une facture électronique (lot 119), comme sur le site : URL signée de
+ * 10 minutes du fichier reçu, trouvé au registre par sa pièce ou sa dépense. Le patron seul (RLS) ;
+ * null pour tout autre compte et toute autre pièce.
+ */
+export async function loadEInvoiceOriginalUrl(
+  of: { pieceId: string } | { expenseId: string },
+): Promise<string | null> {
+  const query = supabase.from("received_einvoices").select("original_path");
+  const { data } = await (
+    "pieceId" in of ? query.eq("piece_id", of.pieceId) : query.eq("expense_id", of.expenseId)
+  )
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  const { data: signed } = await supabase.storage
+    .from("einvoice-originals")
+    .createSignedUrl(data.original_path, 600);
+  return signed?.signedUrl ?? null;
 }

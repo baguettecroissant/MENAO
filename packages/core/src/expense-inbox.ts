@@ -7,13 +7,13 @@
  */
 import {
   EXPENSE_CATEGORIES,
-  EXPENSE_KINDS,
+  EXPENSE_RECORD_KINDS,
   EXPENSE_LIMITS,
   EXPENSE_LINE_UNITS,
   parseExpenseChantierHint,
   type ExpenseCategory,
   type ExpenseChantierHint,
-  type ExpenseKind,
+  type ExpenseRecordKind,
   type ExpenseLinePrefill,
   type ExpensePrefill,
 } from "./expense-reading";
@@ -21,7 +21,12 @@ import { proposeExpenseChantier, type ExpenseChantierCandidate } from "./expense
 import { parisDay } from "./subscription-term";
 
 /** D'où vient la pièce (énumération `expense_piece_source`) ; « email » : prévu, pas encore branché. */
-export const EXPENSE_PIECE_SOURCES = ["depot_groupe", "ticket", "email"] as const;
+export const EXPENSE_PIECE_SOURCES = [
+  "depot_groupe",
+  "ticket",
+  "email",
+  "facture_electronique",
+] as const;
 export type ExpensePieceSource = (typeof EXPENSE_PIECE_SOURCES)[number];
 
 /** Dépôt groupé : nombre de fichiers lus d'un coup, au plus. */
@@ -46,7 +51,7 @@ export type ExpensePiece = {
   title: string | null;
   supplier_name: string | null;
   reference: string | null;
-  kind: ExpenseKind | null;
+  kind: ExpenseRecordKind | null;
   category: ExpenseCategory | null;
   issued_on: string | null;
   due_on: string | null;
@@ -203,6 +208,8 @@ export function expenseInboxCounts(
 export type ExpensePieceSourceLabels = {
   depot_groupe: string;
   email: string;
+  /** Reçue par la plateforme agréée (lot 119). */
+  facture_electronique: string;
   ticket: (firstName: string) => string;
   /** Ticket dont l'auteur n'a pas de prénom connu (compte retiré de l'équipe). */
   ticketAnonymous: string;
@@ -240,7 +247,8 @@ export function expensePieceChantier(
 /** Champs du formulaire de dépense à l'ouverture d'une pièce (comme après une lecture). */
 export function expensePiecePrefill(piece: ExpensePiece): ExpensePrefill {
   return {
-    ...(piece.kind && { kind: piece.kind }),
+    // L'avoir reçu ne se choisit pas dans le formulaire : ses montants sont verrouillés (ADR 0503).
+    ...(piece.kind && piece.kind !== "avoir" && { kind: piece.kind }),
     ...(piece.supplier_name && { supplierName: piece.supplier_name }),
     ...(piece.reference && { reference: piece.reference }),
     ...(piece.issued_on && { issuedOn: piece.issued_on }),
@@ -258,6 +266,9 @@ const text = (value: unknown): string | null =>
   typeof value === "string" && value.trim() !== "" ? value : null;
 const amount = (value: unknown): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+/** Total d'une pièce : négatif pour l'avoir d'un fournisseur (la base garantit le signe). */
+const signedAmount = (value: unknown): number | null =>
+  typeof value === "number" && Number.isInteger(value) ? value : null;
 
 function parseLine(value: unknown): ExpenseLinePrefill | null {
   if (!value || typeof value !== "object") return null;
@@ -294,13 +305,13 @@ export function parseExpensePieces(rows: unknown): ExpensePiece[] {
       title: text(raw.title),
       supplier_name: text(raw.supplier_name),
       reference: text(raw.reference),
-      kind: EXPENSE_KINDS.find((kind) => kind === raw.kind) ?? null,
+      kind: EXPENSE_RECORD_KINDS.find((kind) => kind === raw.kind) ?? null,
       category: EXPENSE_CATEGORIES.find((category) => category === raw.category) ?? null,
       issued_on: text(raw.issued_on),
       due_on: text(raw.due_on),
       paid: raw.paid === true,
-      total_ht_cents: amount(raw.total_ht_cents),
-      total_tva_cents: amount(raw.total_tva_cents),
+      total_ht_cents: signedAmount(raw.total_ht_cents),
+      total_tva_cents: signedAmount(raw.total_tva_cents),
       lines: (Array.isArray(raw.lines) ? raw.lines : [])
         .map(parseLine)
         .filter((line): line is ExpenseLinePrefill => line !== null)

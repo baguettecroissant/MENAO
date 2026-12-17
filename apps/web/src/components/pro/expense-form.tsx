@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  EINVOICE_REFUSAL_REASONS,
   EXPENSE_CATEGORIES,
   EXPENSE_KINDS,
   EXPENSE_LIMITS,
@@ -15,22 +16,34 @@ import {
   type ExpenseChantierProposal,
   type ExpenseLinePrefill,
   type ExpensePrefill,
+  type EInvoiceRefusalReason,
   type ExpenseReadingWarning,
 } from "@menao/core";
 import { unit as unitLabel } from "@menao/documents";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
   Check,
   CircleCheck,
+  FileCode,
   FileText,
   Plus,
   ReceiptText,
   Sparkles,
   Upload,
   X,
+  Zap,
 } from "lucide-react";
 import type { Route } from "next";
-import { useActionState, useEffect, useRef, useState, type ComponentProps } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentProps,
+} from "react";
 import {
   Alert,
   Button,
@@ -42,13 +55,16 @@ import {
   inputClasses,
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { readExpense, saveExpense } from "@/lib/artisan/expense-actions";
+import { readExpense, refuseEInvoice, saveExpense } from "@/lib/artisan/expense-actions";
 import { uploadExpenseDocument } from "@/lib/artisan/expense-upload";
+import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { initialFormState } from "@/lib/auth/form";
+import { formatCentsSigned } from "@/lib/format";
 import { discardRaw } from "@/lib/upload/client";
 
 const t = fr.pro.expenses;
 const f = t.form;
+const r = t.received;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
 /** Valeurs du formulaire, en texte (montants « 435,00 »). */
@@ -99,6 +115,8 @@ export function ExpenseForm({
   chantiers,
   pieceId = null,
   initialProposal = null,
+  received = null,
+  initialRefusing = false,
 }: {
   expenseId: string | null;
   initial: ExpenseFormValues;
@@ -115,7 +133,15 @@ export function ExpenseForm({
   pieceId?: string | null;
   /** Chantier proposé d'après ce qui est écrit sur cette pièce, à confirmer comme après une lecture. */
   initialProposal?: ExpenseChantierProposal | null;
+  /**
+   * Facture électronique reçue par la plateforme agréée (lot 119, F-312, ADR 0503) : fournisseur,
+   * numéro, date, type, montants et lignes verrouillés ; `originalUrl` : le fichier reçu.
+   */
+  received?: { originalUrl: string | null } | null;
+  /** Pièce ouverte depuis « Refuser la facture » de la liste : le refus est déjà déplié. */
+  initialRefusing?: boolean;
 }) {
+  const locked = received !== null;
   const [state, formAction, pending] = useActionState(
     saveExpense.bind(null, expenseId),
     initialFormState,
@@ -189,8 +215,14 @@ export function ExpenseForm({
     };
   }, [preview?.url]);
 
-  const ht = parseEuros(values.totalHt);
-  const tva = parseEuros(values.totalTva);
+  // Avoir d'une facture électronique (montants verrouillés) : « -48,00 » lu avec son signe.
+  const amount = (input: string) => {
+    if (!locked || !input.trim().startsWith("-")) return parseEuros(input);
+    const cents = parseEuros(input.trim().slice(1));
+    return cents === null ? null : -cents;
+  };
+  const ht = amount(values.totalHt);
+  const tva = amount(values.totalTva);
   const ttc = ht !== null && tva !== null ? ht + tva : null;
 
   const busy = reading.step === "reading";
@@ -249,7 +281,18 @@ export function ExpenseForm({
         <Card className="flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[1.0625rem] font-bold tracking-tight">{f.document.title}</h2>
-            {shown && (
+            {received?.originalUrl && (
+              <a
+                href={received.originalUrl}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline"
+              >
+                <FileCode aria-hidden="true" className="size-4" />
+                {r.original}
+              </a>
+            )}
+            {shown && !locked && (
               <span className="flex items-center gap-3">
                 {document && (
                   <button
@@ -415,28 +458,38 @@ export function ExpenseForm({
                   </span>
                   {line.totalHtCents !== null && (
                     <b className="font-semibold whitespace-nowrap tabular-nums">
-                      {euros.format(line.totalHtCents / 100)}
+                      {formatCentsSigned(line.totalHtCents)}
                     </b>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
-                    aria-label={f.lines.remove(line.designation)}
-                    className="rounded-full p-1 text-muted-foreground hover:bg-background hover:text-foreground"
-                  >
-                    <X aria-hidden="true" className="size-4" />
-                  </button>
+                  {!locked && (
+                    <button
+                      type="button"
+                      onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                      aria-label={f.lines.remove(line.designation)}
+                      className="rounded-full p-1 text-muted-foreground hover:bg-background hover:text-foreground"
+                    >
+                      <X aria-hidden="true" className="size-4" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
-            <p className="text-[0.8125rem] text-muted-foreground">{f.lines.note}</p>
+            {!locked && <p className="text-[0.8125rem] text-muted-foreground">{f.lines.note}</p>}
           </Card>
         )}
       </div>
 
       <div className="flex flex-col gap-4">
         <Card className="flex flex-col gap-3">
-          <h2 className="text-[1.0625rem] font-bold tracking-tight">{f.cards.expense}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[1.0625rem] font-bold tracking-tight">{f.cards.expense}</h2>
+            {locked && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-[0.75rem] font-bold whitespace-nowrap text-primary-strong">
+                <Zap aria-hidden="true" className="size-3" />
+                {r.badge}
+              </span>
+            )}
+          </div>
           <Field
             label={f.fields.title}
             name="title"
@@ -455,6 +508,7 @@ export function ExpenseForm({
               onChange={(event) => set("supplierName")(event.target.value)}
               maxLength={EXPENSE_LIMITS.supplierMaxLength}
               errors={errors.supplierName}
+              disabled={locked}
             />
             <Field
               label={f.fields.reference}
@@ -463,6 +517,7 @@ export function ExpenseForm({
               onChange={(event) => set("reference")(event.target.value)}
               maxLength={EXPENSE_LIMITS.referenceMaxLength}
               errors={errors.reference}
+              disabled={locked}
             />
             <SelectField
               label={f.fields.kind}
@@ -470,12 +525,15 @@ export function ExpenseForm({
               value={values.kind}
               onChange={(event) => set("kind")(event.target.value)}
               errors={errors.kind}
+              disabled={locked}
             >
               {EXPENSE_KINDS.map((kind) => (
                 <option key={kind} value={kind}>
                   {t.kinds[kind]}
                 </option>
               ))}
+              {/* Avoir d'un fournisseur : affiché, jamais proposé au choix (champ verrouillé). */}
+              {locked && values.kind === "avoir" && <option value="avoir">{t.kinds.avoir}</option>}
             </SelectField>
             <SelectField
               label={f.fields.category}
@@ -538,6 +596,7 @@ export function ExpenseForm({
               value={values.totalHt}
               onChange={(event) => set("totalHt")(event.target.value)}
               errors={errors.totalHt}
+              disabled={locked}
             />
             <MoneyField
               label={f.fields.totalTva}
@@ -545,12 +604,15 @@ export function ExpenseForm({
               value={values.totalTva}
               onChange={(event) => set("totalTva")(event.target.value)}
               errors={errors.totalTva}
+              disabled={locked}
             />
           </div>
           <p className="flex items-baseline justify-between gap-3 rounded-xl bg-background px-3.5 py-3">
             <span className="text-sm text-muted-foreground">{f.fields.totalTtcComputed}</span>
-            <span className="font-display text-2xl font-bold tracking-tight tabular-nums">
-              {ttc === null ? "—" : euros.format(ttc / 100)}
+            <span
+              className={`font-display text-2xl font-bold tracking-tight tabular-nums ${ttc !== null && ttc < 0 ? "text-danger" : ""}`}
+            >
+              {ttc === null ? "—" : formatCentsSigned(ttc)}
             </span>
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -562,6 +624,7 @@ export function ExpenseForm({
               onChange={(event) => set("issuedOn")(event.target.value)}
               errors={errors.issuedOn}
               required
+              disabled={locked}
             />
             <Field
               label={f.fields.dueOn}
@@ -573,6 +636,7 @@ export function ExpenseForm({
               errors={errors.dueOn}
             />
           </div>
+          {locked && <p className="text-[0.8125rem] text-muted-foreground">{r.locked}</p>}
         </Card>
 
         <Card className="flex flex-col gap-3">
@@ -657,8 +721,103 @@ export function ExpenseForm({
             {f.cancel}
           </ButtonLink>
         </div>
+        {locked && pieceId && <EInvoiceRefusal pieceId={pieceId} initialOpen={initialRefusing} />}
       </div>
     </form>
+  );
+}
+
+/**
+ * « Refuser la facture » (lot 119, F-312, ADR 0503, maquette P119Reception) : à la place de
+ * « Écarter » pour une facture électronique. Motif obligatoire, note facultative ; la facture quitte
+ * « À vérifier » et reste au registre, marquée refusée. Dans le formulaire de la dépense : boutons
+ * sans envoi du formulaire, motif et note jamais enregistrés avec la dépense.
+ */
+function EInvoiceRefusal({ pieceId, initialOpen }: { pieceId: string; initialOpen: boolean }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(initialOpen);
+  const [reason, setReason] = useState<EInvoiceRefusalReason | null>(null);
+  const [note, setNote] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [pending, startRefusal] = useTransition();
+
+  const refuse = () =>
+    startRefusal(async () => {
+      if (!reason) return;
+      setFailed(false);
+      if (!(await refuseEInvoice(pieceId, reason, note))) {
+        setFailed(true);
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: MONEY_KEY });
+      router.push("/pro/depenses");
+    });
+
+  return (
+    <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+      {open ? (
+        <fieldset className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
+          <legend className="sr-only">{r.reasonsLabel}</legend>
+          <div className="flex flex-wrap gap-2">
+            {EINVOICE_REFUSAL_REASONS.map((value) => (
+              <label
+                key={value}
+                className={`inline-flex min-h-10 cursor-pointer items-center rounded-pill border px-3.5 text-sm font-semibold has-focus-visible:ring-4 has-focus-visible:ring-primary/20 ${
+                  reason === value
+                    ? "border-danger bg-danger-soft text-danger"
+                    : "border-border-strong bg-surface text-foreground"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="refusalReason"
+                  value={value}
+                  checked={reason === value}
+                  onChange={() => setReason(value)}
+                  className="sr-only"
+                />
+                {r.reasons[value]}
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="refusalNote" className="text-sm font-semibold text-foreground">
+              {r.note}
+            </label>
+            <textarea
+              id="refusalNote"
+              name="refusalNote"
+              rows={2}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              maxLength={300}
+              className={`${inputClasses} py-3`}
+            />
+          </div>
+          {failed && <Alert tone="error">{t.inbox.actionFailed}</Alert>}
+          <Button
+            type="button"
+            variant="danger"
+            disabled={!reason || pending}
+            onClick={refuse}
+            className="!rounded-pill"
+          >
+            {r.refuse}
+          </Button>
+        </fieldset>
+      ) : (
+        <Button
+          type="button"
+          variant="danger-text"
+          onClick={() => setOpen(true)}
+          className="!rounded-pill"
+        >
+          {r.refuse}
+        </Button>
+      )}
+      <p className="text-center text-[0.8125rem] text-muted-foreground">{r.refuseHelp}</p>
+    </div>
   );
 }
 

@@ -1,4 +1,5 @@
 import {
+  EINVOICE_REFUSAL_REASONS,
   EXPENSE_CATEGORIES,
   EXPENSE_KINDS,
   EXPENSE_LIMITS,
@@ -9,6 +10,7 @@ import {
   profitClientName,
   proposeExpenseChantier,
   shortChantierTitle,
+  type EInvoiceRefusalReason,
   type ExpenseChantierOption,
   type ExpenseChantierProposal,
   type ExpenseLinePrefill,
@@ -17,13 +19,15 @@ import {
 } from "@menao/core";
 import { expenseFormSchema } from "@menao/validation";
 import { router } from "expo-router";
-import { Camera, Check, FileText, ImageIcon, Sparkles, X } from "lucide-react-native";
+import * as WebBrowser from "expo-web-browser";
+import { Camera, Check, FileCode, FileText, ImageIcon, Sparkles, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { AiProgress } from "@/components/ai-progress";
-import { formatCents } from "@/lib/format";
+import { refuseEInvoice } from "@/lib/expense-inbox";
+import { formatCentsMinus, formatDay } from "@/lib/format";
 import {
   depositPhoto,
   discardDeposit,
@@ -35,11 +39,12 @@ import { readExpense, saveExpense } from "@/lib/pro-expenses";
 import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 import { ExpenseLines } from "./expense-parts";
-import { CardHeading, FicheButton, FicheCard, FicheScreen } from "./fiche-kit";
+import { CardHeading, FicheButton, FicheCard, FicheScreen, FicheTag } from "./fiche-kit";
 import { DateField, FieldPair, SelectField, SwitchCard, ToolField } from "./tools-kit";
 
 const t = fr.proExpenses;
 const f = t.form;
+const r = t.received;
 const { colors, font, radius, spacing } = theme;
 /** Les pièces peuvent être anciennes : le calendrier remonte loin. */
 const MIN_DATE = "2000-01-01";
@@ -93,6 +98,8 @@ export function ExpenseFormView({
   pieceId = null,
   documentUrl = null,
   initialProposal = null,
+  received = null,
+  initialRefusing = false,
 }: {
   /** Titre de la barre du haut (« Nouvelle dépense », « Modifier la dépense »). */
   title: string;
@@ -112,7 +119,16 @@ export function ExpenseFormView({
   documentUrl?: string | null;
   /** Chantier proposé d'après ce qui est écrit sur cette pièce, à confirmer comme après une lecture. */
   initialProposal?: ExpenseChantierProposal | null;
+  /**
+   * Facture électronique reçue par la plateforme agréée (lot 119, F-312, ADR 0503), comme sur le
+   * site : fournisseur, numéro, date, type, montants et lignes verrouillés ; `originalUrl` : le
+   * fichier reçu.
+   */
+  received?: { originalUrl: string | null } | null;
+  /** Pièce ouverte depuis « Refuser la facture » de la liste : le refus est déjà déplié. */
+  initialRefusing?: boolean;
 }) {
+  const locked = received !== null;
   const [values, setValues] = useState(initial);
   const [lines, setLines] = useState(initialLines);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
@@ -195,7 +211,10 @@ export function ExpenseFormView({
     setFailure(null);
     const paidOn = values.paid ? values.paidOn || parisToday() : "";
     const { paid: _paid, ...fields } = values;
-    const parsed = expenseFormSchema.safeParse({ ...fields, paidOn });
+    // Facture électronique : type et montants (avoir compris) repris de la base à l'enregistrement,
+    // remplacés ici pour le seul contrôle du reste.
+    const checked = locked ? { ...fields, kind: "facture", totalHt: "0", totalTva: "0" } : fields;
+    const parsed = expenseFormSchema.safeParse({ ...checked, paidOn });
     if (!parsed.success) {
       const fieldErrors = z.flattenError(parsed.error).fieldErrors as Record<
         string,
@@ -223,8 +242,14 @@ export function ExpenseFormView({
     router.replace(`/pro-depense/${result.id}`);
   }
 
-  const ht = parseEuros(values.totalHt);
-  const tva = parseEuros(values.totalTva);
+  // Avoir d'une facture électronique (montants verrouillés) : « -48,00 » lu avec son signe.
+  const amount = (input: string) => {
+    if (!locked || !input.trim().startsWith("-")) return parseEuros(input);
+    const cents = parseEuros(input.trim().slice(1));
+    return cents === null ? null : -cents;
+  };
+  const ht = amount(values.totalHt);
+  const tva = amount(values.totalTva);
   const ttc = ht !== null && tva !== null ? ht + tva : null;
 
   const busy = reading?.step === "reading";
@@ -328,6 +353,7 @@ export function ExpenseFormView({
       ) : (
         <FicheCard padding={4.5} gap={3}>
           <CardHeading title={f.document.title} size={17} />
+          {locked ? <FicheTag text={r.badge} tone="primary" /> : null}
           {documentUrl ? (
             <Image
               source={{ uri: documentUrl }}
@@ -336,24 +362,37 @@ export function ExpenseFormView({
               accessibilityLabel={f.document.chosen}
             />
           ) : null}
-          <Text style={styles.lead}>{hasDocument ? f.document.current : f.document.lead}</Text>
-          <FicheButton
-            label={f.document.camera}
-            icon={Camera}
-            onPress={() => void pick("camera")}
-          />
-          <FicheButton
-            label={f.document.library}
-            variant="secondary"
-            icon={ImageIcon}
-            onPress={() => void pick("library")}
-          />
-          <FicheButton
-            label={f.document.file}
-            variant="secondary"
-            icon={FileText}
-            onPress={() => void pick("file")}
-          />
+          {locked ? (
+            received?.originalUrl ? (
+              <FicheButton
+                label={r.original}
+                variant="secondary"
+                icon={FileCode}
+                onPress={() => void WebBrowser.openBrowserAsync(received.originalUrl as string)}
+              />
+            ) : null
+          ) : (
+            <>
+              <Text style={styles.lead}>{hasDocument ? f.document.current : f.document.lead}</Text>
+              <FicheButton
+                label={f.document.camera}
+                icon={Camera}
+                onPress={() => void pick("camera")}
+              />
+              <FicheButton
+                label={f.document.library}
+                variant="secondary"
+                icon={ImageIcon}
+                onPress={() => void pick("library")}
+              />
+              <FicheButton
+                label={f.document.file}
+                variant="secondary"
+                icon={FileText}
+                onPress={() => void pick("file")}
+              />
+            </>
+          )}
         </FicheCard>
       )}
       {proposed && proposal ? (
@@ -397,7 +436,8 @@ export function ExpenseFormView({
           onChangeText={(value) => set("totalHt", value)}
           keyboardType="decimal-pad"
           error={errors.totalHt}
-          style={styles.half}
+          editable={!locked}
+          style={[styles.half, locked && styles.locked]}
         />
         <ToolField
           label={f.fields.totalTvaShort}
@@ -405,13 +445,17 @@ export function ExpenseFormView({
           onChangeText={(value) => set("totalTva", value)}
           keyboardType="decimal-pad"
           error={errors.totalTva}
-          style={styles.half}
+          editable={!locked}
+          style={[styles.half, locked && styles.locked]}
         />
       </FieldPair>
       <View style={styles.total} accessible aria-live="polite">
         <Text style={styles.totalLabel}>{f.fields.totalTtc}</Text>
-        <Text style={styles.totalValue}>{ttc === null ? "—" : formatCents(ttc)}</Text>
+        <Text style={[styles.totalValue, ttc !== null && ttc < 0 && { color: colors.danger }]}>
+          {ttc === null ? "—" : formatCentsMinus(ttc)}
+        </Text>
       </View>
+      {locked ? <Text style={styles.lead}>{r.locked}</Text> : null}
       <FieldPair>
         <ToolField
           label={f.fields.supplier}
@@ -419,7 +463,8 @@ export function ExpenseFormView({
           onChangeText={(value) => set("supplierName", value)}
           maxLength={EXPENSE_LIMITS.supplierMaxLength}
           error={errors.supplierName}
-          style={styles.half}
+          editable={!locked}
+          style={[styles.half, locked && styles.locked]}
         />
         <ToolField
           label={f.fields.reference}
@@ -428,19 +473,29 @@ export function ExpenseFormView({
           maxLength={EXPENSE_LIMITS.referenceMaxLength}
           autoCapitalize="characters"
           error={errors.reference}
-          style={styles.half}
+          editable={!locked}
+          style={[styles.half, locked && styles.locked]}
         />
       </FieldPair>
       {proposed || chantierOnTop ? null : chantierField(false)}
       <FieldPair>
-        <DateField
-          label={f.fields.issuedOn}
-          date={values.issuedOn}
-          minDate={MIN_DATE}
-          onDate={(date) => set("issuedOn", date)}
-          error={errors.issuedOn}
-          style={styles.half}
-        />
+        {locked ? (
+          <ToolField
+            label={f.fields.issuedOn}
+            value={values.issuedOn ? formatDay(values.issuedOn) : ""}
+            editable={false}
+            style={[styles.half, styles.locked]}
+          />
+        ) : (
+          <DateField
+            label={f.fields.issuedOn}
+            date={values.issuedOn}
+            minDate={MIN_DATE}
+            onDate={(date) => set("issuedOn", date)}
+            error={errors.issuedOn}
+            style={styles.half}
+          />
+        )}
         <SelectField
           label={f.fields.category}
           value={values.category}
@@ -451,14 +506,23 @@ export function ExpenseFormView({
         />
       </FieldPair>
       <FieldPair>
-        <SelectField
-          label={f.fields.kind}
-          value={values.kind}
-          options={kindOptions}
-          onChange={(value) => set("kind", value)}
-          error={errors.kind}
-          style={styles.half}
-        />
+        {locked ? (
+          <ToolField
+            label={f.fields.kind}
+            value={t.kinds[values.kind as keyof typeof t.kinds] ?? ""}
+            editable={false}
+            style={[styles.half, styles.locked]}
+          />
+        ) : (
+          <SelectField
+            label={f.fields.kind}
+            value={values.kind}
+            options={kindOptions}
+            onChange={(value) => set("kind", value)}
+            error={errors.kind}
+            style={styles.half}
+          />
+        )}
         {values.dueOn ? (
           <DateField
             label={f.fields.dueOn}
@@ -517,11 +581,88 @@ export function ExpenseFormView({
           <CardHeading title={f.lines.title} size={17} />
           <ExpenseLines
             lines={lines}
-            onRemove={(index) => setLines((current) => current.filter((_, i) => i !== index))}
+            onRemove={
+              locked
+                ? undefined
+                : (index) => setLines((current) => current.filter((_, i) => i !== index))
+            }
           />
         </FicheCard>
       ) : null}
+
+      {locked && pieceId && expenseId === null ? (
+        <EInvoiceRefusal pieceId={pieceId} initialOpen={initialRefusing} />
+      ) : null}
     </FicheScreen>
+  );
+}
+
+/**
+ * « Refuser la facture » (lot 119, F-312, ADR 0503), comme sur le site : à la place de « Écarter »
+ * pour une facture électronique. Motif obligatoire, note facultative ; la facture quitte
+ * « À vérifier » et reste au registre, marquée refusée.
+ */
+function EInvoiceRefusal({ pieceId, initialOpen }: { pieceId: string; initialOpen: boolean }) {
+  const [open, setOpen] = useState(initialOpen);
+  const [reason, setReason] = useState<EInvoiceRefusalReason | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function refuse() {
+    if (!reason || busy) return;
+    setFailed(false);
+    setBusy(true);
+    const ok = await refuseEInvoice(pieceId, reason, note);
+    setBusy(false);
+    if (!ok) return setFailed(true);
+    router.back();
+  }
+
+  return (
+    <View style={styles.refusal}>
+      {open ? (
+        <FicheCard padding={4.5} gap={3}>
+          <View role="radiogroup" style={styles.reasons}>
+            {EINVOICE_REFUSAL_REASONS.map((value) => {
+              const chosen = reason === value;
+              return (
+                <Tappable
+                  key={value}
+                  role="radio"
+                  aria-checked={chosen}
+                  onPress={() => setReason(value)}
+                  style={[styles.reason, chosen && styles.reasonChosen]}
+                >
+                  <Text style={[styles.reasonText, chosen && { color: colors.danger }]}>
+                    {r.reasons[value]}
+                  </Text>
+                </Tappable>
+              );
+            })}
+          </View>
+          <ToolField label={r.note} value={note} onChangeText={setNote} maxLength={300} multiline />
+          {failed ? <Notice tone="error">{t.inbox.actionFailed}</Notice> : null}
+          <FicheButton
+            label={r.refuse}
+            variant="danger"
+            loading={busy}
+            disabled={!reason}
+            onPress={() => void refuse()}
+          />
+        </FicheCard>
+      ) : (
+        <Pressable
+          role="button"
+          hitSlop={6}
+          onPress={() => setOpen(true)}
+          style={styles.refuseLink}
+        >
+          <Text style={styles.refuseText}>{r.refuse}</Text>
+        </Pressable>
+      )}
+      <Text style={styles.refuseHelp}>{r.refuseHelp}</Text>
+    </View>
   );
 }
 
@@ -659,6 +800,29 @@ const styles = StyleSheet.create({
   readLink: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   removePhoto: { alignSelf: "flex-start", padding: 2 },
   half: { flex: 1, minWidth: 0 },
+  locked: { opacity: 0.6 },
+  refusal: { gap: spacing(2), marginTop: spacing(2) },
+  reasons: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
+  reason: {
+    minHeight: 40,
+    justifyContent: "center",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors["border-strong"],
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+  },
+  reasonChosen: { borderColor: colors.danger, backgroundColor: colors["danger-soft"] },
+  reasonText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  refuseLink: { alignSelf: "center", minHeight: theme.touchTarget, justifyContent: "center" },
+  refuseText: { fontFamily: font.semibold, fontSize: 15, color: colors.danger },
+  refuseHelp: {
+    fontFamily: font.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
+    color: colors["muted-foreground"],
+  },
   dueLink: {
     alignSelf: "flex-start",
     minHeight: 32,

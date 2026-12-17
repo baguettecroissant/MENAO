@@ -220,3 +220,12 @@ export function formatDayRelative(
 /** « 2 déc. » (heure de Paris) : paiements du chantier (F-297, maquette P112F2Acompte). */
 export const formatDayMonthAbbr = (iso: string) =>
   firstOfMonth(dayMonthNoWeekday.format(new Date(iso)));
+
+const eurosCents = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+
+/**
+ * Montant en centimes : « 48,00 € », et « −48,00 € » avec un vrai signe moins pour l'avoir d'un
+ * fournisseur (facture électronique, lot 119).
+ */
+export const formatCentsSigned = (cents: number) =>
+  cents < 0 ? `−${eurosCents.format(-cents / 100)}` : eurosCents.format(cents / 100);

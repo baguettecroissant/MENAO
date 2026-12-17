@@ -164,6 +164,9 @@ export const NOTIFICATION_TYPES = [
   // Avoir créé tout seul après un remboursement fait dans Stripe (lot 118, ADR 0502), pour
   // l'artisan.
   "avoir_remboursement",
+  // Factures électroniques reçues des fournisseurs (lot 119, ADR 0503), pour le patron :
+  // application et push seulement (app.email_wanted).
+  "factures_electroniques_recues",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1447,6 +1450,36 @@ export function notificationContent(
         preview: `${read}À vérifier dans Dépenses.`,
         title: subject,
         paragraphs: [hello(ctx.firstName), `${read}À vérifier dans Dépenses.`],
+        quote: null,
+        cta: { label: "Voir les dépenses", url: link("/pro/depenses") },
+      };
+    }
+    // Lot 119 (ADR 0503) : factures électroniques des fournisseurs, au patron seul, montants
+    // verrouillés (ceux du fournisseur). Rien n'est compté avant sa validation.
+    case "factures_electroniques_recues": {
+      const n = Math.max(1, count(data, "nombre"));
+      const names = Array.isArray(data.fournisseurs)
+        ? [
+            ...new Set(
+              data.fournisseurs.filter(
+                (name): name is string => typeof name === "string" && !!name,
+              ),
+            ),
+          ]
+        : [];
+      const total = n === 1 ? amount(data, "montant") : null;
+      const subject =
+        n > 1
+          ? `${n} factures électroniques reçues`
+          : names[0]
+            ? `Facture électronique de ${names[0]}`
+            : "1 facture électronique reçue";
+      const detail = total ? `${total} TTC. ` : "";
+      return {
+        subject,
+        preview: `${detail}À vérifier dans Dépenses.`,
+        title: subject,
+        paragraphs: [hello(ctx.firstName), `${detail}À vérifier dans Dépenses.`],
         quote: null,
         cta: { label: "Voir les dépenses", url: link("/pro/depenses") },
       };

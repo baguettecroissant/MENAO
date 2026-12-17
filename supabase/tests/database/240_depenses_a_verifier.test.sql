@@ -48,7 +48,7 @@ select ok((select relrowsecurity from pg_class where oid = 'public.expense_piece
   'RLS activée sur expense_pieces');
 select is((select array_agg(e.enumlabel::text order by e.enumsortorder) from pg_enum e
   where e.enumtypid = 'public.expense_piece_source'::regtype),
-  array['depot_groupe', 'ticket', 'email'], 'sources : dépôt groupé, ticket, e-mail (prévu)');
+  array['depot_groupe', 'ticket', 'email', 'facture_electronique'], 'sources : dépôt groupé, ticket, e-mail, facture électronique');
 
 -- ---------- Chantier de l'entreprise, devis de 3 000 € HT signé, Karim attribué ----------
 select pg_temp.connecter('e2402000-0000-4000-8000-000000000001', 'artisan');
