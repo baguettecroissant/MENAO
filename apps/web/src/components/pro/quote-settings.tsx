@@ -6,6 +6,9 @@ import {
   DOCUMENT_TEMPLATES,
   QUOTE_NOTE_MAX_LENGTH,
   QUOTE_VALIDITY_CHOICES,
+  RETENTION_DEFAULT_PERCENT,
+  RETENTION_MAX_PERCENT,
+  RETENTION_MIN_PERCENT,
   formatEurosInput,
   parisToday,
   parseCoefficient,
@@ -14,6 +17,7 @@ import {
   paymentScheduleError,
   type DocumentColor,
   type DocumentTemplate,
+  type QuoteRetention,
 } from "@menao/core";
 import { sampleQuoteData, type QuotePdfData } from "@menao/documents";
 import { useQueryClient } from "@tanstack/react-query";
@@ -56,6 +60,7 @@ import {
   savePricing,
   saveQuotePresentation,
   saveReminders,
+  saveRetentionDefault,
   saveSchedule,
   saveStandardLines,
   setAutoDraft,
@@ -673,6 +678,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
   const [lastDays, setLastDays] = useState(view.reminders.days || 3);
   const [beforeEnd, setBeforeEnd] = useState(view.reminders.beforeEnd);
   const [message, setMessage] = useState(view.reminders.message);
+  const [retention, setRetention] = useState<QuoteRetention>(view.retention);
 
   // Mon document
   const [template, setTemplate] = useState<DocumentTemplate>(view.document.style.template);
@@ -740,6 +746,11 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
     save("relances", () => saveReminders(next), delay);
   }
 
+  function retentionDefault(next: QuoteRetention) {
+    setRetention(next);
+    save("retenue", () => saveRetentionDefault(next));
+  }
+
   function documentStyle(next: { template: DocumentTemplate; color: DocumentColor }) {
     setTemplate(next.template);
     setColor(next.color);
@@ -760,6 +771,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
         depositPercent: sampleDeposit,
         startPercent: sampleStart,
         style: { template, color },
+        retention,
         today,
       }),
     [
@@ -772,6 +784,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
       sampleStart,
       template,
       color,
+      retention,
       today,
     ],
   );
@@ -808,6 +821,9 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
     t.summary.validity(fr.pro.quote.send.validityLabel(validityDays)),
     sample.schedule.map((tranche) => tranche.percent).join(" / "),
     t.summary.reminder(days),
+    ...(retention
+      ? [t.summary.retention(retention.mode === "retenue" ? retention.percent : null)]
+      : []),
   ].join(" · ");
   const documentSummary = [
     nameOfTemplate(template),
@@ -1199,6 +1215,66 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                 <span id={`${ids.message}-aide`} className="text-[0.8125rem] text-muted-foreground">
                   {t.conditions.messageHint}
                 </span>
+              </div>
+              <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+                <span className="flex flex-col gap-0.5">
+                  <b className="text-[0.9375rem] font-bold">{t.conditions.retentionTitle}</b>
+                  <span className="text-[0.8125rem] text-muted-foreground">
+                    {t.conditions.retentionHint}
+                  </span>
+                </span>
+                <Segments
+                  label={t.conditions.retentionChoiceLabel}
+                  className="grid-cols-3"
+                  value={retention?.mode ?? null}
+                  options={(["none", "retenue", "caution"] as const).map((choice) => ({
+                    value: choice === "none" ? null : choice,
+                    title: t.conditions.retentionChoices[choice],
+                    label: t.conditions.retentionChoices[choice],
+                  }))}
+                  onChange={(mode) =>
+                    retentionDefault(
+                      mode === "retenue"
+                        ? {
+                            mode,
+                            percent:
+                              retention?.mode === "retenue"
+                                ? retention.percent
+                                : RETENTION_DEFAULT_PERCENT,
+                          }
+                        : mode === "caution"
+                          ? { mode }
+                          : null,
+                    )
+                  }
+                />
+                {retention?.mode === "retenue" && (
+                  <>
+                    <Segments
+                      label={t.conditions.retentionPercent}
+                      className="grid-cols-5"
+                      value={retention.percent}
+                      options={Array.from(
+                        { length: RETENTION_MAX_PERCENT - RETENTION_MIN_PERCENT + 1 },
+                        (_, i) => RETENTION_MIN_PERCENT + i,
+                      ).map((percent) => ({
+                        value: percent,
+                        title: t.conditions.retentionPercentLabel(percent),
+                        label: t.conditions.retentionPercentLabel(percent),
+                      }))}
+                      onChange={(percent) => retentionDefault({ mode: "retenue", percent })}
+                    />
+                    <span className="text-[0.8125rem] text-muted-foreground">
+                      {t.conditions.retentionPercentMax}
+                    </span>
+                  </>
+                )}
+                {retention?.mode === "caution" && (
+                  <span className="text-[0.8125rem] text-muted-foreground">
+                    {t.conditions.retentionCaution}
+                  </span>
+                )}
+                {errors.retenue && <ErrorText>{errors.retenue}</ErrorText>}
               </div>
             </MoreOptions>
           </Block>

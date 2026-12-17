@@ -2,7 +2,9 @@ import {
   formatCoefficient,
   formatPercentBp,
   paymentScheduleError,
+  retentionPercentValid,
   type DocumentStyle,
+  type QuoteRetention,
 } from "@menao/core";
 import { messages } from "@menao/validation";
 import { fr } from "@/i18n/fr";
@@ -71,7 +73,10 @@ export function scheduleLabel(deposit: number, start: number): string {
   return start === 0 ? `${deposit} / ${rest}` : `${deposit} / ${start} / ${rest}`;
 }
 
-/** « TVA 10 % · 30 jours · 30 / 40 / 30 · relance après 3 jours ». */
+/**
+ * « TVA 10 % · 30 jours · 30 / 40 / 30 · relance après 3 jours », puis la retenue de garantie par
+ * défaut quand il y en a une (« retenue 5 % », « caution bancaire »).
+ */
 export function conditionsSummary(input: {
   vatExempt: boolean;
   defaultVatBp: number | null;
@@ -79,13 +84,45 @@ export function conditionsSummary(input: {
   deposit: number;
   start: number;
   reminderDays: number;
+  retention?: QuoteRetention;
 }): string {
   return [
     vatLabel(input.vatExempt, input.defaultVatBp),
     validityLabel(input.validityDays),
     scheduleLabel(input.deposit, input.start),
     s.reminder(input.reminderDays),
-  ].join(" · ");
+    retentionSummary(input.retention ?? null),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Retenue de garantie par défaut (F-308) : « retenue 5 % », « caution bancaire », ou null. */
+export function retentionSummary(retention: QuoteRetention): string | null {
+  if (!retention) return null;
+  return retention.mode === "caution" ? s.caution : s.retention(retention.percent);
+}
+
+/** Taux saisi (« 3 ») : entier de 1 à 5 (@menao/core), sinon null (le champ reste en erreur). */
+export function retentionPercentInput(text: string): number | null {
+  const value = text.trim();
+  if (!/^\d+$/.test(value)) return null;
+  const percent = Number(value);
+  return retentionPercentValid(percent) ? percent : null;
+}
+
+/**
+ * Colonnes des réglages pour la retenue par défaut, écrites ensemble (contrainte de la base :
+ * taux seulement pour une retenue).
+ */
+export function retentionColumns(retention: QuoteRetention): {
+  default_retention_mode: "retenue" | "caution" | null;
+  default_retention_percent: number | null;
+} {
+  return {
+    default_retention_mode: retention?.mode ?? null,
+    default_retention_percent: retention?.mode === "retenue" ? retention.percent : null,
+  };
 }
 
 /** « Classique · Bleu MENAO · logo ». */

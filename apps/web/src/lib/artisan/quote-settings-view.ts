@@ -5,7 +5,9 @@ import {
   documentStyle,
   formatCoefficient,
   parisToday,
+  quoteRetentionFrom,
   type DocumentStyle,
+  type QuoteRetention,
   type QuoteLineType,
   type QuoteUnit,
 } from "@menao/core";
@@ -60,6 +62,8 @@ export type QuoteSettingsView = {
   reminders: { days: number; beforeEnd: boolean; message: string };
   /** Lot 116 : échéancier par défaut, rangé dans « Mes conditions ». */
   schedule: { deposit: number; start: number };
+  /** Retenue de garantie proposée sur chaque nouveau devis (F-308) ; null : aucune. */
+  retention: QuoteRetention;
   /** Lot 116 « Mon document » : modèle, couleur et logo de Mon entreprise. */
   document: { style: DocumentStyle; logoUrl: string | null };
   /** Émetteur du devis d'exemple : la vraie entreprise, comme sur ses devis. */
@@ -74,6 +78,7 @@ export async function loadQuoteSettingsView(
     rights,
     { data: s },
     { data: style },
+    { data: retentionRow },
     { count },
     { data: lines },
     { data: artisan },
@@ -93,6 +98,10 @@ export async function loadQuoteSettingsView(
     supabase
       .from("artisan_pricing_settings")
       .select("document_template, document_color")
+      .maybeSingle(),
+    supabase
+      .from("artisan_pricing_settings")
+      .select("default_retention_mode, default_retention_percent")
       .maybeSingle(),
     supabase.from("artisan_works").select("id", { count: "exact", head: true }),
     supabase
@@ -185,6 +194,10 @@ export async function loadQuoteSettingsView(
       deposit: artisan?.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
       start: artisan?.default_start_percent ?? 0,
     },
+    retention: quoteRetentionFrom(
+      retentionRow?.default_retention_mode,
+      retentionRow?.default_retention_percent,
+    ),
     document: {
       style: documentStyle({ template: style?.document_template, color: style?.document_color }),
       logoUrl: await documentLogoUrl(supabase, artisan?.logo_path),

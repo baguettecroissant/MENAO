@@ -4,7 +4,9 @@ import {
   SETTLEMENT_METHODS,
   SETTLEMENT_REFERENCE_MAX_LENGTH,
   parseAiAgents,
+  quoteRetentionFrom,
   type PaymentKind,
+  type QuoteRetention,
   type SettlementMethod,
   type SituationAmendment,
   type SituationLine,
@@ -14,6 +16,7 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import type { CarnetClient } from "@menao/validation";
 import { loadCarnet } from "./pro-clients";
+import { situationRetentionInputs } from "./retention-view";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 
@@ -207,6 +210,13 @@ export type SituationSetup = {
     plusHtCents: number;
     moinsHtCents: number;
   })[];
+  /**
+   * Retenue de garantie du devis signé (lot 114, F-308) : option, retenues déjà prises (situations
+   * et solde) et avoirs hors avenants, pour l'aperçu de la retenue (`app.invoice_retention`).
+   */
+  retention: QuoteRetention;
+  previousRetentionCents: number;
+  creditsCents: number;
 };
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -223,7 +233,7 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
   const [{ data: quote }, { data: agents }] = await Promise.all([
     supabase
       .from("quotes")
-      .select("id, total_ttc_cents, vat_breakdown")
+      .select("id, total_ttc_cents, vat_breakdown, retention_mode, retention_percent")
       .eq("chantier_id", chantierId)
       .eq("status", "signe")
       .order("version", { ascending: false })
@@ -232,44 +242,52 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
     supabase.rpc("my_ai_agents"),
   ]);
   if (!quote) return null;
-  const [lines, situations, payments, amendments, amendmentDeposits] = await Promise.all([
-    supabase
-      .from("quote_lines")
-      .select("section, total_ht_cents, vat_rate_bp, is_option")
-      .eq("quote_id", quote.id),
-    supabase
-      .from("invoices")
-      .select("vat_breakdown, situation:document->situation")
-      .eq("quote_id", quote.id)
-      .eq("kind", "situation"),
-    supabase
-      .from("payments")
-      .select("amount_cents")
-      .eq("quote_id", quote.id)
-      .eq("status", "paye")
-      .in("kind", ["acompte", "demarrage"]),
-    // Avenants signés (lot 112 F2) et leurs acomptes payés, repris sur leur propre partie.
-    supabase
-      .from("quote_amendments")
-      .select(
-        "id, number, signed_at, plus_ht_cents, moins_ht_cents, quote_amendment_lines(direction, vat_rate_bp, total_ht_cents)",
-      )
-      .eq("quote_id", quote.id)
-      .eq("status", "signe")
-      .order("signed_at"),
-    supabase
-      .from("payments")
-      .select("amendment_id, amount_cents")
-      .eq("quote_id", quote.id)
-      .eq("status", "paye")
-      .eq("kind", "acompte_avenant"),
-  ]);
+  const [lines, situations, payments, amendments, amendmentDeposits, retentionInvoices] =
+    await Promise.all([
+      supabase
+        .from("quote_lines")
+        .select("section, total_ht_cents, vat_rate_bp, is_option")
+        .eq("quote_id", quote.id),
+      supabase
+        .from("invoices")
+        .select("vat_breakdown, situation:document->situation")
+        .eq("quote_id", quote.id)
+        .eq("kind", "situation"),
+      supabase
+        .from("payments")
+        .select("amount_cents")
+        .eq("quote_id", quote.id)
+        .eq("status", "paye")
+        .in("kind", ["acompte", "demarrage"]),
+      // Avenants signés (lot 112 F2) et leurs acomptes payés, repris sur leur propre partie.
+      supabase
+        .from("quote_amendments")
+        .select(
+          "id, number, signed_at, plus_ht_cents, moins_ht_cents, quote_amendment_lines(direction, vat_rate_bp, total_ht_cents)",
+        )
+        .eq("quote_id", quote.id)
+        .eq("status", "signe")
+        .order("signed_at"),
+      supabase
+        .from("payments")
+        .select("amendment_id, amount_cents")
+        .eq("quote_id", quote.id)
+        .eq("status", "paye")
+        .eq("kind", "acompte_avenant"),
+      // Retenues déjà prises et avoirs du devis : entrées de la retenue de cette situation.
+      supabase
+        .from("invoices")
+        .select("kind, total_ttc_cents, retention_cents, amendment_id")
+        .eq("quote_id", quote.id)
+        .in("kind", ["situation", "solde", "avoir"]),
+    ]);
   if (
     lines.error ||
     situations.error ||
     payments.error ||
     amendments.error ||
-    amendmentDeposits.error
+    amendmentDeposits.error ||
+    retentionInvoices.error
   ) {
     return null;
   }
@@ -281,6 +299,14 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
     }))
     .sort((a, b) => num(b.situation.number) - num(a.situation.number));
   const last = previous[0]?.situation.progress ?? {};
+  const retentionInputs = situationRetentionInputs(
+    (retentionInvoices.data ?? []).map((i) => ({
+      kind: i.kind,
+      totalTtcCents: i.total_ttc_cents,
+      retentionCents: i.retention_cents,
+      amendmentId: i.amendment_id,
+    })),
+  );
   return {
     allowed: parseAiAgents(agents).agents.situations,
     number: previous.length + 1,
@@ -318,6 +344,9 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
             .reduce((sum, p) => sum + p.amount_cents, 0),
         };
       }),
+    retention: quoteRetentionFrom(quote.retention_mode, quote.retention_percent),
+    previousRetentionCents: retentionInputs.previousCents,
+    creditsCents: retentionInputs.creditsCents,
   };
 }
 

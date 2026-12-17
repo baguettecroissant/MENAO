@@ -15,8 +15,10 @@ import { ExampleLock } from "@/components/examples";
 import { ChantierBanner, StageStepper } from "@/components/pro/chantier-live";
 import { CardHeading, FicheCard, FicheRow, FicheScreen } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
+import { paymentLineDetail } from "@/lib/chantier-payments";
 import { formatCents, formatDayAndTime, formatDayMonth, formatSignedCents } from "@/lib/format";
 import type { DepositPayment } from "@/lib/pro-chantiers";
+import { hasDetailedPayments } from "@/lib/retention-view";
 import { TrancheBars } from "@/components/pro/payment-schedule";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -177,14 +179,12 @@ export function MoneyCard({
       ) : null}
     </>
   );
-  // Avenants ou situations (F-297) : devis signé, avenants signés, total du chantier et ce qui
-  // est encaissé, lus en base ; le détail ligne par ligne dans « Paiements du chantier ».
-  if (
-    money &&
-    (money.amendmentCount > 0 ||
-      money.lines.some((l) => l.kind === "situation" || l.kind === "acompte_avenant"))
-  ) {
+  // Avenants, situations ou retenue de garantie (F-297, lot 114) : devis signé, avenants signés,
+  // total du chantier et ce qui est encaissé, lus en base ; le détail ligne par ligne dans
+  // « Paiements du chantier ».
+  if (hasDetailedPayments(money)) {
     const solde = money.lines.find((l) => l.kind === "solde");
+    const retenue = money.lines.find((l) => l.kind === "retenue");
     return (
       <FicheCard gap={3}>
         <View style={styles.scheduleHead}>
@@ -210,6 +210,14 @@ export function MoneyCard({
               label={solde.state === "paye" ? t.money.balanceReceived : t.money.balance}
               detail={solde.state === "paye" ? null : t.money.balanceWhen}
               amount={solde.amountCents}
+            />
+          ) : null}
+          {retenue ? (
+            <MoneyLine
+              done={retenue.state === "paye"}
+              label={tp.retenue}
+              detail={paymentLineDetail(retenue)}
+              amount={retenue.amountCents}
             />
           ) : null}
         </View>

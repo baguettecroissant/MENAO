@@ -7,15 +7,18 @@ import {
   parseCoefficient,
   parseEuros,
   parseRatePercent,
+  quoteRetentionFrom,
   type DocumentColor,
   type DocumentStyle,
   type DocumentTemplate,
+  type QuoteRetention,
 } from "@menao/core";
 import { issuerData, type QuoteDocument, type QuotePdfData } from "@menao/documents";
 import {
   documentStyleSchema,
   paymentDefaultsSchema,
   quotePresentationSchema,
+  retentionSchema,
   QUOTE_REMINDER_DEFAULTS,
 } from "@menao/validation";
 import { fr } from "@/i18n/fr";
@@ -26,7 +29,7 @@ import { signedUrl } from "./signed-urls";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 import type { SaveResult } from "./use-auto-save";
-import { percentText } from "./quote-settings-view";
+import { percentText, retentionColumns } from "./quote-settings-view";
 
 /**
  * « Mes réglages de devis » dans l'application (lot 116, F-307, ADR 0499), comme sur le site :
@@ -55,6 +58,11 @@ export type QuoteSettings = {
   note: string;
   schedule: { deposit: number; start: number };
   reminders: { days: number; beforeEnd: boolean; message: string };
+  /**
+   * Retenue de garantie proposée sur chaque nouveau devis (F-308) ; `undefined` si la base ne la
+   * connaît pas encore (le réglage est alors masqué).
+   */
+  retention?: QuoteRetention;
   style: DocumentStyle;
   /** Logo de Mon entreprise (espace privé, lien signé). */
   logo: { path: string; url: string } | null;
@@ -65,38 +73,44 @@ export type QuoteSettings = {
 /** Réglages et entreprise ; null en cas d'erreur de lecture. */
 export async function loadQuoteSettings(): Promise<QuoteSettings | null> {
   const artisanId = await myArtisanKey();
-  const [rights, settingsRes, styleRes, artisanRes, decennaleRes, authRes] = await Promise.all([
-    loadPlanRights(),
-    supabase
-      .from("artisan_pricing_settings")
-      .select(
-        "auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, default_vat_bp, validity_days, quote_note, quote_reminder_days, quote_reminder_before_end, quote_reminder_message",
-      )
-      .maybeSingle(),
-    // Lu à part : une base pas encore à jour n'empêche pas de lire les autres réglages.
-    supabase
-      .from("artisan_pricing_settings")
-      .select("document_template, document_color")
-      .maybeSingle(),
-    supabase
-      .from("artisans")
-      .select(
-        "user_id, raison_sociale, nom_commercial, forme_juridique_code, siret, tva_intracom, assujetti_tva, adresse_ligne, adresse_code_postal, adresse_commune, logo_path, decennale_non_soumis, default_deposit_percent, default_start_percent",
-      )
-      .eq("id", artisanId)
-      .maybeSingle(),
-    // Attestation décennale de l'exemple : comme l'émetteur figé des documents (sauf refusée).
-    supabase
-      .from("artisan_documents")
-      .select("assureur, numero, couverture, date_fin, status")
-      .eq("artisan_id", artisanId)
-      .eq("type", "decennale")
-      .neq("status", "refuse")
-      .order("status", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase.auth.getUser(),
-  ]);
+  const [rights, settingsRes, styleRes, retentionRes, artisanRes, decennaleRes, authRes] =
+    await Promise.all([
+      loadPlanRights(),
+      supabase
+        .from("artisan_pricing_settings")
+        .select(
+          "auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, default_vat_bp, validity_days, quote_note, quote_reminder_days, quote_reminder_before_end, quote_reminder_message",
+        )
+        .maybeSingle(),
+      // Lu à part : une base pas encore à jour n'empêche pas de lire les autres réglages.
+      supabase
+        .from("artisan_pricing_settings")
+        .select("document_template, document_color")
+        .maybeSingle(),
+      // Retenue par défaut (F-308) lue à part pour la même raison.
+      supabase
+        .from("artisan_pricing_settings")
+        .select("default_retention_mode, default_retention_percent")
+        .maybeSingle(),
+      supabase
+        .from("artisans")
+        .select(
+          "user_id, raison_sociale, nom_commercial, forme_juridique_code, siret, tva_intracom, assujetti_tva, adresse_ligne, adresse_code_postal, adresse_commune, logo_path, decennale_non_soumis, default_deposit_percent, default_start_percent",
+        )
+        .eq("id", artisanId)
+        .maybeSingle(),
+      // Attestation décennale de l'exemple : comme l'émetteur figé des documents (sauf refusée).
+      supabase
+        .from("artisan_documents")
+        .select("assureur, numero, couverture, date_fin, status")
+        .eq("artisan_id", artisanId)
+        .eq("type", "decennale")
+        .neq("status", "refuse")
+        .order("status", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase.auth.getUser(),
+    ]);
   const a = artisanRes.data;
   if (settingsRes.error || artisanRes.error || !a) return null;
   const s = settingsRes.data;
@@ -150,6 +164,12 @@ export async function loadQuoteSettings(): Promise<QuoteSettings | null> {
       beforeEnd: s?.quote_reminder_before_end ?? QUOTE_REMINDER_DEFAULTS.beforeEnd,
       message: s?.quote_reminder_message ?? QUOTE_REMINDER_DEFAULTS.message,
     },
+    retention: retentionRes.error
+      ? undefined
+      : quoteRetentionFrom(
+          retentionRes.data?.default_retention_mode,
+          retentionRes.data?.default_retention_percent,
+        ),
     style: documentStyle({
       template: styleRes.data?.document_template,
       color: styleRes.data?.document_color,
@@ -176,6 +196,8 @@ type PricingColumns = {
   quote_note?: string | null;
   document_template?: DocumentTemplate;
   document_color?: DocumentColor;
+  default_retention_mode?: "retenue" | "caution" | null;
+  default_retention_percent?: number | null;
 };
 
 /** Écrit les seules colonnes données des réglages de l'entreprise (RLS : l'entreprise seule). */
@@ -293,4 +315,14 @@ export async function saveDocumentColor(color: DocumentColor): Promise<SaveResul
   const parsed = documentStyleSchema.shape.color.safeParse(color);
   if (!parsed.success) return failed(t.saveError);
   return upsertSettings({ document_color: parsed.data });
+}
+
+/**
+ * « Mes conditions › Retenue de garantie par défaut » (F-308) : aucune, retenue de 1 à 5 % ou
+ * caution bancaire ; le mode et le taux s'écrivent ensemble. Proposée sur chaque nouveau devis.
+ */
+export async function saveDefaultRetention(retention: QuoteRetention): Promise<SaveResult> {
+  const parsed = retentionSchema.safeParse(retention);
+  if (!parsed.success) return failed(parsed.error.issues[0]?.message ?? t.saveError);
+  return upsertSettings(retentionColumns(parsed.data));
 }

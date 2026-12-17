@@ -19,6 +19,7 @@ import {
   situationRetentionCents,
   type ChantierPaymentsInput,
   type SituationLine,
+  quoteRetentionFrom,
 } from "../src";
 
 // Chantier fictif de la maquette du lot 114 : 6 000 € HT à 10 %, soit 6 600 € TTC, retenue de 5 %.
@@ -419,5 +420,17 @@ describe("lecture et argent du chantier", () => {
     expect(
       scheduleWithRetention([{ trigger: "reception", percent: 100, amountCents: 1 }], 0),
     ).toHaveLength(1);
+  });
+});
+
+describe("option lue dans la base (F-308)", () => {
+  it("retenue avec un taux valide, caution sans taux, sinon aucune", () => {
+    expect(quoteRetentionFrom("retenue", 5)).toEqual({ mode: "retenue", percent: 5 });
+    expect(quoteRetentionFrom("retenue", 1)).toEqual({ mode: "retenue", percent: 1 });
+    expect(quoteRetentionFrom("caution", null)).toEqual({ mode: "caution" });
+    expect(quoteRetentionFrom("retenue", null)).toBeNull();
+    expect(quoteRetentionFrom("retenue", 6)).toBeNull();
+    expect(quoteRetentionFrom(null, 5)).toBeNull();
+    expect(quoteRetentionFrom("autre", 5)).toBeNull();
   });
 });

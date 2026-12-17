@@ -4944,6 +4944,10 @@ export const fr = {
     submitting: "Ouverture du paiement…",
     unavailable: "Le paiement est momentanément indisponible. Réessayez dans un instant.",
     inProgress: "Votre paiement du solde est en cours de confirmation.",
+    retentionSubmit: "Payer la retenue de garantie",
+    retentionInProgress: "Votre paiement de la retenue de garantie est en cours de confirmation.",
+    // Page du solde (F-308) : la retenue gardée par le client, le solde en est net.
+    retention: "Retenue de garantie · un an après la réception",
   },
   /** Paiement au démarrage des travaux (F-146, maquette lot 40). */
   startPayment: {
@@ -7721,6 +7725,8 @@ export const fr = {
         reminder: (days: number) =>
           days > 0 ? `relance après ${days} jour${days > 1 ? "s" : ""}` : "sans relance",
         logo: (has: boolean) => (has ? "logo de Mon entreprise" : "sans logo"),
+        retention: (percent: number | null) =>
+          percent === null ? "caution bancaire" : `retenue ${percent} %`,
       },
       prices: {
         hourPrice: "Prix de l'heure",
@@ -7768,9 +7774,19 @@ export const fr = {
         reminderDays: (days: number) => `${days} j`,
         reminderDaysLabel: (days: number) => `${days} jour${days > 1 ? "s" : ""}`,
         beforeEnd: "Et 3 jours avant la fin de validité",
-        more: "Plus d'options : texte de la relance",
+        more: "Plus d'options : texte de la relance, retenue de garantie",
         message: "Votre mot, ajouté aux relances",
         messageHint: "Facultatif, 500 caractères au plus.",
+        // F-308 : retenue de garantie proposée sur chaque nouveau devis.
+        retentionTitle: "Retenue de garantie par défaut",
+        retentionHint:
+          "Proposée sur chaque nouveau devis ; vous pouvez la changer devis par devis.",
+        retentionChoices: { none: "Aucune", retenue: "Retenue", caution: "Caution bancaire" },
+        retentionChoiceLabel: "Retenue de garantie par défaut",
+        retentionPercent: "Taux de la retenue",
+        retentionPercentLabel: (percent: number) => `${percent} %`,
+        retentionPercentMax: "5 % au plus, pris sur les situations et le solde.",
+        retentionCaution: "Rien n'est retenu, la caution est citée sur le devis.",
       },
       document: {
         templateTitle: "Modèle",
@@ -8202,6 +8218,10 @@ export const fr = {
         defaultsLink: "Régler mon échéancier par défaut",
         short: (percent: number, trigger: "signature" | "demarrage" | "reception") =>
           `${percent} % ${trigger === "signature" ? "à la signature" : trigger === "demarrage" ? "au démarrage" : "à la réception"}`,
+        // F-308 : retenue de garantie du devis, annoncée à part (la réception est nette).
+        retentionLine: (percent: number) => `Retenue de garantie ${percent} %`,
+        retentionWhen: "Un an après la réception",
+        retentionCaution: "Retenue de garantie remplacée par une caution bancaire.",
         tranche: (
           percent: number,
           trigger: "signature" | "demarrage" | "reception",
@@ -8484,6 +8504,9 @@ export const fr = {
       },
       toPay: "À régler",
       dueBy: (date: string) => `à régler avant le ${date}`,
+      // F-308 : situation ou solde avec retenue de garantie (la facture garde son TTC).
+      netOfRetention: (net: string, retention: string) =>
+        `net à payer ${net} · retenue ${retention}`,
       credited: "annulée par avoir",
       partlyCredited: (amount: string) => `avoir de ${amount}`,
       creditOf: (numero: string) => `sur ${numero}`,
@@ -8986,6 +9009,10 @@ export const fr = {
       totalHt: "Total HT",
       vat: (rate: string) => `TVA ${rate}`,
       totalTtc: "Montant de la situation",
+      // F-308 : retenue de garantie du devis, comme sur la facture.
+      retention: (percent: number) => `Retenue de garantie ${percent} %`,
+      netToPay: "Net à payer",
+      retentionCaution: "Retenue de garantie remplacée par une caution bancaire.",
       dueOn: "À régler avant le",
       complete:
         "Tout est à 100 % : le dernier pourcentage se facture avec le solde, à la réception.",

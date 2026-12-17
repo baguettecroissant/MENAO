@@ -2,8 +2,11 @@
 
 import {
   SITUATION_MAX_PERCENT,
+  netToPayCents,
   parisToday,
+  retentionWorkTtcCents,
   situationAmounts,
+  situationRetentionCents,
   situationGroups,
   type SituationAmendment,
   type SituationLine,
@@ -88,6 +91,11 @@ function SituationDrawer({ chantierId, onClose }: { chantierId: string; onClose:
 
 type Setup = {
   number: number;
+  /** Retenue de garantie du devis (F-308) ; absente des anciens appels : aucune. */
+  retention?:
+    | { mode: "retenue"; percent: number; previousCents: number; creditsCents: number }
+    | { mode: "caution" }
+    | null;
   lines: SituationLine[];
   quoteVat: VatPart[];
   quoteTotalTtcCents: number;
@@ -134,6 +142,23 @@ export function SituationForm({
     amendments: setup.amendments,
   });
   const raised = keys.some((key) => (progress[key] ?? 0) > (setup.previousProgress[key] ?? 0));
+  // Retenue de garantie (lot 114) : même calcul que la base à l'émission (F-308).
+  const retention =
+    setup.retention?.mode === "retenue"
+      ? situationRetentionCents({
+          percent: setup.retention.percent,
+          workTtcCents: retentionWorkTtcCents({
+            lines: setup.lines,
+            quoteVat: setup.quoteVat,
+            quoteTotalTtcCents: setup.quoteTotalTtcCents,
+            progress,
+            amendments: setup.amendments,
+          }),
+          creditsCents: setup.retention.creditsCents,
+          previousCents: setup.retention.previousCents,
+          invoiceTtcCents: amounts.totalTtcCents,
+        }).cents
+      : 0;
   const amendmentDeposits = setup.amendments.reduce((sum, a) => sum + a.depositsTtcCents, 0);
   const amendmentsWork =
     amounts.amendments.reduce((sum, p) => sum + p.workHtCents, 0) - amounts.moinsHtCents;
@@ -269,7 +294,24 @@ export function SituationForm({
           <dt>{t.totalTtc}</dt>
           <dd className="tabular-nums">{euro(amounts.totalTtcCents)}</dd>
         </div>
+        {setup.retention?.mode === "retenue" && retention > 0 && (
+          <>
+            <div className="flex justify-between gap-3 text-warning">
+              <dt>{t.retention(setup.retention.percent)}</dt>
+              <dd className="tabular-nums">− {euro(retention)}</dd>
+            </div>
+            <div className="flex justify-between gap-3 font-bold">
+              <dt>{t.netToPay}</dt>
+              <dd className="tabular-nums">
+                {euro(netToPayCents(amounts.totalTtcCents, retention))}
+              </dd>
+            </div>
+          </>
+        )}
       </dl>
+      {setup.retention?.mode === "caution" && (
+        <p className="text-[0.8125rem] text-muted-foreground">{t.retentionCaution}</p>
+      )}
       {amounts.complete && <Alert tone="info">{t.complete}</Alert>}
 
       <Field

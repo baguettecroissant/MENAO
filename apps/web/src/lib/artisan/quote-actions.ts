@@ -2,8 +2,6 @@
 
 import {
   type LibraryQuoteLine,
-  RETENTION_MAX_PERCENT,
-  RETENTION_MIN_PERCENT,
   parisToday,
   parseLineOrigin,
   quoteStartDateError,
@@ -15,6 +13,7 @@ import {
   quoteLinesSchema,
   quoteTemplateNameSchema,
   quoteTermsSchema,
+  retentionSchema,
   sendQuoteSchema,
   voiceDraftLines,
   type QuoteLineInput,
@@ -47,16 +46,8 @@ const lineCosts = z
   )
   .max(200);
 
-/** Retenue de garantie du devis (lot 114, F-299) : aucune, retenue de 1 à 5 %, ou caution. */
-const quoteRetentionSchema = z
-  .discriminatedUnion("mode", [
-    z.object({
-      mode: z.literal("retenue"),
-      percent: z.number().int().min(RETENTION_MIN_PERCENT).max(RETENTION_MAX_PERCENT),
-    }),
-    z.object({ mode: z.literal("caution") }),
-  ])
-  .nullable();
+/** Retenue de garantie du devis (lot 114, F-299) : schéma partagé avec les réglages (F-308). */
+const quoteRetentionSchema = retentionSchema;
 
 /**
  * F-19 « Enregistrer » : remplace les lignes du brouillon ; totaux calculés en base. `costs` :

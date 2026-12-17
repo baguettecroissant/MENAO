@@ -13,6 +13,8 @@ import {
   QUOTE_REFUSAL_REASONS,
   QUOTE_REVISION_MESSAGE_LIMITS,
   QUOTE_UNITS,
+  RETENTION_MAX_PERCENT,
+  RETENTION_MIN_PERCENT,
   VAT_EXEMPT_BP,
   VAT_RATES_BP,
   lineTotalHtCents,
@@ -191,6 +193,20 @@ export const documentStyleSchema = z.object({
   template: z.enum(DOCUMENT_TEMPLATES),
   color: z.enum(DOCUMENT_COLOR_KEYS),
 });
+
+/**
+ * Retenue de garantie (lot 114, F-299 ; par défaut dans les réglages, F-308) : aucune (null),
+ * retenue de 1 à 5 %, ou caution bancaire (simple mention).
+ */
+export const retentionSchema = z
+  .discriminatedUnion("mode", [
+    z.object({
+      mode: z.literal("retenue"),
+      percent: z.number().int().min(RETENTION_MIN_PERCENT).max(RETENTION_MAX_PERCENT),
+    }),
+    z.object({ mode: z.literal("caution") }),
+  ])
+  .nullable();
 
 /** F-146 « Mes paiements » : échéancier par défaut de l'artisan. */
 export const paymentDefaultsSchema = z

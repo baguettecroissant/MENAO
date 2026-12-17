@@ -6,6 +6,7 @@ import {
   paymentSchedule,
   paymentScheduleError,
   quoteValidUntil,
+  scheduleWithRetention,
 } from "@menao/core";
 import { messages } from "@menao/validation";
 import { CalendarDays, Send, TriangleAlert } from "lucide-react";
@@ -54,6 +55,7 @@ export function QuoteSendForm({
   today,
   previousDates = null,
   margin = null,
+  retention = null,
   children,
 }: {
   /**
@@ -74,6 +76,12 @@ export function QuoteSendForm({
   today: string;
   /** Dates de la version précédente, reprises pour une nouvelle version du devis. */
   previousDates?: { startDate: string | null; durationDays: string | null } | null;
+  /**
+   * Retenue de garantie du devis (lot 114, F-308) : la tranche de la réception est nette, la
+   * retenue est annoncée à part ; une caution n'est qu'une mention.
+   */
+  retention?:
+    { mode: "retenue"; percent: number; amountCents: number } | { mode: "caution" } | null;
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(
@@ -94,6 +102,8 @@ export function QuoteSendForm({
   const custom = paymentSchedule(totalTtcCents, customInvalid ? 0 : d, customInvalid ? 0 : st);
   // Récapitulatif à droite : l'échéancier choisi (par défaut tant que rien n'est choisi).
   const shown = schedule === "personnalise" ? custom : defaults;
+  const retentionCents = retention?.mode === "retenue" ? retention.amountCents : 0;
+  const retentionPercent = retention?.mode === "retenue" ? retention.percent : 0;
   const amountOf = (trigger: "signature" | "demarrage" | "reception") =>
     euros.format((custom.find((x) => x.trigger === trigger)?.amountCents ?? 0) / 100);
   const percentIn = (trigger: "signature" | "demarrage" | "reception") =>
@@ -385,12 +395,30 @@ export function QuoteSendForm({
             </div>
             <ScheduleBar tranches={shown} height="h-3" />
             <ScheduleLines
-              lines={shown.map((tranche) => ({
-                trigger: tranche.trigger,
-                label: t.short(tranche.percent, tranche.trigger),
-                amount: euros.format(tranche.amountCents / 100),
-              }))}
+              lines={scheduleWithRetention(shown, retentionCents).flatMap((tranche) =>
+                tranche.trigger === "retenue"
+                  ? []
+                  : [
+                      {
+                        trigger: tranche.trigger,
+                        label: t.short(tranche.percent, tranche.trigger),
+                        amount: euros.format(tranche.amountCents / 100),
+                      },
+                    ],
+              )}
             />
+            {retentionCents > 0 && (
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5 text-sm">
+                <span className="flex flex-col">
+                  <span className="text-label">{t.retentionLine(retentionPercent)}</span>
+                  <span className="text-[0.8125rem] text-muted-foreground">{t.retentionWhen}</span>
+                </span>
+                <span className="font-bold tabular-nums">{euros.format(retentionCents / 100)}</span>
+              </div>
+            )}
+            {retention?.mode === "caution" && (
+              <p className="text-[0.8125rem] text-muted-foreground">{t.retentionCaution}</p>
+            )}
           </div>
           <section aria-label={t.attachTitle} className="flex flex-col gap-3">
             <h2 className="text-[0.9375rem] font-semibold text-label">{t.attachTitle}</h2>

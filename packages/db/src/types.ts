@@ -1272,6 +1272,8 @@ export type Database = {
         Row: {
           artisan_id: string;
           auto_draft: boolean;
+          default_retention_mode: string | null;
+          default_retention_percent: number | null;
           default_vat_bp: number | null;
           dictation_language: string | null;
           document_color: string;
@@ -1294,6 +1296,8 @@ export type Database = {
         Insert: {
           artisan_id: string;
           auto_draft?: boolean;
+          default_retention_mode?: string | null;
+          default_retention_percent?: number | null;
           default_vat_bp?: number | null;
           dictation_language?: string | null;
           document_color?: string;
@@ -1315,6 +1319,8 @@ export type Database = {
         Update: {
           artisan_id?: string;
           auto_draft?: boolean;
+          default_retention_mode?: string | null;
+          default_retention_percent?: number | null;
           default_vat_bp?: number | null;
           dictation_language?: string | null;
           document_color?: string;
@@ -11857,6 +11863,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_consents: Json; p_reserves: string };
         Returns: Json;
       };
+      particulier_start_retention: { Args: { p_chantier_id: string }; Returns: Json };
       particulier_start_signature: {
         Args: { p_consents: Json; p_quote_id: string };
         Returns: Json;

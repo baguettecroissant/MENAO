@@ -36,7 +36,7 @@ export async function fetchInvoices(supabase: AgendaClient, artisanId: string) {
   const { data } = await supabase
     .from("invoices")
     .select(
-      "id, numero, kind, issued_on, total_ttc_cents, document, paid_on, due_on, credited_invoice_id",
+      "id, numero, kind, issued_on, total_ttc_cents, retention_cents, document, paid_on, due_on, credited_invoice_id",
     )
     .eq("artisan_id", artisanId)
     .order("issued_on", { ascending: false })

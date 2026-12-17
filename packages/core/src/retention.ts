@@ -38,6 +38,18 @@ export function retentionPercentValid(percent: number): boolean {
   );
 }
 
+/**
+ * Option lue dans la base (devis, ou réglage par défaut de l'entreprise, F-308) : null sans option
+ * ou valeur invalide ; une caution n'a pas de taux.
+ */
+export function quoteRetentionFrom(mode: unknown, percent: unknown): QuoteRetention {
+  if (mode === "caution") return { mode: "caution" };
+  if (mode === "retenue" && typeof percent === "number" && retentionPercentValid(percent)) {
+    return { mode: "retenue", percent };
+  }
+  return null;
+}
+
 /** Taux × montant, arrondi au centime le plus proche (la moitié vers le haut, comme round() en base). */
 export function retentionOf(baseCents: number, percent: number): number {
   if (baseCents <= 0 || !retentionPercentValid(percent)) return 0;

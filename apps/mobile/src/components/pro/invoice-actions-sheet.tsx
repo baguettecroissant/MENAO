@@ -23,6 +23,8 @@ export type InvoiceActionsTarget = {
   client: string;
   /** Reste après les avoirs déjà émis, en centimes. */
   remainingCents: number;
+  /** À régler par le client : le reste, net de la retenue de garantie (lot 114). */
+  dueCents?: number;
   /** Facture libre ou situation encore à régler. */
   toPay: boolean;
   /** Un avoir est possible (pas un avoir, reste > 0). */
@@ -100,7 +102,7 @@ export function InvoiceActionsSheet({
       <SettlementSheet
         visible={step === "settle"}
         heading={`${(t.kinds as Record<string, string>)[target.kind] ?? t.kinds.libre} ${target.numero}`}
-        amountCents={target.remainingCents}
+        amountCents={target.dueCents ?? target.remainingCents}
         clientName={target.client || null}
         onRecord={({ method, receivedOn, reference }) =>
           settleInvoice({ invoiceId: target.id, method, receivedOn, reference })

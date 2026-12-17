@@ -13,6 +13,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { actionOf, addressOf, rehire, tagOf } from "./chantier-card";
 import { ClientAmendments } from "./client-amendments";
 import { ArtisanCard, ClientMoneyCard, ClientNextStep } from "./client-fiche";
+import { ClientRetentionCard } from "./client-retention";
 import { DocumentsCard } from "./dossier";
 import { PhotoRow } from "./photo-row";
 import { ReceptionBlocks } from "./reception-blocks";
@@ -30,6 +31,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { ChantierDetail } from "@/lib/chantiers";
+import { clientRetention } from "@/lib/retention-view";
 import { formatDateNumeric, formatDayAndTime, formatDayMonthShort } from "@/lib/format";
 import { Body, LinkText, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -54,8 +56,10 @@ const RECEIVED: readonly ChantierStatus[] = ["receptionne", "cloture"];
  * prochain rendez-vous, jauge en 4 étapes (comme la carte, F-239), « Prochaine étape » (action attendue avec son bouton, prochaine intervention, ou
  * réception), carte de l'artisan (« Appeler », « Message »), fil du suivi, « Argent du chantier »
  * (toujours calculé), documents et garanties, puis avis, signalement et annulation.
- * `retour` : fin de la signature du PV ou du paiement du solde ; `onChanged` recharge le chantier
- * après une action (et au geste « tirer pour actualiser »).
+ * Retenue de garantie (lot 114, F-308) : réclamée, elle se paie depuis une carte en tête ; sinon
+ * la réserve se signale sous « Argent du chantier ».
+ * `retour` : fin de la signature du PV ou d'un paiement (solde, retenue) ; `onChanged` recharge le
+ * chantier après une action (et au geste « tirer pour actualiser »).
  */
 export function ChantierView({
   detail,
@@ -101,6 +105,21 @@ export function ChantierView({
     .filter(Boolean)
     .join(" · ");
   const tag = tagOf(c);
+  const retention = clientRetention(detail.retention);
+  const retentionCard = retention ? (
+    <ClientRetentionCard
+      chantierId={c.chantier_id}
+      retention={retention}
+      company={c.artisan_name}
+      processing={retour === "retenue"}
+      onPaid={() => {
+        // Relue jusqu'à l'enregistrement du paiement (webhook), comme le solde.
+        router.setParams({ retour: "retenue" });
+        void onChanged();
+      }}
+      onChanged={onChanged}
+    />
+  ) : null;
 
   return (
     <FicheScreen onRefresh={async () => onChanged()}>
@@ -143,6 +162,8 @@ export function ChantierView({
         artisan={c.artisan_name}
         calendar={{ title: c.title, location: address }}
       />
+      {/* Retenue réclamée par l'artisan : à payer, en tête comme les autres paiements. */}
+      {retention?.claimed ? retentionCard : null}
       {/* Avenant proposé par l'artisan (F-295) : lire, signer ou refuser. */}
       <ClientAmendments
         chantierId={c.chantier_id}
@@ -225,6 +246,7 @@ export function ChantierView({
         tranches={detail.tranches}
         beforeReception={!RECEIVED.includes(status)}
       />
+      {retention && !retention.claimed ? retentionCard : null}
       <DocumentsCard documents={detail.documents} />
       {c.received_at ? (
         <WarrantyCard

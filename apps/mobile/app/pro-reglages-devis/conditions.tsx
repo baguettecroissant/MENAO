@@ -1,8 +1,11 @@
 import {
   QUOTE_VALIDITY_CHOICES,
+  RETENTION_DEFAULT_PERCENT,
+  RETENTION_MAX_PERCENT,
   paymentSchedule,
   type DocumentTemplate,
   type PaymentTrigger,
+  type QuoteRetention,
 } from "@menao/core";
 import { SAMPLE_QUOTE_TTC_CENTS } from "@menao/documents";
 import { QUOTE_REMINDER_MESSAGE_MAX_LENGTH } from "@menao/validation";
@@ -30,6 +33,7 @@ import { formatCents } from "@/lib/format";
 import {
   QUOTE_SETTINGS_KEY,
   loadQuoteSettings,
+  saveDefaultRetention,
   saveDefaultVat,
   saveDocumentTemplate,
   saveReminders,
@@ -41,6 +45,7 @@ import {
   percentInput,
   previewSchedule,
   reminderChoices,
+  retentionPercentInput,
   scheduleLabel,
   schedulePreset,
   scheduleProblem,
@@ -56,9 +61,13 @@ const t = fr.proQuoteSettings;
 const tc = t.conditions;
 const { colors, font, spacing } = theme;
 
+/** Choix de la retenue de garantie par défaut (F-308). */
+type RetentionChoice = "aucune" | "retenue" | "caution";
+
 /**
  * « Mes conditions » (lot 116) : TVA proposée, validité, échéancier de paiement (F-146, ancien
- * « Mes paiements ») et relances (F-306, ancien écran « Relances des devis »).
+ * « Mes paiements ») et relances (F-306, ancien écran « Relances des devis ») ; en « Plus
+ * d'options », le mot des relances et la retenue de garantie par défaut (F-308).
  */
 function ConditionsScreen() {
   const [data, reload] = useFocusData(loadQuoteSettings, undefined, QUOTE_SETTINGS_KEY);
@@ -71,6 +80,7 @@ function ConditionsScreen() {
           data.validityDays,
           data.schedule,
           data.reminders,
+          data.retention ?? null,
         ])
       : "",
   );
@@ -109,6 +119,10 @@ function ConditionsForm({
   const [reminders, setReminders] = useState<Reminders>(data.reminders);
   const [lastDays, setLastDays] = useState(data.reminders.days || 3);
   const [template, setTemplate] = useState<DocumentTemplate>(data.style.template);
+  const [retention, setRetention] = useState<QuoteRetention>(data.retention ?? null);
+  const [retentionPercent, setRetentionPercent] = useState(
+    String(data.retention?.mode === "retenue" ? data.retention.percent : RETENTION_DEFAULT_PERCENT),
+  );
   const [previewOpen, setPreviewOpen] = useState(false);
   const depositField = useRef<TextInputInstance>(null);
 
@@ -141,6 +155,25 @@ function ConditionsForm({
     else save.run("reminders", store);
   }
 
+  // ----- Retenue de garantie par défaut : mode et taux enregistrés ensemble -----
+  function retain(next: QuoteRetention, typing = false) {
+    setRetention(next);
+    onTouch();
+    const store = () => saveDefaultRetention(next);
+    if (typing) save.later("retention", store);
+    else save.run("retention", store);
+  }
+
+  function chooseRetention(choice: RetentionChoice) {
+    if (choice === "aucune") return retain(null);
+    if (choice === "caution") return retain({ mode: "caution" });
+    const percent = retentionPercentInput(retentionPercent) ?? RETENTION_DEFAULT_PERCENT;
+    setRetentionPercent(String(percent));
+    retain({ mode: "retenue", percent });
+  }
+
+  const percentValid = retentionPercentInput(retentionPercent) !== null;
+
   return (
     <SettingsScreen
       back={t.backToList}
@@ -156,6 +189,7 @@ function ConditionsForm({
             depositPercent: sample.deposit,
             startPercent: sample.start,
             style: { ...data.style, template },
+            retention,
           })}
           open={previewOpen}
           onClose={() => setPreviewOpen(false)}
@@ -321,6 +355,47 @@ function ConditionsForm({
           maxLength={QUOTE_REMINDER_MESSAGE_MAX_LENGTH}
           textAlignVertical="top"
         />
+        {/* Retenue par défaut (F-308) : masquée tant que la base ne la connaît pas. */}
+        {data.retention !== undefined ? (
+          <View style={styles.retention}>
+            <Text role="heading" style={styles.strong}>
+              {tc.retentionTitle}
+            </Text>
+            <Segments<RetentionChoice>
+              label={tc.retentionTitle}
+              options={(["aucune", "retenue", "caution"] as const).map((value) => ({
+                value,
+                title: tc.retentionChoices[value],
+              }))}
+              value={retention?.mode ?? "aucune"}
+              onChange={chooseRetention}
+            />
+            {retention?.mode === "retenue" ? (
+              <View style={styles.percentRow}>
+                <ToolField
+                  label={tc.retentionPercentLabel}
+                  value={retentionPercent}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={String(RETENTION_MAX_PERCENT).length}
+                  style={styles.percentField}
+                  error={percentValid ? undefined : tc.retentionPercentMax}
+                  trailing={<Text style={styles.unit}>{tc.retentionPercentUnit}</Text>}
+                  onChangeText={(text) => {
+                    setRetentionPercent(text);
+                    const percent = retentionPercentInput(text);
+                    if (percent !== null) retain({ mode: "retenue", percent }, true);
+                  }}
+                  onBlur={() => save.flush("retention")}
+                />
+                {percentValid ? <Hint>{tc.retentionPercentMax}</Hint> : null}
+              </View>
+            ) : null}
+            <Hint error={Boolean(save.errors.retention)}>
+              {save.errors.retention ?? tc.retentionHint}
+            </Hint>
+          </View>
+        ) : null}
       </MoreOptions>
       {save.errors.template ? <Notice tone="error">{save.errors.template}</Notice> : null}
     </SettingsScreen>
@@ -329,6 +404,15 @@ function ConditionsForm({
 
 const styles = StyleSheet.create({
   strong: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
+  retention: { gap: spacing(2.5), paddingTop: spacing(1) },
+  percentRow: { gap: spacing(1) },
+  percentField: { maxWidth: 160 },
+  unit: {
+    fontFamily: font.medium,
+    fontSize: 15,
+    color: colors["muted-foreground"],
+    paddingRight: spacing(1),
+  },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   switchBorder: {
     paddingTop: spacing(3.5),

@@ -16,6 +16,7 @@ import {
   quotePdfData,
   type QuoteDocument,
   type QuoteDocumentModel,
+  type QuotePdfData,
 } from "@menao/documents";
 import type { ComponentProps } from "react";
 import type { ConversationMessage } from "@/components/messages/conversation";
@@ -110,6 +111,8 @@ export type QuoteSendView =
       /** Dates des travaux de la version précédente (nouvelle version d'un devis), reprises à l'envoi. */
       previousDates: { startDate: string | null; durationDays: string | null };
       margin: { client: string; title: string; reviewHref: string } | null;
+      /** Retenue de garantie du devis (lot 114) : la tranche de réception est nette (F-308). */
+      retention: QuotePdfData["retention"];
       /** `mine` : client du carnet, devis envoyé par lien (F-285, ADR 0480). */
       client: { name: string; email: string | null; phone: string | null; mine: boolean };
       chantier: { title: string; summary: string | null };
@@ -345,6 +348,7 @@ export async function loadQuoteSendView(
     defaultStart: artisan?.default_start_percent ?? 0,
     minStartDate: nextDay(parisToday()),
     validityDays: quote.validityDays,
+    retention: quote.retention ?? null,
     today: parisToday(),
     // Une date de début déjà passée n'est pas reprise : l'envoi la refuserait.
     previousDates: {

@@ -14,6 +14,7 @@ import {
   loadSituationSetup,
   type SituationSetup,
 } from "@/lib/pro-settlements";
+import { situationRetentionPreview } from "@/lib/retention-view";
 import { uploadId } from "@/lib/uploads";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Chip, Notice, TextField, toast } from "@/ui";
@@ -30,6 +31,8 @@ const STEPS = [25, 50, 75, 100];
  * du devis signé, aperçu des montants (@menao/core) ; la base refait le calcul et numérote.
  * Avenants signés (lot 112 F2, maquette P112F2Situations) : une partie par avenant avec son
  * avancement (jamais en baisse), ses moins-values « Retiré : déduit en entier », sans curseur.
+ * Retenue de garantie du devis signé (lot 114, F-308) : sous le total, la retenue de cette
+ * situation puis le net à payer, calculés comme la base ; une caution bancaire est mentionnée.
  */
 export default function SituationScreen() {
   const { chantier } = useLocalSearchParams<{ chantier: string }>();
@@ -87,6 +90,20 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
     progress,
     previous: setup.previousVat,
     amendments: setup.amendments,
+  });
+  // Retenue : mêmes entrées que le calcul de la situation, sans les acomptes (@menao/core).
+  const retention = situationRetentionPreview({
+    retention: setup.retention,
+    work: {
+      lines: setup.lines,
+      quoteVat: setup.quoteVat,
+      quoteTotalTtcCents: setup.quoteTotalTtcCents,
+      progress,
+      amendments: setup.amendments,
+    },
+    creditsCents: setup.creditsCents,
+    previousCents: setup.previousRetentionCents,
+    invoiceTtcCents: amounts.totalTtcCents,
   });
   const raised = parts.some((g) => (progress[g.key] ?? 0) > (setup.previousProgress[g.key] ?? 0));
   const amendmentDeposits = setup.amendments.reduce((sum, a) => sum + a.depositsTtcCents, 0);
@@ -201,6 +218,23 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
           <Text style={styles.strong}>{t.totalTtc}</Text>
           <Text style={styles.strong}>{formatCents(amounts.totalTtcCents)}</Text>
         </View>
+        {retention?.mode === "retenue" && amounts.totalTtcCents > 0 ? (
+          <>
+            <View style={styles.total}>
+              <Text style={styles.muted}>{t.retention(retention.percent)}</Text>
+              <Text style={styles.muted}>
+                {retention.cents > 0 ? formatSignedCents(-retention.cents) : formatCents(0)}
+              </Text>
+            </View>
+            <View style={styles.total}>
+              <Text style={styles.strong}>{t.netToPay}</Text>
+              <Text style={styles.strong}>{formatCents(retention.netCents)}</Text>
+            </View>
+          </>
+        ) : null}
+        {retention?.mode === "caution" ? (
+          <Text style={styles.small}>{t.retentionCaution}</Text>
+        ) : null}
       </FicheCard>
       {amounts.complete ? <Notice tone="info">{t.complete}</Notice> : null}
 

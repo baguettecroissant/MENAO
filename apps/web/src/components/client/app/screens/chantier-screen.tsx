@@ -41,6 +41,7 @@ import { ChantierPaymentsCard, hasDetailedPayments } from "@/components/pro/chan
 import { PhotoStrip } from "@/components/pro/detail";
 import { SheetChip, SheetColumns, SheetHeader, SheetPage, sheetCard } from "@/components/pro/sheet";
 import { CancelChantierButton } from "@/components/project/cancel-buttons";
+import { RetentionPay } from "@/components/project/retention-pay";
 import { RetentionReserve } from "@/components/project/retention-reserve";
 import { ReviewInvite } from "@/components/review/review-invite";
 import { Alert, ButtonLink, TextLink } from "@/components/ui";
@@ -348,6 +349,8 @@ export function ChantierScreen({ params }: ScreenProps) {
                 {hasDetailedPayments(view.money) && view.money ? (
                   <>
                     <ChantierPaymentsCard money={view.money} />
+                    {/* Retenue réclamée (F-308) : payée par carte depuis l'espace. */}
+                    <RetentionPay chantierId={c.chantier_id} retention={view.retention} />
                     {/* Retenue de garantie (lot 114) : réserve possible tant qu'elle n'est pas payée. */}
                     <RetentionReserve
                       report={reportRetentionReserve.bind(null, c.chantier_id)}
