@@ -1274,6 +1274,8 @@ export type Database = {
           auto_draft: boolean;
           default_vat_bp: number | null;
           dictation_language: string | null;
+          document_color: string;
+          document_template: string;
           hour_cost_cents: number | null;
           hour_price_cents: number | null;
           library_onboarded_at: string | null;
@@ -1294,6 +1296,8 @@ export type Database = {
           auto_draft?: boolean;
           default_vat_bp?: number | null;
           dictation_language?: string | null;
+          document_color?: string;
+          document_template?: string;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
@@ -1313,6 +1317,8 @@ export type Database = {
           auto_draft?: boolean;
           default_vat_bp?: number | null;
           dictation_language?: string | null;
+          document_color?: string;
+          document_template?: string;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;

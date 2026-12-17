@@ -2,6 +2,7 @@
  * Données renvoyées par la fonction SQL invoice_document (noms de la base) → données de la
  * facture. Partagé par l'Edge Function generate-pdf et le web (ADR 0024).
  */
+import { documentStyle } from "../../core/src/document-style.ts";
 import type { VatPart } from "../../core/src/invoice.ts";
 import type { AmendmentDocument } from "./amendment-data.ts";
 import { money, quantity, unit } from "./format.ts";
@@ -210,6 +211,7 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
       tranchePercent: quote.tranche_percent ?? null,
     },
     issuer: issuerData(doc.issuer, invoice.issued_on),
+    style: documentStyle(doc.issuer.doc_style),
     client,
     site: parties.site,
     vat: invoice.vat_breakdown,

@@ -10,12 +10,20 @@ import {
   COLOR,
   Canvas,
   PAGE,
-  drawIssuer,
   embedFonts,
   embedLogo,
   wrap,
   type DocumentAssets,
 } from "./pdf-layout.ts";
+import {
+  documentTheme,
+  drawHeader,
+  drawParties,
+  drawTableHeader,
+  rowBackground,
+  rowEnd,
+  totalBand,
+} from "./pdf-theme.ts";
 import { QUOTE_TEXTS } from "./quote-model.ts";
 
 const AMOUNT_WIDTH = 110;
@@ -27,6 +35,7 @@ export async function renderInvoicePdf(
   assets: DocumentAssets = {},
 ): Promise<Uint8Array> {
   const m = invoiceDocumentModel(data);
+  const theme = documentTheme(data.style);
   const doc = await PDFDocument.create();
   doc.setTitle(`Facture ${data.numero}`);
   doc.setAuthor(m.issuerName);
@@ -38,90 +47,58 @@ export async function renderInvoicePdf(
   const right = PAGE.width - PAGE.margin;
 
   // En-tête : artisan à gauche, titre et références à droite.
-  const top = c.y;
   const logo = await embedLogo(doc, assets.logo);
-  const left = drawIssuer(c, top, { name: m.issuerName, lines: m.issuerLines, logo }, 300);
-  c.text(winAnsi(m.title), right - 260, top - 18, 18, {
-    bold: true,
-    color: COLOR.primary,
-    align: "right",
-    width: 260,
+  drawHeader(c, theme, {
+    issuer: { name: m.issuerName, lines: m.issuerLines, logo },
+    issuerWidth: 300,
+    title: winAnsi(m.title),
+    titleSize: 18,
+    titleWidth: 260,
+    lines: [
+      { text: winAnsi(m.numberLine), bold: true },
+      { text: winAnsi(m.dateLine) },
+      m.quoteLine ? { text: winAnsi(m.quoteLine), muted: true } : null,
+    ],
+    linesWidth: 220,
   });
-  c.text(winAnsi(m.numberLine), right - 220, top - 34, 9, {
-    bold: true,
-    align: "right",
-    width: 220,
-  });
-  c.text(winAnsi(m.dateLine), right - 220, top - 46, 9, { align: "right", width: 220 });
-  if (m.quoteLine) {
-    c.text(winAnsi(m.quoteLine), right - 220, top - 58, 9, {
-      color: COLOR.muted,
-      align: "right",
-      width: 220,
-    });
-  }
-  c.y = Math.min(left, top - 58) - 18;
 
   // Client et chantier.
-  const boxLines = Math.max(m.clientLines.length, m.siteLines.length + 1);
-  const boxHeight = 22 + boxLines * 11;
-  c.page.drawRectangle({
-    x: PAGE.margin,
-    y: c.y - boxHeight,
-    width: CONTENT,
-    height: boxHeight,
-    color: COLOR.soft,
+  drawParties(c, theme, {
+    clientLabel: winAnsi(QUOTE_TEXTS.client),
+    siteLabel: winAnsi(QUOTE_TEXTS.site),
+    clientLines: m.clientLines,
+    siteLines: m.siteLines,
   });
-  const colX = PAGE.margin + CONTENT / 2 + 8;
-  c.text(winAnsi(QUOTE_TEXTS.client), PAGE.margin + 10, c.y - 14, 8, {
-    bold: true,
-    color: COLOR.muted,
-  });
-  c.text(winAnsi(QUOTE_TEXTS.site), colX, c.y - 14, 8, { bold: true, color: COLOR.muted });
-  m.clientLines.forEach((line, i) =>
-    c.text(line, PAGE.margin + 10, c.y - 27 - i * 11, 9, { bold: i === 0 }),
-  );
-  m.siteLines.forEach((line, i) => c.text(line, colX, c.y - 27 - i * 11, 9));
-  c.y -= boxHeight + 6;
 
   c.paragraph(m.subjectLine, 10, { bold: true });
   if (m.insuranceLine) c.paragraph(m.insuranceLine, 8, { color: COLOR.muted });
   c.y -= 4;
 
   // Désignation et montant hors taxe.
-  c.ensure(22);
-  c.y -= 18;
-  c.page.drawRectangle({
-    x: PAGE.margin,
-    y: c.y - 5,
-    width: CONTENT,
-    height: 18,
-    color: COLOR.soft,
-  });
-  c.text(winAnsi(T.columns.designation), PAGE.margin + 4, c.y, 8, {
-    bold: true,
-    color: COLOR.muted,
-  });
-  c.text(winAnsi(T.columns.total), right - AMOUNT_WIDTH, c.y, 8, {
-    bold: true,
-    color: COLOR.muted,
-    align: "right",
-    width: AMOUNT_WIDTH - 4,
-  });
-  c.y -= 8;
-  for (const row of m.rows) {
-    const lines = wrap(row.designation, fonts.regular, 9, CONTENT - AMOUNT_WIDTH - 12);
-    const height = lines.length * 11 + 8;
+  const t = theme.table;
+  drawTableHeader(c, theme, [
+    { label: winAnsi(T.columns.designation), x: PAGE.margin + 4 },
+    {
+      label: winAnsi(T.columns.total),
+      x: right - AMOUNT_WIDTH,
+      width: AMOUNT_WIDTH - 4,
+      align: "right",
+    },
+  ]);
+  m.rows.forEach((row, index) => {
+    const lines = wrap(row.designation, fonts.regular, t.size, CONTENT - AMOUNT_WIDTH - 12);
+    const height = lines.length * t.line + t.pad;
     c.ensure(height);
-    const rowTop = c.y - 11;
-    lines.forEach((line, i) => c.text(line, PAGE.margin + 4, rowTop - i * 11, 9));
-    c.text(row.total, right - AMOUNT_WIDTH, rowTop, 9, {
+    rowBackground(c, theme, index, height);
+    const rowTop = c.y - t.line;
+    lines.forEach((line, i) => c.text(line, PAGE.margin + 4, rowTop - i * t.line, t.size));
+    c.text(row.total, right - AMOUNT_WIDTH, rowTop, t.size, {
       align: "right",
       width: AMOUNT_WIDTH - 4,
     });
     c.y -= height;
-    c.rule();
-  }
+    rowEnd(c, theme);
+  });
 
   // Totaux, alignés à droite.
   c.ensure(m.totals.length * 14 + 12);
@@ -129,17 +106,18 @@ export async function renderInvoicePdf(
   m.totals.forEach(([label, value], i) => {
     const last = i === m.totals.length - 1;
     c.y -= last ? 16 : 13;
-    if (last) {
-      c.page.drawRectangle({
-        x: right - TOTALS_WIDTH,
-        y: c.y - 5,
-        width: TOTALS_WIDTH,
-        height: 18,
-        color: COLOR.soft,
-      });
-    }
-    c.text(winAnsi(label), right - TOTALS_WIDTH + 5, c.y, last ? 10 : 9, { bold: last });
-    c.text(value, right - 125, c.y, last ? 10 : 9, { bold: last, align: "right", width: 120 });
+    const ink = last ? totalBand(c, theme, right - TOTALS_WIDTH, TOTALS_WIDTH) : undefined;
+    const tone = ink ? { color: ink } : {};
+    c.text(winAnsi(label), right - TOTALS_WIDTH + 5, c.y, last ? 10 : 9, {
+      bold: last,
+      ...tone,
+    });
+    c.text(value, right - 125, c.y, last ? 10 : 9, {
+      bold: last,
+      align: "right",
+      width: 120,
+      ...tone,
+    });
   });
   c.y -= 14;
 

@@ -7,11 +7,14 @@
  * prix, nouveau délai) à faire valider par l'avocate ; pas de mention « reçu avant l'exécution des
  * travaux » tant qu'elle n'est pas confirmée pour un avenant (travaux commencés avant signature).
  */
+import type { DocumentStyle } from "../../core/src/document-style.ts";
 import type { QuoteLineType, QuoteUnit } from "../../core/src/quote.ts";
 import { dateLong, money, quantity, unit, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
 
 export type AmendmentPdfData = {
+  /** Modèle et couleur (lot 116, ADR 0499) ; absent : Classique bleu. */
+  style?: DocumentStyle;
   /** Brouillon : filigrane « APERÇU », numéro attribué à l'envoi. */
   preview: boolean;
   number: number | null;

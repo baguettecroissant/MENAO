@@ -1,4 +1,6 @@
 import {
+  DOCUMENT_COLOR_KEYS,
+  DOCUMENT_TEMPLATES,
   QUOTE_DURATION_MAX_DAYS,
   QUOTE_LIMITS,
   QUOTE_LINE_TYPES,
@@ -182,6 +184,12 @@ export const quotePresentationSchema = z.object({
     .enum(["15", "30", "60", "90"], { error: messages.quoteValidityInvalid })
     .transform(Number),
   note: z.string().trim().max(QUOTE_NOTE_MAX_LENGTH, { error: messages.quoteNoteTooLong }),
+});
+
+/** Lot 116 « Mon document » : modèle et couleur des devis, factures, acomptes et avenants. */
+export const documentStyleSchema = z.object({
+  template: z.enum(DOCUMENT_TEMPLATES),
+  color: z.enum(DOCUMENT_COLOR_KEYS),
 });
 
 /** F-146 « Mes paiements » : échéancier par défaut de l'artisan. */

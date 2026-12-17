@@ -179,3 +179,4 @@ export * from "./link-payment";
 export * from "./retention";
 export * from "./request-review";
 export * from "./quote-opening";
+export * from "./document-style";
