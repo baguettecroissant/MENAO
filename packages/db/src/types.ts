@@ -7509,6 +7509,7 @@ export type Database = {
           supplier_vat_number: string | null;
           total_ttc_cents: number;
         };
+        ComputedFields: never;
         Insert: {
           artisan_id: string;
           created_at?: string;
