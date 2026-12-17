@@ -15600,7 +15600,7 @@ export const fr = {
       date: "Date d'ouverture",
       sms: "Code SMS avant le premier envoi d'un particulier",
       smsHint: "Une fois par numéro, portables français seulement.",
-      save: "Enregistrer",
+      save: "Enregistrer l'ouverture",
       saved: "Réglage enregistré.",
       invalid: "Indiquez une date.",
     },
