@@ -58,7 +58,7 @@ select set_config('test.chantier', public.artisan_create_client_chantier(
   current_setting('test.client')::uuid, 'Séjour')::text, true);
 select set_config('test.devis', pg_temp.devis(current_setting('test.chantier')::uuid)::text, true);
 select set_config('test.pro', public.artisan_save_client(null,
-  '{"kind":"pro","company_name":"SCI EXEMPLE","first_name":"Marc","last_name":"Exemple","email":"sci231@example.test"}')::text, true);
+  '{"kind":"pro","company_name":"SCI EXEMPLE","siren":"123456789","first_name":"Marc","last_name":"Exemple","email":"sci231@example.test"}')::text, true);
 select set_config('test.chantier_pro', public.artisan_create_client_chantier(
   current_setting('test.pro')::uuid, 'Bureaux')::text, true);
 select set_config('test.devis_pro', pg_temp.devis(current_setting('test.chantier_pro')::uuid)::text, true);

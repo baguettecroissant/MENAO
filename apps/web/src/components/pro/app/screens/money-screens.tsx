@@ -19,6 +19,7 @@ import { MoneyRetentions } from "@/components/pro/money-retentions";
 import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
+import { VatBanner } from "@/components/pro/vat-banner";
 import { fr } from "@/i18n/fr";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { LIBRARY_AFTER_ACTION, libraryQuery } from "@/lib/artisan/library-queries";
@@ -36,10 +37,12 @@ import {
   fetchMoneyEnsemble,
   fetchMoneyOverview,
   fetchQuotes,
+  fetchVatPending,
   invoicesKey,
   moneyEnsembleKey,
   moneyOverviewKey,
   quotesKey,
+  vatPendingKey,
 } from "@/lib/artisan/money-data";
 import { moneyEnsembleModel } from "@/lib/artisan/money-ensemble-model";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
@@ -75,7 +78,7 @@ function MoneyFrame({ children }: { children: ReactNode }) {
  * relances automatiques, quand la formule comprend l'agent comptable avancé (ADR 0237).
  */
 export function MoneyEnsembleScreen() {
-  const { artisanId } = useProSpace();
+  const { artisanId, teamPosition } = useProSpace();
   const params = useSearchParams();
   const [supabase] = useState(createClient);
   const [now] = useState(() => new Date());
@@ -93,13 +96,20 @@ export function MoneyEnsembleScreen() {
     queryKey: moneyOverviewKey,
     queryFn: () => fetchMoneyOverview(supabase),
   });
+  // « Confirmez votre TVA » (lot 118, ADR 0502) : responsable seulement, jusqu'à la réponse.
+  const patron = teamPosition === "patron";
+  const { data: vatPending } = useQuery({
+    queryKey: vatPendingKey(artisanId),
+    queryFn: () => fetchVatPending(supabase, artisanId),
+    enabled: patron,
+  });
   useLiveRefresh("argent", artisanId, LIVE, MONEY_KEY);
   const model = data ? moneyEnsembleModel(data, now, params.get("annee")) : null;
   return (
     <MoneyFrame>
       {model ? (
         <>
-          <MoneyEnsembleView model={model}>
+          <MoneyEnsembleView model={model} notice={patron && vatPending ? <VatBanner /> : null}>
             {overview?.included && advanced === true ? (
               <MoneyFollowUp overview={overview} now={now} />
             ) : overview ? (

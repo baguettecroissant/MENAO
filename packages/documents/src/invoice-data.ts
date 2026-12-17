@@ -38,6 +38,10 @@ export type InvoiceDocument = {
      * elle ne l'était pas (l'avoir réduit seulement ce qui reste dû). Absent : ancien document.
      */
     refund_status?: string | null;
+    /** Nature de l'opération figée à l'émission (lot 118, ADR 0502). */
+    operation_category?: "services" | "biens";
+    /** Avoir créé après un remboursement fait dans Stripe (lot 118). */
+    stripe_refund?: boolean;
     /** Retenue de garantie (lot 114, ADR 0492) figée à l'émission, ou caution bancaire. */
     retention?: {
       mode: "retenue" | "caution";
@@ -74,6 +78,7 @@ export type InvoiceDocument = {
   client: QuoteDocument["client"] & {
     company?: string;
     siren?: string;
+    vat_number?: string;
     adresse?: string;
     code_postal?: string;
     ville_nom?: string;
@@ -176,6 +181,8 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
       ...(doc.client.company && person ? [person] : []),
       ...(billing.length > 0 ? billing : parties.client.addressLines),
       ...(doc.client.siren ? [`SIREN ${doc.client.siren}`] : []),
+      // Numéro de TVA du client professionnel (lot 118, ADR 0502).
+      ...(doc.client.vat_number ? [`TVA ${doc.client.vat_number}`] : []),
     ],
   };
   return {
@@ -221,6 +228,7 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
       totalTtcCents: invoice.total_ttc_cents,
     },
     ...(invoice.retention ? { retention: invoiceRetention(invoice.retention) } : {}),
+    ...(invoice.operation_category === "biens" ? { operationCategory: "biens" as const } : {}),
     ...(invoice.kind === "situation" && doc.situation
       ? {
           situation: {

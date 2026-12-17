@@ -1,6 +1,16 @@
-import type { BudgetMinimum, DiplomeMetier, ZoneMode } from "@menao/core";
+import {
+  isIndividualEntrepreneur,
+  isVatRegime,
+  suggestedVatRegime,
+  vatSettingsPending,
+  type BudgetMinimum,
+  type DiplomeMetier,
+  type VatRegime,
+  type ZoneMode,
+} from "@menao/core";
 import {
   certificationSchema,
+  vatSettingsSchema,
   companyStepSchema,
   siretSchema,
   territoryChoiceSchema,
@@ -163,6 +173,76 @@ export async function saveCompany(input: {
     })
     .eq("user_id", auth.user.id);
   return error ? { ok: false, error: fr.errors.generic } : { ok: true };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ma TVA (lot 118, F-311, ADR 0502)
+// ---------------------------------------------------------------------------------------------
+
+export type VatSettingsView = {
+  /** Régime enregistré, sinon celui proposé d'après la forme juridique (à confirmer). */
+  regime: VatRegime;
+  /** Régime jamais confirmé : bandeau « Confirmez votre TVA » dans Argent. */
+  pending: boolean;
+  debits: boolean;
+  immatriculation: string | null;
+  capitalCents: number | null;
+  /** Entrepreneur individuel : pas de capital social, « EI » ajouté au nom. */
+  individual: boolean;
+};
+
+export async function loadVatSettings(): Promise<VatSettingsView | null> {
+  const { data: a } = await supabase
+    .from("artisans")
+    .select(
+      "regime_tva, tva_sur_debits, immatriculation, capital_social_cents, assujetti_tva, forme_juridique_code",
+    )
+    .eq("id", await myArtisanKey())
+    .maybeSingle();
+  if (!a) return null;
+  return {
+    regime: isVatRegime(a.regime_tva) ? a.regime_tva : suggestedVatRegime(a.assujetti_tva),
+    pending: vatSettingsPending(a.regime_tva),
+    debits: a.tva_sur_debits,
+    immatriculation: a.immatriculation,
+    capitalCents: a.capital_social_cents,
+    individual: isIndividualEntrepreneur(a.forme_juridique_code),
+  };
+}
+
+/** Bandeau d'Argent : vrai tant que le régime n'est pas confirmé ; faux si la fiche est illisible. */
+export async function loadVatPending(): Promise<boolean> {
+  const { data } = await supabase
+    .from("artisans")
+    .select("regime_tva")
+    .eq("id", await myArtisanKey())
+    .maybeSingle();
+  return data ? vatSettingsPending(data.regime_tva) : false;
+}
+
+/**
+ * Enregistre « Ma TVA » par la base (save_vat_settings, responsable de l'entreprise seulement) ;
+ * ses messages (22023, 42501) s'affichent tels quels, comme sur le site.
+ */
+export async function saveVatSettings(input: {
+  regime: VatRegime;
+  debits: boolean;
+  immatriculation: string;
+  capital: string;
+}): Promise<SaveResult> {
+  const parsed = vatSettingsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fields: flatten(parsed.error) };
+  const { error } = await supabase.rpc("save_vat_settings", {
+    p_regime: parsed.data.regime,
+    p_debits: parsed.data.debits,
+    p_immatriculation: parsed.data.immatriculation ?? undefined,
+    p_capital_cents: parsed.data.capital ?? undefined,
+  });
+  if (!error) return { ok: true };
+  return {
+    ok: false,
+    error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+  };
 }
 
 /** « Retirer le logo » (ADR 0038) : l'ancien fichier n'est effacé que s'il n'est repris nulle part. */

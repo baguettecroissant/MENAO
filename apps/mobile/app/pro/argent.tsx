@@ -10,8 +10,11 @@ import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { MONEY_VIEWS, MoneySwitcher, type MoneyView } from "@/components/pro/money-switcher";
 import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
+import { VatBanner } from "@/components/pro/vat-banner";
 import { useExamplesActive } from "@/lib/examples";
+import { loadVatPending } from "@/lib/my-company";
 import { loadMoneyOverview } from "@/lib/pro-quotes";
+import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { withTeamPermission } from "@/components/team-gate";
 
@@ -33,6 +36,9 @@ function MoneyTab() {
   const [view, setView] = useState<MoneyView>(asView(vue));
   const [overview, reloadOverview] = useFocusData(loadMoneyOverview, undefined, "tab:suivi");
   const examples = useExamplesActive();
+  // « Confirmez votre TVA » (lot 118, ADR 0502) : responsable seulement, jusqu'à la réponse.
+  const position = useTeamPosition();
+  const [vatPending, reloadVat] = useFocusData(loadVatPending, undefined, "tab:tva");
   // Nouveau lien vers l'onglet : la vue demandée remplace la vue en cours.
   const [lastVue, setLastVue] = useState(vue);
   if (vue !== lastVue) {
@@ -45,6 +51,7 @@ function MoneyTab() {
       <MoneyEnsembleScreen
         switcher={switcher}
         onOpen={setView}
+        notice={position === "patron" && vatPending ? <VatBanner /> : null}
         followUp={
           overview ? (
             <>
@@ -72,7 +79,7 @@ function MoneyTab() {
             </>
           ) : null
         }
-        onRefreshFollowUp={reloadOverview}
+        onRefreshFollowUp={() => Promise.all([reloadOverview(), reloadVat()])}
       />
     );
   }

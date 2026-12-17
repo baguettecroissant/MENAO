@@ -25,6 +25,7 @@
  * substitution et délai de libération (loi du 16 juillet 1971), à faire valider.
  */
 import type { DocumentStyle } from "../../core/src/document-style.ts";
+import type { OperationCategory } from "../../core/src/vat-regime.ts";
 import { dateLong, money, vatRate, winAnsi } from "./format.ts";
 import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
 
@@ -129,6 +130,8 @@ export type InvoicePdfData = {
   };
   /** Retenue de garantie (lot 114) figée à l'émission, ou caution bancaire (simple mention). */
   retention?: InvoiceRetention | null;
+  /** Nature de l'opération figée à l'émission (lot 118) ; absente : prestation de services. */
+  operationCategory?: OperationCategory;
 };
 
 export type InvoiceRetention =
@@ -270,6 +273,8 @@ export const INVOICE_TEXTS = {
   transfer: (iban: string, numero: string) =>
     `Règlement par virement : IBAN ${iban}, référence ${numero}.`,
   nature: "Nature de l'opération : prestation de services.",
+  // Lot 118 (ADR 0502). TODO(legal) : fournitures vendues sans pose, à faire valider.
+  natureGoods: "Nature de l'opération : livraison de biens.",
   depositNote: "Le montant de cet acompte sera déduit de la facture de solde.",
   // Lot 111 C2a. TODO(legal) : mentions de la facture à régler et de l'avoir, à faire valider par
   // l'expert-comptable (pénalités, indemnité forfaitaire due par les seuls professionnels).
@@ -383,7 +388,8 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
         ? winAnsi(T.transfer(d.iban.replace(/(.{4})(?=.)/g, "$1 "), d.numero))
         : null,
     mentions: [
-      T.nature,
+      d.operationCategory === "biens" ? T.natureGoods : T.nature,
+      ...(d.issuer.vatOnDebits && !exempt ? [QUOTE_TEXTS.vatOnDebits] : []),
       ...(d.kind === "solde"
         ? [T.balanceNote]
         : d.kind === "avoir"

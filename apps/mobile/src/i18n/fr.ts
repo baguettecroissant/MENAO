@@ -546,6 +546,44 @@ export const fr = {
     zone: "Zone d'intervention",
     zoneHint: "Où vous recevez les demandes des particuliers.",
     loadError: "Les informations de votre entreprise n'ont pas pu être chargées. Réessayez.",
+    // Lot 118 (F-311, ADR 0502) : accès à « Ma TVA ».
+    vat: "Ma TVA",
+    vatHint: "Régime, exigibilité et mentions de vos factures.",
+  },
+  /**
+   * « Ma TVA » (lot 118, F-311, ADR 0502), comme le bloc « Ma TVA et mes factures » du site :
+   * régime, option sur les débits, immatriculation et capital social, demandés une seule fois.
+   */
+  proVat: {
+    title: "Ma TVA",
+    lead: "Ce qui s'imprime sur vos devis et vos factures.",
+    regime: "Régime de TVA",
+    regimes: {
+      franchise: { label: "Franchise en base", detail: "Pas de TVA sur vos factures" },
+      reel_simplifie: { label: "Réel simplifié", detail: "Le plus courant pour un artisan" },
+      reel_normal: { label: "Réel normal", detail: "Déclaration de TVA chaque mois" },
+    },
+    due: "Quand la TVA est due",
+    debits: "Option TVA sur les débits",
+    debitsHint: "Seulement si vous l'avez choisie aux impôts",
+    mentions: "Mentions sur vos factures",
+    immatriculation: "Immatriculation",
+    immatriculationHint: "Répertoire des métiers ou RCS",
+    immatriculationPlaceholder: "RM de Nice 912 345 678",
+    capital: "Capital social (€)",
+    capitalNone: "Sans objet pour une EI",
+    individualHelp:
+      "« EI » est ajouté à votre nom d'office, comme le demande la loi pour un entrepreneur individuel.",
+    note: "Demandé une seule fois. Votre comptable peut vous le confirmer.",
+    save: "Enregistrer ma TVA",
+    saved: "TVA enregistrée.",
+    loadError: "Vos réglages de TVA n'ont pas pu être chargés. Réessayez.",
+    // Bandeau de l'onglet Argent tant que le régime n'est pas confirmé (jamais bloquant).
+    banner: {
+      title: "Confirmez votre TVA",
+      text: "Une question, une seule fois. Elle prépare vos factures à la facture électronique.",
+      action: "Confirmer",
+    },
   },
   /** Métiers, spécialités, certifications et RGE (ADR 0125), comme l'étape « Métiers » du site. */
   proTrades: {

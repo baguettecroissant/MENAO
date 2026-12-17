@@ -9,6 +9,7 @@ import {
   FileCheck2,
   ImageIcon,
   MapPin,
+  Receipt,
   ShieldCheck,
   TriangleAlert,
   UserPlus,
@@ -213,6 +214,18 @@ function CompanyContent({
                   detail={t.money.settingsHint}
                   href="/pro/argent?vue=factures"
                 />
+              ) : null}
+              {/* « Ma TVA » (lot 118, ADR 0502) : le responsable seul l'enregistre. */}
+              {patron ? (
+                <ExampleLock locked={example}>
+                  <LinkLine
+                    icon={Receipt}
+                    tone="primary"
+                    label={fr.proCompany.vat}
+                    detail={fr.proCompany.vatHint}
+                    href="/pro-tva"
+                  />
+                </ExampleLock>
               ) : null}
             </ListGroup>
             {patron ? <CompanyIban example={example} /> : null}

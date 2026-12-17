@@ -161,6 +161,9 @@ export const NOTIFICATION_TYPES = [
   "signalement_decide",
   "artisan_injoignable",
   "nouvelle_selection",
+  // Avoir créé tout seul après un remboursement fait dans Stripe (lot 118, ADR 0502), pour
+  // l'artisan.
+  "avoir_remboursement",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1482,6 +1485,26 @@ export function notificationContent(
         ],
         quote: null,
         cta: { label: "Voir les dépenses", url: link("/pro/depenses") },
+      };
+    }
+    // Lot 118 (ADR 0502) : remboursement fait dans Stripe, avoir créé tout seul.
+    case "avoir_remboursement": {
+      const refunded = amount(data, "montant");
+      const facture = text(data, "facture");
+      const avoir = text(data, "avoir");
+      return {
+        subject: refunded
+          ? `Avoir créé : remboursement de ${refunded}`
+          : "Avoir créé après un remboursement",
+        preview: "Un remboursement fait dans Stripe a maintenant son avoir. Rien d'autre à faire.",
+        title: "Avoir créé",
+        paragraphs: [
+          hello(ctx.firstName),
+          `Vous avez remboursé ${refunded ?? "une somme"} dans Stripe${titre ? ` pour ${quoted(titre)}` : ""}. MENAO a créé l'avoir${avoir ? ` ${avoir}` : ""}${facture ? ` sur la facture ${facture}` : ""}.`,
+          "Il apparaît dans vos factures et dans l'export pour votre comptable. Rien d'autre à faire.",
+        ],
+        quote: null,
+        cta: { label: "Voir mes factures", url: link("/pro/factures") },
       };
     }
     // Lot 113 (ADR 0491) : situation payée par carte depuis le lien, sur le compte Stripe.

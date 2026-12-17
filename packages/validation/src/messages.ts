@@ -208,6 +208,12 @@ export const messages = {
   clientNameRequired: "Indiquez le nom ou le prénom du client.",
   clientCompanyRequired: "Indiquez le nom de l'entreprise.",
   sirenInvalid: "Le SIREN compte 9 chiffres.",
+  sirenRequired: "Indiquez le SIREN de l'entreprise : il est obligatoire sur ses factures.",
   clientTitleRequired: "Donnez un titre au chantier.",
   quoteReminderDaysInvalid: "Indiquez un nombre de jours entre 0 et 30.",
+  // « Ma TVA » (lot 118, F-311, ADR 0502), mêmes messages que save_vat_settings en base.
+  vatRegimeRequired: "Choisissez votre régime de TVA",
+  vatDebitsFranchise: "L'option sur les débits ne concerne pas la franchise en base",
+  vatImmatriculationInvalid: "Immatriculation invalide (RM ou RCS, ville et numéro)",
+  vatCapitalInvalid: "Capital social invalide",
 } as const;
