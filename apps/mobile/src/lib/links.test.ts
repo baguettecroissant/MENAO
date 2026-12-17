@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appRouteForSitePath } from "./links";
+import { appRouteForSitePath, sitePageForPath } from "./links";
 
 const ID = "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b";
 
@@ -83,5 +83,15 @@ describe("liens des notifications vers les écrans de l'application", () => {
   it("laisse sur le site les pages sans écran dans l'application", () => {
     expect(appRouteForSitePath(`/mon-espace/chantiers/${ID}/signaler/plus`)).toBeNull();
     expect(appRouteForSitePath("/mon-espace/chantiers/pas-un-identifiant")).toBeNull();
+  });
+
+  it("« C'est ouvert » : l'accueil du site mène à la saisie, la demande préparée au site", () => {
+    expect(appRouteForSitePath("/")).toBe("/recherche");
+    expect(appRouteForSitePath(`/recherche/${ID}/artisans`)).toBe(`/projet/${ID}/artisans`);
+    const token = "a".repeat(64);
+    expect(appRouteForSitePath(`/demande-preparee/${token}`)).toBeNull();
+    expect(sitePageForPath(`/demande-preparee/${token}?utm=x`)).toBe(`/demande-preparee/${token}`);
+    expect(sitePageForPath("/demande-preparee/court")).toBeNull();
+    expect(sitePageForPath("/mon-espace")).toBeNull();
   });
 });

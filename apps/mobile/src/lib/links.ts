@@ -23,6 +23,8 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   // Réponse de l'équipe MENAO à un échange (ADR 0361), particulier comme artisan.
   [new RegExp(`^/echanges/${UUID}$`), (id) => `/echanges/${id}`],
   [new RegExp(`^/signalements/${UUID}$`), (id) => `/signalement/${id}`],
+  // « C'est ouvert » (lot 117, ADR 0501) : la saisie, qui reprend le projet gardé sur le téléphone.
+  [/^\/$/, () => "/recherche"],
   // Demande sans réponse (ADR 0156) : choisir d'autres artisans pour le projet.
   [new RegExp(`^/recherche/${UUID}/artisans$`), (id) => `/projet/${id}/artisans`],
   // Espace artisan (règle 10 : jamais de renvoi vers le site).
@@ -91,6 +93,16 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
  * l'e-mail). null si la page n'a pas encore d'écran dans l'application : elle s'ouvre alors sur
  * le site.
  */
+/**
+ * Pages du site sans écran dans l'application mais à ouvrir quand même depuis une notification :
+ * la demande préparée du jour de l'ouverture (lot 117, ADR 0501), ouverte dans le navigateur
+ * intégré. null pour toute autre page.
+ */
+export function sitePageForPath(link: string): string | null {
+  const path = link.split(/[?#]/)[0] ?? "";
+  return /^\/demande-preparee\/[0-9a-f]{64}$/.test(path) ? path : null;
+}
+
 export function appRouteForSitePath(link: string): Href | null {
   const path = link.split(/[?#]/)[0]?.replace(/\/+$/, "") || "/";
   for (const [pattern, route] of ROUTES) {

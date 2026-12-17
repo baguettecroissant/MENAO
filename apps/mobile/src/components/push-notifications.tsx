@@ -1,7 +1,9 @@
 import * as Notifications from "expo-notifications";
+import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { appRouteForSitePath } from "@/lib/links";
+import { env } from "@/lib/env";
+import { appRouteForSitePath, sitePageForPath } from "@/lib/links";
 import { paymentMomentHref } from "@/lib/payment-moment";
 import { isVisibleConversationLink, pushSupported, registerDevice } from "@/lib/push";
 import { useSession } from "@/lib/session";
@@ -39,6 +41,12 @@ function openNotification(response: Notifications.NotificationResponse) {
     return;
   }
   const link = data?.link;
+  // Demande préparée du jour de l'ouverture (lot 117) : la page du site, sans écran dans l'appli.
+  const page = typeof link === "string" ? sitePageForPath(link) : null;
+  if (page) {
+    void WebBrowser.openBrowserAsync(`${env.siteUrl}${page}`);
+    return;
+  }
   const route = typeof link === "string" ? appRouteForSitePath(link) : null;
   router.push(route ?? "/notifications");
 }
