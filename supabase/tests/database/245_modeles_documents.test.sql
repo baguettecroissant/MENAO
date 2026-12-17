@@ -35,10 +35,13 @@ insert into public.requests (id, project_id, artisan_id, particulier_id, contact
    'e2454000-0000-4000-8000-000000000001', 'e2451000-0000-4000-8000-000000000001', '+33612345678');
 
 -- ---------- Colonnes : valeurs par défaut, valeurs limitées ----------
-select col_default_is('public', 'artisan_pricing_settings', 'document_template', '''classique''::text',
-  'modèle par défaut : Classique');
-select col_default_is('public', 'artisan_pricing_settings', 'document_color', '''bleu''::text',
-  'couleur par défaut : bleu');
+-- Expression brute du défaut (col_default_is l'évalue ou non selon la version de pgTAP).
+select is((select column_default from information_schema.columns where table_schema = 'public'
+  and table_name = 'artisan_pricing_settings' and column_name = 'document_template'),
+  '''classique''::text', 'modèle par défaut : Classique');
+select is((select column_default from information_schema.columns where table_schema = 'public'
+  and table_name = 'artisan_pricing_settings' and column_name = 'document_color'),
+  '''bleu''::text', 'couleur par défaut : bleu');
 select is(app.document_style('e2454000-0000-4000-8000-000000000001'),
   '{"template":"classique","color":"bleu"}'::jsonb, 'sans réglages : Classique bleu');
 
