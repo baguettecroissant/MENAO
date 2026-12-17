@@ -256,6 +256,9 @@ export function ChantierAppointmentView({
                     deposit={deposit}
                     invoice={invoice}
                     chantierId={example ? null : c.chantier.id}
+                    // Chantier MENAO : ouverture dans l'espace du particulier (F-306). Chantier
+                    // « client » : elle est déjà sur la carte « Mon client ».
+                    opening={!mine && c.liens?.quote_id === sentQuote.id ? c.liens : null}
                   />
                 </ExampleLock>
               )}

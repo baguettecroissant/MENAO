@@ -111,6 +111,14 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
 }
 
 /**
+ * Ouverture du devis par le particulier, dans son espace (F-306, ADR 0498) : une fois l'écran
+ * affiché. La base ne compte que le particulier du chantier, pour un devis envoyé.
+ */
+export async function markQuoteOpened(id: string): Promise<void> {
+  await supabase.rpc("particulier_quote_opened", { p_quote_id: id });
+}
+
+/**
  * F-13 « Signer le devis » : cases cochées (horodatées en base avec les versions des conditions),
  * puis signature chez le prestataire, avec retour dans l'application (ADR 0060).
  */

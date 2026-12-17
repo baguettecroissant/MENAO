@@ -13,6 +13,8 @@ export const CLIENT_NOTES_MAX_LENGTH = 1000;
 export const CLIENT_CHANTIER_TITLE_MAX_LENGTH = 300;
 export const QUOTE_REMINDER_DAYS_MAX = 30;
 export const QUOTE_REMINDER_MESSAGE_MAX_LENGTH = 500;
+/** Relances des devis sans sa ligne de réglages : défauts de la base (artisan_pricing_settings). */
+export const QUOTE_REMINDER_DEFAULTS = { days: 3, beforeEnd: true, message: "" } as const;
 
 function text(max: number) {
   return z

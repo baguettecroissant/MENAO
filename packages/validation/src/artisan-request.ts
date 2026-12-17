@@ -80,7 +80,7 @@ export const artisanChantierDetailSchema = requestDetailSchema.extend({
     })
     .nullable()
     .catch(null),
-  // Suivi d'ouverture du dernier devis envoyé par lien.
+  // Suivi d'ouverture du dernier devis envoyé : lien et espace du particulier (F-306, ADR 0498).
   liens: z
     .object({
       quote_id: z.string(),

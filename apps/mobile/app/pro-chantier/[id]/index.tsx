@@ -295,6 +295,9 @@ export default function ArtisanChantierScreen() {
             quote={data.sentQuote}
             deposit={data.deposit}
             invoice={data.depositInvoice}
+            // Chantier MENAO : ouverture dans l'espace du particulier (F-306). Chantier
+            // « client » : elle est déjà sur la carte « Mon client ».
+            opening={!mine && c.liens?.quote_id === data.sentQuote.id ? c.liens : null}
           />
         </ExampleLock>
       ) : null}

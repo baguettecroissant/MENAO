@@ -5634,6 +5634,21 @@ export const fr = {
       opened: (count: number, date: string) =>
         `Ouvert ${count === 1 ? "1 fois" : `${count} fois`}, la dernière le ${date}`,
     },
+    // Relances des devis sans réponse (F-306), comme dans les réglages de devis du site.
+    reminders: {
+      title: "Relances des devis sans réponse",
+      intro:
+        "MENAO relance vos clients par e-mail quand un devis reste sans réponse, puis peu avant la fin de sa validité.",
+      days: "Relance après",
+      daysUnit: "jours sans réponse",
+      daysHint: "0 pour ne pas relancer.",
+      beforeEnd: "Relancer aussi 3 jours avant la fin de validité",
+      message: "Votre mot, ajouté aux relances",
+      messageHint: "Facultatif, 500 caractères au plus.",
+      save: "Enregistrer",
+      saved: "Relances enregistrées.",
+      error: "Les relances n'ont pas pu être chargées. Réessayez.",
+    },
     next: {
       quoteTitle: "Préparez le devis",
       quoteText: (name: string) =>

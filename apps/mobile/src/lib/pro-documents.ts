@@ -19,10 +19,16 @@ const t = fr.proInvoices;
 type QuoteRow = Database["public"]["Functions"]["artisan_quotes"]["Returns"][number];
 
 /** Devis de l'artisan (brouillons et envoyés), comme la liste du site. */
-export type ArtisanQuote = Omit<QuoteRow, "appointment_at" | "sent_at" | "numero"> & {
+export type ArtisanQuote = Omit<
+  QuoteRow,
+  "appointment_at" | "sent_at" | "numero" | "last_opened_at" | "open_count"
+> & {
   appointment_at: string | null;
   sent_at: string | null;
   numero: string | null;
+  /** Suivi d'ouverture (F-306) : nul ou absent sans suivi (exemples compris). */
+  last_opened_at?: string | null;
+  open_count?: number | null;
 };
 
 /** Devis de l'artisan (`artisan_quotes`, droits du compte). Null en cas d'erreur. */

@@ -1,4 +1,4 @@
-import { quoteFigures } from "@menao/core";
+import { quoteAwaitsReply, quoteFigures, quoteOpeningState } from "@menao/core";
 import { FileText, Layers } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { formatTime } from "@/lib/format";
 import { ExampleBadge } from "./examples";
 import { MoneyFigures } from "./money-figures";
+import { quoteOpeningText } from "./quote-opening-line";
 
 const t = fr.pro.quote;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -46,7 +47,21 @@ export type QuoteListItem = {
   appointment_at: string | null;
   version: number;
   updated_at: string;
+  /** Suivi d'ouverture (F-306) : nul ou absent sans suivi (exemples compris). */
+  open_count?: number | null;
+  last_opened_at?: string | null;
 };
+
+/** « Ouvert … » ou « Pas encore ouvert » d'un devis envoyé, sinon rien. */
+function openingText(q: QuoteListItem): string | null {
+  const state = quoteOpeningState(
+    typeof q.open_count === "number"
+      ? { open_count: q.open_count, last_opened_at: q.last_opened_at ?? null }
+      : null,
+    quoteAwaitsReply(q.status),
+  );
+  return state ? quoteOpeningText(state) : null;
+}
 
 /**
  * Devis de l'artisan, en lignes (ADR 0189) : « À envoyer » (brouillons, vers la préparation du
@@ -153,6 +168,7 @@ export function QuoteList({
                         formatTime(q.appointment_at),
                       )
                     : null,
+                  openingText(q),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
