@@ -18,7 +18,7 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "./examples";
-import { fileValidatedPieces } from "./expense-inbox";
+import { fileValidatedPieces, loadEInvoiceOriginalUrl } from "./expense-inbox";
 import { loadUpcomingAgendaItems } from "./pro-agenda";
 import { processDeposit } from "./photos";
 import { supabase } from "./supabase";
@@ -66,6 +66,8 @@ export function unhideExpense(id: string): void {
 }
 
 export type ExpenseDetail = ExpenseRow & {
+  /** « facture_electronique » : reçue par la plateforme agréée, montants verrouillés (lot 119). */
+  origin: string;
   notes: string | null;
   document_path: string | null;
   lines: ExpenseLinePrefill[];
@@ -75,17 +77,20 @@ export type ExpenseDetail = ExpenseRow & {
 export async function loadExpense(id: string): Promise<ExpenseDetail | null> {
   if (examplesActive()) {
     const example = exampleExpenses().find((expense) => expense.id === id);
-    return example ? { ...example, notes: null, document_path: null, lines: [] } : null;
+    return example
+      ? { ...example, origin: "manuelle", notes: null, document_path: null, lines: [] }
+      : null;
   }
   const { data } = await supabase
     .from("expenses")
     .select(
-      `${COLUMNS}, notes, document_path, lines:expense_lines(designation, reference, quantity_milli, unit, unit_price_ht_cents, total_ht_cents, position)`,
+      `${COLUMNS}, origin, notes, document_path, lines:expense_lines(designation, reference, quantity_milli, unit, unit_price_ht_cents, total_ht_cents, position)`,
     )
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const { notes, document_path, lines, ...rest } = data as Selected & {
+  const { origin, notes, document_path, lines, ...rest } = data as Selected & {
+    origin: string;
     notes: string | null;
     document_path: string | null;
     lines: {
@@ -100,6 +105,7 @@ export async function loadExpense(id: string): Promise<ExpenseDetail | null> {
   };
   return {
     ...toRow(rest),
+    origin,
     notes,
     document_path,
     lines: [...lines]
@@ -121,14 +127,48 @@ export async function loadExpense(id: string): Promise<ExpenseDetail | null> {
  */
 export async function loadExpenseView(
   id: string,
-): Promise<(ExpenseDetail & { documentUrl: string | null }) | null> {
+): Promise<(ExpenseDetail & { documentUrl: string | null; originalUrl: string | null }) | null> {
   const expense = await loadExpense(id);
   if (!expense) return null;
-  if (!expense.document_path) return { ...expense, documentUrl: null };
-  const { data } = await supabase.storage
-    .from("expense-documents")
-    .createSignedUrl(expense.document_path, 600);
-  return { ...expense, documentUrl: data?.signedUrl ?? null };
+  const [documentUrl, originalUrl] = await Promise.all([
+    expense.document_path
+      ? supabase.storage
+          .from("expense-documents")
+          .createSignedUrl(expense.document_path, 600)
+          .then(({ data }) => data?.signedUrl ?? null)
+      : Promise.resolve(null),
+    // Facture électronique (lot 119) : le fichier reçu du fournisseur.
+    expense.origin === "facture_electronique"
+      ? loadEInvoiceOriginalUrl({ expenseId: expense.id })
+      : Promise.resolve(null),
+  ]);
+  return { ...expense, documentUrl, originalUrl };
+}
+
+const RECEIVED_COLUMNS =
+  "supplier_name, reference, kind, issued_on, total_ht_cents, total_tva_cents";
+
+/**
+ * Facture électronique ouverte (pièce « À vérifier ») ou dépense qui en vient (lot 119, ADR 0503),
+ * comme sur le site : ce qui vient du fournisseur, relu en base et jamais pris du formulaire. Null
+ * pour toute autre pièce ou dépense.
+ */
+async function receivedFields(pieceId: string | null, expenseId: string | null) {
+  if (pieceId && expenseId === null) {
+    const { data } = await supabase
+      .from("expense_pieces")
+      .select(`source, ${RECEIVED_COLUMNS}`)
+      .eq("id", pieceId)
+      .maybeSingle();
+    return data?.source === "facture_electronique" ? data : null;
+  }
+  if (!expenseId) return null;
+  const { data } = await supabase
+    .from("expenses")
+    .select(`origin, ${RECEIVED_COLUMNS}`)
+    .eq("id", expenseId)
+    .maybeSingle();
+  return data?.origin === "facture_electronique" ? data : null;
 }
 
 /**
@@ -210,6 +250,7 @@ export async function saveExpense(
   /** Pièce « À vérifier » ouverte et corrigée (F-302, ADR 0495) : l'enregistrer la valide. */
   pieceId: string | null = null,
 ): Promise<{ id: string; documentFailed: boolean } | null> {
+  const received = await receivedFields(pieceId, expenseId);
   const expense = {
     title: form.title,
     supplier_name: form.supplierName,
@@ -224,6 +265,15 @@ export async function saveExpense(
     total_tva_cents: form.totalTvaCents,
     notes: form.notes,
     origin,
+    // Facture électronique : repris tels quels, la base les impose de toute façon.
+    ...(received && {
+      supplier_name: received.supplier_name,
+      reference: received.reference,
+      kind: received.kind,
+      issued_on: received.issued_on,
+      total_ht_cents: received.total_ht_cents,
+      total_tva_cents: received.total_tva_cents,
+    }),
   };
   const expenseLines = lines.map((line) => ({
     designation: line.designation,
@@ -244,7 +294,8 @@ export async function saveExpense(
       : await supabase.rpc("artisan_save_expense", {
           p_expense_id: expenseId as string,
           p_expense: expense,
-          p_lines: expenseLines,
+          // Lignes d'une facture électronique : gardées telles qu'elles sont (null : inchangées).
+          p_lines: received ? null : expenseLines,
         });
   if (error || !id) return null;
   if (!documentPath) {

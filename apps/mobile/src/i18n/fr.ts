@@ -4477,6 +4477,7 @@ export const fr = {
         email: "Reçue par e-mail",
         ticket: (firstName: string) => `Envoyée par ${firstName}`,
         ticketAnonymous: "Envoyée par votre équipe",
+        facture_electronique: "Facture électronique",
       },
       // Dépôt groupé depuis la photothèque (jusqu'à 20 photos, lues une par une).
       pick: "Choisir plusieurs photos",
@@ -4490,6 +4491,24 @@ export const fr = {
       emailTitle: "Transférez vos factures par e-mail",
       emailCopy: "Copier ou partager",
     },
+    // Facture électronique reçue par la plateforme agréée (lot 119, F-312, ADR 0503), comme sur
+    // le site : montants verrouillés, refus avec motif, fichier d'origine.
+    received: {
+      badge: "Facture électronique",
+      locked: "Les montants viennent du fournisseur, ils ne se modifient pas.",
+      original: "Fichier d'origine",
+      refuse: "Refuser la facture",
+      refuseHelp:
+        "Le fournisseur sera prévenu par la plateforme. La facture reste gardée, marquée refusée.",
+      reasons: {
+        prix: "Prix incorrect",
+        deja_payee: "Déjà payée",
+        pas_pour_nous: "Pas pour nous",
+        doublon: "En double",
+        autre: "Autre raison",
+      },
+      note: "Note (facultative)",
+    },
     export: "Exporter (CSV)",
     exportFailed: "L'export n'a pas pu être préparé. Réessayez dans un instant.",
     empty:
@@ -4500,7 +4519,8 @@ export const fr = {
     filters: { toutes: "Toutes", a_payer: "À payer", en_retard: "En retard", paye: "Payées" },
     searchPlaceholder: "Titre, fournisseur ou numéro",
     statuses: { a_payer: "À payer", en_retard: "En retard", paye: "Payée" },
-    kinds: { facture: "Facture", ticket: "Ticket" },
+    // « avoir » : avoir d'un fournisseur reçu par facture électronique (lot 119), jamais choisi.
+    kinds: { facture: "Facture", ticket: "Ticket", avoir: "Avoir" },
     categories: {
       materiaux: "Matériaux",
       outillage: "Outillage",

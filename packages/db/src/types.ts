@@ -7482,6 +7482,109 @@ export type Database = {
         };
         Relationships: [];
       };
+      received_einvoices: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          expense_id: string | null;
+          format: string;
+          id: string;
+          is_credit_note: boolean;
+          issued_on: string;
+          number: string;
+          original_mime: string;
+          original_path: string;
+          piece_id: string | null;
+          platform: string;
+          platform_invoice_id: string;
+          preceding_invoice: string | null;
+          refusal_note: string | null;
+          refusal_reason: string | null;
+          refused_at: string | null;
+          status: string;
+          status_sent_at: string | null;
+          status_to_send: string | null;
+          supplier_name: string;
+          supplier_siren: string | null;
+          supplier_vat_number: string | null;
+          total_ttc_cents: number;
+        };
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          expense_id?: string | null;
+          format: string;
+          id?: string;
+          is_credit_note?: boolean;
+          issued_on: string;
+          number: string;
+          original_mime: string;
+          original_path: string;
+          piece_id?: string | null;
+          platform: string;
+          platform_invoice_id: string;
+          preceding_invoice?: string | null;
+          refusal_note?: string | null;
+          refusal_reason?: string | null;
+          refused_at?: string | null;
+          status?: string;
+          status_sent_at?: string | null;
+          status_to_send?: string | null;
+          supplier_name: string;
+          supplier_siren?: string | null;
+          supplier_vat_number?: string | null;
+          total_ttc_cents: number;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          expense_id?: string | null;
+          format?: string;
+          id?: string;
+          is_credit_note?: boolean;
+          issued_on?: string;
+          number?: string;
+          original_mime?: string;
+          original_path?: string;
+          piece_id?: string | null;
+          platform?: string;
+          platform_invoice_id?: string;
+          preceding_invoice?: string | null;
+          refusal_note?: string | null;
+          refusal_reason?: string | null;
+          refused_at?: string | null;
+          status?: string;
+          status_sent_at?: string | null;
+          status_to_send?: string | null;
+          supplier_name?: string;
+          supplier_siren?: string | null;
+          supplier_vat_number?: string | null;
+          total_ttc_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "received_einvoices_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "received_einvoices_expense_id_fkey";
+            columns: ["expense_id"];
+            isOneToOne: false;
+            referencedRelation: "expenses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "received_einvoices_piece_id_fkey";
+            columns: ["piece_id"];
+            isOneToOne: true;
+            referencedRelation: "expense_pieces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       reception_number_counters: {
         Row: {
           artisan_id: string;
@@ -9977,6 +10080,20 @@ export type Database = {
         };
         Returns: string;
       };
+      add_received_einvoice: {
+        Args: {
+          p_artisan_id: string;
+          p_columns: Json;
+          p_format: string;
+          p_original_mime: string;
+          p_original_path: string;
+          p_pdf_path: string;
+          p_platform: string;
+          p_platform_invoice_id: string;
+          p_record: Json;
+        };
+        Returns: string;
+      };
       add_ticket_message: { Args: { p_body: string; p_ticket_id: string }; Returns: string };
       admin_acquisition_codes: {
         Args: Record<PropertyKey, never>;
@@ -11082,6 +11199,10 @@ export type Database = {
         Args: { p_role: Database["public"]["Enums"]["team_role"]; p_user_id: string };
         Returns: undefined;
       };
+      artisan_refuse_einvoice: {
+        Args: { p_note: string; p_piece_id: string; p_reason: string };
+        Returns: string;
+      };
       artisan_remove_logo: { Args: Record<PropertyKey, never>; Returns: string };
       artisan_renew_quote: { Args: { p_quote_id: string }; Returns: string };
       artisan_reply_review: { Args: { p_reply: string; p_review_id: string }; Returns: undefined };
@@ -12007,6 +12128,15 @@ export type Database = {
         Args: { p_artisan_id: string; p_email_id: string; p_reasons: Json };
         Returns: boolean;
       };
+      notify_received_einvoices: {
+        Args: {
+          p_artisan_id: string;
+          p_count: number;
+          p_suppliers: string[];
+          p_total_cents: number;
+        };
+        Returns: boolean;
+      };
       particulier_announce_transfer: { Args: { p_chantier_id: string }; Returns: string };
       particulier_cancel_chantier: {
         Args: {
@@ -12924,9 +13054,9 @@ export type Database = {
       document_type: "kbis" | "decennale" | "rc_pro" | "identite" | "urssaf";
       expense_category:
         "materiaux" | "outillage" | "location" | "sous_traitance" | "carburant" | "autre";
-      expense_kind: "facture" | "ticket";
+      expense_kind: "facture" | "ticket" | "avoir";
       expense_origin: "manuelle" | "facture_electronique" | "lecture_ia";
-      expense_piece_source: "depot_groupe" | "ticket" | "email";
+      expense_piece_source: "depot_groupe" | "ticket" | "email" | "facture_electronique";
       free_month_reason: "parrainage" | "demarrage";
       free_month_status: "a_appliquer" | "applique";
       invoice_kind:
@@ -13055,7 +13185,8 @@ export type Database = {
         | "signalement_decide"
         | "artisan_injoignable"
         | "nouvelle_selection"
-        | "avoir_remboursement";
+        | "avoir_remboursement"
+        | "factures_electroniques_recues";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -13329,9 +13460,9 @@ export const Constants = {
         "carburant",
         "autre",
       ],
-      expense_kind: ["facture", "ticket"],
+      expense_kind: ["facture", "ticket", "avoir"],
       expense_origin: ["manuelle", "facture_electronique", "lecture_ia"],
-      expense_piece_source: ["depot_groupe", "ticket", "email"],
+      expense_piece_source: ["depot_groupe", "ticket", "email", "facture_electronique"],
       free_month_reason: ["parrainage", "demarrage"],
       free_month_status: ["a_appliquer", "applique"],
       invoice_kind: [
@@ -13468,6 +13599,7 @@ export const Constants = {
         "artisan_injoignable",
         "nouvelle_selection",
         "avoir_remboursement",
+        "factures_electroniques_recues",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

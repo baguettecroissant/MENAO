@@ -156,6 +156,28 @@ export async function fetchExpensePieceDocumentUrl(
   return data?.signedUrl ?? null;
 }
 
+/**
+ * « Fichier d'origine » d'une facture électronique (lot 119, ADR 0503) : URL signée de 10 minutes
+ * du fichier reçu (Factur-X, UBL ou CII), trouvé au registre par sa pièce ou sa dépense. Le patron
+ * seul (RLS) : null pour tout autre compte et toute autre pièce.
+ */
+export async function fetchEInvoiceOriginalUrl(
+  supabase: AgendaClient,
+  of: { pieceId: string } | { expenseId: string },
+): Promise<string | null> {
+  const query = supabase.from("received_einvoices").select("original_path");
+  const { data } = await (
+    "pieceId" in of ? query.eq("piece_id", of.pieceId) : query.eq("expense_id", of.expenseId)
+  )
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  const { data: signed } = await supabase.storage
+    .from("einvoice-originals")
+    .createSignedUrl(data.original_path, 600);
+  return signed?.signedUrl ?? null;
+}
+
 /** « Suivi » dans la formule (agent comptable avancé, ADR 0237) : onglet affiché ou non. */
 export const advancedAccountingKey = [...PRO_KEY, "suivi-inclus"] as const;
 export async function fetchAdvancedAccounting(supabase: AgendaClient): Promise<boolean> {

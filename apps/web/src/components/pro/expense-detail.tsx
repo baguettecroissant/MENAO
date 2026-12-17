@@ -1,13 +1,13 @@
 import { expenseStatus, formatQuantity } from "@menao/core";
 import { unit as unitLabel } from "@menao/documents";
-import { Check, ExternalLink, Pencil, ReceiptText, Trash2 } from "lucide-react";
+import { Check, ExternalLink, FileCode, Pencil, ReceiptText, Trash2, Zap } from "lucide-react";
 import type { Route } from "next";
 import { Alert, Button, ButtonLink, StatusBadge, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { deleteExpense, setExpensePaid } from "@/lib/artisan/expense-actions";
 import type { ExpenseDetail } from "@/lib/artisan/expenses";
 import type { ExpensePriceChanges } from "@/lib/artisan/library-invoices";
-import { formatDay } from "@/lib/format";
+import { formatCentsSigned, formatDay } from "@/lib/format";
 import { EXPENSE_STATUS_TONE } from "./expense-list";
 import { SheetChip, SheetHeader, SheetPage, SheetRow, sheetCard } from "./sheet";
 
@@ -22,6 +22,7 @@ const CHIP_TONE: Record<string, "neutral" | "primary" | "success" | "warning" | 
 const t = fr.pro.expenses;
 const d = t.detail;
 const pc = fr.pro.library.invoices.expense;
+const r = t.received;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
 /**
@@ -34,6 +35,7 @@ export function ExpenseDetailView({
   today,
   documentFailed,
   priceChanges = null,
+  originalUrl = null,
 }: {
   expense: ExpenseDetail;
   documentUrl: string | null;
@@ -41,7 +43,11 @@ export function ExpenseDetailView({
   documentFailed: boolean;
   /** Prix d'achat que cette facture permet de mettre à jour (F-149, lot 44). */
   priceChanges?: ExpensePriceChanges | null;
+  /** Facture électronique (lot 119) : URL signée du fichier reçu du fournisseur. */
+  originalUrl?: string | null;
 }) {
+  const received = expense.origin === "facture_electronique";
+  const negative = expense.total_ttc_cents < 0;
   const status = expenseStatus(expense, today);
   const isImage = expense.document_mime?.startsWith("image/") ?? false;
   const when =
@@ -62,6 +68,12 @@ export function ExpenseDetailView({
         backLabel={d.back}
         chips={
           <>
+            {received && (
+              <SheetChip tone="primary">
+                <Zap aria-hidden="true" className="size-3" />
+                {r.badge}
+              </SheetChip>
+            )}
             {expense.category && <SheetChip>{t.categories[expense.category]}</SheetChip>}
             <SheetChip tone={CHIP_TONE[EXPENSE_STATUS_TONE[status]] ?? "neutral"} dot>
               {[t.statuses[status], when].filter(Boolean).join(" · ")}
@@ -131,17 +143,30 @@ export function ExpenseDetailView({
               <h2 id="piece" className="text-lg">
                 {d.document}
               </h2>
-              {documentUrl && (
-                <a
-                  href={documentUrl}
-                  target="_blank"
-                  rel="noopener"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline"
-                >
-                  <ExternalLink aria-hidden="true" className="size-4" />
-                  {d.openDocument}
-                </a>
-              )}
+              <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                {originalUrl && (
+                  <a
+                    href={originalUrl}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline"
+                  >
+                    <FileCode aria-hidden="true" className="size-4" />
+                    {r.original}
+                  </a>
+                )}
+                {documentUrl && (
+                  <a
+                    href={documentUrl}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline"
+                  >
+                    <ExternalLink aria-hidden="true" className="size-4" />
+                    {d.openDocument}
+                  </a>
+                )}
+              </span>
             </div>
             {documentUrl ? (
               isImage && (
@@ -183,7 +208,7 @@ export function ExpenseDetailView({
                     </span>
                     {line.totalHtCents !== null && (
                       <span className="shrink-0 text-sm">
-                        {euros.format(line.totalHtCents / 100)}
+                        {formatCentsSigned(line.totalHtCents)}
                       </span>
                     )}
                   </li>
@@ -198,15 +223,15 @@ export function ExpenseDetailView({
               <h2 id="total-depense" className="font-sans text-sm font-semibold text-label">
                 {d.totals.ttc}
               </h2>
-              <span className="font-display text-[2.25rem] leading-none font-bold tracking-[-0.03em] tabular-nums">
-                {euros.format(expense.total_ttc_cents / 100)}
+              <span
+                className={`font-display text-[2.25rem] leading-none font-bold tracking-[-0.03em] tabular-nums ${negative ? "text-danger" : ""}`}
+              >
+                {formatCentsSigned(expense.total_ttc_cents)}
               </span>
             </div>
             <dl>
-              <SheetRow label={d.totals.ht}>{euros.format(expense.total_ht_cents / 100)}</SheetRow>
-              <SheetRow label={d.totals.tva}>
-                {euros.format(expense.total_tva_cents / 100)}
-              </SheetRow>
+              <SheetRow label={d.totals.ht}>{formatCentsSigned(expense.total_ht_cents)}</SheetRow>
+              <SheetRow label={d.totals.tva}>{formatCentsSigned(expense.total_tva_cents)}</SheetRow>
             </dl>
           </section>
           <section aria-labelledby="infos-depense" className={sheetCard}>

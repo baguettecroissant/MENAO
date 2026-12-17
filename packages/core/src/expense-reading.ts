@@ -8,6 +8,12 @@
 /** Pièce de la dépense : facture du fournisseur ou simple ticket de caisse. */
 export const EXPENSE_KINDS = ["facture", "ticket"] as const;
 export type ExpenseKind = (typeof EXPENSE_KINDS)[number];
+/**
+ * Types d'une dépense enregistrée : en plus, l'avoir d'un fournisseur reçu par facture
+ * électronique (lot 119, ADR 0503), dépense négative, jamais choisi dans le formulaire.
+ */
+export const EXPENSE_RECORD_KINDS = [...EXPENSE_KINDS, "avoir"] as const;
+export type ExpenseRecordKind = (typeof EXPENSE_RECORD_KINDS)[number];
 
 /** Catégories des dépenses, pour le tri et l'export comptable. */
 export const EXPENSE_CATEGORIES = [
@@ -347,7 +353,7 @@ export type ExpensePieceColumns = {
   title: string | null;
   supplier_name: string | null;
   reference: string | null;
-  kind: ExpenseKind | null;
+  kind: ExpenseRecordKind | null;
   category: ExpenseCategory | null;
   issued_on: string | null;
   due_on: string | null;

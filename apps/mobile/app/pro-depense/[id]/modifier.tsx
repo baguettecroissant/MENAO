@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { ExpenseFormView } from "@/components/pro/expense-form";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
+import { loadEInvoiceOriginalUrl } from "@/lib/expense-inbox";
 import { loadExpense, loadExpenseChantiers } from "@/lib/pro-expenses";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
@@ -14,14 +15,19 @@ const t = fr.proExpenses;
 /** Modification d'une dépense (F-62) : mêmes champs, pièce remplaçable. */
 function EditExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const load = useCallback(
-    async () => Promise.all([loadExpense(id), loadExpenseChantiers()]),
-    [id],
-  );
+  const load = useCallback(async () => {
+    const [expense, chantiers] = await Promise.all([loadExpense(id), loadExpenseChantiers()]);
+    // Facture électronique (lot 119) : le fichier reçu du fournisseur.
+    const originalUrl =
+      expense?.origin === "facture_electronique"
+        ? await loadEInvoiceOriginalUrl({ expenseId: expense.id })
+        : null;
+    return [expense, chantiers, originalUrl] as const;
+  }, [id]);
   const [data] = useFocusData(load);
   const title = t.form.editTitle;
   if (data === undefined) return <FicheSkeleton title={title} />;
-  const [expense, chantiers] = data ?? [null, []];
+  const [expense, chantiers, originalUrl] = data ?? [null, [], null];
   if (!expense) {
     return (
       <FicheScreen title={title}>
@@ -51,6 +57,7 @@ function EditExpenseScreen() {
       initialLines={expense.lines}
       hasDocument={expense.document_path !== null}
       chantiers={chantiers}
+      received={expense.origin === "facture_electronique" ? { originalUrl } : null}
     />
   );
 }

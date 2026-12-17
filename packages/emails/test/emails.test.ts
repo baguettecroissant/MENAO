@@ -2260,6 +2260,40 @@ describe("ticket envoyé par l'équipe (ADR 0495)", () => {
   });
 });
 
+describe("factures électroniques reçues (ADR 0503)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Ludovic" };
+
+  it("une facture : le fournisseur et le montant", () => {
+    const c = notificationContent(
+      "factures_electroniques_recues",
+      { nombre: 1, montant: 128460, fournisseurs: ["Négoce Exemple"] },
+      ctx,
+    );
+    expect(c.subject).toBe("Facture électronique de Négoce Exemple");
+    expect(c.preview).toMatch(/^1\s284,60\s€ TTC\. À vérifier dans Dépenses\.$/);
+    expect(c.cta.url).toBe("https://menao.example/pro/depenses");
+  });
+
+  it("plusieurs, avoir ou données inattendues : sans casse", () => {
+    expect(
+      notificationContent("factures_electroniques_recues", { nombre: 3, montant: 5000 }, ctx),
+    ).toMatchObject({
+      subject: "3 factures électroniques reçues",
+      preview: "À vérifier dans Dépenses.",
+    });
+    expect(
+      notificationContent(
+        "factures_electroniques_recues",
+        { nombre: 1, montant: -5760, fournisseurs: ["Négoce Exemple"] },
+        ctx,
+      ).preview,
+    ).toBe("À vérifier dans Dépenses.");
+    expect(
+      notificationContent("factures_electroniques_recues", { fournisseurs: "x" }, ctx).subject,
+    ).toBe("1 facture électronique reçue");
+  });
+});
+
 describe("factures reçues par e-mail (ADR 0497)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Ludovic" };
 

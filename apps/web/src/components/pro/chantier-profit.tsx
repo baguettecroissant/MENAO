@@ -1,4 +1,4 @@
-import type { ChantierProfit, ExpenseKind } from "@menao/core";
+import type { ChantierProfit, ExpenseRecordKind } from "@menao/core";
 import { CircleAlert, CircleCheck, FileText, Lock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -18,7 +18,7 @@ export type ChantierExpenseItem = {
   id: string;
   title: string;
   supplier_name: string | null;
-  kind: ExpenseKind;
+  kind: ExpenseRecordKind;
   issued_on: string;
   total_ht_cents: number;
 };

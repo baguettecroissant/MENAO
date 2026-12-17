@@ -4,6 +4,7 @@ import {
   expensePiecePrefill,
   expensePieceTitle,
   expensePrefillValues,
+  formatEurosInput,
   parisToday,
 } from "@menao/core";
 import { useLocalSearchParams } from "expo-router";
@@ -23,8 +24,13 @@ import { Notice } from "@/ui";
  * `?piece=` ouvre une pièce « À vérifier » pour la corriger (F-302, ADR 0495).
  */
 function NewExpenseScreen() {
-  const { piece } = useLocalSearchParams<{ piece?: string }>();
-  return piece ? <PieceExpenseScreen pieceId={piece} /> : <ManualExpenseScreen />;
+  const { piece, refuser } = useLocalSearchParams<{ piece?: string; refuser?: string }>();
+  // « refuser » : ouverte depuis « Refuser la facture » de la liste (facture électronique).
+  return piece ? (
+    <PieceExpenseScreen pieceId={piece} refusing={refuser === "1"} />
+  ) : (
+    <ManualExpenseScreen />
+  );
 }
 
 /**
@@ -32,7 +38,7 @@ function NewExpenseScreen() {
  * la photo au-dessus. L'enregistrer valide la pièce. Le chantier n'est jamais rangé tout seul :
  * celui du ticket est présélectionné, celui que désigne la pièce est proposé (ADR 0494).
  */
-function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
+function PieceExpenseScreen({ pieceId, refusing }: { pieceId: string; refusing: boolean }) {
   const [view] = useFocusData(
     useCallback(() => loadExpensePieceView(pieceId), [pieceId]),
     undefined,
@@ -47,7 +53,9 @@ function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
       </FicheScreen>
     );
   }
-  const { piece, chantiers, documentUrl } = view;
+  const { piece, chantiers, documentUrl, originalUrl } = view;
+  // Facture électronique (lot 119, ADR 0503) : type et montants du fournisseur, avoir compris.
+  const received = piece.source === "facture_electronique";
   const { paid, ...prefill } = expensePrefillValues(expensePiecePrefill(piece));
   const place = expensePieceChantier(piece, chantiers);
   return (
@@ -71,6 +79,11 @@ function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
         // Ticket : le chantier indiqué par l'ouvrier, que le patron confirme en enregistrant.
         chantierId: place.hint ? "" : (place.chantierId ?? ""),
         notes: piece.note ?? "",
+        ...(received && {
+          kind: piece.kind ?? "facture",
+          totalHt: piece.total_ht_cents === null ? "" : formatEurosInput(piece.total_ht_cents),
+          totalTva: piece.total_tva_cents === null ? "" : formatEurosInput(piece.total_tva_cents),
+        }),
       }}
       initialLines={piece.lines}
       hasDocument={documentUrl !== null}
@@ -79,6 +92,8 @@ function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
       initialProposal={
         place.hint && place.chantierId ? { chantierId: place.chantierId, hint: place.hint } : null
       }
+      received={received ? { originalUrl } : null}
+      initialRefusing={received && refusing}
     />
   );
 }

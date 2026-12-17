@@ -93,6 +93,7 @@ export * from "./expense-reading";
 export * from "./expenses";
 export * from "./expense-inbox";
 export * from "./expense-inbound";
+export * from "./einvoice";
 export * from "./recap-dues";
 export * from "./chantier-profit";
 export * from "./accountant";

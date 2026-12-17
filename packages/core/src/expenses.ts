@@ -7,8 +7,8 @@
 import type {
   ExpenseCategory,
   ExpenseChantierHint,
-  ExpenseKind,
   ExpensePrefill,
+  ExpenseRecordKind,
 } from "./expense-reading";
 import { formatEurosInput } from "./quote";
 
@@ -18,7 +18,8 @@ export type ExpenseRow = {
   title: string;
   supplier_name: string | null;
   reference: string | null;
-  kind: ExpenseKind;
+  /** « avoir » : avoir d'un fournisseur reçu par facture électronique, montants négatifs. */
+  kind: ExpenseRecordKind;
   category: ExpenseCategory | null;
   issued_on: string;
   due_on: string | null;

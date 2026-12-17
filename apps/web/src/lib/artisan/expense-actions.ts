@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  EINVOICE_REFUSAL_REASONS,
   EXPENSE_FORM_ORIGINS,
   bulkValidatablePieces,
   parisToday,
@@ -24,6 +25,45 @@ import { requireArtisan } from "./requests";
 const UPLOAD_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}$/;
 
 type Client = Awaited<ReturnType<typeof requireArtisan>>["supabase"];
+
+/** Ce qui vient du fournisseur sur une facture électronique (lot 119, ADR 0503). */
+type ReceivedFields = {
+  supplier_name: string | null;
+  reference: string | null;
+  kind: string | null;
+  issued_on: string | null;
+  total_ht_cents: number | null;
+  total_tva_cents: number | null;
+};
+
+const RECEIVED_COLUMNS =
+  "supplier_name, reference, kind, issued_on, total_ht_cents, total_tva_cents";
+
+/**
+ * Facture électronique ouverte (pièce « À vérifier ») ou dépense qui en vient : ses champs
+ * verrouillés, relus en base (jamais pris du formulaire). Null pour toute autre pièce ou dépense.
+ */
+async function receivedFields(
+  supabase: Client,
+  pieceId: string,
+  expenseId: string | null,
+): Promise<ReceivedFields | null> {
+  if (pieceId) {
+    const { data } = await supabase
+      .from("expense_pieces")
+      .select(`source, ${RECEIVED_COLUMNS}`)
+      .eq("id", pieceId)
+      .maybeSingle();
+    return data?.source === "facture_electronique" ? data : null;
+  }
+  if (!expenseId) return null;
+  const { data } = await supabase
+    .from("expenses")
+    .select(`origin, ${RECEIVED_COLUMNS}`)
+    .eq("id", expenseId)
+    .maybeSingle();
+  return data?.origin === "facture_electronique" ? data : null;
+}
 
 /**
  * Pièces « À vérifier » validées (F-305) : leur fichier rejoint le dossier des dépenses saisies
@@ -105,9 +145,27 @@ export async function saveExpense(
     FIELDS.map((name) => [name, text(formData, name) ?? ""]),
   );
   values.paid = checkbox(formData, "paid") ? "on" : "";
+  // Pièce « À vérifier » ouverte et corrigée (F-302) : l'enregistrer la valide.
+  const pieceId = expenseId === null ? (text(formData, "pieceId") ?? "") : "";
+  if (pieceId && !z.uuid().safeParse(pieceId).success) return { error: fr.errors.generic, values };
+  const { supabase } = await requireArtisan();
+  // Facture électronique (lot 119) : fournisseur, numéro, type, date et montants viennent de la
+  // base ; le formulaire ne vérifie que le reste (montants et type remplacés pour le contrôle).
+  const received = await receivedFields(supabase, pieceId, expenseId);
+  const checked = received
+    ? {
+        ...values,
+        supplierName: received.supplier_name ?? "",
+        reference: received.reference ?? "",
+        issuedOn: received.issued_on ?? "",
+        kind: "facture",
+        totalHt: "0",
+        totalTva: "0",
+      }
+    : values;
   // Case « Déjà payée » sans date : payée aujourd'hui.
   const paidOn = values.paid ? values.paidOn || parisToday() : "";
-  const parsed = expenseFormSchema.safeParse({ ...values, paidOn });
+  const parsed = expenseFormSchema.safeParse({ ...checked, paidOn });
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
@@ -125,10 +183,6 @@ export async function saveExpense(
   const form = parsed.data;
   // Pièce lue par l'IA (F-269) : origine enregistrée, jamais rétrogradée à la modification.
   const origin = EXPENSE_FORM_ORIGINS.find((o) => o === text(formData, "origin")) ?? "manuelle";
-  // Pièce « À vérifier » ouverte et corrigée (F-302) : l'enregistrer la valide.
-  const pieceId = expenseId === null ? (text(formData, "pieceId") ?? "") : "";
-  if (pieceId && !z.uuid().safeParse(pieceId).success) return { error: fr.errors.generic, values };
-  const { supabase } = await requireArtisan();
   const expense = {
     title: form.title,
     supplier_name: form.supplierName,
@@ -143,6 +197,15 @@ export async function saveExpense(
     total_tva_cents: form.totalTvaCents,
     notes: form.notes,
     origin,
+    // Repris tels quels : la base les impose de toute façon (validation et déclencheur).
+    ...(received && {
+      supplier_name: received.supplier_name,
+      reference: received.reference,
+      kind: received.kind,
+      issued_on: received.issued_on,
+      total_ht_cents: received.total_ht_cents,
+      total_tva_cents: received.total_tva_cents,
+    }),
   };
   const expenseLines = parsedLines.data.map((line) => ({
     designation: line.designation,
@@ -162,7 +225,8 @@ export async function saveExpense(
     : await supabase.rpc("artisan_save_expense", {
         p_expense_id: expenseId as string,
         p_expense: expense,
-        p_lines: expenseLines,
+        // Lignes d'une facture électronique : gardées telles qu'elles sont (null : inchangées).
+        p_lines: received ? null : expenseLines,
       });
   if (error || !id) return { error: fr.errors.generic, values };
   // Pièce validée sans nouveau fichier : le sien quitte « a-verifier » (process-upload le remplace
@@ -287,6 +351,36 @@ export async function dismissExpensePiece(pieceId: string): Promise<boolean> {
   const { supabase } = await requireArtisan();
   const { data: path, error } = await supabase.rpc("artisan_dismiss_expense_piece", {
     p_piece_id: pieceId,
+  });
+  if (error) return false;
+  if (path) await supabase.storage.from("expense-documents").remove([path]);
+  revalidatePath("/pro/depenses");
+  return true;
+}
+
+const refusal = z.object({
+  pieceId: z.uuid(),
+  reason: z.enum(EINVOICE_REFUSAL_REASONS),
+  note: z.string().trim().max(300),
+});
+
+/**
+ * « Refuser la facture » (lot 119, F-312, ADR 0503) : une facture électronique ne s'écarte pas.
+ * Elle quitte la boîte, reste au registre marquée refusée (le statut part au fournisseur par la
+ * plateforme) ; son PDF lisible est retiré comme à l'écart, le fichier d'origine reste.
+ */
+export async function refuseEInvoice(
+  pieceId: string,
+  reason: string,
+  note: string,
+): Promise<boolean> {
+  const parsed = refusal.safeParse({ pieceId, reason, note });
+  if (!parsed.success) return false;
+  const { supabase } = await requireArtisan();
+  const { data: path, error } = await supabase.rpc("artisan_refuse_einvoice", {
+    p_piece_id: parsed.data.pieceId,
+    p_reason: parsed.data.reason,
+    p_note: parsed.data.note,
   });
   if (error) return false;
   if (path) await supabase.storage.from("expense-documents").remove([path]);

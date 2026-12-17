@@ -181,12 +181,18 @@ describe("source d'une pièce (F-302)", () => {
   const labels = {
     depot_groupe: "Dépôt groupé",
     email: "Reçue par e-mail",
+    facture_electronique: "Facture électronique",
     ticket: (firstName: string) => `Envoyée par ${firstName}`,
     ticketAnonymous: "Envoyée par l'équipe",
   };
 
   it("valeurs de l'énumération de la base", () => {
-    expect(EXPENSE_PIECE_SOURCES).toEqual(["depot_groupe", "ticket", "email"]);
+    expect(EXPENSE_PIECE_SOURCES).toEqual([
+      "depot_groupe",
+      "ticket",
+      "email",
+      "facture_electronique",
+    ]);
     expect(EXPENSE_BULK_MAX_FILES).toBe(20);
   });
 

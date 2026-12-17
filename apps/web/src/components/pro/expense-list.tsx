@@ -16,6 +16,7 @@ import { ListFilters, ListHeader, ListPanel, ListRow, type ListTone } from "@/co
 import { MoreMenu } from "@/components/more-menu";
 import { ButtonLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { formatCentsSigned } from "@/lib/format";
 import { ExampleBadge, ExampleLock } from "./examples";
 import { MoneyFigures } from "./money-figures";
 
@@ -238,7 +239,15 @@ export function ExpenseList({
                         </>
                       }
                       context={chantier}
-                      value={euros.format(expense.total_ttc_cents / 100)}
+                      value={
+                        expense.total_ttc_cents < 0 ? (
+                          <span className="text-danger">
+                            {formatCentsSigned(expense.total_ttc_cents)}
+                          </span>
+                        ) : (
+                          euros.format(expense.total_ttc_cents / 100)
+                        )
+                      }
                       status={{ text: t.statuses[status], tone: EXPENSE_STATUS_TONE[status] }}
                     />
                   );

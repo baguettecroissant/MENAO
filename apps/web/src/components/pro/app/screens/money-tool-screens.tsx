@@ -31,6 +31,7 @@ import { agendaActivityQuery, agendaItemsQuery } from "@/lib/artisan/agenda-quer
 import {
   expenseChantierOptions,
   expenseInboxKey,
+  fetchEInvoiceOriginalUrl,
   fetchExpenseInbox,
   fetchExpensePieceDocumentUrl,
 } from "@/lib/artisan/money-data";
@@ -234,7 +235,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * chantier n'est jamais rangé tout seul : celui du ticket est présélectionné, celui que désigne la
  * pièce est proposé (carte « Chantier proposé », ADR 0494).
  */
-function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
+function PieceExpenseScreen({ pieceId, refusing }: { pieceId: string; refusing: boolean }) {
   const f = fr.pro.expenses.form;
   const { artisanId } = useProSpace();
   const [supabase] = useState(createClient);
@@ -253,9 +254,19 @@ function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
     staleTime: 5 * 60_000,
   });
   const chantiers = useExpenseChantiers();
+  const piece = inbox?.pieces.find((candidate) => candidate.id === pieceId);
+  // Facture électronique (lot 119, ADR 0503) : son fichier d'origine, lu au registre.
+  const received = piece?.source === "facture_electronique";
+  const { data: originalUrl } = useQuery({
+    queryKey: [...expenseInboxKey(artisanId), "origine", pieceId],
+    queryFn: () => fetchEInvoiceOriginalUrl(supabase, { pieceId }),
+    enabled: received,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60_000,
+  });
   if (!inbox || !chantiers || documentUrl === undefined) return <PageLoading />;
-  const piece = inbox.pieces.find((candidate) => candidate.id === pieceId);
   if (!piece) notFound();
+  if (received && originalUrl === undefined) return <PageLoading />;
   const { paid, ...prefill } = expensePrefillValues(expensePiecePrefill(piece));
   const place = expensePieceChantier(piece, chantiers);
   return (
@@ -279,8 +290,16 @@ function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
           // Ticket : le chantier indiqué par l'ouvrier, que le patron confirme en enregistrant.
           chantierId: place.hint ? "" : (place.chantierId ?? ""),
           notes: piece.note ?? "",
+          // Type et montants du fournisseur, avoir compris (champs verrouillés).
+          ...(received && {
+            kind: piece.kind ?? "facture",
+            totalHt: piece.total_ht_cents === null ? "" : formatEurosInput(piece.total_ht_cents),
+            totalTva: piece.total_tva_cents === null ? "" : formatEurosInput(piece.total_tva_cents),
+          }),
         }}
         initialLines={piece.lines}
+        received={received ? { originalUrl: originalUrl ?? null } : null}
+        initialRefusing={received && refusing}
         hasDocument={documentUrl !== null}
         documentUrl={documentUrl}
         documentMime={piece.document_mime}
@@ -295,9 +314,11 @@ function PieceExpenseScreen({ pieceId }: { pieceId: string }) {
 
 /** Nouvelle dépense (F-62) : pièce en photo ou en PDF, lue par l'IA, puis vérifiée. */
 export function NewExpenseScreen() {
-  const pieceId = useSearchParams().get("piece");
+  const params = useSearchParams();
+  const pieceId = params.get("piece");
   return pieceId && UUID.test(pieceId) ? (
-    <PieceExpenseScreen pieceId={pieceId} />
+    // « refuser » : ouverte depuis « Refuser la facture » de la liste (facture électronique).
+    <PieceExpenseScreen pieceId={pieceId} refusing={params.has("refuser")} />
   ) : (
     <ManualExpenseScreen />
   );
@@ -378,6 +399,11 @@ export function EditExpenseScreen({ params }: ScreenProps) {
         documentUrl={view.documentUrl}
         documentMime={expense.document_mime}
         chantiers={chantiers}
+        received={
+          expense.origin === "facture_electronique"
+            ? { originalUrl: view.originalUrl ?? null }
+            : null
+        }
       />
     </ExpensePage>
   );

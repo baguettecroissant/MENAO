@@ -14,7 +14,7 @@ import {
   type ExpensePieceSource,
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, Files, Mail, Sparkles, User, type LucideIcon } from "lucide-react";
+import { CircleAlert, Files, Mail, Sparkles, User, Zap, type LucideIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRef, useState, useTransition } from "react";
 import { MoreMenu } from "@/components/more-menu";
@@ -34,19 +34,22 @@ import {
   expenseInboxKey,
   type ExpenseInboxData,
 } from "@/lib/artisan/money-data";
-import { formatDayMonthAbbr } from "@/lib/format";
+import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "./app/space-context";
 
 const t = fr.pro.expenses;
 const b = t.inbox;
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
-/** Tuile de la source (maquette P115Boite) : e-mail bleu, dépôt groupé violet, équipe vert. */
+/**
+ * Tuile de la source (maquette P115Boite) : e-mail bleu, dépôt groupé violet, équipe vert ;
+ * facture électronique bleue (maquette P119Reception).
+ */
 const SOURCE_TILES: Record<ExpensePieceSource, { icon: LucideIcon; className: string }> = {
   email: { icon: Mail, className: "bg-primary-soft text-primary-strong" },
   depot_groupe: { icon: Files, className: "bg-[#efe8ff] text-[#7c3aed]" },
   ticket: { icon: User, className: "bg-success-soft text-success" },
+  facture_electronique: { icon: Zap, className: "bg-primary-soft text-primary-strong" },
 };
 
 /** Boutons en pilule de 40 px de la maquette. */
@@ -330,11 +333,13 @@ function PieceRow({
 }) {
   const tile = SOURCE_TILES[piece.source];
   const ttc = expensePieceTtcCents(piece);
+  // Facture électronique (lot 119) : sa source est dite par la pastille, à côté du fournisseur.
+  const received = piece.source === "facture_electronique";
   // « Facture FA-88213 · 12 janv. · Reçue par e-mail »
   const detail = [
     piece.kind ? [t.kinds[piece.kind], piece.reference].filter(Boolean).join(" ") : null,
     piece.issued_on ? formatDayMonthAbbr(piece.issued_on) : null,
-    expensePieceSourceLabel(piece, b.sources),
+    received ? null : expensePieceSourceLabel(piece, b.sources),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -358,7 +363,15 @@ function PieceRow({
           <tile.icon className="size-[1.1875rem]" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <b className="truncate text-[0.90625rem]">{expensePieceTitleOrUnread(piece)}</b>
+          <span className="flex min-w-0 items-center gap-2">
+            <b className="truncate text-[0.90625rem]">{expensePieceTitleOrUnread(piece)}</b>
+            {received && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[0.71875rem] font-bold whitespace-nowrap text-primary-strong">
+                <Zap aria-hidden="true" className="size-3" />
+                {b.sources.facture_electronique}
+              </span>
+            )}
+          </span>
           <span className="text-[0.8125rem] text-muted-foreground">{detail}</span>
           {warning && (
             <span className="inline-flex items-center gap-1 text-[0.78125rem] font-semibold text-[#ea580c]">
@@ -370,8 +383,10 @@ function PieceRow({
         </span>
       </span>
       <span className="hidden w-[13.125rem] min-w-0 lg:flex">{place}</span>
-      <b className="w-[6.25rem] text-right text-[0.90625rem] tabular-nums">
-        {ttc === null ? "—" : euros.format(ttc / 100)}
+      <b
+        className={`w-[6.25rem] text-right text-[0.90625rem] tabular-nums ${ttc !== null && ttc < 0 ? "text-danger" : ""}`}
+      >
+        {ttc === null ? "—" : formatCentsSigned(ttc)}
       </b>
       <span className="flex items-center justify-end gap-2 lg:w-[14.5rem]">
         <ButtonLink
@@ -389,7 +404,16 @@ function PieceRow({
         <MoreMenu
           compact
           label={fr.pro.lists.more}
-          items={[{ kind: "action", label: b.dismiss, onSelect: onDismiss }]}
+          items={[
+            // Une facture électronique ne s'écarte pas : elle se refuse, depuis la pièce ouverte.
+            received
+              ? {
+                  kind: "link",
+                  label: t.received.refuse,
+                  href: `/pro/depenses/nouvelle?piece=${piece.id}&refuser`,
+                }
+              : { kind: "action", label: b.dismiss, onSelect: onDismiss },
+          ]}
         />
       </span>
     </li>
