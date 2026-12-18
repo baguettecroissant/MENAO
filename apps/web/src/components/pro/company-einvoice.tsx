@@ -39,7 +39,7 @@ const BADGE_TONE: Record<
 };
 
 /** Retours de SUPER PDP (`/pro/entreprise?fe=…`). */
-const RETURNS = ["retour", "annule", "erreur", "expire"] as const;
+const RETURNS = ["retour", "annule", "erreur", "expire", "autre_siren"] as const;
 type ReturnState = (typeof RETURNS)[number];
 
 /** Page des factures reçues : Dépenses › À vérifier. */

@@ -3,6 +3,7 @@ import {
   einvoiceConnectionActive,
   einvoiceConnectionStatus,
   einvoiceDirectoryEntry,
+  einvoiceCompanyMatches,
   einvoiceStatusEvent,
   einvoiceSyncDue,
   sirenOfSiret,
@@ -121,6 +122,19 @@ describe("superPdpAuthorizeUrl", () => {
     ).searchParams;
     expect(p.get("superpdp_company_number")).toBeNull();
     expect(p.get("login_hint")).toBeNull();
+  });
+});
+
+describe("einvoiceCompanyMatches", () => {
+  it("production : le SIREN relié doit être celui du SIRET de la fiche", () => {
+    expect(einvoiceCompanyMatches("production", "861340206", "86134020600007")).toBe(true);
+    expect(einvoiceCompanyMatches("production", "000000001", "86134020600007")).toBe(false);
+    expect(einvoiceCompanyMatches("production", null, "86134020600007")).toBe(false);
+    expect(einvoiceCompanyMatches("production", "861340206", null)).toBe(false);
+    expect(einvoiceCompanyMatches("production", "861340206", "86134")).toBe(false);
+  });
+  it("bac à sable : entreprises fictives, toujours accepté", () => {
+    expect(einvoiceCompanyMatches("sandbox", "000000001", "86134020600007")).toBe(true);
   });
 });
 

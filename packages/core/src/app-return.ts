@@ -33,6 +33,7 @@ export const APP_RETURN_STATES = [
   "connect",
   "connect_expire",
   "facture_electronique",
+  "facture_electronique_siren",
 ] as const;
 export type AppReturnState = (typeof APP_RETURN_STATES)[number];
 
@@ -72,7 +73,8 @@ export function appReturnSitePath(target: AppReturn): string {
     return `/pro/onboarding/paiements?${target.state === "connect" ? "retour=1" : "lien=expire"}`;
   }
   if (target.screen === "pro-chantier") return `/pro/chantiers/${target.id}`;
-  if (target.screen === "pro-mon-entreprise") return "/pro/entreprise?fe=retour";
+  if (target.screen === "pro-mon-entreprise")
+    return `/pro/entreprise?fe=${target.state === "facture_electronique_siren" ? "autre_siren" : "retour"}`;
   if (target.screen === "devis") {
     const base = `/mon-espace/devis/${target.id}`;
     if (target.state === "signature") return `${base}?signature=terminee`;

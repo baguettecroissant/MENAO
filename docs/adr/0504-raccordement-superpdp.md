@@ -63,6 +63,15 @@ de Menao France. La maquette du lot 120 et ses 8 décisions ont été validées 
    (code court), statuts en attente ou en échec. Aucun jeton, aucune donnée personnelle dans les
    journaux (codes courts seulement).
 
+10. **Même entreprise que la fiche** (F-314, essai du 18/12/2026) : au retour de SUPER PDP,
+    l'entreprise autorisée est lue avant tout enregistrement. En production, son SIREN doit être
+    celui du SIRET vérifié (`einvoiceCompanyMatches`) ; sinon l'accès est révoqué aussitôt, rien
+    n'est relié (un raccordement existant reste tel quel) et le patron voit « L'entreprise choisie
+    chez SUPER PDP n'a pas le SIREN de votre fiche MENAO » (`?fe=autre_siren`, ou état d'appli
+    `facture_electronique_siren`). Sans ce contrôle, les factures reçues seraient écartées sans
+    bruit par `add_received_einvoice` (autre destinataire). Au bac à sable, entreprises fictives :
+    toujours accepté.
+
 ## Conséquences
 
 - Les webhooks de SUPER PDP (annoncés) remplaceront la relève programmée sans changer le reste.

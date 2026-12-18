@@ -108,4 +108,15 @@ describe("retour vers Mon entreprise (facture électronique, ADR 0504)", () => {
     expect(appDeepLink(target)).toBe("menao://pro-mon-entreprise?retour=facture_electronique");
     expect(appReturnSitePath(target)).toBe("/pro/entreprise?fe=retour");
   });
+  it("SIREN qui ne correspond pas : message dédié, appli et site", () => {
+    const target = {
+      screen: "pro-mon-entreprise" as const,
+      id: ID,
+      state: "facture_electronique_siren" as const,
+    };
+    expect(appDeepLink(target)).toBe(
+      "menao://pro-mon-entreprise?retour=facture_electronique_siren",
+    );
+    expect(appReturnSitePath(target)).toBe("/pro/entreprise?fe=autre_siren");
+  });
 });
