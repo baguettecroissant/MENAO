@@ -67,3 +67,18 @@ export async function syncEInvoices(): Promise<number> {
   const received = Number(reply.received);
   return Number.isSafeInteger(received) && received > 0 ? received : 0;
 }
+
+/**
+ * « Qui déclare vos ventes aux particuliers ? » (lot 121, F-315, ADR 0505) : le responsable seul,
+ * modifiable ; « autre » : MENAO n'envoie plus rien.
+ */
+export async function setEReporting(by: "menao" | "autre"): Promise<{ error?: string }> {
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_set_ereporting", {
+    p_by: by === "menao" ? "menao" : "autre",
+  });
+  if (!error) return {};
+  return {
+    error: error.message.includes("acces_refuse") ? errors.forbidden : fr.errors.generic,
+  };
+}

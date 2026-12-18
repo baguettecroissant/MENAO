@@ -8,6 +8,12 @@ import {
   type EInvoiceConnectionStatus,
   type SuperPdpEnv,
 } from "./einvoice-connection";
+import {
+  ereportingFrom,
+  ereportingStarted,
+  type EReportingDeclarant,
+  type EReportingDeclarationStatus,
+} from "./einvoice-ereporting";
 
 export type EInvoiceConnectionView = {
   /** Interrupteur `factures_electroniques_actives` (fermé tant que le contrat n'est pas signé). */
@@ -21,6 +27,14 @@ export type EInvoiceConnectionView = {
   lastSyncAt: string | null;
   connectedAt: string | null;
   receivedThisMonth: number;
+  /** Ventes aux particuliers (lot 121) : qui déclare ; null tant que le responsable n'a pas répondu. */
+  ereportingBy: EReportingDeclarant | null;
+  ereportingSince: string | null;
+  lastDeclarationStatus: EReportingDeclarationStatus | null;
+  lastDeclarationPeriodEnd: string | null;
+  reportedTransactionsThisMonth: number;
+  reportedPaymentsThisMonth: number;
+  reportsInCorrection: number;
 };
 
 /** État du bloc : « Bientôt », « À relier », ou l'état du raccordement. */
@@ -38,6 +52,11 @@ export function parseEInvoiceConnection(value: unknown): EInvoiceConnectionView 
     ? (v.status as EInvoiceConnectionStatus)
     : null;
   const received = Number(v.received_this_month);
+  const count = (value: unknown) => {
+    const n = Number(value);
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+  };
+  const declaration = v.last_declaration_status;
   return {
     open: v.open === true,
     status,
@@ -48,7 +67,32 @@ export function parseEInvoiceConnection(value: unknown): EInvoiceConnectionView 
     lastSyncAt: text(v.last_sync_at),
     connectedAt: text(v.connected_at),
     receivedThisMonth: Number.isSafeInteger(received) && received > 0 ? received : 0,
+    ereportingBy:
+      v.ereporting_by === "menao" || v.ereporting_by === "autre" ? v.ereporting_by : null,
+    ereportingSince: text(v.ereporting_since),
+    lastDeclarationStatus:
+      declaration === "envoyee" || declaration === "acceptee" || declaration === "refusee"
+        ? declaration
+        : null,
+    lastDeclarationPeriodEnd: text(v.last_declaration_period_end),
+    reportedTransactionsThisMonth: count(v.reported_transactions_this_month),
+    reportedPaymentsThisMonth: count(v.reported_payments_this_month),
+    reportsInCorrection: count(v.reports_in_correction),
   };
+}
+
+/** Partie « Ventes aux particuliers » du bloc (lot 121) : seulement pour une entreprise reliée. */
+export type EReportingBlockState = "question" | "autre" | "pret" | "actif";
+
+export function ereportingBlockState(
+  view: EInvoiceConnectionView | null,
+  today: string,
+): EReportingBlockState | null {
+  if (!view || view.status !== "reliee") return null;
+  if (view.ereportingBy === null) return "question";
+  if (view.ereportingBy === "autre") return "autre";
+  const from = ereportingFrom({ since: view.ereportingSince });
+  return ereportingStarted(today, from) ? "actif" : "pret";
 }
 
 /**

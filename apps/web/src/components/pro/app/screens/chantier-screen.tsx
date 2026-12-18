@@ -9,6 +9,8 @@ import { ChantierAppointmentView } from "@/components/pro/chantier-appointment";
 import { ArtisanFollowUpView } from "@/components/pro/chantier-follow-up";
 import { ChantierTeamCard } from "@/components/pro/chantier-team";
 import { ficheQuery } from "@/lib/artisan/fiche-queries";
+import { fetchInvoiceEReporting, invoiceEReportingKey } from "@/lib/artisan/money-data";
+import { createClient } from "@/lib/supabase/client";
 import { quoteEditorQuery } from "@/lib/artisan/quote-editor-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { useProSpace } from "../space-context";
@@ -33,6 +35,14 @@ export function ChantierScreen({ params }: ScreenProps) {
   const queryClient = useQueryClient();
   const query = ficheQuery(queryClient, "chantier", id);
   const { data: view } = useQuery(query);
+  // Mention de déclaration sous les factures du dossier (lot 121) : le patron et les chefs.
+  const [supabase] = useState(createClient);
+  const money = !!view && view.kind !== "absent" && view.rights.money;
+  const { data: ereporting } = useQuery({
+    queryKey: invoiceEReportingKey(artisanId),
+    queryFn: () => fetchInvoiceEReporting(supabase),
+    enabled: money,
+  });
   useLiveRefresh(`chantier-${id}`, artisanId, LIVE, query.queryKey);
   // Devis attendu (ADR 0411) : l'éditeur est lu d'avance, il s'ouvrira sans attendre.
   const awaitingQuote =
@@ -77,6 +87,7 @@ export function ChantierScreen({ params }: ScreenProps) {
         rights={view.rights}
         teamCard={teamCard}
         onsitePaymentUntil={view.onsitePaymentUntil}
+        ereporting={view.rights.money ? (ereporting ?? null) : null}
       />
     );
   }

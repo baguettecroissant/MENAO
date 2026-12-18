@@ -4333,7 +4333,16 @@ export type Database = {
           directory_identifier: string | null;
           disconnected_at: string | null;
           env: string;
+          ereporting_by: string | null;
+          ereporting_error: string | null;
+          ereporting_error_at: string | null;
+          ereporting_set_at: string | null;
+          ereporting_set_by: string | null;
+          ereporting_since: string | null;
           keep_elsewhere: boolean;
+          last_declaration_at: string | null;
+          last_declaration_period_end: string | null;
+          last_declaration_status: string | null;
           last_error: string | null;
           last_error_at: string | null;
           last_invoice_id: number;
@@ -4341,6 +4350,7 @@ export type Database = {
           platform: string;
           status: string;
           updated_at: string;
+          vat_pushed: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -4353,7 +4363,16 @@ export type Database = {
           directory_identifier?: string | null;
           disconnected_at?: string | null;
           env: string;
+          ereporting_by?: string | null;
+          ereporting_error?: string | null;
+          ereporting_error_at?: string | null;
+          ereporting_set_at?: string | null;
+          ereporting_set_by?: string | null;
+          ereporting_since?: string | null;
           keep_elsewhere?: boolean;
+          last_declaration_at?: string | null;
+          last_declaration_period_end?: string | null;
+          last_declaration_status?: string | null;
           last_error?: string | null;
           last_error_at?: string | null;
           last_invoice_id?: number;
@@ -4361,6 +4380,7 @@ export type Database = {
           platform?: string;
           status: string;
           updated_at?: string;
+          vat_pushed?: string | null;
         };
         Update: {
           artisan_id?: string;
@@ -4372,7 +4392,16 @@ export type Database = {
           directory_identifier?: string | null;
           disconnected_at?: string | null;
           env?: string;
+          ereporting_by?: string | null;
+          ereporting_error?: string | null;
+          ereporting_error_at?: string | null;
+          ereporting_set_at?: string | null;
+          ereporting_set_by?: string | null;
+          ereporting_since?: string | null;
           keep_elsewhere?: boolean;
+          last_declaration_at?: string | null;
+          last_declaration_period_end?: string | null;
+          last_declaration_status?: string | null;
           last_error?: string | null;
           last_error_at?: string | null;
           last_invoice_id?: number;
@@ -4380,6 +4409,7 @@ export type Database = {
           platform?: string;
           status?: string;
           updated_at?: string;
+          vat_pushed?: string | null;
         };
         Relationships: [
           {
@@ -4426,6 +4456,67 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      einvoice_reports: {
+        Row: {
+          artisan_id: string;
+          attempts: number;
+          created_at: string;
+          data_status: string | null;
+          external_id: string;
+          invoice_id: string | null;
+          kind: string;
+          last_error: string | null;
+          platform_id: number | null;
+          report_date: string;
+          sent_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          attempts?: number;
+          created_at?: string;
+          data_status?: string | null;
+          external_id: string;
+          invoice_id?: string | null;
+          kind: string;
+          last_error?: string | null;
+          platform_id?: number | null;
+          report_date: string;
+          sent_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          attempts?: number;
+          created_at?: string;
+          data_status?: string | null;
+          external_id?: string;
+          invoice_id?: string | null;
+          kind?: string;
+          last_error?: string | null;
+          platform_id?: number | null;
+          report_date?: string;
+          sent_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "einvoice_reports_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "einvoice_reports_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
             referencedColumns: ["id"];
           },
         ];
@@ -10437,11 +10528,17 @@ export type Database = {
           artisan_id: string;
           connected_at: string;
           env: string;
+          ereporting_by: string;
+          ereporting_error: string;
+          last_declaration_period_end: string;
+          last_declaration_status: string;
           last_error: string;
           last_error_at: string;
           last_sync_at: string;
           raison_sociale: string;
           received_count: number;
+          reports_failed: number;
+          reports_sent: number;
           status: string;
           statuses_failed: number;
           statuses_pending: number;
@@ -11501,6 +11598,7 @@ export type Database = {
       };
       artisan_set_auto_draft: { Args: { p_on: boolean }; Returns: undefined };
       artisan_set_dictation_language: { Args: { p_language: string }; Returns: undefined };
+      artisan_set_ereporting: { Args: { p_by: string }; Returns: Json };
       artisan_set_expense_paid: {
         Args: { p_expense_id: string; p_paid_on: string };
         Returns: boolean;
@@ -12101,6 +12199,19 @@ export type Database = {
       delete_artisan_absence: { Args: { p_id: string }; Returns: undefined };
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
       disable_artisan_calendar_feed: { Args: Record<PropertyKey, never>; Returns: undefined };
+      ereporting_items: {
+        Args: { p_artisan_id: string; p_from: string; p_limit?: number; p_payments: boolean };
+        Returns: {
+          amount_cents: number;
+          category: string;
+          external_id: string;
+          invoice_id: string;
+          kind: string;
+          lines: Json;
+          report_date: string;
+          sign: number;
+        }[];
+      };
       expense_inbound_target: {
         Args: { p_local_part: string };
         Returns: {
@@ -12222,6 +12333,7 @@ export type Database = {
         }[];
       };
       my_einvoice_connection: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_invoice_ereporting: { Args: Record<PropertyKey, never>; Returns: Json };
       my_launch_plan: { Args: Record<PropertyKey, never>; Returns: Json };
       my_menao_score: { Args: Record<PropertyKey, never>; Returns: Json };
       my_money_overview: { Args: { p_now?: string }; Returns: Json };

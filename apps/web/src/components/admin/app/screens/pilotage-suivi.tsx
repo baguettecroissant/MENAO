@@ -126,7 +126,7 @@ export function AiScreen() {
               <p className="text-sm text-muted-foreground">{t.empty}</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="admin-table w-full min-w-[52rem] text-left text-sm">
+                <table className="admin-table w-full min-w-[64rem] text-left text-sm">
                   <thead className="text-muted-foreground">
                     <tr>
                       <th scope="col" className="py-2 pr-4 font-normal">
@@ -488,7 +488,15 @@ export function EInvoicesScreen() {
   const { data } = useAdminView("technique-factures");
   if (data === undefined) return <PageLoading inMain />;
   const { rows } = data;
-  const failing = rows.filter((row) => row.last_error || row.statuses_failed > 0).length;
+  const failing = rows.filter(
+    (row) =>
+      row.last_error ||
+      row.statuses_failed > 0 ||
+      row.reports_failed > 0 ||
+      row.ereporting_error ||
+      row.last_declaration_status === "refusee",
+  ).length;
+  const er = fe.ereporting;
   return (
     <div className="flex flex-col gap-6">
       <AdminSectionHeader
@@ -522,6 +530,9 @@ export function EInvoicesScreen() {
                   </th>
                   <th scope="col" className="py-2 pr-4 font-normal">
                     {fe.columns.statuses}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-normal">
+                    {er.column}
                   </th>
                   <th scope="col" className="py-2 font-normal">
                     {fe.columns.error}
@@ -561,6 +572,32 @@ export function EInvoicesScreen() {
                     <td className={`py-3 pr-4 ${row.statuses_failed > 0 ? "text-danger" : ""}`}>
                       {fe.statuses(row.statuses_pending, row.statuses_failed)}
                     </td>
+                    <td
+                      className={`py-3 pr-4 ${
+                        row.reports_failed > 0 || row.last_declaration_status === "refusee"
+                          ? "text-danger"
+                          : ""
+                      }`}
+                    >
+                      {row.ereporting_by
+                        ? (er.by[row.ereporting_by] ?? row.ereporting_by)
+                        : er.notAnswered}
+                      {row.ereporting_by === "menao" && (
+                        <span className="block text-xs text-muted-foreground">
+                          {[
+                            er.sent(row.reports_sent, row.reports_failed),
+                            row.last_declaration_status && row.last_declaration_period_end
+                              ? er.declaration[row.last_declaration_status]?.(
+                                  formatDayMonthShort(row.last_declaration_period_end),
+                                )
+                              : null,
+                            row.ereporting_error,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3 font-mono text-xs break-all">
                       {row.last_error ? (
                         <>
@@ -583,6 +620,7 @@ export function EInvoicesScreen() {
         )}
       </Card>
       <p className="max-w-3xl text-sm text-muted-foreground">{fe.help}</p>
+      <p className="max-w-3xl text-sm text-muted-foreground">{er.help}</p>
     </div>
   );
 }

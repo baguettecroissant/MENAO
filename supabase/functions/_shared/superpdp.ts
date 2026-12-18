@@ -17,6 +17,7 @@ import {
   type SuperPdpEnv,
   type SuperPdpVerification,
 } from "../../../packages/core/src/einvoice-connection.ts";
+import { sendEReporting } from "./einvoice-ereporting.ts";
 import { ingestEInvoice, notifyReceived } from "./einvoice-ingest.ts";
 import { env } from "./env.ts";
 
@@ -226,7 +227,7 @@ export async function revokeTokens(admin: SupabaseClient, artisanId: string): Pr
 // ---------------------------------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------------------------------
-async function api(token: string, path: string, init: RequestInit = {}): Promise<Response> {
+export async function api(token: string, path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${SUPERPDP_API}${path}`, {
@@ -244,7 +245,7 @@ async function api(token: string, path: string, init: RequestInit = {}): Promise
   return res;
 }
 
-async function apiJson<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
+export async function apiJson<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
   const res = await api(token, path, init);
   if (!res.ok) {
     await res.body?.cancel();
@@ -468,6 +469,8 @@ export async function syncConnection(
       received = pulled.received;
       await sendStatuses(admin, artisanId, token);
     }
+    // Ventes aux particuliers (lot D) : seulement reliée ; une panne n'arrête pas la relève.
+    if (state === "reliee") await sendEReporting(admin, artisanId, token);
     await admin
       .from("einvoice_connections")
       .update({ last_sync_at: now, last_error: null, last_error_at: null })

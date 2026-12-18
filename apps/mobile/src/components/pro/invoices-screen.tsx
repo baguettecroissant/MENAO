@@ -1,4 +1,4 @@
-import { invoiceFigures, parisToday, teamCan } from "@menao/core";
+import { invoiceEReportingMention, invoiceFigures, parisToday, teamCan } from "@menao/core";
 import { router } from "expo-router";
 import { Euro, FileText, ReceiptText, Undo2 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -20,6 +20,7 @@ import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
 import { formatCents, formatDayMonthNumeric } from "@/lib/format";
 import { sharePdf } from "@/lib/pdf";
+import { loadInvoiceEReporting } from "@/lib/einvoice";
 import { loadArtisanInvoices, shareInvoicesCsv } from "@/lib/pro-documents";
 import { invoiceNetText } from "@/lib/retention-view";
 import { useTeamPosition } from "@/lib/team";
@@ -39,6 +40,8 @@ const t = fr.proInvoices;
  */
 export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {}) {
   const [invoices, reload] = useFocusData(loadArtisanInvoices, undefined, "tab:factures");
+  // Déclaration des ventes aux particuliers (lot 121) : mention sous chaque facture.
+  const [ereporting] = useFocusData(loadInvoiceEReporting, undefined, "tab:factures:declaration");
   const examples = useExamplesActive();
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -46,6 +49,15 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
   const position = useTeamPosition();
   // Facture libre, avoir, règlement : le patron et qui tient la comptabilité (ADR 0241).
   const manage = !examples && teamCan(position ?? "patron", "accounting");
+  const today = parisToday();
+  const mentionOf = (invoice: { id: string; issuedOn: string }) => {
+    const state = invoiceEReportingMention(
+      ereporting,
+      { id: invoice.id, issued_on: invoice.issuedOn },
+      today,
+    );
+    return state ? t.ereporting[state] : null;
+  };
   // Squelette des lignes pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(invoices !== undefined);
 
@@ -179,6 +191,7 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
                         : t.partlyCredited(formatCents(creditedCents))
                       : null,
                     invoice.chantier,
+                    examples ? null : mentionOf(invoice),
                   ]
                     .filter(Boolean)
                     .join(" · ")}

@@ -1,4 +1,9 @@
-import { parseEInvoiceConnection, type EInvoiceConnectionView } from "@menao/core";
+import {
+  parseEInvoiceConnection,
+  parseInvoiceEReporting,
+  type EInvoiceConnectionView,
+  type InvoiceEReporting,
+} from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { fr } from "@/i18n/fr";
 import { env } from "./env";
@@ -64,6 +69,27 @@ export async function receiveEInvoiceHere(): Promise<{ error?: string }> {
 export async function keepEInvoiceElsewhere(keep: boolean): Promise<{ error?: string }> {
   const { error } = await supabase.rpc("artisan_keep_einvoice_elsewhere", { p_keep: keep });
   return error ? { error: fr.errors.generic } : {};
+}
+
+/**
+ * « Qui déclare vos ventes aux particuliers ? » (lot 121, F-315, ADR 0505), comme sur le site :
+ * le responsable seul, modifiable ; « autre » : MENAO n'envoie plus rien.
+ */
+export async function setEReporting(by: "menao" | "autre"): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc("artisan_set_ereporting", {
+    p_by: by === "menao" ? "menao" : "autre",
+  });
+  if (!error) return {};
+  return { error: error.message.includes("acces_refuse") ? errors.forbidden : fr.errors.generic };
+}
+
+/**
+ * Mention sous chaque facture d'Argent (lot 121) : l'état de déclaration ; null pour un membre de
+ * l'équipe sans accès à l'argent.
+ */
+export async function loadInvoiceEReporting(): Promise<InvoiceEReporting | null> {
+  const { data, error } = await supabase.rpc("my_invoice_ereporting");
+  return error ? null : parseInvoiceEReporting(data);
 }
 
 /** Relève demandée à l'ouverture de Dépenses : factures arrivées, 0 en cas d'échec (rien d'affiché). */

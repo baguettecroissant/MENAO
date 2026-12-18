@@ -6707,6 +6707,50 @@ export const fr = {
           disconnectConfirm:
             "Délier votre entreprise de SUPER PDP ? Les factures déjà reçues restent dans MENAO ; les suivantes resteront chez SUPER PDP.",
         },
+        // Ventes aux particuliers (lot 121, F-315, ADR 0505) : une question au responsable, puis
+        // MENAO transmet ses factures aux particuliers et ses encaissements à SUPER PDP.
+        ereporting: {
+          title: "Ventes aux particuliers",
+          question: "Qui déclare vos ventes aux particuliers ?",
+          questionHelp:
+            "Depuis 2027, vos ventes aux particuliers sont déclarées au fisc. Un seul déclarant, pour éviter un doublon.",
+          menao: "MENAO, automatiquement",
+          menaoHint: "Recommandé",
+          other: "Mon comptable ou un autre logiciel",
+          otherHint: "MENAO ne déclare rien",
+          by: "Déclarées par",
+          byMenao: "MENAO, automatiquement",
+          byOther: "Votre comptable ou un autre logiciel",
+          vat: "Votre TVA",
+          vatValue: (regime: string, debits: boolean | null) =>
+            debits === null
+              ? regime
+              : `${regime} · ${debits ? "sur les débits" : "à l'encaissement"}`,
+          firstSend: "Premier envoi",
+          firstSendValue: "septembre 2027",
+          ready:
+            "Tout est prêt. L'obligation commence le 1er septembre 2027 : vos ventes à partir de cette date seront déclarées sans rien faire.",
+          lastDeclaration: "Dernière déclaration",
+          declaration: {
+            envoyee: (day: string) => `Période au ${day} · envoyée au fisc`,
+            acceptee: (day: string) => `Période au ${day} · acceptée par le fisc`,
+            refusee: (day: string) => `Période au ${day} · en correction`,
+          },
+          noDeclaration: "Pas encore",
+          thisMonth: "Ce mois-ci",
+          thisMonthValue: (sales: number, payments: number) =>
+            `${sales} facture${sales > 1 ? "s" : ""} · ${payments} encaissement${payments > 1 ? "s" : ""} transmis`,
+          correction:
+            "Un élément est en correction : l'équipe MENAO s'en occupe, vous n'avez rien à faire.",
+          otherHelp:
+            "MENAO ne déclare rien, pour éviter un doublon. Pensez à transmettre vos factures MENAO à celui qui déclare : l'export d'Argent les contient toutes.",
+          outside:
+            "Seules les ventes faites dans MENAO sont déclarées. Une vente hors de MENAO : saisissez-la en facture libre.",
+          toMenao: "Confier à MENAO",
+          toOther: "Confier à mon comptable",
+          toOtherConfirm:
+            "Confier la déclaration de vos ventes aux particuliers à votre comptable ou à un autre logiciel ? MENAO n'enverra plus rien à partir de maintenant.",
+        },
         // Bandeau d'Argent (décision 8), comme celui de la TVA : jamais bloquant.
         banner: {
           title: "Recevez vos factures fournisseurs dans MENAO",
@@ -8667,6 +8711,14 @@ export const fr = {
       toPay: "À régler",
       dueBy: (date: string) => `à régler avant le ${date}`,
       // F-308 : situation ou solde avec retenue de garantie (la facture garde son TTC).
+      // Déclaration des ventes aux particuliers (lot 121, F-315) : mention discrète sous la facture.
+      ereporting: {
+        declaree: "Déclarée",
+        transmise: "Transmise",
+        a_transmettre: "À transmettre",
+        correction: "En correction",
+        pro: "Client pro",
+      },
       netOfRetention: (net: string, retention: string) =>
         `net à payer ${net} · retenue ${retention}`,
       credited: "annulée par avoir",
@@ -17970,6 +18022,20 @@ export const fr = {
       connectedOn: (day: string) => `reliée le ${day}`,
       errorOn: (day: string) => `le ${day}`,
       unnamed: "Entreprise sans nom",
+      // Ventes aux particuliers (lot 121, F-315, ADR 0505) : l'équipe corrige les refus.
+      ereporting: {
+        column: "Ventes aux particuliers",
+        by: { menao: "MENAO déclare", autre: "Un autre déclare" } as Record<string, string>,
+        notAnswered: "Pas encore répondu",
+        sent: (sent: number, failed: number) =>
+          failed > 0 ? `${sent} transmis · ${failed} en correction` : `${sent} transmis`,
+        declaration: {
+          envoyee: (day: string) => `au ${day} · envoyée`,
+          acceptee: (day: string) => `au ${day} · acceptée`,
+          refusee: (day: string) => `au ${day} · refusée par le fisc`,
+        } as Record<string, (day: string) => string>,
+        help: "Un élément refusé 5 fois, ou une déclaration refusée par le fisc, est à corriger par l'équipe dans SUPER PDP (supprimer puis recréer l'élément corrigé). Erreur « regime_tva » : l'entreprise n'a pas confirmé sa TVA, rien n'est transmis.",
+      },
     },
     /** Paramètres de la plateforme : décisions [À VALIDER] réglables par un admin. */
     settings: {

@@ -1,6 +1,12 @@
-import { einvoiceBlockState, type EInvoiceBlockState } from "@menao/core";
+import {
+  einvoiceBlockState,
+  ereportingBlockState,
+  parisToday,
+  type EInvoiceBlockState,
+  type EInvoiceConnectionView,
+} from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Inbox, Link2, Plug, X } from "lucide-react-native";
+import { CalendarCheck, Check, Inbox, Link2, Plug, Receipt, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { FicheButton, FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
@@ -11,8 +17,9 @@ import {
   keepEInvoiceElsewhere,
   loadEInvoiceConnection,
   receiveEInvoiceHere,
+  setEReporting,
 } from "@/lib/einvoice";
-import { formatAgo } from "@/lib/format";
+import { formatAgo, formatDay } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -192,6 +199,7 @@ export function CompanyEInvoice() {
           />
           <Row label={l.received} value={String(einvoice.receivedThisMonth)} />
           <Text style={styles.hint}>{l.help}</Text>
+          <EReporting einvoice={einvoice} pending={pending} run={run} />
           <View style={styles.buttons}>
             <FicheButton
               label={l.see}
@@ -230,6 +238,112 @@ export function CompanyEInvoice() {
       </View>
       {body}
       {shownError ? <Notice tone="error">{shownError}</Notice> : null}
+    </View>
+  );
+}
+
+/**
+ * « Ventes aux particuliers » (lot 121, F-315, ADR 0505, maquette P121Declarer), comme sur le
+ * site : la question posée une fois au responsable, puis qui déclare et où en est la déclaration.
+ */
+function EReporting({
+  einvoice,
+  pending,
+  run,
+}: {
+  einvoice: EInvoiceConnectionView;
+  pending: boolean;
+  run: (action: () => Promise<{ error?: string }>) => Promise<void>;
+}) {
+  const e = t.ereporting;
+  const state = ereportingBlockState(einvoice, parisToday());
+  if (!state) return null;
+  const choose = (by: "menao" | "autre") => {
+    if (by === "autre" && state !== "question") {
+      Alert.alert(e.toOtherTitle, e.toOtherConfirm, [
+        { text: e.cancel, style: "cancel" },
+        { text: e.confirm, onPress: () => void run(() => setEReporting("autre")) },
+      ]);
+      return;
+    }
+    void run(() => setEReporting(by));
+  };
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <Receipt size={16} color="#7c3aed" />
+        <Text role="heading" style={styles.sectionTitle}>
+          {e.title}
+        </Text>
+      </View>
+      {state === "question" ? (
+        <>
+          <Text style={styles.tickTitle}>{e.question}</Text>
+          <Text style={styles.hint}>{e.questionHelp}</Text>
+          {(
+            [
+              ["menao", e.menao, e.menaoHint],
+              ["autre", e.other, e.otherHint],
+            ] as const
+          ).map(([by, title, hint]) => (
+            <Tappable
+              key={by}
+              accessibilityRole="button"
+              accessibilityLabel={title}
+              disabled={pending}
+              onPress={() => choose(by)}
+              style={styles.choice}
+            >
+              <Text style={styles.tickTitle}>{title}</Text>
+              <Text style={styles.hint}>{hint}</Text>
+            </Tappable>
+          ))}
+        </>
+      ) : (
+        <>
+          <Row label={e.by} value={state === "autre" ? e.byOther : e.byMenao} />
+          {state === "pret" ? <Row label={e.firstSend} value={e.firstSendValue} /> : null}
+          {state === "actif" ? (
+            <>
+              <Row
+                label={e.lastDeclaration}
+                value={
+                  einvoice.lastDeclarationStatus && einvoice.lastDeclarationPeriodEnd
+                    ? e.declaration[einvoice.lastDeclarationStatus](
+                        formatDay(einvoice.lastDeclarationPeriodEnd),
+                      )
+                    : e.noDeclaration
+                }
+              />
+              <Row
+                label={e.thisMonth}
+                value={e.thisMonthValue(
+                  einvoice.reportedTransactionsThisMonth,
+                  einvoice.reportedPaymentsThisMonth,
+                )}
+              />
+            </>
+          ) : null}
+          {state === "pret" ? (
+            <View style={styles.ready}>
+              <CalendarCheck size={16} color={colors.primary} />
+              <Text style={[styles.hint, styles.readyText]}>{e.ready}</Text>
+            </View>
+          ) : null}
+          {state === "actif" && einvoice.reportsInCorrection > 0 ? (
+            <Notice tone="info">{e.correction}</Notice>
+          ) : null}
+          <Text style={styles.hint}>{state === "autre" ? e.otherHelp : e.outside}</Text>
+          <View style={styles.linkRow}>
+            <FicheButton
+              label={state === "autre" ? e.toMenao : e.toOther}
+              variant="secondary"
+              disabled={pending}
+              onPress={() => choose(state === "autre" ? "menao" : "autre")}
+            />
+          </View>
+        </>
+      )}
     </View>
   );
 }
@@ -295,6 +409,31 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   buttons: { flexDirection: "row", gap: spacing(2) },
+  section: {
+    gap: spacing(2.5),
+    paddingTop: spacing(3),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
+  sectionTitle: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
+  choice: {
+    gap: 2,
+    paddingHorizontal: spacing(3.5),
+    paddingVertical: spacing(2.5),
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  ready: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing(2.5),
+    padding: spacing(3),
+    borderRadius: 12,
+    backgroundColor: "#f3f4ff",
+  },
+  readyText: { flex: 1, color: colors.foreground },
   linkRow: { alignSelf: "flex-start" },
   link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
 });
