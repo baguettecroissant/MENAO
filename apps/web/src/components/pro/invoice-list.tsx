@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  invoiceEReportingMention,
+  invoiceElectronicMention,
   invoiceFigures,
   netToPayCents,
   parisToday,
@@ -84,6 +84,9 @@ export function InvoiceList({
     id: string;
     numero: string;
     remainingCents: number;
+    /** « Corriger et renvoyer » (lot 122) : motif prérempli et explication. */
+    reason?: string;
+    notice?: string;
   } | null>(null);
   const [settling, setSettling] = useState<InvoiceListItem | null>(null);
   // Avoirs émis sur chaque facture (montant TTC), lus dans la liste.
@@ -97,9 +100,14 @@ export function InvoiceList({
     }
   }
   const today = parisToday();
+  const electronicOf = (invoice: InvoiceListItem) =>
+    example ? null : invoiceElectronicMention(ereporting, invoice, today);
   const mentionOf = (invoice: InvoiceListItem) => {
-    const state = example ? null : invoiceEReportingMention(ereporting, invoice, today);
-    return state ? t.ereporting[state] : null;
+    const m = electronicOf(invoice);
+    if (!m) return null;
+    if (m.source === "ereporting") return t.ereporting[m.state];
+    const label = t.einvoiceSend.states[m.state] ?? null;
+    return label && m.note ? t.einvoiceSend.withNote(label, m.note) : label;
   };
   const figures = invoiceFigures(
     invoices.map((i) => ({
@@ -176,6 +184,12 @@ export function InvoiceList({
                 (invoice.kind === "libre" || invoice.kind === "situation") &&
                 !invoice.paid_on &&
                 remainingCents - retentionCents > 0;
+              // Facture refusée par le client pro (lot 122) : avoir prérempli, l'artisan valide.
+              const electronic = electronicOf(invoice);
+              const refused =
+                electronic?.source === "emission" && electronic.state === "refusee"
+                  ? electronic
+                  : null;
               const menu = manage
                 ? [
                     ...(toPay
@@ -184,6 +198,22 @@ export function InvoiceList({
                             kind: "action" as const,
                             label: t.settle,
                             onSelect: () => setSettling(invoice),
+                          },
+                        ]
+                      : []),
+                    ...(!avoir && remainingCents > 0 && refused
+                      ? [
+                          {
+                            kind: "action" as const,
+                            label: t.einvoiceSend.correct,
+                            onSelect: () =>
+                              setCrediting({
+                                id: invoice.id,
+                                numero: invoice.numero,
+                                remainingCents,
+                                reason: t.einvoiceSend.correctReason(refused.note),
+                                notice: t.einvoiceSend.correctNotice,
+                              }),
                           },
                         ]
                       : []),

@@ -11,9 +11,13 @@ import {
 import {
   ereportingFrom,
   ereportingStarted,
+  invoiceEReportingMention,
   type EReportingDeclarant,
   type EReportingDeclarationStatus,
+  type InvoiceEReporting,
+  type InvoiceEReportingState,
 } from "./einvoice-ereporting";
+import { EINVOICE_EMISSION_STATES, type EInvoiceEmissionState } from "./einvoice-emission";
 
 export type EInvoiceConnectionView = {
   /** Interrupteur `factures_electroniques_actives` (fermé tant que le contrat n'est pas signé). */
@@ -114,4 +118,29 @@ export function einvoiceInviteBanner(view: EInvoiceConnectionView | null): boole
 /** Relève demandée à l'ouverture de Dépenses : seulement une entreprise reliée, interrupteur ouvert. */
 export function einvoiceSyncOnOpen(view: EInvoiceConnectionView | null): boolean {
   return !!view && view.open && view.status === "reliee";
+}
+
+/**
+ * Mention sous une facture (lots D et E) : l'envoi de la facture électronique pour un client pro,
+ * sinon la déclaration de la vente à un particulier. null : rien à dire.
+ */
+export function invoiceElectronicMention(
+  data: InvoiceEReporting | null | undefined,
+  invoice: { id: string; issued_on: string },
+  today: string,
+):
+  | { source: "emission"; state: EInvoiceEmissionState; note: string | null }
+  | { source: "ereporting"; state: Exclude<InvoiceEReportingState, "pro"> }
+  | null {
+  if (!data) return null;
+  const emission = data.emissions?.[invoice.id];
+  if (emission && (EINVOICE_EMISSION_STATES as readonly string[]).includes(emission.state)) {
+    return {
+      source: "emission",
+      state: emission.state as EInvoiceEmissionState,
+      note: emission.note,
+    };
+  }
+  const state = invoiceEReportingMention(data, invoice, today);
+  return state && state !== "pro" ? { source: "ereporting", state } : null;
 }

@@ -589,6 +589,18 @@ const listing = (items: readonly string[]) =>
 export const quoted = (value: string) => `«\u00a0${value}\u00a0»`;
 
 /**
+ * Client professionnel servi en facture électronique (lot 122, F-317) : l'e-mail n'en est qu'une
+ * copie. TODO(legal) : formulation de la copie à confirmer par l'expert-comptable.
+ */
+function einvoiceCopy(data: Record<string, unknown>): string[] {
+  return data.einvoice_copie === true
+    ? [
+        "Ce message est une copie : la facture qui fait foi vous est transmise par votre plateforme de facturation électronique.",
+      ]
+    : [];
+}
+
+/**
  * Somme d'argent du chantier (lot 113) : « l'acompte », « le solde », « la facture de situation
  * n° 1 »… et son intitulé court (« Situation n° 1 »).
  */
@@ -808,6 +820,7 @@ export function notificationContent(
               `${item.what.charAt(0).toUpperCase()}${item.what.slice(1)}${due ? ` (${due})` : ""} de votre chantier ${quoted(titre)} est disponible${until ? `, à régler avant le ${until}` : ""}.`,
               "Vous pouvez la consulter et la payer en ligne, sans créer de compte : par carte ou par virement.",
               `Le paiement est versé directement à ${artisan}.`,
+              ...einvoiceCopy(data),
             ],
             quote: null,
             cta: { label: due ? `Payer ${due}` : "Payer", url },
@@ -894,6 +907,7 @@ export function notificationContent(
               facture
                 ? `La facture acquittée ${facture} est disponible en ligne.`
                 : "La facture acquittée est disponible en ligne.",
+              ...einvoiceCopy(data),
             ],
             quote: null,
             cta: {

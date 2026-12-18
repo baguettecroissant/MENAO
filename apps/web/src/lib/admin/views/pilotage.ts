@@ -249,8 +249,12 @@ async function loadWebhooks({ supabase }: AdminSpace, search: Readonly<Record<st
  * dernière relève, dernière erreur (code court, sans donnée personnelle), statuts à renvoyer.
  */
 async function loadEInvoices({ supabase }: AdminSpace) {
-  const { data } = await supabase.rpc("admin_einvoice_connections");
-  return { rows: data ?? [] };
+  // Factures envoyées aux clients pros (lot 122) : envois bloqués, refus, sans nouvelles.
+  const [{ data }, { data: emissions }] = await Promise.all([
+    supabase.rpc("admin_einvoice_connections"),
+    supabase.rpc("admin_einvoice_emissions"),
+  ]);
+  return { rows: data ?? [], emissions: emissions ?? [] };
 }
 
 /** Suivi de l'IA (ADR 0052) sur la période choisie (`?periode=`). */

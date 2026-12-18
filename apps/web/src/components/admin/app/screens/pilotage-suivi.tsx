@@ -2,7 +2,9 @@
 
 import { ACTIVITY_CATEGORIES, aiRates } from "@menao/core";
 import type { Route } from "next";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useState } from "react";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import {
   FilterChips,
@@ -14,9 +16,11 @@ import {
 import { SummaryTile, SummaryTiles } from "@/components/admin/money";
 import { ActivityFeed } from "@/components/admin/overview";
 import { PageLoading } from "@/components/page-loading";
-import { Alert, Card, StatusBadge } from "@/components/ui";
+import { Alert, Button, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayMonthShort, formatDayTime } from "@/lib/format";
+import { retryEInvoiceEmission } from "@/lib/admin/einvoice-actions";
+import { ADMIN_KEY } from "@/lib/admin/queries";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -621,7 +625,134 @@ export function EInvoicesScreen() {
       </Card>
       <p className="max-w-3xl text-sm text-muted-foreground">{fe.help}</p>
       <p className="max-w-3xl text-sm text-muted-foreground">{er.help}</p>
+      <EmissionsCard rows={data.emissions} />
     </div>
+  );
+}
+
+const EMISSION_TONES = {
+  en_correction: "danger",
+  rejetee: "danger",
+  refusee: "danger",
+  litige: "warning",
+  suspendue: "warning",
+  a_envoyer: "primary",
+  deposee: "neutral",
+  recue: "neutral",
+} as const;
+
+/** Factures envoyées aux clients pros à surveiller (lot 122) : bloquées, refusées, sans nouvelles. */
+function EmissionsCard({
+  rows,
+}: {
+  rows: readonly {
+    invoice_id: string;
+    artisan_id: string;
+    raison_sociale: string | null;
+    numero: string;
+    state: string;
+    reason_code: string | null;
+    last_error: string | null;
+    attempts: number;
+    updated_at: string;
+  }[];
+}) {
+  const em = fe.emissions;
+  return (
+    <Card className="flex flex-col gap-4">
+      <h2 className="font-heading text-lg font-semibold">{em.title}</h2>
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground">{em.empty}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="admin-table w-full min-w-[44rem] text-left text-sm">
+            <thead className="text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-2 pr-4 font-normal">
+                  {em.columns.company}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-normal">
+                  {em.columns.invoice}
+                </th>
+                <th scope="col" className="py-2 pr-4 font-normal">
+                  {em.columns.detail}
+                </th>
+                <th scope="col" className="py-2 font-normal">
+                  {em.columns.state}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.invoice_id} className="border-t border-border align-top">
+                  <td className="py-3 pr-4">
+                    <Link
+                      href={`/admin/artisans/${row.artisan_id}` as Route}
+                      className="font-medium hover:underline"
+                    >
+                      {row.raison_sociale || fe.unnamed}
+                    </Link>
+                  </td>
+                  <td className="py-3 pr-4 whitespace-nowrap">
+                    {row.numero}
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDayTime(row.updated_at)}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 font-mono text-xs break-all">
+                    {row.reason_code ?? row.last_error ?? f.none}
+                    {row.attempts > 0 && (
+                      <span className="block font-sans text-muted-foreground">
+                        {em.attempts(row.attempts)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3">
+                    <StatusBadge
+                      tone={EMISSION_TONES[row.state as keyof typeof EMISSION_TONES] ?? "neutral"}
+                    >
+                      {em.states[row.state] ?? row.state}
+                    </StatusBadge>
+                    {(row.state === "en_correction" || row.state === "a_envoyer") && (
+                      <RetryEmission invoiceId={row.invoice_id} />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="max-w-3xl text-sm text-muted-foreground">{em.help}</p>
+    </Card>
+  );
+}
+
+function RetryEmission({ invoiceId }: { invoiceId: string }) {
+  const em = fe.emissions;
+  const queryClient = useQueryClient();
+  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  if (state === "done") {
+    return <span className="mt-1 block text-xs text-muted-foreground">{em.retried}</span>;
+  }
+  return (
+    <span className="mt-2 flex flex-col gap-1">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={state === "busy"}
+        onClick={async () => {
+          setState("busy");
+          const result = await retryEInvoiceEmission(invoiceId).catch(() => ({ ok: false }));
+          setState(result.ok ? "done" : "failed");
+          if (result.ok) void queryClient.invalidateQueries({ queryKey: ADMIN_KEY });
+        }}
+      >
+        {state === "busy" ? em.retrying : em.retry}
+      </Button>
+      {state === "failed" && <span className="text-xs text-danger">{em.retryFailed}</span>}
+    </span>
   );
 }
 

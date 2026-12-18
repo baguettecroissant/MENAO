@@ -4332,6 +4332,7 @@ export type Database = {
           connected_by: string | null;
           directory_identifier: string | null;
           disconnected_at: string | null;
+          emission_event_cursor: number;
           env: string;
           ereporting_by: string | null;
           ereporting_error: string | null;
@@ -4362,6 +4363,7 @@ export type Database = {
           connected_by?: string | null;
           directory_identifier?: string | null;
           disconnected_at?: string | null;
+          emission_event_cursor?: number;
           env: string;
           ereporting_by?: string | null;
           ereporting_error?: string | null;
@@ -4391,6 +4393,7 @@ export type Database = {
           connected_by?: string | null;
           directory_identifier?: string | null;
           disconnected_at?: string | null;
+          emission_event_cursor?: number;
           env?: string;
           ereporting_by?: string | null;
           ereporting_error?: string | null;
@@ -4417,6 +4420,70 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: true;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      einvoice_emissions: {
+        Row: {
+          artisan_id: string;
+          attempts: number;
+          client_note: string | null;
+          created_at: string;
+          encaissee_sent_at: string | null;
+          invoice_id: string;
+          last_error: string | null;
+          platform_invoice_id: number | null;
+          reason_code: string | null;
+          recipient: string | null;
+          sent_at: string | null;
+          state: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          attempts?: number;
+          client_note?: string | null;
+          created_at?: string;
+          encaissee_sent_at?: string | null;
+          invoice_id: string;
+          last_error?: string | null;
+          platform_invoice_id?: number | null;
+          reason_code?: string | null;
+          recipient?: string | null;
+          sent_at?: string | null;
+          state: string;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          attempts?: number;
+          client_note?: string | null;
+          created_at?: string;
+          encaissee_sent_at?: string | null;
+          invoice_id?: string;
+          last_error?: string | null;
+          platform_invoice_id?: number | null;
+          reason_code?: string | null;
+          recipient?: string | null;
+          sent_at?: string | null;
+          state?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "einvoice_emissions_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "einvoice_emissions_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: true;
+            referencedRelation: "invoices";
             referencedColumns: ["id"];
           },
         ];
@@ -10544,6 +10611,21 @@ export type Database = {
           statuses_pending: number;
         }[];
       };
+      admin_einvoice_emissions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          artisan_id: string;
+          attempts: number;
+          invoice_id: string;
+          last_error: string;
+          numero: string;
+          raison_sociale: string;
+          reason_code: string;
+          state: string;
+          updated_at: string;
+        }[];
+      };
+      admin_einvoice_retry: { Args: { p_invoice_id: string }; Returns: undefined };
       admin_end_challenge: { Args: { p_id: string }; Returns: undefined };
       admin_erase_account: { Args: { p_user_id: string }; Returns: Json };
       admin_grant_voice_minutes: {
@@ -12199,6 +12281,25 @@ export type Database = {
       delete_artisan_absence: { Args: { p_id: string }; Returns: undefined };
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
       disable_artisan_calendar_feed: { Args: Record<PropertyKey, never>; Returns: undefined };
+      einvoice_cash_items: {
+        Args: { p_artisan_id: string };
+        Returns: {
+          invoice_id: string;
+          paid_on: string;
+          platform_invoice_id: number;
+          vat_breakdown: Json;
+        }[];
+      };
+      einvoice_outbox: {
+        Args: { p_artisan_id: string; p_limit?: number; p_since: string };
+        Returns: {
+          attempts: number;
+          document: Json;
+          invoice_id: string;
+          last_error: string;
+          pdf_path: string;
+        }[];
+      };
       ereporting_items: {
         Args: { p_artisan_id: string; p_from: string; p_limit?: number; p_payments: boolean };
         Returns: {

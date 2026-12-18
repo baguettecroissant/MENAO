@@ -159,6 +159,12 @@ export function ClientForm({
                   errors={err("vatNumber")}
                 />
               </div>
+              <SirenCheck
+                siren={values.siren}
+                onFound={(name) =>
+                  setValues((v) => (v.companyName.trim() ? v : { ...v, companyName: name }))
+                }
+              />
             </>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -257,6 +263,47 @@ export function ClientForm({
         )}
       </div>
     </form>
+  );
+}
+
+/**
+ * SIREN vérifié au registre (lot 122, décision 3) : la facture électronique part vers l'entreprise
+ * de ce SIREN. Trouvé : nom affiché (et rempli s'il manque) ; introuvable : avertissement, sans
+ * bloquer l'enregistrement (registre momentanément injoignable, entreprise toute récente).
+ */
+function SirenCheck({ siren, onFound }: { siren: string; onFound: (name: string) => void }) {
+  const digits = siren.replace(/\s/g, "");
+  const valid = /^[0-9]{9}$/.test(digits);
+  const [result, setResult] = useState<{ siren: string; name: string | null } | null>(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (!valid) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      searchCompanies(digits, controller.signal)
+        .then((r) => {
+          const match = r.find((c) => c.siren === digits) ?? null;
+          setResult({ siren: digits, name: match?.name ?? null });
+          if (match?.name) onFound(match.name);
+        })
+        .catch(() => setResult(null))
+        .finally(() => setLoading(false));
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+    // onFound change à chaque rendu : seule la saisie relance la vérification.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [digits, valid]);
+  if (!valid) return null;
+  if (loading) return <Hint>{tf.sirenChecking}</Hint>;
+  if (!result || result.siren !== digits) return null;
+  return result.name ? (
+    <Hint>{tf.sirenFound(result.name)}</Hint>
+  ) : (
+    <Alert tone="info">{tf.sirenUnknown}</Alert>
   );
 }
 

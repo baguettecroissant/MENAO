@@ -8719,6 +8719,30 @@ export const fr = {
         correction: "En correction",
         pro: "Client pro",
       },
+      // Facture électronique d'un client pro (lot 122, F-317) : état de l'envoi, et le message du
+      // client pour un refus ou un litige.
+      einvoiceSend: {
+        states: {
+          a_envoyer: "Facture électronique à envoyer",
+          sans_plateforme: "Copie PDF · client sans plateforme",
+          en_correction: "Facture électronique en correction",
+          deposee: "Déposée · en route",
+          recue: "Reçue par le client",
+          prise_en_charge: "Prise en charge par le client",
+          approuvee: "Approuvée par le client",
+          litige: "En litige",
+          suspendue: "Suspendue par le client",
+          refusee: "Refusée par le client",
+          rejetee: "Rejetée par la plateforme",
+          encaissee: "Encaissée · signalée",
+        } as Record<string, string>,
+        withNote: (label: string, note: string) => `${label} : « ${note} »`,
+        correct: "Corriger et renvoyer",
+        correctReason: (note: string | null) =>
+          note ? `Facture refusée par le client : ${note}` : "Facture refusée par le client",
+        correctNotice:
+          "L'avoir annule la facture refusée. Émettez ensuite la facture corrigée : elle partira toute seule au client.",
+      },
       netOfRetention: (net: string, retention: string) =>
         `net à payer ${net} · retenue ${retention}`,
       credited: "annulée par avoir",
@@ -9361,6 +9385,12 @@ export const fr = {
         companySearching: "Recherche au registre…",
         companyName: "Nom de l'entreprise",
         siren: "SIREN",
+        // Lot 122 (F-317) : SIREN tapé à la main, vérifié au registre (la facture électronique
+        // part vers l'entreprise de ce SIREN).
+        sirenChecking: "Vérification au registre…",
+        sirenFound: (name: string) => `Vérifié au registre : ${name}.`,
+        sirenUnknown:
+          "Ce SIREN est introuvable au registre. Vérifiez-le : vos factures électroniques partiraient vers une autre entreprise.",
         vat: "N° de TVA intracommunautaire",
         optional: "facultatif",
         firstName: "Prénom",
@@ -18035,6 +18065,33 @@ export const fr = {
           refusee: (day: string) => `au ${day} · refusée par le fisc`,
         } as Record<string, (day: string) => string>,
         help: "Un élément refusé 5 fois, ou une déclaration refusée par le fisc, est à corriger par l'équipe dans SUPER PDP (supprimer puis recréer l'élément corrigé). Erreur « regime_tva » : l'entreprise n'a pas confirmé sa TVA, rien n'est transmis.",
+      },
+      // Factures envoyées aux clients pros (lot 122, F-317, ADR 0506).
+      emissions: {
+        title: "Factures envoyées",
+        empty: "Aucun envoi à surveiller.",
+        columns: {
+          company: "Entreprise",
+          invoice: "Facture",
+          detail: "Motif ou contrôle",
+          state: "État",
+        },
+        states: {
+          a_envoyer: "Nouvel essai à venir",
+          en_correction: "Rejetée avant envoi",
+          rejetee: "Rejetée",
+          refusee: "Refusée par le client",
+          litige: "En litige",
+          suspendue: "Suspendue",
+          deposee: "Sans nouvelles",
+          recue: "Sans nouvelles",
+        } as Record<string, string>,
+        attempts: (n: number) => (n > 1 ? `${n} essais` : `${n} essai`),
+        retry: "Renvoyer",
+        retrying: "Envoi…",
+        retried: "Repart à la prochaine relève",
+        retryFailed: "Impossible de la renvoyer.",
+        help: "« Rejetée avant envoi » : la facture ne passe pas un contrôle (code BR-…) ou une donnée manque (siren, adresse, totaux…). Corriger la fiche de l'entreprise ou du client, puis « Renvoyer ». Un refus du client se corrige par l'artisan (avoir puis nouvelle facture). « Sans nouvelles » : déposée depuis plus de 5 jours sans réponse de la plateforme du client.",
       },
     },
     /** Paramètres de la plateforme : décisions [À VALIDER] réglables par un admin. */

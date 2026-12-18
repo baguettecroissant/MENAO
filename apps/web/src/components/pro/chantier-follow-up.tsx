@@ -1,5 +1,5 @@
 import {
-  invoiceEReportingMention,
+  invoiceElectronicMention,
   type InvoiceEReporting,
   balanceDeductionsCents,
   DEFAULT_CHANTIER_START_TIME,
@@ -201,8 +201,11 @@ export function ArtisanFollowUpView({
   const startAt = c.chantier.start_at;
   const { quote, payments, invoices, reception, review, conversation, clientRating } = data;
   const mentionOf = (invoice: { id: string; issued_on: string }) => {
-    const state = example ? null : invoiceEReportingMention(ereporting, invoice, today);
-    return state ? fr.pro.invoices.ereporting[state] : null;
+    const m = example ? null : invoiceElectronicMention(ereporting, invoice, today);
+    if (!m) return null;
+    if (m.source === "ereporting") return fr.pro.invoices.ereporting[m.state];
+    const label = fr.pro.invoices.einvoiceSend.states[m.state] ?? null;
+    return label && m.note ? fr.pro.invoices.einvoiceSend.withNote(label, m.note) : label;
   };
   // Chantier d'un client du carnet (F-285, ADR 0480) : ni messagerie ni signalement MENAO.
   const mine = c.origin === "client";
