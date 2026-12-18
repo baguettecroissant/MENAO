@@ -5863,6 +5863,8 @@ export const fr = {
       connect_expire: "Le lien Stripe a expiré : reprenez la configuration depuis l'application.",
       facture_electronique:
         "Raccordement à la facture électronique terminé : retour dans l'application.",
+      facture_electronique_siren:
+        "Ce n'est pas l'entreprise de votre fiche MENAO : rien n'a été relié. Retour dans l'application.",
     },
     redirecting: "Retour à l'application MENAO…",
     open: "Ouvrir l'application MENAO",
@@ -6718,6 +6720,8 @@ export const fr = {
           annule: "Raccordement annulé : rien n'a changé.",
           erreur: "Le raccordement n'a pas abouti. Réessayez dans un instant.",
           expire: "Le lien a expiré : relancez « Relier mon entreprise ».",
+          autre_siren:
+            "L'entreprise choisie chez SUPER PDP n'a pas le SIREN de votre fiche MENAO : rien n'a été relié. Relancez « Relier mon entreprise » avec votre propre SIREN.",
         },
         errors: {
           closed: "La facture électronique n'est pas encore ouverte.",

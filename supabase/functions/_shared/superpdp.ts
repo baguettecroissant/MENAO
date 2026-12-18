@@ -189,6 +189,23 @@ export async function accessToken(admin: SupabaseClient, artisanId: string): Pro
   return tokens.access_token;
 }
 
+/** Révoque un jeton de renouvellement (RFC 7009) ; ignore les erreurs. */
+export async function revokeRefreshToken(refreshToken: string): Promise<void> {
+  try {
+    await fetch(SUPERPDP_REVOKE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Authorization: `Basic ${btoa(`${env("SUPERPDP_CLIENT_ID")}:${env("SUPERPDP_CLIENT_SECRET")}`)}`,
+      },
+      body: new URLSearchParams({ token: refreshToken, token_type_hint: "refresh_token" }),
+      signal: AbortSignal.timeout(15_000),
+    }).then((res) => res.body?.cancel());
+  } catch {
+    console.warn("superpdp : révocation impossible");
+  }
+}
+
 /** Rend l'accès à SUPER PDP (révocation, RFC 7009) ; ignore les erreurs. */
 export async function revokeTokens(admin: SupabaseClient, artisanId: string): Promise<void> {
   const { data } = await admin
@@ -198,18 +215,7 @@ export async function revokeTokens(admin: SupabaseClient, artisanId: string): Pr
     .maybeSingle();
   if (data) {
     try {
-      await fetch(SUPERPDP_REVOKE_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Authorization: `Basic ${btoa(`${env("SUPERPDP_CLIENT_ID")}:${env("SUPERPDP_CLIENT_SECRET")}`)}`,
-        },
-        body: new URLSearchParams({
-          token: await unseal(data.refresh_token_enc),
-          token_type_hint: "refresh_token",
-        }),
-        signal: AbortSignal.timeout(15_000),
-      }).then((res) => res.body?.cancel());
+      await revokeRefreshToken(await unseal(data.refresh_token_enc));
     } catch {
       console.warn("superpdp : révocation impossible");
     }
@@ -253,6 +259,11 @@ type Session = {
   user_identity_verification_status?: SuperPdpVerification;
 };
 type DirectoryEntry = SuperPdpDirectoryEntry & { identifier?: string };
+
+/** Entreprise autorisée chez SUPER PDP (numéro SIREN au format français). */
+export async function fetchCompany(token: string): Promise<Company> {
+  return await apiJson<Company>(token, "/v1.beta/companies/me");
+}
 
 /** État du raccordement relu chez SUPER PDP, et mis à jour dans MENAO. */
 export async function refreshConnection(

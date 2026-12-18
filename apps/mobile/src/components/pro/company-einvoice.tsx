@@ -52,6 +52,9 @@ export function CompanyEInvoice() {
 
   if (!einvoice) return null;
   const state = einvoiceBlockState(einvoice);
+  // Retour par le lien de l'appli avec un autre SIREN que celui de la fiche : rien n'est relié.
+  const shownError =
+    error ?? (retour === "facture_electronique_siren" ? t.errors.other_siren : null);
 
   const run = async (action: () => Promise<{ error?: string }>) => {
     setPending(true);
@@ -226,7 +229,7 @@ export function CompanyEInvoice() {
         <FicheTag text={t.badges[state]} tone={BADGE_TONE[state]} dot />
       </View>
       {body}
-      {error ? <Notice tone="error">{error}</Notice> : null}
+      {shownError ? <Notice tone="error">{shownError}</Notice> : null}
     </View>
   );
 }

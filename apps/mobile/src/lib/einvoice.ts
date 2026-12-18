@@ -43,8 +43,9 @@ export async function connectEInvoice(): Promise<{ error?: string }> {
   });
   if ("error" in reply) return reply;
   if (reply.status !== "ok" || !reply.url) return { error: errors.unavailable };
-  await openHostedPage(reply.url);
-  return {};
+  // Autre SIREN que celui de la fiche : SUPER PDP a rendu l'accès, rien n'est relié.
+  const outcome = await openHostedPage(reply.url);
+  return outcome === "facture_electronique_siren" ? { error: errors.other_siren } : {};
 }
 
 /** « Délier » : MENAO rend l'accès ; les factures déjà reçues restent. */

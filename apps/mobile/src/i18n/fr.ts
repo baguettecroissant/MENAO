@@ -6722,6 +6722,8 @@ export const fr = {
         not_connected: "Votre entreprise n'est plus reliée. Relancez le raccordement.",
         rate_limited: "Trop d'essais en une heure. Réessayez un peu plus tard.",
         forbidden: "Seul le responsable de l'entreprise peut le faire.",
+        other_siren:
+          "L'entreprise choisie chez SUPER PDP n'a pas le SIREN de votre fiche MENAO : rien n'a été relié. Relancez « Relier mon entreprise » avec votre propre SIREN.",
       },
       // Bandeau de l'onglet Argent (décision 8), comme celui de la TVA : jamais bloquant.
       banner: {

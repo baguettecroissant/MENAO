@@ -3,13 +3,18 @@
 // chiffrés, relit l'état chez SUPER PDP, puis renvoie le patron vers Mon entreprise (site ou appli).
 // Appel du navigateur sans session MENAO : l'état aléatoire (30 minutes, à usage unique) fait foi.
 import { appReturnUrl } from "../../../packages/core/src/app-return.ts";
-import { EINVOICE_OAUTH_STATE_MINUTES } from "../../../packages/core/src/einvoice-connection.ts";
+import {
+  EINVOICE_OAUTH_STATE_MINUTES,
+  einvoiceCompanyMatches,
+} from "../../../packages/core/src/einvoice-connection.ts";
 import { adminClient } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import {
   SuperPdpError,
   exchangeCode,
+  fetchCompany,
   refreshConnection,
+  revokeRefreshToken,
   saveTokens,
   sha256Hex,
   superPdpEnv,
@@ -46,13 +51,14 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (!pending) return redirect(`${fallbackOrigin()}/pro/entreprise?fe=expire`);
 
-  const back = (outcome: "retour" | "annule" | "erreur" | "expire") =>
+  const back = (outcome: "retour" | "annule" | "erreur" | "expire" | "autre_siren") =>
     redirect(
       pending.from_app
         ? appReturnUrl(pending.return_origin, {
             screen: "pro-mon-entreprise",
             id: pending.artisan_id,
-            state: "facture_electronique",
+            state:
+              outcome === "autre_siren" ? "facture_electronique_siren" : "facture_electronique",
           })
         : `${pending.return_origin}/pro/entreprise?fe=${outcome}`,
     );
@@ -63,6 +69,17 @@ Deno.serve(async (req) => {
 
   try {
     const tokens = await exchangeCode(code, await unseal(pending.code_verifier_enc));
+    // L'entreprise autorisée doit être celle de la fiche (SIREN du SIRET vérifié) : sinon l'accès
+    // est rendu aussitôt et rien n'est enregistré (un raccordement existant reste tel quel).
+    const [company, { data: artisan }] = await Promise.all([
+      fetchCompany(tokens.access_token),
+      admin.from("artisans").select("siret").eq("id", pending.artisan_id).maybeSingle(),
+    ]);
+    if (!einvoiceCompanyMatches(superPdpEnv(), company.number, artisan?.siret)) {
+      if (tokens.refresh_token) await revokeRefreshToken(tokens.refresh_token);
+      console.warn("superpdp-oauth : entreprise différente de la fiche, raccordement refusé");
+      return back("autre_siren");
+    }
     const now = new Date().toISOString();
     // Une seule entreprise par raccordement ; un nouveau raccordement repart de zéro chez SUPER PDP.
     const { data: previous } = await admin

@@ -95,6 +95,22 @@ export function sirenOfSiret(siret: string | null | undefined): string | null {
 }
 
 /**
+ * L'entreprise reliée chez SUPER PDP est-elle bien celle de la fiche MENAO ? En production, son
+ * SIREN doit être celui du SIRET vérifié : sinon les factures adressées à l'artisan n'y arrivent
+ * pas et celles qui arrivent seraient écartées (autre destinataire). Au bac à sable, les
+ * entreprises sont fictives : toujours accepté.
+ */
+export function einvoiceCompanyMatches(
+  env: SuperPdpEnv,
+  companyNumber: string | null | undefined,
+  siret: string | null | undefined,
+): boolean {
+  if (env === "sandbox") return true;
+  const siren = sirenOfSiret(siret);
+  return siren !== null && (companyNumber ?? "").trim() === siren;
+}
+
+/**
  * Adresse d'autorisation SUPER PDP. En production, l'e-mail et le SIREN sont pré-remplis et la
  * réception est imposée (ligne d'annuaire au SIREN, décision 3). Au bac à sable, l'entreprise est
  * fictive : rien n'est pré-rempli côté entreprise.
