@@ -8,6 +8,7 @@ import {
   expenseChantierOption,
   expenseInboundAddress,
   parseAiAgents,
+  parseInvoiceEReporting,
   parseExpensePieces,
   parseMoneyOverview,
   vatSettingsPending,
@@ -60,6 +61,17 @@ export async function fetchInvoices(supabase: AgendaClient, artisanId: string) {
   return data ?? [];
 }
 export type InvoiceRows = Awaited<ReturnType<typeof fetchInvoices>>;
+
+/**
+ * Déclaration des ventes aux particuliers (lot 121, F-315, ADR 0505) : l'état de chaque facture,
+ * pour la mention sous la facture. Le patron et les chefs ; null pour les autres.
+ */
+export const invoiceEReportingKey = (artisanId: string) =>
+  [...MONEY_KEY, "declaration", artisanId] as const;
+export async function fetchInvoiceEReporting(supabase: AgendaClient) {
+  const { data, error } = await supabase.rpc("my_invoice_ereporting");
+  return error ? null : parseInvoiceEReporting(data);
+}
 
 export const EXPENSE_COLUMNS =
   "id, title, supplier_name, reference, kind, category, issued_on, due_on, paid_on, total_ht_cents, total_tva_cents, total_ttc_cents, chantier_id, document_mime, chantier:chantiers(title)";

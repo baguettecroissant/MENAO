@@ -1,6 +1,12 @@
 "use client";
 
-import { invoiceFigures, netToPayCents, parisToday } from "@menao/core";
+import {
+  invoiceEReportingMention,
+  invoiceFigures,
+  netToPayCents,
+  parisToday,
+  type InvoiceEReporting,
+} from "@menao/core";
 import { Receipt, ReceiptText, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -61,8 +67,11 @@ export function InvoiceList({
   example = false,
   accounting = true,
   artisanId = null,
+  ereporting = null,
 }: {
   invoices: readonly InvoiceListItem[];
+  /** Déclaration des ventes aux particuliers (lot 121) : mention sous chaque facture. */
+  ereporting?: InvoiceEReporting | null;
   example?: boolean;
   /** Export et envoi au comptable : le patron seulement (ADR 0241). */
   accounting?: boolean;
@@ -87,12 +96,17 @@ export function InvoiceList({
       );
     }
   }
+  const today = parisToday();
+  const mentionOf = (invoice: InvoiceListItem) => {
+    const state = example ? null : invoiceEReportingMention(ereporting, invoice, today);
+    return state ? t.ereporting[state] : null;
+  };
   const figures = invoiceFigures(
     invoices.map((i) => ({
       issuedOn: i.issued_on,
       totalTtcCents: i.kind === "avoir" ? -i.total_ttc_cents : i.total_ttc_cents,
     })),
-    parisToday(),
+    today,
   );
   return (
     <main className="flex-1">
@@ -228,6 +242,7 @@ export function InvoiceList({
                         ? t.credited
                         : t.partlyCredited(euros.format(creditedCents / 100))
                       : null,
+                    mentionOf(invoice),
                     // Règlement noté par l'entreprise (lot 111 C1) : son moyen.
                     doc.invoice?.payment?.method
                       ? `${fr.pro.settlement.methods[doc.invoice.payment.method] ?? ""} · ${fr.pro.settlement.recorded}`

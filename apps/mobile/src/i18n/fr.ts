@@ -4142,6 +4142,14 @@ export const fr = {
     // Facture libre, avoir et règlement (lot 111 C2a, ADR 0482).
     toPay: "À régler",
     dueBy: (date: string) => `à régler avant le ${date}`,
+    // Déclaration des ventes aux particuliers (lot 121, F-315) : mention discrète.
+    ereporting: {
+      declaree: "Déclarée",
+      transmise: "Transmise",
+      a_transmettre: "À transmettre",
+      correction: "En correction",
+      pro: "Client pro",
+    },
     credited: "annulée par avoir",
     partlyCredited: (amount: string) => `avoir de ${amount}`,
     // Retenue de garantie figée sur la facture (lot 114, F-308) : le total TTC reste affiché.
@@ -6724,6 +6732,47 @@ export const fr = {
         forbidden: "Seul le responsable de l'entreprise peut le faire.",
         other_siren:
           "L'entreprise choisie chez SUPER PDP n'a pas le SIREN de votre fiche MENAO : rien n'a été relié. Relancez « Relier mon entreprise » avec votre propre SIREN.",
+      },
+      // Ventes aux particuliers (lot 121, F-315, ADR 0505), comme sur le site.
+      ereporting: {
+        title: "Ventes aux particuliers",
+        question: "Qui déclare vos ventes aux particuliers ?",
+        questionHelp:
+          "Depuis 2027, vos ventes aux particuliers sont déclarées au fisc. Un seul déclarant, pour éviter un doublon.",
+        menao: "MENAO, automatiquement",
+        menaoHint: "Recommandé",
+        other: "Mon comptable ou un autre logiciel",
+        otherHint: "MENAO ne déclare rien",
+        by: "Déclarées par",
+        byMenao: "MENAO, automatiquement",
+        byOther: "Votre comptable ou un autre logiciel",
+        firstSend: "Premier envoi",
+        firstSendValue: "septembre 2027",
+        ready:
+          "Tout est prêt. L'obligation commence le 1er septembre 2027 : vos ventes à partir de cette date seront déclarées sans rien faire.",
+        lastDeclaration: "Dernière déclaration",
+        declaration: {
+          envoyee: (day: string) => `Période au ${day} · envoyée au fisc`,
+          acceptee: (day: string) => `Période au ${day} · acceptée par le fisc`,
+          refusee: (day: string) => `Période au ${day} · en correction`,
+        },
+        noDeclaration: "Pas encore",
+        thisMonth: "Ce mois-ci",
+        thisMonthValue: (sales: number, payments: number) =>
+          `${sales} facture${sales > 1 ? "s" : ""} · ${payments} encaissement${payments > 1 ? "s" : ""} transmis`,
+        correction:
+          "Un élément est en correction : l'équipe MENAO s'en occupe, vous n'avez rien à faire.",
+        otherHelp:
+          "MENAO ne déclare rien, pour éviter un doublon. Pensez à transmettre vos factures MENAO à celui qui déclare : l'export d'Argent les contient toutes.",
+        outside:
+          "Seules les ventes faites dans MENAO sont déclarées. Une vente hors de MENAO : saisissez-la en facture libre.",
+        toMenao: "Confier à MENAO",
+        toOther: "Confier à mon comptable",
+        toOtherTitle: "Confier à votre comptable ?",
+        toOtherConfirm:
+          "MENAO n'enverra plus rien à partir de maintenant : votre comptable ou votre autre logiciel déclare vos ventes aux particuliers.",
+        confirm: "Confier",
+        cancel: "Annuler",
       },
       // Bandeau de l'onglet Argent (décision 8), comme celui de la TVA : jamais bloquant.
       banner: {

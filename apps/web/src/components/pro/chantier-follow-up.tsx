@@ -1,4 +1,6 @@
 import {
+  invoiceEReportingMention,
+  type InvoiceEReporting,
   balanceDeductionsCents,
   DEFAULT_CHANTIER_START_TIME,
   artisanStage,
@@ -175,8 +177,11 @@ export function ArtisanFollowUpView({
   rights = FULL_RIGHTS,
   teamCard = null,
   onsitePaymentUntil = null,
+  ereporting = null,
 }: {
   c: ChantierDetail;
+  /** Déclaration des ventes aux particuliers (lot 121) : mention sous chaque facture du dossier. */
+  ereporting?: InvoiceEReporting | null;
   data: FollowUpData;
   /** Devis signé sur place : fin du délai sans paiement (L221-10, ADR 0484). */
   onsitePaymentUntil?: string | null;
@@ -195,6 +200,10 @@ export function ArtisanFollowUpView({
   const status = c.chantier.status;
   const startAt = c.chantier.start_at;
   const { quote, payments, invoices, reception, review, conversation, clientRating } = data;
+  const mentionOf = (invoice: { id: string; issued_on: string }) => {
+    const state = example ? null : invoiceEReportingMention(ereporting, invoice, today);
+    return state ? fr.pro.invoices.ereporting[state] : null;
+  };
   // Chantier d'un client du carnet (F-285, ADR 0480) : ni messagerie ni signalement MENAO.
   const mine = c.origin === "client";
   const clientName =
@@ -224,7 +233,9 @@ export function ArtisanFollowUpView({
     ...invoices.map((i) => ({
       href: `/factures/${i.id}/pdf`,
       title: invoiceTitle(i),
-      meta: t.dossier.meta(i.numero, formatDateNumeric(i.issued_on)),
+      meta: [t.dossier.meta(i.numero, formatDateNumeric(i.issued_on)), mentionOf(i)]
+        .filter(Boolean)
+        .join(" · "),
     })),
     ...(reception?.status === "signe" && reception.signed_at
       ? [

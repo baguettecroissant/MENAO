@@ -42,11 +42,13 @@ import {
   fetchExpenseInboundAddress,
   fetchExpenseInbox,
   fetchExpenses,
+  fetchInvoiceEReporting,
   fetchInvoices,
   fetchMoneyEnsemble,
   fetchMoneyOverview,
   fetchQuotes,
   fetchVatPending,
+  invoiceEReportingKey,
   invoicesKey,
   moneyEnsembleKey,
   moneyOverviewKey,
@@ -222,14 +224,21 @@ export function InvoicesScreen() {
     queryKey: invoicesKey(artisanId),
     queryFn: () => fetchInvoices(supabase, artisanId),
   });
+  const accounting = teamCan(teamPosition, "accounting");
+  const { data: ereporting } = useQuery({
+    queryKey: invoiceEReportingKey(artisanId),
+    queryFn: () => fetchInvoiceEReporting(supabase),
+    enabled: accounting,
+  });
   useLiveRefresh("factures", artisanId, LIVE, MONEY_KEY);
   return (
     <MoneyFrame>
       {invoices ? (
         <InvoiceList
           invoices={invoices}
-          accounting={teamCan(teamPosition, "accounting")}
+          accounting={accounting}
           artisanId={artisanId}
+          ereporting={accounting ? ereporting : null}
         />
       ) : (
         <PageLoading />

@@ -3,6 +3,7 @@ import {
   einvoiceBlockState,
   einvoiceInviteBanner,
   einvoiceSyncOnOpen,
+  ereportingBlockState,
   parseEInvoiceConnection,
 } from "../src/einvoice-view";
 
@@ -101,5 +102,40 @@ describe("einvoiceSyncOnOpen", () => {
       false,
     );
     expect(einvoiceSyncOnOpen(null)).toBe(false);
+  });
+});
+
+describe("ereportingBlockState (lot 121)", () => {
+  const view = (patch: Record<string, unknown>) => {
+    const parsed = parseEInvoiceConnection({ ...base, status: "reliee", ...patch });
+    if (!parsed) throw new Error("réponse illisible");
+    return parsed;
+  };
+  it("rien tant que l'entreprise n'est pas reliée", () => {
+    expect(ereportingBlockState(null, "2027-10-01")).toBeNull();
+    expect(ereportingBlockState(view({ status: "en_cours" }), "2027-10-01")).toBeNull();
+  });
+  it("la question, puis le choix", () => {
+    expect(ereportingBlockState(view({}), "2026-12-18")).toBe("question");
+    expect(ereportingBlockState(view({ ereporting_by: "autre" }), "2026-12-18")).toBe("autre");
+    const menao = view({ ereporting_by: "menao", ereporting_since: "2026-12-18" });
+    expect(ereportingBlockState(menao, "2026-12-18")).toBe("pret");
+    expect(ereportingBlockState(menao, "2027-09-01")).toBe("actif");
+  });
+  it("lit les compteurs et l'état de la dernière déclaration", () => {
+    expect(
+      parseEInvoiceConnection({
+        ...base,
+        ereporting_by: "banque",
+        last_declaration_status: "refusee",
+        reported_transactions_this_month: 9,
+        reports_in_correction: -1,
+      }),
+    ).toMatchObject({
+      ereportingBy: null,
+      lastDeclarationStatus: "refusee",
+      reportedTransactionsThisMonth: 9,
+      reportsInCorrection: 0,
+    });
   });
 });

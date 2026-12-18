@@ -253,7 +253,9 @@ export function CompanyView({
 
         {company.vat && <CompanyVatCard vat={company.vat} example={example} />}
 
-        {company.einvoice && !example && <CompanyEInvoice einvoice={company.einvoice} />}
+        {company.einvoice && !example && (
+          <CompanyEInvoice einvoice={company.einvoice} vat={company.vat ?? null} />
+        )}
 
         {company.welcomeGift && <WelcomeGiftCard gift={company.welcomeGift} />}
 
