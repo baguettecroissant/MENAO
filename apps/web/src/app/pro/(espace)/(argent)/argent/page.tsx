@@ -8,6 +8,7 @@ import {
   moneyOverviewKey,
   vatPendingKey,
 } from "@/lib/artisan/money-data";
+import { einvoiceKey, fetchEInvoiceConnection } from "@/lib/artisan/einvoice-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { Seed } from "@/lib/query/seed";
 
@@ -27,6 +28,10 @@ export default async function MoneyEnsemblePage() {
       {/* « Confirmez votre TVA » (lot 118, ADR 0502) : responsable de l'entreprise seulement. */}
       {teamPosition === "patron" && (
         <Seed queryKey={vatPendingKey(artisanId)} seed={fetchVatPending(supabase, artisanId)} />
+      )}
+      {/* « Recevez vos factures fournisseurs dans MENAO » (lot 120, ADR 0504) : idem. */}
+      {teamPosition === "patron" && (
+        <Seed queryKey={einvoiceKey(artisanId)} seed={fetchEInvoiceConnection(supabase)} />
       )}
     </>
   );

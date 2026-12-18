@@ -4542,11 +4542,14 @@ export const fr = {
     },
     photo: "Photo du ticket",
     manual: "Saisir",
-    // Bouton prévu pour la réception par la plateforme agréée (décision D13), pas encore active.
+    // Réception par la plateforme agréée (décision D13) : « Bientôt » tant qu'elle est fermée.
     einvoice: {
       button: "Factures électroniques",
       soon: "Bientôt",
       text: "Réception automatique des factures électroniques de vos fournisseurs : bientôt disponible.",
+      // Interrupteur ouvert (lot 120, ADR 0504) : l'état du raccordement, réglé dans Mon entreprise.
+      linked: "Factures électroniques : reliée",
+      toConnect: "Factures électroniques : dans Mon entreprise",
     },
     form: {
       newTitle: "Nouvelle dépense",
@@ -6649,6 +6652,84 @@ export const fr = {
     changeLogo: "Changer le logo (devis et factures)",
     addLogo: "Ajouter mon logo (devis et factures)",
     takePhoto: "Prendre en photo",
+    // Bloc « Facture électronique » (lot 120, F-313, ADR 0504), comme sur le site : le responsable
+    // relie son entreprise à la plateforme agréée SUPER PDP, une fois pour toutes.
+    einvoice: {
+      title: "Facture électronique",
+      platform: "SUPER PDP",
+      badges: {
+        bientot: "Bientôt",
+        a_relier: "À relier",
+        en_cours: "Vérification en cours",
+        transfert: "Transfert en cours",
+        reliee: "Reliée",
+        ailleurs: "Reçoit ailleurs",
+        refusee: "Non validée",
+        a_reconnecter: "À reconnecter",
+      },
+      soon: "Bientôt, vos factures fournisseurs arriveront seules dans Dépenses, par la plateforme agréée SUPER PDP.",
+      points: [
+        {
+          title: "Vos factures fournisseurs arrivent seules dans Dépenses",
+          text: "Point P, Rexel, Kiloutou… plus rien à saisir ni à photographier",
+        },
+        {
+          title: "L'obligation de recevoir est remplie",
+          text: "En vigueur depuis le 1er septembre 2026 pour toutes les entreprises",
+        },
+        { title: "Gratuit pour vous", text: "Plateforme agréée SUPER PDP, payée par MENAO" },
+      ],
+      connect: "Relier mon entreprise",
+      connectHint: "5 minutes · pièce d'identité du dirigeant",
+      browserHint:
+        "SUPER PDP s'ouvre dans le navigateur du téléphone, puis l'appli reprend la main.",
+      pending:
+        "SUPER PDP vérifie votre pièce d'identité et votre entreprise au registre. En général quelques minutes, parfois jusqu'à un jour. Vous serez prévenu.",
+      resume: "Reprendre chez SUPER PDP",
+      transfer:
+        "SUPER PDP vous a envoyé un e-mail : confirmez-le pour recevoir vos factures dans MENAO. Votre ancienne plateforme a ensuite 5 jours pour transférer. Aucune facture perdue entre les deux.",
+      refused:
+        "SUPER PDP n'a pas pu valider votre identité ou votre entreprise. Reprenez chez SUPER PDP pour compléter ou corriger.",
+      reconnect: "Reconnecter",
+      reconnectText:
+        "MENAO n'a plus accès à votre compte SUPER PDP (accès retiré, ou un an sans relève). Vos factures continuent d'arriver chez SUPER PDP : reconnectez pour les retrouver ici.",
+      elsewhere: {
+        text: "Votre SIREN reçoit déjà ses factures sur une autre plateforme (votre banque, votre comptable…). Elles n'arrivent donc pas dans MENAO.",
+        receiveHere: "Recevoir dans MENAO",
+        keep: "Garder l'autre",
+        help: "« Recevoir dans MENAO » : SUPER PDP vous demande de confirmer par e-mail, puis l'ancienne plateforme a 5 jours pour transférer. Aucune facture perdue entre les deux.",
+        kept: "Vos factures arrivent sur une autre plateforme.",
+      },
+      linked: {
+        address: "Adresse",
+        siren: (identifier: string) => `${identifier} · votre SIREN`,
+        lastSync: "Dernière relève",
+        noSync: "Bientôt",
+        received: "Reçues ce mois-ci",
+        help: "Donnez simplement votre SIREN à vos fournisseurs : leur plateforme trouve la vôtre dans l'annuaire.",
+        see: "Voir les factures reçues",
+        disconnect: "Délier",
+        disconnectTitle: "Délier votre entreprise ?",
+        disconnectConfirm:
+          "Les factures déjà reçues restent dans MENAO ; les suivantes resteront chez SUPER PDP.",
+        cancel: "Annuler",
+      },
+      done: "Entreprise reliée : vos prochaines factures fournisseurs arriveront dans Dépenses.",
+      errors: {
+        closed: "La facture électronique n'est pas encore ouverte.",
+        unavailable: "SUPER PDP ne répond pas pour l'instant. Réessayez dans un instant.",
+        not_validated: "Votre dossier doit d'abord être validé par MENAO.",
+        not_connected: "Votre entreprise n'est plus reliée. Relancez le raccordement.",
+        rate_limited: "Trop d'essais en une heure. Réessayez un peu plus tard.",
+        forbidden: "Seul le responsable de l'entreprise peut le faire.",
+      },
+      // Bandeau de l'onglet Argent (décision 8), comme celui de la TVA : jamais bloquant.
+      banner: {
+        title: "Recevez vos factures fournisseurs dans MENAO",
+        text: "Reliez votre entreprise à la plateforme agréée SUPER PDP : 5 minutes, une fois pour toutes.",
+        action: "Relier",
+      },
+    },
     activity: { title: "Mon activité", hint: "Ce qui décide des demandes que vous recevez" },
     money: {
       title: "Être payé",

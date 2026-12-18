@@ -8,6 +8,7 @@ import {
   fetchExpenseInbox,
   fetchExpenses,
 } from "@/lib/artisan/money-data";
+import { einvoiceKey, fetchEInvoiceConnection } from "@/lib/artisan/einvoice-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { Seed } from "@/lib/query/seed";
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: `${fr.pro.expenses.title} — MENAO` 
  * affiché par le navigateur (ADR 0413) ; le serveur envoie la liste au cache.
  */
 export default async function ExpensesPage() {
-  const { supabase, artisanId } = await requireTeamPermission("money");
+  const { supabase, artisanId, teamPosition } = await requireTeamPermission("money");
   return (
     <>
       <Seed queryKey={expensesKey(artisanId)} seed={fetchExpenses(supabase)} />
@@ -29,6 +30,10 @@ export default async function ExpensesPage() {
         queryKey={expenseInboundAddressKey(artisanId)}
         seed={fetchExpenseInboundAddress(supabase)}
       />
+      {/* Facture électronique (lot 120, ADR 0504) : relève à l'ouverture, responsable seulement. */}
+      {teamPosition === "patron" && (
+        <Seed queryKey={einvoiceKey(artisanId)} seed={fetchEInvoiceConnection(supabase)} />
+      )}
     </>
   );
 }

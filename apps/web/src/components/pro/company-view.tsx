@@ -1,4 +1,8 @@
-import type { CompanyDocumentLine, MonitoredDocumentType } from "@menao/core";
+import type {
+  CompanyDocumentLine,
+  EInvoiceConnectionView,
+  MonitoredDocumentType,
+} from "@menao/core";
 import type { WelcomeGift } from "@menao/validation";
 import {
   BadgeCheck,
@@ -24,6 +28,7 @@ import { ButtonLink, StatusBadge, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
 import { formatDay } from "@/lib/format";
+import { CompanyEInvoice } from "./company-einvoice";
 import { CompanyIbanLine } from "./company-iban";
 import { CompanyVatCard, type CompanyVat } from "./company-vat";
 import { exampleHref } from "./examples";
@@ -79,6 +84,11 @@ export type CompanyData = {
   welcomeGift: WelcomeGift | null;
   /** « Ma TVA et mes factures » (lot 118, ADR 0502) : absent sur l'exemple. */
   vat?: CompanyVat | null;
+  /**
+   * Bloc « Facture électronique » (lot 120, ADR 0504) : responsable seulement ; absent pour
+   * l'équipe et sur l'exemple.
+   */
+  einvoice?: EInvoiceConnectionView | null;
 };
 
 const CHIP_TONE = {
@@ -242,6 +252,8 @@ export function CompanyView({
         </section>
 
         {company.vat && <CompanyVatCard vat={company.vat} example={example} />}
+
+        {company.einvoice && !example && <CompanyEInvoice einvoice={company.einvoice} />}
 
         {company.welcomeGift && <WelcomeGiftCard gift={company.welcomeGift} />}
 

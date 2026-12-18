@@ -9,9 +9,16 @@ export const APP_RETURN_PATH = "/retour-application";
 
 /**
  * Devis et chantier (particulier) ; compte de paiement Stripe de l'artisan (ADR 0124) ; fiche
- * chantier de l'artisan après une signature sur place (ADR 0484).
+ * chantier de l'artisan après une signature sur place (ADR 0484) ; Mon entreprise après le
+ * raccordement à la plateforme de facture électronique (ADR 0504, l'identifiant est l'entreprise).
  */
-export const APP_RETURN_SCREENS = ["devis", "chantier", "paiements", "pro-chantier"] as const;
+export const APP_RETURN_SCREENS = [
+  "devis",
+  "chantier",
+  "paiements",
+  "pro-chantier",
+  "pro-mon-entreprise",
+] as const;
 export type AppReturnScreen = (typeof APP_RETURN_SCREENS)[number];
 
 /**
@@ -25,6 +32,7 @@ export const APP_RETURN_STATES = [
   "annule",
   "connect",
   "connect_expire",
+  "facture_electronique",
 ] as const;
 export type AppReturnState = (typeof APP_RETURN_STATES)[number];
 
@@ -53,6 +61,8 @@ export function parseAppReturn(params: { get(name: string): string | null }): Ap
 
 /** Lien qui rouvre l'application sur l'écran d'origine (`menao://devis/<id>?retour=paiement`). */
 export function appDeepLink(target: AppReturn): string {
+  if (target.screen === "pro-mon-entreprise")
+    return `${APP_SCHEME}://pro-mon-entreprise?retour=${target.state}`;
   return `${APP_SCHEME}://${target.screen}/${target.id}?retour=${target.state}`;
 }
 
@@ -62,6 +72,7 @@ export function appReturnSitePath(target: AppReturn): string {
     return `/pro/onboarding/paiements?${target.state === "connect" ? "retour=1" : "lien=expire"}`;
   }
   if (target.screen === "pro-chantier") return `/pro/chantiers/${target.id}`;
+  if (target.screen === "pro-mon-entreprise") return "/pro/entreprise?fe=retour";
   if (target.screen === "devis") {
     const base = `/mon-espace/devis/${target.id}`;
     if (target.state === "signature") return `${base}?signature=terminee`;

@@ -7,6 +7,7 @@ import {
   daysUntil,
   documentsToRenew,
   insuranceUpToDate,
+  parseEInvoiceConnection,
   parseAiAgents,
   parseTeam,
   profileHubStatuses,
@@ -44,6 +45,7 @@ export async function loadCompanyView(): Promise<CompanyView> {
     { data: plan },
     { data: agents },
     { data: bank },
+    { data: einvoice },
   ] = await Promise.all([
     documentLogoUrl(space.supabase, artisan.logo_path),
     can("team") ? space.supabase.rpc("my_team") : Promise.resolve({ data: null }),
@@ -67,6 +69,8 @@ export async function loadCompanyView(): Promise<CompanyView> {
           .eq("artisan_id", artisan.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    // Facture électronique (lot 120, ADR 0504) : null pour l'équipe (la base le décide aussi).
+    patron ? space.supabase.rpc("my_einvoice_connection") : Promise.resolve({ data: null }),
   ]);
 
   const now = new Date();
@@ -176,6 +180,7 @@ export async function loadCompanyView(): Promise<CompanyView> {
         individual: isIndividualEntrepreneur(artisan.forme_juridique_code),
         canEdit: patron,
       },
+      einvoice: parseEInvoiceConnection(einvoice),
       welcomeGift: parseWelcomeGift(giftData),
     },
   };

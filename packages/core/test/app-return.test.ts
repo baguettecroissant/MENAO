@@ -96,3 +96,16 @@ describe("retour sur la fiche chantier de l'artisan (signature sur place, ADR 04
     expect(appReturnSitePath(target)).toBe(`/pro/chantiers/${id}`);
   });
 });
+
+describe("retour vers Mon entreprise (facture électronique, ADR 0504)", () => {
+  const ID = "11111111-2222-4333-8444-555555555555";
+  it("lien de l'appli sans identifiant et page du site", () => {
+    const target = {
+      screen: "pro-mon-entreprise" as const,
+      id: ID,
+      state: "facture_electronique" as const,
+    };
+    expect(appDeepLink(target)).toBe("menao://pro-mon-entreprise?retour=facture_electronique");
+    expect(appReturnSitePath(target)).toBe("/pro/entreprise?fe=retour");
+  });
+});

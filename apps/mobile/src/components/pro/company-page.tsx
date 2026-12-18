@@ -22,6 +22,7 @@ import Animated from "react-native-reanimated";
 import { ExampleLock } from "@/components/examples";
 import { ListGroup } from "@/components/list-kit";
 import { ProgressRing } from "@/components/progress-ring";
+import { CompanyEInvoice } from "@/components/pro/company-einvoice";
 import { CompanyIban } from "@/components/pro/company-iban";
 import {
   FicheButton,
@@ -155,6 +156,13 @@ function CompanyContent({
               onPress={() => router.push("/pro-documents")}
             />
           </ExampleLock>
+        </Animated.View>
+      ) : null}
+
+      {/* Facture électronique (lot 120, ADR 0504) : responsable seulement, jamais sur l'exemple. */}
+      {patron && !example ? (
+        <Animated.View entering={enter(2)}>
+          <CompanyEInvoice />
         </Animated.View>
       ) : null}
 

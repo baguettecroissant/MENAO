@@ -25,6 +25,8 @@ export const pilotageSpecs = {
   referentiels: { access: "admin" },
   technique: { access: "admin", search: ["periode"] },
   "technique-notifications": { access: "admin", search: ["file", "page"] },
+  // Entreprises reliées à SUPER PDP (lot 120, ADR 0504).
+  "technique-factures": { access: "admin" },
   activite: { access: "admin", search: ["categorie", "page"] },
   journal: { access: "admin", search: ["file", "q", "page"] },
 } as const satisfies Record<string, AdminViewSpec>;

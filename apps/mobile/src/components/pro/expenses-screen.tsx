@@ -7,12 +7,13 @@ import {
   matchesExpenseQuery,
   parisToday,
   EXPENSE_BULK_MAX_FILES,
+  einvoiceSyncOnOpen,
   type ExpenseFilter,
   type ExpenseStatus,
 } from "@menao/core";
 import { router } from "expo-router";
 import { Camera, Check, PenLine, Receipt, RotateCcw, Trash2 } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
 import { EmptyState } from "@/components/empty-state";
@@ -35,6 +36,7 @@ import { MoneyActions, MoneyFigures } from "@/components/pro/money-kit";
 import { TabHeader } from "@/components/tab-header";
 import { TopBar } from "@/components/top-bar";
 import { fr } from "@/i18n/fr";
+import { loadEInvoiceConnection, syncEInvoices } from "@/lib/einvoice";
 import { useExamplesActive } from "@/lib/examples";
 import {
   depositExpensePieces,
@@ -90,6 +92,19 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
   const [inbox, reloadInbox] = useFocusData(loadExpenseInbox);
   // Adresse de transfert par e-mail (F-304, ADR 0497) : null tant que la réception est fermée.
   const [emailAddress] = useFocusData(loadExpenseInboundAddress);
+  // Facture électronique (lot 120, ADR 0504) : null pour l'équipe. Reliée : une relève en tâche de
+  // fond à l'ouverture (sans attendre ni rien afficher), puis « À vérifier » relu si des factures
+  // sont arrivées.
+  const [einvoice] = useFocusData(loadEInvoiceConnection, undefined, "argent:fe");
+  const synced = useRef(false);
+  const syncNow = einvoiceSyncOnOpen(einvoice ?? null);
+  useEffect(() => {
+    if (!syncNow || synced.current) return;
+    synced.current = true;
+    syncEInvoices()
+      .then((received) => (received > 0 ? reloadInbox() : undefined))
+      .catch(() => undefined);
+  }, [syncNow, reloadInbox]);
   // Dépôt groupé en cours : « Lecture 3 sur 12… ».
   const [depositing, setDepositing] = useState<string | null>(null);
   const examples = useExamplesActive();
@@ -242,7 +257,15 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
               items={[
                 { label: t.inbox.pick, onPress: () => void depositMany() },
                 ...(list.length > 0 ? [{ label: t.export, onPress: exportCsv }] : []),
-                { label: t.einvoice.button, soon: t.einvoice.soon, note: t.einvoice.text },
+                // « Bientôt » tant que la réception est fermée ; ensuite l'état du raccordement,
+                // réglé dans Mon entreprise (lot 120, ADR 0504).
+                einvoice?.open
+                  ? {
+                      label:
+                        einvoice.status === "reliee" ? t.einvoice.linked : t.einvoice.toConnect,
+                      onPress: () => router.push("/pro-mon-entreprise"),
+                    }
+                  : { label: t.einvoice.button, soon: t.einvoice.soon, note: t.einvoice.text },
               ]}
             />
           </MoneyActions>

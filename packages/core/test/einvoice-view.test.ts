@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import {
+  einvoiceBlockState,
+  einvoiceInviteBanner,
+  einvoiceSyncOnOpen,
+  parseEInvoiceConnection,
+} from "../src/einvoice-view";
+
+const base = {
+  open: true,
+  status: null,
+  env: "sandbox",
+  company_name: null,
+  directory_identifier: null,
+  keep_elsewhere: false,
+  last_sync_at: null,
+  connected_at: null,
+  received_this_month: 0,
+};
+
+describe("parseEInvoiceConnection", () => {
+  it("null pour l'équipe ou une réponse illisible", () => {
+    expect(parseEInvoiceConnection(null)).toBeNull();
+    expect(parseEInvoiceConnection([])).toBeNull();
+    expect(parseEInvoiceConnection("x")).toBeNull();
+  });
+  it("lit les champs et écarte les valeurs inconnues", () => {
+    const view = parseEInvoiceConnection({
+      ...base,
+      status: "reliee",
+      env: "production",
+      directory_identifier: "912345678",
+      received_this_month: 12,
+    });
+    expect(view).toMatchObject({
+      open: true,
+      status: "reliee",
+      env: "production",
+      directoryIdentifier: "912345678",
+      receivedThisMonth: 12,
+    });
+    expect(parseEInvoiceConnection({ ...base, status: "autre", env: "x" })).toMatchObject({
+      status: null,
+      env: null,
+    });
+    expect(parseEInvoiceConnection({ ...base, open: "true" })?.open).toBe(false);
+  });
+});
+
+describe("einvoiceBlockState", () => {
+  const view = (patch: Record<string, unknown>) => {
+    const parsed = parseEInvoiceConnection({ ...base, ...patch });
+    if (!parsed) throw new Error("réponse illisible");
+    return parsed;
+  };
+  it("« Bientôt » tant que l'interrupteur est fermé", () => {
+    expect(einvoiceBlockState(view({ open: false }))).toBe("bientot");
+    expect(einvoiceBlockState(view({ open: false, status: "en_cours" }))).toBe("bientot");
+    expect(einvoiceBlockState(view({ open: false, status: "reliee" }))).toBe("reliee");
+  });
+  it("« À relier » sans raccordement ou après « Délier »", () => {
+    expect(einvoiceBlockState(view({}))).toBe("a_relier");
+    expect(einvoiceBlockState(view({ status: "deliee" }))).toBe("a_relier");
+  });
+  it("sinon l'état du raccordement", () => {
+    for (const status of [
+      "en_cours",
+      "transfert",
+      "reliee",
+      "ailleurs",
+      "refusee",
+      "a_reconnecter",
+    ])
+      expect(einvoiceBlockState(view({ status }))).toBe(status);
+  });
+});
+
+describe("einvoiceInviteBanner", () => {
+  const view = (patch: Record<string, unknown>) => parseEInvoiceConnection({ ...base, ...patch });
+  it("ouvert et pas relié", () => {
+    expect(einvoiceInviteBanner(view({}))).toBe(true);
+    expect(einvoiceInviteBanner(view({ status: "deliee" }))).toBe(true);
+    expect(einvoiceInviteBanner(view({ status: "a_reconnecter" }))).toBe(true);
+  });
+  it("jamais fermé, relié, en cours, ou si l'artisan garde l'autre plateforme", () => {
+    expect(einvoiceInviteBanner(null)).toBe(false);
+    expect(einvoiceInviteBanner(view({ open: false }))).toBe(false);
+    expect(einvoiceInviteBanner(view({ status: "reliee" }))).toBe(false);
+    expect(einvoiceInviteBanner(view({ status: "en_cours" }))).toBe(false);
+    expect(einvoiceInviteBanner(view({ status: "deliee", keep_elsewhere: true }))).toBe(false);
+  });
+});
+
+describe("einvoiceSyncOnOpen", () => {
+  it("relève seulement une entreprise reliée, interrupteur ouvert", () => {
+    expect(einvoiceSyncOnOpen(parseEInvoiceConnection({ ...base, status: "reliee" }))).toBe(true);
+    expect(
+      einvoiceSyncOnOpen(parseEInvoiceConnection({ ...base, status: "reliee", open: false })),
+    ).toBe(false);
+    expect(einvoiceSyncOnOpen(parseEInvoiceConnection({ ...base, status: "ailleurs" }))).toBe(
+      false,
+    );
+    expect(einvoiceSyncOnOpen(null)).toBe(false);
+  });
+});

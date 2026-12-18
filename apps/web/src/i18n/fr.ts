@@ -5861,6 +5861,8 @@ export const fr = {
       annule: "Le paiement n'a pas été effectué.",
       connect: "Merci\u00a0! L'état de votre compte de paiement est en cours de mise à jour.",
       connect_expire: "Le lien Stripe a expiré : reprenez la configuration depuis l'application.",
+      facture_electronique:
+        "Raccordement à la facture électronique terminé : retour dans l'application.",
     },
     redirecting: "Retour à l'application MENAO…",
     open: "Ouvrir l'application MENAO",
@@ -6626,6 +6628,104 @@ export const fr = {
           title: "Confirmez votre TVA",
           text: "Une question, une seule fois. Elle prépare vos factures à la facture électronique.",
           action: "Confirmer",
+        },
+      },
+      // Bloc « Facture électronique » (lot 120, F-313, ADR 0504, maquette P120Relier) : le
+      // responsable relie son entreprise à la plateforme agréée SUPER PDP, une fois pour toutes.
+      einvoice: {
+        title: "Facture électronique",
+        platform: "Plateforme agréée : SUPER PDP",
+        platformShort: "SUPER PDP",
+        badges: {
+          bientot: "Bientôt",
+          a_relier: "À relier",
+          en_cours: "Vérification en cours",
+          transfert: "Transfert en cours",
+          reliee: "Reliée",
+          ailleurs: "Reçoit ailleurs",
+          refusee: "Non validée",
+          a_reconnecter: "À reconnecter",
+        },
+        soon: "Bientôt, vos factures fournisseurs arriveront seules dans Dépenses, par la plateforme agréée SUPER PDP.",
+        points: [
+          {
+            title: "Vos factures fournisseurs arrivent seules dans Dépenses",
+            text: "Point P, Rexel, Kiloutou… plus rien à saisir ni à photographier",
+          },
+          {
+            title: "L'obligation de recevoir est remplie",
+            text: "En vigueur depuis le 1er septembre 2026 pour toutes les entreprises",
+          },
+          { title: "Gratuit pour vous", text: "Plateforme agréée SUPER PDP, payée par MENAO" },
+        ],
+        connect: "Relier mon entreprise",
+        connectHint: "5 minutes · pièce d'identité du dirigeant",
+        opening: "Ouverture de SUPER PDP…",
+        before: {
+          title: "Avant de commencer",
+          points: [
+            { title: "Le dirigeant le fait", text: "C'est lui que SUPER PDP vérifie" },
+            {
+              title: "Sa pièce d'identité à portée de main",
+              text: "Carte d'identité ou passeport",
+            },
+            { title: "Rien à payer", text: "Ni abonnement, ni vérification" },
+          ],
+          note: "Seul le responsable de l'entreprise voit ce bouton.",
+        },
+        pending:
+          "SUPER PDP vérifie votre pièce d'identité et votre entreprise au registre. En général quelques minutes, parfois jusqu'à un jour. Vous serez prévenu.",
+        resume: "Reprendre chez SUPER PDP",
+        transfer:
+          "SUPER PDP vous a envoyé un e-mail : confirmez-le pour recevoir vos factures dans MENAO. Votre ancienne plateforme a ensuite 5 jours pour transférer. Aucune facture perdue entre les deux.",
+        refused:
+          "SUPER PDP n'a pas pu valider votre identité ou votre entreprise. Reprenez chez SUPER PDP pour compléter ou corriger.",
+        reconnect: "Reconnecter",
+        reconnectText:
+          "MENAO n'a plus accès à votre compte SUPER PDP (accès retiré, ou un an sans relève). Vos factures continuent d'arriver chez SUPER PDP : reconnectez pour les retrouver ici.",
+        elsewhere: {
+          text: "Votre SIREN reçoit déjà ses factures sur une autre plateforme (votre banque, votre comptable…). Elles n'arrivent donc pas dans MENAO.",
+          receiveHere: "Recevoir dans MENAO",
+          keep: "Garder l'autre",
+          help: "« Recevoir dans MENAO » : SUPER PDP vous demande de confirmer par e-mail, puis l'ancienne plateforme a 5 jours pour transférer. Aucune facture perdue entre les deux.",
+          kept: "Vos factures arrivent sur une autre plateforme.",
+        },
+        linked: {
+          address: "Adresse de facturation",
+          siren: (identifier: string) => `${identifier} · votre SIREN`,
+          directory: "Annuaire officiel",
+          registered: (day: string) => `Inscrite le ${day}`,
+          lastSync: "Dernière relève",
+          noSync: "Bientôt",
+          received: "Factures reçues",
+          receivedValue: (n: number) => `${n} ce mois-ci`,
+          help: "Donnez simplement votre SIREN à vos fournisseurs : leur plateforme trouve la vôtre dans l'annuaire.",
+          see: "Voir les factures reçues",
+          disconnect: "Délier",
+          disconnectConfirm:
+            "Délier votre entreprise de SUPER PDP ? Les factures déjà reçues restent dans MENAO ; les suivantes resteront chez SUPER PDP.",
+        },
+        // Bandeau d'Argent (décision 8), comme celui de la TVA : jamais bloquant.
+        banner: {
+          title: "Recevez vos factures fournisseurs dans MENAO",
+          text: "Reliez votre entreprise à la plateforme agréée SUPER PDP : 5 minutes, une fois pour toutes.",
+          action: "Relier",
+        },
+        // Retour de SUPER PDP (?fe=…).
+        returns: {
+          retour:
+            "Entreprise reliée : vos prochaines factures fournisseurs arriveront dans Dépenses › À vérifier.",
+          annule: "Raccordement annulé : rien n'a changé.",
+          erreur: "Le raccordement n'a pas abouti. Réessayez dans un instant.",
+          expire: "Le lien a expiré : relancez « Relier mon entreprise ».",
+        },
+        errors: {
+          closed: "La facture électronique n'est pas encore ouverte.",
+          unavailable: "SUPER PDP ne répond pas pour l'instant. Réessayez dans un instant.",
+          not_validated: "Votre dossier doit d'abord être validé par MENAO.",
+          not_connected: "Votre entreprise n'est plus reliée. Relancez le raccordement.",
+          rate_limited: "Trop d'essais en une heure. Réessayez un peu plus tard.",
+          forbidden: "Seul le responsable de l'entreprise peut le faire.",
         },
       },
     },
@@ -10437,11 +10537,14 @@ export const fr = {
         },
         note: "Note (facultative)",
       },
-      // Bouton prévu pour la réception par la plateforme agréée (décision D13), pas encore active.
+      // Réception par la plateforme agréée (décision D13) : « Bientôt » tant que l'interrupteur est
+      // fermé, puis l'état du raccordement (lot 120, ADR 0504), qui se règle dans Mon entreprise.
       einvoice: {
         button: "Factures électroniques",
         soon: "Bientôt",
         text: "Réception automatique des factures électroniques de vos fournisseurs : bientôt disponible.",
+        linked: "Factures électroniques : reliée",
+        toConnect: "Factures électroniques : dans Mon entreprise",
       },
       form: {
         newTitle: "Nouvelle dépense",
@@ -15094,6 +15197,7 @@ export const fr = {
         title: "Suivi technique",
         ai: "IA",
         webhooks: "Notifications Stripe et DocuSeal",
+        einvoices: "Factures électroniques",
       },
     },
     // Réglages et équipe MENAO (F-133, ADR 0284).
@@ -17826,6 +17930,42 @@ export const fr = {
       blockedHint: "Ni traitée ni en échec un quart d'heure après sa réception.",
       empty: "Aucune notification dans cette catégorie.",
       emptyFailures: "Aucune notification en échec : tout est à jour.",
+    },
+    // Entreprises reliées à la plateforme agréée SUPER PDP (lot 120, F-313, ADR 0504).
+    einvoices: {
+      title: "Factures électroniques",
+      intro:
+        "Entreprises reliées à la plateforme agréée SUPER PDP : MENAO relève leurs factures reçues toutes les 15 minutes et renvoie les statuts « Prise en charge » et « Refusée ».",
+      help: "Erreur « jeton » : l'accès a été retiré ou a expiré, l'entreprise passe « À reconnecter ». Erreur « plateforme » ou « reseau » : la relève suivante reprend où elle s'était arrêtée. Un statut en échec 5 fois de suite reste à renvoyer à la main.",
+      empty: "Aucune entreprise reliée pour le moment.",
+      columns: {
+        company: "Entreprise",
+        state: "État",
+        lastSync: "Dernière relève",
+        received: "Reçues",
+        statuses: "Statuts",
+        error: "Dernière erreur",
+      },
+      env: { sandbox: "Bac à sable", production: "Production" } as Record<string, string>,
+      states: {
+        en_cours: "Vérification en cours",
+        transfert: "Transfert en cours",
+        reliee: "Reliée",
+        ailleurs: "Reçoit ailleurs",
+        refusee: "Non validée",
+        a_reconnecter: "À reconnecter",
+        deliee: "Déliée",
+      } as Record<string, string>,
+      neverSynced: "Jamais",
+      statuses: (pending: number, failed: number) =>
+        failed > 0
+          ? `${pending} en attente · ${failed} en échec`
+          : pending > 0
+            ? `${pending} en attente`
+            : "À jour",
+      connectedOn: (day: string) => `reliée le ${day}`,
+      errorOn: (day: string) => `le ${day}`,
+      unnamed: "Entreprise sans nom",
     },
     /** Paramètres de la plateforme : décisions [À VALIDER] réglables par un admin. */
     settings: {

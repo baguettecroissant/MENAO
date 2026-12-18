@@ -1,0 +1,73 @@
+/**
+ * Bloc « Facture électronique » de Mon entreprise (lot 120, F-313, ADR 0504), site et appli :
+ * lecture de `my_einvoice_connection()` et état affiché. Le bandeau d'Argent (décision 8) et le
+ * bouton « Factures électroniques » de Dépenses en découlent.
+ */
+import {
+  EINVOICE_CONNECTION_STATUSES,
+  type EInvoiceConnectionStatus,
+  type SuperPdpEnv,
+} from "./einvoice-connection";
+
+export type EInvoiceConnectionView = {
+  /** Interrupteur `factures_electroniques_actives` (fermé tant que le contrat n'est pas signé). */
+  open: boolean;
+  /** null : jamais relié. */
+  status: EInvoiceConnectionStatus | null;
+  env: SuperPdpEnv | null;
+  companyName: string | null;
+  directoryIdentifier: string | null;
+  keepElsewhere: boolean;
+  lastSyncAt: string | null;
+  connectedAt: string | null;
+  receivedThisMonth: number;
+};
+
+/** État du bloc : « Bientôt », « À relier », ou l'état du raccordement. */
+export type EInvoiceBlockState =
+  "bientot" | "a_relier" | Exclude<EInvoiceConnectionStatus, "deliee">;
+
+const text = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value : null;
+
+/** Réponse de `my_einvoice_connection()` ; null pour un membre de l'équipe ou une réponse illisible. */
+export function parseEInvoiceConnection(value: unknown): EInvoiceConnectionView | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  const status = (EINVOICE_CONNECTION_STATUSES as readonly unknown[]).includes(v.status)
+    ? (v.status as EInvoiceConnectionStatus)
+    : null;
+  const received = Number(v.received_this_month);
+  return {
+    open: v.open === true,
+    status,
+    env: v.env === "sandbox" || v.env === "production" ? v.env : null,
+    companyName: text(v.company_name),
+    directoryIdentifier: text(v.directory_identifier),
+    keepElsewhere: v.keep_elsewhere === true,
+    lastSyncAt: text(v.last_sync_at),
+    connectedAt: text(v.connected_at),
+    receivedThisMonth: Number.isSafeInteger(received) && received > 0 ? received : 0,
+  };
+}
+
+/**
+ * Ce que montre le bloc. Interrupteur fermé : « Bientôt », sauf pour une entreprise déjà reliée
+ * (la relève est suspendue, mais l'état reste juste). Jamais relié ou délié : « À relier ».
+ */
+export function einvoiceBlockState(view: EInvoiceConnectionView): EInvoiceBlockState {
+  if (!view.status || view.status === "deliee") return view.open ? "a_relier" : "bientot";
+  if (!view.open && view.status !== "reliee") return "bientot";
+  return view.status;
+}
+
+/** Bandeau « Recevez vos factures fournisseurs dans MENAO » d'Argent (décision 8). */
+export function einvoiceInviteBanner(view: EInvoiceConnectionView | null): boolean {
+  if (!view || !view.open || view.keepElsewhere) return false;
+  return view.status === null || view.status === "deliee" || view.status === "a_reconnecter";
+}
+
+/** Relève demandée à l'ouverture de Dépenses : seulement une entreprise reliée, interrupteur ouvert. */
+export function einvoiceSyncOnOpen(view: EInvoiceConnectionView | null): boolean {
+  return !!view && view.open && view.status === "reliee";
+}
