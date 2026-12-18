@@ -91,7 +91,9 @@ async function record(
   const byExternal = new Map(
     "sent" in result ? result.sent.map((s) => [String(s.external_id ?? ""), s]) : [],
   );
-  const rows = items.map((item) => {
+  // Réponse sans l'identifiant MENAO (encaissements) : dans l'ordre d'envoi, si elle est complète.
+  const inOrder = "sent" in result && result.sent.length === items.length ? result.sent : null;
+  const rows = items.map((item, index) => {
     const base = {
       artisan_id: artisanId,
       external_id: item.externalId,
@@ -106,7 +108,7 @@ async function record(
         last_error: result.error.slice(0, 40),
       };
     }
-    const s = byExternal.get(item.externalId);
+    const s = byExternal.get(item.externalId) ?? inOrder?.[index];
     return {
       ...base,
       platform_id: typeof s?.id === "number" ? s.id : null,
@@ -165,34 +167,46 @@ async function sendBatch(
   }
 }
 
-/** États des éléments transmis (une page par sorte, les plus récents). */
+/**
+ * États des éléments transmis (une page par sorte, les plus récents), retrouvés par l'identifiant
+ * SUPER PDP ou, à défaut, par l'identifiant MENAO (l'identifiant SUPER PDP est alors noté).
+ */
 async function refreshStatuses(admin: SupabaseClient, artisanId: string, token: string) {
   const { data: open } = await admin
     .from("einvoice_reports")
     .select("external_id, kind, platform_id, data_status")
     .eq("artisan_id", artisanId)
     .not("sent_at", "is", null)
-    .neq("data_status", "sent")
+    .or("data_status.is.null,data_status.neq.sent")
     .limit(500);
   if (!open?.length) return;
   for (const kind of ["transaction", "payment"] as const) {
-    const wanted = open.filter((r) => r.kind === kind && r.platform_id !== null);
+    const wanted = open.filter((r) => r.kind === kind);
     if (!wanted.length) continue;
     const path = kind === "transaction" ? "b2c_transactions" : "b2c_payments";
     const page = await apiJson<{ data?: Sent[] }>(
       token,
       `/v1.beta/${path}?order=desc&limit=100${kind === "payment" ? "&role_code=SE" : ""}`,
     );
-    const status = new Map((page.data ?? []).map((s) => [s.id, s.status]));
+    const list = page.data ?? [];
+    const byId = new Map(list.map((s) => [s.id, s]));
+    const byExternal = new Map(list.map((s) => [String(s.external_id ?? ""), s]));
     for (const row of wanted) {
-      const next = status.get(Number(row.platform_id));
-      if (next && DATA_STATUSES.has(next) && next !== row.data_status) {
-        await admin
-          .from("einvoice_reports")
-          .update({ data_status: next })
-          .eq("artisan_id", artisanId)
-          .eq("external_id", row.external_id);
-      }
+      const found =
+        (row.platform_id !== null ? byId.get(Number(row.platform_id)) : undefined) ??
+        byExternal.get(row.external_id);
+      if (!found) continue;
+      const next = found.status && DATA_STATUSES.has(found.status) ? found.status : null;
+      const id = typeof found.id === "number" ? found.id : null;
+      if (next === row.data_status && (id === null || id === Number(row.platform_id))) continue;
+      await admin
+        .from("einvoice_reports")
+        .update({
+          ...(next ? { data_status: next } : {}),
+          ...(id !== null ? { platform_id: id } : {}),
+        })
+        .eq("artisan_id", artisanId)
+        .eq("external_id", row.external_id);
     }
   }
 }
