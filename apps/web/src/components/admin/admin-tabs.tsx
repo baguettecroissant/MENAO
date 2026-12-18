@@ -53,6 +53,11 @@ export const ADMIN_TAB_SETS = {
     tabs: [
       { key: "ai", href: "/admin/technique", label: t.technical.ai },
       { key: "webhooks", href: "/admin/technique/notifications", label: t.technical.webhooks },
+      {
+        key: "einvoices",
+        href: "/admin/technique/factures-electroniques",
+        label: t.technical.einvoices,
+      },
     ],
   },
 } as const;

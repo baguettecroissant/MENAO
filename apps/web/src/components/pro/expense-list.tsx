@@ -7,6 +7,7 @@ import {
   type ExpenseFilter,
   type ExpenseRow,
   type ExpenseStatus,
+  type EInvoiceConnectionView,
 } from "@menao/core";
 import { Plus, Receipt, Search } from "lucide-react";
 import type { Route } from "next";
@@ -55,6 +56,7 @@ export function ExpenseList({
   example = false,
   accounting = true,
   inbox,
+  einvoice = null,
 }: {
   expenses: readonly ExpenseRow[];
   filter: ExpenseFilter;
@@ -66,6 +68,8 @@ export function ExpenseList({
   accounting?: boolean;
   /** Dépôt groupé et pièces « À vérifier » (F-302, ADR 0495), sous le titre ; absent des exemples. */
   inbox?: ReactNode;
+  /** Raccordement à la facture électronique (lot 120, ADR 0504) : responsable seulement. */
+  einvoice?: EInvoiceConnectionView | null;
 }) {
   const rows = expenses.filter(
     (e) => matchesExpenseFilter(e, filter, today) && matchesExpenseQuery(e, query),
@@ -132,12 +136,21 @@ export function ExpenseList({
                           },
                         ]
                       : []),
-                    {
-                      kind: "soon" as const,
-                      label: t.einvoice.button,
-                      soon: t.einvoice.soon,
-                      note: t.einvoice.text,
-                    },
+                    // « Bientôt » tant que la réception est fermée ; ensuite l'état du
+                    // raccordement, réglé dans Mon entreprise (lot 120, ADR 0504).
+                    einvoice?.open
+                      ? {
+                          kind: "link" as const,
+                          href: "/pro/entreprise#facture-electronique",
+                          label:
+                            einvoice.status === "reliee" ? t.einvoice.linked : t.einvoice.toConnect,
+                        }
+                      : {
+                          kind: "soon" as const,
+                          label: t.einvoice.button,
+                          soon: t.einvoice.soon,
+                          note: t.einvoice.text,
+                        },
                   ]}
                 />
                 <ButtonLink href={`${base}/depenses/nouvelle` as Route}>

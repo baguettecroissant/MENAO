@@ -1,11 +1,18 @@
 "use client";
 
-import { parseExpenseFilter, parisToday, teamCan } from "@menao/core";
-import { useQuery } from "@tanstack/react-query";
+import {
+  einvoiceInviteBanner,
+  einvoiceSyncOnOpen,
+  parseExpenseFilter,
+  parisToday,
+  teamCan,
+} from "@menao/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ClientsView } from "@/components/pro/clients/clients-view";
+import { EInvoiceBanner } from "@/components/pro/einvoice-banner";
 import { NewQuoteButton } from "@/components/pro/clients/new-quote-drawer";
 import { ExpenseInbox } from "@/components/pro/expense-inbox";
 import { ExpenseList } from "@/components/pro/expense-list";
@@ -22,6 +29,8 @@ import { SectionTabs } from "@/components/pro/section-tabs";
 import { VatBanner } from "@/components/pro/vat-banner";
 import { fr } from "@/i18n/fr";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
+import { syncEInvoices } from "@/lib/artisan/einvoice-actions";
+import { einvoiceKey, fetchEInvoiceConnection } from "@/lib/artisan/einvoice-data";
 import { LIBRARY_AFTER_ACTION, libraryQuery } from "@/lib/artisan/library-queries";
 import {
   MONEY_KEY,
@@ -103,13 +112,34 @@ export function MoneyEnsembleScreen() {
     queryFn: () => fetchVatPending(supabase, artisanId),
     enabled: patron,
   });
+  // « Recevez vos factures fournisseurs dans MENAO » (lot 120, décision 8) : responsable seulement.
+  const { data: einvoice } = useQuery({
+    queryKey: einvoiceKey(artisanId),
+    queryFn: () => fetchEInvoiceConnection(supabase),
+    enabled: patron,
+  });
   useLiveRefresh("argent", artisanId, LIVE, MONEY_KEY);
   const model = data ? moneyEnsembleModel(data, now, params.get("annee")) : null;
+  const notices = patron
+    ? [
+        vatPending ? <VatBanner key="tva" /> : null,
+        einvoiceInviteBanner(einvoice ?? null) ? <EInvoiceBanner key="fe" /> : null,
+      ].filter(Boolean)
+    : [];
   return (
     <MoneyFrame>
       {model ? (
         <>
-          <MoneyEnsembleView model={model} notice={patron && vatPending ? <VatBanner /> : null}>
+          <MoneyEnsembleView
+            model={model}
+            notice={
+              notices.length === 0 ? null : notices.length === 1 ? (
+                notices[0]
+              ) : (
+                <div className="flex flex-col gap-3">{notices}</div>
+              )
+            }
+          >
             {overview?.included && advanced === true ? (
               <MoneyFollowUp overview={overview} now={now} />
             ) : overview ? (
@@ -227,10 +257,35 @@ export function ExpensesScreen() {
     queryFn: () => fetchExpenseInboundAddress(supabase),
     staleTime: Infinity,
   });
+  // Facture électronique (lot 120, ADR 0504) : responsable seulement. Reliée : une relève en tâche
+  // de fond à l'ouverture (sans attendre ni rien afficher), puis « À vérifier » relu si des
+  // factures sont arrivées.
+  const patron = teamPosition === "patron";
+  const queryClient = useQueryClient();
+  const { data: einvoice } = useQuery({
+    queryKey: einvoiceKey(artisanId),
+    queryFn: () => fetchEInvoiceConnection(supabase),
+    enabled: patron,
+  });
+  const synced = useRef(false);
+  const syncNow = einvoiceSyncOnOpen(einvoice ?? null);
+  useEffect(() => {
+    if (!syncNow || synced.current) return;
+    synced.current = true;
+    syncEInvoices()
+      .then((received) => {
+        if (received > 0) {
+          void queryClient.invalidateQueries({ queryKey: expenseInboxKey(artisanId) });
+          void queryClient.invalidateQueries({ queryKey: einvoiceKey(artisanId) });
+        }
+      })
+      .catch(() => undefined);
+  }, [syncNow, queryClient, artisanId]);
   return (
     <MoneyFrame>
       {expenses ? (
         <ExpenseList
+          einvoice={patron ? (einvoice ?? null) : null}
           expenses={expenses}
           inbox={
             <ExpenseInbox

@@ -147,6 +147,14 @@ export const pilotageScreens: readonly AdminScreenDef[] = [
     onSight: true,
   },
   {
+    path: "/admin/technique/factures-electroniques",
+    title: `${fr.admin.einvoices.title} — ${admin}`,
+    Screen: lazy(() => follow().then((m) => ({ default: m.EInvoicesScreen }))),
+    load: follow,
+    view: "technique-factures",
+    onSight: true,
+  },
+  {
     path: "/admin/activite",
     title: `${fr.admin.activityLog.title} — ${admin}`,
     Screen: lazy(() => follow().then((m) => ({ default: m.ActivityScreen }))),

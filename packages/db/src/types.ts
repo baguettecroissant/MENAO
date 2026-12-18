@@ -4289,6 +4289,147 @@ export type Database = {
           },
         ];
       };
+      einvoice_connection_tokens: {
+        Row: {
+          access_expires_at: string | null;
+          access_token_enc: string | null;
+          artisan_id: string;
+          refresh_token_enc: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          access_expires_at?: string | null;
+          access_token_enc?: string | null;
+          artisan_id: string;
+          refresh_token_enc: string;
+          updated_at?: string;
+        };
+        Update: {
+          access_expires_at?: string | null;
+          access_token_enc?: string | null;
+          artisan_id?: string;
+          refresh_token_enc?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "einvoice_connection_tokens_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "einvoice_connections";
+            referencedColumns: ["artisan_id"];
+          },
+        ];
+      };
+      einvoice_connections: {
+        Row: {
+          artisan_id: string;
+          company_id: number | null;
+          company_name: string | null;
+          company_number: string | null;
+          connected_at: string;
+          connected_by: string | null;
+          directory_identifier: string | null;
+          disconnected_at: string | null;
+          env: string;
+          keep_elsewhere: boolean;
+          last_error: string | null;
+          last_error_at: string | null;
+          last_invoice_id: number;
+          last_sync_at: string | null;
+          platform: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          company_id?: number | null;
+          company_name?: string | null;
+          company_number?: string | null;
+          connected_at?: string;
+          connected_by?: string | null;
+          directory_identifier?: string | null;
+          disconnected_at?: string | null;
+          env: string;
+          keep_elsewhere?: boolean;
+          last_error?: string | null;
+          last_error_at?: string | null;
+          last_invoice_id?: number;
+          last_sync_at?: string | null;
+          platform?: string;
+          status: string;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          company_id?: number | null;
+          company_name?: string | null;
+          company_number?: string | null;
+          connected_at?: string;
+          connected_by?: string | null;
+          directory_identifier?: string | null;
+          disconnected_at?: string | null;
+          env?: string;
+          keep_elsewhere?: boolean;
+          last_error?: string | null;
+          last_error_at?: string | null;
+          last_invoice_id?: number;
+          last_sync_at?: string | null;
+          platform?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "einvoice_connections_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      einvoice_oauth_states: {
+        Row: {
+          artisan_id: string;
+          code_verifier_enc: string;
+          created_at: string;
+          from_app: boolean;
+          return_origin: string;
+          state_hash: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          code_verifier_enc: string;
+          created_at?: string;
+          from_app?: boolean;
+          return_origin: string;
+          state_hash: string;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          code_verifier_enc?: string;
+          created_at?: string;
+          from_app?: boolean;
+          return_origin?: string;
+          state_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "einvoice_oauth_states_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       expense_email_receipts: {
         Row: {
           artisan_id: string;
@@ -7502,6 +7643,8 @@ export type Database = {
           refusal_reason: string | null;
           refused_at: string | null;
           status: string;
+          status_attempts: number;
+          status_error: string | null;
           status_sent_at: string | null;
           status_to_send: string | null;
           supplier_name: string;
@@ -7529,6 +7672,8 @@ export type Database = {
           refusal_reason?: string | null;
           refused_at?: string | null;
           status?: string;
+          status_attempts?: number;
+          status_error?: string | null;
           status_sent_at?: string | null;
           status_to_send?: string | null;
           supplier_name: string;
@@ -7555,6 +7700,8 @@ export type Database = {
           refusal_reason?: string | null;
           refused_at?: string | null;
           status?: string;
+          status_attempts?: number;
+          status_error?: string | null;
           status_sent_at?: string | null;
           status_to_send?: string | null;
           supplier_name?: string;
@@ -10284,6 +10431,22 @@ export type Database = {
       admin_delete_test_account: { Args: { p_artisan_id: string }; Returns: undefined };
       admin_disable_test_code: { Args: { p_id: string }; Returns: undefined };
       admin_draw_spot_checks: { Args: Record<PropertyKey, never>; Returns: number };
+      admin_einvoice_connections: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          artisan_id: string;
+          connected_at: string;
+          env: string;
+          last_error: string;
+          last_error_at: string;
+          last_sync_at: string;
+          raison_sociale: string;
+          received_count: number;
+          status: string;
+          statuses_failed: number;
+          statuses_pending: number;
+        }[];
+      };
       admin_end_challenge: { Args: { p_id: string }; Returns: undefined };
       admin_erase_account: { Args: { p_user_id: string }; Returns: Json };
       admin_grant_voice_minutes: {
@@ -11092,6 +11255,7 @@ export type Database = {
         Args: { p_chantier_id: string; p_due_on?: string; p_id: string; p_progress: Json };
         Returns: Json;
       };
+      artisan_keep_einvoice_elsewhere: { Args: { p_keep: boolean }; Returns: boolean };
       artisan_lift_retention_reserve: { Args: { p_chantier_id: string }; Returns: string };
       artisan_log_call: { Args: { p_request_id: string }; Returns: undefined };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -12057,6 +12221,7 @@ export type Database = {
           unread: number;
         }[];
       };
+      my_einvoice_connection: { Args: Record<PropertyKey, never>; Returns: Json };
       my_launch_plan: { Args: Record<PropertyKey, never>; Returns: Json };
       my_menao_score: { Args: Record<PropertyKey, never>; Returns: Json };
       my_money_overview: { Args: { p_now?: string }; Returns: Json };

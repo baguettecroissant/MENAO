@@ -464,6 +464,130 @@ export function WebhooksScreen() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Factures électroniques
+// ---------------------------------------------------------------------------------------------
+
+const fe = fr.admin.einvoices;
+
+const EINVOICE_TONES = {
+  reliee: "success",
+  en_cours: "primary",
+  transfert: "primary",
+  ailleurs: "warning",
+  refusee: "danger",
+  a_reconnecter: "danger",
+  deliee: "neutral",
+} as const;
+
+/**
+ * Suivi technique, onglet « Factures électroniques » (lot 120, F-313, ADR 0504) : entreprises
+ * reliées à SUPER PDP, de la plus récente erreur à la plus ancienne. Le code d'erreur est court et
+ * technique, sans donnée personnelle.
+ */
+export function EInvoicesScreen() {
+  const { data } = useAdminView("technique-factures");
+  if (data === undefined) return <PageLoading inMain />;
+  const { rows } = data;
+  const failing = rows.filter((row) => row.last_error || row.statuses_failed > 0).length;
+  return (
+    <div className="flex flex-col gap-6">
+      <AdminSectionHeader
+        set="technical"
+        current="einvoices"
+        counts={{ einvoices: failing }}
+        lead={fe.intro}
+      />
+      <Card className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground" role="status">
+          {f.results(rows.length)}
+        </p>
+        {rows.length === 0 ? (
+          <p className="text-muted-foreground">{fe.empty}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="admin-table w-full min-w-[52rem] text-left text-sm">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-2 pr-4 font-normal">
+                    {fe.columns.company}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-normal">
+                    {fe.columns.state}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-normal">
+                    {fe.columns.lastSync}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 text-right font-normal">
+                    {fe.columns.received}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-normal">
+                    {fe.columns.statuses}
+                  </th>
+                  <th scope="col" className="py-2 font-normal">
+                    {fe.columns.error}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.artisan_id} className="border-t border-border align-top">
+                    <td className="py-3 pr-4">
+                      <Link
+                        href={`/admin/artisans/${row.artisan_id}` as Route}
+                        className="font-medium hover:underline"
+                      >
+                        {row.raison_sociale || fe.unnamed}
+                      </Link>
+                      <span className="block text-xs text-muted-foreground">
+                        {[
+                          fe.env[row.env] ?? row.env,
+                          fe.connectedOn(formatDayMonthShort(row.connected_at)),
+                        ].join(" · ")}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-4">
+                      <StatusBadge
+                        tone={
+                          EINVOICE_TONES[row.status as keyof typeof EINVOICE_TONES] ?? "neutral"
+                        }
+                      >
+                        {fe.states[row.status] ?? row.status}
+                      </StatusBadge>
+                    </td>
+                    <td className="py-3 pr-4 whitespace-nowrap">
+                      {row.last_sync_at ? formatDayTime(row.last_sync_at) : fe.neverSynced}
+                    </td>
+                    <td className="py-3 pr-4 text-right tabular-nums">{row.received_count}</td>
+                    <td className={`py-3 pr-4 ${row.statuses_failed > 0 ? "text-danger" : ""}`}>
+                      {fe.statuses(row.statuses_pending, row.statuses_failed)}
+                    </td>
+                    <td className="py-3 font-mono text-xs break-all">
+                      {row.last_error ? (
+                        <>
+                          {row.last_error}
+                          {row.last_error_at && (
+                            <span className="block font-sans text-muted-foreground">
+                              {fe.errorOn(formatDayTime(row.last_error_at))}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        f.none
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <p className="max-w-3xl text-sm text-muted-foreground">{fe.help}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Toute l'activité
 // ---------------------------------------------------------------------------------------------
 

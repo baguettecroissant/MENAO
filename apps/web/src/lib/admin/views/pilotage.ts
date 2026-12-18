@@ -244,6 +244,15 @@ async function loadWebhooks({ supabase }: AdminSpace, search: Readonly<Record<st
   };
 }
 
+/**
+ * Entreprises reliées à la plateforme agréée SUPER PDP (lot 120, F-313, ADR 0504) : état,
+ * dernière relève, dernière erreur (code court, sans donnée personnelle), statuts à renvoyer.
+ */
+async function loadEInvoices({ supabase }: AdminSpace) {
+  const { data } = await supabase.rpc("admin_einvoice_connections");
+  return { rows: data ?? [] };
+}
+
 /** Suivi de l'IA (ADR 0052) sur la période choisie (`?periode=`). */
 async function loadAi({ supabase }: AdminSpace, search: Readonly<Record<string, string>>) {
   const period = parseAiPeriod(search.periode);
@@ -386,6 +395,7 @@ export const pilotageLoaders = {
   referentiels: (space) => loadReferences(space),
   technique: (space, { search }) => loadAi(space, search),
   "technique-notifications": (space, { search }) => loadWebhooks(space, search),
+  "technique-factures": (space) => loadEInvoices(space),
   activite: (space, { search }) => loadActivity(space, search),
   journal: (space, { search }) => loadJournal(space, search),
 } satisfies Record<string, AdminLoader>;

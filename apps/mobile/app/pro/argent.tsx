@@ -1,5 +1,7 @@
+import { einvoiceInviteBanner } from "@menao/core";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { ArtisanExpensesScreen } from "@/components/pro/expenses-screen";
 import { ArtisanInvoicesScreen } from "@/components/pro/invoices-screen";
 import { LibraryScreen } from "@/components/pro/library-screen";
@@ -10,7 +12,9 @@ import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { MONEY_VIEWS, MoneySwitcher, type MoneyView } from "@/components/pro/money-switcher";
 import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
+import { EInvoiceBanner } from "@/components/pro/einvoice-banner";
 import { VatBanner } from "@/components/pro/vat-banner";
+import { loadEInvoiceConnection } from "@/lib/einvoice";
 import { useExamplesActive } from "@/lib/examples";
 import { loadVatPending } from "@/lib/my-company";
 import { loadMoneyOverview } from "@/lib/pro-quotes";
@@ -39,6 +43,9 @@ function MoneyTab() {
   // « Confirmez votre TVA » (lot 118, ADR 0502) : responsable seulement, jusqu'à la réponse.
   const position = useTeamPosition();
   const [vatPending, reloadVat] = useFocusData(loadVatPending, undefined, "tab:tva");
+  // « Recevez vos factures fournisseurs dans MENAO » (lot 120, décision 8) : responsable seulement
+  // (la base renvoie null pour l'équipe).
+  const [einvoice, reloadEInvoice] = useFocusData(loadEInvoiceConnection, undefined, "argent:fe");
   // Nouveau lien vers l'onglet : la vue demandée remplace la vue en cours.
   const [lastVue, setLastVue] = useState(vue);
   if (vue !== lastVue) {
@@ -46,12 +53,26 @@ function MoneyTab() {
     setView(asView(vue));
   }
   const switcher = <MoneySwitcher value={view} onChange={setView} />;
+  const patron = position === "patron";
+  const showVat = patron && !!vatPending;
+  const showEInvoice = patron && !examples && einvoiceInviteBanner(einvoice ?? null);
   if (view === "ensemble" || view === "suivi") {
     return (
       <MoneyEnsembleScreen
         switcher={switcher}
         onOpen={setView}
-        notice={position === "patron" && vatPending ? <VatBanner /> : null}
+        notice={
+          showVat && showEInvoice ? (
+            <View style={{ gap: 12 }}>
+              <VatBanner />
+              <EInvoiceBanner />
+            </View>
+          ) : showVat ? (
+            <VatBanner />
+          ) : showEInvoice ? (
+            <EInvoiceBanner />
+          ) : null
+        }
         followUp={
           overview ? (
             <>
@@ -79,7 +100,7 @@ function MoneyTab() {
             </>
           ) : null
         }
-        onRefreshFollowUp={() => Promise.all([reloadOverview(), reloadVat()])}
+        onRefreshFollowUp={() => Promise.all([reloadOverview(), reloadVat(), reloadEInvoice()])}
       />
     );
   }
