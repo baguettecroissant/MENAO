@@ -17,6 +17,7 @@ import {
   type SuperPdpEnv,
   type SuperPdpVerification,
 } from "../../../packages/core/src/einvoice-connection.ts";
+import { sendEmissions } from "./einvoice-emission.ts";
 import { sendEReporting } from "./einvoice-ereporting.ts";
 import { ingestEInvoice, notifyReceived } from "./einvoice-ingest.ts";
 import { env } from "./env.ts";
@@ -471,6 +472,8 @@ export async function syncConnection(
     }
     // Ventes aux particuliers (lot D) : seulement reliée ; une panne n'arrête pas la relève.
     if (state === "reliee") await sendEReporting(admin, artisanId, token);
+    // Factures aux clients pros (lot E) : même règle.
+    if (state === "reliee") await sendEmissions(admin, artisanId, token);
     await admin
       .from("einvoice_connections")
       .update({ last_sync_at: now, last_error: null, last_error_at: null })

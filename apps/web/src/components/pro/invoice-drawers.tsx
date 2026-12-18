@@ -382,14 +382,21 @@ export function CreditNoteDrawer({
   invoice,
   onClose,
 }: {
-  invoice: { id: string; numero: string; remainingCents: number };
+  invoice: {
+    id: string;
+    numero: string;
+    remainingCents: number;
+    /** « Corriger et renvoyer » (lot 122) : motif prérempli, explication à la place de la note. */
+    reason?: string;
+    notice?: string;
+  };
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
   const [id] = useState(() => crypto.randomUUID());
   const [all, setAll] = useState(true);
   const [amount, setAmount] = useState(formatEurosInput(invoice.remainingCents));
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(invoice.reason?.slice(0, 300) ?? "");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -460,7 +467,7 @@ export function CreditNoteDrawer({
             onChange={(e) => setReason(e.target.value)}
             required
           />
-          <Hint>{tc.notice}</Hint>
+          <Hint>{invoice.notice ?? tc.notice}</Hint>
           {error && <Alert tone="error">{error}</Alert>}
           <Button type="submit" size="lg" disabled={pending}>
             <Undo2 aria-hidden="true" className="size-4" />

@@ -285,6 +285,11 @@ export type InvoiceEReporting = {
   declarant: EReportingDeclarant | null;
   from: string;
   invoices: Record<string, { pro: boolean; status: EReportingDataStatus | "echec" | null }>;
+  /**
+   * Factures aux clients pros envoyées en facture électronique (lot E) : état de l'envoi et, pour
+   * un refus ou un litige, le message du client. Les états sont lus par `invoiceElectronicMention`.
+   */
+  emissions: Record<string, { state: string; reason: string | null; note: string | null }>;
 };
 
 export function parseInvoiceEReporting(value: unknown): InvoiceEReporting | null {
@@ -302,10 +307,23 @@ export function parseInvoiceEReporting(value: unknown): InvoiceEReporting | null
       invoices[id] = { pro: x.pro === true, status };
     }
   }
+  const emissions: InvoiceEReporting["emissions"] = {};
+  if (v.emissions && typeof v.emissions === "object" && !Array.isArray(v.emissions)) {
+    for (const [id, raw] of Object.entries(v.emissions as Record<string, unknown>)) {
+      const x = (raw ?? {}) as Record<string, unknown>;
+      if (typeof x.state !== "string") continue;
+      emissions[id] = {
+        state: x.state,
+        reason: typeof x.reason === "string" ? x.reason : null,
+        note: typeof x.note === "string" ? x.note : null,
+      };
+    }
+  }
   return {
     declarant,
     from: ereportingFrom({ since: typeof v.since === "string" ? v.since : null }),
     invoices,
+    emissions,
   };
 }
 

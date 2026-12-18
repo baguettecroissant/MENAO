@@ -4150,6 +4150,30 @@ export const fr = {
       correction: "En correction",
       pro: "Client pro",
     },
+    // Facture électronique d'un client pro (lot 122, F-317) : état de l'envoi, et le message du
+    // client pour un refus ou un litige.
+    einvoiceSend: {
+      states: {
+        a_envoyer: "Facture électronique à envoyer",
+        sans_plateforme: "Copie PDF · client sans plateforme",
+        en_correction: "Facture électronique en correction",
+        deposee: "Déposée · en route",
+        recue: "Reçue par le client",
+        prise_en_charge: "Prise en charge par le client",
+        approuvee: "Approuvée par le client",
+        litige: "En litige",
+        suspendue: "Suspendue par le client",
+        refusee: "Refusée par le client",
+        rejetee: "Rejetée par la plateforme",
+        encaissee: "Encaissée · signalée",
+      } as Record<string, string>,
+      withNote: (label: string, note: string) => `${label} : « ${note} »`,
+      correct: "Corriger et renvoyer",
+      correctReason: (note: string | null) =>
+        note ? `Facture refusée par le client : ${note}` : "Facture refusée par le client",
+      correctNotice:
+        "L'avoir annule la facture refusée. Émettez ensuite la facture corrigée : elle partira toute seule au client.",
+    },
     credited: "annulée par avoir",
     partlyCredited: (amount: string) => `avoir de ${amount}`,
     // Retenue de garantie figée sur la facture (lot 114, F-308) : le total TTC reste affiché.

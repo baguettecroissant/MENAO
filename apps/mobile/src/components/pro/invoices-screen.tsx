@@ -1,4 +1,4 @@
-import { invoiceEReportingMention, invoiceFigures, parisToday, teamCan } from "@menao/core";
+import { invoiceElectronicMention, invoiceFigures, parisToday, teamCan } from "@menao/core";
 import { router } from "expo-router";
 import { Euro, FileText, ReceiptText, Undo2 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -51,12 +51,27 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
   const manage = !examples && teamCan(position ?? "patron", "accounting");
   const today = parisToday();
   const mentionOf = (invoice: { id: string; issuedOn: string }) => {
-    const state = invoiceEReportingMention(
+    const m = invoiceElectronicMention(
       ereporting,
       { id: invoice.id, issued_on: invoice.issuedOn },
       today,
     );
-    return state ? t.ereporting[state] : null;
+    if (!m) return null;
+    if (m.source === "ereporting") return t.ereporting[m.state];
+    // Client pro (lot 122) : état de l'envoi en facture électronique.
+    const label = t.einvoiceSend.states[m.state] ?? null;
+    return label && m.note ? t.einvoiceSend.withNote(label, m.note) : label;
+  };
+  // Facture refusée par le client pro (lot 122) : « Corriger et renvoyer », motif prérempli.
+  const refusedReasonOf = (invoice: { id: string; issuedOn: string }) => {
+    const m = invoiceElectronicMention(
+      ereporting,
+      { id: invoice.id, issued_on: invoice.issuedOn },
+      today,
+    );
+    return m?.source === "emission" && m.state === "refusee"
+      ? t.einvoiceSend.correctReason(m.note)
+      : undefined;
   };
   // Squelette des lignes pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(invoices !== undefined);
@@ -174,6 +189,7 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
                               dueCents: Math.max(0, remainingCents - retentionCents),
                               toPay,
                               creditable: !avoir && remainingCents > 0,
+                              refusedReason: refusedReasonOf(invoice),
                             })
                         : () => share(invoice.id, invoice.numero)
                   }

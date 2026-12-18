@@ -29,6 +29,8 @@ export type InvoiceActionsTarget = {
   toPay: boolean;
   /** Un avoir est possible (pas un avoir, reste > 0). */
   creditable: boolean;
+  /** Refusée par le client pro (lot 122) : motif prérempli de « Corriger et renvoyer ». */
+  refusedReason?: string;
 };
 
 /**
@@ -46,7 +48,7 @@ export function InvoiceActionsSheet({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [step, setStep] = useState<"menu" | "credit" | "settle">("menu");
+  const [step, setStep] = useState<"menu" | "credit" | "correct" | "settle">("menu");
   const close = () => {
     setStep("menu");
     onClose();
@@ -61,11 +63,19 @@ export function InvoiceActionsSheet({
       <BottomSheet
         visible={step !== "settle"}
         onClose={close}
-        title={step === "credit" ? t.credit.title(target.numero) : t.actionsTitle(target.numero)}
+        title={
+          step === "credit" || step === "correct"
+            ? t.credit.title(target.numero)
+            : t.actionsTitle(target.numero)
+        }
         closeLabel={fr.proSettlement.close}
       >
-        {step === "credit" ? (
-          <CreditForm target={target} onDone={done} />
+        {step === "credit" || step === "correct" ? (
+          <CreditForm
+            target={target}
+            onDone={done}
+            correction={step === "correct" ? (target.refusedReason ?? "") : null}
+          />
         ) : (
           <View style={styles.menu}>
             <FicheButton
@@ -85,6 +95,15 @@ export function InvoiceActionsSheet({
                 variant="secondary"
                 tall
                 onPress={() => setStep("settle")}
+              />
+            ) : null}
+            {target.creditable && target.refusedReason !== undefined ? (
+              <FicheButton
+                label={t.einvoiceSend.correct}
+                icon={Undo2}
+                variant="primary"
+                tall
+                onPress={() => setStep("correct")}
               />
             ) : null}
             {target.creditable ? (
@@ -114,12 +133,21 @@ export function InvoiceActionsSheet({
   );
 }
 
-function CreditForm({ target, onDone }: { target: InvoiceActionsTarget; onDone: () => void }) {
+function CreditForm({
+  target,
+  onDone,
+  correction = null,
+}: {
+  target: InvoiceActionsTarget;
+  onDone: () => void;
+  /** « Corriger et renvoyer » : motif prérempli (lot 122). */
+  correction?: string | null;
+}) {
   // Identifiant créé à l'ouverture : un second envoi ne crée pas un second avoir.
   const [id] = useState(() => uploadId());
   const [all, setAll] = useState(true);
   const [amount, setAmount] = useState(formatEurosInput(target.remainingCents));
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(correction?.slice(0, 300) ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -164,7 +192,9 @@ function CreditForm({ target, onDone }: { target: InvoiceActionsTarget; onDone: 
         maxLength={300}
         onChangeText={setReason}
       />
-      <Text style={styles.muted}>{t.credit.notice}</Text>
+      <Text style={styles.muted}>
+        {correction !== null ? t.einvoiceSend.correctNotice : t.credit.notice}
+      </Text>
       {error ? <Notice tone="error">{error}</Notice> : null}
       <FicheButton label={t.credit.submit} tall loading={busy} onPress={() => void submit()} />
     </View>
