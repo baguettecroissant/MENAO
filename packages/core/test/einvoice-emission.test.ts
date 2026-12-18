@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  emissionValidationCode,
   clientSiren,
   einvoiceRecipient,
   electronicAddress,
@@ -348,5 +349,22 @@ describe("mention sous la facture", () => {
     expect(
       invoiceElectronicMention(null, { id: "a", issued_on: "2027-10-02" }, "2027-10-10"),
     ).toBeNull();
+  });
+});
+
+describe("emissionValidationCode", () => {
+  it("garde la règle de contrôle", () => {
+    expect(emissionValidationCode("[BR-FR-CO-09] date d'échéance requise")).toBe("BR-FR-CO-09");
+  });
+  it("reconnaît le vendeur qui n'est pas l'entreprise reliée", () => {
+    expect(
+      emissionValidationCode(
+        "L’entreprise (000000002) liée à cette session ne correspond pas au vendeur de la facture (861340206).",
+      ),
+    ).toBe("vendeur");
+  });
+  it("sinon « validation », sans recopier le message", () => {
+    expect(emissionValidationCode("Facture invalide pour SOCIETE X")).toBe("validation");
+    expect(emissionValidationCode(null)).toBe("validation");
   });
 });

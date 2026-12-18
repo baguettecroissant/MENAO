@@ -165,6 +165,21 @@ export function emissionTone(
   }
 }
 
+/**
+ * Motif court d'un refus de la plateforme (réponse 400 à la conversion ou au dépôt), sans donnée
+ * personnelle : règle de contrôle (« BR-FR-CO-09 »), vendeur ou acheteur qui ne correspond pas à
+ * l'entreprise reliée, sinon « validation ».
+ */
+export function emissionValidationCode(message: unknown): string {
+  if (typeof message !== "string") return "validation";
+  const rule = /\b(BR-[A-Z0-9-]+)/.exec(message)?.[1];
+  if (rule) return rule.slice(0, 40);
+  const text = message.toLowerCase();
+  if (/ne correspond pas/.test(text) && /vendeur|seller/.test(text)) return "vendeur";
+  if (/ne correspond pas/.test(text) && /acheteur|buyer/.test(text)) return "acheteur";
+  return "validation";
+}
+
 /** Code motif d'un refus ou d'un litige (MDT-113), court et sans donnée personnelle. */
 export function emissionReasonCode(value: unknown): string | null {
   if (typeof value !== "string") return null;

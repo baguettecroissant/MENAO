@@ -700,7 +700,19 @@ function EmissionsCard({
                     </span>
                   </td>
                   <td className="py-3 pr-4 font-mono text-xs break-all">
-                    {row.reason_code ?? row.last_error ?? f.none}
+                    {(() => {
+                      const code = row.reason_code ?? row.last_error;
+                      if (!code) return f.none;
+                      const label = em.errors[code];
+                      return label ? (
+                        <span className="font-sans">
+                          {label}
+                          <span className="block font-mono text-muted-foreground">{code}</span>
+                        </span>
+                      ) : (
+                        code
+                      );
+                    })()}
                     {row.attempts > 0 && (
                       <span className="block font-sans text-muted-foreground">
                         {em.attempts(row.attempts)}
