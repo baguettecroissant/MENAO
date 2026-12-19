@@ -53,7 +53,8 @@ function fakeClient(
       };
     },
   };
-  return { client: client as unknown as ExportClient, calls };
+  const withRpc = { ...client, rpc: (fn: string) => client.from(fn).select() };
+  return { client: withRpc as unknown as ExportClient, calls };
 }
 
 const NOW = new Date("2026-10-14T08:00:00Z");
@@ -107,7 +108,9 @@ describe("export des données personnelles (RGPD, ADR 0039 et 0083)", () => {
     expect(filterOf("chantiers")).toEqual(["particulier_id", "u1"]);
     expect(filterOf("reviews")).toEqual(["particulier_id", "u1"]);
     // Tables limitées par les droits de la base, sans filtre : messages, paiements, factures…
-    expect(filterOf("messages")).toBeUndefined();
+    expect(calls.some((c) => c.table === "messages")).toBe(false);
+    expect(calls.some((c) => c.table === "my_chantier_messages")).toBe(true);
+    expect(filterOf("my_chantier_messages")).toBeUndefined();
     expect(calls.some((c) => c.table === "artisans")).toBe(false);
     for (const call of calls.filter((c) => c.table !== "profiles")) {
       expect(call.orders).toEqual(["created_at", "id"]);

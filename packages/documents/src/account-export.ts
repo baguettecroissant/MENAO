@@ -17,7 +17,10 @@ export type ExportQuery = PromiseLike<{
   range(from: number, to: number): ExportQuery;
   maybeSingle(): PromiseLike<{ data: unknown }>;
 };
-export type ExportClient = { from(table: string): { select(columns: "*"): ExportQuery } };
+export type ExportClient = {
+  from(table: string): { select(columns: "*"): ExportQuery };
+  rpc(fn: string): ExportQuery;
+};
 
 export type ExportAccount = {
   id: string;
@@ -81,7 +84,8 @@ export async function accountExport(
     Promise.all([
       rows("appointments"),
       rows("chantier_updates"),
-      rows("messages"),
+      // Messages : par une fonction qui retire le contenu des messages masqués (F-321).
+      all(() => client.rpc("my_chantier_messages").order("created_at").order("id")),
       rows("payments"),
       rows("invoices"),
       rows("receptions"),
