@@ -5570,6 +5570,209 @@ export type Database = {
           },
         ];
       };
+      menao_einvoice_account: {
+        Row: {
+          company_id: number | null;
+          company_name: string | null;
+          company_number: string | null;
+          directory_identifier: string | null;
+          event_cursor: number;
+          id: boolean;
+          invoice_cursor: number;
+          last_error: string | null;
+          last_sync_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id?: number | null;
+          company_name?: string | null;
+          company_number?: string | null;
+          directory_identifier?: string | null;
+          event_cursor?: number;
+          id?: boolean;
+          invoice_cursor?: number;
+          last_error?: string | null;
+          last_sync_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: number | null;
+          company_name?: string | null;
+          company_number?: string | null;
+          directory_identifier?: string | null;
+          event_cursor?: number;
+          id?: boolean;
+          invoice_cursor?: number;
+          last_error?: string | null;
+          last_sync_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      menao_invoices_in: {
+        Row: {
+          created_at: string;
+          format: string;
+          id: string;
+          is_credit_note: boolean;
+          issued_on: string;
+          numero: string;
+          original_mime: string;
+          original_path: string;
+          pdf_path: string;
+          platform_invoice_id: string;
+          refusal_note: string | null;
+          refusal_reason: string | null;
+          refused_at: string | null;
+          status: string;
+          status_attempts: number;
+          status_error: string | null;
+          status_sent_at: string | null;
+          status_to_send: string | null;
+          supplier_name: string;
+          supplier_siren: string | null;
+          total_ht_cents: number | null;
+          total_ttc_cents: number;
+          total_tva_cents: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          format: string;
+          id?: string;
+          is_credit_note?: boolean;
+          issued_on: string;
+          numero: string;
+          original_mime: string;
+          original_path: string;
+          pdf_path: string;
+          platform_invoice_id: string;
+          refusal_note?: string | null;
+          refusal_reason?: string | null;
+          refused_at?: string | null;
+          status?: string;
+          status_attempts?: number;
+          status_error?: string | null;
+          status_sent_at?: string | null;
+          status_to_send?: string | null;
+          supplier_name: string;
+          supplier_siren?: string | null;
+          total_ht_cents?: number | null;
+          total_ttc_cents: number;
+          total_tva_cents?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          format?: string;
+          id?: string;
+          is_credit_note?: boolean;
+          issued_on?: string;
+          numero?: string;
+          original_mime?: string;
+          original_path?: string;
+          pdf_path?: string;
+          platform_invoice_id?: string;
+          refusal_note?: string | null;
+          refusal_reason?: string | null;
+          refused_at?: string | null;
+          status?: string;
+          status_attempts?: number;
+          status_error?: string | null;
+          status_sent_at?: string | null;
+          status_to_send?: string | null;
+          supplier_name?: string;
+          supplier_siren?: string | null;
+          total_ht_cents?: number | null;
+          total_ttc_cents?: number;
+          total_tva_cents?: number | null;
+        };
+        Relationships: [];
+      };
+      menao_invoices_out: {
+        Row: {
+          artisan_id: string | null;
+          attempts: number;
+          client_note: string | null;
+          created_at: string;
+          encaissee_sent_at: string | null;
+          id: string;
+          issued_on: string;
+          kind: string;
+          last_error: string | null;
+          numero: string;
+          paid_on: string | null;
+          platform_invoice_id: number | null;
+          reason_code: string | null;
+          recipient: string | null;
+          sent_at: string | null;
+          snapshot: NonNullable<Json>;
+          state: string;
+          stripe_id: string;
+          total_ht_cents: number;
+          total_ttc_cents: number;
+          total_tva_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id?: string | null;
+          attempts?: number;
+          client_note?: string | null;
+          created_at?: string;
+          encaissee_sent_at?: string | null;
+          id?: string;
+          issued_on: string;
+          kind: string;
+          last_error?: string | null;
+          numero: string;
+          paid_on?: string | null;
+          platform_invoice_id?: number | null;
+          reason_code?: string | null;
+          recipient?: string | null;
+          sent_at?: string | null;
+          snapshot: NonNullable<Json>;
+          state?: string;
+          stripe_id: string;
+          total_ht_cents: number;
+          total_ttc_cents: number;
+          total_tva_cents: number;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string | null;
+          attempts?: number;
+          client_note?: string | null;
+          created_at?: string;
+          encaissee_sent_at?: string | null;
+          id?: string;
+          issued_on?: string;
+          kind?: string;
+          last_error?: string | null;
+          numero?: string;
+          paid_on?: string | null;
+          platform_invoice_id?: number | null;
+          reason_code?: string | null;
+          recipient?: string | null;
+          sent_at?: string | null;
+          snapshot?: NonNullable<Json>;
+          state?: string;
+          stripe_id?: string;
+          total_ht_cents?: number;
+          total_ttc_cents?: number;
+          total_tva_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menao_invoices_out_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       menao_supplies: {
         Row: {
           code: string;
@@ -10665,6 +10868,11 @@ export type Database = {
         Returns: number;
       };
       admin_market: { Args: { p_days?: number }; Returns: Json };
+      admin_menao_invoice_refuse: {
+        Args: { p_id: string; p_note: string; p_reason: string };
+        Returns: undefined;
+      };
+      admin_menao_invoice_retry: { Args: { p_id: string }; Returns: undefined };
       admin_moderate_message: {
         Args: { p_hide: boolean; p_message_id: string; p_reason: string };
         Returns: undefined;
@@ -12385,6 +12593,43 @@ export type Database = {
           zone_radius_km: number;
         }[];
       };
+      menao_add_received_invoice: {
+        Args: {
+          p_columns: Json;
+          p_format: string;
+          p_id: string;
+          p_original_mime: string;
+          p_original_path: string;
+          p_pdf_path: string;
+          p_platform_invoice_id: string;
+          p_record: Json;
+        };
+        Returns: string;
+      };
+      menao_einvoice_cash_items: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          paid_on: string;
+          platform_invoice_id: number;
+          vat_breakdown: Json;
+        }[];
+      };
+      menao_einvoice_outbox: {
+        Args: { p_limit?: number };
+        Returns: {
+          attempts: number;
+          buyer: Json;
+          buyer_directory: string;
+          credited: Json;
+          id: string;
+          kind: string;
+          last_error: string;
+          snapshot: Json;
+          stripe_id: string;
+        }[];
+      };
+      menao_invoice_upsert: { Args: { p_snapshot: Json }; Returns: string };
       my_ai_agents: { Args: Record<PropertyKey, never>; Returns: Json };
       my_artisan_base_point: {
         Args: Record<PropertyKey, never>;
@@ -13432,7 +13677,13 @@ export type Database = {
       document_status: "en_attente" | "valide" | "refuse" | "remplace";
       document_type: "kbis" | "decennale" | "rc_pro" | "identite" | "urssaf";
       expense_category:
-        "materiaux" | "outillage" | "location" | "sous_traitance" | "carburant" | "autre";
+        | "materiaux"
+        | "outillage"
+        | "location"
+        | "sous_traitance"
+        | "carburant"
+        | "autre"
+        | "abonnements";
       expense_kind: "facture" | "ticket" | "avoir";
       expense_origin: "manuelle" | "facture_electronique" | "lecture_ia";
       expense_piece_source: "depot_groupe" | "ticket" | "email" | "facture_electronique";
@@ -13838,6 +14089,7 @@ export const Constants = {
         "sous_traitance",
         "carburant",
         "autre",
+        "abonnements",
       ],
       expense_kind: ["facture", "ticket", "avoir"],
       expense_origin: ["manuelle", "facture_electronique", "lecture_ia"],

@@ -69,6 +69,8 @@ export const AUDIT_ACTIONS = [
   "equipe_artisan.retrait",
   "equipe_artisan.chantier",
   "equipe_artisan.chantiers",
+  "factures_menao.renvoi",
+  "factures_menao.refus",
   "lancement.import",
   "lancement.reglages",
   "lancement.rythme",

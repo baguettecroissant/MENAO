@@ -1,5 +1,5 @@
 import "server-only";
-import { partnerTotals } from "@menao/core";
+import { exportMonth, partnerTotals } from "@menao/core";
 import { parsePage } from "../follow-up";
 import {
   LEAD_FILTERS,
@@ -38,6 +38,20 @@ import {
   parseReferralFilter,
 } from "../referrals";
 import type { AdminLoader, AdminSearch } from "./types";
+
+/** Mois en cours, heure de Paris (AAAA-MM). */
+function parisMonth(): string {
+  return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" })
+    .format(new Date())
+    .slice(0, 7);
+}
+
+/** Premier jour du mois et du mois suivant (AAAA-MM-JJ). */
+function monthBounds(month: string): [string, string] {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  return [`${month}-01`, `${next}-01`];
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -142,6 +156,84 @@ export const argentLoaders = {
       { count: 0, cents: 0, minutes: 0 },
     );
     return { topUps, voiceError: Boolean(voiceError), voiceUsage: voiceUsage ?? [] };
+  },
+
+  /**
+   * Factures de MENAO lui-même en facture électronique (lot F, ADR 0507) : envoyées (factures et
+   * avoirs Stripe) ou reçues (fournisseurs de Menao France), sur un mois, heure de Paris.
+   */
+  "abonnements-factures": async ({ supabase }, { search }) => {
+    const view: "envoyees" | "recues" = search.vue === "recues" ? "recues" : "envoyees";
+    const month = exportMonth(search.mois) ?? parisMonth();
+    const [from, to] = monthBounds(month);
+    const [{ data: account }, { data: setting }, sent, received] = await Promise.all([
+      supabase
+        .from("menao_einvoice_account")
+        .select("company_name, company_number, last_sync_at, last_error")
+        .eq("id", true)
+        .maybeSingle(),
+      supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "factures_menao_actives")
+        .maybeSingle(),
+      supabase
+        .from("menao_invoices_out")
+        .select(
+          "id, kind, numero, issued_on, total_ttc_cents, state, last_error, attempts, platform_invoice_id, artisan:artisans(id, raison_sociale, nom_commercial)",
+        )
+        .gte("issued_on", from)
+        .lt("issued_on", to)
+        .order("issued_on", { ascending: false })
+        .limit(500),
+      view === "recues"
+        ? supabase
+            .from("menao_invoices_in")
+            .select(
+              "id, is_credit_note, numero, supplier_name, issued_on, total_ttc_cents, status, status_to_send, refusal_reason",
+            )
+            .gte("issued_on", from)
+            .lt("issued_on", to)
+            .order("issued_on", { ascending: false })
+            .limit(500)
+        : Promise.resolve({ data: [] }),
+    ]);
+    const sentRows = (sent.data ?? []).map((row) => {
+      const artisan = Array.isArray(row.artisan) ? row.artisan[0] : row.artisan;
+      return {
+        id: row.id,
+        avoir: row.kind === "avoir",
+        numero: row.numero,
+        issued_on: row.issued_on,
+        total_ttc_cents: row.total_ttc_cents,
+        state: row.state,
+        last_error: row.last_error,
+        retryable:
+          row.platform_invoice_id === null &&
+          ["en_correction", "a_envoyer", "rejetee"].includes(row.state) &&
+          (row.state !== "a_envoyer" || row.attempts > 0),
+        artisan_id: artisan?.id ?? null,
+        client: artisan ? (artisan.raison_sociale ?? artisan.nom_commercial ?? null) : null,
+      };
+    });
+    const sentStates = sentRows.map((r) => r.state);
+    return {
+      view,
+      month,
+      months: recentMonths(`${parisMonth()}-01`, 12).map((d) => d.slice(0, 7)),
+      open: setting?.value === true,
+      account: account ?? null,
+      tiles: {
+        sent: sentRows.filter(
+          (r) => !["a_envoyer", "en_correction", "sans_plateforme"].includes(r.state),
+        ).length,
+        cashed: sentStates.filter((s) => s === "encaissee").length,
+        noPlatform: sentStates.filter((s) => s === "sans_plateforme").length,
+        toFix: sentStates.filter((s) => s === "en_correction" || s === "rejetee").length,
+      },
+      sent: view === "envoyees" ? sentRows : [],
+      received: received.data ?? [],
+    };
   },
 
   /** Parrainages entre artisans (F-60, ADR 0137, 0143 et 0154). */

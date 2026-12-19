@@ -4559,6 +4559,7 @@ export const fr = {
       location: "Location",
       sous_traitance: "Sous-traitance",
       carburant: "Carburant et déplacements",
+      abonnements: "Logiciel et abonnements",
       autre: "Autre",
     },
     toClassify: "À classer",

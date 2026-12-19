@@ -191,6 +191,22 @@ export async function accessToken(admin: SupabaseClient, artisanId: string): Pro
   return tokens.access_token;
 }
 
+/**
+ * Jeton de l'application elle-même (client_credentials) : il agit pour l'entreprise qui possède
+ * l'application chez SUPER PDP, c'est-à-dire Menao France (lot F, ADR 0507). Gardé en mémoire
+ * le temps de l'appel de la fonction, jamais en base.
+ */
+let platformToken: { value: string; expires: number } | null = null;
+export async function platformAccessToken(): Promise<string> {
+  if (platformToken && platformToken.expires > Date.now()) return platformToken.value;
+  const tokens = await tokenRequest({ grant_type: "client_credentials" });
+  platformToken = {
+    value: tokens.access_token,
+    expires: Date.now() + Math.max(60, (tokens.expires_in ?? 1800) - 60) * 1000,
+  };
+  return tokens.access_token;
+}
+
 /** Révoque un jeton de renouvellement (RFC 7009) ; ignore les erreurs. */
 export async function revokeRefreshToken(refreshToken: string): Promise<void> {
   try {

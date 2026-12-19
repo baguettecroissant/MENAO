@@ -38,7 +38,7 @@ type OutboxRow = {
   attempts: number;
   last_error: string | null;
 };
-type SentInvoice = {
+export type SentInvoice = {
   id?: number;
   external_id?: string;
   events?: { status_code?: string }[];
@@ -60,7 +60,7 @@ function parisDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** Règle de contrôle citée par le validateur (« BR-FR-CO-09 »…), sans le reste du message. */
+/** État de l'envoi d'une facture (une ligne par facture). */
 async function record(
   admin: SupabaseClient,
   artisanId: string,
@@ -76,7 +76,7 @@ async function record(
 }
 
 /** Facture déjà déposée lors d'un essai interrompu (réponse perdue) : retrouvée par son identifiant. */
-async function findSent(token: string, externalId: string): Promise<SentInvoice | null> {
+export async function findSent(token: string, externalId: string): Promise<SentInvoice | null> {
   const page = await apiJson<{ data?: SentInvoice[] }>(
     token,
     "/v1.beta/invoices?direction=out&order=desc&limit=100",
@@ -87,7 +87,7 @@ async function findSent(token: string, externalId: string): Promise<SentInvoice 
 }
 
 /** Adresse du client dans l'annuaire (null : pas de plateforme) ; une recherche par SIREN. */
-async function lookup(
+export async function lookup(
   token: string,
   siren: string,
   cache: Map<string, string | null>,
@@ -105,6 +105,64 @@ async function lookup(
   const recipient = einvoiceRecipient(env, siren, entries);
   cache.set(siren, recipient);
   return recipient;
+}
+
+/**
+ * Factur-X (PDF habituel + données EN 16931) puis dépôt chez SUPER PDP, avec l'identifiant
+ * externe (idempotence). Refus du validateur : `{ ok: false, code }`. Erreur passagère : noté par
+ * `onTransient`, puis SuperPdpError (la relève s'arrête et reprendra).
+ */
+export async function depositFacturX(
+  token: string,
+  pdf: Uint8Array<ArrayBuffer>,
+  enInvoice: unknown,
+  externalId: string,
+  onTransient: (code: string) => Promise<void>,
+): Promise<{ ok: true; invoice: SentInvoice } | { ok: false; code: string }> {
+  const form = new FormData();
+  form.append("pdf", new Blob([pdf], { type: "application/pdf" }), "facture.pdf");
+  form.append(
+    "invoice",
+    new Blob([JSON.stringify(enInvoice)], { type: "application/json" }),
+    "facture.json",
+  );
+  const converted = await api(token, "/v1.beta/invoices/convert?from=en16931&to=factur-x", {
+    method: "POST",
+    body: form,
+    headers: { Accept: "application/pdf" },
+  });
+  if (converted.status === 400) {
+    const body = await converted.json().catch(() => null);
+    return { ok: false, code: emissionValidationCode(body?.message) };
+  }
+  if (!converted.ok) {
+    await converted.body?.cancel();
+    await onTransient(superPdpErrorCode(converted.status));
+    throw new SuperPdpError(superPdpErrorCode(converted.status), converted.status);
+  }
+  const facturX = new Uint8Array(await converted.arrayBuffer());
+
+  let sent: Response;
+  try {
+    sent = await api(token, `/v1.beta/invoices?external_id=${encodeURIComponent(externalId)}`, {
+      method: "POST",
+      body: facturX,
+      headers: { "Content-Type": "application/pdf" },
+    });
+  } catch (error) {
+    await onTransient("reseau");
+    throw error;
+  }
+  if (sent.status === 400) {
+    const body = await sent.json().catch(() => null);
+    return { ok: false, code: emissionValidationCode(body?.message) };
+  }
+  if (!sent.ok) {
+    await sent.body?.cancel();
+    await onTransient(superPdpErrorCode(sent.status));
+    throw new SuperPdpError(superPdpErrorCode(sent.status), sent.status);
+  }
+  return { ok: true, invoice: (await sent.json()) as SentInvoice };
 }
 
 /** Une facture : annuaire, Factur-X, dépôt. Une erreur passagère arrête la série (SuperPdpError). */
@@ -169,64 +227,18 @@ async function sendOne(
     await record(admin, artisanId, row.invoice_id, { last_error: "pdf" });
     return;
   }
-  const form = new FormData();
-  form.append("pdf", new Blob([pdf], { type: "application/pdf" }), "facture.pdf");
-  form.append(
-    "invoice",
-    new Blob([JSON.stringify(built.invoice)], { type: "application/json" }),
-    "facture.json",
+  const deposit = await depositFacturX(token, pdf, built.invoice, externalId, (code) =>
+    record(admin, artisanId, row.invoice_id, { last_error: code }),
   );
-  const converted = await api(token, "/v1.beta/invoices/convert?from=en16931&to=factur-x", {
-    method: "POST",
-    body: form,
-    headers: { Accept: "application/pdf" },
-  });
-  if (converted.status === 400) {
-    const body = await converted.json().catch(() => null);
+  if (!deposit.ok) {
     await record(admin, artisanId, row.invoice_id, {
       state: "en_correction",
       attempts: EINVOICE_EMISSION_MAX_ATTEMPTS,
-      last_error: emissionValidationCode(body?.message),
+      last_error: deposit.code,
     });
     return;
   }
-  if (!converted.ok) {
-    await converted.body?.cancel();
-    await record(admin, artisanId, row.invoice_id, {
-      last_error: superPdpErrorCode(converted.status),
-    });
-    throw new SuperPdpError(superPdpErrorCode(converted.status), converted.status);
-  }
-  const facturX = new Uint8Array(await converted.arrayBuffer());
-
-  let sent: Response;
-  try {
-    sent = await api(token, `/v1.beta/invoices?external_id=${encodeURIComponent(externalId)}`, {
-      method: "POST",
-      body: facturX,
-      headers: { "Content-Type": "application/pdf" },
-    });
-  } catch (error) {
-    await record(admin, artisanId, row.invoice_id, { last_error: "reseau" });
-    throw error;
-  }
-  if (sent.status === 400) {
-    const body = await sent.json().catch(() => null);
-    await record(admin, artisanId, row.invoice_id, {
-      state: "en_correction",
-      attempts: EINVOICE_EMISSION_MAX_ATTEMPTS,
-      last_error: emissionValidationCode(body?.message),
-    });
-    return;
-  }
-  if (!sent.ok) {
-    await sent.body?.cancel();
-    await record(admin, artisanId, row.invoice_id, {
-      last_error: superPdpErrorCode(sent.status),
-    });
-    throw new SuperPdpError(superPdpErrorCode(sent.status), sent.status);
-  }
-  const invoice = (await sent.json()) as SentInvoice;
+  const invoice = deposit.invoice;
   let state: EInvoiceEmissionState = "deposee";
   for (const event of invoice.events ?? []) state = nextEmissionState(state, event.status_code);
   await record(admin, artisanId, row.invoice_id, {

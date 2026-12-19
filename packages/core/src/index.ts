@@ -97,6 +97,7 @@ export * from "./einvoice";
 export * from "./einvoice-connection";
 export * from "./einvoice-ereporting";
 export * from "./einvoice-emission";
+export * from "./menao-einvoice";
 // Motifs de refus : définis aussi dans einvoice-connection (fichier autonome lu par Deno) ; ceux
 // du lot 119 font foi ici.
 export { EINVOICE_REFUSAL_REASONS, type EInvoiceRefusalReason } from "./einvoice";

@@ -22,6 +22,8 @@ export const EXPENSE_CATEGORIES = [
   "location",
   "sous_traitance",
   "carburant",
+  // Logiciels et abonnements (lot F, ADR 0507) : la facture de MENAO s'y range toute seule.
+  "abonnements",
   "autre",
 ] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];

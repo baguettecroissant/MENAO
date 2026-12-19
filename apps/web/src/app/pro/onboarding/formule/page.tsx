@@ -67,7 +67,16 @@ async function PlanStepContent({ searchParams }: PageProps<"/pro/onboarding/form
 
   if (subscription) {
     const plan = plans?.find((p) => p.code === subscription.plan_code);
-    const { data: agents } = await supabase.rpc("my_ai_agents");
+    const [{ data: agents }, { data: menaoInvoices }] = await Promise.all([
+      supabase.rpc("my_ai_agents"),
+      // Factures de MENAO (lot F, ADR 0507) : les siennes seulement (politique de lecture).
+      supabase
+        .from("menao_invoices_out")
+        .select("id, kind, numero, issued_on, total_ttc_cents, state")
+        .eq("artisan_id", artisan.id)
+        .order("issued_on", { ascending: false })
+        .limit(6),
+    ]);
     const agentsState = parseAiAgents(agents);
     // Recharges de minutes (ADR 0233) : offre et prochaine échéance.
     const { data: topUps } = agentsState.agents.topUps
@@ -221,6 +230,39 @@ async function PlanStepContent({ searchParams }: PageProps<"/pro/onboarding/form
             planName={snapshot.subscriptionActive ? (plan?.nom ?? null) : null}
           />
           {remindersState?.included && <ClientRemindersCard state={remindersState} />}
+          {menaoInvoices && menaoInvoices.length > 0 && (
+            <Card className="flex flex-col gap-3">
+              <h2 className="text-lg font-semibold">{t.menaoInvoices.title}</h2>
+              <ul className="flex flex-col text-[0.90625rem]">
+                {menaoInvoices.map((inv) => (
+                  <li
+                    key={inv.id}
+                    className="flex items-center justify-between gap-3 border-t border-border py-2.5"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-semibold">{inv.numero}</span>
+                      {inv.kind === "avoir" && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {t.menaoInvoices.creditNote}
+                        </span>
+                      )}
+                      <span className="block text-[0.8125rem] text-muted-foreground">
+                        {day.format(new Date(`${inv.issued_on}T12:00:00Z`))} ·{" "}
+                        {t.menaoInvoices.states[inv.state] ?? t.menaoInvoices.sent}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums">
+                      {new Intl.NumberFormat("fr-FR", {
+                        style: "currency",
+                        currency: "EUR",
+                      }).format(((inv.kind === "avoir" ? -1 : 1) * inv.total_ttc_cents) / 100)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[0.8125rem] text-muted-foreground">{t.menaoInvoices.hint}</p>
+            </Card>
+          )}
         </div>
         <div className="flex flex-col gap-4">
           <VoiceMinutesCard
