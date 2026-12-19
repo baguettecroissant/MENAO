@@ -1896,6 +1896,23 @@ export const fr = {
         earned: "Badge obtenu",
       },
       contact: { title: "Une question ?", text: "Écrivez à l'équipe MENAO", action: "Écrire" },
+      // Invitation à mettre MENAO sur l'écran d'accueil (F-327).
+      install: {
+        title: "MENAO sur votre écran d'accueil",
+        text: "Ouvrez votre espace d'un toucher, en plein écran, comme une appli.",
+        close: "Fermer",
+        later: "Plus tard",
+        install: "Ajouter MENAO",
+        ios: {
+          share: ["Touchez ", " Partager, dans la barre de Safari"],
+          add: ["Choisissez ", " « Sur l'écran d'accueil »"],
+          confirm: "Touchez « Ajouter » : l'icône MENAO apparaît.",
+        },
+        other: {
+          menu: ["Ouvrez le menu ", " du navigateur"],
+          add: "Choisissez « Ajouter à l'écran d'accueil » ou « Installer l'application ».",
+        },
+      },
       homeScreenHelp:
         "Sur iPhone : dans Safari, touchez Partager puis « Sur l'écran d'accueil ». Sur Android : dans Chrome, menu ⋮ puis « Ajouter à l'écran d'accueil ». Ouvrez ensuite MENAO depuis l'icône : l'étape se coche toute seule.",
       ready: {
