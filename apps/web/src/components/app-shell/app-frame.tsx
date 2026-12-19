@@ -20,6 +20,7 @@ import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
 import { appTheme } from "@/lib/fonts";
 import { useLiveUnreadMessages } from "@/lib/messages/use-live-unread";
+import { SearchLink } from "@/components/commercial/search-link";
 import { AccountMenu } from "./account-menu";
 import {
   accountLinksFor,
@@ -285,13 +286,25 @@ export function AppFrame({
             )}
           </div>
         </header>
-        {space === "commercial" && (
+        {space === "commercial" &&
           // Téléphone du conseiller (ADR 0428) : pas de barre du haut, elle répétait le menu du bas.
-          // Seule la cloche reste, en pastille flottante ; le compte est dans « Outils ».
-          <div className="fixed top-[calc(0.625rem+env(safe-area-inset-top))] right-3 z-30 lg:hidden">
-            <NotificationBell variant="floating" />
-          </div>
-        )}
+          // En pastilles flottantes : la loupe (accueil et Terrain, ADR 0511), la cloche et sa photo,
+          // qui ouvre le menu du compte. Rien sur la recherche, qui a sa propre barre.
+          !pathname.startsWith("/commercial/recherche") && (
+            <div className="fixed top-[calc(0.625rem+env(safe-area-inset-top))] right-3 z-30 flex items-center gap-2 lg:hidden">
+              {["/commercial", "/commercial/journee", "/commercial/prospects"].includes(
+                pathname,
+              ) && <SearchLink floating />}
+              <NotificationBell variant="floating" />
+              {account && (
+                <AccountMenu
+                  account={account}
+                  links={accountLinksFor(space, account.teamPosition)}
+                  variant="floating"
+                />
+              )}
+            </div>
+          )}
 
         <div
           id="contenu"

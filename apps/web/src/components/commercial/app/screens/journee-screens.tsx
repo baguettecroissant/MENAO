@@ -163,7 +163,7 @@ export function DayScreen() {
               {h.greeting(view.advisor)}
             </h1>
           </div>
-          {view.active && <SearchLink />}
+          {view.active && <SearchLink className="max-lg:hidden" />}
         </div>
 
         {!view.commercial ? (
