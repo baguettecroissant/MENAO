@@ -2,7 +2,7 @@ import "server-only";
 import type { ConversationMessage } from "@/components/messages/conversation";
 import { fr } from "@/i18n/fr";
 import { signedUrlMap } from "@/lib/chantier/storage";
-import { formatDayFull, formatTime } from "@/lib/format";
+import { formatDayFull, formatDayTime, formatTime } from "@/lib/format";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -16,6 +16,10 @@ export function dayLabel(iso: string, now: Date): string {
   return formatDayFull(iso);
 }
 
+const SLOT_STATES = ["ouvert", "choisi", "remplace", "expire"] as const;
+const slotState = (v: string | null) =>
+  (SLOT_STATES as readonly string[]).includes(v ?? "") ? (v as (typeof SLOT_STATES)[number]) : null;
+
 /** Messages chargés à l'ouverture, puis à chaque « Voir les messages précédents » (F-330). */
 export const CONVERSATION_PAGE = 60;
 
@@ -23,8 +27,9 @@ export type ConversationPage = { messages: ConversationMessage[]; hasOlder: bool
 
 /**
  * Messages d'une conversation (F-40) pour l'affichage : contenu des messages masqués retiré par
- * la base (chantier_messages), pièces jointes servies par URL signées (1 h). Par pages (F-330) :
- * les plus récents, ou ceux envoyés avant `before`.
+ * la base (chantier_messages), pièces jointes et vocaux servis par URL signées (1 h). Par pages
+ * (F-330) : les plus récents, ou ceux envoyés avant `before`. Notes internes de l'entreprise et
+ * créneaux proposés compris (F-331).
  */
 export async function loadConversation(
   supabase: Client,
@@ -59,6 +64,10 @@ export async function loadConversation(
       time: formatTime(r.created_at),
       author: r.author_name,
       at: r.created_at,
+      durationSeconds: r.duration_seconds ?? null,
+      slots: (r.slots ?? []).map((iso) => ({ iso, label: formatDayTime(iso) })),
+      chosenSlot: r.chosen_slot ? formatDayTime(r.chosen_slot) : null,
+      slotState: slotState(r.slot_state),
     })),
   };
 }

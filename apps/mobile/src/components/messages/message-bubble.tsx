@@ -9,6 +9,7 @@ import { PhotoViewer } from "@/components/photo-viewer";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { reportMessage, type ConversationMessage } from "@/lib/messages";
+import { NoteBubble, PhotosRequestCard, SlotsCard, VoiceMessage } from "./rich";
 import { Button, Notice, TextField } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -28,13 +29,39 @@ const { colors, font, radius, spacing } = theme;
 export function MessageBubble({
   message: m,
   showRead,
+  chantierId = "",
+  forClient = false,
+  onChange,
+  onSend,
 }: {
   message: ConversationMessage;
   /** Son dernier message lu par l'artisan. */
   showRead: boolean;
+  /** Messagerie riche (F-331) : créneaux à choisir et photos demandées, côté client. */
+  chantierId?: string;
+  forClient?: boolean;
+  onChange?: () => void;
+  onSend?: (body: string) => void;
 }) {
   const [reporting, setReporting] = useState(false);
-  const reportable = !m.mine && !m.hidden;
+  const reportable = !m.mine && !m.hidden && m.kind !== "note";
+  if (m.kind === "note") return <NoteBubble message={m} />;
+  const rich =
+    m.hidden || !onChange ? null : m.kind === "creneaux" ? (
+      <SlotsCard
+        message={m}
+        forClient={forClient}
+        onChange={onChange}
+        onSend={(body) => onSend?.(body)}
+      />
+    ) : m.kind === "demande_photos" ? (
+      <PhotosRequestCard
+        message={m}
+        chantierId={chantierId}
+        forClient={forClient}
+        onChange={onChange}
+      />
+    ) : null;
   const openReport = () => {
     haptic.tap();
     setReporting(true);
@@ -51,10 +78,10 @@ export function MessageBubble({
             if (e.nativeEvent.actionName === "report") openReport();
           }}
         >
-          <Content message={m} />
+          {rich ?? <Content message={m} />}
         </Pressable>
       ) : (
-        <Content message={m} />
+        (rich ?? <Content message={m} />)
       )}
       <Text style={styles.time}>
         {m.time}
@@ -73,6 +100,7 @@ function Content({ message: m }: { message: ConversationMessage }) {
       </View>
     );
   }
+  if (m.kind === "vocal") return <VoiceMessage message={m} />;
   if (m.kind === "photo" && m.url) return <PhotoMessage url={m.url} />;
   if (m.kind === "fichier" && m.url) {
     const url = m.url;

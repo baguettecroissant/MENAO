@@ -23,6 +23,7 @@ import type { ConversationMessage } from "@/components/messages/conversation";
 import type { ExpenseDetailView } from "@/components/pro/expense-detail";
 import type { RequestOpportunityView } from "@/components/pro/request-opportunity";
 import { fr } from "@/i18n/fr";
+import { formatDayTimeInline } from "@/lib/format";
 import { appointmentAgenda } from "@/lib/artisan/agenda";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view";
@@ -62,6 +63,12 @@ export type ConversationView =
       messages: ConversationMessage[];
       hasOlder: boolean;
       closed: boolean;
+      /** Outils de la messagerie riche (F-331), sans les droits (connus de l'espace). */
+      firstName: string | null;
+      visitLabel: string | null;
+      address: string | null;
+      /** Réponses enregistrées par le patron (null : réponses de départ). */
+      templates: unknown;
     };
 
 /** Fiche d'une dépense (F-62). */
@@ -209,11 +216,19 @@ export async function loadConversationView(
   supabase: Client,
   id: string,
 ): Promise<ConversationView> {
-  const [c, page] = await Promise.all([
+  const [c, page, { data: templates }] = await Promise.all([
     getChantierDetail(supabase, id),
     loadConversation(supabase, id),
+    supabase.rpc("my_message_templates"),
   ]);
   if (!c) return { kind: "absent" };
+  const visit =
+    c.appointment?.status === "planifie" && Date.parse(c.appointment.starts_at) > Date.now()
+      ? formatDayTimeInline(c.appointment.starts_at)
+      : null;
+  const address = [c.adresse, [c.code_postal, c.ville_nom].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(", ");
   return {
     kind: "conversation",
     title: c.chantier.title,
@@ -224,6 +239,10 @@ export async function loadConversationView(
     messages: page.messages,
     hasOlder: page.hasOlder,
     closed: conversationClosed(c.chantier.status),
+    firstName: c.client.first_name ?? null,
+    visitLabel: visit,
+    address: c.adresse ? address : null,
+    templates: templates ?? null,
   };
 }
 

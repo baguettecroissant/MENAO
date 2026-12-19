@@ -27,6 +27,7 @@ import {
   loadConversation,
   loadOlderMessages,
   markConversationRead,
+  sendMessage,
   subscribeToConversation,
   type ConversationMessage,
 } from "@/lib/messages";
@@ -257,7 +258,17 @@ export default function ConversationScreen() {
                 {i === 0 || messages[i - 1]?.day !== m.day ? (
                   <Text style={styles.day}>{m.day}</Text>
                 ) : null}
-                <MessageBubble message={m} showRead={m.id === lastReadMine} />
+                <MessageBubble
+                  message={m}
+                  showRead={m.id === lastReadMine}
+                  chantierId={id}
+                  forClient={!artisan && !isExampleId(id)}
+                  onChange={() => void reload()}
+                  onSend={(body) => {
+                    followEnd.current = true;
+                    void sendMessage(id, body).then(() => reload());
+                  }}
+                />
               </Fragment>
             ))
           )}
@@ -309,6 +320,8 @@ export default function ConversationScreen() {
               chantierId={id}
               placeholder={t.writeTo(conversation.shortName || conversation.otherName)}
               onSent={reload}
+              tools={conversation.tools}
+              onQuote={() => router.push(conversation.chantierPath)}
               onPending={(body) => {
                 followEnd.current = true;
                 const key = `envoi-${Date.now()}`;

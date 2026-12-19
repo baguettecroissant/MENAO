@@ -2529,6 +2529,39 @@ export type Database = {
           },
         ];
       };
+      chantier_notes: {
+        Row: {
+          author_id: string | null;
+          body: string;
+          chantier_id: string;
+          created_at: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          body: string;
+          chantier_id: string;
+          created_at?: string;
+          id?: string;
+        };
+        Update: {
+          author_id?: string | null;
+          body?: string;
+          chantier_id?: string;
+          created_at?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chantier_notes_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       chantier_reports: {
         Row: {
           artisan_id: string;
@@ -5987,18 +6020,48 @@ export type Database = {
           },
         ];
       };
+      message_templates: {
+        Row: {
+          artisan_id: string;
+          templates: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          templates?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          templates?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_templates_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       messages: {
         Row: {
           author_id: string | null;
           body: string | null;
           chantier_id: string;
+          chosen_slot: string | null;
           created_at: string;
+          duration_seconds: number | null;
           hidden_at: string | null;
           id: string;
           kind: Database["public"]["Enums"]["message_kind"];
           moderated_by: string | null;
           moderation_reason: string | null;
           read_at: string | null;
+          slots: string[] | null;
           storage_path: string | null;
         };
         ComputedFields: never;
@@ -6006,26 +6069,32 @@ export type Database = {
           author_id?: string | null;
           body?: string | null;
           chantier_id: string;
+          chosen_slot?: string | null;
           created_at?: string;
+          duration_seconds?: number | null;
           hidden_at?: string | null;
           id?: string;
           kind: Database["public"]["Enums"]["message_kind"];
           moderated_by?: string | null;
           moderation_reason?: string | null;
           read_at?: string | null;
+          slots?: string[] | null;
           storage_path?: string | null;
         };
         Update: {
           author_id?: string | null;
           body?: string | null;
           chantier_id?: string;
+          chosen_slot?: string | null;
           created_at?: string;
+          duration_seconds?: number | null;
           hidden_at?: string | null;
           id?: string;
           kind?: Database["public"]["Enums"]["message_kind"];
           moderated_by?: string | null;
           moderation_reason?: string | null;
           read_at?: string | null;
+          slots?: string[] | null;
           storage_path?: string | null;
         };
         Relationships: [
@@ -12031,18 +12100,26 @@ export type Database = {
         Returns: {
           author_name: string;
           body: string;
+          chosen_slot: string;
           created_at: string;
+          duration_seconds: number;
           hidden: boolean;
           kind: Database["public"]["Enums"]["message_kind"];
           message_id: string;
           mine: boolean;
           read_at: string;
+          slot_state: string;
+          slots: string[];
           storage_path: string;
         }[];
       };
       chantier_money_summary: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_team: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_update_authors: { Args: { p_chantier_id: string }; Returns: Json };
+      choose_conversation_slot: {
+        Args: { p_message_id: string; p_slot: string };
+        Returns: undefined;
+      };
       choose_welcome_gift: {
         Args: {
           p_adresse_code_postal: string;
@@ -12761,6 +12838,7 @@ export type Database = {
       my_invoice_ereporting: { Args: Record<PropertyKey, never>; Returns: Json };
       my_launch_plan: { Args: Record<PropertyKey, never>; Returns: Json };
       my_menao_score: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_message_templates: { Args: Record<PropertyKey, never>; Returns: Json };
       my_money_overview: { Args: { p_now?: string }; Returns: Json };
       my_notifications: {
         Args: { p_before?: string; p_before_id?: string; p_limit?: number };
@@ -13011,6 +13089,10 @@ export type Database = {
         Args: { p_charter_version: string; p_engagement_version: string };
         Returns: Json;
       };
+      propose_conversation_slots: {
+        Args: { p_body?: string; p_chantier_id: string; p_slots: string[] };
+        Returns: string;
+      };
       public_artisan_pages: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -13102,6 +13184,15 @@ export type Database = {
         Args: {
           p_chantier_id: string;
           p_kind: Database["public"]["Enums"]["message_kind"];
+          p_storage_path: string;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
+      record_message_voice: {
+        Args: {
+          p_chantier_id: string;
+          p_duration_seconds: number;
           p_storage_path: string;
           p_user_id: string;
         };
@@ -13224,6 +13315,10 @@ export type Database = {
       report_message: { Args: { p_message_id: string; p_reason: string }; Returns: string };
       report_review: { Args: { p_reason: string; p_review_id: string }; Returns: string };
       request_account_deletion: { Args: { p_message?: string }; Returns: string };
+      request_photos_in_conversation: {
+        Args: { p_body: string; p_chantier_id: string };
+        Returns: string;
+      };
       request_pro_callback: {
         Args: {
           p_city?: string;
@@ -13259,6 +13354,7 @@ export type Database = {
         Args: { p_acompte: boolean; p_avis: boolean; p_demarrage: boolean; p_rdv: boolean };
         Returns: undefined;
       };
+      save_message_templates: { Args: { p_templates: Json }; Returns: undefined };
       save_project_criteria: {
         Args: {
           p_adresse: string;
@@ -13307,6 +13403,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      search_my_messages: {
+        Args: { p_limit?: number; p_query: string };
+        Returns: {
+          body: string;
+          chantier_id: string;
+          created_at: string;
+          kind: Database["public"]["Enums"]["message_kind"];
+          message_id: string;
+          mine: boolean;
+          other_name: string;
+          title: string;
+        }[];
+      };
       secretary_call_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
       secretary_call_relay: { Args: { p_call_id: string }; Returns: Json };
       secretary_line_disconnect: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -13329,6 +13438,7 @@ export type Database = {
         Args: { p_email: string; p_message: string; p_subject: string };
         Returns: undefined;
       };
+      send_internal_note: { Args: { p_body: string; p_chantier_id: string }; Returns: string };
       send_message: { Args: { p_body: string; p_chantier_id: string }; Returns: string };
       send_project_requests: {
         Args: {
@@ -13786,7 +13896,8 @@ export type Database = {
       launch_phase: "preparation" | "pre_ouverture" | "lancement" | "essais" | "apres";
       launch_task_status: "a_faire" | "en_cours" | "fait";
       legal_document: "cgu" | "confidentialite" | "cgv_artisan";
-      message_kind: "texte" | "photo" | "fichier";
+      message_kind:
+        "texte" | "photo" | "fichier" | "vocal" | "creneaux" | "demande_photos" | "note";
       message_push_status: "a_envoyer" | "en_cours" | "envoyee" | "echec" | "ignoree";
       notification_channel: "email" | "sms" | "push";
       notification_status: "a_envoyer" | "en_cours" | "envoyee" | "echec" | "ignoree";
@@ -14200,7 +14311,7 @@ export const Constants = {
       launch_phase: ["preparation", "pre_ouverture", "lancement", "essais", "apres"],
       launch_task_status: ["a_faire", "en_cours", "fait"],
       legal_document: ["cgu", "confidentialite", "cgv_artisan"],
-      message_kind: ["texte", "photo", "fichier"],
+      message_kind: ["texte", "photo", "fichier", "vocal", "creneaux", "demande_photos", "note"],
       message_push_status: ["a_envoyer", "en_cours", "envoyee", "echec", "ignoree"],
       notification_channel: ["email", "sms", "push"],
       notification_status: ["a_envoyer", "en_cours", "envoyee", "echec", "ignoree"],

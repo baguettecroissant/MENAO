@@ -51,6 +51,8 @@ export type PhotoTarget =
   | { purpose: "reception_photo"; chantierId: string; phase: "reserve" | "levee" }
   | { purpose: "visit_photo"; chantierId: string }
   | { purpose: "message_attachment"; chantierId: string }
+  // Vocal d'une conversation (F-331), déposé par uploadVoice (messages.ts).
+  | { purpose: "message_voice"; chantierId: string; durationSeconds: number }
   | { purpose: "ticket_photo"; ticketId: string }
   | { purpose: "expense_document"; expenseId: string };
 
