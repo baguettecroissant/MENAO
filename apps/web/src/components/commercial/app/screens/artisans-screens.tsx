@@ -207,7 +207,7 @@ export function ArtisansScreen() {
           <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
             {t.title}
           </h1>
-          <SearchLink />
+          <SearchLink className="max-lg:hidden" />
         </div>
         {view.kind === "suspended" ? (
           <Alert tone="error">{fr.commercialSpace.suspended}</Alert>

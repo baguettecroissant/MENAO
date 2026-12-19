@@ -292,9 +292,12 @@ export function AppFrame({
           // qui ouvre le menu du compte. Rien sur la recherche, qui a sa propre barre.
           !pathname.startsWith("/commercial/recherche") && (
             <div className="fixed top-[calc(0.625rem+env(safe-area-inset-top))] right-3 z-30 flex items-center gap-2 lg:hidden">
-              {["/commercial", "/commercial/journee", "/commercial/prospects"].includes(
-                pathname,
-              ) && <SearchLink floating />}
+              {[
+                "/commercial",
+                "/commercial/journee",
+                "/commercial/prospects",
+                "/commercial/artisans",
+              ].includes(pathname) && <SearchLink floating />}
               <NotificationBell variant="floating" />
               {account && (
                 <AccountMenu
