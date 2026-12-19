@@ -1,6 +1,6 @@
 "use client";
 
-import { FORMES_JURIDIQUES, apeLabel, directionsUrl } from "@menao/core";
+import { FORMES_JURIDIQUES, apeLabel, directionsUrl, sireneDisplayName } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MessageSquare, Navigation, Phone, UserPlus } from "lucide-react";
 import type { Route } from "next";
@@ -137,10 +137,10 @@ export function ProspectScreen({ params }: ScreenProps) {
         <Back />
         <div className="flex flex-col gap-2">
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight break-words sm:text-[2.5rem]">
-            {p.nom}
+            {sireneDisplayName(p.nom)}
           </h1>
           {p.denomination && p.denomination !== p.nom && (
-            <p className="text-sm text-muted-foreground">{p.denomination}</p>
+            <p className="text-sm text-muted-foreground">{sireneDisplayName(p.denomination)}</p>
           )}
           <div className="flex flex-wrap gap-2">
             {p.mine && <StatusBadge tone="primary">{t.status[p.status] ?? p.status}</StatusBadge>}
@@ -251,7 +251,9 @@ export function ProspectScreen({ params }: ScreenProps) {
             </Card>
 
             {/* Numéro absent : cherché sur le site de l'entreprise (ADR 0398). */}
-            {!p.phone && !p.followed_by_other && <FindPhone prospectId={p.id} />}
+            {!p.phone && !p.followed_by_other && (
+              <FindPhone prospectId={p.id} name={p.nom} commune={p.commune} />
+            )}
             {p.mine ? (
               <Card className="flex flex-col gap-5">
                 <CardTitle

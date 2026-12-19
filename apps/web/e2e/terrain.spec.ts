@@ -1,7 +1,7 @@
 import { expect, test } from "./test";
 
 // Espace des conseillers sur le terrain (F-194, lot 83, ADR 0394). Compte fictif du seed :
-// commercial@example.test (Rémi) ; prospect fictif PLOMBERIE PROSPECT EXEMPLE, suivi par Rémi avec
+// commercial@example.test (Rémi) ; prospect fictif Plomberie Prospect Exemple, suivi par Rémi avec
 // une relance en retard, donc proposé en tête de tournée depuis Nice.
 test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", async ({ page }) => {
   test.setTimeout(90_000);
@@ -60,12 +60,12 @@ test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", as
   await page.getByRole("button", { name: "Proposer une tournée" }).click();
   await expect(page.getByRole("heading", { name: /arrêts? proposés?/ })).toBeVisible();
   // La liste du terrain reste en mémoire (onglet gardé) : on vise la page affichée.
-  await expect(page.getByRole("main").getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Plomberie Prospect Exemple")).toBeVisible();
   await page.getByRole("button", { name: "Commencer la tournée" }).click();
 
   // L'arrêt : intéressé, puis « Et maintenant ? ».
   await expect(
-    page.getByRole("heading", { name: "PLOMBERIE PROSPECT EXEMPLE", level: 1 }),
+    page.getByRole("heading", { name: "Plomberie Prospect Exemple", level: 1 }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Intéressé", exact: true }).click();
   await expect(page.getByText("Noté : Intéressé")).toBeVisible();

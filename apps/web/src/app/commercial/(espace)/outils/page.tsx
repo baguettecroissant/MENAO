@@ -44,7 +44,7 @@ const ME: readonly [Item, string, LucideIcon][] = [
   ["billing", "/commercial/facturation", ReceiptText],
   ["notifications", "/commercial/notifications", Bell],
   ["account", "/compte", UserRound],
-  ["help", "/contact", LifeBuoy],
+  ["help", "/commercial/aide", LifeBuoy],
 ];
 
 const SELL: readonly [Item, string, LucideIcon, Tone][] = [

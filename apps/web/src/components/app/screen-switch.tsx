@@ -131,15 +131,20 @@ export function ScreenSwitch<S extends BaseScreen>({
   }, [screenAt]);
 
   // Titre de l'onglet : celui de l'écran ; en le quittant, celui de la dernière page du serveur.
+  // Si la page du serveur a déjà posé son propre titre (navigation vers « Outils » par exemple), on
+  // ne remet pas l'ancien par-dessus (ADR 0510).
   const serverTitle = useRef<string | null>(null);
+  const shownTitle = useRef<string | null>(null);
   const title = screen?.title ?? null;
   useEffect(() => {
     if (title !== null) {
       serverTitle.current ??= document.title;
       document.title = title;
+      shownTitle.current = title;
     } else if (serverTitle.current !== null) {
-      document.title = serverTitle.current;
+      if (document.title === shownTitle.current) document.title = serverTitle.current;
       serverTitle.current = null;
+      shownTitle.current = null;
     }
   }, [title]);
 

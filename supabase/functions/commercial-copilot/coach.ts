@@ -1,7 +1,8 @@
 // Coach de poche des conseillers (F-198, ADR 0398), dans la fonction commercial-copilot :
 // - « objection » : deux lignes à dire et une question à poser, d'après le guide terrain ;
-// - « find_phone » : numéro publié par l'entreprise, cherché sur le web puis vérifié dans la page
-//   (numéro et nom de l'entreprise présents), source renvoyée au conseiller qui confirme ;
+// - « find_phone » : numéro publié par l'entreprise, cherché sur le web (site, fiche Google,
+//   Pages Jaunes, page Facebook…) puis vérifié dans la page quand elle se laisse lire (numéro et nom
+//   présents) ; source renvoyée au conseiller qui confirme (ADR 0510) ;
 // - « voice_start » / « voice_end » : entraînement à voix haute (Vapi), minutes réservées puis
 //   ramenées à la durée réelle ; la note vient ensuite du coach existant (« coach ») ;
 // - « weekly » : conseils du lundi tirés des comptes rendus, demandés par la base (secret partagé).
@@ -11,6 +12,7 @@ import {
   OBJECTION_MAX_LENGTH,
   OBJECTION_MIN_LENGTH,
   WEEKLY_TIPS_MIN_REPORTS,
+  isPremiumFrenchPhone,
   isPublicHttpsUrl,
   normalizeFrenchPhone,
   pageMentionsName,
@@ -161,8 +163,12 @@ function lastJson(text: string): Record<string, unknown> | null {
 }
 
 /**
- * Numéro publié par l'entreprise elle-même : recherche web (3 au plus), puis vérification de la
- * page source par MENAO. Rien n'est gardé ici : le conseiller confirme, puis l'écran l'enregistre.
+ * Numéro publié par l'entreprise (ADR 0510) : recherche web (5 au plus) avec le nom commercial,
+ * l'adresse et le métier, sur son site, sa fiche Google, Pages Jaunes (jamais le numéro de mise en
+ * relation), sa page Facebook ou un annuaire officiel. MENAO relit ensuite la page : si elle cite le
+ * numéro et l'entreprise, il est « vérifié » ; si elle refuse la lecture (site qui bloque les
+ * robots), il est proposé « à vérifier » avec sa source ; si elle ne le cite pas, il est écarté.
+ * Rien n'est gardé ici : le conseiller confirme, puis l'écran l'enregistre.
  */
 export async function findPhone(
   admin: SupabaseClient,
@@ -181,37 +187,53 @@ export async function findPhone(
   if (!reserved.ok) return reserved.response;
   const run: AiRun = {
     function_name: "commercial-copilot",
-    model: env("AI_COMMERCIAL_PHONE_MODEL") || llm.primary,
+    // Sonnet : la recherche demande de croiser plusieurs pages, Haiku abandonnait trop tôt.
+    model:
+      env("AI_COMMERCIAL_PHONE_MODEL") ||
+      (env("ANTHROPIC_API_KEY") ? "claude-sonnet-5-5" : "anthropic/claude-sonnet-5.5"),
     outcome: "erreur",
     latency_ms: 0,
   };
-  const names = [prospect.denomination, prospect.enseigne].filter(Boolean);
+  const names = [prospect.enseigne, prospect.denomination].filter(Boolean) as string[];
   const started = Date.now();
-  let found: { phone: string; url: string } | null = null;
+  let found: { phone: string; url: string; verified: boolean } | null = null;
   try {
     const response = await llm.client.messages.create(
       {
         model: run.model,
-        max_tokens: 1200,
+        max_tokens: 1500,
         tools: [
           {
             type: "web_search_20250305",
             name: "web_search",
-            max_uses: 3,
-            user_location: { type: "approximate", country: "FR" },
+            max_uses: 5,
+            user_location: {
+              type: "approximate",
+              country: "FR",
+              city: prospect.commune ?? undefined,
+            },
           },
         ],
         messages: [
           {
             role: "user",
-            content: `Trouve le numéro de téléphone professionnel publié par cette entreprise française du bâtiment, sur son propre site ou sur sa fiche officielle. Ignore les annuaires qui affichent des numéros surtaxés ou de mise en relation.
-Entreprise : ${names.join(" / ")}
-Commune : ${prospect.code_postal ?? ""} ${prospect.commune ?? ""}
+            content: `Trouve le numéro de téléphone professionnel de cette entreprise française du bâtiment (souvent un artisan seul, sans site web).
+${prospect.enseigne ? `Nom commercial : ${prospect.enseigne}\n` : ""}Raison sociale : ${prospect.denomination ?? ""}
+Activité : ${prospect.ape_code ?? ""}
+Adresse : ${prospect.adresse ?? ""} ${prospect.code_postal ?? ""} ${prospect.commune ?? ""}
+
+Cherche dans cet ordre, en variant les requêtes (nom commercial, raison sociale, nom + commune, nom + métier) :
+1. son propre site ou sa page de contact ;
+2. sa fiche Google (Google Maps) ;
+3. sa fiche Pages Jaunes, en ne gardant que le numéro direct de l'entreprise, jamais un numéro de mise en relation ou surtaxé (08…) ;
+4. sa page Facebook ou Instagram professionnelle ;
+5. un annuaire officiel (Chambre de métiers, Qualibat, RGE France Rénov', mairie).
+Vérifie que c'est bien la même entreprise (même nom et même commune ou adresse). Un portable (06, 07) est accepté s'il est publié pour l'entreprise.
 Réponds en terminant par un objet JSON seul : {"phone": "numéro tel qu'écrit", "url": "adresse https exacte de la page où il figure"}, ou {"phone": null, "url": null} si tu ne le trouves pas. N'invente rien.`,
           },
         ],
       },
-      { timeout: 45_000, maxRetries: 0 },
+      { timeout: 60_000, maxRetries: 0 },
     );
     run.latency_ms = Date.now() - started;
     run.input_tokens = response.usage?.input_tokens ?? null;
@@ -221,14 +243,21 @@ Réponds en terminant par un objet JSON seul : {"phone": "numéro tel qu'écrit"
       .map((b) => (b as { text: string }).text)
       .join("\n");
     const answer = lastJson(text);
-    const phone = typeof answer?.phone === "string" ? normalizeFrenchPhone(answer.phone) : null;
+    const raw = typeof answer?.phone === "string" ? normalizeFrenchPhone(answer.phone) : null;
+    const phone = raw && !isPremiumFrenchPhone(raw) ? raw : null;
     const url = typeof answer?.url === "string" ? answer.url : "";
     run.outcome = "peu_sur";
     if (phone && isPublicHttpsUrl(url)) {
       const page = await pageText(url);
-      if (page && pageMentionsPhone(page, phone) && pageMentionsName(page, names)) {
-        found = { phone, url };
+      if (page === null) {
+        // Page illisible pour MENAO (robots refusés) : proposée avec sa source, à vérifier.
+        found = { phone, url, verified: false };
         run.outcome = "ok";
+        run.confidence = 0.5;
+      } else if (pageMentionsPhone(page, phone) && pageMentionsName(page, names)) {
+        found = { phone, url, verified: true };
+        run.outcome = "ok";
+        run.confidence = 1;
       }
     }
   } catch (error) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { sireneDisplayName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -56,9 +57,13 @@ function DayRow({ item }: { item: DayItem }) {
         className="flex min-w-0 flex-1 items-center gap-3 rounded-sm focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="line-clamp-2 text-[0.9375rem] font-medium">{item.nom}</span>
+          <span className="line-clamp-2 text-[0.9375rem] font-medium">
+            {sireneDisplayName(item.nom)}
+          </span>
           <span className="truncate text-xs text-muted-foreground">
-            {[t.day.at(formatTime(item.next_action_at)), item.commune].filter(Boolean).join(" · ")}
+            {[t.day.at(formatTime(item.next_action_at)), sireneDisplayName(item.commune)]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -218,8 +223,8 @@ export function DayScreen() {
                   aria-label={t.day.camille.title}
                   className="flex flex-col gap-2 rounded-[1.25rem] bg-surface px-4 py-3.5 shadow-card"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <span className="flex min-w-0 flex-col gap-0.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="text-[0.9375rem] font-medium">
                         {[rdv.first_name, rdv.trade, rdv.city].filter(Boolean).join(" · ")}
                       </span>

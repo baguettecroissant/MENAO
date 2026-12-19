@@ -8,7 +8,8 @@ import { sendContactMessage } from "@/lib/site/actions";
 
 const t = fr.pages.contact;
 
-export function ContactForm() {
+/** `defaultEmail` : adresse du compte connecté (aide de l'espace commercial, ADR 0510). */
+export function ContactForm({ defaultEmail }: { defaultEmail?: string | null } = {}) {
   const [state, action, pending] = useActionState(sendContactMessage, initialFormState);
   if (state.success) {
     return (
@@ -34,7 +35,7 @@ export function ContactForm() {
           autoComplete="email"
           required
           hint={t.privacy}
-          defaultValue={state.values?.email}
+          defaultValue={state.values?.email ?? defaultEmail ?? undefined}
           errors={errors.email}
         />
         <Field

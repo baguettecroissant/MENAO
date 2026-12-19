@@ -419,7 +419,7 @@ function StartContent({ data }: { data: StartView }) {
             <p className="text-sm text-label">{t.badge.text(SIMULATOR_PASS_SCORE)}</p>
           </section>
           <Link
-            href={"/contact" as Route}
+            href={"/commercial/aide" as Route}
             className="flex items-center gap-3 rounded-card bg-primary-softer p-4 hover:bg-primary-soft"
           >
             <MessageCircle aria-hidden="true" className="size-5 text-primary-strong" />

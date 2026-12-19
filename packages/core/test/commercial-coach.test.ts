@@ -6,6 +6,7 @@ import {
   isPublicHttpsUrl,
   nextActions,
   normalizeFrenchPhone,
+  isPremiumFrenchPhone,
   pageMentionsName,
   pageMentionsPhone,
   parseObjectionAnswer,
@@ -128,6 +129,21 @@ describe("numéro", () => {
     expect(pageMentionsPhone("04 93 12 34 57", "+33493123456")).toBe(false);
     expect(pageMentionsName(page, ["CHAUFFAGE RIQUIER", null])).toBe(true);
     expect(pageMentionsName(page, ["Thermo Azur"])).toBe(false);
+  });
+  it("reconnaît le nom sans la forme juridique ni l'ordre exact (ADR 0510)", () => {
+    const fiche = "<h1>Azur Plomberie</h1><p>Plombier à Antibes, dépannage 7j/7</p>";
+    expect(pageMentionsName(fiche, ["SARL AZUR PLOMBERIE"])).toBe(true);
+    expect(pageMentionsName(fiche, ["EURL PLOMBERIE DU LITTORAL"])).toBe(false);
+    expect(pageMentionsName("Delta Plomberie, Antibes", ["DELTA PLOMBERIE ELECTRICITE 06"])).toBe(
+      true,
+    );
+    expect(pageMentionsName("Plomberie à Nice", ["SAS DE LA"])).toBe(false);
+  });
+  it("écarte les numéros surtaxés, garde les numéros gratuits", () => {
+    expect(isPremiumFrenchPhone("+33899123456")).toBe(true);
+    expect(isPremiumFrenchPhone("+33826123456")).toBe(true);
+    expect(isPremiumFrenchPhone("+33800123456")).toBe(false);
+    expect(isPremiumFrenchPhone("+33493123456")).toBe(false);
   });
   it("n'accepte que des pages https publiques", () => {
     expect(isPublicHttpsUrl("https://chauffage-riquier.fr/contact")).toBe(true);

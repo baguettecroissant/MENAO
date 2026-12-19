@@ -219,6 +219,40 @@ function prospects(args: Record<string, unknown> = {}): ProspectRow[] {
   return rows.slice(offset, offset + limit).map((r) => ({ ...r, total: rows.length }));
 }
 
+/** Carte de démonstration (ADR 0510) : les prospects fictifs un par un, cadrés sur eux. */
+function prospectMap(args: Record<string, unknown> = {}) {
+  const rows = prospects({ ...args, p_limit: 500, p_offset: 0 }).filter(
+    (r) => r.lon !== null && r.lat !== null,
+  );
+  const lons = rows.map((r) => r.lon as number);
+  const lats = rows.map((r) => r.lat as number);
+  const kind = (r: ProspectRow) => (r.mine ? "mine" : r.followed_by_other ? "other" : "free");
+  return {
+    box:
+      rows.length > 0
+        ? [
+            Math.min(...lons) - 0.02,
+            Math.min(...lats) - 0.02,
+            Math.max(...lons) + 0.02,
+            Math.max(...lats) + 0.02,
+          ]
+        : [6.85, 43.5, 7.55, 43.85],
+    counts: {
+      mine: rows.filter((r) => kind(r) === "mine").length,
+      free: rows.filter((r) => kind(r) === "free").length,
+      other: rows.filter((r) => kind(r) === "other").length,
+    },
+    points: rows.map((r) => ({
+      id: r.id,
+      nom: r.nom,
+      lon: r.lon,
+      lat: r.lat,
+      kind: kind(r),
+      n: 1,
+    })),
+  };
+}
+
 function prospect(args: Record<string, unknown> = {}): ProspectDetail[] {
   const found = PROSPECTS.findIndex((p) => p.row.id === args.p_id);
   const p = PROSPECTS[found];
@@ -739,6 +773,8 @@ function rpc(name: string, args?: Record<string, unknown>): unknown {
       return DAY_ITEMS();
     case "commercial_prospects":
       return prospects(args);
+    case "commercial_prospect_map":
+      return prospectMap(args);
     case "commercial_prospect":
       return prospect(args);
     case "commercial_results":

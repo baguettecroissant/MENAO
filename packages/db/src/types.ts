@@ -12323,6 +12323,18 @@ export type Database = {
         Args: { p_days?: number; p_id: string; p_radius_km?: number; p_trade_codes: string[] };
         Returns: number;
       };
+      commercial_prospect_map: {
+        Args: {
+          p_ape?: string[];
+          p_east?: number;
+          p_filter?: string;
+          p_north?: number;
+          p_search?: string;
+          p_south?: number;
+          p_west?: number;
+        };
+        Returns: Json;
+      };
       commercial_prospects: {
         Args: {
           p_ape?: string[];

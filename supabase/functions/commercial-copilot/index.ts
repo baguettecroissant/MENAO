@@ -9,8 +9,9 @@
 // par l'IA) et « coach » (note sur 20 et conseils ; seule la note est gardée).
 // Le suivi est vérifié par la base (fonctions appelées avec le jeton du commercial). Envoyés au
 // modèle : données publiques de l'entreprise, notes et comptes rendus du commercial (e-mails et
-// téléphones retirés) ; jamais le téléphone, l'adresse ni le SIRET du prospect. Journal : métriques
-// seules (ai_runs).
+// téléphones retirés) ; jamais le téléphone, l'adresse ni le SIRET du prospect, sauf l'adresse
+// publique de l'établissement pour « Trouver le numéro » (ADR 0510). Journal : métriques seules
+// (ai_runs).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   COPILOT_ACTIONS,

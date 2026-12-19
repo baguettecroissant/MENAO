@@ -19,7 +19,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await nav.getByRole("link", { name: "Accueil" }).click();
   await expect(page.getByRole("heading", { name: /^Bonjour/, level: 1 })).toBeVisible();
   const followUps = page.getByRole("region", { name: "À faire" });
-  await expect(followUps.getByText("PLOMBERIE PROSPECT EXEMPLE")).toBeVisible();
+  await expect(followUps.getByText("Plomberie Prospect Exemple")).toBeVisible();
 
   // Recherche, puis suivi d'un prospect libre avec un rendez-vous aujourd'hui.
   await nav.getByRole("link", { name: "Terrain" }).click();
@@ -27,11 +27,11 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await page.getByRole("searchbox").fill("ELEC");
   await page.getByRole("button", { name: "Rechercher" }).click();
   const list = page.getByRole("list", { name: "Prospects" });
-  await expect(list.getByText("ELEC PROSPECT EXEMPLE")).toBeVisible();
+  await expect(list.getByText("Elec Prospect Exemple")).toBeVisible();
   await capture(page, "prospects-liste");
-  await list.getByRole("link", { name: /ELEC PROSPECT EXEMPLE/ }).click();
+  await list.getByRole("link", { name: /Elec Prospect Exemple/ }).click();
   await expect(
-    page.getByRole("heading", { name: "ELEC PROSPECT EXEMPLE", level: 1 }),
+    page.getByRole("heading", { name: "Elec Prospect Exemple", level: 1 }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Suivre ce prospect" }).click();
   // Copilote (ADR 0223) : visible dès que le prospect est suivi, sans appel à l'IA ici.
@@ -47,7 +47,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
 
   await nav.getByRole("link", { name: "Accueil" }).click();
   await expect(
-    page.getByRole("list", { name: "Rendez-vous aujourd'hui" }).getByText("ELEC PROSPECT EXEMPLE"),
+    page.getByRole("list", { name: "Rendez-vous aujourd'hui" }).getByText("Elec Prospect Exemple"),
   ).toBeVisible();
 
   // Ne plus contacter : confirmation, puis l'entreprise disparaît de la base.
@@ -56,7 +56,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await page.getByRole("button", { name: "Rechercher" }).click();
   await page
     .getByRole("list", { name: "Prospects" })
-    .getByRole("link", { name: /MACONNERIE/ })
+    .getByRole("link", { name: /Maconnerie/i })
     .click();
   await page.getByRole("button", { name: "Ne plus contacter" }).click();
   const dialog = page.getByRole("dialog", { name: "Ne plus contacter" });

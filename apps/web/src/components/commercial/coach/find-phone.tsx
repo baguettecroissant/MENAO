@@ -1,7 +1,7 @@
 "use client";
 
-import { formatFrenchPhone } from "@menao/core";
-import { Check, Globe, LoaderCircle, Phone, Search, ShieldCheck } from "lucide-react";
+import { formatFrenchPhone, sireneDisplayName } from "@menao/core";
+import { Check, ExternalLink, Globe, LoaderCircle, Phone, Search, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
@@ -13,12 +13,25 @@ import { createClient } from "@/lib/supabase/client";
 const t = fr.commercialCoach.phone;
 
 /**
- * « Trouver le numéro » (F-198, ADR 0398) : absent du fichier des entreprises, le numéro est cherché
- * sur le site de l'entreprise puis vérifié dans la page par MENAO ; le conseiller le garde ou non.
+ * « Trouver le numéro » (F-198, ADR 0398 ; recherche élargie, ADR 0510) : absent du fichier des
+ * entreprises, le numéro est cherché sur le web (site, fiche Google, Pages Jaunes…) puis relu dans
+ * la page par MENAO ; le conseiller le garde ou non. Rien de fiable : recherche Google ou Pages
+ * Jaunes préremplie, en un toucher.
  */
-export function FindPhone({ prospectId }: { prospectId: string }) {
+export function FindPhone({
+  prospectId,
+  name,
+  commune,
+}: {
+  prospectId: string;
+  name: string;
+  commune: string | null;
+}) {
   const router = useRouter();
-  const [found, setFound] = useState<{ phone: string; url: string } | null>(null);
+  const [found, setFound] = useState<{ phone: string; url: string; verified: boolean } | null>(
+    null,
+  );
+  const [notFound, setNotFound] = useState(false);
   const [message, setMessage] = useState<{
     tone: "info" | "error" | "success";
     text: string;
@@ -30,15 +43,18 @@ export function FindPhone({ prospectId }: { prospectId: string }) {
     setSearching(true);
     setMessage(null);
     setFound(null);
-    const result = await invokeFunction<{ status: string; phone?: string; url?: string }>(
-      createClient(),
-      "commercial-copilot",
-      { action: "find_phone", prospectId },
-    );
+    setNotFound(false);
+    const result = await invokeFunction<{
+      status: string;
+      phone?: string;
+      url?: string;
+      verified?: boolean;
+    }>(createClient(), "commercial-copilot", { action: "find_phone", prospectId });
     setSearching(false);
     if (result.status === "ok" && "phone" in result && result.phone && result.url) {
-      setFound({ phone: result.phone, url: result.url });
+      setFound({ phone: result.phone, url: result.url, verified: result.verified !== false });
     } else if (result.status === "not_found") {
+      setNotFound(true);
       setMessage({ tone: "info", text: t.notFound });
     } else {
       setMessage({ tone: "error", text: t.errors[result.status] ?? t.errors.unavailable ?? "" });
@@ -46,6 +62,19 @@ export function FindPhone({ prospectId }: { prospectId: string }) {
   }
 
   const host = found ? new URL(found.url).hostname.replace(/^www\./, "") : "";
+  const words = [sireneDisplayName(name), sireneDisplayName(commune)].filter(Boolean).join(" ");
+  const searches = [
+    {
+      label: t.searchGoogle,
+      href: `https://www.google.com/search?q=${encodeURIComponent(`${words} téléphone`)}`,
+    },
+    {
+      label: t.searchPagesJaunes,
+      href: `https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(
+        sireneDisplayName(name),
+      )}&ou=${encodeURIComponent(sireneDisplayName(commune))}`,
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
@@ -76,7 +105,7 @@ export function FindPhone({ prospectId }: { prospectId: string }) {
       {found && (
         <div className="flex flex-col gap-2.5 rounded-card border-2 border-primary p-4">
           <span className="text-xs font-bold tracking-[0.05em] text-primary-strong uppercase">
-            {t.found}
+            {found.verified ? t.found : t.foundUnchecked}
           </span>
           <b className="text-2xl tracking-wide tabular-nums">{formatFrenchPhone(found.phone)}</b>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.84375rem] text-label">
@@ -91,7 +120,9 @@ export function FindPhone({ prospectId }: { prospectId: string }) {
               {t.view}
             </a>
           </span>
-          <p className="text-[0.78125rem] text-muted-foreground">{t.check}</p>
+          <p className="text-[0.78125rem] text-muted-foreground">
+            {found.verified ? t.check : t.checkUnchecked}
+          </p>
           <div className="flex gap-2">
             <Button
               type="button"
@@ -119,6 +150,27 @@ export function FindPhone({ prospectId }: { prospectId: string }) {
         </div>
       )}
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      {notFound && (
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-bold tracking-[0.05em] text-label uppercase">
+            {t.searchYourself}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {searches.map((s) => (
+              <a
+                key={s.label}
+                href={s.href}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-primary-strong hover:bg-primary-softer"
+              >
+                <ExternalLink aria-hidden="true" className="size-4" />
+                {s.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="flex items-start gap-2 text-[0.78125rem] text-muted-foreground">
         <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {t.rule}

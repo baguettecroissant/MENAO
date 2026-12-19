@@ -378,13 +378,14 @@ export const fr = {
           "Position indisponible : autorisez la localisation pour MENAO dans les réglages du téléphone.",
       },
       mapLabel: "Carte des prospects",
-      mapLimit: (shown: number) =>
-        `Les ${shown.toLocaleString("fr-FR")} premiers résultats sont sur la carte : affinez la recherche pour voir les autres.`,
       mapEmpty: "Aucun prospect localisé pour cette recherche.",
       mapLegend: { mine: "Mes prospects", free: "Libres", other: "Suivis par un collègue" },
       mapZoomIn: "Zoomer",
       mapZoomOut: "Dézoomer",
       mapRecenter: "Recentrer sur les prospects",
+      mapLoading: "Chargement de la carte…",
+      mapError: "La carte n'a pas pu se mettre à jour. Déplacez-la pour réessayer.",
+      mapCluster: (count: number) => `${count} entreprises ici : zoomer`,
     },
     status: {
       a_contacter: "À contacter",
@@ -931,17 +932,24 @@ export const fr = {
       title: "Téléphone",
       missing: "Pas dans le fichier des entreprises",
       find: "Trouver le numéro",
-      finding: "Recherche sur son site…",
+      finding: "Recherche sur le web (site, Google, Pages Jaunes)…",
       found: "Trouvé",
+      foundUnchecked: "Trouvé, à vérifier",
       source: (host: string) => `Sur ${host}`,
       view: "Voir",
       check:
         "Vérifiez avant d'appeler : MENAO a retrouvé ce numéro et le nom de l'entreprise sur la page.",
+      checkUnchecked:
+        "Ce site ne se laisse pas relire par MENAO : ouvrez la source et vérifiez le nom avant de garder ce numéro.",
       keep: "Garder ce numéro",
       wrong: "Pas le bon",
       kept: "Numéro gardé dans votre suivi.",
-      notFound: "Pas de numéro publié par l'entreprise. Rien n'est inventé.",
-      rule: "Seulement un numéro professionnel publié par l'entreprise elle-même (son site, sa fiche officielle).",
+      notFound:
+        "MENAO n'a pas trouvé de numéro fiable. Rien n'est inventé : cherchez vous-même en un toucher.",
+      searchYourself: "Chercher moi-même",
+      searchGoogle: "Sur Google",
+      searchPagesJaunes: "Sur Pages Jaunes",
+      rule: "Seulement un numéro professionnel publié pour l'entreprise (son site, sa fiche Google, Pages Jaunes, sa page Facebook), jamais un numéro surtaxé.",
       errors: {
         plafond_jour: "Recherches du jour épuisées : réessayez demain.",
         plafond_mois: "Recherches en pause jusqu'au mois prochain (plafond de dépenses atteint).",
@@ -1468,6 +1476,19 @@ export const fr = {
         resend: "Renvoyer",
         open: "Ouvrir",
         more: (n: number) => `Voir ${n} de plus`,
+        // Plusieurs actions du même genre : une ligne qui se déplie (ADR 0510).
+        group: {
+          fin_essai: (n: number) => `${n} essais se terminent bientôt`,
+          bloque: (n: number) => `${n} dossiers à débloquer`,
+        } as Record<string, (n: number) => string>,
+        groupReason: {
+          fin_essai: (first: string) =>
+            `D'abord ${first}. Un appel avant la fin de l'essai, c'est votre meilleure chance qu'ils continuent.`,
+          bloque: (first: string) =>
+            `D'abord ${first}. Un message court suffit souvent à les relancer.`,
+        } as Record<string, (first: string) => string>,
+        groupOpen: "Voir",
+        groupClose: "Replier",
       },
       today: {
         title: "Aujourd'hui",
@@ -1535,6 +1556,15 @@ export const fr = {
         notifications: { title: "Notifications", hint: "Téléphone et e-mails" },
         account: { title: "Mon compte", hint: "Adresse e-mail et mot de passe" },
         help: { title: "Aide et support", hint: "Une question, un problème" },
+      },
+      // Aide sans quitter l'espace commercial (ADR 0510).
+      help: {
+        title: "Aide et support",
+        intro: "Une réponse rapide dans vos outils, sinon l'équipe MENAO vous répond par e-mail.",
+        shortcutsTitle: "Souvent, la réponse est ici",
+        formTitle: "Écrire à l'équipe MENAO",
+        formHint:
+          "Une question sur une prime, un artisan bloqué, un souci dans l'appli : dites-le-nous.",
       },
       // État affiché à droite d'une ligne de « Moi » (lot 106, ADR 0453).
       status: {
