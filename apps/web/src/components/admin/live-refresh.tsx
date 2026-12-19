@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fr } from "@/i18n/fr";
+import { isSigningOut } from "@/lib/auth/signing-out";
 import { createClient } from "@/lib/supabase/client";
 
 const t = fr.admin.overview;
@@ -25,7 +26,7 @@ const clock = new Intl.DateTimeFormat("fr-FR", {
  * rendu de la page ; sans temps réel, la page s'actualise chaque minute tant qu'elle est visible.
  * Aussi pour les chiffres du lancement (F-66, lot 2, ADR 0209), sur leur propre canal, une
  * partie des tables seulement et un regroupement plus long, leur calcul étant lourd (`channel`,
- * `tables`, `debounceMs`).
+ * `tables`, `debounceMs`). Rien n'est relancé pendant une déconnexion (F-326).
  */
 export function LiveRefresh({
   renderedAt,
@@ -50,7 +51,7 @@ export function LiveRefresh({
       if (pending) return;
       pending = setTimeout(() => {
         pending = null;
-        router.refresh();
+        if (!isSigningOut()) router.refresh();
       }, debounceMs);
     };
     const channel = supabase.channel(channelName);
@@ -59,7 +60,7 @@ export function LiveRefresh({
     }
     channel.subscribe((status) => setLive(status === "SUBSCRIBED"));
     const poll = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible" && !isSigningOut()) router.refresh();
     }, POLL_MS);
     return () => {
       clearInterval(poll);
