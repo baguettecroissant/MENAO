@@ -1,4 +1,5 @@
 import {
+  CLIENT_VISIT_PREFIX,
   addDays,
   daysBetween,
   minutesToTime,
@@ -27,6 +28,7 @@ import { formatTime } from "@/lib/format";
 import { syncPhoneCalendar } from "@/lib/phone-calendar";
 import {
   createVisit,
+  planClientVisit,
   loadAgendaChoices,
   loadAgendaRange,
   moveAgendaItem,
@@ -186,7 +188,14 @@ function AgendaEditorScreen() {
         notify,
       );
     } else if (kind === "visite") {
-      failed = await createVisit({ requestId, date, time: start, durationMinutes: minutes });
+      failed = requestId.startsWith(CLIENT_VISIT_PREFIX)
+        ? await planClientVisit({
+            chantierId: requestId.slice(CLIENT_VISIT_PREFIX.length),
+            date,
+            time: start,
+            durationMinutes: minutes,
+          })
+        : await createVisit({ requestId, date, time: start, durationMinutes: minutes });
     } else if (kind === "chantier") {
       failed = await planWorkDays({ chantierId, days: workDays, start, end, notify });
     } else {

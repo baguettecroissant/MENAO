@@ -95,7 +95,7 @@ export async function fetchAgendaItems(
     activity ? Promise.resolve(activity) : fetchActivity(supabase),
     supabase
       .from("artisan_blocked_slots")
-      .select("id, starts_at, ends_at, label, place, repeat_until")
+      .select("id, starts_at, ends_at, label, place, repeat_until, skipped_dates")
       .eq("artisan_id", artisanId)
       .lt("starts_at", to.toISOString())
       .or(`ends_at.gt.${from.toISOString()},repeat_until.gte.${fromDay}`)
@@ -144,6 +144,7 @@ export async function fetchAgendaItems(
       label: b.label,
       place: b.place,
       repeatUntil: b.repeat_until,
+      skippedDates: b.skipped_dates,
     })),
     external: (external ?? []).map((e) => ({
       id: e.id,

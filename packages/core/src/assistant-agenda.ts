@@ -37,6 +37,8 @@ export type AssistantAgendaInput = {
     label: string | null;
     place: string | null;
     repeat_until: string | null;
+    /** Jours retirés de la série (F-323). */
+    skipped_dates?: readonly string[] | null;
   }[];
   absences: readonly { starts_on: string; ends_on: string; label: string | null }[];
 };
@@ -214,6 +216,7 @@ export function assistantAgendaText(input: AssistantAgendaInput): string {
       const naive = new Date(first.getTime() + k * 7 * DAY_MS);
       const start = new Date(naive.getTime() + parisOffset(first) - parisOffset(naive));
       if (parisDate(start) > last || start.getTime() >= to.getTime()) break;
+      if (b.skipped_dates?.includes(parisDate(start))) continue;
       const end = new Date(start.getTime() + duration);
       if (inWindow(start, end))
         entries.push({ start: start.getTime(), text: `${span(start, end)} : ${label}` });

@@ -6,7 +6,6 @@ import {
   Camera,
   ChevronRight,
   FilePen,
-  Hand,
   HardHat,
   Mic,
   ReceiptEuro,
@@ -32,7 +31,7 @@ const t = fr.proQuickActions;
 const { colors, font, spacing } = theme;
 
 type Action = {
-  key: "photo" | "dicter" | "devis" | "depense" | "rdv" | "bloquer";
+  key: "photo" | "dicter" | "devis" | "depense" | "rdv";
   icon: LucideIcon;
   /** Teinte de la tuile : couleur de l'étape ou du domaine (lot 101). */
   tone: { fg: string; bg: string };
@@ -74,13 +73,6 @@ const ACTIONS: Action[] = [
     icon: CalendarPlus,
     tone: STAGE_TONES.reception,
     href: "/pro-agenda/nouveau",
-    team: "agenda",
-  },
-  {
-    key: "bloquer",
-    icon: Hand,
-    tone: STAGE_TONES.clos,
-    href: "/pro-agenda/bloquer",
     team: "agenda",
   },
 ];

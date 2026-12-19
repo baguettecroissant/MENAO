@@ -78,7 +78,7 @@ async function agendaBlock(asUser: SupabaseClient): Promise<string | null> {
       .gt("ends_at", new Date(from.getTime() - WORK_SLOTS_MARGIN_MS).toISOString()),
     asUser
       .from("artisan_blocked_slots")
-      .select("starts_at, ends_at, label, place, repeat_until")
+      .select("starts_at, ends_at, label, place, repeat_until, skipped_dates")
       .lt("starts_at", to.toISOString())
       .or(`ends_at.gt.${from.toISOString()},repeat_until.gte.${day(from)}`),
     asUser
