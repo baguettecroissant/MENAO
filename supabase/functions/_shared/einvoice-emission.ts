@@ -18,6 +18,7 @@ import {
   nextEmissionState,
   type EInvoiceEmissionState,
   type EmissionDocument,
+  emissionValidationCode,
 } from "../../../packages/core/src/einvoice-emission.ts";
 import { superPdpErrorCode } from "../../../packages/core/src/einvoice-connection.ts";
 import type { InvoiceDocument } from "../../../packages/documents/src/invoice-data.ts";
@@ -60,11 +61,6 @@ function parisDate(iso: string): string {
 }
 
 /** Règle de contrôle citée par le validateur (« BR-FR-CO-09 »…), sans le reste du message. */
-function validationCode(message: unknown): string {
-  const match = typeof message === "string" ? /\b(BR-[A-Z0-9-]+)/.exec(message) : null;
-  return match ? match[1]!.slice(0, 40) : "validation";
-}
-
 async function record(
   admin: SupabaseClient,
   artisanId: string,
@@ -165,7 +161,14 @@ async function sendOne(
     attempts: row.attempts + 1,
   });
 
-  const pdf = await invoicePdfBytes(admin, { ...doc, pdf_path: row.pdf_path });
+  // PDF impossible à fabriquer (document incomplet…) : motif visible, nouvel essai à la relève.
+  let pdf: Uint8Array<ArrayBuffer>;
+  try {
+    pdf = await invoicePdfBytes(admin, { ...doc, pdf_path: row.pdf_path });
+  } catch {
+    await record(admin, artisanId, row.invoice_id, { last_error: "pdf" });
+    return;
+  }
   const form = new FormData();
   form.append("pdf", new Blob([pdf], { type: "application/pdf" }), "facture.pdf");
   form.append(
@@ -183,7 +186,7 @@ async function sendOne(
     await record(admin, artisanId, row.invoice_id, {
       state: "en_correction",
       attempts: EINVOICE_EMISSION_MAX_ATTEMPTS,
-      last_error: validationCode(body?.message),
+      last_error: emissionValidationCode(body?.message),
     });
     return;
   }
@@ -212,7 +215,7 @@ async function sendOne(
     await record(admin, artisanId, row.invoice_id, {
       state: "en_correction",
       attempts: EINVOICE_EMISSION_MAX_ATTEMPTS,
-      last_error: validationCode(body?.message),
+      last_error: emissionValidationCode(body?.message),
     });
     return;
   }
@@ -354,7 +357,14 @@ export async function sendEmissions(
     });
     const cache = new Map<string, string | null>();
     for (const row of (rows ?? []) as OutboxRow[]) {
-      await sendOne(admin, token, c, row, cache);
+      try {
+        await sendOne(admin, token, c, row, cache);
+      } catch (error) {
+        // Plateforme ou réseau : la relève s'arrête et reprendra. Autre erreur : motif visible
+        // sur cette facture, les suivantes partent quand même.
+        if (error instanceof SuperPdpError) throw error;
+        await record(admin, artisanId, row.invoice_id, { last_error: "interne" });
+      }
     }
     await refreshStatuses(admin, token, c);
     await sendCash(admin, token, artisanId);
