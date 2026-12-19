@@ -2797,6 +2797,11 @@ export const fr = {
     uploading: "Envoi de la pièce jointe…",
     // Message affiché tout de suite, avant la réponse du serveur (ADR 0195).
     sending: "Envoi…",
+    // Historique par pages et nouveaux messages (F-330).
+    older: "Voir les messages précédents",
+    olderLoading: "Chargement…",
+    olderFailed: "Les messages précédents n'ont pas pu être chargés. Réessayez.",
+    newBelow: "Nouveau message",
     attachErrors: {
       too_large: "Fichier trop lourd : 10 Mo au plus.",
       invalid_type: "Format non pris en charge : photo JPEG ou PNG.",

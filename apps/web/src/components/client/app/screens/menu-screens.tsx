@@ -90,6 +90,7 @@ export function ConversationScreen({ params }: ScreenProps) {
           chantierId={id}
           otherName={view.artisanName}
           messages={view.messages}
+          hasOlder={view.hasOlder}
           closed={conversationClosed(view.status)}
           insert={
             view.quote && {

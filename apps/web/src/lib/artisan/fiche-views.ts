@@ -60,6 +60,7 @@ export type ConversationView =
       clientName: string;
       phone: string | null;
       messages: ConversationMessage[];
+      hasOlder: boolean;
       closed: boolean;
     };
 
@@ -208,7 +209,7 @@ export async function loadConversationView(
   supabase: Client,
   id: string,
 ): Promise<ConversationView> {
-  const [c, messages] = await Promise.all([
+  const [c, page] = await Promise.all([
     getChantierDetail(supabase, id),
     loadConversation(supabase, id),
   ]);
@@ -220,7 +221,8 @@ export async function loadConversationView(
       [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") ||
       fr.pro.followUp.yourClientFallback,
     phone: c.client.phone ?? null,
-    messages,
+    messages: page.messages,
+    hasOlder: page.hasOlder,
     closed: conversationClosed(c.chantier.status),
   };
 }
