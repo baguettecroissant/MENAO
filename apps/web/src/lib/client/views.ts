@@ -742,7 +742,7 @@ export type QuoteView = Awaited<ReturnType<typeof loadQuoteView>>;
 
 /** Conversation du client avec l'artisan de son chantier (F-40). */
 export async function loadConversationView({ supabase }: Session, id: string) {
-  const [c, messages, { data: quotes }] = await Promise.all([
+  const [c, page, { data: quotes }] = await Promise.all([
     clientChantier(supabase, id),
     loadConversation(supabase, id),
     // Le devis dans le fil (F-237) : dernière version envoyée.
@@ -777,7 +777,8 @@ export async function loadConversationView({ supabase }: Session, id: string) {
     artisanName: c.artisan_name,
     avatar: avatarUrl(supabase, c.artisan_avatar_path),
     status: c.status as ChantierStatus,
-    messages: messages as ConversationMessage[],
+    messages: page.messages as ConversationMessage[],
+    hasOlder: page.hasOlder,
   };
 }
 

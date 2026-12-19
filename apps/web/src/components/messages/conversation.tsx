@@ -1,15 +1,14 @@
 "use client";
 
 import { MESSAGE_MAX_LENGTH } from "@menao/core";
-import { Flag, FileText, Paperclip, Send } from "lucide-react";
+import { ArrowDown, Flag, FileText, Paperclip, RotateCw, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Fragment,
-  startTransition,
   useActionState,
-  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -17,10 +16,14 @@ import {
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
-import { markConversationRead, reportMessage, sendMessage } from "@/lib/messages/actions";
+import {
+  loadOlderMessages,
+  markConversationRead,
+  postMessage,
+  reportMessage,
+} from "@/lib/messages/actions";
 import { ATTACHMENT_ACCEPT, uploadMessageAttachment } from "@/lib/messages/attachments";
 import { createClient } from "@/lib/supabase/client";
-import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.messages;
 
@@ -48,15 +51,33 @@ export type ConversationMessage = {
 /** Carte glissée dans le fil à sa date (le devis du chantier, F-237). */
 export type ConversationInsert = { at: string; day: string; node: ReactNode };
 
+/** Message affiché avant la réponse du serveur (F-330). */
+type Pending = { key: string; body: string; since: number; status: "sending" | "failed" };
+
+/** Élément qui fait défiler la conversation : un panneau à défilement, sinon la page. */
+function scrollParent(el: HTMLElement | null): HTMLElement | null {
+  for (let node = el?.parentElement ?? null; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return null;
+}
+
 /**
  * Conversation d'un chantier (F-40) : messages du plus ancien au plus récent, mis à jour en temps
  * réel tant que l'écran est ouvert (Supabase Realtime), marqués lus à l'affichage. Envoi de texte
  * (Entrée pour envoyer, Maj + Entrée pour aller à la ligne), de photos et de documents PDF.
+ * Messagerie fiable (F-330) : le message s'affiche dès l'envoi (« Envoi… », « Non envoyé ·
+ * Réessayer ») ; l'historique se charge par pages ; un nouveau message ne fait descendre le fil
+ * que si l'on est déjà en bas, sinon une pastille « Nouveau message » le signale.
  */
 export function Conversation({
   chantierId,
   otherName,
   messages,
+  hasOlder = false,
   closed,
   example = false,
   insert,
@@ -65,6 +86,8 @@ export function Conversation({
   chantierId: string;
   otherName: string;
   messages: ConversationMessage[];
+  /** Messages plus anciens que la première page (F-330). */
+  hasOlder?: boolean;
   closed: boolean;
   /** Exemple (ADR 0184) : ni temps réel, ni lecture enregistrée ; saisie et signalement inactifs. */
   example?: boolean;
@@ -81,9 +104,26 @@ export function Conversation({
   useEffect(() => {
     onChangeRef.current = onChange;
   });
+  const reload = () => (onChangeRef.current ? onChangeRef.current() : router.refresh());
+  const listRef = useRef<HTMLOListElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+  const firstScroll = useRef(true);
+  const [newBelow, setNewBelow] = useState(false);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const sent = useRef(0);
+
+  // Pages plus anciennes, chargées à la demande et gardées tant que l'écran est ouvert.
+  const [older, setOlder] = useState<ConversationMessage[]>([]);
+  const [moreOlder, setMoreOlder] = useState<boolean | null>(null);
+  const [olderState, setOlderState] = useState<"idle" | "loading" | "failed">("idle");
+  const anchor = useRef<{ id: string; top: number } | null>(null);
+  const shown = mergeMessages(older, messages);
+  const canLoadOlder = moreOlder ?? hasOlder;
+
   const lastId = messages.at(-1)?.id ?? null;
-  const lastReadMine = [...messages].reverse().find((m) => m.mine && m.read)?.id ?? null;
+  const lastMine = messages.at(-1)?.mine ?? false;
+  const lastReadMine = [...shown].reverse().find((m) => m.mine && m.read)?.id ?? null;
 
   // Temps réel : seulement tant que la conversation est affichée (F-40).
   useEffect(() => {
@@ -107,23 +147,114 @@ export function Conversation({
     };
   }, [chantierId, router, example]);
 
+  // Bas du fil visible ou non : décide du défilement et de la pastille.
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        atBottom.current = entry?.isIntersecting ?? true;
+        if (atBottom.current) setNewBelow(false);
+      },
+      { rootMargin: "0px 0px 160px 0px" },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, []);
+
+  // Nouveau dernier message : lu, et le fil descend seulement si l'on était en bas.
   useEffect(() => {
     if (!example) void markConversationRead(chantierId);
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [chantierId, lastId, example]);
+    if (firstScroll.current || atBottom.current || lastMine) {
+      firstScroll.current = false;
+      endRef.current?.scrollIntoView({ block: "end" });
+    } else {
+      setNewBelow(true);
+    }
+  }, [chantierId, lastId, lastMine, example]);
 
+  // Page précédente ajoutée en haut : le message lu reste à la même place à l'écran.
+  useLayoutEffect(() => {
+    const saved = anchor.current;
+    if (!saved) return;
+    anchor.current = null;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-message="${saved.id}"]`);
+    if (!el) return;
+    const delta = el.getBoundingClientRect().top - saved.top;
+    const parent = scrollParent(el);
+    if (parent) parent.scrollTop += delta;
+    else window.scrollBy(0, delta);
+  }, [older]);
+
+  async function showOlder() {
+    const first = shown.find((m) => m.at);
+    if (!first?.at || olderState === "loading") return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-message="${first.id}"]`);
+    setOlderState("loading");
+    const page = await loadOlderMessages(chantierId, first.at);
+    if (!page) {
+      setOlderState("failed");
+      return;
+    }
+    anchor.current = el ? { id: first.id, top: el.getBoundingClientRect().top } : null;
+    setOlder((list) => [...page.messages, ...list]);
+    setMoreOlder(page.hasOlder);
+    setOlderState("idle");
+  }
+
+  async function send(body: string, retryKey?: string) {
+    const key = retryKey ?? `envoi-${++sent.current}`;
+    setPending((list) => [
+      ...list.filter((p) => p.key !== key),
+      { key, body, since: Date.now(), status: "sending" },
+    ]);
+    requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: "end" }));
+    const result = await postMessage(chantierId, body);
+    if ("error" in result) {
+      setPending((list) => list.map((p) => (p.key === key ? { ...p, status: "failed" } : p)));
+      return result.error;
+    }
+    reload();
+    return null;
+  }
+
+  // Message arrivé du serveur (même texte, envoyé depuis) : sa bulle provisoire n'est plus montrée.
+  const waiting = pending.filter(
+    (p) =>
+      p.status === "failed" ||
+      !messages.some(
+        (m) => m.mine && m.body === p.body && m.at && Date.parse(m.at) >= p.since - 120_000,
+      ),
+  );
+  const empty = shown.length === 0 && !insert && waiting.length === 0;
   return (
     <div className="flex flex-col">
-      {messages.length === 0 && !insert ? (
+      {canLoadOlder && !example && (
+        <div className="flex flex-col items-center gap-2 px-4 pt-4 sm:px-6">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            block={false}
+            disabled={olderState === "loading"}
+            onClick={() => void showOlder()}
+          >
+            {olderState === "loading" ? t.olderLoading : t.older}
+          </Button>
+          {olderState === "failed" && <Alert tone="error">{t.olderFailed}</Alert>}
+        </div>
+      )}
+      {empty ? (
         <p className="px-4 py-10 text-center text-sm text-muted-foreground sm:px-6">
           {t.noMessages(otherName)}
         </p>
       ) : (
         <ol
+          ref={listRef}
           aria-label={t.conversation(otherName)}
           className="flex flex-col gap-3 px-4 py-5 sm:px-6"
         >
-          {withInsert(messages, insert).map((item, i, items) => {
+          {withInsert(shown, insert).map((item, i, items) => {
             const prev = items[i - 1];
             const dayChip = (i === 0 || prev?.day !== item.day) && (
               <li className="self-center rounded-pill border border-border bg-surface px-3 py-1 text-xs font-semibold text-muted-foreground">
@@ -143,6 +274,7 @@ export function Conversation({
               <Fragment key={m.id}>
                 {dayChip}
                 <li
+                  data-message={m.id}
                   className={`flex max-w-[85%] flex-col gap-1 ${
                     m.mine ? "items-end self-end" : "items-start self-start"
                   }`}
@@ -160,9 +292,53 @@ export function Conversation({
               </Fragment>
             );
           })}
+          {waiting.map((p) => (
+            <li
+              key={p.key}
+              className={`flex max-w-[85%] flex-col items-end gap-1 self-end ${
+                p.status === "failed" ? "" : "opacity-70"
+              }`}
+            >
+              <p className="rounded-[1.125rem] rounded-br-md bg-foreground px-4 py-2.5 text-[0.9375rem] leading-snug break-words whitespace-pre-line text-surface">
+                {p.body}
+              </p>
+              {p.status === "failed" ? (
+                <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-danger">
+                  {t.notSent} ·
+                  <button
+                    type="button"
+                    onClick={() => void send(p.body, p.key)}
+                    className="inline-flex items-center gap-1 rounded-sm underline underline-offset-2 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  >
+                    <RotateCw aria-hidden="true" className="size-3" />
+                    {t.retry}
+                  </button>
+                </span>
+              ) : (
+                <span role="status" className="text-[0.6875rem] text-muted-foreground">
+                  {t.sending}
+                </span>
+              )}
+            </li>
+          ))}
         </ol>
       )}
       <div ref={endRef} />
+      {newBelow && (
+        <div className="pointer-events-none sticky bottom-24 z-10 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              setNewBelow(false);
+              endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+            }}
+            className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-pill bg-foreground px-4 text-sm font-semibold text-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          >
+            <ArrowDown aria-hidden="true" className="size-4" />
+            {t.newBelow}
+          </button>
+        </div>
+      )}
       {closed ? (
         <p className="border-t border-border px-4 py-4 text-sm text-muted-foreground sm:px-6">
           {t.closed}
@@ -171,14 +347,24 @@ export function Conversation({
         <div className="flex flex-col gap-2 pt-3">
           <p className="text-center text-xs text-example-strong">{fr.pro.examples.locked}</p>
           <div inert className="opacity-60">
-            <Composer chantierId={chantierId} onChange={onChange} />
+            <Composer chantierId={chantierId} onSend={async () => null} onChange={onChange} />
           </div>
         </div>
       ) : (
-        <Composer chantierId={chantierId} onChange={onChange} />
+        <Composer chantierId={chantierId} onSend={send} onChange={onChange} />
       )}
     </div>
   );
+}
+
+/** Pages anciennes puis page récente, sans doublon, dans l'ordre d'envoi. */
+function mergeMessages(
+  older: ConversationMessage[],
+  recent: ConversationMessage[],
+): ConversationMessage[] {
+  if (older.length === 0) return recent;
+  const ids = new Set(recent.map((m) => m.id));
+  return [...older.filter((m) => !ids.has(m.id)), ...recent];
 }
 
 /** Messages avec la carte insérée avant le premier message plus récent qu'elle. */
@@ -240,15 +426,18 @@ function Bubble({ message: m }: { message: ConversationMessage }) {
   );
 }
 
-function Composer({ chantierId, onChange }: { chantierId: string; onChange?: () => void }) {
+function Composer({
+  chantierId,
+  onSend,
+  onChange,
+}: {
+  chantierId: string;
+  /** Envoi (F-330) : le message s'affiche aussitôt ; renvoie l'erreur à montrer, sinon null. */
+  onSend: (body: string) => Promise<string | null>;
+  onChange?: () => void;
+}) {
   const [body, setBody] = useState("");
-  const [state, formAction, pending] = useActionState(
-    sendMessage.bind(null, chantierId),
-    initialFormState,
-  );
-  const clear = useCallback(() => setBody(""), []);
-  useActionSuccess(state, clear);
-  const error = state.fieldErrors?.body?.[0] ?? state.error;
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 sm:px-6">
@@ -260,9 +449,11 @@ function Composer({ chantierId, onChange }: { chantierId: string; onChange?: () 
             className="flex items-end gap-2"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!body.trim() || pending) return;
-              const formData = new FormData(event.currentTarget);
-              startTransition(() => formAction(formData));
+              const text = body.trim();
+              if (!text) return;
+              setBody("");
+              setError(null);
+              void onSend(text).then(setError);
             }}
           >
             {attach}
@@ -290,7 +481,7 @@ function Composer({ chantierId, onChange }: { chantierId: string; onChange?: () 
             <Button
               type="submit"
               block={false}
-              disabled={pending || !body.trim()}
+              disabled={!body.trim()}
               className="size-12 shrink-0 !rounded-full !px-0"
             >
               <Send aria-hidden="true" className="size-5" />

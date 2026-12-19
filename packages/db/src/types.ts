@@ -5960,6 +5960,33 @@ export type Database = {
           },
         ];
       };
+      message_reads: {
+        Row: {
+          chantier_id: string;
+          read_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chantier_id: string;
+          read_at?: string;
+          user_id: string;
+        };
+        Update: {
+          chantier_id?: string;
+          read_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_reads_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       messages: {
         Row: {
           author_id: string | null;
@@ -12000,7 +12027,7 @@ export type Database = {
         }[];
       };
       chantier_messages: {
-        Args: { p_chantier_id: string };
+        Args: { p_before?: string; p_chantier_id: string; p_limit?: number };
         Returns: {
           author_name: string;
           body: string;

@@ -74,6 +74,8 @@ export type ConversationMessage = {
    * « Prénom (Entreprise) » d'un membre de l'équipe vu par le client.
    */
   author?: string | null;
+  /** Date ISO d'envoi : borne de la page précédente (F-330). */
+  at?: string;
 };
 
 export type Conversation = {
@@ -89,6 +91,8 @@ export type Conversation = {
   /** Lecture seule : chantier annulé ou devis refusé. */
   closed: boolean;
   messages: ConversationMessage[];
+  /** Messages plus anciens que la première page (F-330). */
+  hasOlder?: boolean;
   /**
    * Devis envoyé, dans le fil comme sur le site (F-263) ; `position` : nombre de messages écrits
    * avant son envoi.
@@ -103,6 +107,8 @@ export type ThreadQuote = {
   validUntil: string | null;
   totalCents: number;
   position: number;
+  /** Date ISO d'envoi du devis : sa place quand des pages plus anciennes s'ajoutent (F-330). */
+  at?: string;
 };
 
 /** Interlocuteur et chantier : vus par le client (son artisan), sinon par l'artisan (son client). */
@@ -139,6 +145,9 @@ async function conversationParty(chantierId: string, artisan: boolean) {
   };
 }
 
+/** Messages chargés à l'ouverture, puis à chaque « Voir les messages précédents » (F-330). */
+export const CONVERSATION_PAGE = 60;
+
 /**
  * Conversation d'un chantier (F-40), comme sur le site, entre le client et son artisan : contenu
  * des messages masqués retiré par la base (chantier_messages), pièces jointes par URL signées.
@@ -150,7 +159,10 @@ export async function loadConversation(
   if (isExampleId(chantierId)) return exampleConversation(chantierId);
   const [party, { data: messages }, { data: quotes }] = await Promise.all([
     conversationParty(chantierId, artisan),
-    supabase.rpc("chantier_messages", { p_chantier_id: chantierId }),
+    supabase.rpc("chantier_messages", {
+      p_chantier_id: chantierId,
+      p_limit: CONVERSATION_PAGE + 1,
+    }),
     // Le devis dans le fil, des deux côtés : dernière version envoyée.
     supabase
       .from("quotes")
@@ -161,16 +173,10 @@ export async function loadConversation(
       .limit(1),
   ]);
   if (!party) return null;
-  const list = messages ?? [];
+  const all = messages ?? [];
+  const hasOlder = all.length > CONVERSATION_PAGE;
+  const list = hasOlder ? all.slice(1) : all;
   const sent = quotes?.[0];
-  const paths = [...new Set(list.flatMap((m) => (m.storage_path ? [m.storage_path] : [])))];
-  const { data: signed } = paths.length
-    ? await supabase.storage.from("message-attachments").createSignedUrls(paths, 3600)
-    : { data: [] };
-  const urls = new Map(
-    (signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])),
-  );
-  const now = new Date();
   const quote: ThreadQuote | null =
     sent?.numero && sent.sent_at
       ? {
@@ -180,24 +186,53 @@ export async function loadConversation(
           validUntil: sent.valid_until,
           totalCents: sent.total_ttc_cents,
           position: list.filter((m) => m.created_at <= (sent.sent_at ?? "")).length,
+          at: sent.sent_at,
         }
       : null;
-  return {
-    ...party,
-    quote,
-    messages: list.map((m) => ({
-      id: m.message_id,
-      mine: m.mine === true,
-      kind: m.kind,
-      body: m.body,
-      url: m.storage_path ? (urls.get(m.storage_path) ?? null) : null,
-      hidden: m.hidden,
-      read: m.read_at !== null,
-      day: formatDayLabel(m.created_at, now),
-      time: formatTime(m.created_at),
-      author: m.author_name,
-    })),
-  };
+  return { ...party, quote, hasOlder, messages: await toMessages(list) };
+}
+
+type MessageRow = Database["public"]["Functions"]["chantier_messages"]["Returns"][number];
+
+/** Lignes de chantier_messages pour l'affichage : pièces jointes par URL signées (1 h). */
+async function toMessages(list: MessageRow[]): Promise<ConversationMessage[]> {
+  const paths = [...new Set(list.flatMap((m) => (m.storage_path ? [m.storage_path] : [])))];
+  const { data: signed } = paths.length
+    ? await supabase.storage.from("message-attachments").createSignedUrls(paths, 3600)
+    : { data: [] };
+  const urls = new Map(
+    (signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])),
+  );
+  const now = new Date();
+  return list.map((m) => ({
+    id: m.message_id,
+    mine: m.mine === true,
+    kind: m.kind,
+    body: m.body,
+    url: m.storage_path ? (urls.get(m.storage_path) ?? null) : null,
+    hidden: m.hidden,
+    read: m.read_at !== null,
+    day: formatDayLabel(m.created_at, now),
+    time: formatTime(m.created_at),
+    author: m.author_name,
+    at: m.created_at,
+  }));
+}
+
+/** Page précédente (F-330) : messages envoyés avant `before`, null en cas d'échec. */
+export async function loadOlderMessages(
+  chantierId: string,
+  before: string,
+): Promise<{ messages: ConversationMessage[]; hasOlder: boolean } | null> {
+  if (isExampleId(chantierId)) return { messages: [], hasOlder: false };
+  const { data, error } = await supabase.rpc("chantier_messages", {
+    p_chantier_id: chantierId,
+    p_before: before,
+    p_limit: CONVERSATION_PAGE + 1,
+  });
+  if (error || !data) return null;
+  const hasOlder = data.length > CONVERSATION_PAGE;
+  return { hasOlder, messages: await toMessages(hasOlder ? data.slice(1) : data) };
 }
 
 /** Erreur de la base affichable telle quelle (règle métier, droit refusé), sinon générique. */

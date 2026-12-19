@@ -5298,6 +5298,14 @@ export const fr = {
     composerLabel: "Votre message",
     composerPlaceholder: "Écrivez votre message…",
     send: "Envoyer",
+    // Messagerie fiable (F-330) : envoi instantané, historique par pages, nouveaux messages.
+    sending: "Envoi…",
+    notSent: "Non envoyé",
+    retry: "Réessayer",
+    older: "Voir les messages précédents",
+    olderLoading: "Chargement…",
+    olderFailed: "Les messages précédents n'ont pas pu être chargés. Réessayez.",
+    newBelow: "Nouveau message",
     /** Carte « Messagerie avec … » du suivi côté artisan (maquette « Vue d'un chantier »). */
     card: {
       title: (name: string) => `Messagerie avec ${name}`,
