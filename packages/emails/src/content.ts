@@ -3719,9 +3719,15 @@ export function messagePushContent(input: MessagePushInput): {
       ? "Photo"
       : input.kind === "fichier"
         ? "Fichier joint"
-        : text.length > 140
-          ? `${text.slice(0, 139).trimEnd()}…`
-          : text || "Nouveau message";
+        : input.kind === "vocal"
+          ? "Message vocal"
+          : input.kind === "creneaux"
+            ? "Propose des créneaux de visite"
+            : input.kind === "demande_photos"
+              ? "Demande des photos"
+              : text.length > 140
+                ? `${text.slice(0, 139).trimEnd()}…`
+                : text || "Nouveau message";
   const base = forArtisan ? "/pro/messages" : "/mon-espace/messages";
   return { title, body, link: `${base}/${input.chantierId}` };
 }

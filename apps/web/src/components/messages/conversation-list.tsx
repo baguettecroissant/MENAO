@@ -39,11 +39,7 @@ export function ConversationList({
       {rows.map((row) => {
         const preview = row.last_hidden
           ? t.hiddenPreview
-          : row.last_kind === "photo"
-            ? t.photo
-            : row.last_kind === "fichier"
-              ? t.file
-              : row.last_body;
+          : messagePreview(row.last_kind, row.last_body);
         return (
           <li key={row.chantier_id}>
             <Link
@@ -96,4 +92,22 @@ export function ConversationList({
       })}
     </ul>
   );
+}
+
+/** Aperçu du dernier message selon son type (F-331 : vocal, créneaux, demande de photos). */
+export function messagePreview(kind: string | null, body: string | null): string | null {
+  switch (kind) {
+    case "photo":
+      return t.photo;
+    case "fichier":
+      return t.file;
+    case "vocal":
+      return t.voicePreview;
+    case "creneaux":
+      return t.slotsPreview;
+    case "demande_photos":
+      return body ? `${t.photosPreview} : ${body}` : t.photosPreview;
+    default:
+      return body;
+  }
 }

@@ -1691,6 +1691,20 @@ describe("push d'un message (F-41, ADR 0201)", () => {
     ).toEqual({ title: "Votre artisan", body: "Ok", link: `/mon-espace/messages/${chantierId}` });
   });
 
+  it("vocal, créneaux et demande de photos nommés (F-331)", () => {
+    const body = (kind: string) =>
+      messagePushContent({
+        chantierId,
+        auteur: "Camille",
+        destinataire: "client",
+        kind,
+        apercu: null,
+      }).body;
+    expect(body("vocal")).toBe("Message vocal");
+    expect(body("creneaux")).toBe("Propose des créneaux de visite");
+    expect(body("demande_photos")).toBe("Demande des photos");
+  });
+
   it("texte long coupé, pièces jointes nommées", () => {
     const long = messagePushContent({
       chantierId,

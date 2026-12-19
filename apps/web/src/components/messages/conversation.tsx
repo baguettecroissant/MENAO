@@ -1,7 +1,17 @@
 "use client";
 
-import { MESSAGE_MAX_LENGTH } from "@menao/core";
-import { ArrowDown, Flag, FileText, Paperclip, RotateCw, Send } from "lucide-react";
+import { MESSAGE_MAX_LENGTH, fillMessageTemplate, type MessageTemplate } from "@menao/core";
+import {
+  ArrowDown,
+  Flag,
+  FileText,
+  Lock,
+  Paperclip,
+  Plus,
+  RotateCw,
+  Send,
+  Zap,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Fragment,
@@ -19,18 +29,37 @@ import { initialFormState } from "@/lib/auth/form";
 import {
   loadOlderMessages,
   markConversationRead,
+  postInternalNote,
   postMessage,
   reportMessage,
 } from "@/lib/messages/actions";
-import { ATTACHMENT_ACCEPT, uploadMessageAttachment } from "@/lib/messages/attachments";
+import {
+  ATTACHMENT_ACCEPT,
+  uploadMessageAttachment,
+  uploadMessageVoice,
+} from "@/lib/messages/attachments";
 import { createClient } from "@/lib/supabase/client";
+import {
+  ActionsPanel,
+  AttachTile,
+  NoteBubble,
+  PhotosRequestCard,
+  PhotosRequestForm,
+  SlotsCard,
+  SlotsPicker,
+  TemplatesManager,
+  TemplatesPanel,
+  type ComposerPanel,
+  type ConversationTools,
+} from "./rich";
+import { VoicePlayer, VoiceRecorder } from "./voice";
 
 const t = fr.messages;
 
 export type ConversationMessage = {
   id: string;
   mine: boolean;
-  kind: "texte" | "photo" | "fichier";
+  kind: "texte" | "photo" | "fichier" | "vocal" | "creneaux" | "demande_photos" | "note";
   body: string | null;
   /** URL signée de la pièce jointe (photo ou document PDF). */
   url: string | null;
@@ -46,6 +75,13 @@ export type ConversationMessage = {
   author?: string | null;
   /** Date ISO d'envoi, pour placer le devis dans le fil (F-237). */
   at?: string;
+  /** Vocal (F-331) : durée en secondes. */
+  durationSeconds?: number | null;
+  /** Créneaux proposés (F-331), avec leur libellé à l'heure de Paris. */
+  slots?: { iso: string; label: string }[];
+  /** Créneau choisi par le client, en clair. */
+  chosenSlot?: string | null;
+  slotState?: "ouvert" | "choisi" | "remplace" | "expire" | null;
 };
 
 /** Carte glissée dans le fil à sa date (le devis du chantier, F-237). */
@@ -81,6 +117,7 @@ export function Conversation({
   closed,
   example = false,
   insert,
+  tools,
   onChange,
 }: {
   chantierId: string;
@@ -93,6 +130,8 @@ export function Conversation({
   example?: boolean;
   /** Carte placée dans le fil à sa date (devis à signer ou signé, F-237). */
   insert?: ConversationInsert | null;
+  /** Outils de l'entreprise (F-331) : actions, réponses toutes faites, notes. Absent côté client. */
+  tools?: ConversationTools | null;
   /**
    * Nouveau message ou pièce jointe : relecture des messages. Par défaut, la page du serveur est
    * relue ; l'écran du navigateur (ADR 0415) relit seulement la conversation.
@@ -137,6 +176,17 @@ export function Conversation({
           event: "INSERT",
           schema: "public",
           table: "messages",
+          filter: `chantier_id=eq.${chantierId}`,
+        },
+        () => (onChangeRef.current ? onChangeRef.current() : router.refresh()),
+      )
+      // Notes internes (F-331) : la RLS ne les envoie qu'à l'entreprise.
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "chantier_notes",
           filter: `chantier_id=eq.${chantierId}`,
         },
         () => (onChangeRef.current ? onChangeRef.current() : router.refresh()),
@@ -270,6 +320,16 @@ export function Conversation({
               );
             }
             const m = item;
+            if (m.kind === "note") {
+              return (
+                <Fragment key={m.id}>
+                  {dayChip}
+                  <li data-message={m.id} className="w-full max-w-md self-center">
+                    <NoteBubble message={m} />
+                  </li>
+                </Fragment>
+              );
+            }
             return (
               <Fragment key={m.id}>
                 {dayChip}
@@ -282,7 +342,13 @@ export function Conversation({
                   {m.author && (
                     <span className="text-xs font-medium text-muted-foreground">{m.author}</span>
                   )}
-                  <Bubble message={m} />
+                  <Bubble
+                    message={m}
+                    chantierId={chantierId}
+                    forClient={!tools && !example}
+                    onChange={reload}
+                    onSend={send}
+                  />
                   <span className="text-[0.6875rem] text-muted-foreground">
                     {m.time}
                     {m.id === lastReadMine && ` · ${t.read}`}
@@ -347,11 +413,16 @@ export function Conversation({
         <div className="flex flex-col gap-2 pt-3">
           <p className="text-center text-xs text-example-strong">{fr.pro.examples.locked}</p>
           <div inert className="opacity-60">
-            <Composer chantierId={chantierId} onSend={async () => null} onChange={onChange} />
+            <Composer
+              chantierId={chantierId}
+              onSend={async () => null}
+              onChange={onChange}
+              tools={tools}
+            />
           </div>
         </div>
       ) : (
-        <Composer chantierId={chantierId} onSend={send} onChange={onChange} />
+        <Composer chantierId={chantierId} onSend={send} onChange={reload} tools={tools} />
       )}
     </div>
   );
@@ -378,7 +449,19 @@ function withInsert(
   return [...messages.slice(0, index), insert, ...messages.slice(index)];
 }
 
-function Bubble({ message: m }: { message: ConversationMessage }) {
+function Bubble({
+  message: m,
+  chantierId,
+  forClient,
+  onChange,
+  onSend,
+}: {
+  message: ConversationMessage;
+  chantierId: string;
+  forClient: boolean;
+  onChange: () => void;
+  onSend: (body: string) => Promise<string | null>;
+}) {
   // Refonte « Nette » (ADR 0249) : mes bulles en bleu nuit, celles reçues blanches et bordées.
   const tone = m.mine
     ? "rounded-br-md bg-foreground text-surface"
@@ -388,6 +471,30 @@ function Bubble({ message: m }: { message: ConversationMessage }) {
       <p className="rounded-card border border-dashed border-border-strong px-4 py-2.5 text-sm text-muted-foreground italic">
         {t.hidden}
       </p>
+    );
+  }
+  if (m.kind === "vocal") {
+    return <VoicePlayer url={m.url} durationSeconds={m.durationSeconds ?? null} mine={m.mine} />;
+  }
+  if (m.kind === "creneaux") {
+    return (
+      <SlotsCard
+        message={m}
+        chantierId={chantierId}
+        forClient={forClient}
+        onChange={onChange}
+        onSend={onSend}
+      />
+    );
+  }
+  if (m.kind === "demande_photos") {
+    return (
+      <PhotosRequestCard
+        message={m}
+        chantierId={chantierId}
+        forClient={forClient}
+        onChange={onChange}
+      />
     );
   }
   if (m.kind === "photo" && m.url) {
@@ -430,37 +537,202 @@ function Composer({
   chantierId,
   onSend,
   onChange,
+  tools,
 }: {
   chantierId: string;
   /** Envoi (F-330) : le message s'affiche aussitôt ; renvoie l'erreur à montrer, sinon null. */
   onSend: (body: string) => Promise<string | null>;
   onChange?: () => void;
+  tools?: ConversationTools | null;
 }) {
+  const router = useRouter();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<ComposerPanel>(null);
+  const [noteMode, setNoteMode] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [templates, setTemplates] = useState<MessageTemplate[]>(tools?.templates ?? []);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const changed = () => (onChange ? onChange() : router.refresh());
+  const attachment = useAttachment(chantierId, changed);
+  const fill = (text: string) =>
+    fillMessageTemplate(text, { firstName: tools?.firstName, visit: tools?.visitLabel });
+
+  function putInComposer(text: string) {
+    setBody(text);
+    setPanel(null);
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
+  async function sendVoice(blob: Blob, duration: number) {
+    const status = await uploadMessageVoice(chantierId, blob, duration);
+    if (status === "ok") {
+      changed();
+      return null;
+    }
+    return t.attachErrors[status as keyof typeof t.attachErrors] ?? t.voice.failed;
+  }
+
+  async function submit(text: string) {
+    setBody("");
+    setError(null);
+    if (noteMode) {
+      const result = await postInternalNote(chantierId, text);
+      if ("error" in result) {
+        setBody(text);
+        setError(result.error);
+        return;
+      }
+      setNoteMode(false);
+      changed();
+      return;
+    }
+    setError(await onSend(text));
+  }
+
+  const panelNode =
+    !tools || panel === null ? null : panel === "actions" ? (
+      <ActionsPanel
+        tools={tools}
+        attach={<AttachTile inputId={attachment.inputId} input={attachment.input} />}
+        onPick={setPanel}
+        onAddress={() => tools.address && putInComposer(t.actions.addressText(tools.address))}
+        onNote={() => {
+          setNoteMode(true);
+          setPanel(null);
+          requestAnimationFrame(() => textareaRef.current?.focus());
+        }}
+        onClose={() => setPanel(null)}
+      />
+    ) : panel === "templates" ? (
+      <TemplatesPanel
+        templates={templates}
+        fill={fill}
+        canManage={tools.canManageTemplates}
+        onSend={(text) => {
+          setPanel(null);
+          void submit(text);
+        }}
+        onEdit={putInComposer}
+        onManage={() => setPanel("manage")}
+        onClose={() => setPanel(null)}
+      />
+    ) : panel === "manage" ? (
+      <TemplatesManager
+        templates={templates}
+        onSaved={(list) => {
+          setTemplates(list);
+          setPanel("templates");
+        }}
+        onClose={() => setPanel("templates")}
+      />
+    ) : panel === "slots" ? (
+      <SlotsPicker
+        chantierId={chantierId}
+        onDone={() => {
+          setPanel(null);
+          changed();
+        }}
+        onClose={() => setPanel(null)}
+      />
+    ) : (
+      <PhotosRequestForm
+        chantierId={chantierId}
+        onDone={() => {
+          setPanel(null);
+          changed();
+        }}
+        onClose={() => setPanel(null)}
+      />
+    );
+
+  const roundButton =
+    "flex size-12 shrink-0 items-center justify-center rounded-full border border-border-strong text-primary-strong hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+  const chips = tools && !noteMode && !body && panel === null ? templates.slice(0, 3) : [];
 
   return (
     <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 sm:px-6">
+      {panelNode}
+      {attachment.status}
       {error && <FieldError id="message-error">{error}</FieldError>}
-      <AttachmentStatus chantierId={chantierId} onChange={onChange}>
-        {(attach) => (
-          <form
-            noValidate
-            className="flex items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const text = body.trim();
-              if (!text) return;
-              setBody("");
-              setError(null);
-              void onSend(text).then(setError);
-            }}
+      {noteMode && (
+        <p className="flex items-center justify-between gap-2 rounded-input bg-warning-soft px-3 py-2 text-xs font-semibold">
+          <span className="flex items-center gap-1.5">
+            <Lock aria-hidden="true" className="size-3.5" />
+            {t.note.mode}
+          </span>
+          <button
+            type="button"
+            onClick={() => setNoteMode(false)}
+            className="shrink-0 rounded-sm underline underline-offset-2 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            {attach}
+            {t.note.leave}
+          </button>
+        </p>
+      )}
+      {chips.length > 0 && (
+        <ul aria-label={t.templates.title} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {chips.map((tpl, i) => (
+            <li key={`${tpl.title}-${i}`} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => putInComposer(fill(tpl.body))}
+                className="min-h-9 rounded-pill border border-border bg-background px-3 text-[0.8125rem] font-semibold whitespace-nowrap hover:border-primary focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              >
+                {tpl.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        noValidate
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const text = body.trim();
+          if (text) void submit(text);
+        }}
+      >
+        {!recording &&
+          (tools ? (
+            <>
+              <button
+                type="button"
+                aria-label={t.actions.open}
+                aria-expanded={panel === "actions"}
+                onClick={() => setPanel(panel === "actions" ? null : "actions")}
+                className={roundButton}
+              >
+                <Plus aria-hidden="true" className="size-5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t.templates.open}
+                aria-expanded={panel === "templates" || panel === "manage"}
+                onClick={() => setPanel(panel === "templates" ? null : "templates")}
+                className={roundButton}
+              >
+                <Zap aria-hidden="true" className="size-5" />
+              </button>
+            </>
+          ) : (
+            <label
+              htmlFor={attachment.inputId}
+              className={`${roundButton} cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20`}
+            >
+              <Paperclip aria-hidden="true" className="size-5" />
+              <span className="sr-only">{t.attach}</span>
+              {attachment.input}
+            </label>
+          ))}
+        {!recording && (
+          <>
             <label htmlFor="message-body" className="sr-only">
               {t.composerLabel}
             </label>
             <textarea
+              ref={textareaRef}
               id="message-body"
               name="body"
               rows={1}
@@ -473,39 +745,36 @@ function Composer({
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={t.composerPlaceholder}
+              placeholder={noteMode ? t.note.placeholder : t.composerPlaceholder}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "message-error" : undefined}
-              className={`${inputClasses} max-h-40 min-h-12 flex-1 resize-none rounded-[1.5rem] bg-background py-3`}
+              className={`${inputClasses} max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-[1.5rem] py-3 ${
+                noteMode ? "border-warning bg-warning-soft" : "bg-background"
+              }`}
             />
-            <Button
-              type="submit"
-              block={false}
-              disabled={!body.trim()}
-              className="size-12 shrink-0 !rounded-full !px-0"
-            >
-              <Send aria-hidden="true" className="size-5" />
-              <span className="sr-only">{t.send}</span>
-            </Button>
-          </form>
+          </>
         )}
-      </AttachmentStatus>
+        {body.trim() || noteMode ? (
+          <Button
+            type="submit"
+            block={false}
+            disabled={!body.trim()}
+            className="size-12 shrink-0 !rounded-full !px-0"
+          >
+            <Send aria-hidden="true" className="size-5" />
+            <span className="sr-only">{noteMode ? t.note.send : t.send}</span>
+          </Button>
+        ) : (
+          <VoiceRecorder onRecorded={sendVoice} onActiveChange={setRecording} />
+        )}
+      </form>
     </div>
   );
 }
 
-/** Bouton « Joindre une photo ou un PDF » et état de l'envoi de la pièce jointe. */
-function AttachmentStatus({
-  chantierId,
-  onChange,
-  children,
-}: {
-  chantierId: string;
-  onChange?: () => void;
-  children: (attach: ReactNode) => ReactNode;
-}) {
-  const router = useRouter();
-  const id = useId();
+/** Champ « Joindre une photo ou un PDF » et état de l'envoi de la pièce jointe. */
+function useAttachment(chantierId: string, onDone: () => void) {
+  const inputId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -514,34 +783,25 @@ function AttachmentStatus({
     setError(null);
     const status = await uploadMessageAttachment(chantierId, file);
     setBusy(false);
-    if (status === "ok") {
-      if (onChange) onChange();
-      else router.refresh();
-    } else setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
+    if (status === "ok") onDone();
+    else setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
   }
 
-  const attach = (
-    <label
-      htmlFor={id}
-      className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-border-strong text-primary-strong hover:bg-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
-    >
-      <Paperclip aria-hidden="true" className="size-5" />
-      <span className="sr-only">{t.attach}</span>
-      <input
-        id={id}
-        type="file"
-        accept={ATTACHMENT_ACCEPT}
-        disabled={busy}
-        className="sr-only"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void send(file);
-        }}
-      />
-    </label>
+  const input = (
+    <input
+      id={inputId}
+      type="file"
+      accept={ATTACHMENT_ACCEPT}
+      disabled={busy}
+      className="sr-only"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (file) void send(file);
+      }}
+    />
   );
-  return (
+  const status: ReactNode = (
     <>
       {busy && (
         <p role="status" className="text-xs text-muted-foreground">
@@ -549,9 +809,9 @@ function AttachmentStatus({
         </p>
       )}
       {error && <Alert tone="error">{error}</Alert>}
-      {children(attach)}
     </>
   );
+  return { inputId, input, status };
 }
 
 /** « Signaler ce message » : motif transmis à l'équipe MENAO (ticket « Message signalé »). */

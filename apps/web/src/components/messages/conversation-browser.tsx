@@ -1,9 +1,13 @@
 "use client";
 
 import type { Database } from "@menao/db";
-import { Search } from "lucide-react";
-import { useState } from "react";
+import { Lock, Search } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { fr } from "@/i18n/fr";
+import { formatListDate } from "@/lib/format";
+import { searchMessages, type MessageSearchHit } from "@/lib/messages/actions";
 import { ConversationList } from "./conversation-list";
 
 const t = fr.messages;
@@ -13,7 +17,8 @@ const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, ""
 
 /**
  * Liste des conversations de l'artisan avec recherche (client, chantier) et filtre « Non lus »
- * (refonte « Nette », ADR 0249). Filtrage dans le navigateur, sur la liste déjà lue.
+ * (refonte « Nette », ADR 0249). Filtrage dans le navigateur, sur la liste déjà lue. Dès deux
+ * lettres, recherche aussi dans le texte des messages et des notes internes (F-331).
  */
 export function ConversationBrowser({
   rows,
@@ -33,6 +38,23 @@ export function ConversationBrowser({
   const [query, setQuery] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const needle = normalize(query.trim());
+  const term = query.trim();
+  const searchable = base !== "/pro/decouvrir/messages" && term.length >= 2;
+  const [found, setFound] = useState<{ term: string; hits: MessageSearchHit[] } | null>(null);
+  useEffect(() => {
+    if (!searchable) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      void searchMessages(term).then((hits) => {
+        if (live) setFound({ term, hits });
+      });
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [term, searchable]);
+  const hits = searchable && found?.term === term ? found.hits : null;
   const unreadCount = rows.filter((r) => r.unread > 0).length;
   const shown = rows.filter(
     (r) =>
@@ -76,9 +98,9 @@ export function ConversationBrowser({
         </div>
       </div>
       <div className="overflow-hidden max-lg:rounded-card max-lg:border max-lg:border-border max-lg:shadow-card lg:-mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-        {shown.length === 0 ? (
+        {shown.length === 0 && !searchable ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t.noMatch}</p>
-        ) : (
+        ) : shown.length === 0 ? null : (
           <ConversationList
             rows={shown}
             basePath={base}
@@ -89,7 +111,64 @@ export function ConversationBrowser({
             tradeCodes={tradeCodes}
           />
         )}
+        {searchable && (
+          <section aria-label={t.searchResults} className="border-t border-border bg-surface">
+            <h2 className="px-4 pt-4 pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase sm:px-5">
+              {t.searchResults}
+            </h2>
+            {hits === null ? (
+              <p role="status" className="px-4 pb-4 text-sm text-muted-foreground sm:px-5">
+                {t.searching}
+              </p>
+            ) : hits.length === 0 ? (
+              <p className="px-4 pb-4 text-sm text-muted-foreground sm:px-5">{t.noMessageMatch}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {hits.map((h) => (
+                  <li key={h.id}>
+                    <Link
+                      href={`${base}/${h.chantierId}` as Route}
+                      className="flex flex-col gap-0.5 px-4 py-3 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
+                    >
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-sm font-bold">
+                          {h.otherName} · {h.title}
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {formatListDate(h.at, now)}
+                        </span>
+                      </span>
+                      <span className="line-clamp-2 flex items-start gap-1 text-[0.8125rem] text-muted-foreground">
+                        {h.note && <Lock aria-hidden="true" className="mt-0.5 size-3 shrink-0" />}
+                        <Highlight text={h.mine ? `${t.you}${h.body}` : h.body} term={term} />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Mots cherchés en gras dans l'extrait (sans tenir compte des accents ni des majuscules). */
+function Highlight({ text, term }: { text: string; term: string }) {
+  const needle = normalize(term);
+  const at = normalize(text).indexOf(needle);
+  if (!needle || at < 0) return <span>{text}</span>;
+  // Les lettres sans accent gardent la même longueur que l'original (une lettre par lettre).
+  const start = Math.max(0, at - 40);
+  return (
+    <span>
+      {start > 0 && "…"}
+      {text.slice(start, at)}
+      <mark className="rounded-sm bg-warning-soft font-semibold text-foreground">
+        {text.slice(at, at + needle.length)}
+      </mark>
+      {text.slice(at + needle.length)}
+    </span>
   );
 }

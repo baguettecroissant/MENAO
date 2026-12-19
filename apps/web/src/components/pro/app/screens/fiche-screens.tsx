@@ -1,6 +1,8 @@
 "use client";
 
+import { messageTemplates } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Conversation } from "@/components/messages/conversation";
@@ -60,7 +62,7 @@ const LIVE: readonly LiveTable[] = [{ table: "messages" }];
  */
 export function ConversationScreen({ params }: ScreenProps) {
   const id = params.id ?? "";
-  const { artisanId } = useProSpace();
+  const { artisanId, teamPosition } = useProSpace();
   const [supabase] = useState(createClient);
   const [now] = useState(() => new Date());
   const queryClient = useQueryClient();
@@ -89,6 +91,15 @@ export function ConversationScreen({ params }: ScreenProps) {
           messages={view.messages}
           hasOlder={view.hasOlder}
           closed={view.closed}
+          tools={{
+            templates: messageTemplates(view.templates),
+            firstName: view.firstName,
+            visitLabel: view.visitLabel,
+            address: view.address,
+            canProposeSlots: teamPosition === "patron" || teamPosition === "chef",
+            canManageTemplates: teamPosition === "patron",
+            quoteHref: `/pro/chantiers/${id}/devis` as Route,
+          }}
           onChange={() => void queryClient.invalidateQueries({ queryKey: query.queryKey })}
         />
       </ProConversationPane>

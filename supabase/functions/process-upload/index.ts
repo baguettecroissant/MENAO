@@ -5,7 +5,12 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { logoImageName } from "../../../packages/core/src/avatar.ts";
 import { identitySides, isIdentityPiece } from "../../../packages/core/src/identity-document.ts";
-import { messageAttachmentKind } from "../../../packages/core/src/messaging.ts";
+import {
+  VOICE_MAX_BYTES,
+  detectVoiceContainer,
+  messageAttachmentKind,
+  voiceDuration,
+} from "../../../packages/core/src/messaging.ts";
 import { MAX_PROJECT_PHOTOS } from "../../../packages/core/src/project.ts";
 import {
   CANDIDATE_CV_MAX_BYTES,
@@ -35,6 +40,8 @@ const ALLOWED: Record<Purpose, DetectedFileType[]> = {
   reception_photo: ["jpeg", "png"],
   visit_photo: ["jpeg", "png"],
   message_attachment: ["pdf", "jpeg", "png"],
+  // Vocal (F-331) : AAC ou WebM, contrôlé à part (saveMessageVoice), aucun type d'image ni PDF.
+  message_voice: [],
   ticket_photo: ["jpeg", "png"],
   expense_document: ["pdf", "jpeg", "png"],
   candidate_cv: ["pdf"],
@@ -62,6 +69,7 @@ type Purpose =
   | "reception_photo"
   | "visit_photo"
   | "message_attachment"
+  | "message_voice"
   | "ticket_photo"
   | "expense_document"
   | "candidate_cv"
@@ -132,6 +140,8 @@ Deno.serve(
       document?: DocumentInput;
       projectId?: string;
       chantierId?: string;
+      /** Vocal (F-331) : durée mesurée par l'appareil, en secondes. */
+      durationSeconds?: number;
       ticketId?: string;
       /** Photo de la réception (F-268) : « reserve » (client) ou « levee » (artisan). */
       phase?: string;
@@ -186,6 +196,15 @@ Deno.serve(
         .download(path);
       if (downloadError || !blob) return respond("not_found", 404);
       if (blob.size > MAX_UPLOAD_BYTES) return respond("too_large", 413);
+      if (purpose === "message_voice") {
+        return await saveMessageVoice(
+          admin,
+          user.id,
+          body?.chantierId,
+          body?.durationSeconds,
+          new Uint8Array(await blob.arrayBuffer()),
+        );
+      }
 
       let bytes: Uint8Array = new Uint8Array(await blob.arrayBuffer());
       const type = detectFileType(bytes);
@@ -535,6 +554,47 @@ async function saveMessageAttachment(
     return status === "locked" || status === "limit"
       ? respond(status, 409)
       : respond("forbidden", 403);
+  }
+  return respond("ok");
+}
+
+// Vocal de la conversation d'un chantier (F-331), par une partie : AAC ou WebM, 2 minutes et
+// 5 Mo au plus. Le son n'est ni modifié ni transcrit.
+async function saveMessageVoice(
+  admin: SupabaseClient,
+  userId: string,
+  chantierId: string | undefined,
+  durationSeconds: number | undefined,
+  bytes: Uint8Array,
+) {
+  if (!chantierId || !new RegExp(`^${UUID}$`).test(chantierId)) return respond("invalid", 400);
+  const duration = voiceDuration(Number(durationSeconds));
+  if (duration === null) return respond("invalid", 400);
+  if (bytes.length > VOICE_MAX_BYTES) return respond("too_large", 413);
+  const container = detectVoiceContainer(bytes);
+  if (!container) return respond("invalid_type", 415);
+  const path = `${chantierId}/${crypto.randomUUID()}.${container === "mp4" ? "m4a" : "webm"}`;
+  const { error: uploadError } = await admin.storage
+    .from("message-attachments")
+    .upload(path, bytes, {
+      contentType: container === "mp4" ? "audio/mp4" : "audio/webm",
+      upsert: false,
+    });
+  if (uploadError) throw uploadError;
+  const { data: status, error } = await admin.rpc("record_message_voice", {
+    p_chantier_id: chantierId,
+    p_user_id: userId,
+    p_storage_path: path,
+    p_duration_seconds: duration,
+  });
+  if (error || status !== "ok") {
+    await admin.storage.from("message-attachments").remove([path]);
+    if (error) throw error;
+    return status === "locked" || status === "limit"
+      ? respond(status, 409)
+      : status === "invalid"
+        ? respond("invalid", 400)
+        : respond("forbidden", 403);
   }
   return respond("ok");
 }
