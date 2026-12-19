@@ -240,3 +240,29 @@ export async function requestAccountDeletion(message: string | undefined): Promi
   });
   return error || !data ? null : data;
 }
+
+/** Session ouverte du compte (« Appareils connectés », F-322). */
+export type AccountSession = {
+  id: string;
+  user_agent: string | null;
+  last_active_at: string;
+  current: boolean;
+};
+
+/** Sessions ouvertes du compte, la plus récente d'abord ; null si indisponible. */
+export async function loadSessions(): Promise<AccountSession[] | null> {
+  const { data, error } = await supabase.rpc("my_sessions");
+  return error ? null : data;
+}
+
+/** Ferme une autre session du compte ; renvoie un message d'erreur, ou null. */
+export async function revokeSession(id: string): Promise<string | null> {
+  const { error } = await supabase.rpc("revoke_my_session", { p_session_id: id });
+  return error ? fr.account.devices.failed : null;
+}
+
+/** « Déconnecter tous les autres » : toutes les sessions sauf celle-ci. */
+export async function signOutOtherDevices(): Promise<string | null> {
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  return error ? fr.account.devices.failed : null;
+}

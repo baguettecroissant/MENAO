@@ -9,11 +9,10 @@ import {
   FileText,
   ImageIcon,
   KeyRound,
-  LogOut,
   Mail,
-  Megaphone,
   MessageSquare,
   ShieldCheck,
+  Smartphone,
   Trash2,
   UserRound,
   Users,
@@ -26,11 +25,11 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { LightMark } from "@/components/light-mark";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheScreen, FicheTag, TAG_TONES } from "@/components/pro/fiche-kit";
-import { SettingsRow, SettingsSection, SettingsSwitch } from "@/components/settings-list";
+import { SettingsRow, SettingsSection } from "@/components/settings-list";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
-import { loadAccount, saveMarketingOptIn, shareAccountData } from "@/lib/account";
-import { signOut, signOutEverywhere } from "@/lib/auth";
+import { loadAccount, shareAccountData } from "@/lib/account";
+import { signOut } from "@/lib/auth";
 import { siteLinks } from "@/lib/env";
 import { formatDay } from "@/lib/format";
 import { loadLogementProgress } from "@/lib/logement";
@@ -60,9 +59,7 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
   const { session, role } = useSession();
   const summary = useProfileSummary();
   const [account] = useFocusData(loadAccount);
-  const [leaving, setLeaving] = useState<"here" | "everywhere" | null>(null);
-  const [optIn, setOptIn] = useState<boolean | null>(null);
-  const [optInError, setOptInError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<"here" | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
   // Photo de profil du particulier (lot 66, ADR 0360) : le rond ouvre trois choix.
@@ -78,19 +75,6 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
         : t.particulier;
   const name = [account?.firstName, account?.lastName].filter(Boolean).join(" ");
   const email = account?.email || session?.user.email || "";
-  const marketing = optIn ?? account?.marketingOptIn ?? false;
-
-  async function toggleMarketing(value: boolean) {
-    setOptIn(value);
-    setOptInError(null);
-    const error = await saveMarketingOptIn(value);
-    if (error) {
-      setOptIn(!value);
-      setOptInError(error);
-    } else {
-      toast.success(value ? t.communications.subscribed : t.communications.unsubscribed);
-    }
-  }
 
   async function exportData() {
     setExporting(true);
@@ -130,9 +114,9 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
     toast.success(t.photo.removed);
   }
 
-  async function leave(scope: "here" | "everywhere") {
+  async function leave(scope: "here") {
     setLeaving(scope);
-    await (scope === "everywhere" ? signOutEverywhere() : signOut());
+    await signOut();
     setLeaving(null);
   }
 
@@ -254,16 +238,20 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
 
       {artisan ? null : <Shortcuts />}
 
-      {/* Particulier : nom et e-mail déjà en haut, pas répétés à droite des lignes (lot 99). */}
-      <SettingsSection title={artisan ? undefined : t.sections.profile}>
+      {/* Refonte F-322 (ADR 0508) : les trois blocs du site, mêmes noms. */}
+      <SettingsSection title={t.sections.identity}>
         <SettingsRow
           icon={UserRound}
           label={t.rows.profile}
           value={artisan ? name || undefined : undefined}
           href="/compte-informations"
         />
+      </SettingsSection>
+
+      <SettingsSection title={t.sections.security}>
         <SettingsRow
           icon={Mail}
+          iconTone="success"
           label={t.rows.email}
           value={
             account?.pendingEmail ? t.rows.emailPending : artisan ? email || undefined : undefined
@@ -271,78 +259,40 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
           tone={account?.pendingEmail ? "warning" : "neutral"}
           href="/compte-email"
         />
-        <SettingsRow icon={KeyRound} label={t.rows.password} href="/compte-mot-de-passe" />
+        <SettingsRow
+          icon={KeyRound}
+          iconTone="success"
+          label={t.rows.password}
+          href="/compte-mot-de-passe"
+        />
+        <SettingsRow
+          icon={Smartphone}
+          iconTone="success"
+          label={t.rows.devices}
+          href="/compte-appareils"
+        />
       </SettingsSection>
 
-      <SettingsSection
-        title={artisan ? undefined : t.sections.preferences}
-        hint={t.communications.marketingHint}
-      >
+      <SettingsSection title={t.sections.privacy}>
         <SettingsRow
           icon={Bell}
           iconTone="warning"
-          label={t.rows.notifications}
+          label={t.rows.notificationsEmails}
           href="/notifications"
         />
-        <SettingsSwitch
-          icon={Megaphone}
-          iconTone="warning"
-          label={t.rows.marketing}
-          value={marketing}
-          onChange={toggleMarketing}
-        />
-      </SettingsSection>
-      {optInError ? <Notice tone="error">{optInError}</Notice> : null}
-
-      {artisan ? (
-        // CLAUDE.md règle 10 : aucun bouton ni lien d'achat de l'abonnement artisan.
-        <Notice tone="info">{t.subscriptionText}</Notice>
-      ) : (
-        // Questions, contact et assistant dans l'application (ADR 0361) : « Aide » est un raccourci
-        // sous la photo (lot 99), les échanges restent ici.
-        <SettingsSection title={t.sections.help}>
-          <SettingsRow
-            icon={MessageSquare}
-            iconTone="success"
-            label={fr.clientHelp.exchanges.title}
-            href="/echanges"
-          />
-        </SettingsSection>
-      )}
-
-      <SettingsSection
-        title={artisan ? undefined : t.sections.data}
-        hint={t.security.signOutAllHint}
-      >
         <SettingsRow
           icon={Download}
-          iconTone="neutral"
+          iconTone="warning"
           label={t.rows.export}
           onPress={exportData}
           loading={exporting}
         />
         <SettingsRow
-          icon={LogOut}
-          iconTone="neutral"
-          label={t.rows.signOutAll}
-          onPress={() => leave("everywhere")}
-          loading={leaving === "everywhere"}
+          icon={MessageSquare}
+          iconTone="warning"
+          label={t.rows.exchanges}
+          href="/echanges"
         />
-        <SettingsRow
-          icon={Trash2}
-          danger
-          label={t.rows.deletion}
-          value={
-            account?.deletionRequestedAt
-              ? t.rows.deletionPending(formatDay(account.deletionRequestedAt))
-              : undefined
-          }
-          href="/suppression-compte"
-        />
-      </SettingsSection>
-      {exportFailed ? <Notice tone="error">{t.data.error}</Notice> : null}
-
-      <SettingsSection title={artisan ? undefined : t.legal}>
         <SettingsRow
           icon={FileText}
           iconTone="neutral"
@@ -354,6 +304,26 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
           iconTone="neutral"
           label={t.privacy}
           onPress={() => WebBrowser.openBrowserAsync(siteLinks.privacy)}
+        />
+      </SettingsSection>
+      {exportFailed ? <Notice tone="error">{t.data.error}</Notice> : null}
+
+      {artisan ? (
+        // CLAUDE.md règle 10 : aucun bouton ni lien d'achat de l'abonnement artisan.
+        <Notice tone="info">{t.subscriptionText}</Notice>
+      ) : null}
+
+      <SettingsSection>
+        <SettingsRow
+          icon={Trash2}
+          danger
+          label={t.rows.deletion}
+          value={
+            account?.deletionRequestedAt
+              ? t.rows.deletionPending(formatDay(account.deletionRequestedAt))
+              : undefined
+          }
+          href="/suppression-compte"
         />
       </SettingsSection>
 

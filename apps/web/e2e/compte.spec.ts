@@ -53,22 +53,32 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await expect(page).toHaveURL(/\/compte$/);
   await expect(page.getByRole("heading", { level: 1, name: "Mon compte" })).toBeVisible();
 
+  // Refonte F-322 : chaque ligne ouvre un tiroir.
+  await expect(page.getByRole("heading", { level: 2, name: "Identité" })).toBeVisible();
+  await expect(page.getByText("Membre depuis", { exact: false })).toBeVisible();
+
   // Mes informations.
-  const infos = page.getByRole("region", { name: "Mes informations" });
+  await page.getByRole("button", { name: "Nom", exact: true }).click();
+  let infos = page.getByRole("dialog", { name: "Mes informations" });
   await infos.getByLabel("Prénom").fill("Camille-Marie");
   await infos.getByLabel(/Téléphone/).fill("06 39 98 00 02");
   await infos.getByRole("button", { name: "Enregistrer mes informations" }).click();
   await expect(infos.getByText("Vos informations sont enregistrées.")).toBeVisible();
   await page.reload();
+  await expect(page.getByRole("button", { name: "Nom", exact: true })).toContainText(
+    "Camille-Marie Exemple",
+  );
+  await page.getByRole("button", { name: "Téléphone", exact: true }).click();
+  infos = page.getByRole("dialog", { name: "Mes informations" });
   await expect(infos.getByLabel("Prénom")).toHaveValue("Camille-Marie");
   await expect(infos.getByLabel(/Téléphone/)).toHaveValue("0639980002");
+  await infos.getByRole("button", { name: "Fermer" }).click();
 
   // Communications : les choix d'e-mails sont réunis dans Notifications (lot A, ADR 0446).
-  await expect(
-    page.getByRole("region", { name: "Communications" }).getByRole("link", {
-      name: "Choisir mes e-mails",
-    }),
-  ).toHaveAttribute("href", "/notifications#emails");
+  await expect(page.getByRole("link", { name: "Notifications et e-mails" })).toHaveAttribute(
+    "href",
+    "/notifications#emails",
+  );
   await page.goto("/notifications");
   // Lot 107 : actualités dans le même formulaire que les e-mails de suivi, un seul bouton.
   const emails = page.getByRole("region", { name: "Mes e-mails" });
@@ -79,8 +89,15 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await expect(emails.getByLabel("Actualités et conseils de MENAO")).toBeChecked();
   await page.goto("/compte");
 
+  // Appareils connectés : celui-ci, sans bouton pour se fermer lui-même.
+  await page.getByRole("button", { name: "Appareils connectés" }).click();
+  const devices = page.getByRole("dialog", { name: "Appareils connectés" });
+  await expect(devices.getByText("Cet appareil", { exact: true })).toBeVisible();
+  await devices.getByRole("button", { name: "Fermer" }).click();
+
   // Mot de passe : l'actuel est vérifié.
-  const passwordSection = page.getByRole("region", { name: "Mot de passe" });
+  await page.getByRole("button", { name: "Mot de passe", exact: true }).click();
+  const passwordSection = page.getByRole("dialog", { name: "Mot de passe" });
   await passwordSection.getByLabel("Mot de passe actuel").fill("pas-le-bon-mot-de-passe");
   await passwordSection.getByLabel("Nouveau mot de passe").fill(newPassword);
   await passwordSection.getByRole("button", { name: "Changer mon mot de passe" }).click();
@@ -91,9 +108,11 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await expect(
     passwordSection.getByText("Mot de passe modifié. Vos autres appareils devront se reconnecter."),
   ).toBeVisible();
+  await passwordSection.getByRole("button", { name: "Fermer" }).click();
 
   // Adresse e-mail : un lien à chaque adresse, changement effectif après les deux.
-  const emailSection = page.getByRole("region", { name: "Adresse e-mail" });
+  await page.getByRole("button", { name: "Adresse e-mail", exact: true }).click();
+  const emailSection = page.getByRole("dialog", { name: "Adresse e-mail" });
   await emailSection.getByLabel("Nouvelle adresse e-mail").fill(email.toUpperCase());
   await emailSection.getByRole("button", { name: "Changer d'adresse e-mail" }).click();
   await expect(emailSection.getByText("C'est déjà l'adresse de votre compte.")).toBeVisible();
@@ -101,15 +120,14 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await emailSection.getByRole("button", { name: "Changer d'adresse e-mail" }).click();
   await expect(emailSection.getByText(/C'est presque fini/)).toBeVisible();
   await page.reload();
-  await expect(
-    emailSection.getByText(`Changement en attente vers ${newEmail}`, { exact: false }),
-  ).toBeVisible();
+  const emailRow = page.getByRole("button", { name: "Adresse e-mail", exact: true });
+  await expect(emailRow).toContainText(`Changement en attente vers ${newEmail}`);
   await page.goto(await authLinkFor(request, newEmail, "email_change"));
   await expect(page).toHaveURL(/\/compte\?email=confirme$/);
   await expect(page.getByText(/Premier lien confirmé/)).toBeVisible();
   await page.goto(await authLinkFor(request, email, "email_change"));
   await expect(page.getByText("C'est noté : votre adresse e-mail est confirmée.")).toBeVisible();
-  await expect(emailSection.getByText(newEmail, { exact: true })).toBeVisible();
+  await expect(emailRow).toContainText(newEmail);
 
   // Mes données : fichier JSON du compte.
   await expect(page.getByRole("link", { name: "Télécharger mes données" })).toHaveAttribute(
@@ -130,23 +148,20 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   expect(data.compte.profil.marketing_opt_in).toBe(true);
   expect(data.demandes).toEqual([]);
 
-  // Suppression du compte : confirmation explicite, demande transmise à l'équipe.
-  const deletion = page.getByRole("region", { name: "Supprimer mon compte" });
-  await deletion.getByRole("button", { name: "Demander la suppression de mon compte" }).click();
+  // Suppression du compte : tout en bas, confirmation explicite, demande transmise à l'équipe.
+  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  const deletion = page.getByRole("dialog", { name: "Supprimer mon compte" });
   await deletion.getByRole("button", { name: "Envoyer ma demande" }).click();
   await expect(deletion.getByText("Cochez la case pour confirmer votre demande.")).toBeVisible();
   await deletion.getByLabel("Une remarque ?").fill("Demande de test de bout en bout.");
   await deletion.getByLabel("Je demande la suppression de mon compte MENAO.").check();
   await deletion.getByRole("button", { name: "Envoyer ma demande" }).click();
-  await expect(deletion.getByText(/Demande de suppression envoyée le/)).toBeVisible();
+  await expect(page.getByText(/Demande de suppression envoyée le/)).toBeVisible();
 
-  // Déconnexion de tous les appareils, puis reconnexion avec les nouveaux identifiants.
-  await page
-    .getByRole("region", { name: "Sécurité" })
-    .getByRole("button", { name: "Me déconnecter de tous mes appareils" })
-    .click();
-  await expect(page).toHaveURL(/\/connexion\?deconnexion=partout$/);
-  await expect(page.getByText("Vous êtes déconnecté de tous vos appareils.")).toBeVisible();
+  // « Me déconnecter », puis reconnexion avec les nouveaux identifiants.
+  await page.getByRole("button", { name: "Me déconnecter" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill(newEmail);
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Mot de passe").fill(newPassword);

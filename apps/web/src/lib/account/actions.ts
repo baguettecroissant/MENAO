@@ -8,7 +8,6 @@ import {
   passwordChangeSchema,
 } from "@menao/validation";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { confirmUrlFor } from "@/lib/auth/confirm-url";
@@ -140,11 +139,23 @@ export async function requestAccountDeletion(
   return { success: t.deletion.sent };
 }
 
-/** Déconnexion de toutes les sessions du compte, y compris celle-ci. */
-export async function signOutEverywhere(): Promise<void> {
+/** « Appareils connectés » (F-322) : ferme une autre session du compte. */
+export async function revokeSession(sessionId: string): Promise<{ error?: string }> {
+  if (!z.uuid().safeParse(sessionId).success) return { error: t.devices.failed };
+  const { supabase } = await requireAccount();
+  const { error } = await supabase.rpc("revoke_my_session", { p_session_id: sessionId });
+  if (error) return { error: t.devices.failed };
+  revalidatePath("/compte");
+  return {};
+}
+
+/** « Déconnecter tous les autres » (F-322) : toutes les sessions du compte sauf celle-ci. */
+export async function signOutOthers(): Promise<{ error?: string }> {
   const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "global" });
-  redirect("/connexion?deconnexion=partout");
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) return { error: t.devices.failed };
+  revalidatePath("/compte");
+  return {};
 }
 
 /**

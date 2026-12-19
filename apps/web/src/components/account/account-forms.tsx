@@ -176,8 +176,8 @@ export function CommunicationsForm({
 }
 
 /** Demande de suppression du compte : formulaire déplié à la demande, confirmation explicite. */
-export function DeletionForm() {
-  const [open, setOpen] = useState(false);
+export function DeletionForm({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
   const [state, action, pending] = useActionState(requestAccountDeletion, initialFormState);
   const errors = state.fieldErrors ?? {};
   if (!open && !state.fieldErrors && !state.error) {

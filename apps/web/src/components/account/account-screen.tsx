@@ -1,49 +1,102 @@
 import {
   Bell,
+  BookOpen,
   Camera,
   Download,
-  FolderOpen,
+  FileText,
+  Headset,
   KeyRound,
+  LifeBuoy,
   LogOut,
   Mail,
+  Megaphone,
+  Phone,
   ShieldCheck,
-  Trash2,
+  Smartphone,
   UserRound,
+  type LucideIcon,
 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   CommunicationsForm,
-  DeletionForm,
   EmailForm,
   PasswordForm,
   ProfileForm,
 } from "@/components/account/account-forms";
+import {
+  DevicesPanel,
+  DrawerRow,
+  LinkRow,
+  type AccountSession,
+} from "@/components/account/account-rows";
+import { DeletionDrawer } from "@/components/account/deletion-drawer";
 import { AccountPhotoCard } from "@/components/account/photo-card";
-import { Alert, Button, Card, buttonClasses } from "@/components/ui";
+import { Alert, Card, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { signOutEverywhere } from "@/lib/account/actions";
-import { formatDay } from "@/lib/format";
+import { signOut } from "@/lib/auth/actions";
+import { formatDay, formatPhone } from "@/lib/format";
 
 const t = fr.account;
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+const monthYear = new Intl.DateTimeFormat("fr-FR", {
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Paris",
+});
+
+/** Bloc de Mon compte : grand titre, aide, puis des lignes. */
+function Block({
+  id,
+  icon: Icon,
+  tone,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  icon: LucideIcon;
+  tone: string;
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
   return (
-    <Card className="scroll-mt-24">
-      <section id={`${id}-section`} aria-labelledby={id} className="flex flex-col gap-4">
-        <h2 id={id} className="text-lg font-medium">
-          {title}
-        </h2>
+    <Card>
+      <section aria-labelledby={id} className="flex flex-col">
+        <div className="flex items-center gap-3 pb-2">
+          <span
+            aria-hidden="true"
+            className={`flex size-[2.625rem] shrink-0 items-center justify-center rounded-xl ${tone}`}
+          >
+            <Icon className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <h2 id={id} className="font-display text-xl leading-tight font-bold tracking-tight">
+              {title}
+            </h2>
+            <p className="text-[0.8125rem] text-label">{hint}</p>
+          </div>
+        </div>
         {children}
       </section>
     </Card>
   );
 }
 
+export type AccountProfile = {
+  first_name: string | null;
+  last_name: string | null;
+  phone: string | null;
+  marketing_opt_in: boolean;
+};
+
 /**
- * Écran « Mon compte » (F-08, ADR 0039), commun au particulier et à l'artisan : informations
- * personnelles, adresse e-mail, mot de passe, communications, données personnelles (export,
- * demande de suppression) et déconnexion de tous les appareils.
+ * Écran « Mon compte » (F-08, ADR 0039 ; refonte F-322, ADR 0508), commun au particulier, à
+ * l'artisan et à son équipe : en-tête d'identité, puis trois blocs (Identité, Connexion et
+ * sécurité, Données et confidentialité) en lignes ; chaque réglage s'ouvre dans un tiroir.
+ * L'entreprise reste dans Mon entreprise, les choix d'e-mails dans Notifications.
  */
 export function AccountScreen({
   profile,
@@ -56,19 +109,17 @@ export function AccountScreen({
   emailConfirmed,
   phoneHint,
   emailsInNotifications = false,
+  createdAt,
+  roleLabel,
+  company = null,
+  sessions,
 }: {
-  profile: {
-    first_name: string | null;
-    last_name: string | null;
-    phone: string | null;
-    marketing_opt_in: boolean;
-  } | null;
+  profile: AccountProfile | null;
   email: string;
   /** Nouvelle adresse en attente de confirmation. */
   pendingEmail: string | null;
   pro: boolean;
-  /** Particulier : son identifiant et sa photo de profil (ADR 0360). */
-  userId?: string;
+  userId: string;
   photoUrl?: string | null;
   /** Demande de suppression en cours : sa date. */
   deletionRequestedAt: string | null;
@@ -76,129 +127,247 @@ export function AccountScreen({
   emailConfirmed: boolean;
   /** Texte sous le téléphone propre au rôle (conseiller, ADR 0394). */
   phoneHint?: string;
-  /** Particulier et artisan : le choix des actualités vit dans Notifications (ADR 0446). */
+  /** Particulier et artisan : les choix d'e-mails vivent dans Notifications (ADR 0446). */
   emailsInNotifications?: boolean;
+  /** Création du compte (« Membre depuis »). */
+  createdAt: string;
+  roleLabel: string;
+  /** Artisan et équipe : le nom de l'entreprise. */
+  company?: string | null;
+  sessions: AccountSession[];
 }) {
-  const rubrics = [
-    { id: "informations", label: t.profile.title, Icon: UserRound },
-    // Photo de profil : pour un particulier (un artisan règle son image dans sa fiche).
-    ...(!pro && userId ? [{ id: "photo", label: t.photo.title, Icon: Camera }] : []),
-    { id: "adresse-email", label: t.email.title, Icon: Mail },
-    { id: "mot-de-passe", label: t.password.title, Icon: KeyRound },
-    { id: "communications", label: t.communications.title, Icon: Bell },
-    { id: "mes-donnees", label: t.data.title, Icon: FolderOpen },
-    { id: "suppression", label: t.deletion.title, Icon: Trash2 },
-    { id: "securite", label: t.security.title, Icon: ShieldCheck },
-  ];
-  // Refonte « Nette » (ADR 0258) : les rubriques à gauche en grand écran, les cartes à droite.
+  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ");
+  const initials = [profile?.first_name, profile?.last_name]
+    .map((part) => part?.charAt(0).toUpperCase() ?? "")
+    .join("");
+  const pill = "rounded-pill px-2.5 py-1 text-xs font-semibold";
+  const profileForm = (
+    <ProfileForm
+      firstName={profile?.first_name ?? ""}
+      lastName={profile?.last_name ?? ""}
+      phone={profile?.phone ?? null}
+      pro={pro}
+      phoneHint={phoneHint}
+    />
+  );
+
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
           {t.title}
         </h1>
-        <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
+        <p className="text-[0.9375rem] text-label sm:text-base">{pro ? t.introPro : t.intro}</p>
       </div>
       {emailConfirmed && (
         <Alert tone="success">{pendingEmail ? t.email.partial : t.email.confirmed}</Alert>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav
-          aria-label={t.rubricsLabel}
-          className="hidden flex-col gap-0.5 rounded-card border border-border bg-surface p-2 shadow-card lg:sticky lg:top-24 lg:flex"
-        >
-          {rubrics.map(({ id, label, Icon }) => (
-            <a
-              key={id}
-              href={`#${id}-section`}
-              className={`flex items-center gap-2.5 rounded-input px-3 py-2.5 text-sm font-medium hover:bg-background ${
-                id === "suppression" ? "text-danger" : "text-foreground"
-              }`}
-            >
-              <Icon aria-hidden="true" className="size-4 shrink-0" />
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Section id="informations" title={t.profile.title}>
-            <ProfileForm
-              firstName={profile?.first_name ?? ""}
-              lastName={profile?.last_name ?? ""}
-              phone={profile?.phone ?? null}
-              pro={pro}
-              phoneHint={phoneHint}
+
+      <Card className="bg-gradient-to-r from-surface from-55% to-primary-soft">
+        <div className="flex items-center gap-4 sm:gap-5">
+          {photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- image non optimisée (spec §4.4)
+            <img
+              src={photoUrl}
+              alt=""
+              className="size-16 shrink-0 rounded-full border-4 border-surface object-cover shadow-card sm:size-[4.75rem]"
             />
-          </Section>
-
-          {!pro && userId && (
-            <Section id="photo" title={t.photo.title}>
-              <AccountPhotoCard
-                userId={userId}
-                photoUrl={photoUrl}
-                initials={[profile?.first_name, profile?.last_name]
-                  .map((part) => part?.charAt(0).toUpperCase() ?? "")
-                  .join("")}
-              />
-            </Section>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex size-16 shrink-0 items-center justify-center rounded-full border-4 border-surface bg-gradient-to-br from-[#c7d2fe] to-[#818cf8] font-display text-2xl font-extrabold text-white shadow-card sm:size-[4.75rem]"
+            >
+              {initials || <UserRound className="size-7" />}
+            </span>
           )}
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="font-display text-2xl leading-tight font-bold tracking-tight sm:text-[1.875rem]">
+              {name || email}
+            </p>
+            {name && <p className="truncate text-sm text-label">{email}</p>}
+            <div className="flex flex-wrap gap-1.5">
+              <span className={`${pill} bg-primary-soft text-primary`}>
+                {company ? `${roleLabel} · ${company}` : roleLabel}
+              </span>
+              <span className={`${pill} bg-background text-label`}>
+                {t.memberSince(monthYear.format(new Date(createdAt)))}
+              </span>
+            </div>
+          </div>
+        </div>
+      </Card>
 
-          <Section id="adresse-email" title={t.email.title}>
-            <EmailForm email={email} pendingEmail={pendingEmail} />
-          </Section>
-
-          <Section id="mot-de-passe" title={t.password.title}>
-            <PasswordForm />
-          </Section>
-
-          <Section id="communications" title={t.communications.title}>
-            {emailsInNotifications ? (
-              <>
-                <p className="text-sm text-muted-foreground">{t.communications.elsewhere}</p>
-                <Link
-                  href="/notifications#emails"
-                  className={`${buttonClasses({ variant: "outline", block: false })} self-start`}
-                >
-                  {t.communications.elsewhereLink}
-                </Link>
-              </>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          <Block
+            id="bloc-identite"
+            icon={UserRound}
+            tone="bg-primary-soft text-primary"
+            title={t.blocks.identity.title}
+            hint={pro ? t.blocks.identity.hint : t.blocks.identityClient.hint}
+          >
+            <DrawerRow
+              icon={UserRound}
+              tone="primary"
+              label={t.rows.name}
+              value={name || t.rows.phoneNone}
+              title={t.profile.title}
+            >
+              {profileForm}
+            </DrawerRow>
+            <DrawerRow
+              icon={Phone}
+              tone="primary"
+              label={t.rows.phone}
+              value={profile?.phone ? formatPhone(profile.phone) : t.rows.phoneNone}
+              title={t.profile.title}
+            >
+              {profileForm}
+            </DrawerRow>
+            {pro ? (
+              <LinkRow
+                icon={Camera}
+                tone="primary"
+                label={t.rows.photo}
+                value={t.rows.photoPro}
+                action={t.rows.myFiche}
+                href="/pro/profil"
+              />
             ) : (
-              <CommunicationsForm marketingOptIn={profile?.marketing_opt_in ?? false} />
+              <DrawerRow
+                icon={Camera}
+                tone="primary"
+                label={t.rows.photo}
+                value={photoUrl ? t.rows.photoSet : t.rows.photoNone}
+                title={t.photo.title}
+              >
+                <AccountPhotoCard userId={userId} photoUrl={photoUrl} initials={initials} />
+              </DrawerRow>
             )}
-          </Section>
+          </Block>
 
-          <Section id="mes-donnees" title={t.data.title}>
-            <p className="text-sm text-muted-foreground">{t.data.intro}</p>
-            <a
+          <Block
+            id="bloc-donnees"
+            icon={FileText}
+            tone="bg-[#f3e8ff] text-[#7c3aed]"
+            title={t.blocks.data.title}
+            hint={t.blocks.data.hint}
+          >
+            {emailsInNotifications ? (
+              <LinkRow
+                icon={Bell}
+                tone="violet"
+                label={t.rows.notifications}
+                value={t.rows.notificationsValue}
+                href="/notifications#emails"
+              />
+            ) : (
+              <DrawerRow
+                icon={Megaphone}
+                tone="violet"
+                label={t.communications.title}
+                value={t.rows.communicationsValue}
+                title={t.communications.title}
+              >
+                <CommunicationsForm marketingOptIn={profile?.marketing_opt_in ?? false} />
+              </DrawerRow>
+            )}
+            <LinkRow
+              icon={Download}
+              tone="violet"
+              label={t.data.download}
+              value={t.data.intro}
               href="/compte/donnees"
               download
-              className={`${buttonClasses({ variant: "outline", block: false })} self-start`}
+            />
+            <LinkRow
+              icon={Headset}
+              tone="violet"
+              label={t.rows.exchanges}
+              value={t.rows.exchangesValue}
+              href="/echanges"
+            />
+            <DrawerRow
+              icon={BookOpen}
+              tone="violet"
+              label={t.rows.legal}
+              value={t.rows.legalValue}
+              action={t.rows.read}
+              title={t.rows.legal}
             >
-              <Download aria-hidden="true" className="size-4" />
-              {t.data.download}
-            </a>
-          </Section>
-
-          <Section id="suppression" title={t.deletion.title}>
-            <p className="text-sm text-muted-foreground">{t.deletion.intro}</p>
-            {/* TODO(legal) : durées de conservation et anonymisation à valider avant tout effacement automatique. */}
-            {deletionRequestedAt ? (
-              <Alert tone="info">{t.deletion.pending(formatDay(deletionRequestedAt))}</Alert>
-            ) : (
-              <DeletionForm />
-            )}
-          </Section>
-
-          <Section id="securite" title={t.security.title}>
-            <p className="text-sm text-muted-foreground">{t.security.signOutAllHint}</p>
-            <form action={signOutEverywhere}>
-              <Button type="submit" variant="secondary" block={false}>
-                <LogOut aria-hidden="true" className="size-4" />
-                {t.security.signOutAll}
-              </Button>
-            </form>
-          </Section>
+              <ul className="flex flex-col gap-3 text-[0.9375rem]">
+                {(
+                  [
+                    ["/cgu", t.legal.cgu],
+                    ...(pro ? ([["/cgv-artisans", t.legal.cgvPro]] as const) : []),
+                    ["/confidentialite", t.legal.privacy],
+                    ["/mentions-legales", t.legal.notice],
+                  ] as const satisfies readonly (readonly [Route, string])[]
+                ).map(([href, label]) => (
+                  <li key={href}>
+                    <Link href={href} className="font-semibold text-primary hover:underline">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </DrawerRow>
+          </Block>
         </div>
+
+        <Block
+          id="bloc-securite"
+          icon={ShieldCheck}
+          tone="bg-success-soft text-success"
+          title={t.blocks.security.title}
+          hint={t.blocks.security.hint}
+        >
+          <DrawerRow
+            icon={Mail}
+            tone="success"
+            label={t.rows.email}
+            value={pendingEmail ? t.email.pending(pendingEmail) : email}
+            title={t.email.title}
+          >
+            <EmailForm email={email} pendingEmail={pendingEmail} />
+          </DrawerRow>
+          <DrawerRow
+            icon={KeyRound}
+            tone="success"
+            label={t.rows.password}
+            value="••••••••"
+            title={t.password.title}
+          >
+            <PasswordForm />
+          </DrawerRow>
+          <DrawerRow
+            icon={Smartphone}
+            tone="success"
+            label={t.rows.devices}
+            value={t.rows.devicesValue(sessions.length)}
+            action={t.rows.see}
+            title={t.devices.title}
+          >
+            <DevicesPanel sessions={sessions} />
+          </DrawerRow>
+        </Block>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 px-1">
+        <form action={signOut}>
+          <button type="submit" className={buttonClasses({ variant: "outline", block: false })}>
+            <LogOut aria-hidden="true" className="size-4" />
+            {t.signOut}
+          </button>
+        </form>
+        {deletionRequestedAt ? (
+          <p className="flex items-center gap-2 text-sm text-label">
+            <LifeBuoy aria-hidden="true" className="size-4 shrink-0" />
+            {t.deletion.pending(formatDay(deletionRequestedAt))}
+          </p>
+        ) : (
+          <DeletionDrawer />
+        )}
       </div>
     </main>
   );
