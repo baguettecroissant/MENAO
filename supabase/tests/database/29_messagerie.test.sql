@@ -74,7 +74,7 @@ select pg_temp.connecter('d5100000-0000-4000-8000-000000000002', 'particulier');
 set local role authenticated;
 select throws_ok(format('select public.send_message(%L, %L)', current_setting('test.chantier'), 'Intrus'),
   '42501', 'Conversation introuvable', 'autre client : pas d''envoi');
-select is_empty($$ select * from public.messages $$, 'autre client : aucun message visible');
+select is_empty($$ select id from public.messages $$, 'autre client : aucun message visible');
 select is_empty(format('select * from public.chantier_messages(%L)', current_setting('test.chantier')),
   'autre client : conversation illisible');
 select is_empty($$ select * from public.my_conversations() $$, 'autre client : aucune conversation');
@@ -83,7 +83,7 @@ select pg_temp.connecter('d5200000-0000-4000-8000-000000000002', 'artisan');
 set local role authenticated;
 select throws_ok(format('select public.send_message(%L, %L)', current_setting('test.chantier'), 'Intrus'),
   '42501', 'Conversation introuvable', 'autre artisan : pas d''envoi');
-select is_empty($$ select * from public.messages $$, 'autre artisan : aucun message visible');
+select is_empty($$ select id from public.messages $$, 'autre artisan : aucun message visible');
 reset role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
@@ -187,6 +187,35 @@ select results_eq(
        where target_id = current_setting('test.message_artisan')::uuid) $$,
   $$ values ('resolu'::text, 'message.masque'::text) $$,
   'masqué : signalement clos, action journalisée');
+-- F-321 : le contenu masqué ne se lit plus, ni par la table ni par le stockage.
+insert into storage.objects (bucket_id, name) values
+  ('message-attachments', current_setting('test.chantier') || '/photo.jpg'),
+  ('message-attachments', current_setting('test.chantier') || '/plan.pdf');
+select set_config('test.message_photo', (select id::text from public.messages
+  where storage_path = current_setting('test.chantier') || '/photo.jpg'), true);
+select pg_temp.connecter('d5300000-0000-4000-8000-000000000001', 'support');
+set local role authenticated;
+select lives_ok(format('select public.admin_moderate_message(%L, true, %L)', current_setting('test.message_photo'),
+  'Photo sans rapport avec le chantier'), 'photo masquée');
+select is((select count(*)::int from storage.objects where bucket_id = 'message-attachments'
+  and name like current_setting('test.chantier') || '/%'), 2,
+  'équipe : fichiers toujours visibles');
+reset role;
+select pg_temp.connecter('d5200000-0000-4000-8000-000000000001', 'artisan');
+set local role authenticated;
+select throws_ok($$ select body from public.messages $$, '42501', null, 'texte : plus de lecture directe');
+select throws_ok($$ select moderation_reason from public.messages $$, '42501', null,
+  'motif de modération : plus de lecture directe');
+select throws_ok($$ select storage_path from public.messages $$, '42501', null,
+  'chemin des pièces jointes : plus de lecture directe');
+select is((select count(*)::int from public.messages where hidden_at is not null), 2,
+  'colonnes sans contenu toujours lisibles (temps réel, non-lus)');
+select results_eq(
+  $$ select name from storage.objects where bucket_id = 'message-attachments'
+       and name like current_setting('test.chantier') || '/%' $$,
+  format($$ values (%L::text) $$, current_setting('test.chantier') || '/plan.pdf'),
+  'fichier de la photo masquée invisible, l''autre reste lisible');
+reset role;
 select pg_temp.connecter('d5100000-0000-4000-8000-000000000001', 'particulier');
 set local role authenticated;
 select results_eq(
