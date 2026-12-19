@@ -6,6 +6,7 @@ import {
   Car,
   ExternalLink,
   MapPin,
+  MessageCircle,
   Navigation,
   Phone,
   Repeat,
@@ -14,11 +15,17 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgendaChantierInfo, AgendaItem } from "@/lib/artisan/agenda";
-import { deletePersonalSlot, deleteWorkDay, onMyWay } from "@/lib/artisan/agenda-board-actions";
+import {
+  agendaContact,
+  deletePersonalSlot,
+  deleteWorkDay,
+  onMyWay,
+  skipPersonalSlotDay,
+} from "@/lib/artisan/agenda-board-actions";
 import { formatDay, formatDayLong, formatPhone, formatTime } from "@/lib/format";
 import { kindLabel, lookOf, placeOf, titleOf } from "./look";
 
@@ -44,6 +51,7 @@ export function ItemPanel({
   travel = null,
   canNotify = false,
   onNotified,
+  example = false,
 }: {
   item: AgendaItem;
   info: AgendaChantierInfo | null;
@@ -60,6 +68,8 @@ export function ItemPanel({
   /** « En route » : rendez-vous du jour, hors pages d'exemple (F-203). */
   canNotify?: boolean;
   onNotified?: (message: string) => void;
+  /** Pages d'exemple : ni appel ni conversation (F-323). */
+  example?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -75,6 +85,33 @@ export function ItemPanel({
   const chantierHref = item.chantierId ? (`${base}/chantiers/${item.chantierId}` as Route) : null;
   const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as Route) : null;
   const s = item.secretary;
+  // Appeler et écrire au client d'une visite ou d'un chantier, lus à l'ouverture (F-323).
+  const contactable =
+    !example &&
+    Boolean(item.chantierId) &&
+    (item.kind === "visite" || item.kind === "chantier" || item.kind === "demarrage");
+  const [contact, setContact] = useState<{
+    chantierId: string;
+    phone: string | null;
+    canMessage: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!contactable || !item.chantierId) return;
+    const chantierId = item.chantierId;
+    let live = true;
+    void agendaContact(chantierId)
+      .then((c) => {
+        if (live) setContact({ chantierId, phone: c.phone, canMessage: c.canMessage });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [contactable, item.chantierId]);
+  const shown = contact && contact.chantierId === item.chantierId ? contact : null;
+  const phone = s?.callerPhone ?? shown?.phone ?? null;
+  const messageHref =
+    shown?.canMessage && item.chantierId ? (`${base}/messages/${item.chantierId}` as Route) : null;
   const [minutes, setMinutes] = useState<number>(travel?.minutes ?? 20);
   const choices = [
     ...new Set([travel?.minutes, 10, 20, 30, 45].filter((m): m is number => Boolean(m))),
@@ -96,6 +133,17 @@ export function ItemPanel({
         onNotified?.(
           t.board.onMyWay.sent(formatTime(new Date(Date.now() + minutes * 60_000).toISOString())),
         );
+    });
+  }
+
+  function skipDay() {
+    const day = item.id.split("~")[1];
+    if (!item.seriesId || !day) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await skipPersonalSlotDay(item.seriesId ?? "", day);
+      if (result.error) setError(result.error);
+      else onDeleted(tp.deleted);
     });
   }
 
@@ -161,11 +209,17 @@ export function ItemPanel({
             {tp.route}
           </a>
         )}
-        {s && (
-          <a href={`tel:${s.callerPhone}`} className={action}>
+        {phone && (
+          <a href={`tel:${phone}`} className={action}>
             <Phone aria-hidden="true" className="size-5" />
             {tp.call}
           </a>
+        )}
+        {messageHref && (
+          <Link href={messageHref} className={action}>
+            <MessageCircle aria-hidden="true" className="size-5" />
+            {tp.write}
+          </Link>
         )}
         {chantierHref && (
           <Link href={chantierHref} className={action}>
@@ -265,6 +319,17 @@ export function ItemPanel({
             <CalendarDays aria-hidden="true" className="size-4" />
             {tp.edit}
           </Button>
+          {item.kind === "creneau" && item.seriesId && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={skipDay}
+              disabled={pending}
+              className="flex-1 text-danger"
+            >
+              {tp.deleteDay}
+            </Button>
+          )}
           {(item.kind === "chantier" || item.kind === "creneau") && (
             <Button
               type="button"

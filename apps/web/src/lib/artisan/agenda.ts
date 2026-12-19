@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  CLIENT_VISIT_PREFIX,
   shortTitle,
   suggestSlots,
   type AgendaItem as CoreAgendaItem,
@@ -165,7 +166,17 @@ export async function agendaBoardData(): Promise<{
         id: r.request_id,
         label: requestTitle(r),
         place: place(r.code_postal, r.ville_nom),
-      })),
+      }))
+      // Chantiers « Mes clients » sans visite : la visite se fixe aussi d'ici (F-323).
+      .concat(
+        chantiers
+          .filter((c) => c.origin === "client" && c.status === "rdv_planifie" && !c.appointment_at)
+          .map((c) => ({
+            id: `${CLIENT_VISIT_PREFIX}${c.chantier_id}`,
+            label: [c.client_first_name || c.client_last_name, c.title].filter(Boolean).join(" · "),
+            place: place(c.code_postal, c.ville_nom),
+          })),
+      ),
     chantiers: chantiers
       .filter((c) => !NOT_PLANNABLE.has(c.status))
       .map((c) => ({

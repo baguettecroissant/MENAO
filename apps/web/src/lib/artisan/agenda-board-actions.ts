@@ -4,6 +4,7 @@ import { isValidDate, type AgendaMove } from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import { getChantierDetail } from "./chantiers";
 import { requireArtisan } from "./requests";
 
 /**
@@ -208,6 +209,56 @@ export async function deletePersonalSlot(id: string): Promise<BoardResult> {
   const { supabase } = await requireArtisan();
   const { error } = await supabase.rpc("delete_artisan_blocked_slot", { p_id: id });
   return error ? rpcError(error) : done();
+}
+
+/** « Ce jour seulement » : retire un jour d'un créneau répété, la série reste (F-323). */
+export async function skipPersonalSlotDay(seriesId: string, date: string): Promise<BoardResult> {
+  if (!uuid.safeParse(seriesId).success || !isValidDate(date)) return { error: fr.errors.generic };
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("skip_artisan_blocked_slot_day", {
+    p_id: seriesId,
+    p_day: date,
+  });
+  return error ? rpcError(error) : done();
+}
+
+/** Visite chez un client du carnet, hors MENAO (chantier « client », F-323). */
+export async function createClientVisit(input: {
+  chantierId: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+}): Promise<BoardResult> {
+  if (!uuid.safeParse(input.chantierId).success || !validSlot(input.date, input.time)) {
+    return { error: fr.errors.generic };
+  }
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_plan_client_visit", {
+    p_chantier_id: input.chantierId,
+    p_date: input.date,
+    p_time: input.time,
+    p_duration_minutes: input.durationMinutes,
+  });
+  return error ? rpcError(error) : done();
+}
+
+/**
+ * Contact du client d'une visite ou d'un chantier, lu à l'ouverture de la fiche de l'agenda
+ * (F-323) : téléphone (mêmes droits que la fiche du chantier) et conversation MENAO possible.
+ */
+export async function agendaContact(
+  chantierId: string,
+): Promise<{ phone: string | null; requestId: string | null; canMessage: boolean }> {
+  const none = { phone: null, requestId: null, canMessage: false };
+  if (!uuid.safeParse(chantierId).success) return none;
+  const { supabase } = await requireArtisan();
+  const detail = await getChantierDetail(supabase, chantierId);
+  if (!detail) return none;
+  return {
+    phone: detail.client.phone,
+    requestId: detail.origin === "menao" ? detail.id : null,
+    canMessage: detail.origin === "menao",
+  };
 }
 
 /** « En route » : prévient le client que l'artisan arrive dans `minutes` minutes (F-203). */

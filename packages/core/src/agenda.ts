@@ -469,6 +469,12 @@ export type AgendaItem = {
   repeatUntil?: string;
 };
 
+/**
+ * Choix « visite » d'un chantier « Mes clients » (hors MENAO, F-323) dans la liste des demandes
+ * de l'agenda : préfixe de l'identifiant, suivi de l'identifiant du chantier.
+ */
+export const CLIENT_VISIT_PREFIX = "client:";
+
 /** Plus longue répétition hebdomadaire d'un créneau (même règle en base). */
 export const BLOCKED_REPEAT_MAX_DAYS = 365;
 
@@ -538,6 +544,8 @@ export function agendaItemsFrom({
     place?: string | null;
     /** Répété chaque semaine jusqu'à cette date (incluse). */
     repeatUntil?: string | null;
+    /** Jours retirés de la série (« ce jour seulement », F-323), AAAA-MM-JJ. */
+    skippedDates?: readonly string[] | null;
   }[];
   /** Plages occupées du calendrier du téléphone (ADR 0203). */
   external?: readonly { id: string; startsAt: string; endsAt: string }[];
@@ -618,6 +626,7 @@ export function agendaItemsFrom({
     };
     if (b.repeatUntil) {
       for (const o of weeklyOccurrences(b.startsAt, b.endsAt, b.repeatUntil, from, to)) {
+        if (b.skippedDates?.includes(o.date)) continue;
         items.push({
           ...fields,
           id: `${b.id}~${o.date}`,

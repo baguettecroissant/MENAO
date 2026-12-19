@@ -56,7 +56,6 @@ import { TimeGrid } from "./time-grid";
 
 const t = fr.pro.agenda;
 const tb = t.board;
-const WEEKDAY_INITIALS = ["L", "M", "M", "J", "V", "S", "D"];
 const LAYERS_KEY = "menao.agenda.calques";
 const UNDO_MS = 10_000;
 
@@ -483,6 +482,7 @@ export function AgendaBoard({
       inline={isWide}
       travel={routes.get(selected.id) ?? null}
       canNotify={!example && parisDateTime(new Date(selected.start)).date === today}
+      example={example}
       onNotified={(text) => setToast({ text })}
     />
   );
@@ -510,7 +510,7 @@ export function AgendaBoard({
           example={example}
           availability={availability}
           onNew={() => openNew()}
-          weekdayInitials={WEEKDAY_INITIALS}
+          weekdayInitials={t.weekdayInitials}
           narrow={Boolean(isWide && selected)}
         />
 

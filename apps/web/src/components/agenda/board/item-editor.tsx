@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CLIENT_VISIT_PREFIX,
   addDays,
   daysBetween,
   minutesToTime,
@@ -21,6 +22,7 @@ import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaChoice, AgendaItem } from "@/lib/artisan/agenda";
 import {
+  createClientVisit,
   createVisit,
   moveAgendaItem,
   planWorkDays,
@@ -220,7 +222,14 @@ export function ItemEditor({
           });
         }
       } else if (kind === "visite") {
-        result = await createVisit({ requestId, date, time: start, durationMinutes: minutes });
+        result = requestId.startsWith(CLIENT_VISIT_PREFIX)
+          ? await createClientVisit({
+              chantierId: requestId.slice(CLIENT_VISIT_PREFIX.length),
+              date,
+              time: start,
+              durationMinutes: minutes,
+            })
+          : await createVisit({ requestId, date, time: start, durationMinutes: minutes });
       } else if (kind === "chantier") {
         result = await planWorkDays({ chantierId, days: workDays, start, end, notify });
       } else {

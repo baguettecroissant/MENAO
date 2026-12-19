@@ -272,7 +272,12 @@ export function exampleAgendaWeek(monday: string, now = new Date()): AgendaWeek 
             place: null,
             chantierId: null,
             client: null,
-            secretary: { reason: "Fuite sous l'évier", caller: "Sophie Lambert", city: "Antibes" },
+            secretary: {
+              reason: "Fuite sous l'évier",
+              caller: "Sophie Lambert",
+              callerPhone: null,
+              city: "Antibes",
+            },
           },
         ]
       : [];

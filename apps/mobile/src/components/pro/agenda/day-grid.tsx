@@ -163,7 +163,8 @@ export function DayGrid({
           const look = lookOf(item);
           const Icon = look.icon;
           const top = yOf(item.startMinutes);
-          const h = Math.max(yOf(item.endMinutes) - top - 2, 22);
+          // Rendez-vous court : bloc lisible et zone de toucher élargie (F-323).
+          const h = Math.max(yOf(item.endMinutes) - top - 2, 28);
           const moving = movingId === item.id;
           const label = [
             kindLabel(item),
@@ -181,6 +182,7 @@ export function DayGrid({
               onPress={() => onSelect(item)}
               onLongPress={canEdit && agendaItemMovable(item) ? () => onStartMove(item) : undefined}
               delayLongPress={350}
+              hitSlop={{ top: 6, bottom: 6 }}
               style={({ pressed }) => [
                 styles.item,
                 {
