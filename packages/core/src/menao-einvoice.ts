@@ -258,6 +258,17 @@ export function menaoInvoiceSkipped(snapshot: MenaoInvoiceSnapshot): boolean {
 }
 
 /**
+ * Numéro de TVA intracommunautaire français déduit du SIREN (même calcul que `frenchVatNumber`
+ * de `siret.ts`, recopié : ce fichier reste sans import pour les fonctions Deno). Null si invalide.
+ */
+function vatNumberOf(siren: string | null | undefined): string | null {
+  const s = (siren ?? "").replace(/\s/g, "");
+  if (!/^[0-9]{9}$/.test(s)) return null;
+  const key = (12 + 3 * (Number(s) % 97)) % 97;
+  return `FR${String(key).padStart(2, "0")}${s}`;
+}
+
+/**
  * Document d'émission (forme du lot E) : Menao France vend, l'entreprise de l'artisan achète.
  * Prestations de services, TVA facturée (Menao France est assujettie).
  */
@@ -288,7 +299,9 @@ export function menaoEmissionDocument(
       raison_sociale: seller.raison_sociale ?? null,
       // SIRET seulement s'il appartient bien à l'entreprise de la plateforme.
       siret: siret.startsWith(seller.siren) && /^[0-9]{14}$/.test(siret) ? siret : seller.siren,
-      tva_intracom: seller.tva_intracom ?? null,
+      // Obligatoire dès qu'une ligne porte de la TVA (règle BR-S-02) : celui du réglage, sinon
+      // celui qui découle du SIREN du compte SUPER PDP.
+      tva_intracom: seller.tva_intracom?.trim() || vatNumberOf(seller.siren),
       assujetti_tva: true,
       tva_sur_debits: false,
       adresse_ligne: seller.adresse_ligne ?? null,

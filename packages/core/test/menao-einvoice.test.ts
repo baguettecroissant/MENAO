@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { enInvoiceOf } from "../src/einvoice-emission";
+import { frenchVatNumber } from "../src/siret";
 import {
   exportMonth,
   menaoEmissionDocument,
@@ -279,5 +280,31 @@ describe("outils", () => {
       'Vente;2027-10-01;MENAO-2027-0412;"Ferri; Rénovation";000000001;Facture;350,00;70,00;420,00;Encaissée',
     );
     expect(lines[2]).toBe("Achat;2027-10-03;F-1;SUPER PDP;;Avoir;;;-24,00;Prise en charge");
+  });
+});
+
+describe("numéro de TVA du vendeur", () => {
+  it("se calcule depuis le SIREN du compte", () => {
+    const doc = menaoEmissionDocument(
+      snap(stripeInvoice()),
+      { ...seller, siren: "000000002", tva_intracom: null },
+      buyer,
+    );
+    expect(doc.issuer.tva_intracom).toBe("FR18000000002");
+  });
+
+  it("est mis sur la facture quand le réglage n'en donne pas", () => {
+    const doc = menaoEmissionDocument(
+      snap(stripeInvoice()),
+      { ...seller, tva_intracom: null },
+      buyer,
+    );
+    expect(doc.issuer.tva_intracom).toBe(frenchVatNumber(seller.siren));
+    const kept = menaoEmissionDocument(
+      snap(stripeInvoice()),
+      { ...seller, tva_intracom: "FR00123456789" },
+      buyer,
+    );
+    expect(kept.issuer.tva_intracom).toBe("FR00123456789");
   });
 });
