@@ -600,6 +600,13 @@ describe("agenda idéal : durées, jours de travaux, créneaux proposés, répé
   });
 
   it("saute un jour retiré de la série (« Supprimer ce jour »)", () => {
+    const slot = {
+      id: "b1",
+      startsAt: "2026-10-19T15:30:00Z",
+      endsAt: "2026-10-19T16:30:00Z",
+      label: null,
+      repeatUntil: "2026-12-14",
+    };
     const blocked = [
       {
         id: "b1",
@@ -614,7 +621,7 @@ describe("agenda idéal : durées, jours de travaux, créneaux proposés, répé
     expect(
       agendaItemsFrom({
         chantiers: [],
-        blocked: [{ ...blocked[0], skippedDates: ["2026-11-23"] }],
+        blocked: [{ ...slot, skippedDates: ["2026-11-23"] }],
         from,
         to,
       }).map((i) => i.id),
