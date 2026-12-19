@@ -5,6 +5,7 @@ import type { AdminScreenDef } from "./types";
 const money = () => import("./screens/argent-money");
 const contributors = () => import("./screens/argent-contributors");
 const steering = () => import("./screens/argent-steering");
+const menaoInvoices = () => import("./screens/argent-factures-menao");
 
 const titled = (title: string) => `${title} — ${fr.admin.title}`;
 
@@ -46,6 +47,14 @@ export const argentScreens: readonly AdminScreenDef[] = [
     Screen: lazy(() => money().then((m) => ({ default: m.TopUpsScreen }))),
     load: money,
     view: "abonnements-recharges",
+    onSight: true,
+  },
+  {
+    path: "/admin/abonnements/factures",
+    title: titled(fr.admin.tabs.subscriptions.menaoInvoices),
+    Screen: lazy(() => menaoInvoices().then((m) => ({ default: m.MenaoInvoicesScreen }))),
+    load: menaoInvoices,
+    view: "abonnements-factures",
     onSight: true,
   },
   {

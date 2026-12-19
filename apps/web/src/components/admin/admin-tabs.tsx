@@ -39,6 +39,11 @@ export const ADMIN_TAB_SETS = {
     tabs: [
       { key: "subscriptions", href: "/admin/abonnements", label: t.subscriptions.subscriptions },
       { key: "topUps", href: "/admin/abonnements/recharges", label: t.subscriptions.topUps },
+      {
+        key: "menaoInvoices",
+        href: "/admin/abonnements/factures",
+        label: t.subscriptions.menaoInvoices,
+      },
     ],
   },
   settings: {

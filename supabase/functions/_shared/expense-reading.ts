@@ -58,7 +58,7 @@ Champs (null quand l'information n'est pas inscrite ou pas lisible avec certitud
 - date (AAAA-MM-JJ) : date d'émission de la pièce.
 - echeance (AAAA-MM-JJ) : date limite de paiement, seulement si elle est inscrite.
 - total_ht, total_tva, total_ttc : totaux de la pièce en euros (nombres, point décimal), tels qu'imprimés. total_tva : montant total de TVA, pas le taux.
-- categorie : materiaux (fournitures et matériaux), outillage, location (location de matériel ou d'engin), sous_traitance, carburant (carburant, péage, stationnement) ou autre.
+- categorie : materiaux (fournitures et matériaux), outillage, location (location de matériel ou d'engin), sous_traitance, carburant (carburant, péage, stationnement), abonnements (logiciels, abonnements, téléphone et internet) ou autre.
 - titre : quelques mots qui résument l'achat, sans le nom du fournisseur (par exemple « Tableau électrique et disjoncteurs »), 60 caractères au plus.
 - paye : true si la pièce indique qu'elle est déjà réglée (moyen de paiement imprimé : CB, carte bancaire, espèces, chèque, virement reçu, rendu monnaie, mention « payé » ou « acquitté »), false si elle indique un montant restant à payer ou une échéance non réglée, null si rien ne l'indique.
 - reference_chantier : référence, nom ou numéro de chantier que le fournisseur a porté sur la pièce pour l'artisan (« Réf. chantier », « Chantier », « Votre référence », « Affaire »), recopié tel qu'imprimé, chaîne vide s'il n'y en a pas. Ce n'est ni le numéro de la pièce ni un numéro de commande interne du fournisseur.

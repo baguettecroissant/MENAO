@@ -316,3 +316,97 @@ export function demoTopUpsView(): TopUpsView {
     voiceUsage,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Factures de MENAO (lot F, ADR 0507)
+// ---------------------------------------------------------------------------
+
+type MenaoInvoicesView = AdminViews["abonnements-factures"];
+
+/** Mois en cours (AAAA-MM), heure de Paris. */
+const currentMonth = () =>
+  new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date()).slice(0, 7);
+
+/**
+ * Factures Stripe du mois envoyées par Menao France : la plupart reçues puis encaissées, quelques
+ * artisans sans plateforme, une à corriger ; côté reçues, deux fournisseurs.
+ */
+export function demoMenaoInvoicesView({ search }: AdminInput): MenaoInvoicesView {
+  const random = seeded(123);
+  const now = currentMonth();
+  const month =
+    typeof search.mois === "string" && /^\d{4}-\d{2}$/.test(search.mois) ? search.mois : now;
+  const view = search.vue === "recues" ? "recues" : "envoyees";
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const [y, m] = now.split("-").map(Number) as [number, number];
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    return d.toISOString().slice(0, 7);
+  });
+  const sent = demoArtisans()
+    .slice(0, 18)
+    .map((a, i) => {
+      const r = random();
+      const state =
+        i === 3 ? "en_correction" : r < 0.15 ? "sans_plateforme" : r < 0.75 ? "encaissee" : "recue";
+      const cents = DEMO_PLANS[a.plan].prixCents * 1.2;
+      return {
+        id: `demo-fm-${i}`,
+        avoir: false,
+        numero: `MENAO-${month.replace("-", "")}-${String(i + 1).padStart(4, "0")}`,
+        issued_on: `${month}-${String(1 + (i % 27)).padStart(2, "0")}`,
+        total_ttc_cents: Math.round(cents),
+        state,
+        last_error: state === "en_correction" ? "siren" : null,
+        retryable: state === "en_correction",
+        artisan_id: a.id,
+        client: a.name,
+      };
+    });
+  const states = sent.map((s) => s.state);
+  return {
+    view,
+    month,
+    months,
+    open: true,
+    account: {
+      company_name: "MENAO FRANCE",
+      company_number: null,
+      last_sync_at: new Date().toISOString(),
+      last_error: null,
+    },
+    tiles: {
+      sent: states.filter((s) => s === "encaissee" || s === "recue").length,
+      cashed: states.filter((s) => s === "encaissee").length,
+      noPlatform: states.filter((s) => s === "sans_plateforme").length,
+      toFix: states.filter((s) => s === "en_correction").length,
+    },
+    sent: view === "envoyees" ? sent : [],
+    received:
+      view === "recues"
+        ? [
+            {
+              id: "demo-fmr-1",
+              is_credit_note: false,
+              numero: "F-2026-0412",
+              supplier_name: "Imprimerie du Port",
+              issued_on: `${month}-04`,
+              total_ttc_cents: 34800,
+              status: "prise_en_charge",
+              status_to_send: null,
+              refusal_reason: null,
+            },
+            {
+              id: "demo-fmr-2",
+              is_credit_note: false,
+              numero: "2026-118",
+              supplier_name: "Cabinet comptable Riviera",
+              issued_on: `${month}-10`,
+              total_ttc_cents: 21600,
+              status: "prise_en_charge",
+              status_to_send: null,
+              refusal_reason: null,
+            },
+          ]
+        : [],
+  };
+}

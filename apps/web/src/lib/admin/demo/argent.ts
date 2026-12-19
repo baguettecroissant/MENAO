@@ -1,5 +1,10 @@
 import { demoPartnerView, demoPartnersView, demoReferralsView } from "./argent-contributors";
-import { demoPaymentsView, demoSubscriptionsView, demoTopUpsView } from "./argent-money";
+import {
+  demoMenaoInvoicesView,
+  demoPaymentsView,
+  demoSubscriptionsView,
+  demoTopUpsView,
+} from "./argent-money";
 import { demoLeadsView, demoMarketView } from "./argent-steering";
 import type { AdminDemoViews } from "./types";
 
@@ -12,6 +17,7 @@ export const argentDemo: AdminDemoViews = {
   paiements: demoPaymentsView,
   abonnements: demoSubscriptionsView,
   "abonnements-recharges": demoTopUpsView,
+  "abonnements-factures": demoMenaoInvoicesView,
   parrainages: demoReferralsView,
   partenaires: demoPartnersView,
   "partenaires-fiche": demoPartnerView,

@@ -5,6 +5,7 @@ export const argentSpecs = {
   paiements: { access: "admin", search: ["file", "q", "page"] },
   abonnements: { access: "admin", search: ["file", "q", "page"] },
   "abonnements-recharges": { access: "admin" },
+  "abonnements-factures": { access: "admin", search: ["vue", "mois"] },
   parrainages: { access: "admin", search: ["statut", "page"] },
   partenaires: { access: "admin", search: ["page"] },
   "partenaires-fiche": { access: "admin", param: "id", search: ["page"] },

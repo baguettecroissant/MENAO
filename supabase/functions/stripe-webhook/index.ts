@@ -1,7 +1,8 @@
 // Edge Function stripe-webhook (F-15, F-31) : seule écriture des abonnements, des paiements des
 // chantiers (comptes connectés des artisans, dont l'acompte d'un avenant, lot 112 F2, et les
 // situations payées depuis le lien du devis, lot 113), des avoirs après un remboursement fait
-// dans Stripe (lot 118) et des recharges de minutes (ADR 0233). Signature vérifiée, traitement idempotent (table
+// dans Stripe (lot 118), des recharges de minutes (ADR 0233) et des factures de MENAO pour la
+// facture électronique (lot F, ADR 0507). Signature vérifiée, traitement idempotent (table
 // webhook_events), CLAUDE.md règle 9. Aucune donnée personnelle journalisée.
 import Stripe from "stripe";
 import { connectAccountFromStripe } from "../../../packages/core/src/connect.ts";
@@ -11,6 +12,7 @@ import {
   type StripeRefundLike,
 } from "../../../packages/core/src/stripe-refund.ts";
 import { webhookErrorCode } from "../../../packages/core/src/webhook.ts";
+import { menaoInvoiceSnapshot } from "../../../packages/core/src/menao-einvoice.ts";
 import {
   invoiceSubscriptionId,
   paidSubscriptionInvoice,
@@ -25,6 +27,9 @@ import { applyFreeMonths } from "../_shared/referral.ts";
 import { env } from "../_shared/env.ts";
 import { stripeClient } from "../_shared/stripe.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+// Factures et avoirs Stripe de MENAO, gardés pour la facture électronique (lot F, ADR 0507).
+const MENAO_INVOICE_EVENTS = new Set(["invoice.finalized", "invoice.paid", "credit_note.created"]);
 
 const SUBSCRIPTION_EVENTS = new Set([
   "customer.subscription.created",
@@ -104,6 +109,15 @@ Deno.serve(async (req) => {
       }
       // Mois offert de démarrage (ADR 0160) : plus accordé depuis le 17/12/2026 (ADR 0501).
       await applyFreeMonths(admin, stripe, paidSubscription);
+    }
+    // Facture ou avoir de MENAO (abonnement, recharge) : image figée pour la facture électronique,
+    // seulement interrupteur ouvert (lot F, ADR 0507).
+    if (!event.account && MENAO_INVOICE_EVENTS.has(event.type)) {
+      const snapshot = menaoInvoiceSnapshot(event.data.object);
+      if (snapshot) {
+        const { error } = await admin.rpc("menao_invoice_upsert", { p_snapshot: snapshot });
+        if (error) throw error;
+      }
     }
     // Recharge de minutes de voix payée sur le compte de la plateforme (ADR 0233) : créditée une
     // seule fois par session.

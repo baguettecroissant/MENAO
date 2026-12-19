@@ -72,6 +72,7 @@ export const ACCOUNTANT_EXPORT_TEXTS = {
     location: "Location",
     sous_traitance: "Sous-traitance",
     carburant: "Carburant et déplacements",
+    abonnements: "Logiciel et abonnements",
     autre: "Autre",
   } as Record<string, string>,
   // Synthèse de la période (agent comptable avancé, ADR 0237) : totaux, sans commentaire.
