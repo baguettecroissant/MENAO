@@ -20,7 +20,7 @@ import {
   voiceSquad,
   voicePreparedRequestPath,
   voiceWorkDescription,
-  workRequestKeptResult,
+  workRequestQueuedResult,
 } from "../src/voice-assistant";
 
 describe("secrétaire vocale (ADR 0225)", () => {
@@ -228,12 +228,14 @@ describe("demande de travaux par téléphone (ADR 0227)", () => {
     expect(tool?.description).toContain(
       "Ne promets jamais d'artisans disponibles ni de nombre d'artisans",
     );
-    expect(workRequestKeptResult({ opening: "1er avril 2027", recognised: true })).toBe(
+    expect(workRequestQueuedResult({ open: false, opening: "1er avril 2027" })).toBe(
       "Projet noté. Les demandes de devis ouvrent le 1er avril 2027. Dis au client qu'il recevra ce jour-là un e-mail avec son projet pour choisir ses artisans. Ne parle pas d'artisans disponibles ni de nombre d'artisans.",
     );
-    expect(workRequestKeptResult({ opening: "1er avril 2027", recognised: false })).toContain(
-      "La commune ou le type de travaux n'a pas été reconnu : il pourra le préciser depuis cet e-mail.",
-    );
+    const open = workRequestQueuedResult({ open: true, opening: "1er avril 2027" });
+    expect(open).toMatch(/^Demande en préparation\./);
+    expect(open).toContain("dans quelques minutes un e-mail");
+    expect(open).toContain("Rien ne part chez les artisans avant.");
+    expect(open).not.toContain("1er avril");
   });
 
   it("délai facultatif", () => {

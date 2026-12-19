@@ -322,15 +322,17 @@ export function voicePreparedRequestPath(token: string): string {
 }
 
 /**
- * Réponse de preparer_demande_travaux avant l'ouverture des demandes de devis (lot 117, ADR 0501) :
- * le projet est noté et l'e-mail du jour J promis ; aucun artisan annoncé. `opening` : la date
- * d'ouverture en toutes lettres (« 1er avril 2027 »).
+ * Réponse immédiate de preparer_demande_travaux (F-329, ADR 0512) : la demande se termine après
+ * la réponse, Manon n'attend plus. Avant l'ouverture des demandes (lot 117, ADR 0501), le projet
+ * est noté et l'e-mail du jour J promis ; après, l'e-mail arrive dans quelques minutes. Aucun
+ * artisan annoncé. `opening` : la date d'ouverture en toutes lettres (« 1er avril 2027 »).
  */
-export function workRequestKeptResult(input: { opening: string; recognised: boolean }): string {
-  const unrecognised = input.recognised
-    ? ""
-    : " La commune ou le type de travaux n'a pas été reconnu : il pourra le préciser depuis cet e-mail.";
-  return `Projet noté. Les demandes de devis ouvrent le ${input.opening}. Dis au client qu'il recevra ce jour-là un e-mail avec son projet pour choisir ses artisans.${unrecognised} Ne parle pas d'artisans disponibles ni de nombre d'artisans.`;
+export function workRequestQueuedResult(input: { open: boolean; opening: string }): string {
+  const never = " Ne parle pas d'artisans disponibles ni de nombre d'artisans.";
+  if (!input.open) {
+    return `Projet noté. Les demandes de devis ouvrent le ${input.opening}. Dis au client qu'il recevra ce jour-là un e-mail avec son projet pour choisir ses artisans.${never}`;
+  }
+  return `Demande en préparation. Dis au client qu'il recevra dans quelques minutes un e-mail : il ouvre le lien, crée son espace gratuit ou se connecte, vérifie sa demande et l'envoie lui-même. Rien ne part chez les artisans avant. Le lien est valable sept jours. Si l'e-mail n'arrive pas, il peut faire sa demande sur menao.fr.${never}`;
 }
 
 /** Besoin dicté : au moins quelques mots, borné avant l'analyse. */

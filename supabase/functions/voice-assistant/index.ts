@@ -86,7 +86,7 @@ import {
   voicePreparedRequestPath,
   voiceText,
   voiceWorkDescription,
-  workRequestKeptResult,
+  workRequestQueuedResult,
   type ReceptionStatus,
   type VoiceToolCall,
 } from "../../../packages/core/src/voice-assistant.ts";
@@ -509,6 +509,16 @@ async function bookSlot(admin: Admin, call: VoiceToolCall): Promise<ToolResult> 
 const WORK_REQUEST_FAILED =
   "La demande n'a pas pu être préparée. Propose au particulier de la faire sur le site menao.fr, en quelques minutes.";
 
+type WorkRequestInput = {
+  callId: string;
+  description: string;
+  email: string;
+  firstName: string;
+  phone: string;
+  phoneVerified: boolean;
+  open: boolean;
+};
+
 /**
  * Demande de travaux par téléphone (ADR 0227) : même chemin que le site. Une session anonyme
  * fait analyser le besoin (analyze-need crée le projet), valide les critères et compte les
@@ -518,6 +528,9 @@ const WORK_REQUEST_FAILED =
  * (`voice_keep_for_opening`) et l'e-mail part le jour J (fonction notify) ; aucun artisan n'est
  * compté ni annoncé. Numéro dicté identique au numéro qui appelle (`callerPhone`, lu dans le
  * message authentifié de Vapi) : numéro vérifié, sans code SMS au moment de l'envoi.
+ * F-329 (ADR 0512) : après les contrôles rapides, Manon répond tout de suite ; l'analyse, le
+ * projet et l'e-mail se font après la réponse, pour qu'un raccrochage ne fasse rien perdre. Le
+ * temps de chaque étape est journalisé, sans donnée personnelle.
  */
 async function prepareWorkRequest(
   admin: Admin,
@@ -531,7 +544,6 @@ async function prepareWorkRequest(
   const phone = spokenPhoneToE164(call.args.telephone);
   const email = spokenEmail(call.args.email);
   const firstName = voiceText(call.args.prenom, 60);
-  const phoneVerified = phone !== null && phone === callerPhone;
   if (!description) {
     return {
       toolCallId: call.id,
@@ -548,14 +560,15 @@ async function prepareWorkRequest(
   }
   if (!firstName) return { toolCallId: call.id, error: "Il manque le prénom." };
   // Avant l'ouverture, aucun e-mail ne part pendant l'appel (celui du jour J part avec notify).
-  const provider = notificationProvider();
-  if (opening.open && !provider) return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+  if (opening.open && !notificationProvider()) {
+    return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+  }
   // Vapi peut rejouer une requête : une seule demande par appel d'outil.
   if (!(await allowed(admin, `voice-assistant:travaux:${call.id}`, 1, 86_400))) {
     return {
       toolCallId: call.id,
       result: opening.open
-        ? "Cette demande est déjà préparée et envoyée par e-mail."
+        ? "Cette demande est déjà en préparation : l'e-mail arrive dans quelques minutes."
         : "Ce projet est déjà noté pour l'ouverture des demandes.",
     };
   }
@@ -567,16 +580,55 @@ async function prepareWorkRequest(
     };
   }
 
+  afterResponse(
+    finishWorkRequest(admin, {
+      callId: call.id,
+      description,
+      email,
+      firstName,
+      phone,
+      phoneVerified: phone === callerPhone,
+      open: opening.open,
+    }).catch((e) => {
+      console.error("voice-assistant : demande interrompue", e instanceof Error ? e.name : "");
+    }),
+  );
+  return {
+    toolCallId: call.id,
+    result: workRequestQueuedResult({
+      open: opening.open,
+      opening: openingLabel(opening.opensAt),
+    }),
+  };
+}
+
+/** Suite de la demande, après la réponse à Vapi : projet, critères, puis note ou e-mail. */
+async function finishWorkRequest(admin: Admin, input: WorkRequestInput): Promise<void> {
+  const started = Date.now();
+  const steps: string[] = [];
+  let last = started;
+  const lap = (name: string) => {
+    const now = Date.now();
+    steps.push(`${name} ${now - last} ms`);
+    last = now;
+  };
+  const done = (outcome: string) => {
+    console.log(
+      `voice-assistant : demande ${outcome} en ${Date.now() - started} ms (${steps.join(", ")})`,
+    );
+  };
+
   const url = env("SUPABASE_URL");
   const anonKey = env("SUPABASE_ANON_KEY");
   const visitor = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: signIn, error: signInError } = await visitor.auth.signInAnonymously();
+  lap("session");
   const accessToken = signIn.session?.access_token;
   if (signInError || !accessToken) {
     console.error("voice-assistant : session anonyme impossible", signInError?.status ?? "");
-    return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+    return done("abandonnée");
   }
   const analysis = await fetch(`${url}/functions/v1/analyze-need`, {
     method: "POST",
@@ -585,16 +637,17 @@ async function prepareWorkRequest(
       apikey: anonKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ description }),
+    body: JSON.stringify({ description: input.description }),
   });
   const analysed = (await analysis.json().catch(() => null)) as {
     status?: string;
     projectId?: string;
   } | null;
+  lap("analyse");
   const projectId = analysed?.status === "ok" ? analysed.projectId : undefined;
   if (!projectId) {
     console.error("voice-assistant : analyse du besoin en échec", analysis.status);
-    return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+    return done("abandonnée");
   }
 
   // Critères validés (métier et commune reconnus) : artisans disponibles, comme sur le site.
@@ -605,36 +658,26 @@ async function prepareWorkRequest(
   const { error: criteriaError } = await owner.rpc("validate_project_criteria", {
     p_project_id: projectId,
   });
+  lap("critères");
 
   // Demandes fermées : projet noté, e-mail le jour de l'ouverture, aucun artisan compté.
-  if (!opening.open) {
+  if (!input.open) {
     const { error: keepError } = await admin.rpc("voice_keep_for_opening", {
       p_project_id: projectId,
-      p_first_name: firstName,
-      p_email: email,
-      p_phone: phone,
-      p_phone_verified: phoneVerified,
+      p_first_name: input.firstName,
+      p_email: input.email,
+      p_phone: input.phone,
+      p_phone_verified: input.phoneVerified,
     });
+    lap("note");
     if (keepError) {
-      if (keepError.code === "22023") {
-        return {
-          toolCallId: call.id,
-          result:
-            "Trois projets ont déjà été notés pour ce numéro aujourd'hui : n'en note pas d'autre. Dis au particulier que les projets déjà notés lui seront envoyés par e-mail le jour de l'ouverture.",
-        };
-      }
       console.error("voice-assistant : projet non noté pour l'ouverture", keepError.code);
-      return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+      return done("non notée");
     }
-    return {
-      toolCallId: call.id,
-      result: workRequestKeptResult({
-        opening: openingLabel(opening.opensAt),
-        recognised: !criteriaError,
-      }),
-    };
+    return done("notée pour l'ouverture");
   }
-  if (!provider) return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+  const provider = notificationProvider();
+  if (!provider) return done("abandonnée");
 
   let available = 0;
   if (!criteriaError) {
@@ -643,27 +686,22 @@ async function prepareWorkRequest(
       p_limit: 3,
     });
     available = Array.isArray(matches) ? matches.length : 0;
+    lap("artisans");
   }
 
   const { data: token, error } = await admin.rpc("voice_prepare_work_request", {
     p_project_id: projectId,
-    p_first_name: firstName,
-    p_email: email,
-    p_phone: phone,
+    p_first_name: input.firstName,
+    p_email: input.email,
+    p_phone: input.phone,
   });
+  lap("jeton");
   if (error || typeof token !== "string") {
-    if (error?.code === "22023") {
-      return {
-        toolCallId: call.id,
-        result:
-          "Trois demandes ont déjà été préparées pour ce numéro aujourd'hui : propose au particulier d'utiliser les e-mails déjà reçus.",
-      };
-    }
     console.error("voice-assistant : demande non préparée", error?.code ?? "");
-    return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+    return done("non préparée");
   }
   // Numéro de l'appel (lot 117) : pas de code SMS à l'envoi de cette demande.
-  if (phoneVerified) {
+  if (input.phoneVerified) {
     const { error: verifiedError } = await admin
       .from("voice_work_requests")
       .update({ phone_verified: true })
@@ -680,7 +718,7 @@ async function prepareWorkRequest(
     .maybeSingle();
   const message = renderVoiceWorkRequest(
     {
-      firstName,
+      firstName: input.firstName,
       summary: (project?.summary as string | null | undefined) ?? null,
       city: (project?.ville_nom as string | null | undefined) ?? null,
       available,
@@ -689,33 +727,16 @@ async function prepareWorkRequest(
     siteUrl(),
   );
   const sent = await provider.sendEmail({
-    to: email,
+    to: input.email,
     ...message,
-    idempotencyKey: `voice-travaux-${call.id}`,
+    idempotencyKey: `voice-travaux-${input.callId}`,
   });
+  lap("e-mail");
   if (!sent.ok) {
     console.error("voice-assistant : demande préparée non envoyée", sent.error);
-    return { toolCallId: call.id, error: WORK_REQUEST_FAILED };
+    return done("non envoyée");
   }
-
-  const next =
-    "Dis-lui qu'il vient de recevoir un e-mail : il ouvre le lien, crée son espace gratuit ou se connecte, vérifie sa demande et l'envoie lui-même. Rien ne part chez les artisans avant. Le lien est valable sept jours.";
-  if (criteriaError) {
-    return {
-      toolCallId: call.id,
-      result: `Demande préparée et e-mail envoyé, mais la commune ou le type de travaux n'a pas été reconnu : il pourra le préciser en ouvrant le lien. ${next}`,
-    };
-  }
-  if (available === 0) {
-    return {
-      toolCallId: call.id,
-      result: `Demande préparée et e-mail envoyé. Aucun artisan n'est encore disponible pour ces travaux dans son secteur : depuis le lien, il pourra demander à l'équipe MENAO de chercher pour lui. Ne promets rien. ${next}`,
-    };
-  }
-  return {
-    toolCallId: call.id,
-    result: `Demande préparée et e-mail envoyé. ${available === 1 ? "Un artisan disponible lui est proposé" : `${available} artisans disponibles lui sont proposés`} ; il pourra changer ce choix. ${next}`,
-  };
+  done("envoyée");
 }
 
 // ---------------------------------------------------------------------------
