@@ -1,6 +1,6 @@
 "use client";
 
-import { tourSummary, type TourOutcome } from "@menao/core";
+import { tourSummary, type TourOutcome, sireneDisplayName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, DoorClosed, Euro, Map as MapIcon, Phone, QrCode } from "lucide-react";
 import type { Route } from "next";
@@ -161,7 +161,9 @@ export function TourSummaryScreen({ params }: ScreenProps) {
     { label: t.funnel.signups, value: tour.inscriptions, tone: "bg-success" },
   ];
   const max = Math.max(1, sum.stops);
-  const callBacks = tour.stops.filter((s) => s.outcome === "a_rappeler").map((s) => s.nom);
+  const callBacks = tour.stops
+    .filter((s) => s.outcome === "a_rappeler")
+    .map((s) => sireneDisplayName(s.nom));
   const points = tour.stops
     .filter((s) => s.lat !== null && s.lng !== null)
     .map((s) => ({ lat: s.lat as number, lng: s.lng as number }));

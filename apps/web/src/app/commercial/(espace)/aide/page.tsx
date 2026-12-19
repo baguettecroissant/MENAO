@@ -1,0 +1,79 @@
+import { BookOpen, ChevronRight, MessageSquare, ReceiptText, type LucideIcon } from "lucide-react";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { ContactForm } from "@/app/(site)/contact/contact-form";
+import { fr } from "@/i18n/fr";
+import { getCommercialSpace } from "@/lib/commercial/space";
+
+const t = fr.commercialField.tools.help;
+const items = fr.commercialField.tools.items;
+
+export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { index: false } };
+
+const SHORTCUTS: readonly [keyof typeof items, string, LucideIcon][] = [
+  ["guide", "/commercial/guide", BookOpen],
+  ["objection", "/commercial/objection", MessageSquare],
+  ["billing", "/commercial/facturation", ReceiptText],
+];
+
+/**
+ * « Aide et support » de l'espace commercial (F-324, ADR 0510) : le conseiller reste dans son
+ * espace (menu et barre gardés) ; raccourcis vers ses outils, puis le formulaire de contact, son
+ * adresse déjà remplie. Le message arrive à l'équipe comme depuis la page Contact.
+ */
+export default async function CommercialHelpPage() {
+  const space = await getCommercialSpace("/commercial/aide");
+  return (
+    <main className="bg-background">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
+            {t.title}
+          </h1>
+          <p className="text-[0.9375rem] text-label">{t.intro}</p>
+        </div>
+
+        <section aria-labelledby="aide-raccourcis" className="flex flex-col gap-2.5">
+          <h2
+            id="aide-raccourcis"
+            className="text-[0.75rem] font-bold tracking-[0.08em] text-label uppercase"
+          >
+            {t.shortcutsTitle}
+          </h2>
+          <ul className="overflow-hidden rounded-card border border-border bg-surface">
+            {SHORTCUTS.map(([key, href, Icon]) => (
+              <li key={key} className="border-t border-border first:border-t-0">
+                <Link
+                  href={href as Route}
+                  className="flex items-center gap-3 px-4 py-3.5 hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
+                >
+                  <Icon aria-hidden="true" className="size-5 shrink-0 text-label" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[0.9375rem] font-semibold">{items[key].title}</span>
+                    <span className="text-[0.8125rem] text-muted-foreground">
+                      {items[key].hint}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          aria-labelledby="aide-formulaire"
+          className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 sm:p-6"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 id="aide-formulaire" className="font-display text-xl font-bold tracking-tight">
+              {t.formTitle}
+            </h2>
+            <p className="text-sm text-label">{t.formHint}</p>
+          </div>
+          <ContactForm defaultEmail={space.email} />
+        </section>
+      </div>
+    </main>
+  );
+}

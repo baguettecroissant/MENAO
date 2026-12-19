@@ -1,6 +1,12 @@
 "use client";
 
-import { apeLabel, tourDirectionsUrl, tourSummary, type TourOutcome } from "@menao/core";
+import {
+  apeLabel,
+  tourDirectionsUrl,
+  tourSummary,
+  type TourOutcome,
+  sireneDisplayName,
+} from "@menao/core";
 import {
   Check,
   ChevronLeft,
@@ -149,7 +155,9 @@ export function TourStopView({ tour, link }: { tour: Tour; link: string | null }
 
       <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[1.375rem] leading-tight font-semibold">{stop.nom}</h1>
+          <h1 className="text-[1.375rem] leading-tight font-semibold">
+            {sireneDisplayName(stop.nom)}
+          </h1>
           <p className="text-[0.8125rem] text-muted-foreground">
             {[
               apeLabel(stop.ape_code),
@@ -388,7 +396,7 @@ export function TourStopView({ tour, link }: { tour: Tour; link: string | null }
                 >
                   {i + 1}
                 </span>
-                <span className="flex-1 truncate">{s.nom}</span>
+                <span className="flex-1 truncate">{sireneDisplayName(s.nom)}</span>
                 {s.outcome && (
                   <span className="text-xs text-muted-foreground">{t.outcomes[s.outcome]}</span>
                 )}

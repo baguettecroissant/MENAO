@@ -1,4 +1,4 @@
-import { TOUR_TRADES, apeLabel, isTourTrade, tourApeCodes } from "@menao/core";
+import { TOUR_TRADES, apeLabel, isTourTrade, sireneDisplayName, tourApeCodes } from "@menao/core";
 import {
   ChevronLeft,
   ChevronRight,
@@ -17,7 +17,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NearMeButton } from "@/components/commercial/near-me-button";
-import { ProspectMap, type ProspectPoint } from "@/components/commercial/prospect-map";
+import { ProspectMap } from "@/components/commercial/prospect-map";
 import { TerrainTabs } from "@/components/commercial/terrain-tabs";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
@@ -25,14 +25,13 @@ import { Alert, Tag, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
 import { NEAR_ME_COOKIE, parseNearMe } from "@/lib/commercial/near-me";
+import { parseProspectMap } from "@/lib/commercial/prospect-map-data";
 import { hotContactCount } from "@/lib/commercial/team";
 import { formatDayMonthShort, parisInputValues } from "@/lib/format";
 
 const t = fr.commercialProspects;
 const PATH = "/commercial/prospects";
 const PAGE_SIZE = 50;
-/** La carte montre au plus 500 résultats du filtre en cours (limite de la base). */
-const MAP_LIMIT = 500;
 const FILTERS = ["tous", "miens", "relances", "libres"] as const;
 /** Avec une zone (ADR 0207), « Ma zone » en premier et par défaut. */
 const ZONE_FILTERS = ["zone", ...FILTERS] as const;
@@ -126,18 +125,32 @@ export default async function CommercialProspectsPage({
       page: next.page,
     });
 
-  const { data, error } = space.active
-    ? await space.supabase.rpc("commercial_prospects", {
-        p_search: query ?? undefined,
-        p_filter: filter,
-        p_limit: view === "carte" ? MAP_LIMIT : PAGE_SIZE,
-        p_offset: view === "carte" ? 0 : (page - 1) * PAGE_SIZE,
-        p_ape: trade ? tourApeCodes([trade]) : undefined,
-        p_lat: near?.lat,
-        p_lng: near?.lng,
-      })
-    : { data: null, error: null };
-  const rows = data ?? [];
+  // Liste : une page de résultats. Carte (ADR 0510) : la partie de la carte autour de mes
+  // prospects (ou de ma zone), rechargée ensuite au fil des déplacements.
+  const listed =
+    space.active && view === "liste"
+      ? await space.supabase.rpc("commercial_prospects", {
+          p_search: query ?? undefined,
+          p_filter: filter,
+          p_limit: PAGE_SIZE,
+          p_offset: (page - 1) * PAGE_SIZE,
+          p_ape: trade ? tourApeCodes([trade]) : undefined,
+          p_lat: near?.lat,
+          p_lng: near?.lng,
+        })
+      : { data: null, error: null };
+  const mapped =
+    space.active && view === "carte"
+      ? await space.supabase.rpc("commercial_prospect_map", {
+          p_filter: filter,
+          p_search: query ?? undefined,
+          p_ape: trade ? tourApeCodes([trade]) : undefined,
+        })
+      : { data: null, error: null };
+  const error = listed.error ?? mapped.error;
+  const rows = listed.data ?? [];
+  const map = parseProspectMap(mapped.data);
+  const mapTotal = map ? map.counts.mine + map.counts.free + map.counts.other : 0;
   const today = parisInputValues(new Date().toISOString()).date;
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -145,20 +158,6 @@ export default async function CommercialProspectsPage({
   if (space.active && !error && view === "liste" && rows.length === 0 && page > 1) {
     redirect(href({ page: 1 }));
   }
-
-  const points: ProspectPoint[] = rows.flatMap((r) =>
-    r.lon !== null && r.lat !== null
-      ? [
-          {
-            id: r.id,
-            nom: r.nom,
-            lon: r.lon,
-            lat: r.lat,
-            kind: r.mine ? "mine" : r.followed_by_other ? "other" : "free",
-          },
-        ]
-      : [],
-  );
 
   const { data: hotRows } = space.active
     ? await space.supabase.rpc("commercial_hot_contacts")
@@ -264,11 +263,17 @@ export default async function CommercialProspectsPage({
 
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground" role="status">
-                {error ? t.errors.unavailable : t.list.count(total)}
+                {error ? t.errors.unavailable : t.list.count(view === "carte" ? mapTotal : total)}
               </p>
             </div>
 
-            {error ? null : rows.length === 0 ? (
+            {error ? null : view === "carte" ? (
+              map && (mapTotal > 0 || map.points.length > 0) ? (
+                <ProspectMap initial={map} query={{ filter, q: query, metier: trade }} />
+              ) : (
+                <p className="text-sm text-muted-foreground">{t.list.mapEmpty}</p>
+              )
+            ) : rows.length === 0 ? (
               <EmptyState illustration="documents">
                 {query
                   ? t.list.empty
@@ -278,22 +283,14 @@ export default async function CommercialProspectsPage({
                       ? t.list.emptyBase
                       : t.list.empty}
               </EmptyState>
-            ) : view === "carte" ? (
-              <div className="flex flex-col gap-2">
-                {points.length > 0 ? (
-                  <ProspectMap points={points} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">{t.list.mapEmpty}</p>
-                )}
-                {total > rows.length && (
-                  <p className="text-xs text-muted-foreground">{t.list.mapLimit(rows.length)}</p>
-                )}
-              </div>
             ) : (
               <>
                 <ListPanel label={t.list.listLabel}>
                   {rows.map((r) => {
-                    const place = [r.commune, r.code_postal ? `(${r.code_postal})` : null]
+                    const place = [
+                      sireneDisplayName(r.commune),
+                      r.code_postal ? `(${r.code_postal})` : null,
+                    ]
                       .filter(Boolean)
                       .join(" ");
                     const detail = [
@@ -322,7 +319,7 @@ export default async function CommercialProspectsPage({
                       <ListRow
                         key={r.id}
                         href={`${PATH}/${r.id}`}
-                        title={r.nom}
+                        title={sireneDisplayName(r.nom)}
                         detail={detail}
                         status={status}
                         icon={{ ...tradeIcon(r.ape_code), wideOnly: true }}

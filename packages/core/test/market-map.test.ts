@@ -12,6 +12,10 @@ import {
   stageAt,
   visibleTiles,
   zoomView,
+  zoomViewBy,
+  wheelZoomDelta,
+  viewBounds,
+  scaledTiles,
   type MarketArtisan,
   type MarketDemand,
 } from "../src/market-map";
@@ -167,5 +171,55 @@ describe("carte du marché : artisans et demande (ADR 0181)", () => {
       tauxDemandes: 33,
       aRecruter: 1,
     });
+  });
+});
+
+describe("carte des prospects : zoom progressif et cadre (ADR 0510)", () => {
+  const view = { lon: 7.26, lat: 43.7, zoom: 11 };
+
+  it("zoome d'une fraction de niveau en gardant le point sous le curseur", () => {
+    const zoomed = zoomViewBy(view, 0.3, 800, 500, 600, 100);
+    expect(zoomed.zoom).toBeCloseTo(11.3);
+    const before = projectPoint(view, 800, 500, 7.3, 43.75);
+    const anchor = { x: 600, y: 100 };
+    const lonLat = viewBounds(view, 800, 500);
+    expect(lonLat[0]).toBeLessThan(view.lon);
+    const after = projectPoint(zoomed, 800, 500, 7.3, 43.75);
+    // Le point d'ancrage ne bouge pas : un autre point s'en éloigne proportionnellement.
+    const ratio = 2 ** 0.3;
+    expect(after.x - anchor.x).toBeCloseTo((before.x - anchor.x) * ratio, 3);
+    expect(after.y - anchor.y).toBeCloseTo((before.y - anchor.y) * ratio, 3);
+  });
+
+  it("reste dans les bornes et ignore un delta nul", () => {
+    expect(zoomViewBy({ ...view, zoom: 15.9 }, 0.5, 800, 500).zoom).toBe(16);
+    expect(zoomViewBy(view, 0, 800, 500)).toBe(view);
+    expect(zoomViewBy(view, Number.NaN, 800, 500)).toBe(view);
+  });
+
+  it("molette : un cran de souris fait un quart de niveau, le pincement est plus fin et borné", () => {
+    expect(wheelZoomDelta(100)).toBeCloseTo(-0.25);
+    expect(wheelZoomDelta(-3, 1)).toBeCloseTo(0.12);
+    expect(wheelZoomDelta(-10, 0, true)).toBeCloseTo(0.12);
+    expect(wheelZoomDelta(-500, 0, true)).toBe(0.5);
+    expect(wheelZoomDelta(1, 2)).toBe(-0.5);
+  });
+
+  it("cadre : ouest < est, sud < nord, autour du centre", () => {
+    const [w, s, e, n] = viewBounds(view, 800, 500);
+    expect(w).toBeLessThan(view.lon);
+    expect(e).toBeGreaterThan(view.lon);
+    expect(s).toBeLessThan(view.lat);
+    expect(n).toBeGreaterThan(view.lat);
+  });
+
+  it("tuiles d'un zoom décimal : niveau entier le plus proche, calque agrandi", () => {
+    const layer = scaledTiles({ ...view, zoom: 11.4 }, 800, 500);
+    expect(layer.scale).toBeCloseTo(2 ** 0.4);
+    expect(layer.width).toBe(Math.ceil(800 / 2 ** 0.4));
+    expect(layer.tiles.every((t) => t.z === 11)).toBe(true);
+    const up = scaledTiles({ ...view, zoom: 11.6 }, 800, 500);
+    expect(up.tiles.every((t) => t.z === 12)).toBe(true);
+    expect(up.scale).toBeLessThan(1);
   });
 });

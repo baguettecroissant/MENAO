@@ -8,6 +8,7 @@ import {
   tourMinutes,
   type GeoPoint,
   type TourDuration,
+  sireneDisplayName,
 } from "@menao/core";
 import { LoaderCircle, LocateFixed, Lock, MapPin, Navigation, Plus, X } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -254,7 +255,9 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
                       {i + 1}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-semibold">{stop.nom}</span>
+                      <span className="truncate text-sm font-semibold">
+                        {sireneDisplayName(stop.nom)}
+                      </span>
                       <span className="truncate text-xs text-muted-foreground">
                         {[
                           stop.mine ? t.mine : null,

@@ -126,9 +126,9 @@ select throws_ok($$ select public.admin_prospects_summary() $$, '42501', null, '
 -- Filtres, tri et total (recherche « c107 » : nos seules lignes).
 select results_eq(
   $$ select nom, total from public.commercial_prospects('c107') $$,
-  $$ values ('CARRELAGE C107 CINQ'::text, 5::bigint), ('ELEC C107 DEUX', 5), ('PLOMBERIE C107 UN', 5),
+  $$ values ('ELEC C107 DEUX'::text, 5::bigint), ('PLOMBERIE C107 UN', 5), ('CARRELAGE C107 CINQ', 5),
             ('ENSEIGNE C107 TROIS', 5), ('PEINTURE C107 QUATRE', 5) $$,
-  'tous : par commune puis nom (enseigne d''abord), avec le total');
+  'tous : autour de mon secteur (ADR 0510), puis par commune et nom (enseigne d''abord), avec le total');
 select results_eq(
   $$ select nom, status::text, mine, followed_by_other from public.commercial_prospects(null, 'miens') $$,
   $$ values ('ELEC C107 DEUX'::text, 'a_contacter'::text, true, false),
@@ -150,7 +150,7 @@ select results_eq(
 select is((select count(*)::int from public.commercial_prospects('c107', 'inconnu')), 5, 'filtre inconnu : tous');
 select results_eq(
   $$ select nom, total from public.commercial_prospects('c107', 'tous', 2, 1) $$,
-  $$ values ('ELEC C107 DEUX'::text, 5::bigint), ('PLOMBERIE C107 UN', 5) $$,
+  $$ values ('PLOMBERIE C107 UN'::text, 5::bigint), ('CARRELAGE C107 CINQ', 5) $$,
   'pagination : limite et décalage, total inchangé');
 select is((select count(*)::int from public.commercial_prospects('c107', 'tous', 0, -3)), 1, 'limite et décalage bornés');
 select results_eq(
@@ -171,8 +171,8 @@ select results_eq(
   'près de moi : le plus proche d''abord, sans position à la fin');
 select results_eq(
   $$ select nom from public.commercial_prospects('c107', 'tous', 2, 0, null, 999, 8.7401) $$,
-  $$ values ('CARRELAGE C107 CINQ'::text), ('ELEC C107 DEUX') $$,
-  'position impossible : ordre habituel');
+  $$ values ('ELEC C107 DEUX'::text), ('PLOMBERIE C107 UN') $$,
+  'position impossible : ordre habituel, autour de mon secteur');
 select results_eq(
   $$ select stage, rge, round(lon::numeric, 4), round(lat::numeric, 4) from public.commercial_prospects('plomberie c107') $$,
   $$ values ('abonne'::text, true, 8.7369, 41.9192) $$,

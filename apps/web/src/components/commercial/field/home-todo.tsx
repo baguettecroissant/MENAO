@@ -40,6 +40,25 @@ const ICONS: Record<Exclude<NextAction["kind"], "tournee">, [LucideIcon, string]
 
 /** Lignes montrées avant « Voir n de plus ». */
 const SHOWN = 6;
+/** Genres regroupés en une ligne dépliable à partir de ce nombre (ADR 0510). */
+const GROUPED: readonly NextAction["kind"][] = ["fin_essai", "bloque"];
+const GROUP_FROM = 3;
+
+type Line = { action: ShownAction } | { kind: NextAction["kind"]; items: ShownAction[] };
+
+/** Les actions dans l'ordre, celles d'un même genre nombreux réunies à la place de la première. */
+function lines(rows: readonly ShownAction[]): Line[] {
+  const out: Line[] = [];
+  for (const a of rows) {
+    const same = rows.filter((r) => r.kind === a.kind);
+    if (GROUPED.includes(a.kind) && same.length >= GROUP_FROM) {
+      if (same[0] === a) out.push({ kind: a.kind, items: same });
+      continue;
+    }
+    out.push({ action: a });
+  }
+  return out;
+}
 
 const euros = (cents: number) =>
   `${(cents / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €`;
@@ -72,6 +91,7 @@ export function HomeTodo({
   const [moneyLater, setMoneyLater] = useState(false);
   const [open, setOpen] = useState<ArtisanAlert | null>(null);
   const [all, setAll] = useState(false);
+  const [opened, setOpened] = useState<readonly string[]>([]);
   // Lu après l'hydratation : le serveur ne connaît pas ce choix, gardé sur ce téléphone.
   useEffect(() => {
     try {
@@ -83,9 +103,10 @@ export function HomeTodo({
   }, [today]);
 
   const rows = actions.filter((a) => a.kind !== "tournee");
-  const shown = all ? rows : rows.slice(0, SHOWN);
+  const grouped = lines(rows);
+  const shown = all ? grouped : grouped.slice(0, SHOWN);
   const showMoney = money !== null && !moneyLater;
-  const total = (showMoney ? 1 : 0) + rows.length + (start ? 1 : 0);
+  const total = (showMoney ? 1 : 0) + grouped.length + (start ? 1 : 0);
   const alertOf = (key: string) => alerts.find((a) => a.subject === key) ?? null;
 
   function action(a: ShownAction): ReactNode {
@@ -108,6 +129,29 @@ export function HomeTodo({
       <Link href={a.href as Route} className={pill}>
         {a.kind === "lien" ? t.resend : t.open}
       </Link>
+    );
+  }
+
+  function row(a: ShownAction, nested = false): ReactNode {
+    const [Icon, tone] = ICONS[a.kind as keyof typeof ICONS];
+    return (
+      <li
+        key={a.key}
+        className={`flex items-center gap-3 border-t border-border py-3.5 pr-3.5 first:border-t-0 ${
+          nested ? "bg-background/60 pl-8" : "pl-4"
+        }`}
+      >
+        <span
+          className={`flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] ${tone}`}
+        >
+          <Icon aria-hidden="true" className="size-5" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <b className="text-[0.9375rem]">{a.title}</b>
+          <span className="text-[0.8125rem] leading-snug text-muted-foreground">{a.reason}</span>
+        </span>
+        {action(a)}
+      </li>
     );
   }
 
@@ -178,11 +222,14 @@ export function HomeTodo({
 
       {rows.length > 0 || start ? (
         <ul className="overflow-hidden rounded-[1.25rem] bg-surface shadow-card">
-          {shown.map((a) => {
-            const [Icon, tone] = ICONS[a.kind as keyof typeof ICONS];
-            return (
+          {shown.map((line) => {
+            if ("action" in line) return row(line.action);
+            const [Icon, tone] = ICONS[line.kind as keyof typeof ICONS];
+            const isOpen = opened.includes(line.kind);
+            const first = line.items[0]?.name ?? "";
+            return [
               <li
-                key={a.key}
+                key={`groupe-${line.kind}`}
                 className="flex items-center gap-3 border-t border-border py-3.5 pr-3.5 pl-4 first:border-t-0"
               >
                 <span
@@ -191,23 +238,35 @@ export function HomeTodo({
                   <Icon aria-hidden="true" className="size-5" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <b className="text-[0.9375rem]">{a.title}</b>
+                  <b className="text-[0.9375rem]">{t.group[line.kind]?.(line.items.length)}</b>
                   <span className="text-[0.8125rem] leading-snug text-muted-foreground">
-                    {a.reason}
+                    {t.groupReason[line.kind]?.(first)}
                   </span>
                 </span>
-                {action(a)}
-              </li>
-            );
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() =>
+                    setOpened((list) =>
+                      isOpen ? list.filter((k) => k !== line.kind) : [...list, line.kind],
+                    )
+                  }
+                  className={pill}
+                >
+                  {isOpen ? t.groupClose : t.groupOpen}
+                </button>
+              </li>,
+              ...(isOpen ? line.items.map((item) => row(item, true)) : []),
+            ];
           })}
-          {rows.length > SHOWN && !all && (
+          {grouped.length > SHOWN && !all && (
             <li className="border-t border-border">
               <button
                 type="button"
                 onClick={() => setAll(true)}
                 className="flex min-h-12 w-full items-center justify-center text-sm font-semibold text-primary-strong"
               >
-                {t.more(rows.length - SHOWN)}
+                {t.more(grouped.length - SHOWN)}
               </button>
             </li>
           )}

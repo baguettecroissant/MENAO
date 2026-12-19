@@ -186,20 +186,63 @@ export function pageMentionsPhone(pageText: string, e164: string): boolean {
   });
 }
 
-/** La page parle-t-elle de cette entreprise ? Un des noms, sans accents ni casse. */
+/** Formes juridiques et mots creux retirés des noms avant de les chercher dans une page. */
+const NAME_NOISE = new Set([
+  "sarl",
+  "sas",
+  "sasu",
+  "eurl",
+  "sci",
+  "snc",
+  "sa",
+  "eirl",
+  "ei",
+  "ets",
+  "etablissements",
+  "entreprise",
+  "societe",
+  "ste",
+  "et",
+  "de",
+  "du",
+  "des",
+  "la",
+  "le",
+  "les",
+  "l",
+  "d",
+]);
+
+/**
+ * La page parle-t-elle de cette entreprise ? Sans accents, casse ni forme juridique : le nom entier,
+ * ou tous ses mots utiles (« SARL AZUR PLOMBERIE » trouvé dans « Azur Plomberie, Antibes »), ou
+ * au moins deux sur trois pour un nom long (ADR 0510).
+ */
 export function pageMentionsName(pageText: string, names: readonly (string | null)[]): boolean {
   const fold = (s: string) =>
     s
       .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
   const text = ` ${fold(pageText.replace(/<[^>]*>/g, " "))} `;
   return names.some((n) => {
     const folded = n ? fold(n) : "";
-    return folded.length >= 3 && text.includes(` ${folded} `);
+    if (folded.length >= 3 && text.includes(` ${folded} `)) return true;
+    const words = folded.split(" ").filter((w) => w.length >= 3 && !NAME_NOISE.has(w));
+    if (words.length === 0) return false;
+    const present = words.filter((w) => text.includes(` ${w} `)).length;
+    return words.length >= 3 ? present * 3 >= words.length * 2 : present === words.length;
   });
+}
+
+/**
+ * Numéro surtaxé ou de mise en relation (08 hors numéros gratuits 0800 à 0805) : jamais proposé,
+ * c'est souvent celui d'un annuaire et non celui de l'artisan.
+ */
+export function isPremiumFrenchPhone(e164: string): boolean {
+  return /^\+338/.test(e164) && !/^\+3380[0-5]/.test(e164);
 }
 
 /** Adresse de page acceptable pour la vérification : https, nom de domaine public. */

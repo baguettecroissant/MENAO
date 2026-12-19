@@ -97,6 +97,81 @@ export function zoomView(
   return { lon, lat, zoom };
 }
 
+/**
+ * Zoom progressif (ADR 0510) : `delta` est une fraction de niveau, pour suivre un pincement ou un
+ * trackpad sans sauter d'un niveau entier à chaque événement. Le point sous (px, py) reste immobile.
+ */
+export function zoomViewBy(
+  view: MapView,
+  delta: number,
+  width: number,
+  height: number,
+  px = width / 2,
+  py = height / 2,
+): MapView {
+  if (!Number.isFinite(delta) || delta === 0) return view;
+  const zoom = Math.max(MARKET_MIN_ZOOM, Math.min(MARKET_MAX_ZOOM, view.zoom + delta));
+  if (zoom === view.zoom) return view;
+  const center = worldPixel(view.lon, view.lat, view.zoom);
+  const anchor = worldToLonLat(center.x + px - width / 2, center.y + py - height / 2, view.zoom);
+  const anchorAfter = worldPixel(anchor.lon, anchor.lat, zoom);
+  const { lon, lat } = worldToLonLat(
+    anchorAfter.x - (px - width / 2),
+    anchorAfter.y - (py - height / 2),
+    zoom,
+  );
+  return { lon, lat, zoom };
+}
+
+/**
+ * Fraction de niveau pour un événement de molette : le pincement d'un trackpad (ctrlKey) est
+ * plus sensible que la molette d'une souris ; borné pour qu'un seul cran ne s'emballe pas.
+ * deltaMode 1 (lignes) et 2 (pages) sont convertis en pixels.
+ */
+export function wheelZoomDelta(deltaY: number, deltaMode = 0, pinch = false): number {
+  const pixels = deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1);
+  const delta = -pixels * (pinch ? 0.012 : 0.0025);
+  return Math.max(-0.5, Math.min(0.5, delta));
+}
+
+/** Coins géographiques du cadre de la carte : [ouest, sud, est, nord]. */
+export function viewBounds(
+  view: MapView,
+  width: number,
+  height: number,
+): [number, number, number, number] {
+  const center = worldPixel(view.lon, view.lat, view.zoom);
+  const nw = worldToLonLat(center.x - width / 2, center.y - height / 2, view.zoom);
+  const se = worldToLonLat(center.x + width / 2, center.y + height / 2, view.zoom);
+  return [
+    Math.max(-180, nw.lon),
+    Math.max(-85, se.lat),
+    Math.min(180, se.lon),
+    Math.min(85, nw.lat),
+  ];
+}
+
+/**
+ * Tuiles d'une vue à zoom décimal : celles du niveau entier le plus proche, dans un calque agrandi
+ * de `scale` autour du centre du cadre (CSS transform) ; `width` × `height` est la taille du calque.
+ */
+export function scaledTiles(
+  view: MapView,
+  width: number,
+  height: number,
+): { tiles: MapTile[]; scale: number; width: number; height: number } {
+  const tileZoom = Math.max(MARKET_MIN_ZOOM, Math.min(MARKET_MAX_ZOOM, Math.round(view.zoom)));
+  const scale = 2 ** (view.zoom - tileZoom);
+  const layerWidth = Math.ceil(width / scale);
+  const layerHeight = Math.ceil(height / scale);
+  return {
+    tiles: visibleTiles({ ...view, zoom: tileZoom }, layerWidth, layerHeight),
+    scale,
+    width: layerWidth,
+    height: layerHeight,
+  };
+}
+
 /** Cadrage qui montre tous les points avec une marge ; la Côte d'Azur s'il n'y en a aucun. */
 export function fitView(
   points: readonly { lon: number; lat: number }[],

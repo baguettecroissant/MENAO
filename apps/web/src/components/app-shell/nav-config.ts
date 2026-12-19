@@ -126,6 +126,7 @@ export const COMMERCIAL_TABS = [
     also: [
       // « Ma facturation » est rangée dans Outils (ADR 0451).
       "/commercial/facturation",
+      "/commercial/aide",
       "/commercial/guide",
       "/commercial/objection",
       "/commercial/planning",
@@ -447,7 +448,7 @@ export const ACCOUNT_LINKS: Record<
     { href: "/compte", label: fr.account.title },
     // Notifications sur le téléphone (ADR 0396).
     { href: "/commercial/notifications", label: fr.commercialField.moments.push.nav },
-    { href: "/contact", label: fr.appShell.help },
+    { href: "/commercial/aide", label: fr.appShell.help },
   ],
   exemples: [
     { href: "/compte", label: fr.pro.hub.rows.identity },
