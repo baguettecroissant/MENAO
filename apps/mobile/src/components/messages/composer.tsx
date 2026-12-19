@@ -1,6 +1,6 @@
-import { MESSAGE_MAX_LENGTH } from "@menao/core";
+import { MESSAGE_MAX_LENGTH, fillMessageTemplate, type MessageTemplate } from "@menao/core";
 import { conversationMessageSchema } from "@menao/validation";
-import { FileText, Paperclip, Send, X } from "lucide-react-native";
+import { FileText, Lock, Paperclip, Plus, Send, X, Zap } from "lucide-react-native";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -9,15 +9,27 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
-import { sendMessage } from "@/lib/messages";
+import { sendInternalNote, sendMessage, uploadVoice, type ConversationTools } from "@/lib/messages";
 import { choosePhotoSource, pickPhotos, uploadPhoto, type PickedPhoto } from "@/lib/photos";
 import { theme } from "@/ui/theme";
+import {
+  ActionsSheet,
+  MicButton,
+  PhotosSheet,
+  RecordingBar,
+  SlotsSheet,
+  TemplatesManagerSheet,
+  TemplatesSheet,
+  useVoiceRecorder,
+  type Sheet,
+} from "./rich";
 
 const t = fr.messages;
 const { colors, font, radius, spacing } = theme;
@@ -38,6 +50,8 @@ export function Composer({
   onPending,
   onPendingPhoto,
   placeholder = t.composerPlaceholder,
+  tools,
+  onQuote,
 }: {
   chantierId: string;
   /** Invite du champ (« Écrire à Thomas… »). */
@@ -47,6 +61,10 @@ export function Composer({
   onPending?: (body: string) => () => void;
   /** Photo affichée dans le fil dès qu'elle est choisie, le temps de l'envoi (F-264). */
   onPendingPhoto?: (uri: string) => () => void;
+  /** Outils de l'entreprise (F-331) : actions, réponses toutes faites, notes internes. */
+  tools?: ConversationTools | null;
+  /** « Voir le devis » de la feuille d'actions. */
+  onQuote?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const [body, setBody] = useState("");
@@ -56,6 +74,65 @@ export function Composer({
   const [attachment, setAttachment] = useState<PickedPhoto | null>(null);
   // Garde contre un double envoi (toucher puis relâcher) avant que l'état ne soit relu.
   const busy = useRef(false);
+  const inputRef = useRef<TextInputInstance>(null);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [noteMode, setNoteMode] = useState(false);
+  const [templates, setTemplates] = useState<MessageTemplate[]>(tools?.templates ?? []);
+  const [voiceSending, setVoiceSending] = useState(false);
+  const voice = useVoiceRecorder(async (uri, seconds) => {
+    setVoiceSending(true);
+    const status = await uploadVoice(chantierId, uri, seconds);
+    setVoiceSending(false);
+    if (status !== "ok") {
+      haptic.error();
+      setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.voice.failed);
+      return;
+    }
+    haptic.tap();
+    await onSent();
+  });
+  const fill = (text: string) =>
+    fillMessageTemplate(text, { firstName: tools?.firstName, visit: tools?.visitLabel });
+  const putInField = (text: string) => {
+    setSheet(null);
+    setBody(text);
+    setTimeout(() => inputRef.current?.focus(), 400);
+  };
+
+  /** Note interne (F-331) : enregistrée, jamais montrée au client. */
+  async function sendNote() {
+    const text = body.trim();
+    if (!text || busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError(null);
+    const failed = await sendInternalNote(chantierId, text);
+    setPending(false);
+    busy.current = false;
+    if (failed) {
+      haptic.error();
+      return setError(failed);
+    }
+    haptic.tap();
+    setBody("");
+    setNoteMode(false);
+    await onSent();
+  }
+
+  /** Réponse toute faite envoyée telle quelle. */
+  async function sendText(text: string) {
+    setSheet(null);
+    const remove = onPending?.(text);
+    const failed = await sendMessage(chantierId, text);
+    if (failed) {
+      remove?.();
+      haptic.error();
+      return setError(failed);
+    }
+    haptic.tap();
+    await onSent();
+    remove?.();
+  }
 
   async function attach() {
     if (uploading) return;
@@ -131,6 +208,7 @@ export function Composer({
   }
 
   const empty = !body.trim() && !attachment;
+  const showMic = empty && !noteMode && !voice.active && !voiceSending;
   return (
     <View style={[styles.composer, { paddingBottom: insets.bottom + spacing(2) }]}>
       {uploading ? (
@@ -142,6 +220,20 @@ export function Composer({
         <Text role="alert" style={styles.error}>
           {error}
         </Text>
+      ) : null}
+      {voice.error ? (
+        <Text role="alert" style={styles.error}>
+          {voice.error}
+        </Text>
+      ) : null}
+      {noteMode ? (
+        <View style={styles.noteMode}>
+          <Lock size={13} color={colors.foreground} />
+          <Text style={styles.noteModeText}>{t.note.mode}</Text>
+          <Pressable role="button" hitSlop={8} onPress={() => setNoteMode(false)}>
+            <Text style={styles.noteModeLeave}>{t.note.leave}</Text>
+          </Pressable>
+        </View>
       ) : null}
       {attachment ? (
         <View style={styles.attached}>
@@ -165,57 +257,156 @@ export function Composer({
         </View>
       ) : null}
       <View style={styles.row}>
-        <Pressable
-          role="button"
-          aria-label={t.attach}
-          aria-disabled={uploading || attachment !== null}
-          disabled={uploading || attachment !== null}
-          onPress={attach}
-          style={({ pressed }) => [
-            styles.attach,
-            uploading && styles.sendDisabled,
-            pressed && styles.pressed,
-          ]}
-        >
-          {uploading ? (
-            <ActivityIndicator color={colors.primary} />
-          ) : (
-            <Paperclip size={20} color={colors.foreground} />
-          )}
-        </Pressable>
-        <TextInput
-          aria-label={t.composerLabel}
-          value={body}
-          onChangeText={(value) => {
-            setBody(value);
-            setError(null);
-          }}
-          placeholder={placeholder}
-          placeholderTextColor={colors["subtle-foreground"]}
-          maxLength={MESSAGE_MAX_LENGTH}
-          multiline
-          style={styles.input}
-        />
-        <Pressable
-          role="button"
-          aria-label={t.send}
-          aria-disabled={empty || pending || uploading}
-          disabled={empty || pending || uploading}
-          // Dès le toucher : clavier ouvert, un appui « relâché » pouvait se perdre (P2-16 bis).
-          onPressIn={send}
-          style={({ pressed }) => [
-            styles.send,
-            (empty || pending || uploading) && styles.sendDisabled,
-            pressed && styles.pressed,
-          ]}
-        >
-          {pending || uploading ? (
-            <ActivityIndicator color={colors["primary-foreground"]} />
-          ) : (
-            <Send size={18} strokeWidth={2.2} color={colors["primary-foreground"]} />
-          )}
-        </Pressable>
+        {voice.active || voiceSending ? (
+          <RecordingBar
+            elapsed={voice.elapsed}
+            sending={voiceSending}
+            onCancel={() => void voice.stop(true)}
+            onSend={() => void voice.stop(false)}
+          />
+        ) : (
+          <>
+            {tools ? (
+              <>
+                <Pressable
+                  role="button"
+                  aria-label={t.actions.open}
+                  onPress={() => setSheet("actions")}
+                  style={({ pressed }) => [styles.attach, pressed && styles.pressed]}
+                >
+                  <Plus size={20} color={colors.foreground} />
+                </Pressable>
+                <Pressable
+                  role="button"
+                  aria-label={t.templates.open}
+                  onPress={() => setSheet("templates")}
+                  style={({ pressed }) => [styles.attach, pressed && styles.pressed]}
+                >
+                  <Zap size={20} color={colors.foreground} />
+                </Pressable>
+              </>
+            ) : (
+              <Pressable
+                role="button"
+                aria-label={t.attach}
+                aria-disabled={uploading || attachment !== null}
+                disabled={uploading || attachment !== null}
+                onPress={attach}
+                style={({ pressed }) => [
+                  styles.attach,
+                  uploading && styles.sendDisabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                {uploading ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <Paperclip size={20} color={colors.foreground} />
+                )}
+              </Pressable>
+            )}
+            <TextInput
+              ref={inputRef}
+              aria-label={t.composerLabel}
+              value={body}
+              onChangeText={(value) => {
+                setBody(value);
+                setError(null);
+              }}
+              placeholder={noteMode ? t.note.placeholder : placeholder}
+              placeholderTextColor={colors["subtle-foreground"]}
+              maxLength={MESSAGE_MAX_LENGTH}
+              multiline
+              style={[styles.input, noteMode && styles.inputNote]}
+            />
+            {showMic ? (
+              <MicButton onPress={() => void voice.start()} disabled={uploading} />
+            ) : (
+              <Pressable
+                role="button"
+                aria-label={noteMode ? t.note.send : t.send}
+                aria-disabled={empty || pending || uploading}
+                disabled={empty || pending || uploading}
+                // Dès le toucher : clavier ouvert, un appui « relâché » pouvait se perdre (P2-16 bis).
+                onPressIn={noteMode ? sendNote : send}
+                style={({ pressed }) => [
+                  styles.send,
+                  (empty || pending || uploading) && styles.sendDisabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                {pending || uploading ? (
+                  <ActivityIndicator color={colors["primary-foreground"]} />
+                ) : (
+                  <Send size={18} strokeWidth={2.2} color={colors["primary-foreground"]} />
+                )}
+              </Pressable>
+            )}
+          </>
+        )}
       </View>
+      {tools ? (
+        <>
+          <ActionsSheet
+            visible={sheet === "actions"}
+            tools={tools}
+            onClose={() => setSheet(null)}
+            onPick={setSheet}
+            onAttach={() => {
+              setSheet(null);
+              setTimeout(() => void attach(), 400);
+            }}
+            onAddress={() => tools.address && putInField(t.actions.addressText(tools.address))}
+            onNote={() => {
+              setNoteMode(true);
+              putInField(body);
+            }}
+            onQuote={() => {
+              setSheet(null);
+              onQuote?.();
+            }}
+          />
+          <TemplatesSheet
+            visible={sheet === "templates"}
+            templates={templates}
+            fill={fill}
+            canManage={tools.canManageTemplates}
+            onClose={() => setSheet(null)}
+            onSend={(text) => void sendText(text)}
+            onEdit={putInField}
+            onManage={() => setSheet("manage")}
+          />
+          {sheet === "manage" ? (
+            <TemplatesManagerSheet
+              visible
+              templates={templates}
+              onClose={() => setSheet("templates")}
+              onSaved={(list) => {
+                setTemplates(list);
+                setSheet("templates");
+              }}
+            />
+          ) : null}
+          <SlotsSheet
+            visible={sheet === "slots"}
+            chantierId={chantierId}
+            onClose={() => setSheet(null)}
+            onDone={() => {
+              setSheet(null);
+              void onSent();
+            }}
+          />
+          <PhotosSheet
+            visible={sheet === "photos"}
+            chantierId={chantierId}
+            onClose={() => setSheet(null)}
+            onDone={() => {
+              setSheet(null);
+              void onSent();
+            }}
+          />
+        </>
+      ) : null}
     </View>
   );
 }
@@ -265,6 +456,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sendDisabled: { opacity: 0.5 },
+  inputNote: { borderColor: colors.warning, backgroundColor: colors["warning-soft"] },
+  noteMode: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 12,
+    backgroundColor: colors["warning-soft"],
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(2),
+  },
+  noteModeText: { flex: 1, fontFamily: font.semibold, fontSize: 12, color: colors.foreground },
+  noteModeLeave: {
+    fontFamily: font.semibold,
+    fontSize: 12,
+    color: colors.foreground,
+    textDecorationLine: "underline",
+  },
   attached: {
     flexDirection: "row",
     alignItems: "center",

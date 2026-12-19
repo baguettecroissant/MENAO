@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Lock } from "lucide-react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ConversationRow } from "./conversation-row";
@@ -8,7 +10,15 @@ import { ListRowsSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
 import { TopBar } from "@/components/top-bar";
 import { fr } from "@/i18n/fr";
-import { filterConversations, loadConversations, type ConversationItem } from "@/lib/messages";
+import { formatListDate } from "@/lib/format";
+import {
+  filterConversations,
+  loadConversations,
+  searchMessages,
+  type ConversationItem,
+  type MessageSearchHit,
+} from "@/lib/messages";
+import { examplesActive } from "@/lib/examples";
 import { PREFETCH_DELAY_MS, PREFETCH_FIRST, prefetchConversation } from "@/lib/prefetch";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
@@ -54,6 +64,26 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
   const now = new Date();
   const unreadCount = rows ? rows.filter((r) => r.unread > 0).length : 0;
   const shown = rows ? filterConversations(rows, { query, unreadOnly: filter === "unread" }) : [];
+  // Recherche dans le texte des messages et des notes internes (F-331), dès deux lettres.
+  const term = query.trim();
+  const searchable = term.length >= 2 && !examplesActive();
+  const [found, setFound] = useState<{ term: string; hits: MessageSearchHit[] | null } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!searchable) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      void searchMessages(term).then((hits) => {
+        if (live) setFound({ term, hits });
+      });
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [term, searchable]);
+  const hits = searchable && found?.term === term ? found.hits : undefined;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <BlueWash />
@@ -106,7 +136,7 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
                 { value: "unread", label: t.filterUnread, detail: `· ${unreadCount}` },
               ]}
             />
-            {shown.length === 0 ? (
+            {shown.length === 0 && searchable ? null : shown.length === 0 ? (
               <Text role="status" style={styles.none}>
                 {filter === "unread" && !query.trim() ? t.noUnread : t.noMatch}
               </Text>
@@ -117,6 +147,45 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
                 ))}
               </ListGroup>
             )}
+            {searchable ? (
+              <View style={styles.hits}>
+                <Text role="heading" style={styles.hitsTitle}>
+                  {t.searchResults}
+                </Text>
+                {hits === undefined ? (
+                  <Text role="status" style={styles.hitsNone}>
+                    {t.searching}
+                  </Text>
+                ) : !hits || hits.length === 0 ? (
+                  <Text style={styles.hitsNone}>{t.noMessageMatch}</Text>
+                ) : (
+                  <ListGroup>
+                    {hits.map((h) => (
+                      <Pressable
+                        key={h.id}
+                        role="link"
+                        onPress={() => router.push(`/conversation/${h.chantierId}`)}
+                        style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
+                      >
+                        <View style={styles.hitHead}>
+                          <Text style={styles.hitName} numberOfLines={1}>
+                            {h.otherName} · {h.title}
+                          </Text>
+                          <Text style={styles.hitDate}>{formatListDate(h.at, now)}</Text>
+                        </View>
+                        <View style={styles.hitBodyRow}>
+                          {h.note ? <Lock size={12} color={colors["muted-foreground"]} /> : null}
+                          <Text style={styles.hitBody} numberOfLines={2}>
+                            {h.mine ? t.you : ""}
+                            {h.body}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </ListGroup>
+                )}
+              </View>
+            ) : null}
           </Animated.View>
         )}
       </ScrollView>
@@ -129,6 +198,22 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing(5), paddingTop: spacing(2) },
   content: { padding: spacing(5), gap: spacing(4), paddingBottom: spacing(10) },
   list: { gap: spacing(4) },
+  pressed: { opacity: 0.7 },
+  hits: { gap: spacing(2) },
+  hitsTitle: {
+    fontFamily: font.bold,
+    fontSize: 12,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    color: colors["muted-foreground"],
+  },
+  hitsNone: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
+  hit: { gap: 2, paddingHorizontal: spacing(4), paddingVertical: spacing(3) },
+  hitHead: { flexDirection: "row", alignItems: "baseline", gap: spacing(2) },
+  hitName: { flex: 1, fontFamily: font.bold, fontSize: 14, color: colors.foreground },
+  hitDate: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },
+  hitBodyRow: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
+  hitBody: { flex: 1, fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   none: {
     paddingVertical: spacing(6),
     textAlign: "center",

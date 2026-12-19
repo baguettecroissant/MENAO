@@ -16,13 +16,7 @@ const { colors, font, spacing } = theme;
  * nom (gras si non lu), heure à droite (bleue si non lu), chantier, dernier message, non lus.
  */
 export function ConversationRow({ row, now }: { row: ConversationItem; now: Date }) {
-  const preview = row.last_hidden
-    ? t.hiddenPreview
-    : row.last_kind === "photo"
-      ? t.photo
-      : row.last_kind === "fichier"
-        ? t.file
-        : row.last_body;
+  const preview = row.last_hidden ? t.hiddenPreview : messagePreview(row.last_kind, row.last_body);
   const time = formatListDate(row.last_at, now);
   const unread = row.unread > 0;
   const artisan = useSession().space === "artisan";
@@ -105,3 +99,21 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontFamily: font.bold, fontSize: 12, color: colors["primary-foreground"] },
 });
+
+/** Aperçu du dernier message selon son type (F-331 : vocal, créneaux, demande de photos). */
+export function messagePreview(kind: string | null, body: string | null): string | null {
+  switch (kind) {
+    case "photo":
+      return t.photo;
+    case "fichier":
+      return t.file;
+    case "vocal":
+      return t.voicePreview;
+    case "creneaux":
+      return t.slotsPreview;
+    case "demande_photos":
+      return body ? `${t.photosPreview} : ${body}` : t.photosPreview;
+    default:
+      return body;
+  }
+}
