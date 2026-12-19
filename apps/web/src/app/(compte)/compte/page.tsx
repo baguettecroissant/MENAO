@@ -5,29 +5,54 @@ import { requireAccount } from "@/lib/account/session";
 
 export const metadata: Metadata = { title: `${fr.account.title} — MENAO` };
 
-/** « Mon compte » (F-08, ADR 0039) : données du compte connecté, puis l'écran commun. */
+/** « Mon compte » (F-08, ADR 0039 ; refonte F-322, ADR 0508) : données du compte, puis l'écran. */
 export default async function AccountPage({ searchParams }: PageProps<"/compte">) {
   const { supabase, user, email, role } = await requireAccount();
   const params = await searchParams;
-  const [{ data: profile }, { data: deletion }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("first_name, last_name, phone, marketing_opt_in, avatar_path")
-      .eq("user_id", user.id)
-      .single(),
-    supabase
-      .from("tickets")
-      .select("created_at")
-      .eq("type", "suppression_compte")
-      .neq("status", "resolu")
-      .maybeSingle(),
-  ]);
+  const pro = role !== "particulier";
+  const artisanSide = role === "artisan" || role === "artisan_en_attente";
+  const [{ data: profile }, { data: deletion }, { data: sessions }, { data: member }] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("first_name, last_name, phone, marketing_opt_in, avatar_path")
+        .eq("user_id", user.id)
+        .single(),
+      supabase
+        .from("tickets")
+        .select("created_at")
+        .eq("type", "suppression_compte")
+        .neq("status", "resolu")
+        .maybeSingle(),
+      supabase.rpc("my_sessions"),
+      artisanSide
+        ? supabase
+            .from("artisan_members")
+            .select("artisan_id, role")
+            .eq("user_id", user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+  // Entreprise : celle dont il est le patron, ou celle dont il est membre de l'équipe.
+  const { data: company } = artisanSide
+    ? await supabase
+        .from("artisans")
+        .select("nom_commercial, raison_sociale")
+        .eq(member ? "id" : "user_id", member ? member.artisan_id : user.id)
+        .maybeSingle()
+    : { data: null };
+  const roleLabel = member
+    ? fr.pro.team.roles[member.role]
+    : artisanSide
+      ? fr.pro.team.patron
+      : fr.roles[role as keyof typeof fr.roles];
+
   return (
     <AccountScreen
       profile={profile}
-      email={email}
+      email={email ?? ""}
       pendingEmail={user.new_email ?? null}
-      pro={role !== "particulier"}
+      pro={pro}
       userId={user.id}
       photoUrl={
         profile?.avatar_path
@@ -38,6 +63,10 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
       emailConfirmed={params.email === "confirme"}
       phoneHint={role === "commercial" ? fr.account.profile.phoneHintCommercial : undefined}
       emailsInNotifications={["particulier", "artisan", "artisan_en_attente"].includes(role)}
+      createdAt={user.created_at}
+      roleLabel={roleLabel}
+      company={company ? company.nom_commercial || company.raison_sociale : null}
+      sessions={sessions ?? []}
     />
   );
 }

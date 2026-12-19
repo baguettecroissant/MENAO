@@ -6181,10 +6181,65 @@ export const fr = {
   },
   account: {
     title: "Mon compte",
-    intro:
-      "Vos informations, votre adresse e-mail, votre mot de passe et vos données personnelles.",
-    // Refonte « Nette » (ADR 0258) : rubriques à gauche.
-    rubricsLabel: "Rubriques du compte",
+    intro: "Vous, votre connexion et vos données.",
+    introPro:
+      "Vous, votre connexion et vos données. Votre entreprise se règle dans Mon entreprise.",
+    // Lot 1 de la refonte (F-322, ADR 0508) : en-tête d'identité, trois blocs en lignes, tiroirs.
+    memberSince: (date: string) => `Membre depuis ${date}`,
+    blocks: {
+      identity: { title: "Identité", hint: "Comment vos clients et votre équipe vous voient" },
+      identityClient: { title: "Identité", hint: "Comment les artisans vous voient" },
+      security: { title: "Connexion et sécurité", hint: "Ce qui protège l'accès à votre compte" },
+      data: {
+        title: "Données et confidentialité",
+        hint: "Vos droits, vos documents, vos échanges avec MENAO",
+      },
+    },
+    rows: {
+      name: "Nom",
+      phone: "Téléphone",
+      phoneNone: "Non renseigné",
+      photo: "Photo",
+      photoPro: "Celle de votre fiche, elle se change dans Ma vitrine",
+      photoNone: "Aucune photo",
+      photoSet: "Visible des artisans de vos demandes",
+      email: "Adresse e-mail",
+      password: "Mot de passe",
+      devices: "Appareils connectés",
+      devicesValue: (n: number) => (n > 1 ? `${n} appareils` : "Cet appareil seulement"),
+      notifications: "Notifications et e-mails",
+      notificationsValue: "Tout se règle dans Notifications",
+      communicationsValue: "Actualités et conseils de MENAO",
+      exchanges: "Mes échanges avec MENAO",
+      exchangesValue: "Vos demandes à l'équipe MENAO",
+      legal: "Conditions et confidentialité",
+      legalValue: "Conditions d'utilisation, confidentialité, mentions légales",
+      edit: "Modifier",
+      see: "Voir",
+      open: "Ouvrir",
+      read: "Lire",
+      myFiche: "Ma fiche",
+    },
+    devices: {
+      title: "Appareils connectés",
+      current: "Cet appareil",
+      unknown: "Appareil inconnu",
+      lastActive: (ago: string) => `Actif ${ago}`,
+      signOut: "Déconnecter",
+      signOutOthers: "Déconnecter tous les autres",
+      hint: "Un appareil que vous ne reconnaissez pas ? Déconnectez-le, puis changez votre mot de passe.",
+      revoked: "Appareil déconnecté.",
+      othersRevoked: "Vos autres appareils sont déconnectés.",
+      failed: "L'appareil n'a pas pu être déconnecté. Réessayez.",
+    },
+    legal: {
+      cgu: "Conditions générales d'utilisation",
+      cgvPro: "Conditions générales de vente (artisans)",
+      privacy: "Politique de confidentialité",
+      notice: "Mentions légales",
+    },
+    signOut: "Me déconnecter",
+    close: "Fermer",
     proNav: "Paramètres du compte",
     // Photo de profil du particulier (ADR 0360), facultative.
     photo: {
@@ -6275,12 +6330,6 @@ export const fr = {
       sent: "Votre demande est enregistrée : l'équipe MENAO vous répond sous un mois.",
       pending: (date: string) =>
         `Demande de suppression envoyée le ${date}. L'équipe MENAO vous répond sous un mois à l'adresse de votre compte.`,
-    },
-    security: {
-      title: "Sécurité",
-      signOutAll: "Me déconnecter de tous mes appareils",
-      signOutAllHint:
-        "Utile si vous vous êtes connecté sur un appareil qui n'est pas le vôtre : il faudra vous reconnecter partout, y compris ici.",
     },
     errors: {
       unavailable: "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
