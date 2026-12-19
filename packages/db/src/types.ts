@@ -12639,6 +12639,20 @@ export type Database = {
         }[];
       };
       my_assistant_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_chantier_messages: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          author_id: string;
+          body: string;
+          chantier_id: string;
+          created_at: string;
+          hidden_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["message_kind"];
+          read_at: string;
+          storage_path: string;
+        }[];
+      };
       my_charter_score: {
         Args: Record<PropertyKey, never>;
         Returns: {

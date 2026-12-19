@@ -75,6 +75,7 @@ set local role authenticated;
 select throws_ok(format('select public.send_message(%L, %L)', current_setting('test.chantier'), 'Intrus'),
   '42501', 'Conversation introuvable', 'autre client : pas d''envoi');
 select is_empty($$ select id from public.messages $$, 'autre client : aucun message visible');
+select is_empty($$ select id from public.my_chantier_messages() $$, 'autre client : rien dans l''export');
 select is_empty(format('select * from public.chantier_messages(%L)', current_setting('test.chantier')),
   'autre client : conversation illisible');
 select is_empty($$ select * from public.my_conversations() $$, 'autre client : aucune conversation');
@@ -200,16 +201,19 @@ select lives_ok(format('select public.admin_moderate_message(%L, true, %L)', cur
 select is((select count(*)::int from storage.objects where bucket_id = 'message-attachments'
   and name like current_setting('test.chantier') || '/%'), 2,
   'équipe : fichiers toujours visibles');
+select is((select count(*)::int from public.messages where hidden_at is not null), 2,
+  'équipe : messages masqués toujours lisibles (back-office)');
 reset role;
 select pg_temp.connecter('d5200000-0000-4000-8000-000000000001', 'artisan');
 set local role authenticated;
-select throws_ok($$ select body from public.messages $$, '42501', null, 'texte : plus de lecture directe');
-select throws_ok($$ select moderation_reason from public.messages $$, '42501', null,
-  'motif de modération : plus de lecture directe');
-select throws_ok($$ select storage_path from public.messages $$, '42501', null,
-  'chemin des pièces jointes : plus de lecture directe');
-select is((select count(*)::int from public.messages where hidden_at is not null), 2,
-  'colonnes sans contenu toujours lisibles (temps réel, non-lus)');
+select is((select count(*)::int from public.messages where hidden_at is not null), 0,
+  'message masqué : plus de lecture directe (texte, motif, pièce jointe)');
+select ok(exists (select 1 from public.messages), 'les autres messages restent lisibles');
+select is((select count(*)::int from public.my_chantier_messages()),
+  (select count(*)::int from public.messages) + 2, 'export : tous les messages, masqués compris');
+select is((select count(*)::int from public.my_chantier_messages()
+  where hidden_at is not null and (body is not null or storage_path is not null)), 0,
+  'export : contenu des messages masqués retiré');
 select results_eq(
   $$ select name from storage.objects where bucket_id = 'message-attachments'
        and name like current_setting('test.chantier') || '/%' $$,
