@@ -8,6 +8,7 @@ import {
   type Celebration,
 } from "@/components/commercial/field/bonus-celebration";
 import { HomeScreenDetector } from "@/components/commercial/field/home-screen-detector";
+import { InstallPrompt } from "@/components/commercial/field/install-prompt";
 import { QueryProvider } from "@/components/query-provider";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
@@ -29,6 +30,11 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
     space.active && !space.demo
       ? await space.supabase.rpc("commercial_next_celebration")
       : { data: null };
+  // Déjà ouvert depuis l'icône (ADR 0394) : plus d'invitation, sur aucun navigateur.
+  const { data: onboarding } =
+    space.active && !space.demo
+      ? await space.supabase.from("commercial_onboarding").select("ecran_installe_le").maybeSingle()
+      : { data: null };
   // Démo par lien (ADR 0344) : bandeau orange et actions arrêtées avant d'agir.
   return (
     <AppShell
@@ -47,6 +53,7 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
       </QueryProvider>
       {/* Étape « MENAO sur l'écran d'accueil » de « Bien démarrer » (ADR 0394). */}
       {space.active && !space.demo && <HomeScreenDetector done={false} />}
+      {space.active && !space.demo && !onboarding?.ecran_installe_le && <InstallPrompt />}
       {celebration && typeof celebration === "object" && "id" in celebration && (
         <BonusCelebration celebration={celebration as unknown as Celebration} />
       )}

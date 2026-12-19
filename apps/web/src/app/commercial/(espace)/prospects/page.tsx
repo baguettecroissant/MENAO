@@ -173,7 +173,7 @@ export default async function CommercialProspectsPage({
             <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
               {fr.commercialField.terrain.title}
             </h1>
-            <SearchLink className="sm:hidden" />
+            <SearchLink className="max-lg:hidden" />
           </div>
           {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
           <TerrainTabs
