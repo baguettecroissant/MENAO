@@ -15,7 +15,7 @@ petites et des jours de la semaine écrits dans le code.
 
 - **Jour retiré d'une série** : colonne `artisan_blocked_slots.skipped_dates date[]` et
   `skip_artisan_blocked_slot_day(id, jour)` (le jour doit tomber sur la série). Les occurrences
-  sautent ces jours partout : `app.blocked_slot_occurrences` (abonnement .ics, secrétaire),
+  sautent ces jours : `app.blocked_slot_occurrences` (abonnement .ics),
   `agendaItemsFrom` et l'assistant (`packages/core`). Fiche : « Supprimer ce jour » à côté de
   « Supprimer la série ».
 - **Visite d'un client du carnet** : `artisan_plan_client_visit(chantier, jour, heure, durée)`,
