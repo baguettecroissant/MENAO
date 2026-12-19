@@ -87,6 +87,7 @@ export function ConversationScreen({ params }: ScreenProps) {
           chantierId={id}
           otherName={view.clientName}
           messages={view.messages}
+          hasOlder={view.hasOlder}
           closed={view.closed}
           onChange={() => void queryClient.invalidateQueries({ queryKey: query.queryKey })}
         />

@@ -1,6 +1,6 @@
 import { isExampleId } from "@menao/core";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { ChevronLeft, Phone } from "lucide-react-native";
+import { ArrowDown, ChevronLeft, Phone } from "lucide-react-native";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -25,8 +25,10 @@ import { fr } from "@/i18n/fr";
 import {
   conversationScreenKey,
   loadConversation,
+  loadOlderMessages,
   markConversationRead,
   subscribeToConversation,
+  type ConversationMessage,
 } from "@/lib/messages";
 import { goBack } from "@/lib/navigation";
 import { setVisibleConversation } from "@/lib/push";
@@ -57,8 +59,30 @@ export default function ConversationScreen() {
   const [conversation, reload] = useFocusData(load, undefined, conversationScreenKey(id));
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [sending, setSending] = useState<{ id: string; body: string; photo?: string }[]>([]);
-  const messages = conversation?.messages ?? [];
-  const quote = conversation?.quote ?? null;
+  // Pages plus anciennes (F-330), chargées à la demande et gardées tant que l'écran est ouvert.
+  const [older, setOlder] = useState<ConversationMessage[]>([]);
+  const [moreOlder, setMoreOlder] = useState<boolean | null>(null);
+  const [olderState, setOlderState] = useState<"idle" | "loading" | "failed">("idle");
+  const recent = conversation?.messages ?? [];
+  const messages = mergeMessages(older, recent);
+  const canLoadOlder = moreOlder ?? conversation?.hasOlder ?? false;
+  const baseQuote = conversation?.quote ?? null;
+  // Place du devis dans le fil, pages anciennes comprises.
+  const quote =
+    baseQuote && older.length > 0
+      ? {
+          ...baseQuote,
+          position:
+            baseQuote.position > 0
+              ? messages.length - recent.length + baseQuote.position
+              : older.filter((m) => (m.at ?? "") <= (baseQuote.at ?? "")).length,
+        }
+      : baseQuote;
+  // Défilement (F-330) : en bas à l'ouverture et à l'envoi ; sinon une pastille signale le nouveau.
+  const nearBottom = useRef(true);
+  const followEnd = useRef(true);
+  const seenLast = useRef<string | null>(null);
+  const [newBelow, setNewBelow] = useState(false);
   // Le client ouvre le devis pour le lire et le signer ; l'artisan retrouve la fiche du chantier.
   const quoteClient = conversation?.chantierPath.startsWith("/chantier/") ?? false;
   const quoteHref =
@@ -67,7 +91,8 @@ export default function ConversationScreen() {
         ? (`/devis/${quote.id}` as const)
         : conversation.chantierPath
       : null;
-  const lastId = messages.at(-1)?.id ?? null;
+  const lastId = recent.at(-1)?.id ?? null;
+  const lastMine = recent.at(-1)?.mine ?? false;
   const lastReadMine = [...messages].reverse().find((m) => m.mine && m.read)?.id ?? null;
 
   // Temps réel : seulement tant que la conversation est affichée (F-40).
@@ -93,6 +118,30 @@ export default function ConversationScreen() {
   useEffect(() => {
     if (lastId) markConversationRead(id).then(refresh);
   }, [id, lastId, refresh]);
+
+  // Nouveau dernier message : le fil suit s'il était en bas, sinon la pastille s'affiche.
+  useEffect(() => {
+    if (!lastId || lastId === seenLast.current) return;
+    const first = seenLast.current === null;
+    seenLast.current = lastId;
+    if (first || nearBottom.current || lastMine) followEnd.current = true;
+    else setNewBelow(true);
+  }, [lastId, lastMine]);
+
+  const showOlder = async () => {
+    const first = messages.find((m) => m.at);
+    if (!first?.at || olderState === "loading") return;
+    setOlderState("loading");
+    const page = await loadOlderMessages(id, first.at);
+    if (!page) {
+      setOlderState("failed");
+      return;
+    }
+    followEnd.current = false;
+    setOlder((list) => [...page.messages, ...list]);
+    setMoreOlder(page.hasOlder);
+    setOlderState("idle");
+  };
 
   if (conversation === undefined) {
     return <DetailSkeleton preview={readScreenPreview(conversationScreenKey(id))} />;
@@ -160,8 +209,42 @@ export default function ConversationScreen() {
           aria-label={t.conversation(conversation.otherName)}
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+          // Page précédente ajoutée en haut : le message lu reste à sa place.
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+          scrollEventThrottle={64}
+          onScroll={({ nativeEvent: e }) => {
+            nearBottom.current =
+              e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 120;
+            if (nearBottom.current) setNewBelow(false);
+          }}
+          onContentSizeChange={() => {
+            if (!followEnd.current) return;
+            scrollRef.current?.scrollToEnd({ animated: false });
+          }}
+          onMomentumScrollEnd={() => {
+            followEnd.current = nearBottom.current;
+          }}
+          onScrollEndDrag={() => {
+            followEnd.current = nearBottom.current;
+          }}
         >
+          {canLoadOlder && !isExampleId(id) ? (
+            <View style={styles.olderBox}>
+              <Tappable
+                role="button"
+                onPress={() => void showOlder()}
+                disabled={olderState === "loading"}
+                style={styles.older}
+              >
+                <Text style={styles.olderText}>
+                  {olderState === "loading" ? t.olderLoading : t.older}
+                </Text>
+              </Tappable>
+              {olderState === "failed" ? (
+                <Text style={styles.olderFailed}>{t.olderFailed}</Text>
+              ) : null}
+            </View>
+          ) : null}
           {messages.length === 0 && !quote ? (
             <Text style={styles.empty}>{t.noMessages(conversation.otherName)}</Text>
           ) : (
@@ -201,6 +284,22 @@ export default function ConversationScreen() {
             </View>
           ))}
         </ScrollView>
+        {newBelow ? (
+          <View pointerEvents="box-none" style={styles.newBelowBox}>
+            <Tappable
+              role="button"
+              onPress={() => {
+                setNewBelow(false);
+                followEnd.current = true;
+                scrollRef.current?.scrollToEnd({ animated: true });
+              }}
+              style={styles.newBelow}
+            >
+              <ArrowDown size={16} color={colors.surface} />
+              <Text style={styles.newBelowText}>{t.newBelow}</Text>
+            </Tappable>
+          </View>
+        ) : null}
         {conversation.closed ? (
           <Text style={styles.closed}>{t.closed}</Text>
         ) : (
@@ -211,11 +310,13 @@ export default function ConversationScreen() {
               placeholder={t.writeTo(conversation.shortName || conversation.otherName)}
               onSent={reload}
               onPending={(body) => {
+                followEnd.current = true;
                 const key = `envoi-${Date.now()}`;
                 setSending((list) => [...list, { id: key, body }]);
                 return () => setSending((list) => list.filter((p) => p.id !== key));
               }}
               onPendingPhoto={(uri) => {
+                followEnd.current = true;
                 const key = `photo-${Date.now()}`;
                 setSending((list) => [...list, { id: key, body: "", photo: uri }]);
                 return () => setSending((list) => list.filter((p) => p.id !== key));
@@ -226,6 +327,16 @@ export default function ConversationScreen() {
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+/** Pages anciennes puis page récente, sans doublon, dans l'ordre d'envoi. */
+function mergeMessages(
+  older: ConversationMessage[],
+  recent: ConversationMessage[],
+): ConversationMessage[] {
+  if (older.length === 0) return recent;
+  const ids = new Set(recent.map((m) => m.id));
+  return [...older.filter((m) => !ids.has(m.id)), ...recent];
 }
 
 const styles = StyleSheet.create({
@@ -288,6 +399,34 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors["muted-foreground"],
   },
+  olderBox: { alignItems: "center", gap: spacing(2) },
+  older: {
+    minHeight: theme.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: spacing(4),
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  olderText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  olderFailed: {
+    fontFamily: font.regular,
+    fontSize: 13,
+    color: colors.danger,
+    textAlign: "center",
+  },
+  newBelowBox: { position: "absolute", left: 0, right: 0, bottom: 96, alignItems: "center" },
+  newBelow: {
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(1.5),
+    paddingHorizontal: spacing(4),
+    borderRadius: radius.pill,
+    backgroundColor: colors.foreground,
+  },
+  newBelowText: { fontFamily: font.semibold, fontSize: 14, color: colors.surface },
   closed: {
     borderTopWidth: 1,
     borderTopColor: colors.border,

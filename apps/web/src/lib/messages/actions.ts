@@ -6,6 +6,7 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
+import { loadConversation, type ConversationPage } from "./conversation";
 
 /** Erreur de la base affichable telle quelle (règle métier, droit refusé), sinon générique. */
 const rpcError = (error: { code?: string; message: string }): FormState => ({
@@ -19,24 +20,42 @@ function refresh(chantierId: string) {
   revalidatePath(`/pro/chantiers/${chantierId}`);
 }
 
-/** F-40 : message texte dans la conversation du chantier (send_message : droits, limites). */
-export async function sendMessage(
+/**
+ * F-40 : message texte dans la conversation du chantier (send_message : droits, limites). Appelé
+ * directement par la barre d'écriture (F-330) : le message est déjà affiché, en cours d'envoi.
+ */
+export async function postMessage(
   chantierId: string,
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
+  body: string,
+): Promise<{ ok: true } | { error: string }> {
   if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
-  const values = { body: text(formData, "body") ?? "" };
-  const parsed = conversationMessageSchema.safeParse(values);
-  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  const parsed = conversationMessageSchema.safeParse({ body });
+  if (!parsed.success) {
+    return { error: z.flattenError(parsed.error).fieldErrors.body?.[0] ?? fr.errors.generic };
+  }
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_message", {
     p_chantier_id: chantierId,
     p_body: parsed.data.body,
   });
-  if (error) return { ...rpcError(error), values };
+  if (error) return { error: rpcError(error).error ?? fr.errors.generic };
   refresh(chantierId);
-  return { success: "ok" };
+  return { ok: true };
+}
+
+/** Page précédente de la conversation (F-330) : messages envoyés avant `before`. */
+export async function loadOlderMessages(
+  chantierId: string,
+  before: string,
+): Promise<ConversationPage | null> {
+  if (
+    !z.uuid().safeParse(chantierId).success ||
+    !z.iso.datetime({ offset: true }).safeParse(before).success
+  ) {
+    return null;
+  }
+  const supabase = await createClient();
+  return loadConversation(supabase, chantierId, before);
 }
 
 /** Conversation affichée : messages de l'autre partie lus, e-mail en attente annulé. */
