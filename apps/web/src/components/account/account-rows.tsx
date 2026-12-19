@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Laptop, Smartphone, Tablet, type LucideIcon } from "lucide-react";
+import { ChevronRight, Laptop, Smartphone, Tablet } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
@@ -23,14 +23,15 @@ const TONES: Record<AccountTone, string> = {
 };
 
 function RowBody({
-  icon: Icon,
+  icon,
   tone,
   label,
   value,
   action,
   aside,
 }: {
-  icon: LucideIcon;
+  /** Icône déjà dessinée (un composant ne passe pas du serveur au navigateur). */
+  icon: ReactNode;
   tone: AccountTone;
   label: string;
   value: ReactNode;
@@ -43,7 +44,7 @@ function RowBody({
         aria-hidden="true"
         className={`flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] ${TONES[tone]}`}
       >
-        <Icon className="size-[1.125rem]" />
+        {icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[0.9375rem] font-semibold">{label}</span>
@@ -72,7 +73,8 @@ export function DrawerRow({
   aside,
   children,
 }: {
-  icon: LucideIcon;
+  /** Icône déjà dessinée (un composant ne passe pas du serveur au navigateur). */
+  icon: ReactNode;
   tone: AccountTone;
   label: string;
   value: ReactNode;
@@ -112,7 +114,8 @@ export function LinkRow({
   href,
   download = false,
 }: {
-  icon: LucideIcon;
+  /** Icône déjà dessinée (un composant ne passe pas du serveur au navigateur). */
+  icon: ReactNode;
   tone: AccountTone;
   label: string;
   value: ReactNode;

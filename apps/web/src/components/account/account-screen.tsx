@@ -201,13 +201,13 @@ export function AccountScreen({
         <div className="flex flex-col gap-5">
           <Block
             id="bloc-identite"
-            icon={UserRound}
+            icon={<UserRound className="size-[1.125rem]" />}
             tone="bg-primary-soft text-primary"
             title={t.blocks.identity.title}
             hint={pro ? t.blocks.identity.hint : t.blocks.identityClient.hint}
           >
             <DrawerRow
-              icon={UserRound}
+              icon={<UserRound className="size-[1.125rem]" />}
               tone="primary"
               label={t.rows.name}
               value={name || t.rows.phoneNone}
@@ -216,7 +216,7 @@ export function AccountScreen({
               {profileForm}
             </DrawerRow>
             <DrawerRow
-              icon={Phone}
+              icon={<Phone className="size-[1.125rem]" />}
               tone="primary"
               label={t.rows.phone}
               value={profile?.phone ? formatPhone(profile.phone) : t.rows.phoneNone}
@@ -226,7 +226,7 @@ export function AccountScreen({
             </DrawerRow>
             {pro ? (
               <LinkRow
-                icon={Camera}
+                icon={<Camera className="size-[1.125rem]" />}
                 tone="primary"
                 label={t.rows.photo}
                 value={t.rows.photoPro}
@@ -235,7 +235,7 @@ export function AccountScreen({
               />
             ) : (
               <DrawerRow
-                icon={Camera}
+                icon={<Camera className="size-[1.125rem]" />}
                 tone="primary"
                 label={t.rows.photo}
                 value={photoUrl ? t.rows.photoSet : t.rows.photoNone}
@@ -248,14 +248,14 @@ export function AccountScreen({
 
           <Block
             id="bloc-donnees"
-            icon={FileText}
+            icon={<FileText className="size-[1.125rem]" />}
             tone="bg-[#f3e8ff] text-[#7c3aed]"
             title={t.blocks.data.title}
             hint={t.blocks.data.hint}
           >
             {emailsInNotifications ? (
               <LinkRow
-                icon={Bell}
+                icon={<Bell className="size-[1.125rem]" />}
                 tone="violet"
                 label={t.rows.notifications}
                 value={t.rows.notificationsValue}
@@ -263,7 +263,7 @@ export function AccountScreen({
               />
             ) : (
               <DrawerRow
-                icon={Megaphone}
+                icon={<Megaphone className="size-[1.125rem]" />}
                 tone="violet"
                 label={t.communications.title}
                 value={t.rows.communicationsValue}
@@ -273,7 +273,7 @@ export function AccountScreen({
               </DrawerRow>
             )}
             <LinkRow
-              icon={Download}
+              icon={<Download className="size-[1.125rem]" />}
               tone="violet"
               label={t.data.download}
               value={t.data.intro}
@@ -281,14 +281,14 @@ export function AccountScreen({
               download
             />
             <LinkRow
-              icon={Headset}
+              icon={<Headset className="size-[1.125rem]" />}
               tone="violet"
               label={t.rows.exchanges}
               value={t.rows.exchangesValue}
               href="/echanges"
             />
             <DrawerRow
-              icon={BookOpen}
+              icon={<BookOpen className="size-[1.125rem]" />}
               tone="violet"
               label={t.rows.legal}
               value={t.rows.legalValue}
@@ -317,13 +317,13 @@ export function AccountScreen({
 
         <Block
           id="bloc-securite"
-          icon={ShieldCheck}
+          icon={<ShieldCheck className="size-[1.125rem]" />}
           tone="bg-success-soft text-success"
           title={t.blocks.security.title}
           hint={t.blocks.security.hint}
         >
           <DrawerRow
-            icon={Mail}
+            icon={<Mail className="size-[1.125rem]" />}
             tone="success"
             label={t.rows.email}
             value={pendingEmail ? t.email.pending(pendingEmail) : email}
@@ -332,7 +332,7 @@ export function AccountScreen({
             <EmailForm email={email} pendingEmail={pendingEmail} />
           </DrawerRow>
           <DrawerRow
-            icon={KeyRound}
+            icon={<KeyRound className="size-[1.125rem]" />}
             tone="success"
             label={t.rows.password}
             value="••••••••"
@@ -341,7 +341,7 @@ export function AccountScreen({
             <PasswordForm />
           </DrawerRow>
           <DrawerRow
-            icon={Smartphone}
+            icon={<Smartphone className="size-[1.125rem]" />}
             tone="success"
             label={t.rows.devices}
             value={t.rows.devicesValue(sessions.length)}
