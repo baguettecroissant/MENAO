@@ -22,6 +22,7 @@ import { TerrainTabs } from "@/components/commercial/terrain-tabs";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { Alert, Tag, inputClasses } from "@/components/ui";
+import { SearchLink } from "@/components/commercial/search-link";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
 import { NEAR_ME_COOKIE, parseNearMe } from "@/lib/commercial/near-me";
@@ -168,9 +169,12 @@ export default async function CommercialProspectsPage({
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
-            {fr.commercialField.terrain.title}
-          </h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
+              {fr.commercialField.terrain.title}
+            </h1>
+            <SearchLink className="sm:hidden" />
+          </div>
           {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
           <TerrainTabs
             active={view === "carte" ? "carte" : "liste"}

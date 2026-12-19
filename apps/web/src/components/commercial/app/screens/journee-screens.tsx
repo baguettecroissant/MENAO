@@ -27,6 +27,7 @@ import { LaunchBoard } from "@/components/launch/launch-board";
 import { ListPanel } from "@/components/list-kit";
 import { PageLoading } from "@/components/page-loading";
 import { Alert } from "@/components/ui";
+import { SearchLink } from "@/components/commercial/search-link";
 import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
 import { formatDayFull, formatDayTime, formatMonthName, formatTime } from "@/lib/format";
@@ -153,13 +154,16 @@ export function DayScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[0.8125rem] font-medium text-muted-foreground first-letter:uppercase">
-            {formatDayFull(view.now)}
-          </span>
-          <h1 className="font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] lg:text-[2.5rem]">
-            {h.greeting(view.advisor)}
-          </h1>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[0.8125rem] font-medium text-muted-foreground first-letter:uppercase">
+              {formatDayFull(view.now)}
+            </span>
+            <h1 className="font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] lg:text-[2.5rem]">
+              {h.greeting(view.advisor)}
+            </h1>
+          </div>
+          {view.active && <SearchLink />}
         </div>
 
         {!view.commercial ? (

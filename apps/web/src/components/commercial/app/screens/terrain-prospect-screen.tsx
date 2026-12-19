@@ -8,6 +8,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ScreenProps } from "@/components/app/screens";
 import { FindPhone } from "@/components/commercial/coach/find-phone";
+import { RememberSeen } from "@/components/commercial/remember-seen";
 import { ProspectCopilot } from "@/components/commercial/prospect-copilot";
 import {
   CallLink,
@@ -132,157 +133,169 @@ export function ProspectScreen({ params }: ScreenProps) {
   ];
 
   return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <Back />
-        <div className="flex flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight break-words sm:text-[2.5rem]">
-            {sireneDisplayName(p.nom)}
-          </h1>
-          {p.denomination && p.denomination !== p.nom && (
-            <p className="text-sm text-muted-foreground">{sireneDisplayName(p.denomination)}</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {p.mine && <StatusBadge tone="primary">{t.status[p.status] ?? p.status}</StatusBadge>}
-            {p.followed_by_other && (
-              <StatusBadge tone="warning">{t.list.followedByOther}</StatusBadge>
+    <>
+      <RememberSeen
+        item={{
+          kind: "prospect",
+          id: p.id,
+          nom: sireneDisplayName(p.nom) ?? p.nom,
+          sub: [fr.commercialSearch.kinds.prospect, sireneDisplayName(p.commune)]
+            .filter(Boolean)
+            .join(" · "),
+        }}
+      />
+      <main className="bg-background">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+          <Back />
+          <div className="flex flex-col gap-2">
+            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight break-words sm:text-[2.5rem]">
+              {sireneDisplayName(p.nom)}
+            </h1>
+            {p.denomination && p.denomination !== p.nom && (
+              <p className="text-sm text-muted-foreground">{sireneDisplayName(p.denomination)}</p>
             )}
-            {p.stage && <StatusBadge tone="success">{t.stage[p.stage] ?? p.stage}</StatusBadge>}
-            {p.rge && <StatusBadge tone="neutral">{d.rge}</StatusBadge>}
-            {p.est_siege && <StatusBadge tone="neutral">{d.headOffice}</StatusBadge>}
-          </div>
-          {/* Actions d'abord (ADR 0452) : l'inscrire avec son SIRET déjà rempli, l'appeler, lui écrire. */}
-          {!p.followed_by_other && (!p.stage || p.phone) && (
-            <div className="flex flex-wrap gap-2 pt-2">
-              {!p.stage && (
-                <ButtonLink href={`/commercial/inscrire?prospect=${p.id}` as Route}>
-                  <UserPlus aria-hidden="true" className="size-4" />
-                  {d.signUp}
-                </ButtonLink>
+            <div className="flex flex-wrap gap-2">
+              {p.mine && <StatusBadge tone="primary">{t.status[p.status] ?? p.status}</StatusBadge>}
+              {p.followed_by_other && (
+                <StatusBadge tone="warning">{t.list.followedByOther}</StatusBadge>
               )}
-              {p.phone && (
-                <>
-                  <a href={`tel:${p.phone}`} className={quickAction}>
-                    <Phone aria-hidden="true" className="size-4" />
-                    {t.day.call}
-                  </a>
-                  <a href={`sms:${p.phone}`} className={quickAction}>
-                    <MessageSquare aria-hidden="true" className="size-4" />
-                    {d.sms}
-                  </a>
-                </>
+              {p.stage && <StatusBadge tone="success">{t.stage[p.stage] ?? p.stage}</StatusBadge>}
+              {p.rge && <StatusBadge tone="neutral">{d.rge}</StatusBadge>}
+              {p.est_siege && <StatusBadge tone="neutral">{d.headOffice}</StatusBadge>}
+            </div>
+            {/* Actions d'abord (ADR 0452) : l'inscrire avec son SIRET déjà rempli, l'appeler, lui écrire. */}
+            {!p.followed_by_other && (!p.stage || p.phone) && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {!p.stage && (
+                  <ButtonLink href={`/commercial/inscrire?prospect=${p.id}` as Route}>
+                    <UserPlus aria-hidden="true" className="size-4" />
+                    {d.signUp}
+                  </ButtonLink>
+                )}
+                {p.phone && (
+                  <>
+                    <a href={`tel:${p.phone}`} className={quickAction}>
+                      <Phone aria-hidden="true" className="size-4" />
+                      {t.day.call}
+                    </a>
+                    <a href={`sms:${p.phone}`} className={quickAction}>
+                      <MessageSquare aria-hidden="true" className="size-4" />
+                      {d.sms}
+                    </a>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Refonte « Nette » (ADR 0260) : le copilote et l'historique à gauche ; l'entreprise et le suivi à droite. */}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <Alert tone="info">{d.firstContact}</Alert>
+
+              {p.mine && (
+                <ProspectCopilot
+                  prospectId={p.id}
+                  phone={p.phone}
+                  link={link}
+                  brief={brief}
+                  briefAt={briefAt}
+                  tradeLabels={tradeLabels}
+                />
+              )}
+
+              {reports.length > 0 && (
+                <Card className="flex flex-col gap-3">
+                  <CardTitle title={c.history.title} />
+                  <ol className="flex flex-col">
+                    {reports.map((r) => (
+                      <li
+                        key={r.id}
+                        className="flex flex-col gap-1.5 border-t border-border py-3 text-sm first:border-t-0 first:pt-0"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            {formatDayTime(r.created_at)}
+                          </span>
+                          <StatusBadge
+                            tone={
+                              r.interest === "chaud"
+                                ? "success"
+                                : r.interest === "tiede"
+                                  ? "warning"
+                                  : "neutral"
+                            }
+                          >
+                            {c.report.interests[r.interest] ?? r.interest}
+                          </StatusBadge>
+                        </div>
+                        <p className="leading-relaxed break-words">{r.summary}</p>
+                        {r.objections.length > 0 && (
+                          <p className="text-muted-foreground">{r.objections.join(" · ")}</p>
+                        )}
+                        {r.next_action_label && (
+                          <p className="text-muted-foreground">
+                            {c.history.next(r.next_action_label)}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </Card>
               )}
             </div>
-          )}
-        </div>
-
-        {/* Refonte « Nette » (ADR 0260) : le copilote et l'historique à gauche ; l'entreprise et le suivi à droite. */}
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="flex min-w-0 flex-col gap-6">
-            <Alert tone="info">{d.firstContact}</Alert>
-
-            {p.mine && (
-              <ProspectCopilot
-                prospectId={p.id}
-                phone={p.phone}
-                link={link}
-                brief={brief}
-                briefAt={briefAt}
-                tradeLabels={tradeLabels}
-              />
-            )}
-
-            {reports.length > 0 && (
+            <div className="flex flex-col gap-6 lg:sticky lg:top-6">
               <Card className="flex flex-col gap-3">
-                <CardTitle title={c.history.title} />
-                <ol className="flex flex-col">
-                  {reports.map((r) => (
-                    <li
-                      key={r.id}
-                      className="flex flex-col gap-1.5 border-t border-border py-3 text-sm first:border-t-0 first:pt-0"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          {formatDayTime(r.created_at)}
-                        </span>
-                        <StatusBadge
-                          tone={
-                            r.interest === "chaud"
-                              ? "success"
-                              : r.interest === "tiede"
-                                ? "warning"
-                                : "neutral"
-                          }
-                        >
-                          {c.report.interests[r.interest] ?? r.interest}
-                        </StatusBadge>
+                <CardTitle title={d.company} />
+                <dl className="flex flex-col">
+                  {facts
+                    .filter((f) => f.value)
+                    .map((f) => (
+                      <div
+                        key={f.label}
+                        className="flex flex-col gap-0.5 border-t border-border py-2.5 text-sm first:border-t-0 first:pt-0 sm:flex-row sm:gap-4"
+                      >
+                        <dt className="shrink-0 text-muted-foreground sm:w-36">{f.label}</dt>
+                        <dd className="min-w-0 break-words">{f.value}</dd>
                       </div>
-                      <p className="leading-relaxed break-words">{r.summary}</p>
-                      {r.objections.length > 0 && (
-                        <p className="text-muted-foreground">{r.objections.join(" · ")}</p>
-                      )}
-                      {r.next_action_label && (
-                        <p className="text-muted-foreground">
-                          {c.history.next(r.next_action_label)}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ol>
+                    ))}
+                </dl>
               </Card>
-            )}
-          </div>
-          <div className="flex flex-col gap-6 lg:sticky lg:top-6">
-            <Card className="flex flex-col gap-3">
-              <CardTitle title={d.company} />
-              <dl className="flex flex-col">
-                {facts
-                  .filter((f) => f.value)
-                  .map((f) => (
-                    <div
-                      key={f.label}
-                      className="flex flex-col gap-0.5 border-t border-border py-2.5 text-sm first:border-t-0 first:pt-0 sm:flex-row sm:gap-4"
-                    >
-                      <dt className="shrink-0 text-muted-foreground sm:w-36">{f.label}</dt>
-                      <dd className="min-w-0 break-words">{f.value}</dd>
-                    </div>
-                  ))}
-              </dl>
-            </Card>
 
-            {/* Numéro absent : cherché sur le site de l'entreprise (ADR 0398). */}
-            {!p.phone && !p.followed_by_other && (
-              <FindPhone prospectId={p.id} name={p.nom} commune={p.commune} />
-            )}
-            {p.mine ? (
-              <Card className="flex flex-col gap-5">
-                <CardTitle
-                  title={d.followTitle}
-                  action={p.phone ? <CallLink phone={p.phone} label={t.day.call} /> : undefined}
-                />
-                <ProspectFollowForm
-                  id={p.id}
-                  status={p.status}
-                  nextActionAt={localInput(p.next_action_at)}
-                  phone={p.phone ?? ""}
-                  notes={p.notes ?? ""}
-                />
-                <div className="border-t border-border pt-4">
-                  <ReleaseProspectForm id={p.id} />
-                </div>
-              </Card>
-            ) : p.followed_by_other ? (
-              <Alert tone="info">{d.followedByOther}</Alert>
-            ) : (
-              <FollowProspectForm id={p.id} />
-            )}
+              {/* Numéro absent : cherché sur le site de l'entreprise (ADR 0398). */}
+              {!p.phone && !p.followed_by_other && (
+                <FindPhone prospectId={p.id} name={p.nom} commune={p.commune} />
+              )}
+              {p.mine ? (
+                <Card className="flex flex-col gap-5">
+                  <CardTitle
+                    title={d.followTitle}
+                    action={p.phone ? <CallLink phone={p.phone} label={t.day.call} /> : undefined}
+                  />
+                  <ProspectFollowForm
+                    id={p.id}
+                    status={p.status}
+                    nextActionAt={localInput(p.next_action_at)}
+                    phone={p.phone ?? ""}
+                    notes={p.notes ?? ""}
+                  />
+                  <div className="border-t border-border pt-4">
+                    <ReleaseProspectForm id={p.id} />
+                  </div>
+                </Card>
+              ) : p.followed_by_other ? (
+                <Alert tone="info">{d.followedByOther}</Alert>
+              ) : (
+                <FollowProspectForm id={p.id} />
+              )}
 
-            <div className="px-1">
-              <DoNotContactForm id={p.id} />
+              <div className="px-1">
+                <DoNotContactForm id={p.id} />
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

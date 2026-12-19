@@ -193,3 +193,4 @@ export * from "./quote-opening";
 export * from "./document-style";
 export * from "./stripe-refund";
 export * from "./sirene-name";
+export * from "./commercial-artisan";

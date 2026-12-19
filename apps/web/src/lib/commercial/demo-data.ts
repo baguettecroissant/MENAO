@@ -319,6 +319,132 @@ const SIGNUPS = (): Fn["my_commercial_signups"]["Returns"] =>
     manque: [...manque],
   }));
 
+/** « Mes artisans » de la démo (F-325, ADR 0511) : les inscrits fictifs, ce qui demande attention. */
+const MY_ARTISANS = (): Fn["commercial_my_artisans"]["Returns"] =>
+  (
+    [
+      ["Plomberie des Oliviers", "Plombier", "Nice", -40, "active", -10, null],
+      ["Riviera Bains", "Plombier", "Antibes", -33, "active", -3, null],
+      ["Électricité Mougins", "Électricien", "Mougins", -29, "trialing", null, "fin_essai"],
+      ["Façades Grassoises", "Façadier", "Grasse", -21, "trialing", null, "calme"],
+      ["Clim Antibes", "Climaticien", "Antibes", -12, "trialing", null, null],
+      ["Carrelages de la Baie", "Carreleur", "Cagnes-sur-Mer", -6, "trialing", null, "invisible"],
+      ["Peinture Riquier", "Peintre", "Nice", -3, null, null, "bloque"],
+    ] as const
+  ).map(([nom, metier, commune, d, sub, paid, attention], i) => ({
+    id: id(1100 + i),
+    nom,
+    metier,
+    commune,
+    status: attention === "bloque" ? "brouillon" : "valide",
+    visible: attention !== "bloque" && attention !== "invisible",
+    plan_code: sub ? "premium" : (null as unknown as string),
+    sub_status: (sub ?? null) as unknown as string,
+    trial_end: (sub === "trialing"
+      ? at(attention === "fin_essai" ? 6 : 20 - d, "09:00")
+      : null) as unknown as string,
+    first_paid_at: (paid === null ? null : at(paid, "09:00")) as unknown as string,
+    attention: (attention ?? null) as unknown as string,
+    signed_up_at: at(d, "10:00"),
+  }));
+
+/** Fiche d'un artisan de la démo (F-325, ADR 0511). */
+function artisanFiche(args: Record<string, unknown> | undefined) {
+  const row = MY_ARTISANS().find((r) => r.id === args?.p_id);
+  if (!row) return null;
+  const attention = row.attention as string | null;
+  return {
+    id: row.id,
+    nom: row.nom,
+    raison_sociale: row.nom.toUpperCase(),
+    siret: "00000183500012",
+    metier: row.metier,
+    commune: row.commune,
+    code_postal: "06000",
+    status: row.status,
+    visible: row.visible,
+    missing:
+      attention === "invisible"
+        ? ["paiements"]
+        : attention === "bloque"
+          ? ["documents", "charte"]
+          : [],
+    attention,
+    slug: null,
+    first_name: "Karim",
+    last_name: "Exemple",
+    phone: "+33639980020",
+    zone: { label: `${row.commune}`, radius_km: 15 },
+    creation_year: 2016,
+    prospect_id: null,
+    subscription: row.sub_status
+      ? {
+          plan_code: row.plan_code,
+          status: row.sub_status,
+          trial_end: row.trial_end,
+          first_paid_at: row.first_paid_at,
+          cancel_at: null,
+        }
+      : null,
+    activity: {
+      demandes: attention === "calme" ? "aucune" : "regulieres",
+      reponses: attention === "fin_essai" ? "en_attente" : "a_jour",
+      devis: attention === "calme" ? "jamais" : "ce_mois",
+      last_seen: attention === "calme" ? day(-24) : day(-1),
+    },
+    journey: {
+      first_visit_at: at(-45, "10:00"),
+      prepared_at: null,
+      signed_up_at: row.signed_up_at,
+      submitted_at: row.status === "valide" ? row.signed_up_at : null,
+      validated_at: row.status === "valide" ? row.signed_up_at : null,
+      first_paid_at: row.first_paid_at,
+    },
+    bonuses:
+      row.status === "valide"
+        ? [
+            {
+              kind: "validation",
+              amount_cents: 11000,
+              status: "payee",
+              validate_after: null,
+              paid_at: at(-5, "09:00"),
+            },
+          ]
+        : [],
+    history: [
+      {
+        at: at(-2, "15:10"),
+        kind: "compte_rendu",
+        text: "Content des premières demandes, rappeler pour le premier devis.",
+      },
+      { at: row.signed_up_at, kind: "inscription", text: "code" },
+    ],
+    notes: null,
+  };
+}
+
+/** Recherche de la démo (F-325, ADR 0511) : par nom seulement, sur les artisans fictifs. */
+function demoSearch(args: Record<string, unknown> | undefined) {
+  const q = String(args?.p_q ?? "")
+    .trim()
+    .toLowerCase();
+  const empty = { artisans: [], prepared: [], prospects: [], hot: [], base: [], base_count: 0 };
+  if (q.length < 2) return empty;
+  return {
+    ...empty,
+    artisans: MY_ARTISANS()
+      .filter((r) => r.nom.toLowerCase().includes(q) || (r.commune ?? "").toLowerCase().includes(q))
+      .map((r) => ({
+        id: r.id,
+        nom: r.nom,
+        commune: r.commune,
+        attention: r.attention,
+        status: r.status,
+      })),
+  };
+}
+
 const month = (offset: number) =>
   day(0)
     .slice(0, 7)
@@ -769,6 +895,12 @@ function rpc(name: string, args?: Record<string, unknown>): unknown {
       return tourCandidates(args);
     case "my_commercial_signups":
       return SIGNUPS();
+    case "commercial_my_artisans":
+      return MY_ARTISANS();
+    case "commercial_artisan":
+      return artisanFiche(args);
+    case "commercial_search":
+      return demoSearch(args);
     case "commercial_day":
       return DAY_ITEMS();
     case "commercial_prospects":

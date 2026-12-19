@@ -1,4 +1,5 @@
 import "server-only";
+import { artisansLoaders, artisansParams } from "./artisans";
 import { demarrerLoaders, demarrerParams } from "./demarrer";
 import { journeeLoaders, journeeParams } from "./journee";
 import { resultatsLoaders, resultatsParams } from "./resultats";
@@ -11,6 +12,7 @@ export const COMMERCIAL_LOADERS = {
   ...resultatsLoaders,
   ...journeeLoaders,
   ...demarrerLoaders,
+  ...artisansLoaders,
 };
 
 export type CommercialViewKind = keyof typeof COMMERCIAL_LOADERS;
@@ -25,6 +27,7 @@ export const COMMERCIAL_PARAMS: Partial<Record<CommercialViewKind, CommercialPar
   ...resultatsParams,
   ...journeeParams,
   ...demarrerParams,
+  ...artisansParams,
 };
 
 export function isCommercialViewKind(kind: string): kind is CommercialViewKind {
