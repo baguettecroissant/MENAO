@@ -12781,6 +12781,16 @@ export type Database = {
           rendez_vous: number;
         }[];
       };
+      my_sessions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          current: boolean;
+          id: string;
+          last_active_at: string;
+          user_agent: string;
+        }[];
+      };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
       my_trial_summary: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -13191,6 +13201,7 @@ export type Database = {
         Returns: undefined;
       };
       requests_opening: { Args: Record<PropertyKey, never>; Returns: Json };
+      revoke_my_session: { Args: { p_session_id: string }; Returns: undefined };
       rge_refresh_candidates: {
         Args: { p_limit?: number };
         Returns: {
