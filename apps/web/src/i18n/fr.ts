@@ -1424,6 +1424,11 @@ export const fr = {
   commercialArtisans: {
     title: "Mes artisans",
     seeAll: "Voir leurs fiches",
+    yours: {
+      title: "Inscrit avec vous",
+      text: "Son activité, son essai, vos primes.",
+      action: "Voir sa fiche",
+    },
     intro: (n: number, follow: number) =>
       `${n} artisan${n > 1 ? "s" : ""} inscrit${n > 1 ? "s" : ""} avec vous${follow ? ` · ${follow} à suivre de près` : ""}`,
     filters: { suivre: "À suivre", essai: "En essai", abonnes: "Abonnés", tous: "Tous" } as Record<
@@ -1656,6 +1661,7 @@ export const fr = {
         more: "Ma semaine et le bilan du lundi",
       },
       todo: {
+        openFiche: (name: string) => `Voir la fiche de ${name}`,
         title: "À faire",
         count: (n: number) => (n > 1 ? `${n} · dans cet ordre` : `${n}`),
         empty: "Rien d'urgent. Place au terrain : une tournée vous attend.",
@@ -1739,6 +1745,7 @@ export const fr = {
       groups: { sell: "Pour vendre", team: "L'équipe", me: "Moi" },
       items: {
         show: { title: "Montrer l'appli", hint: "La démo, le calcul, les formules" },
+        artisans: { title: "Mes artisans", hint: "Leur fiche : activité, essai, vos primes" },
         objection: {
           title: "Répondre à une objection",
           hint: "« C'est trop cher », « j'ai déjà du travail »",
