@@ -11,6 +11,7 @@ import {
 import { env } from "@/env";
 import { baseTradesLimit } from "@/lib/artisan/plan-limits";
 import { DEMO_COPILOT_PROSPECT } from "@/lib/commercial/demo-data";
+import { parseSearchResults } from "@/lib/commercial/search-data";
 import { preparedSignupLink } from "@/lib/commercial/prepared-signup-actions";
 import { signupLink } from "@/lib/commercial/space";
 import { qrSvg } from "@/lib/qr";
@@ -147,6 +148,12 @@ async function loadProspect(space: CommercialSpace, id: string | undefined) {
           .limit(20),
       ])
     : [{ data: null }, { data: null }];
+  // Déjà sur MENAO : est-ce un de mes artisans ? Sa fiche est alors à un toucher (F-328).
+  const { data: found } =
+    p.stage && p.siret
+      ? await space.supabase.rpc("commercial_search", { p_q: p.siret })
+      : { data: null };
+  const myArtisanId = parseSearchResults(found).artisans[0]?.id ?? null;
   const brief = parseStoredBrief(briefRow?.content);
   const { data: trades } = brief?.demand?.metiers.length
     ? await space.supabase.from("trades").select("code, label").in("code", brief.demand.metiers)
@@ -157,6 +164,7 @@ async function loadProspect(space: CommercialSpace, id: string | undefined) {
     brief,
     briefAt: brief ? (briefRow?.created_at ?? null) : null,
     reports: reports ?? [],
+    myArtisanId,
     tradeLabels: Object.fromEntries((trades ?? []).map((tr) => [tr.code, tr.label])),
     link: partnerLinks(env.NEXT_PUBLIC_SITE_URL, space.commercial.code).pros,
   };

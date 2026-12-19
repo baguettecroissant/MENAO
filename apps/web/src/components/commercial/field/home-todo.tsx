@@ -134,6 +134,16 @@ export function HomeTodo({
 
   function row(a: ShownAction, nested = false): ReactNode {
     const [Icon, tone] = ICONS[a.kind as keyof typeof ICONS];
+    // Fin d'essai ou dossier bloqué : l'alerte porte l'artisan (« fin_essai:<id> »), son nom
+    // ouvre sa fiche (F-328).
+    const artisanId =
+      a.kind === "fin_essai" || a.kind === "bloque" ? (a.key.split(":")[1] ?? null) : null;
+    const text = (
+      <>
+        <b className="text-[0.9375rem]">{a.title}</b>
+        <span className="text-[0.8125rem] leading-snug text-muted-foreground">{a.reason}</span>
+      </>
+    );
     return (
       <li
         key={a.key}
@@ -146,10 +156,17 @@ export function HomeTodo({
         >
           <Icon aria-hidden="true" className="size-5" />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="text-[0.9375rem]">{a.title}</b>
-          <span className="text-[0.8125rem] leading-snug text-muted-foreground">{a.reason}</span>
-        </span>
+        {artisanId ? (
+          <Link
+            href={`/commercial/artisans/${artisanId}` as Route}
+            aria-label={t.openFiche(a.name ?? a.title)}
+            className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          >
+            {text}
+          </Link>
+        ) : (
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">{text}</span>
+        )}
         {action(a)}
       </li>
     );

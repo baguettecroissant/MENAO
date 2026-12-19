@@ -14,6 +14,7 @@ import {
   ReceiptText,
   Trophy,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata, Route } from "next";
@@ -148,6 +149,10 @@ export default async function CommercialToolsPage() {
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <li className="col-span-2 lg:col-span-4">
             <Tile item="show" href="/commercial/montrer" Icon={Eye} tone="blue" wide />
+          </li>
+          {/* Fiches de mes artisans (F-328, ADR 0511) : leur activité, leur essai, mes primes. */}
+          <li className="col-span-2 lg:col-span-4">
+            <Tile item="artisans" href="/commercial/artisans" Icon={UsersRound} tone="green" wide />
           </li>
           {SELL.map(([key, href, Icon, tone]) => (
             <li key={key}>

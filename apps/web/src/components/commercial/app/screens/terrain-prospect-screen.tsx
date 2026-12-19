@@ -163,6 +163,25 @@ export function ProspectScreen({ params }: ScreenProps) {
               {p.rge && <StatusBadge tone="neutral">{d.rge}</StatusBadge>}
               {p.est_siege && <StatusBadge tone="neutral">{d.headOffice}</StatusBadge>}
             </div>
+            {view.myArtisanId && (
+              // Inscrit avec ce conseiller (F-328) : sa fiche d'artisan, plus utile que le prospect.
+              <Link
+                href={`/commercial/artisans/${view.myArtisanId}` as Route}
+                className="mt-2 flex items-center gap-3 rounded-[1.125rem] bg-success-soft px-4 py-3 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="text-[0.9375rem] text-success">
+                    {fr.commercialArtisans.yours.title}
+                  </b>
+                  <span className="text-[0.8125rem] text-foreground">
+                    {fr.commercialArtisans.yours.text}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full bg-surface px-3.5 py-2 text-sm font-semibold text-foreground shadow-card">
+                  {fr.commercialArtisans.yours.action}
+                </span>
+              </Link>
+            )}
             {/* Actions d'abord (ADR 0452) : l'inscrire avec son SIRET déjà rempli, l'appeler, lui écrire. */}
             {!p.followed_by_other && (!p.stage || p.phone) && (
               <div className="flex flex-wrap gap-2 pt-2">
