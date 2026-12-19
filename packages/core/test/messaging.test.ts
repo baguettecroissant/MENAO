@@ -74,7 +74,7 @@ describe("messagerie riche (F-331)", () => {
   });
 
   it("réponses toutes faites : prénom et date de visite remplis", () => {
-    const body = DEFAULT_MESSAGE_TEMPLATES[0]!.body;
+    const body = DEFAULT_MESSAGE_TEMPLATES[0]?.body ?? "";
     expect(fillMessageTemplate(body, { firstName: "Sophie", visit: "jeudi 24 déc. à 17 h" })).toBe(
       "C'est noté Sophie, je passe jeudi 24 déc. à 17 h. À bientôt !",
     );
