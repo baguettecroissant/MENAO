@@ -56,7 +56,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await page.getByRole("button", { name: "Rechercher" }).click();
   await page
     .getByRole("list", { name: "Prospects" })
-    .getByRole("link", { name: /MACONNERIE/ })
+    .getByRole("link", { name: /Maconnerie/i })
     .click();
   await page.getByRole("button", { name: "Ne plus contacter" }).click();
   const dialog = page.getByRole("dialog", { name: "Ne plus contacter" });
