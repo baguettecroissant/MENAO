@@ -1,4 +1,5 @@
 import {
+  CLIENT_VISIT_PREFIX,
   shortTitle,
   addDays,
   agendaItemsFrom,
@@ -15,7 +16,7 @@ import {
   type HoursRange,
   type Weekday,
 } from "@menao/core";
-import { blockedSlotSchema } from "@menao/validation";
+import { blockedSlotSchema, parseArtisanChantierDetail } from "@menao/validation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { supabase } from "./supabase";
@@ -32,7 +33,12 @@ export type AgendaAbsence = Absence & { id: string; label: string | null };
  */
 export type AgendaEntry = AgendaItem & {
   client: string | null;
-  secretary: { reason: string; caller: string; city: string | null } | null;
+  secretary: {
+    reason: string;
+    caller: string;
+    callerPhone: string | null;
+    city: string | null;
+  } | null;
 };
 
 export type AgendaWeek = {
@@ -120,7 +126,7 @@ async function fetchItems(
       supabase.rpc("artisan_chantiers"),
       supabase
         .from("artisan_blocked_slots")
-        .select("id, starts_at, ends_at, label, place, repeat_until")
+        .select("id, starts_at, ends_at, label, place, repeat_until, skipped_dates")
         .eq("artisan_id", artisanId)
         .lt("starts_at", to.toISOString())
         .or(`ends_at.gt.${from.toISOString()},repeat_until.gte.${fromDay}`)
@@ -176,6 +182,7 @@ async function fetchItems(
       label: b.label,
       place: b.place,
       repeatUntil: b.repeat_until,
+      skippedDates: b.skipped_dates,
     })),
     workSlots: (workSlots.data ?? []).map((w) => ({
       id: w.id,
@@ -223,11 +230,16 @@ async function fetchSecretaryBookings(slotIds: string[]) {
   if (slotIds.length === 0) return out;
   const { data } = await supabase
     .from("secretary_messages")
-    .select("blocked_slot_id, reason, caller_name, city")
+    .select("blocked_slot_id, reason, caller_name, caller_phone, city")
     .in("blocked_slot_id", slotIds);
   for (const m of data ?? []) {
     if (m.blocked_slot_id) {
-      out.set(m.blocked_slot_id, { reason: m.reason, caller: m.caller_name, city: m.city });
+      out.set(m.blocked_slot_id, {
+        reason: m.reason,
+        caller: m.caller_name,
+        callerPhone: m.caller_phone,
+        city: m.city,
+      });
     }
   }
   return out;
@@ -380,6 +392,44 @@ export async function deleteBlockedSlot(id: string): Promise<string | null> {
   return error ? rpcError(error) : null;
 }
 
+/** « Supprimer ce jour » : retire un jour d'un créneau répété, la série reste (F-323). */
+export async function skipBlockedSlotDay(seriesId: string, day: string): Promise<string | null> {
+  const { error } = await supabase.rpc("skip_artisan_blocked_slot_day", {
+    p_id: seriesId,
+    p_day: day,
+  });
+  return error ? rpcError(error) : null;
+}
+
+/** Visite chez un client du carnet, hors MENAO (chantier « client », F-323). */
+export async function planClientVisit(input: {
+  chantierId: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+}): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_plan_client_visit", {
+    p_chantier_id: input.chantierId,
+    p_date: input.date,
+    p_time: input.time,
+    p_duration_minutes: input.durationMinutes,
+  });
+  return error ? rpcError(error) : null;
+}
+
+/**
+ * Contact du client d'une visite ou d'un chantier, lu à l'ouverture de la fiche (F-323) :
+ * téléphone (mêmes droits que la fiche du chantier) et conversation MENAO possible.
+ */
+export async function agendaContact(
+  chantierId: string,
+): Promise<{ phone: string | null; canMessage: boolean }> {
+  const { data } = await supabase.rpc("artisan_chantier_detail", { p_chantier_id: chantierId });
+  const detail = parseArtisanChantierDetail(data);
+  if (!detail) return { phone: null, canMessage: false };
+  return { phone: detail.client.phone, canMessage: detail.origin === "menao" };
+}
+
 // ---------------------------------------------------------------------------
 // Agenda de l'appli (F-202) : période quelconque, choix de la saisie rapide, enregistrements.
 // ---------------------------------------------------------------------------
@@ -481,7 +531,17 @@ export async function loadAgendaChoices(): Promise<{
           .filter(Boolean)
           .join(" · "),
         place: place(r.code_postal, r.ville_nom),
-      })),
+      }))
+      // Chantiers « Mes clients » sans visite : la visite se fixe aussi d'ici (F-323).
+      .concat(
+        (chantiers.data ?? [])
+          .filter((c) => c.origin === "client" && c.status === "rdv_planifie" && !c.appointment_at)
+          .map((c) => ({
+            id: `${CLIENT_VISIT_PREFIX}${c.chantier_id}`,
+            label: [c.client_first_name || c.client_last_name, c.title].filter(Boolean).join(" · "),
+            place: place(c.code_postal, c.ville_nom),
+          })),
+      ),
     chantiers: (chantiers.data ?? [])
       .filter((c) => !NOT_PLANNABLE.has(c.status))
       .map((c) => ({

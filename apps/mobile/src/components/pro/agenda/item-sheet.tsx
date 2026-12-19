@@ -5,19 +5,23 @@ import {
   Car,
   ExternalLink,
   MapPin,
+  MessageCircle,
   Navigation,
+  Phone,
   Repeat,
   Send,
 } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
 import { formatCivilDay, formatTime } from "@/lib/format";
 import {
+  agendaContact,
   deleteBlockedSlot,
   deleteWorkDay,
   onMyWay,
+  skipBlockedSlotDay,
   type AgendaChantierInfo,
   type AgendaEntry,
 } from "@/lib/pro-agenda";
@@ -82,6 +86,31 @@ export function ItemSheet({
   // « En route » envoyé : la confirmation reste dans la feuille (le bandeau passait dessous) et le
   // bouton disparaît, sans second envoi refusé (F-268, point 27).
   const [onWaySent, setOnWaySent] = useState<string | null>(null);
+  // Appeler et écrire au client d'une visite ou d'un chantier, lus à l'ouverture (F-323).
+  const contactId =
+    item &&
+    !example &&
+    item.chantierId &&
+    (item.kind === "visite" || item.kind === "chantier" || item.kind === "demarrage")
+      ? item.chantierId
+      : null;
+  const [contact, setContact] = useState<{
+    chantierId: string;
+    phone: string | null;
+    canMessage: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!contactId) return;
+    let live = true;
+    void agendaContact(contactId)
+      .then((c) => {
+        if (live) setContact({ chantierId: contactId, ...c });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [contactId]);
   if (!item)
     return (
       <BottomSheet visible={false} onClose={onClose} title="" closeLabel={tp.close}>
@@ -95,6 +124,20 @@ export function ItemSheet({
   const where = info?.adresse ? addressWithPlace(info.adresse, info.place) : placeOf(item);
   const editable =
     canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
+
+  const shown = contact && contact.chantierId === contactId ? contact : null;
+  const phone = example ? null : (item.secretary?.callerPhone ?? shown?.phone ?? null);
+
+  async function skipDay() {
+    const day = item?.id.split("~")[1];
+    if (!item?.seriesId || !day) return;
+    setError(null);
+    setPending(true);
+    const failed = await skipBlockedSlotDay(item.seriesId, day);
+    setPending(false);
+    if (failed) setError(failed);
+    else onDeleted();
+  }
 
   async function remove() {
     if (!item) return;
@@ -159,6 +202,17 @@ export function ItemSheet({
                 },
                 true,
               )
+            : null}
+          {phone
+            ? action(tp.call, Phone, () => {
+                void Linking.openURL(`tel:${phone}`);
+              })
+            : null}
+          {shown?.canMessage && item.chantierId
+            ? action(tp.write, MessageCircle, () => {
+                onClose();
+                router.push(`/conversation/${item.chantierId}`);
+              })
             : null}
           {item.chantierId
             ? action(tp.openChantier, ExternalLink, () => {
@@ -269,6 +323,16 @@ export function ItemSheet({
               <CalendarDays size={16} color={colors.foreground} />
               <Text style={styles.buttonText}>{tp.edit}</Text>
             </Pressable>
+            {item.kind === "creneau" && item.seriesId ? (
+              <Pressable
+                role="button"
+                disabled={pending}
+                onPress={() => void skipDay()}
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+              >
+                <Text style={[styles.buttonText, styles.danger]}>{tp.deleteDay}</Text>
+              </Pressable>
+            ) : null}
             {item.kind !== "visite" ? (
               <Pressable
                 role="button"
@@ -325,9 +389,10 @@ const styles = StyleSheet.create({
   box: { gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
   strong: { fontFamily: font.semibold, fontSize: 14.5, color: colors.foreground },
   text: { flex: 1, fontFamily: font.regular, fontSize: 14, color: colors.label },
-  buttons: { flexDirection: "row", gap: 8 },
+  buttons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   button: {
     flex: 1,
+    minWidth: 140,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

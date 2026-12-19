@@ -313,6 +313,18 @@ export function AgendaApp({
               {capitalize(dayTitle(date))}
               {date === today ? ` · ${tb.todayShort}` : ""}
             </Text>
+            {date !== today ? (
+              <Tappable
+                role="button"
+                onPress={() => {
+                  haptic.select();
+                  setDate(today);
+                }}
+                style={styles.todayButton}
+              >
+                <Text style={styles.todayButtonText}>{tb.today}</Text>
+              </Tappable>
+            ) : null}
           </View>
           <View style={styles.chips}>
             {absent ? <Chip text={tb.chips.absent} tone="warning" /> : null}
@@ -388,7 +400,20 @@ export function AgendaApp({
             >
               <ChevronLeft size={18} color={colors.foreground} />
             </Tappable>
-            <View style={styles.flex} />
+            <View style={[styles.flex, styles.center]}>
+              {date.slice(0, 7) !== today.slice(0, 7) ? (
+                <Tappable
+                  role="button"
+                  onPress={() => {
+                    haptic.select();
+                    setDate(today);
+                  }}
+                  style={styles.todayButton}
+                >
+                  <Text style={styles.todayButtonText}>{tb.today}</Text>
+                </Tappable>
+              ) : null}
+            </View>
             <Tappable
               role="button"
               aria-label={tb.nextMonth}
@@ -555,7 +580,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingVertical: 6,
   },
-  arrow: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
+  arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  center: { alignItems: "center" },
+  todayButton: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors["border-strong"],
+    backgroundColor: colors.surface,
+    justifyContent: "center",
+  },
+  todayButtonText: { fontFamily: font.semibold, fontSize: 13.5, color: colors.foreground },
   strip: { flex: 1, flexDirection: "row", gap: 2 },
   stripDay: { flex: 1, alignItems: "center", gap: 3, paddingVertical: 8, borderRadius: 14 },
   stripAway: { backgroundColor: colors["warning-soft"] },
@@ -566,7 +602,7 @@ const styles = StyleSheet.create({
   onText: { color: colors.surface },
   dots: { flexDirection: "row", gap: 3, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
-  dayHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  dayHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   dayTitle: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
   chip: {

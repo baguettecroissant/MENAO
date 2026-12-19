@@ -689,6 +689,7 @@ export type Database = {
           label: string | null;
           place: string | null;
           repeat_until: string | null;
+          skipped_dates: string[];
           starts_at: string;
           updated_at: string;
         };
@@ -701,6 +702,7 @@ export type Database = {
           label?: string | null;
           place?: string | null;
           repeat_until?: string | null;
+          skipped_dates?: string[];
           starts_at: string;
           updated_at?: string;
         };
@@ -712,6 +714,7 @@ export type Database = {
           label?: string | null;
           place?: string | null;
           repeat_until?: string | null;
+          skipped_dates?: string[];
           starts_at?: string;
           updated_at?: string;
         };
@@ -11649,6 +11652,10 @@ export type Database = {
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };
       artisan_plan_chat_quota: { Args: Record<PropertyKey, never>; Returns: Json };
+      artisan_plan_client_visit: {
+        Args: { p_chantier_id: string; p_date: string; p_duration_minutes: number; p_time: string };
+        Returns: undefined;
+      };
       artisan_plan_reading_quota: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_plan_work_days: {
         Args: { p_chantier_id: string; p_days: string[]; p_end: string; p_start: string };
@@ -13396,6 +13403,7 @@ export type Database = {
       };
       settle_voice_quote_drafts: { Args: { p_chantier_id: string }; Returns: undefined };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
+      skip_artisan_blocked_slot_day: { Args: { p_day: string; p_id: string }; Returns: undefined };
       staff_decide_request_report: {
         Args: { p_confirm: boolean; p_note?: string; p_report_id: string };
         Returns: undefined;

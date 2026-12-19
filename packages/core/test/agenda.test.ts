@@ -598,4 +598,33 @@ describe("agenda idéal : durées, jours de travaux, créneaux proposés, répé
       }),
     ).toEqual([]);
   });
+
+  it("saute un jour retiré de la série (« Supprimer ce jour »)", () => {
+    const slot = {
+      id: "b1",
+      startsAt: "2026-10-19T15:30:00Z",
+      endsAt: "2026-10-19T16:30:00Z",
+      label: null,
+      repeatUntil: "2026-12-14",
+    };
+    const blocked = [
+      {
+        id: "b1",
+        startsAt: "2026-10-19T15:30:00Z",
+        endsAt: "2026-10-19T16:30:00Z",
+        label: null,
+        repeatUntil: "2026-12-14",
+        skippedDates: ["2026-11-30"],
+      },
+    ];
+    expect(agendaItemsFrom({ chantiers: [], blocked, from, to })).toEqual([]);
+    expect(
+      agendaItemsFrom({
+        chantiers: [],
+        blocked: [{ ...slot, skippedDates: ["2026-11-23"] }],
+        from,
+        to,
+      }).map((i) => i.id),
+    ).toEqual(["b1~2026-11-30"]);
+  });
 });

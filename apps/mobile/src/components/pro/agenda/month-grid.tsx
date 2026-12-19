@@ -1,12 +1,13 @@
 import { absenceOn, monthWeeks, parisDateTime, type Absence } from "@menao/core";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { fr } from "@/i18n/fr";
 import { formatCivilDay } from "@/lib/format";
 import type { AgendaEntry } from "@/lib/pro-agenda";
 import { theme } from "@/ui/theme";
 import { lookOf } from "./look";
 
 const { colors, font } = theme;
-const INITIALS = ["L", "M", "M", "J", "V", "S", "D"];
+const INITIALS = fr.proAgenda.weekdayInitials;
 
 /**
  * Mois de l'agenda sur téléphone (F-202) : un point de couleur par élément, absences en orange,
