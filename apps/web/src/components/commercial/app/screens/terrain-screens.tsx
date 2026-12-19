@@ -285,11 +285,21 @@ export function SignupsScreen() {
               </section>
             )}
             <section aria-labelledby="tous" className="flex flex-col gap-3">
-              <div className="flex flex-col gap-0.5">
-                <h2 id="tous" className="text-lg">
-                  {t.all}
-                </h2>
-                <p className="text-sm text-muted-foreground">{t.allHint}</p>
+              <div className="flex items-end justify-between gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <h2 id="tous" className="text-lg">
+                    {t.all}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">{t.allHint}</p>
+                </div>
+                {view.all.length > 0 && (
+                  <Link
+                    href={"/commercial/artisans" as Route}
+                    className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary-strong"
+                  >
+                    {fr.commercialArtisans.seeAll}
+                  </Link>
+                )}
               </div>
               {view.all.length ? (
                 <ul className="overflow-hidden rounded-card border border-border bg-surface">

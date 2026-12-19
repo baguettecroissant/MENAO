@@ -12174,6 +12174,7 @@ export type Database = {
           title: string;
         }[];
       };
+      commercial_artisan: { Args: { p_id: string }; Returns: Json };
       commercial_artisan_alerts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -12259,6 +12260,23 @@ export type Database = {
       commercial_mark_badge_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       commercial_mark_celebrated: { Args: { p_id: string }; Returns: undefined };
       commercial_mark_home_screen: { Args: Record<PropertyKey, never>; Returns: undefined };
+      commercial_my_artisans: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          attention: string;
+          commune: string;
+          first_paid_at: string;
+          id: string;
+          metier: string;
+          nom: string;
+          plan_code: string;
+          signed_up_at: string;
+          status: Database["public"]["Enums"]["artisan_status"];
+          sub_status: string;
+          trial_end: string;
+          visible: boolean;
+        }[];
+      };
       commercial_next_celebration: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_onboarding_state: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_pace: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -12389,6 +12407,7 @@ export type Database = {
         Args: { p_persona: string; p_score: number; p_turns: number };
         Returns: string;
       };
+      commercial_search: { Args: { p_q: string }; Returns: Json };
       commercial_snooze_alert: { Args: { p_subject: string }; Returns: undefined };
       commercial_start_tour: {
         Args: { p_distance_m: number; p_duree: string; p_metiers: string[]; p_prospects: string[] };

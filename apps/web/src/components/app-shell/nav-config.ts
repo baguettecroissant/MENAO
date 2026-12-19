@@ -111,7 +111,12 @@ export const COMMERCIAL_TABS = [
     href: "/commercial/prospects",
     label: fr.commercialField.tabs.field,
     icon: MapIcon,
-    also: ["/commercial/tournee", "/commercial/montrer", "/commercial/contacts-chauds"],
+    also: [
+      "/commercial/tournee",
+      "/commercial/montrer",
+      "/commercial/contacts-chauds",
+      "/commercial/recherche",
+    ],
   },
   {
     href: "/commercial/resultats",
@@ -146,7 +151,7 @@ export const COMMERCIAL_SIGNUP: NavItem = {
   href: "/commercial/inscriptions",
   label: fr.commercialField.tabs.signup,
   icon: UserPlus,
-  also: ["/commercial/inscrire"],
+  also: ["/commercial/inscrire", "/commercial/artisans"],
 };
 
 /** Messages, accessibles depuis la barre du haut sur mobile (ADR 0043). */
