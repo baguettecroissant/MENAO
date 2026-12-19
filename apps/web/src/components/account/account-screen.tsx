@@ -201,7 +201,7 @@ export function AccountScreen({
         <div className="flex flex-col gap-5">
           <Block
             id="bloc-identite"
-            icon={<UserRound className="size-[1.125rem]" />}
+            icon={UserRound}
             tone="bg-primary-soft text-primary"
             title={t.blocks.identity.title}
             hint={pro ? t.blocks.identity.hint : t.blocks.identityClient.hint}
@@ -248,7 +248,7 @@ export function AccountScreen({
 
           <Block
             id="bloc-donnees"
-            icon={<FileText className="size-[1.125rem]" />}
+            icon={FileText}
             tone="bg-[#f3e8ff] text-[#7c3aed]"
             title={t.blocks.data.title}
             hint={t.blocks.data.hint}
@@ -317,7 +317,7 @@ export function AccountScreen({
 
         <Block
           id="bloc-securite"
-          icon={<ShieldCheck className="size-[1.125rem]" />}
+          icon={ShieldCheck}
           tone="bg-success-soft text-success"
           title={t.blocks.security.title}
           hint={t.blocks.security.hint}
