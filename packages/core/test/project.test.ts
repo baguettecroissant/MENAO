@@ -213,6 +213,46 @@ describe("normalisation de l'analyse IA (F-06)", () => {
       anyOf: [{ type: "string", enum: ref.trades }, { type: "null" }],
     });
   });
+
+  it("taille de chantier : prestations du barème, taille et confiance (ADR 0517)", () => {
+    const withCatalog = { ...ref, prestationCodes: ["remplacement-robinet", "recherche-fuite"] };
+    const schema = needAnalysisJsonSchema(withCatalog);
+    expect(schema.properties.prestations.items.properties.code).toEqual({
+      type: "string",
+      enum: ["remplacement-robinet", "recherche-fuite"],
+    });
+    expect(JSON.stringify(schema)).not.toMatch(/prix|price|cents/);
+    const c = normalizeNeedAnalysis(
+      {
+        ...raw,
+        prestations: [
+          { code: "recherche-fuite", quantite: null },
+          { code: "piscine", quantite: 1 },
+          { code: "remplacement-robinet", quantite: 2 },
+          { code: "recherche-fuite", quantite: 3 },
+          { code: "remplacement-robinet", quantite: -1 },
+        ],
+        taille: "depannage",
+        taille_confiance: "haute",
+      },
+      withCatalog,
+      "2026-10-09",
+    );
+    expect(c.prestations).toEqual([
+      { code: "recherche-fuite", quantite: null },
+      { code: "remplacement-robinet", quantite: 2 },
+    ]);
+    expect(c.sizeClass).toBe("depannage");
+    expect(c.sizeConfidence).toBe("haute");
+    const none = normalizeNeedAnalysis(
+      { ...raw, prestations: [{ code: "recherche-fuite", quantite: 1 }], taille: "immense" },
+      ref,
+      "2026-10-09",
+    );
+    expect(none.prestations).toEqual([]);
+    expect(none.sizeClass).toBeNull();
+    expect(none.sizeConfidence).toBeNull();
+  });
 });
 
 describe("description modifiée : la nouvelle analyse complète les critères (F-07)", () => {

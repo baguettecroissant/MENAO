@@ -25,7 +25,14 @@ describe("demandes de chantier (F-11, F-17)", () => {
   it("paramètres validés : 3 artisans, 72 h (décision du 22 octobre 2026)", () => {
     expect(MAX_ARTISANS_PER_REQUEST).toBe(3);
     expect(REQUEST_RESPONSE_HOURS).toBe(72);
-    expect(REFUSAL_REASONS).toEqual(["planning_complet", "hors_expertise", "hors_zone", "autre"]);
+    expect(REFUSAL_REASONS).toEqual([
+      "planning_complet",
+      "hors_expertise",
+      "hors_zone",
+      "autre",
+      "trop_petit",
+      "trop_gros",
+    ]);
   });
 
   it("places restantes : les demandes refusées ou expirées libèrent une place", () => {

@@ -97,7 +97,7 @@ export function exampleChantierList(now = new Date()): ArtisanChantierRow[] {
 
 export function exampleOpportunity(id: string, now = new Date()): Opportunity | null {
   const detail = exampleRequest(id, now);
-  return detail ? { detail, photoUrls: [], reputation: null, partners: [] } : null;
+  return detail ? { detail, photoUrls: [], reputation: null, partners: [], size: null } : null;
 }
 
 export function exampleArtisanChantier(id: string, now = new Date()): ArtisanChantier | null {

@@ -22,6 +22,8 @@ export * from "./project";
 export * from "./audio";
 export * from "./matching";
 export * from "./requests";
+export * from "./job-size";
+export * from "./job-size-catalog";
 export * from "./rge";
 export * from "./chantier-state";
 export * from "./appointment";

@@ -1,13 +1,15 @@
 "use client";
 
-import { BUDGET_MINIMUM_OPTIONS, DIPLOMES_METIER, tradeTitle } from "@menao/core";
+import { DIPLOMES_METIER, tradeTitle } from "@menao/core";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { JobRangeSlider } from "@/components/pro/job-range-slider";
 import { useSettingsRoute } from "@/components/pro/use-settings-route";
-import { Alert, Button, CheckboxField, Field, SelectField } from "@/components/ui";
+import { Alert, Button, CheckboxField, Field, FieldError, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveTrades } from "@/lib/artisan/actions";
+import type { JobRange } from "@/lib/artisan/job-range";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { initialFormState } from "@/lib/auth/form";
 
@@ -22,8 +24,8 @@ export function TradesForm(props: {
   experienceYears: number | null;
   /** Diplôme du métier déclaré (Score MENAO, ADR 0155). */
   diploma: string | null;
-  /** Budget minimum des demandes (ADR 0164). */
-  budgetMinimum: string | null;
+  /** Taille de chantiers (F-334, ADR 0517). */
+  jobRange: JobRange;
   /** Limite de métiers de la formule (ADR 0290) ; null : illimité. */
   maxTrades: number | null;
   /** Métier principal choisi (F-270) ; null : le premier. */
@@ -195,21 +197,9 @@ export function TradesForm(props: {
           ))}
         </SelectField>
       </div>
-      <div>
-        <SelectField
-          label={t.budgetMinimum}
-          name="budgetMinimum"
-          defaultValue={props.budgetMinimum ?? ""}
-          hint={t.budgetMinimumHint}
-          errors={errors.budgetMinimum}
-        >
-          <option value="">{t.budgetMinimumAll}</option>
-          {BUDGET_MINIMUM_OPTIONS.map((b) => (
-            <option key={b} value={b}>
-              {t.budgetMinimumOptions[b]}
-            </option>
-          ))}
-        </SelectField>
+      <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+        <JobRangeSlider initial={props.jobRange} />
+        {errors.jobRange && <FieldError>{errors.jobRange[0]}</FieldError>}
       </div>
       <Button type="submit" disabled={pending} className="!min-h-12 !rounded-pill">
         {settings ? fr.pro.onboarding.save : fr.pro.onboarding.saveAndContinue}

@@ -6,7 +6,14 @@ import { messages } from "./messages";
 // Valeurs reprises de @menao/core (requests.ts) : le paquet de validation ne dépend que de Zod.
 const MAX_ARTISANS = 3;
 const MAX_LOTS = 4;
-const REFUSAL_REASONS = ["planning_complet", "hors_expertise", "hors_zone", "autre"] as const;
+const REFUSAL_REASONS = [
+  "planning_complet",
+  "hors_expertise",
+  "hors_zone",
+  "autre",
+  "trop_petit",
+  "trop_gros",
+] as const;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** F-11 : 1 à 3 artisans (doublons retirés). */

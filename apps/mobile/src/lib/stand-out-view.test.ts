@@ -10,7 +10,8 @@ const base = {
   workTypeCount: 0,
   certificationTypes: [],
   rge: false,
-  budgetMinimum: null,
+  jobMinCents: 0,
+  jobMaxCents: null,
   name: "Paysages des Oliviers",
   tradeLabels: ["Paysagiste"],
   city: "Grasse",
@@ -33,7 +34,7 @@ describe("standOutView (lot 81)", () => {
     expect(view.budgetLabel).toBeNull();
   });
 
-  it("fiche remplie : libellés, trois photos au plus, budget minimum", () => {
+  it("fiche remplie : libellés, trois photos au plus, taille de chantiers", () => {
     const view = standOutView(
       {
         ...base,
@@ -42,7 +43,8 @@ describe("standOutView (lot 81)", () => {
         diploma: "cap",
         workTypeCount: 2,
         certificationTypes: ["qualibat"],
-        budgetMinimum: "5000_15000",
+        jobMinCents: 500_000,
+        jobMaxCents: null,
         presentation: "Jardins du pays grassois",
       },
       urlOf,
@@ -52,7 +54,7 @@ describe("standOutView (lot 81)", () => {
     expect(view.preview.photoUrls).toHaveLength(3);
     expect(view.preview.diplomaLabel).toBe("CAP");
     expect(view.preview.certificationLabel).toBe("Qualibat");
-    expect(view.budgetLabel).toBe("À partir de 5 000 €");
+    expect(view.budgetLabel).toBe("De 5\u00a0000\u00a0€ à sans limite");
     expect(view.summary.doneCount).toBe(3);
   });
 

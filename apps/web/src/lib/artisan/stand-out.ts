@@ -3,6 +3,7 @@ import { experienceYearsOf, parisToday, standOut } from "@menao/core";
 import type { StandOutCardProps } from "@/components/pro/stand-out-card";
 import { fr } from "@/i18n/fr";
 import type { OnboardingContext } from "./context";
+import { isOpenRange, jobRangeLabel, type JobRange } from "./job-range";
 
 /**
  * Données du bloc « Pour vous démarquer » (lot 81, ADR 0391) : les faits de la fiche, les points
@@ -26,6 +27,7 @@ export async function standOutProps(context: OnboardingContext): Promise<StandOu
       .gte("date_fin", today),
   ]);
   const hasRge = (rge.count ?? 0) > 0;
+  const range: JobRange = { minCents: artisan.job_min_cents ?? 0, maxCents: artisan.job_max_cents };
   const summary = standOut({
     hasAvatar: avatarPath !== null,
     photoCount: photos.length,
@@ -47,11 +49,8 @@ export async function standOutProps(context: OnboardingContext): Promise<StandOu
     summary,
     photoCount: photos.length,
     certificationCount: certifications.length,
-    budgetLabel: artisan.budget_minimum
-      ? (fr.pro.onboarding.trades.budgetMinimumOptions[
-          artisan.budget_minimum as keyof typeof fr.pro.onboarding.trades.budgetMinimumOptions
-        ] ?? null)
-      : null,
+    // Taille de chantiers (F-334, ADR 0517) : null tant qu'elle reste ouverte.
+    budgetLabel: isOpenRange(range) ? null : jobRangeLabel(range),
     preview: {
       name: artisan.nom_commercial ?? artisan.raison_sociale ?? "",
       subtitle: [tradeLabels.slice(0, 2).join(", "), artisan.adresse_commune]

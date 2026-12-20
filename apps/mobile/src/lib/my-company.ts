@@ -3,7 +3,6 @@ import {
   isVatRegime,
   suggestedVatRegime,
   vatSettingsPending,
-  type BudgetMinimum,
   type DiplomeMetier,
   type VatRegime,
   type ZoneMode,
@@ -21,6 +20,7 @@ import {
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import { parseJobRangePreview, type JobRange, type JobRangePreview } from "./job-range";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 
@@ -267,8 +267,8 @@ export type TradesData = {
   experienceYears: number | null;
   /** Diplôme du métier déclaré (Score MENAO, ADR 0155). */
   diploma: DiplomeMetier | null;
-  /** Budget minimum des demandes (ADR 0164). */
-  budgetMinimum: BudgetMinimum | null;
+  /** Taille de chantiers (F-334, ADR 0517), qui remplace le budget minimum (ADR 0164). */
+  jobRange: JobRange;
   /** Métier principal choisi (F-270) ; null : le premier. */
   mainTrade: string | null;
   /** Intitulés des métiers au féminin (F-270). */
@@ -284,7 +284,7 @@ export async function loadTrades(): Promise<TradesData | null> {
   const { data: artisan } = await supabase
     .from("artisans")
     .select(
-      "id, experience_years, diplome_metier, budget_minimum, rge_checked_at, metier_principal, metier_feminin",
+      "id, experience_years, diplome_metier, job_min_cents, job_max_cents, rge_checked_at, metier_principal, metier_feminin",
     )
     .eq("id", await myArtisanKey())
     .maybeSingle();
@@ -321,8 +321,7 @@ export async function loadTrades(): Promise<TradesData | null> {
     selectedWorkTypes: (myWorkTypes.data ?? []).map((m) => m.work_type_code),
     experienceYears: artisan.experience_years,
     diploma: artisan.diplome_metier,
-    // « moins_1000 » est refusé en base : jamais un minimum.
-    budgetMinimum: artisan.budget_minimum === "moins_1000" ? null : artisan.budget_minimum,
+    jobRange: { minCents: artisan.job_min_cents, maxCents: artisan.job_max_cents },
     mainTrade: artisan.metier_principal,
     feminine: artisan.metier_feminin,
     certifications: (certifications.data ?? []).map((c) => ({
@@ -345,7 +344,7 @@ export async function saveTrades(input: {
   workTypeCodes: string[];
   experienceYears: string;
   diploma: DiplomeMetier | "";
-  budgetMinimum: BudgetMinimum | "";
+  jobRange: JobRange;
   allowedWorkTypes: string[];
   /** Métier principal (F-270) ; vide : le premier. */
   mainTrade: string;
@@ -370,16 +369,40 @@ export async function saveTrades(input: {
     p_diplome: input.diploma,
   });
   if (diplomaError) return { ok: false, error: fr.errors.generic };
-  const { error: budgetError } = await supabase.rpc("set_artisan_budget_minimum", {
-    p_budget: input.budgetMinimum,
+  // Taille de chantiers (F-334) : crans vérifiés en base ; sans limite = paramètre omis (null).
+  const { error: rangeError } = await supabase.rpc("set_artisan_job_range", {
+    p_min_cents: input.jobRange.minCents,
+    p_max_cents: input.jobRange.maxCents ?? undefined,
   });
-  if (budgetError) return { ok: false, error: fr.errors.generic };
+  if (rangeError) return { ok: false, error: fr.errors.generic };
   // Intitulés au féminin et métier principal (F-270) : un métier décoché n'est plus principal.
   const { error: displayError } = await supabase.rpc("set_artisan_trade_display", {
     p_feminine: input.feminine,
     p_main_trade: parsed.data.tradeCodes.includes(input.mainTrade) ? input.mainTrade : "",
   });
   return displayError ? { ok: false, error: fr.errors.generic } : { ok: true };
+}
+
+/**
+ * Aperçu de la taille de chantiers (F-334) : demandes récentes de la zone de l'artisan et celles
+ * que la fourchette écarterait. null en cas d'erreur (l'écran n'affiche alors aucune part).
+ */
+export async function loadJobRangePreview(range: JobRange): Promise<JobRangePreview | null> {
+  const { data, error } = await supabase.rpc("artisan_job_range_preview", {
+    p_min_cents: range.minCents,
+    p_max_cents: range.maxCents ?? undefined,
+  });
+  return error ? null : parseJobRangePreview(data);
+}
+
+/** Fourchette de taille de chantiers de l'artisan (rappel au refus, carte d'une demande). */
+export async function loadMyJobRange(): Promise<JobRange | null> {
+  const { data } = await supabase
+    .from("artisans")
+    .select("job_min_cents, job_max_cents")
+    .eq("id", await myArtisanKey())
+    .maybeSingle();
+  return data ? { minCents: data.job_min_cents, maxCents: data.job_max_cents } : null;
 }
 
 export async function addCertification(input: {

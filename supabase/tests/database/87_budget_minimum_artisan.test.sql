@@ -1,6 +1,6 @@
 -- Budget minimum de l'artisan (ADR 0164) : réglage par l'artisan (tranches à partir de 1 000 €) ;
--- une demande au budget inférieur ne lui est pas proposée ni envoyable ; sans budget, elle reste
--- proposée à tous. Données fictives.
+-- une demande au budget inférieur ne lui est pas proposée ni envoyable ; sans budget (ni
+-- estimation de taille, ADR 0517), elle reste proposée à tous. Données fictives.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -45,6 +45,8 @@ select pg_temp.connecter('e8700000-0000-4000-8000-000000000011', 'artisan');
 set local role authenticated;
 select lives_ok($$ select public.set_artisan_budget_minimum('5000_15000') $$, 'l''artisan règle son budget minimum');
 select is((select budget_minimum::text from public.artisans where id = pg_temp.artisan(1)), '5000_15000', 'minimum enregistré');
+select is((select job_min_cents from public.artisans where id = pg_temp.artisan(1)), 500000,
+  'taille de chantiers (ADR 0517) : le minimum de la plage suit');
 select throws_ok($$ select public.set_artisan_budget_minimum('moins_1000') $$, '22023', 'Budget minimum inconnu.',
   'moins de 1 000 € n''est pas un minimum');
 select throws_ok($$ select public.set_artisan_budget_minimum('beaucoup') $$, '22023', 'Budget minimum inconnu.',

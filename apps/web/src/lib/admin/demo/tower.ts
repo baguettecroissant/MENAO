@@ -1,5 +1,6 @@
 import { COMMERCIAL_SECTORS, type TowerInput } from "@menao/core";
-import { DEMO_TRADES, demoArtisans, demoToday, seeded } from "./world";
+import { JOB_SIZE_DAYS, type JobSizeView } from "../job-size";
+import { DEMO_TRADES, demoArtisans, demoId, demoToday, demoTradeLabel, seeded } from "./world";
 
 /**
  * Tour de contrôle de démonstration (ADR 0423) : la flotte cible fictive (ADR 0425), répartie entre
@@ -206,5 +207,39 @@ export function demoTowerInput(realToday: string): TowerInput {
     artisans,
     requests,
     campaigns,
+  };
+}
+
+/** Taille des demandes de démonstration (F-334, ADR 0517) : chiffres fixes, sans lecture. */
+export function demoJobSize(): JobSizeView {
+  return {
+    days: JOB_SIZE_DAYS,
+    inRangePercent: 92,
+    grave: 0,
+    refusedSmall: 7,
+    refusedBig: 2,
+    rows: (
+      [
+        ["plombier", "Changer un robinet", "depannage", 8_000, 40_000, 96, 0],
+        ["plombier", "Salle de bains complète", "renovation", 800_000, 2_500_000, 91, 1],
+        ["electricien", "Remise aux normes", "renovation", 300_000, 1_200_000, 88, 2],
+        ["macon", "Extension", "gros_chantier", 3_000_000, 12_000_000, 93, 0],
+        ["serrurier", "Ouverture de porte", "depannage", 9_000, 30_000, 98, 0],
+        ["peintre", "Repeindre une pièce", "petits_travaux", 50_000, 250_000, 79, 4],
+      ] as const
+    ).map(([trade, workType, sizeClass, lowCents, highCents, rate, refused]) => ({
+      key: workType,
+      trade: demoTradeLabel(trade),
+      workType,
+      sizeClass,
+      scale: { lowCents, highCents },
+      inRangePercent: rate,
+      refused,
+    })),
+    noMatch: [
+      { projectId: demoId("b1", 7), commune: "Antibes", sizeClass: "gros_chantier" },
+      { projectId: demoId("b1", 23), commune: "Grasse", sizeClass: "depannage" },
+      { projectId: demoId("b1", 41), commune: "Menton", sizeClass: "renovation" },
+    ],
   };
 }

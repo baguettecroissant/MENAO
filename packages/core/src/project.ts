@@ -144,12 +144,32 @@ export type RawNeedAnalysis = {
   brief_artisan: string | null;
   metiers_complementaires: { metier: string; travaux: string[] }[];
   confiance: number;
+  /**
+   * Taille de chantier (F-334, ADR 0517) : prestations du barème reconnues, avec la quantité dite
+   * (jamais un prix), taille du chantier et confiance. Le serveur calcule la fourchette.
+   */
+  prestations?: { code: string; quantite: number | null }[];
+  taille?: string | null;
+  taille_confiance?: string | null;
 };
+
+/** Classes de taille et confiances (mêmes valeurs que job-size.ts, ce fichier reste autonome). */
+export const NEED_SIZE_CLASSES = [
+  "depannage",
+  "petits_travaux",
+  "renovation",
+  "gros_chantier",
+] as const;
+export const NEED_SIZE_CONFIDENCES = ["haute", "moyenne", "faible"] as const;
+/** Prestations reconnues dans une description : 12 au plus. */
+const MAX_NEED_PRESTATIONS = 12;
 
 export type NeedReferentials = {
   trades: string[];
   workTypes: { code: string; trade: string }[];
   rooms: string[];
+  /** Codes du barème des prestations (job-size-catalog.ts) ; absent : aucune prestation. */
+  prestationCodes?: string[];
 };
 
 export type NeedCriteria = {
@@ -171,6 +191,10 @@ export type NeedCriteria = {
   /** Autres métiers du chantier (ADR 0167), proposés en lots au particulier. */
   extraTrades: ExtraTrade[];
   confiance: number;
+  /** Taille de chantier (ADR 0517) : prestations du barème, taille et confiance de l'IA. */
+  prestations?: { code: string; quantite: number | null }[];
+  sizeClass?: (typeof NEED_SIZE_CLASSES)[number] | null;
+  sizeConfidence?: (typeof NEED_SIZE_CONFIDENCES)[number] | null;
 };
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
@@ -210,6 +234,22 @@ export function needAnalysisJsonSchema(ref: NeedReferentials) {
       },
     },
     confiance: { type: "number" },
+    prestations: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          code: ref.prestationCodes?.length
+            ? { type: "string", enum: ref.prestationCodes }
+            : { type: "string" },
+          quantite: nullable({ type: "number" }),
+        },
+        required: ["code", "quantite"],
+        additionalProperties: false,
+      },
+    },
+    taille: nullable({ type: "string", enum: [...NEED_SIZE_CLASSES] }),
+    taille_confiance: { type: "string", enum: [...NEED_SIZE_CONFIDENCES] },
   };
   return {
     type: "object" as const,
@@ -282,7 +322,31 @@ export function normalizeNeedAnalysis(
     artisanBrief: cleanText(raw.brief_artisan, ARTISAN_BRIEF_MAX_LENGTH),
     extraTrades: normalizeExtraTrades(raw.metiers_complementaires, tradeCode, ref),
     confiance: Number.isFinite(raw.confiance) ? Math.min(1, Math.max(0, raw.confiance)) : 0,
+    prestations: normalizePrestations(raw.prestations, ref),
+    sizeClass: pick(raw.taille, NEED_SIZE_CLASSES),
+    sizeConfidence: pick(raw.taille_confiance, NEED_SIZE_CONFIDENCES),
   };
+}
+
+/** Prestations du barème : codes connus, sans doublon, quantité positive et vraisemblable. */
+function normalizePrestations(
+  value: unknown,
+  ref: NeedReferentials,
+): { code: string; quantite: number | null }[] {
+  if (!Array.isArray(value) || !ref.prestationCodes?.length) return [];
+  const known = new Set(ref.prestationCodes);
+  const seen = new Set<string>();
+  const result: { code: string; quantite: number | null }[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const code = (item as { code?: unknown }).code;
+    if (typeof code !== "string" || !known.has(code) || seen.has(code)) continue;
+    seen.add(code);
+    const q = (item as { quantite?: unknown }).quantite;
+    const quantite = typeof q === "number" && Number.isFinite(q) && q > 0 && q <= 10000 ? q : null;
+    result.push({ code, quantite });
+  }
+  return result.slice(0, MAX_NEED_PRESTATIONS);
 }
 
 // ---------------------------------------------------------------------------

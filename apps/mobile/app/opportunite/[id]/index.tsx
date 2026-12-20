@@ -15,6 +15,7 @@ import {
 import { PartnerRecommendations } from "@/components/pro/partner-recommendations";
 import { RequestBlocks } from "@/components/pro/request-blocks";
 import { RequestReportState } from "@/components/pro/request-report-state";
+import { RequestSizeCard } from "@/components/pro/request-size-card";
 import {
   EssentialCard,
   HeroTag,
@@ -44,6 +45,7 @@ const { spacing } = theme;
  * place du second une fois envoyé. « Refuser » et « Accepter » dans la barre du bas :
  * accepter ouvre « Proposez un passage » (créneaux libres de l'agenda, ADR 0222). Une fois le
  * rendez-vous fixé, la demande s'ouvre sur la fiche du chantier (F-18).
+ * Taille de chantiers (F-334) : budget du client ou taille estimée par MENAO sous le titre.
  */
 function OpportunityScreen() {
   // Distance et métier transmis par la liste (case « Trajet », tuile sans photo).
@@ -64,7 +66,7 @@ function OpportunityScreen() {
       </FicheScreen>
     );
   }
-  const { detail: r, photoUrls, reputation, partners } = opportunity;
+  const { detail: r, photoUrls, reputation, partners, size } = opportunity;
   if (r.chantier_id) return <Redirect href={`/pro-chantier/${r.chantier_id}`} />;
 
   const left = r.status === "envoyee" ? timeLeft(new Date(r.expires_at), new Date()) : null;
@@ -166,6 +168,7 @@ function OpportunityScreen() {
         title={(r.summary && shortTitle(r.summary)) || r.trade || t.detailTitle}
         meta={meta}
       />
+      {size ? <RequestSizeCard view={size} /> : null}
       {essential ? <EssentialCard text={essential} /> : null}
       <InfoCells cells={cells} />
       <RequestBlocks detail={r} photoUrls={photoUrls} variant="opportunite" compact />

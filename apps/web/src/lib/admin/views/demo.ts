@@ -8,7 +8,7 @@ import { equipeDemo } from "../demo/equipe";
 import { demoHome } from "../demo/home";
 import { pilotageDemo } from "../demo/pilotage";
 import { suiviDemo } from "../demo/suivi";
-import { demoTowerInput } from "../demo/tower";
+import { demoJobSize, demoTowerInput } from "../demo/tower";
 import type { AdminDemoViews } from "../demo/types";
 import { demoToday } from "../demo/world";
 import { recentMonths } from "../lead-targets";
@@ -43,6 +43,7 @@ export const ADMIN_DEMO_VIEWS: AdminDemoViews = {
         days: 21,
         unlinked: [{ id: "120210000000099", name: "Test audience large, Alpes-Maritimes" }],
       },
+      jobSize: demoJobSize(),
       months: recentMonths(today),
       monthParam: null,
       siteUrl: env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, ""),

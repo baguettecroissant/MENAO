@@ -2,6 +2,9 @@
 // (cases.json) : métier principal, autres métiers proposés par l'IA seule puis avec les chantiers
 // composés (ADR 0167), stabilité d'une passe à l'autre, coût réel. Même chemin que l'Edge
 // Function (analysis.ts). Rien n'est enregistré en base.
+// Taille de chantier (F-334, ADR 0517) : classe donnée par l'IA, classe de la fourchette finale
+// (estimateJobSize, comme en base), erreurs graves (2 classes d'écart ou plus) et fourchette
+// finale contenant le montant plausible du cas. Objectif : 90 % de bonne classe, 0 erreur grave.
 //
 // Appels payants : lancer d'abord `--estimation` (aucun appel au modèle), puis seulement avec
 // l'accord du responsable. Depuis supabase/functions/analyze-need :
@@ -20,11 +23,18 @@ import {
   suggestedLots,
 } from "../../../../packages/core/src/project.ts";
 import { detectUrgency } from "../../../../packages/core/src/urgency.ts";
+import {
+  estimateJobSize,
+  isJobSizeClass,
+  jobSizeClassDistance,
+  type JobSizeClass,
+} from "../../../../packages/core/src/job-size.ts";
 import { llmConfig, openRouterBaseUrl, type AiRun } from "../../_shared/ai.ts";
 import {
   analyzeNeed,
   needUserContent,
   systemPrompt,
+  withCatalog,
   type Labeled,
   type Referentials,
 } from "../analysis.ts";
@@ -41,6 +51,21 @@ type Case = {
   acceptes: string[];
   /** Urgence attendue (ADR 0279) ; absente : non notée. */
   urgence?: boolean;
+  /** Taille attendue (ADR 0517) : classes acceptées et montant plausible en euros TTC. */
+  taille?: { classes: JobSizeClass[]; valeur: number };
+};
+
+/** Taille notée pour un cas (ADR 0517). */
+type SizeOutcome = {
+  classeIa: string | null;
+  classe: JobSizeClass | null;
+  fourchette: [number, number | null];
+  source: string;
+  prestations: string[];
+  classeIaJuste: boolean;
+  classeJuste: boolean;
+  grave: boolean;
+  contient: boolean;
 };
 
 type Outcome = {
@@ -60,6 +85,7 @@ type Outcome = {
   urgenceJuste: boolean | null;
   /** Avec le repérage par mots, comme dans l'Edge Function (ADR 0279). */
   urgenceMotsJuste: boolean | null;
+  taille: SizeOutcome | null;
 };
 
 const args = new Map(
@@ -162,6 +188,43 @@ function evaluate(c: Case, pass: number, metier: string | null, lotsIa: string[]
   };
 }
 
+/** Écart minimal à une classe acceptée (une classe absente compte comme 3 : fourchette inconnue). */
+function sizeDistance(found: JobSizeClass | null, accepted: JobSizeClass[]): number {
+  if (!found) return 3;
+  return Math.min(...accepted.map((a) => jobSizeClassDistance(found, a)));
+}
+
+function gradeSize(
+  c: Case,
+  criteria: NonNullable<Awaited<ReturnType<typeof analyzeNeed>>>["criteria"] | null,
+): SizeOutcome | null {
+  if (!c.taille) return null;
+  const e = estimateJobSize({
+    budget: criteria?.budget ?? null,
+    prestations: criteria?.prestations ?? [],
+    aiClass: criteria?.sizeClass ?? null,
+    aiConfidence: criteria?.sizeConfidence ?? null,
+    surface: criteria?.surface ?? null,
+    roomCount: criteria?.roomCodes.length ?? 0,
+    workTypeCodes: criteria?.workTypeCodes ?? [],
+    tradeCode: criteria?.tradeCode ?? null,
+  });
+  const ai = criteria?.sizeClass ?? null;
+  const cents = c.taille.valeur * 100;
+  return {
+    classeIa: ai,
+    classe: e.sizeClass,
+    fourchette: [e.minCents / 100, e.maxCents === null ? null : e.maxCents / 100],
+    source: `${e.basis}/${e.confidence}`,
+    prestations: e.prestations.map((p) => (p.qty === null ? p.code : `${p.code}×${p.qty}`)),
+    classeIaJuste: isJobSizeClass(ai) && c.taille.classes.includes(ai),
+    classeJuste: e.sizeClass !== null && c.taille.classes.includes(e.sizeClass),
+    // Erreur grave : la classe finale à 2 classes ou plus de la taille attendue.
+    grave: e.sizeClass !== null && sizeDistance(e.sizeClass, c.taille.classes) >= 2,
+    contient: e.minCents <= cents && (e.maxCents === null || cents <= e.maxCents),
+  };
+}
+
 const percent = (n: number, total: number) => `${Math.round((100 * n) / Math.max(total, 1))} %`;
 const mean = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
@@ -179,8 +242,8 @@ const prices = await loadPrices([config.primary, config.fallback]);
 if (estimation) {
   // Jetons estimés à 1 pour 3 caractères (prudent pour du français) ; réponse de 500 jetons, plus
   // 1 500 de raisonnement pour Sonnet ; modèle de secours dans un quart des cas en production.
-  const schema = JSON.stringify(needAnalysisJsonSchema(ref));
-  const system = systemPrompt(ref);
+  const schema = JSON.stringify(needAnalysisJsonSchema(withCatalog(ref)));
+  const system = systemPrompt(withCatalog(ref));
   const userChars = mean(list.map((c) => needUserContent(today, null, c.description).length));
   const input = Math.ceil((system.length + schema.length + userChars) / 3);
   const cost = (model: string, output: number) => {
@@ -234,6 +297,7 @@ run: for (let pass = 1; pass <= passes; pass++) {
           ? null
           : (Boolean(urgence) || detectUrgency(clean) !== null) === c.urgence,
       modeles: runs.map((r) => `${r.model.replace(/^anthropic\//, "")} (${r.outcome})`),
+      taille: gradeSize(c, best?.criteria ?? null),
     });
     for (const r of runs) {
       tokens.input += r.input_tokens ?? 0;
@@ -276,6 +340,25 @@ for (let pass = 1; pass <= passes; pass++) {
   log(
     `- Urgence juste : IA seule ${graded.filter((o) => o.urgenceJuste).length}/${graded.length} (${percent(graded.filter((o) => o.urgenceJuste).length, graded.length)}), avec le repérage par mots ${withWords.filter((o) => o.urgenceMotsJuste).length}/${withWords.length} (${percent(withWords.filter((o) => o.urgenceMotsJuste).length, withWords.length)})`,
   );
+  const sized = rows.filter((o) => o.taille !== null).map((o) => o.taille!);
+  if (sized.length) {
+    const count = (f: (t: SizeOutcome) => boolean) => sized.filter(f).length;
+    log(
+      `- Taille (${sized.length} cas) : classe de l'IA juste ${count((t) => t.classeIaJuste)}/${sized.length} (${percent(
+        count((t) => t.classeIaJuste),
+        sized.length,
+      )}), classe finale juste ${count((t) => t.classeJuste)}/${sized.length} (${percent(
+        count((t) => t.classeJuste),
+        sized.length,
+      )}), erreurs graves ${count((t) => t.grave)}, montant dans la fourchette finale ${count((t) => t.contient)}/${sized.length} (${percent(
+        count((t) => t.contient),
+        sized.length,
+      )})`,
+    );
+    log(
+      `- Source de la fourchette : ${["budget", "bareme", "ia", "type_travaux", "inconnu"].map((b) => `${b} ${count((t) => t.source.startsWith(b + "/"))}`).join(", ")}`,
+    );
+  }
   log(`- Modèle de secours appelé : ${rows.filter((o) => o.modeles.length > 1).length} cas`);
   log(`- Confiance moyenne : ${mean(rows.map((o) => o.confiance ?? 0)).toFixed(2)}`);
 }
@@ -299,6 +382,16 @@ for (const o of outcomes.filter((o) => o.pass === 1)) {
   if (o.metierJuste && o.enTrop.length === 0 && missing.length === 0 && !urgencyMiss) continue;
   log(
     `- ${o.id} : métier ${o.metier ?? "aucun"}${o.metierJuste ? "" : ` (attendu : ${c.metier.join(" ou ")})`} ; proposés ${o.lots.join(", ") || "aucun"} (IA : ${o.lotsIa.join(", ") || "aucun"})${o.enTrop.length ? ` ; en trop : ${o.enTrop.join(", ")}` : ""}${missing.length ? ` ; manquants : ${missing.join(", ")}` : ""}${urgencyMiss ? ` ; urgence ${o.urgence ? "vue à tort" : "manquée"}` : ""}`,
+  );
+}
+log();
+log("Taille, écarts (passe 1) :");
+for (const o of outcomes.filter((o) => o.pass === 1 && o.taille)) {
+  const t = o.taille!;
+  if (t.classeJuste && t.contient && !t.grave) continue;
+  const c = list.find((x) => x.id === o.id)!;
+  log(
+    `- ${o.id} : classe ${t.classe ?? "aucune"} (IA ${t.classeIa ?? "aucune"} ; attendu ${c.taille!.classes.join(" ou ")}), fourchette ${t.fourchette[0]}-${t.fourchette[1] ?? "∞"} € pour ${c.taille!.valeur} €, ${t.source}${t.prestations.length ? `, prestations ${t.prestations.join(", ")}` : ""}${t.grave ? " ; ERREUR GRAVE" : ""}`,
   );
 }
 log();

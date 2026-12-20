@@ -1,5 +1,6 @@
 import { experienceYearsOf, parisToday, standOut, type DiplomeMetier } from "@menao/core";
 import { fr } from "@/i18n/fr";
+import { isOpenRange, jobRangeLabel } from "./job-range";
 
 /**
  * Bloc « Pour vous démarquer » de l'écran du dossier (lot 81, ADR 0391), comme sur le site :
@@ -9,6 +10,7 @@ export type StandOutView = {
   summary: ReturnType<typeof standOut>;
   photoCount: number;
   certificationCount: number;
+  /** Taille de chantiers réglée (« De 1 000 € à sans limite ») ; null : toutes les tailles. */
   budgetLabel: string | null;
   preview: {
     name: string;
@@ -23,7 +25,6 @@ export type StandOutView = {
 };
 
 type CertificationType = keyof typeof fr.proTrades.certTypes;
-type BudgetMinimum = keyof typeof fr.proTrades.budgetMinimumOptions;
 
 export function standOutView(
   input: {
@@ -35,7 +36,9 @@ export function standOutView(
     workTypeCount: number;
     certificationTypes: string[];
     rge: boolean;
-    budgetMinimum: string | null;
+    /** Taille de chantiers (F-334) ; jobMaxCents null : sans limite. */
+    jobMinCents: number;
+    jobMaxCents: number | null;
     name: string;
     tradeLabels: string[];
     city: string | null;
@@ -58,9 +61,9 @@ export function standOutView(
     summary,
     photoCount: input.photoPaths.length,
     certificationCount: input.certificationTypes.length,
-    budgetLabel: input.budgetMinimum
-      ? (fr.proTrades.budgetMinimumOptions[input.budgetMinimum as BudgetMinimum] ?? null)
-      : null,
+    budgetLabel: isOpenRange({ minCents: input.jobMinCents, maxCents: input.jobMaxCents })
+      ? null
+      : jobRangeLabel({ minCents: input.jobMinCents, maxCents: input.jobMaxCents }),
     preview: {
       name: input.name,
       subtitle: [input.tradeLabels.slice(0, 2).join(", "), input.city].filter(Boolean).join(" · "),

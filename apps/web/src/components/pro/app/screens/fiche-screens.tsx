@@ -49,6 +49,8 @@ export function RequestScreen({ params }: ScreenProps) {
       clientReputation={view.clientReputation}
       partners={view.partners}
       draftCard={view.draftCard}
+      size={view.size}
+      jobRange={view.jobRange}
     />
   );
 }

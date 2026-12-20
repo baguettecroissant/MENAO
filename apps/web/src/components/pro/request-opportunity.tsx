@@ -3,6 +3,8 @@ import type { RequestDetail } from "@menao/validation";
 import { OpportunityActions } from "@/app/pro/(espace)/demandes/[id]/opportunity-actions";
 import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
+import type { JobRange } from "@/lib/artisan/job-range";
+import type { RequestSizeView } from "@/lib/artisan/request-size";
 import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay } from "@/lib/format";
 import { ExampleLock } from "./examples";
@@ -10,6 +12,7 @@ import { ExpertiseButton } from "./expertise-button";
 import { PartnerRecommendations, type PartnerOption } from "./partner-recommendations";
 import { RequestReport } from "./request-report";
 import { QuoteDraftCard, QuoteDraftChecks } from "./quote-draft-card";
+import { RequestSizeCard } from "./request-size-card";
 import {
   RequestBrief,
   RequestClientCard,
@@ -45,6 +48,8 @@ export function RequestOpportunityView({
   clientReputation,
   partners,
   draftCard = null,
+  size = null,
+  jobRange = null,
   base = "/pro",
   example = false,
 }: {
@@ -61,6 +66,10 @@ export function RequestOpportunityView({
   partners: readonly PartnerOption[];
   /** Brouillon de devis préparé dès l'acceptation (F-235, maquette du lot 94). */
   draftCard?: QuoteDraftCardState | null;
+  /** Taille estimée par MENAO (F-334, ADR 0517) ; null sans estimation. */
+  size?: RequestSizeView | null;
+  /** Taille de chantiers de l'artisan, rappelée au refus « trop petit » ou « trop gros ». */
+  jobRange?: JobRange | null;
   base?: string;
   example?: boolean;
 }) {
@@ -111,6 +120,7 @@ export function RequestOpportunityView({
                 partnersAfterRefusal={partners.some((p) => p.sameProject)}
                 agenda={agenda}
                 proposedSlots={proposedSlots}
+                jobRange={jobRange}
                 layout="bar"
               />
             </ExampleLock>
@@ -122,6 +132,7 @@ export function RequestOpportunityView({
         <SheetColumns
           main={
             <>
+              {size && <RequestSizeCard size={size} budget={r.budget} />}
               <RequestBrief detail={r} />
               <RequestClientWords detail={r} photoUrls={photoUrls} />
               {draftCard && <QuoteDraftChecks state={draftCard} />}

@@ -9,6 +9,7 @@ import { qrSvg } from "@/lib/qr";
 import { AI_PERIODS, getAiSummary, parseAiPeriod } from "../ai";
 import { AUDIT_FILTERS, auditCounts, listAudit, parseAuditFilter } from "../audit";
 import { readControlTower } from "../control-tower";
+import { readJobSizeStats } from "../job-size";
 import { parsePage } from "../follow-up";
 import {
   getLaunchMember,
@@ -369,13 +370,18 @@ async function loadJournal({ supabase }: AdminSpace, search: Readonly<Record<str
  * (`buildTower`, packages/core). Null si la tour est indisponible.
  */
 async function loadTower({ supabase }: AdminSpace, search: Record<string, string>) {
-  const tower = await readControlTower(supabase, parseLeadMonth(search.mois));
+  const [tower, jobSize] = await Promise.all([
+    readControlTower(supabase, parseLeadMonth(search.mois)),
+    // Taille des demandes (F-334, ADR 0517) : sur les 30 derniers jours, quel que soit le mois.
+    readJobSizeStats(supabase),
+  ]);
   if (!tower) return null;
   const { input, sync } = tower;
   const current = input.month === `${input.today.slice(0, 7)}-01`;
   return {
     input,
     sync,
+    jobSize,
     months: recentMonths(input.today),
     monthParam: current ? null : input.month.slice(0, 7),
     siteUrl: env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, ""),
