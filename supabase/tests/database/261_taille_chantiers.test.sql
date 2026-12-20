@@ -227,8 +227,8 @@ update public.projects set surface = 'moins_10' where id = pg_temp.projet(7);
 select is((select array[size_min_cents, size_max_cents] from public.projects where id = pg_temp.projet(7)),
   array[190000, 4400000], 'surface changée : variante de la nouvelle surface');
 update public.projects set surface = '10_20' where id = pg_temp.projet(7);
-select is((select size_min_cents from public.projects where id = pg_temp.projet(7)), null,
-  'surface sans variante : estimation retirée, toutes les tailles');
+select is((select array[size_min_cents, size_max_cents] from public.projects where id = pg_temp.projet(7)),
+  array[0, null]::integer[], 'surface sans variante : de 0 à sans limite, toutes les tailles');
 update public.projects set surface = null, trade_code = 'macon' where id = pg_temp.projet(7);
 select is((select size_min_cents from public.projects where id = pg_temp.projet(7)), 380000,
   'métier corrigé : même chantier, estimation du métier principal');

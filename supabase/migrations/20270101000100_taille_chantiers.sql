@@ -139,8 +139,8 @@ revoke execute on function app.project_size_range(public.project_budget, integer
 alter table public.artisans
   add column job_min_cents integer not null default 0,
   add column job_max_cents integer,
-  add constraint artisans_job_min_palier check (app.is_job_size_step(job_min_cents)),
-  add constraint artisans_job_max_palier check (job_max_cents is null or app.is_job_size_step(job_max_cents)),
+  add constraint artisans_job_min_palier check (job_min_cents = any (array[0, 30000, 100000, 300000, 500000, 1000000, 2000000, 5000000, 10000000])),
+  add constraint artisans_job_max_palier check (job_max_cents is null or job_max_cents = any (array[0, 30000, 100000, 300000, 500000, 1000000, 2000000, 5000000, 10000000])),
   add constraint artisans_job_min_sous_max check (job_max_cents is null or job_min_cents < job_max_cents);
 
 comment on column public.artisans.job_min_cents is
