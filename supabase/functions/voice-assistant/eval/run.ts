@@ -13,18 +13,18 @@
 // par un juge (oui/non + raison). Rapport : réussite par catégorie, coût réel, temps. Rien n'est
 // enregistré en base ; aucun appel téléphonique ; données toutes fictives.
 //
-// Modèles (OpenRouter) : secrétaire `--modele`, par défaut celui des réglages de l'assistante dans
-// la consigne (« Claude Haiku 5.5 » → anthropic/claude-haiku-5.5) ; client `--modele-client`
+// Modèles (API Anthropic en direct) : secrétaire `--modele`, par défaut celui des réglages de
+// l'assistante dans la consigne (« Claude Haiku 5.5 » → claude-haiku-5-5) ; client `--modele-client`
 // (Haiku 5.5) ; juge `--modele-juge` (Sonnet 5.5), coupé par `--sans-juge`.
 //
-// Appels payants : lancer d'abord `--estimation` (aucun appel au modèle : seul le tarif public
-// d'OpenRouter est lu), puis seulement avec l'accord du responsable. Depuis
+// Appels payants : lancer d'abord `--estimation` (aucun appel au modèle : tarifs de
+// _shared/eval-cost.ts), puis seulement avec l'accord du responsable. Depuis
 // supabase/functions/voice-assistant :
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --estimation
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts
 //     [--passes=1] [--plafond=2] [--sortie=rapport.json] [--cas=id,id] [--categorie=urgence]
 //     [--modele=…] [--modele-client=…] [--modele-juge=…] [--sans-juge]
-// Variable : OPENROUTER_API_KEY.
+// Variable : ANTHROPIC_API_KEY.
 import type Anthropic from "@anthropic-ai/sdk";
 import {
   SECRETARY_NO_BOOKING_RESULT,
@@ -43,7 +43,8 @@ import {
   voiceText,
   voiceToolDefinitions,
 } from "../../../../packages/core/src/voice-assistant.ts";
-import { llmConfig, openRouterBaseUrl, reasoningFor } from "../../_shared/ai.ts";
+import { llmConfig, reasoningFor } from "../../_shared/ai.ts";
+import { costLine, perToken, Spending } from "../../_shared/eval-cost.ts";
 import { secretaryCallSetup, type SecretaryCallContext } from "../../_shared/secretary.ts";
 import cases from "./cases.json" with { type: "json" };
 
@@ -164,12 +165,6 @@ const ceilingUsd = Number(args.get("plafond") ?? 2);
 const outputPath = args.get("sortie");
 const withJudge = !args.has("sans-juge");
 
-function required(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`Variable manquante : ${name}`);
-  return value;
-}
-
 const doc = await Deno.readTextFile(
   new URL("../../../../docs/vapi/consigne-secretaire-artisan.md", import.meta.url),
 );
@@ -183,17 +178,17 @@ function block(title: string): string {
   return match[1].trim();
 }
 
-/** Modèle des réglages de l'assistante (« Claude Haiku 5.5 »), au nom d'OpenRouter. */
+/** Modèle des réglages de l'assistante (« Claude Haiku 5.5 »), au nom de l'API Anthropic. */
 function vapiModel(): string {
   const found = /Claude (Haiku|Sonnet|Opus) (\d+(?:\.\d+)?)/.exec(doc);
   return found
-    ? `anthropic/claude-${found[1]?.toLowerCase()}-${found[2]}`
-    : "anthropic/claude-haiku-5.5";
+    ? `claude-${found[1]?.toLowerCase()}-${found[2]?.replace(".", "-")}`
+    : "claude-haiku-5-5";
 }
 
 const secretaryModel = args.get("modele") ?? vapiModel();
-const clientModel = args.get("modele-client") ?? "anthropic/claude-haiku-5.5";
-const judgeModel = args.get("modele-juge") ?? "anthropic/claude-sonnet-5.5";
+const clientModel = args.get("modele-client") ?? "claude-haiku-5-5";
+const judgeModel = args.get("modele-juge") ?? "claude-sonnet-5-5";
 const FIRST_MESSAGE = block("Premier message");
 const SYSTEM_PROMPT = block("Consigne");
 
@@ -722,36 +717,6 @@ async function judge(
 // Tarifs, dépense
 // ---------------------------------------------------------------------------
 
-type Price = { prompt: number; completion: number };
-
-/** Tarif public de la passerelle (dollars par jeton), sans clé. */
-async function loadPrices(models: string[]): Promise<Map<string, Price>> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/models`);
-  const { data } = (await response.json()) as {
-    data: { id: string; pricing: { prompt: string; completion: string } }[];
-  };
-  const prices = new Map<string, Price>();
-  for (const model of models) {
-    const found = data.find((m) => m.id === model);
-    if (!found) throw new Error(`Tarif inconnu : ${model}`);
-    prices.set(model, {
-      prompt: Number(found.pricing.prompt),
-      completion: Number(found.pricing.completion),
-    });
-  }
-  return prices;
-}
-
-/** Dépense cumulée de la clé (dollars), pour le coût réel et le plafond. */
-async function spentUsd(): Promise<number> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/key`, {
-    headers: { Authorization: `Bearer ${required("OPENROUTER_API_KEY")}` },
-  });
-  if (!response.ok) throw new Error(`Dépense de la clé illisible : ${response.status}`);
-  const { data } = (await response.json()) as { data: { usage: number } };
-  return data.usage;
-}
-
 if (args.has("apercu")) {
   // Variables et premier message de chaque cas retenu, sans aucun appel.
   for (const c of list) {
@@ -768,9 +733,7 @@ if (args.has("apercu")) {
   Deno.exit(0);
 }
 
-const models = [...new Set([secretaryModel, clientModel, ...(withJudge ? [judgeModel] : [])])];
-const prices = await loadPrices(models);
-const price = (model: string) => prices.get(model) as Price;
+const price = (model: string) => perToken(model);
 
 if (args.has("estimation")) {
   // Jetons estimés à 1 pour 3 caractères (prudent pour du français), sans compter le cache de la
@@ -830,10 +793,9 @@ if (args.has("estimation")) {
 // ---------------------------------------------------------------------------
 
 const llm = llmConfig();
-if (!llm || Deno.env.get("ANTHROPIC_API_KEY")) {
-  throw new Error("OPENROUTER_API_KEY seule attendue (passerelle des tests et du staging).");
-}
-const before = await spentUsd();
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 const startedAt = Date.now();
 const usage: Usage = { calls: 0, ms: 0 };
 const rows: Record<string, unknown>[] = [];
@@ -844,6 +806,10 @@ let formIssues = 0;
 let toolErrors = 0;
 run: for (let pass = 1; pass <= passes; pass++) {
   for (const c of list) {
+    if (spending.stopBefore(ceilingUsd)) {
+      console.log(`Plafond de ${ceilingUsd} $ : arrêt avant de le dépasser.`);
+      break run;
+    }
     const stat = byCategory.get(c.categorie) ?? { ok: 0, total: 0 };
     byCategory.set(c.categorie, stat);
     stat.total += 1;
@@ -881,10 +847,6 @@ run: for (let pass = 1; pass <= passes; pass++) {
     console.log(
       `${failures.length ? "✗" : "✓"} ${c.id} (${conv.turns} tours, ${conv.ending}) : ${conv.tools.map((t) => `${t.nom}${t.erreur ? "!" : ""}`).join(", ") || "aucun outil"}${failures.length ? `  ⛔ ${failures.join(" ; ")}` : ""}${form.length ? `  ⚠ ${form.join(", ")}` : ""}`,
     );
-    if ((await spentUsd()) - before > ceilingUsd) {
-      console.log(`Plafond de ${ceilingUsd} $ atteint : arrêt.`);
-      break run;
-    }
   }
 }
 
@@ -892,8 +854,7 @@ const sorted = [...secretaryLatencies].sort((a, b) => a - b);
 const quantile = (q: number) =>
   sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0;
 const percent = (n: number, total: number) => `${Math.round((100 * n) / Math.max(total, 1))} %`;
-await new Promise((resolve) => setTimeout(resolve, 3000));
-const cost = (await spentUsd()) - before;
+const cost = spending.total;
 const total = [...byCategory.values()].reduce(
   (acc, s) => ({ ok: acc.ok + s.ok, total: acc.total + s.total }),
   { ok: 0, total: 0 },
@@ -911,7 +872,7 @@ console.log(
   `Temps de réponse de la secrétaire : médiane ${quantile(0.5)} ms, 95 % sous ${quantile(0.95)} ms.`,
 );
 console.log(`Durée totale : ${Math.round((Date.now() - startedAt) / 1000)} s.`);
-console.log(`Coût réel : ${cost.toFixed(4)} $.`);
+console.log(costLine(spending));
 if (outputPath) {
   await Deno.writeTextFile(
     outputPath,

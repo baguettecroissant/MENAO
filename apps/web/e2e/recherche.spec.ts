@@ -2,7 +2,7 @@ import { expect, test } from "./test";
 import { dates, files, mockGeocoding } from "./fixtures";
 
 // Recherche IA (F-05 à F-07) en session anonyme. L'Edge Function analyze-need interroge le faux
-// OpenRouter (e2e/mock-ai.mjs) : « fuite » → plombier à Nice ; « hésitant » → repli sur le modèle
+// serveur IA (e2e/mock-ai.mjs) : « fuite » → plombier à Nice ; « hésitant » → repli sur le modèle
 // de secours ; « panne » → réponse invalide.
 
 // Micro simulé par Chromium (son de test) pour la dictée.

@@ -1,89 +1,29 @@
-// Accès aux modèles d'IA (ADR 0012). Clé Anthropic directe en priorité, sinon OpenRouter. Avec
-// les deux clés, un appel refusé par Anthropic pour une raison qui ne tient pas à la requête
-// (crédits épuisés, clé refusée, débit, panne) est rejoué une fois via OpenRouter (ADR 0304).
-// Les noms de modèles diffèrent selon la passerelle.
+// Accès aux modèles d'IA (ADR 0012, 0518) : tous les appels passent par l'API Anthropic en direct
+// (ANTHROPIC_API_KEY), sans passerelle ni repli vers un autre fournisseur. AI_BASE_URL ne sert
+// qu'aux tests (faux serveur e2e/mock-ai.mjs en CI). Adresse et jeton sont toujours explicites :
+// les variables ANTHROPIC_BASE_URL et ANTHROPIC_AUTH_TOKEN que le SDK lirait sinon (posées par
+// des outils sur un poste de développement) ne détournent jamais la clé vers un autre serveur.
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { openRouterModelName, shouldUseBackup } from "../../../packages/core/src/ai-fallback.ts";
 import { env } from "./env.ts";
-
-const OPENROUTER_DEFAULT = "https://openrouter.ai/api";
-
-export function openRouterBaseUrl(): string {
-  return (env("OPENROUTER_BASE_URL") || OPENROUTER_DEFAULT).replace(/\/$/, "");
-}
 
 export type LlmConfig = { client: Anthropic; primary: string; fallback: string };
 
-/** Client du point d'accès compatible Anthropic d'OpenRouter (jeton Bearer). */
-function openRouterClient(key: string, options: { timeout: number; maxRetries: number }) {
-  return new Anthropic({ baseURL: openRouterBaseUrl(), apiKey: null, authToken: key, ...options });
-}
-
-/** Échec d'un appel direct, lu sur l'erreur du SDK (statut, message, coupure réseau). */
-function failureOf(error: unknown) {
-  return {
-    status: error instanceof Anthropic.APIError ? (error.status ?? null) : null,
-    message: error instanceof Error ? error.message : null,
-    connection: error instanceof Anthropic.APIConnectionError,
-    timeout: error instanceof Anthropic.APIConnectionTimeoutError,
-  };
-}
-
-/**
- * Client direct dont `messages.create` rejoue l'appel via OpenRouter (même requête, nom de modèle
- * d'OpenRouter) quand Anthropic refuse sans que la requête soit en cause. Seuls le statut et le
- * modèle sont journalisés, jamais le contenu.
- */
-function withBackup(direct: Anthropic, backup: Anthropic): Anthropic {
-  const create = direct.messages.create.bind(direct.messages);
-  const replay = backup.messages.create.bind(backup.messages);
-  direct.messages.create = (async (
-    params: Anthropic.MessageCreateParams,
-    options?: Anthropic.RequestOptions,
-  ) => {
-    try {
-      return await create(params, options);
-    } catch (error) {
-      const failure = failureOf(error);
-      if (!shouldUseBackup(failure)) throw error;
-      console.warn(
-        `ia : repli OpenRouter (${failure.connection ? "réseau" : (failure.status ?? "?")}, ${params.model})`,
-      );
-      return await replay({ ...params, model: openRouterModelName(params.model) }, options);
-    }
-  }) as unknown as typeof direct.messages.create;
-  return direct;
-}
-
+/** Client Anthropic, ou null sans clé (les fonctions gardent alors leur repli sans IA). */
 export function llmConfig(): LlmConfig | null {
-  const anthropicKey = env("ANTHROPIC_API_KEY");
-  const openRouterKey = env("OPENROUTER_API_KEY");
-  const options = { timeout: 25_000, maxRetries: 1 };
-  if (anthropicKey) {
-    const direct = new Anthropic({ apiKey: anthropicKey, ...options });
-    return {
-      client: openRouterKey ? withBackup(direct, openRouterClient(openRouterKey, options)) : direct,
-      primary: env("AI_ANALYZE_MODEL") || "claude-haiku-5-5",
-      fallback: env("AI_ANALYZE_FALLBACK_MODEL") || "claude-sonnet-5-5",
-    };
-  }
-  if (openRouterKey) {
-    return {
-      client: openRouterClient(openRouterKey, options),
-      primary: env("AI_ANALYZE_MODEL") || "anthropic/claude-haiku-5.5",
-      fallback: env("AI_ANALYZE_FALLBACK_MODEL") || "anthropic/claude-sonnet-5.5",
-    };
-  }
-  return null;
+  const apiKey = env("ANTHROPIC_API_KEY");
+  if (!apiKey) return null;
+  const baseURL = env("AI_BASE_URL").replace(/\/$/, "") || "https://api.anthropic.com";
+  return {
+    client: new Anthropic({ apiKey, authToken: null, baseURL, timeout: 25_000, maxRetries: 1 }),
+    primary: env("AI_ANALYZE_MODEL") || "claude-haiku-5-5",
+    fallback: env("AI_ANALYZE_FALLBACK_MODEL") || "claude-sonnet-5-5",
+  };
 }
 
 /** Modèle des lignes de devis dictées (F-19) : Sonnet, la qualité prime sur la rapidité. */
 export function quoteModel(): string {
-  return (
-    env("AI_QUOTE_MODEL") ||
-    (env("ANTHROPIC_API_KEY") ? "claude-sonnet-5-5" : "anthropic/claude-sonnet-5.5")
-  );
+  return env("AI_QUOTE_MODEL") || "claude-sonnet-5-5";
 }
 
 /**
@@ -92,10 +32,7 @@ export function quoteModel(): string {
  * 2 centimes de plus par lecture). `AI_PLAN_MODEL` le change sans code.
  */
 export function planModel(): string {
-  return (
-    env("AI_PLAN_MODEL") ||
-    (env("ANTHROPIC_API_KEY") ? "claude-opus-5-5" : "anthropic/claude-opus-5.5")
-  );
+  return env("AI_PLAN_MODEL") || "claude-opus-5-5";
 }
 
 /**
@@ -104,10 +41,7 @@ export function planModel(): string {
  * rapide). `AI_PLAN_CHAT_MODEL` le change sans code (par exemple pour revenir à Opus).
  */
 export function planChatModel(): string {
-  return (
-    env("AI_PLAN_CHAT_MODEL") ||
-    (env("ANTHROPIC_API_KEY") ? "claude-sonnet-5-5" : "anthropic/claude-sonnet-5.5")
-  );
+  return env("AI_PLAN_CHAT_MODEL") || "claude-sonnet-5-5";
 }
 
 /**

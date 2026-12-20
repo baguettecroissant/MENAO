@@ -1,6 +1,7 @@
-// Faux serveurs pour les tests e2e : OpenRouter (API Messages compatible Anthropic, transcription
-// audio) et Géoplateforme (géocodage appelé par l'Edge Function analyze-need). Aucune requête vers
-// un vrai modèle en CI. Données entièrement fictives.
+// Faux serveurs pour les tests e2e : API Anthropic (Messages, ADR 0518), transcription audio
+// (format d'OpenRouter, seule exception à « tout par Claude ») et Géoplateforme (géocodage appelé
+// par l'Edge Function analyze-need). Aucune requête vers un vrai modèle en CI. Données entièrement
+// fictives.
 //
 // Analyse : « fuite » → plombier à Nice, sûr ; « salle de bains » → plombier à Antibes, avec le
 // carreleur en métier complémentaire (ADR 0167) ; « hésitant » → peu sûr au premier modèle, sûr au
@@ -511,7 +512,12 @@ createServer(async (req, res) => {
   if (url.pathname === "/") return send(200, { ok: true });
   if (url.pathname === "/search") return send(200, geocoding(url));
 
-  if (!/^Bearer \S+/.test(req.headers.authorization ?? "")) {
+  // Clé Anthropic (en-tête x-api-key, API Messages) ou jeton Bearer (transcription).
+  const apiKey = req.headers["x-api-key"];
+  if (
+    !(typeof apiKey === "string" && apiKey) &&
+    !/^Bearer \S+/.test(req.headers.authorization ?? "")
+  ) {
     return send(401, { error: { message: "Unauthorized" } });
   }
   const body = await readJson(req);

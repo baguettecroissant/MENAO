@@ -428,12 +428,14 @@ MENAO_FULL_ACCESS = "env(MENAO_FULL_ACCESS)"
 STRIPE_API_HOST = "env(STRIPE_API_HOST)"
 STRIPE_API_PORT = "env(STRIPE_API_PORT)"
 STRIPE_API_PROTOCOL = "env(STRIPE_API_PROTOCOL)"
-# IA (F-05, F-06, ADR 0012). Tests et staging : OpenRouter. Production : clés directes
-# Anthropic (et Mistral pour la transcription) recommandées.
-OPENROUTER_API_KEY = "env(OPENROUTER_API_KEY)"
+# IA (F-05, F-06, ADR 0012, 0518) : tous les appels de modèle passent par l'API Anthropic en
+# direct. Transcription audio (absente chez Anthropic) : Mistral en direct, sinon OpenRouter
+# (OPENROUTER_API_KEY ne sert plus qu'à elle).
 ANTHROPIC_API_KEY = "env(ANTHROPIC_API_KEY)"
 MISTRAL_API_KEY = "env(MISTRAL_API_KEY)"
-# CI uniquement : faux serveurs OpenRouter et Géoplateforme.
+OPENROUTER_API_KEY = "env(OPENROUTER_API_KEY)"
+# CI uniquement : faux serveurs IA (Anthropic, transcription) et Géoplateforme.
+AI_BASE_URL = "env(AI_BASE_URL)"
 OPENROUTER_BASE_URL = "env(OPENROUTER_BASE_URL)"
 GEOCODING_BASE_URL = "env(GEOCODING_BASE_URL)"
 # Facultatif : remplace les modèles par défaut.

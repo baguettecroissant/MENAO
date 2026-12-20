@@ -14,7 +14,7 @@
 // mesurés : quantités écrites, quantités calculées par le cœur, quantités inventées, lots, pages.
 // `--vrais` : dossier de vrais plans (jamais versionnés) avec un verite.json au même format que
 // cas.json (champ `fichiers` relatif au dossier) ; sans vérité, seules les lectures sont montrées.
-// Variable : OPENROUTER_API_KEY (ou ANTHROPIC_API_KEY ; la dépense réelle n'est lue qu'avec OpenRouter).
+// Variable : ANTHROPIC_API_KEY.
 import {
   normalizePlanReading,
   PLAN_COUNT_KEYS,
@@ -25,7 +25,8 @@ import {
   normalizePlanWorks,
   type PlanWorksReading,
 } from "../../../../packages/core/src/plan-works.ts";
-import { llmConfig, openRouterBaseUrl, planModel, reasoningFor } from "../../_shared/ai.ts";
+import { llmConfig, planModel, reasoningFor } from "../../_shared/ai.ts";
+import { costLine, PRICES_CHECKED_ON, perToken, Spending } from "../../_shared/eval-cost.ts";
 import {
   PLAN_EFFORT,
   PLAN_SYSTEM,
@@ -131,9 +132,6 @@ async function loadFiles(c: {
   );
 }
 
-/** « anthropic/claude-opus-5.5 » et « claude-opus-5-5 » désignent le même modèle. */
-const modelKey = (id: string) => id.replace(/^anthropic\//, "").replaceAll(".", "-");
-
 /** Pages d'un PDF (objets /Type /Page), pour l'estimation. */
 function pdfPages(bytes: Uint8Array): number {
   const text = new TextDecoder("latin1").decode(bytes);
@@ -167,13 +165,7 @@ if (estimation) {
     }
   }
   const output = cases.length * TOKENS_OUTPUT;
-  const prices = await fetch(`${openRouterBaseUrl()}/v1/models`).then((r) => r.json());
-  const price = (
-    prices.data as { id: string; pricing: { prompt: string; completion: string } }[]
-  ).find((m) => modelKey(m.id) === modelKey(model))?.pricing;
-  if (!price) console.error(`Prix de ${model} introuvable : tarif par défaut utilisé.`);
-  const usdIn = price ? Number(price.prompt) : 2e-6;
-  const usdOut = price ? Number(price.completion) : 10e-6;
+  const { prompt: usdIn, completion: usdOut } = perToken(model);
   const perPass = input * usdIn + output * usdOut;
   console.log(
     JSON.stringify(
@@ -184,6 +176,7 @@ if (estimation) {
         jetons_entree_par_passe: input,
         jetons_sortie_par_passe: output,
         cout_par_passe_usd: Math.round(perPass * 1000) / 1000,
+        tarifs_du: PRICES_CHECKED_ON,
         passes,
         cout_total_usd: Math.round(perPass * passes * 1000) / 1000,
         plafond_usd: ceilingUsd,
@@ -197,18 +190,9 @@ if (estimation) {
 
 // ------------------------------------------------------------------ lecture (payante)
 const llm = llmConfig();
-if (!llm) throw new Error("Aucune clé de modèle (OPENROUTER_API_KEY ou ANTHROPIC_API_KEY).");
-
-async function spentUsd(): Promise<number | null> {
-  const key = Deno.env.get("OPENROUTER_API_KEY");
-  if (!key || Deno.env.get("ANTHROPIC_API_KEY")) return null;
-  const response = await fetch(`${openRouterBaseUrl()}/v1/key`, {
-    headers: { Authorization: `Bearer ${key}` },
-  });
-  if (!response.ok) return null;
-  const { data } = (await response.json()) as { data: { usage: number } };
-  return data.usage;
-}
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 
 type Read =
   | {
@@ -535,13 +519,13 @@ function scoreWorks(c: Case, measured: PlanWorksReading, base: Score) {
 }
 
 // ------------------------------------------------------------------ passes
-const startUsd = await spentUsd();
 const scores: Score[] = [];
 for (let pass = 1; pass <= passes; pass++) {
   for (const c of cases) {
-    const spent = startUsd === null ? null : ((await spentUsd()) ?? startUsd) - startUsd;
-    if (spent !== null && spent >= ceilingUsd) {
-      console.error(`Plafond de ${ceilingUsd} $ atteint (${spent.toFixed(3)} $) : arrêt.`);
+    if (spending.stopBefore(ceilingUsd)) {
+      console.error(
+        `Plafond de ${ceilingUsd} $ : arrêt avant de le dépasser (${spending.total.toFixed(3)} $).`,
+      );
       pass = passes + 1;
       break;
     }
@@ -558,7 +542,6 @@ for (let pass = 1; pass <= passes; pass++) {
 
 const sum = (f: (s: Score) => number) => scores.reduce((t, s) => t + f(s), 0);
 const pct = (a: number, b: number) => (b === 0 ? null : Math.round((a / b) * 1000) / 10);
-const endUsd = await spentUsd();
 const report = {
   modele: model,
   passes,
@@ -623,9 +606,9 @@ const report = {
   ),
   erreurs: scores.filter((s) => s.erreur).length,
   jetons: [sum((s) => s.jetons[0]), sum((s) => s.jetons[1])],
-  cout_reel_usd:
-    startUsd === null || endUsd === null ? null : Math.round((endUsd - startUsd) * 1000) / 1000,
+  cout_reel_usd: Math.round(spending.total * 1000) / 1000,
   details: scores,
 };
 console.log(JSON.stringify({ ...report, details: undefined }, null, 2));
+console.log(costLine(spending));
 if (outputPath) await Deno.writeTextFile(outputPath, JSON.stringify(report, null, 2));

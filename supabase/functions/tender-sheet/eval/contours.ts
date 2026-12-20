@@ -16,6 +16,7 @@ import {
   type PlanAnchor,
 } from "../../../../packages/core/src/plan-measure.ts";
 import { llmConfig, planModel, reasoningFor } from "../../_shared/ai.ts";
+import { costLine, Spending } from "../../_shared/eval-cost.ts";
 import { CONTOUR_SCHEMA, CONTOUR_SYSTEM, contourUserContent } from "../contours.ts";
 
 type Case = {
@@ -66,7 +67,9 @@ const plain = (s: string) =>
     .trim();
 
 const llm = llmConfig();
-if (!llm) throw new Error("Aucune clé de modèle (OPENROUTER_API_KEY ou ANTHROPIC_API_KEY).");
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 
 type Row = {
   id: string;
@@ -194,5 +197,6 @@ for (let pass = 1; pass <= passes; pass++) {
     );
   }
 }
+console.log(costLine(spending));
 if (outputPath)
   await Deno.writeTextFile(outputPath, JSON.stringify({ modele: model, effort, rows }, null, 2));

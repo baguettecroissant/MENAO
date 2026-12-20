@@ -9,6 +9,7 @@
 // `--vrais` : dossier de plans (jamais versionnés) avec un prescriptions.json : pour chaque cas,
 // l'image, puis ce qu'on attend (menuiseries, revêtement de sol par pièce, mots des ouvrages).
 import { llmConfig, planModel, reasoningFor } from "../../_shared/ai.ts";
+import { costLine, Spending } from "../../_shared/eval-cost.ts";
 import { NOTES_SCHEMA, NOTES_SYSTEM } from "../notes.ts";
 
 type Case = {
@@ -75,7 +76,9 @@ type Reading = {
 };
 
 const llm = llmConfig();
-if (!llm) throw new Error("Aucune clé de modèle (OPENROUTER_API_KEY ou ANTHROPIC_API_KEY).");
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 const rows: unknown[] = [];
 
 for (let pass = 1; pass <= passes; pass++) {
@@ -172,5 +175,6 @@ for (let pass = 1; pass <= passes; pass++) {
     }
   }
 }
+console.log(costLine(spending));
 if (outputPath)
   await Deno.writeTextFile(outputPath, JSON.stringify({ modele: model, effort, rows }, null, 2));

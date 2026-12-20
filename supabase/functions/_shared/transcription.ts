@@ -1,7 +1,12 @@
 // Transcription vocale (F-05, F-19) derrière une interface commune (ADR 0012) : Mistral en direct
 // si MISTRAL_API_KEY est posée (production), sinon Voxtral via OpenRouter (tests et staging).
+// Seule exception à « tout par Claude » (ADR 0518) : Anthropic ne propose pas de transcription
+// audio. OpenRouter ne sert plus qu'ici, et disparaîtra quand MISTRAL_API_KEY sera posée partout.
 import { env } from "./env.ts";
-import { openRouterBaseUrl } from "./ai.ts";
+
+function openRouterBaseUrl(): string {
+  return (env("OPENROUTER_BASE_URL") || "https://openrouter.ai/api").replace(/\/$/, "");
+}
 
 export interface TranscriptionProvider {
   readonly model: string;
