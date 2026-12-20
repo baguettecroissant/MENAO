@@ -5757,7 +5757,7 @@ export const fr = {
       conges: (until: string) => `En congés jusqu'au ${until}`,
       aPartirDu: (date: string) => `Nouveaux chantiers à partir du ${date}`,
       hiddenText: "Vous n'apparaissez plus dans les recherches.",
-      manage: "Gérer mes disponibilités",
+      manage: "Mes disponibilités",
     },
   },
   documentLogo: {
@@ -5777,6 +5777,8 @@ export const fr = {
       "Artisan validé, dossier bloqué, fin d'essai : choisissez ce qui arrive sur votre téléphone.",
     commercialPhoneLink: "Régler mes alertes",
     empty: "Aucune notification pour le moment.",
+    // Préférences dans « Mon compte » (F-332, ADR 0515).
+    settingsLink: "Régler",
     // Refonte « Nette » (ADR 0258).
     today: "Aujourd'hui",
     // Par pages (ADR 0441).
@@ -6305,7 +6307,7 @@ export const fr = {
       devices: "Appareils connectés",
       devicesValue: (n: number) => (n > 1 ? `${n} appareils` : "Cet appareil seulement"),
       notifications: "Notifications et e-mails",
-      notificationsValue: "Tout se règle dans Notifications",
+      notificationsValue: "Mes e-mails et récapitulatifs",
       communicationsValue: "Actualités et conseils de MENAO",
       exchanges: "Mes échanges avec MENAO",
       exchangesValue: "Vos demandes à l'équipe MENAO",
@@ -6870,15 +6872,16 @@ export const fr = {
         account: "Mon compte",
       },
       rows: {
-        photo: "Photo et présentation",
+        photo: "Ma fiche",
         portfolio: "Réalisations",
         reviews: "Avis clients",
         grade: "Mon niveau",
         company: "Entreprise et SIRET",
-        logo: "Logo sur vos documents",
+        // Un seul logo, réglé dans « Mon entreprise » (F-332, ADR 0515).
+        logo: "Logo de l'entreprise",
         trades: "Métiers et certifications",
         zone: "Zone d'intervention",
-        availability: "Disponibilités",
+        availability: "Mes disponibilités",
         team: "Mon équipe",
         documents: "Documents",
         charter: "Charte qualité",
@@ -6887,7 +6890,7 @@ export const fr = {
         invoices: "Factures",
         identity: "Identité et connexion",
         notifications: "Notifications",
-        help: "Aide et contact",
+        help: "Aide et support",
         businessCards: "Cartes de visite clients",
         examples: "Voir des données d'exemple",
       },
@@ -6932,8 +6935,12 @@ export const fr = {
       intro: "Votre entreprise en règle, vos paiements, votre formule et votre équipe.",
       // Chef d'équipe ou ouvrier (F-267) : l'entreprise n'est pas la sienne.
       introMember: "L'entreprise pour laquelle vous travaillez.",
-      changeLogo: "Changer le logo",
-      addLogo: "Ajouter mon logo",
+      // Retour d'un réglage enregistré (F-332, ADR 0515).
+      saved: {
+        entreprise: "Entreprise enregistrée.",
+        metiers: "Métiers enregistrés.",
+        zone: "Zone enregistrée.",
+      },
       siret: (siret: string) => `SIRET ${siret}`,
       verified: "Entreprise vérifiée",
       insured: "Décennale et RC Pro à jour",
@@ -6966,8 +6973,9 @@ export const fr = {
         hint: "L'argent des chantiers va directement sur votre compte",
         online: "Paiement en ligne",
         onlineHint: "Compte Stripe à votre nom",
-        settings: "Réglages de l'argent",
-        settingsHint: "Échéancier, devis et comptable : dans Argent",
+        // Grand rangement (F-332, ADR 0515) : les réglages eux-mêmes, un nom par chose.
+        settings: "Réglages de devis et échéancier",
+        accountant: "Envoi au comptable",
         // Lot 113 (ADR 0491) : IBAN facultatif, sur les liens de paiement et les factures.
         iban: "IBAN pour les virements",
         ibanHint: "Facultatif : affiché sur vos liens de paiement et vos factures",
@@ -7853,7 +7861,7 @@ export const fr = {
         copy: "Copier",
         copied: "Copié",
       },
-      title: "Ma fiche publique",
+      title: "Ma fiche",
       previewTitle: "Aperçu de votre fiche",
       previewVisible:
         "Voici votre fiche telle que la voient les particuliers depuis leurs résultats de recherche.",
@@ -7864,7 +7872,7 @@ export const fr = {
       previewConges:
         "Vous êtes en congés : votre fiche n'apparaît plus dans les recherches pendant votre absence.",
       completeFile: "Terminer mon dossier",
-      manageAvailability: "Gérer mes disponibilités",
+      manageAvailability: "Mes disponibilités",
       editLabel: "Modifier",
       edit: {
         profil: "Photo, présentation et réalisations",
@@ -7931,7 +7939,7 @@ export const fr = {
         photo_profil: "Photo de profil",
         realisations: "Photos de chantiers",
         presentation: "Présentation",
-        specialites: "Métiers et spécialités",
+        specialites: "Métiers et certifications",
         certifications: "Certifications",
       },
       tipDone: "Fait",
@@ -8417,7 +8425,7 @@ export const fr = {
           bordeaux: "Bordeaux",
         },
         logoTitle: "Logo",
-        logoName: "Logo de Mon entreprise",
+        logoName: "Logo de l'entreprise",
         logoHint: "Le même sur vos devis, factures et avenants",
         logoNone: "Aucun logo pour l'instant",
         logoChange: "Changer",
@@ -14211,7 +14219,7 @@ export const fr = {
         zone: "Zone d'intervention",
         charte: "Charte qualité",
         documents: "Documents",
-        profil: "Profil public",
+        profil: "Ma fiche",
         paiements: "Paiements",
         formule: "Formule",
       },
@@ -14235,6 +14243,8 @@ export const fr = {
         },
       } as Record<string, { title: string; lead: string }>,
       saveAndContinue: "Enregistrer et continuer",
+      // Artisan validé (F-332, ADR 0515) : le même formulaire, depuis « Mon entreprise ».
+      save: "Enregistrer",
       saved: "Enregistré.",
       /** Parcours guidé du dossier (ADR 0373) : une étape par écran, la suite en bas. */
       guide: {
@@ -14848,10 +14858,10 @@ export const fr = {
         refused: "Demande refusée.",
       },
       availability: {
-        title: "Disponibilités et agenda",
+        title: "Mes disponibilités",
         intro:
           "Pause, congés, date de disponibilité, horaires de travail et synchronisation avec votre agenda se règlent au même endroit.",
-        manage: "Gérer mes disponibilités",
+        manage: "Mes disponibilités",
       },
       visibility: {
         visible:
@@ -14859,8 +14869,8 @@ export const fr = {
         hidden: "Votre profil n'est pas encore visible des particuliers. Il reste :",
         missing: {
           validation: "la validation de votre dossier par l'équipe MENAO",
-          abonnement: "un abonnement actif (étape « Formule »)",
-          paiements: "un compte de paiement actif (étape « Paiements »)",
+          abonnement: "un abonnement actif (« Ma formule »)",
+          paiements: "un compte de paiement actif (« Paiement en ligne »)",
         },
       },
       plans: {

@@ -19,7 +19,7 @@ async function signIn(page: Page, email: string) {
 test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ page, request }) => {
   test.setTimeout(90_000);
   await signIn(page, "abonnement@example.test");
-  await page.goto("/pro/onboarding/formule");
+  await page.goto("/pro/entreprise/formule");
 
   // Formule et carte (ADR 0383) : formule, mode de paiement, calendrier, puis deux cases.
   const base = page.getByRole("radio", { name: /^Base/ });
@@ -97,7 +97,7 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   expect(rejected.status()).toBe(400);
 
   // L'artisan voit son abonnement et ouvre le portail
-  await page.goto("/pro/onboarding/formule");
+  await page.goto("/pro/entreprise/formule");
   await expect(page.getByRole("heading", { name: "Votre abonnement : Base" })).toBeVisible();
   // Engagé, fiche pas encore en ligne : l'essai attend la mise en ligne (ADR 0383).
   await expect(page.getByRole("status")).toContainText("il démarre à la mise en ligne");
@@ -136,9 +136,14 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await page.reload();
   await expect(page.getByRole("heading", { name: "Votre abonnement : Base" })).toBeVisible();
   await expect(page.getByText(/^À l'année · /)).toBeVisible();
-  await page.goto("/pro/onboarding");
-  await expect(page.getByRole("link", { name: /Choisir votre formule.*Fait/ })).toBeVisible();
-  await page.goto("/pro/onboarding/formule");
+  // Grand rangement (F-332, ADR 0515) : « Ma formule » s'ouvre depuis « Mon entreprise ».
+  await page.goto("/pro/entreprise");
+  await expect(
+    page
+      .getByRole("region", { name: "Ma formule" })
+      .getByRole("link", { name: "Voir les formules" }),
+  ).toHaveAttribute("href", "/pro/entreprise/formule");
+  await page.goto("/pro/entreprise/formule");
 
   // URL du portail fournie par Stripe (stripe-mock en CI) : toute navigation externe est simulée.
   const external: string[] = [];
@@ -157,7 +162,7 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await page.unrouteAll({ behavior: "ignoreErrors" });
 
   // Arrêt dans MENAO (ADR 0383) : fiche pas encore en ligne, renoncer ne coûte rien.
-  await page.goto("/pro/onboarding/formule");
+  await page.goto("/pro/entreprise/formule");
   await page.getByRole("link", { name: "Arrêter mon abonnement" }).click();
   await expect(page.getByText("Vous êtes en essai gratuit")).toBeVisible();
   await expect(page.getByText("retirée tout de suite")).toBeVisible();

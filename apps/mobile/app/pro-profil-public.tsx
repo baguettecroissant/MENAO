@@ -113,7 +113,11 @@ function PublicProfileContent({
           text={guide.minutesLeft > 0 ? g.left(guide.minutesLeft) : ""}
         />
       ) : null}
-      <PageHead title={t.title} lead={fr.proDossier.profilHint} />
+      {/* Artisan validé (lot 5, F-332) : « Ma fiche », le nom de sa ligne dans Ma vitrine. */}
+      <PageHead
+        title={guided || !dossier ? t.title : t.titleValidated}
+        lead={fr.proDossier.profilHint}
+      />
       <HelpVideoCard id="v10-profil" />
       <ImageCard
         // Relu après un envoi : le choix suit l'image enregistrée.

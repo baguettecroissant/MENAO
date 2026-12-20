@@ -370,6 +370,8 @@ function CharterDone({ acceptance }: { acceptance: CharterAcceptanceRow }) {
   // Pendant l'inscription, la suite du parcours guidé (ADR 0374) : le premier document.
   const [dossier] = useFocusData(loadDossier);
   const draft = dossier?.status === "brouillon" || dossier?.status === "refuse";
+  // Inscription en cours, comme le parcours guidé : l'écran enchaîne vers « Mon dossier ».
+  const signup = draft || dossier?.status === "en_verification" || !dossier;
   const signedAt = new Date(acceptance.accepted_at);
   const date = signedAt.toLocaleDateString("fr-FR", {
     day: "numeric",
@@ -418,9 +420,12 @@ function CharterDone({ acceptance }: { acceptance: CharterAcceptanceRow }) {
         label={draft ? t.continueDossier : t.continue}
         tall
         onPress={() =>
-          void openNextStep("charte").then((opened) =>
-            opened ? undefined : router.replace("/pro"),
-          )
+          void openNextStep("charte").then((opened) => {
+            if (opened) return;
+            // Artisan validé (lot 5, F-332) : retour à l'écran d'où il vient (Mon entreprise).
+            if (!signup && router.canGoBack()) router.back();
+            else router.replace("/pro");
+          })
         }
       />
     </Screen>

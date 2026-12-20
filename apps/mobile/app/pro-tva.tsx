@@ -1,4 +1,4 @@
-import { VAT_REGIMES, type VatRegime } from "@menao/core";
+import { VAT_REGIMES, frenchVatNumber, type VatRegime } from "@menao/core";
 import { centsToEurosInput } from "@menao/validation";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useState } from "react";
@@ -30,7 +30,9 @@ const { colors, font, radius, spacing } = theme;
  * « Ma TVA » (lot 118, F-311, ADR 0502), comme le bloc « Ma TVA et mes factures » du site : régime
  * de TVA, option sur les débits, immatriculation et capital social, enregistrés par la base
  * (save_vat_settings, responsable de l'entreprise). Ouvert depuis « Mon entreprise » et depuis le
- * bandeau « Confirmez votre TVA » de l'onglet Argent.
+ * bandeau « Confirmez votre TVA » de l'onglet Argent. Seul endroit de la TVA pour un artisan validé
+ * (lot 5, F-332) : la franchise vaut « non assujetti » (save_vat_settings écrit assujetti_tva), un
+ * autre régime affiche le numéro de TVA intracommunautaire, comme l'inscription.
  */
 function VatScreen() {
   const [view, reload] = useFocusData(loadVatSettings, undefined, "pro:tva");
@@ -118,6 +120,9 @@ function VatContent({ view, onSaved }: { view: VatSettingsView; onSaved: () => P
           })}
         </View>
         {errors.regime ? <Notice tone="error">{errors.regime}</Notice> : null}
+        {!franchise && view.siren ? (
+          <Text style={styles.note}>{fr.proCompany.tvaNumber(frenchVatNumber(view.siren))}</Text>
+        ) : null}
       </FicheCard>
 
       {franchise ? null : (

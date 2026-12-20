@@ -18,7 +18,7 @@ export type SubscriptionRow = {
 /**
  * État de l'abonnement en une phrase (« Essai jusqu'au… », « Active, renouvelée le… ») et ses
  * dates d'engagement (ADR 0383), calculées dans le cœur. Partagé entre « Ma formule »
- * (/pro/onboarding/formule) et « Mon entreprise » (lot 104, ADR 0447).
+ * (/pro/entreprise/formule, F-332) et « Mon entreprise » (lot 104, ADR 0447).
  */
 export function subscriptionStatus(subscription: SubscriptionRow, today = new Date()) {
   const status = subscription.status as keyof typeof t.status;

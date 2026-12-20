@@ -6,6 +6,7 @@ import type {
 import { CircleCheck, Clock, ExternalLink, ListChecks, ShieldAlert } from "lucide-react";
 import { Alert, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { stepHref } from "@/lib/artisan/settings-paths";
 import { ConnectPrepareForm } from "./connect-prepare-form";
 import { StripeAhead, type StripeAheadSent } from "./stripe-ahead";
 import { ConnectStripeLink } from "./stripe-link";
@@ -28,6 +29,7 @@ export function ConnectStatusPanel({
   today,
   userId,
   sent,
+  settings,
 }: {
   status: ConnectAccountStatus;
   payoutsEnabled: boolean;
@@ -45,6 +47,8 @@ export function ConnectStatusPanel({
   userId: string;
   /** Avant Stripe (ADR 0378) : ce que MENAO transmet à la place de l'artisan. */
   sent: StripeAheadSent;
+  /** Artisan validé : page « Paiement en ligne » de « Mon entreprise » (F-332, ADR 0515). */
+  settings: boolean;
 }) {
   const note = deadline ? t.deadline(deadline) : null;
   switch (status) {
@@ -56,7 +60,7 @@ export function ConnectStatusPanel({
             (due.length > 0 ? (
               <>
                 <RequirementList title={t.duePayoutsTitle} groups={due} note={note} />
-                <ConnectStripeLink label={t.complete} />
+                <ConnectStripeLink label={t.complete} settings={settings} />
               </>
             ) : (
               <p className="text-muted-foreground">{t.payoutsPending}</p>
@@ -89,7 +93,7 @@ export function ConnectStatusPanel({
           ) : (
             <p>{t.intro}</p>
           )}
-          <ConnectStripeLink label={due.length > 0 ? t.complete : t.resume} />
+          <ConnectStripeLink label={due.length > 0 ? t.complete : t.resume} settings={settings} />
           <p className="text-sm text-muted-foreground">{t.fees}</p>
         </>
       );
@@ -119,7 +123,10 @@ export function ConnectStatusPanel({
               </ul>
             </div>
           )}
-          <TextLink href="/pro/onboarding/paiements?retour=1" className="self-start text-sm">
+          <TextLink
+            href={stepHref("paiements", settings, "?retour=1")}
+            className="self-start text-sm"
+          >
             {t.check}
           </TextLink>
         </>

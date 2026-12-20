@@ -14,6 +14,12 @@ export function CompanyForm(props: {
   nomCommercial: string | null;
   assujettiTva: boolean | null;
   vatNumber: string | null;
+  /**
+   * Question « assujetti à la TVA ? » : pendant l'inscription seulement. Un artisan validé règle
+   * sa TVA dans « Ma TVA et mes factures » (F-332, ADR 0515) ; le choix enregistré reste tel
+   * quel.
+   */
+  withVat: boolean;
 }) {
   const [state, action, pending] = useActionState(saveCompany, initialFormState);
   const [tva, setTva] = useState(
@@ -44,26 +50,28 @@ export function CompanyForm(props: {
         defaultValue={props.nomCommercial ?? ""}
         errors={errors.nomCommercial}
       />
-      <RadioGroup
-        legend={t.tva}
-        grid={2}
-        name="assujettiTva"
-        value={tva}
-        onChange={setTva}
-        options={[
-          { value: "oui", label: t.tvaYes },
-          { value: "non", label: t.tvaNo },
-        ]}
-        errors={errors.assujettiTva}
-      />
-      {tva === "oui" && props.vatNumber && (
+      {props.withVat && (
+        <RadioGroup
+          legend={t.tva}
+          grid={2}
+          name="assujettiTva"
+          value={tva}
+          onChange={setTva}
+          options={[
+            { value: "oui", label: t.tvaYes },
+            { value: "non", label: t.tvaNo },
+          ]}
+          errors={errors.assujettiTva}
+        />
+      )}
+      {props.withVat && tva === "oui" && props.vatNumber && (
         <p>
           <span className="block text-sm text-muted-foreground">{t.tvaNumber}</span>
           <span className="font-medium">{props.vatNumber}</span>
         </p>
       )}
       <Button type="submit" disabled={pending} className="!min-h-12 !rounded-pill">
-        {fr.pro.onboarding.saveAndContinue}
+        {props.withVat ? fr.pro.onboarding.saveAndContinue : fr.pro.onboarding.save}
       </Button>
     </form>
   );

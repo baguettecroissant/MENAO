@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, FileCheck2, User, Wrench } from "lucide-react";
 import type { Route } from "next";
@@ -162,7 +163,7 @@ export function QuoteSendScreen({ params }: ScreenProps) {
         <div className="mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6">
           <Alert tone="error">
             {t.send.insuranceMissing}{" "}
-            <TextLink href={"/pro/onboarding/documents" as Route}>{t.send.insuranceLink}</TextLink>
+            <TextLink href={settingsHref("documents")}>{t.send.insuranceLink}</TextLink>
           </Alert>
         </div>
       )}

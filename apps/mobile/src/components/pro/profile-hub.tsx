@@ -4,7 +4,6 @@ import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
 import {
   BadgeCheck,
-  Bell,
   Building2,
   Camera,
   ChevronRight,
@@ -54,18 +53,20 @@ const m = fr.proMe;
 const { colors, font, radius, spacing } = theme;
 
 type Row = {
-  key: "identity" | "notifications" | "help" | "secretary";
+  key: "identity" | "help" | "secretary";
   icon: LucideIcon;
   /** Couleur du carré de l'icône (maquette « ProfilApp »). */
   tone: FicheTone;
   href: Href;
 };
 
-/** Réglages personnels de la page de la photo (lot 105, ADR 0449). */
+/**
+ * Réglages personnels de la page de la photo (lot 105, ADR 0449). Sans « Notifications » (lot 5,
+ * F-332) : la cloche de l'en-tête y mène, et leurs préférences sont dans « Mon compte ».
+ */
 const ROWS: Row[] = [
   // Secrétaire (ADR 0362) : appels à traiter, historique et réglages.
   { key: "secretary", icon: Headset, tone: "primary", href: "/pro-secretaire" },
-  { key: "notifications", icon: Bell, tone: "neutral", href: "/notifications" },
   { key: "help", icon: LifeBuoy, tone: "neutral", href: "/aide" },
   { key: "identity", icon: UserRound, tone: "neutral", href: "/compte-reglages" },
 ];
@@ -236,7 +237,9 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
                       }
                     : null
                 }
-                detail={row.key === "identity" ? hub.email : null}
+                detail={
+                  row.key === "identity" ? hub.email : row.key === "help" ? t.rows.helpHint : null
+                }
               />
             );
             return example && row.key !== "help" ? (
@@ -438,7 +441,7 @@ function Header({
 }) {
   const [sending, setSending] = useState(false);
 
-  // Photo changée d'un toucher, comme dans « Photo et présentation ».
+  // Photo changée d'un toucher, comme dans « Ma fiche ».
   async function changePhoto() {
     const source = await choosePhotoSource(t.photoTitle);
     if (!source) return;

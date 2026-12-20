@@ -6,6 +6,7 @@ import { Autocomplete } from "@/components/autocomplete";
 import { FranceMap } from "@/components/france-map";
 import { TerritoryField } from "@/components/territory-field";
 import { ChoiceGroup } from "@/components/pro/signup/signup-ui";
+import { useSettingsRoute } from "@/components/pro/use-settings-route";
 import { Alert, Button, RadioGroup } from "@/components/ui";
 import { ZoneMap } from "@/components/zone-map";
 import { fr } from "@/i18n/fr";
@@ -41,6 +42,8 @@ export function ZoneForm({
   };
 }) {
   const [state, action, pending] = useActionState(saveZone, initialFormState);
+  // Artisan validé, depuis « Mon entreprise » (F-332, ADR 0515) : « Enregistrer ».
+  const settings = useSettingsRoute();
   const [mode, setMode] = useState(initial.mode);
   // L'adresse existante est conservée tant qu'aucune nouvelle n'est choisie (coordonnées côté serveur).
   const [address, setAddress] = useState<AddressSuggestion | null>(null);
@@ -195,7 +198,7 @@ export function ZoneForm({
       )}
 
       <Button type="submit" disabled={pending} className="!min-h-12 !rounded-pill">
-        {fr.pro.onboarding.saveAndContinue}
+        {settings ? fr.pro.onboarding.save : fr.pro.onboarding.saveAndContinue}
       </Button>
     </form>
   );

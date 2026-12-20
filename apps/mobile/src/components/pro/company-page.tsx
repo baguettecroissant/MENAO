@@ -7,13 +7,14 @@ import {
   Check,
   Euro,
   FileCheck2,
+  FileText,
   ImageIcon,
   MapPin,
   Receipt,
   ShieldCheck,
+  SlidersHorizontal,
   TriangleAlert,
   UserPlus,
-  Wallet,
   Wrench,
 } from "lucide-react-native";
 import type { ReactNode } from "react";
@@ -38,7 +39,7 @@ import { formatDateNumeric, formatDay } from "@/lib/format";
 import { loadPlanCard, type PlanCard } from "@/lib/plan";
 import { loadProfileHub, type ProfileHub } from "@/lib/profile-hub";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Notice, Tappable } from "@/ui";
+import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proCompanyPage;
@@ -49,7 +50,8 @@ const { colors, font, radius, spacing } = theme;
 /**
  * « Mon entreprise » dans l'appli (lot 105, ADR 0449), comme sur le site (lot 104, ADR 0447) :
  * l'entreprise, pas la personne (logo, nom, forme, ville, SIRET, badges), une seule alerte
- * d'échéance, puis l'activité, les paiements, le dossier, l'équipe et la formule. Chaque carte
+ * d'échéance, puis les rubriques du site rangé (lot 5, F-332), chaque réglage à un seul endroit :
+ * Identité, Mon activité, Être payé, Dossier et conformité, Mon équipe, Ma formule. Chaque carte
  * selon la place dans l'équipe (ADR 0241). Ma formule : ni prix ni achat (CLAUDE.md règle 10).
  */
 export function CompanyPageScreen() {
@@ -119,18 +121,6 @@ function CompanyContent({
           {business.compliance.insured ? <FicheTag text={t.insured} tone="success" dot /> : null}
           {shownPlan ? <FicheTag text={t.planBadge(shownPlan.name)} tone="primary" /> : null}
         </View>
-        {can("storefront") ? (
-          <ExampleLock locked={example}>
-            <Tappable
-              role="link"
-              onPress={() => router.push("/pro-entreprise")}
-              style={styles.logoLink}
-            >
-              <ImageIcon size={16} color={colors["primary-strong"]} />
-              <Text style={styles.link}>{hub.logoUrl ? t.changeLogo : t.addLogo}</Text>
-            </Tappable>
-          </ExampleLock>
-        ) : null}
       </Animated.View>
 
       {can("dossier") && renewal ? (
@@ -166,18 +156,50 @@ function CompanyContent({
         </Animated.View>
       ) : null}
 
-      {can("storefront") ? (
+      {can("storefront") || patron ? (
         <Animated.View entering={enter(2)}>
+          <Card title={t.identity.title}>
+            <ExampleLock locked={example}>
+              <ListGroup>
+                {can("storefront") ? (
+                  <LinkLine
+                    icon={Building2}
+                    tone="primary"
+                    label={rows.company}
+                    status={hub.statuses.company}
+                    href="/pro-entreprise"
+                  />
+                ) : null}
+                {can("storefront") ? (
+                  <LinkLine
+                    icon={ImageIcon}
+                    tone="primary"
+                    label={t.identity.logo}
+                    status={hub.statuses.logo}
+                    href="/pro-logo"
+                  />
+                ) : null}
+                {/* « Ma TVA » (lot 118, ADR 0502) : le responsable seul l'enregistre. */}
+                {patron ? (
+                  <LinkLine
+                    icon={Receipt}
+                    tone="primary"
+                    label={fr.proCompany.vat}
+                    detail={fr.proCompany.vatHint}
+                    href="/pro-tva"
+                  />
+                ) : null}
+              </ListGroup>
+            </ExampleLock>
+          </Card>
+        </Animated.View>
+      ) : null}
+
+      {can("storefront") ? (
+        <Animated.View entering={enter(3)}>
           <Card title={t.activity.title} hint={t.activity.hint}>
             <ExampleLock locked={example}>
               <ListGroup>
-                <LinkLine
-                  icon={Building2}
-                  tone="primary"
-                  label={rows.company}
-                  status={hub.statuses.company}
-                  href="/pro-entreprise"
-                />
                 <LinkLine
                   icon={Wrench}
                   tone="warning"
@@ -198,8 +220,8 @@ function CompanyContent({
         </Animated.View>
       ) : null}
 
-      {can("subscription") || can("money") || patron ? (
-        <Animated.View entering={enter(3)}>
+      {can("subscription") || can("money") || can("accounting") || patron ? (
+        <Animated.View entering={enter(4)}>
           <Card title={t.money.title} hint={t.money.hint}>
             <ListGroup>
               {can("subscription") ? (
@@ -214,24 +236,24 @@ function CompanyContent({
                   />
                 </ExampleLock>
               ) : null}
+              {/* Lot 116 (ADR 0499) : prix, conditions, échéancier et document des devis. */}
               {can("money") ? (
-                <LinkLine
-                  icon={Wallet}
-                  tone="primary"
-                  label={t.money.settings}
-                  detail={t.money.settingsHint}
-                  href="/pro/argent?vue=factures"
-                />
-              ) : null}
-              {/* « Ma TVA » (lot 118, ADR 0502) : le responsable seul l'enregistre. */}
-              {patron ? (
                 <ExampleLock locked={example}>
                   <LinkLine
-                    icon={Receipt}
+                    icon={SlidersHorizontal}
                     tone="primary"
-                    label={fr.proCompany.vat}
-                    detail={fr.proCompany.vatHint}
-                    href="/pro-tva"
+                    label={t.money.quoteSettings}
+                    href={{ pathname: "/pro-reglages-devis", params: { depuis: "entreprise" } }}
+                  />
+                </ExampleLock>
+              ) : null}
+              {can("accounting") ? (
+                <ExampleLock locked={example}>
+                  <LinkLine
+                    icon={FileText}
+                    tone="primary"
+                    label={fr.proAccountant.title}
+                    href="/pro-comptable"
                   />
                 </ExampleLock>
               ) : null}
@@ -242,7 +264,7 @@ function CompanyContent({
       ) : null}
 
       {can("dossier") ? (
-        <Animated.View entering={enter(4)}>
+        <Animated.View entering={enter(5)}>
           <Card title={t.compliance.title} hint={t.compliance.hint}>
             <ExampleLock locked={example}>
               <ListGroup>
@@ -273,7 +295,7 @@ function CompanyContent({
       ) : null}
 
       {can("team") && hub.team ? (
-        <Animated.View entering={enter(5)}>
+        <Animated.View entering={enter(6)}>
           <Card
             title={t.team.title}
             right={<FicheTag text={t.team.seats(hub.team.used, hub.team.seats)} tone="neutral" />}
@@ -301,7 +323,7 @@ function CompanyContent({
       ) : null}
 
       {shownPlan ? (
-        <Animated.View entering={enter(6)}>
+        <Animated.View entering={enter(7)}>
           <PlanSummary plan={shownPlan} />
         </Animated.View>
       ) : null}
@@ -425,8 +447,6 @@ const styles = StyleSheet.create({
   details: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.label },
   siret: { fontFamily: font.regular, fontSize: 12.5, color: colors["muted-foreground"] },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing(1.5) },
-  logoLink: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
-  link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   alert: {
     gap: spacing(3),
     padding: spacing(4),

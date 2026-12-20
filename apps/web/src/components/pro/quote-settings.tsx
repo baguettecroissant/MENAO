@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
   DOCUMENT_COLORS,
   DOCUMENT_COLOR_KEYS,
@@ -922,7 +923,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                   {view.allowed ? t.autoText : t.autoLocked}{" "}
                   {!view.allowed && (
                     <Link
-                      href={"/pro/onboarding/formule" as Route}
+                      href={settingsHref("formule")}
                       className="font-semibold text-primary-strong hover:underline"
                     >
                       {t.plans}
@@ -997,7 +998,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                   <p className="font-semibold">{t.presentation.vatExempt}</p>
                   <p className="text-muted-foreground">{t.presentation.vatExemptText}</p>
                   <Link
-                    href={"/pro/entreprise" as Route}
+                    href={"/pro/entreprise#tva" as Route}
                     className="self-start font-semibold text-primary-strong hover:underline"
                   >
                     {t.presentation.vatExemptLink}
@@ -1022,6 +1023,13 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                     }}
                   />
                   <p className="text-[0.8125rem] text-muted-foreground">{t.conditions.vatHint}</p>
+                  {/* Régime et numéro de TVA : dans « Mon entreprise » (F-332, ADR 0515). */}
+                  <Link
+                    href={"/pro/entreprise#tva" as Route}
+                    className="self-start text-[0.8125rem] font-semibold text-primary-strong hover:underline"
+                  >
+                    {fr.pro.company.vat.title}
+                  </Link>
                 </>
               )}
             </Section>
@@ -1382,7 +1390,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                   </span>
                 </span>
                 <Link
-                  href={"/pro/onboarding/profil#logo" as Route}
+                  href={settingsHref("logo")}
                   className="inline-flex min-h-9 shrink-0 items-center rounded-pill border border-border-strong px-3.5 text-sm font-semibold hover:bg-background"
                 >
                   {view.document.logoUrl ? t.document.logoChange : t.document.logoAdd}

@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import { STAGE_COLORS } from "@menao/ui-tokens";
 import type { MonitoredDocumentType, MonthAgainstPrevious, TodoItem } from "@menao/core";
 import { ArrowRight, Camera, ChevronRight, PartyPopper, ShieldAlert, Star } from "lucide-react";
@@ -579,7 +580,7 @@ export function WatchColumn({
               {t.documentAlertText(formatDay(r.dateFin), r.daysLeft < 0)}
             </span>
             <Link
-              href="/pro/onboarding/documents"
+              href={settingsHref("documents")}
               className={`inline-flex h-9 items-center self-start rounded-pill px-4 text-sm font-semibold text-white ${focusRing}`}
               style={{ background: STAGE_COLORS.travaux.fg }}
             >
@@ -652,7 +653,7 @@ export function WatchColumn({
       )}
       {missingPhoto && (
         <Link
-          href="/pro/onboarding/profil"
+          href={settingsHref("profil")}
           className={`flex items-center gap-3 px-4 py-3.5 transition-shadow hover:shadow-raised ${card} ${focusRing}`}
         >
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">

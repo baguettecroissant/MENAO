@@ -1,5 +1,5 @@
 import { router, type Href } from "expo-router";
-import { Camera, Eye, ImageIcon, Wrench } from "lucide-react-native";
+import { Eye, ImageIcon, Wrench } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AvatarImage } from "@/components/avatar";
@@ -83,18 +83,18 @@ export function StorefrontFicheScreen() {
           <Animated.View entering={enter(2)}>
             <ExampleLock locked={example}>
               <ListGroup>
+                {/* Une seule ligne pour l'écran de la photo, la présentation et les réalisations
+                    (lot 5, F-332) : son état, ou celui des réalisations s'il n'y en a aucune. */}
                 <LinkLine
                   icon={ImageIcon}
                   tone="primary"
-                  label={t.rows.photo}
-                  status={hub.statuses.photo}
-                  href="/pro-profil-public"
-                />
-                <LinkLine
-                  icon={Camera}
-                  tone="primary"
-                  label={t.rows.portfolio}
-                  status={hub.statuses.portfolio}
+                  label={t.rows.fiche}
+                  status={
+                    hub.statuses.photo?.tone === "success" &&
+                    hub.statuses.portfolio?.tone === "warning"
+                      ? hub.statuses.portfolio
+                      : hub.statuses.photo
+                  }
                   href="/pro-profil-public"
                 />
                 <LinkLine

@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import type { AvailabilityStatus, TeamPosition, VisibilityCondition } from "@menao/core";
 import {
   CalendarClock,
@@ -47,11 +48,11 @@ export type Visibility = {
 
 const AVAILABILITY_HREF = "/pro/agenda/disponibilites";
 
-/** Étape de « Mon dossier » qui lève chaque condition de visibilité. */
+/** Réglage de « Mon entreprise » qui lève chaque condition de visibilité (F-332, ADR 0515). */
 const MISSING_HREF: Record<VisibilityCondition, string> = {
-  validation: "/pro/onboarding",
-  abonnement: "/pro/onboarding/formule",
-  paiements: "/pro/onboarding/paiements",
+  validation: "/pro/entreprise",
+  abonnement: settingsHref("formule"),
+  paiements: settingsHref("paiements"),
 };
 
 /**

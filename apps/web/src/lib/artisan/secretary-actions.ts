@@ -20,7 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const t = fr.pro.onboarding.plans.secretary;
 // Rubrique Secrétaire (ADR 0244) et Ma formule (minutes).
-const PATHS = ["/pro/secretaire", "/pro/onboarding/formule"];
+const PATHS = ["/pro/secretaire", "/pro/onboarding/formule", "/pro/entreprise/formule"];
 
 /** Appel d'essai de la secrétaire (ADR 0232) : jeton et contexte préparés par voice-session. */
 export async function prepareSecretaryCall(): Promise<VoiceSession> {

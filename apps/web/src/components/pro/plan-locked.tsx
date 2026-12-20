@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import { Lock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export function PlanLocked({ title, text }: { title: string; text: string }) {
         <p className="text-[0.9375rem] leading-relaxed text-label">{text}</p>
         <p className="text-sm font-semibold">{t.included}</p>
       </div>
-      <ButtonLink href={"/pro/onboarding/formule" as Route} block={false}>
+      <ButtonLink href={settingsHref("formule")} block={false}>
         {t.cta}
       </ButtonLink>
     </section>

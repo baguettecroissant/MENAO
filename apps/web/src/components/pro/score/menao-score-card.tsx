@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import { menaoScoreTips, type MenaoScoreTip } from "@menao/core";
 import type { MyMenaoScore } from "@menao/validation";
 import { ChevronRight } from "lucide-react";
@@ -12,10 +13,10 @@ const t = fr.pro.score;
 
 /** Écran où l'artisan gagne les points de chaque conseil. */
 const TIP_HREF: Record<MenaoScoreTip["key"], Route> = {
-  verifie: "/pro/onboarding/documents",
-  diplome: "/pro/onboarding/metiers",
-  qualification: "/pro/onboarding/metiers",
-  profil: "/pro/onboarding/profil",
+  verifie: settingsHref("documents"),
+  diplome: settingsHref("metiers"),
+  qualification: settingsHref("metiers"),
+  profil: settingsHref("profil"),
 };
 
 /**

@@ -1,5 +1,5 @@
-import * as Linking from "expo-linking";
-import { Mail } from "lucide-react-native";
+import { router } from "expo-router";
+import { Mail, MessageSquare } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { ClientHelp } from "@/components/client-help";
 import { Question } from "@/components/faq-question";
@@ -7,7 +7,6 @@ import { ArtisanAssistant } from "@/components/pro/artisan-assistant";
 import { CardHeading, FicheButton, FicheCard, FicheScreen } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { useSession } from "@/lib/session";
-import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.help;
@@ -16,8 +15,8 @@ const { colors, font, spacing } = theme;
 /**
  * « Aide et contact » de l'artisan (ADR 0129), refonte « Nette » (lot 8, maquette « AideApp ») :
  * la carte de l'assistant de l'espace artisan (ADR 0236), la carte « Écrire à l'équipe MENAO »
- * (réponse par e-mail), puis les questions fréquentes dépliables ; sans lien vers le site
- * (CLAUDE.md règle 10).
+ * (le formulaire de l'appli, et « Mes échanges avec MENAO » ; lot 5, F-332), puis les questions
+ * fréquentes dépliables ; sans lien vers le site (CLAUDE.md règle 10).
  */
 export default function Aide() {
   const { role } = useSession();
@@ -27,16 +26,12 @@ export default function Aide() {
 }
 
 function ArtisanHelp({ artisan }: { artisan: boolean }) {
-  async function write() {
-    const url = `mailto:${t.email}?subject=${encodeURIComponent(t.subject)}`;
-    const ok = await Linking.canOpenURL(url).catch(() => false);
-    if (!ok) return toast.info(t.noMail);
-    await Linking.openURL(url);
-  }
+  // Le formulaire de l'appli (lot 67, ADR 0361) : la réponse arrive dans « Mes échanges ».
+  const write = () => router.push("/contact");
 
   return (
     <FicheScreen title={t.title}>
-      {artisan ? <ArtisanAssistant onWrite={() => void write()} /> : null}
+      {artisan ? <ArtisanAssistant onWrite={write} /> : null}
       <FicheCard padding={4.5} gap={2.5}>
         <CardHeading title={t.contactTitle} size={16} />
         <Text style={styles.lead}>{t.contactLead}</Text>
@@ -44,6 +39,12 @@ function ArtisanHelp({ artisan }: { artisan: boolean }) {
           {t.email}
         </Text>
         <FicheButton label={t.writeTeam} variant="secondary" icon={Mail} onPress={write} />
+        <FicheButton
+          label={fr.account.rows.exchanges}
+          variant="secondary"
+          icon={MessageSquare}
+          onPress={() => router.push("/echanges")}
+        />
       </FicheCard>
       <Text role="heading" style={styles.faqTitle}>
         {t.faqTitle}

@@ -30,6 +30,7 @@ import { Logo } from "@/components/logo";
 import { tradeIcon } from "@/components/trade-icon";
 import { fr } from "@/i18n/fr";
 import { useProfileSummary } from "@/lib/profile-summary";
+import { useSession } from "@/lib/session";
 import { useTrades } from "@/lib/trades";
 import { useUnread } from "@/lib/unread";
 import { theme } from "@/ui/theme";
@@ -111,6 +112,7 @@ export function HomeFrame({
 function HomeHeader() {
   const { notifications } = useUnread();
   const profile = useProfileSummary();
+  const { space } = useSession();
   return (
     <View style={styles.top}>
       <View style={styles.brand}>
@@ -132,7 +134,8 @@ function HomeHeader() {
       {/* Photo du compte : « Mon compte », d'où s'ouvrent aussi « Mes artisans » et Mon logement. */}
       <Pressable
         role="link"
-        aria-label={fr.account.title}
+        // Artisan : la photo ouvre « Moi » (lot 5, F-332) ; particulier : « Mon compte ».
+        aria-label={space === "artisan" ? fr.proMe.title : fr.account.title}
         onPress={() => router.push("/compte")}
         style={({ pressed }) => [
           styles.roundButton,

@@ -260,7 +260,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await calendar.getByRole("button", { name: "Fermer" }).click();
 
   // Logo de l'entreprise (ADR 0038) : déposé avant l'envoi, il figure sur le devis envoyé.
-  await proPage.goto("/pro/onboarding/profil");
+  await proPage.goto("/pro/entreprise/logo");
   const logo = proPage.getByRole("region", { name: "Logo sur vos documents (facultatif)" });
   await logo.getByLabel("Fichier du logo").setInputFiles(files.logo);
   await logo.getByRole("button", { name: "Envoyer mon logo" }).click();
@@ -929,6 +929,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(page).toHaveURL(/\/notifications$/);
   const solde = page.getByRole("link", { name: /Votre chantier est terminé/ });
   await expect(solde).toHaveAttribute("href", `/mon-espace/chantiers/${chantierId}/avis`);
+  // Grand rangement (F-332, ADR 0515) : les préférences ont leur propre page, « Régler ».
+  await page.getByRole("link", { name: "Régler", exact: true }).click();
+  await expect(page).toHaveURL(/\/compte\/notifications$/);
   await page.getByLabel(/Activité du chantier/).uncheck();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Préférences enregistrées.")).toBeVisible();

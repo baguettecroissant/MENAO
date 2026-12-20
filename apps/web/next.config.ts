@@ -92,6 +92,8 @@ const nextConfig: NextConfig = {
       { source: "/widget/:path*", headers: widgetHeaders },
       // Règle placée après la règle générale : ses en-têtes remplacent ceux du même nom.
       { source: "/pro/onboarding/paiements/stripe", headers: stripeConnectHeaders },
+      // Même formulaire depuis « Mon entreprise » (F-332, ADR 0515).
+      { source: "/pro/entreprise/paiements/stripe", headers: stripeConnectHeaders },
     ];
   },
   // Mode pré-lancement (ADR 0101) : page d'attente sans le cookie des testeurs.

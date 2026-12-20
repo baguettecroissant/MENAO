@@ -1,16 +1,10 @@
 import { frenchVatNumber } from "@menao/core";
 import { router, type Href } from "expo-router";
-import {
-  ChevronRight,
-  ImagePlus,
-  MapPin,
-  Receipt,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react-native";
+import { ChevronRight, MapPin, Receipt, Wrench, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
+import { LogoCard } from "@/components/pro/logo-card";
 import {
   CardHeading,
   FicheButton,
@@ -25,14 +19,12 @@ import { fr } from "@/i18n/fr";
 import { formatLongDate } from "@/lib/dates";
 import {
   loadCompany,
-  removeLogo,
   saveCompany,
   saveSiret,
   verifySiret,
   type Company,
   type FieldErrors,
 } from "@/lib/my-company";
-import { choosePhotoSource, pickPhotos, uploadPhoto } from "@/lib/photos";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -73,6 +65,17 @@ type CompanyForm = {
   message: Message;
 };
 
+/**
+ * Inscription en cours (brouillon, à corriger ou en vérification, comme le parcours guidé) :
+ * l'écran garde tout, métiers, zone, TVA et logo. Artisan validé (lot 5, F-332) : seulement le
+ * SIRET et le nom commercial ; métiers, zone, TVA et logo ont chacun leur ligne dans Mon
+ * entreprise.
+ */
+const inSignup = (company: Company) =>
+  company.status === "brouillon" ||
+  company.status === "refuse" ||
+  company.status === "en_verification";
+
 const formKey = (company: Company) => `${company.checkedAt ?? ""}|${String(company.active)}`;
 
 const initialForm = (company: Company): CompanyForm => ({
@@ -97,6 +100,7 @@ function CompanyContent({
   const form = stored.key === key ? stored : initialForm(company);
   const [busy, setBusy] = useState(false);
   const editable = Boolean(company.checkedAt && company.active);
+  const signup = inSignup(company);
 
   function patch(next: Partial<CompanyForm>) {
     setStored((prev) => ({ ...(prev.key === key ? prev : initialForm(company)), ...next }));
@@ -118,6 +122,8 @@ function CompanyContent({
     });
     if (result.ok) {
       toast.success(t.saved);
+      // Artisan validé : retour à Mon entreprise après l'enregistrement.
+      if (!signup && router.canGoBack()) return router.back();
       await onChange();
     }
   }
@@ -131,16 +137,28 @@ function CompanyContent({
         ) : undefined
       }
     >
-      <PageHead title={t.title} lead={t.lead} />
+      <PageHead title={t.title} lead={signup ? t.lead : undefined} />
       <SiretCard company={company} onChange={onChange} />
-      {editable ? <CompanyCard company={company} form={form} onPatch={patch} /> : null}
-      <LogoCard logoUrl={company.logoUrl} onChange={onChange} />
-      <View style={styles.links}>
-        <LinkRow icon={Wrench} title={t.trades} hint={t.tradesHint} href="/pro-metiers" />
-        <LinkRow icon={MapPin} title={t.zone} hint={t.zoneHint} href="/pro-zone" border />
-        {/* Lot 118 (ADR 0502) : régime de TVA et mentions des factures. */}
-        <LinkRow icon={Receipt} title={t.vat} hint={t.vatHint} href="/pro-tva" border />
-      </View>
+      {editable ? (
+        <CompanyCard
+          company={company}
+          form={form}
+          onPatch={patch}
+          // Validé : la TVA se règle dans « Ma TVA », sauf si la question n'a jamais été répondue.
+          askVat={signup || company.assujettiTva === null}
+        />
+      ) : null}
+      {signup ? (
+        <>
+          <LogoCard logoUrl={company.logoUrl} onChange={onChange} />
+          <View style={styles.links}>
+            <LinkRow icon={Wrench} title={t.trades} hint={t.tradesHint} href="/pro-metiers" />
+            <LinkRow icon={MapPin} title={t.zone} hint={t.zoneHint} href="/pro-zone" border />
+            {/* Lot 118 (ADR 0502) : régime de TVA et mentions des factures. */}
+            <LinkRow icon={Receipt} title={t.vat} hint={t.vatHint} href="/pro-tva" border />
+          </View>
+        </>
+      ) : null}
     </FicheScreen>
   );
 }
@@ -230,10 +248,12 @@ function CompanyCard({
   company,
   form,
   onPatch,
+  askVat,
 }: {
   company: Company;
   form: CompanyForm;
   onPatch: (next: Partial<CompanyForm>) => void;
+  askVat: boolean;
 }) {
   const { errors } = form;
   return (
@@ -256,88 +276,24 @@ function CompanyCard({
         hint={t.nomCommercialHint}
         error={errors.nomCommercial}
       />
-      <ChoiceGroup<boolean>
-        legend={t.tva}
-        value={form.tva}
-        options={[
-          { value: true, label: t.tvaYes },
-          { value: false, label: t.tvaNo },
-        ]}
-        onChange={(tva) => onPatch({ tva })}
-      />
-      {errors.assujettiTva ? <Notice tone="error">{errors.assujettiTva}</Notice> : null}
-      {form.tva && company.siren ? (
-        <Text style={styles.text}>{t.tvaNumber(frenchVatNumber(company.siren))}</Text>
+      {askVat ? (
+        <>
+          <ChoiceGroup<boolean>
+            legend={t.tva}
+            value={form.tva}
+            options={[
+              { value: true, label: t.tvaYes },
+              { value: false, label: t.tvaNo },
+            ]}
+            onChange={(tva) => onPatch({ tva })}
+          />
+          {errors.assujettiTva ? <Notice tone="error">{errors.assujettiTva}</Notice> : null}
+          {form.tva && company.siren ? (
+            <Text style={styles.text}>{t.tvaNumber(frenchVatNumber(company.siren))}</Text>
+          ) : null}
+        </>
       ) : null}
       {form.message ? <Notice tone={form.message.tone}>{form.message.text}</Notice> : null}
-    </FicheCard>
-  );
-}
-
-function LogoCard({
-  logoUrl,
-  onChange,
-}: {
-  logoUrl: string | null;
-  onChange: () => Promise<void>;
-}) {
-  const [busy, setBusy] = useState<"send" | "remove" | null>(null);
-  const [message, setMessage] = useState<Message>(null);
-
-  async function send() {
-    setMessage(null);
-    const source = await choosePhotoSource(t.logoTitle);
-    if (!source) return;
-    const picked = await pickPhotos(source, 1);
-    if ("error" in picked) return setMessage({ tone: "error", text: picked.error });
-    const photo = picked.photos[0];
-    if (!photo) return;
-    setBusy("send");
-    const status = await uploadPhoto({ purpose: "logo" }, photo);
-    setBusy(null);
-    if (status !== "ok") {
-      return setMessage({
-        tone: "error",
-        text: fr.search.upload[status] ?? fr.search.upload.unavailable,
-      });
-    }
-    toast.success(t.logoDone);
-    await onChange();
-  }
-
-  async function remove() {
-    setMessage(null);
-    setBusy("remove");
-    const ok = await removeLogo();
-    setBusy(null);
-    if (ok) toast.success(t.logoRemoved);
-    else setMessage({ tone: "error", text: fr.errors.generic });
-    await onChange();
-  }
-
-  return (
-    <FicheCard padding={4.5} gap={3}>
-      <CardHeading title={t.logoTitle} size={17} />
-      <Text style={styles.text}>{t.logoIntro}</Text>
-      {logoUrl ? (
-        <Image source={{ uri: logoUrl }} style={styles.logo} resizeMode="contain" alt={t.logoAlt} />
-      ) : null}
-      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
-      <FicheButton
-        label={logoUrl ? t.logoChange : t.logoSend}
-        icon={ImagePlus}
-        variant="secondary"
-        onPress={() => void send()}
-        loading={busy === "send"}
-      />
-      {logoUrl ? (
-        <FicheButton
-          label={t.logoRemove}
-          variant="secondary"
-          onPress={() => void remove()}
-          loading={busy === "remove"}
-        />
-      ) : null}
     </FicheCard>
   );
 }
@@ -375,12 +331,6 @@ function LinkRow({
 const styles = StyleSheet.create({
   value: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  logo: {
-    width: "100%",
-    height: 96,
-    borderRadius: radius.input,
-    backgroundColor: colors["primary-softer"],
-  },
   links: {
     overflow: "hidden",
     borderRadius: radius.card,

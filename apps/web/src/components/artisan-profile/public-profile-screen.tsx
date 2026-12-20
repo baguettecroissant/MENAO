@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
   MENAO_SCORE_PARTS,
   MENAO_SCORE_POINTS,
@@ -39,14 +40,14 @@ const r = fr.search.results;
 /** Présentation conseillée (conseil « presentation », `profileTips`). */
 const PRESENTATION_MIN = 300;
 
-/** Étape de « Mon dossier » où suivre chaque conseil. */
+/** Réglage où suivre chaque conseil (« Mon entreprise » ou « Ma fiche », F-332, ADR 0515). */
 const TIP_HREF: Record<ProfileTip, string> = {
-  assure_verifie: "/pro/onboarding/documents",
-  photo_profil: "/pro/onboarding/profil",
-  realisations: "/pro/onboarding/profil",
-  presentation: "/pro/onboarding/profil",
-  specialites: "/pro/onboarding/metiers",
-  certifications: "/pro/onboarding/metiers",
+  assure_verifie: settingsHref("documents"),
+  photo_profil: settingsHref("profil"),
+  realisations: settingsHref("profil"),
+  presentation: settingsHref("profil"),
+  specialites: settingsHref("metiers"),
+  certifications: settingsHref("metiers"),
 };
 const card = "rounded-card border border-border bg-surface shadow-card";
 
@@ -170,8 +171,8 @@ export function PublicProfileScreen({
                     </h2>
                     <p className="text-[0.8125rem] text-label">{intro}</p>
                     {!structurallyVisible ? (
-                      <TextLink href="/pro/onboarding" className="self-start text-sm">
-                        {t.completeFile}
+                      <TextLink href="/pro/entreprise" className="self-start text-sm">
+                        {fr.pro.space.myCompany}
                       </TextLink>
                     ) : (
                       (status === "pause" || status === "conges") && (
@@ -214,7 +215,7 @@ export function PublicProfileScreen({
                   </>
                 )}
                 <ExampleLock locked={example}>
-                  <EditChip href="/pro/onboarding/profil" className="absolute top-3.5 right-3.5">
+                  <EditChip href={settingsHref("profil")} className="absolute top-3.5 right-3.5">
                     {photos[0] ? b.bannerEdit : b.bannerAdd}
                   </EditChip>
                 </ExampleLock>
@@ -282,7 +283,7 @@ export function PublicProfileScreen({
                       </b>
                     )}
                     <ExampleLock locked={example}>
-                      <EditChip href="/pro/onboarding/profil" className="ml-auto">
+                      <EditChip href={settingsHref("profil")} className="ml-auto">
                         {b.presentationEdit}
                       </EditChip>
                     </ExampleLock>
@@ -314,7 +315,7 @@ export function PublicProfileScreen({
                   </h3>
                   <ExampleLock locked={example}>
                     <Link
-                      href={"/pro/onboarding/profil" as Route}
+                      href={settingsHref("profil")}
                       className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-primary-strong hover:underline"
                     >
                       <Plus aria-hidden="true" className="size-3.5" />

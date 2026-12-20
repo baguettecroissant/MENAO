@@ -21,6 +21,11 @@ export type CompanyVat = {
   capitalCents: number | null;
   /** Entrepreneur individuel : pas de capital social, « EI » ajouté au nom. */
   individual: boolean;
+  /**
+   * Numéro de TVA intracommunautaire, calculé d'après le SIREN : montré hors franchise. La question
+   * « assujetti à la TVA ? » de l'inscription se règle ici par le régime (F-332, ADR 0515).
+   */
+  vatNumber?: string | null;
   /** Responsable de l'entreprise : seul à pouvoir modifier (save_vat_settings). */
   canEdit: boolean;
 };
@@ -79,6 +84,13 @@ export function CompanyVatCard({ vat, example = false }: { vat: CompanyVat; exam
           />
           {regimeError ? <FieldError>{regimeError}</FieldError> : <Hint>{t.regime.help}</Hint>}
         </fieldset>
+
+        {!franchise && vat.vatNumber && (
+          <p className="flex flex-col">
+            <span className="text-sm font-medium">{fr.pro.onboarding.company.tvaNumber}</span>
+            <span className="text-[0.9375rem] tabular-nums">{vat.vatNumber}</span>
+          </p>
+        )}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="pb-2 text-sm font-medium">{t.due.label}</legend>

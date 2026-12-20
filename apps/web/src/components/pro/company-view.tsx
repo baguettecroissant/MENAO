@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   UserPlus,
+  Send,
   Wallet,
   Euro,
   Wrench,
@@ -28,6 +29,7 @@ import { ButtonLink, StatusBadge, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
 import { formatDay } from "@/lib/format";
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import { CompanyEInvoice } from "./company-einvoice";
 import { CompanyIbanLine } from "./company-iban";
 import { CompanyVatCard, type CompanyVat } from "./company-vat";
@@ -70,6 +72,8 @@ export type CompanyData = {
   charter: HubLineStatus;
   payments: HubLineStatus;
   moneySettings: boolean;
+  /** « Envoi au comptable » (droit « accounting », ADR 0241) ; absent sur l'exemple. */
+  accountant?: boolean;
   /** IBAN facultatif (lot 113) : responsable seulement ; undefined ou absent pour l'équipe. */
   iban?: { value: string | null } | null;
   plan: {
@@ -107,8 +111,11 @@ const CHIP_TONE = {
 export function CompanyView({
   company,
   example = false,
+  notice = null,
 }: {
   company: CompanyData;
+  /** Réglage tout juste enregistré (« Zone enregistrée. », F-332, ADR 0515). */
+  notice?: string | null;
   /** Exemple (ADR 0184) : liens vers les pages d'exemples, les autres inactifs. */
   example?: boolean;
 }) {
@@ -131,26 +138,26 @@ export function CompanyView({
           tone={TILE.blue}
           label={rows.company}
           status={company.activity.company}
-          href={link("/pro/onboarding/entreprise")}
+          href={link(settingsHref("entreprise"))}
         />
         <Line
           icon={Wrench}
           tone={TILE.orange}
           label={rows.trades}
           status={company.activity.trades}
-          href={link("/pro/onboarding/metiers")}
+          href={link(settingsHref("metiers"))}
         />
         <Line
           icon={MapPin}
           tone={TILE.green}
           label={rows.zone}
           status={company.activity.zone}
-          href={link("/pro/onboarding/zone")}
+          href={link(settingsHref("zone"))}
         />
       </Card>,
     );
   }
-  if (company.payments || company.moneySettings || company.iban) {
+  if (company.payments || company.moneySettings || company.accountant || company.iban) {
     left.push(
       <Card key="paye" id="paye" title={t.money.title} hint={t.money.hint}>
         {company.payments && (
@@ -160,18 +167,27 @@ export function CompanyView({
             label={t.money.online}
             hint={t.money.onlineHint}
             status={company.payments}
-            href={link("/pro/onboarding/paiements")}
+            href={link(settingsHref("paiements"))}
           />
         )}
         {company.iban && <CompanyIbanLine iban={company.iban.value} example={example} />}
+        {/* Grand rangement (F-332, ADR 0515) : les réglages eux-mêmes, plus la rubrique Argent. */}
         {company.moneySettings && (
           <Line
             icon={Wallet}
             tone={TILE.blue}
             label={t.money.settings}
-            hint={t.money.settingsHint}
             status={null}
-            href={link("/pro/argent")}
+            href={link("/pro/devis/reglages")}
+          />
+        )}
+        {company.accountant && (
+          <Line
+            icon={Send}
+            tone={TILE.violet}
+            label={t.money.accountant}
+            status={null}
+            href={link("/pro/comptable")}
           />
         )}
       </Card>,
@@ -193,7 +209,7 @@ export function CompanyView({
             }
             label={t.compliance.names[doc.type] ?? doc.type}
             status={documentStatus(doc)}
-            href={link("/pro/onboarding/documents")}
+            href={link(settingsHref("documents"))}
           />
         ))}
         {company.charter && (
@@ -202,7 +218,7 @@ export function CompanyView({
             tone={TILE.blue}
             label={rows.charter}
             status={company.charter}
-            href={link("/pro/onboarding/charte")}
+            href={link(settingsHref("charte"))}
           />
         )}
       </Card>,
@@ -216,6 +232,11 @@ export function CompanyView({
         <div className="flex flex-col gap-1.5 pb-1">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-base text-label">{company.member ? t.introMember : t.intro}</p>
+          {notice && (
+            <p role="status" className="text-[0.8125rem] font-medium text-success">
+              {notice}
+            </p>
+          )}
         </div>
 
         {/* L'entreprise, pas la personne : logo, nom, forme, ville, SIRET et trois badges. */}
@@ -239,14 +260,11 @@ export function CompanyView({
               )}
             </div>
           </div>
-          {company.canEditLogo && link("/pro/onboarding/profil#logo") && (
-            <ButtonLink
-              href={link("/pro/onboarding/profil#logo") as Route}
-              variant="secondary"
-              block={false}
-            >
+          {/* Un seul logo, « Logo de l'entreprise » (F-332, ADR 0515). */}
+          {company.canEditLogo && link(settingsHref("logo")) && (
+            <ButtonLink href={settingsHref("logo")} variant="secondary" block={false}>
               <ImageIcon aria-hidden="true" className="size-4" />
-              {company.logoUrl ? t.changeLogo : t.addLogo}
+              {rows.logo}
             </ButtonLink>
           )}
         </section>
@@ -260,7 +278,7 @@ export function CompanyView({
         {company.welcomeGift && <WelcomeGiftCard gift={company.welcomeGift} />}
 
         {company.renewal && (
-          <RenewalAlert renewal={company.renewal} href={link("/pro/onboarding/documents")} />
+          <RenewalAlert renewal={company.renewal} href={link(settingsHref("documents"))} />
         )}
 
         <div
@@ -452,7 +470,7 @@ function PlanCard({
 }) {
   const p = t.planCard;
   const minutes = fr.pro.onboarding.plans.agents;
-  const formula = link("/pro/onboarding/formule");
+  const formula = link(settingsHref("formule"));
   return (
     <section
       aria-labelledby="entreprise-formule"
@@ -548,7 +566,7 @@ function TeamCard({
 }) {
   const tm = fr.pro.team;
   const included = team.seats > 1;
-  const href = included ? link("/pro/equipe") : link("/pro/onboarding/formule");
+  const href = included ? link("/pro/equipe") : link(settingsHref("formule"));
   return (
     <section
       aria-labelledby="entreprise-equipe"

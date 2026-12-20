@@ -26,7 +26,7 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
   await expect(
     page.getByRole("link", { name: /^À renouveler, Attestation d'assurance décennale/ }),
   ).toBeVisible();
-  await page.goto("/pro/onboarding/documents");
+  await page.goto("/pro/entreprise/documents");
   const decennale = page.getByRole("region", { name: "Attestation d'assurance décennale" });
   await expect(decennale.getByText("Expire dans 10 jours")).toBeVisible();
   await decennale.getByLabel("Assureur").fill("Assurances Exemple");
@@ -39,7 +39,7 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
     decennale.getByText("Renouvellement · Déposé, en attente de vérification"),
   ).toBeVisible();
   await expect(decennale.getByText("Document en cours · Vérifié")).toBeVisible();
-  // « Mon dossier » d'un artisan validé : déconnexion depuis le menu du compte (ADR 0035).
+  // « Documents » de « Mon entreprise » (F-332, ADR 0515) : déconnexion depuis le menu du compte.
   await page.getByRole("button", { name: "Mon compte" }).click();
   await page.getByRole("button", { name: "Me déconnecter" }).click();
 

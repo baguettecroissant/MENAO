@@ -63,6 +63,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
       emailConfirmed={params.email === "confirme"}
       phoneHint={role === "commercial" ? fr.account.profile.phoneHintCommercial : undefined}
       emailsInNotifications={["particulier", "artisan", "artisan_en_attente"].includes(role)}
+      exchanges={!artisanSide}
       createdAt={user.created_at}
       roleLabel={roleLabel}
       company={company ? company.nom_commercial || company.raison_sociale : null}
