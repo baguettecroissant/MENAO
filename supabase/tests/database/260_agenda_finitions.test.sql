@@ -116,7 +116,7 @@ select is(public.visit_confirmation((select v from t260 where k = 'code')), null
 select ok(app.enqueue_appointment_reminders(
   (((now() at time zone 'Europe/Paris')::date + 1) + time '19:00') at time zone 'Europe/Paris') >= 1,
   'rappel : renvoyé après le déplacement');
-insert into t260 select 'code2', data ->> 'confirmation' from public.notifications
+insert into t260 select distinct 'code2', data ->> 'confirmation' from public.notifications
 where user_id = 'c2600000-0000-4000-8000-000000000005' and type = 'rdv_rappel'
   and encode(extensions.digest(data ->> 'confirmation', 'sha256'), 'hex')
     in (select token_hash from public.appointment_confirmation_links);
