@@ -1,8 +1,15 @@
 "use client";
 
-import { addressWithPlace, parisDateTime, type Route as TravelRoute } from "@menao/core";
+import {
+  VISIT_CANCEL_REASONS,
+  addressWithPlace,
+  parisDateTime,
+  type Route as TravelRoute,
+  type VisitCancelReason,
+} from "@menao/core";
 import {
   CalendarDays,
+  CalendarX2,
   Car,
   ExternalLink,
   MapPin,
@@ -21,12 +28,14 @@ import { fr } from "@/i18n/fr";
 import type { AgendaChantierInfo, AgendaItem } from "@/lib/artisan/agenda";
 import {
   agendaContact,
+  cancelAgendaVisit,
   deletePersonalSlot,
   deleteWorkDay,
   onMyWay,
   skipPersonalSlotDay,
 } from "@/lib/artisan/agenda-board-actions";
 import { formatDay, formatDayLong, formatPhone, formatTime } from "@/lib/format";
+import { ConfirmationMark } from "./legend";
 import { kindLabel, lookOf, placeOf, titleOf } from "./look";
 
 const t = fr.pro.agenda;
@@ -51,6 +60,8 @@ export function ItemPanel({
   travel = null,
   canNotify = false,
   onNotified,
+  onVisitCancelled,
+  now,
   example = false,
 }: {
   item: AgendaItem;
@@ -68,6 +79,13 @@ export function ItemPanel({
   /** « En route » : rendez-vous du jour, hors pages d'exemple (F-203). */
   canNotify?: boolean;
   onNotified?: (message: string) => void;
+  /**
+   * Visite annulée (F-333) : message à afficher, et chantier dont il faut proposer tout de suite
+   * d'autres créneaux (null : rien à proposer).
+   */
+  onVisitCancelled?: (message: string, proposeFor: string | null) => void;
+  /** Heure de l'écran : seule une visite à venir s'annule (F-333). */
+  now?: Date;
   /** Pages d'exemple : ni appel ni conversation (F-323). */
   example?: boolean;
 }) {
@@ -163,13 +181,45 @@ export function ItemPanel({
     });
   }
 
+  // « Annuler la visite » (F-333) : visite à venir, patron ou chef, hors pages d'exemple.
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState<VisitCancelReason | null>(null);
+  const [propose, setPropose] = useState(true);
+  const appointmentId = item.appointmentId ?? null;
+  const cancellable =
+    canEdit &&
+    !example &&
+    item.kind === "visite" &&
+    Boolean(appointmentId) &&
+    Boolean(now) &&
+    new Date(item.start).getTime() > (now?.getTime() ?? 0);
+  const canPropose = Boolean(shown?.canMessage);
+
+  function cancelVisit() {
+    if (!appointmentId || !reason) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await cancelAgendaVisit(appointmentId, reason);
+      if (result.error) setError(result.error);
+      else
+        onVisitCancelled?.(
+          tp.cancelled,
+          propose && canPropose && item.chantierId ? item.chantierId : null,
+        );
+    });
+  }
+
   const editable =
     canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
   return (
     <div className={`flex flex-col gap-4 ${inline ? "p-5" : ""}`}>
       {inline && (
         <div className="flex items-center justify-between gap-3">
-          <span className={`rounded-[0.375rem] px-2 py-1 text-xs font-bold ${look.chip}`}>
+          <span
+            className="inline-flex items-center gap-1 rounded-[0.375rem] px-2 py-1 text-xs font-bold"
+            style={look.block}
+          >
+            <look.icon aria-hidden="true" className="size-3.5" />
             {kindLabel(item)}
           </span>
           <button
@@ -305,11 +355,86 @@ export function ItemPanel({
         </div>
       )}
 
+      {item.confirmation && (
+        <div className="flex flex-col gap-2 rounded-card border border-border p-3.5">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            {tp.confirmationTitle}
+            <ConfirmationMark value={item.confirmation} withText />
+          </p>
+          <p className="text-sm text-label">{tp.confirmationText[item.confirmation]}</p>
+          {item.confirmation === "a_decaler" && canEdit && canPropose && item.chantierId && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onVisitCancelled?.("", item.chantierId)}
+            >
+              {tp.proposeSlots}
+            </Button>
+          )}
+        </div>
+      )}
+
       {item.kind === "propose" && (
         <p className="text-sm text-muted-foreground">{tp.proposedText}</p>
       )}
       {item.kind === "occupe" && <p className="text-sm text-muted-foreground">{tp.busyText}</p>}
       {item.kind === "demarrage" && <p className="text-sm text-muted-foreground">{tp.startText}</p>}
+
+      {cancelling && (
+        <fieldset className="flex flex-col gap-3 rounded-card border-2 border-danger/40 p-3.5">
+          <legend className="px-1 text-sm font-bold">{tp.cancelTitle}</legend>
+          <div role="radiogroup" aria-label={tp.cancelReason} className="flex flex-wrap gap-1.5">
+            {VISIT_CANCEL_REASONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={reason === r}
+                onClick={() => setReason(r)}
+                className={`min-h-11 rounded-pill px-3.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
+                  reason === r
+                    ? "bg-foreground text-surface"
+                    : "border border-border-strong bg-surface hover:bg-background"
+                }`}
+              >
+                {tp.cancelReasons[r]}
+              </button>
+            ))}
+          </div>
+          {canPropose && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={propose}
+                onChange={(e) => setPropose(e.target.checked)}
+                className="size-5 accent-primary"
+              />
+              {tp.cancelPropose}
+            </label>
+          )}
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {canPropose ? tp.cancelNotify : tp.cancelNotifyNone}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCancelling(false)}
+              className="flex-1"
+            >
+              {tp.cancelBack}
+            </Button>
+            <Button
+              type="button"
+              onClick={cancelVisit}
+              disabled={pending || !reason}
+              className="flex-1 bg-danger hover:bg-danger"
+            >
+              {tp.cancelConfirm}
+            </Button>
+          </div>
+        </fieldset>
+      )}
 
       {error && <Alert tone="error">{error}</Alert>}
 
@@ -328,6 +453,17 @@ export function ItemPanel({
               className="flex-1 text-danger"
             >
               {tp.deleteDay}
+            </Button>
+          )}
+          {cancellable && !cancelling && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCancelling(true)}
+              className="flex-1 text-danger"
+            >
+              <CalendarX2 aria-hidden="true" className="size-4" />
+              {tp.cancelVisit}
             </Button>
           )}
           {(item.kind === "chantier" || item.kind === "creneau") && (

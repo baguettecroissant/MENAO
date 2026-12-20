@@ -1,5 +1,5 @@
-import type { AgendaItemKind, ArtisanStage } from "@menao/core";
-import { STAGE_COLORS } from "@menao/ui-tokens";
+import type { AgendaItemKind, ArtisanStage, VisitConfirmation } from "@menao/core";
+import { AGENDA_COLORS } from "@menao/ui-tokens";
 import {
   CalendarOff,
   Clock,
@@ -10,6 +10,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import type { CSSProperties } from "react";
 import { fr } from "@/i18n/fr";
 import type { AgendaItem } from "@/lib/artisan/agenda";
 
@@ -28,80 +29,62 @@ export const layerOf = (item: AgendaItem): Layer =>
   item.secretary ? "secretaire" : item.kind === "demarrage" ? "chantier" : (item.kind as Layer);
 
 type Look = {
-  /** Bloc dans la grille : fond, texte, filet de gauche. */
-  block: string;
-  /** Point de couleur (mois, bande des jours). */
-  dot: string;
-  /** Pastille de la fiche. */
-  chip: string;
+  /** Bloc dans la grille, bande, pastille de la fiche : fond, texte, contour. */
+  block: CSSProperties;
+  /** Point de couleur (mois, bande des jours, calques, légende). */
+  dot: CSSProperties;
   icon: LucideIcon;
 };
 
+const filled = (c: { bg: string; fg: string }): CSSProperties => ({
+  backgroundColor: c.bg,
+  color: c.fg,
+});
+const { visite, chantier, secretaire, creneau, occupe, propose } = AGENDA_COLORS;
+
 /**
- * Couleur par type (lot 103, F-247, ADR 0445), comme l'accueil et les chantiers : visite violette,
- * chantier dans la couleur de son étape (orange « Travaux » à défaut, voir `chantierTone`), Manon
- * en rose, perso et bureau en gris, créneau proposé en pointillés bleus.
+ * Couleurs franches (lot 6, F-333, ADR 0516) : blocs pleins à texte blanc, une couleur par type,
+ * la même dans l'appli (`AGENDA_COLORS`) ; visite bleue, chantier orange (quelle que soit son
+ * étape), Manon rose foncé, perso anthracite ; occupé en hachures grises, proposé en pointillés.
+ * Une icône double toujours la couleur.
  */
 export const LOOKS: Record<Layer, Look> = {
-  visite: {
-    block: "bg-[#efe8ff] text-[#7c3aed] border-l-[#7c3aed]",
-    dot: "bg-[#7c3aed]",
-    chip: "bg-[#efe8ff] text-[#7c3aed]",
-    icon: UserRound,
-  },
-  chantier: {
-    block: "bg-[#ffedd5] text-[#c2410c] border-l-[#c2410c]",
-    dot: "bg-[#c2410c]",
-    chip: "bg-[#ffedd5] text-[#c2410c]",
-    icon: HardHat,
-  },
-  secretaire: {
-    block: "bg-[#fce7f3] text-[#db2777] border-l-[#db2777]",
-    dot: "bg-[#db2777]",
-    chip: "bg-[#fce7f3] text-[#db2777]",
-    icon: Headset,
-  },
-  creneau: {
-    block: "bg-background text-label border-l-subtle-foreground",
-    dot: "bg-subtle-foreground",
-    chip: "bg-background text-label",
-    icon: Lock,
-  },
+  visite: { block: filled(visite), dot: { backgroundColor: visite.bg }, icon: UserRound },
+  chantier: { block: filled(chantier), dot: { backgroundColor: chantier.bg }, icon: HardHat },
+  secretaire: { block: filled(secretaire), dot: { backgroundColor: secretaire.bg }, icon: Headset },
+  creneau: { block: filled(creneau), dot: { backgroundColor: creneau.bg }, icon: Lock },
   occupe: {
-    block: "bg-background text-muted-foreground border-l-border-strong",
-    dot: "bg-border-strong",
-    chip: "bg-background text-muted-foreground",
+    block: {
+      backgroundColor: occupe.bg,
+      backgroundImage: `repeating-linear-gradient(135deg, ${occupe.bg} 0 6px, ${occupe.stripe} 6px 12px)`,
+      color: occupe.fg,
+      border: `1px solid ${occupe.border}`,
+    },
+    dot: {
+      backgroundImage: `repeating-linear-gradient(135deg, ${occupe.border} 0 2px, ${occupe.bg} 2px 4px)`,
+      boxShadow: `inset 0 0 0 1px ${occupe.border}`,
+    },
     icon: Smartphone,
   },
   propose: {
-    block: "bg-surface/80 text-primary-strong border border-dashed border-primary",
-    dot: "bg-primary",
-    chip: "bg-primary-soft text-primary-strong",
+    block: {
+      backgroundColor: propose.bg,
+      color: propose.fg,
+      border: `2px dashed ${propose.border}`,
+    },
+    dot: { backgroundColor: propose.bg, boxShadow: `inset 0 0 0 1.5px ${propose.border}` },
     icon: Clock,
   },
 };
 
 export const lookOf = (item: AgendaItem) => LOOKS[layerOf(item)];
 
-/** Étape, métier et photo de chaque chantier (lot 103) : couleur des jours et des bandes. */
+/** Métier et photo de chaque chantier (lot 103) : vignette des bandes de la semaine. */
 export type AgendaChantierLook = {
   stage: ArtisanStage | null;
   trade: string | null;
   photo: string | null;
 };
-
-/**
- * Couleur d'un jour de travaux ou d'un démarrage dans la couleur de l'étape du chantier ; null
- * pour les autres éléments (classes de `LOOKS`).
- */
-export function chantierTone(
-  item: AgendaItem,
-  chantiers: Readonly<Record<string, AgendaChantierLook>> | undefined,
-): { fg: string; bg: string } | null {
-  if (layerOf(item) !== "chantier" || !item.chantierId) return null;
-  const stage = chantiers?.[item.chantierId]?.stage;
-  return stage ? STAGE_COLORS[stage] : null;
-}
 
 /** Icône du démarrage simple (chantier sans jours de travaux). */
 export const START_ICON = HardHat;
@@ -123,3 +106,6 @@ export function titleOf(item: AgendaItem): string {
 
 /** Lieu affiché : commune de l'appelant pour Manon. */
 export const placeOf = (item: AgendaItem) => (item.secretary ? item.secretary.city : item.place);
+
+/** Réponse du client au rappel de la veille (F-333) : « Confirmé », « En attente », « À décaler ». */
+export const confirmationLabel = (c: VisitConfirmation) => t.board.confirmation[c];

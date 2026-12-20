@@ -25,6 +25,40 @@ describe("SMS des rappels au client (ADR 0239)", () => {
     expect(text).not.toMatch(/stop/i);
   });
 
+  it("rendez-vous avec lien de confirmation (F-333) : le lien reste entier, le titre raccourcit", () => {
+    const code = "Ab3_-xYz09QwErTy";
+    expect(
+      smsContent(
+        "rdv_rappel",
+        {
+          entreprise: "Plomberie Dupont",
+          titre: "Fuite",
+          rendez_vous: "2026-11-10T08:30:00Z",
+          confirmation: code,
+        },
+        "menao.fr",
+      ),
+    ).toBe(
+      `Plomberie Dupont (via MENAO) : rendez-vous demain à 09h30 pour "Fuite". Confirmez ou décalez : menao.fr/r/${code}`,
+    );
+    const long = smsContent(
+      "rdv_rappel",
+      {
+        entreprise: "Entreprise Générale de Rénovation du Littoral",
+        titre: "Rénovation complète de la salle de bain et de la cuisine",
+        rendez_vous: "2026-11-10T08:30:00Z",
+        confirmation: code,
+      },
+      "menao.fr",
+    );
+    expect(gsmLength(long ?? "")).toBeLessThanOrEqual(SMS_MAX_LENGTH);
+    expect(long).toMatch(new RegExp(`menao\\.fr/r/${code}$`));
+    // Code mal formé : rappel habituel, sans lien.
+    expect(
+      smsContent("rdv_rappel", { titre: "Fuite", confirmation: "court" }, "menao.fr"),
+    ).toContain("Détails sur menao.fr/mon-espace");
+  });
+
   it("acompte et solde : montant, lien de paiement", () => {
     expect(
       smsContent(

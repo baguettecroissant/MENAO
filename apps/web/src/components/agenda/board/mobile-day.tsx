@@ -150,7 +150,11 @@ export function MobileDay({
               </span>
               <span className="flex h-1.5 gap-0.5">
                 {dots.map((c, k) => (
-                  <span key={k} className={`size-1.5 rounded-full ${on ? "bg-white" : c}`} />
+                  <span
+                    key={k}
+                    className={`size-1.5 rounded-full ${on ? "bg-white" : ""}`}
+                    style={on ? undefined : c}
+                  />
                 ))}
               </span>
             </button>

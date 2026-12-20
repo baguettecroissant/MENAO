@@ -69,6 +69,9 @@ export function gsmLength(text: string): number {
 
 const PARIS = "Europe/Paris";
 
+/** Code du lien de confirmation du rappel (/r/<code>), comme VISIT_CONFIRMATION_CODE. */
+const CONFIRMATION_CODE = /^[A-Za-z0-9_-]{16}$/;
+
 function moment(value: unknown): { day: string; time: string } | null {
   if (typeof value !== "string") return null;
   const date = new Date(value);
@@ -115,6 +118,12 @@ export function smsContent(
     switch (type) {
       case "rdv_rappel": {
         const at = moment(data.rendez_vous);
+        // Lien de confirmation, sans connexion (F-333, ADR 0516) : « Je confirme » ou « Je dois
+        // décaler ».
+        const code = str(data, "confirmation");
+        if (code && CONFIRMATION_CODE.test(code)) {
+          return `${company} (via MENAO) : rendez-vous demain${at ? ` à ${at.time}` : ""} pour ${t}. Confirmez ou décalez : ${site}/r/${code}`;
+        }
         return `${company} (via MENAO) : rappel de votre rendez-vous demain${at ? ` à ${at.time}` : ""} pour ${t}. Détails sur ${space}`;
       }
       case "demarrage_rappel":
