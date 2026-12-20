@@ -10,29 +10,39 @@ import {
   Phone,
   Repeat,
   Send,
+  Square,
+  SquareCheck,
+  XCircle,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
-import { formatCivilDay, formatTime } from "@/lib/format";
+import { confirmationBadge } from "@/lib/agenda-view";
+import { formatCivilDay, formatDayMonthNumeric, formatTime } from "@/lib/format";
 import {
   agendaContact,
+  cancelVisit,
   deleteBlockedSlot,
   deleteWorkDay,
   onMyWay,
   skipBlockedSlotDay,
   type AgendaChantierInfo,
   type AgendaEntry,
+  type VisitCancelReason,
 } from "@/lib/pro-agenda";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
-import { kindLabel, placeOf, titleOf } from "./look";
+import { ConfirmationPill, Stripes } from "./agenda-kit";
+import { blockBorder, kindLabel, lookOf, placeOf, titleOf } from "./look";
 
 const { colors, font } = theme;
 const tp = fr.proAgenda.board.panel;
 const tw = fr.proAgenda.board.travel;
 const tm = fr.proAgenda.board.onMyWay;
+const tc = fr.proAgenda.board.cancelVisit;
+const tconf = fr.proAgenda.board.confirmation;
+const REASONS: readonly VisitCancelReason[] = ["empechement", "meteo", "client", "autre"];
 
 /** Paramètres de l'écran « Modifier » pour un élément de l'agenda. */
 export function editParams(item: AgendaEntry): Record<string, string> {
@@ -56,7 +66,8 @@ export function editParams(item: AgendaEntry): Record<string, string> {
 
 /**
  * Fiche d'un élément de l'agenda (F-202) : quand, où, qui, itinéraire, chantier ou demande, et
- * « Modifier » / « Retirer » pour le patron et le chef d'équipe.
+ * « Modifier » / « Retirer » pour le patron et le chef d'équipe. Lot 6 (F-333) : couleur du type,
+ * réponse du client au rappel, « Annuler la visite » ; hors connexion, lecture seule.
  */
 export function ItemSheet({
   item,
@@ -65,8 +76,10 @@ export function ItemSheet({
   example = false,
   travel = null,
   canNotify = false,
+  offline = false,
   onClose,
   onDeleted,
+  onCancelled,
 }: {
   item: AgendaEntry | null;
   info: AgendaChantierInfo | null;
@@ -77,8 +90,12 @@ export function ItemSheet({
   travel?: Route | null;
   /** « En route » : rendez-vous du jour, hors exemples (F-203). */
   canNotify?: boolean;
+  /** Hors connexion : agenda gardé, rien ne s'écrit (lot 6). */
+  offline?: boolean;
   onClose: () => void;
   onDeleted: () => void;
+  /** Visite annulée ; chantier dont proposer tout de suite d'autres créneaux, ou null. */
+  onCancelled?: (proposeFor: string | null) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -86,6 +103,16 @@ export function ItemSheet({
   // « En route » envoyé : la confirmation reste dans la feuille (le bandeau passait dessous) et le
   // bouton disparaît, sans second envoi refusé (F-268, point 27).
   const [onWaySent, setOnWaySent] = useState<string | null>(null);
+  // « Annuler la visite » (lot 6) : motif en un toucher, créneaux proposés ensuite par défaut.
+  // Le formulaire appartient à une fiche : une autre fiche ouverte repart de zéro.
+  const [cancel, setCancel] = useState<{
+    itemId: string;
+    reason: VisitCancelReason | null;
+    propose: boolean;
+  } | null>(null);
+  const cancelling = item !== null && cancel?.itemId === item.id;
+  const reason = cancelling ? (cancel?.reason ?? null) : null;
+  const proposeNext = cancelling ? (cancel?.propose ?? true) : true;
   // Appeler et écrire au client d'une visite ou d'un chantier, lus à l'ouverture (F-323).
   const contactId =
     item &&
@@ -127,6 +154,31 @@ export function ItemSheet({
 
   const shown = contact && contact.chantierId === contactId ? contact : null;
   const phone = example ? null : (item.secretary?.callerPhone ?? shown?.phone ?? null);
+  const look = lookOf(item);
+  const Icon = look.icon;
+  const now = new Date();
+  const badge = confirmationBadge(item.visit, item.start, now);
+  const appointmentId = item.kind === "visite" ? (item.visit?.appointmentId ?? null) : null;
+  // Mêmes droits que « Déplacer » : patron ou chef d'équipe, visite à venir, en ligne.
+  const canCancel =
+    canEdit &&
+    !offline &&
+    appointmentId !== null &&
+    new Date(item.start).getTime() > now.getTime() &&
+    onCancelled !== undefined;
+  // « Proposer d'autres créneaux » passe par la conversation MENAO du chantier.
+  const canPropose = Boolean(shown?.canMessage && item.chantierId);
+
+  async function confirmCancel() {
+    if (!item || !appointmentId) return;
+    if (!reason) return setError(tc.chooseReason);
+    setError(null);
+    setPending(true);
+    const failed = await cancelVisit(appointmentId, reason);
+    setPending(false);
+    if (failed) return setError(failed);
+    onCancelled?.(proposeNext && canPropose ? item.chantierId : null);
+  }
 
   async function skipDay() {
     const day = item?.id.split("~")[1];
@@ -172,9 +224,15 @@ export function ItemSheet({
     <BottomSheet visible onClose={onClose} title={kindLabel(item)} closeLabel={tp.close}>
       <View style={styles.body}>
         <View style={styles.head}>
-          <Text role="heading" style={styles.title}>
-            {titleOf(item)}
-          </Text>
+          <View style={styles.titleRow}>
+            <View style={[styles.typeTile, { backgroundColor: look.bg }, blockBorder(look)]}>
+              <Stripes look={look} />
+              <Icon size={18} color={look.fg} strokeWidth={2.4} />
+            </View>
+            <Text role="heading" style={[styles.title, styles.flex]}>
+              {titleOf(item)}
+            </Text>
+          </View>
           <Text style={styles.when}>
             {formatCivilDay(parisDateTime(new Date(item.start)).date)} · {formatTime(item.start)} –{" "}
             {formatTime(end)}
@@ -188,7 +246,88 @@ export function ItemSheet({
               <Text style={styles.muted}>{tp.repeats(formatCivilDay(item.repeatUntil))}</Text>
             </View>
           ) : null}
+          {badge ? (
+            <View style={styles.badgeRow}>
+              <View style={badge === "confirme" ? styles.badgeOutline : null}>
+                <ConfirmationPill badge={badge} />
+              </View>
+              <Text style={[styles.muted, styles.flex]}>
+                {badge === "confirme" && item.visit?.confirmedAt
+                  ? tconf.confirmedAt(
+                      `${formatDayMonthNumeric(item.visit.confirmedAt)} à ${formatTime(item.visit.confirmedAt)}`,
+                    )
+                  : tconf.details[badge]}
+              </Text>
+            </View>
+          ) : null}
         </View>
+
+        {cancelling ? (
+          <View style={styles.box}>
+            <Text style={styles.strong}>{tc.title}</Text>
+            <View role="radiogroup" aria-label={tc.reasonsLabel} style={styles.chips}>
+              {REASONS.map((r) => {
+                const on = reason === r;
+                return (
+                  <Pressable
+                    key={r}
+                    role="radio"
+                    aria-checked={on}
+                    onPress={() => {
+                      setCancel((c) => (c ? { ...c, reason: r } : c));
+                      setError(null);
+                    }}
+                    style={[styles.reason, on && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{tc.reasons[r]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.muted}>{tc.notice}</Text>
+            {canPropose ? (
+              <Pressable
+                role="checkbox"
+                aria-checked={proposeNext}
+                onPress={() => setCancel((c) => (c ? { ...c, propose: !c.propose } : c))}
+                style={styles.checkRow}
+              >
+                {proposeNext ? (
+                  <SquareCheck size={22} color={colors.primary} />
+                ) : (
+                  <Square size={22} color={colors["border-strong"]} />
+                )}
+                <Text style={styles.text}>{tc.propose}</Text>
+              </Pressable>
+            ) : null}
+            {error ? <Notice tone="error">{error}</Notice> : null}
+            <Pressable
+              role="button"
+              disabled={pending}
+              aria-busy={pending}
+              onPress={() => void confirmCancel()}
+              style={({ pressed }) => [
+                styles.send,
+                styles.sendDanger,
+                pending && styles.pressed,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.sendText}>{tc.confirm}</Text>
+            </Pressable>
+            <Pressable
+              role="button"
+              disabled={pending}
+              onPress={() => {
+                setCancel(null);
+                setError(null);
+              }}
+              style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+            >
+              <Text style={styles.buttonText}>{tc.keep}</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={styles.actions}>
           {where
@@ -308,9 +447,9 @@ export function ItemSheet({
         {item.kind === "propose" ? <Text style={styles.muted}>{tp.proposedText}</Text> : null}
         {item.kind === "occupe" ? <Text style={styles.muted}>{tp.busyText}</Text> : null}
         {item.kind === "demarrage" ? <Text style={styles.muted}>{tp.startText}</Text> : null}
-        {error ? <Notice tone="error">{error}</Notice> : null}
+        {error && !cancelling ? <Notice tone="error">{error}</Notice> : null}
 
-        {editable ? (
+        {cancelling ? null : editable ? (
           <View style={styles.buttons}>
             <Pressable
               role="button"
@@ -323,6 +462,20 @@ export function ItemSheet({
               <CalendarDays size={16} color={colors.foreground} />
               <Text style={styles.buttonText}>{tp.edit}</Text>
             </Pressable>
+            {canCancel ? (
+              <Pressable
+                role="button"
+                disabled={pending}
+                onPress={() => {
+                  setCancel({ itemId: item.id, reason: null, propose: true });
+                  setError(null);
+                }}
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+              >
+                <XCircle size={16} color={colors.danger} />
+                <Text style={[styles.buttonText, styles.danger]}>{tc.button}</Text>
+              </Pressable>
+            ) : null}
             {item.kind === "creneau" && item.seriesId ? (
               <Pressable
                 role="button"
@@ -350,6 +503,8 @@ export function ItemSheet({
               </Pressable>
             ) : null}
           </View>
+        ) : offline ? (
+          <Text style={styles.muted}>{fr.proAgenda.board.offline.readOnly}</Text>
         ) : !canEdit &&
           !example &&
           (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau") ? (
@@ -365,6 +520,27 @@ const styles = StyleSheet.create({
   body: { gap: 16 },
   head: { gap: 6 },
   title: { fontFamily: font.display, fontSize: 24, lineHeight: 28, color: colors.foreground },
+  flex: { flex: 1 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  typeTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  badgeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  badgeOutline: { borderRadius: 10, borderWidth: 1, borderColor: colors.border },
+  reason: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors["border-strong"],
+    justifyContent: "center",
+  },
+  checkRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   when: { fontFamily: font.regular, fontSize: 15, color: colors.label },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   muted: {
@@ -435,4 +611,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   sendText: { fontFamily: font.semibold, fontSize: 15, color: colors.surface },
+  sendDanger: { backgroundColor: colors.danger },
 });

@@ -51,6 +51,8 @@ describe("préférences de notification (F-41)", () => {
       "avoir_remboursement",
       // Factures électroniques reçues (lot 119, ADR 0503) : jamais désactivables, sans e-mail.
       "factures_electroniques_recues",
+      // Visite à décaler (F-333, ADR 0516) : comme le créneau choisi, toujours envoyée.
+      "rdv_a_decaler",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }

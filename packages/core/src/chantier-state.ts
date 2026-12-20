@@ -54,6 +54,8 @@ export const CHANTIER_EVENTS = [
   // Avenant refusé par le client ou annulé par le patron : inscrits au journal (F-305).
   "avenant_refuse",
   "avenant_annule",
+  // Visite annulée depuis l'agenda, avec son motif : inscrite au journal (F-333, ADR 0516).
+  "visite_annulee",
 ] as const;
 export type ChantierEvent = (typeof CHANTIER_EVENTS)[number];
 
@@ -168,6 +170,8 @@ export const CHANTIER_TRANSITIONS: readonly (readonly [
     [s, "avenant_refuse", s] as const,
     [s, "avenant_annule", s] as const,
   ]),
+  // Sans visite prévue, un chantier en « rdv_planifie » est « Rendez-vous à fixer » (F-333).
+  ...ACTIVE_CHANTIER_STATUSES.map((s) => [s, "visite_annulee", s] as const),
 ];
 
 /**

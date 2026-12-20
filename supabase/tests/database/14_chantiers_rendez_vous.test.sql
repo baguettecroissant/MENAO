@@ -108,9 +108,20 @@ select results_eq(
        ('travaux_termines', 'demarrage_paye', 'travaux_termines'),
        ('travaux_termines', 'litige_ouvert', 'en_litige'),
        ('travaux_termines', 'pv_avec_reserves', 'reserves_a_lever'),
-       ('travaux_termines', 'pv_sans_reserves', 'receptionne')
+       ('travaux_termines', 'pv_sans_reserves', 'receptionne'),
+       -- Visite annulée depuis l'agenda, journalisée sans changer l'état (F-333).
+       ('rdv_planifie', 'visite_annulee', 'rdv_planifie'),
+       ('devis_envoye', 'visite_annulee', 'devis_envoye'),
+       ('devis_en_revision', 'visite_annulee', 'devis_en_revision'),
+       ('devis_signe', 'visite_annulee', 'devis_signe'),
+       ('acompte_paye', 'visite_annulee', 'acompte_paye'),
+       ('planifie', 'visite_annulee', 'planifie'),
+       ('en_cours', 'visite_annulee', 'en_cours'),
+       ('travaux_termines', 'visite_annulee', 'travaux_termines'),
+       ('reserves_a_lever', 'visite_annulee', 'reserves_a_lever'),
+       ('receptionne', 'visite_annulee', 'receptionne')
      ) v(a, b, c) order by 1, 2 $$,
-  '67 transitions autorisées, identiques à packages/core');
+  '77 transitions autorisées, identiques à packages/core');
 
 -- ---------- Artisan X1 : fixe le rendez-vous ----------
 select pg_temp.connecter('e2000000-0000-4000-8000-000000000001', 'artisan');
@@ -280,7 +291,7 @@ set local role anon;
 select throws_ok('select 1 from public.chantiers', '42501', null, 'visiteur : aucun accès aux chantiers');
 select throws_ok('select 1 from public.chantier_events', '42501', null, 'visiteur : aucun accès aux journaux');
 select throws_ok('select 1 from public.appointments', '42501', null, 'visiteur : aucun accès aux rendez-vous');
-select is((select count(*)::int from public.chantier_transitions), 67, 'visiteur : référentiel des transitions lisible');
+select is((select count(*)::int from public.chantier_transitions), 77, 'visiteur : référentiel des transitions lisible');
 select throws_ok(
   $$ select public.artisan_fix_appointment('e6000000-0000-4000-8000-000000000001', current_date + 2, '10:00') $$,
   '42501', null, 'visiteur : aucune fonction de chantier');

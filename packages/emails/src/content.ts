@@ -167,6 +167,9 @@ export const NOTIFICATION_TYPES = [
   // Factures électroniques reçues des fournisseurs (lot 119, ADR 0503), pour le patron :
   // application et push seulement (app.email_wanted).
   "factures_electroniques_recues",
+  // Lot 6 de l'agenda (F-333, ADR 0516) : le client répond « Je dois décaler » au rappel de la
+  // veille, pour l'artisan.
+  "rdv_a_decaler",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -237,6 +240,18 @@ const REFUSAL_REASONS: Record<string, string> = {
 };
 
 /** Motifs d'annulation par le client (enum public.client_cancel_reason), vus par l'artisan. */
+/**
+ * Motif d'une visite annulée depuis l'agenda (F-333, ADR 0516), au fil d'une phrase ; « autre » :
+ * aucune raison donnée. Même liste que `artisan_cancel_visit`.
+ */
+const VISIT_CANCEL_REASONS: Record<string, string> = {
+  empechement: "à cause d'un empêchement",
+  meteo: "à cause de la météo",
+};
+
+/** Lien de confirmation du rappel de la veille (/r/<code>, F-333) : 16 caractères aléatoires. */
+export const VISIT_CONFIRMATION_CODE = /^[A-Za-z0-9_-]{16}$/;
+
 const CLIENT_CANCEL_REASONS: Record<string, string> = {
   plus_besoin: "les travaux ne sont plus nécessaires",
   autre_artisan: "un autre artisan a été choisi",
@@ -1093,25 +1108,36 @@ export function notificationContent(
         quote: null,
         cta: myChantier("Voir mon chantier"),
       };
-    case "rdv_annule":
+    case "rdv_annule": {
+      // Motif choisi dans l'agenda (F-333) : empêchement, météo, à la demande du client, autre.
+      const motif = text(data, "motif");
+      const why = motif ? VISIT_CANCEL_REASONS[motif] : undefined;
+      const when = rdv ? `le rendez-vous du ${rdv.day} à ${rdv.time}` : "le rendez-vous prévu";
       return {
         subject: rdv ? `Rendez-vous du ${rdv.day} annulé` : "Votre rendez-vous a été annulé",
         preview: `${artisan} a annulé le rendez-vous.`,
         title: "Votre rendez-vous est annulé",
         paragraphs: [
           hello(ctx.firstName),
-          rdv
-            ? `${artisan} a annulé le rendez-vous du ${rdv.day} à ${rdv.time} pour votre projet ${quoted(titre)}.`
-            : `${artisan} a annulé le rendez-vous prévu pour votre projet ${quoted(titre)}.`,
+          motif === "client"
+            ? `Comme vous le lui avez demandé, ${artisan} a annulé ${when} pour votre projet ${quoted(titre)}.`
+            : `${artisan} a annulé ${when} pour votre projet ${quoted(titre)}${why ? `, ${why}` : ""}.`,
+          ...(motif
+            ? ["Vous pourrez convenir d'une nouvelle date avec lui depuis votre espace."]
+            : []),
         ],
         quote: null,
         cta: myChantier("Voir mon chantier"),
       };
+    }
     case "rdv_rappel": {
       const forArtisan = text(data, "destinataire") === "artisan";
       const client = text(data, "client");
       const adresse = text(data, "adresse");
       const when = rdv ? `demain, ${rdv.day} à ${rdv.time}` : "demain";
+      // Lien de confirmation, sans connexion (F-333) : client seulement.
+      const code = text(data, "confirmation");
+      const confirm = !forArtisan && code && VISIT_CONFIRMATION_CODE.test(code) ? code : null;
       return {
         subject: rdv ? `Rappel : rendez-vous demain à ${rdv.time}` : "Rappel : rendez-vous demain",
         preview: `Rendez-vous ${when} pour ${quoted(titre)}.`,
@@ -1122,14 +1148,45 @@ export function notificationContent(
               `Vous avez rendez-vous ${when}${client ? ` chez ${client}` : ""} pour ${quoted(titre)}.`,
               ...(adresse ? [`Adresse : ${adresse}.`] : []),
             ]
-          : [hello(ctx.firstName), `${artisan} vient ${when} pour votre projet ${quoted(titre)}.`],
+          : [
+              hello(ctx.firstName),
+              `${artisan} vient ${when} pour votre projet ${quoted(titre)}.`,
+              ...(confirm
+                ? [
+                    "Un toucher suffit pour confirmer que vous serez là, ou pour prévenir que vous devez décaler.",
+                  ]
+                : []),
+            ],
         quote: null,
         cta: forArtisan
           ? {
               label: "Voir le rendez-vous",
               url: link(chantierId ? `/pro/chantiers/${chantierId}` : "/pro/chantiers"),
             }
-          : myChantier("Voir mon chantier"),
+          : confirm
+            ? { label: "Confirmer ou décaler", url: link(`/r/${confirm}`) }
+            : myChantier("Voir mon chantier"),
+      };
+    }
+    case "rdv_a_decaler": {
+      // Le client ne pourra pas être là (F-333) : l'artisan propose d'autres créneaux.
+      const client = text(data, "client") ?? "Votre client";
+      return {
+        subject: rdv ? `Visite du ${rdv.day} à décaler` : "Une visite est à décaler",
+        preview: `${client} ne pourra pas être là : proposez-lui d'autres créneaux.`,
+        title: "Visite à décaler",
+        paragraphs: [
+          hello(ctx.firstName),
+          rdv
+            ? `${client} ne pourra pas être là le ${rdv.day} à ${rdv.time} pour ${quoted(titre)}.`
+            : `${client} ne pourra pas être là pour la visite de ${quoted(titre)}.`,
+          "Proposez-lui d'autres créneaux depuis la conversation : il choisira d'un toucher.",
+        ],
+        quote: null,
+        cta: {
+          label: "Proposer d'autres créneaux",
+          url: link(chantierId ? `/pro/messages/${chantierId}` : "/pro/messages"),
+        },
       };
     }
     case "chantier_annule": {

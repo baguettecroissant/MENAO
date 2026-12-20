@@ -5,6 +5,7 @@ import { ChevronRight, MapPin } from "lucide-react";
 import { fr } from "@/i18n/fr";
 import type { AgendaItem } from "@/lib/artisan/agenda";
 import { formatDayLong, formatTime } from "@/lib/format";
+import { ConfirmationMark } from "./legend";
 import { kindLabel, lookOf, placeOf, titleOf } from "./look";
 
 const tb = fr.pro.agenda.board;
@@ -59,8 +60,11 @@ export function ListView({
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`w-1 self-stretch rounded-full ${look.dot}`}
-                    />
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg"
+                      style={look.block}
+                    >
+                      <look.icon className="size-4" />
+                    </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate font-semibold">
                         {titleOf(item)}
@@ -69,6 +73,9 @@ export function ListView({
                           : ""}
                       </span>
                       <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                        {item.confirmation && (
+                          <ConfirmationMark value={item.confirmation} withText className="mr-1" />
+                        )}
                         {kindLabel(item)}
                         {placeOf(item) && (
                           <>
