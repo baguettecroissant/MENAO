@@ -43,18 +43,9 @@ export type GuideHeader = {
 /**
  * En-tête du dossier (ADR 0111) : sur la page du dossier, son titre ; sur une étape, le nom de
  * l'étape et le retour au dossier. Pendant le parcours guidé (ADR 0373) : l'étape précédente,
- * l'avancement « Étape 2 sur 6 », le temps restant et « Mon dossier ».
+ * l'avancement « Étape 2 sur 6 », le temps restant et « Mon inscription ».
  */
-export function OnboardingHeader({
-  inProSpace,
-  actions,
-  guide,
-}: {
-  /** Artisan validé : « Mon dossier » dans l'espace pro. */
-  inProSpace: boolean;
-  actions?: ReactNode;
-  guide?: GuideHeader;
-}) {
+export function OnboardingHeader({ actions, guide }: { actions?: ReactNode; guide?: GuideHeader }) {
   const pathname = usePathname();
   const attestationCount = guide?.attestations ?? 3;
   const type = useSearchParams().get("type");
@@ -87,11 +78,9 @@ export function OnboardingHeader({
       ? g.attestations.title(attestationCount)
       : step
         ? (page?.title ?? t.steps[step as OnboardingStep])
-        : inProSpace
-          ? fr.pro.space.file
-          : guide
-            ? g.path.title
-            : t.dossier.title;
+        : guide
+          ? g.path.title
+          : t.dossier.title;
   const previous = guide && guideKey ? previousGuideStep(guide.steps, guideKey) : null;
 
   return (
@@ -138,24 +127,14 @@ export function OnboardingHeader({
       ) : (
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
           {step ? (
-            // Artisan validé : ces étapes s'ouvrent depuis « Mon entreprise », la fiche depuis
-            // « Ma vitrine » ; le retour y mène (lot A, ADR 0446 ; lot 104, ADR 0447).
+            // Artisan validé : ses réglages ont leurs pages dans « Mon entreprise » (F-332,
+            // ADR 0515) ; ici, l'inscription seulement.
             <Link
-              href={
-                !inProSpace
-                  ? "/pro/onboarding"
-                  : step === "profil"
-                    ? "/pro/profil"
-                    : "/pro/entreprise"
-              }
+              href="/pro/onboarding"
               className={`inline-flex min-h-touch items-center gap-1.5 rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`}
             >
               <ArrowLeft aria-hidden="true" className="size-4" />
-              {!inProSpace
-                ? t.dossier.back
-                : step === "profil"
-                  ? fr.pro.space.storefront
-                  : fr.pro.space.myCompany}
+              {t.dossier.back}
             </Link>
           ) : (
             <span />
@@ -166,7 +145,7 @@ export function OnboardingHeader({
       <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{title}</h1>
       {page && !document && <p className="text-base text-label">{page.lead}</p>}
       {/* Vidéo de l'étape pendant l'inscription (ADR 0349). */}
-      {step && STEP_VIDEOS[step] && !inProSpace && (
+      {step && STEP_VIDEOS[step] && (
         <div className="mt-2 max-w-md">
           <HelpVideo id={STEP_VIDEOS[step]} />
         </div>

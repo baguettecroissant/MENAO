@@ -40,21 +40,30 @@ import { invokeRgeCheck } from "@/lib/rge";
 import { sendWhenReady } from "./auto-send";
 import { getOnboardingContext } from "./context";
 import { guideFromContext } from "./guide";
+import { companySavedHref, inCompanySettings, isSavedSetting, stepHrefFor } from "./settings-paths";
 
 const t = fr.pro.onboarding;
 
 function refresh() {
   revalidatePath("/pro/onboarding", "layout");
+  // Réglages de l'artisan validé, dans « Mon entreprise » et « Ma vitrine » (F-332, ADR 0515).
+  revalidatePath("/pro/entreprise", "layout");
+  revalidatePath("/pro/profil", "layout");
 }
 
 /**
  * Suite d'une étape enregistrée (ADR 0373) : pendant le parcours guidé, l'étape suivante ; pour
  * une étape déjà faite que l'artisan est revenu modifier, « Mon inscription ». Le dossier part
- * d'abord à l'équipe s'il peut partir (ADR 0376).
+ * d'abord à l'équipe s'il peut partir (ADR 0376). Artisan validé : retour à « Mon entreprise »,
+ * avec un message de confirmation (F-332, ADR 0515).
  */
 async function continueAfter(step: GuideStepKey, wasDone: boolean): Promise<never> {
   await sendWhenReady();
   refresh();
+  const { artisan } = await getOnboardingContext();
+  if (inCompanySettings(artisan.status)) {
+    redirect(isSavedSetting(step) ? companySavedHref(step) : ("/pro/entreprise" as Route));
+  }
   if (wasDone) redirect("/pro/onboarding" as Route);
   // Le contexte lu avant l'enregistrement suffit : seules les étapes d'après comptent. La page
   // est donnée directement : la redirection d'une action vers la route « suite » ne s'achève pas.
@@ -133,24 +142,34 @@ export async function refreshRge(): Promise<void> {
   const { supabase } = await getOnboardingContext();
   const status = await invokeRgeCheck(supabase);
   refresh();
-  redirect(`/pro/onboarding/metiers?rge=${status}` as Route);
+  const { artisan } = await getOnboardingContext();
+  redirect(stepHrefFor("metiers", artisan.status, `?rge=${status}`));
 }
 
 export async function saveCompany(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, artisan, snapshot } = await getOnboardingContext();
+  // Artisan validé (F-332, ADR 0515) : la TVA se règle dans « Ma TVA et mes factures », la page
+  // « Entreprise et SIRET » n'envoie plus la question ; le choix enregistré est gardé.
+  const keepVat = inCompanySettings(artisan.status) && !formData.has("assujettiTva");
   const tva = text(formData, "assujettiTva");
   const parsed = companyStepSchema.safeParse({
     nomCommercial: text(formData, "nomCommercial"),
     raisonSociale: text(formData, "raisonSociale"),
-    assujettiTva: tva === "oui" ? true : tva === "non" ? false : undefined,
+    assujettiTva: keepVat
+      ? (artisan.assujetti_tva ?? true)
+      : tva === "oui"
+        ? true
+        : tva === "non"
+          ? false
+          : undefined,
   });
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
-  const { supabase, artisan, snapshot } = await getOnboardingContext();
   if (!snapshot.siretVerified || !snapshot.sireneActive) return { error: t.company.verifyFirst };
 
   const update = {
     nom_commercial: parsed.data.nomCommercial ?? null,
-    assujetti_tva: parsed.data.assujettiTva,
+    ...(keepVat ? {} : { assujetti_tva: parsed.data.assujettiTva }),
     // La raison sociale n'est modifiable qu'en cas de diffusion partielle Sirene (garde-fou en base).
     ...(artisan.sirene_partial ? { raison_sociale: parsed.data.raisonSociale ?? null } : {}),
   };
@@ -159,7 +178,7 @@ export async function saveCompany(_prev: FormState, formData: FormData): Promise
 
   const done = onboardingProgress({
     ...snapshot,
-    assujettiTva: update.assujetti_tva,
+    assujettiTva: parsed.data.assujettiTva,
     raisonSociale: artisan.sirene_partial
       ? (update.raison_sociale ?? null)
       : snapshot.raisonSociale,
@@ -596,7 +615,10 @@ export async function stopSubscription(_prev: FormState, formData: FormData): Pr
     .catch(undefined)
     .parse(text(formData, "motif") ?? undefined);
   const result = await invokeBilling("billing-cancel", { motif });
-  if (result.ok) redirect("/pro/onboarding/formule?arret=ok" as Route);
+  if (result.ok) {
+    const { artisan } = await getOnboardingContext();
+    redirect(stepHrefFor("formule", artisan.status, "?arret=ok"));
+  }
   return { error: result.error };
 }
 

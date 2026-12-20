@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import type {
   DashboardActivity,
   MonitoredDocumentType,
@@ -202,7 +203,7 @@ export function DashboardView({
   const todoList = todo && <TodoList items={todo} base={base} />;
   const photoCard = missingPhoto && (
     <Link
-      href="/pro/onboarding/profil"
+      href={settingsHref("profil")}
       className={`flex flex-wrap items-center gap-4 p-4 ${cardLink}`}
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
@@ -279,12 +280,12 @@ export function DashboardView({
       {banner}
       {notices.map((notice) => (
         <Alert key={notice} tone="error">
-          {notice} <TextLink href="/pro/onboarding/documents">{t.documents}</TextLink>
+          {notice} <TextLink href={settingsHref("documents")}>{t.documents}</TextLink>
         </Alert>
       ))}
       {!visible && (
         <Alert tone="info">
-          {t.hiddenProfile} <TextLink href="/pro/onboarding">{t.completeFile}</TextLink>
+          {t.hiddenProfile} <TextLink href="/pro/entreprise">{fr.pro.space.myCompany}</TextLink>
         </Alert>
       )}
     </>

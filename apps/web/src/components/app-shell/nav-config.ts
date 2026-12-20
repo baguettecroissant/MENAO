@@ -227,7 +227,7 @@ const PRO_NAV: readonly NavSection[] = [
         label: fr.pro.space.myCompany,
         icon: Building2,
         badge: "company",
-        also: ["/pro/onboarding", "/pro/equipe"],
+        also: ["/pro/equipe"],
       },
     ],
   },
@@ -443,11 +443,9 @@ export const ACCOUNT_LINKS: Record<
     { href: "/mon-espace/aide", label: fr.clientSpace.nav.help },
   ],
   // Lot A (ADR 0446) : rien de ce que le menu de gauche montre déjà (profil, fiche, notifications,
-  // aide) ; restent le compte de connexion et les échanges avec l'équipe.
-  pro: [
-    { href: "/compte", label: fr.account.title },
-    { href: "/echanges", label: fr.exchanges.title },
-  ],
+  // aide). Grand rangement (F-332, ADR 0515) : les échanges avec l'équipe passent dans « Aide et
+  // support » ; reste le compte (« Me déconnecter » suit à part).
+  pro: [{ href: "/compte", label: fr.account.title }],
   admin: [],
   commercial: [
     { href: "/compte", label: fr.account.title },

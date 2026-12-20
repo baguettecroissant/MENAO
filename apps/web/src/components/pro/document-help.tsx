@@ -1,8 +1,8 @@
 "use client";
 
+import { useStepHref } from "@/components/pro/use-settings-route";
 import { DOCUMENT_HELP, DOCUMENT_HELP_VIDEO, type RequiredDocumentType } from "@menao/core";
 import { AlertTriangle, ChevronDown, ExternalLink, Info, Mail } from "lucide-react";
-import type { Route } from "next";
 import { useState } from "react";
 import { ButtonLink, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -17,6 +17,8 @@ const t = fr.pro.onboarding.help;
 export function DocumentHelpSteps({ type }: { type: RequiredDocumentType }) {
   const help = DOCUMENT_HELP[type];
   const [index, setIndex] = useState(0);
+  // Dans « Mon entreprise » pour un artisan validé (F-332, ADR 0515).
+  const insurerHref = useStepHref("documents", `/assureur?type=${type}`);
   const variant = help.variants[index] ?? help.variants[0];
   if (!variant) return null;
   // L'URSSAF ne délivre pas l'attestation à un compte en retard : avertissement plutôt qu'info.
@@ -82,11 +84,7 @@ export function DocumentHelpSteps({ type }: { type: RequiredDocumentType }) {
         </a>
       )}
       {help.insurerRequest && (
-        <ButtonLink
-          href={`/pro/onboarding/documents/assureur?type=${type}` as Route}
-          variant="outline"
-          block
-        >
+        <ButtonLink href={insurerHref} variant="outline" block>
           <Mail aria-hidden="true" className="size-4" />
           {t.askInsurer}
         </ButtonLink>

@@ -21,5 +21,6 @@ export async function saveClientReminders(
   });
   if (error) return { error: error.code === "42501" ? error.message : fr.errors.generic };
   revalidatePath("/pro/onboarding/formule");
+  revalidatePath("/pro/entreprise/formule");
   return { success: t.saved };
 }

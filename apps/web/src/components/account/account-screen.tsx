@@ -109,6 +109,7 @@ export function AccountScreen({
   emailConfirmed,
   phoneHint,
   emailsInNotifications = false,
+  exchanges = true,
   createdAt,
   roleLabel,
   company = null,
@@ -127,8 +128,13 @@ export function AccountScreen({
   emailConfirmed: boolean;
   /** Texte sous le téléphone propre au rôle (conseiller, ADR 0394). */
   phoneHint?: string;
-  /** Particulier et artisan : les choix d'e-mails vivent dans Notifications (ADR 0446). */
+  /** Particulier et artisan : les choix d'e-mails ont leur page (/compte/notifications, ADR 0515). */
   emailsInNotifications?: boolean;
+  /**
+   * « Mes échanges avec MENAO » : pas pour l'artisan, qui les trouve dans « Aide et support »
+   * (F-332, ADR 0515).
+   */
+  exchanges?: boolean;
   /** Création du compte (« Membre depuis »). */
   createdAt: string;
   roleLabel: string;
@@ -259,7 +265,7 @@ export function AccountScreen({
                 tone="violet"
                 label={t.rows.notifications}
                 value={t.rows.notificationsValue}
-                href="/notifications#emails"
+                href="/compte/notifications"
               />
             ) : (
               <DrawerRow
@@ -280,13 +286,15 @@ export function AccountScreen({
               href="/compte/donnees"
               download
             />
-            <LinkRow
-              icon={<Headset className="size-[1.125rem]" />}
-              tone="violet"
-              label={t.rows.exchanges}
-              value={t.rows.exchangesValue}
-              href="/echanges"
-            />
+            {exchanges && (
+              <LinkRow
+                icon={<Headset className="size-[1.125rem]" />}
+                tone="violet"
+                label={t.rows.exchanges}
+                value={t.rows.exchangesValue}
+                href="/echanges"
+              />
+            )}
             <DrawerRow
               icon={<BookOpen className="size-[1.125rem]" />}
               tone="violet"

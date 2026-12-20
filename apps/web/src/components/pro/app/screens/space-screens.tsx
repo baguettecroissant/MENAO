@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
   accountantPeriodRange,
   accountantPreviousSend,
@@ -14,7 +15,6 @@ import {
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CircleAlert, CircleCheck, Eye, Mail } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect } from "react";
 import { AvailabilityScreen } from "@/components/agenda/availability-screen";
@@ -95,7 +95,7 @@ export function TeamScreen() {
           <section className={`${sheetCard} max-w-2xl`}>
             <h2 className="text-lg">{t.notIncluded.title}</h2>
             <p className="text-sm text-muted-foreground">{t.notIncluded.text}</p>
-            <ButtonLink href="/pro/onboarding/formule" className="self-start">
+            <ButtonLink href={settingsHref("formule")} className="self-start">
               {t.notIncluded.cta}
             </ButtonLink>
           </section>
@@ -255,6 +255,14 @@ export function HelpScreen() {
                   className="inline-flex min-h-10 items-center rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background"
                 >
                   {t.contactForm}
+                </Link>
+                {/* Grand rangement (F-332, ADR 0515) : les échanges avec l'équipe, ici plutôt que
+                    dans le menu du compte. */}
+                <Link
+                  href="/echanges"
+                  className="inline-flex min-h-10 items-center rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background"
+                >
+                  {fr.exchanges.title}
                 </Link>
               </div>
             </section>
@@ -452,11 +460,7 @@ export function TendersScreen() {
         ) : (
           <Card className="flex flex-col gap-3">
             <CardTitle title={t.locked.title} description={t.locked.body} />
-            <ButtonLink
-              href={"/pro/onboarding/formule" as Route}
-              variant="outline"
-              className="self-start"
-            >
+            <ButtonLink href={settingsHref("formule")} variant="outline" className="self-start">
               {t.locked.cta}
             </ButtonLink>
           </Card>

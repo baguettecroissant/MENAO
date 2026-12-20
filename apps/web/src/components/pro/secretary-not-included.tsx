@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import { CalendarDays, CircleCheck, Phone, Send } from "lucide-react";
 import { ButtonLink, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -43,7 +44,7 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
             </ul>
             {patron ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
-                <ButtonLink href="/pro/onboarding/formule" block={false}>
+                <ButtonLink href={settingsHref("formule")} block={false}>
                   {n.cta}
                 </ButtonLink>
                 <span className="text-[0.8125rem] text-muted-foreground">{n.included}</span>

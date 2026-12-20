@@ -45,19 +45,25 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
   await expect(
     page.getByText("Votre profil n'est pas encore visible des particuliers"),
   ).toBeVisible();
+  // Grand rangement (F-332, ADR 0515) : « Mon dossier » n'existe plus pour un artisan validé,
+  // l'état de visibilité reste dans le menu latéral (ADR 0035), les réglages dans « Mon entreprise ».
   await page.goto("/pro/onboarding");
-  // Contenu de la page (le menu latéral répète l'état de visibilité, ADR 0035).
+  await expect(page).toHaveURL(/\/pro\/entreprise$/);
   const main = page.getByRole("main");
-  await expect(main.getByText("un compte de paiement actif")).toBeVisible();
-  await expect(main.getByText("un abonnement actif")).toHaveCount(0);
+  await expect(page.getByText("un compte de paiement actif").first()).toBeVisible();
+  await expect(page.getByText("un abonnement actif")).toHaveCount(0);
+  await expect(main.getByRole("link", { name: /^Paiement en ligne/ })).toHaveAttribute(
+    "href",
+    "/pro/entreprise/paiements",
+  );
 
   // Reprise de la configuration : formulaire Stripe intégré (ADR 0215), page ouverte par un lien
   // simple, avec ses propres en-têtes (Stripe dans la CSP, fenêtre de connexion Stripe possible).
-  await page.goto("/pro/onboarding/paiements");
+  await page.goto("/pro/entreprise/paiements");
   await expect(page.getByText("ne touche jamais l'argent de vos chantiers")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Reprendre la configuration Stripe" }),
-  ).toHaveAttribute("href", "/pro/onboarding/paiements/stripe");
+  ).toHaveAttribute("href", "/pro/entreprise/paiements/stripe");
   const external: string[] = [];
   await page.route(
     (url) => url.hostname !== "localhost",
@@ -66,7 +72,7 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
       return route.fulfill({ contentType: "text/html", body: "<h1>Stripe (simulé)</h1>" });
     },
   );
-  const embedded = await page.goto("/pro/onboarding/paiements/stripe");
+  const embedded = await page.goto("/pro/entreprise/paiements/stripe");
   expect(embedded?.headers()["cross-origin-opener-policy"]).toBe("unsafe-none");
   expect(embedded?.headers()["content-security-policy"]).toContain("https://connect-js.stripe.com");
   // Secours : le site de Stripe (simulé). Sans clé publique en CI, le formulaire intégré ne se
@@ -91,7 +97,7 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
       current_deadline: deadline,
     },
   });
-  await page.goto("/pro/onboarding/paiements");
+  await page.goto("/pro/entreprise/paiements");
   await expect(
     main.getByText("Stripe attend encore quelques informations pour activer vos paiements :"),
   ).toBeVisible();
@@ -104,7 +110,7 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
   ).toBeVisible();
   await expect(
     main.getByRole("link", { name: "Compléter mes informations sur Stripe" }),
-  ).toHaveAttribute("href", "/pro/onboarding/paiements/stripe");
+  ).toHaveAttribute("href", "/pro/entreprise/paiements/stripe");
 
   // Informations transmises : Stripe les vérifie, rien à faire en attendant.
   await accountUpdated(request, "verification", {
@@ -118,14 +124,14 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
       disabled_reason: "requirements.pending_verification",
     },
   });
-  await page.goto("/pro/onboarding/paiements");
+  await page.goto("/pro/entreprise/paiements");
   await expect(
     main.getByText("Stripe vérifie les informations transmises.", { exact: false }),
   ).toBeVisible();
   await expect(main.getByText("Pièce d'identité du représentant légal")).toBeVisible();
   await expect(main.getByRole("link", { name: "Actualiser l'état de mon compte" })).toHaveAttribute(
     "href",
-    "/pro/onboarding/paiements?retour=1",
+    "/pro/entreprise/paiements?retour=1",
   );
   await expect(main.getByRole("button", { name: /Stripe/ })).toHaveCount(0);
 
@@ -136,7 +142,7 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
     details_submitted: true,
   });
 
-  await page.goto("/pro/onboarding/paiements");
+  await page.goto("/pro/entreprise/paiements");
   await expect(page.getByText("Votre compte de paiement est actif")).toBeVisible();
   await expect(main.getByText("Stripe attend encore", { exact: false })).toHaveCount(0);
   // « Votre argent » (ADR 0152) : solde et virements lus chez Stripe (stripe-mock en CI).
@@ -146,6 +152,6 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
   await expect(
     money.getByText("Les chiffres de Stripe sont momentanément indisponibles"),
   ).toHaveCount(0);
-  await page.goto("/pro/onboarding");
-  await expect(page.getByText("Votre profil est visible des particuliers")).toBeVisible();
+  await page.goto("/pro/entreprise");
+  await expect(page.getByText("un compte de paiement actif")).toHaveCount(0);
 });

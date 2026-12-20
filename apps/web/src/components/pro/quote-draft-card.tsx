@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import { formatQuantity } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, ClipboardCheck, LoaderCircle, Sparkles } from "lucide-react";
@@ -149,7 +150,7 @@ export function QuoteDraftCard({
         <p className="text-sm text-muted-foreground">
           {t.lockedUpsell}{" "}
           <Link
-            href={"/pro/onboarding/formule" as Route}
+            href={settingsHref("formule")}
             className="font-semibold text-primary-strong hover:underline"
           >
             {t.plans}

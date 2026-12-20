@@ -8,12 +8,10 @@ import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { openConnectSession } from "@/lib/artisan/actions";
+import { useStepHref } from "@/components/pro/use-settings-route";
 import { ConnectButton } from "../connect-button";
 
 const t = fr.pro.onboarding.connect;
-
-/** Retour à l'étape Paiements, qui relit l'état du compte chez Stripe (`?retour=1`). */
-const RETURN_PATH = "/pro/onboarding/paiements?retour=1";
 
 type CustomFont = {
   family: string;
@@ -84,6 +82,9 @@ export function ConnectEmbedded({
   loadSession?: typeof openConnectSession;
 }) {
   const router = useRouter();
+  // Retour à l'étape Paiements (ou à « Paiement en ligne » de « Mon entreprise », F-332), qui
+  // relit l'état du compte chez Stripe (`?retour=1`).
+  const returnPath = useStepHref("paiements", "?retour=1");
   const [instance, setInstance] = useState<StripeConnectInstance | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -132,7 +133,7 @@ export function ConnectEmbedded({
       {instance && !failed && (
         <ConnectComponentsProvider connectInstance={instance}>
           <ConnectAccountOnboarding
-            onExit={() => router.push(RETURN_PATH)}
+            onExit={() => router.push(returnPath)}
             onLoadError={() => setFailed(true)}
             collectionOptions={{ fields: "eventually_due", futureRequirements: "include" }}
           />

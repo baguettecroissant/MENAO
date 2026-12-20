@@ -148,6 +148,7 @@ export async function loadCompanyView(): Promise<CompanyView> {
       charter: can("dossier") ? statuses.charter : null,
       payments: can("subscription") ? statuses.payments : null,
       moneySettings: can("money"),
+      accountant: can("accounting"),
       iban: patron ? { value: bank?.iban ?? null } : null,
       plan: showPlan
         ? {
@@ -177,6 +178,8 @@ export async function loadCompanyView(): Promise<CompanyView> {
         debits: artisan.tva_sur_debits,
         immatriculation: artisan.immatriculation,
         capitalCents: artisan.capital_social_cents,
+        // Numéro de TVA intracommunautaire (F-332, ADR 0515), calculé par la base d'après le SIREN.
+        vatNumber: artisan.tva_intracom,
         individual: isIndividualEntrepreneur(artisan.forme_juridique_code),
         canEdit: patron,
       },

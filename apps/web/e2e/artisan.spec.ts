@@ -421,7 +421,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
     ["demandes/appels-offres", "Rénovation de quatre salles de bains"],
     ["secretaire", "Sophie Lambert"],
     ["entreprise", "Votre entreprise"],
-    ["profil", "Ma fiche publique"],
+    ["profil", "Ma fiche"],
     ["avis", "Claire B."],
     ["grade", "Niv. 2"],
   ] as const) {

@@ -287,12 +287,15 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
           onPress={exportData}
           loading={exporting}
         />
-        <SettingsRow
-          icon={MessageSquare}
-          iconTone="warning"
-          label={t.rows.exchanges}
-          href="/echanges"
-        />
+        {/* Artisan : « Mes échanges avec MENAO » est dans « Aide et support » (lot 5, F-332). */}
+        {artisan ? null : (
+          <SettingsRow
+            icon={MessageSquare}
+            iconTone="warning"
+            label={t.rows.exchanges}
+            href="/echanges"
+          />
+        )}
         <SettingsRow
           icon={FileText}
           iconTone="neutral"
@@ -327,22 +330,27 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
         />
       </SettingsSection>
 
-      <Pressable
-        role="button"
-        aria-label={t.signOut}
-        aria-busy={leaving === "here"}
-        aria-disabled={leaving !== null}
-        disabled={leaving !== null}
-        hitSlop={6}
-        onPress={() => leave("here")}
-        style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
-      >
-        {leaving === "here" ? (
-          <ActivityIndicator color={colors.danger} />
-        ) : (
-          <Text style={[styles.signOutText, leaving !== null && styles.disabled]}>{t.signOut}</Text>
-        )}
-      </Pressable>
+      {/* Artisan : une seule déconnexion, en bas de « Moi » (lot 5, F-332). */}
+      {artisan ? null : (
+        <Pressable
+          role="button"
+          aria-label={t.signOut}
+          aria-busy={leaving === "here"}
+          aria-disabled={leaving !== null}
+          disabled={leaving !== null}
+          hitSlop={6}
+          onPress={() => leave("here")}
+          style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
+        >
+          {leaving === "here" ? (
+            <ActivityIndicator color={colors.danger} />
+          ) : (
+            <Text style={[styles.signOutText, leaving !== null && styles.disabled]}>
+              {t.signOut}
+            </Text>
+          )}
+        </Pressable>
+      )}
       <Text style={styles.version}>{t.version(Constants.expoConfig?.version ?? "")}</Text>
     </FicheScreen>
   );

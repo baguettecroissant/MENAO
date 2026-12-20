@@ -74,12 +74,16 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await expect(infos.getByLabel(/Téléphone/)).toHaveValue("0639980002");
   await infos.getByRole("button", { name: "Fermer" }).click();
 
-  // Communications : les choix d'e-mails sont réunis dans Notifications (lot A, ADR 0446).
+  // Communications : les choix d'e-mails ont leur page dans « Mon compte » (F-332, ADR 0515) ;
+  // la cloche n'affiche que la liste, avec un lien « Régler ».
   await expect(page.getByRole("link", { name: "Notifications et e-mails" })).toHaveAttribute(
     "href",
-    "/notifications#emails",
+    "/compte/notifications",
   );
   await page.goto("/notifications");
+  await expect(page.getByRole("region", { name: "Mes e-mails" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Régler", exact: true }).click();
+  await expect(page).toHaveURL(/\/compte\/notifications$/);
   // Lot 107 : actualités dans le même formulaire que les e-mails de suivi, un seul bouton.
   const emails = page.getByRole("region", { name: "Mes e-mails" });
   await emails.getByLabel("Actualités et conseils de MENAO").check();

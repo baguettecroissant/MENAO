@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
   type PlanUsage,
   type TrialSummary,
@@ -6,7 +7,6 @@ import {
   trialSummaryDaysLeft,
 } from "@menao/core";
 import { Sparkles } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
 
@@ -44,7 +44,7 @@ export function PlanLimitBanner({ usage }: { usage: PlanUsage }) {
         {usage.requests.uncounted > 0 ? ` ${t.uncounted(usage.requests.uncounted)}` : null}
       </p>
       <Link
-        href={"/pro/onboarding/formule" as Route}
+        href={settingsHref("formule")}
         className="shrink-0 font-semibold underline underline-offset-2"
       >
         {t.cta}
@@ -79,7 +79,7 @@ export function TrialSummaryBanner({ summary, now }: { summary: TrialSummary | n
         </p>
       </div>
       <Link
-        href={"/pro/onboarding/formule" as Route}
+        href={settingsHref("formule")}
         className="shrink-0 text-sm font-semibold underline underline-offset-2"
       >
         {s.cta(t.plans[summary.plan] ?? "")}

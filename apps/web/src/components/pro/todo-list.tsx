@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import type { TodoItem } from "@menao/core";
 import {
   CalendarCheck,
@@ -88,7 +89,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
         title: t.todo.documents,
         detail: item.types.map((type) => fr.pro.onboarding.documents.types[type]).join(", "),
         accessory: t.todo.renew,
-        href: "/pro/onboarding/documents",
+        href: settingsHref("documents"),
       };
     case "urssaf":
       return {
@@ -98,7 +99,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
         title: t.todo.urssaf,
         detail: t.todo.urssafHint,
         accessory: t.todo.add,
-        href: "/pro/onboarding/documents",
+        href: settingsHref("documents"),
       };
     case "paiements":
       return {
@@ -108,7 +109,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
         title: t.todo.paiements,
         detail: t.todo.paiementsHint,
         accessory: t.todo.activate,
-        href: "/pro/onboarding/paiements",
+        href: settingsHref("paiements"),
       };
     case "avis":
       return {

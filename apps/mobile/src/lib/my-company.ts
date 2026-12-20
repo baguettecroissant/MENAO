@@ -189,13 +189,15 @@ export type VatSettingsView = {
   capitalCents: number | null;
   /** Entrepreneur individuel : pas de capital social, « EI » ajouté au nom. */
   individual: boolean;
+  /** SIREN, pour le numéro de TVA intracommunautaire affiché hors franchise (lot 5, F-332). */
+  siren: string | null;
 };
 
 export async function loadVatSettings(): Promise<VatSettingsView | null> {
   const { data: a } = await supabase
     .from("artisans")
     .select(
-      "regime_tva, tva_sur_debits, immatriculation, capital_social_cents, assujetti_tva, forme_juridique_code",
+      "regime_tva, tva_sur_debits, immatriculation, capital_social_cents, assujetti_tva, forme_juridique_code, siren",
     )
     .eq("id", await myArtisanKey())
     .maybeSingle();
@@ -207,6 +209,7 @@ export async function loadVatSettings(): Promise<VatSettingsView | null> {
     immatriculation: a.immatriculation,
     capitalCents: a.capital_social_cents,
     individual: isIndividualEntrepreneur(a.forme_juridique_code),
+    siren: a.siren,
   };
 }
 

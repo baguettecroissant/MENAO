@@ -1,7 +1,8 @@
 import { expect, test } from "./test";
 import { files } from "./fixtures";
 
-// Logo des documents (ADR 0038) depuis « Mon dossier → Entreprise ». Compte fictif du seed :
+// Logo des documents (ADR 0038) : « Logo de l'entreprise » dans « Mon entreprise » (F-332,
+// ADR 0515). Compte fictif du seed :
 // valide@example.test (Lou, électricien validé, sans logo).
 test("logo des documents : dépôt, remplacement, retrait", async ({ page }) => {
   test.setTimeout(60_000);
@@ -12,7 +13,10 @@ test("logo des documents : dépôt, remplacement, retrait", async ({ page }) => 
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
 
-  await page.goto("/pro/onboarding/profil");
+  // Le bouton de « Mon entreprise » y mène ; l'ancienne adresse de la fiche aussi.
+  await page.goto("/pro/entreprise");
+  await page.getByRole("link", { name: "Logo de l'entreprise" }).click();
+  await expect(page).toHaveURL(/\/pro\/entreprise\/logo$/);
   const logo = page.getByRole("region", { name: "Logo sur vos documents (facultatif)" });
   await expect(
     logo.getByText("Les documents déjà envoyés gardent le logo qu'ils avaient.", { exact: false }),

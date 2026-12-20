@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
   ARTISAN_ASSISTANT_MAX_QUESTIONS,
   ARTISAN_ASSISTANT_QUESTION_MAX_LENGTH,
@@ -30,15 +31,15 @@ const SCREEN_HREF: Record<AssistantScreen, string> = {
   factures: "/pro/factures",
   depenses: "/pro/depenses",
   comptable: "/pro/comptable",
-  paiements: "/pro/onboarding/paiements",
+  paiements: settingsHref("paiements"),
   fiche: "/pro/profil",
-  documents: "/pro/onboarding/documents",
-  zone: "/pro/onboarding/zone",
-  metiers: "/pro/onboarding/metiers",
+  documents: settingsHref("documents"),
+  zone: settingsHref("zone"),
+  metiers: settingsHref("metiers"),
   avis: "/pro/avis",
   grade: "/pro/grade",
   profil: "/pro/entreprise",
-  formule: "/pro/onboarding/formule",
+  formule: settingsHref("formule"),
 };
 
 type Message = ArtisanAssistantMessage & {

@@ -59,6 +59,7 @@ export async function saveNotificationPreferences(
     revalidatePath("/compte");
   }
   revalidatePath("/notifications");
+  revalidatePath("/compte/notifications");
   return { success: fr.notificationCenter.saved };
 }
 
@@ -77,5 +78,6 @@ export async function saveRecapPreferences(
   });
   if (error) return { error: fr.errors.generic };
   revalidatePath("/notifications");
+  revalidatePath("/compte/notifications");
   return { success: fr.notificationCenter.recapSaved };
 }

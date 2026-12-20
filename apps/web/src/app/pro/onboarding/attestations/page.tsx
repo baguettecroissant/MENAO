@@ -15,6 +15,7 @@ import { fr } from "@/i18n/fr";
 import { setDecennaleExempt } from "@/lib/artisan/actions";
 import { TestAttestationsBanner } from "@/components/pro/test-account";
 import { getOnboardingContext } from "@/lib/artisan/context";
+import { redirectToSettings } from "@/lib/artisan/settings-redirect";
 import { guideAround, guideFromContext, suiteHref } from "@/lib/artisan/guide";
 import { DocumentUpload } from "../documents/document-upload";
 
@@ -37,6 +38,8 @@ const chip: Record<DocumentState, string> = {
  * rappelées par e-mail. Elles conditionnent la mise en ligne de la fiche.
  */
 export default async function AttestationsPage() {
+  // Artisan validé : « Documents » dans « Mon entreprise » (F-332, ADR 0515).
+  await redirectToSettings("documents");
   const context = await getOnboardingContext();
   const { supabase, userId, artisan, documents, snapshot, tradeCodes } = context;
   const guide = guideFromContext(context);

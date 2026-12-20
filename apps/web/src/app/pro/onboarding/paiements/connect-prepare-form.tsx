@@ -10,7 +10,8 @@ import { createConnectAccount } from "@/lib/artisan/actions";
 import { forgetBirthDate, recallBirthDate } from "@/lib/artisan/birth-date-memo";
 import { createConnectTokens } from "@/lib/artisan/connect-tokens";
 import { uploadIdentityToStripe } from "@/lib/artisan/stripe-identity";
-import { CONNECT_STRIPE_PATH } from "./stripe-link";
+import { useSettingsRoute } from "@/components/pro/use-settings-route";
+import { connectStripePath } from "./stripe-link";
 
 const t = fr.pro.onboarding.connect;
 
@@ -43,6 +44,7 @@ export function ConnectPrepareForm({
     () => null,
   );
   const [pending, startTransition] = useTransition();
+  const settings = useSettingsRoute();
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [sameAddress, setSameAddress] = useState(false);
@@ -67,7 +69,7 @@ export function ConnectPrepareForm({
       if (result.error) return setError(result.error);
       // Partie chez Stripe : la date de naissance gardée par le navigateur n'a plus d'usage.
       forgetBirthDate(userId);
-      window.location.assign(CONNECT_STRIPE_PATH);
+      window.location.assign(connectStripePath(settings));
     });
   }
 

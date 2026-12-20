@@ -1,6 +1,6 @@
 import { expect, test } from "./test";
 
-// « Ma fiche publique » et « Mes avis » (F-10, F-28). Compte fictif du seed : valide@example.test
+// « Ma fiche » et « Mes avis » (F-10, F-28). Compte fictif du seed : valide@example.test
 // (Lou, électricien validé, sans photo ni avis).
 test("aperçu de la fiche publique et page « Mes avis »", async ({ page }) => {
   test.setTimeout(60_000);
@@ -19,11 +19,11 @@ test("aperçu de la fiche publique et page « Mes avis »", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Mon entreprise", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /^RC Pro, / })).toHaveAttribute(
     "href",
-    "/pro/onboarding/documents",
+    "/pro/entreprise/documents",
   );
   await expect(page.getByRole("link", { name: /^Zone d'intervention, / })).toHaveAttribute(
     "href",
-    "/pro/onboarding/zone",
+    "/pro/entreprise/zone",
   );
   await page.goto("/pro/mon-profil");
   await expect(page).toHaveURL(/\/pro\/entreprise$/);
@@ -32,13 +32,15 @@ test("aperçu de la fiche publique et page « Mes avis »", async ({ page }) => 
   // particuliers, avec les conseils pour la compléter.
   await nav.getByRole("link", { name: /^Ma vitrine/ }).click();
   await expect(page).toHaveURL(/\/pro\/profil$/);
-  await expect(page.getByRole("heading", { name: "Ma fiche publique", level: 2 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ma fiche", exact: true, level: 2 }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lou - Électricien", level: 2 })).toBeVisible();
   const tips = page.getByRole("region", { name: "Pour une fiche plus convaincante" });
   await expect(tips.getByRole("link", { name: "Ajouter ma photo" })).toBeVisible();
   await expect(tips.getByRole("link", { name: "Compléter ma présentation" })).toHaveAttribute(
     "href",
-    "/pro/onboarding/profil",
+    "/pro/profil/modifier",
   );
   await expect(page.getByRole("region", { name: "À propos de Lou" })).toContainText(
     "Électricien validé du jeu de données",

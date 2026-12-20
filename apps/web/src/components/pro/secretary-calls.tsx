@@ -1,3 +1,4 @@
+import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
   callReason,
   callRequestPath,
@@ -114,7 +115,7 @@ export function SecretaryWeek({
           </span>
         )}
         {recharge && (
-          <TextLink href="/pro/onboarding/formule" className="text-[0.8125rem]">
+          <TextLink href={settingsHref("formule")} className="text-[0.8125rem]">
             {fr.pro.secretaryPage.recharge}
           </TextLink>
         )}

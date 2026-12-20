@@ -72,7 +72,8 @@ export function TabHeader({
       </Pressable>
       <Pressable
         role="link"
-        aria-label={fr.account.title}
+        // Artisan : la photo ouvre « Moi » (lot 5, F-332) ; particulier : « Mon compte ».
+        aria-label={space === "artisan" ? fr.proMe.title : fr.account.title}
         onPress={() => router.push("/compte")}
         style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
       >

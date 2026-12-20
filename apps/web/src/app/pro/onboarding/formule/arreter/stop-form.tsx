@@ -1,8 +1,8 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { useActionState } from "react";
+import { useStepHref } from "@/components/pro/use-settings-route";
 import { Alert, Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { stopSubscription } from "@/lib/artisan/actions";
@@ -14,6 +14,8 @@ const REASONS = ["demandes", "prix", "activite", "autre"] as const;
 /** Motif facultatif, confirmation et retour (maquette du lot 74, écrans 4 et 5). */
 export function StopForm({ confirmLabel }: { confirmLabel: string }) {
   const [state, action, pending] = useActionState(stopSubscription, initialFormState);
+  // « Ma formule » de « Mon entreprise » pour un artisan validé (F-332, ADR 0515).
+  const formula = useStepHref("formule");
   return (
     <form action={action} className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-2.5">
@@ -36,7 +38,7 @@ export function StopForm({ confirmLabel }: { confirmLabel: string }) {
           {confirmLabel}
         </Button>
         <Link
-          href={"/pro/onboarding/formule" as Route}
+          href={formula}
           className={`inline-flex min-h-11 items-center justify-center rounded-sm px-3 font-bold text-primary-strong ${focusRing}`}
         >
           {t.keep}

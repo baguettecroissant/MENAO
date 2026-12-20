@@ -541,7 +541,7 @@ export const fr = {
     logoDone: "Logo enregistré.",
     logoRemoved: "Logo retiré.",
     logoAlt: "Votre logo actuel",
-    trades: "Métiers, spécialités et certifications",
+    trades: "Métiers et certifications",
     tradesHint: "Ce que vous faites, et vos qualifications.",
     zone: "Zone d'intervention",
     zoneHint: "Où vous recevez les demandes des particuliers.",
@@ -1132,6 +1132,8 @@ export const fr = {
   /** Photo et présentation de la fiche de l'artisan (ADR 0113), comme sur le site. */
   proPublicProfile: {
     title: "Votre présentation et votre image",
+    // Artisan validé (lot 5, F-332) : le nom de la ligne de Ma vitrine qui y mène.
+    titleValidated: "Ma fiche",
     // Une seule image, logo ou photo, facultative (ADR 0355), comme sur le site.
     image: {
       title: "Votre image",
@@ -6663,8 +6665,8 @@ export const fr = {
       charter: "Charte qualité",
       secretary: "Secrétaire",
       identity: "Mon compte",
-      notifications: "Notifications",
       help: "Aide et support",
+      helpHint: "Clara, écrire à l'équipe, mes échanges",
       examples: "Afficher des données d'exemple",
     },
     values: {
@@ -6732,10 +6734,10 @@ export const fr = {
     tabsLabel: "Rubriques de Ma vitrine",
     tabs: { fiche: "Ma fiche", avis: "Avis", niveau: "Mon niveau", partager: "Partager" },
     seeAsClient: "Voir ma fiche comme un client",
+    // Un nom par chose (lot 5, F-332) : une seule ligne « Ma fiche », comme son écran.
     rows: {
-      photo: "Photo et présentation",
-      portfolio: "Réalisations",
-      trades: "Spécialités et certifications",
+      fiche: "Ma fiche",
+      trades: "Métiers et certifications",
     },
     share: {
       qrTitle: "Votre client scanne ce code",
@@ -6766,8 +6768,6 @@ export const fr = {
     verified: "Entreprise vérifiée",
     insured: "Décennale et RC Pro à jour",
     planBadge: (name: string) => `Formule ${name}`,
-    changeLogo: "Changer le logo (devis et factures)",
-    addLogo: "Ajouter mon logo (devis et factures)",
     takePhoto: "Prendre en photo",
     // Bloc « Facture électronique » (lot 120, F-313, ADR 0504), comme sur le site : le responsable
     // relie son entreprise à la plateforme agréée SUPER PDP, une fois pour toutes.
@@ -6890,14 +6890,15 @@ export const fr = {
         action: "Relier",
       },
     },
+    // Rangement du lot 5 (F-332), comme le site : Identité, Mon activité, Être payé, Dossier.
+    identity: { title: "Identité", logo: "Logo de l'entreprise" },
     activity: { title: "Mon activité", hint: "Ce qui décide des demandes que vous recevez" },
     money: {
       title: "Être payé",
       hint: "L'argent des chantiers va directement sur votre compte",
       online: "Paiement en ligne",
       onlineHint: "Compte Stripe à votre nom",
-      settings: "Factures, dépenses, comptable",
-      settingsHint: "Dans l'onglet Argent",
+      quoteSettings: "Réglages de devis et échéancier",
       // Lot 113 (ADR 0491) : IBAN facultatif, sur les liens de paiement et les factures.
       iban: "IBAN pour les virements",
       ibanHint: "Facultatif : affiché sur vos liens de paiement et vos factures",
@@ -7638,9 +7639,6 @@ export const fr = {
     writeTeam: "Écrire à l'équipe",
     faqTitle: "Réponses aux questions courantes",
     email: "contact@menao.fr",
-    write: "Écrire un e-mail",
-    subject: "Question depuis l'application MENAO",
-    noMail: "Aucune application d'e-mail n'est configurée. Écrivez-nous à contact@menao.fr.",
   },
   account: {
     title: "Mon compte",

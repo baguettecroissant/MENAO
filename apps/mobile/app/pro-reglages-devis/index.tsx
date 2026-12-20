@@ -1,5 +1,5 @@
 import type { DocumentTemplate } from "@menao/core";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Euro, FileText, Palette } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -28,16 +28,23 @@ import { theme } from "@/ui/theme";
 
 const t = fr.proQuoteSettings;
 
+/** Retour écrit en petit : « Mon entreprise » quand l'écran s'ouvre de là (lot 5, F-332). */
+function useBackLabel(): string {
+  const { depuis } = useLocalSearchParams<{ depuis?: string }>();
+  return depuis === "entreprise" ? fr.proCompanyPage.title : t.back;
+}
+
 /**
  * « Mes réglages de devis » (lot 116, F-307, maquette « Sur téléphone ») : les trois blocs en
  * cartes résumées, puis le devis d'exemple tel qu'il sortira en PDF. Patron (comme « Argent »).
  */
 function QuoteSettingsScreen() {
   const [data, reload] = useFocusData(loadQuoteSettings, undefined, QUOTE_SETTINGS_KEY);
+  const back = useBackLabel();
   if (data === undefined) return <FicheSkeleton title={t.title} />;
   if (data === null) {
     return (
-      <SettingsScreen back={t.back} title={t.title} onRefresh={reload}>
+      <SettingsScreen back={back} title={t.title} onRefresh={reload}>
         <Notice tone="error">{t.error}</Notice>
       </SettingsScreen>
     );
@@ -53,6 +60,7 @@ function QuoteSettingsList({
   onRefresh: () => Promise<void>;
 }) {
   const save = useAutoSave(() => invalidateScreen(QUOTE_SETTINGS_KEY));
+  const back = useBackLabel();
   const [open, setOpen] = useState(false);
   // Modèle changé dans l'aperçu : montré aussitôt, jusqu'à la relecture des réglages (un modèle
   // changé ailleurs entre-temps l'emporte).
@@ -72,7 +80,7 @@ function QuoteSettingsList({
 
   return (
     <SettingsScreen
-      back={t.back}
+      back={back}
       title={t.title}
       status={save.status}
       onRefresh={onRefresh}

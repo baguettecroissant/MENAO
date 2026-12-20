@@ -116,8 +116,8 @@ export function StatusCard({
           {!visible && (
             <Alert tone="info">
               {t.status.visibilityHidden}{" "}
-              <Link href="/pro/onboarding" className="font-medium underline underline-offset-2">
-                {fr.pro.space.file}
+              <Link href="/pro/entreprise" className="font-medium underline underline-offset-2">
+                {fr.pro.space.myCompany}
               </Link>
             </Alert>
           )}

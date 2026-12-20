@@ -4,9 +4,11 @@ import { BUDGET_MINIMUM_OPTIONS, DIPLOMES_METIER, tradeTitle } from "@menao/core
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { useSettingsRoute } from "@/components/pro/use-settings-route";
 import { Alert, Button, CheckboxField, Field, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveTrades } from "@/lib/artisan/actions";
+import { stepHref } from "@/lib/artisan/settings-paths";
 import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.onboarding.trades;
@@ -30,6 +32,8 @@ export function TradesForm(props: {
   feminine: boolean;
 }) {
   const [state, action, pending] = useActionState(saveTrades, initialFormState);
+  // Artisan validé, depuis « Mon entreprise » (F-332, ADR 0515) : « Enregistrer ».
+  const settings = useSettingsRoute();
   const [selected, setSelected] = useState(new Set(props.selectedTrades));
   const errors = state.fieldErrors ?? {};
   // Au-delà de la limite, on ne peut que retirer ou recocher un métier déjà enregistré (ADR 0290).
@@ -58,7 +62,7 @@ export function TradesForm(props: {
           <p className="text-sm text-label" role="note">
             {t.limit(props.maxTrades)}{" "}
             <Link
-              href="/pro/onboarding/formule"
+              href={stepHref("formule", settings)}
               className="font-semibold text-primary-strong underline-offset-2 hover:underline"
             >
               {t.limitLink}
@@ -208,7 +212,7 @@ export function TradesForm(props: {
         </SelectField>
       </div>
       <Button type="submit" disabled={pending} className="!min-h-12 !rounded-pill">
-        {fr.pro.onboarding.saveAndContinue}
+        {settings ? fr.pro.onboarding.save : fr.pro.onboarding.saveAndContinue}
       </Button>
     </form>
   );
