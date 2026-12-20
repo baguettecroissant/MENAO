@@ -5,14 +5,15 @@ import { Palmtree } from "lucide-react";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda";
 import { formatDayInline, formatTime } from "@/lib/format";
-import { lookOf, titleOf } from "./look";
+import { LOOKS, lookOf, titleOf } from "./look";
 
 const tb = fr.pro.agenda.board;
 const MAX_PER_DAY = 3;
 
 /**
- * Mois de l'agenda (F-201) : chaque jour avec ses premiers éléments (étiquette verte pour un jour
- * de chantier), absences rayées, jours libres repérés en vert. Un clic sur un jour ouvre la vue Jour.
+ * Mois de l'agenda (F-201) : chaque jour avec ses premiers éléments (étiquette orange pleine pour
+ * un jour de chantier, point de couleur franche sinon, F-333), absences rayées, jours libres
+ * repérés en vert. Un clic sur un jour ouvre la vue Jour.
  */
 export function MonthView({
   weeks,
@@ -108,7 +109,8 @@ export function MonthView({
                     key={item.id}
                     type="button"
                     onClick={() => onSelect(item)}
-                    className="truncate rounded-[0.3125rem] bg-success px-1.5 py-0.5 text-left text-[0.6875rem] font-bold text-white focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                    className="truncate rounded-[0.3125rem] px-1.5 py-0.5 text-left text-[0.6875rem] font-bold focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-1 focus-visible:outline-none"
+                    style={LOOKS.chantier.block}
                   >
                     {titleOf(item)}
                   </button>
@@ -125,7 +127,8 @@ export function MonthView({
                   >
                     <span
                       aria-hidden="true"
-                      className={`size-1.5 shrink-0 rounded-full ${lookOf(item).dot}`}
+                      className="size-2 shrink-0 rounded-full"
+                      style={lookOf(item).dot}
                     />
                     <span className="truncate">
                       <span className="tabular-nums">{formatTime(item.start)}</span> {titleOf(item)}

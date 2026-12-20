@@ -467,7 +467,41 @@ export type AgendaItem = {
   /** Créneau répété chaque semaine : identifiant du créneau d'origine et dernier jour. */
   seriesId?: string;
   repeatUntil?: string;
+  /** Visite : rendez-vous en base (« Annuler la visite » depuis l'agenda, F-333). */
+  appointmentId?: string;
+  /** Visite : réponse du client au rappel de la veille (F-333). */
+  confirmation?: VisitConfirmation;
 };
+
+/**
+ * Réponse du client au rappel de la veille (F-333, ADR 0516) : « Confirmé », « À décaler », ou
+ * « En attente » une fois le rappel parti sans réponse.
+ */
+export type VisitConfirmation = "confirme" | "a_decaler" | "en_attente";
+
+/**
+ * Motifs d'une visite annulée depuis l'agenda (F-333), en un toucher : même liste que
+ * `artisan_cancel_visit(p_appointment, p_reason)` en base.
+ */
+export const VISIT_CANCEL_REASONS = ["empechement", "meteo", "client", "autre"] as const;
+export type VisitCancelReason = (typeof VISIT_CANCEL_REASONS)[number];
+
+/** Code du lien de confirmation du rappel (/r/<code>, F-333) : 16 caractères aléatoires. */
+export const VISIT_CONFIRMATION_CODE = /^[A-Za-z0-9_-]{16}$/;
+/** Réponses possibles du client au rappel, sans connexion. */
+export const VISIT_ANSWERS = ["confirme", "a_decaler"] as const;
+export type VisitAnswer = (typeof VISIT_ANSWERS)[number];
+
+/** Pastille de la visite : rien tant que le rappel n'est pas parti et sans réponse. */
+export function visitConfirmation(
+  clientConfirmation: string | null | undefined,
+  reminderSentAt: string | null | undefined,
+): VisitConfirmation | null {
+  if (clientConfirmation === "confirme" || clientConfirmation === "a_decaler") {
+    return clientConfirmation;
+  }
+  return reminderSentAt ? "en_attente" : null;
+}
 
 /**
  * Choix « visite » d'un chantier « Mes clients » (hors MENAO, F-323) dans la liste des demandes
@@ -534,6 +568,10 @@ export function agendaItemsFrom({
     appointmentAt: string | null;
     /** Durée de la visite (60 minutes si absente). */
     appointmentMinutes?: number | null;
+    /** Rendez-vous en base, réponse du client et rappel de la veille (F-333). */
+    appointmentId?: string | null;
+    clientConfirmation?: string | null;
+    reminderSentAt?: string | null;
     startAt: string | null;
   }[];
   blocked: readonly {
@@ -582,12 +620,15 @@ export function agendaItemsFrom({
     const place = [c.codePostal, c.villeNom].filter(Boolean).join(" ") || null;
     const base = { title: c.title, place, chantierId: c.chantierId };
     if (startsWithin(c.appointmentAt)) {
+      const confirmation = visitConfirmation(c.clientConfirmation, c.reminderSentAt);
       items.push({
         ...base,
         id: `visite-${c.chantierId}`,
         kind: "visite",
         start: c.appointmentAt,
         durationMinutes: c.appointmentMinutes ?? APPOINTMENT_DURATION_MINUTES,
+        ...(c.appointmentId ? { appointmentId: c.appointmentId } : {}),
+        ...(confirmation ? { confirmation } : {}),
       });
     }
     const days = [...(slotsByChantier.get(c.chantierId) ?? [])].sort((a, b) =>

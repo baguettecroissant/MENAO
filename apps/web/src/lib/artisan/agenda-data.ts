@@ -108,8 +108,11 @@ export async function fetchAgendaItems(
       .lt("starts_at", to.toISOString())
       .gt("ends_at", from.toISOString())
       .order("starts_at"),
-    // Durée des visites planifiées (F-200).
-    supabase.from("appointments").select("chantier_id, duration_minutes").eq("status", "planifie"),
+    // Durée des visites planifiées (F-200), réponse du client au rappel (F-333).
+    supabase
+      .from("appointments")
+      .select("id, chantier_id, duration_minutes, client_confirmation, reminder_sent_at")
+      .eq("status", "planifie"),
     // Jours de travaux (F-200), avec une marge pour compter le rang de chaque jour.
     supabase
       .from("chantier_work_slots")
@@ -124,7 +127,7 @@ export async function fetchAgendaItems(
       .eq("artisan_id", artisanId)
       .eq("status", "proposee"),
   ]);
-  const minutes = new Map((appointments ?? []).map((a) => [a.chantier_id, a.duration_minutes]));
+  const visits = new Map((appointments ?? []).map((a) => [a.chantier_id, a]));
   const requests = new Map(inbox.map((r) => [r.request_id, r]));
   const items: AgendaItem[] = agendaItemsFrom({
     chantiers: chantiers.map((c) => ({
@@ -134,7 +137,12 @@ export async function fetchAgendaItems(
       codePostal: c.code_postal,
       villeNom: c.ville_nom,
       appointmentAt: c.appointment_at,
-      appointmentMinutes: minutes.get(c.chantier_id) ?? null,
+      appointmentMinutes: visits.get(c.chantier_id)?.duration_minutes ?? null,
+      appointmentId: visits.get(c.chantier_id)?.id ?? null,
+      clientConfirmation: visits.get(c.chantier_id)?.client_confirmation ?? null,
+      // Client du carnet (hors MENAO) : aucun lien de confirmation, donc jamais « En attente ».
+      reminderSentAt:
+        c.origin === "client" ? null : (visits.get(c.chantier_id)?.reminder_sent_at ?? null),
       startAt: c.start_at,
     })),
     blocked: (blocked ?? []).map((b) => ({

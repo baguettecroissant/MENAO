@@ -99,6 +99,61 @@ describe("contenu des notifications (F-41)", () => {
     );
   });
 
+  it("visite annulée depuis l'agenda (F-333) : motif au fil de la phrase", () => {
+    const data = { titre: "Prises", artisan: "Xavier", rendez_vous: "2026-07-14T07:00:00Z" };
+    const meteo = notificationContent("rdv_annule", { ...data, motif: "meteo" }, ctx);
+    expect(meteo.paragraphs.slice(1)).toEqual([
+      "Xavier a annulé le rendez-vous du mardi 14 juillet à 09h00 pour votre projet «\u00a0Prises\u00a0», à cause de la météo.",
+      "Vous pourrez convenir d'une nouvelle date avec lui depuis votre espace.",
+    ]);
+    expect(notificationContent("rdv_annule", { ...data, motif: "client" }, ctx).paragraphs[1]).toBe(
+      "Comme vous le lui avez demandé, Xavier a annulé le rendez-vous du mardi 14 juillet à 09h00 pour votre projet «\u00a0Prises\u00a0».",
+    );
+    expect(notificationContent("rdv_annule", { ...data, motif: "autre" }, ctx).paragraphs[1]).toBe(
+      "Xavier a annulé le rendez-vous du mardi 14 juillet à 09h00 pour votre projet «\u00a0Prises\u00a0».",
+    );
+  });
+
+  it("rappel de la veille avec lien de confirmation (F-333) : client seulement", () => {
+    const data = {
+      ...ids,
+      titre: "Prises",
+      artisan: "Xavier",
+      rendez_vous: "2026-02-20T15:30:00Z",
+      confirmation: "Ab3_-xYz09QwErTy",
+    };
+    const client = notificationContent("rdv_rappel", { ...data, destinataire: "particulier" }, ctx);
+    expect(client.cta).toEqual({
+      label: "Confirmer ou décaler",
+      url: "https://menao.example/r/Ab3_-xYz09QwErTy",
+    });
+    expect(client.paragraphs).toHaveLength(3);
+    const artisan = notificationContent("rdv_rappel", { ...data, destinataire: "artisan" }, ctx);
+    expect(artisan.cta.url).toBe(`https://menao.example/pro/chantiers/${ids.chantier_id}`);
+    const odd = notificationContent(
+      "rdv_rappel",
+      { ...data, destinataire: "particulier", confirmation: "../../x" },
+      ctx,
+    );
+    expect(odd.cta.label).toBe("Voir mon chantier");
+  });
+
+  it("visite à décaler (F-333) : l'artisan propose d'autres créneaux dans la conversation", () => {
+    const c = notificationContent(
+      "rdv_a_decaler",
+      { ...ids, titre: "Prises", client: "Claire", rendez_vous: "2026-02-20T15:30:00Z" },
+      { ...ctx, firstName: "Noé" },
+    );
+    expect(c.subject).toBe("Visite du vendredi 20 février à décaler");
+    expect(c.paragraphs[1]).toBe(
+      "Claire ne pourra pas être là le vendredi 20 février à 16h30 pour «\u00a0Prises\u00a0».",
+    );
+    expect(c.cta).toEqual({
+      label: "Proposer d'autres créneaux",
+      url: `https://menao.example/pro/messages/${ids.chantier_id}`,
+    });
+  });
+
   it("annulation : motif de l'artisan en citation", () => {
     const c = notificationContent(
       "chantier_annule",

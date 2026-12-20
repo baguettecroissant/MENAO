@@ -61,13 +61,13 @@ export function SideColumn({
   narrow?: boolean;
 }) {
   const month = date.slice(0, 7);
-  const dots = new Map<string, Set<string>>();
+  const dots = new Map<string, Set<Layer>>();
   const counts = new Map<Layer, number>();
   for (const item of items) {
     const layer = layerOf(item);
     counts.set(layer, (counts.get(layer) ?? 0) + 1);
     const d = parisDateTime(new Date(item.start)).date;
-    dots.set(d, (dots.get(d) ?? new Set()).add(LOOKS[layer].dot));
+    dots.set(d, (dots.get(d) ?? new Set()).add(layer));
   }
   const shown = LAYERS.filter((l) => l !== "occupe" || counts.has("occupe"));
   return (
@@ -131,10 +131,11 @@ export function SideColumn({
                 >
                   {Number(d.slice(8, 10))}
                   <span className="flex h-1 gap-0.5">
-                    {[...(dots.get(d) ?? [])].slice(0, 3).map((c) => (
+                    {[...(dots.get(d) ?? [])].slice(0, 3).map((layer) => (
                       <span
-                        key={c}
-                        className={`size-1 rounded-full ${d === date ? "bg-surface" : c}`}
+                        key={layer}
+                        className={`size-1 rounded-full ${d === date ? "bg-surface" : ""}`}
+                        style={d === date ? undefined : LOOKS[layer].dot}
                       />
                     ))}
                   </span>
@@ -153,7 +154,7 @@ export function SideColumn({
           return (
             <label
               key={layer}
-              className="flex cursor-pointer items-center gap-2.5 text-sm font-medium"
+              className="flex cursor-pointer items-center gap-2.5 rounded-md text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground has-[:focus-visible]:ring-offset-2"
             >
               <input
                 type="checkbox"
@@ -163,12 +164,13 @@ export function SideColumn({
               />
               <span
                 aria-hidden="true"
-                className={`flex size-4 items-center justify-center rounded-[0.3125rem] border-[1.5px] ${on ? LOOKS[layer].dot : "bg-surface"} ${
+                className={`flex size-4 items-center justify-center rounded-[0.3125rem] border-[1.5px] ${on ? "" : "bg-surface"} ${
                   on ? "border-transparent" : "border-border-strong"
                 }`}
+                style={on ? LOOKS[layer].block : undefined}
               >
                 {on && (
-                  <span className="block h-1.5 w-2.5 -translate-y-px rotate-[-45deg] border-b-2 border-l-2 border-white" />
+                  <span className="block h-1.5 w-2.5 -translate-y-px rotate-[-45deg] border-b-2 border-l-2 border-current" />
                 )}
               </span>
               {tb.layers[layer]}

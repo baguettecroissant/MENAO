@@ -6068,6 +6068,30 @@ export const fr = {
     backToQuote: "Retour au devis",
   },
   /** Devis reçu par lien par le client d'un artisan, sans compte (F-285, ADR 0480). */
+  // Lien du rappel de la veille, sans connexion (/r/<code>, F-333, ADR 0516).
+  visitConfirmation: {
+    metaTitle: "Votre rendez-vous",
+    someone: "votre artisan",
+    title: (artisan: string) => `Votre rendez-vous avec ${artisan}`,
+    when: (day: string, time: string) => `${day} à ${time}`,
+    where: (city: string) => `à ${city}`,
+    question: "Serez-vous là ?",
+    confirm: "Je confirme",
+    postpone: "Je dois décaler",
+    confirmed: (artisan: string) => `C'est noté : ${artisan} sait que vous serez là.`,
+    postponed: (artisan: string) =>
+      `C'est noté : ${artisan} est prévenu. Il va vous proposer d'autres créneaux dans votre messagerie MENAO : vous choisirez d'un toucher.`,
+    changeToPostpone: "Finalement, je dois décaler",
+    changeToConfirm: "Finalement, je serai là",
+    cancelledTitle: "Ce rendez-vous est annulé",
+    cancelledText: "Retrouvez la suite dans votre espace MENAO.",
+    closedTitle: "Ce lien ne sert plus",
+    closedText:
+      "Le rendez-vous a commencé ou a changé d'heure. En cas de besoin, écrivez à l'artisan depuis votre espace MENAO.",
+    goneTitle: "Lien introuvable",
+    goneText: "Vérifiez le lien reçu par SMS ou par e-mail, ou ouvrez votre espace MENAO.",
+    space: "Ouvrir mon espace",
+  },
   quoteLink: {
     metaTitle: "Votre devis",
     from: (artisan: string) => `${artisan} vous envoie un devis`,
@@ -7407,6 +7431,26 @@ export const fr = {
           occupe: "Téléphone (occupé)",
           propose: "Créneaux proposés",
         },
+        // Couleurs franches et réponse du client au rappel (lot 6, F-333, ADR 0516).
+        legendLabel: "Légende des couleurs",
+        legend: {
+          visite: "Visite",
+          chantier: "Chantier",
+          secretaire: "Manon",
+          creneau: "Perso",
+          occupe: "Occupé",
+          propose: "Proposé",
+        },
+        confirmation: {
+          confirme: "Confirmé par le client",
+          en_attente: "En attente de réponse du client",
+          a_decaler: "À décaler : le client ne pourra pas être là",
+        },
+        confirmationShort: {
+          confirme: "Confirmé",
+          en_attente: "En attente",
+          a_decaler: "À décaler",
+        },
         pendingTitle: "En attente du client",
         pendingText: (who: string, n: number) =>
           `${who} n'a pas encore choisi entre vos ${n} créneaux.`,
@@ -7557,6 +7601,31 @@ export const fr = {
             "Pris dans le calendrier de votre téléphone : MENAO n'en connaît pas le détail.",
           startText: "Démarrage des travaux. Planifiez les jours de travaux pour les voir ici.",
           readOnly: "Lecture seule : le patron ou le chef d'équipe modifie l'agenda.",
+          // Réponse du client au rappel de la veille et annulation de la visite (F-333).
+          confirmationTitle: "Réponse au rappel de la veille",
+          confirmationText: {
+            confirme: "Le client a confirmé qu'il serait là.",
+            en_attente: "Le rappel est parti : le client n'a pas encore répondu.",
+            a_decaler:
+              "Le client ne pourra pas être là : proposez-lui d'autres créneaux dans la conversation.",
+          },
+          cancelVisit: "Annuler la visite",
+          cancelTitle: "Annuler la visite ?",
+          cancelReason: "Motif",
+          cancelReasons: {
+            empechement: "Empêchement",
+            meteo: "Météo",
+            client: "Le client a annulé",
+            autre: "Autre",
+          },
+          cancelPropose: "Proposer tout de suite d'autres créneaux",
+          cancelNotify: "Le client est prévenu par e-mail et notification.",
+          cancelNotifyNone: "Ce client n'est pas sur MENAO : prévenez-le vous-même.",
+          cancelConfirm: "Annuler la visite",
+          cancelBack: "Garder la visite",
+          cancelled: "Visite annulée : le chantier revient en « Rendez-vous à fixer ».",
+          proposeSlots: "Proposer d'autres créneaux",
+          proposed: "Créneaux envoyés au client.",
         },
       },
       tabs: { agenda: "Agenda", availability: "Mes disponibilités" },
@@ -16803,6 +16872,7 @@ export const fr = {
           avenant_signe: "Avenant signé",
           avenant_refuse: "Avenant refusé",
           avenant_annule: "Avenant annulé",
+          visite_annulee: "Visite annulée",
           litige_ouvert: "Litige ouvert",
           litige_resolu: "Litige clos, chantier repris",
           litige_annule: "Litige clos, chantier annulé",

@@ -21,6 +21,7 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
+import { toClientConfirmation, type VisitConfirmation } from "./agenda-view";
 import { exampleAgendaWeek } from "./example-data";
 import { examplesActive } from "./examples";
 
@@ -39,6 +40,8 @@ export type AgendaEntry = AgendaItem & {
     callerPhone: string | null;
     city: string | null;
   } | null;
+  /** Visite : rendez-vous en base et réponse du client au rappel (lot 6, F-333). */
+  visit?: VisitConfirmation | null;
 };
 
 export type AgendaWeek = {
@@ -105,6 +108,33 @@ async function fetchAbsences(artisanId: string, from: string, to?: string) {
   return (data ?? []).map(toAbsence);
 }
 
+/**
+ * Colonnes des rendez-vous lues par l'agenda. `client_confirmation` et `client_confirmed_at`
+ * (lot 6, F-333) peuvent manquer des types générés : la liste est un texte quelconque et chaque
+ * ligne est relue par `appointmentRows`.
+ */
+const APPOINTMENT_COLUMNS: string =
+  "id, chantier_id, duration_minutes, status, reminder_sent_at, client_confirmation, client_confirmed_at";
+
+const appointmentRowSchema = z.object({
+  id: z.string(),
+  chantier_id: z.string(),
+  duration_minutes: z.number(),
+  status: z.string(),
+  reminder_sent_at: z.string().nullish(),
+  client_confirmation: z.string().nullish(),
+  client_confirmed_at: z.string().nullish(),
+});
+
+/** Lignes de rendez-vous lisibles ; une ligne inattendue est ignorée. */
+function appointmentRows(data: unknown) {
+  if (!Array.isArray(data)) return [];
+  return data.flatMap((row: unknown) => {
+    const parsed = appointmentRowSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
 /** Marge de lecture des jours de travaux autour de la période, pour compter « J2/3 » (F-200). */
 const WORK_SLOTS_MARGIN_MS = 120 * 86_400_000;
 
@@ -118,7 +148,7 @@ async function fetchItems(
   from: Date,
   to: Date,
   excludeChantierId?: string,
-): Promise<(AgendaItem & { client: string | null })[] | null> {
+): Promise<(AgendaItem & { client: string | null; visit: VisitConfirmation | null })[] | null> {
   // Un créneau répété commence avant la période : on lit aussi ceux dont la répétition la touche.
   const fromDay = new Date(from.getTime() - 86_400_000).toISOString().slice(0, 10);
   const [chantiers, blocked, external, appointments, workSlots, proposals, inbox] =
@@ -139,10 +169,11 @@ async function fetchItems(
         .lt("starts_at", to.toISOString())
         .gt("ends_at", from.toISOString())
         .order("starts_at"),
-      // Durée des visites planifiées, ou faites (F-200, F-268 : une visite passée reste affichée).
+      // Durée des visites planifiées, ou faites (F-200, F-268 : une visite passée reste affichée),
+      // et réponse du client au rappel (lot 6, F-333).
       supabase
         .from("appointments")
-        .select("chantier_id, duration_minutes")
+        .select(APPOINTMENT_COLUMNS)
         .in("status", ["planifie", "effectue"]),
       // Jours de travaux (F-200), avec une marge pour compter le rang de chaque jour.
       supabase
@@ -160,9 +191,30 @@ async function fetchItems(
       supabase.rpc("artisan_inbox"),
     ]);
   if (chantiers.error) return null;
-  const minutes = new Map(
-    (appointments.data ?? []).map((a) => [a.chantier_id, a.duration_minutes]),
+  // Base pas encore à jour (colonnes du lot 6 absentes) : les durées restent lues sans elles.
+  const visits = appointmentRows(
+    appointments.error
+      ? (
+          await supabase
+            .from("appointments")
+            .select("id, chantier_id, duration_minutes, status, reminder_sent_at")
+            .in("status", ["planifie", "effectue"])
+        ).data
+      : appointments.data,
   );
+  const minutes = new Map(visits.map((a) => [a.chantier_id, a.duration_minutes]));
+  // Un seul rendez-vous affiché par chantier : le planifié l'emporte sur l'effectué.
+  const confirmations = new Map<string, VisitConfirmation>();
+  for (const a of [...visits].sort(
+    (x, y) => (x.status === "planifie" ? 1 : 0) - (y.status === "planifie" ? 1 : 0),
+  )) {
+    confirmations.set(a.chantier_id, {
+      appointmentId: a.id,
+      confirmation: toClientConfirmation(a.client_confirmation),
+      confirmedAt: a.client_confirmed_at ?? null,
+      reminderSentAt: a.reminder_sent_at ?? null,
+    });
+  }
   const requests = new Map((inbox.data ?? []).map((r) => [r.request_id, r]));
   const items = agendaItemsFrom({
     chantiers: (chantiers.data ?? []).map((c) => ({
@@ -218,6 +270,7 @@ async function fetchItems(
   return items.map((i) => ({
     ...i,
     client: i.chantierId ? (clients.get(i.chantierId) ?? null) : null,
+    visit: i.kind === "visite" && i.chantierId ? (confirmations.get(i.chantierId) ?? null) : null,
   }));
 }
 
@@ -703,6 +756,31 @@ export async function loadAgendaTravel(): Promise<{
     if (p) points[l.chantier_id] = p;
   }
   return { home: toPoint(ctx.depart), points };
+}
+
+/** Motif d'annulation d'une visite, en un toucher (lot 6, F-333). */
+export type VisitCancelReason = "empechement" | "meteo" | "client" | "autre";
+
+/**
+ * RPC d'annulation codée avec le lot 6 : typée ici tant que les types générés ne la connaissent
+ * pas encore (même signature que la base).
+ */
+type CancelVisitRpc = (
+  fn: "artisan_cancel_visit",
+  args: { p_appointment: string; p_reason: VisitCancelReason },
+) => PromiseLike<{ error: { code?: string; message: string } | null }>;
+
+/** « Annuler la visite » : le client est prévenu par la base. Erreur, ou null. */
+export async function cancelVisit(
+  appointmentId: string,
+  reason: VisitCancelReason,
+): Promise<string | null> {
+  const client = supabase as unknown as { rpc: CancelVisitRpc };
+  const { error } = await client.rpc("artisan_cancel_visit", {
+    p_appointment: appointmentId,
+    p_reason: reason,
+  });
+  return error ? rpcError(error) : null;
 }
 
 /** « En route » : prévient le client que l'artisan arrive dans `minutes` minutes (F-203). */

@@ -23,8 +23,9 @@ import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Drawer } from "@/components/drawer";
+import { SlotsPicker } from "@/components/messages/rich";
 import { Alert, Button, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type {
@@ -47,6 +48,7 @@ import {
 import { ItemEditor, type EditorOpen } from "./item-editor";
 import { ItemPanel } from "./item-panel";
 import { ListView } from "./list-view";
+import { AgendaLegend } from "./legend";
 import { LAYERS, layerOf, type AgendaChantierLook, type Layer } from "./look";
 import { MobileDay } from "./mobile-day";
 import { MonthView } from "./month-view";
@@ -183,6 +185,12 @@ export function AgendaBoard({
   const [editor, setEditor] = useState<EditorOpen | null>(null);
   const [confirm, setConfirm] = useState<(PendingMove & { notify: boolean }) | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  // Créneaux à proposer tout de suite après une visite annulée ou à décaler (F-333).
+  const [slotsFor, setSlotsFor] = useState<string | null>(null);
+  const slotsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (slotsFor) slotsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [slotsFor]);
   const [error, setError] = useState<string | null>(null);
   // Jour choisi dans la bande des jours (semaine sur téléphone), propre à la semaine affichée.
   const weekKey = `${view}|${date}`;
@@ -484,6 +492,12 @@ export function AgendaBoard({
       canNotify={!example && parisDateTime(new Date(selected.start)).date === today}
       example={example}
       onNotified={(text) => setToast({ text })}
+      now={now}
+      onVisitCancelled={(text, proposeFor) => {
+        setSelectedId(null);
+        if (text) setToast({ text });
+        setSlotsFor(proposeFor);
+      }}
     />
   );
 
@@ -603,6 +617,23 @@ export function AgendaBoard({
               )}
             </div>
           </div>
+
+          {/* Légende des couleurs franches (F-333). */}
+          <AgendaLegend hidden={new Set(LAYERS.filter((l) => !layers.has(l)))} />
+
+          {slotsFor && (
+            <div ref={slotsRef} className="scroll-mt-24">
+              <SlotsPicker
+                key={slotsFor}
+                chantierId={slotsFor}
+                onDone={() => {
+                  setSlotsFor(null);
+                  setToast({ text: tb.panel.proposed });
+                }}
+                onClose={() => setSlotsFor(null)}
+              />
+            </div>
+          )}
 
           {canEdit && hours.length === 0 && (
             <Alert tone="info">
