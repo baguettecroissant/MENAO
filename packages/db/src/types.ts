@@ -477,6 +477,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      appointment_confirmation_links: {
+        Row: {
+          appointment_id: string;
+          created_at: string;
+          expires_at: string;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          created_at?: string;
+          expires_at: string;
+          token_hash: string;
+        };
+        Update: {
+          appointment_id?: string;
+          created_at?: string;
+          expires_at?: string;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "appointment_confirmation_links_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointment_proposals: {
         Row: {
           artisan_id: string;
@@ -536,6 +566,8 @@ export type Database = {
         Row: {
           artisan_notes: string | null;
           chantier_id: string;
+          client_confirmation: string | null;
+          client_confirmed_at: string | null;
           created_at: string;
           duration_minutes: number;
           id: string;
@@ -548,6 +580,8 @@ export type Database = {
         Insert: {
           artisan_notes?: string | null;
           chantier_id: string;
+          client_confirmation?: string | null;
+          client_confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
           id?: string;
@@ -559,6 +593,8 @@ export type Database = {
         Update: {
           artisan_notes?: string | null;
           chantier_id?: string;
+          client_confirmation?: string | null;
+          client_confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
           id?: string;
@@ -11452,6 +11488,7 @@ export type Database = {
         }[];
       };
       amendment_document: { Args: { p_amendment_id: string }; Returns: Json };
+      answer_visit_confirmation: { Args: { p_answer: string; p_code: string }; Returns: string };
       apply_as_commercial: {
         Args: {
           p_availability: string;
@@ -11516,7 +11553,9 @@ export type Database = {
         };
         Returns: undefined;
       };
-      artisan_cancel_visit: { Args: { p_chantier_id: string }; Returns: undefined };
+      artisan_cancel_visit:
+        | { Args: { p_appointment: string; p_reason: string }; Returns: undefined }
+        | { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_chantier_detail: { Args: { p_chantier_id: string }; Returns: Json };
       artisan_chantier_profits: {
         Args: { p_chantier_id?: string };
@@ -13625,6 +13664,7 @@ export type Database = {
       unregister_web_push: { Args: { p_endpoint: string }; Returns: undefined };
       validate_project_criteria: { Args: { p_project_id: string }; Returns: undefined };
       verify_phone_code: { Args: { p_code: string; p_phone: string }; Returns: string };
+      visit_confirmation: { Args: { p_code: string }; Returns: Json };
       voice_artisan_agents: { Args: { p_artisan_id: string }; Returns: Json };
       voice_book_commercial_appointment: {
         Args: {
@@ -13850,7 +13890,8 @@ export type Database = {
         | "avenant_envoye"
         | "avenant_signe"
         | "avenant_refuse"
-        | "avenant_annule";
+        | "avenant_annule"
+        | "visite_annulee";
       chantier_status:
         | "demande_envoyee"
         | "rdv_planifie"
@@ -14018,7 +14059,8 @@ export type Database = {
         | "artisan_injoignable"
         | "nouvelle_selection"
         | "avoir_remboursement"
-        | "factures_electroniques_recues";
+        | "factures_electroniques_recues"
+        | "rdv_a_decaler";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -14248,6 +14290,7 @@ export const Constants = {
         "avenant_signe",
         "avenant_refuse",
         "avenant_annule",
+        "visite_annulee",
       ],
       chantier_status: [
         "demande_envoyee",
@@ -14433,6 +14476,7 @@ export const Constants = {
         "nouvelle_selection",
         "avoir_remboursement",
         "factures_electroniques_recues",
+        "rdv_a_decaler",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

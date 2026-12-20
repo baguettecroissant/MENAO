@@ -4,13 +4,13 @@ import { fr } from "@/i18n/fr";
 import { formatCivilDay } from "@/lib/format";
 import type { AgendaEntry } from "@/lib/pro-agenda";
 import { theme } from "@/ui/theme";
-import { lookOf } from "./look";
+import { dotStyle, lookOf, type Look } from "./look";
 
 const { colors, font } = theme;
 const INITIALS = fr.proAgenda.weekdayInitials;
 
 /**
- * Mois de l'agenda sur téléphone (F-202) : un point de couleur par élément, absences en orange,
+ * Mois de l'agenda sur téléphone (F-202) : un point de couleur par type, absences en orange,
  * jours libres en vert ; toucher un jour affiche sa liste en dessous.
  */
 export function MonthGrid({
@@ -31,10 +31,13 @@ export function MonthGrid({
   onSelectDay: (date: string) => void;
 }) {
   const month = date.slice(0, 7);
-  const dots = new Map<string, string[]>();
+  // Un point par type présent ce jour-là (lot 6 : couleurs franches, anneau pour le proposé).
+  const dots = new Map<string, Look[]>();
   for (const item of items) {
     const d = parisDateTime(new Date(item.start)).date;
-    dots.set(d, [...(dots.get(d) ?? []), lookOf(item).bar]);
+    const look = lookOf(item);
+    const list = dots.get(d) ?? [];
+    if (!list.some((l) => l.kind === look.kind)) dots.set(d, [...list, look]);
   }
   return (
     <View style={styles.card}>
@@ -77,10 +80,13 @@ export function MonthGrid({
                   {Number(d.slice(8, 10))}
                 </Text>
                 <View style={styles.dots}>
-                  {(dots.get(d) ?? []).slice(0, 3).map((c, i) => (
+                  {(dots.get(d) ?? []).slice(0, 3).map((look) => (
                     <View
-                      key={i}
-                      style={[styles.dot, { backgroundColor: on ? colors.surface : c }]}
+                      key={look.kind}
+                      style={[
+                        styles.dot,
+                        on ? { backgroundColor: colors.surface } : dotStyle(look),
+                      ]}
                     />
                   ))}
                 </View>
@@ -126,6 +132,6 @@ const styles = StyleSheet.create({
   outside: { color: colors["border-strong"] },
   today: { fontFamily: font.bold, color: colors.danger },
   selectedText: { fontFamily: font.bold, color: colors.surface },
-  dots: { flexDirection: "row", gap: 2, height: 5 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  dots: { flexDirection: "row", gap: 3, height: 7 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
 });

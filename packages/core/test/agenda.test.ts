@@ -23,6 +23,7 @@ import {
   slotWarnings,
   START_CHECK_MINUTES,
   suggestSlots,
+  visitConfirmation,
   weekDates,
   weekStartFrom,
   weekdayOf,
@@ -387,6 +388,39 @@ describe("éléments de l'agenda (F-44)", () => {
       to,
     });
     expect(item?.place).toBeNull();
+  });
+
+  it("visite : rendez-vous et réponse du client au rappel (F-333)", () => {
+    const [confirmed, waiting, none] = agendaItemsFrom({
+      chantiers: [
+        { ...chantier, appointmentId: "a1", clientConfirmation: "confirme", reminderSentAt: "x" },
+        {
+          ...chantier,
+          chantierId: "c5",
+          appointmentAt: "2026-10-14T09:00:00Z",
+          appointmentId: "a2",
+          reminderSentAt: "2026-10-13T17:00:00Z",
+        },
+        { ...chantier, chantierId: "c6", appointmentAt: "2026-10-14T11:00:00Z" },
+      ],
+      blocked: [],
+      from,
+      to,
+    });
+    expect(confirmed).toMatchObject({ appointmentId: "a1", confirmation: "confirme" });
+    expect(waiting).toMatchObject({ appointmentId: "a2", confirmation: "en_attente" });
+    expect(none?.appointmentId).toBeUndefined();
+    expect(none?.confirmation).toBeUndefined();
+  });
+});
+
+describe("réponse du client au rappel (F-333)", () => {
+  it("confirmé ou à décaler d'abord, en attente une fois le rappel parti, rien sinon", () => {
+    expect(visitConfirmation("confirme", null)).toBe("confirme");
+    expect(visitConfirmation("a_decaler", "2026-10-13T17:00:00Z")).toBe("a_decaler");
+    expect(visitConfirmation(null, "2026-10-13T17:00:00Z")).toBe("en_attente");
+    expect(visitConfirmation(null, null)).toBeNull();
+    expect(visitConfirmation("autre", undefined)).toBeNull();
   });
 });
 

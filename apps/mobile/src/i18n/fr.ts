@@ -4965,6 +4965,59 @@ export const fr = {
         readOnly: "Lecture seule : le patron ou le chef d'équipe modifie l'agenda.",
         secretary: "Pris par Manon",
       },
+      // Lot 6 (F-333) : légende des couleurs franches.
+      legend: {
+        title: "Légende",
+        items: {
+          visite: "Visite",
+          chantier: "Chantier",
+          secretaire: "Pris par Manon",
+          creneau: "Perso",
+          occupe: "Pris ailleurs",
+          propose: "Proposé au client",
+        },
+      },
+      // Lot 6 (F-333) : réponse du client au rappel de la visite.
+      confirmation: {
+        confirme: "Confirmé",
+        a_decaler: "À décaler",
+        en_attente: "En attente",
+        pas_confirme: "Pas encore confirmé",
+        confirmedAt: (when: string) => `Confirmé par le client le ${when}.`,
+        details: {
+          confirme: "Le client a confirmé la visite.",
+          a_decaler: "Le client demande à décaler la visite : proposez-lui d'autres créneaux.",
+          en_attente: "Rappel envoyé : le client n'a pas encore répondu.",
+          pas_confirme: "Visite dans moins de 24 h, pas encore confirmée par le client.",
+        },
+      },
+      // Lot 6 (F-333) : agenda des 14 prochains jours gardé sur le téléphone.
+      offline: {
+        banner: (when: string) => `Hors connexion · agenda du ${when}`,
+        when: (day: string, time: string) => `${day} à ${time}`,
+        readOnly:
+          "Hors connexion : l'agenda est en lecture seule. Les modifications reviennent avec le réseau.",
+        outside: "Hors connexion : seuls les 14 prochains jours sont gardés sur le téléphone.",
+      },
+      // Lot 6 (F-333) : « Annuler la visite » depuis la fiche.
+      cancelVisit: {
+        button: "Annuler la visite",
+        title: "Pourquoi annuler ?",
+        reasonsLabel: "Motif de l'annulation",
+        reasons: {
+          empechement: "Empêchement",
+          meteo: "Météo",
+          client: "Le client a annulé",
+          autre: "Autre",
+        },
+        notice: "Le client est prévenu par e-mail et notification.",
+        propose: "Proposer tout de suite d'autres créneaux",
+        confirm: "Annuler et prévenir le client",
+        keep: "Garder la visite",
+        chooseReason: "Choisissez un motif.",
+        done: "Visite annulée, le client est prévenu.",
+        slotsSent: "Créneaux proposés au client.",
+      },
       // Déplacement.
       move: {
         titleVisit: "Déplacer la visite ?",

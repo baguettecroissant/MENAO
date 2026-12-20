@@ -21,6 +21,7 @@ import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { SlotsSheet } from "@/components/messages/rich";
 import { FicheButton, FicheScreen, PillTabs } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "@/lib/examples";
@@ -32,10 +33,11 @@ import {
   formatTime,
 } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
+import { loadAgendaView, refreshAgendaSnapshot } from "@/lib/agenda-offline";
+import { confirmationBadge, inWindow } from "@/lib/agenda-view";
 import { syncPhoneCalendar } from "@/lib/phone-calendar";
 import {
   loadAgendaChoices,
-  loadAgendaRange,
   loadAgendaTravel,
   moveAgendaItem,
   type AgendaChantierInfo,
@@ -46,9 +48,10 @@ import { takeAgendaDay } from "@/lib/agenda-jump";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
+import { AgendaLegend, ConfirmationPill, OfflineBanner } from "./agenda-kit";
 import { DayGrid } from "./day-grid";
 import { ItemSheet } from "./item-sheet";
-import { lookOf, placeOf, titleOf } from "./look";
+import { dotStyle, lookOf, placeOf, titleOf, type Look } from "./look";
 import { MonthGrid } from "./month-grid";
 
 const { colors, font } = theme;
@@ -80,9 +83,11 @@ export function AgendaApp({
   const [selected, setSelected] = useState<AgendaEntry | null>(null);
   const [moving, setMoving] = useState<AgendaEntry | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  // Visite annulée avec « Proposer d'autres créneaux » : conversation du chantier (lot 6).
+  const [slotsFor, setSlotsFor] = useState<string | null>(null);
   const position = useTeamPosition();
   const example = examplesActive();
-  const canEdit = (!position || teamCan(position, "agenda")) && !example;
+  const allowed = (!position || teamCan(position, "agenda")) && !example;
 
   const range =
     view === "jour"
@@ -92,7 +97,16 @@ export function AgendaApp({
           return { first: days[0] ?? date, last: days[days.length - 1] ?? date };
         })();
   const [data, reload] = useFocusData(
-    useCallback(() => loadAgendaRange(range.first, range.last), [range.first, range.last]),
+    useCallback(() => loadAgendaView(range.first, range.last), [range.first, range.last]),
+  );
+  // Hors connexion (lot 6, F-333) : agenda gardé des 14 jours, en lecture seule.
+  const offline = data?.offline ?? null;
+  const canEdit = allowed && !offline;
+  // Les 14 prochains jours gardés sur le téléphone, mis à jour à l'affichage.
+  useFocusEffect(
+    useCallback(() => {
+      if (!example) void refreshAgendaSnapshot();
+    }, [example]),
   );
   const [choices] = useFocusData(useCallback(() => loadAgendaChoices(), []));
   const [travel] = useFocusData(useCallback(() => loadAgendaTravel(), []));
@@ -139,6 +153,7 @@ export function AgendaApp({
     }
     void syncPhoneCalendar({ force: true });
     await reload();
+    void refreshAgendaSnapshot({ force: true });
     if (undo) {
       toast.undo(tb.move.moved, tb.move.undo, () => {
         void moveAgendaItem(undo, notify).then(async (e) => {
@@ -241,6 +256,10 @@ export function AgendaApp({
         </View>
       </View>
       {data === null ? <Notice tone="error">{tb.error}</Notice> : null}
+      {offline ? <OfflineBanner savedAt={offline.savedAt} /> : null}
+      {offline && !inWindow(date, offline) ? (
+        <Notice tone="info">{tb.offline.outside}</Notice>
+      ) : null}
 
       {view === "jour" ? (
         <>
@@ -256,13 +275,12 @@ export function AgendaApp({
             <View role="tablist" aria-label={t.daysLabel} style={styles.strip}>
               {weekDates(date).map((d, i) => {
                 const on = d === date;
-                const dots = [
-                  ...new Set(
-                    items
-                      .filter((x) => parisDateTime(new Date(x.start)).date === d)
-                      .map((x) => lookOf(x).bar),
-                  ),
-                ];
+                const dots: Look[] = [];
+                for (const x of items) {
+                  if (parisDateTime(new Date(x.start)).date !== d) continue;
+                  const look = lookOf(x);
+                  if (!dots.some((l) => l.kind === look.kind)) dots.push(look);
+                }
                 const away = current ? absenceOn(current.absences, d) !== null : false;
                 return (
                   <Pressable
@@ -287,10 +305,13 @@ export function AgendaApp({
                       {Number(d.slice(8, 10))}
                     </Text>
                     <View style={styles.dots}>
-                      {dots.slice(0, 3).map((c) => (
+                      {dots.slice(0, 3).map((look) => (
                         <View
-                          key={c}
-                          style={[styles.dot, { backgroundColor: on ? colors.surface : c }]}
+                          key={look.kind}
+                          style={[
+                            styles.dot,
+                            on ? { backgroundColor: colors.surface } : dotStyle(look),
+                          ]}
                         />
                       ))}
                     </View>
@@ -388,6 +409,8 @@ export function AgendaApp({
             />
           </View>
           {canEdit ? <Text style={styles.hint}>{tb.longPressHint}</Text> : null}
+          {offline && allowed ? <Text style={styles.hint}>{tb.offline.readOnly}</Text> : null}
+          <AgendaLegend />
         </>
       ) : (
         <>
@@ -442,6 +465,8 @@ export function AgendaApp({
             <View style={styles.list}>
               {dayItems.map((item) => {
                 const look = lookOf(item);
+                const Icon = look.icon;
+                const badge = confirmationBadge(item.visit, item.start, new Date());
                 return (
                   <Pressable
                     key={item.id}
@@ -457,7 +482,9 @@ export function AgendaApp({
                       pressed && styles.pressed,
                     ]}
                   >
-                    <View style={[styles.listBar, { backgroundColor: look.bar }]} />
+                    <View style={[styles.listIcon, dotStyle(look)]}>
+                      <Icon size={15} color={look.dashed ? look.fg : colors.surface} />
+                    </View>
                     <Text style={styles.listTime}>{formatTime(item.start)}</Text>
                     <View style={styles.flex}>
                       <Text numberOfLines={1} style={styles.listTitle}>
@@ -469,12 +496,18 @@ export function AgendaApp({
                         </Text>
                       ) : null}
                     </View>
+                    {badge ? (
+                      <View style={badge === "confirme" ? styles.listBadge : null}>
+                        <ConfirmationPill badge={badge} />
+                      </View>
+                    ) : null}
                     <ChevronRight size={16} color={colors["muted-foreground"]} />
                   </Pressable>
                 );
               })}
             </View>
           )}
+          <AgendaLegend />
         </>
       )}
 
@@ -484,17 +517,42 @@ export function AgendaApp({
         canEdit={canEdit}
         example={example}
         travel={selected ? (routes.get(selected.id) ?? null) : null}
+        offline={offline !== null}
         canNotify={
-          !example && selected !== null && parisDateTime(new Date(selected.start)).date === today
+          !example &&
+          !offline &&
+          selected !== null &&
+          parisDateTime(new Date(selected.start)).date === today
         }
         onClose={() => setSelected(null)}
         onDeleted={() => {
           setSelected(null);
           toast.success(tb.panel.deleted);
           void syncPhoneCalendar({ force: true });
-          void reload();
+          void reload().then(() => refreshAgendaSnapshot({ force: true }));
+        }}
+        onCancelled={(chantierId) => {
+          setSelected(null);
+          toast.success(tb.cancelVisit.done);
+          void syncPhoneCalendar({ force: true });
+          void reload().then(() => refreshAgendaSnapshot({ force: true }));
+          // La feuille des créneaux s'ouvre une fois la fiche refermée (deux feuilles à la suite).
+          if (chantierId) setTimeout(() => setSlotsFor(chantierId), 450);
         }}
       />
+
+      {slotsFor ? (
+        <SlotsSheet
+          visible
+          chantierId={slotsFor}
+          onClose={() => setSlotsFor(null)}
+          onDone={() => {
+            setSlotsFor(null);
+            toast.success(tb.cancelVisit.slotsSent);
+            void reload();
+          }}
+        />
+      ) : null}
 
       <BottomSheet
         visible={confirm !== null}
@@ -600,8 +658,8 @@ const styles = StyleSheet.create({
   stripNumber: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
   todayText: { color: colors.danger },
   onText: { color: colors.surface },
-  dots: { flexDirection: "row", gap: 3, height: 5 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  dots: { flexDirection: "row", gap: 3, height: 7 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
   dayHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   dayTitle: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
@@ -645,7 +703,15 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  listBar: { width: 4, alignSelf: "stretch", borderRadius: 2 },
+  listIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // « Confirmé » : pastille blanche, détourée sur la ligne blanche.
+  listBadge: { borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   listTime: { width: 46, fontFamily: font.bold, fontSize: 13, color: colors.foreground },
   listTitle: { fontFamily: font.semibold, fontSize: 14.5, color: colors.foreground },
   pressed: { opacity: 0.75 },

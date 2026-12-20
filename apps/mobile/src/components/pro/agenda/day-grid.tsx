@@ -14,9 +14,11 @@ import {
 import { Car, MapPin } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
+import { confirmationBadge } from "@/lib/agenda-view";
 import type { AgendaEntry } from "@/lib/pro-agenda";
 import { theme } from "@/ui/theme";
-import { kindLabel, lookOf, placeOf, titleOf } from "./look";
+import { ConfirmationPill, Stripes } from "./agenda-kit";
+import { blockBorder, kindLabel, lookOf, placeOf, titleOf } from "./look";
 
 const { colors, font } = theme;
 const tb = fr.proAgenda.board;
@@ -166,11 +168,13 @@ export function DayGrid({
           // Rendez-vous court : bloc lisible et zone de toucher élargie (F-323).
           const h = Math.max(yOf(item.endMinutes) - top - 2, 28);
           const moving = movingId === item.id;
+          const badge = confirmationBadge(item.visit, item.start, now);
           const label = [
             kindLabel(item),
             `${clock(item.startMinutes)} – ${clock(item.endMinutes)}`,
             titleOf(item),
             placeOf(item),
+            badge ? tb.confirmation[badge] : null,
           ]
             .filter(Boolean)
             .join(", ");
@@ -191,15 +195,15 @@ export function DayGrid({
                   left: `${(column / columns) * 100}%`,
                   width: `${100 / columns}%`,
                   backgroundColor: look.bg,
-                  borderLeftColor: look.bar,
                 },
-                look.dashed && { borderWidth: 1.5, borderStyle: "dashed", borderColor: look.bar },
+                blockBorder(look),
                 moving && styles.moving,
                 pressed && styles.pressed,
               ]}
             >
+              <Stripes look={look} />
               <View style={styles.itemHead}>
-                <Icon size={12} color={look.fg} strokeWidth={2.4} />
+                <Icon size={13} color={look.fg} strokeWidth={2.6} />
                 <Text numberOfLines={1} style={[styles.itemTitle, { color: look.fg }]}>
                   {titleOf(item)}
                 </Text>
@@ -208,6 +212,7 @@ export function DayGrid({
                     {tb.workDay(item.workDay.index, item.workDay.count)}
                   </Text>
                 ) : null}
+                {badge ? <ConfirmationPill badge={badge} compact={columns > 1} /> : null}
               </View>
               {h >= 36 ? (
                 <Text numberOfLines={1} style={[styles.itemSub, { color: look.fg }]}>
@@ -264,10 +269,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors["warning-soft"],
     opacity: 0.6,
   },
+  // Lot 6 (F-333) : bloc plein, texte blanc, sans liseré.
   item: {
     position: "absolute",
-    borderLeftWidth: 3,
     borderRadius: 8,
+    // Liseré blanc : deux blocs pleins côte à côte ou à la suite restent distincts.
+    borderWidth: 1,
+    borderColor: colors.surface,
     paddingHorizontal: 8,
     paddingVertical: 4,
     gap: 1,
@@ -299,7 +307,7 @@ const styles = StyleSheet.create({
   itemHead: { flexDirection: "row", alignItems: "center", gap: 4 },
   itemTitle: { flex: 1, fontFamily: font.bold, fontSize: 12.5 },
   itemTag: { fontFamily: font.bold, fontSize: 10.5 },
-  itemSub: { fontFamily: font.regular, fontSize: 11.5, opacity: 0.85 },
+  itemSub: { fontFamily: font.medium, fontSize: 11.5 },
   itemPlace: { flexDirection: "row", alignItems: "center", gap: 3 },
   now: { position: "absolute", left: 0, right: 0, height: 2, backgroundColor: colors.danger },
   nowDot: {

@@ -24,12 +24,20 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { STAGE_COLORS } from "@menao/ui-tokens";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda";
 import { formatClock } from "@/lib/format";
 import { Thumb } from "@/components/pro/live/live-kit";
-import { chantierTone, kindLabel, lookOf, placeOf, titleOf, type AgendaChantierLook } from "./look";
+import { ConfirmationMark } from "./legend";
+import {
+  LOOKS,
+  confirmationLabel,
+  kindLabel,
+  lookOf,
+  placeOf,
+  titleOf,
+  type AgendaChantierLook,
+} from "./look";
 
 const t = fr.pro.agenda;
 const tb = t.board;
@@ -128,7 +136,7 @@ export function TimeGrid({
   }[];
   /** Dans une carte (téléphone, F-204) : sans cadre ni en-tête du jour. */
   bare?: boolean;
-  /** Étape, métier et photo des chantiers (lot 103) : couleurs et bandes. */
+  /** Métier et photo des chantiers (lot 103) : vignette des bandes. */
   chantiers?: Readonly<Record<string, AgendaChantierLook>>;
 }) {
   // Semaine (lot 103) : un chantier de plusieurs jours n'occupe que sa bande en haut, la grille
@@ -341,7 +349,6 @@ export function TimeGrid({
           >
             {spans.map((s, i) => {
               const look = chantiers?.[s.chantierId];
-              const tone = (look?.stage && STAGE_COLORS[look.stage]) || STAGE_COLORS.travaux;
               // Jour montré : celui d'aujourd'hui s'il est dans la bande, sinon le premier visible.
               const shown = items
                 .filter((it) => it.kind === "chantier" && it.chantierId === s.chantierId)
@@ -360,18 +367,16 @@ export function TimeGrid({
                   aria-label={label}
                   title={label}
                   onClick={() => pick && onSelect(pick)}
-                  className={`absolute flex h-[2.125rem] items-center gap-2 overflow-hidden rounded-[0.625rem] pr-2.5 pl-1 text-left text-[0.8125rem] whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                  className={`absolute flex h-[2.125rem] items-center gap-2 overflow-hidden rounded-[0.625rem] pr-2.5 pl-1 text-left text-[0.8125rem] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
                     pick && selectedId === pick.id
-                      ? "shadow-raised ring-2 ring-current"
+                      ? "shadow-raised ring-2 ring-foreground ring-offset-2"
                       : "hover:shadow-raised"
                   }`}
                   style={{
                     left: `calc(${(s.from / days.length) * 100}% + 4px)`,
                     width: `calc(${((s.to - s.from + 1) / days.length) * 100}% - 8px)`,
                     top: 5 + i * 38,
-                    backgroundColor: tone.bg,
-                    color: tone.fg,
-                    boxShadow: `inset 3px 0 0 ${tone.fg}`,
+                    ...LOOKS.chantier.block,
                   }}
                 >
                   <Thumb
@@ -381,7 +386,7 @@ export function TimeGrid({
                     iconClassName="size-3.5"
                   />
                   <b className="truncate">{s.title}</b>
-                  <span className="truncate text-label">
+                  <span className="truncate opacity-90">
                     {[s.place, multi ? day : null].filter(Boolean).join(" · ")}
                   </span>
                 </button>
@@ -508,7 +513,6 @@ export function TimeGrid({
               {dayItems.map(({ item, column, columns: n }) => {
                 const isDragged = drag?.item.id === item.id;
                 const look = lookOf(item);
-                const tone = chantierTone(item, chantiers);
                 const Icon = look.icon;
                 const top = yOf(item.startMinutes);
                 const h = Math.max(yOf(item.endMinutes) - top - 2, 20);
@@ -518,6 +522,7 @@ export function TimeGrid({
                   `${clock(item.startMinutes)} – ${clock(item.endMinutes)}`,
                   titleOf(item),
                   placeOf(item),
+                  item.confirmation ? confirmationLabel(item.confirmation) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ");
@@ -535,9 +540,9 @@ export function TimeGrid({
                       // déplace s'ouvre au relâcher du pointeur, s'il n'a pas bougé.
                       if (!movable || e.detail === 0) onSelect(item);
                     }}
-                    className={`absolute z-[1] flex flex-col gap-px overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left text-xs leading-4 transition-shadow focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${look.block} ${
+                    className={`absolute z-[1] flex flex-col gap-px overflow-hidden rounded-lg px-2 py-1 text-left text-xs leading-4 transition-shadow focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
                       selectedId === item.id
-                        ? "shadow-raised ring-2 ring-current"
+                        ? "shadow-raised ring-2 ring-foreground ring-offset-2"
                         : "hover:shadow-raised"
                     } ${movable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"} ${isDragged ? "opacity-40" : ""}`}
                     style={{
@@ -545,10 +550,7 @@ export function TimeGrid({
                       height: h,
                       left: `calc(${(column / n) * 100}% + 3px)`,
                       width: `calc(${100 / n}% - 6px)`,
-                      ...(item.kind === "occupe" ? HATCH : {}),
-                      ...(tone
-                        ? { backgroundColor: tone.bg, color: tone.fg, borderLeftColor: tone.fg }
-                        : {}),
+                      ...look.block,
                     }}
                   >
                     <span className="flex min-w-0 items-center gap-1 font-bold">
@@ -559,14 +561,20 @@ export function TimeGrid({
                           {tb.workDay(item.workDay.index, item.workDay.count)}
                         </span>
                       )}
+                      {item.confirmation && (
+                        <ConfirmationMark
+                          value={item.confirmation}
+                          className={item.workDay && n === 1 ? "" : "ml-auto"}
+                        />
+                      )}
                     </span>
                     {h >= 34 && (
-                      <span className="truncate opacity-85 tabular-nums">
+                      <span className="truncate opacity-90 tabular-nums">
                         {clock(item.startMinutes)} – {clock(item.endMinutes)}
                       </span>
                     )}
                     {h >= 50 && placeOf(item) && (
-                      <span className="flex min-w-0 items-center gap-1 opacity-85">
+                      <span className="flex min-w-0 items-center gap-1 opacity-90">
                         <MapPin aria-hidden="true" className="size-3 shrink-0" />
                         <span className="truncate">{placeOf(item)}</span>
                       </span>
@@ -585,8 +593,9 @@ export function TimeGrid({
               {drag?.moved && drag.col === col && (
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-1 z-[2] rounded-lg border-l-[3px] px-2 py-1 text-xs font-bold shadow-raised ${lookOf(drag.item).block}`}
+                  className="pointer-events-none absolute inset-x-1 z-[2] rounded-lg px-2 py-1 text-xs font-bold shadow-raised"
                   style={{
+                    ...lookOf(drag.item).block,
                     top: yOf(drag.start),
                     height: Math.max(yOf(drag.end) - yOf(drag.start) - 2, 20),
                   }}

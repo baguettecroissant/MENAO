@@ -1,4 +1,5 @@
 import type { AgendaItemKind } from "@menao/core";
+import { AGENDA_COLORS } from "@menao/ui-tokens";
 import {
   CalendarClock,
   HardHat,
@@ -8,65 +9,102 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react-native";
-import { STAGE_TONES } from "@/components/pro/live-kit";
+import type { ViewStyle } from "react-native";
 import { fr } from "@/i18n/fr";
 import type { AgendaEntry } from "@/lib/pro-agenda";
-import { theme } from "@/ui/theme";
-
-const { colors } = theme;
 
 /**
- * Couleur par type. Lot 101 (ADR 0443) : la couleur de l'étape, la même que dans la liste des
- * chantiers et sur l'accueil (visite violette, démarrage ambre, jour de travaux orange) ; Manon
- * passe en rose pour ne pas se confondre avec les visites (lot 89 : Manon violette).
+ * Couleurs franches de l'agenda (lot 6, F-333, ADR 0516) : blocs pleins à texte blanc, une couleur
+ * par type (`AGENDA_COLORS`, la même que sur le site) et une icône sur chaque bloc. Le chantier
+ * garde un seul orange quelle que soit l'étape ; l'occupé du téléphone est hachuré de gris, le
+ * créneau proposé au client a un contour pointillé.
  */
-export type Look = { fg: string; bg: string; bar: string; icon: LucideIcon; dashed?: boolean };
+export type LookKind = "visite" | "chantier" | "secretaire" | "creneau" | "occupe" | "propose";
+
+export type Look = {
+  kind: LookKind;
+  fg: string;
+  bg: string;
+  /** Couleur du point (bande des jours, mois) et de la pastille de la légende. */
+  bar: string;
+  icon: LucideIcon;
+  /** Contour (pointillé pour le proposé, plein pour l'occupé). */
+  border?: string;
+  dashed?: boolean;
+  /** Hachures (occupé du téléphone). */
+  stripe?: string;
+};
+
+const C = AGENDA_COLORS;
 
 export const LOOKS = {
-  visite: {
-    fg: STAGE_TONES.visite.fg,
-    bg: STAGE_TONES.visite.bg,
-    bar: STAGE_TONES.visite.fg,
-    icon: UserRound,
-  },
-  demarrage: {
-    fg: STAGE_TONES.signe.fg,
-    bg: STAGE_TONES.signe.bg,
-    bar: STAGE_TONES.signe.fg,
-    icon: HardHat,
-  },
+  visite: { kind: "visite", fg: C.visite.fg, bg: C.visite.bg, bar: C.visite.bg, icon: UserRound },
   chantier: {
-    fg: STAGE_TONES.travaux.fg,
-    bg: STAGE_TONES.travaux.bg,
-    bar: STAGE_TONES.travaux.fg,
+    kind: "chantier",
+    fg: C.chantier.fg,
+    bg: C.chantier.bg,
+    bar: C.chantier.bg,
     icon: HardHat,
   },
-  secretaire: { fg: "#be185d", bg: "#fce7f3", bar: "#db2777", icon: Headset },
-  creneau: {
-    fg: colors.label,
-    bg: colors.background,
-    bar: colors["subtle-foreground"],
-    icon: Lock,
+  secretaire: {
+    kind: "secretaire",
+    fg: C.secretaire.fg,
+    bg: C.secretaire.bg,
+    bar: C.secretaire.bg,
+    icon: Headset,
   },
+  creneau: { kind: "creneau", fg: C.creneau.fg, bg: C.creneau.bg, bar: C.creneau.bg, icon: Lock },
   occupe: {
-    fg: colors["muted-foreground"],
-    bg: colors.background,
-    bar: colors["border-strong"],
+    kind: "occupe",
+    fg: C.occupe.fg,
+    bg: C.occupe.bg,
+    bar: C.occupe.fg,
+    border: C.occupe.border,
+    stripe: C.occupe.stripe,
     icon: Smartphone,
   },
   propose: {
-    fg: colors["primary-strong"],
-    bg: colors.surface,
-    bar: colors.primary,
-    icon: CalendarClock,
+    kind: "propose",
+    fg: C.propose.fg,
+    bg: C.propose.bg,
+    bar: C.propose.border,
+    border: C.propose.border,
     dashed: true,
+    icon: CalendarClock,
   },
-} satisfies Record<string, Look>;
+} satisfies Record<LookKind, Look>;
+
+/** Ordre de la légende. */
+export const LEGEND: readonly LookKind[] = [
+  "visite",
+  "chantier",
+  "secretaire",
+  "creneau",
+  "occupe",
+  "propose",
+];
 
 export function lookOf(item: AgendaEntry): Look {
   if (item.secretary) return LOOKS.secretaire;
-  if (item.kind === "demarrage") return LOOKS.demarrage;
+  if (item.kind === "demarrage") return LOOKS.chantier;
   return LOOKS[item.kind];
+}
+
+/** Bord du bloc : pointillé pour le proposé, fin et gris pour l'occupé. */
+export function blockBorder(look: Look): ViewStyle | null {
+  if (!look.border) return null;
+  return {
+    borderWidth: look.dashed ? 1.5 : 1,
+    borderStyle: look.dashed ? "dashed" : "solid",
+    borderColor: look.border,
+  };
+}
+
+/** Point d'un jour (bande, mois) : plein, ou anneau pour le proposé. */
+export function dotStyle(look: Look): ViewStyle {
+  return look.dashed
+    ? { backgroundColor: look.bg, borderWidth: 1.5, borderColor: look.bar }
+    : { backgroundColor: look.bar };
 }
 
 const t = fr.proAgenda;

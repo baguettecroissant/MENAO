@@ -257,11 +257,10 @@ export function ItemEditor({
         type="button"
         aria-pressed={on}
         onClick={() => setKind(k)}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-          on
-            ? `${look.chip} ring-[1.5px] ring-current`
-            : "border border-border text-label hover:bg-background"
+        className={`inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
+          on ? "shadow-raised" : "border border-border text-label hover:bg-background"
         }`}
+        style={on ? look.block : undefined}
       >
         <Icon aria-hidden="true" className="size-4" />
         {te.types[k]}

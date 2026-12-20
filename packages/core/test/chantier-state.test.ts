@@ -93,8 +93,8 @@ describe("machine à états du chantier (spec §9)", () => {
     expect(new Set(keys).size).toBe(keys.length);
     // 15 transitions du parcours, 5 annulations, 10 ouvertures de litige, 1 clôture de litige,
     // 5 paiements du démarrage journalisés (F-268), 10 avenants envoyés ou signés (F-295),
-    // 20 avenants refusés ou annulés (F-305).
-    expect(CHANTIER_TRANSITIONS).toHaveLength(67);
+    // 20 avenants refusés ou annulés (F-305), 10 visites annulées depuis l'agenda (F-333).
+    expect(CHANTIER_TRANSITIONS).toHaveLength(77);
   });
 
   it("le paiement du démarrage est journalisé sans changer l'état (F-268)", () => {
@@ -143,6 +143,21 @@ describe("machine à états du chantier (spec §9)", () => {
     for (const s of ["rdv_planifie", "devis_envoye", "devis_refuse"] as const) {
       expect(nextChantierStatus(s, "avenant_refuse")).toBeNull();
       expect(nextChantierStatus(s, "avenant_annule")).toBeNull();
+    }
+  });
+
+  it("visite annulée depuis l'agenda : journalisée sans changer l'état (F-333)", () => {
+    for (const s of ACTIVE_CHANTIER_STATUSES) {
+      expect(nextChantierStatus(s, "visite_annulee")).toBe(s);
+    }
+    for (const s of [
+      "demande_envoyee",
+      "devis_refuse",
+      "cloture",
+      "en_litige",
+      "annule",
+    ] as const) {
+      expect(nextChantierStatus(s, "visite_annulee")).toBeNull();
     }
   });
 

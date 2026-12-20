@@ -1,6 +1,6 @@
 "use server";
 
-import { isValidDate, type AgendaMove } from "@menao/core";
+import { VISIT_CANCEL_REASONS, isValidDate, type AgendaMove } from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
@@ -272,4 +272,27 @@ export async function onMyWay(chantierId: string, minutes: number): Promise<Boar
     p_minutes: minutes,
   });
   return error ? rpcError(error) : ok;
+}
+
+/**
+ * « Annuler la visite » depuis la fiche de l'agenda (F-333, ADR 0516) : patron ou chef d'équipe,
+ * motif en un toucher ; le client est prévenu et le chantier revient en « Rendez-vous à fixer »
+ * (contrôles et journal en base).
+ */
+export async function cancelAgendaVisit(
+  appointmentId: string,
+  reason: string,
+): Promise<BoardResult> {
+  if (
+    !uuid.safeParse(appointmentId).success ||
+    !z.enum(VISIT_CANCEL_REASONS).safeParse(reason).success
+  ) {
+    return { error: fr.errors.generic };
+  }
+  const { supabase } = await requireArtisan();
+  const { error } = await supabase.rpc("artisan_cancel_visit", {
+    p_appointment: appointmentId,
+    p_reason: reason,
+  });
+  return error ? rpcError(error) : done();
 }
