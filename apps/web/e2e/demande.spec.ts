@@ -929,6 +929,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(page).toHaveURL(/\/notifications$/);
   const solde = page.getByRole("link", { name: /Votre chantier est terminé/ });
   await expect(solde).toHaveAttribute("href", `/mon-espace/chantiers/${chantierId}/avis`);
+  // Grand rangement (F-332, ADR 0515) : les préférences ont leur propre page, « Régler ».
+  await page.getByRole("link", { name: "Régler", exact: true }).click();
+  await expect(page).toHaveURL(/\/compte\/notifications$/);
   await page.getByLabel(/Activité du chantier/).uncheck();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Préférences enregistrées.")).toBeVisible();

@@ -278,10 +278,11 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
   // Accueil « À faire maintenant » (ADR 0131) : titre de bienvenue.
   await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
+  // Grand rangement (F-332, ADR 0515) : une fois validé, l'ancienne page « Mon dossier » mène à
+  // « Mon entreprise » ; l'inscription n'est plus accessible.
   await page.goto("/pro/onboarding");
-  await expect(page.getByRole("main").getByRole("status").first()).toHaveText(
-    "Votre dossier est validé.",
-  );
+  await expect(page).toHaveURL(/\/pro\/entreprise$/);
+  await expect(page.getByRole("heading", { name: "Mon entreprise", level: 1 })).toBeVisible();
 });
 
 test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 0049, 0286)", async ({

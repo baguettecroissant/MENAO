@@ -138,10 +138,11 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await expect(page.getByText(/^À l'année · /)).toBeVisible();
   // Grand rangement (F-332, ADR 0515) : « Ma formule » s'ouvre depuis « Mon entreprise ».
   await page.goto("/pro/entreprise");
-  await expect(page.getByRole("link", { name: "Voir les formules" })).toHaveAttribute(
-    "href",
-    "/pro/entreprise/formule",
-  );
+  await expect(
+    page
+      .getByRole("region", { name: "Ma formule" })
+      .getByRole("link", { name: "Voir les formules" }),
+  ).toHaveAttribute("href", "/pro/entreprise/formule");
   await page.goto("/pro/entreprise/formule");
 
   // URL du portail fournie par Stripe (stripe-mock en CI) : toute navigation externe est simulée.
