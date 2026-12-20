@@ -18,6 +18,8 @@ export const metadata: Metadata = { title: `${fr.pro.onboarding.requests.title} 
 export default async function ArtisanRequestPage({ params }: PageProps<"/pro/demandes/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const { supabase } = await requireTeamPermission("requests");
-  return <Seed queryKey={ficheKey("demande", id)} seed={loadRequestView(supabase, id)} />;
+  const { supabase, artisanId } = await requireTeamPermission("requests");
+  return (
+    <Seed queryKey={ficheKey("demande", id)} seed={loadRequestView(supabase, id, artisanId)} />
+  );
 }

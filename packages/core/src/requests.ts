@@ -19,12 +19,17 @@ export const REQUEST_STATUSES = [
 ] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-/** Motifs de refus (F-17). */
+/**
+ * Motifs de refus (F-17) ; « trop_petit » et « trop_gros » : chantier hors de la taille réglée par
+ * l'artisan (F-334, ADR 0517), relevés par la tour de contrôle pour corriger les estimations.
+ */
 export const REFUSAL_REASONS = [
   "planning_complet",
   "hors_expertise",
   "hors_zone",
   "autre",
+  "trop_petit",
+  "trop_gros",
 ] as const;
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 

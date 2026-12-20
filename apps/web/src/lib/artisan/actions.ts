@@ -38,6 +38,7 @@ import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { invokeRgeCheck } from "@/lib/rge";
 import { sendWhenReady } from "./auto-send";
+import { parseJobRange } from "./job-range";
 import { getOnboardingContext } from "./context";
 import { guideFromContext } from "./guide";
 import { companySavedHref, inCompanySettings, isSavedSetting, stepHrefFor } from "./settings-paths";
@@ -198,8 +199,9 @@ export async function saveTrades(_prev: FormState, formData: FormData): Promise<
   // Diplôme du métier déclaré (Score MENAO, ADR 0155), facultatif.
   const diploma = diplomaSchema.safeParse(text(formData, "diploma") ?? "");
   if (!diploma.success) return { fieldErrors: { diploma: [fr.errors.generic] } };
-  // Budget minimum des demandes (ADR 0164), facultatif : vérifié en base.
-  const budgetMinimum = text(formData, "budgetMinimum") ?? "";
+  // Taille de chantiers (F-334, ADR 0517) : crans du curseur, vérifiés aussi en base.
+  const jobRange = parseJobRange(text(formData, "jobMinCents"), text(formData, "jobMaxCents"));
+  if (!jobRange) return { fieldErrors: { jobRange: [fr.pro.onboarding.trades.jobRange.invalid] } };
 
   const { supabase, progress } = await getOnboardingContext();
   // Spécialités d'un métier décoché : ignorées plutôt que refusées.
@@ -220,10 +222,12 @@ export async function saveTrades(_prev: FormState, formData: FormData): Promise<
     p_diplome: diploma.data ?? "",
   });
   if (diplomaError) return { error: fr.errors.generic };
-  const { error: budgetError } = await supabase.rpc("set_artisan_budget_minimum", {
-    p_budget: budgetMinimum,
+  const { error: rangeError } = await supabase.rpc("set_artisan_job_range", {
+    p_min_cents: jobRange.minCents,
+    // Sans limite : null, accepté par la fonction (le type généré ne connaît pas null).
+    p_max_cents: jobRange.maxCents as number,
   });
-  if (budgetError) return { fieldErrors: { budgetMinimum: [fr.errors.generic] } };
+  if (rangeError) return { fieldErrors: { jobRange: [fr.errors.generic] } };
   // Intitulés au féminin et métier principal (F-270) : un métier décoché n'est plus principal.
   const mainTrade = text(formData, "mainTrade") ?? "";
   const { error: displayError } = await supabase.rpc("set_artisan_trade_display", {

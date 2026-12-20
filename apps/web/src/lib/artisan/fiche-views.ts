@@ -33,7 +33,8 @@ import { fetchEInvoiceOriginalUrl } from "@/lib/artisan/money-data";
 import { marginAlertBp, savedQuoteMargin } from "@/lib/artisan/library";
 import { loadQuoteDraftCard } from "@/lib/artisan/quote-auto-draft";
 import { loadQuoteEditorView, type QuoteEditorView } from "@/lib/artisan/quote-editor-view";
-import { getRequestDetail } from "@/lib/artisan/requests";
+import { getRequestDetailWithRaw } from "@/lib/artisan/requests";
+import { requestSizeView } from "@/lib/artisan/request-size";
 import { documentLogoUrl } from "@/lib/documents/logo";
 import { loadConversation } from "@/lib/messages/conversation";
 import type { createClient } from "@/lib/supabase/server";
@@ -152,9 +153,14 @@ export type FicheViews = {
 
 export type FicheKind = keyof FicheViews;
 
-export async function loadRequestView(supabase: Client, id: string): Promise<RequestView> {
-  const r = await getRequestDetail(supabase, id);
-  if (!r) return { kind: "absent" };
+export async function loadRequestView(
+  supabase: Client,
+  id: string,
+  artisanId: string,
+): Promise<RequestView> {
+  const found = await getRequestDetailWithRaw(supabase, id);
+  if (!found) return { kind: "absent" };
+  const r = found.detail;
   if (r.chantier_id) return { kind: "chantier", chantierId: r.chantier_id };
 
   const left = r.status === "envoyee" ? timeLeft(new Date(r.expires_at), new Date()) : null;
@@ -168,6 +174,7 @@ export async function loadRequestView(supabase: Client, id: string): Promise<Req
     { data: partnerRows },
     { data: proposal },
     draftCard,
+    { data: range },
   ] = await Promise.all([
     r.photos.length
       ? supabase.storage.from("project-photos").createSignedUrls(r.photos, 3600)
@@ -188,12 +195,21 @@ export async function loadRequestView(supabase: Client, id: string): Promise<Req
       .maybeSingle(),
     // Brouillon de devis préparé dès l'acceptation (F-235), avant même le choix du créneau.
     r.status === "acceptee" ? loadQuoteDraftCard(supabase, r.id) : Promise.resolve(null),
+    // Taille de chantiers de l'artisan (F-334, ADR 0517) : carte de taille et rappel au refus.
+    supabase
+      .from("artisans")
+      .select("job_min_cents, job_max_cents")
+      .eq("id", artisanId)
+      .maybeSingle(),
   ]);
+  const jobRange = { minCents: range?.job_min_cents ?? 0, maxCents: range?.job_max_cents ?? null };
 
   return {
     kind: "request",
     draftCard,
     r,
+    size: requestSizeView(found.raw, jobRange),
+    jobRange,
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     left,
     open,
@@ -434,7 +450,7 @@ export function loadFiche<K extends FicheKind>(
 ): Promise<FicheViews[K]> {
   const views: { [Kind in FicheKind]: () => Promise<FicheViews[Kind]> } = {
     chantier: () => loadChantierView(supabase, teamPosition, id),
-    demande: () => loadRequestView(supabase, id),
+    demande: () => loadRequestView(supabase, id, artisanId),
     conversation: () => loadConversationView(supabase, id),
     depense: () => loadExpenseView(supabase, id),
     "devis-editeur": () => loadQuoteEditorView(supabase, artisanId, teamPosition === "patron", id),

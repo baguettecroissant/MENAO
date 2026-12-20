@@ -1,10 +1,8 @@
 import {
-  BUDGET_MINIMUM_OPTIONS,
   DIPLOMES_METIER,
   parisToday,
   tradeTitle,
   validRgeDomains,
-  type BudgetMinimum,
   type DiplomeMetier,
 } from "@menao/core";
 import { CERTIFICATION_TYPES, type CertificationType } from "@menao/validation";
@@ -13,6 +11,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { DateTimeFields } from "@/components/date-time-fields";
 import { PageHead } from "@/components/pro/dossier-kit";
+import { JobRangeCard } from "@/components/pro/job-range-card";
 import {
   CardHeading,
   FicheButton,
@@ -25,6 +24,7 @@ import { ToolField } from "@/components/pro/tools-kit";
 import { CheckRow, ChoiceGroup } from "@/components/pro-signup/signup-parts";
 import { fr } from "@/i18n/fr";
 import { formatLongDate } from "@/lib/dates";
+import type { JobRange } from "@/lib/job-range";
 import {
   addCertification,
   deleteCertification,
@@ -48,6 +48,7 @@ type Message = { tone: "error" | "success"; text: string } | null;
  * Métiers, spécialités, expérience, certifications et RGE (ADR 0125), comme l'étape « Métiers »
  * du site : mêmes contrôles, mêmes écritures (set_artisan_trades, certifications, rge-check).
  * Refonte « Nette » (lot 9) : grand titre, cartes, « Enregistrer mes métiers » collé en bas.
+ * Taille de chantiers (F-334) : curseur à deux poignées à la place du budget minimum.
  */
 function TradesScreen() {
   const [data, reload] = useFocusData(loadTrades);
@@ -71,7 +72,8 @@ function TradesContent({ data, onChange }: { data: TradesData; onChange: () => P
     data.experienceYears === null ? "" : String(data.experienceYears),
   );
   const [diploma, setDiploma] = useState<DiplomeMetier | "">(data.diploma ?? "");
-  const [budgetMinimum, setBudgetMinimum] = useState<BudgetMinimum | "">(data.budgetMinimum ?? "");
+  // Taille de chantiers (F-334, ADR 0517), enregistrée avec les métiers.
+  const [jobRange, setJobRange] = useState<JobRange>(data.jobRange);
   // Métier principal et intitulés au féminin (F-270, ADR 0466).
   const [mainTrade, setMainTrade] = useState(data.mainTrade ?? "");
   const [feminine, setFeminine] = useState(data.feminine);
@@ -96,7 +98,7 @@ function TradesContent({ data, onChange }: { data: TradesData; onChange: () => P
       workTypeCodes: [...workTypes],
       experienceYears: experience,
       diploma,
-      budgetMinimum,
+      jobRange,
       mainTrade,
       feminine,
       allowedWorkTypes: data.trades
@@ -184,18 +186,9 @@ function TradesContent({ data, onChange }: { data: TradesData; onChange: () => P
           ]}
           onChange={setDiploma}
         />
-        <ChoiceGroup<BudgetMinimum | "">
-          legend={t.budgetMinimum}
-          hint={t.budgetMinimumHint}
-          value={budgetMinimum}
-          options={[
-            { value: "", label: t.budgetMinimumAll },
-            ...BUDGET_MINIMUM_OPTIONS.map((b) => ({ value: b, label: t.budgetMinimumOptions[b] })),
-          ]}
-          onChange={setBudgetMinimum}
-        />
         {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       </FicheCard>
+      <JobRangeCard range={jobRange} onChange={setJobRange} />
       <RgeCard data={data} onChange={onChange} />
       <CertificationsCard data={data} onChange={onChange} />
     </FicheScreen>

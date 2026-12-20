@@ -24,6 +24,7 @@ import { withCors } from "../_shared/cors.ts";
 import {
   analyzeNeed,
   needUserContent,
+  sizeVariants,
   type Attempt,
   type Labeled,
   type Referentials,
@@ -235,6 +236,19 @@ async function updateProject(
     suggested_lots: lots,
   };
   let completed: CompletedSection[] = [];
+  if (!best) {
+    // Sans nouvelle analyse, l'ancienne estimation ne correspond plus au texte : métier et types
+    // de travaux seulement (ADR 0517).
+    patch.size_variants = sizeVariants(
+      null,
+      {
+        tradeCode: edited.trade_code,
+        workTypeCodes: edited.work_type_codes,
+        roomCodes: edited.room_codes,
+      },
+      lots,
+    );
+  }
   if (best) {
     const c = best.criteria;
     const needsPlace = edited.ville_code_insee === null || edited.adresse === null;
@@ -281,6 +295,12 @@ async function updateProject(
       date_mode: urgent && done.dateMode === "inconnue" ? "des_que_possible" : done.dateMode,
       date_souhaitee: done.dateSouhaitee,
     });
+    // Taille de chantier (ADR 0517) : recalculée avec la nouvelle description.
+    patch.size_variants = sizeVariants(
+      c,
+      { tradeCode: done.tradeCode, workTypeCodes: done.workTypeCodes, roomCodes: done.roomCodes },
+      lots,
+    );
     if (done.takeVille && commune) {
       Object.assign(patch, {
         ville_code_insee: commune.code,
@@ -448,6 +468,7 @@ Deno.serve(
               location: address ? `SRID=4326;POINT(${address.lon} ${address.lat})` : null,
             };
 
+      const tradeCode = c?.tradeCode ?? tradeHint;
       const { data: project, error } = await admin
         .from("projects")
         .insert({
@@ -461,7 +482,13 @@ Deno.serve(
           artisan_brief: c?.artisanBrief ?? null,
           budget: c?.budget ?? null,
           suggested_lots: lots,
-          trade_code: c?.tradeCode ?? tradeHint,
+          trade_code: tradeCode,
+          // Taille de chantier (ADR 0517) : variantes par métier et par surface, interne.
+          size_variants: sizeVariants(
+            c,
+            { tradeCode, workTypeCodes: c?.workTypeCodes ?? [], roomCodes: c?.roomCodes ?? [] },
+            lots,
+          ),
           lieu_type: c?.lieuType ?? (await homeType(admin, user.id)),
           room_codes: c?.roomCodes ?? [],
           work_type_codes: c?.workTypeCodes ?? [],

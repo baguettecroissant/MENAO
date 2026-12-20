@@ -72,7 +72,7 @@ export async function loadDossier(): Promise<Dossier | null> {
   const { data: artisan } = await supabase
     .from("artisans")
     .select(
-      "id, status, refusal_reason, sirene_checked_at, sirene_active, raison_sociale, nom_commercial, forme_juridique_code, adresse_commune, date_creation_entreprise, experience_years, assujetti_tva, zone_mode, radius_km, base_location, presentation, connect_charges_enabled, decennale_non_soumis, indexable, registre_statut, image_logo, diplome_metier, budget_minimum, compte_essai",
+      "id, status, refusal_reason, sirene_checked_at, sirene_active, raison_sociale, nom_commercial, forme_juridique_code, adresse_commune, date_creation_entreprise, experience_years, assujetti_tva, zone_mode, radius_km, base_location, presentation, connect_charges_enabled, decennale_non_soumis, indexable, registre_statut, image_logo, diplome_metier, job_min_cents, job_max_cents, compte_essai",
     )
     .eq("id", await myArtisanKey())
     .maybeSingle();
@@ -226,7 +226,8 @@ export async function loadDossier(): Promise<Dossier | null> {
         workTypeCount: workTypes.count ?? 0,
         certificationTypes: (certifications.data ?? []).map((c) => c.type),
         rge: (rge.count ?? 0) > 0,
-        budgetMinimum: artisan.budget_minimum,
+        jobMinCents: artisan.job_min_cents,
+        jobMaxCents: artisan.job_max_cents,
         name: artisan.nom_commercial ?? artisan.raison_sociale ?? "",
         tradeLabels: (tradeLabels ?? []).map((trade) => trade.label),
         city: artisan.adresse_commune,

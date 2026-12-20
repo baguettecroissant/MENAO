@@ -31,7 +31,9 @@ import { Alert, Card, CardTitle, StatusBadge, TextLink, focusRing } from "@/comp
 import { fr } from "@/i18n/fr";
 import { ArtisansTab } from "./artisans";
 import { CampaignForm, SpendForm, SyncNowForm, TowerSettingsForm } from "./forms";
+import { JobSizeTab } from "./job-size";
 import type { TowerSync } from "@/lib/admin/control-tower";
+import type { JobSizeView } from "@/lib/admin/job-size";
 import { sectorName, towerActionText, tradeLabel } from "@/lib/admin/control-tower-text";
 import { CampaignCard, CellPanel, TowerCurve, TowerGrid, type TowerLinks } from "./parts";
 
@@ -42,6 +44,8 @@ export type TowerView = {
   input: TowerInput;
   /** État du relevé Meta ; null tant qu'aucun relevé n'a été tenté (ADR 0424). */
   sync: TowerSync | null;
+  /** Taille des demandes (F-334, ADR 0517) ; null si indisponible. */
+  jobSize?: JobSizeView | null;
   /** Mois proposés, du plus récent au plus ancien. */
   months: string[];
   /** `AAAA-MM` d'un mois passé, null pour le mois en cours. */
@@ -133,7 +137,9 @@ export function ControlTower({
         ? "reglages"
         : params.get("vue") === "artisans"
           ? "artisans"
-          : "cases";
+          : params.get("vue") === "taille"
+            ? "taille"
+            : "cases";
 
   const links: TowerLinks = useMemo(() => {
     const current = new URLSearchParams(params.toString());
@@ -210,6 +216,12 @@ export function ControlTower({
                 href: links.href({ vue: "campagnes", campagne: null, nouvelle: null }),
                 label: t.tabs.campaigns,
                 count: tower.campaigns.length,
+              },
+              {
+                key: "taille",
+                href: links.href({ vue: "taille", campagne: null, nouvelle: null }),
+                label: t.tabs.size,
+                count: view.jobSize?.noMatch.length,
               },
               {
                 key: "reglages",
@@ -368,6 +380,8 @@ export function ControlTower({
       )}
 
       {tab === "artisans" && <ArtisansTab tower={tower} links={links} />}
+
+      {tab === "taille" && <JobSizeTab view={view.jobSize ?? null} />}
 
       {tab === "campagnes" && <CampaignsTab tower={tower} links={links} sync={view.sync} />}
 

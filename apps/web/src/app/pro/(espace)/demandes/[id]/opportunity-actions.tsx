@@ -1,7 +1,9 @@
 "use client";
 
-import { REFUSAL_REASONS } from "@menao/core";
-import { Users } from "lucide-react";
+import { REFUSAL_REASONS, type RefusalReason } from "@menao/core";
+import { Info, Users } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useActionState, useCallback, useState } from "react";
 import { Drawer } from "@/components/drawer";
 import { AppointmentForm } from "@/components/pro/appointment-form";
@@ -16,6 +18,7 @@ import {
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
+import { formatJobEuros, type JobRange } from "@/lib/artisan/job-range";
 import { fixAppointment, proposeSlots } from "@/lib/artisan/chantier-actions";
 import { refuseRequest } from "@/lib/artisan/request-actions";
 import { initialFormState } from "@/lib/auth/form";
@@ -24,6 +27,15 @@ import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.pro.onboarding.requests;
 const a = fr.pro.appointment;
+
+/** Motifs de taille en tête (F-334), sans pénalité. */
+const SIZE_REASONS: readonly RefusalReason[] = REFUSAL_REASONS.filter(
+  (r) => r === "trop_petit" || r === "trop_gros",
+);
+const REASONS: readonly RefusalReason[] = [
+  ...SIZE_REASONS,
+  ...REFUSAL_REASONS.filter((r) => !SIZE_REASONS.includes(r)),
+];
 
 /**
  * Barre d'actions de l'opportunité (F-17) : « Proposer 3 créneaux » (accepter en un toucher,
@@ -37,6 +49,7 @@ export function OpportunityActions({
   partnersAfterRefusal = false,
   agenda,
   proposedSlots = null,
+  jobRange = null,
   layout = "stack",
 }: {
   requestId: string;
@@ -49,6 +62,8 @@ export function OpportunityActions({
   agenda?: AppointmentAgenda;
   /** Créneaux déjà proposés, en attente du choix du client (ADR 0222). */
   proposedSlots?: readonly string[] | null;
+  /** Taille de chantiers de l'artisan, rappelée au refus « trop petit » ou « trop gros » (F-334). */
+  jobRange?: JobRange | null;
   /**
    * `bar` (refonte « Nette », ADR 0246) : boutons côte à côte, sur fond bleu nuit en grand écran
    * (bandeau de décision) et sur fond blanc en bas de l'écran sur téléphone.
@@ -177,13 +192,14 @@ export function OpportunityActions({
                 {fr.pro.partners.afterRefusal}
               </p>
             )}
+            <p className="text-[0.84375rem] text-muted-foreground">{t.refusalNoPenalty}</p>
             <RadioGroup
               legend={t.refusalLegend}
               name="reason"
               value={reason}
               onChange={setReason}
               errors={refused.fieldErrors?.reason}
-              options={REFUSAL_REASONS.map((r) => ({ value: r, label: t.reasons[r] }))}
+              options={REASONS.map((r) => ({ value: r, label: t.reasons[r] }))}
               renderSelected={(value) =>
                 value === "autre" ? (
                   <div className="flex flex-col gap-1.5">
@@ -206,6 +222,24 @@ export function OpportunityActions({
                 ) : null
               }
             />
+            {jobRange && (reason === "trop_petit" || reason === "trop_gros") && (
+              <p className="flex gap-2 rounded-input bg-warning-soft px-3 py-2.5 text-[0.84375rem] leading-[1.4]">
+                <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+                <span>
+                  {reason === "trop_petit"
+                    ? t.rangeStartsAt(formatJobEuros(jobRange.minCents))
+                    : jobRange.maxCents === null
+                      ? t.rangeUnlimited
+                      : t.rangeEndsAt(formatJobEuros(jobRange.maxCents))}{" "}
+                  <Link
+                    href={"/pro/entreprise/metiers" as Route}
+                    className="font-bold text-primary-strong underline-offset-2 hover:underline"
+                  >
+                    {t.rangeEdit}
+                  </Link>
+                </span>
+              </p>
+            )}
             <Button type="submit" variant="danger" size="lg" disabled={refusing}>
               {t.confirmRefuse}
             </Button>

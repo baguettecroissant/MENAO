@@ -58,6 +58,7 @@ select is((
       'artisan_claim_reward', 'artisan_mark_badges_seen', 'artisan_remove_logo', 'artisan_reply_review',
       'choose_welcome_gift', 'my_referral', 'my_referrals', 'my_voice_topups', 'my_welcome_gift',
       'set_artisan_budget_minimum', 'set_artisan_diploma', 'set_artisan_trades', 'set_artisan_zone',
+      'set_artisan_job_range', 'artisan_job_range_preview',
       'set_decennale_non_soumis', 'add_artisan_absence', 'add_artisan_blocked_slot', 'artisan_cancel_chantier',
       'artisan_confirm_planning', 'artisan_confirm_start', 'artisan_declare_finished', 'artisan_delete_dictation',
       'artisan_fix_appointment', 'artisan_inbox', 'artisan_previous_lines', 'artisan_propose_slots',

@@ -35,7 +35,8 @@ select pg_temp.artisan(n), ('e8800000-0000-4000-8000-00000000001' || n)::uuid, '
 from generate_series(1, 5) n;
 insert into public.artisan_zones (artisan_id, code_insee, nom)
 select pg_temp.artisan(n), '06004', 'Antibes' from generate_series(4, 5) n;
-update public.artisans set budget_minimum = 'plus_50000' where id = pg_temp.artisan(5);
+-- Taille de chantiers (ADR 0517) : le budget minimum repris comme minimum de la plage.
+update public.artisans set budget_minimum = 'plus_50000', job_min_cents = 5000000 where id = pg_temp.artisan(5);
 insert into public.artisan_trades (artisan_id, trade_code) select pg_temp.artisan(n), 'electricien' from generate_series(1, 5) n;
 insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, stripe_subscription_id, status, trial_end)
 select pg_temp.artisan(n), 'base', 'cus_l88_' || n, 'sub_l88_' || n, 'trialing', now() + interval '30 days'

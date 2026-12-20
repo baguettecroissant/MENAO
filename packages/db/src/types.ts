@@ -2101,6 +2101,8 @@ export type Database = {
           immatriculation: string | null;
           indexable: boolean;
           is_dirigeant: boolean | null;
+          job_max_cents: number | null;
+          job_min_cents: number;
           logo_path: string | null;
           masque_public: boolean;
           metier_feminin: boolean;
@@ -2180,6 +2182,8 @@ export type Database = {
           immatriculation?: string | null;
           indexable?: boolean;
           is_dirigeant?: boolean | null;
+          job_max_cents?: number | null;
+          job_min_cents?: number;
           logo_path?: string | null;
           masque_public?: boolean;
           metier_feminin?: boolean;
@@ -2258,6 +2262,8 @@ export type Database = {
           immatriculation?: string | null;
           indexable?: boolean;
           is_dirigeant?: boolean | null;
+          job_max_cents?: number | null;
+          job_min_cents?: number;
           logo_path?: string | null;
           masque_public?: boolean;
           metier_feminin?: boolean;
@@ -7039,6 +7045,14 @@ export type Database = {
           parent_project_id: string | null;
           preferred_artisan_id: string | null;
           room_codes: string[];
+          size_basis: string | null;
+          size_class: string | null;
+          size_confidence: string | null;
+          size_estimated_at: string | null;
+          size_max_cents: number | null;
+          size_min_cents: number | null;
+          size_prestations: Json | null;
+          size_variants: Json | null;
           status: Database["public"]["Enums"]["project_status"];
           suggested_lots: NonNullable<Json>;
           summary: string | null;
@@ -7077,6 +7091,14 @@ export type Database = {
           parent_project_id?: string | null;
           preferred_artisan_id?: string | null;
           room_codes?: string[];
+          size_basis?: string | null;
+          size_class?: string | null;
+          size_confidence?: string | null;
+          size_estimated_at?: string | null;
+          size_max_cents?: number | null;
+          size_min_cents?: number | null;
+          size_prestations?: Json | null;
+          size_variants?: Json | null;
           status?: Database["public"]["Enums"]["project_status"];
           suggested_lots?: NonNullable<Json>;
           summary?: string | null;
@@ -7114,6 +7136,14 @@ export type Database = {
           parent_project_id?: string | null;
           preferred_artisan_id?: string | null;
           room_codes?: string[];
+          size_basis?: string | null;
+          size_class?: string | null;
+          size_confidence?: string | null;
+          size_estimated_at?: string | null;
+          size_max_cents?: number | null;
+          size_min_cents?: number | null;
+          size_prestations?: Json | null;
+          size_variants?: Json | null;
           status?: Database["public"]["Enums"]["project_status"];
           suggested_lots?: NonNullable<Json>;
           summary?: string | null;
@@ -10973,6 +11003,7 @@ export type Database = {
       admin_hot_contacts: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_import_launch_plan: { Args: { p_plan: Json }; Returns: Json };
       admin_import_prospects: { Args: { p_rows: Json }; Returns: number };
+      admin_job_size_stats: { Args: { p_days?: number }; Returns: Json };
       admin_launch_accounts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -11778,6 +11809,10 @@ export type Database = {
       };
       artisan_issue_situation: {
         Args: { p_chantier_id: string; p_due_on?: string; p_id: string; p_progress: Json };
+        Returns: Json;
+      };
+      artisan_job_range_preview: {
+        Args: { p_max_cents?: number; p_min_cents: number };
         Returns: Json;
       };
       artisan_keep_einvoice_elsewhere: { Args: { p_keep: boolean }; Returns: boolean };
@@ -13503,6 +13538,10 @@ export type Database = {
       set_artisan_budget_minimum: { Args: { p_budget: string }; Returns: undefined };
       set_artisan_diploma: { Args: { p_diplome: string }; Returns: undefined };
       set_artisan_hours: { Args: { p_hours: Json }; Returns: undefined };
+      set_artisan_job_range: {
+        Args: { p_max_cents?: number; p_min_cents: number };
+        Returns: undefined;
+      };
       set_artisan_paused: { Args: { p_paused: boolean }; Returns: undefined };
       set_artisan_trade_display: {
         Args: { p_feminine: boolean; p_main_trade: string };
@@ -14080,7 +14119,8 @@ export type Database = {
       quote_unit: "u" | "h" | "jour" | "m" | "ml" | "m2" | "m3" | "kg" | "l" | "forfait";
       reception_status: "en_signature" | "signe";
       referral_status: "en_attente" | "recompense" | "annule";
-      refusal_reason: "planning_complet" | "hors_expertise" | "hors_zone" | "autre";
+      refusal_reason:
+        "planning_complet" | "hors_expertise" | "hors_zone" | "autre" | "trop_petit" | "trop_gros";
       request_report_reason: "injoignable" | "faux_particulier" | "doublon" | "pas_serieuse";
       request_report_status: "en_verification" | "confirme" | "refuse";
       request_status: "envoyee" | "acceptee" | "refusee" | "expiree" | "annulee" | "a_verifier";
@@ -14497,7 +14537,14 @@ export const Constants = {
       quote_unit: ["u", "h", "jour", "m", "ml", "m2", "m3", "kg", "l", "forfait"],
       reception_status: ["en_signature", "signe"],
       referral_status: ["en_attente", "recompense", "annule"],
-      refusal_reason: ["planning_complet", "hors_expertise", "hors_zone", "autre"],
+      refusal_reason: [
+        "planning_complet",
+        "hors_expertise",
+        "hors_zone",
+        "autre",
+        "trop_petit",
+        "trop_gros",
+      ],
       request_report_reason: ["injoignable", "faux_particulier", "doublon", "pas_serieuse"],
       request_report_status: ["en_verification", "confirme", "refuse"],
       request_status: ["envoyee", "acceptee", "refusee", "expiree", "annulee", "a_verifier"],

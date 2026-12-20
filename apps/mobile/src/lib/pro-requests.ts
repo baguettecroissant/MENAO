@@ -5,6 +5,8 @@ import { Linking } from "react-native";
 import { fr } from "@/i18n/fr";
 import { loadClientReputation, type ClientReputation } from "./client-ratings";
 import { formatLongDate } from "./dates";
+import { OPEN_RANGE, requestSizeView, type RequestSizeView } from "./job-range";
+import { loadMyJobRange } from "./my-company";
 import { syncPhoneCalendar } from "./phone-calendar";
 import { supabase } from "./supabase";
 import { isExampleId } from "@menao/core";
@@ -74,6 +76,8 @@ export type Opportunity = {
   reputation: ClientReputation | null;
   /** « Recommander un partenaire » (ADR 0174), comme sur le site. */
   partners: PartnerOption[];
+  /** Taille de la demande (F-334) : budget du client ou estimation ; null pour les anciennes. */
+  size: RequestSizeView | null;
 };
 
 /**
@@ -85,10 +89,11 @@ export async function loadOpportunity(requestId: string): Promise<Opportunity | 
   const { data } = await supabase.rpc("artisan_request_detail", { p_request_id: requestId });
   const detail = parseRequestDetail(data);
   if (!detail) return null;
-  const [photos, reputation, { data: partnerRows }] = await Promise.all([
+  const [photos, reputation, { data: partnerRows }, myRange] = await Promise.all([
     signedPhotos(detail.photos),
     loadClientReputation(requestId),
     supabase.rpc("partner_recommendation_options", { p_request_id: requestId }),
+    loadMyJobRange(),
   ]);
   return {
     detail,
@@ -105,6 +110,8 @@ export async function loadOpportunity(requestId: string): Promise<Opportunity | 
       name: o.display_name,
       recommended: o.recommended,
     })),
+    // Champs de taille lus dans la réponse brute (le détail contrôlé ne les garde pas).
+    size: requestSizeView(data, myRange ?? OPEN_RANGE),
   };
 }
 

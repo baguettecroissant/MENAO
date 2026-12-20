@@ -61,7 +61,7 @@ export async function TradesStep({ rge }: { rge?: string }) {
           selectedWorkTypes={workTypeCodes}
           experienceYears={artisan.experience_years}
           diploma={artisan.diplome_metier}
-          budgetMinimum={artisan.budget_minimum}
+          jobRange={{ minCents: artisan.job_min_cents ?? 0, maxCents: artisan.job_max_cents }}
           maxTrades={usage.trades.limit}
           mainTrade={artisan.metier_principal}
           feminine={artisan.metier_feminin}

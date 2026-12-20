@@ -14234,8 +14234,8 @@ export const fr = {
           },
           photosDone: (n: number) => `Ajouté · ${n} photo${n > 1 ? "s" : ""}`,
           certsDone: (n: number) => (n === 0 ? "RGE détecté" : `${n} ajoutée${n > 1 ? "s" : ""}`),
-          budgetTitle: "Budget minimum des chantiers",
-          budgetAll: "Réglage facultatif · tous les budgets pour l'instant",
+          budgetTitle: "Taille de chantiers",
+          budgetAll: "Réglage facultatif · toutes les tailles pour l'instant",
           budgetSet: (label: string) => `Réglage facultatif · ${label.toLowerCase()}`,
           preview: "Ce que verront les clients",
           previewHint: "Les pointillés se remplissent à mesure que vous complétez.",
@@ -14589,23 +14589,54 @@ export const fr = {
         diploma: "Votre diplôme du métier (le plus élevé)",
         diplomaNone: "Aucun diplôme du métier",
         diplomaHint: "Facultatif : il compte dans votre Score MENAO et s'affiche sur votre fiche.",
-        // Budget minimum des demandes (ADR 0164).
-        budgetMinimum: "Budget minimum des chantiers",
-        budgetMinimumHint:
-          "Facultatif : vous ne recevez pas les demandes dont le budget annoncé est inférieur. Celles sans budget vous restent proposées.",
-        budgetMinimumAll: "Tous les budgets",
+        // Taille de chantiers (F-334, ADR 0517) : remplace le budget minimum (ADR 0164).
+        jobRange: {
+          title: "Taille de chantiers",
+          hint: "Les demandes en dehors de cette fourchette ne vous sont pas proposées.",
+          from: "De",
+          to: "à",
+          unlimited: "sans limite",
+          min: "Montant minimum des chantiers",
+          max: "Montant maximum des chantiers",
+          infinity: "∞",
+          thousands: (n: number) => `${n}\u00a0k`,
+          /** Fourchette en une ligne : « De 1 000 € à sans limite ». */
+          label: (min: string, max: string) => `De ${min} à ${max}`,
+          // Phrase d'effet : [début, partie en gras, fin].
+          small: {
+            depannages: [
+              "Vous ne recevrez plus les ",
+              "petits dépannages",
+              " (robinet, serrure, prise…).",
+            ],
+            petits: [
+              "Vous ne recevrez plus les ",
+              "dépannages ni les petits travaux",
+              " (une pièce à repeindre, une prise à ajouter…).",
+            ],
+            renovations: ["Vous ne recevrez que des ", "rénovations et gros chantiers", "."],
+            gros: ["Vous ne recevrez que des ", "gros chantiers", " (extension, construction…)."],
+          } as const,
+          big: {
+            petits: (max: string) =>
+              `Pas de chantiers au-delà de ${max} : dépannages et petits travaux seulement.`,
+            renovations: (max: string) =>
+              `Pas de chantiers au-delà de ${max} : rénovations complètes et gros œuvre écartés.`,
+            gros: (max: string) =>
+              `Pas de chantiers au-delà de ${max} : seuls les très gros chantiers (construction, extension) sont écartés.`,
+          },
+          share: (tenths: number) =>
+            tenths === 0
+              ? "Moins d'une demande sur 10 de votre zone."
+              : `Environ ${tenths} demande${tenths > 1 ? "s" : ""} sur 10 de votre zone.`,
+          invalid: "Choisissez un minimum inférieur au maximum.",
+        },
         // Métier principal et intitulés au féminin (F-270, ADR 0466).
         mainTrade: "Métier principal",
         mainTradeHint: "Affiché en tête de votre fiche et sur votre carte de visite.",
         feminine: "Afficher mes métiers au féminin",
         feminineHint: (example: string) =>
           `Sur votre fiche, votre carte de visite et les résultats de recherche («\u00a0${example}\u00a0»).`,
-        budgetMinimumOptions: {
-          "1000_5000": "À partir de 1\u00a0000\u00a0€",
-          "5000_15000": "À partir de 5\u00a0000\u00a0€",
-          "15000_50000": "À partir de 15\u00a0000\u00a0€",
-          plus_50000: "À partir de 50\u00a0000\u00a0€",
-        },
         certifications: "Certifications et qualifications",
         certificationsHint:
           "Qualibat, Qualifelec, QualiPAC… L'équipe MENAO les vérifie avant de les afficher sur votre fiche.",
@@ -14918,13 +14949,57 @@ export const fr = {
         refusalLegend: "Pour quelle raison souhaitez-vous refuser cette demande ?",
         refusalDetail: "Précisez la raison",
         confirmRefuse: "Refuser la demande",
+        // Taille de chantiers (F-334) : motifs sans pénalité, rappel de la fourchette.
+        refusalNoPenalty: "Sans pénalité. Votre réponse aide MENAO à mieux trier les demandes.",
+        rangeStartsAt: (min: string) => `Votre fourchette commence à ${min}.`,
+        rangeEndsAt: (max: string) => `Votre fourchette s'arrête à ${max}.`,
+        rangeUnlimited: "Votre fourchette est sans limite.",
+        rangeEdit: "La modifier",
         reasons: {
+          trop_petit: "Trop petit pour moi",
+          trop_gros: "Trop gros pour moi",
           planning_complet: "Planning complet",
           hors_expertise: "Hors de mon domaine d'expertise",
           hors_zone: "Hors de ma zone d'intervention",
           autre: "Autre",
         },
         refused: "Demande refusée.",
+        // Taille estimée de la demande (F-334, ADR 0517), jamais montrée au particulier.
+        size: {
+          title: "Taille estimée par MENAO",
+          classes: {
+            depannage: "Dépannage",
+            petits_travaux: "Petits travaux",
+            renovation: "Rénovation",
+            gros_chantier: "Gros chantier",
+          } as Record<string, string>,
+          headline: (sizeClass: string, range: string) => `${sizeClass} · ${range}`,
+          range: (min: string, max: string) => `${min} à ${max}`,
+          rangeFrom: (min: string) => `À partir de ${min}`,
+          basedOn: (what: string) => `D'après : ${what}.`,
+          basis: {
+            budget: "le budget indiqué par le client",
+            ia: "la description du client",
+            type_travaux: "le type de travaux demandé",
+          } as Record<string, string>,
+          notQuote: "Ce n'est pas un devis.",
+          inRange: "Dans votre fourchette",
+          confidence: {
+            haute: "Confiance : bonne",
+            moyenne: "Confiance : moyenne",
+            faible: "Confiance : faible",
+          } as Record<string, string>,
+          budget: (label: string) => `Budget indiqué : ${label}`,
+          budgets: {
+            moins_1000: "moins de 1\u00a0000\u00a0€",
+            "1000_5000": "1\u00a0000 à 5\u00a0000\u00a0€",
+            "5000_15000": "5\u00a0000 à 15\u00a0000\u00a0€",
+            "15000_50000": "15\u00a0000 à 50\u00a0000\u00a0€",
+            plus_50000: "plus de 50\u00a0000\u00a0€",
+          },
+          budgetFirst: "Le budget du client passe toujours avant l'estimation.",
+          units: { m2: "m²", ml: "m", unite: "" } as Record<string, string>,
+        },
       },
       availability: {
         title: "Mes disponibilités",
@@ -16038,6 +16113,43 @@ export const fr = {
         artisans: "Artisans",
         campaigns: "Campagnes",
         settings: "Réglages",
+        size: "Taille",
+      },
+      // Taille des demandes (F-334, ADR 0517) : estimation comparée aux devis réels.
+      size: {
+        title: "Taille des demandes",
+        unavailable: "Les chiffres de taille ne sont pas disponibles pour le moment.",
+        kpisLabel: "Taille des demandes en chiffres",
+        rate: (percent: number) => `${percent}\u00a0%`,
+        none: "—",
+        inRange: "demandes dans la bonne taille (devis réels)",
+        grave: (n: number) =>
+          n > 1
+            ? "erreurs graves (gros chantier vu comme bricole)"
+            : "erreur grave (gros chantier vu comme bricole)",
+        refused: (small: number, big: number) => `${small} · ${big}`,
+        refusedHint: (days: number) => `refus « trop petit » · « trop gros » sur ${days} jours`,
+        noMatch: "demandes sans artisan à leur taille",
+        columns: {
+          trade: "Métier",
+          workType: "Type de travaux",
+          size: "Taille",
+          scale: "Barème",
+          inRange: "Bonne taille",
+          refused: "Refus taille",
+        },
+        scale: (low: string, high: string) => `${low} – ${high}`,
+        empty: "Aucune demande estimée sur la période.",
+        todo: "À traiter",
+        todoCount: (n: number) => `${n} demande${n > 1 ? "s" : ""}`,
+        todoText: (n: number) =>
+          n > 1
+            ? "n'ont trouvé aucun artisan à leur taille dans leur zone : "
+            : "n'a trouvé aucun artisan à sa taille dans sa zone : ",
+        todoItem: (commune: string, size: string) => `${commune} (${size})`,
+        todoNone: "Toutes les demandes ont trouvé un artisan à leur taille.",
+        unknownPlace: "Commune inconnue",
+        unknownSize: "taille inconnue",
       },
       done: {
         campagne: "Campagne enregistrée.",
@@ -17153,6 +17265,8 @@ export const fr = {
         cancelledOn: (date: string) => `Annulée le ${date}`,
         refusal: (reason: string) => `Motif : ${reason}`,
         refusalReasons: {
+          trop_petit: "trop petit pour lui",
+          trop_gros: "trop gros pour lui",
           planning_complet: "planning complet",
           hors_expertise: "hors de son expertise",
           hors_zone: "hors de sa zone",
