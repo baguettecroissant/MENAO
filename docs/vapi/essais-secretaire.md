@@ -18,7 +18,7 @@ Depuis `supabase/functions/voice-assistant` :
 # Aucun appel payant : variables de chaque cas, puis coût estimé.
 deno run --allow-net --allow-env --allow-read eval/run.ts --apercu
 deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --estimation
-# Avec l'accord du responsable (OPENROUTER_API_KEY seule) :
+# Avec l'accord du responsable (ANTHROPIC_API_KEY) :
 deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --plafond=2 --sortie=rapport.json
 ```
 

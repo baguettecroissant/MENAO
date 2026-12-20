@@ -13,7 +13,7 @@
 //     [--plafond=1.5] [--sortie=rapport.json] [--travaux=travaux.json]
 // `--travaux` : travaux ajoutés par une migration pas encore déployée ([{ code, label, trade_code }]),
 // pour évaluer la consigne avec le référentiel qu'elle aura une fois en ligne.
-// Variables : OPENROUTER_API_KEY, SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY (référentiels, lecture
+// Variables : ANTHROPIC_API_KEY, SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY (référentiels, lecture
 // publique). `--sonnet` : Sonnet seul, pour comparer au modèle de production.
 import {
   compositeTrades,
@@ -29,7 +29,8 @@ import {
   jobSizeClassDistance,
   type JobSizeClass,
 } from "../../../../packages/core/src/job-size.ts";
-import { llmConfig, openRouterBaseUrl, type AiRun } from "../../_shared/ai.ts";
+import { llmConfig, type AiRun } from "../../_shared/ai.ts";
+import { costLine, perToken, Spending } from "../../_shared/eval-cost.ts";
 import {
   analyzeNeed,
   needUserContent,
@@ -138,34 +139,6 @@ async function loadReferentials(): Promise<Referentials> {
   };
 }
 
-type Price = { prompt: number; completion: number };
-
-/** Tarifs publics de la passerelle (dollars par jeton). */
-async function loadPrices(models: string[]): Promise<Map<string, Price>> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/models`);
-  const { data } = (await response.json()) as {
-    data: { id: string; pricing: { prompt: string; completion: string } }[];
-  };
-  return new Map(
-    data
-      .filter((m) => models.includes(m.id))
-      .map((m) => [
-        m.id,
-        { prompt: Number(m.pricing.prompt), completion: Number(m.pricing.completion) },
-      ]),
-  );
-}
-
-/** Dépense cumulée de la clé (dollars), pour le coût réel et le plafond. */
-async function spentUsd(): Promise<number> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/key`, {
-    headers: { Authorization: `Bearer ${required("OPENROUTER_API_KEY")}` },
-  });
-  if (!response.ok) throw new Error(`Dépense de la clé illisible : ${response.status}`);
-  const { data } = (await response.json()) as { data: { usage: number } };
-  return data.usage;
-}
-
 function evaluate(c: Case, pass: number, metier: string | null, lotsIa: string[], lots: string[]) {
   const coverage = (proposed: string[]) => {
     if (c.attendus.length === 0) return null;
@@ -233,11 +206,10 @@ const list = cases as Case[];
 const ref = await loadReferentials();
 const today = parisToday();
 const llm = llmConfig();
-if (!llm || Deno.env.get("ANTHROPIC_API_KEY")) {
-  throw new Error("OPENROUTER_API_KEY seule attendue (passerelle des tests et du staging).");
-}
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 const config = sonnetOnly ? { ...llm, primary: llm.fallback } : llm;
-const prices = await loadPrices([config.primary, config.fallback]);
 
 if (estimation) {
   // Jetons estimés à 1 pour 3 caractères (prudent pour du français) ; réponse de 500 jetons, plus
@@ -247,8 +219,7 @@ if (estimation) {
   const userChars = mean(list.map((c) => needUserContent(today, null, c.description).length));
   const input = Math.ceil((system.length + schema.length + userChars) / 3);
   const cost = (model: string, output: number) => {
-    const price = prices.get(model);
-    if (!price) throw new Error(`Tarif inconnu : ${model}`);
+    const price = perToken(model);
     return input * price.prompt + output * price.completion;
   };
   const sonnetCall = cost(llm.fallback, 2000);
@@ -262,11 +233,16 @@ if (estimation) {
   Deno.exit(0);
 }
 
-const before = await spentUsd();
 const outcomes: Outcome[] = [];
 const tokens = { input: 0, output: 0 };
 run: for (let pass = 1; pass <= passes; pass++) {
   for (const c of list) {
+    if (spending.stopBefore(ceilingUsd)) {
+      console.log(
+        `Plafond de ${ceilingUsd} $ : arrêt avant de le dépasser (${spending.total.toFixed(3)} $).`,
+      );
+      break run;
+    }
     const clean = scrubPersonalData(c.description);
     const runs: AiRun[] = [];
     const best = await analyzeNeed(
@@ -296,23 +272,16 @@ run: for (let pass = 1; pass <= passes; pass++) {
         c.urgence === undefined
           ? null
           : (Boolean(urgence) || detectUrgency(clean) !== null) === c.urgence,
-      modeles: runs.map((r) => `${r.model.replace(/^anthropic\//, "")} (${r.outcome})`),
+      modeles: runs.map((r) => `${r.model} (${r.outcome})`),
       taille: gradeSize(c, best?.criteria ?? null),
     });
     for (const r of runs) {
       tokens.input += r.input_tokens ?? 0;
       tokens.output += r.output_tokens ?? 0;
     }
-    const spent = (await spentUsd()) - before;
-    if (spent >= ceilingUsd) {
-      console.log(`Plafond de ${ceilingUsd} $ atteint (${spent.toFixed(3)} $) : arrêt.`);
-      break run;
-    }
   }
 }
-// La dépense de la clé peut être mise à jour avec quelques secondes de retard.
-await new Promise((resolve) => setTimeout(resolve, 5000));
-const spent = (await spentUsd()) - before;
+const spent = spending.total;
 
 const lines: string[] = [];
 const log = (line = "") => lines.push(line);
@@ -396,7 +365,7 @@ for (const o of outcomes.filter((o) => o.pass === 1 && o.taille)) {
 }
 log();
 log(`Jetons : ${tokens.input} en entrée (hors cache), ${tokens.output} en sortie.`);
-log(`Coût réel mesuré sur la clé : ${spent.toFixed(4)} $.`);
+log(costLine(spending));
 console.log(lines.join("\n"));
 if (outputPath) {
   await Deno.writeTextFile(

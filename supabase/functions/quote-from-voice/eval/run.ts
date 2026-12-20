@@ -9,7 +9,7 @@
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --estimation
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts [--passes=2]
 //     [--plafond=1] [--cas=pt-plafond,es-trappe] [--sortie=rapport.json] [--modele=…]
-// Variable : OPENROUTER_API_KEY (ou ANTHROPIC_API_KEY).
+// Variable : ANTHROPIC_API_KEY.
 import { referenceCatalogue } from "../../../../packages/core/src/quote-draft.ts";
 import {
   quoteFromVoiceJsonSchema,
@@ -18,7 +18,8 @@ import {
   type VoiceLine,
   type VoiceReference,
 } from "../../../../packages/core/src/quote.ts";
-import { llmConfig, openRouterBaseUrl, quoteModel, reasoningFor } from "../../_shared/ai.ts";
+import { llmConfig, quoteModel, reasoningFor } from "../../_shared/ai.ts";
+import { costLine, PRICES_CHECKED_ON, perToken, Spending } from "../../_shared/eval-cost.ts";
 import { parseVoiceOutput, VOICE_MAX_TOKENS, VOICE_SYSTEM, voiceUserContent } from "../voice.ts";
 
 type Reference = {
@@ -99,7 +100,6 @@ const userContent = (c: Case) => {
 // Estimation : environ 3,2 caractères par jeton en français ; sortie avec raisonnement adaptatif.
 const CHARS_PER_TOKEN = 3.2;
 const TOKENS_OUTPUT = 1500;
-const modelKey = (id: string) => id.replace(/^anthropic\//, "").replaceAll(".", "-");
 
 if (estimation) {
   const system = Math.ceil(VOICE_SYSTEM.length / CHARS_PER_TOKEN);
@@ -108,13 +108,7 @@ if (estimation) {
   for (const c of cases)
     input += system + schema + Math.ceil(userContent(c).length / CHARS_PER_TOKEN);
   const output = cases.length * TOKENS_OUTPUT;
-  const prices = await fetch(`${openRouterBaseUrl()}/v1/models`).then((r) => r.json());
-  const price = (
-    prices.data as { id: string; pricing: { prompt: string; completion: string } }[]
-  ).find((m) => modelKey(m.id) === modelKey(model))?.pricing;
-  if (!price) console.error(`Prix de ${model} introuvable : tarif par défaut utilisé.`);
-  const usdIn = price ? Number(price.prompt) : 3e-6;
-  const usdOut = price ? Number(price.completion) : 15e-6;
+  const { prompt: usdIn, completion: usdOut } = perToken(model);
   const perPass = input * usdIn + output * usdOut;
   console.log(
     JSON.stringify(
@@ -124,6 +118,7 @@ if (estimation) {
         jetons_entree_par_passe: input,
         jetons_sortie_par_passe: output,
         prix_usd_par_million: { entree: usdIn * 1e6, sortie: usdOut * 1e6 },
+        tarifs_du: PRICES_CHECKED_ON,
         cout_par_passe_usd: Math.round(perPass * 1000) / 1000,
         passes,
         cout_total_usd: Math.round(perPass * passes * 1000) / 1000,
@@ -138,9 +133,11 @@ if (estimation) {
 
 const llm = llmConfig();
 if (!llm) {
-  console.error("Aucune clé : OPENROUTER_API_KEY ou ANTHROPIC_API_KEY.");
+  console.error("Variable manquante : ANTHROPIC_API_KEY.");
   Deno.exit(1);
 }
+const spending = new Spending();
+spending.track(llm.client);
 
 type Check = { ok: boolean; erreurs: string[]; prixInventes: number; refsForcees: number };
 
@@ -198,7 +195,6 @@ function grade(c: Case, result: ReturnType<typeof parseVoiceOutput>): Check {
 }
 
 const report: unknown[] = [];
-let spent = 0;
 let passed = 0;
 let runs = 0;
 let invented = 0;
@@ -206,8 +202,10 @@ let forced = 0;
 const reasoning = reasoningFor(model);
 outer: for (let pass = 1; pass <= passes; pass++) {
   for (const c of cases) {
-    if (spent >= ceilingUsd) {
-      console.error(`Plafond de ${ceilingUsd} $ atteint (${spent.toFixed(3)} $) : arrêt.`);
+    if (spending.stopBefore(ceilingUsd)) {
+      console.error(
+        `Plafond de ${ceilingUsd} $ : arrêt avant de le dépasser (${spending.total.toFixed(3)} $).`,
+      );
       break outer;
     }
     const started = Date.now();
@@ -225,12 +223,6 @@ outer: for (let pass = 1; pass <= passes; pass++) {
           format: { type: "json_schema", schema: quoteFromVoiceJsonSchema() },
         },
       });
-      const usage = response.usage as {
-        input_tokens?: number;
-        output_tokens?: number;
-        cost?: number;
-      };
-      spent += usage.cost ?? (usage.input_tokens ?? 0) * 3e-6 + (usage.output_tokens ?? 0) * 15e-6;
       const text = response.content.find((b) => b.type === "text")?.text ?? "";
       result = parseVoiceOutput(text, {
         assujettiTva: true,
@@ -271,9 +263,10 @@ const summary = {
   taux: runs ? Math.round((passed / runs) * 1000) / 10 : 0,
   prix_inventes: invented,
   references_forcees: forced,
-  depense_estimee_usd: Math.round(spent * 1000) / 1000,
+  depense_usd: Math.round(spending.total * 1000) / 1000,
 };
 console.log(JSON.stringify(summary, null, 2));
+console.log(costLine(spending));
 if (outputPath) {
   await Deno.writeTextFile(outputPath, JSON.stringify({ summary, report }, null, 2));
 }

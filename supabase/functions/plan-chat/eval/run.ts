@@ -4,8 +4,10 @@
 // restent hors du dépôt.
 // Usage (clés dans .env.staging, jamais affichées) :
 //   deno run -A eval/run.ts <relevé.json> <cas.json> <rapport.json>
-// Prix (dollars par million de tokens) : PRIX_ENTREE, PRIX_SORTIE, PRIX_CACHE_LU, PRIX_CACHE_ECRIT.
+// Variable : ANTHROPIC_API_KEY. Coût réel calculé sur l'usage de chaque réponse (cache compris) et
+// les tarifs de _shared/eval-cost.ts.
 import { llmConfig, planChatModel } from "../../_shared/ai.ts";
+import { costLine, Spending } from "../../_shared/eval-cost.ts";
 import { askPlanChat, type ChatUsage } from "../chat.ts";
 
 type Case = {
@@ -75,17 +77,17 @@ const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.02, Math.ab
 
 const llm = llmConfig();
 if (!llm) {
-  console.error("Aucune clé d'IA (ANTHROPIC_API_KEY ou OPENROUTER_API_KEY).");
+  console.error("Variable manquante : ANTHROPIC_API_KEY.");
   Deno.exit(1);
 }
+const spending = new Spending();
+spending.track(llm.client);
 const model = planChatModel();
-const price = (name: string, fallback: number) =>
-  Number(Deno.env.get(name) ?? fallback) / 1_000_000;
 const rows = [];
-let total = 0;
 for (const c of cases) {
   if (only && !only.includes(c.id)) continue;
   const usage: ChatUsage = { inputTokens: 0, outputTokens: 0 };
+  const spentBefore = spending.total;
   const started = Date.now();
   let outcome;
   try {
@@ -102,10 +104,7 @@ for (const c of cases) {
     outcome = { kind: "failed" as const, reason: error instanceof Error ? error.message : "?" };
   }
   const seconds = (Date.now() - started) / 1000;
-  // Coût estimé : entrée au prix plein (borne haute, le cache réduit la facture réelle).
-  const cost =
-    usage.inputTokens * price("PRIX_ENTREE", 4) + usage.outputTokens * price("PRIX_SORTIE", 20);
-  total += cost;
+  const cost = spending.total - spentBefore;
   let ok = false;
   let detail = "";
   if (outcome.kind === "failed") detail = `échec : ${outcome.reason}`;
@@ -140,10 +139,9 @@ const report = {
   modele: model,
   cas: rows.length,
   justes: passed,
-  cout_estime_dollars: Math.round(total * 1000) / 1000,
+  cout_reel_dollars: Math.round(spending.total * 1000) / 1000,
   resultats: rows,
 };
 await Deno.writeTextFile(reportPath, JSON.stringify(report, null, 1));
-console.log(
-  `\n${passed}/${rows.length} justes · ${total.toFixed(2)} $ (borne haute) · modèle ${model}`,
-);
+console.log(`\n${passed}/${rows.length} justes · modèle ${model}`);
+console.log(costLine(spending));

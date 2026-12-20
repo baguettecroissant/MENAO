@@ -188,9 +188,7 @@ export async function findPhone(
   const run: AiRun = {
     function_name: "commercial-copilot",
     // Sonnet : la recherche demande de croiser plusieurs pages, Haiku abandonnait trop tôt.
-    model:
-      env("AI_COMMERCIAL_PHONE_MODEL") ||
-      (env("ANTHROPIC_API_KEY") ? "claude-sonnet-5-5" : "anthropic/claude-sonnet-5.5"),
+    model: env("AI_COMMERCIAL_PHONE_MODEL") || "claude-sonnet-5-5",
     outcome: "erreur",
     latency_ms: 0,
   };

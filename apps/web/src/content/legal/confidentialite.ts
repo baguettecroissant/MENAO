@@ -244,6 +244,8 @@ export const confidentialite: LegalDocument = {
           "Textes, photos et documents soumis",
           "États-Unis",
         ],
+        // TODO(legal): OpenRouter n'est plus utilisé du tout (ADR 0518) ; la transcription passe par
+        // Mistral en direct. Ligne à retirer et liste des sous-traitants à revoir avant la production.
         ["OpenRouter", "Solution de secours pour les mêmes outils", "Les mêmes", "États-Unis"],
         [
           "Umami",

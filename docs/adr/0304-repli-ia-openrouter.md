@@ -2,6 +2,7 @@
 
 - Statut : accepté (13/11/2026)
 - Complète l'ADR 0012
+- Remplacé par l'ADR 0518 (20/12/2026) : plus de repli OpenRouter, tout passe par Claude en direct
 
 ## Contexte
 

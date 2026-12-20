@@ -56,7 +56,7 @@ Projets Supabase : staging `izwdfxynzegntubminth`, production `ffidtbwxiyqybyfdq
   - DocuSeal : `DOCUSEAL_API_KEY`, `DOCUSEAL_WEBHOOK_SECRET` (et `DOCUSEAL_API_URL` pour l'UE, `DOCUSEAL_OTP`) ;
   - e-mails : `RESEND_API_KEY` (clé propre à la production), `EMAIL_FROM` ;
   - notifications : `NOTIFY_SECRET` (nouvelle valeur aléatoire) et `EXPO_ACCESS_TOKEN` (push) ;
-  - IA : `ANTHROPIC_API_KEY` et `MISTRAL_API_KEY` (clés directes en production, plutôt qu'OpenRouter : RGPD, README), et facultativement `AI_ANALYZE_MODEL`, `AI_ANALYZE_FALLBACK_MODEL`, `AI_QUOTE_MODEL`, `AI_TRANSCRIBE_MODEL` ;
+  - IA : `ANTHROPIC_API_KEY` (tous les appels à Claude, ADR 0518) et `MISTRAL_API_KEY` (transcription ; aucune clé OpenRouter en production), et facultativement `AI_ANALYZE_MODEL`, `AI_ANALYZE_FALLBACK_MODEL`, `AI_QUOTE_MODEL`, `AI_TRANSCRIBE_MODEL` ;
   - Sirene : `INSEE_API_KEY`.
 - [ ] Secrets du coffre (Vault), sans lesquels aucune notification ne part : `menao_notify_url` (adresse de la fonction `notify` de production) et `menao_notify_secret` (la même valeur que `NOTIFY_SECRET`).
 

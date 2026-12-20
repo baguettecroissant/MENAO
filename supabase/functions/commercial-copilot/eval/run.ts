@@ -10,8 +10,8 @@
 // l'accord du responsable. Depuis supabase/functions/commercial-copilot :
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --estimation
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts
-//     [--passes=1] [--plafond=0.20] [--modele=anthropic/claude-sonnet-5.5] [--sortie=rapport.json]
-// Variable : OPENROUTER_API_KEY.
+//     [--passes=1] [--plafond=0.20] [--modele=claude-sonnet-5-5] [--sortie=rapport.json]
+// Variable : ANTHROPIC_API_KEY.
 import {
   briefTexts,
   copilotBriefJsonSchema,
@@ -22,7 +22,8 @@ import {
   type CopilotChannel,
   type ProspectDemand,
 } from "../../../../packages/core/src/commercial-copilot.ts";
-import { llmConfig, openRouterBaseUrl, type AiRun } from "../../_shared/ai.ts";
+import { llmConfig, type AiRun } from "../../_shared/ai.ts";
+import { costLine, perToken, Spending } from "../../_shared/eval-cost.ts";
 import {
   generateBrief,
   generateMessage,
@@ -66,33 +67,6 @@ const passes = Math.max(1, Number(args.get("passes") ?? 1));
 const ceilingUsd = Number(args.get("plafond") ?? 0.2);
 const outputPath = args.get("sortie");
 
-function required(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`Variable manquante : ${name}`);
-  return value;
-}
-
-/** Tarif public de la passerelle (dollars par jeton). */
-async function loadPrice(model: string): Promise<{ prompt: number; completion: number }> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/models`);
-  const { data: models } = (await response.json()) as {
-    data: { id: string; pricing: { prompt: string; completion: string } }[];
-  };
-  const found = models.find((m) => m.id === model);
-  if (!found) throw new Error(`Tarif inconnu : ${model}`);
-  return { prompt: Number(found.pricing.prompt), completion: Number(found.pricing.completion) };
-}
-
-/** Dépense cumulée de la clé (dollars), pour le coût réel et le plafond. */
-async function spentUsd(): Promise<number> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/key`, {
-    headers: { Authorization: `Bearer ${required("OPENROUTER_API_KEY")}` },
-  });
-  if (!response.ok) throw new Error(`Dépense de la clé illisible : ${response.status}`);
-  const { data: key } = (await response.json()) as { data: { usage: number } };
-  return key.usage;
-}
-
 function demandOf(p: Prospect): ProspectDemand | null {
   if (p.demande === null) return null;
   return { recherches: p.demande, jours: 30, rayonKm: 20, metiers: ["metier"] };
@@ -102,11 +76,11 @@ const prospects = data.prospects as unknown as Record<string, Prospect>;
 const list = data.cases as Case[];
 const guide = commercialGuideText();
 const llm = llmConfig();
-if (!llm || Deno.env.get("ANTHROPIC_API_KEY")) {
-  throw new Error("OPENROUTER_API_KEY seule attendue (passerelle des tests et du staging).");
-}
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 const model = args.get("modele") ?? llm.primary;
-const price = await loadPrice(model);
+const price = perToken(model);
 
 if (args.has("estimation")) {
   // Jetons estimés à 1 pour 3 caractères (prudent pour du français), sans compter le cache de la
@@ -126,7 +100,6 @@ if (args.has("estimation")) {
   Deno.exit(0);
 }
 
-const before = await spentUsd();
 const rows: Record<string, unknown>[] = [];
 const latencies: number[] = [];
 let failures = 0;
@@ -147,6 +120,10 @@ const check = (ok: boolean) => {
 
 run: for (let pass = 1; pass <= passes; pass++) {
   for (const c of list) {
+    if (spending.stopBefore(ceilingUsd)) {
+      console.log(`Plafond de ${ceilingUsd} $ : arrêt avant de le dépasser.`);
+      break run;
+    }
     const p = prospects[c.prospect]!;
     const run: AiRun = {
       function_name: "commercial-copilot",
@@ -286,18 +263,13 @@ run: for (let pass = 1; pass <= passes; pass++) {
     console.log(
       `\n${c.id} (${run.latency_ms} ms)${flags.length ? `  ${flags.join("  ")}` : ""}\n   ${shown}`,
     );
-    if ((await spentUsd()) - before > ceilingUsd) {
-      console.log(`Plafond de ${ceilingUsd} $ atteint : arrêt.`);
-      break run;
-    }
   }
 }
 
 const sorted = [...latencies].sort((a, b) => a - b);
 const quantile = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
 const percent = (n: number, total: number) => `${Math.round((100 * n) / Math.max(total, 1))} %`;
-await new Promise((resolve) => setTimeout(resolve, 3000));
-const cost = (await spentUsd()) - before;
+const cost = spending.total;
 console.log("");
 console.log(
   `Modèle : ${model}. Appels : ${latencies.length} ; échecs : ${failures} ; seconds essais : ${retried}.`,
@@ -313,7 +285,7 @@ console.log(
 );
 console.log(`Problèmes de forme : ${formIssues}.`);
 console.log(`Temps de réponse : médiane ${quantile(0.5)} ms, 95 % sous ${quantile(0.95)} ms.`);
-console.log(`Coût réel : ${cost.toFixed(4)} $.`);
+console.log(costLine(spending));
 if (outputPath) {
   await Deno.writeTextFile(outputPath, JSON.stringify({ model, cost, rows }, null, 2));
 }

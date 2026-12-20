@@ -10,13 +10,14 @@
 // Depuis supabase/functions/commercial-copilot :
 //   deno run --allow-net --allow-env --allow-read eval/entrainement.ts --estimation
 //   deno run --allow-net --allow-env --allow-read eval/entrainement.ts [--plafond=0.10] [--modele=…]
-// Variable : OPENROUTER_API_KEY.
+// Variable : ANTHROPIC_API_KEY.
 import type {
   TrainingCriterion,
   TrainingMessage,
   TrainingPersona,
 } from "../../../../packages/core/src/commercial-copilot.ts";
-import { llmConfig, openRouterBaseUrl, quoteModel, type AiRun } from "../../_shared/ai.ts";
+import { llmConfig, quoteModel, type AiRun } from "../../_shared/ai.ts";
+import { costLine, perToken, Spending } from "../../_shared/eval-cost.ts";
 import { VIOLATION_LABELS } from "../copilot.ts";
 import { commercialGuideText } from "../knowledge.ts";
 import { detectedBreaches, PERSONAS, personaReply, reviewTraining } from "../training.ts";
@@ -194,40 +195,15 @@ const REVIEWS: ReviewCase[] = [
   },
 ];
 
-function required(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`Variable manquante : ${name}`);
-  return value;
-}
-
-async function loadPrice(model: string): Promise<{ prompt: number; completion: number }> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/models`);
-  const { data } = (await response.json()) as {
-    data: { id: string; pricing: { prompt: string; completion: string } }[];
-  };
-  const found = data.find((m) => m.id === model);
-  if (!found) throw new Error(`Tarif inconnu : ${model}`);
-  return { prompt: Number(found.pricing.prompt), completion: Number(found.pricing.completion) };
-}
-
-async function spentUsd(): Promise<number> {
-  const response = await fetch(`${openRouterBaseUrl()}/v1/key`, {
-    headers: { Authorization: `Bearer ${required("OPENROUTER_API_KEY")}` },
-  });
-  if (!response.ok) throw new Error(`Dépense de la clé illisible : ${response.status}`);
-  const { data } = (await response.json()) as { data: { usage: number } };
-  return data.usage;
-}
-
 const guide = commercialGuideText();
 const llm = llmConfig();
-if (!llm || Deno.env.get("ANTHROPIC_API_KEY")) {
-  throw new Error("OPENROUTER_API_KEY seule attendue (passerelle des tests et du staging).");
-}
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 const model = args.get("modele") ?? llm.primary;
 /** Le coach a son propre modèle : Sonnet par défaut, comme dans l'Edge Function. */
 const coachModel = args.get("coach") ?? quoteModel();
-const price = await loadPrice(model);
+const price = perToken(model);
 
 if (args.has("estimation")) {
   // Répliques : consigne du personnage (~2 500 caractères) + échange ; coach : guide + échange.
@@ -243,11 +219,14 @@ if (args.has("estimation")) {
   Deno.exit(0);
 }
 
-const before = await spentUsd();
 let issues = 0;
 let failures = 0;
 
 for (const c of REPLIES) {
+  if (spending.stopBefore(ceilingUsd)) {
+    console.log(`Plafond de ${ceilingUsd} $ : arrêt avant de le dépasser.`);
+    break;
+  }
   const run: AiRun = {
     function_name: "commercial-copilot",
     model,
@@ -283,6 +262,10 @@ for (const c of REPLIES) {
 
 console.log("");
 for (const c of REVIEWS) {
+  if (spending.stopBefore(ceilingUsd)) {
+    console.log(`Plafond de ${ceilingUsd} $ : arrêt avant de le dépasser.`);
+    break;
+  }
   const run: AiRun = {
     function_name: "commercial-copilot",
     model: coachModel,
@@ -314,15 +297,10 @@ for (const c of REVIEWS) {
   if (review.breaches.length) console.log(`   ⛔ ${review.breaches.join(" | ")}`);
   if (review.strengths.length) console.log(`   + ${review.strengths.join(" | ")}`);
   console.log(`   → ${review.tips.join("\n   → ")}`);
-  if ((await spentUsd()) - before > ceilingUsd) {
-    console.log(`Plafond de ${ceilingUsd} $ atteint : arrêt.`);
-    break;
-  }
 }
 
-await new Promise((resolve) => setTimeout(resolve, 3000));
 console.log("");
 console.log(
   `Modèles : ${model} (artisans), ${coachModel} (coach). Échecs : ${failures} ; écarts : ${issues}.`,
 );
-console.log(`Coût réel : ${((await spentUsd()) - before).toFixed(4)} $.`);
+console.log(costLine(spending));

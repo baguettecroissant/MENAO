@@ -10,6 +10,7 @@
 // `--vrais` : dossier (jamais versionné) avec symboles.json : pour chaque plan, l'image entière et
 // ses zones agrandies (fichier, décalage x/y dans le plan, échelle).
 import { llmConfig, planModel, reasoningFor } from "../../_shared/ai.ts";
+import { costLine, Spending } from "../../_shared/eval-cost.ts";
 import { SYMBOL_SCHEMA, SYMBOL_SYSTEM } from "../symbols.ts";
 
 type Zone = {
@@ -37,7 +38,9 @@ const outputPath = args.get("sortie");
 const model = args.get("modele") ?? planModel();
 const plans = JSON.parse(await Deno.readTextFile(`${dir}/symboles.json`)) as Plan[];
 const llm = llmConfig();
-if (!llm) throw new Error("Aucune clé de modèle (OPENROUTER_API_KEY ou ANTHROPIC_API_KEY).");
+if (!llm) throw new Error("Variable manquante : ANTHROPIC_API_KEY");
+const spending = new Spending();
+spending.track(llm.client);
 
 function base64(bytes: Uint8Array): string {
   let binary = "";
@@ -177,4 +180,5 @@ for (const plan of plans) {
   }
 }
 console.log(`jetons : ${tokensIn} en entrée, ${tokensOut} en sortie`);
+console.log(costLine(spending));
 if (outputPath) await Deno.writeTextFile(outputPath, JSON.stringify({ model, report }, null, 2));
