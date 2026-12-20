@@ -56,7 +56,11 @@ select ok(has_function_privilege('authenticated', 'public.artisan_cancel_visit(u
 select ok(app.enqueue_appointment_reminders(
   (((now() at time zone 'Europe/Paris')::date + 1) + time '19:00') at time zone 'Europe/Paris') >= 1,
   'rappel : envoyé la veille');
-insert into t260 select 'code', data ->> 'confirmation' from public.notifications
+-- Le rappel peut exister en plusieurs exemplaires (copie SMS, ADR 0239) : un seul lien pour tous.
+select is((select count(distinct data ->> 'confirmation')::int from public.notifications
+  where user_id = 'c2600000-0000-4000-8000-000000000005' and type = 'rdv_rappel'), 1,
+  'rappel client : un seul lien, même avec la copie SMS');
+insert into t260 select distinct 'code', data ->> 'confirmation' from public.notifications
 where user_id = 'c2600000-0000-4000-8000-000000000005' and type = 'rdv_rappel';
 select matches((select v from t260 where k = 'code'), '^[A-Za-z0-9_-]{16}$', 'rappel client : code de 16 caractères');
 select ok(not exists (select 1 from public.notifications where user_id = 'c2600000-0000-4000-8000-000000000001'
