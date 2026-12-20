@@ -1,5 +1,5 @@
 // Faux serveurs pour les tests e2e : API Anthropic (Messages, ADR 0518), transcription audio
-// (format d'OpenRouter, seule exception à « tout par Claude ») et Géoplateforme (géocodage appelé
+// (format de l'API Mistral, seule exception à « tout par Claude ») et Géoplateforme (géocodage appelé
 // par l'Edge Function analyze-need). Aucune requête vers un vrai modèle en CI. Données entièrement
 // fictives.
 //
@@ -455,10 +455,12 @@ function geocoding(url) {
 async function readJson(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
+  const text = Buffer.concat(chunks).toString("latin1");
   try {
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
-    return null;
+    // Corps non JSON (formulaire multipart de la transcription) : gardé brut.
+    return { raw: text };
   }
 }
 
@@ -512,7 +514,7 @@ createServer(async (req, res) => {
   if (url.pathname === "/") return send(200, { ok: true });
   if (url.pathname === "/search") return send(200, geocoding(url));
 
-  // Clé Anthropic (en-tête x-api-key, API Messages) ou jeton Bearer (transcription).
+  // Clé Anthropic (en-tête x-api-key, API Messages) ou jeton Bearer (transcription Mistral).
   const apiKey = req.headers["x-api-key"];
   if (
     !(typeof apiKey === "string" && apiKey) &&
@@ -581,7 +583,11 @@ createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/v1/audio/transcriptions") {
-    if (typeof body?.input_audio?.data !== "string") return send(400, { error: "audio" });
+    // Comme l'API Mistral : formulaire multipart avec le modèle et le fichier audio.
+    const raw = typeof body?.raw === "string" ? body.raw : "";
+    if (!raw.includes('name="model"') || !raw.includes('name="file"')) {
+      return send(400, { error: "audio" });
+    }
     return send(200, { text: "Fuite sous l'évier de la cuisine à Nice.", usage: { seconds: 3 } });
   }
 

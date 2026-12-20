@@ -104,11 +104,11 @@ jobs:
           STRIPE_API_PORT: "12111"
           STRIPE_API_PROTOCOL: http
           SITE_URLS: http://localhost:3000
-          # IA : API Anthropic en direct (ADR 0518) ; OpenRouter pour la seule transcription audio.
+          # IA : API Anthropic en direct (ADR 0518) ; transcription audio chez Mistral en direct.
           ANTHROPIC_API_KEY: cle-factice-ci
           AI_BASE_URL: http://host.docker.internal:18398
-          OPENROUTER_API_KEY: cle-factice-ci
-          OPENROUTER_BASE_URL: http://host.docker.internal:18398
+          MISTRAL_API_KEY: cle-factice-ci
+          TRANSCRIBE_BASE_URL: http://host.docker.internal:18398
           GEOCODING_BASE_URL: http://host.docker.internal:18398
           DOCUSEAL_API_URL: http://host.docker.internal:18397
           DOCUSEAL_API_KEY: cle-factice-ci

@@ -65,7 +65,7 @@ Le script crée les produits, prix, TVA, portail et webhook, et écrit `STRIPE_W
 
 ## Recherche IA (F-05 à F-07)
 
-Analyse du besoin (`analyze-need`, Claude Haiku 5.5, repli Sonnet 5.5) et dictée (`transcribe`, Voxtral). Secrets des Edge Functions : `ANTHROPIC_API_KEY` (tous les appels à Claude, en direct, sans passerelle ni repli : ADR 0518) et, pour la transcription, `MISTRAL_API_KEY` (sinon `OPENROUTER_API_KEY`, qui ne sert plus qu'à elle). Facultatifs : `AI_ANALYZE_MODEL`, `AI_ANALYZE_FALLBACK_MODEL`, `AI_TRANSCRIBE_MODEL`. Les sessions anonymes doivent être activées dans Auth (`enable_anonymous_sign_ins`). En e2e, `AI_BASE_URL`, `OPENROUTER_BASE_URL` (transcription) et `GEOCODING_BASE_URL` pointent sur le faux serveur `apps/web/e2e/mock-ai.mjs` (port 18398). Voir les ADR 0012 et 0518.
+Analyse du besoin (`analyze-need`, Claude Haiku 5.5, repli Sonnet 5.5) et dictée (`transcribe`, Voxtral). Secrets des Edge Functions : `ANTHROPIC_API_KEY` (tous les appels à Claude, en direct, sans passerelle ni repli : ADR 0518) et, pour la transcription, `MISTRAL_API_KEY` (Voxtral, chez Mistral en direct). Facultatifs : `AI_ANALYZE_MODEL`, `AI_ANALYZE_FALLBACK_MODEL`, `AI_TRANSCRIBE_MODEL`. Les sessions anonymes doivent être activées dans Auth (`enable_anonymous_sign_ins`). En e2e, `AI_BASE_URL`, `OPENROUTER_BASE_URL` (transcription) et `GEOCODING_BASE_URL` pointent sur le faux serveur `apps/web/e2e/mock-ai.mjs` (port 18398). Voir les ADR 0012 et 0518.
 
 ## Créer un administrateur
 

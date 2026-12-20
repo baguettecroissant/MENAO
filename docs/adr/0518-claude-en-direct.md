@@ -33,8 +33,9 @@ Choix des associés : **tout passe par Claude**. Un seul fournisseur sous contra
 - CI : `ANTHROPIC_API_KEY` factice et `AI_BASE_URL` vers `apps/web/e2e/mock-ai.mjs`, qui
   répond au format de l'API Messages et accepte l'en-tête `x-api-key`.
 - **Exception : la transcription audio** (dictée, F-05, F-19). Anthropic n'en propose pas. Elle
-  reste derrière `TranscriptionProvider` : Mistral en direct si `MISTRAL_API_KEY` est posée,
-  sinon Voxtral via OpenRouter. OpenRouter ne sert plus qu'à cela.
+  reste derrière `TranscriptionProvider` : Voxtral chez Mistral en direct (`MISTRAL_API_KEY`,
+  posée sur staging le 20/12/2026, transcription vérifiée). Plus aucun appel via OpenRouter ;
+  `TRANSCRIBE_BASE_URL` pointe la CI vers le faux serveur (format multipart de Mistral).
 
 Remplace sur ce point l'ADR 0304 (repli OpenRouter) et la partie « passerelle » de l'ADR 0012.
 
@@ -44,9 +45,9 @@ Remplace sur ce point l'ADR 0304 (repli OpenRouter) et la partie « passerelle �
   leurs replis sans IA existants (formulaire vide, réponse « indisponible », suggestions
   absentes). Surveiller les crédits de la Claude Console (recharge automatique conseillée).
 - Les fonctions qui importent `_shared/ai.ts` sont à redéployer.
-- Secret `OPENROUTER_API_KEY` : à retirer de staging par l'équipe après le déploiement,
-  **seulement une fois `MISTRAL_API_KEY` posée**, sinon la dictée ne transcrit plus. Aucune clé
-  OpenRouter en production.
+- Secret `OPENROUTER_API_KEY` : inutile après le déploiement de cette PR (fonctions `transcribe`
+  et celles qui importent `_shared/ai.ts`), à retirer de staging. Aucune clé OpenRouter en
+  production.
 - Les anciens rapports d'évaluation (`anthropic/claude-…`) restent lisibles : la table de tarifs
   reconnaît les deux écritures.
 - Tarifs des évaluations à mettre à jour à la main dans `eval-cost.ts` quand Anthropic change ses
