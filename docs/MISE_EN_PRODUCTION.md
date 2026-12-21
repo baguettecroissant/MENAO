@@ -9,6 +9,31 @@ Liste ordonnée de tout ce qu'il faut faire pour passer de la page d'attente (si
 
 Projets Supabase : staging `izwdfxynzegntubminth`, production `ffidtbwxiyqybyfdqmkj` (CLAUDE.md).
 
+## État au 21/12/2026
+
+Le site est hébergé sur **Cloudflare Workers** (OpenNext, ADR 0407), et non plus sur Vercel. Les mentions de Vercel plus bas valent pour Cloudflare. Les variables publiques du site sont dans les variables GitHub du dépôt, et la mise en ligne se fait avec le script local (`opennextjs-cloudflare build`, puis `wrangler deploy`).
+
+**Fait**
+- **menao.fr branché sur la production** : `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de la production, `NEXT_PUBLIC_OAUTH_PROVIDERS=google,apple`. Pour revenir en arrière, la version Cloudflare branchée sur staging reste disponible.
+- **Base de production** : migrations appliquées, fonctions déployées, données de référence et prospects en place. Deux artisans réels seulement (aucune donnée de démonstration).
+- **Google** : adresse de retour de la production ajoutée au client OAuth, nouveau secret posé dans Supabase. La redirection vers Google a été vérifiée.
+- **Apple** : domaine et adresse de retour de la production ajoutés au Services ID `fr.menao.web`, clé dédiée à la production. Redirection vers Apple vérifiée. **Le secret client expire le 19/06/2027** (celui de staging, le 15/04/2027) : le refaire avec `scripts/apple-client-secret.mjs`.
+- **Vapi (secrétaire Manon)** : assistantes, outils et numéro repointés vers les fonctions de production, avec un identifiant « MENAO production » et un nouveau `VAPI_SERVER_SECRET`. Staging n'a plus de voix. Aucun numéro n'est encore attribué à un artisan (`secretary_numbers` vide).
+- **Resend, factures reçues par e-mail** : l'unique webhook `email.received` (limite de l'offre gratuite) envoie désormais vers `expense-email` de la production, avec `RESEND_INBOUND_WEBHOOK_SECRET`. Staging ne reçoit plus ces factures.
+- **Brevo (SMS)** : compte MENAO FRANCE séparé, `BREVO_API_KEY` et `SMS_SENDER=MENAO` posés. Clé vérifiée.
+- **Autres secrets** : `DOCUSEAL_OTP=email`, `EINVOICE_TOKEN_KEY` (nouvelle valeur).
+- **DocuSeal, webhook live** : vers `signature-webhook` de la production, signé en HMAC. Le secret est posé dans `DOCUSEAL_WEBHOOK_SECRET`, et l'événement d'essai a été reçu et accepté.
+
+**Reste à faire**
+- **DocuSeal, clé API** : la production utilise encore la clé du **mode test**, partagée avec staging. Les signatures faites en production seraient donc des documents de test, et leurs événements partiraient vers staging (webhook du mode test). Le mode live de l'API demande l'**offre Pro** (abonnement par utilisateur, plus 0,20 $ par document signé). Une fois l'offre prise, poser la clé live dans `DOCUSEAL_API_KEY`. Le webhook live est déjà prêt.
+- **Connexion de l'administrateur** : `tim@menao.fr` doit choisir son mot de passe (« Mot de passe oublié »), puis activer la double authentification.
+- **Supabase Pro** : carte à ajouter début janvier 2027.
+- **Crédits SMS Brevo** : aucun SMS ne part tant qu'aucun pack n'est acheté.
+- **Application mobile** : encore branchée sur staging ; build de production à décider.
+- **Expo** (`EXPO_ACCESS_TOKEN`, facultatif), **Meta Ads** (jeton d'utilisateur système), **SuperPDP** de production (après le contrat).
+- **Comptes de l'équipe** : Mickaël et les conseillers.
+- **Essai d'un appel réel** à la secrétaire en production.
+
 ---
 
 ## Phase A — Préalables (avant de toucher à la production)
@@ -44,7 +69,7 @@ Projets Supabase : staging `izwdfxynzegntubminth`, production `ffidtbwxiyqybyfdq
 
 ### Base de données (Ensemble ; Claude avec ton accord)
 - [ ] Lier la CLI au projet de production, en vérifiant deux fois `supabase/.temp/project-ref`.
-- [ ] Appliquer toutes les migrations : `supabase db push`. Elles créent aussi les extensions, les espaces de stockage (buckets privés), les tâches planifiées (`pg_cron`) et les données de référence (formules, métiers, communes, gamification, paramètres).
+- [x] Appliquer toutes les migrations : `supabase db push`. Elles créent aussi les extensions, les espaces de stockage (buckets privés), les tâches planifiées (`pg_cron`) et les données de référence (formules, métiers, communes, gamification, paramètres).
 - [ ] Vérifier : liste des tâches planifiées (`cron.job`), espaces de stockage, et paramètre `client_ratings_visible` à `false`.
 - [ ] **Ne pas** appliquer `supabase/seed.sql` (données fictives) ni `supabase/scripts/demo-artisans-06.sql`.
 
@@ -81,7 +106,7 @@ Projets Supabase : staging `izwdfxynzegntubminth`, production `ffidtbwxiyqybyfdq
   - passer l'application Google de « Test » à **« Production »**, sinon seuls les testeurs déclarés peuvent se connecter ;
   - faire vérifier l'identité de MENAO (nom, logo, pages confidentialité et CGU accessibles sans le code d'accès) ;
   - option : domaine personnalisé chez Supabase (payant), pour afficher menao.fr au lieu de l'adresse technique sur l'écran de Google.
-- [ ] **Apple** (ADR 0108, étapes B à E) :
+- [x] **Apple** (ADR 0108, étapes B à E) :
   - Services ID et clé ; adresse de retour de production ;
   - secret client dans Supabase, **à renouveler tous les 6 mois** (mettre un rappel) ;
   - déclaration de menao.fr et `notifications@menao.fr` pour les adresses e-mail masquées.
@@ -103,7 +128,7 @@ Projets Supabase : staging `izwdfxynzegntubminth`, production `ffidtbwxiyqybyfdq
   - Rappel (règle 12) : MENAO ne touche jamais l'argent des chantiers. Paiements directs sur le compte Connect de l'artisan, sans commission ni `application_fee`.
 - [ ] **Vérifier les formules ouvertes** : `plans.ouverte`. Aujourd'hui, seule « Base » est ouverte.
 - [ ] **Virement bancaire** pour les comptes connectés : à confirmer avec Stripe (spec, « à confirmer »).
-- [ ] **DocuSeal** : webhook vers `https://ffidtbwxiyqybyfdqmkj.supabase.co/functions/v1/signature-webhook`, avec son secret.
+- [x] **DocuSeal** : webhook vers `https://ffidtbwxiyqybyfdqmkj.supabase.co/functions/v1/signature-webhook`, avec son secret.
 - [ ] **Resend** : vérifier que le domaine menao.fr est toujours vérifié, et créer une clé d'API distincte pour la production. Option recommandée : un sous-domaine d'envoi dédié (`mail.menao.fr`), voir les mails séparés de l'équipe.
 
 ---
@@ -111,7 +136,7 @@ Projets Supabase : staging `izwdfxynzegntubminth`, production `ffidtbwxiyqybyfdq
 ## Phase D — Site (Vercel)
 
 - [ ] **Staging déplacé** sur `staging.menao.fr` (déploiements d'aperçu ou projet séparé), toujours branché sur Supabase staging. Mettre à jour `SITE_URLS` et l'adresse du site de staging.
-- [ ] **Variables de production** (Toi) :
+- [x] **Variables de production** (Toi) :
   - `NEXT_PUBLIC_SITE_URL=https://menao.fr` ;
   - `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de la **production** ;
   - `NEXT_PUBLIC_OAUTH_PROVIDERS=google,apple` ;
