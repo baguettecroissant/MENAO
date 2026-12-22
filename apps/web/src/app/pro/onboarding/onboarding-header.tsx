@@ -14,7 +14,7 @@ import { ArrowLeft, ListChecks } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { HelpVideo } from "@/components/pro/help-video";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -61,13 +61,9 @@ export function OnboardingHeader({
   const type = useSearchParams().get("type");
   // Chaque étape s'ouvre sur son titre. Il est dans la mise en page : Next, qui ne remonte qu'au
   // début du contenu de la page, le laisserait caché sous la barre du haut.
-  const screen = `${pathname}?${type ?? ""}`;
-  const shown = useRef(screen);
   useEffect(() => {
-    if (shown.current === screen) return;
-    shown.current = screen;
     if (!window.location.hash) window.scrollTo({ top: 0 });
-  }, [screen]);
+  }, [pathname, type]);
   const step = ONBOARDING_STEPS.find((s) => pathname.startsWith(`/pro/onboarding/${s.key}`))?.key;
   const attestations = pathname.startsWith("/pro/onboarding/attestations");
   const guideKey = guide ? guideKeyFromPath(pathname, type) : null;

@@ -52,12 +52,16 @@ select isnt_empty($$ select 1 from public.subscription_contract_templates where 
   'le support lit le texte du contrat');
 select is_empty($$ select 1 from public.subscription_contracts $$,
   'mais aucun contrat d''artisan non plus');
+select ok(jsonb_array_length(public.grade_scale() -> 'levels') > 0,
+  'le support lit le barème du grade');
 select pg_temp.connecter('26402640-0000-4000-8000-000000000005', 'admin', 'aal2');
 select isnt_empty($$ select 1 from public.subscription_contract_templates where version = 'essai-264' $$,
   'l''administration lit le texte du contrat');
 select pg_temp.connecter('26402640-0000-4000-8000-000000000006', 'particulier');
 select is_empty($$ select 1 from public.subscription_contract_templates $$,
   'un particulier ne lit pas le texte');
+select throws_ok($$ select public.grade_scale() $$, '42501', null,
+  'ni le barème du grade');
 reset role;
 set local role anon;
 select throws_ok($$ select 1 from public.subscription_contract_templates $$, '42501', null,

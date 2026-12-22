@@ -26,7 +26,7 @@ un compte Stripe.
 - **Le vrai texte du contrat** s'affiche : la lecture du modèle s'ouvre aux commerciaux actifs et à
   l'équipe (migration `inscription_demonstration`). Les contrats signés gardent leurs droits.
 - **Suite naturelle** : l'espace d'exemples (ADR 0184) s'ouvre au nom de la même entreprise pour les
-  commerciaux et l'équipe, qui y a maintenant accès.
+  commerciaux et l'équipe, qui y a maintenant accès (barème du grade compris, `grade_scale`).
 
 ## Écarté
 
