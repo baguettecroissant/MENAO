@@ -11,12 +11,12 @@ import {
   requestStepOpen,
 } from "../src/launch";
 
-// Décision du 23 novembre 2026 (ADR 0387) : vitrine ouverte, paiements fermés ; les demandes
+// Décisions du 23 novembre (vitrine) et du 22 décembre 2026 (paiements), ADR 0387 ; les demandes
 // suivent la date de la base (ADR 0501).
 describe("ouverture progressive", () => {
-  it("site ouvert, paiements fermés jusqu'au lancement", () => {
+  it("site et paiements ouverts", () => {
     expect(SITE_OPEN).toBe(true);
-    expect(PAYMENTS_OPEN).toBe(false);
+    expect(PAYMENTS_OPEN).toBe(true);
   });
 
   // F-271 (ADR 0467) : la saisie et les critères restent ouverts, l'envoi attend l'ouverture.

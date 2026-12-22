@@ -18,7 +18,7 @@
 |---|---|
 | **Site menao.fr** | En ligne, branché sur la **production** depuis le 21/12/2026. Vitrine ouverte et indexable (`SITE_OPEN = true`, ADR 0387). |
 | **Demandes de devis** | Fermées. Ouverture réglée au **1er avril 2027** (`requests_opening`, ADR 0501), modifiable depuis le back-office. |
-| **Paiements** | Fermés dans le code (`PAYMENTS_OPEN = false`, `packages/core/src/launch.ts`). |
+| **Paiements** | Ouverts dans le code le 22/12/2026 (`PAYMENTS_OPEN = true`, `packages/core/src/launch.ts`). |
 | **Base** | Toutes les migrations appliquées (dernière : `20270101000100`), 56 tâches planifiées, 22 espaces de stockage, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles seulement : réglages, prospects, un administrateur, deux artisans. |
 | **Fonctions** | 50 fonctions déployées. |
 | **Connexion** | E-mail (envoi par Resend), Google et Apple actifs. Google ouvert à tous, nom et logo MENAO validés le 22/12/2026 (projet `menao-511802`). Réglages alignés sur staging le 22/12/2026. |
@@ -94,7 +94,7 @@
 ## 4. Ouverture
 
 - [ ] **Artisans du pilote (06)** inscrits, validés, abonnés et visibles avant l'ouverture aux clients.
-- [ ] **Paiements** : passer `PAYMENTS_OPEN` à `true` dans `packages/core/src/launch.ts` (PR), puis remettre le site en ligne.
+- [x] **Paiements** : `PAYMENTS_OPEN` passé à `true` le 22/12/2026 (décision des dirigeants).
 - [ ] **Demandes** : vérifier la date d'ouverture dans le back-office (1er avril 2027 aujourd'hui).
 - [ ] **DMARC** : passer de `p=none` à `p=quarantine` après quelques semaines de rapports sans anomalie.
 

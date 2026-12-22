@@ -124,13 +124,13 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
-        text: "**Dates de l'essai** : pour les artisans validés avant l'ouverture, l'essai de 2 mois est prévu du 1er avril au 31 mai 2027, et la formule continue le 1er juin. Ces dates restent à confirmer : parlez d'ouverture « prévue le 1er avril ».",
+        text: "**Dates de l'essai** : pour les artisans validés avant l'ouverture, l'essai de 2 mois est prévu du 1er avril au 31 mai 2027, et la formule continue le 1er juin. Parlez d'ouverture « prévue le 1er avril ».",
       },
       {
         type: "callout",
         tone: "warning",
-        title: "L'essai commence quand il choisit sa formule",
-        text: "Aujourd'hui, dans MENAO, les 2 mois d'essai commencent le jour où l'artisan choisit sa formule sur le site. Tant que les dates de l'essai ne sont pas confirmées, ne lui faites pas choisir sa formule : attendez la consigne de l'équipe.",
+        title: "Choisir sa formule tôt ne lui fait rien perdre",
+        text: "L'artisan choisit sa formule, signe son contrat et donne son IBAN dès l'inscription, sur le site. Ses 2 mois gratuits commencent seulement à l'ouverture de MENAO, ou à la mise en ligne de sa fiche si elle vient après. Rien n'est prélevé avant.",
       },
       { type: "h2", id: "a-chaque-etape", text: "Ce que vous faites à chaque étape" },
       {
@@ -152,7 +152,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ],
           [
             "4. Prêt pour l'ouverture",
-            "Fiche complète (photo, présentation, réalisations, zone), compte de paiement Stripe ouvert (étape « Paiements »), application installée, notifications activées. Un appel ou un passage pour finir ce qui manque. Pour recevoir des demandes, il lui faudra aussi une formule : voir les dates de l'essai, plus haut.",
+            "Fiche complète (photo, présentation, réalisations, zone), compte de paiement Stripe ouvert (étape « Paiements »), application installée, notifications activées. Un appel ou un passage pour finir ce qui manque. Pour recevoir des demandes, il lui faut aussi sa formule : voir les dates de l'essai, plus haut.",
           ],
           [
             "5. Début de l'essai",
@@ -326,7 +326,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
-        text: "Le choix de la formule n'est pas nécessaire pour envoyer le dossier. Il se fait sur le site, depuis l'espace pro : rien ne s'achète dans l'application. L'essai de 2 mois commence le jour où il la choisit : attendez la consigne de l'équipe ([dates de l'essai](/commercial/guide/parcours#chemin)).",
+        text: "Le choix de la formule n'est pas nécessaire pour envoyer le dossier. Il se fait sur le site, depuis l'espace pro : rien ne s'achète dans l'application. Il choisit sa formule, signe son contrat avec un code reçu par e-mail, puis donne son IBAN. Ses 2 mois gratuits ne commencent pas avant l'ouverture ([dates de l'essai](/commercial/guide/parcours#chemin)).",
       },
       { type: "h2", id: "piece-manquante", text: "Si un document manque" },
       {
@@ -829,7 +829,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ],
           [
             "Essai gratuit",
-            "2 mois gratuits, qui commencent le jour où sa fiche est mise en ligne. Aucun prélèvement avant la fin de l'essai, et il peut arrêter à tout moment pendant l'essai, sans rien payer.",
+            "2 mois gratuits, à partir de l'ouverture de MENAO, ou de la mise en ligne de sa fiche si elle vient après. Aucun prélèvement avant la fin de l'essai, et il peut arrêter à tout moment pendant l'essai, sans rien payer.",
           ],
           [
             "Aucune commission",
@@ -855,7 +855,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       // chez l'avocat (ADR 0383).
       {
         type: "p",
-        text: "**Votre rôle** : l'artisan s'inscrit lui-même, en ligne, avec votre lien. Vous ne saisissez jamais sa carte et ne lui faites rien signer. Montrez-lui la case d'engagement et la date limite pour arrêter : il doit savoir à quoi il s'engage. Une inscription faite en votre présence lui ouvre 14 jours de rétractation, en plus de l'essai.",
+        text: "**Votre rôle** : l'artisan s'inscrit lui-même, en ligne, avec votre lien. Il choisit sa formule, signe son contrat et donne son IBAN lui-même : vous ne saisissez jamais sa carte ni son IBAN, et vous ne signez jamais à sa place. Montrez-lui l'engagement et la date limite pour arrêter : il doit savoir à quoi il s'engage. Une inscription faite en votre présence lui ouvre 14 jours de rétractation, en plus de l'essai.",
       },
       { type: "h2", id: "mise-en-relation", text: "La mise en relation" },
       {

@@ -1,6 +1,6 @@
 # ADR 0387 — Ouverture de la vitrine, demandes et paiements fermés
 
-- Statut : accepté (23 novembre 2026)
+- Statut : accepté (23 novembre 2026), complété le 22 décembre 2026 (paiements ouverts)
 - Fonctionnalité : F-188
 
 ## Contexte
@@ -37,3 +37,16 @@ compte Vercel n'est pas accessible depuis le poste de développement.
 - Les anciennes versions de l'appli reçoivent un refus côté serveur, affiché comme une erreur.
 - Au lancement : brancher le projet de production, passer Stripe en mode réel, puis ouvrir
   `PAYMENTS_OPEN` et `REQUESTS_OPEN`.
+
+## Complément du 22 décembre 2026 : paiements ouverts
+
+menao.fr tourne sur la production, Stripe est en mode réel et activé (carte, prélèvement SEPA,
+Connect). Les dirigeants ouvrent les paiements avant les demandes de devis : `PAYMENTS_OPEN = true`.
+
+- L'artisan choisit sa formule, signe son contrat (ADR 0520) et donne son IBAN dès l'inscription ; il
+  peut ouvrir son compte de paiement.
+- Rien n'est prélevé avant la fin des 2 mois gratuits, qui ne commencent jamais avant l'ouverture des
+  demandes (`requests_opening`, ADR 0501 et 0519).
+- Une fiche complète (dossier validé, formule, compte de paiement) peut être mise en ligne avant
+  l'ouverture ; les demandes restent fermées jusqu'à leur date.
+- Pour refermer : repasser la valeur à `false`, redéployer les sept fonctions de paiement et le site.
