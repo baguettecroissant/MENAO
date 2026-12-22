@@ -98,6 +98,9 @@ const nextConfig: NextConfig = {
       { source: "/pro/onboarding/paiements/stripe", headers: stripeConnectHeaders },
       // Même formulaire depuis « Mon entreprise » (F-332, ADR 0515).
       { source: "/pro/entreprise/paiements/stripe", headers: stripeConnectHeaders },
+      // IBAN ou carte de l'abonnement, dans MENAO (F-336, ADR 0519).
+      { source: "/pro/onboarding/formule/reglement", headers: stripeConnectHeaders },
+      { source: "/pro/entreprise/formule/reglement", headers: stripeConnectHeaders },
     ];
   },
   // Mode pré-lancement (ADR 0101) : page d'attente sans le cookie des testeurs.

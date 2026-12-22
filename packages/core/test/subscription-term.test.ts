@@ -7,6 +7,7 @@ import {
   addEngagementMonths,
   cancellationPlan,
   engagementDates,
+  firstPaymentDayAfter,
   parisDay,
   parisMidnight,
   subscriptionTermSummary,
@@ -35,10 +36,17 @@ describe("engagement de 12 mois (F-184)", () => {
     expect(parisDay("2027-07-14T22:01:00Z")).toBe("2027-07-15");
   });
 
-  it("l'essai démarre à la mise en ligne : 60 jours après", () => {
+  it("essai de 2 mois de date à date, à partir de la mise en ligne (F-336)", () => {
+    expect(firstPaymentDayAfter("2027-04-01")).toBe("2027-06-01");
+    // Minuit à Paris le jour du premier paiement, heure d'été comprise.
     expect(trialEndAfterGoLive(new Date("2027-01-14T09:00:00Z")).toISOString()).toBe(
-      "2027-03-15T09:00:00.000Z",
+      "2027-03-13T23:00:00.000Z",
     );
+    expect(trialEndAfterGoLive(new Date("2027-03-31T22:03:00Z")).toISOString()).toBe(
+      "2027-05-31T22:00:00.000Z",
+    );
+    // Fin de mois : dernier jour du mois d'arrivée.
+    expect(firstPaymentDayAfter("2027-12-31")).toBe("2028-02-29");
   });
 
   it("première année : échéance, dernier jour, date limite d'arrêt et rappel", () => {

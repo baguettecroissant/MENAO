@@ -20,9 +20,11 @@ import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { civilDay as civil, subscriptionStatus } from "@/lib/artisan/plan-status";
+import { SubscriptionActivation } from "./activation";
+import { CheckoutSteps, FreeMonthsBanner } from "./free-months";
 import { ManageSubscription, PlanCheckout } from "./plan-forms";
 import { PaymentsSoonCard } from "@/components/site/launch-notice";
-import { paymentsOpen } from "@/lib/launch";
+import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
 
 const t = fr.pro.onboarding.plans;
 const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
@@ -129,6 +131,7 @@ export async function PlanStep({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {params.arret === "ok" && <Alert tone="success">{t.term.stopped}</Alert>}
+          {params.paiement === "ok" && healthy && <Alert tone="success">{t.free.savedDone}</Alert>}
           <Card className="flex flex-col gap-3">
             <section aria-labelledby="abonnement" className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
@@ -291,18 +294,25 @@ export async function PlanStep({
   // Formule et carte fermées jusqu'au lancement (ADR 0387).
   if (!paymentsOpen) return <PaymentsSoonCard />;
 
+  // Moyen de paiement enregistré : l'abonnement est créé dans les secondes qui suivent (F-336).
+  if (params.paiement === "ok") return <SubscriptionActivation />;
+
   const openPlans = (plans ?? []).filter((p) => p.ouverte);
   // Offre de lancement (ADR 0431) : prix de référence barré tant qu'il reste des places.
-  const { data: launchOffer } = await supabase.rpc("launch_offer");
+  const [{ data: launchOffer }, calendar] = await Promise.all([
+    supabase.rpc("launch_offer"),
+    getFreeMonthsCalendar(),
+  ]);
   const offer = parseLaunchOffer(launchOffer);
   const chosenCode = openPlans.some((p) => p.code === artisan.plan_choisi)
     ? artisan.plan_choisi
     : (openPlans.find((p) => p.recommandee)?.code ?? null);
   return (
     <div className="flex flex-col gap-6">
-      {params.paiement === "ok" && <Alert tone="success">{t.processing}</Alert>}
       <p className="max-w-3xl text-label">{choosing ? t.choice.intro : t.intro}</p>
-      {/* Formule et carte, avec l'engagement d'un an (ADR 0383, maquette du lot 74). */}
+      <CheckoutSteps current={1} />
+      <FreeMonthsBanner opening={calendar?.opening ?? null} />
+      {/* Formule et moyen de paiement, avec l'engagement d'un an (ADR 0383, ADR 0519). */}
       <PlanCheckout
         plans={openPlans.map((p) => ({
           code: p.code,
@@ -319,6 +329,7 @@ export async function PlanStep({
         }))}
         defaultCode={chosenCode}
         offerPlaces={offer?.places ?? null}
+        calendar={calendar}
       />
       <p className="text-sm text-muted-foreground">{t.vatNote}</p>
     </div>

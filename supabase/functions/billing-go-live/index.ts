@@ -1,7 +1,7 @@
-// Edge Function billing-go-live (F-184, ADR 0383) : l'essai gratuit de 60 jours démarre à la mise en
-// ligne de la fiche, pas au paiement. Appelée par la base toutes les 5 minutes (pg_cron + pg_net,
+// Edge Function billing-go-live (F-184, ADR 0383) : l'essai gratuit de 2 mois démarre à la mise en
+// ligne de la fiche, pas au paiement, et jamais avant l'ouverture aux particuliers (ADR 0519). Appelée par la base toutes les 5 minutes (pg_cron + pg_net,
 // secret partagé de notify) quand une fiche engagée vient de devenir visible : la fin d'essai
-// provisoire posée au paiement est ramenée à 60 jours après la mise en ligne, sans prorata.
+// provisoire posée au paiement est ramenée à 2 mois après la mise en ligne, sans prorata.
 import { trialEndAfterGoLive } from "../../../packages/core/src/subscription-term.ts";
 import { adminClient } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";

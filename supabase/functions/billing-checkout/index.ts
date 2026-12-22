@@ -1,8 +1,9 @@
-// Edge Function billing-checkout (F-15) : ouvre une session Stripe Checkout d'abonnement pour
-// l'artisan connecté, dès le début de son dossier (ADR 0370). Web uniquement (CLAUDE.md règle 10).
-// Engagement d'un an (ADR 0383) : la case d'engagement et les conditions de vente sont exigées ;
-// leur acceptation est conservée avant la page de paiement. L'essai démarre à la mise en ligne de
-// la fiche (billing-go-live) : d'ici là, la fin d'essai posée ici n'est qu'une borne provisoire.
+// Edge Function billing-checkout (F-15) : prépare l'abonnement de l'artisan connecté, dès le début
+// de son dossier (ADR 0370). Web uniquement (CLAUDE.md règle 10). Engagement d'un an (ADR 0383) : la
+// case d'engagement et les conditions de vente sont exigées ; leur acceptation est conservée avant
+// la saisie. Le formulaire de Stripe s'affiche dans MENAO et n'enregistre que le moyen de paiement
+// choisi, prélèvement ou carte (F-336, ADR 0519) ; stripe-webhook crée ensuite l'abonnement.
+// Action « session » : relit le formulaire ouvert, pour l'afficher ou le recharger.
 import {
   subscriptionGrantsAccess,
   type SubscriptionStatus,
@@ -10,9 +11,12 @@ import {
 import { subscriptionCheckoutOpen } from "../../../packages/core/src/connect.ts";
 import {
   BILLING_PERIODS,
+  SUBSCRIPTION_PAYMENT_METHODS,
   annualPriceCents,
   checkoutNotice,
+  sepaDebitAllowed,
   type BillingPeriod,
+  type SubscriptionPaymentMethod,
 } from "../../../packages/core/src/plans.ts";
 import {
   CGV_VERSION,
@@ -22,13 +26,8 @@ import {
 import { adminClient, currentArtisan, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import { logStripeError, returnOrigin, stripeClient } from "../_shared/stripe.ts";
+import { SUBSCRIPTION_SETUP_KIND } from "../_shared/subscription-setup.ts";
 import { paymentsClosed, paymentsOpenFor } from "../_shared/launch.ts";
-
-/**
- * Fin d'essai provisoire, avant la mise en ligne : billing-go-live la ramène à 60 jours après la mise
- * en ligne. Assez longue pour qu'aucun prélèvement n'ait lieu pendant la vérification du dossier.
- */
-const PROVISIONAL_TRIAL_DAYS = 365;
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
@@ -42,12 +41,25 @@ Deno.serve(async (req) => {
   if (!subscriptionCheckoutOpen(artisan.status)) return json({ status: "not_validated" }, 403);
 
   const body = (await req.json().catch(() => ({}))) as {
+    action?: string;
+    session?: string;
+    moyen?: string;
+    code?: string;
     plan?: string;
     periodicite?: string;
     engagement?: boolean;
     cgv?: boolean;
     origin?: string;
   };
+  if (body.action === "session") {
+    const { data: ok } = await admin.rpc("consume_rate_limit", {
+      p_key: `billing-session:${user.id}`,
+      p_max: 60,
+      p_window_seconds: 3600,
+    });
+    if (ok !== true) return json({ status: "rate_limited" }, 429);
+    return await openSession(body.session, artisan.stripe_customer_id);
+  }
   // Case d'engagement distincte des conditions de vente (CGV, article 6) : les deux sont exigées.
   if (body.engagement !== true) return json({ status: "engagement_required" }, 400);
   if (body.cgv !== true) return json({ status: "cgv_required" }, 400);
@@ -56,6 +68,12 @@ Deno.serve(async (req) => {
   )
     ? (body.periodicite as BillingPeriod)
     : "mensuel";
+  // Prélèvement par défaut : moins de frais, et rien à mettre à jour quand une carte expire.
+  const method: SubscriptionPaymentMethod = (
+    SUBSCRIPTION_PAYMENT_METHODS as readonly string[]
+  ).includes(body.moyen ?? "")
+    ? (body.moyen as SubscriptionPaymentMethod)
+    : "prelevement";
   const { data: allowed } = await admin.rpc("consume_rate_limit", {
     p_key: `billing-checkout:${user.id}`,
     p_max: 20,
@@ -69,6 +87,9 @@ Deno.serve(async (req) => {
     .eq("code", body.plan ?? "")
     .maybeSingle();
   if (!plan?.ouverte) return json({ status: "plan_unavailable" }, 400);
+  if (method === "prelevement" && !sepaDebitAllowed(plan.prix_mensuel_ht_centimes, period)) {
+    return json({ status: "sepa_limit" }, 400);
+  }
 
   const { data: existing } = await admin
     .from("subscriptions")
@@ -104,6 +125,22 @@ Deno.serve(async (req) => {
       console.error(`billing-checkout : prix introuvable (${lookupKey})`);
       return json({ status: "unavailable" }, 503);
     }
+    // Code promotionnel : vérifié avant la saisie, appliqué à la création de l'abonnement.
+    const code = (body.code ?? "").trim().slice(0, 60);
+    let promotionCode: string | null = null;
+    if (code) {
+      const codes = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
+      const found = codes.data[0];
+      const reserved = found?.customer
+        ? typeof found.customer === "string"
+          ? found.customer
+          : found.customer.id
+        : null;
+      if (!found || (reserved && reserved !== customerId)) {
+        return json({ status: "code_invalid" }, 400);
+      }
+      promotionCode = found.id;
+    }
     const euros = (cents: number) =>
       new Intl.NumberFormat("fr-FR", {
         style: "currency",
@@ -135,31 +172,57 @@ Deno.serve(async (req) => {
     if (legalError) throw legalError;
 
     const origin = returnOrigin(body.origin);
-    const taxRate = env("STRIPE_TAX_RATE_ID");
     const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
+      mode: "setup",
+      ui_mode: "embedded_page",
+      currency: "eur",
       customer: customerId,
       client_reference_id: artisan.id,
-      line_items: [{ price: price.id, quantity: 1 }],
-      subscription_data: {
-        trial_period_days: PROVISIONAL_TRIAL_DAYS,
-        metadata: {
-          artisan_id: artisan.id,
-          periodicite: period,
-          engagement_version: TERM_TEXT_VERSION,
-        },
-        ...(taxRate ? { default_tax_rates: [taxRate] } : {}),
+      allowed_payment_method_types: [method === "prelevement" ? "sepa_debit" : "card"],
+      metadata: {
+        menao_kind: SUBSCRIPTION_SETUP_KIND,
+        artisan_id: artisan.id,
+        price_id: price.id,
+        periodicite: period,
+        engagement_version: TERM_TEXT_VERSION,
+        ...(promotionCode ? { promotion_code: promotionCode } : {}),
       },
-      allowed_payment_method_types: ["card", "sepa_debit"],
-      allow_promotion_codes: true,
       custom_text: { submit: { message: notice } },
+      branding_settings: {
+        button_color: "#4869f6",
+        border_style: "rounded",
+        font_family: "inter",
+      },
       locale: "fr",
-      success_url: `${origin}/pro/onboarding/formule?paiement=ok`,
-      cancel_url: `${origin}/pro/onboarding/formule`,
+      return_url: `${origin}/pro/onboarding/formule?paiement=ok`,
     });
-    return json({ status: "ok", url: session.url });
+    return json({ status: "ok", session: session.id });
   } catch (error) {
     logStripeError("billing-checkout", error);
     return json({ status: "unavailable" }, 503);
   }
 });
+
+/** Formulaire encore ouvert de cet artisan : son secret et la clé publique, pour le navigateur. */
+async function openSession(id: unknown, customerId: string | null): Promise<Response> {
+  const publishableKey = env("STRIPE_PUBLISHABLE_KEY");
+  if (typeof id !== "string" || !/^cs_[A-Za-z0-9_]{8,200}$/.test(id) || !customerId) {
+    return json({ status: "session_expired" }, 404);
+  }
+  if (!publishableKey) return json({ status: "unavailable" }, 503);
+  try {
+    const session = await stripeClient().checkout.sessions.retrieve(id);
+    const owner = typeof session.customer === "string" ? session.customer : session.customer?.id;
+    if (owner !== customerId || session.metadata?.menao_kind !== SUBSCRIPTION_SETUP_KIND) {
+      return json({ status: "session_expired" }, 404);
+    }
+    if (session.status === "complete") return json({ status: "ok", complete: true });
+    if (session.status !== "open" || !session.client_secret) {
+      return json({ status: "session_expired" }, 404);
+    }
+    return json({ status: "ok", clientSecret: session.client_secret, publishableKey });
+  } catch (error) {
+    logStripeError("billing-checkout", error);
+    return json({ status: "unavailable" }, 503);
+  }
+}

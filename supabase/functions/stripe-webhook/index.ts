@@ -26,6 +26,7 @@ import { saveConnectAccount } from "../_shared/connect.ts";
 import { applyFreeMonths } from "../_shared/referral.ts";
 import { env } from "../_shared/env.ts";
 import { stripeClient } from "../_shared/stripe.ts";
+import { subscriptionFromSetup } from "../_shared/subscription-setup.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Factures et avoirs Stripe de MENAO, gardés pour la facture électronique (lot F, ADR 0507).
@@ -88,6 +89,8 @@ Deno.serve(async (req) => {
       const session = event.data.object as Stripe.Checkout.Session;
       if (typeof session.subscription === "string")
         subscription = await stripe.subscriptions.retrieve(session.subscription);
+      // IBAN ou carte enregistré dans MENAO : l'abonnement est créé ici (F-336, ADR 0519).
+      else if (!event.account) subscription = await subscriptionFromSetup(stripe, session);
     }
     if (subscription) {
       const snapshot = subscriptionFromStripe(subscription);

@@ -553,19 +553,33 @@ export async function submitOnboarding(): Promise<FormState> {
 
 type BillingStatus = keyof typeof t.plans.errors | "ok";
 
+type BillingReply = {
+  /** Page de Stripe à ouvrir (espace de facturation, recharge). */
+  url?: string;
+  /** Formulaire de Stripe affiché dans MENAO (F-336). */
+  session?: string;
+  clientSecret?: string;
+  publishableKey?: string;
+  /** Formulaire déjà rempli : l'abonnement est en cours de création. */
+  complete?: boolean;
+};
+
 async function invokeBilling(
   fn: "billing-checkout" | "billing-portal" | "billing-topup" | "billing-cancel",
   body: Record<string, unknown>,
-): Promise<{ url?: string; ok?: true; error?: string }> {
+): Promise<BillingReply & { ok?: true; error?: string }> {
   const { supabase } = await getOnboardingContext();
-  const { data, error } = await supabase.functions.invoke<{ status: BillingStatus; url?: string }>(
+  const { data, error } = await supabase.functions.invoke<{ status: BillingStatus } & BillingReply>(
     fn,
     {
       method: "POST",
       body: { ...body, origin: env.NEXT_PUBLIC_SITE_URL },
     },
   );
-  if (data?.status === "ok") return data.url ? { url: data.url } : { ok: true };
+  if (data?.status === "ok") {
+    const { url, session, clientSecret, publishableKey, complete } = data;
+    return { ok: true, url, session, clientSecret, publishableKey, complete };
+  }
   let status: BillingStatus = data?.status ?? "unavailable";
   if (error instanceof FunctionsHttpError) {
     const parsed = (await error.context.json().catch(() => null)) as { status?: string } | null;
@@ -577,8 +591,19 @@ async function invokeBilling(
   return { error: t.plans.errors[status === "ok" ? "unavailable" : status] };
 }
 
-/** Ouvre Stripe Checkout pour la formule choisie (web uniquement, CLAUDE.md règle 10). */
-export async function startCheckout(_prev: FormState, formData: FormData): Promise<FormState> {
+export type CheckoutState = FormState & {
+  /** Page du formulaire de Stripe, à charger en entier (en-têtes de sécurité propres, ADR 0519). */
+  href?: string;
+};
+
+/**
+ * Prépare le formulaire de Stripe pour la formule et le moyen de paiement choisis (web uniquement,
+ * CLAUDE.md règle 10).
+ */
+export async function startCheckout(
+  _prev: CheckoutState,
+  formData: FormData,
+): Promise<CheckoutState> {
   const plan = z.enum(["base", "premium", "entreprise"]).safeParse(text(formData, "plan"));
   if (!plan.success) return { error: t.plans.errors.plan_unavailable };
   // Au mois par défaut ; à l'année si l'artisan l'a choisi (ADR 0200).
@@ -591,9 +616,18 @@ export async function startCheckout(_prev: FormState, formData: FormData): Promi
     periodicite,
     engagement: true,
     cgv: true,
+    moyen: text(formData, "moyen") === "carte" ? "carte" : "prelevement",
+    code: (text(formData, "code") ?? "").trim().slice(0, 60),
   });
-  if ("url" in result && result.url) redirect(result.url as Route);
-  return { error: result.error };
+  if (!result.session) return { error: result.error ?? t.plans.errors.unavailable };
+  const { artisan } = await getOnboardingContext();
+  const suffix = `/reglement?session=${encodeURIComponent(result.session)}`;
+  return { href: stepHrefFor("formule", artisan.status, suffix) };
+}
+
+/** Formulaire de Stripe encore ouvert, relu à chaque affichage de la page. */
+export async function loadCheckoutSession(session: string): Promise<BillingReply & FormState> {
+  return invokeBilling("billing-checkout", { action: "session", session });
 }
 
 /** Recharge de minutes de voix (ADR 0233) : paiement unique sur le site, jamais dans l'application. */
