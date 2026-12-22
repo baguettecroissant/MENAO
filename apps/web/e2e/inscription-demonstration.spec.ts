@@ -41,7 +41,10 @@ test("inscription de démonstration : dix étapes, rien d'enregistré", async ({
   await capture(page, "montrer-inscription");
   await page.getByRole("link", { name: "Montrer l'inscription" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
-  await expect(page.getByText("Inscription de démonstration").first()).toBeVisible();
+  // Le bandeau existe en deux versions, téléphone et ordinateur : seule l'une est affichée.
+  await expect(
+    page.getByText("Inscription de démonstration").filter({ visible: true }),
+  ).toBeVisible();
   await expect(page.getByText("0 étape faite sur 10")).toBeVisible();
   await expect(page.getByRole("button", { name: "Me déconnecter" })).toHaveCount(0);
 
