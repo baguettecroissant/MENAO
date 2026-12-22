@@ -13,6 +13,7 @@ export function HelpWindow({
   title,
   lead,
   centered = false,
+  placement = "corner",
   onClose,
   children,
 }: {
@@ -20,6 +21,8 @@ export function HelpWindow({
   lead?: string;
   /** Confirmation : titre au milieu, sans croix (deux gestes suffisent). */
   centered?: boolean;
+  /** Sur ordinateur : sous le bouton d'aide, ou au milieu de l'écran assombri. */
+  placement?: "corner" | "center";
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -43,7 +46,12 @@ export function HelpWindow({
       onClick={(event) => {
         if (event.target === event.currentTarget) ref.current?.close();
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[1.75rem] bg-surface p-0 text-foreground shadow-raised backdrop:bg-[#111728]/45 sm:mt-[4.625rem] sm:mr-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] sm:mb-auto sm:ml-auto sm:max-h-[calc(100dvh-6rem)] sm:w-[25rem] sm:rounded-[1.5rem] sm:border sm:border-border sm:backdrop:bg-transparent"
+      // `--demo-bar` : hauteur du bandeau de l'inscription de démonstration (ADR 0522).
+      className={`m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[1.75rem] bg-surface p-0 text-foreground shadow-raised backdrop:bg-[#111728]/45 sm:w-[25rem] sm:rounded-[1.5rem] sm:border sm:border-border ${
+        placement === "center"
+          ? "sm:m-auto"
+          : "sm:mt-[calc(4.625rem+var(--demo-bar,0rem))] sm:mr-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] sm:mb-auto sm:ml-auto sm:max-h-[calc(100dvh-6rem-var(--demo-bar,0rem))] sm:backdrop:bg-transparent"
+      }`}
     >
       <span
         aria-hidden="true"

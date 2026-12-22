@@ -69,7 +69,11 @@ export function PlanCheckout({
     ? euros.format(subscriptionPaymentTtcCents(plan.monthlyCents, period) / 100)
     : "—";
   return (
-    <form action={action} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]">
+    <form
+      action={action}
+      data-signup-demo="plan"
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]"
+    >
       <div className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2.5">
           <legend className="sr-only">{c.planLegend}</legend>

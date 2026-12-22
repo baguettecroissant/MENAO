@@ -14,10 +14,10 @@ export const metadata: Metadata = { title: `${fr.pro.grade.title} — MENAO` };
  * progression fictive de niveau 2.
  */
 export default async function ExampleGradePage() {
-  const { firstName, commercial } = await requireExampleViewer();
+  const { firstName, presenter } = await requireExampleViewer();
   const supabase = await createClient();
-  // Démo d'un commercial (ADR 0205) : le barème seul, sans fiche artisan.
-  const { data } = await supabase.rpc(commercial ? "grade_scale" : "artisan_grade");
+  // Démo d'un commercial ou de l'équipe (ADR 0205, 0522) : le barème seul, sans fiche artisan.
+  const { data } = await supabase.rpc(presenter ? "grade_scale" : "artisan_grade");
   const grade = parseGrade(data);
   if (!grade) {
     return (

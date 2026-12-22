@@ -28,7 +28,10 @@ export function GuideBar({
 }) {
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <div
+        data-guide-bar
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      >
         <div className="mx-auto flex w-full max-w-app flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-6">
           {back && <div className="hidden sm:block">{back}</div>}
           {backHref && (

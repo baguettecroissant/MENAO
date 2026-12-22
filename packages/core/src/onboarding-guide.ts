@@ -75,6 +75,11 @@ export type GuideOptions = {
    * et « paiements » sortent du parcours ; elles s'ouvriront au lancement.
    */
   withPayments?: boolean;
+  /**
+   * Inscription de démonstration (ADR 0522) : l'entreprise, les métiers et la zone restent dans le
+   * parcours une fois remplis, pour montrer les 10 étapes du début à la fin.
+   */
+  withProfile?: boolean;
 };
 
 /**
@@ -89,9 +94,9 @@ export function guideSteps(
   const p = onboardingProgress(a, today);
   const attestations = attestationsProgress(a, today);
   return [
-    ...PROFILE_KEYS.filter((key) => !p[key]).map((key) => ({
+    ...PROFILE_KEYS.filter((key) => options.withProfile || !p[key]).map((key) => ({
       key,
-      done: false,
+      done: p[key],
       seconds: GUIDE_SECONDS.profileStep,
     })),
     { key: "charte" as const, done: p.charte, seconds: GUIDE_SECONDS.charte },

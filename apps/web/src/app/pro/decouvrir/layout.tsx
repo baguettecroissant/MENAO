@@ -5,17 +5,17 @@ import { requireExampleViewer } from "@/lib/artisan/examples";
 
 /**
  * Espace pro rempli d'exemples (ADR 0184) : ouvert à tout compte artisan, pendant la vérification
- * du dossier comme après la validation, et aux commerciaux pour leurs démos (ADR 0205). Données
- * fictives, rien n'est lu ni écrit en base.
+ * du dossier comme après la validation, aux commerciaux et à l'équipe pour leurs démos (ADR 0205,
+ * ADR 0522). Données fictives, rien n'est lu ni écrit en base.
  */
 export default async function ExamplesLayout({ children }: { children: ReactNode }) {
-  const { account, validated, commercial } = await requireExampleViewer();
+  const { account, validated, presenter } = await requireExampleViewer();
   return (
     <AppShell
       space="exemples"
       account={account}
       badges={{ requests: 2, quotes: 1, messages: 1, reviews: 1 }}
-      topBanner={<ExamplesBanner validated={validated} commercial={commercial} />}
+      topBanner={<ExamplesBanner validated={validated} presenter={presenter} />}
     >
       {children}
     </AppShell>

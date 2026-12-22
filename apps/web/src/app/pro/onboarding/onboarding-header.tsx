@@ -8,12 +8,13 @@ import {
   type GuideStep,
   type HelpVideoId,
   type OnboardingStep,
+  type SubscriptionPaymentMethod,
 } from "@menao/core";
 import { ArrowLeft, ListChecks } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { HelpVideo } from "@/components/pro/help-video";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -21,6 +22,7 @@ import { guideKeyFromPath } from "@/lib/artisan/guide-path";
 
 const t = fr.pro.onboarding;
 const g = t.guide;
+const bank = fr.pro.signupDemo.bank;
 
 // Vidéo de chaque étape (les documents ont la leur dans « Où trouver ce document ? »).
 const STEP_VIDEOS: Partial<Record<OnboardingStep, HelpVideoId>> = {
@@ -44,14 +46,34 @@ export type GuideHeader = {
  * l'étape et le retour au dossier. Pendant le parcours guidé (ADR 0373) : l'étape précédente,
  * l'avancement « Étape 2 sur 6 », le temps restant et « Mon inscription ».
  */
-export function OnboardingHeader({ actions, guide }: { actions?: ReactNode; guide?: GuideHeader }) {
+export function OnboardingHeader({
+  actions,
+  guide,
+  demoMethod,
+}: {
+  actions?: ReactNode;
+  guide?: GuideHeader;
+  /** Inscription de démonstration (ADR 0522) : moyen de paiement choisi avec la formule. */
+  demoMethod?: SubscriptionPaymentMethod;
+}) {
   const pathname = usePathname();
   const attestationCount = guide?.attestations ?? 3;
   const type = useSearchParams().get("type");
+  // Chaque étape s'ouvre sur son titre. Il est dans la mise en page : Next, qui ne remonte qu'au
+  // début du contenu de la page, le laisserait caché sous la barre du haut.
+  const screen = `${pathname}?${type ?? ""}`;
+  const shown = useRef(screen);
+  useEffect(() => {
+    if (shown.current === screen) return;
+    shown.current = screen;
+    if (!window.location.hash) window.scrollTo({ top: 0 });
+  }, [screen]);
   const step = ONBOARDING_STEPS.find((s) => pathname.startsWith(`/pro/onboarding/${s.key}`))?.key;
   const attestations = pathname.startsWith("/pro/onboarding/attestations");
   const guideKey = guide ? guideKeyFromPath(pathname, type) : null;
   const position = guide && guideKey ? guidePosition(guide.steps, guideKey) : null;
+  // Fin de l'inscription de démonstration : l'écran a son propre titre.
+  if (pathname.startsWith("/pro/onboarding/demonstration")) return null;
   // La charte à signer se lit partie par partie, avec son propre avancement.
   if (guide && guideKey === "charte" && !guide.steps.find((s) => s.key === "charte")?.done)
     return null;
@@ -62,9 +84,11 @@ export function OnboardingHeader({ actions, guide }: { actions?: ReactNode; guid
     "/pro/onboarding/formule/contrat",
   )
     ? { title: t.plans.contract.title }
-    : step
-      ? t.stepPages[step]
-      : undefined;
+    : demoMethod && pathname.startsWith("/pro/onboarding/formule/reglement")
+      ? { title: demoMethod === "carte" ? bank.cardTitle : bank.debitTitle }
+      : step
+        ? t.stepPages[step]
+        : undefined;
   const document = step === "documents" && guideKey && position ? guideKey : null;
   const title = document
     ? t.documents.types[document as keyof typeof t.documents.types]

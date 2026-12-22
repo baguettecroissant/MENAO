@@ -1,7 +1,7 @@
 "use client";
 
 import type { Route } from "next";
-import { Eye } from "lucide-react";
+import { ClipboardList, Eye } from "lucide-react";
 import Link from "next/link";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { CommercialAlertSettingsCard } from "@/components/admin/commercial-alert-settings";
@@ -51,16 +51,27 @@ export function CommercialsScreen() {
         intro={fr.admin.tabs.contributors.intro}
         lead={t.intro}
         aside={
-          // Route qui pose le cookie de la démo : navigation complète, dans un nouvel onglet.
-          <a
-            href={COMMERCIAL_DEMO_STAFF_PATH}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonClasses({ variant: "secondary", block: false })}
-          >
-            <Eye aria-hidden="true" className="size-4" />
-            {fr.commercialDemo.admin.staffOpen}
-          </a>
+          // Routes qui posent le cookie de la démo : navigation complète, dans un nouvel onglet.
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/pro/onboarding/demonstration"
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClasses({ variant: "secondary", block: false })}
+            >
+              <ClipboardList aria-hidden="true" className="size-4" />
+              {fr.pro.signupDemo.staffOpen}
+            </a>
+            <a
+              href={COMMERCIAL_DEMO_STAFF_PATH}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClasses({ variant: "secondary", block: false })}
+            >
+              <Eye aria-hidden="true" className="size-4" />
+              {fr.commercialDemo.admin.staffOpen}
+            </a>
+          </div>
         }
       />
       {v.amountsNotSet && <Alert tone="info">{tr.settings.notSet}</Alert>}

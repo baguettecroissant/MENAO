@@ -90,6 +90,16 @@ describe("parcours guidé de l'inscription (ADR 0376)", () => {
     expect(nextGuideStep(steps)).toBe("entreprise");
   });
 
+  it("démonstration (ADR 0522) : les dix étapes restent affichées, même remplies", () => {
+    const options = { kbisFromRegistry: false, withProfile: true };
+    const vierge = { ...inscrit, siretVerified: false, tradeCount: 0, zoneMode: null };
+    expect(guideSteps(vierge, options, today)).toHaveLength(10);
+    const steps = guideSteps(inscrit, options, today);
+    expect(steps).toHaveLength(10);
+    expect(keys(steps.filter((s) => s.done))).toEqual(["entreprise", "metiers", "zone"]);
+    expect(nextGuideStep(steps)).toBe("charte");
+  });
+
   it("le dossier peut partir sans les attestations, qui restent à faire", () => {
     const pret = {
       ...inscrit,

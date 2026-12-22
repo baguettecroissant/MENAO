@@ -11,6 +11,7 @@ import {
 } from "@menao/core";
 import type { Route } from "next";
 import type { OnboardingContext } from "./context";
+import { SIGNUP_DEMO_END } from "./signup-demo";
 import { paymentsOpen } from "@/lib/launch";
 
 /** Parcours guidé de l'inscription (ADR 0373, 0376), pour l'artisan connecté. */
@@ -25,7 +26,7 @@ export type Guide = {
 };
 
 export function guideFromContext(
-  context: Pick<OnboardingContext, "artisan" | "documents" | "snapshot">,
+  context: Pick<OnboardingContext, "artisan" | "documents" | "snapshot" | "demo">,
 ): Guide {
   const kbisFromRegistry = context.documents.some(
     (doc) => doc.type === "kbis" && doc.source === "registre" && doc.status === "valide",
@@ -45,6 +46,8 @@ export function guideFromContext(
     paymentsStarted: connect === "verification" || connect === "actif",
     // Paiements fermés jusqu'au lancement (ADR 0387) : formule et paiements hors du parcours.
     withPayments: paymentsOpen,
+    // Démonstration (ADR 0522) : les 10 étapes, même une fois remplies.
+    withProfile: context.demo !== null,
   });
   return {
     active:
@@ -54,6 +57,20 @@ export function guideFromContext(
     steps,
     minutesLeft: guideMinutesLeft(steps),
   };
+}
+
+/**
+ * Page à ouvrir après `after` : l'étape suivante à faire, ou « Mon inscription » à la fin. Dans la
+ * démonstration (ADR 0522), la fin est l'écran « Votre dossier est validé ».
+ */
+export function nextStepPath(
+  context: Parameters<typeof guideFromContext>[0],
+  after: GuideStepKey | null = null,
+): Route {
+  const guide = guideFromContext(context);
+  const next = guide.active ? nextGuideStep(guide.steps, after) : null;
+  if (next) return guideStepPath(next) as Route;
+  return (context.demo ? SIGNUP_DEMO_END : "/pro/onboarding") as Route;
 }
 
 /** « Étape suivante » : la route calcule où aller après `after` (ou la première étape à faire). */

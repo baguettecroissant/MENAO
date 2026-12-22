@@ -138,7 +138,7 @@ export async function ContractStep({
       <CheckoutSteps current={2} />
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_27rem]">
-        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:order-2">
+        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(6rem+var(--demo-bar,0rem))] lg:order-2">
           <Card>
             <section aria-labelledby="essentiel" className="flex flex-col gap-1">
               <h3 id="essentiel" className="text-lg font-bold tracking-tight">

@@ -2,7 +2,7 @@
 
 import { Logo } from "@/components/brand/logo";
 import { subscriptionPayback } from "@menao/core";
-import { Eye, QrCode, X } from "lucide-react";
+import { ClipboardList, Eye, QrCode, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,12 +36,17 @@ export function ShowArtisan({
   plans,
   link,
   qr,
+  signupDemo,
 }: {
   initialTab: ShowTab;
   plans: Plan[];
   link: string | null;
   qr: QrData | null;
+  /** Inscription de démonstration (ADR 0522) : commercial actif ou équipe. */
+  signupDemo: boolean;
 }) {
+  // Un seul titre principal par onglet : celui de la première carte.
+  const DemoHeading = signupDemo ? "h2" : "h1";
   const router = useRouter();
   const [tab, setTab] = useState<ShowTab>(initialTab);
   const [job, setJob] = useState(4500);
@@ -85,16 +90,41 @@ export function ShowArtisan({
         </div>
 
         {tab === "demo" && (
-          <section className="flex flex-col gap-4" role="tabpanel">
-            <h1 className="text-[1.75rem] leading-tight font-bold">{t.demoTitle}</h1>
-            <p className="text-[0.9375rem] text-[#c9cfdc]">{t.demoText}</p>
-            <Link
-              href={"/pro/decouvrir/tableau-de-bord" as Route}
-              className="flex min-h-14 items-center justify-center gap-2 rounded-pill bg-white text-base font-bold text-[#0e1426]"
-            >
-              <Eye aria-hidden="true" className="size-5" />
-              {t.demoOpen}
-            </Link>
+          <section className="flex flex-col gap-3" role="tabpanel">
+            {signupDemo && (
+              <div className="flex flex-col gap-3.5 rounded-[1.375rem] bg-white/8 p-5">
+                <div className="flex flex-col gap-1">
+                  <h1 className="text-[1.4375rem] leading-tight font-bold">{t.signupDemoTitle}</h1>
+                  <p className="text-[0.90625rem] text-[#c9cfdc]">{t.signupDemoText}</p>
+                </div>
+                {/* Route qui pose le cookie de la démonstration : navigation complète. */}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                <a
+                  href="/pro/onboarding/demonstration"
+                  className="flex min-h-13 items-center justify-center gap-2 rounded-pill bg-white text-base font-bold text-[#0e1426]"
+                >
+                  <ClipboardList aria-hidden="true" className="size-5" />
+                  {t.signupDemoOpen}
+                </a>
+              </div>
+            )}
+            <div className="flex flex-col gap-3.5 rounded-[1.375rem] bg-white/8 p-5">
+              <div className="flex flex-col gap-1">
+                <DemoHeading className="text-[1.4375rem] leading-tight font-bold">
+                  {t.demoTitle}
+                </DemoHeading>
+                <p className="text-[0.90625rem] text-[#c9cfdc]">{t.demoText}</p>
+              </div>
+              <Link
+                href={"/pro/decouvrir/tableau-de-bord" as Route}
+                className={`flex min-h-13 items-center justify-center gap-2 rounded-pill text-base font-bold ${
+                  signupDemo ? "border-[1.5px] border-white/35" : "bg-white text-[#0e1426]"
+                }`}
+              >
+                <Eye aria-hidden="true" className="size-5" />
+                {t.demoOpen}
+              </Link>
+            </div>
           </section>
         )}
 

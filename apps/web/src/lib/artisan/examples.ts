@@ -3,14 +3,17 @@ import {
   examplePhotoKey,
   homePathForRole,
   roleFromAppMetadata,
+  signupDemoAllowed,
   type ExamplePhoto,
 } from "@menao/core";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { DEMO_COMPANY } from "./signup-demo-company";
 import { teamContext } from "./space";
-import { commercialDemoActive, DEMO_ACCOUNT } from "@/lib/commercial/demo";
+import type { ShellAccount } from "@/lib/client/shell";
+import { commercialDemoActive, DEMO_ACCOUNT, staffSignedIn } from "@/lib/commercial/demo";
 
 /** Pages d'exemples de l'espace pro (ADR 0184). */
 export { EXAMPLES_BASE } from "./examples-base";
@@ -33,11 +36,11 @@ export function examplePhotoUrl(path: string): string | null {
  */
 export const requireExampleViewer = cache(async () => {
   // Démo de l'espace commercial (ADR 0344) : la conseillère fictive montre aussi l'espace pro.
-  if (await commercialDemoActive()) {
+  if ((await commercialDemoActive()) && !(await staffSignedIn())) {
     return {
       firstName: DEMO_ACCOUNT.firstName,
       account: DEMO_ACCOUNT,
-      commercial: true,
+      presenter: "commercial" as const,
       validated: false,
     };
   }
@@ -45,8 +48,18 @@ export const requireExampleViewer = cache(async () => {
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) redirect("/connexion?next=/pro/decouvrir");
   const role = roleFromAppMetadata(auth.claims.app_metadata);
-  // Commerciaux de terrain (ADR 0205) : l'espace d'exemples sert à la démo chez l'artisan.
-  if (role !== "artisan" && role !== "artisan_en_attente" && role !== "commercial") {
+  // Commerciaux de terrain (ADR 0205) et équipe : l'espace d'exemples sert à la démo, après
+  // l'inscription de démonstration (ADR 0522). C'est l'espace de l'entreprise fictive qu'elle montre.
+  if (signupDemoAllowed(role)) {
+    const { firstName, lastName } = DEMO_COMPANY;
+    return {
+      firstName: firstName as string | null,
+      account: { firstName, lastName, avatarUrl: null, role: "artisan" } satisfies ShellAccount,
+      presenter: role === "commercial" ? ("commercial" as const) : ("equipe" as const),
+      validated: false,
+    };
+  }
+  if (role !== "artisan" && role !== "artisan_en_attente") {
     redirect(homePathForRole(role) as Route);
   }
   const [{ data: profile }, { data: artisan }] = await Promise.all([
@@ -72,7 +85,7 @@ export const requireExampleViewer = cache(async () => {
         : null,
       role,
     },
-    commercial: role === "commercial",
+    presenter: null,
     // Validé (ou suspendu, radié) : l'espace pro est ouvert, le bandeau y ramène.
     validated:
       role === "artisan" &&

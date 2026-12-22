@@ -39,7 +39,7 @@ export function PresentationForm({
   const length = value.trim().length;
 
   return (
-    <form action={action} className="flex flex-col gap-2" noValidate>
+    <form action={action} data-signup-demo="next" className="flex flex-col gap-2" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && <Alert tone="success">{state.success}</Alert>}
       <label htmlFor="presentation" className="text-lg font-medium">

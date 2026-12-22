@@ -3,7 +3,6 @@ import { Map as MapIcon } from "lucide-react";
 import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
-import { createClient } from "@/lib/supabase/server";
 import { ZoneForm } from "./zone-form";
 
 const t = fr.pro.onboarding.zone;
@@ -13,9 +12,8 @@ const t = fr.pro.onboarding.zone;
  * validé (F-332, ADR 0515).
  */
 export async function ZoneStep() {
-  const { artisan, zones, territoryCodes } = await getOnboardingContext();
+  const { supabase, artisan, zones, territoryCodes } = await getOnboardingContext();
   // Coordonnées de l'adresse de départ enregistrée, pour l'aperçu de la carte (ADR 0127).
-  const supabase = await createClient();
   const { data: points } = await supabase.rpc("my_artisan_base_point");
   // Refonte « Nette » (lot 47, ADR 0316) : le formulaire à gauche, l'aide à droite.
   return (

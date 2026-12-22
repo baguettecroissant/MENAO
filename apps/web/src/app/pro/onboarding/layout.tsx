@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
 import { requiredAttestationTypes } from "@menao/core";
 import { helpStateSchema } from "@menao/validation";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { SignupHelp } from "@/components/pro/help/signup-help";
+import { SignupDemoBanner } from "@/components/pro/signup-demo/demo-banner";
+import { SignupDemoGuard } from "@/components/pro/signup-demo/demo-guard";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
@@ -21,7 +23,7 @@ export const metadata: Metadata = { title: `${fr.pro.onboarding.title} — MENAO
 
 export default async function OnboardingLayout({ children }: { children: ReactNode }) {
   const context = await getOnboardingContext();
-  const { artisan } = context;
+  const { artisan, demo } = context;
   // Parcours guidé (ADR 0373), tant que le dossier se remplit.
   const guide = guideFromContext(context);
   // « Besoin d'aide ? » (ADR 0521) : la demande en cours et les créneaux libres.
@@ -41,7 +43,8 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
       {/* useSearchParams (document ouvert) : limite de Suspense demandée par Next. */}
       <Suspense>
         <OnboardingHeader
-          actions={signOutButton}
+          actions={demo ? undefined : signOutButton}
+          demoMethod={demo?.method}
           guide={
             guide.active
               ? {
@@ -56,15 +59,28 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
       {artisan.status === "brouillon" && artisan.refusal_reason && (
         <Alert tone="error">{fr.pro.onboarding.status.complement(artisan.refusal_reason)}</Alert>
       )}
-      {children}
+      {demo ? (
+        // Étape remplie avec l'exemple (ADR 0522) : les champs repartent des nouvelles valeurs.
+        <>
+          <Fragment key={demo.filled.join(".")}>{children}</Fragment>
+          <div aria-hidden="true" className="h-14" />
+        </>
+      ) : (
+        children
+      )}
     </main>
   );
 
   return (
     // Inscription de l'artisan (ADR 0034) : coque de l'Espace Pro, sans le site vitrine.
-    <div className={`${appTheme} flex min-h-dvh flex-col bg-background`}>
+    <div
+      className={`${appTheme} group/inscription flex min-h-dvh flex-col bg-background ${
+        demo ? "[--demo-bar:2.5rem]" : ""
+      }`}
+    >
       {/* À l'heure de la visio, sa carte s'affiche sous la barre : la page descend d'autant. */}
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur has-data-visio:mb-[11.5rem]">
+        {demo && <SignupDemoBanner />}
         <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link href="/pro/onboarding" aria-label={fr.pro.onboarding.title} className="rounded-md">
             <Logo />
@@ -79,11 +95,16 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
           )}
           {/* useSearchParams (`?type=`, `?aide=`) : limite de Suspense demandée par Next. */}
           <Suspense>
-            <SignupHelp initial={helpState.success ? helpState.data : null} />
+            <SignupHelp initial={helpState.success ? helpState.data : null} demo={demo !== null} />
           </Suspense>
         </div>
       </header>
       {content}
+      {demo && (
+        <Suspense>
+          <SignupDemoGuard filled={demo.filled} />
+        </Suspense>
+      )}
     </div>
   );
 }

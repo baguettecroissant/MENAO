@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { DemoBankDetails } from "@/components/pro/signup-demo/demo-payment";
 import { Alert, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { loadCheckoutSession } from "@/lib/artisan/actions";
@@ -17,7 +18,9 @@ const t = fr.pro.onboarding.plans.checkout;
  * « 2 mois gratuits ». MENAO ne voit ni l'IBAN ni la carte.
  */
 export async function CheckoutStep({ session, settings }: { session: unknown; settings: boolean }) {
-  const { subscription } = await getOnboardingContext();
+  const { subscription, demo } = await getOnboardingContext();
+  // Inscription de démonstration (ADR 0522) : IBAN d'exemple, le formulaire de Stripe reste fermé.
+  if (demo) return <DemoBankDetails method={demo.method} />;
   const back = stepHref("formule", settings);
   if (subscription || !paymentsOpen || typeof session !== "string") redirect(back);
   const [checkout, calendar] = await Promise.all([

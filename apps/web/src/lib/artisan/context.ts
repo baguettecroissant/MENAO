@@ -2,28 +2,24 @@ import "server-only";
 import {
   CHARTER_VERSION,
   ENGAGEMENT_VERSION,
-  artisanVisibility,
-  canSubmitOnboarding,
-  subscriptionGrantsAccess,
-  type SubscriptionStatus,
   homePathForRole,
-  onboardingProgress,
   roleFromAppMetadata,
-  type ArtisanOnboardingSnapshot,
-  type DocumentSnapshot,
-  type RequiredDocumentType,
 } from "@menao/core";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { onboardingState } from "./onboarding-state";
+import { readSignupDemo } from "./signup-demo";
+import { signupDemoContext } from "./signup-demo-context";
 import { teamContext } from "./space";
 
 /**
  * Données de l'onboarding de l'artisan connecté (mises en cache pour la durée de la requête,
  * partagées entre le layout et la page). Redirige si l'utilisateur n'est pas artisan. Dossier de
  * l'entreprise, réservé au patron : un membre de son équipe (ADR 0240) n'y accède qu'en lecture,
- * depuis « Mon profil » (`allowMembers`).
+ * depuis « Mon profil » (`allowMembers`). Un commercial ou l'équipe n'y voit que l'inscription de
+ * démonstration, sans aucune donnée réelle (`demo`, ADR 0522).
  */
 export const getOnboardingContext = cache(async (allowMembers: boolean = false) => {
   const supabase = await createClient();
@@ -31,7 +27,12 @@ export const getOnboardingContext = cache(async (allowMembers: boolean = false) 
   if (!auth) redirect("/connexion?next=/pro/onboarding");
 
   const role = roleFromAppMetadata(auth.claims.app_metadata);
-  if (role !== "artisan" && role !== "artisan_en_attente") redirect(homePathForRole(role) as Route);
+  if (role !== "artisan" && role !== "artisan_en_attente") {
+    // Inscription de démonstration (ADR 0522) : commerciaux et équipe, jamais un artisan.
+    const demo = await readSignupDemo(role);
+    if (demo) return signupDemoContext(supabase, demo);
+    redirect(homePathForRole(role) as Route);
+  }
 
   const team = await teamContext();
   if (team && team.position !== "patron" && (!allowMembers || !team.artisanId)) {
@@ -98,76 +99,23 @@ export const getOnboardingContext = cache(async (allowMembers: boolean = false) 
       .eq("engagement_version", ENGAGEMENT_VERSION)
       .maybeSingle(),
   ]);
-  const subscription = subscriptionRow.data;
-  const charter = charterRow.data;
-
-  // Les documents archivés (« remplace ») ne comptent plus. Par type : le document validé en
-  // cours s'il existe, sinon celui en cours d'examen.
-  const documentList = (documents.data ?? []).filter(
-    (d): d is typeof d & { status: DocumentSnapshot["status"] } => d.status !== "remplace",
-  );
-  const rank = (status: string) => (status === "valide" ? 0 : status === "en_attente" ? 1 : 2);
-  const documentSnapshots: Partial<Record<RequiredDocumentType, DocumentSnapshot>> = {};
-  for (const d of [...documentList].sort((a, b) => rank(b.status) - rank(a.status))) {
-    documentSnapshots[d.type] = {
-      status: d.status,
-      dateEmission: d.date_emission,
-      dateFin: d.date_fin,
-    };
-  }
-  const avatarPath = profile.data?.avatar_path ?? null;
-
-  const tradeCodes = (trades.data ?? []).map((t) => t.trade_code);
-  const zoneList = zones.data ?? [];
-  const territoryCodes = (territories.data ?? []).flatMap(
-    (t) => t.departement_code ?? t.region_code ?? [],
-  );
-  const snapshot: ArtisanOnboardingSnapshot = {
-    siretVerified: artisan.sirene_checked_at !== null,
-    sireneActive: artisan.sirene_active === true,
-    raisonSociale: artisan.raison_sociale,
-    assujettiTva: artisan.assujetti_tva,
-    tradeCount: tradeCodes.length,
-    zoneMode: artisan.zone_mode,
-    radiusKm: artisan.radius_km,
-    hasBaseLocation: artisan.base_location !== null,
-    communeCount: zoneList.length,
-    territoryCount: territoryCodes.length,
-    documents: documentSnapshots,
-    presentationLength: artisan.presentation?.trim().length ?? 0,
-    hasAvatar: avatarPath !== null,
-    connectChargesEnabled: artisan.connect_charges_enabled,
-    charterAccepted: charter !== null,
-    decennaleExempt: artisan.decennale_non_soumis,
-    subscriptionActive: subscriptionGrantsAccess(
-      (subscription?.status as SubscriptionStatus | undefined) ?? null,
-      subscription?.past_due_since ?? null,
-    ),
-  };
-
-  return {
+  return onboardingState({
     supabase,
     userId: auth.claims.sub,
     artisan,
-    avatarPath,
-    subscription,
-    charter,
-    documents: documentList,
+    avatarPath: profile.data?.avatar_path ?? null,
+    subscription: subscriptionRow.data,
+    charter: charterRow.data,
+    documents: documents.data ?? [],
     photos: photos.data ?? [],
-    canSubmit: canSubmitOnboarding(snapshot),
-    visibility: artisanVisibility({
-      status: artisan.status,
-      subscriptionActive: snapshot.subscriptionActive,
-      connectChargesEnabled: snapshot.connectChargesEnabled,
-    }),
-    tradeCodes,
+    tradeCodes: (trades.data ?? []).map((t) => t.trade_code),
     workTypeCodes: (workTypes.data ?? []).map((w) => w.work_type_code),
-    zones: zoneList,
-    territoryCodes,
+    zones: zones.data ?? [],
+    territoryCodes: (territories.data ?? []).flatMap(
+      (t) => t.departement_code ?? t.region_code ?? [],
+    ),
     certifications: certifications.data ?? [],
-    snapshot,
-    progress: onboardingProgress(snapshot),
-  };
+  });
 });
 
 export type OnboardingContext = Awaited<ReturnType<typeof getOnboardingContext>>;
