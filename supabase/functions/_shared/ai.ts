@@ -5,7 +5,10 @@
 // des outils sur un poste de développement) ne détournent jamais la clé vers un autre serveur.
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { clientIp, sha256 } from "./client-ip.ts";
 import { env } from "./env.ts";
+
+export { clientIp, sha256 };
 
 export type LlmConfig = { client: Anthropic; primary: string; fallback: string };
 
@@ -67,17 +70,6 @@ export function scrubNames(text: string, names: (string | null | undefined)[]): 
     clean = clean.replace(new RegExp(`(?<![\\p{L}])${escaped}(?![\\p{L}])`, "giu"), "[nom]");
   }
   return clean;
-}
-
-/** Première adresse de X-Forwarded-For (posée par la passerelle Supabase). */
-export function clientIp(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "inconnue";
-}
-
-/** Empreinte SHA-256 (hexadécimal) : les adresses IP ne sont jamais stockées en clair. */
-export async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** Limite par utilisateur et par adresse IP (fenêtre d'une heure). */

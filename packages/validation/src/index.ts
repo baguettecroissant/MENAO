@@ -10,6 +10,7 @@ export * from "./charter";
 export * from "./client";
 export * from "./client-rating";
 export * from "./company-search";
+export * from "./company-search-run";
 export * from "./connect-details";
 export * from "./chantier";
 export * from "./conversation";

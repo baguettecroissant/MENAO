@@ -106,9 +106,9 @@ describe("Recherche d'entreprises", () => {
 });
 
 describe("nouveaux essais de la recherche d'entreprises", () => {
-  it("trois essais, de plus en plus patients", () => {
+  it("un essai court avant le secours, puis deux plus patients", () => {
     expect(COMPANY_SEARCH_ATTEMPTS).toEqual([
-      { waitMs: 0, timeoutMs: 9000 },
+      { waitMs: 0, timeoutMs: 5000 },
       { waitMs: 500, timeoutMs: 12_000 },
       { waitMs: 1000, timeoutMs: 15_000 },
     ]);

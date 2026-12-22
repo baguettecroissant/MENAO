@@ -30,6 +30,8 @@ function etablissement(siret, active) {
         codePostalEtablissement: "06000",
         libelleCommuneEtablissement: "NICE",
         codeCommuneEtablissement: "06088",
+        coordonneeLambertAbscisseEtablissement: "1043800.0",
+        coordonneeLambertOrdonneeEtablissement: "6298500.0",
       },
       periodesEtablissement: [
         {
@@ -110,6 +112,15 @@ createServer((req, res) => {
     return send(200, { total: results.length, results });
   }
   if (!req.headers["x-insee-api-key-integration"]) return send(401, { message: "Unauthorized" });
+  // Recherche par nom (company-search, ADR 0523) : « menuiserie » trouve l'entreprise fictive.
+  if (req.url?.startsWith("/siret?")) {
+    const q = new URL(req.url, "http://localhost").searchParams.get("q") ?? "";
+    if (!q.includes("raisonSociale:MENUISERIE")) {
+      return send(404, { header: { statut: 404, message: "Aucun élément trouvé" } });
+    }
+    const found = etablissement("00008000900011", true).etablissement;
+    return send(200, { header: { statut: 200, total: 1 }, etablissements: [found] });
+  }
   if (!match) return send(404, { header: { statut: 404, message: "Aucun élément trouvé" } });
   const siret = match[1];
   if (siret.startsWith("00008")) return send(200, etablissement(siret, true));

@@ -525,6 +525,11 @@ verify_jwt = false
 [functions.suggest-need]
 verify_jwt = false
 
+# Secours de la recherche d'entreprise auprès de l'INSEE (ADR 0523) : artisan sans compte ; limites
+# par adresse IP et globale dans la fonction.
+[functions.company-search]
+verify_jwt = false
+
 # Photo → description de la recherche (ADR 0180) : visiteur sans compte ; limites par adresse IP
 # et globale dans la fonction.
 [functions.describe-photo]
