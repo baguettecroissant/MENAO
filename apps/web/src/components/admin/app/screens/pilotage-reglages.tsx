@@ -10,6 +10,7 @@ import { SummaryTile, SummaryTiles } from "@/components/admin/money";
 import { PartnerSettingsForm } from "@/components/admin/partner-forms";
 import { ClientRatingsSetting } from "@/components/admin/platform-setting";
 import { ReceptionCard } from "@/components/admin/reception-card";
+import { HelpSettingsForm } from "@/components/admin/help-settings-form";
 import { RequestsOpeningForm } from "@/components/admin/requests-opening-form";
 import { AddReferenceForm, RenameReferenceForm } from "@/components/admin/reference-forms";
 import {
@@ -83,6 +84,8 @@ export function SettingsScreen() {
               footer={<SettingsChangeLine change={c.accueil} />}
             />
           )}
+
+          <HelpSettingsForm meetUrl={s.help.meetUrl} stalledDays={s.help.stalledDays} />
 
           {s.partners && (
             <SettingsCard

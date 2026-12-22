@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Share, StyleSheet, Text } from "react-native";
 import { PageHead, PrivacyNote } from "@/components/pro/dossier-kit";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { SwitchCard, ToolField } from "@/components/pro/tools-kit";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
@@ -63,6 +64,7 @@ function InsurerScreen() {
 
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       keyboard
       footer={
         context ? (

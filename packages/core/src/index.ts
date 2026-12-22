@@ -197,3 +197,4 @@ export * from "./stripe-refund";
 export * from "./sirene-name";
 export * from "./commercial-artisan";
 export * from "./device-label";
+export * from "./signup-help";

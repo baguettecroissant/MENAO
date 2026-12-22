@@ -35,3 +35,4 @@ export * from "./reception";
 export * from "./logement";
 export * from "./iban";
 export * from "./vat-settings";
+export * from "./signup-help";

@@ -45,6 +45,7 @@ import { StandOutCard } from "./stand-out-card";
 import { TestBanner } from "./test-banner";
 import { FicheButton } from "./fiche-kit";
 import { HelpVideoCard } from "./onboarding-help";
+import { SignupHelpBar } from "./signup-help";
 import { ProgressBar } from "./tools-kit";
 
 const t = fr.proDossier;
@@ -127,6 +128,7 @@ export function DossierScreen() {
 
   return (
     <Screen
+      header={<SignupHelpBar />}
       footer={
         editable ? (
           <>

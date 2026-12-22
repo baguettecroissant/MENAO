@@ -53,6 +53,12 @@ describe("préférences de notification (F-41)", () => {
       "factures_electroniques_recues",
       // Visite à décaler (F-333, ADR 0516) : comme le créneau choisi, toujours envoyée.
       "rdv_a_decaler",
+      // « Besoin d'aide ? » (lot 126, ADR 0521) : demandée par l'artisan, toujours envoyée.
+      "equipe_aide_demandee",
+      "conseiller_aide",
+      "aide_visio",
+      "aide_injoignable",
+      "aide_lien",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }

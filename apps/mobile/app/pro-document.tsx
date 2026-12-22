@@ -27,6 +27,7 @@ import {
   FicheScreen,
   FicheTag,
 } from "@/components/pro/fiche-kit";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { CheckRow, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { AiProgress } from "@/components/ai-progress";
@@ -89,7 +90,7 @@ function DocumentScreen() {
   const [dossier, reload] = useFocusData(loadDossier);
   if (!type) {
     return (
-      <FicheScreen>
+      <FicheScreen right={<SignupHelpButton />}>
         <Notice tone="error">{fr.errors.generic}</Notice>
       </FicheScreen>
     );
@@ -191,6 +192,7 @@ function DocumentScreen() {
   }
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       footer={
         // Rien à déposer (Kbis vérifié au registre, métier non soumis) : on continue.
         guide ? (
@@ -414,6 +416,7 @@ function DocumentForm({
 
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       footer={
         <>
           {failure ? <Notice tone="error">{failure}</Notice> : null}

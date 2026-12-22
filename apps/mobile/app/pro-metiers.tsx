@@ -20,6 +20,7 @@ import {
   FicheSkeleton,
   FicheTag,
 } from "@/components/pro/fiche-kit";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { ToolField } from "@/components/pro/tools-kit";
 import { CheckRow, ChoiceGroup } from "@/components/pro-signup/signup-parts";
 import { fr } from "@/i18n/fr";
@@ -55,7 +56,7 @@ function TradesScreen() {
   if (data === undefined) return <FicheSkeleton />;
   if (data === null) {
     return (
-      <FicheScreen onRefresh={reload}>
+      <FicheScreen right={<SignupHelpButton />} onRefresh={reload}>
         <PageHead title={t.title} />
         <Notice tone="error">{t.loadError}</Notice>
       </FicheScreen>
@@ -116,6 +117,7 @@ function TradesContent({ data, onChange }: { data: TradesData; onChange: () => P
 
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       onRefresh={onChange}
       footer={<FicheButton label={t.save} tall onPress={() => void save()} loading={busy} />}
     >

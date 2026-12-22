@@ -38,6 +38,7 @@ export async function getSettingsPage(supabase: Client) {
     audit,
     codes,
     accounts,
+    help,
   ] = await Promise.all([
     supabase
       .from("platform_settings")
@@ -73,6 +74,8 @@ export async function getSettingsPage(supabase: Client) {
       .select("id, code, expires_at, max_uses, uses, disabled_at, created_by, created_at")
       .order("created_at", { ascending: false }),
     supabase.rpc("admin_test_accounts"),
+    // Aide à l'inscription (ADR 0521) : lien de la visio, jours avant « bloqué ».
+    supabase.from("help_settings").select("meet_url, stalled_days").maybeSingle(),
   ]);
 
   const value = (key: string) => platform.data?.find((row) => row.key === key)?.value;
@@ -124,6 +127,7 @@ export async function getSettingsPage(supabase: Client) {
     ratingsVisible: value("client_ratings_visible") === true,
     leadsTarget: Number.isInteger(leads) && leads > 0 ? leads : 4,
     reception,
+    help: { meetUrl: help.data?.meet_url ?? null, stalledDays: help.data?.stalled_days ?? 2 },
     partners,
     commercials: commercials.data,
     launch: launch.data ?? {

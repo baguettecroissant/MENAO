@@ -170,6 +170,13 @@ export const NOTIFICATION_TYPES = [
   // Lot 6 de l'agenda (F-333, ADR 0516) : le client répond « Je dois décaler » au rappel de la
   // veille, pour l'artisan.
   "rdv_a_decaler",
+  // « Besoin d'aide ? » dans l'inscription (lot 126, ADR 0521) : l'équipe et le commercial qui a
+  // inscrit l'artisan ; puis, pour l'artisan, la visio, l'appel manqué et le lien envoyé.
+  "equipe_aide_demandee",
+  "conseiller_aide",
+  "aide_visio",
+  "aide_injoignable",
+  "aide_lien",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -297,6 +304,28 @@ const STEP_LABELS: Record<string, string> = {
   paiements: "paiements",
   formule: "formule",
 };
+
+/** Étapes du parcours guidé, comme sur l'écran de l'artisan (« Besoin d'aide ? », ADR 0521). */
+const GUIDE_STEP_LABELS: Record<string, string> = {
+  entreprise: "Entreprise",
+  metiers: "Métiers",
+  zone: "Zone",
+  charte: "Charte qualité",
+  kbis: "Kbis",
+  identite: "Pièce d'identité",
+  profil: "Fiche",
+  formule: "Formule",
+  attestations: "Attestations",
+  paiements: "Paiements",
+};
+/** Page de l'étape où reprendre (miroir de guideStepPath, @menao/core). */
+const guideStepUrl = (step: string | null) =>
+  !step || !GUIDE_STEP_LABELS[step]
+    ? "/pro/onboarding"
+    : step === "kbis" || step === "identite"
+      ? `/pro/onboarding/documents?type=${step}`
+      : `/pro/onboarding/${step}`;
+const MEET_LINK = /^https:\/\/meet\.google\.com\/[a-z0-9-]{3,40}$/;
 
 /** Où répondre à l'équipe depuis son espace (litige ou autre échange, ADR 0041). */
 const replyWhere = (dispute: boolean) =>
@@ -3414,6 +3443,114 @@ export function notificationContent(
         ],
         quote: null,
         cta: { label: "Le relancer", url: link("/commercial/journee#vos-artisans") },
+      };
+    }
+    case "equipe_aide_demandee":
+    case "conseiller_aide": {
+      // « Besoin d'aide ? » (ADR 0521) : le bureau rappelle, le commercial est prévenu aussi.
+      const team = type === "equipe_aide_demandee";
+      const name = text(data, "entreprise") ?? text(data, "nom") ?? "Un artisan";
+      const step = GUIDE_STEP_LABELS[text(data, "etape") ?? ""];
+      const visio = text(data, "moyen") === "visio";
+      const at = moment(text(data, "heure"));
+      const when = at ? `${visio ? "Visio" : "Appel"} ${at.day} à ${at.time}.` : null;
+      // Demande faite sans compte, depuis les pages Pro.
+      const callback = uuid(data, "ticket_id") !== null;
+      const need = callback
+        ? `${name} attend un appel.`
+        : `${name} a besoin d'aide${step ? ` à l'étape ${step}` : " dans son inscription"}.`;
+      const changed = data.changee === true;
+      return {
+        subject: !team
+          ? "Un de vos artisans demande de l'aide"
+          : changed
+            ? "Heure changée"
+            : visio
+              ? "Visio demandée"
+              : "Artisan à appeler",
+        preview: [need, when].filter(Boolean).join(" "),
+        title: !team
+          ? "Un de vos artisans demande de l'aide"
+          : changed
+            ? "Heure changée"
+            : visio
+              ? "Visio demandée"
+              : "Artisan à appeler",
+        paragraphs: [
+          hello(ctx.firstName),
+          need,
+          ...(when ? [when] : []),
+          team
+            ? "Son numéro, son étape et quoi lui dire sont dans « À appeler »."
+            : "L'équipe s'en occupe. Si vous êtes à côté de lui, vous pouvez l'aider tout de suite.",
+        ],
+        quote: null,
+        cta: team
+          ? { label: "Voir qui appeler", url: link("/admin/appels") }
+          : { label: "Voir mes artisans", url: link("/commercial/journee#vos-artisans") },
+      };
+    }
+    case "aide_visio": {
+      // Lien de la visio : direct dans l'e-mail ; dans l'application, la page où l'attend le bouton.
+      const at = moment(text(data, "heure"));
+      const meet = text(data, "lien");
+      const now = data.maintenant === true;
+      const title = now || !at ? "Votre visio commence" : `Votre visio, ${at.day} à ${at.time}`;
+      return {
+        subject: title,
+        preview: now
+          ? "L'équipe MENAO vous attend."
+          : "Une personne de l'équipe fait l'étape avec vous.",
+        title,
+        paragraphs: [
+          hello(ctx.firstName),
+          now
+            ? "L'équipe MENAO vous attend en visio."
+            : "Une personne de l'équipe MENAO vous attend en visio pour faire l'étape avec vous.",
+          "Le lien s'ouvre dans votre navigateur. Vous le retrouvez aussi dans votre inscription, où vous pouvez changer l'heure ou annuler.",
+        ],
+        quote: null,
+        cta: {
+          label: "Rejoindre la visio",
+          url:
+            ctx.siteUrl && meet && MEET_LINK.test(meet)
+              ? meet
+              : link("/pro/onboarding?aide=ouvrir"),
+        },
+      };
+    }
+    case "aide_injoignable":
+      return {
+        subject: "Nous avons essayé de vous appeler",
+        preview: "Choisissez une autre heure en un geste.",
+        title: "Nous avons essayé de vous appeler",
+        paragraphs: [
+          hello(ctx.firstName),
+          "Une personne de l'équipe MENAO vient de vous appeler pour vous aider dans votre inscription, sans réussir à vous joindre.",
+          "Choisissez l'heure qui vous arrange. Sinon, nous vous rappelons au prochain jour ouvré.",
+        ],
+        quote: null,
+        cta: { label: "Choisir une heure", url: link("/pro/onboarding?aide=ouvrir") },
+      };
+    case "aide_lien": {
+      const step = text(data, "etape");
+      const label = GUIDE_STEP_LABELS[step ?? ""];
+      const video = text(data, "quoi") === "video";
+      return {
+        subject: video ? "La vidéo de votre étape" : "Reprenez votre inscription ici",
+        preview: label ? `Étape ${label}.` : "Tout ce que vous avez rempli est enregistré.",
+        title: video ? "La vidéo de votre étape" : "Reprenez votre inscription ici",
+        paragraphs: [
+          hello(ctx.firstName),
+          video
+            ? `La vidéo est sur la page de l'étape${label ? ` ${label}` : ""}.`
+            : `Ce lien ouvre votre inscription${label ? ` à l'étape ${label}` : ""}. Tout ce que vous avez rempli est enregistré.`,
+        ],
+        quote: null,
+        cta: {
+          label: video ? "Voir la vidéo" : "Reprendre mon inscription",
+          url: link(guideStepUrl(step)),
+        },
       };
     }
     case "conseiller_fin_essai": {

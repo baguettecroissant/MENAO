@@ -19,6 +19,7 @@ import { HelpVideoCard } from "@/components/pro/onboarding-help";
 import { FicheButton, FicheTag } from "@/components/pro/fiche-kit";
 import { IconSquare } from "@/components/pro/tools-kit";
 import { TopBar } from "@/components/top-bar";
+import { GuestHelpButton } from "@/components/pro/signup-help";
 import { fr } from "@/i18n/fr";
 import {
   clearSignupDraft,
@@ -173,7 +174,12 @@ export default function ArtisanSignupScreen() {
 
   return (
     <Screen
-      header={<TopBar onBack={oauth && step === "metiers" ? undefined : back} />}
+      header={
+        <TopBar
+          onBack={oauth && step === "metiers" ? undefined : back}
+          right={<GuestHelpButton />}
+        />
+      }
       footer={footer}
     >
       {index >= 0 ? (

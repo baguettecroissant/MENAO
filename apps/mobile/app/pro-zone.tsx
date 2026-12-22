@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AutocompleteField } from "@/components/autocomplete-field";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheButton, FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { IconSquare } from "@/components/pro/tools-kit";
 import { ChoiceGroup } from "@/components/pro-signup/signup-parts";
 import { FranceMap } from "@/components/france-map";
@@ -47,7 +48,7 @@ function ZoneScreen() {
   if (zone === undefined) return <FicheSkeleton />;
   if (zone === null) {
     return (
-      <FicheScreen onRefresh={reload}>
+      <FicheScreen right={<SignupHelpButton />} onRefresh={reload}>
         <PageHead title={t.title} lead={t.lead} />
         <Notice tone="error">{t.loadError}</Notice>
       </FicheScreen>
@@ -131,6 +132,7 @@ function ZoneForm({ zone, onSaved }: { zone: Zone; onSaved: () => Promise<void> 
 
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       onRefresh={onSaved}
       footer={
         <>

@@ -5003,6 +5003,133 @@ export type Database = {
         };
         Relationships: [];
       };
+      help_notes: {
+        Row: {
+          artisan_id: string;
+          author_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          author_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          author_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "help_notes_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      help_requests: {
+        Row: {
+          artisan_id: string;
+          attempts: number;
+          auto_close: boolean;
+          channel: string;
+          closed_at: string | null;
+          closed_reason: string | null;
+          created_at: string;
+          due_at: string;
+          handled_by: string | null;
+          hidden_until: string | null;
+          id: string;
+          last_attempt_at: string | null;
+          origin: string;
+          phone: string | null;
+          status: string;
+          step: string | null;
+          wished_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          attempts?: number;
+          auto_close?: boolean;
+          channel: string;
+          closed_at?: string | null;
+          closed_reason?: string | null;
+          created_at?: string;
+          due_at?: string;
+          handled_by?: string | null;
+          hidden_until?: string | null;
+          id?: string;
+          last_attempt_at?: string | null;
+          origin?: string;
+          phone?: string | null;
+          status?: string;
+          step?: string | null;
+          wished_at?: string | null;
+        };
+        Update: {
+          artisan_id?: string;
+          attempts?: number;
+          auto_close?: boolean;
+          channel?: string;
+          closed_at?: string | null;
+          closed_reason?: string | null;
+          created_at?: string;
+          due_at?: string;
+          handled_by?: string | null;
+          hidden_until?: string | null;
+          id?: string;
+          last_attempt_at?: string | null;
+          origin?: string;
+          phone?: string | null;
+          status?: string;
+          step?: string | null;
+          wished_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "help_requests_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      help_settings: {
+        Row: {
+          id: boolean;
+          meet_url: string | null;
+          stalled_days: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          meet_url?: string | null;
+          stalled_days?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: boolean;
+          meet_url?: string | null;
+          stalled_days?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       invoice_number_counters: {
         Row: {
           artisan_id: string;
@@ -11383,6 +11510,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_save_help_settings: {
+        Args: { p_meet_url: string; p_stalled_days: number };
+        Returns: undefined;
+      };
       admin_save_launch_member: {
         Args: {
           p_id?: string;
@@ -12266,6 +12397,7 @@ export type Database = {
         Returns: boolean;
       };
       auth_email_exists: { Args: { p_email: string }; Returns: boolean };
+      cancel_help: { Args: Record<PropertyKey, never>; Returns: Json };
       chantier_appointment: {
         Args: { p_chantier_id: string };
         Returns: {
@@ -13026,6 +13158,7 @@ export type Database = {
         }[];
       };
       my_einvoice_connection: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_help: { Args: Record<PropertyKey, never>; Returns: Json };
       my_invoice_ereporting: { Args: Record<PropertyKey, never>; Returns: Json };
       my_launch_plan: { Args: Record<PropertyKey, never>; Returns: Json };
       my_menao_score: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -13515,6 +13648,10 @@ export type Database = {
       report_message: { Args: { p_message_id: string; p_reason: string }; Returns: string };
       report_review: { Args: { p_reason: string; p_review_id: string }; Returns: string };
       request_account_deletion: { Args: { p_message?: string }; Returns: string };
+      request_help: {
+        Args: { p_at?: string; p_channel: string; p_phone?: string; p_step?: string };
+        Returns: Json;
+      };
       request_photos_in_conversation: {
         Args: { p_body: string; p_chantier_id: string };
         Returns: string;
@@ -13814,6 +13951,17 @@ export type Database = {
           stripe_subscription_id: string;
           subscription_id: string;
         }[];
+      };
+      team_call_list: { Args: Record<PropertyKey, never>; Returns: Json };
+      team_help_action: {
+        Args: {
+          p_action: string;
+          p_artisan?: string;
+          p_at?: string;
+          p_request?: string;
+          p_ticket?: string;
+        };
+        Returns: undefined;
       };
       team_member_chantiers: { Args: { p_user_id: string }; Returns: Json };
       tender_document: { Args: { p_tender_id: string }; Returns: Json };
@@ -14225,7 +14373,12 @@ export type Database = {
         | "nouvelle_selection"
         | "avoir_remboursement"
         | "factures_electroniques_recues"
-        | "rdv_a_decaler";
+        | "rdv_a_decaler"
+        | "equipe_aide_demandee"
+        | "conseiller_aide"
+        | "aide_visio"
+        | "aide_injoignable"
+        | "aide_lien";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -14643,6 +14796,11 @@ export const Constants = {
         "avoir_remboursement",
         "factures_electroniques_recues",
         "rdv_a_decaler",
+        "equipe_aide_demandee",
+        "conseiller_aide",
+        "aide_visio",
+        "aide_injoignable",
+        "aide_lien",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

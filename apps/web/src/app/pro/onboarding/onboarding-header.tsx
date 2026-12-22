@@ -4,10 +4,8 @@ import {
   ONBOARDING_STEPS,
   guidePosition,
   guideStepPath,
-  isGuideStepKey,
   previousGuideStep,
   type GuideStep,
-  type GuideStepKey,
   type HelpVideoId,
   type OnboardingStep,
 } from "@menao/core";
@@ -19,6 +17,7 @@ import type { ReactNode } from "react";
 import { HelpVideo } from "@/components/pro/help-video";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { guideKeyFromPath } from "@/lib/artisan/guide-path";
 
 const t = fr.pro.onboarding;
 const g = t.guide;
@@ -50,20 +49,8 @@ export function OnboardingHeader({ actions, guide }: { actions?: ReactNode; guid
   const attestationCount = guide?.attestations ?? 3;
   const type = useSearchParams().get("type");
   const step = ONBOARDING_STEPS.find((s) => pathname.startsWith(`/pro/onboarding/${s.key}`))?.key;
-  // Les trois attestations sur un seul écran (ADR 0376) : une étape du parcours sans étape
-  // du dossier à elle (elles font partie des documents).
   const attestations = pathname.startsWith("/pro/onboarding/attestations");
-  const guideKey: GuideStepKey | null = !guide
-    ? null
-    : attestations
-      ? "attestations"
-      : step === "documents"
-        ? isGuideStepKey(type)
-          ? type
-          : null
-        : isGuideStepKey(step)
-          ? step
-          : null;
+  const guideKey = guide ? guideKeyFromPath(pathname, type) : null;
   const position = guide && guideKey ? guidePosition(guide.steps, guideKey) : null;
   // La charte à signer se lit partie par partie, avec son propre avancement.
   if (guide && guideKey === "charte" && !guide.steps.find((s) => s.key === "charte")?.done)
