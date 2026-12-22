@@ -1,5 +1,5 @@
-// Ouverture progressive (F-188, ADR 0387) : paiements Stripe fermés jusqu'au lancement. Les tests
-// de bout en bout les rouvrent avec MENAO_FULL_ACCESS=true (CI uniquement).
+// Ouverture progressive (F-188, ADR 0387) : paiements Stripe ouverts depuis le 22 décembre 2026. Si
+// on les referme, les tests de bout en bout les rouvrent avec MENAO_FULL_ACCESS=true (CI uniquement).
 import { PAYMENTS_OPEN } from "../../../packages/core/src/launch.ts";
 import { env } from "./env.ts";
 

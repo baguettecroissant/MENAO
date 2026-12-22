@@ -1,8 +1,8 @@
 /**
  * Ouverture progressive de MENAO (F-188, ADR 0387). Décision des dirigeants du 23 novembre 2026 :
- * le site public ouvre (référencement, découverte par le public et les futurs collaborateurs),
- * mais les demandes de devis des particuliers et tous les paiements Stripe restent fermés jusqu'au
- * lancement. Chaque interrupteur s'ouvre en passant sa valeur à `true`, dans une seule PR.
+ * le site public ouvre (référencement, découverte par le public et les futurs collaborateurs).
+ * Décision du 22 décembre 2026 : les paiements Stripe ouvrent à leur tour, avant les demandes de
+ * devis. Chaque interrupteur s'ouvre en passant sa valeur à `true`, dans une seule PR.
  *
  * Demandes de devis (lot 117, F-309, ADR 0501) : plus d'interrupteur dans le code. Une seule date,
  * réglée par l'équipe et vérifiée par la base (`requests_opening`), lue par le site, l'application
@@ -14,9 +14,11 @@ export const SITE_OPEN = true;
 
 /**
  * Paiements Stripe : abonnement des artisans, compte de paiement (Connect), acomptes et soldes des
- * particuliers, recharges de minutes, espace de facturation.
+ * particuliers, recharges de minutes, espace de facturation. Un artisan peut donc choisir sa formule,
+ * signer son contrat et donner son IBAN dès l'inscription ; ses 2 mois gratuits ne commencent jamais
+ * avant l'ouverture des demandes (ADR 0519).
  */
-export const PAYMENTS_OPEN = false;
+export const PAYMENTS_OPEN = true;
 
 /** Étapes du parcours de demande d'un particulier (F-271, ADR 0467). */
 export type RequestStep = "saisie" | "criteres" | "artisans" | "envoi";

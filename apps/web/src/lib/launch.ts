@@ -11,8 +11,8 @@ import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 
 /**
- * Ouverture progressive (F-188, ADR 0387) : paiements fermés jusqu'au lancement. Les tests de bout
- * en bout les rouvrent (NEXT_PUBLIC_MENAO_FULL_ACCESS=true au build, CI uniquement).
+ * Ouverture progressive (F-188, ADR 0387) : paiements ouverts depuis le 22 décembre 2026. Les tests
+ * de bout en bout ouvrent aussi les demandes (NEXT_PUBLIC_MENAO_FULL_ACCESS=true, CI uniquement).
  */
 const fullAccess = process.env.NEXT_PUBLIC_MENAO_FULL_ACCESS === "true";
 

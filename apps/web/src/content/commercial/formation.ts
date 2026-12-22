@@ -223,7 +223,7 @@ export const COMMERCIAL_FORMATION: readonly FormationContent[] = [
       "**Base 150 € HT par mois, Premium 350 € HT, Ultimate 950 € HT.** Payée d'avance, la première année, 1 mois offert : 1 650 €, 3 850 € ou 10 450 € HT.",
       "**2 mois d'essai gratuits** : aucun prélèvement avant la fin de l'essai, et l'artisan peut arrêter à tout moment pendant l'essai, sans rien payer.",
       "Ensuite, un an à partir du premier paiement, renouvelé chaque année. L'artisan arrête au plus tard **3 mois avant l'échéance** ; pas d'arrêt en cours d'année.",
-      "La formule se choisit et se paie **sur le site**, depuis l'espace pro : rien ne s'achète dans l'application. Vous ne saisissez jamais sa carte et ne lui faites rien signer.",
+      "La formule se choisit et se paie **sur le site**, depuis l'espace pro : rien ne s'achète dans l'application. L'artisan signe son contrat et donne son IBAN lui-même : vous ne saisissez jamais sa carte ni son IBAN, et vous ne signez jamais à sa place.",
       "Ne promettez aucune fonction qui n'est pas encore dans MENAO, ni une remise, un geste ou une offre qui n'est pas dans le guide.",
     ],
     questions: [
@@ -271,7 +271,7 @@ export const COMMERCIAL_FORMATION: readonly FormationContent[] = [
           "6 mois",
         ],
         answer: 1,
-        explanation: "Montrez-lui la case d'engagement et la date limite pour arrêter.",
+        explanation: "Montrez-lui l'engagement et la date limite pour arrêter.",
       },
     ],
   },
