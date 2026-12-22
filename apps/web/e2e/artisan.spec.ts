@@ -367,7 +367,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   ).toBeVisible();
   await expect(page.getByText("4 étapes faites sur 6")).toBeVisible();
   await expect(page.locator('a[aria-current="step"]')).toContainText(
-    "Votre formule et votre carte",
+    "Votre formule et votre paiement",
   );
   await expect(page.getByRole("button", { name: /Envoyer mon dossier|Renvoyer/ })).toHaveCount(0);
   // Ce qui est facultatif est proposé ouvert, avec les points du Score MENAO (lot 81, ADR 0391).
