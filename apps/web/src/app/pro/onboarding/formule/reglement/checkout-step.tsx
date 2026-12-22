@@ -27,7 +27,7 @@ export async function CheckoutStep({ session, settings }: { session: unknown; se
   if (checkout.complete) redirect(stepHref("formule", settings, "?paiement=ok"));
   return (
     <div className="flex flex-col gap-6">
-      <CheckoutSteps current={2} />
+      <CheckoutSteps current={3} />
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       <section
         aria-labelledby="coordonnees"

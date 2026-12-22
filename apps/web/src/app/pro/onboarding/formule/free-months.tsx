@@ -45,8 +45,8 @@ export function FreeMonthsBanner({
   );
 }
 
-/** Les deux temps du règlement : formule et moyen de paiement, puis IBAN ou carte. */
-export function CheckoutSteps({ current }: { current: 1 | 2 }) {
+/** Les trois temps : formule et moyen de paiement, contrat, puis IBAN ou carte. */
+export function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
   return (
     <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
       {t.steps.map((label, i) => {

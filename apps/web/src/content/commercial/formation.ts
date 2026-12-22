@@ -220,7 +220,7 @@ export const COMMERCIAL_FORMATION: readonly FormationContent[] = [
     minutes: 6,
     guideSlug: "offre",
     lesson: [
-      "**Base 150 € HT par mois, Premium 350 € HT, Ultimate 950 € HT.** Payée d'avance, 2 mois offerts : 1 500 €, 3 500 € ou 9 500 € HT par an.",
+      "**Base 150 € HT par mois, Premium 350 € HT, Ultimate 950 € HT.** Payée d'avance, la première année, 1 mois offert : 1 650 €, 3 850 € ou 10 450 € HT.",
       "**2 mois d'essai gratuits** : aucun prélèvement avant la fin de l'essai, et l'artisan peut arrêter à tout moment pendant l'essai, sans rien payer.",
       "Ensuite, un an à partir du premier paiement, renouvelé chaque année. L'artisan arrête au plus tard **3 mois avant l'échéance** ; pas d'arrêt en cours d'année.",
       "La formule se choisit et se paie **sur le site**, depuis l'espace pro : rien ne s'achète dans l'application. Vous ne saisissez jamais sa carte et ne lui faites rien signer.",

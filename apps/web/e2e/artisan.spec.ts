@@ -344,7 +344,9 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(page).toHaveURL(/\/pro\/onboarding\/formule$/);
   await expect(page.getByText("Étape 4 sur 6 · Formule")).toBeVisible();
   await expect(page.getByText("2 mois gratuits. 0 € prélevé.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continuer vers mon IBAN" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continuer vers mon contrat" })).toBeVisible();
+  // Dossier pas encore validé : le contrat n'est pas refusé (403), il n'est simplement pas préparé.
+  expect((await page.request.get("/pro/contrat")).status()).toBe(404);
   // « Plus tard » ne bloque rien : les trois attestations sont déposées, viennent les paiements.
   await page.getByRole("link", { name: "Plus tard" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/paiements$/);

@@ -6,8 +6,8 @@
 
 /** Engagement d'un an pour tous (ADR 0383), à partir du premier paiement, après l'essai. */
 export const ENGAGEMENT_MONTHS = 12;
-/** 2 mois offerts sur l'année payée d'avance (décision de l'utilisateur du 27 octobre 2026). */
-export const ANNUAL_FREE_MONTHS = 2;
+/** 1 mois offert sur l'année payée d'avance (contrat, article 7.5 ; décision du 22 décembre 2026). */
+export const ANNUAL_FREE_MONTHS = 1;
 
 /** Paiement de l'abonnement d'un an : chaque mois, ou à l'année payée d'avance. */
 export const BILLING_PERIODS = ["mensuel", "annuel"] as const;
@@ -46,7 +46,7 @@ export function checkoutNotice(
     "**2 mois gratuits : rien n'est prélevé pendant ces 2 mois.** Aucun engagement avant la fin : vous arrêtez en ligne, à tout moment, sans frais.";
   return period === "mensuel"
     ? `${free} Ensuite, ${values.monthlyPrice} HT par mois pendant ${ENGAGEMENT_MONTHS} mois.`
-    : `${free} Ensuite, ${values.annualPrice} HT pour l'année, payés d'avance (${ANNUAL_FREE_MONTHS} mois offerts).`;
+    : `${free} Ensuite, ${values.annualPrice} HT pour l'année, payés d'avance (${ANNUAL_FREE_MONTHS} mois offert).`;
 }
 
 /**
@@ -61,7 +61,7 @@ export function planMonthlyRequests(limites: unknown): number | "illimite" | nul
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
 }
 
-/** Prix de l'année payée d'avance : 10 mois sur 12. */
+/** Prix de l'année payée d'avance : 11 mois sur 12. */
 export function annualPriceCents(monthlyCents: number): number {
   return monthlyCents * (ENGAGEMENT_MONTHS - ANNUAL_FREE_MONTHS);
 }

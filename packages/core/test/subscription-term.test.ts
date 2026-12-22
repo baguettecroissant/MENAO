@@ -117,16 +117,6 @@ describe("engagement de 12 mois (F-184)", () => {
   });
 });
 
-describe("case d'engagement (F-184)", () => {
-  it("le texte conservé est celui affiché, avec sa version", async () => {
-    const m = await import("../src/subscription-term");
-    expect(m.TERM_CHECKBOX_TEXT).toBe(
-      "Je m'engage pour douze mois à compter de mon premier paiement, à la fin de mon essai gratuit de deux mois. Je peux renoncer sans frais à tout moment pendant l'essai.",
-    );
-    expect(m.TERM_TEXT_VERSION).toBe("2026-11-20");
-  });
-});
-
 describe("« Ma formule » : les dates qui comptent (F-184)", () => {
   const base = {
     engaged: true,

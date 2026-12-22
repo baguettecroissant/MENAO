@@ -1,7 +1,7 @@
 // Edge Function billing-checkout (F-15) : prépare l'abonnement de l'artisan connecté, dès le début
-// de son dossier (ADR 0370). Web uniquement (CLAUDE.md règle 10). Engagement d'un an (ADR 0383) : la
-// case d'engagement et les conditions de vente sont exigées ; leur acceptation est conservée avant
-// la saisie. Le formulaire de Stripe s'affiche dans MENAO et n'enregistre que le moyen de paiement
+// de son dossier (ADR 0370). Web uniquement (CLAUDE.md règle 10). Engagement d'un an (ADR 0383) :
+// le contrat signé (F-337, ADR 0520) est exigé et donne la formule, le rythme, le moyen de paiement
+// et le code. Le formulaire de Stripe s'affiche dans MENAO et n'enregistre que le moyen de paiement
 // choisi, prélèvement ou carte (F-336, ADR 0519) ; stripe-webhook crée ensuite l'abonnement.
 // Action « session » : relit le formulaire ouvert, pour l'afficher ou le recharger.
 import {
@@ -10,21 +10,17 @@ import {
 } from "../../../packages/core/src/billing.ts";
 import { subscriptionCheckoutOpen } from "../../../packages/core/src/connect.ts";
 import {
-  BILLING_PERIODS,
-  SUBSCRIPTION_PAYMENT_METHODS,
   annualPriceCents,
   checkoutNotice,
   sepaDebitAllowed,
-  type BillingPeriod,
-  type SubscriptionPaymentMethod,
 } from "../../../packages/core/src/plans.ts";
 import {
-  CGV_VERSION,
-  TERM_CHECKBOX_TEXT,
-  TERM_TEXT_VERSION,
-} from "../../../packages/core/src/subscription-term.ts";
+  contractStillValid,
+  parseContractTerms,
+} from "../../../packages/documents/src/subscription-contract.ts";
 import { adminClient, currentArtisan, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
+import { promotionCodeId } from "../_shared/promotion-code.ts";
 import { logStripeError, returnOrigin, stripeClient } from "../_shared/stripe.ts";
 import { SUBSCRIPTION_SETUP_KIND } from "../_shared/subscription-setup.ts";
 import { paymentsClosed, paymentsOpenFor } from "../_shared/launch.ts";
@@ -43,12 +39,6 @@ Deno.serve(async (req) => {
   const body = (await req.json().catch(() => ({}))) as {
     action?: string;
     session?: string;
-    moyen?: string;
-    code?: string;
-    plan?: string;
-    periodicite?: string;
-    engagement?: boolean;
-    cgv?: boolean;
     origin?: string;
   };
   if (body.action === "session") {
@@ -60,20 +50,6 @@ Deno.serve(async (req) => {
     if (ok !== true) return json({ status: "rate_limited" }, 429);
     return await openSession(body.session, artisan.stripe_customer_id);
   }
-  // Case d'engagement distincte des conditions de vente (CGV, article 6) : les deux sont exigées.
-  if (body.engagement !== true) return json({ status: "engagement_required" }, 400);
-  if (body.cgv !== true) return json({ status: "cgv_required" }, 400);
-  const period: BillingPeriod = (BILLING_PERIODS as readonly string[]).includes(
-    body.periodicite ?? "",
-  )
-    ? (body.periodicite as BillingPeriod)
-    : "mensuel";
-  // Prélèvement par défaut : moins de frais, et rien à mettre à jour quand une carte expire.
-  const method: SubscriptionPaymentMethod = (
-    SUBSCRIPTION_PAYMENT_METHODS as readonly string[]
-  ).includes(body.moyen ?? "")
-    ? (body.moyen as SubscriptionPaymentMethod)
-    : "prelevement";
   const { data: allowed } = await admin.rpc("consume_rate_limit", {
     p_key: `billing-checkout:${user.id}`,
     p_max: 20,
@@ -81,13 +57,33 @@ Deno.serve(async (req) => {
   });
   if (allowed !== true) return json({ status: "rate_limited" }, 429);
 
+  // Formule, rythme et moyen de paiement viennent du contrat signé, jamais du navigateur.
+  const { data: contract } = await admin
+    .from("subscription_contracts")
+    .select("id, conditions, code_promo, template_version")
+    .eq("artisan_id", artisan.id)
+    .eq("status", "signe")
+    .maybeSingle();
+  const terms = parseContractTerms(contract?.conditions);
+  if (!contract || !terms) return json({ status: "contract_missing" }, 409);
+  const { period, method } = terms;
   const { data: plan } = await admin
     .from("plans")
-    .select("code, stripe_lookup_key, stripe_lookup_key_annuel, prix_mensuel_ht_centimes, ouverte")
-    .eq("code", body.plan ?? "")
+    .select(
+      "code, stripe_lookup_key, stripe_lookup_key_annuel, prix_mensuel_ht_centimes, prix_reference_ht_centimes, ouverte",
+    )
+    .eq("code", terms.planCode)
     .maybeSingle();
   if (!plan?.ouverte) return json({ status: "plan_unavailable" }, 400);
-  if (method === "prelevement" && !sepaDebitAllowed(plan.prix_mensuel_ht_centimes, period)) {
+  if (
+    !contractStillValid(terms, {
+      monthlyCents: plan.prix_mensuel_ht_centimes,
+      referenceCents: plan.prix_reference_ht_centimes,
+    })
+  ) {
+    return json({ status: "contract_outdated" }, 409);
+  }
+  if (method === "prelevement" && !sepaDebitAllowed(terms.monthlyCents, period)) {
     return json({ status: "sepa_limit" }, 400);
   }
 
@@ -126,20 +122,10 @@ Deno.serve(async (req) => {
       return json({ status: "unavailable" }, 503);
     }
     // Code promotionnel : vérifié avant la saisie, appliqué à la création de l'abonnement.
-    const code = (body.code ?? "").trim().slice(0, 60);
     let promotionCode: string | null = null;
-    if (code) {
-      const codes = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
-      const found = codes.data[0];
-      const reserved = found?.customer
-        ? typeof found.customer === "string"
-          ? found.customer
-          : found.customer.id
-        : null;
-      if (!found || (reserved && reserved !== customerId)) {
-        return json({ status: "code_invalid" }, 400);
-      }
-      promotionCode = found.id;
+    if (contract.code_promo) {
+      promotionCode = await promotionCodeId(stripe, contract.code_promo, customerId);
+      if (!promotionCode) return json({ status: "code_invalid" }, 400);
     }
     const euros = (cents: number) =>
       new Intl.NumberFormat("fr-FR", {
@@ -151,25 +137,6 @@ Deno.serve(async (req) => {
       annualPrice: euros(annualPriceCents(plan.prix_mensuel_ht_centimes)),
       monthlyPrice: euros(plan.prix_mensuel_ht_centimes),
     });
-
-    // Preuve d'acceptation (date, heure, texte exact, version), puis les conditions de vente.
-    const { error: proofError } = await admin.from("subscription_term_acceptances").insert({
-      artisan_id: artisan.id,
-      user_id: user.id,
-      version: TERM_TEXT_VERSION,
-      texte: TERM_CHECKBOX_TEXT,
-      cgv_version: CGV_VERSION,
-      plan_code: plan.code,
-      periodicite: period,
-    });
-    if (proofError) throw proofError;
-    const { error: legalError } = await admin
-      .from("legal_acceptances")
-      .upsert(
-        { user_id: user.id, document: "cgv_artisan", version: CGV_VERSION },
-        { onConflict: "user_id,document,version", ignoreDuplicates: true },
-      );
-    if (legalError) throw legalError;
 
     const origin = returnOrigin(body.origin);
     const session = await stripe.checkout.sessions.create({
@@ -184,7 +151,9 @@ Deno.serve(async (req) => {
         artisan_id: artisan.id,
         price_id: price.id,
         periodicite: period,
-        engagement_version: TERM_TEXT_VERSION,
+        // Contrat signé : sa version vaut engagement d'un an.
+        engagement_version: `contrat-${contract.template_version}`.slice(0, 40),
+        contrat_id: contract.id,
         ...(promotionCode ? { promotion_code: promotionCode } : {}),
       },
       custom_text: { submit: { message: notice } },

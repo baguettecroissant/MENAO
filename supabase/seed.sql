@@ -299,3 +299,18 @@ insert into public.artisan_works (id, artisan_id, designation, unit, manual_pric
 update public.platform_settings set value = to_jsonb('2026-01-01T00:00:00+01:00'::text)
 where key = 'ouverture_demandes';
 update public.platform_settings set value = 'false' where key = 'verification_sms_particulier';
+
+-- Contrat d'abonnement (F-337, ADR 0520) : texte fictif, le vrai se charge hors du dépôt.
+insert into public.subscription_contract_templates (version, titre, corps, active) values
+  ('fictif-1', 'Contrat d''abonnement fictif', '{
+    "blocks": [
+      {"k":"p","t":"[[professionnel]]"},
+      {"k":"h1","t":"ARTICLE 1 – Conditions particulières"},
+      {"k":"row","c":["Formule","[[formule]]"]},
+      {"k":"row","c":["Première année payante","[[prix_annee_1]]"]},
+      {"k":"row","c":["Dès la deuxième année","[[prix_annee_2]]"]},
+      {"k":"row","c":["Premier paiement","[[debut_payant]]"]},
+      {"k":"row","c":["Règlement","[[reglement]], [[moyen]]"]}
+    ],
+    "annexes": [{"title":"Annexe 1 : Annexe fictive","blocks":[{"k":"p","t":"Texte fictif."}]}]
+  }', true);

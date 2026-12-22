@@ -565,7 +565,12 @@ type BillingReply = {
 };
 
 async function invokeBilling(
-  fn: "billing-checkout" | "billing-portal" | "billing-topup" | "billing-cancel",
+  fn:
+    | "billing-checkout"
+    | "billing-portal"
+    | "billing-topup"
+    | "billing-cancel"
+    | "subscription-contract",
   body: Record<string, unknown>,
 ): Promise<BillingReply & { ok?: true; error?: string }> {
   const { supabase } = await getOnboardingContext();
@@ -597,28 +602,46 @@ export type CheckoutState = FormState & {
 };
 
 /**
- * Prépare le formulaire de Stripe pour la formule et le moyen de paiement choisis (web uniquement,
- * CLAUDE.md règle 10).
+ * Formule, rythme et moyen de paiement choisis : prépare le contrat à signer (F-337, ADR 0520 ; web
+ * uniquement, CLAUDE.md règle 10).
  */
-export async function startCheckout(
-  _prev: CheckoutState,
-  formData: FormData,
-): Promise<CheckoutState> {
+export async function prepareContract(_prev: FormState, formData: FormData): Promise<FormState> {
   const plan = z.enum(["base", "premium", "entreprise"]).safeParse(text(formData, "plan"));
   if (!plan.success) return { error: t.plans.errors.plan_unavailable };
-  // Au mois par défaut ; à l'année si l'artisan l'a choisi (ADR 0200).
-  const periodicite = text(formData, "periodicite") === "annuel" ? "annuel" : "mensuel";
-  // Engagement d'un an (ADR 0383) : case distincte des conditions de vente, toutes deux exigées.
-  if (text(formData, "engagement") !== "oui") return { error: t.plans.errors.engagement_required };
-  if (text(formData, "cgv") !== "oui") return { error: t.plans.errors.cgv_required };
-  const result = await invokeBilling("billing-checkout", {
+  const result = await invokeBilling("subscription-contract", {
+    action: "prepare",
     plan: plan.data,
-    periodicite,
-    engagement: true,
-    cgv: true,
+    // Au mois par défaut ; d'avance si l'artisan l'a choisi (ADR 0200).
+    periodicite: text(formData, "periodicite") === "annuel" ? "annuel" : "mensuel",
     moyen: text(formData, "moyen") === "carte" ? "carte" : "prelevement",
     code: (text(formData, "code") ?? "").trim().slice(0, 60),
   });
+  if (!result.ok) return { error: result.error };
+  const { artisan } = await getOnboardingContext();
+  redirect(stepHrefFor("formule", artisan.status, "/contrat"));
+}
+
+/** Les deux cases cochées : ouvre la signature du contrat chez DocuSeal. */
+export async function signContract(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (text(formData, "engagement") !== "oui") return { error: t.plans.errors.engagement_required };
+  if (text(formData, "contrat") !== "oui") return { error: t.plans.errors.contract_required };
+  const result = await invokeBilling("subscription-contract", {
+    action: "sign",
+    engagement: true,
+    contrat: true,
+  });
+  if (result.url) redirect(result.url as Route);
+  return { error: result.error ?? t.plans.errors.unavailable };
+}
+
+/** Retour de la signature : enregistre le contrat signé si l'événement du prestataire tarde. */
+export async function checkContractSignature(): Promise<void> {
+  await invokeBilling("subscription-contract", { action: "check" });
+}
+
+/** Contrat signé : prépare le formulaire de Stripe, dont la formule vient du contrat. */
+export async function startCheckout(): Promise<CheckoutState> {
+  const result = await invokeBilling("billing-checkout", {});
   if (!result.session) return { error: result.error ?? t.plans.errors.unavailable };
   const { artisan } = await getOnboardingContext();
   const suffix = `/reglement?session=${encodeURIComponent(result.session)}`;

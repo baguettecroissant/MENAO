@@ -7,6 +7,8 @@ import {
   planMonthlyRequests,
   strikePriceCents,
 } from "@menao/core";
+import { secondYearPriceCents } from "@menao/documents";
+import type { Route } from "next";
 import Link from "next/link";
 import {
   AiAgentsCard,
@@ -64,7 +66,7 @@ export async function PlanStep({
 
   if (subscription) {
     const plan = plans?.find((p) => p.code === subscription.plan_code);
-    const [{ data: agents }, { data: menaoInvoices }] = await Promise.all([
+    const [{ data: agents }, { data: menaoInvoices }, { data: contract }] = await Promise.all([
       supabase.rpc("my_ai_agents"),
       // Factures de MENAO (lot F, ADR 0507) : les siennes seulement (politique de lecture).
       supabase
@@ -73,6 +75,13 @@ export async function PlanStep({
         .eq("artisan_id", artisan.id)
         .order("issued_on", { ascending: false })
         .limit(6),
+      // Contrat signé à la souscription (F-337, ADR 0520).
+      supabase
+        .from("subscription_contracts")
+        .select("signed_at")
+        .eq("artisan_id", artisan.id)
+        .eq("status", "signe")
+        .maybeSingle(),
     ]);
     const agentsState = parseAiAgents(agents);
     // Recharges de minutes (ADR 0233) : offre et prochaine échéance.
@@ -213,6 +222,16 @@ export async function PlanStep({
                   </p>
                 </div>
               )}
+              {contract?.signed_at && (
+                <Link
+                  href={"/pro/contrat?signe=1" as Route}
+                  prefetch={false}
+                  target="_blank"
+                  className={`self-start rounded-sm text-sm font-semibold text-primary-strong underline ${focusRing}`}
+                >
+                  {t.contract.manageLink(day.format(new Date(contract.signed_at)))}
+                </Link>
+              )}
               {canStop && (
                 <Link
                   href={stepHref("formule", settings, "/arreter")}
@@ -319,6 +338,10 @@ export async function PlanStep({
           nom: p.nom,
           accroche: p.accroche,
           monthlyCents: p.prix_mensuel_ht_centimes,
+          secondYearCents: secondYearPriceCents(
+            p.prix_mensuel_ht_centimes,
+            p.prix_reference_ht_centimes,
+          ),
           strikeCents: strikePriceCents(
             p.prix_mensuel_ht_centimes,
             p.prix_reference_ht_centimes,

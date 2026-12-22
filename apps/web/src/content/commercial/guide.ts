@@ -621,7 +621,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
             title: "Ce que vous payez",
             items: [
               "Base 150 € HT par mois, Premium 350 € HT, Ultimate 950 € HT.",
-              "Un abonnement d'un an, payé chaque mois, ou d'avance avec 2 mois offerts.",
+              "Un abonnement d'un an, payé chaque mois, ou d'avance avec 1 mois offert.",
               "Frais de paiement Stripe à votre charge sur les sommes encaissées.",
             ],
           },
@@ -825,7 +825,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ["Au mois", "12 prélèvements mensuels pendant l'année."],
           [
             "À l'année",
-            "Payée d'avance, 2 mois offerts : 1 500 €, 3 500 € ou 9 500 € HT par an, soit 125 €, 292 € ou 792 € HT par mois.",
+            "Payée d'avance, la première année, 1 mois offert : 1 650 €, 3 850 € ou 10 450 € HT.",
           ],
           [
             "Essai gratuit",

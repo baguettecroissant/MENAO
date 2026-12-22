@@ -13,6 +13,7 @@
     "./accountant-export": "./src/accountant-export.ts",
     "./withdrawal-pdf": "./src/withdrawal-pdf.ts",
     "./amendment-pdf": "./src/amendment-pdf.ts",
+    "./subscription-contract-pdf": "./src/subscription-contract-pdf.ts",
     "./preview": "./src/quote-preview.ts"
   },
   "scripts": {

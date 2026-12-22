@@ -114,7 +114,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await expect(plans.getByText("Offre de lancement")).toBeVisible();
   await expect(
     plans.getByText(
-      "Tarif réservé aux 500 premiers artisans, garanti tant que vous restez abonné.",
+      "Tarif de votre première année payante. Le prix barré s'applique à partir de la deuxième.",
     ),
   ).toBeVisible();
   // Base n'a pas de prix de référence : rien n'est barré (seulement Premium et Ultimate).
@@ -133,10 +133,10 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await expect(
     plans.getByText("Le nombre de demandes est un plafond mensuel, pas une garantie."),
   ).toBeVisible();
-  // À l'année : prix ramené au mois (10 mois sur 12), montant annuel en dessous.
+  // À l'année : prix ramené au mois (11 mois sur 12), montant annuel en dessous.
   await plans.getByRole("button", { name: /^À l'année/ }).click();
-  await expect(plans.getByText(/^125\s€$/)).toBeVisible();
-  await expect(plans.getByText(/^Soit 1\s500\s€ HT facturés par an/)).toBeVisible();
+  await expect(plans.getByText(/^138\s€$/)).toBeVisible();
+  await expect(plans.getByText(/^Soit 1\s650\s€ HT facturés par an/)).toBeVisible();
   await expect(plans.getByText("Payé d'avance pour 12 mois").first()).toBeVisible();
   // Engagement d'un an (ADR 0383) : les 4 étapes, l'arrêt jusqu'à 3 mois avant, plus de garantie.
   await expect(

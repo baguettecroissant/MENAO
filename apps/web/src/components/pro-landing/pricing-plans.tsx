@@ -22,7 +22,6 @@ const euros = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 0,
 });
 const price = (cents: number) => euros.format(cents / 100);
-const count = new Intl.NumberFormat("fr-FR");
 
 export type PricingPlan = {
   code: string;
@@ -46,10 +45,10 @@ export type PricingPlan = {
 };
 
 /**
- * Bandeau de l'offre de lancement (F-233, ADR 0431) : le nombre de places de l'offre, jamais de
- * compteur ni de barre des places restantes (décision de l'utilisateur du 04/12/2026).
+ * Bandeau de l'offre de lancement (F-233, ADR 0431) : tarif de la première année payante (ADR 0520),
+ * jamais de compteur ni de barre des places restantes (décision de l'utilisateur du 04/12/2026).
  */
-export function LaunchOfferBanner({ offer }: { offer: LaunchOffer }) {
+export function LaunchOfferBanner() {
   return (
     <div className="flex items-start gap-3 rounded-[1.375rem] bg-[linear-gradient(120deg,#0b1438_0%,#16236e_60%,#2a3fb8_100%)] px-5 py-4 text-white sm:px-6">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/12">
@@ -57,15 +56,15 @@ export function LaunchOfferBanner({ offer }: { offer: LaunchOffer }) {
       </span>
       <p className="flex flex-col gap-0.5">
         <span className="font-display text-lg font-bold">{t.offer.title}</span>
-        <span className="text-sm text-white/80">{t.offer.text(count.format(offer.places))}</span>
+        <span className="text-sm text-white/80">{t.offer.text}</span>
       </p>
     </div>
   );
 }
 
 /**
- * Cartes des formules (F-15, ADR 0200) : paiement au mois, ou à l'année payé d'avance avec 2 mois
- * offerts (prix ramené au mois), puis le fonctionnement de l'abonnement d'un an (ADR 0383).
+ * Cartes des formules (F-15, ADR 0200) : paiement au mois, ou à l'année payé d'avance avec 1 mois
+ * offert (prix ramené au mois), puis le fonctionnement de l'abonnement d'un an (ADR 0383).
  * Offre de lancement (F-233, ADR 0431, maquette du lot 93) : prix de référence barré et remise,
  * et des formules tranchées : chaque carte dit ce qu'elle ajoute à la précédente.
  */
@@ -83,7 +82,7 @@ export function PricingPlans({
   const [yearly, setYearly] = useState(false);
   return (
     <div className="flex flex-col gap-10">
-      {offer && <LaunchOfferBanner offer={offer} />}
+      {offer && <LaunchOfferBanner />}
       {!compact && (
         <div
           role="group"

@@ -2927,11 +2927,11 @@ export function notificationContent(
           : "Votre abonnement MENAO va se renouveler",
         preview: limit
           ? `Pour l'arrêter, faites-le en ligne au plus tard le ${limit}.`
-          : "Il repart pour un an au même prix.",
+          : "Il repart pour un an, au tarif prévu par votre contrat.",
         title: "Votre abonnement se renouvelle",
         paragraphs: [
           hello(ctx.firstName),
-          `Sans action de votre part, votre abonnement repart pour un an${renewal ? `, le ${renewal},` : ""} au même prix.`,
+          `Sans action de votre part, votre abonnement repart pour un an${renewal ? `, le ${renewal},` : ""} au tarif prévu par votre contrat.`,
           limit
             ? `Pour l'arrêter, faites-le en ligne depuis « Ma formule », ou par lettre recommandée, au plus tard le ${limit}.`
             : "Pour l'arrêter, faites-le en ligne depuis « Ma formule », ou par lettre recommandée.",

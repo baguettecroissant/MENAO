@@ -13074,7 +13074,7 @@ export const fr = {
         priceFrom: "Dès",
         priceUnit: (plan: string) => `HT / mois · formule ${plan}`,
         priceOthers: (premium: string, entreprise: string) =>
-          `Premium ${premium} et Ultimate ${entreprise} HT / mois, avec Manon au téléphone. Engagement d'un an, payé au mois ou à l'année avec 2 mois offerts.`,
+          `Premium ${premium} et Ultimate ${entreprise} HT / mois, avec Manon au téléphone. Engagement d'un an, payé au mois ou à l'année avec 1 mois offert.`,
       },
       // Fragments d'interface des cartes de l'outil (valeurs d'exemple, ADR 0265).
       featureVisuals: {
@@ -13310,18 +13310,17 @@ export const fr = {
       // « La plus choisie » avant le lancement (retour de l'utilisateur du 20/11/2026).
       recommended: "Meilleur rapport qualité-prix",
       start: "Essayer gratuitement",
-      // Offre de lancement (F-233, ADR 0431) : tarif des premiers artisans face au prix barré.
-      // TODO(legal) : annonce de réduction de prix et « garanti tant que vous restez abonné » à
-      // faire valider par l'avocat avant l'ouverture des paiements.
+      // Offre de lancement (F-233, ADR 0431) : tarif de la première année payante, face au prix barré,
+      // qui s'applique dès la deuxième (contrat, articles 7.2 et 7.3, ADR 0520).
+      // TODO(legal) : annonce de réduction de prix à faire valider avant l'ouverture des paiements.
       offer: {
         title: "Offre de lancement",
-        text: (places: string) =>
-          `Tarif réservé aux ${places} premiers artisans, garanti tant que vous restez abonné.`,
+        text: "Tarif de votre première année payante. Le prix barré s'applique à partir de la deuxième.",
         insteadOf: (amount: string) => `au lieu ${deMot(amount)}`,
         saving: (percent: number, amount: string) =>
           `−${percent} % · ${amount} d'économie par mois`,
         savingShort: (percent: number) => `−${percent} %`,
-        note: "Engagement d'un an à partir du premier paiement. Le tarif de lancement reste le vôtre tant que votre abonnement est actif.",
+        note: "Engagement d'un an à partir du premier paiement. Le prix barré s'applique à partir de la deuxième année ; Base garde le même prix.",
       },
       // Formules tranchées (F-233) : ce que chaque formule ajoute à la précédente.
       essentials: "L'essentiel",
@@ -13340,10 +13339,10 @@ export const fr = {
         label: "Mode de paiement",
         monthly: "Au mois",
         yearly: "À l'année",
-        yearlyBadge: (free: number) => `${free} mois offerts`,
+        yearlyBadge: (free: number) => `${free} mois offert${free > 1 ? "s" : ""}`,
         monthlyHint: "12 prélèvements mensuels",
         yearlyHint: (annual: string, free: number) =>
-          `Soit ${annual} HT facturés par an, ${free} mois offerts`,
+          `Soit ${annual} HT facturés par an, ${free} mois offert${free > 1 ? "s" : ""}`,
         yearlyEngagement: (months: number) => `Payé d'avance pour ${months} mois`,
       },
       // Demandes de chantier par mois, en tête de chaque formule (plafond, jamais une promesse).
@@ -13457,7 +13456,7 @@ export const fr = {
       faq: [
         {
           q: "Combien coûte MENAO ?",
-          a: "Trois formules, après 2 mois d'essai gratuits : Base à 150 €, Premium à 350 € et Ultimate à 950 € HT par mois, avec un engagement d'un an. Payée d'avance pour l'année, vous avez 2 mois offerts : 125 €, 292 € ou 792 € HT par mois.",
+          a: "Trois formules, après 2 mois d'essai gratuits : Base à 150 €, Premium à 350 € et Ultimate à 950 € HT par mois, avec un engagement d'un an. Dès la 2e année payante : 150 €, 500 € et 1 500 €. Payée d'avance, la première année revient à 1 650 €, 3 850 € ou 10 450 € HT, avec 1 mois offert.",
         },
         {
           q: "MENAO prend-il une commission sur mes chantiers ?",
@@ -15254,7 +15253,7 @@ export const fr = {
           planLegend: "Votre formule",
           periodLegend: "Mode de paiement",
           monthly: "Payer chaque mois",
-          yearly: (free: number) => `D'avance, ${free} mois offerts`,
+          yearly: (free: number) => `D'avance, ${free} mois offert${free > 1 ? "s" : ""}`,
           priceMonth: (euros: string) => `${euros} € / mois`,
           priceYear: (euros: string) => `${euros} € / an`,
           ht: "hors taxes",
@@ -15289,13 +15288,42 @@ export const fr = {
           loading: "Chargement du formulaire sécurisé…",
           loadError:
             "Le formulaire de Stripe ne s'affiche pas. Rechargez la page, ou réessayez dans quelques minutes.",
-          cgvBefore: "J'accepte les ",
-          cgvLink: "conditions générales de vente artisans",
-          cgvAfter: ".",
           refused: "Dossier refusé : MENAO annule votre abonnement, sans frais.",
+          secondYear: (euros: string) => `puis ${euros} € / mois dès la 2e année`,
+          secondYearSame: "même prix la 2e année",
+          submitContract: "Continuer vers mon contrat",
           submitDebit: "Continuer vers mon IBAN",
           submitCard: "Continuer vers ma carte",
           secure: "Paiement sécurisé par Stripe",
+        },
+        // Contrat à lire et à signer (F-337, ADR 0520, maquette du lot 125).
+        contract: {
+          title: "Votre contrat",
+          lead: "Lisez-le, vérifiez l'essentiel, puis signez.",
+          essentials: "L'essentiel de votre contrat",
+          read: "Lire le contrat",
+          document: "Contrat et annexes",
+          download: "Télécharger",
+          filename: "contrat-menao.pdf",
+          acceptBefore: "J'ai lu et j'accepte le ",
+          acceptContract: (annexes: number) => `contrat et ses ${annexes} annexes`,
+          acceptMiddle: ", ainsi que les ",
+          acceptTerms: "conditions d'utilisation",
+          acceptAfter: ".",
+          sign: "Signer mon contrat",
+          signing: "Ouverture de la signature…",
+          signHint: "Vous recevez un code par e-mail pour signer.",
+          signedTitle: "C'est signé.",
+          signedDebit:
+            "Dernière étape : votre IBAN. Rien n'est prélevé pendant vos 2 mois gratuits.",
+          signedCard:
+            "Dernière étape : votre carte. Rien n'est débité pendant vos 2 mois gratuits.",
+          downloadSigned: "Télécharger mon contrat signé",
+          waitingTitle: "Votre signature arrive",
+          waitingText:
+            "Nous attendons la confirmation de la signature. Cela prend quelques secondes.",
+          backToContract: "Je n'ai pas encore signé",
+          manageLink: (date: string) => `Mon contrat, signé le ${date}`,
         },
         // « 2 mois gratuits » (F-336, ADR 0519, maquette du lot 125).
         free: {
@@ -15309,7 +15337,7 @@ export const fr = {
             ["Arrêt en ligne", "à tout moment, sans frais"],
           ] as [string, string][],
           then: "Si vous continuez, votre engagement de 12 mois commence à la fin des 2 mois. On vous prévient par e-mail 7 jours avant.",
-          steps: ["Formule et paiement", "Coordonnées bancaires"],
+          steps: ["Formule et paiement", "Contrat", "Coordonnées bancaires"],
           savedTitle: "C'est enregistré.",
           savedText:
             "Rien n'est prélevé pendant vos 2 mois gratuits, et vous pouvez arrêter en ligne à tout moment. Votre formule s'affiche ici dans quelques secondes.",
@@ -15386,7 +15414,12 @@ export const fr = {
           already_requested: "Votre demande d'arrêt est déjà enregistrée.",
           payments_closed: "Le paiement en ligne ouvrira au lancement de MENAO.",
           no_subscription: "Aucun abonnement à arrêter.",
-          cgv_required: "Acceptez les conditions générales de vente pour continuer.",
+          contract_required: "Acceptez le contrat et ses annexes pour continuer.",
+          company_missing: "Renseignez d'abord le nom et l'adresse de votre entreprise.",
+          contract_missing:
+            "Votre contrat n'est pas encore signé. Reprenez le choix de votre formule.",
+          contract_outdated:
+            "Les conditions ont changé depuis la préparation de votre contrat. Reprenez le choix de votre formule.",
           rate_limited: "Trop de tentatives. Réessayez dans quelques minutes.",
           unavailable:
             "Le service de paiement est momentanément indisponible. Réessayez dans quelques minutes.",
