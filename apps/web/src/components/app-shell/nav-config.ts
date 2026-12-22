@@ -15,6 +15,7 @@ import {
   ListTree,
   Map as MapIcon,
   MessageCircle,
+  Phone,
   Radar,
   Repeat,
   Rocket,
@@ -45,6 +46,7 @@ export type BadgeKey =
   | "requests"
   | "quotes"
   | "reviews"
+  | "appels"
   | "dossiers"
   | "conformite"
   | "tickets"
@@ -325,6 +327,14 @@ export const NAV: Record<Space, readonly NavSection[]> = {
     {
       label: fr.appShell.sections.artisans,
       items: [
+        // Demandes d'aide et inscriptions bloquées (F-338, ADR 0521).
+        {
+          href: "/admin/appels",
+          label: fr.admin.nav.calls,
+          icon: Phone,
+          badge: "appels",
+          roles: ["support"],
+        },
         // Onglets par statut, dont « Inscriptions en cours » (ADR 0219).
         {
           href: "/admin/artisans",

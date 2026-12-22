@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { requiredAttestationTypes } from "@menao/core";
+import { helpStateSchema } from "@menao/validation";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { SignupHelp } from "@/components/pro/help/signup-help";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
@@ -22,6 +24,9 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
   const { artisan } = context;
   // Parcours guidé (ADR 0373), tant que le dossier se remplit.
   const guide = guideFromContext(context);
+  // « Besoin d'aide ? » (ADR 0521) : la demande en cours et les créneaux libres.
+  const { data: help } = await context.supabase.rpc("my_help");
+  const helpState = helpStateSchema.safeParse(help);
   // Artisan validé : ses réglages sont dans « Mon entreprise » (F-332, ADR 0515), chaque page
   // de l'inscription l'y renvoie.
   const signOutButton = (
@@ -58,12 +63,13 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
   return (
     // Inscription de l'artisan (ADR 0034) : coque de l'Espace Pro, sans le site vitrine.
     <div className={`${appTheme} flex min-h-dvh flex-col bg-background`}>
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+      {/* À l'heure de la visio, sa carte s'affiche sous la barre : la page descend d'autant. */}
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur has-data-visio:mb-[11.5rem]">
+        <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link href="/pro/onboarding" aria-label={fr.pro.onboarding.title} className="rounded-md">
             <Logo />
           </Link>
-          <span className="rounded-chip bg-primary-soft px-2 py-1 text-xs font-medium text-primary-strong">
+          <span className="rounded-chip bg-primary-soft px-2 py-1 text-xs font-medium text-primary-strong max-sm:hidden">
             {fr.nav.pro}
           </span>
           {artisan.compte_essai && (
@@ -71,6 +77,10 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
               {fr.pro.onboarding.dossier.essai.badge}
             </span>
           )}
+          {/* useSearchParams (`?type=`, `?aide=`) : limite de Suspense demandée par Next. */}
+          <Suspense>
+            <SignupHelp initial={helpState.success ? helpState.data : null} />
+          </Suspense>
         </div>
       </header>
       {content}

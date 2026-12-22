@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { CardHeading, FicheButton, FicheCard, FicheTag } from "@/components/pro/fiche-kit";
+import { SignupHelpBar } from "@/components/pro/signup-help";
 import { fr } from "@/i18n/fr";
 import { loadDossier } from "@/lib/artisan-dossier";
 import { loadWelcome } from "@/lib/artisan-signup";
@@ -58,7 +59,7 @@ export default function ArtisanWelcomeScreen() {
     if (first) router.push(guideHref(first));
   }
   return (
-    <Screen>
+    <Screen header={<SignupHelpBar />}>
       <View style={styles.success}>
         <Check size={28} color={colors["primary-foreground"]} strokeWidth={2.6} />
       </View>

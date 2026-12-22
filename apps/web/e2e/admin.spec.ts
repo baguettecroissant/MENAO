@@ -287,8 +287,27 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
 
 test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 0049, 0286)", async ({
   page,
+  browser,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(150_000);
+
+  // Inscription (F-338, ADR 0521) : l'artisan bloqué demande qu'on l'appelle, sans quitter l'écran.
+  const visit = await browser.newContext();
+  const artisan = await visit.newPage();
+  await signIn(artisan, "artisan@example.test");
+  await expect(artisan).toHaveURL(/\/pro\/onboarding$/);
+  await artisan.getByRole("button", { name: "Besoin d'aide ?" }).click();
+  const help = artisan.getByRole("dialog", { name: "Besoin d'aide ?" });
+  // Sans lien Google Meet dans les réglages, la visio n'est pas proposée.
+  await expect(help.getByRole("radio", { name: "En visio" })).toHaveCount(0);
+  await help.getByRole("button", { name: /^Appelez-moi/ }).click();
+  await expect(help.getByText("Indiquez un numéro de téléphone valide.")).toBeVisible();
+  await help.getByLabel("À quel numéro ?").fill("06 39 98 12 34");
+  await help.getByRole("button", { name: /^Appelez-moi/ }).click();
+  await expect(artisan.getByText("C'est noté, on vous appelle").first()).toBeVisible();
+  await artisan.getByRole("button", { name: "Continuer mon inscription" }).click();
+  await expect(artisan.getByRole("button", { name: "Besoin d'aide ?" })).toHaveCount(0);
+
   await signIn(page, "support@example.test");
   await expect(page).toHaveURL(/\/admin\/mfa\/activer$/);
   const secret = (await page.getByTestId("totp-secret").textContent())?.trim() ?? "";
@@ -296,12 +315,37 @@ test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 
   await page.getByRole("button", { name: "Vérifier" }).click();
   await expect(page).toHaveURL(/\/admin\/tickets$/);
   await expect(page.getByRole("heading", { name: "Boîte de réception", level: 1 })).toBeVisible();
-  // Six rubriques : boîte de réception, dossiers artisans, secrétaire, demandes, chantiers, comptes.
+  // Sept rubriques : boîte de réception, artisans à appeler, dossiers artisans, secrétaire, demandes,
+  // chantiers, comptes.
   const nav = page.getByRole("navigation", { name: "Navigation du back-office" });
-  await expect(nav.getByRole("link")).toHaveCount(6);
+  await expect(nav.getByRole("link")).toHaveCount(7);
   await expect(nav.getByRole("link", { name: /Comptes/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: /Secrétaire/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: /Conformité/ })).toHaveCount(0);
+
+  // « À appeler » : la demande, le numéro laissé, la note, puis « C'est réglé ».
+  await nav.getByRole("link", { name: /À appeler/ }).click();
+  await expect(page.getByRole("heading", { name: "À appeler", level: 1 })).toBeVisible();
+  const sheet = page.getByRole("complementary", { name: "Fiche de l'artisan" });
+  await expect(sheet.getByText(/Dominique Artisan/)).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Appeler le 06 39 98 12 34" })).toHaveAttribute(
+    "href",
+    "tel:+33639981234",
+  );
+  await page.getByRole("button", { name: "Je m'en occupe" }).first().click();
+  await expect(sheet.getByRole("button", { name: "Laisser à un collègue" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Ajouter une note" }).click();
+  await sheet.getByLabel("Votre note").fill("Cherche son Kbis.");
+  await sheet.getByRole("button", { name: "Enregistrer la note" }).click();
+  await expect(sheet.getByText("Cherche son Kbis.")).toBeVisible();
+  await capture(page, "admin-a-appeler");
+  await sheet.getByRole("button", { name: "C'est réglé" }).click();
+  await expect(page.getByText("Personne n'attend d'appel.")).toBeVisible();
+  // L'artisan retrouve son bouton.
+  await artisan.reload();
+  await expect(artisan.getByRole("button", { name: "Besoin d'aide ?" })).toBeVisible();
+  await visit.close();
+
   // Les comptes en consultation : pas d'invitation de l'équipe.
   await page.goto("/admin/personnes");
   await expect(page).toHaveURL(/\/admin\/personnes$/);

@@ -1,11 +1,21 @@
 import { ChevronLeft } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { goBack } from "@/lib/navigation";
 import { theme } from "@/ui/theme";
 
 /** Barre du haut des écrans ouverts par-dessus les onglets : retour et titre facultatif. */
-export function TopBar({ title, onBack = goBack }: { title?: string; onBack?: () => void }) {
+export function TopBar({
+  title,
+  onBack = goBack,
+  right,
+}: {
+  title?: string;
+  onBack?: () => void;
+  /** Bouton à droite (« Besoin d'aide ? » de l'inscription artisan, F-338). */
+  right?: ReactNode;
+}) {
   return (
     <View style={styles.bar}>
       <Pressable
@@ -22,6 +32,7 @@ export function TopBar({ title, onBack = goBack }: { title?: string; onBack?: ()
           {title}
         </Text>
       ) : null}
+      {right ? <View style={styles.right}>{right}</View> : null}
     </View>
   );
 }
@@ -41,6 +52,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  right: { marginLeft: "auto" },
   pressed: { backgroundColor: theme.colors["primary-soft"] },
   title: { flex: 1, fontFamily: theme.font.display, fontSize: 18, color: theme.colors.foreground },
 });

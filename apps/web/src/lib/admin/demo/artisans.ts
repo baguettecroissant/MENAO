@@ -9,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { ARTISAN_FILE_STATUSES, type ArtisanFileStatus } from "../artisan-file-statuses";
 import { parsePage } from "../follow-up";
 import { PAGE_SIZE } from "../page-size";
+import { demoCalls } from "./artisans-appels";
 import {
   demoCertifications,
   demoDocStates,
@@ -121,6 +122,7 @@ function complianceCounts(dossiers: readonly DemoDossier[]) {
 }
 
 export const artisansDemo: AdminDemoViews = {
+  appels: () => ({ list: demoCalls() }),
   // Dossiers d'un statut, 50 par page, les plus anciens envois d'abord.
   artisans: ({ search }) => {
     const dossiers = demoDossiers();

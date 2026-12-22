@@ -9,7 +9,7 @@ import {
   spotCheckTarget,
 } from "@menao/core";
 import type { Database } from "@menao/db";
-import { menaoScorePartsSchema } from "@menao/validation";
+import { callListSchema, menaoScorePartsSchema } from "@menao/validation";
 import { z } from "zod";
 import { artisanName } from "@/components/admin/compliance";
 import { env } from "@/env";
@@ -526,8 +526,16 @@ async function loadSpotChecks({ supabase }: AdminSpace, { search }: AdminInput) 
   };
 }
 
+/** « À appeler » (F-338, ADR 0521) : tout vient de la base, null si elle ne répond pas. */
+async function loadCalls({ supabase }: AdminSpace) {
+  const { data, error } = await supabase.rpc("team_call_list");
+  const parsed = error ? null : callListSchema.safeParse(data);
+  return { list: parsed?.success ? parsed.data : null };
+}
+
 /** Vues du groupe « artisans » de l'administration (navigation sans serveur, ADR 0419). */
 export const artisansLoaders = {
+  appels: loadCalls,
   artisans: loadFiles,
   "artisans-inscriptions": loadStalled,
   "artisans-fiche": loadArtisan,

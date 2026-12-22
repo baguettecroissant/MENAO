@@ -29,6 +29,7 @@ import {
 } from "@/lib/payments";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { theme } from "@/ui/theme";
 import { withTeamPermission } from "@/components/team-gate";
 import { PaymentsSoonCard } from "@/components/launch-notice";
@@ -125,7 +126,7 @@ function PaymentsScreen() {
   const personal = data?.prefill ? personalPrefill(data.prefill) : false;
   return (
     <>
-      <FicheScreen onRefresh={reload}>
+      <FicheScreen right={<SignupHelpButton />} onRefresh={reload}>
         <PageHead title={t.title} />
         {message ? <Notice tone="error">{message}</Notice> : null}
         {data === null ? (

@@ -24,6 +24,7 @@ import {
   FicheTag,
 } from "@/components/pro/fiche-kit";
 import { SignaturePad } from "@/components/pro/signature-pad";
+import { SignupHelpBar } from "@/components/pro/signup-help";
 import { HelpVideoCard } from "@/components/pro/onboarding-help";
 import { CheckRow, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
@@ -207,6 +208,7 @@ function CharterForm({
 
   return (
     <Screen
+      header={<SignupHelpBar />}
       scroll={{ ref: scroller, onMetrics }}
       footer={
         screen === SIGNATURE ? (

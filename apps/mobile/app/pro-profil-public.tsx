@@ -14,6 +14,7 @@ import {
   FicheTag,
 } from "@/components/pro/fiche-kit";
 import { Segmented } from "@/components/segmented";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { SwitchCard, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import {
@@ -92,6 +93,7 @@ function PublicProfileContent({
 
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       onRefresh={onSaved}
       footer={
         <>

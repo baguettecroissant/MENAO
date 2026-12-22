@@ -207,6 +207,7 @@ export const reglagesDemo: AdminDemoViews = {
       requestsOpening: { day: "2027-04-01", sms: true },
       // Mêmes horaires d'accueil que la boîte de réception de la démonstration.
       reception: demoReception(),
+      help: { meetUrl: "https://meet.google.com/abc-defg-hij", stalledDays: 2 },
       partners: {
         id: true,
         montant_demande_centimes: 2_000,

@@ -2577,3 +2577,77 @@ describe("retenue de garantie (lot 114, ADR 0492)", () => {
     expect(c.paragraphs).toContain("En attente : 2 retenues de garantie à réclamer.");
   });
 });
+
+describe("« Besoin d'aide ? » dans l'inscription (ADR 0521)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Julie" };
+  const meet = "https://meet.google.com/abc-defg-hij";
+
+  it("l'équipe : qui appeler et à quelle étape", () => {
+    const c = notificationContent(
+      "equipe_aide_demandee",
+      { entreprise: "Lenoir Plomberie", etape: "formule", moyen: "telephone" },
+      ctx,
+    );
+    expect(c.subject).toBe("Artisan à appeler");
+    expect(c.preview).toBe("Lenoir Plomberie a besoin d'aide à l'étape Formule.");
+    expect(c.cta.url).toBe("https://menao.example/admin/appels");
+    const visio = notificationContent(
+      "equipe_aide_demandee",
+      { entreprise: "Lenoir Plomberie", moyen: "visio", heure: "2027-01-06T09:30:00Z" },
+      ctx,
+    );
+    expect(visio.subject).toBe("Visio demandée");
+    expect(visio.preview).toBe(
+      "Lenoir Plomberie a besoin d'aide dans son inscription. Visio mercredi 6 janvier à 10h30.",
+    );
+    const rappel = notificationContent(
+      "equipe_aide_demandee",
+      { nom: "Nadia", ticket_id: "26304630-0000-4000-8000-000000000001" },
+      ctx,
+    );
+    expect(rappel.preview).toBe("Nadia attend un appel.");
+  });
+
+  it("le commercial est prévenu, le bureau s'en occupe", () => {
+    const c = notificationContent(
+      "conseiller_aide",
+      { entreprise: "Lenoir Plomberie", etape: "attestations", moyen: "telephone" },
+      ctx,
+    );
+    expect(c.subject).toBe("Un de vos artisans demande de l'aide");
+    expect(c.paragraphs.at(-1)).toContain("L'équipe s'en occupe");
+    expect(c.cta.url).toBe("https://menao.example/commercial/journee#vos-artisans");
+  });
+
+  it("la visio : lien direct dans l'e-mail, page de l'inscription dans l'application", () => {
+    const data = { heure: "2027-01-06T09:30:00Z", lien: meet };
+    const email = notificationContent("aide_visio", data, ctx);
+    expect(email.subject).toBe("Votre visio, mercredi 6 janvier à 10h30");
+    expect(email.cta).toEqual({ label: "Rejoindre la visio", url: meet });
+    expect(notificationContent("aide_visio", data, { ...ctx, siteUrl: "" }).cta.url).toBe(
+      "/pro/onboarding?aide=ouvrir",
+    );
+    expect(
+      notificationContent("aide_visio", { ...data, lien: "https://autre.example/x" }, ctx).cta.url,
+    ).toBe("https://menao.example/pro/onboarding?aide=ouvrir");
+    expect(notificationContent("aide_visio", { lien: meet, maintenant: true }, ctx).subject).toBe(
+      "Votre visio commence",
+    );
+  });
+
+  it("appel manqué et lien pour reprendre", () => {
+    expect(notificationContent("aide_injoignable", { etape: "formule" }, ctx).cta).toEqual({
+      label: "Choisir une heure",
+      url: "https://menao.example/pro/onboarding?aide=ouvrir",
+    });
+    const lien = notificationContent("aide_lien", { quoi: "lien", etape: "identite" }, ctx);
+    expect(lien.cta.url).toBe("https://menao.example/pro/onboarding/documents?type=identite");
+    expect(lien.paragraphs[1]).toContain("à l'étape Pièce d'identité");
+    expect(notificationContent("aide_lien", { quoi: "video", etape: "charte" }, ctx).subject).toBe(
+      "La vidéo de votre étape",
+    );
+    expect(notificationContent("aide_lien", { etape: "../x" }, ctx).cta.url).toBe(
+      "https://menao.example/pro/onboarding",
+    );
+  });
+});

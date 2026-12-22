@@ -2,6 +2,7 @@ import { lazy } from "react";
 import { fr } from "@/i18n/fr";
 import type { AdminScreenDef } from "./types";
 
+const calls = () => import("./screens/artisans-appels");
 const files = () => import("./screens/artisans-files");
 const sheet = () => import("./screens/artisans-fiche");
 const compliance = () => import("./screens/artisans-conformite");
@@ -13,6 +14,13 @@ const compliance = () => import("./screens/artisans-conformite");
  */
 export const artisansScreens: readonly AdminScreenDef[] = [
   // Rubriques du menu : lues à l'ouverture.
+  {
+    path: "/admin/appels",
+    title: `${fr.admin.calls.title} — ${fr.admin.title}`,
+    Screen: lazy(() => calls().then((m) => ({ default: m.CallsScreen }))),
+    load: calls,
+    view: "appels",
+  },
   {
     path: "/admin/artisans",
     title: fr.admin.title,

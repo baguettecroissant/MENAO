@@ -1,6 +1,7 @@
 import { PageHead, PrivacyNote } from "@/components/pro/dossier-kit";
 import { DocumentList } from "@/components/pro/document-list";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { fr } from "@/i18n/fr";
 import { loadMyDocuments } from "@/lib/artisan-documents";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -20,7 +21,7 @@ function MyDocumentsScreen() {
   if (data === undefined) return <FicheSkeleton />;
   const validated = data?.status === "valide" || data?.status === "suspendu";
   return (
-    <FicheScreen>
+    <FicheScreen right={<SignupHelpButton />}>
       <PageHead title={t.title} lead={t.lead} />
       {data === null ? (
         <Notice tone="error">{t.error}</Notice>

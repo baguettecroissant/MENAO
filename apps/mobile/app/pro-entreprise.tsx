@@ -13,6 +13,7 @@ import {
   FicheScreen,
   FicheSkeleton,
 } from "@/components/pro/fiche-kit";
+import { SignupHelpButton } from "@/components/pro/signup-help";
 import { IconSquare, ToolField } from "@/components/pro/tools-kit";
 import { ChoiceGroup } from "@/components/pro-signup/signup-parts";
 import { fr } from "@/i18n/fr";
@@ -46,7 +47,7 @@ function CompanyScreen() {
   if (company === undefined) return <FicheSkeleton />;
   if (company === null) {
     return (
-      <FicheScreen onRefresh={reload}>
+      <FicheScreen right={<SignupHelpButton />} onRefresh={reload}>
         <PageHead title={t.title} lead={t.lead} />
         <Notice tone="error">{t.loadError}</Notice>
       </FicheScreen>
@@ -130,6 +131,7 @@ function CompanyContent({
 
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       onRefresh={onChange}
       footer={
         editable ? (

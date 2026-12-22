@@ -30,6 +30,7 @@ import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 import { PrivacyNote, SoftBanner } from "./dossier-kit";
 import { FicheButton, FicheScreen, FicheTag } from "./fiche-kit";
+import { SignupHelpButton } from "./signup-help";
 
 const t = fr.proDocument;
 const i = t.identity;
@@ -225,6 +226,7 @@ export function IdentityForm({
 
   return (
     <FicheScreen
+      right={<SignupHelpButton />}
       footer={
         <>
           {failure ? <Notice tone="error">{failure}</Notice> : null}

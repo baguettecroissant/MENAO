@@ -1240,16 +1240,6 @@ const TICKETS: readonly TicketSeed[] = [
     due: 41 * HOUR,
   },
   {
-    type: "rappel_pro",
-    status: "ouvert",
-    subject: "Artisan à rappeler",
-    message: "Souhaite être rappelé entre 12 h et 14 h au sujet des formules.",
-    from: { visitor: 2 },
-    phone: true,
-    ago: 90,
-    due: 22 * HOUR,
-  },
-  {
     type: "avis",
     status: "resolu",
     subject: "Avis injurieux",
@@ -1580,7 +1570,7 @@ export function demoSuivi(): DemoSuivi {
 export const demoProjects = () => demoSuivi().projects;
 /** Les 42 chantiers fictifs (identifiants `demoId("e1", 1…42)`). */
 export const demoChantiers = () => demoSuivi().chantiers;
-/** Les 24 tickets fictifs (identifiants `demoId("f1", 1…24)`). */
+/** Les 23 tickets fictifs (identifiants `demoId("f1", 1…23)`). */
 export const demoTickets = () => demoSuivi().tickets;
 
 // ---------------------------------------------------------------------------
