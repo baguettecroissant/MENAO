@@ -1,6 +1,6 @@
 # Mise en production de MENAO
 
-État réel de la production et liste de ce qu'il reste à faire avant l'ouverture complète. **Relevé le 21/12/2026** à partir du code, de la base de production et des tableaux de bord. À tenir à jour : cocher au fur et à mesure et dater chaque relevé.
+État réel de la production et liste de ce qu'il reste à faire avant l'ouverture complète. **Relevé le 21/12/2026, complété le 22/12/2026** à partir du code, de la base de production et des tableaux de bord. À tenir à jour : cocher au fur et à mesure et dater chaque relevé.
 
 **Qui fait quoi**
 - **Toi** : comptes, dépenses, mots de passe, codes de vérification, décisions d'associés.
@@ -21,8 +21,8 @@
 | **Paiements** | Fermés dans le code (`PAYMENTS_OPEN = false`, `packages/core/src/launch.ts`). |
 | **Base** | Toutes les migrations appliquées (dernière : `20270101000100`), 56 tâches planifiées, 22 espaces de stockage, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles seulement : réglages, prospects, un administrateur, deux artisans. |
 | **Fonctions** | 50 fonctions déployées. |
-| **Connexion** | E-mail (envoi par Resend), Google et Apple actifs. Plusieurs écarts avec staging : voir § 2. |
-| **Stripe** | Clés **réelles** posées. Webhooks (abonnements et Connect) et prix des 3 formules et de la recharge créés. **Compte pas encore activé** : ni encaissement ni virement possibles. |
+| **Connexion** | E-mail (envoi par Resend), Google et Apple actifs. Réglages alignés sur staging le 22/12/2026. |
+| **Stripe** | Clés **réelles** posées. Webhooks (abonnements et Connect) et prix des 3 formules et de la recharge créés. Dossier envoyé, mais **paiements encore inactifs** et aucun compte bancaire rattaché. |
 | **Formules** | Base 150 €, Premium 350 €, Ultimate (`entreprise`) 950 € HT par mois, toutes ouvertes. |
 | **Signature (DocuSeal)** | Webhook **live** vers la production, signé en HMAC, essai reçu. Mais la clé API est encore celle du **mode test** : voir § 2. |
 | **E-mails (Resend)** | Clé de production posée. Le webhook `email.received` (factures reçues par e-mail) pointe vers la production, mais la fonction reste fermée (`factures_email_actives = false`). |
@@ -40,20 +40,20 @@
 
 À corriger avant l'ouverture des demandes. Chaque correction sur la production demande ton accord.
 
-- [ ] **Sessions anonymes désactivées en production** (activées sur staging). Le parcours « Mon projet » sans compte en a besoin (`signInAnonymously`, ADR 0012), tout comme le dépôt d'un CV (ADR 0382).
-- [ ] **Mot de passe minimum : 6 caractères** en production, contre 8 sur staging et dans la spec.
-- [ ] **Nouvelle authentification pour changer de mot de passe** : désactivée en production, activée sur staging.
+- [x] **Sessions anonymes désactivées en production** (activées sur staging) : corrigé le 22/12/2026. Le parcours « Mon projet » sans compte en a besoin (`signInAnonymously`, ADR 0012), tout comme le dépôt d'un CV (ADR 0382).
+- [x] **Mot de passe minimum : 6 caractères** en production, contre 8 sur staging : corrigé le 22/12/2026.
+- [x] **Nouvelle authentification pour changer de mot de passe** : désactivée en production, activée sur staging : corrigé le 22/12/2026.
 - [ ] **DocuSeal en mode test** : la production utilise la clé API du mode test, partagée avec staging. Les signatures seraient des documents de test, et leurs événements partiraient vers staging. Le mode live de l'API demande l'**offre Pro** (abonnement par utilisateur, plus 0,20 $ par document signé) : c'est une dépense à décider. Une fois l'offre prise, poser la clé live dans `DOCUSEAL_API_KEY` ; le webhook live est déjà prêt.
-- [ ] **`OPENROUTER_API_KEY` encore présente** en production alors que plus rien ne s'en sert (ADR 0518) : à retirer.
+- [x] **`OPENROUTER_API_KEY` encore présente** en production alors que plus rien ne s'en sert (ADR 0518) : retirée le 22/12/2026.
 
 ---
 
 ## 3. Reste à faire avant l'ouverture des demandes (1er avril 2027)
 
 ### Comptes et dépenses (Toi)
-- [ ] **Connexion de l'administrateur** : `tim@menao.fr` choisit son mot de passe (« Mot de passe oublié » sur menao.fr), puis active la double authentification. Sans ça, personne ne peut valider un artisan.
-- [ ] **Supabase Pro** pour la production (début janvier 2027) : sauvegardes quotidiennes, pas de mise en pause.
-- [ ] **Stripe** : activer le compte MENAO FRANCE (identité, compte bancaire). Pour Connect : profil de plateforme et image de marque (ADR 0215).
+- [x] **Connexion de l'administrateur** : compte actif, double authentification en place (21/12/2026).
+- [ ] **Supabase Pro** pour la production (début janvier 2027) : sauvegardes quotidiennes, pas de mise en pause. D'ici là, sauvegarde manuelle (une première faite le 22/12/2026, hors dépôt).
+- [ ] **Stripe** : dossier déjà envoyé ; rattacher le compte bancaire de MENAO FRANCE et vérifier l'activation des paiements. Pour Connect : profil de plateforme et image de marque (ADR 0215).
 - [ ] **DocuSeal Pro**, voir § 2.
 - [ ] **Crédits SMS Brevo**.
 - [ ] **Resend** : offre adaptée au volume (l'offre gratuite plafonne à 100 e-mails par jour et à un seul webhook).
@@ -123,7 +123,7 @@ Secrets des fonctions (Supabase › Edge Functions › Secrets) présents au 21/
 - **E-mails** : `RESEND_API_KEY`, `RESEND_INBOUND_WEBHOOK_SECRET`. `EMAIL_FROM` est absent : c'est l'expéditeur par défaut du code qui s'applique.
 - **SMS** : `BREVO_API_KEY`, `SMS_SENDER`.
 - **Notifications** : `NOTIFY_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
-- **IA** : `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, ainsi que `OPENROUTER_API_KEY`, à retirer.
+- **IA** : `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`.
 - **Voix** : `VAPI_PRIVATE_KEY`, `VAPI_SERVER_SECRET`, `VAPI_SECRETARY_ASSISTANT_ID`, `VAPI_QUOTE_ASSISTANT_ID`.
 - **Entreprises** : `INSEE_API_KEY`, `INSEE_API_BASE_URL`.
 - **Facture électronique** : `EINVOICE_TOKEN_KEY`.
