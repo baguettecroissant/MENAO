@@ -54,7 +54,7 @@
 - [x] **Connexion de l'administrateur** : compte actif, double authentification en place (21/12/2026).
 - [ ] **Supabase Pro** pour la production (début janvier 2027) : sauvegardes quotidiennes, pas de mise en pause. D'ici là, sauvegarde manuelle (une première faite le 22/12/2026, hors dépôt).
 - [x] **Stripe, compte de MENAO** : banque rattachée, identité validée, paiements et virements activés (22/12/2026).
-- [ ] **Stripe Connect** : terminer l'inscription de la plateforme, avec l'engagement sur les soldes négatifs, et reprendre l'image de marque (ADR 0215).
+- [ ] **Stripe Connect** : terminer l'inscription de la plateforme (Stripe ne l'ouvrait pas encore en réel le 22/12/2026) avec le modèle du code : l'artisan paie les frais, Stripe porte les pertes, tableau de bord Stripe complet (ADR 0011). L'engagement de MENAO sur les soldes négatifs n'est pas demandé pour ce modèle : ne pas le confirmer. Puis reprendre l'image de marque (ADR 0215).
 - [ ] **DocuSeal Pro**, voir § 2.
 - [ ] **Crédits SMS Brevo**.
 - [ ] **Resend** : offre adaptée au volume (l'offre gratuite plafonne à 100 e-mails par jour et à un seul webhook).
