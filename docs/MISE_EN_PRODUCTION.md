@@ -22,7 +22,7 @@
 | **Base** | Toutes les migrations appliquées (dernière : `20270101000100`), 56 tâches planifiées, 22 espaces de stockage, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles seulement : réglages, prospects, un administrateur, deux artisans. |
 | **Fonctions** | 50 fonctions déployées. |
 | **Connexion** | E-mail (envoi par Resend), Google et Apple actifs. Google ouvert à tous, nom et logo MENAO validés le 22/12/2026 (projet `menao-511802`). Réglages alignés sur staging le 22/12/2026. |
-| **Stripe** | Clés **réelles** posées. Webhooks (abonnements et Connect) et prix des 3 formules et de la recharge créés. Compte bancaire rattaché, virements quotidiens, fuseau de Paris, logo et e-mail d'assistance en place (22/12/2026). **Paiements encore inactifs** : l'identité du représentant n'est pas encore validée par Stripe (justificatif refusé le 22/12/2026, adresse à accorder avec les documents). |
+| **Stripe** | Clés **réelles** posées. Webhooks (abonnements et Connect) et prix des 3 formules et de la recharge créés. Compte bancaire rattaché, virements quotidiens, fuseau de Paris, logo et e-mail d'assistance en place (22/12/2026). **Paiements et virements activés par Stripe le 22/12/2026**, identité du représentant validée ; Stripe vérifie encore l'adresse du site. Les paiements restent fermés côté MENAO (`PAYMENTS_OPEN`). |
 | **Formules** | Base 150 €, Premium 350 €, Ultimate (`entreprise`) 950 € HT par mois, toutes ouvertes. |
 | **Signature (DocuSeal)** | Webhook **live** vers la production, signé en HMAC, essai reçu. Mais la clé API est encore celle du **mode test** : voir § 2. |
 | **E-mails (Resend)** | Clé de production posée. Le webhook `email.received` (factures reçues par e-mail) pointe vers la production, mais la fonction reste fermée (`factures_email_actives = false`). |
@@ -53,7 +53,8 @@
 ### Comptes et dépenses (Toi)
 - [x] **Connexion de l'administrateur** : compte actif, double authentification en place (21/12/2026).
 - [ ] **Supabase Pro** pour la production (début janvier 2027) : sauvegardes quotidiennes, pas de mise en pause. D'ici là, sauvegarde manuelle (une première faite le 22/12/2026, hors dépôt).
-- [ ] **Stripe** : banque rattachée, identité du représentant à valider (adresse et nom identiques aux documents, nouveau justificatif) ; vérifier ensuite l'activation des paiements. Pour Connect : terminer l'inscription de la plateforme, avec l'engagement sur les soldes négatifs, et reprendre l'image de marque (ADR 0215).
+- [x] **Stripe, compte de MENAO** : banque rattachée, identité validée, paiements et virements activés (22/12/2026).
+- [ ] **Stripe Connect** : terminer l'inscription de la plateforme, avec l'engagement sur les soldes négatifs, et reprendre l'image de marque (ADR 0215).
 - [ ] **DocuSeal Pro**, voir § 2.
 - [ ] **Crédits SMS Brevo**.
 - [ ] **Resend** : offre adaptée au volume (l'offre gratuite plafonne à 100 e-mails par jour et à un seul webhook).
