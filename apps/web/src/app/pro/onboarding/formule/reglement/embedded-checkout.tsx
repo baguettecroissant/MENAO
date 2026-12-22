@@ -89,7 +89,11 @@ export function EmbeddedCheckout({
         </p>
       )}
       {state === "failed" && <Alert tone="error">{t.loadError}</Alert>}
-      <div ref={box} />
+      {/* Le fond du formulaire de Stripe est blanc : mêmes coins arrondis que nos cartes. */}
+      <div
+        ref={box}
+        className={`overflow-hidden rounded-3xl bg-white ${state === "ready" ? "shadow-card sm:py-5" : ""}`}
+      />
     </>
   );
 }
