@@ -61,11 +61,14 @@ export function HelpForm({
   state,
   step,
   now,
+  demo = false,
   onDone,
 }: {
   state: HelpState;
   step: GuideStepKey | null;
   now: Date;
+  /** Inscription de démonstration (ADR 0522) : rien n'est envoyé à l'équipe. */
+  demo?: boolean;
   onDone: (state: HelpState) => void;
 }) {
   const current = state.request;
@@ -120,6 +123,10 @@ export function HelpForm({
     setErrors(found);
     if (found.phone) setEditing(true);
     if (found.phone || found.time) return;
+    if (demo) {
+      const request = { channel, step, phone: e164, at: chosen, dueAt: now.toISOString() };
+      return onDone({ ...state, request: { ...request, missed: false, meetUrl: null } });
+    }
     setPending(true);
     const result = await sendHelp({ channel, step, phone: e164, at: chosen });
     setPending(false);
@@ -128,6 +135,7 @@ export function HelpForm({
   }
 
   async function cancel() {
+    if (demo) return onDone({ ...state, request: null });
     setPending(true);
     const result = await dropHelp();
     setPending(false);
@@ -168,6 +176,7 @@ export function HelpForm({
 
   return (
     <form
+      data-signup-demo="free"
       className="flex flex-col gap-4"
       noValidate
       onSubmit={(event) => {

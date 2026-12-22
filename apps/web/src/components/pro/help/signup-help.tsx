@@ -85,7 +85,14 @@ function whenText(request: HelpRequest, calendar: HelpCalendar, now: Date): stri
  * appelé, ou aidé en visio, à l'étape où il en est. Sa demande reste affichée tant qu'elle est
  * ouverte ; à l'heure de la visio, le lien l'attend sous la barre.
  */
-export function SignupHelp({ initial }: { initial?: HelpState | null }) {
+export function SignupHelp({
+  initial,
+  demo = false,
+}: {
+  initial?: HelpState | null;
+  /** Inscription de démonstration (ADR 0522) : la demande s'affiche, elle n'est pas envoyée. */
+  demo?: boolean;
+}) {
   const pathname = usePathname();
   const params = useSearchParams();
   const step = guideKeyFromPath(pathname, params.get("type"));
@@ -111,16 +118,17 @@ export function SignupHelp({ initial }: { initial?: HelpState | null }) {
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    if (demo) return () => window.clearInterval(timer);
     if (first.current) first.current = false;
     else void refresh();
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [pathname]);
+  }, [pathname, demo]);
 
   const request = state?.request ?? null;
   const countdown = visioCountdown(request, now);
@@ -188,6 +196,7 @@ export function SignupHelp({ initial }: { initial?: HelpState | null }) {
               state={state}
               step={step}
               now={now}
+              demo={demo}
               onDone={(next) => {
                 setState(next);
                 setNow(new Date());
@@ -216,7 +225,11 @@ export function SignupHelp({ initial }: { initial?: HelpState | null }) {
           <HelpDone
             title={request.channel === "visio" ? t.done.visio : t.done.call}
             text={`${whenText(request, state.calendar, now)} ${
-              request.channel === "visio" ? t.done.visioRest : t.done.rest
+              demo
+                ? fr.pro.signupDemo.help
+                : request.channel === "visio"
+                  ? t.done.visioRest
+                  : t.done.rest
             }`}
           />
           <Button size="lg" onClick={close}>

@@ -28,7 +28,7 @@ export function CompanyForm(props: {
   const errors = state.fieldErrors ?? {};
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} data-signup-demo="next" className="flex flex-col gap-4" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && <Alert tone="success">{state.success}</Alert>}
       {props.partial && (

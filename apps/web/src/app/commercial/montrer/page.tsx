@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ShowArtisan, type ShowTab } from "@/components/commercial/field/show-artisan";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
+import { staffSignedIn } from "@/lib/commercial/demo";
 import { getCommercialSpace, signupLink } from "@/lib/commercial/space";
 import { qrSvg } from "@/lib/qr";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -39,6 +40,8 @@ export default async function ShowArtisanPage({ searchParams }: PageProps<"/comm
         }))}
       link={link}
       qr={link ? qrSvg(link) : null}
+      // Démo ouverte par le lien à clé, sans compte : l'inscription de démonstration reste fermée.
+      signupDemo={space.demo ? await staffSignedIn() : space.active}
     />
   );
 }

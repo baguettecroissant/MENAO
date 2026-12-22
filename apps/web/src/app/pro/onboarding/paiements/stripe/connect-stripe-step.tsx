@@ -1,5 +1,6 @@
 import { connectOnboardingOpen } from "@menao/core";
 import { redirect } from "next/navigation";
+import { DemoStripe } from "@/components/pro/signup-demo/demo-payment";
 import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
@@ -15,7 +16,9 @@ const t = fr.pro.onboarding.connect;
  * Aussi dans « Mon entreprise » pour un artisan validé (`settings`, F-332, ADR 0515).
  */
 export async function ConnectStripeStep({ settings }: { settings: boolean }) {
-  const { artisan } = await getOnboardingContext();
+  const { artisan, demo } = await getOnboardingContext();
+  // Inscription de démonstration (ADR 0522) : les réponses déjà remplies, aucun compte ouvert.
+  if (demo) return <DemoStripe />;
   if (!connectOnboardingOpen(artisan.status)) {
     return (
       <Card>

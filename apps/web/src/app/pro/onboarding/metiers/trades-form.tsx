@@ -52,7 +52,7 @@ export function TradesForm(props: {
   }
 
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
+    <form action={action} data-signup-demo="next" className="flex flex-col gap-5" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <fieldset
         className="flex flex-col gap-3"

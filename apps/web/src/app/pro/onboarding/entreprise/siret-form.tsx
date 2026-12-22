@@ -24,7 +24,12 @@ export function SiretForm({
   return (
     <div className="flex flex-col gap-4">
       {editable ? (
-        <form action={save} className="flex flex-col gap-3 sm:flex-row sm:items-end" noValidate>
+        <form
+          action={save}
+          data-signup-demo="fill"
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          noValidate
+        >
           <div className="grow">
             <Field
               label={t.siretLabel}
@@ -48,7 +53,7 @@ export function SiretForm({
       {saveState.error && <Alert tone="error">{saveState.error}</Alert>}
 
       {!verified && <p className="text-muted-foreground">{t.notVerified}</p>}
-      <form action={check}>
+      <form action={check} data-signup-demo="fill">
         <Button type="submit" disabled={checking || !siret}>
           {verified ? t.reverify : t.verify}
         </Button>

@@ -13,6 +13,7 @@ import { GuideBar, GuideBarSpace } from "@/components/pro/guide-bar";
 import { Alert, ButtonLink, Card, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { setDecennaleExempt } from "@/lib/artisan/actions";
+import { DemoAttestations } from "@/components/pro/signup-demo/demo-documents";
 import { TestAttestationsBanner } from "@/components/pro/test-account";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { redirectToSettings } from "@/lib/artisan/settings-redirect";
@@ -43,6 +44,8 @@ export default async function AttestationsPage() {
   const context = await getOnboardingContext();
   const { supabase, userId, artisan, documents, snapshot, tradeCodes } = context;
   const guide = guideFromContext(context);
+  // Inscription de démonstration (ADR 0522) : attestations remplies avec l'exemple.
+  if (context.demo?.filled.includes("attestations")) return <DemoAttestations context={context} />;
   // Artisan validé : ses attestations se renouvellent depuis « Mon dossier ».
   if (!guide.active) redirect("/pro/onboarding/documents");
 

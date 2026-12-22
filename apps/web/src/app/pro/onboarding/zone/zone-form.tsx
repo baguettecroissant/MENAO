@@ -67,7 +67,7 @@ export function ZoneForm({
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6" noValidate>
+    <form action={action} data-signup-demo="next" className="flex flex-col gap-6" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <RadioGroup
         legend={t.legend}

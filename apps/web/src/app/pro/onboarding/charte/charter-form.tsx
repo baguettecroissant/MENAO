@@ -329,6 +329,7 @@ export function CharterForm({
         <form
           id="signature"
           action={action}
+          data-signup-demo="fill"
           onSubmit={validate}
           aria-labelledby="h-sig"
           className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"

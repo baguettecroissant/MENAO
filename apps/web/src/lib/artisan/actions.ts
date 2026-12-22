@@ -2,9 +2,7 @@
 
 import {
   REQUIRED_DOCUMENT_TYPES,
-  guideStepPath,
   isGuideStepKey,
-  nextGuideStep,
   onboardingProgress,
   plausibleBirthDate,
   stripeIdentitySides,
@@ -40,7 +38,7 @@ import { invokeRgeCheck } from "@/lib/rge";
 import { sendWhenReady } from "./auto-send";
 import { parseJobRange } from "./job-range";
 import { getOnboardingContext } from "./context";
-import { guideFromContext } from "./guide";
+import { nextStepPath } from "./guide";
 import { companySavedHref, inCompanySettings, isSavedSetting, stepHrefFor } from "./settings-paths";
 
 const t = fr.pro.onboarding;
@@ -68,9 +66,7 @@ async function continueAfter(step: GuideStepKey, wasDone: boolean): Promise<neve
   if (wasDone) redirect("/pro/onboarding" as Route);
   // Le contexte lu avant l'enregistrement suffit : seules les étapes d'après comptent. La page
   // est donnée directement : la redirection d'une action vers la route « suite » ne s'achève pas.
-  const guide = guideFromContext(await getOnboardingContext());
-  const next = guide.active ? nextGuideStep(guide.steps, step) : null;
-  redirect((next ? guideStepPath(next) : "/pro/onboarding") as Route);
+  redirect(nextStepPath(await getOnboardingContext(), step));
 }
 
 /** Remplace le SIRET (possible tant que la fiche est en brouillon : garde-fou en base). */

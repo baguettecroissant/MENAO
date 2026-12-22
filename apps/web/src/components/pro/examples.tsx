@@ -72,36 +72,41 @@ export function ExampleLock({
  */
 export function ExamplesBanner({
   validated,
-  commercial = false,
+  presenter = null,
 }: {
   validated: boolean;
-  /** Démo d'un commercial (ADR 0205) : retour à son espace. */
-  commercial?: boolean;
+  /** Montré par un commercial (ADR 0205) ou par l'équipe (ADR 0522) : retour à leur espace. */
+  presenter?: "commercial" | "equipe" | null;
 }) {
+  const title = presenter ? t.banner.demoTitle : t.banner.title;
   const back = (
     <Link
       href={
-        (commercial
+        (presenter === "commercial"
           ? "/commercial/outils"
-          : validated
-            ? "/pro/tableau-de-bord"
-            : "/pro/onboarding") as Route
+          : presenter
+            ? "/admin/commerciaux"
+            : validated
+              ? "/pro/tableau-de-bord"
+              : "/pro/onboarding") as Route
       }
       className={backLink}
     >
-      {commercial
+      {presenter === "commercial"
         ? t.banner.backToCommercial
-        : validated
-          ? t.banner.backToSpace
-          : t.banner.backToFile}
+        : presenter
+          ? t.banner.backToTeam
+          : validated
+            ? t.banner.backToSpace
+            : t.banner.backToFile}
     </Link>
   );
   return (
-    <div role="note" aria-label={t.banner.title} className="bg-example text-primary-foreground">
+    <div role="note" aria-label={title} className="bg-example text-primary-foreground">
       <div className="hidden items-center gap-3 px-5 py-2 text-sm sm:flex">
         <Eye aria-hidden="true" className="size-4 shrink-0" />
         <p className="min-w-0 flex-1">
-          <span className="font-medium">{t.banner.title}</span>
+          <span className="font-medium">{title}</span>
           <span className="text-primary-foreground/90"> · {t.banner.text}</span>
         </p>
         {back}
@@ -109,7 +114,7 @@ export function ExamplesBanner({
       <details className="group sm:hidden">
         <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
           <Eye aria-hidden="true" className="size-4 shrink-0" />
-          <span className="flex-1">{t.banner.title}</span>
+          <span className="flex-1">{title}</span>
           <span className="sr-only">{t.banner.more}</span>
           <ChevronDown
             aria-hidden="true"

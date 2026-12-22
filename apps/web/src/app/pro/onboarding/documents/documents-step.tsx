@@ -20,6 +20,7 @@ import { DocumentHelpDisclosure, DocumentHelpSteps } from "@/components/pro/docu
 import { HelpVideo } from "@/components/pro/help-video";
 import { RegistryAutoCheck } from "@/components/pro/registry-auto-check";
 import { sheetCard } from "@/components/pro/sheet";
+import { DemoDocument } from "@/components/pro/signup-demo/demo-documents";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { recheckRegistry, setDecennaleExempt } from "@/lib/artisan/actions";
@@ -50,6 +51,10 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
     ["brouillon", "refuse", "en_verification"].includes(early.artisan.status)
   ) {
     redirect(`/pro/onboarding/attestations#${only}` as Route);
+  }
+  // Inscription de démonstration (ADR 0522) : pièce remplie avec l'exemple.
+  if ((only === "kbis" || only === "identite") && early.demo?.filled.includes(only)) {
+    return <DemoDocument context={early} step={only} />;
   }
   const types = REQUIRED_DOCUMENT_TYPES.filter((type) => !only || type === only);
   const focused = types.length === 1;

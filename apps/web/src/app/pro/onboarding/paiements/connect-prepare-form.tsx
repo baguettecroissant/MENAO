@@ -80,6 +80,7 @@ export function ConnectPrepareForm({
         <Button
           type="button"
           disabled={pending}
+          data-signup-demo="stripe"
           onClick={() => open(null)}
           className="sm:w-auto sm:self-start sm:px-6"
         >
@@ -112,7 +113,7 @@ export function ConnectPrepareForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={submit} data-signup-demo="stripe" className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-1">
         <h3 className="font-semibold">{t.prepare.title}</h3>
         <p className="text-sm text-muted-foreground">{t.prepare.intro}</p>
@@ -213,6 +214,7 @@ export function ConnectPrepareForm({
           type="button"
           variant="ghost"
           disabled={pending}
+          data-signup-demo="stripe"
           onClick={() => open(null)}
           className="sm:w-auto"
         >
