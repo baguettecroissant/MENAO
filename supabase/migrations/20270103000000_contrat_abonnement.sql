@@ -12,7 +12,7 @@
 create table public.subscription_contract_templates (
   version text primary key check (version ~ '^[0-9a-zA-Z._-]{1,40}$'),
   titre text not null check (char_length(titre) between 1 and 200),
-  corps jsonb not null check (jsonb_typeof(corps -> 'blocks') = 'array'),
+  corps jsonb not null check (coalesce(jsonb_typeof(corps -> 'blocks') = 'array', false)),
   -- Texte en attente de sa version définitive.
   provisoire boolean not null default true,
   active boolean not null default false,
