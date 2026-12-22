@@ -67,6 +67,10 @@ const stripeConnectHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Environnement de déploiement (ADR 0407), lisible aussi dans le navigateur : étiquette de Sentry.
+  env: {
+    NEXT_PUBLIC_DEPLOY_ENV: process.env.MENAO_DEPLOY_ENV ?? process.env.VERCEL_ENV ?? "local",
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   // Paquets internes du monorepo publiés en TypeScript source.

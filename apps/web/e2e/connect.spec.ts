@@ -4,7 +4,12 @@ import { signedStripeEvent } from "./stripe";
 // Seed : paiement@example.test (validé, en essai, compte Connect acct_seed_paiement inactif).
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
 const CONNECT_SECRET = process.env.STRIPE_CONNECT_WEBHOOK_SECRET ?? "whsec_menao_connect_ci";
-const longDay = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
+const longDayFormat = new Intl.DateTimeFormat("fr-FR", {
+  dateStyle: "long",
+  timeZone: "Europe/Paris",
+});
+/** « 1er janvier 2027 », comme sur le site (Intl n'écrit pas l'ordinal, ADR 0454). */
+const longDay = (date: Date) => longDayFormat.format(date).replace(/^1 /, "1er ");
 
 /** Webhook Connect « account.updated » signé, pour le compte du seed. */
 async function accountUpdated(
@@ -106,7 +111,7 @@ test("paiements Stripe Connect : configuration, compte actif, artisan visible", 
   ).toBeVisible();
   await expect(main.getByText("Pièce d'identité du représentant légal")).toBeVisible();
   await expect(
-    main.getByText(`À fournir avant le ${longDay.format(new Date(deadline * 1000))}.`),
+    main.getByText(`À fournir avant le ${longDay(new Date(deadline * 1000))}.`),
   ).toBeVisible();
   await expect(
     main.getByRole("link", { name: "Compléter mes informations sur Stripe" }),
