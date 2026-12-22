@@ -164,5 +164,21 @@ select results_eq(
   $$ select count(*)::int from public.subscription_trial_start_candidates(10) $$, array[0],
   'fiche non visible : l''essai ne démarre pas');
 
+-- ---------- Départ de l'essai : jamais avant l'ouverture aux particuliers (F-336, ADR 0519) ----------
+update public.artisans set status = 'valide', connect_charges_enabled = true, masque_public = false
+where user_id = '17801780-0000-4000-8000-000000000002';
+update public.subscriptions set engagement_version = '2026-11-20' where stripe_subscription_id = 'sub_a2';
+update public.platform_settings set value = to_jsonb((now() + interval '10 days')::text)
+where key = 'ouverture_demandes';
+select results_eq(
+  $$ select count(*)::int from public.subscription_trial_start_candidates(200) $$, array[0],
+  'fiche en ligne avant l''ouverture : les 2 mois gratuits ne commencent pas');
+update public.platform_settings set value = to_jsonb((now() - interval '1 minute')::text)
+where key = 'ouverture_demandes';
+select results_eq(
+  $$ select count(*)::int from public.subscription_trial_start_candidates(200)
+     where stripe_subscription_id = 'sub_a2' $$, array[1],
+  'à l''ouverture : les 2 mois gratuits commencent');
+
 select * from finish();
 rollback;

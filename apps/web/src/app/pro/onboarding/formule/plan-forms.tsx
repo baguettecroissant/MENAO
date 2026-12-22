@@ -5,15 +5,18 @@ import {
   TERM_CHECKBOX,
   ENGAGEMENT_MONTHS,
   annualPriceCents,
+  sepaDebitAllowed,
+  subscriptionPaymentTtcCents,
 } from "@menao/core";
-import { CalendarDays, CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarDays, CreditCard, Landmark, Lock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import { Alert, Button, focusRing } from "@/components/ui";
+import { useActionState, useEffect, useState } from "react";
+import { Alert, Button, focusRing, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { openBillingPortal, startCheckout } from "@/lib/artisan/actions";
+import { openBillingPortal, startCheckout, type CheckoutState } from "@/lib/artisan/actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import type { FreeMonthsCalendar } from "@/lib/launch";
 
 const t = fr.pro.onboarding.plans;
 
@@ -34,23 +37,43 @@ export type CheckoutPlan = {
 };
 
 /**
- * Formule et carte (F-184, ADR 0383, maquette du lot 74) : formule, mode de paiement, calendrier,
- * puis la case d'engagement, distincte de l'acceptation des conditions de vente, avant Stripe.
+ * Formule et paiement (F-184, ADR 0383 ; F-336, ADR 0519, maquette du lot 125) : formule, rythme,
+ * prélèvement (déjà choisi) ou carte, calendrier, puis la case d'engagement, distincte de
+ * l'acceptation des conditions de vente. L'IBAN ou la carte se saisit à la page suivante.
  */
 export function PlanCheckout({
   plans,
   defaultCode,
   offerPlaces = null,
+  calendar = null,
 }: {
   plans: CheckoutPlan[];
   defaultCode: string | null;
   /** Places de l'offre de lancement en cours (ADR 0431) ; null sans offre. */
   offerPlaces?: number | null;
+  /** MENAO pas encore ouvert : dates du début de la gratuité et du premier paiement, au plus tôt. */
+  calendar?: FreeMonthsCalendar | null;
 }) {
-  const [state, action, pending] = useActionState(startCheckout, initialFormState);
+  const [state, action, pending] = useActionState<CheckoutState, FormData>(
+    startCheckout,
+    initialFormState,
+  );
   const [code, setCode] = useState(defaultCode ?? plans[0]?.code ?? "");
   const [yearly, setYearly] = useState(false);
+  const [card, setCard] = useState(false);
+  const [withCode, setWithCode] = useState(false);
   const plan = plans.find((p) => p.code === code) ?? plans[0];
+  const period = yearly ? "annuel" : "mensuel";
+  const debitAllowed = !plan || sepaDebitAllowed(plan.monthlyCents, period);
+  const byCard = card || !debitAllowed;
+  const ttc = plan
+    ? euros.format(subscriptionPaymentTtcCents(plan.monthlyCents, period) / 100)
+    : "—";
+  // La page du formulaire se charge en entier : ses en-têtes autorisent Stripe (next.config).
+  const { href } = state;
+  useEffect(() => {
+    if (href) window.location.assign(href);
+  }, [href]);
   return (
     <form action={action} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]">
       <div className="flex flex-col gap-4">
@@ -142,14 +165,80 @@ export function PlanCheckout({
             </label>
           ))}
         </fieldset>
+        {withCode ? (
+          <label className="flex max-w-xs flex-col gap-1.5 text-sm font-semibold">
+            {c.codeLabel}
+            <input
+              name="code"
+              autoComplete="off"
+              autoCapitalize="characters"
+              maxLength={60}
+              className={inputClasses}
+            />
+          </label>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setWithCode(true)}
+            className={`min-h-touch self-start rounded-sm text-sm font-bold text-primary-strong ${focusRing}`}
+          >
+            {c.codeToggle}
+          </button>
+        )}
       </div>
       <div className="flex flex-col gap-4">
-        <p className="flex gap-3 rounded-2xl bg-success-soft p-4 text-sm text-label">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-success" />
-          <span>
-            <b className="text-foreground">{c.freeTitle}</b> {c.freeText}
-          </span>
-        </p>
+        <fieldset className="flex flex-col gap-2.5">
+          <legend className="pb-2.5 text-[0.96875rem] font-bold">{c.methodLegend}</legend>
+          <label
+            className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 has-focus-visible:ring-2 has-focus-visible:ring-primary ${
+              byCard
+                ? "border border-border bg-surface"
+                : "border-2 border-primary bg-primary-softer"
+            } ${debitAllowed ? "cursor-pointer" : "cursor-not-allowed"}`}
+          >
+            <input
+              type="radio"
+              name="moyen"
+              value="prelevement"
+              checked={!byCard}
+              disabled={!debitAllowed}
+              onChange={() => setCard(false)}
+              className="size-5 shrink-0 accent-primary"
+            />
+            <Landmark aria-hidden="true" className="size-6 shrink-0 text-primary-strong" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex flex-wrap items-center gap-2 text-[0.96875rem] font-bold">
+                {c.debit}
+                {debitAllowed && (
+                  <span className="rounded-chip bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
+                    {c.debitBadge}
+                  </span>
+                )}
+              </span>
+              <span className="text-[0.8125rem] text-label">
+                {debitAllowed ? c.debitText : c.debitLimit}
+              </span>
+            </span>
+          </label>
+          <label
+            className={`flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl px-4 py-2.5 has-focus-visible:ring-2 has-focus-visible:ring-primary ${
+              byCard ? "border-2 border-primary bg-primary-softer" : "border border-border"
+            }`}
+          >
+            <input
+              type="radio"
+              name="moyen"
+              value="carte"
+              checked={byCard}
+              onChange={() => setCard(true)}
+              className="size-5 shrink-0 accent-primary"
+            />
+            <CreditCard aria-hidden="true" className="size-6 shrink-0 text-label" />
+            <span className={byCard ? "text-[0.96875rem] font-bold" : "text-sm text-label"}>
+              {c.card}
+            </span>
+          </label>
+        </fieldset>
         <section
           aria-labelledby="calendrier"
           className="flex flex-col rounded-2xl border border-border bg-surface px-4 py-1.5"
@@ -163,7 +252,12 @@ export function PlanCheckout({
           </h2>
           <dl className="flex flex-col text-sm">
             {[
-              [c.trial, c.trialValue, "font-semibold"],
+              [c.trial, calendar ? c.trialFrom(calendar.opening) : c.trialValue, "font-semibold"],
+              [
+                c.first,
+                calendar ? c.firstFrom(calendar.firstPayment, ttc) : c.firstValue(ttc),
+                "font-semibold",
+              ],
               [
                 c.then,
                 plan
@@ -220,9 +314,9 @@ export function PlanCheckout({
         </div>
         <p className="text-sm text-label">{c.refused}</p>
         {state.error && <Alert tone="error">{state.error}</Alert>}
-        <Button type="submit" size="lg" disabled={pending || !plan}>
-          <CreditCard aria-hidden="true" className="size-5" />
-          {c.submit}
+        <Button type="submit" size="lg" disabled={pending || !plan || Boolean(href)}>
+          <ArrowRight aria-hidden="true" className="size-5" />
+          {byCard ? c.submitCard : c.submitDebit}
         </Button>
         <p className="flex items-center justify-center gap-1.5 text-[0.8125rem] text-muted-foreground">
           <Lock aria-hidden="true" className="size-3.5" />

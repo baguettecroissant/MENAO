@@ -1,6 +1,6 @@
 /**
  * Engagement de l'abonnement artisan (F-184, ADR 0383, décisions du 20 novembre 2026) : essai de
- * 60 jours à partir de la mise en ligne de la fiche, puis 12 mois fermes à compter du premier
+ * 2 mois à partir de la mise en ligne de la fiche, puis 12 mois fermes à compter du premier
  * paiement, reconduits tacitement par périodes de 12 mois. L'artisan arrête au plus tard 3 mois
  * avant l'échéance ; aucune sortie en cours de période. Les calculs portent sur des jours civils
  * à l'heure de Paris, au format AAAA-MM-JJ.
@@ -14,8 +14,11 @@ export const CANCEL_NOTICE_MONTHS = 3;
 export const RENEWAL_REMINDER_DAYS = 30;
 /** Rappels de fin d'essai, en jours avant le premier paiement. */
 export const TRIAL_REMINDER_DAYS = [7, 1] as const;
-/** Essai gratuit, à partir de la mise en ligne (même durée que `TRIAL_DAYS` de billing.ts). */
-export const GO_LIVE_TRIAL_DAYS = 60;
+/**
+ * Essai gratuit : 2 mois de date à date (CGV, article 5 ; ADR 0519), à partir de la mise en ligne de
+ * la fiche, et jamais avant l'ouverture de MENAO aux particuliers.
+ */
+export const GO_LIVE_TRIAL_MONTHS = 2;
 /** Version du texte de la case d'engagement, conservée avec la preuve d'acceptation. */
 export const TERM_TEXT_VERSION = "2026-11-20";
 /**
@@ -84,9 +87,14 @@ export function parisMidnight(day: string): Date {
   return new Date(guess - (wall - guess));
 }
 
-/** Fin de l'essai quand la fiche est mise en ligne. */
+/** Jour du premier paiement pour un essai qui commence ce jour-là (jours civils à Paris). */
+export function firstPaymentDayAfter(trialStartDay: string): string {
+  return addEngagementMonths(trialStartDay, GO_LIVE_TRIAL_MONTHS);
+}
+
+/** Fin de l'essai quand la fiche est mise en ligne : minuit à Paris, le jour du premier paiement. */
 export function trialEndAfterGoLive(goLive: Date): Date {
-  return new Date(goLive.getTime() + GO_LIVE_TRIAL_DAYS * DAY_MS);
+  return parisMidnight(firstPaymentDayAfter(parisDay(goLive)));
 }
 
 export type EngagementDates = {

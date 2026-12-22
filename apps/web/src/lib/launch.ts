@@ -1,4 +1,12 @@
-import { PAYMENTS_OPEN, parseRequestsOpening, type RequestsOpening } from "@menao/core";
+import {
+  PAYMENTS_OPEN,
+  firstPaymentDayAfter,
+  openingDay,
+  openingLabel,
+  parisMidnight,
+  parseRequestsOpening,
+  type RequestsOpening,
+} from "@menao/core";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -33,4 +41,18 @@ export async function getRequestsOpening(): Promise<RequestsOpening> {
     ...opening,
     open: opening.open || fullAccess || Date.now() >= Date.parse(opening.opensAt),
   };
+}
+
+/** Début de la gratuité et premier paiement, au plus tôt, en toutes lettres. */
+export type FreeMonthsCalendar = { opening: string; firstPayment: string };
+
+/**
+ * Avant l'ouverture aux particuliers, les 2 mois gratuits ne commencent pas (F-336, ADR 0519) : ces
+ * dates sont donc les premières possibles. Null une fois MENAO ouvert.
+ */
+export async function getFreeMonthsCalendar(): Promise<FreeMonthsCalendar | null> {
+  const { opensAt } = await getRequestsOpening();
+  if (Date.parse(opensAt) <= Date.now()) return null;
+  const firstPayment = parisMidnight(firstPaymentDayAfter(openingDay(opensAt))).toISOString();
+  return { opening: openingLabel(opensAt), firstPayment: openingLabel(firstPayment) };
 }

@@ -21,7 +21,9 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await signIn(page, "abonnement@example.test");
   await page.goto("/pro/entreprise/formule");
 
-  // Formule et carte (ADR 0383) : formule, mode de paiement, calendrier, puis deux cases.
+  // Formule et paiement (ADR 0383, ADR 0519) : gratuité, formule, prélèvement ou carte, puis cases.
+  await expect(page.getByRole("heading", { name: "2 mois gratuits. 0 € prélevé." })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Prélèvement bancaire/ })).toBeChecked();
   const base = page.getByRole("radio", { name: /^Base/ });
   await expect(page.getByText("150 € / mois")).toBeVisible();
   await expect(page.getByText("Jusqu'à 15 demandes de chantier par mois")).toBeVisible();
@@ -32,15 +34,24 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await base.check();
   await expect(page.getByText("150 € HT par mois pendant 12 mois")).toBeVisible();
 
-  // Choix de la formule → redirection vers Stripe Checkout (page simulée)
-  await page.route("https://checkout.stripe.com/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "<h1>Stripe Checkout (simulé)</h1>" }),
+  // Ultimate payé d'avance dépasse 10 000 € en une fois : la carte seulement.
+  await page.getByRole("radio", { name: /Ultimate/ }).check();
+  await page.getByText("D'avance, 2 mois offerts").click();
+  await expect(page.getByRole("radio", { name: /Prélèvement bancaire/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continuer vers ma carte" })).toBeVisible();
+  await page.getByText("Payer chaque mois").click();
+  await base.check();
+
+  // Le formulaire de Stripe s'ouvre dans MENAO (stripe-mock n'en fournit pas de vrai).
+  await page.route("https://js.stripe.com/**", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: "" }),
   );
   // Case d'engagement, distincte des conditions de vente : toutes deux exigées.
   await page.getByRole("checkbox", { name: /Je m'engage pour douze mois/ }).check();
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales de vente/ }).check();
-  await page.getByRole("button", { name: "Enregistrer ma carte" }).click();
-  await expect(page).toHaveURL(/^https:\/\/checkout\.stripe\.com\//);
+  await page.getByRole("button", { name: "Continuer vers mon IBAN" }).click();
+  await expect(page).toHaveURL(/\/pro\/entreprise\/formule\/reglement\?session=cs_/);
+  await expect(page.getByRole("heading", { name: "Vos coordonnées bancaires" })).toBeVisible();
 
   // Stripe confirme l'abonnement en essai : webhook signé
   const now = Math.floor(Date.now() / 1000);
@@ -175,8 +186,8 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
 test("avant la validation, la formule se choisit et se paie déjà (ADR 0370)", async ({ page }) => {
   await signIn(page, "artisan@example.test");
   await page.goto("/pro/onboarding/formule");
-  await expect(page.getByText("Les 2 premiers mois, rien n'est prélevé.")).toBeVisible();
+  await expect(page.getByText("2 mois gratuits. 0 € prélevé.")).toBeVisible();
   // Paiement proposé sans attendre la validation ; l'ancien choix sans paiement a disparu.
-  await expect(page.getByRole("button", { name: "Enregistrer ma carte" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continuer vers mon IBAN" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Choisir la formule/ })).toHaveCount(0);
 });

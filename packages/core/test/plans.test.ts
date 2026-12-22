@@ -12,6 +12,9 @@ import {
   splitPlanComparison,
   planFeatureCell,
   planMonthlyRequests,
+  SUBSCRIPTION_PAYMENT_METHODS,
+  sepaDebitAllowed,
+  subscriptionPaymentTtcCents,
   subscriptionPayback,
 } from "../src/plans";
 
@@ -31,12 +34,26 @@ describe("formules et engagement (F-15, ADR 0200)", () => {
   it("paiement : au mois ou à l'année, engagement d'un an affiché au moment de payer (ADR 0383)", () => {
     expect(BILLING_PERIODS).toEqual(["mensuel", "annuel"]);
     const values = { annualPrice: "1 500 €", monthlyPrice: "150 €" };
+    // La gratuité d'abord, puis l'engagement et son prix (F-336, ADR 0519).
+    const free =
+      "**2 mois gratuits : rien n'est prélevé pendant ces 2 mois.** Aucun engagement avant la fin : vous arrêtez en ligne, à tout moment, sans frais.";
     expect(checkoutNotice("mensuel", values)).toBe(
-      "Engagement d'un an à partir du premier paiement, à la fin des 2 mois d'essai, qui démarrent à la mise en ligne de votre fiche : 150 € HT par mois pendant 12 mois. Rien n'est prélevé avant, et vous pouvez renoncer sans frais pendant l'essai.",
+      `${free} Ensuite, 150 € HT par mois pendant 12 mois.`,
     );
     expect(checkoutNotice("annuel", values)).toBe(
-      "Engagement d'un an à partir du premier paiement, à la fin des 2 mois d'essai, qui démarrent à la mise en ligne de votre fiche : 1 500 € HT payés d'avance pour l'année (2 mois offerts). Rien n'est prélevé avant, et vous pouvez renoncer sans frais pendant l'essai.",
+      `${free} Ensuite, 1 500 € HT pour l'année, payés d'avance (2 mois offerts).`,
     );
+  });
+
+  it("prélèvement en premier, dans la limite de 10 000 € par prélèvement (F-336)", () => {
+    expect(SUBSCRIPTION_PAYMENT_METHODS[0]).toBe("prelevement");
+    expect(subscriptionPaymentTtcCents(35000, "mensuel")).toBe(42000);
+    expect(subscriptionPaymentTtcCents(35000, "annuel")).toBe(420000);
+    expect(sepaDebitAllowed(95000, "mensuel")).toBe(true);
+    expect(sepaDebitAllowed(35000, "annuel")).toBe(true);
+    // Ultimate payé d'avance : 11 400 € TTC, trop pour un seul prélèvement.
+    expect(subscriptionPaymentTtcCents(95000, "annuel")).toBe(1140000);
+    expect(sepaDebitAllowed(95000, "annuel")).toBe(false);
   });
 
   it("demandes de chantier par mois : 10, 25, illimitées (plafond lu en base)", () => {

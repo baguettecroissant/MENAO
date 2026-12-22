@@ -13358,7 +13358,7 @@ export const fr = {
         steps: [
           {
             title: "Vous vous inscrivez",
-            text: "Vous choisissez votre formule et enregistrez votre carte. Rien n'est prélevé.",
+            text: "Vous choisissez votre formule et enregistrez votre IBAN ou votre carte. Rien n'est prélevé.",
           },
           {
             title: "2 mois d'essai gratuits",
@@ -13630,7 +13630,7 @@ export const fr = {
           items: [
             {
               q: "Dois-je payer avant d'être vérifié, et quand commence l'essai de 2 mois ?",
-              a: "Vous pouvez choisir votre formule et enregistrer votre carte dès l'inscription, sans attendre la vérification : rien n'est prélevé. L'essai de 2 mois démarre le jour où votre fiche est mise en ligne, et vous pouvez y renoncer sans frais à tout moment pendant l'essai. Si votre dossier n'est pas validé, MENAO annule votre abonnement avant tout prélèvement.",
+              a: "Vous pouvez choisir votre formule et enregistrer votre IBAN ou votre carte dès l'inscription, sans attendre la vérification : rien n'est prélevé. L'essai de 2 mois démarre le jour où votre fiche est mise en ligne, et vous pouvez y renoncer sans frais à tout moment pendant l'essai. Si votre dossier n'est pas validé, MENAO annule votre abonnement avant tout prélèvement.",
             },
             {
               q: "Quelle différence entre les formules Base, Premium et Ultimate ?",
@@ -14280,7 +14280,7 @@ export const fr = {
         formuleTitle: "Choisir votre formule",
         formuleHint: "Vous pouvez le faire dès maintenant",
         formuleHintChoice: "Dès maintenant, rien n'est prélevé pendant l'essai",
-        formuleHintChosen: (nom: string) => `${nom} · il reste à enregistrer votre carte`,
+        formuleHintChosen: (nom: string) => `${nom} · il reste à enregistrer votre IBAN`,
       },
       steps: {
         entreprise: "Entreprise",
@@ -14407,7 +14407,7 @@ export const fr = {
               done: "Présentation enregistrée",
             },
             formule: {
-              title: "Votre formule et votre carte",
+              title: "Votre formule et votre paiement",
               todo: "Rien n'est prélevé pendant l'essai",
               done: "Formule choisie",
             },
@@ -15183,8 +15183,7 @@ export const fr = {
           duration: (minutes: number, seconds: number) =>
             minutes ? `${minutes} min ${String(seconds).padStart(2, "0")}` : `${seconds} s`,
         },
-        intro:
-          "Choisissez votre formule et votre mode de paiement. Les 2 premiers mois sont offerts : ils démarrent à la mise en ligne de votre fiche, et vous pouvez arrêter sans frais pendant l'essai.",
+        intro: "Choisissez votre formule, puis comment vous voulez régler.",
         notValidated:
           "Le choix de la formule n'est pas disponible pour ce dossier. Une question ? Écrivez à l'équipe MENAO depuis l'aide.",
         // « Ma formule » : les dates qui comptent (F-184, ADR 0383, maquette du lot 74).
@@ -15264,20 +15263,58 @@ export const fr = {
           requestsLimited: (n: number) => `Jusqu'à ${n} demandes de chantier par mois`,
           requestsUnlimited: "Demandes de chantier illimitées",
           requestsNote: "Le nombre de demandes est un plafond mensuel, pas une garantie.",
-          freeTitle: "Les 2 premiers mois, rien n'est prélevé.",
-          freeText: "Pendant ces 2 mois, vous pouvez vous désabonner sans frais, en ligne.",
-          trial: "Essai gratuit",
+          trial: "Gratuit",
           trialValue: "2 mois, dès la mise en ligne de votre fiche",
-          then: "Ensuite",
+          trialFrom: (date: string) => `2 mois, à partir du ${date}`,
+          first: "Premier paiement",
+          firstValue: (ttc: string) => `à la fin des 2 mois · ${ttc}\u00a0€\u00a0TTC`,
+          firstFrom: (date: string, ttc: string) => `${date} au plus tôt · ${ttc}\u00a0€\u00a0TTC`,
+          then: "Engagement",
           thenMonthly: (euros: string, months: number) =>
             `${euros} € HT par mois pendant ${months} mois`,
           thenYearly: (euros: string) => `${euros} € HT pour l'année, payés d'avance`,
+          // Moyen de paiement (F-336, ADR 0519) : le prélèvement d'abord.
+          methodLegend: "Comment voulez-vous régler ?",
+          debit: "Prélèvement bancaire",
+          debitBadge: "Recommandé",
+          debitText: "Avec votre IBAN. Rien à mettre à jour quand une carte expire.",
+          debitLimit:
+            "Pas disponible au-dessus de 10 000 € en une fois. Choisissez la carte, ou payez chaque mois.",
+          card: "Carte bancaire",
+          codeToggle: "J'ai un code",
+          codeLabel: "Votre code",
+          detailsTitle: "Vos coordonnées bancaires",
+          detailsLead: "Elles sont enregistrées par Stripe, pas par MENAO.",
+          changePlan: "Changer de formule ou de moyen de paiement",
+          loading: "Chargement du formulaire sécurisé…",
+          loadError:
+            "Le formulaire de Stripe ne s'affiche pas. Rechargez la page, ou réessayez dans quelques minutes.",
           cgvBefore: "J'accepte les ",
           cgvLink: "conditions générales de vente artisans",
           cgvAfter: ".",
           refused: "Dossier refusé : MENAO annule votre abonnement, sans frais.",
-          submit: "Enregistrer ma carte",
+          submitDebit: "Continuer vers mon IBAN",
+          submitCard: "Continuer vers ma carte",
           secure: "Paiement sécurisé par Stripe",
+        },
+        // « 2 mois gratuits » (F-336, ADR 0519, maquette du lot 125).
+        free: {
+          title: "2 mois gratuits. 0 € prélevé.",
+          from: "Ils commencent à la mise en ligne de votre fiche.",
+          fromOpening: (date: string) =>
+            `Ils commencent au lancement de MENAO, le ${date}, ou à la mise en ligne de votre fiche si elle vient après.`,
+          points: [
+            ["Rien n'est prélevé", "pendant 2 mois"],
+            ["Aucun engagement", "pendant ces 2 mois"],
+            ["Arrêt en ligne", "à tout moment, sans frais"],
+          ] as [string, string][],
+          then: "Si vous continuez, votre engagement de 12 mois commence à la fin des 2 mois. On vous prévient par e-mail 7 jours avant.",
+          steps: ["Formule et paiement", "Coordonnées bancaires"],
+          savedTitle: "C'est enregistré.",
+          savedText:
+            "Rien n'est prélevé pendant vos 2 mois gratuits, et vous pouvez arrêter en ligne à tout moment. Votre formule s'affiche ici dans quelques secondes.",
+          savedDone:
+            "C'est enregistré. Rien n'est prélevé pendant vos 2 mois gratuits, et vous pouvez arrêter en ligne à tout moment.",
         },
         // Avant la validation (ADR 0353) : la formule se choisit sans rien payer.
         choice: {
@@ -15321,8 +15358,6 @@ export const fr = {
           sent: "Reçue sur votre plateforme",
           hint: "Chaque facture part aussi en facture électronique sur la plateforme de votre entreprise, et se range toute seule dans vos dépenses.",
         },
-        processing:
-          "Merci ! Votre abonnement est en cours d'activation : cette page se met à jour dans quelques instants.",
         status: {
           trialing: (date: string) => `Période d'essai jusqu'au ${date}`,
           active: (date: string) => `Actif — prochain prélèvement le ${date}`,
@@ -15343,6 +15378,10 @@ export const fr = {
           plan_unavailable: "Cette formule n'est pas encore disponible.",
           already_subscribed: "Vous avez déjà un abonnement : gérez-le depuis le portail.",
           no_customer: "Aucun abonnement à gérer pour le moment.",
+          sepa_limit:
+            "Le prélèvement est limité à 10 000 € en une fois. Choisissez la carte, ou payez chaque mois.",
+          code_invalid: "Ce code n'est pas valable. Vérifiez-le, ou laissez le champ vide.",
+          session_expired: "Ce formulaire n'est plus valable. Reprenez le choix de votre formule.",
           engagement_required: "Cochez la case d'engagement pour continuer.",
           already_requested: "Votre demande d'arrêt est déjà enregistrée.",
           payments_closed: "Le paiement en ligne ouvrira au lancement de MENAO.",

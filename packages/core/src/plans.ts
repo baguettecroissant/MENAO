@@ -13,22 +13,40 @@ export const ANNUAL_FREE_MONTHS = 2;
 export const BILLING_PERIODS = ["mensuel", "annuel"] as const;
 export type BillingPeriod = (typeof BILLING_PERIODS)[number];
 
+/** Moyen de paiement de l'abonnement (F-336, ADR 0519) : le prélèvement est proposé en premier. */
+export const SUBSCRIPTION_PAYMENT_METHODS = ["prelevement", "carte"] as const;
+export type SubscriptionPaymentMethod = (typeof SUBSCRIPTION_PAYMENT_METHODS)[number];
+
+/** Montant maximal d'un prélèvement SEPA chez Stripe : 10 000 €. */
+export const SEPA_MAX_CENTS = 1_000_000;
+/** TVA de l'abonnement, en points de base (20 %). */
+export const SUBSCRIPTION_VAT_BP = 2_000;
+
+/** Montant toutes taxes comprises de chaque échéance : un mois, ou l'année payée d'avance. */
+export function subscriptionPaymentTtcCents(monthlyCents: number, period: BillingPeriod): number {
+  const ht = period === "annuel" ? annualPriceCents(monthlyCents) : monthlyCents;
+  return Math.round((ht * (10_000 + SUBSCRIPTION_VAT_BP)) / 10_000);
+}
+
+/** Vrai si l'échéance tient dans un seul prélèvement SEPA. */
+export function sepaDebitAllowed(monthlyCents: number, period: BillingPeriod): boolean {
+  return subscriptionPaymentTtcCents(monthlyCents, period) <= SEPA_MAX_CENTS;
+}
+
 /**
- * Texte affiché sur la page de paiement Stripe, près du bouton (ADR 0200, ADR 0383) : l'engagement
- * d'un an et son point de départ. La date du premier paiement n'est pas connue à ce moment : l'essai
- * démarre à la mise en ligne de la fiche. Montants déjà formatés.
+ * Rappel affiché dans le formulaire de Stripe, juste au-dessus du bouton (F-336, ADR 0519) : la
+ * gratuité et l'arrêt sans frais d'abord (en gras), puis l'engagement et son prix. Le formulaire
+ * n'enregistre que le moyen de paiement : il n'affiche aucun prix lui-même. Montants déjà formatés.
  */
 export function checkoutNotice(
   period: BillingPeriod,
   values: { annualPrice: string; monthlyPrice: string },
 ): string {
-  const start =
-    "Engagement d'un an à partir du premier paiement, à la fin des 2 mois d'essai, qui démarrent à la mise en ligne de votre fiche";
-  const end = "Rien n'est prélevé avant, et vous pouvez renoncer sans frais pendant l'essai.";
-  if (period === "mensuel") {
-    return `${start} : ${values.monthlyPrice} HT par mois pendant ${ENGAGEMENT_MONTHS} mois. ${end}`;
-  }
-  return `${start} : ${values.annualPrice} HT payés d'avance pour l'année (${ANNUAL_FREE_MONTHS} mois offerts). ${end}`;
+  const free =
+    "**2 mois gratuits : rien n'est prélevé pendant ces 2 mois.** Aucun engagement avant la fin : vous arrêtez en ligne, à tout moment, sans frais.";
+  return period === "mensuel"
+    ? `${free} Ensuite, ${values.monthlyPrice} HT par mois pendant ${ENGAGEMENT_MONTHS} mois.`
+    : `${free} Ensuite, ${values.annualPrice} HT pour l'année, payés d'avance (${ANNUAL_FREE_MONTHS} mois offerts).`;
 }
 
 /**

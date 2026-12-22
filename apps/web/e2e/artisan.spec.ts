@@ -343,8 +343,8 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/formule$/);
   await expect(page.getByText("Étape 4 sur 6 · Formule")).toBeVisible();
-  await expect(page.getByText("Les 2 premiers mois, rien n'est prélevé.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Enregistrer ma carte" })).toBeVisible();
+  await expect(page.getByText("2 mois gratuits. 0 € prélevé.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continuer vers mon IBAN" })).toBeVisible();
   // « Plus tard » ne bloque rien : les trois attestations sont déposées, viennent les paiements.
   await page.getByRole("link", { name: "Plus tard" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/paiements$/);
@@ -367,7 +367,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   ).toBeVisible();
   await expect(page.getByText("4 étapes faites sur 6")).toBeVisible();
   await expect(page.locator('a[aria-current="step"]')).toContainText(
-    "Votre formule et votre carte",
+    "Votre formule et votre paiement",
   );
   await expect(page.getByRole("button", { name: /Envoyer mon dossier|Renvoyer/ })).toHaveCount(0);
   // Ce qui est facultatif est proposé ouvert, avec les points du Score MENAO (lot 81, ADR 0391).
