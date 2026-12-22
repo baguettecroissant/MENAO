@@ -11,8 +11,9 @@ type SentryOptions = NonNullable<Parameters<typeof init>[0]>;
 export const sentryOptions = {
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   enabled: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
-  // « production » ou « preview » sur Vercel ; « local » sur un poste de développement.
-  environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? "local",
+  // « production » ou « preview » en ligne ; « local » sur un poste de développement. Écrite dans le
+  // code au build (next.config.ts) : le navigateur ne voit pas MENAO_DEPLOY_ENV.
+  environment: process.env.NEXT_PUBLIC_DEPLOY_ENV ?? "local",
   tracesSampleRate: 0.1,
   dataCollection: {
     userInfo: false,
