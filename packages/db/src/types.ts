@@ -9368,6 +9368,123 @@ export type Database = {
           },
         ];
       };
+      subscription_contract_templates: {
+        Row: {
+          active: boolean;
+          corps: NonNullable<Json>;
+          created_at: string;
+          provisoire: boolean;
+          titre: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          corps: NonNullable<Json>;
+          created_at?: string;
+          provisoire?: boolean;
+          titre: string;
+          version: string;
+        };
+        Update: {
+          active?: boolean;
+          corps?: NonNullable<Json>;
+          created_at?: string;
+          provisoire?: boolean;
+          titre?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
+      subscription_contracts: {
+        Row: {
+          artisan_id: string;
+          code_promo: string | null;
+          conditions: NonNullable<Json>;
+          created_at: string;
+          engagement_le: string | null;
+          engagement_texte: string | null;
+          entreprise: NonNullable<Json>;
+          external_submission_id: string | null;
+          external_submitter_id: string | null;
+          id: string;
+          plan_code: string;
+          proof_path: string | null;
+          signed_at: string | null;
+          signed_pdf_path: string | null;
+          signing_url: string | null;
+          status: string;
+          template_version: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          code_promo?: string | null;
+          conditions: NonNullable<Json>;
+          created_at?: string;
+          engagement_le?: string | null;
+          engagement_texte?: string | null;
+          entreprise: NonNullable<Json>;
+          external_submission_id?: string | null;
+          external_submitter_id?: string | null;
+          id?: string;
+          plan_code: string;
+          proof_path?: string | null;
+          signed_at?: string | null;
+          signed_pdf_path?: string | null;
+          signing_url?: string | null;
+          status?: string;
+          template_version: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          code_promo?: string | null;
+          conditions?: NonNullable<Json>;
+          created_at?: string;
+          engagement_le?: string | null;
+          engagement_texte?: string | null;
+          entreprise?: NonNullable<Json>;
+          external_submission_id?: string | null;
+          external_submitter_id?: string | null;
+          id?: string;
+          plan_code?: string;
+          proof_path?: string | null;
+          signed_at?: string | null;
+          signed_pdf_path?: string | null;
+          signing_url?: string | null;
+          status?: string;
+          template_version?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscription_contracts_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subscription_contracts_plan_code_fkey";
+            columns: ["plan_code"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "subscription_contracts_template_version_fkey";
+            columns: ["template_version"];
+            isOneToOne: false;
+            referencedRelation: "subscription_contract_templates";
+            referencedColumns: ["version"];
+          },
+        ];
+      };
       subscription_term_acceptances: {
         Row: {
           accepted_at: string;
@@ -13323,6 +13440,15 @@ export type Database = {
           p_payment_intent_id: string;
           p_refund_id: string;
           p_stripe_account_id: string;
+        };
+        Returns: string;
+      };
+      record_subscription_contract_signature: {
+        Args: {
+          p_contract_id: string;
+          p_proof_path: string;
+          p_signed_at: string;
+          p_signed_pdf_path: string;
         };
         Returns: string;
       };

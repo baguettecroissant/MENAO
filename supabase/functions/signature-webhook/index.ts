@@ -4,13 +4,15 @@
 // temporaires), conservés dans un bucket privé (quote-signatures pour les devis,
 // reception-signatures pour les PV), puis document et chantier mis à jour. Avenant (lot 112 F1,
 // ADR 0488) : bucket quote-signatures, dossier du devis, avenant-<n>-signe.pdf, puis
-// record_amendment_signature. ADR 0022, 0027, 0488.
+// record_amendment_signature. Contrat d'abonnement de l'artisan : completeContractSignature (ADR 0520).
+// ADR 0022, 0027, 0488.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { verifyDocusealSignature } from "../../../packages/core/src/signature.ts";
 import { webhookErrorCode } from "../../../packages/core/src/webhook.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { docuseal } from "../_shared/docuseal.ts";
 import { env } from "../_shared/env.ts";
+import { completeContractSignature } from "../_shared/subscription-contract.ts";
 
 const HANDLED = new Set(["form.completed", "form.declined"]);
 
@@ -82,12 +84,31 @@ Deno.serve(async (req) => {
     )
     .eq("external_submitter_id", submitterId)
     .maybeSingle();
-  if (!request) {
+  // Contrat d'abonnement de l'artisan (F-337, ADR 0520) : pas une signature de chantier.
+  const { data: contract } = request
+    ? { data: null }
+    : await admin
+        .from("subscription_contracts")
+        .select("id, artisan_id, status, external_submission_id")
+        .eq("external_submitter_id", submitterId)
+        .maybeSingle();
+  if (!request && !contract) {
     await processed();
     return json({ received: true, unknown: true });
   }
 
   try {
+    if (contract) {
+      // Refus : l'artisan peut toujours relire et signer, le contrat reste en attente.
+      if (type === "form.completed" && contract.status === "en_attente") {
+        if (!(await completeContractSignature(admin, contract))) {
+          throw new Error("contrat non terminé");
+        }
+      }
+      await processed();
+      return json({ received: true });
+    }
+    if (!request) throw new Error("demande absente");
     if (type === "form.declined") {
       if (request.status === "en_attente") {
         await admin

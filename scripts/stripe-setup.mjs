@@ -131,8 +131,8 @@ for (const plan of plans) {
   } else {
     console.log(`Formule déjà en place : ${plan.code}`);
   }
-  // À l'année (ADR 0200) : 12 mois payés d'avance au prix de 10 (ANNUAL_FREE_MONTHS de @menao/core).
-  const annualAmount = plan.prix_mensuel_ht_centimes * 10;
+  // À l'année (ADR 0200) : 12 mois payés d'avance au prix de 11 (ANNUAL_FREE_MONTHS de @menao/core).
+  const annualAmount = plan.prix_mensuel_ht_centimes * 11;
   const annualExisting = await stripe("GET", "prices", {
     lookup_keys: [plan.stripe_lookup_key_annuel],
     active: true,

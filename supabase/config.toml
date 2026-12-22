@@ -477,6 +477,10 @@ verify_jwt = true
 [functions.billing-topup]
 verify_jwt = true
 
+# Contrat d'abonnement (F-337, ADR 0520) : artisan connecté, préparation et signature en ligne.
+[functions.subscription-contract]
+verify_jwt = true
+
 [functions.billing-portal]
 verify_jwt = true
 

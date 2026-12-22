@@ -70,7 +70,14 @@ export function OnboardingHeader({ actions, guide }: { actions?: ReactNode; guid
     return null;
 
   // Étapes refaites (lot 47) : titre complet et chapeau, comme les maquettes.
-  const page = step ? t.stepPages[step] : undefined;
+  // Le contrat, dans l'étape « formule » (F-337, ADR 0520), porte son propre titre.
+  const page: { title: string; lead?: string } | undefined = pathname.startsWith(
+    "/pro/onboarding/formule/contrat",
+  )
+    ? { title: t.plans.contract.title }
+    : step
+      ? t.stepPages[step]
+      : undefined;
   const document = step === "documents" && guideKey && position ? guideKey : null;
   const title = document
     ? t.documents.types[document as keyof typeof t.documents.types]
@@ -143,7 +150,7 @@ export function OnboardingHeader({ actions, guide }: { actions?: ReactNode; guid
         </div>
       )}
       <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{title}</h1>
-      {page && !document && <p className="text-base text-label">{page.lead}</p>}
+      {page?.lead && !document && <p className="text-base text-label">{page.lead}</p>}
       {/* Vidéo de l'étape pendant l'inscription (ADR 0349). */}
       {step && STEP_VIDEOS[step] && (
         <div className="mt-2 max-w-md">

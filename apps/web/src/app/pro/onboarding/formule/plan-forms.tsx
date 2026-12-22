@@ -2,19 +2,16 @@
 
 import {
   ANNUAL_FREE_MONTHS,
-  TERM_CHECKBOX,
   ENGAGEMENT_MONTHS,
   annualPriceCents,
   sepaDebitAllowed,
   subscriptionPaymentTtcCents,
 } from "@menao/core";
-import { ArrowRight, CalendarDays, CreditCard, Landmark, Lock } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { ArrowRight, CalendarDays, CreditCard, Landmark } from "lucide-react";
+import { useActionState, useState } from "react";
 import { Alert, Button, focusRing, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { openBillingPortal, startCheckout, type CheckoutState } from "@/lib/artisan/actions";
+import { openBillingPortal, prepareContract } from "@/lib/artisan/actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
 import type { FreeMonthsCalendar } from "@/lib/launch";
 
@@ -28,6 +25,8 @@ export type CheckoutPlan = {
   nom: string;
   accroche: string | null;
   monthlyCents: number;
+  /** Prix mensuel dès la deuxième année payante (contrat, article 7.3). */
+  secondYearCents: number;
   /** Prix de référence barré pendant l'offre de lancement (ADR 0431) ; null : rien à barrer. */
   strikeCents?: number | null;
   /** Formule mise en avant (`plans.recommandee`) : encadré vert et badge. */
@@ -38,8 +37,8 @@ export type CheckoutPlan = {
 
 /**
  * Formule et paiement (F-184, ADR 0383 ; F-336, ADR 0519, maquette du lot 125) : formule, rythme,
- * prélèvement (déjà choisi) ou carte, calendrier, puis la case d'engagement, distincte de
- * l'acceptation des conditions de vente. L'IBAN ou la carte se saisit à la page suivante.
+ * prélèvement (déjà choisi) ou carte, calendrier. L'engagement s'accepte à la page suivante, avec le
+ * contrat (F-337, ADR 0520) ; l'IBAN ou la carte se saisit ensuite.
  */
 export function PlanCheckout({
   plans,
@@ -54,8 +53,8 @@ export function PlanCheckout({
   /** MENAO pas encore ouvert : dates du début de la gratuité et du premier paiement, au plus tôt. */
   calendar?: FreeMonthsCalendar | null;
 }) {
-  const [state, action, pending] = useActionState<CheckoutState, FormData>(
-    startCheckout,
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    prepareContract,
     initialFormState,
   );
   const [code, setCode] = useState(defaultCode ?? plans[0]?.code ?? "");
@@ -69,11 +68,6 @@ export function PlanCheckout({
   const ttc = plan
     ? euros.format(subscriptionPaymentTtcCents(plan.monthlyCents, period) / 100)
     : "—";
-  // La page du formulaire se charge en entier : ses en-têtes autorisent Stripe (next.config).
-  const { href } = state;
-  useEffect(() => {
-    if (href) window.location.assign(href);
-  }, [href]);
   return (
     <form action={action} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]">
       <div className="flex flex-col gap-4">
@@ -134,13 +128,18 @@ export function PlanCheckout({
                     : c.priceMonth(euros.format(p.monthlyCents / 100))}
                 </span>
                 <span className="text-xs text-label">{c.ht}</span>
+                <span className="max-w-32 text-xs font-semibold text-foreground sm:max-w-none">
+                  {!yearly && p.secondYearCents === p.monthlyCents
+                    ? c.secondYearSame
+                    : c.secondYear(euros.format(p.secondYearCents / 100))}
+                </span>
               </span>
             </label>
           ))}
           <p className="text-[0.8125rem] text-label">{c.requestsNote}</p>
           {offerPlaces !== null && (
             <p className="text-[0.8125rem] font-semibold text-success">
-              {fr.pro.landing.offer.title} : {fr.pro.landing.offer.text(String(offerPlaces))}
+              {fr.pro.landing.offer.title} : {fr.pro.landing.offer.text}
             </p>
           )}
         </fieldset>
@@ -278,50 +277,12 @@ export function PlanCheckout({
             ))}
           </dl>
         </section>
-        <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-primary/30 bg-primary-soft p-4">
-          <label className="flex cursor-pointer gap-3 text-sm text-label">
-            <input
-              type="checkbox"
-              name="engagement"
-              value="oui"
-              required
-              className="mt-0.5 size-5 shrink-0 accent-primary"
-            />
-            <span>
-              <b className="text-foreground">{TERM_CHECKBOX.lead}</b> {TERM_CHECKBOX.detail}
-            </span>
-          </label>
-          <label className="flex cursor-pointer gap-3 text-sm text-label">
-            <input
-              type="checkbox"
-              name="cgv"
-              value="oui"
-              required
-              className="mt-0.5 size-5 shrink-0 accent-primary"
-            />
-            <span>
-              {c.cgvBefore}
-              <Link
-                href={"/cgv-artisans" as Route}
-                target="_blank"
-                className={`rounded-sm font-semibold text-primary-strong underline ${focusRing}`}
-              >
-                {c.cgvLink}
-              </Link>
-              {c.cgvAfter}
-            </span>
-          </label>
-        </div>
         <p className="text-sm text-label">{c.refused}</p>
         {state.error && <Alert tone="error">{state.error}</Alert>}
-        <Button type="submit" size="lg" disabled={pending || !plan || Boolean(href)}>
+        <Button type="submit" size="lg" disabled={pending || !plan}>
           <ArrowRight aria-hidden="true" className="size-5" />
-          {byCard ? c.submitCard : c.submitDebit}
+          {c.submitContract}
         </Button>
-        <p className="flex items-center justify-center gap-1.5 text-[0.8125rem] text-muted-foreground">
-          <Lock aria-hidden="true" className="size-3.5" />
-          {c.secure}
-        </p>
       </div>
     </form>
   );

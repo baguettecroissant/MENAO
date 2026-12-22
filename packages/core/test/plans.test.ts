@@ -19,12 +19,12 @@ import {
 } from "../src/plans";
 
 describe("formules et engagement (F-15, ADR 0200)", () => {
-  it("à l'année : 12 mois d'engagement, payés d'avance, 2 mois offerts", () => {
+  it("à l'année : 12 mois d'engagement, payés d'avance, 1 mois offert", () => {
     expect(ENGAGEMENT_MONTHS).toBe(12);
-    expect(ANNUAL_FREE_MONTHS).toBe(2);
-    expect(annualPriceCents(15000)).toBe(150000);
-    expect(annualPriceCents(50000)).toBe(500000);
-    expect(annualPriceCents(150000)).toBe(1500000);
+    expect(ANNUAL_FREE_MONTHS).toBe(1);
+    expect(annualPriceCents(15000)).toBe(165000);
+    expect(annualPriceCents(35000)).toBe(385000);
+    expect(annualPriceCents(95000)).toBe(1045000);
     // Équivalent mensuel affiché, en centimes entiers.
     expect(monthlyEquivalentCents(150000)).toBe(12500);
     expect(monthlyEquivalentCents(500000)).toBe(41667);
@@ -33,7 +33,7 @@ describe("formules et engagement (F-15, ADR 0200)", () => {
 
   it("paiement : au mois ou à l'année, engagement d'un an affiché au moment de payer (ADR 0383)", () => {
     expect(BILLING_PERIODS).toEqual(["mensuel", "annuel"]);
-    const values = { annualPrice: "1 500 €", monthlyPrice: "150 €" };
+    const values = { annualPrice: "1 650 €", monthlyPrice: "150 €" };
     // La gratuité d'abord, puis l'engagement et son prix (F-336, ADR 0519).
     const free =
       "**2 mois gratuits : rien n'est prélevé pendant ces 2 mois.** Aucun engagement avant la fin : vous arrêtez en ligne, à tout moment, sans frais.";
@@ -41,18 +41,18 @@ describe("formules et engagement (F-15, ADR 0200)", () => {
       `${free} Ensuite, 150 € HT par mois pendant 12 mois.`,
     );
     expect(checkoutNotice("annuel", values)).toBe(
-      `${free} Ensuite, 1 500 € HT pour l'année, payés d'avance (2 mois offerts).`,
+      `${free} Ensuite, 1 650 € HT pour l'année, payés d'avance (1 mois offert).`,
     );
   });
 
   it("prélèvement en premier, dans la limite de 10 000 € par prélèvement (F-336)", () => {
     expect(SUBSCRIPTION_PAYMENT_METHODS[0]).toBe("prelevement");
     expect(subscriptionPaymentTtcCents(35000, "mensuel")).toBe(42000);
-    expect(subscriptionPaymentTtcCents(35000, "annuel")).toBe(420000);
+    expect(subscriptionPaymentTtcCents(35000, "annuel")).toBe(462000);
     expect(sepaDebitAllowed(95000, "mensuel")).toBe(true);
     expect(sepaDebitAllowed(35000, "annuel")).toBe(true);
-    // Ultimate payé d'avance : 11 400 € TTC, trop pour un seul prélèvement.
-    expect(subscriptionPaymentTtcCents(95000, "annuel")).toBe(1140000);
+    // Ultimate payé d'avance : 12 540 € TTC, trop pour un seul prélèvement.
+    expect(subscriptionPaymentTtcCents(95000, "annuel")).toBe(1254000);
     expect(sepaDebitAllowed(95000, "annuel")).toBe(false);
   });
 

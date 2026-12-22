@@ -3,8 +3,9 @@
  * face à un prix de référence barré (`plans.prix_reference_ht_centimes`). Nombre de places et
  * places restantes lus en base (`launch_offer()`). Sans offre, aucun prix n'est barré.
  *
- * TODO(legal) : annonce d'une réduction de prix (prix de référence, durée de l'offre, « garanti
- * tant que vous restez abonné ») à faire valider par l'avocat avant l'ouverture des paiements.
+ * Le prix de référence s'applique à partir de la deuxième année payante (contrat, article 7.3).
+ * TODO(legal) : annonce d'une réduction de prix (prix de référence, durée de l'offre) à faire valider
+ * par l'avocat avant l'ouverture des paiements.
  */
 
 export type LaunchOffer = {

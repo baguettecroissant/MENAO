@@ -17,11 +17,11 @@ async function signIn(page: Page, email: string) {
 }
 
 test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ page, request }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await signIn(page, "abonnement@example.test");
   await page.goto("/pro/entreprise/formule");
 
-  // Formule et paiement (ADR 0383, ADR 0519) : gratuité, formule, prélèvement ou carte, puis cases.
+  // Formule et paiement (ADR 0383, ADR 0519) : gratuité, formule, prélèvement ou carte.
   await expect(page.getByRole("heading", { name: "2 mois gratuits. 0 € prélevé." })).toBeVisible();
   await expect(page.getByRole("radio", { name: /Prélèvement bancaire/ })).toBeChecked();
   const base = page.getByRole("radio", { name: /^Base/ });
@@ -33,12 +33,15 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await expect(page.getByText("2 mois, dès la mise en ligne de votre fiche")).toBeVisible();
   await base.check();
   await expect(page.getByText("150 € HT par mois pendant 12 mois")).toBeVisible();
+  // Prix de la deuxième année sur chaque formule (contrat, article 7.3).
+  await expect(page.getByText("même prix la 2e année")).toBeVisible();
+  await expect(page.getByText("puis 500 € / mois dès la 2e année")).toBeVisible();
 
   // Ultimate payé d'avance dépasse 10 000 € en une fois : la carte seulement.
   await page.getByRole("radio", { name: /Ultimate/ }).check();
-  await page.getByText("D'avance, 2 mois offerts").click();
+  await page.getByText("D'avance, 1 mois offert").click();
   await expect(page.getByRole("radio", { name: /Prélèvement bancaire/ })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Continuer vers ma carte" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Carte bancaire/ })).toBeChecked();
   await page.getByText("Payer chaque mois").click();
   await base.check();
 
@@ -46,9 +49,31 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await page.route("https://js.stripe.com/**", (route) =>
     route.fulfill({ contentType: "text/javascript", body: "" }),
   );
-  // Case d'engagement, distincte des conditions de vente : toutes deux exigées.
-  await page.getByRole("checkbox", { name: /Je m'engage pour douze mois/ }).check();
-  await page.getByRole("checkbox", { name: /J'accepte les conditions générales de vente/ }).check();
+  await page.getByRole("button", { name: "Continuer vers mon contrat" }).click();
+
+  // Contrat (F-337, ADR 0520) : l'essentiel, le texte rempli, puis les deux cases, jamais cochées.
+  await expect(page).toHaveURL(/\/pro\/entreprise\/formule\/contrat$/);
+  await expect(page.getByRole("heading", { name: "L'essentiel de votre contrat" })).toBeVisible();
+  const contract = page.getByRole("region", { name: "Contrat d'abonnement fictif" }).last();
+  await expect(contract.getByText("BASE", { exact: true })).toBeVisible();
+  await expect(contract.getByText(/\[\[/)).toHaveCount(0);
+  const engagement = page.getByRole("checkbox", {
+    name: /Je m'engage pour 12 mois sur la formule/,
+  });
+  const accept = page.getByRole("checkbox", { name: /J'ai lu et j'accepte le contrat/ });
+  await expect(engagement).not.toBeChecked();
+  await expect(accept).not.toBeChecked();
+  await engagement.check();
+  await accept.check();
+  const preview = await page.request.get("/pro/contrat");
+  expect(preview.headers()["content-type"]).toContain("application/pdf");
+  await page.getByRole("button", { name: "Signer mon contrat" }).click();
+  // Signature chez le prestataire (simulé), puis retour dans MENAO.
+  await page.getByRole("button", { name: "Signer le document" }).click();
+  await expect(page).toHaveURL(/\/pro\/entreprise\/formule\/contrat\?signature=terminee/);
+  await expect(page.getByRole("heading", { name: "C'est signé." })).toBeVisible({
+    timeout: 20_000,
+  });
   await page.getByRole("button", { name: "Continuer vers mon IBAN" }).click();
   await expect(page).toHaveURL(/\/pro\/entreprise\/formule\/reglement\?session=cs_/);
   await expect(page.getByRole("heading", { name: "Vos coordonnées bancaires" })).toBeVisible();
@@ -113,6 +138,7 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   // Engagé, fiche pas encore en ligne : l'essai attend la mise en ligne (ADR 0383).
   await expect(page.getByRole("status")).toContainText("il démarre à la mise en ligne");
   await expect(page.getByText("12 mois à partir du premier paiement")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Mon contrat, signé le / })).toBeVisible();
 
   // Passage au prix annuel (portail ou nouvel abonnement) : périodicité enregistrée par le webhook.
   const yearly = {
@@ -188,6 +214,6 @@ test("avant la validation, la formule se choisit et se paie déjà (ADR 0370)", 
   await page.goto("/pro/onboarding/formule");
   await expect(page.getByText("2 mois gratuits. 0 € prélevé.")).toBeVisible();
   // Paiement proposé sans attendre la validation ; l'ancien choix sans paiement a disparu.
-  await expect(page.getByRole("button", { name: "Continuer vers mon IBAN" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continuer vers mon contrat" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Choisir la formule/ })).toHaveCount(0);
 });

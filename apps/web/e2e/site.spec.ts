@@ -114,7 +114,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await expect(plans.getByText("Offre de lancement")).toBeVisible();
   await expect(
     plans.getByText(
-      "Tarif réservé aux 500 premiers artisans, garanti tant que vous restez abonné.",
+      "Tarif de votre première année payante. Le prix barré s'applique à partir de la deuxième.",
     ),
   ).toBeVisible();
   // Base n'a pas de prix de référence : rien n'est barré (seulement Premium et Ultimate).

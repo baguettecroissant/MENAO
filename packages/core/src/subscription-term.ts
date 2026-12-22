@@ -19,17 +19,11 @@ export const TRIAL_REMINDER_DAYS = [7, 1] as const;
  * la fiche, et jamais avant l'ouverture de MENAO aux particuliers.
  */
 export const GO_LIVE_TRIAL_MONTHS = 2;
-/** Version du texte de la case d'engagement, conservée avec la preuve d'acceptation. */
-export const TERM_TEXT_VERSION = "2026-11-20";
 /**
- * Case d'engagement de l'inscription, distincte de l'acceptation des conditions de vente (CGV,
- * article 6). Texte affiché et texte conservé avec la preuve : une seule source.
+ * Version gardée quand la session de paiement n'en porte pas (avant le contrat signé, ADR 0520). Le
+ * texte de la case d'engagement vient du contrat (`contractEngagementText`).
  */
-export const TERM_CHECKBOX = {
-  lead: "Je m'engage pour douze mois à compter de mon premier paiement, à la fin de mon essai gratuit de deux mois.",
-  detail: "Je peux renoncer sans frais à tout moment pendant l'essai.",
-} as const;
-export const TERM_CHECKBOX_TEXT = `${TERM_CHECKBOX.lead} ${TERM_CHECKBOX.detail}`;
+export const TERM_TEXT_VERSION = "2026-11-20";
 /** Version des conditions de vente acceptées : version provisoire publiée, en attente de l'avocat (TODO(legal)). */
 export const CGV_VERSION = "2026-11-22-provisoire";
 
