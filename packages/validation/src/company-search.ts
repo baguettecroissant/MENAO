@@ -15,15 +15,21 @@ export const COMPANY_SEARCH_MIN_LENGTH = 3;
 /**
  * L'API est parfois très lente ou ne répond pas (essais du 16/11/2026 : réponses en 2 à 17 s, une
  * sur trois sans réponse en 15 à 25 s ; sa passerelle coupe alors sans en-tête CORS, et le
- * navigateur n'y voit qu'une erreur réseau). Trois essais, de plus en plus patients, avant de
- * proposer la saisie du SIRET ; l'écran prévient dès que l'attente dépasse COMPANY_SEARCH_SLOW_MS.
+ * navigateur n'y voit qu'une erreur réseau). Un premier essai court, puis le secours de l'INSEE
+ * (ADR 0523), puis deux essais plus patients avant de proposer la saisie du SIRET ; l'écran
+ * prévient dès que l'attente dépasse COMPANY_SEARCH_SLOW_MS.
  */
 export const COMPANY_SEARCH_ATTEMPTS = [
-  { waitMs: 0, timeoutMs: 9000 },
+  { waitMs: 0, timeoutMs: 5000 },
   { waitMs: 500, timeoutMs: 12_000 },
   { waitMs: 1000, timeoutMs: 15_000 },
 ] as const;
 export const COMPANY_SEARCH_SLOW_MS = 3000;
+
+/** Edge Function du secours : même recherche auprès de l'INSEE, réponse au même format. */
+export const COMPANY_SEARCH_BACKUP_FUNCTION = "company-search";
+/** Annuaire en panne : pendant ce temps, on demande d'abord à l'INSEE. */
+export const COMPANY_SEARCH_DOWN_MS = 60_000;
 
 /** Échec qui mérite un nouvel essai : délai dépassé, coupure, trop de requêtes, serveur en panne. */
 export function companySearchRetryable(failure: number | "timeout" | "network"): boolean {

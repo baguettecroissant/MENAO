@@ -6,6 +6,7 @@ export * from "./legal";
 export * from "./vat-regime";
 export * from "./siret";
 export * from "./sirene";
+export * from "./sirene-search";
 export * from "./onboarding";
 export * from "./onboarding-guide";
 export * from "./files";

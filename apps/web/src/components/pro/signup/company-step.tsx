@@ -185,10 +185,8 @@ export function CompanyFinder({
       searchCompanies(q, controller.signal, () => setSearch({ status: "loading", slow: true }))
         .finally(() => clearTimeout(slow))
         .then((results) => setSearch({ status: "done", results }))
-        .catch((error: unknown) => {
-          if (!(error instanceof DOMException && error.name === "AbortError")) {
-            setSearch({ status: "error" });
-          }
+        .catch(() => {
+          if (!controller.signal.aborted) setSearch({ status: "error" });
         });
     }, 300);
     return () => {
