@@ -23,6 +23,9 @@ export function useTabBarOptions(): ComponentProps<typeof Tabs>["screenOptions"]
     headerShown: false,
     tabBarActiveTintColor: theme.colors.primary,
     tabBarInactiveTintColor: theme.colors["muted-foreground"],
+    // Libellés à taille fixe, comme les barres d'onglets du système : une grande taille de texte
+    // couperait « Documents ».
+    tabBarAllowFontScaling: false,
     tabBarLabelStyle: { fontFamily: theme.font.medium, fontSize: 11, lineHeight: 15 },
     tabBarStyle: {
       height: TAB_BAR_HEIGHT + bottom,

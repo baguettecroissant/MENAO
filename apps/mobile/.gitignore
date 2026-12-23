@@ -15,3 +15,4 @@ web-build/
 *.p12
 *.mobileprovision
 credentials.json
+google-services.json

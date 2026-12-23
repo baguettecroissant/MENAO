@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { LOGO_SYMBOL_DRAWN } from "@/lib/logo-paths";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -108,18 +109,18 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
         <Animated.View style={[styles.mark, markStyle]}>
           <Svg width={92} height={80.5} viewBox="0 0 32 28" fill="none">
             <AnimatedPath
-              d="M9.5 10.5 16 5.5l6.5 5"
+              d={LOGO_SYMBOL_DRAWN.roof}
               stroke="#ffffff"
-              strokeWidth={3.4}
+              strokeWidth={LOGO_SYMBOL_DRAWN.roofWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray={[ROOF, ROOF]}
               animatedProps={roofProps}
             />
             <AnimatedPath
-              d="M5 16.5c5.8 7.2 16.2 7.2 22 0"
+              d={LOGO_SYMBOL_DRAWN.smile}
               stroke="#ffffff"
-              strokeWidth={4.6}
+              strokeWidth={LOGO_SYMBOL_DRAWN.smileWidth}
               strokeLinecap="round"
               strokeDasharray={[SMILE, SMILE]}
               animatedProps={smileProps}

@@ -24,9 +24,11 @@ import Svg, {
   Text as SvgText,
   TextPath,
 } from "react-native-svg";
+import { LogoWordmark } from "@/components/logo";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import type { BusinessCardInfo } from "@/lib/business-card";
+import { LOGO_SYMBOL } from "@/lib/logo-paths";
 import { qrPath } from "@/lib/qr";
 import { theme } from "@/ui/theme";
 
@@ -82,9 +84,6 @@ const BLUE_GRADIENT = {
     [1, "#2c43c2"],
   ] as Stops,
 };
-
-const ROOF = "M9.5 10.5 16 5.5l6.5 5";
-const SMILE = "M5 16.5c5.8 7.2 16.2 7.2 22 0";
 
 type CardData = {
   info: BusinessCardInfo;
@@ -274,24 +273,16 @@ function LogoSymbol({
   width,
   color,
   opacity = 1,
-  weight = 1,
 }: {
   width: number;
   color: string;
   opacity?: number;
-  weight?: number;
 }) {
   return (
     <Svg width={width} height={(width * 28) / 32} viewBox="0 0 32 28" fill="none" aria-hidden>
       <G opacity={opacity}>
-        <Path
-          d={ROOF}
-          stroke={color}
-          strokeWidth={3.4 * weight}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <Path d={SMILE} stroke={color} strokeWidth={4.6 * weight} strokeLinecap="round" />
+        <Path d={LOGO_SYMBOL.roof} fill={color} />
+        <Path d={LOGO_SYMBOL.smile} fill={color} />
       </G>
     </Svg>
   );
@@ -321,11 +312,7 @@ const TIGHT = 1.1;
 const NORMAL = 1.5;
 
 function Wordmark({ z, size, color }: { z: FaceProps["z"]; size: number; color: string }) {
-  return (
-    <Text aria-hidden style={cardText(z, font.display, size, NORMAL, color, -0.03)}>
-      {fr.logoWordmark}
-    </Text>
-  );
+  return <LogoWordmark height={z(size * 0.62)} color={color} />;
 }
 
 /** Logo MENAO complet (symbole puis « menao »), lu « MENAO ». */
@@ -541,7 +528,7 @@ function SignatureRecto({ info, pageUrl, verified, logoUrl, z, width, height, ui
     <>
       <Backdrop width={width} height={height} gradient={GRADIENT} uid={uid} />
       <View style={[styles.abs, { right: z(-70), bottom: z(-78) }]}>
-        <LogoSymbol width={z(330)} color={WHITE} opacity={0.09} weight={1.1} />
+        <LogoSymbol width={z(330)} color={WHITE} opacity={0.09} />
       </View>
       <View
         style={[styles.fill, styles.between, { paddingVertical: z(26), paddingHorizontal: z(28) }]}
@@ -747,7 +734,7 @@ function BleuRecto({ info, pageUrl, logoUrl, z, width, height, uid }: FaceProps)
     <>
       <Backdrop width={width} height={height} color={BLUE} uid={uid} />
       <View style={[styles.abs, { left: z(-46), top: z(30) }]}>
-        <LogoSymbol width={z(230)} color={WHITE} opacity={0.16} weight={1.2} />
+        <LogoSymbol width={z(230)} color={WHITE} opacity={0.16} />
       </View>
       <View
         style={[
@@ -856,15 +843,8 @@ function Seal({ z, size, uid }: { z: FaceProps["z"]; size: number; uid: string }
         <TextPath href={`#${id}`}>{c.seal}</TextPath>
       </SvgText>
       <G transform={`translate(${r - size * 0.2} ${r - size * 0.17}) scale(${(size * 0.4) / 32})`}>
-        <Path
-          d={ROOF}
-          stroke={WHITE}
-          strokeWidth={3.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        <Path d={SMILE} stroke={WHITE} strokeWidth={4.6} strokeLinecap="round" fill="none" />
+        <Path d={LOGO_SYMBOL.roof} fill={WHITE} />
+        <Path d={LOGO_SYMBOL.smile} fill={WHITE} />
       </G>
     </Svg>
   );

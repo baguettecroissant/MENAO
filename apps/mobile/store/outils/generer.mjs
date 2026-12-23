@@ -1,19 +1,22 @@
-// Visuels des stores (ADR 0097) : captures des vrais écrans de l'application (version web Expo,
-// données fictives servies à la place de Supabase), mises en page aux formats App Store et Google
-// Play, image de présentation Google Play et icône de notification Android.
+// Visuels des stores (ADR 0097, refaits pour l'ADR 0526) : captures des vrais écrans de
+// l'application (version web Expo, données fictives servies à la place de Supabase), mises en page
+// aux formats App Store et Google Play, et image de présentation Google Play. Les icônes viennent de
+// `icones.mjs`.
 //
 // Prérequis : serveur Expo lancé (`pnpm --filter mobile start`, port 8081) et Chromium de
 // Playwright installé. Usage, depuis la racine du dépôt :
-//   node apps/mobile/store/outils/generer.mjs            (tout)
-//   node apps/mobile/store/outils/generer.mjs --decouvrir (affiche les requêtes non servies)
+//   node apps/mobile/store/outils/generer.mjs              (tout)
+//   node apps/mobile/store/outils/generer.mjs 6-demandes   (seulement ces écrans)
+//   node apps/mobile/store/outils/generer.mjs --decouvrir  (affiche les requêtes non servies)
 /* eslint-disable no-console -- outil en ligne de commande : il rend compte de chaque étape. */
 import { Buffer } from "node:buffer";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { IDS, donnees } from "./donnees.mjs";
+import { LOGO_SYMBOL, LOGO_WORDMARK } from "../../src/lib/logo-paths.ts";
+import { IDS, MAINTENANT, donnees } from "./donnees.mjs";
 
 const ici = dirname(fileURLToPath(import.meta.url));
 const store = resolve(ici, "..");
@@ -22,95 +25,84 @@ const requireWeb = createRequire(resolve(mobile, "../web/package.json"));
 const requireMobile = createRequire(resolve(mobile, "package.json"));
 const { chromium } = requireWeb("@playwright/test");
 const decouvrir = process.argv.includes("--decouvrir");
+const seulement = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const BASE = process.env.EXPO_URL ?? "http://localhost:8081";
+const BRUTES = process.env.CAPTURES ?? mkdtempSync(join(tmpdir(), "menao-captures-"));
 
 // Adresse Supabase de l'application (publique) : toutes ses requêtes sont interceptées.
 const envFile = readFileSync(resolve(mobile, ".env"), "utf8");
 const supabaseUrl = new URL(envFile.match(/^EXPO_PUBLIC_SUPABASE_URL=(.*)$/m)[1].trim());
 const ref = supabaseUrl.hostname.split(".")[0];
 
-const police = (poids) =>
-  pathToFileURL(
-    requireMobile.resolve(`@expo-google-fonts/google-sans/${poids}/GoogleSans_${poids}.ttf`),
-  ).href;
-
-/** Écrans capturés, dans l'ordre des stores, avec leur accroche (textes déjà publiés). */
+/** Écrans capturés, dans l'ordre des stores. Accroches reprises de textes déjà publiés. */
 const ECRANS = [
   {
     nom: "1-accueil",
     chemin: "/accueil",
+    role: "particulier",
     titre: "Trouvez l'artisan pro du BTP dont vous avez besoin",
-    sousTitre: "De la mise en relation à la réception du chantier.",
   },
   {
-    nom: "2-recherche",
+    nom: "2-projet",
     chemin: "/recherche?metier=plombier",
+    role: "particulier",
     saisie:
-      "Fuite sous l'évier de la cuisine à Nice : il faut remplacer le siphon et vérifier les joints.",
-    titre: "Décrivez vos travaux avec vos mots, ou dictez-les",
-    sousTitre: "MENAO prépare votre demande pour les artisans.",
+      "Remplacer ma baignoire par une douche à l'italienne et refaire la faïence, appartement à Nice.",
+    titre: "Décrivez votre projet, avec vos mots",
   },
   {
     nom: "3-artisans",
     chemin: `/projet/${IDS.projet}/artisans`,
     role: "particulier",
-    titre: "Des artisans vérifiés, décennale contrôlée",
-    sousTitre: "Choisissez ceux à qui envoyer votre demande.",
+    cocher: 2,
+    titre: "Choisissez vos artisans, tous vérifiés",
   },
   {
-    nom: "4-chantier",
-    chemin: `/chantier/${IDS.chantierClient}`,
+    nom: "4-suivi",
+    chemin: `/chantier/${IDS.chantier}`,
     role: "particulier",
-    titre: "Suivez votre chantier, du devis à la réception",
-    sousTitre: "Devis, acompte, suivi et messages au même endroit.",
+    defiler: "Suivi du chantier",
+    titre: "Suivez vos chantiers, depuis votre poche",
   },
   {
-    nom: "5-tableau-de-bord",
-    chemin: "/",
+    nom: "5-espace-pro",
+    chemin: "/pro",
     role: "artisan",
-    titre: "Artisans : vos demandes et chantiers dans une seule app",
-    sousTitre: "Rendez-vous, devis, acompte et suivi.",
+    titre: "Artisans : tout votre chantier dans une seule app",
   },
   {
-    nom: "6-devis",
-    chemin: `/pro-chantier/${IDS.chantierPro}/devis`,
+    nom: "6-demandes",
+    chemin: "/pro/demandes",
+    role: "artisan",
+    titre: "Vous savez tout avant d'accepter",
+  },
+  {
+    nom: "7-devis",
+    chemin: `/pro-chantier/${IDS.chantierDevis}/devis`,
     role: "artisan",
     titre: "Vous dictez, MENAO rédige le devis",
-    sousTitre: "MENAO n'invente aucun prix : seuls ceux que vous dictez sont repris.",
+  },
+  {
+    nom: "8-argent",
+    chemin: "/pro/argent",
+    role: "artisan",
+    titre: "Paiements directs, sans commission",
   },
 ];
 
-/** Formats demandés : iPhone 6,9 pouces (App Store) et téléphone 9:16 (Google Play). */
+/** Formats demandés : téléphone 9:16 (Google Play) et iPhone 6,9 pouces (App Store). */
 const FORMATS = [
-  { dossier: "ios", largeur: 1320, hauteur: 2868, os: "ios" },
   { dossier: "android", largeur: 1080, hauteur: 1920, os: "android" },
+  { dossier: "ios", largeur: 1320, hauteur: 2868, os: "ios" },
 ];
 
-// Écran capturé : iPhone de 390 × 844 points, moins la barre d'état et la zone de la barre
-// d'accueil, dessinées par le cadre.
-const ECRAN = { largeur: 390, hauteur: 844, barre: 47, bas: 34, densite: 3 };
-
-const TRADES = [
-  ["electricien", "Électricien"],
-  ["plombier", "Plombier / chauffagiste"],
-  ["climaticien", "Climaticien"],
-  ["macon", "Maçon"],
-  ["peintre", "Peintre"],
-  ["plaquiste", "Plaquiste / staffeur"],
-  ["carreleur", "Carreleur"],
-  ["menuisier", "Menuisier / fermetures"],
-  ["couvreur", "Couvreur / charpentier"],
-  ["etancheur", "Étancheur"],
-  ["facadier", "Façadier"],
-  ["serrurier", "Serrurier"],
-  ["terrassier", "Terrassier"],
-  ["paysagiste", "Jardinier / paysagiste"],
-].map(([code, label]) => ({ code, label }));
+// Écran capturé, en points : la barre d'état est dessinée par le cadre du téléphone.
+const ECRAN = { largeur: 402, hauteur: 820, densite: 3 };
 
 /** Session fictive (jeton non signé, jamais envoyé ailleurs qu'à l'interception). */
 function session(role) {
   const id = role === "artisan" ? IDS.artisan : IDS.particulier;
-  const exp = Math.floor(Date.now() / 1000) + 24 * 3600;
+  const exp = Math.floor(MAINTENANT.getTime() / 1000) + 24 * 3600;
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const user = {
     id,
@@ -136,10 +128,16 @@ function session(role) {
   };
 }
 
+/** Photo de démonstration demandée au stockage, d'après la fin de son chemin. */
+function photo(chemin) {
+  const fichier = join(ici, "photos", basename(chemin));
+  return existsSync(fichier) ? { body: readFileSync(fichier), contentType: "image/jpeg" } : null;
+}
+
 /** Répond à une requête Supabase avec les données fictives ; null si elle n'est pas prévue. */
-function repondre(request, role, data, user) {
+function repondre(request, data, user) {
   const url = new URL(request.url());
-  const path = url.pathname;
+  const path = decodeURIComponent(url.pathname);
   const single = (request.headers()["accept"] ?? "").includes("vnd.pgrst.object");
   if (path.startsWith("/auth/v1/user")) return { json: user };
   if (path.startsWith("/rest/v1/rpc/")) {
@@ -151,52 +149,45 @@ function repondre(request, role, data, user) {
     if (request.method() === "HEAD") {
       return { status: 200, headers: { "content-range": "*/0" }, body: "" };
     }
-    if (table === "trades") return { json: TRADES };
     const value = data.tables[table];
     if (value === undefined) return null;
-    const resolved = typeof value === "function" ? value(role) : value;
+    const resolved = typeof value === "function" ? value(url) : value;
     const rows = Array.isArray(resolved) ? resolved : [resolved];
     return { json: single ? (rows[0] ?? null) : rows };
   }
   if (path.startsWith("/functions/v1/")) return { json: {} };
-  if (path.startsWith("/storage/v1/object/public/avatars/") && avatar) {
-    return { body: avatar, contentType: "image/png" };
+  const signature = "/storage/v1/object/sign/";
+  if (path.startsWith(signature) && request.method() === "POST") {
+    const [bucket, ...reste] = path.slice(signature.length).split("/");
+    const lien = (p) => `/object/sign/${bucket}/${p}?token=demo`;
+    const { paths } = JSON.parse(request.postData() || "{}");
+    return paths
+      ? { json: paths.map((p) => ({ path: p, signedURL: lien(p), error: null })) }
+      : { json: { signedURL: lien(reste.join("/")) } };
   }
+  if (path.startsWith("/storage/v1/")) return photo(path);
   return null;
 }
 
-/** Photo de profil de démonstration : initiales sur dégradé bleu (aucun visage). */
-let avatar = null;
-async function preparerAvatar(browser) {
-  const page = await browser.newPage({ viewport: { width: 256, height: 256 } });
-  await page.setContent(
-    `<body style="margin:0"><div style="width:256px;height:256px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#86a0fb,#3451d1);color:#fff;font:600 104px system-ui,sans-serif;letter-spacing:-4px">NE</div></body>`,
-  );
-  avatar = await page.screenshot();
-  await page.close();
-}
-
 async function capturer(browser, ecran, sortie) {
-  const data = donnees(new Date());
+  const data = donnees(ecran.role);
   const context = await browser.newContext({
-    viewport: { width: ECRAN.largeur, height: ECRAN.hauteur - ECRAN.barre - ECRAN.bas },
+    viewport: { width: ECRAN.largeur, height: ECRAN.hauteur },
     deviceScaleFactor: ECRAN.densite,
     locale: "fr-FR",
     timezoneId: "Europe/Paris",
     reducedMotion: "reduce",
   });
-  const s = ecran.role ? session(ecran.role) : null;
-  if (s) {
-    await context.addInitScript(
-      ([key, value]) => localStorage.setItem(key, value),
-      [`sb-${ref}-auth-token`, JSON.stringify(s.value)],
-    );
-  }
+  const s = session(ecran.role);
+  await context.addInitScript(
+    ([key, value]) => localStorage.setItem(key, value),
+    [`sb-${ref}-auth-token`, JSON.stringify(s.value)],
+  );
   const manquantes = new Set();
   await context.route(
     (u) => u.hostname === supabaseUrl.hostname,
     async (route) => {
-      const reponse = repondre(route.request(), ecran.role, data, s?.user);
+      const reponse = repondre(route.request(), data, s.user);
       if (reponse) return route.fulfill(reponse);
       const u = new URL(route.request().url());
       manquantes.add(`${route.request().method()} ${u.pathname}${u.search}`);
@@ -205,12 +196,26 @@ async function capturer(browser, ecran, sortie) {
     },
   );
   const page = await context.newPage();
+  await page.clock.setFixedTime(MAINTENANT);
   page.on("pageerror", (e) => console.error(`  ${ecran.nom} : ${e.message}`));
   await page.goto(BASE + ecran.chemin, { waitUntil: "load" });
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(6000);
   if (ecran.saisie) {
     await page.locator("textarea").first().fill(ecran.saisie);
     await page.locator("textarea").first().blur();
+    await page.waitForTimeout(600);
+  }
+  // Premières cases de la liste cochées (artisans choisis).
+  for (let i = 0; i < (ecran.cocher ?? 0); i += 1) {
+    await page.getByRole("checkbox").nth(i).click({ timeout: 4000 });
+    await page.waitForTimeout(400);
+  }
+  if (ecran.defiler) {
+    // Titre de la partie à montrer, amené près du haut de l'écran.
+    const repere = page.getByText(ecran.defiler, { exact: true }).first();
+    await repere.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.mouse.move(200, 400);
+    await page.mouse.wheel(0, -200);
     await page.waitForTimeout(500);
   }
   // Avertissements de développement d'Expo masqués.
@@ -218,155 +223,158 @@ async function capturer(browser, ecran, sortie) {
     content: "[data-testid*='logbox'], #logbox { display: none !important; }",
   });
   await page.screenshot({ path: sortie });
-  // Couleur du bas de l'écran, prolongée sous la barre d'accueil.
-  const fond = await page.evaluate(
-    ([x, y]) => {
-      for (let el = document.elementFromPoint(x, y); el; el = el.parentElement) {
-        const color = getComputedStyle(el).backgroundColor;
-        if (color && color !== "transparent" && !color.endsWith(", 0)")) return color;
-      }
-      return "#f9f7f0";
+  // Couleurs du haut et du bas de la capture, prolongées sous la barre d'état et la barre de gestes.
+  const [haut, bas] = await page.evaluate(
+    async (source) => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const toile = document.createElement("canvas");
+      toile.width = image.width;
+      toile.height = image.height;
+      const dessin = toile.getContext("2d");
+      dessin.drawImage(image, 0, 0);
+      const couleur = (x, y) =>
+        `rgb(${[...dessin.getImageData(x, y, 1, 1).data.slice(0, 3)].join(" ")})`;
+      // En haut, la couleur change de gauche à droite (lueur bleue) : dégradé en cinq points.
+      const points = [0, 0.25, 0.5, 0.75, 0.999].map((p) =>
+        couleur(Math.floor(p * image.width), 0),
+      );
+      return [
+        `linear-gradient(90deg, ${points.join(", ")})`,
+        couleur(Math.floor(image.width / 2), image.height - 1),
+      ];
     },
-    [ECRAN.largeur / 2, ECRAN.hauteur - ECRAN.barre - ECRAN.bas - 2],
+    `data:image/png;base64,${readFileSync(sortie).toString("base64")}`,
   );
   if (manquantes.size && decouvrir) {
     console.log(`  ${ecran.nom}, requêtes non servies :\n    ${[...manquantes].join("\n    ")}`);
   }
   await context.close();
-  return fond;
+  return { haut, bas };
 }
 
-const LOGO = `<svg viewBox="0 0 32 28" fill="none"><path d="M9.5 10.5 16 5.5l6.5 5" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 16.5c5.8 7.2 16.2 7.2 22 0" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg>`;
+const police = (paquet, fichier) =>
+  pathToFileURL(requireMobile.resolve(`@expo-google-fonts/${paquet}/${fichier}`)).href;
+const POLICES = `
+@font-face { font-family: Titre; src: url(${police("inter-tight", "700Bold/InterTight_700Bold.ttf")}); }
+@font-face { font-family: Texte; src: url(${police("inter", "600SemiBold/Inter_600SemiBold.ttf")}); }
+* { box-sizing: border-box; margin: 0; }`;
 
-const BARRE_ETAT = `<div class="barre"><span>9:41</span><svg viewBox="0 0 66 12" class="icones"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M30 3.5a9 9 0 0 1 12 0l-1.6 1.7a6.6 6.6 0 0 0-8.8 0ZM32.6 6.4a5.4 5.4 0 0 1 6.8 0L36 10Z"/><rect x="45" y="1" width="18" height="10" rx="3" fill="none" stroke="#111728" stroke-opacity=".4"/><rect x="47" y="3" width="13" height="6" rx="1.5"/><rect x="64" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></div>`;
+const symbole = (attributs) =>
+  `<svg viewBox="2.7 3.28 26.6 21.44" overflow="visible" fill="#fff" ${attributs}><path d="${LOGO_SYMBOL.roof}"/><path d="${LOGO_SYMBOL.smile}"/></svg>`;
+const mot = (attributs) =>
+  `<svg viewBox="${LOGO_WORDMARK.viewBox}" overflow="visible" fill="#fff" ${attributs}><path d="${LOGO_WORDMARK.d}"/></svg>`;
 
-/** Page HTML d'un visuel : fond bleu MENAO, accroche, téléphone avec la capture. */
-function cadre({ largeur, hauteur, os }, ecran, capture, fond) {
+const RESEAU = {
+  android: `<svg viewBox="0 0 58 16"><path d="M0 5.4a13 13 0 0 1 18 0L9 15Z"/><path d="M36 1v14H22Z"/><rect x="42" y="2.6" width="8" height="12.4" rx="1.8"/><rect x="44.4" y="1" width="3.2" height="2.4" rx=".8"/></svg>`,
+  ios: `<svg viewBox="0 0 66 12"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M30 3.5a9 9 0 0 1 12 0l-1.6 1.7a6.6 6.6 0 0 0-8.8 0ZM32.6 6.4a5.4 5.4 0 0 1 6.8 0L36 10Z"/><rect x="45" y="1" width="18" height="10" rx="3" fill="none" stroke="#111728" stroke-opacity=".4"/><rect x="47" y="3" width="13" height="6" rx="1.5"/><rect x="64" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg>`,
+};
+
+/** Téléphone neutre de `w` pixels de large, avec la capture sous sa barre d'état. */
+function telephone(w, os, capture, couleurs) {
+  const pt = (w * 0.955) / ECRAN.largeur; // un point de l'application, en pixels
+  const barre = (os === "ios" ? 50 : 38) * pt;
+  return {
+    css: `
+.tel { position: absolute; width: ${w}px; border-radius: ${w * 0.125}px; background: #0d1220;
+  padding: ${w * 0.0225}px; box-shadow: 0 0 0 ${w * 0.004}px #3b4360, 0 ${w * 0.05}px ${w * 0.12}px rgba(10, 18, 60, .38); }
+.ecran { border-radius: ${w * 0.105}px; overflow: hidden; position: relative; }
+.barre { height: ${barre}px; background: ${couleurs.haut}; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 ${28 * pt}px; font: ${14.5 * pt}px Texte; color: #111728; }
+.barre svg { height: ${(os === "ios" ? 11.5 : 13) * pt}px; fill: #111728; }
+.ecran img { width: 100%; display: block; }
+.bas { height: ${22 * pt}px; background: ${couleurs.bas}; display: flex; align-items: center; justify-content: center; }
+.bas span { width: 32%; height: ${4 * pt}px; border-radius: 99px; background: #111728; }
+.camera { position: absolute; left: 50%; transform: translateX(-50%); background: #0d1220; border-radius: 99px;
+  ${os === "ios" ? `top: ${11 * pt}px; width: ${112 * pt}px; height: ${32 * pt}px` : `top: ${11 * pt}px; width: ${17 * pt}px; height: ${17 * pt}px`}; }`,
+    html: `<div class="tel"><div class="ecran"><div class="barre"><span>9:41</span>${RESEAU[os]}</div><img src="${pathToFileURL(capture).href}"><div class="bas"><span></span></div><div class="camera"></div></div></div>`,
+  };
+}
+
+/** Page HTML d'un visuel : fond bleu MENAO, accroche, grand téléphone qui sort par le bas. */
+function cadre({ largeur, hauteur, os }, ecran, capture, couleurs) {
   const u = largeur / 100; // unité : 1 % de la largeur
-  const haut = os === "ios" ? 30 : 28; // hauteur réservée au texte, en % de la largeur
-  const telLargeur = Math.min(largeur * 0.76, ((hauteur - haut * u * 1.15 - 4 * u) * 390) / 844);
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
-@font-face { font-family: GS; src: url(${police("500Medium")}); font-weight: 500; }
-@font-face { font-family: GS; src: url(${police("400Regular")}); font-weight: 400; }
-* { box-sizing: border-box; margin: 0; }
-body { width: ${largeur}px; height: ${hauteur}px; overflow: hidden; font-family: GS, sans-serif;
-  background: linear-gradient(165deg, #5f7ffb 0%, #4869f6 45%, #3451d1 100%); position: relative; }
-.filigrane { position: absolute; width: ${70 * u}px; right: ${-18 * u}px; bottom: ${-8 * u}px; opacity: .08; }
-.texte { position: absolute; top: ${6 * u}px; left: ${7 * u}px; right: ${7 * u}px; text-align: center; color: #fff; }
-h1 { font-weight: 500; font-size: ${os === "ios" ? 6.6 * u : 6 * u}px; line-height: 1.15; letter-spacing: -0.02em; }
-p { margin-top: ${2 * u}px; font-size: ${os === "ios" ? 3.4 * u : 3.1 * u}px; line-height: 1.35; opacity: .88; }
-.tel { position: absolute; left: 50%; transform: translateX(-50%); top: ${haut * u * 1.15}px;
-  width: ${telLargeur}px; aspect-ratio: 390 / 844; border-radius: ${telLargeur * 0.13}px;
-  background: #0e1430; padding: ${telLargeur * 0.028}px;
-  box-shadow: 0 ${3 * u}px ${8 * u}px rgba(10, 18, 60, .35); }
-.ecran { width: 100%; height: 100%; border-radius: ${telLargeur * 0.105}px; overflow: hidden; background: #f9f7f0;
-  display: flex; flex-direction: column; position: relative; }
-.barre { height: ${(ECRAN.barre / ECRAN.hauteur) * 100}%; flex: none; display: flex; align-items: center;
-  justify-content: space-between; padding: 0 ${telLargeur * 0.09}px; font-weight: 500;
-  font-size: ${telLargeur * 0.042}px; color: #111728; background: #f9f7f0; }
-.icones { height: ${telLargeur * 0.03}px; fill: #111728; }
-.capture { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: top; display: block; }
-.bas { height: ${(ECRAN.bas / ECRAN.hauteur) * 100}%; flex: none; background: ${fond};
-  display: flex; align-items: center; justify-content: center; }
-.bas span { width: 36%; height: ${telLargeur * 0.013}px; border-radius: 999px; background: #111728; }
-.ilot { position: absolute; top: ${telLargeur * 0.025}px; left: 50%; transform: translateX(-50%);
-  width: ${telLargeur * 0.3}px; height: ${telLargeur * 0.085}px; border-radius: 999px; background: #0e1430;
-  display: ${os === "ios" ? "block" : "none"}; }
+  const w = (os === "ios" ? 86 : 79) * u;
+  const tel = telephone(w, os, capture, couleurs);
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${POLICES}${tel.css}
+body { width: ${largeur}px; height: ${hauteur}px; overflow: hidden; position: relative;
+  background: linear-gradient(160deg, #3156f9 0%, #5472fc 55%, #7691ff 100%); }
+h1 { position: absolute; top: ${(os === "ios" ? 9 : 6) * u}px; left: ${4 * u}px; right: ${4 * u}px;
+  height: ${(os === "ios" ? 20 : 17.5) * u}px; display: flex; align-items: center; justify-content: center; text-align: center;
+  text-wrap: balance; color: #fff; font: ${7.4 * u}px/1.1 Titre; letter-spacing: -0.025em; }
+.tel { left: 50%; margin-left: ${-w / 2}px; top: ${(os === "ios" ? 35 : 29) * u}px; }
+</style></head><body><h1><span>${ecran.titre}</span></h1>${tel.html}</body></html>`;
+}
+
+/**
+ * Image de présentation Google Play (1024 × 500) : logo, accroche et deux écrans, sans téléphone
+ * autour (recommandation de Google).
+ */
+function presentation(particulier, artisan) {
+  const ecran = ({ capture }, classe) =>
+    `<img class="${classe}" src="${pathToFileURL(capture).href}">`;
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${POLICES}
+body { width: 1024px; height: 500px; overflow: hidden; position: relative; color: #fff;
+  background: linear-gradient(100deg, #3156f9 0%, #5472fc 55%, #7691ff 100%); }
+.marque { position: absolute; left: 60px; top: 112px; display: flex; align-items: center; gap: 15px; }
+h1 { position: absolute; left: 60px; top: 206px; width: 440px; font: 46px/1.1 Titre; letter-spacing: -0.025em; }
+img { position: absolute; width: 228px; border-radius: 24px; box-shadow: 0 16px 44px rgba(10, 18, 60, .3); }
+.a { left: 516px; top: 92px; }
+.b { left: 764px; top: 44px; }
 </style></head><body>
-<div class="filigrane">${LOGO}</div>
-<div class="texte"><h1>${ecran.titre}</h1><p>${ecran.sousTitre}</p></div>
-<div class="tel"><div class="ecran">${BARRE_ETAT}<img class="capture" src="${pathToFileURL(capture).href}"><div class="bas"><span></span></div><div class="ilot"></div></div></div>
+<div class="marque">${symbole('height="44"')}${mot('height="30"')}</div>
+<h1>Trouvez l'artisan pro du BTP dont vous avez besoin</h1>
+${ecran(particulier, "a")}${ecran(artisan, "b")}
 </body></html>`;
 }
 
-/** Image de présentation Google Play (1024 × 500) : logo, accroche, téléphone en biais. */
-function presentation(capture) {
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
-@font-face { font-family: GS; src: url(${police("500Medium")}); font-weight: 500; }
-@font-face { font-family: GS; src: url(${police("400Regular")}); font-weight: 400; }
-* { box-sizing: border-box; margin: 0; }
-body { width: 1024px; height: 500px; overflow: hidden; font-family: GS, sans-serif; color: #fff;
-  background: linear-gradient(120deg, #5f7ffb 0%, #4869f6 50%, #3451d1 100%); position: relative; }
-.marque { position: absolute; left: 64px; top: 64px; display: flex; align-items: center; gap: 14px;
-  font-weight: 500; font-size: 44px; letter-spacing: -0.03em; }
-.marque svg { width: 50px; }
-h1 { position: absolute; left: 64px; top: 180px; width: 600px; font-weight: 500; font-size: 43px;
-  line-height: 1.12; letter-spacing: -0.02em; }
-p { position: absolute; left: 64px; top: 320px; width: 520px; font-size: 22px; line-height: 1.4; opacity: .88; }
-.tel { position: absolute; right: 70px; top: 48px; width: 300px; aspect-ratio: 390 / 844; border-radius: 40px;
-  background: #0e1430; padding: 9px; transform: rotate(6deg); box-shadow: 0 24px 60px rgba(10, 18, 60, .4); }
-.tel img { width: 100%; height: 100%; border-radius: 32px; object-fit: cover; object-position: top; display: block; }
-</style></head><body>
-<div class="marque">${LOGO}<span>menao</span></div>
-<h1>Trouvez l'artisan pro du BTP<br>dont vous avez besoin</h1>
-<p>Artisans vérifiés, devis, signature et suivi de chantier.</p>
-<div class="tel"><img src="${pathToFileURL(capture).href}"></div>
-</body></html>`;
-}
-
-async function rendre(browser, html, largeur, hauteur, sortie, options = {}) {
-  const dossier = mkdtempSync(join(tmpdir(), "menao-store-"));
-  const fichier = join(dossier, "page.html");
+async function rendre(browser, html, largeur, hauteur, sortie, quality) {
+  const fichier = join(mkdtempSync(join(tmpdir(), "menao-store-")), "page.html");
   writeFileSync(fichier, html);
   const page = await browser.newPage({ viewport: { width: largeur, height: hauteur } });
   await page.goto(pathToFileURL(fichier).href, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: sortie, ...options });
+  await page.screenshot({ path: sortie, type: "jpeg", quality });
   await page.close();
 }
 
 const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
 );
-await preparerAvatar(browser);
-const brutes = mkdtempSync(join(tmpdir(), "menao-captures-"));
-for (const ecran of ECRANS) {
-  const capture = join(brutes, `${ecran.nom}.png`);
-  const fond = await capturer(browser, ecran, capture);
-  if (decouvrir) continue;
+mkdirSync(BRUTES, { recursive: true });
+const faits = {};
+/** Capture un écran puis le met en page dans chaque format. */
+async function traiter(ecran) {
+  const capture = join(BRUTES, `${ecran.nom}.png`);
+  const couleurs = await capturer(browser, ecran, capture);
+  faits[ecran.nom] = { capture, couleurs };
+  if (decouvrir) return;
   for (const format of FORMATS) {
-    const dossier = join(store, format.dossier);
-    mkdirSync(dossier, { recursive: true });
+    mkdirSync(join(store, format.dossier), { recursive: true });
     await rendre(
       browser,
-      cadre(format, ecran, capture, fond),
+      cadre(format, ecran, capture, couleurs),
       format.largeur,
       format.hauteur,
-      join(dossier, `${ecran.nom}.jpg`),
-      { type: "jpeg", quality: 90 },
+      join(store, format.dossier, `${ecran.nom}.jpg`),
+      90,
     );
   }
   console.log(`visuel ${ecran.nom}`);
 }
-if (!decouvrir) {
-  await rendre(
-    browser,
-    presentation(join(brutes, "1-accueil.png")),
-    1024,
-    500,
-    join(store, "android", "presentation-1024x500.jpg"),
-    { type: "jpeg", quality: 92 },
-  );
+// Trois écrans à la fois : assez pour aller vite, sans surcharger la machine.
+const file = ECRANS.filter((e) => !seulement.length || seulement.includes(e.nom));
+await Promise.all(
+  Array.from({ length: 3 }, async () => {
+    for (let ecran = file.shift(); ecran; ecran = file.shift()) await traiter(ecran);
+  }),
+);
+const [particulier, artisan] = [faits["1-accueil"], faits["5-espace-pro"]];
+if (!decouvrir && particulier && artisan) {
+  const sortie = join(store, "android", "presentation-1024x500.jpg");
+  await rendre(browser, presentation(particulier, artisan), 1024, 500, sortie, 92);
   console.log("image de présentation Google Play");
-  // Icône haute résolution de Google Play (512 × 512), tirée de l'icône de l'application.
-  await rendre(
-    browser,
-    `<!doctype html><body style="margin:0"><img src="${pathToFileURL(resolve(mobile, "assets", "icon.png")).href}" style="width:512px;height:512px;display:block"></body>`,
-    512,
-    512,
-    join(store, "android", "icone-512.png"),
-  );
-  console.log("icône Google Play");
-  // Icône de notification Android : logo blanc sur fond transparent, 96 × 96.
-  await rendre(
-    browser,
-    `<!doctype html><body style="margin:0;background:transparent"><div style="width:96px;height:96px;display:flex;align-items:center;justify-content:center">${LOGO.replace("<svg ", '<svg width="80" ')}</div></body>`,
-    96,
-    96,
-    resolve(mobile, "assets", "notification-icon.png"),
-    { omitBackground: true },
-  );
-  console.log("icône de notification");
 }
 await browser.close();

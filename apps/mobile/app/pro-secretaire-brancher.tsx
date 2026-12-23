@@ -173,6 +173,8 @@ function Wizard({
 
   return (
     <FicheScreen
+      // Chaque étape s'ouvre en haut de l'écran.
+      key={step}
       title={step === "debrancher" ? tl.offTitle : tl.connect}
       keyboard={step === 2}
       right={
