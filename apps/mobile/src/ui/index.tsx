@@ -1,5 +1,5 @@
 import { Check, CircleAlert, CircleCheck, Info, type LucideIcon } from "lucide-react-native";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -50,6 +50,7 @@ export function Screen({
   footer,
   onRefresh,
   scroll,
+  page,
   voile = true,
 }: {
   children: ReactNode;
@@ -66,6 +67,8 @@ export function Screen({
    * et celle du contenu à chaque changement, et la liste pour la faire défiler.
    */
   scroll?: ScreenScroll;
+  /** Étape affichée d'un parcours en plusieurs étapes : chacune s'ouvre en haut de l'écran. */
+  page?: string;
   /**
    * Voile bleu derrière le haut de l'écran, comme sur le site (ADR 0449) : partout par défaut,
    * sauf sous un bandeau.
@@ -75,6 +78,11 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const metrics = useRef({ offset: 0, viewport: 0, content: 0 });
+  const ownList = useRef<ScrollViewInstance | null>(null);
+  const list = scroll?.ref ?? ownList;
+  useLayoutEffect(() => {
+    if (page !== undefined) list.current?.scrollTo({ y: 0, animated: false });
+  }, [page, list]);
   function report(change: Partial<ScreenScrollMetrics>, source: ScreenScrollSource) {
     metrics.current = { ...metrics.current, ...change };
     scroll?.onMetrics(metrics.current, source);
@@ -96,7 +104,7 @@ export function Screen({
       {header && !band ? <View style={styles.header}>{header}</View> : null}
       <KeyboardShift active={Boolean(footer)}>
         <ScrollView
-          ref={scroll?.ref}
+          ref={list}
           contentContainerStyle={[styles.screen, centered && styles.centered]}
           keyboardShouldPersistTaps="handled"
           // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec

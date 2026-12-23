@@ -7,8 +7,6 @@ const SPAM_HINT =
 /** Textes de l'application native, en français et centralisés (comme ceux du site). */
 export const fr = {
   brand: "MENAO",
-  /** Logo écrit en minuscules à côté du dessin, comme sur le site (refonte « Nette », lot 13). */
-  logoWordmark: "menao",
   /** Moments de réussite (ADR 0197) : rares, donc marquants. */
   moments: {
     quoteSent: { title: "Devis envoyé", text: "Votre client est prévenu." },

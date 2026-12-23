@@ -54,6 +54,7 @@ const config: ExpoConfig = {
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
+      backgroundImage: "./assets/adaptive-icon-fond.png",
       backgroundColor: "#4869f6",
     },
   },
@@ -125,6 +126,10 @@ const config: ExpoConfig = {
       "@stripe/stripe-react-native",
       { disableSPM: true },
     ],
+    // Android : retire le SDK privé de Google Wallet, inutile ici et introuvable au build (ADR 0526).
+    "./plugins/with-stripe-sans-google-wallet",
+    // Android : thème clair et accent bleu (« primary-strong ») des boîtes de dialogue et du curseur.
+    ["./plugins/with-theme-menao", { accent: "#3451d1" }],
     [
       "expo-splash-screen",
       {

@@ -150,6 +150,7 @@ export default function ReceptionScreen() {
   if (step === "reserves") {
     return (
       <ActionScreen
+        key="reserves"
         bar={t.title}
         steps={journey}
         title={t.reservesTitle}
@@ -192,6 +193,7 @@ export default function ReceptionScreen() {
 
   return (
     <ActionScreen
+      key="pv"
       bar={t.title}
       steps={journey}
       title={withReserves ? t.pvTitle : t.conformTitle}

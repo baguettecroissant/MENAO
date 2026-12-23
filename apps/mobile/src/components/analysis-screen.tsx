@@ -17,6 +17,7 @@ import { Animated, Easing, Platform, ScrollView, StyleSheet, Text, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import { LogoMark } from "@/components/logo";
+import { LOGO_SYMBOL, LOGO_SYMBOL_DRAWN } from "@/lib/logo-paths";
 import { fr } from "@/i18n/fr";
 import { useReduceMotion } from "@/lib/reduce-motion";
 import { theme } from "@/ui/theme";
@@ -140,27 +141,28 @@ function DrawnMark({ animate }: { animate: boolean }) {
   const roof = useEnter(800, draw, 200, false);
   const smile = useEnter(900, draw, 650, false);
   if (!draw) return <LogoMark size={56} />;
+  const g = LOGO_SYMBOL.gradient;
   return (
     <Svg width={56} height={49} viewBox="0 0 32 28" fill="none">
       <Defs>
-        <LinearGradient id="analysis" x1="16" y1="2" x2="16" y2="26" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor="#86a0fb" />
-          <Stop offset="1" stopColor={colors.primary} />
+        <LinearGradient id="analysis" x1={g.x1} y1="0" x2={g.x2} y2="0" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={g.from} />
+          <Stop offset="1" stopColor={g.to} />
         </LinearGradient>
       </Defs>
       <AnimatedPath
-        d="M9.5 10.5 16 5.5l6.5 5"
+        d={LOGO_SYMBOL_DRAWN.roof}
         stroke="url(#analysis)"
-        strokeWidth={3.4}
+        strokeWidth={LOGO_SYMBOL_DRAWN.roofWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray="18 18"
         strokeDashoffset={roof.interpolate({ inputRange: [0, 1], outputRange: [18, 0] })}
       />
       <AnimatedPath
-        d="M5 16.5c5.8 7.2 16.2 7.2 22 0"
+        d={LOGO_SYMBOL_DRAWN.smile}
         stroke="url(#analysis)"
-        strokeWidth={4.6}
+        strokeWidth={LOGO_SYMBOL_DRAWN.smileWidth}
         strokeLinecap="round"
         strokeDasharray="30 30"
         strokeDashoffset={smile.interpolate({ inputRange: [0, 1], outputRange: [30, 0] })}

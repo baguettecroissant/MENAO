@@ -26,8 +26,9 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { HelpVideoPlayer } from "@/components/help-video-player";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import { env } from "@/lib/env";
@@ -71,34 +72,48 @@ export function DocumentHelpButton({ type }: { type: RequiredDocumentType }) {
 }
 
 /**
- * Vidéo verticale de l'aide (ADR 0349) : carte avec l'aperçu, qui ouvre la vidéo dans le navigateur
- * du téléphone (lecteur du système, sans nouvelle dépendance). Fichiers du stockage Supabase. Rien
- * pour une vidéo du site seulement, qui montre la formule ou l'abonnement (règle 10, ADR 0524).
+ * Vidéo verticale de l'aide (ADR 0349) : carte avec l'aperçu, qui lance la vidéo en plein écran dans
+ * l'application (ADR 0526 ; navigateur pour la version web d'essai, sans page intégrée). Fichiers du
+ * stockage Supabase. Rien pour une vidéo du site seulement, qui montre la formule ou l'abonnement
+ * (règle 10, ADR 0524).
  */
 export function HelpVideoCard({ id }: { id: HelpVideoId }) {
+  const [playing, setPlaying] = useState(false);
   if (!isAppHelpVideo(id)) return null;
   const { title, seconds } = HELP_VIDEOS[id];
   const urls = helpVideoUrls(env.supabaseUrl, id);
   return (
-    <Pressable
-      role="button"
-      aria-label={`${t.video.label(seconds)}, ${title}`}
-      onPress={() => void WebBrowser.openBrowserAsync(urls.video)}
-      style={({ pressed }) => [styles.video, pressed && styles.pressed]}
-    >
-      <View style={styles.videoThumb}>
-        <Image source={{ uri: urls.poster }} style={styles.videoPoster} alt="" />
-        <View style={styles.videoPlay}>
-          <Play size={13} color={colors.foreground} fill={colors.foreground} />
+    <>
+      <Pressable
+        role="button"
+        aria-label={`${t.video.label(seconds)}, ${title}`}
+        onPress={() =>
+          Platform.OS === "web" ? void WebBrowser.openBrowserAsync(urls.video) : setPlaying(true)
+        }
+        style={({ pressed }) => [styles.video, pressed && styles.pressed]}
+      >
+        <View style={styles.videoThumb}>
+          <Image source={{ uri: urls.poster }} style={styles.videoPoster} alt="" />
+          <View style={styles.videoPlay}>
+            <Play size={13} color={colors.foreground} fill={colors.foreground} />
+          </View>
         </View>
-      </View>
-      <View style={styles.itemTexts}>
-        <Text style={styles.videoLabel}>{t.video.label(seconds)}</Text>
-        <Text style={styles.itemTitle}>{title}</Text>
-        <Text style={styles.itemHint}>{t.video.hint}</Text>
-      </View>
-      <ChevronRight size={16} color={colors["muted-foreground"]} />
-    </Pressable>
+        <View style={styles.itemTexts}>
+          <Text style={styles.videoLabel}>{t.video.label(seconds)}</Text>
+          <Text style={styles.itemTitle}>{title}</Text>
+          <Text style={styles.itemHint}>{t.video.hint}</Text>
+        </View>
+        <ChevronRight size={16} color={colors["muted-foreground"]} />
+      </Pressable>
+      {playing ? (
+        <HelpVideoPlayer
+          title={title}
+          video={urls.video}
+          poster={urls.poster}
+          onClose={() => setPlaying(false)}
+        />
+      ) : null}
+    </>
   );
 }
 

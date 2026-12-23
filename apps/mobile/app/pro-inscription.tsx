@@ -181,6 +181,7 @@ export default function ArtisanSignupScreen() {
         />
       }
       footer={footer}
+      page={step}
     >
       {index >= 0 ? (
         <Progress
