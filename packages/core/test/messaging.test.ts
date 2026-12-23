@@ -3,8 +3,11 @@ import {
   DEFAULT_MESSAGE_TEMPLATES,
   MESSAGE_MAX_LENGTH,
   MESSAGE_RATE_LIMIT,
+  NO_CONVERSATION_BLOCK,
   VOICE_MAX_SECONDS,
+  conversationBlock,
   conversationClosed,
+  conversationLock,
   detectVoiceContainer,
   fillMessageTemplate,
   formatVoiceDuration,
@@ -37,6 +40,34 @@ describe("messagerie par chantier (F-40)", () => {
   it("limites : 2 000 caractères, 30 messages par minute", () => {
     expect(MESSAGE_MAX_LENGTH).toBe(2000);
     expect(MESSAGE_RATE_LIMIT).toEqual({ max: 30, windowSeconds: 60 });
+  });
+});
+
+describe("blocage d'une personne (F-344)", () => {
+  const mine = { blocked: true, byMe: true, canBlock: true };
+  const theirs = { blocked: true, byMe: false, canBlock: true };
+
+  it("état lu dans la base ; sans réponse, rien n'est annoncé bloqué", () => {
+    expect(conversationBlock({ blocked: true, blocked_by_me: false, can_block: true })).toEqual(
+      theirs,
+    );
+    expect(conversationBlock(null)).toEqual(NO_CONVERSATION_BLOCK);
+    expect(conversationBlock(undefined)).toEqual(NO_CONVERSATION_BLOCK);
+  });
+
+  it("écriture ouverte sans blocage, tant que le chantier n'est pas fermé", () => {
+    expect(conversationLock("en_cours", NO_CONVERSATION_BLOCK)).toBeNull();
+    expect(conversationLock("annule", NO_CONVERSATION_BLOCK)).toBe("chantier");
+  });
+
+  it("celui qui a bloqué peut toujours débloquer, même chantier fermé", () => {
+    expect(conversationLock("en_cours", mine)).toBe("bloque_par_moi");
+    expect(conversationLock("annule", mine)).toBe("bloque_par_moi");
+  });
+
+  it("la personne bloquée ne lit que la fermeture", () => {
+    expect(conversationLock("en_cours", theirs)).toBe("bloque");
+    expect(conversationLock("devis_refuse", theirs)).toBe("chantier");
   });
 });
 

@@ -1,6 +1,13 @@
 "use client";
 
-import { MESSAGE_MAX_LENGTH, fillMessageTemplate, type MessageTemplate } from "@menao/core";
+import {
+  MESSAGE_MAX_LENGTH,
+  NO_CONVERSATION_BLOCK,
+  fillMessageTemplate,
+  type ConversationBlock,
+  type ConversationLock,
+  type MessageTemplate,
+} from "@menao/core";
 import {
   ArrowDown,
   Flag,
@@ -39,6 +46,7 @@ import {
   uploadMessageVoice,
 } from "@/lib/messages/attachments";
 import { createClient } from "@/lib/supabase/client";
+import { BlockDrawer, BlockLink, LockedNotice, type BlockAudience } from "./block";
 import {
   ActionsPanel,
   AttachTile,
@@ -114,18 +122,22 @@ export function Conversation({
   otherName,
   messages,
   hasOlder = false,
-  closed,
+  lock = null,
+  block = NO_CONVERSATION_BLOCK,
   example = false,
   insert,
   tools,
   onChange,
+  onBlockChange,
 }: {
   chantierId: string;
   otherName: string;
   messages: ConversationMessage[];
   /** Messages plus anciens que la première page (F-330). */
   hasOlder?: boolean;
-  closed: boolean;
+  /** Pourquoi l'écriture est fermée : chantier fermé, blocage (F-344) ; null : on peut écrire. */
+  lock?: ConversationLock;
+  block?: ConversationBlock;
   /** Exemple (ADR 0184) : ni temps réel, ni lecture enregistrée ; saisie et signalement inactifs. */
   example?: boolean;
   /** Carte placée dans le fil à sa date (devis à signer ou signé, F-237). */
@@ -137,8 +149,12 @@ export function Conversation({
    * relue ; l'écran du navigateur (ADR 0415) relit seulement la conversation.
    */
   onChange?: () => void;
+  /** Personne bloquée ou débloquée : toutes ses conversations sont relues. */
+  onBlockChange?: () => void;
 }) {
   const router = useRouter();
+  const [blocking, setBlocking] = useState(false);
+  const audience: BlockAudience = tools ? "artisan" : "client";
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -262,6 +278,8 @@ export function Conversation({
     const result = await postMessage(chantierId, body);
     if ("error" in result) {
       setPending((list) => list.map((p) => (p.key === key ? { ...p, status: "failed" } : p)));
+      // L'écriture a pu se fermer entre-temps (F-344) : l'écran le montre.
+      reload();
       return result.error;
     }
     reload();
@@ -346,6 +364,7 @@ export function Conversation({
                     message={m}
                     chantierId={chantierId}
                     forClient={!tools && !example}
+                    locked={lock !== null}
                     onChange={reload}
                     onSend={send}
                   />
@@ -353,7 +372,13 @@ export function Conversation({
                     {m.time}
                     {m.id === lastReadMine && ` · ${t.read}`}
                   </span>
-                  {!m.mine && !m.hidden && !example && <ReportMessage messageId={m.id} />}
+                  {!m.mine && !m.hidden && !example && (
+                    <ReportMessage
+                      messageId={m.id}
+                      otherName={otherName}
+                      onBlock={block.canBlock && !block.byMe ? () => setBlocking(true) : undefined}
+                    />
+                  )}
                 </li>
               </Fragment>
             );
@@ -405,10 +430,25 @@ export function Conversation({
           </button>
         </div>
       )}
-      {closed ? (
-        <p className="border-t border-border px-4 py-4 text-sm text-muted-foreground sm:px-6">
-          {t.closed}
-        </p>
+      {block.canBlock && !block.byMe && (
+        <BlockDrawer
+          open={blocking}
+          onClose={() => setBlocking(false)}
+          chantierId={chantierId}
+          otherName={otherName}
+          audience={audience}
+          onChange={onBlockChange}
+        />
+      )}
+      {lock ? (
+        <LockedNotice
+          lock={lock}
+          canUnblock={block.canBlock}
+          chantierId={chantierId}
+          otherName={otherName}
+          audience={audience}
+          onChange={onBlockChange}
+        />
       ) : example ? (
         <div className="flex flex-col gap-2 pt-3">
           <p className="text-center text-xs text-example-strong">{fr.pro.examples.locked}</p>
@@ -453,12 +493,14 @@ function Bubble({
   message: m,
   chantierId,
   forClient,
+  locked,
   onChange,
   onSend,
 }: {
   message: ConversationMessage;
   chantierId: string;
   forClient: boolean;
+  locked: boolean;
   onChange: () => void;
   onSend: (body: string) => Promise<string | null>;
 }) {
@@ -482,6 +524,7 @@ function Bubble({
         message={m}
         chantierId={chantierId}
         forClient={forClient}
+        locked={locked}
         onChange={onChange}
         onSend={onSend}
       />
@@ -493,6 +536,7 @@ function Bubble({
         message={m}
         chantierId={chantierId}
         forClient={forClient}
+        locked={locked}
         onChange={onChange}
       />
     );
@@ -815,7 +859,16 @@ function useAttachment(chantierId: string, onDone: () => void) {
 }
 
 /** « Signaler ce message » : motif transmis à l'équipe MENAO (ticket « Message signalé »). */
-function ReportMessage({ messageId }: { messageId: string }) {
+function ReportMessage({
+  messageId,
+  otherName,
+  onBlock,
+}: {
+  messageId: string;
+  otherName: string;
+  /** « Bloquer … » à côté du signalement (F-344) ; absent si la personne ne peut pas bloquer. */
+  onBlock?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     reportMessage.bind(null, messageId),
@@ -824,7 +877,14 @@ function ReportMessage({ messageId }: { messageId: string }) {
   const id = `report-${messageId}`;
   const error = state.fieldErrors?.reason?.[0];
 
-  if (state.success) return <Alert tone="success">{state.success}</Alert>;
+  if (state.success) {
+    return (
+      <div className="flex flex-col gap-1">
+        <Alert tone="success">{state.success}</Alert>
+        {onBlock && <BlockLink otherName={otherName} onClick={onBlock} />}
+      </div>
+    );
+  }
   if (!open) {
     return (
       <button
@@ -876,6 +936,7 @@ function ReportMessage({ messageId }: { messageId: string }) {
           {t.reportSubmit}
         </Button>
       </div>
+      {onBlock && <BlockLink otherName={otherName} onClick={onBlock} />}
     </form>
   );
 }

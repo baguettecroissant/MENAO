@@ -1,4 +1,5 @@
 import {
+  NO_CONVERSATION_BLOCK,
   paymentSchedule,
   scheduleStatus,
   EXAMPLE_HOURS,
@@ -228,7 +229,8 @@ export function exampleConversation(id: string, now = new Date()): Conversation 
     avatarUrl: null,
     phone: c.client.phone,
     chantierPath: `/pro-chantier/${id}`,
-    closed: false,
+    lock: null,
+    block: NO_CONVERSATION_BLOCK,
     messages: exampleMessages(id, now).map((m) => ({
       id: m.id,
       mine: m.mine,

@@ -5,6 +5,7 @@ import {
   clientHeroMood,
   clientTodos,
   canReview,
+  conversationLock,
   homeWorks,
   requestsAwaitingAnswer,
   reviewStars,
@@ -23,7 +24,7 @@ import { parseAmendmentDocument, type AmendmentView } from "@/lib/amendments/vie
 import { avatarUrl, signedUrlMap } from "@/lib/chantier/storage";
 import { documentLogoUrl } from "@/lib/documents/logo";
 import { formatDay } from "@/lib/format";
-import { dayLabel, loadConversation } from "@/lib/messages/conversation";
+import { dayLabel, loadConversation, loadConversationBlock } from "@/lib/messages/conversation";
 import { qrSvg } from "@/lib/qr";
 import { seoCatalog } from "@/lib/site/catalog";
 import type { createClient } from "@/lib/supabase/server";
@@ -742,9 +743,10 @@ export type QuoteView = Awaited<ReturnType<typeof loadQuoteView>>;
 
 /** Conversation du client avec l'artisan de son chantier (F-40). */
 export async function loadConversationView({ supabase }: Session, id: string) {
-  const [c, page, { data: quotes }] = await Promise.all([
+  const [c, page, block, { data: quotes }] = await Promise.all([
     clientChantier(supabase, id),
     loadConversation(supabase, id),
+    loadConversationBlock(supabase, id),
     // Le devis dans le fil (F-237) : dernière version envoyée.
     supabase
       .from("quotes")
@@ -776,7 +778,8 @@ export async function loadConversationView({ supabase }: Session, id: string) {
     title: c.title,
     artisanName: c.artisan_name,
     avatar: avatarUrl(supabase, c.artisan_avatar_path),
-    status: c.status as ChantierStatus,
+    lock: conversationLock(c.status, block),
+    block,
     messages: page.messages as ConversationMessage[],
     hasOlder: page.hasOlder,
   };

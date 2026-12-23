@@ -4301,6 +4301,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      conversation_blocks: {
+        Row: {
+          artisan_id: string;
+          blocked_by: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          particulier_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          blocked_by: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          particulier_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          blocked_by?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          particulier_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "conversation_blocks_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       credit_note_number_counters: {
         Row: {
           artisan_id: string;
@@ -12950,6 +12986,14 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
       };
+      conversation_block_state: {
+        Args: { p_chantier_id: string };
+        Returns: {
+          blocked: boolean;
+          blocked_by_me: boolean;
+          can_block: boolean;
+        }[];
+      };
       create_project_transfer: { Args: { p_project_id: string }; Returns: string };
       delete_artisan_absence: { Args: { p_id: string }; Returns: undefined };
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
@@ -13144,6 +13188,7 @@ export type Database = {
       my_conversations: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          blocked_by_me: boolean;
           chantier_id: string;
           closed: boolean;
           last_at: string;
@@ -13829,6 +13874,10 @@ export type Database = {
       };
       set_chantier_team: {
         Args: { p_chantier_id: string; p_user_ids: string[] };
+        Returns: undefined;
+      };
+      set_conversation_block: {
+        Args: { p_blocked: boolean; p_chantier_id: string };
         Returns: undefined;
       };
       set_decennale_non_soumis: { Args: { p_value: boolean }; Returns: undefined };

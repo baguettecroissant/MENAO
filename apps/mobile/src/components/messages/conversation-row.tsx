@@ -46,7 +46,7 @@ export function ConversationRow({ row, now }: { row: ConversationItem; now: Date
         </View>
         <Text style={styles.title} numberOfLines={1}>
           {row.title}
-          {row.closed ? ` · ${t.closedTag}` : ""}
+          {row.blocked_by_me ? ` · ${t.block.tag}` : row.closed ? ` · ${t.closedTag}` : ""}
         </Text>
         <View style={styles.line}>
           <Text style={[styles.preview, unread && styles.previewUnread]} numberOfLines={1}>

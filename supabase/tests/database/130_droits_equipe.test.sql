@@ -79,8 +79,9 @@ select is((
       'artisan_add_chantier_message', 'artisan_chantier_detail', 'artisan_chantiers',
       'artisan_save_appointment_notes', 'chantier_appointment', 'chantier_messages', 'mark_conversation_read',
       'my_conversations', 'my_unread_messages', 'report_chantier_problem', 'report_message', 'send_message',
-      'can_read_chantier_folder', 'record_chantier_photo', 'record_message_attachment'])
-), 15, 'fonctions des chantiers : ouvrier attribué seulement');
+      'can_read_chantier_folder', 'record_chantier_photo', 'record_message_attachment',
+      'record_message_voice', 'set_conversation_block', 'conversation_block_state'])
+), 18, 'fonctions des chantiers : ouvrier attribué seulement');
 
 -- ---------- Patron ----------
 set local role authenticated;

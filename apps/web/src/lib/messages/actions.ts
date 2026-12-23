@@ -85,14 +85,27 @@ export async function reportMessage(
   return { success: fr.messages.reportSent };
 }
 
-// ---------------------------------------------------------------------------
-// Messagerie riche (F-331, ADR 0514)
-// ---------------------------------------------------------------------------
-
 type Result = { ok: true } | { error: string };
 const failed = (error: { code?: string; message: string }): Result => ({
   error: rpcError(error).error ?? fr.errors.generic,
 });
+
+/** F-344 : bloquer l'autre partie du chantier, ou la débloquer (set_conversation_block). */
+export async function setConversationBlock(chantierId: string, blocked: boolean): Promise<Result> {
+  if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_conversation_block", {
+    p_chantier_id: chantierId,
+    p_blocked: blocked,
+  });
+  if (error) return failed(error);
+  refresh(chantierId);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Messagerie riche (F-331, ADR 0514)
+// ---------------------------------------------------------------------------
 
 /** Note interne : vue par l'entreprise seulement (send_internal_note). */
 export async function postInternalNote(chantierId: string, body: string): Promise<Result> {

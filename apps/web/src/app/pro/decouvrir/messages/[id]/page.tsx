@@ -50,7 +50,6 @@ export default async function ExampleConversationPage({
             day: dayLabel(m.created_at, now),
             time: formatTime(m.created_at),
           }))}
-          closed={false}
           example
         />
       </ProConversationPane>

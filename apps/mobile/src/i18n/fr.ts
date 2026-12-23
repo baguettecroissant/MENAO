@@ -2874,6 +2874,33 @@ export const fr = {
     },
     send: "Envoyer",
     closed: "Conversation fermée : le chantier a été annulé ou le devis refusé.",
+    // Bloquer une personne (F-344, ADR 0527), comme sur le site.
+    block: {
+      menu: "Options de la conversation",
+      action: (name: string) => `Bloquer ${name}`,
+      title: (name: string) => `Bloquer ${name} ?`,
+      effects: {
+        client: [
+          "Vous ne pourrez plus vous écrire, dans aucune de vos conversations.",
+          "Cet artisan ne vous sera plus proposé et ne recevra plus vos demandes.",
+          "Le chantier continue : devis, paiements, rendez-vous et documents restent accessibles.",
+          "Les appels téléphoniques ne sont pas bloqués.",
+        ],
+        artisan: [
+          "Votre entreprise et ce client ne pourront plus s'écrire, dans aucune conversation.",
+          "Ce client ne pourra plus vous envoyer de demande.",
+          "Le chantier continue : devis, paiements, rendez-vous et documents restent accessibles.",
+          "Les appels téléphoniques ne sont pas bloqués.",
+        ],
+      },
+      confirm: "Bloquer",
+      cancel: "Annuler",
+      undo: "Débloquer",
+      mine: (name: string) => `Vous avez bloqué ${name}.`,
+      company: (name: string) => `Votre entreprise a bloqué ${name}.`,
+      theirs: "Vous ne pouvez plus écrire dans cette conversation.",
+      tag: "Bloqué",
+    },
     report: "Signaler ce message",
     reportLabel: "Motif du signalement",
     reportHint:

@@ -96,8 +96,11 @@ export function ProConversationPane({
   phone,
   badge,
   chantierButton,
+  menu,
   children,
 }: {
+  /** Menu « ⋯ » à droite de l'en-tête (bloquer, F-344). */
+  menu?: ReactNode;
   /** Pastille à côté du nom (métier du chantier, F-237). */
   badge?: ReactNode;
   /** Bouton « Voir le chantier » en plus du lien (espace du particulier, F-237). */
@@ -160,6 +163,7 @@ export function ProConversationPane({
             <Phone aria-hidden="true" className="size-5" />
           </a>
         )}
+        {menu}
       </header>
       <div className="min-h-0 flex-1 lg:overflow-y-auto">{children}</div>
     </section>

@@ -31,8 +31,11 @@ export function MessageBubble({
   showRead,
   chantierId = "",
   forClient = false,
+  locked = false,
+  otherName = "",
   onChange,
   onSend,
+  onBlock,
 }: {
   message: ConversationMessage;
   /** Son dernier message lu par l'artisan. */
@@ -40,8 +43,13 @@ export function MessageBubble({
   /** Messagerie riche (F-331) : créneaux à choisir et photos demandées, côté client. */
   chantierId?: string;
   forClient?: boolean;
+  /** Écriture fermée : créneaux et photos demandées se lisent, sans réponse possible. */
+  locked?: boolean;
+  otherName?: string;
   onChange?: () => void;
   onSend?: (body: string) => void;
+  /** « Bloquer … » à côté du signalement (F-344) ; absent si la personne ne peut pas bloquer. */
+  onBlock?: () => void;
 }) {
   const [reporting, setReporting] = useState(false);
   const reportable = !m.mine && !m.hidden && m.kind !== "note";
@@ -51,6 +59,7 @@ export function MessageBubble({
       <SlotsCard
         message={m}
         forClient={forClient}
+        locked={locked}
         onChange={onChange}
         onSend={(body) => onSend?.(body)}
       />
@@ -59,6 +68,7 @@ export function MessageBubble({
         message={m}
         chantierId={chantierId}
         forClient={forClient}
+        locked={locked}
         onChange={onChange}
       />
     ) : null;
@@ -87,7 +97,14 @@ export function MessageBubble({
         {m.time}
         {showRead ? ` · ${t.read}` : ""}
       </Text>
-      {reporting ? <ReportMessage messageId={m.id} onCancel={() => setReporting(false)} /> : null}
+      {reporting ? (
+        <ReportMessage
+          messageId={m.id}
+          otherName={otherName}
+          onBlock={onBlock}
+          onCancel={() => setReporting(false)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -146,7 +163,17 @@ function PhotoMessage({ url }: { url: string }) {
 }
 
 /** « Signaler ce message » : motif transmis à l'équipe MENAO (ticket « Message signalé »). */
-function ReportMessage({ messageId, onCancel }: { messageId: string; onCancel: () => void }) {
+function ReportMessage({
+  messageId,
+  otherName,
+  onBlock,
+  onCancel,
+}: {
+  messageId: string;
+  otherName: string;
+  onBlock?: () => void;
+  onCancel: () => void;
+}) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
@@ -168,7 +195,17 @@ function ReportMessage({ messageId, onCancel }: { messageId: string; onCancel: (
     setSent(true);
   }
 
-  if (sent) return <Notice tone="success">{t.reportSent}</Notice>;
+  const blockButton = onBlock ? (
+    <Button label={t.block.action(otherName)} variant="danger" onPress={onBlock} />
+  ) : null;
+  if (sent) {
+    return (
+      <>
+        <Notice tone="success">{t.reportSent}</Notice>
+        {blockButton}
+      </>
+    );
+  }
   return (
     <View style={styles.report}>
       <Text style={styles.reportTitle}>{t.report}</Text>
@@ -186,6 +223,7 @@ function ReportMessage({ messageId, onCancel }: { messageId: string; onCancel: (
       />
       {failure ? <Notice tone="error">{failure}</Notice> : null}
       <Button label={t.reportSubmit} onPress={submit} loading={pending} />
+      {blockButton}
       <Button label={t.reportCancel} variant="ghost" onPress={onCancel} />
     </View>
   );
