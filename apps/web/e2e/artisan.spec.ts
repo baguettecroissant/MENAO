@@ -10,6 +10,33 @@ test.beforeEach(async ({ page }) => {
   await mockGeocoding(page);
 });
 
+// Arrivée depuis une publicité, métier déjà choisi (ADR 0266) : l'étape affichée au départ ne change
+// que sur « Continuer ».
+test("métier choisi sur la page des campagnes : l'étape de la zone n'est pas sautée", async ({
+  page,
+}) => {
+  await mockCompanySearch(page, fakeSiret("active"));
+  await page.goto("/pro/rejoindre");
+  await page.getByRole("button", { name: "Électricien" }).click();
+  await page.getByRole("button", { name: /^Continuer/ }).click();
+  await expect(page).toHaveURL(/\/pro\/inscription\?reprendre=1$/);
+
+  // L'entreprise est complète après la dernière réponse : c'est l'artisan qui passe à la suite.
+  await page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" }).fill("menuiserie");
+  await page.getByRole("button", { name: /MENUISERIE EXEMPLE/ }).click();
+  await page
+    .getByRole("group", { name: "Êtes-vous Dominique Exemple ?" })
+    .getByRole("radio", { name: "Non" })
+    .check();
+  await page
+    .getByRole("group", { name: "Votre entreprise facture-t-elle la TVA ?" })
+    .getByRole("radio", { name: "Non" })
+    .check();
+  await expect(page.getByText("Étape 2 sur 5")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(page.getByText("Étape 3 sur 5")).toBeVisible();
+});
+
 // Adresse mal tapée à l'inscription (F-345, ADR 0529) : l'artisan revient, corrige, et ne retape rien
 // d'autre. Son entreprise reste libre tant qu'aucune adresse n'est confirmée.
 test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", async ({

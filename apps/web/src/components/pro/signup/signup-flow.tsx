@@ -62,11 +62,15 @@ export function ArtisanSignupFlow({
     () => new URLSearchParams(window.location.search).has("reprendre"),
     () => false,
   );
-  const screen: Screen =
-    chosen ??
-    (oauth || (resume && ready && signupStepDone("metiers", draft))
+  const opening =
+    ready && (oauth || (resume && signupStepDone("metiers", draft)))
       ? firstOpenSignupStep(draft)
-      : "intro");
+      : null;
+  // L'étape d'ouverture se fige : sinon la dernière réponse d'une étape ferait déjà passer à la
+  // suivante, et « Continuer », encore sous le doigt, sauterait celle d'après.
+  const [opened, setOpened] = useState<Screen | null>(null);
+  if (opened === null && opening !== null) setOpened(opening);
+  const screen: Screen = chosen ?? opened ?? opening ?? "intro";
   const steps: Screen[] = oauth
     ? ["metiers", "entreprise", "zone", "compte"]
     : ["metiers", "entreprise", "zone", "compte", "code"];
