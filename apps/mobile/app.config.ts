@@ -10,6 +10,12 @@ import type { ExpoConfig } from "expo/config";
  */
 const easProjectId = process.env.EAS_PROJECT_ID;
 
+/**
+ * Fichier google-services.json du projet Firebase (notifications Android, ADR 0526) : chemin donné
+ * par EAS au moment du build, le fichier lui-même reste hors du dépôt public.
+ */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+
 /** Demande d'accès au micro sur iPhone (dictée du projet). */
 const MICROPHONE_PERMISSION =
   "MENAO utilise le micro pour dicter la description de votre projet, qui est ensuite transcrite en texte.";
@@ -41,6 +47,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: "fr.menao.app",
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     // Affichage par-dessus les autres applications : ajouté par le modèle d'Expo pour le
     // développement, jamais utilisé par MENAO (ADR 0526). Les accès aux fichiers restent : limités à
     // Android 12 et avant, et nécessaires à la prise de photo jusqu'à Android 9.
@@ -102,6 +109,9 @@ const config: ExpoConfig = {
         // Icône de la barre d'état Android : logo blanc sur fond transparent (96 × 96, ADR 0097).
         icon: "./assets/notification-icon.png",
         color: "#4869f6",
+        // Canal Android créé par l'application (src/lib/push.ts) : sans lui, les notifications
+        // tombent dans « Divers », moins prioritaires.
+        defaultChannel: "default",
         mode:
           process.env.EAS_BUILD_PROFILE && process.env.EAS_BUILD_PROFILE !== "development"
             ? "production"
