@@ -14651,7 +14651,10 @@ export const fr = {
       },
       company: {
         siretLabel: "Numéro SIRET",
-        siretChange: "Modifier le SIRET",
+        // Recherche par nom sur la page du dossier (F-341, ADR 0524).
+        change: "Changer d'entreprise",
+        keep: "Garder cette entreprise",
+        checking: "Vérification de l'entreprise…",
         siretLocked: "Le SIRET ne peut plus être modifié après l'envoi en vérification.",
         verify: "Vérifier mon SIRET auprès de l'INSEE",
         reverify: "Vérifier à nouveau",

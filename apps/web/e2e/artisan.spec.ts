@@ -437,7 +437,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
 });
 
-test("SIRET inconnu ou entreprise fermée : message clair (compte artisan du seed)", async ({
+test("page entreprise du dossier : recherche par nom, SIRET inconnu, entreprise fermée", async ({
   page,
 }) => {
   await page.goto("/connexion");
@@ -450,18 +450,28 @@ test("SIRET inconnu ou entreprise fermée : message clair (compte artisan du see
   await page.getByRole("link", { name: /Votre entreprise/ }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/entreprise$/);
 
-  await page.getByLabel("Numéro SIRET").fill("00000003400017");
-  await page.getByRole("button", { name: "Modifier le SIRET" }).click();
-  await page.getByRole("button", { name: /Vérifier/ }).click();
+  // SIRET saisi à la main : enregistré et vérifié d'un seul geste (F-341, ADR 0524).
+  const change = page.getByRole("button", { name: "Changer d'entreprise" });
+  const chooseSiret = async (siret: string) => {
+    await change.click();
+    await page.getByRole("button", { name: "Mon entreprise n'apparaît pas" }).click();
+    await page.getByLabel("Numéro SIRET").fill(siret);
+    await page.getByRole("button", { name: "Utiliser ce SIRET" }).click();
+    await expect(change).toBeVisible();
+  };
+  await chooseSiret("00000003400017");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
     "Aucun établissement ne correspond à ce SIRET. Vérifiez votre saisie.",
   );
 
-  await page.getByLabel("Numéro SIRET").fill(fakeSiret("fermee"));
-  await page.getByRole("button", { name: "Modifier le SIRET" }).click();
-  await page.getByRole("button", { name: /Vérifier/ }).click();
-  await expect(page.getByRole("main").getByRole("alert").first()).toContainText("fermée");
+  await chooseSiret(fakeSiret("fermee"));
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("fermée");
   await expect(page.getByRole("button", { name: "Enregistrer et continuer" })).toHaveCount(0);
+
+  // « Garder cette entreprise » referme la recherche sans rien changer.
+  await change.click();
+  await page.getByRole("button", { name: "Garder cette entreprise" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("fermée");
 });
 
 test("un particulier n'accède pas à l'onboarding artisan", async ({ page }) => {

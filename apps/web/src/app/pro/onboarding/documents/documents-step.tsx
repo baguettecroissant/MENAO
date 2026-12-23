@@ -146,7 +146,9 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
       </p>
       {/* « Bien photographier un document » (ADR 0349), pendant l'inscription ; dans le parcours
           guidé, sous la pièce, avec le reste de l'aide. */}
-      {onboarding && !guided && <HelpVideo id="v05-photo" />}
+      {onboarding && !guided && (
+        <HelpVideo id={types.length === 1 && types[0] === "kbis" ? "v15-kbis" : "v05-photo"} />
+      )}
       {types.map((type) => {
         const { current, pending, monitored, registryFailed, canUpload, help } = stateOf(type);
         return (
@@ -355,7 +357,12 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
               <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
             </Link>
           )}
-          <HelpVideo id="v05-photo" />
+          {/* Kbis : sa propre vidéo, déjà dans « Où trouver ce document ? » s'il faut le déposer. */}
+          {guided !== "kbis" ? (
+            <HelpVideo id="v05-photo" />
+          ) : (
+            !stateOf(guided).help && <HelpVideo id="v15-kbis" />
+          )}
           {stateOf(guided).help && <DocumentHelpDisclosure type={guided} className="lg:hidden" />}
         </div>
       )}

@@ -207,10 +207,11 @@ export function DossierScreen() {
         </SoftBanner>
       ) : null}
 
-      {/* Vidéo de présentation, tant que l'artisan n'a déposé aucune pièce (le Kbis vérifié au
-          registre, créé à l'inscription, ne compte pas). */}
+      {/* Comment se faire aider, tant que l'artisan n'a déposé aucune pièce (le Kbis vérifié au
+          registre, créé à l'inscription, ne compte pas). La vidéo de présentation montre la
+          formule : elle reste sur le site (règle 10, ADR 0524). */}
       {editable && dossier.documents.every((d) => d.source === "registre") ? (
-        <HelpVideoCard id="v01-inscription" />
+        <HelpVideoCard id="v16-aide" />
       ) : null}
 
       <DossierGroup title={t.groups.company} count={count(groups.company)}>

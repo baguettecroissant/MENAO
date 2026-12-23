@@ -4,7 +4,8 @@ import { Alert, Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { CompanyForm } from "./company-form";
-import { SiretForm } from "./siret-form";
+import { CompanyChoice } from "./company-choice";
+import { SiretCheck } from "./siret-check";
 
 const t = fr.pro.onboarding.company;
 const dateFormat = new Intl.DateTimeFormat("fr-FR", {
@@ -47,7 +48,11 @@ export async function CompanyStep({ settings }: { settings: boolean }) {
       <div className="flex min-w-0 flex-col gap-4">
         <Card className="flex flex-col gap-3">
           <h2 className="text-[1.0625rem] font-bold tracking-tight">{t.verifyTitle}</h2>
-          <SiretForm siret={artisan.siret} editable={editable} verified={verified} />
+          {editable ? (
+            <CompanyChoice siret={artisan.siret} verified={verified} />
+          ) : (
+            <SiretCheck siret={artisan.siret} verified={verified} />
+          )}
           {verified && artisan.sirene_checked_at && (
             <>
               {artisan.sirene_active === false ? (

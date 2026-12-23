@@ -188,9 +188,13 @@ export function InscriptionPath({
       {/* Facultatif, ouvert et mis en valeur (lot 81, ADR 0391) : rien ici ne retarde l'inscription. */}
       <StandOutCard {...standOut} />
 
-      {/* Tant qu'aucune pièce n'est déposée : la vidéo de présentation (ADR 0349). */}
+      {/* Tant qu'aucune pièce n'est déposée : la présentation, et comment se faire aider (ADR 0349,
+          ADR 0524). */}
       {editable && documents.every((doc) => doc.source === "registre") && (
-        <HelpVideo id="v01-inscription" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <HelpVideo id="v01-inscription" />
+          <HelpVideo id="v16-aide" />
+        </div>
       )}
       <p className="flex items-start gap-2 px-1 text-sm text-muted-foreground">
         <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

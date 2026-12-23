@@ -11,6 +11,7 @@ import { Check, Download, FileText } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { HelpVideo } from "@/components/pro/help-video";
 import { ButtonLink, Card, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { checkContractSignature } from "@/lib/artisan/actions";
@@ -74,6 +75,12 @@ export async function ContractStep({
   if (contract.status === "signe") {
     return (
       <div className="flex flex-col gap-6">
+        {/* Signé : la suite est l'IBAN. */}
+        {!settings && (
+          <div className="max-w-md">
+            <HelpVideo id="v14-iban" />
+          </div>
+        )}
         <CheckoutSteps current={2} />
         <Card className="mx-auto flex w-full max-w-2xl flex-col items-start gap-4">
           <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
@@ -135,6 +142,11 @@ export async function ContractStep({
         )}
         <p className="text-label">{t.lead}</p>
       </div>
+      {!settings && (
+        <div className="max-w-md">
+          <HelpVideo id="v13-contrat" />
+        </div>
+      )}
       <CheckoutSteps current={2} />
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_27rem]">

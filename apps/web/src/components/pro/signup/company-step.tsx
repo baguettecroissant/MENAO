@@ -231,6 +231,8 @@ export function CompanyFinder({
             <li key={c.siret}>
               <button
                 type="button"
+                // Inscription de démonstration (ADR 0522) : l'exemple à la place.
+                data-signup-demo="fill"
                 onClick={() => onPick(c)}
                 disabled={!c.active}
                 className="flex w-full items-center gap-3 rounded-input border border-border bg-surface px-4 py-3.5 text-left transition-colors hover:border-primary focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border"
@@ -289,7 +291,7 @@ function ManualSiret({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+    <form onSubmit={submit} data-signup-demo="fill" className="flex flex-col gap-3" noValidate>
       <Field
         label={t.manualLabel}
         name="siret"
