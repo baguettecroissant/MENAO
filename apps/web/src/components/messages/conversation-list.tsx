@@ -68,7 +68,7 @@ export function ConversationList({
                   )}
                   <p className="truncate text-xs text-muted-foreground">
                     {row.title}
-                    {row.closed && ` · ${t.closedTag}`}
+                    {row.blocked_by_me ? ` · ${t.block.tag}` : row.closed && ` · ${t.closedTag}`}
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-3">

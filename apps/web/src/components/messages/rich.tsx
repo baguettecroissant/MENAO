@@ -98,12 +98,15 @@ export function SlotsCard({
   message: m,
   chantierId,
   forClient,
+  locked = false,
   onChange,
   onSend,
 }: {
   message: ConversationMessage;
   chantierId: string;
   forClient: boolean;
+  /** Écriture fermée (chantier fermé, blocage F-344) : la carte se lit, sans réponse possible. */
+  locked?: boolean;
   onChange: () => void;
   onSend: (body: string) => Promise<string | null>;
 }) {
@@ -132,7 +135,7 @@ export function SlotsCard({
           <Check aria-hidden="true" className="size-4 text-success" />
           {t.slots.chosen(m.chosenSlot)}
         </p>
-      ) : state === "ouvert" && forClient ? (
+      ) : state === "ouvert" && forClient && !locked ? (
         <>
           <p className="text-[0.9375rem] font-semibold">{t.slots.cardHintClient}</p>
           <ul className="flex flex-col gap-2">
@@ -173,13 +176,15 @@ export function SlotsCard({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted-foreground">
-            {state === "remplace"
-              ? t.slots.replaced
-              : state === "expire"
-                ? t.slots.expired
-                : t.slots.cardHintArtisan}
-          </p>
+          {!(state === "ouvert" && locked) && (
+            <p className="text-xs text-muted-foreground">
+              {state === "remplace"
+                ? t.slots.replaced
+                : state === "expire"
+                  ? t.slots.expired
+                  : t.slots.cardHintArtisan}
+            </p>
+          )}
         </>
       )}
       {error && <Alert tone="error">{error}</Alert>}
@@ -192,11 +197,13 @@ export function PhotosRequestCard({
   message: m,
   chantierId,
   forClient,
+  locked = false,
   onChange,
 }: {
   message: ConversationMessage;
   chantierId: string;
   forClient: boolean;
+  locked?: boolean;
   onChange: () => void;
 }) {
   const id = useId();
@@ -220,7 +227,7 @@ export function PhotosRequestCard({
   return (
     <CardShell icon={<Camera aria-hidden="true" className="size-4" />} title={t.photos.cardTitle}>
       <p className="text-[0.9375rem] leading-snug whitespace-pre-line">{m.body}</p>
-      {forClient && (
+      {forClient && !locked && (
         <label
           htmlFor={id}
           className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-input bg-primary-soft px-4 text-[0.9375rem] font-bold text-primary-strong has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"

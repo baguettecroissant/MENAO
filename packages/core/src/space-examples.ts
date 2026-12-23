@@ -760,6 +760,7 @@ export function exampleQuoteRows(now: Date = new Date()): ExampleQuoteRow[] {
 
 /** Conversation de la liste des messages (forme de my_conversations). */
 export type ExampleConversationRow = {
+  blocked_by_me: boolean;
   chantier_id: string;
   closed: boolean;
   last_at: string;
@@ -819,6 +820,7 @@ export function exampleConversations(now: Date = new Date()): ExampleConversatio
       const messages = exampleMessages(c.chantier.id, now);
       const last = messages.at(-1);
       return {
+        blocked_by_me: false,
         chantier_id: c.chantier.id,
         closed: false,
         last_at: last?.created_at ?? c.chantier.created_at,

@@ -33,6 +33,40 @@ export function conversationClosed(status: string): boolean {
   return status === "annule" || status === "devis_refuse";
 }
 
+/**
+ * Blocage entre les deux parties (F-344, conversation_block_state) : écriture bloquée d'un côté ou
+ * de l'autre, blocage posé par son propre côté, droit de bloquer (particulier, patron ou chef).
+ */
+export type ConversationBlock = { blocked: boolean; byMe: boolean; canBlock: boolean };
+
+/** Aucun blocage et rien à bloquer : exemples, client sans compte. */
+export const NO_CONVERSATION_BLOCK: ConversationBlock = {
+  blocked: false,
+  byMe: false,
+  canBlock: false,
+};
+
+/** Ligne de conversation_block_state ; absente ou en échec : la base garde le verrou. */
+export function conversationBlock(
+  row: { blocked: boolean; blocked_by_me: boolean; can_block: boolean } | null | undefined,
+): ConversationBlock {
+  if (!row) return NO_CONVERSATION_BLOCK;
+  return { blocked: row.blocked, byMe: row.blocked_by_me, canBlock: row.can_block };
+}
+
+/** Pourquoi l'écriture est fermée ; null : on peut écrire. */
+export type ConversationLock = "bloque_par_moi" | "chantier" | "bloque" | null;
+
+/**
+ * Son propre blocage d'abord (il se lève d'un geste), puis le chantier fermé, puis le blocage de
+ * l'autre, annoncé sans le nommer.
+ */
+export function conversationLock(status: string, block: ConversationBlock): ConversationLock {
+  if (block.byMe) return "bloque_par_moi";
+  if (conversationClosed(status)) return "chantier";
+  return block.blocked ? "bloque" : null;
+}
+
 /** Type de message d'une pièce jointe, selon le type réel du fichier (packages/core : files.ts). */
 export function messageAttachmentKind(type: "pdf" | "jpeg" | "png"): Exclude<MessageKind, "texte"> {
   return type === "pdf" ? "fichier" : "photo";

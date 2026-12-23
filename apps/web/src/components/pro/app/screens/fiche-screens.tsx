@@ -5,12 +5,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ConversationMenu } from "@/components/messages/block";
 import { Conversation } from "@/components/messages/conversation";
 import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
 import { PageLoading } from "@/components/page-loading";
 import { ExpenseDetailView } from "@/components/pro/expense-detail";
 import { RequestOpportunityView } from "@/components/pro/request-opportunity";
-import { ficheQuery } from "@/lib/artisan/fiche-queries";
+import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import { conversationsQuery } from "@/lib/artisan/menu-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
@@ -78,6 +79,11 @@ export function ConversationScreen({ params }: ScreenProps) {
   if (!view || !data) return <PageLoading />;
   if (view.kind === "absent") notFound();
   const avatarPath = data.rows.find((r) => r.chantier_id === id)?.other_avatar_path;
+  // Blocage (F-344) : il vaut pour toutes les conversations avec ce client.
+  const blockChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: ficheKey("conversation", id).slice(0, -1) });
+    void queryClient.invalidateQueries({ queryKey: list.queryKey });
+  };
   return (
     <ProMessagesLayout rows={data.rows} avatarUrls={avatars} now={now} activeId={id}>
       <ProConversationPane
@@ -86,13 +92,24 @@ export function ConversationScreen({ params }: ScreenProps) {
         otherName={view.clientName}
         avatar={avatarPath ? (avatars.get(avatarPath) ?? null) : null}
         phone={view.phone}
+        menu={
+          <ConversationMenu
+            chantierId={id}
+            otherName={view.clientName}
+            audience="artisan"
+            block={view.block}
+            onChange={blockChanged}
+          />
+        }
       >
         <Conversation
           chantierId={id}
           otherName={view.clientName}
           messages={view.messages}
           hasOlder={view.hasOlder}
-          closed={view.closed}
+          lock={view.lock}
+          block={view.block}
+          onBlockChange={blockChanged}
           tools={{
             templates: messageTemplates(view.templates),
             firstName: view.firstName,

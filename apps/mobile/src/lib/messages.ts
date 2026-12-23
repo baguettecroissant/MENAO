@@ -1,8 +1,11 @@
 import {
   VOICE_MAX_BYTES,
-  conversationClosed,
+  conversationBlock,
+  conversationLock,
   isExampleId,
   messageTemplates,
+  type ConversationBlock,
+  type ConversationLock,
   type MessageTemplate,
 } from "@menao/core";
 import type { Database } from "@menao/db";
@@ -117,8 +120,9 @@ export type Conversation = {
   phone: string | null;
   /** Vue du chantier de l'utilisateur : côté client, ou côté artisan. */
   chantierPath: `/chantier/${string}` | `/pro-chantier/${string}`;
-  /** Lecture seule : chantier annulé ou devis refusé. */
-  closed: boolean;
+  /** Pourquoi l'écriture est fermée : chantier fermé, blocage (F-344) ; null : on peut écrire. */
+  lock: ConversationLock;
+  block: ConversationBlock;
   messages: ConversationMessage[];
   /** Messages plus anciens que la première page (F-330). */
   hasOlder?: boolean;
@@ -167,7 +171,7 @@ async function conversationParty(chantierId: string, artisan: boolean) {
       avatarUrl: c.client.avatar_path ? publicUrl("avatars", c.client.avatar_path) : null,
       phone: c.client.phone,
       chantierPath: `/pro-chantier/${chantierId}` as const,
-      closed: conversationClosed(c.chantier.status),
+      status: c.chantier.status,
       tools: {
         templates: messageTemplates(saved),
         firstName: c.client.first_name,
@@ -190,7 +194,7 @@ async function conversationParty(chantierId: string, artisan: boolean) {
     avatarUrl: artisanAvatar(c.artisan_avatar_path),
     phone: c.artisan_phone || null,
     chantierPath: `/chantier/${chantierId}` as const,
-    closed: conversationClosed(c.status),
+    status: c.status,
   };
 }
 
@@ -206,8 +210,9 @@ export async function loadConversation(
   artisan: boolean,
 ): Promise<Conversation | null> {
   if (isExampleId(chantierId)) return exampleConversation(chantierId);
-  const [party, { data: messages }, { data: quotes }] = await Promise.all([
+  const [party, { data: blocks }, { data: messages }, { data: quotes }] = await Promise.all([
     conversationParty(chantierId, artisan),
+    supabase.rpc("conversation_block_state", { p_chantier_id: chantierId }),
     supabase.rpc("chantier_messages", {
       p_chantier_id: chantierId,
       p_limit: CONVERSATION_PAGE + 1,
@@ -238,7 +243,16 @@ export async function loadConversation(
           at: sent.sent_at,
         }
       : null;
-  return { ...party, quote, hasOlder, messages: await toMessages(list) };
+  const { status, ...shown } = party;
+  const block = conversationBlock(blocks?.[0]);
+  return {
+    ...shown,
+    lock: conversationLock(status, block),
+    block,
+    quote,
+    hasOlder,
+    messages: await toMessages(list),
+  };
 }
 
 type MessageRow = Database["public"]["Functions"]["chantier_messages"]["Returns"][number];
@@ -320,6 +334,18 @@ export async function reportMessage(messageId: string, reason: string): Promise<
   const { error } = await supabase.rpc("report_message", {
     p_message_id: messageId,
     p_reason: reason,
+  });
+  return error ? messageError(error) : null;
+}
+
+/** F-344 : bloquer l'autre partie du chantier, ou la débloquer (set_conversation_block). */
+export async function setConversationBlock(
+  chantierId: string,
+  blocked: boolean,
+): Promise<string | null> {
+  const { error } = await supabase.rpc("set_conversation_block", {
+    p_chantier_id: chantierId,
+    p_blocked: blocked,
   });
   return error ? messageError(error) : null;
 }

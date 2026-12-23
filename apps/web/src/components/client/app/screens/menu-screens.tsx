@@ -1,6 +1,5 @@
 "use client";
 
-import { conversationClosed } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Euro, FileSignature, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
@@ -12,6 +11,7 @@ import type { ScreenProps } from "@/components/app/screens";
 import { ChantierDocuments, type ChantierDocument } from "@/components/chantier/chantier-dossier";
 import { TradePill } from "@/components/client/space/parts";
 import { EmptyState } from "@/components/empty-state";
+import { ConversationMenu } from "@/components/messages/block";
 import { Conversation } from "@/components/messages/conversation";
 import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
 import { PageLoading } from "@/components/page-loading";
@@ -66,6 +66,11 @@ export function ConversationScreen({ params }: ScreenProps) {
   const avatars = useMemo(() => new Map(Object.entries(list?.avatars ?? {})), [list]);
   if (!view || !list) return <PageLoading />;
   if (view.kind === "absent") notFound();
+  // Blocage (F-344) : il vaut pour toutes les conversations avec cette entreprise.
+  const blockChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: clientKey("conversation") });
+    void queryClient.invalidateQueries({ queryKey: clientKey("messages") });
+  };
   return (
     <ProMessagesLayout
       base="/mon-espace/messages"
@@ -85,13 +90,24 @@ export function ConversationScreen({ params }: ScreenProps) {
         phone={null}
         badge={<TradePill code={view.tradeCode} label={view.tradeLabel} small />}
         chantierButton={fr.clientSpace.messages.seeChantier}
+        menu={
+          <ConversationMenu
+            chantierId={id}
+            otherName={view.artisanName}
+            audience="client"
+            block={view.block}
+            onChange={blockChanged}
+          />
+        }
       >
         <Conversation
           chantierId={id}
           otherName={view.artisanName}
           messages={view.messages}
           hasOlder={view.hasOlder}
-          closed={conversationClosed(view.status)}
+          lock={view.lock}
+          block={view.block}
+          onBlockChange={blockChanged}
           insert={
             view.quote && {
               at: view.quote.at,

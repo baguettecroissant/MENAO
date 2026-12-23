@@ -1,4 +1,5 @@
 import "server-only";
+import { conversationBlock, type ConversationBlock } from "@menao/core";
 import type { ConversationMessage } from "@/components/messages/conversation";
 import { fr } from "@/i18n/fr";
 import { signedUrlMap } from "@/lib/chantier/storage";
@@ -14,6 +15,15 @@ export function dayLabel(iso: string, now: Date): string {
   if (day === parisDay.format(now)) return fr.messages.today;
   if (day === parisDay.format(new Date(now.getTime() - 86_400_000))) return fr.messages.yesterday;
   return formatDayFull(iso);
+}
+
+/** Blocage entre les deux parties du chantier (F-344), vu par la personne connectée. */
+export async function loadConversationBlock(
+  supabase: Client,
+  chantierId: string,
+): Promise<ConversationBlock> {
+  const { data } = await supabase.rpc("conversation_block_state", { p_chantier_id: chantierId });
+  return conversationBlock(data?.[0]);
 }
 
 const SLOT_STATES = ["ouvert", "choisi", "remplace", "expire"] as const;

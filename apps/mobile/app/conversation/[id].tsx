@@ -1,6 +1,6 @@
 import { isExampleId } from "@menao/core";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { ArrowDown, ChevronLeft, Phone } from "lucide-react-native";
+import { ArrowDown, ChevronLeft, Ellipsis, Phone } from "lucide-react-native";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar } from "@/components/avatar";
+import { BlockSheet, LockedNotice } from "@/components/messages/block";
 import { Composer } from "@/components/messages/composer";
 import { MessageBubble } from "@/components/messages/message-bubble";
 import { QuoteInThread } from "@/components/messages/quote-in-thread";
@@ -64,6 +65,8 @@ export default function ConversationScreen() {
   const [older, setOlder] = useState<ConversationMessage[]>([]);
   const [moreOlder, setMoreOlder] = useState<boolean | null>(null);
   const [olderState, setOlderState] = useState<"idle" | "loading" | "failed">("idle");
+  // Bloquer la personne, ou la débloquer (F-344).
+  const [blocking, setBlocking] = useState(false);
   const recent = conversation?.messages ?? [];
   const messages = mergeMessages(older, recent);
   const canLoadOlder = moreOlder ?? conversation?.hasOlder ?? false;
@@ -156,6 +159,7 @@ export default function ConversationScreen() {
   }
 
   const phone = conversation.phone;
+  const { block, lock } = conversation;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <BlueWash />
@@ -197,6 +201,16 @@ export default function ConversationScreen() {
                 <Phone size={20} color={colors.foreground} />
               </Tappable>
             </ExampleLock>
+          ) : null}
+          {block.canBlock ? (
+            <Tappable
+              role="button"
+              aria-label={t.block.menu}
+              onPress={() => setBlocking(true)}
+              style={styles.call}
+            >
+              <Ellipsis size={20} color={colors.foreground} />
+            </Tappable>
           ) : null}
         </View>
         <PushDeniedNotice />
@@ -263,6 +277,9 @@ export default function ConversationScreen() {
                   showRead={m.id === lastReadMine}
                   chantierId={id}
                   forClient={!artisan && !isExampleId(id)}
+                  locked={lock !== null}
+                  otherName={conversation.otherName}
+                  onBlock={block.canBlock && !block.byMe ? () => setBlocking(true) : undefined}
                   onChange={() => void reload()}
                   onSend={(body) => {
                     followEnd.current = true;
@@ -311,8 +328,15 @@ export default function ConversationScreen() {
             </Tappable>
           </View>
         ) : null}
-        {conversation.closed ? (
-          <Text style={styles.closed}>{t.closed}</Text>
+        {lock ? (
+          <LockedNotice
+            lock={lock}
+            canUnblock={block.canBlock}
+            chantierId={id}
+            otherName={conversation.otherName}
+            artisan={artisan}
+            onChange={reload}
+          />
         ) : (
           // Exemple (ADR 0184) : la conversation se lit, rien ne s'envoie.
           <ExampleLock locked={isExampleId(id)} note>
@@ -338,6 +362,15 @@ export default function ConversationScreen() {
           </ExampleLock>
         )}
       </KeyboardAvoidingView>
+      <BlockSheet
+        visible={blocking}
+        onClose={() => setBlocking(false)}
+        blocked={block.byMe}
+        chantierId={id}
+        otherName={conversation.otherName}
+        artisan={artisan}
+        onChange={reload}
+      />
     </SafeAreaView>
   );
 }
@@ -440,13 +473,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.foreground,
   },
   newBelowText: { fontFamily: font.semibold, fontSize: 14, color: colors.surface },
-  closed: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: spacing(4),
-    fontFamily: font.regular,
-    fontSize: 14,
-    color: colors["muted-foreground"],
-  },
 });
