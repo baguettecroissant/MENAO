@@ -145,7 +145,14 @@ function DrawnMark({ animate }: { animate: boolean }) {
   return (
     <Svg width={56} height={49} viewBox="0 0 32 28" fill="none">
       <Defs>
-        <LinearGradient id="analysis" x1={g.x1} y1="0" x2={g.x2} y2="0" gradientUnits="userSpaceOnUse">
+        <LinearGradient
+          id="analysis"
+          x1={g.x1}
+          y1="0"
+          x2={g.x2}
+          y2="0"
+          gradientUnits="userSpaceOnUse"
+        >
           <Stop offset="0" stopColor={g.from} />
           <Stop offset="1" stopColor={g.to} />
         </LinearGradient>
