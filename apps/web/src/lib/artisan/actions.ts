@@ -69,12 +69,14 @@ async function continueAfter(step: GuideStepKey, wasDone: boolean): Promise<neve
   redirect(nextStepPath(await getOnboardingContext(), step));
 }
 
-/** Remplace le SIRET (possible tant que la fiche est en brouillon : garde-fou en base). */
-export async function updateSiret(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = { siret: text(formData, "siret") ?? "" };
-  const parsed = siretSchema.safeParse(values.siret);
-  if (!parsed.success)
-    return { fieldErrors: { siret: [parsed.error.issues[0]?.message ?? ""] }, values };
+/**
+ * Entreprise choisie dans la recherche, ou SIRET saisi (F-341, ADR 0524) : enregistrée, puis
+ * vérifiée auprès de l'INSEE dans le même geste. Possible tant que la fiche est en brouillon
+ * (garde-fou en base).
+ */
+export async function chooseCompany(siret: string): Promise<SireneCheckState> {
+  const parsed = siretSchema.safeParse(siret);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? fr.errors.generic };
 
   const { supabase, artisan } = await getOnboardingContext();
   const { error } = await supabase
@@ -88,13 +90,12 @@ export async function updateSiret(_prev: FormState, formData: FormData): Promise
         : error.code === "42501"
           ? t.company.siretLocked
           : fr.errors.generic;
-    return { error: message, values };
+    return { error: message };
   }
-  refresh();
-  return { success: t.saved };
+  return verifySiret();
 }
 
-export type SireneCheckState = { status?: keyof typeof t.company.status };
+export type SireneCheckState = { status?: keyof typeof t.company.status; error?: string };
 
 /** Appelle l'Edge Function sirene-check avec la session de l'artisan. */
 export async function verifySiret(): Promise<SireneCheckState> {

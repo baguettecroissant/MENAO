@@ -4,11 +4,13 @@ import {
   DOCUMENT_HELP_VIDEO,
   HELP_VIDEOS,
   helpVideoUrls,
+  isAppHelpVideo,
   PREPARE_ITEMS,
   STRIPE_CHECKLIST,
   buildInsurerRequest,
   formatSiret,
   insurerMailto,
+  type HelpVideoId,
 } from "../src/onboarding-help";
 import { REQUIRED_DOCUMENT_TYPES } from "../src/onboarding";
 
@@ -135,26 +137,38 @@ describe("insurerMailto", () => {
 });
 
 describe("vidéos de l'aide", () => {
-  it("onze vidéos de 10 à 40 secondes", () => {
+  it("seize vidéos de 10 à 40 secondes", () => {
     const videos = Object.values(HELP_VIDEOS);
-    expect(videos).toHaveLength(11);
+    expect(videos).toHaveLength(16);
     for (const v of videos) {
       expect(v.seconds).toBeGreaterThanOrEqual(10);
       expect(v.seconds).toBeLessThanOrEqual(40);
     }
   });
 
-  it("une vidéo par pièce, sauf le Kbis", () => {
-    expect(DOCUMENT_HELP_VIDEO.kbis).toBeNull();
+  it("une vidéo par pièce", () => {
+    expect(DOCUMENT_HELP_VIDEO.kbis).toBe("v15-kbis");
     expect(DOCUMENT_HELP_VIDEO.urssaf).toBe("v08-urssaf");
-    for (const id of Object.values(DOCUMENT_HELP_VIDEO))
-      if (id) expect(HELP_VIDEOS[id]).toBeDefined();
+    for (const id of Object.values(DOCUMENT_HELP_VIDEO)) expect(HELP_VIDEOS[id]).toBeDefined();
+  });
+
+  it("application : jamais une vidéo qui montre la formule ou l'abonnement (règle 10)", () => {
+    const siteOnly = (Object.keys(HELP_VIDEOS) as HelpVideoId[]).filter(
+      (id) => !isAppHelpVideo(id),
+    );
+    expect(siteOnly).toEqual([
+      "v01-inscription",
+      "v12-formule",
+      "v13-contrat",
+      "v14-iban",
+      "v15-kbis",
+    ]);
   });
 
   it("adresses publiques du stockage, barre finale tolérée", () => {
     expect(helpVideoUrls("https://exemple.supabase.co/", "v08-urssaf")).toEqual({
-      video: "https://exemple.supabase.co/storage/v1/object/public/aide-videos/v08-urssaf.mp4",
-      poster: "https://exemple.supabase.co/storage/v1/object/public/aide-videos/v08-urssaf.jpg",
+      video: "https://exemple.supabase.co/storage/v1/object/public/aide-videos/v08-urssaf.mp4?v=2",
+      poster: "https://exemple.supabase.co/storage/v1/object/public/aide-videos/v08-urssaf.jpg?v=2",
     });
   });
 });

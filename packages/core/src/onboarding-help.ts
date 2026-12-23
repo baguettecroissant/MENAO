@@ -237,8 +237,9 @@ export function insurerMailto(to: string, subject: string, body: string): string
 }
 
 /**
- * Vidéos verticales de l'aide (lot 60, ADR 0349) : 15 à 40 secondes chacune, hébergées hors de
- * Vercel dans le compartiment public `aide-videos` du stockage Supabase (règle 13).
+ * Vidéos verticales de l'aide (lot 60, ADR 0349 ; refaites en décembre 2026, ADR 0524) : 22 à
+ * 29 secondes chacune, hébergées dans le compartiment public `aide-videos` du stockage Supabase
+ * (règle 13).
  */
 export type HelpVideoId =
   | "v01-inscription"
@@ -251,25 +252,50 @@ export type HelpVideoId =
   | "v08-urssaf"
   | "v09-identite"
   | "v10-profil"
-  | "v11-stripe";
+  | "v11-stripe"
+  | "v12-formule"
+  | "v13-contrat"
+  | "v14-iban"
+  | "v15-kbis"
+  | "v16-aide";
 
 export const HELP_VIDEOS: Record<HelpVideoId, { title: string; seconds: number }> = {
-  "v01-inscription": { title: "Votre inscription en quelques étapes", seconds: 36 },
-  "v02-entreprise": { title: "Retrouver votre entreprise avec le SIRET", seconds: 18 },
-  "v03-metiers-zone": { title: "Choisir vos métiers et votre zone", seconds: 18 },
-  "v04-charte": { title: "Signer la charte qualité", seconds: 12 },
+  "v01-inscription": { title: "Votre inscription en quelques étapes", seconds: 28 },
+  "v02-entreprise": { title: "Retrouver votre entreprise", seconds: 22 },
+  "v03-metiers-zone": { title: "Choisir vos métiers et votre zone", seconds: 24 },
+  "v04-charte": { title: "Signer la charte qualité", seconds: 25 },
   "v05-photo": { title: "Bien photographier un document", seconds: 22 },
-  "v06-decennale": { title: "Demander votre attestation décennale", seconds: 29 },
-  "v07-rc-pro": { title: "Trouver votre attestation de RC Pro", seconds: 19 },
-  "v08-urssaf": { title: "Trouver votre attestation URSSAF", seconds: 39 },
-  "v09-identite": { title: "Déposer votre pièce d’identité", seconds: 18 },
-  "v10-profil": { title: "Rédiger votre présentation", seconds: 21 },
-  "v11-stripe": { title: "Le formulaire Stripe, case par case", seconds: 27 },
+  "v06-decennale": { title: "Demander votre attestation décennale", seconds: 27 },
+  "v07-rc-pro": { title: "Trouver votre attestation de RC Pro", seconds: 25 },
+  "v08-urssaf": { title: "Trouver votre attestation URSSAF ou MSA", seconds: 25 },
+  "v09-identite": { title: "Déposer votre pièce d’identité", seconds: 24 },
+  "v10-profil": { title: "Préparer votre fiche", seconds: 24 },
+  "v11-stripe": { title: "Recevoir les paiements de vos clients", seconds: 24 },
+  "v12-formule": { title: "Choisir votre formule", seconds: 24 },
+  "v13-contrat": { title: "Lire et signer votre contrat", seconds: 25 },
+  "v14-iban": { title: "Donner votre IBAN", seconds: 25 },
+  "v15-kbis": { title: "Le Kbis, vérifié par MENAO", seconds: 23 },
+  "v16-aide": { title: "Comment se faire aider", seconds: 22 },
 };
 
-/** Vidéo de chaque pièce dans « Où trouver ce document ? » (pas de vidéo pour le Kbis). */
-export const DOCUMENT_HELP_VIDEO: Record<RequiredDocumentType, HelpVideoId | null> = {
-  kbis: null,
+/**
+ * Vidéos du site seulement (règle 10) : la formule, le contrat et l'IBAN de l'abonnement, et celles
+ * où la ligne « Votre formule et votre paiement » du dossier passe à l'écran.
+ */
+const SITE_ONLY_VIDEOS: ReadonlySet<HelpVideoId> = new Set([
+  "v01-inscription",
+  "v12-formule",
+  "v13-contrat",
+  "v14-iban",
+  "v15-kbis",
+]);
+
+/** Vidéo que l'application peut montrer. */
+export const isAppHelpVideo = (id: HelpVideoId): boolean => !SITE_ONLY_VIDEOS.has(id);
+
+/** Vidéo de chaque pièce dans « Où trouver ce document ? ». */
+export const DOCUMENT_HELP_VIDEO: Record<RequiredDocumentType, HelpVideoId> = {
+  kbis: "v15-kbis",
   decennale: "v06-decennale",
   rc_pro: "v07-rc-pro",
   urssaf: "v08-urssaf",
@@ -278,11 +304,17 @@ export const DOCUMENT_HELP_VIDEO: Record<RequiredDocumentType, HelpVideoId | nul
 
 export const HELP_VIDEO_BUCKET = "aide-videos";
 
+/** À augmenter après un nouveau dépôt : les navigateurs gardent chaque adresse 24 heures. */
+const HELP_VIDEOS_VERSION = 2;
+
 /** Adresses publiques de la vidéo et de son image d'aperçu. */
 export function helpVideoUrls(
   supabaseUrl: string,
   id: HelpVideoId,
 ): { video: string; poster: string } {
   const base = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${HELP_VIDEO_BUCKET}/${id}`;
-  return { video: `${base}.mp4`, poster: `${base}.jpg` };
+  return {
+    video: `${base}.mp4?v=${HELP_VIDEOS_VERSION}`,
+    poster: `${base}.jpg?v=${HELP_VIDEOS_VERSION}`,
+  };
 }

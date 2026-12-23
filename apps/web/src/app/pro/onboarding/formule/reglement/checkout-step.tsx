@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { HelpVideo } from "@/components/pro/help-video";
 import { DemoBankDetails } from "@/components/pro/signup-demo/demo-payment";
 import { Alert, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -30,6 +31,11 @@ export async function CheckoutStep({ session, settings }: { session: unknown; se
   if (checkout.complete) redirect(stepHref("formule", settings, "?paiement=ok"));
   return (
     <div className="flex flex-col gap-6">
+      {!settings && (
+        <div className="max-w-md">
+          <HelpVideo id="v14-iban" />
+        </div>
+      )}
       <CheckoutSteps current={3} />
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       <section

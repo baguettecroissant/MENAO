@@ -4,6 +4,7 @@ import {
   HELP_VIDEOS,
   STRIPE_CHECKLIST,
   helpVideoUrls,
+  isAppHelpVideo,
   type HelpVideoId,
   type RequiredDocumentType,
 } from "@menao/core";
@@ -71,9 +72,11 @@ export function DocumentHelpButton({ type }: { type: RequiredDocumentType }) {
 
 /**
  * Vidéo verticale de l'aide (ADR 0349) : carte avec l'aperçu, qui ouvre la vidéo dans le navigateur
- * du téléphone (lecteur du système, sans nouvelle dépendance). Fichiers du stockage Supabase.
+ * du téléphone (lecteur du système, sans nouvelle dépendance). Fichiers du stockage Supabase. Rien
+ * pour une vidéo du site seulement, qui montre la formule ou l'abonnement (règle 10, ADR 0524).
  */
 export function HelpVideoCard({ id }: { id: HelpVideoId }) {
+  if (!isAppHelpVideo(id)) return null;
   const { title, seconds } = HELP_VIDEOS[id];
   const urls = helpVideoUrls(env.supabaseUrl, id);
   return (
@@ -109,7 +112,7 @@ function DocumentHelpSteps({ type, onLater }: { type: RequiredDocumentType; onLa
   const warn = type === "urssaf";
   return (
     <View style={styles.steps}>
-      {video ? <HelpVideoCard id={video} /> : null}
+      <HelpVideoCard id={video} />
       {help.variants.length > 1 ? (
         <Segmented
           label={help.title}

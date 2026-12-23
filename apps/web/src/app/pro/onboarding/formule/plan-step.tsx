@@ -17,6 +17,7 @@ import {
   VoiceMinutesCard,
 } from "@/components/pro/ai-agents-card";
 import { ClientRemindersCard } from "@/components/pro/client-reminders-card";
+import { HelpVideo } from "@/components/pro/help-video";
 import { Alert, Card, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
@@ -328,6 +329,12 @@ export async function PlanStep({
     : (openPlans.find((p) => p.recommandee)?.code ?? null);
   return (
     <div className="flex flex-col gap-6">
+      {/* Vidéos de l'inscription (ADR 0524) : jamais dans « Mon entreprise ». */}
+      {!settings && (
+        <div className="max-w-md">
+          <HelpVideo id="v12-formule" />
+        </div>
+      )}
       <p className="max-w-3xl text-label">{choosing ? t.choice.intro : t.intro}</p>
       <CheckoutSteps current={1} />
       <FreeMonthsBanner opening={calendar?.opening ?? null} />

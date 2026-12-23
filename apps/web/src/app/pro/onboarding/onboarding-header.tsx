@@ -24,7 +24,8 @@ const t = fr.pro.onboarding;
 const g = t.guide;
 const bank = fr.pro.signupDemo.bank;
 
-// Vidéo de chaque étape (les documents ont la leur dans « Où trouver ce document ? »).
+// Vidéo de chaque étape (les documents ont la leur dans « Où trouver ce document ? », la formule,
+// le contrat et l'IBAN dans leurs écrans, qui savent où en est l'artisan).
 const STEP_VIDEOS: Partial<Record<OnboardingStep, HelpVideoId>> = {
   entreprise: "v02-entreprise",
   metiers: "v03-metiers-zone",

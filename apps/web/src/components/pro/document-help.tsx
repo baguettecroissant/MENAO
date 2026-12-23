@@ -26,7 +26,7 @@ export function DocumentHelpSteps({ type }: { type: RequiredDocumentType }) {
   const video = DOCUMENT_HELP_VIDEO[type];
   return (
     <div className="flex flex-col gap-4">
-      {video && <HelpVideo id={video} />}
+      <HelpVideo id={video} />
       {help.variants.length > 1 && (
         <div
           role="group"
