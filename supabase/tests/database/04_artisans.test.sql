@@ -4,20 +4,20 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
--- Utilisateurs fictifs
-insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
-  ('a1a1a1a1-0000-4000-8000-000000000001', 'art.a1@example.test', '{}',
+-- Utilisateurs fictifs, adresse confirmée (un compte jamais confirmé ne tient pas son SIRET, ADR 0529)
+insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data) values
+  ('a1a1a1a1-0000-4000-8000-000000000001', 'art.a1@example.test', now(), '{}',
    '{"account_type":"artisan","siret":"00000001800010","phone":"+33639980002",
      "legal":{"cgu":"v1","confidentialite":"v1","cgv_artisan":"v1"}}'),
-  ('a2a2a2a2-0000-4000-8000-000000000002', 'art.a2@example.test', '{}',
+  ('a2a2a2a2-0000-4000-8000-000000000002', 'art.a2@example.test', now(), '{}',
    '{"account_type":"artisan","siret":"00000002600013"}'),
-  ('a3a3a3a3-0000-4000-8000-000000000003', 'art.a3@example.test', '{}',
+  ('a3a3a3a3-0000-4000-8000-000000000003', 'art.a3@example.test', now(), '{}',
    '{"account_type":"artisan","siret":"00000001800010"}'),
-  ('a4a4a4a4-0000-4000-8000-000000000004', 'art.a4@example.test', '{}',
+  ('a4a4a4a4-0000-4000-8000-000000000004', 'art.a4@example.test', now(), '{}',
    '{"account_type":"artisan","siret":"12345678901234"}'),
-  ('b0b0b0b0-0000-4000-8000-000000000005', 'part.p@example.test', '{}',
+  ('b0b0b0b0-0000-4000-8000-000000000005', 'part.p@example.test', now(), '{}',
    '{"account_type":"admin"}'),
-  ('c0c0c0c0-0000-4000-8000-000000000006', 'supp.s@example.test', '{"role":"support"}', '{}');
+  ('c0c0c0c0-0000-4000-8000-000000000006', 'supp.s@example.test', now(), '{"role":"support"}', '{}');
 
 create function pg_temp.connecter(uid uuid, app_role text) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object(

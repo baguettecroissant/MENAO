@@ -70,3 +70,11 @@ export async function authCodeFor(request: APIRequestContext, email: string): Pr
   if (!code) throw new Error("Code introuvable dans l'e-mail");
   return code;
 }
+
+/** Nombre d'e-mails reçus par `email`. */
+export async function mailCountFor(request: APIRequestContext, email: string): Promise<number> {
+  const res = await request.get(`${MAILPIT_URL}/api/v1/search`, {
+    params: { query: `to:"${email}"` },
+  });
+  return ((await res.json()) as SearchResult).messages.length;
+}

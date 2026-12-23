@@ -6,13 +6,14 @@ import {
   signupStepDone,
   type ArtisanSignupStep,
   type OAuthProvider,
+  type SentSignup,
 } from "@menao/core";
 import { ArrowLeft, ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { useSignupDraft } from "@/lib/artisan/signup-draft";
-import { AccountStep, type OAuthIdentity } from "./account-step";
+import { AccountStep, type AccountEntry, type OAuthIdentity } from "./account-step";
 import { CodeStep } from "./code-step";
 import { CompanyStep } from "./company-step";
 import { TradesStep, type SignupTrade } from "./trades-step";
@@ -49,7 +50,10 @@ export function ArtisanSignupFlow({
 }) {
   const { draft, update, ready } = useSignupDraft();
   const [chosen, setChosen] = useState<Screen | null>(null);
-  const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  // Compte tapé et dernier envoi du code : en mémoire seulement (mot de passe, ADR 0529).
+  const [entry, setEntry] = useState<AccountEntry | null>(null);
+  const [sent, setSent] = useState<SentSignup | null>(null);
+  const [fixingEmail, setFixingEmail] = useState(false);
   const focusTarget = useRef<HTMLDivElement>(null);
   // Arrivée depuis la page d'atterrissage des campagnes, métier déjà choisi (`?reprendre=1`,
   // ADR 0266) : le parcours reprend à la première étape non terminée, sans l'écran d'accueil.
@@ -70,12 +74,15 @@ export function ArtisanSignupFlow({
   const previous: Screen | null =
     screen === "intro" ? null : index > 0 ? (steps[index - 1] ?? null) : oauth ? null : "intro";
 
-  // Nouvel écran : le lecteur d'écran et le clavier repartent du titre.
+  // Nouvel écran : le lecteur d'écran et le clavier repartent du titre ; après « Modifier
+  // l'adresse », de l'adresse à corriger.
   useEffect(() => {
     if (chosen === null) return;
-    window.scrollTo({ top: 0 });
-    focusTarget.current?.focus({ preventScroll: true });
-  }, [chosen]);
+    const email = fixingEmail ? document.getElementById("email") : null;
+    if (email) email.scrollIntoView({ block: "center" });
+    else window.scrollTo({ top: 0 });
+    (email ?? focusTarget.current)?.focus({ preventScroll: true });
+  }, [chosen, fixingEmail]);
 
   const [settling, setSettling] = useState(false);
   useEffect(() => {
@@ -83,8 +90,9 @@ export function ArtisanSignupFlow({
     const timer = window.setTimeout(() => setSettling(false), SETTLE_MS);
     return () => window.clearTimeout(timer);
   }, [settling, chosen]);
-  const go = (next: Screen) => {
+  const go = (next: Screen, fixEmail = false) => {
     setSettling(true);
+    setFixingEmail(fixEmail);
     setChosen(next);
   };
   const goNext = () => {
@@ -181,15 +189,22 @@ export function ArtisanSignupFlow({
                   draft={draft}
                   providers={providers}
                   oauth={oauth}
-                  onCodeSent={(email) => {
-                    setCodeEmail(email);
+                  entry={entry}
+                  onEntry={setEntry}
+                  sent={sent}
+                  onCodeSent={(signup) => {
+                    setSent(signup);
                     go("code");
                   }}
                   onProfileInvalid={() => go(firstOpenSignupStep(draft))}
                 />
               )}
-              {screen === "code" && codeEmail && (
-                <CodeStep email={codeEmail} onChangeEmail={() => go("compte")} />
+              {screen === "code" && sent && (
+                <CodeStep
+                  email={sent.email}
+                  password={sent.password}
+                  onChangeEmail={() => go("compte", true)}
+                />
               )}
             </div>
           </div>

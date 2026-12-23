@@ -2,6 +2,7 @@
 
 - Statut : accepté
 - Date : 23 octobre 2026
+- Complété par l'ADR 0529 (23 décembre 2026) : un compte dont l'adresse n'a jamais été confirmée ne tient plus son entreprise.
 - Cas réel du 23 octobre 2026 : un artisan s'est inscrit avec son entreprise, déjà rattachée à un compte de test. Son compte a été créé sans entreprise, sans aucun message, et son dossier est resté bloqué en brouillon sur « SIRET pas encore vérifié ».
 
 ## Contexte

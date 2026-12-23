@@ -14,7 +14,16 @@ import { LinkButton, StepFooter, StepTitle } from "./signup-ui";
 const t = fr.pro.signUp.code;
 
 /** Étape « code » : le code à 6 chiffres reçu par e-mail confirme l'adresse sans quitter la page. */
-export function CodeStep({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
+export function CodeStep({
+  email,
+  password,
+  onChangeEmail,
+}: {
+  email: string;
+  /** Mot de passe tapé à l'étape « compte » (ADR 0529). */
+  password: string;
+  onChangeEmail: () => void;
+}) {
   const [code, setCode] = useState("");
   const [state, setState] = useState<ArtisanSignupState & { resent?: boolean }>({});
   const [pending, startTransition] = useTransition();
@@ -24,7 +33,7 @@ export function CodeStep({ email, onChangeEmail }: { email: string; onChangeEmai
     startTransition(async () => {
       // En cas de succès, l'action ouvre la session et redirige vers « Votre profil est créé » :
       // elle ne renvoie alors rien.
-      const result = (await verifyArtisanEmailCode({ email, code })) as
+      const result = (await verifyArtisanEmailCode({ email, code, password })) as
         ArtisanSignupState | undefined;
       if (result) setState(result);
     });

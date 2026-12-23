@@ -14,6 +14,7 @@ import {
   artisanSignupMetadata,
   artisanSignupProfileSchema,
   emailCodeSchema,
+  passwordSchema,
 } from "@menao/validation";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
@@ -62,6 +63,8 @@ export async function signUpArtisan(input: {
   account: unknown;
   /** Lien partenaire suivi (F-59), revérifié par la base. */
   partnerCode?: unknown;
+  /** Mot de passe du premier envoi de ce parcours, s'il y en a eu un. */
+  previousPassword?: unknown;
 }): Promise<ArtisanSignupState> {
   const profile = artisanSignupProfileSchema.safeParse(input.profile);
   if (!profile.success) return { profileInvalid: true, error: fr.errors.generic };
@@ -71,6 +74,13 @@ export async function signUpArtisan(input: {
   const a = account.data;
   if (await isSiretRegistered(profile.data.siret)) return { error: t.company.taken.error };
   const supabase = await createClient();
+  // Même adresse, saisie corrigée : Supabase garderait la première, jamais confirmée. Elle s'efface,
+  // la dernière compte (ADR 0529). Le mot de passe déjà tapé prouve que c'est la même personne.
+  const previous = passwordSchema.safeParse(input.previousPassword);
+  await supabase.rpc("restart_signup", {
+    p_email: a.email,
+    p_password: previous.success ? previous.data : a.password,
+  });
   const { error } = await supabase.auth.signUp({
     email: a.email,
     password: a.password,
@@ -100,10 +110,26 @@ async function checkSiret(supabase: Awaited<ReturnType<typeof createClient>>) {
   await supabase.functions.invoke("sirene-check", { method: "POST" }).catch(() => null);
 }
 
+/**
+ * Qui reçoit le code choisit le mot de passe (ADR 0529) : celui tapé dans ce parcours l'emporte,
+ * même si une inscription avait déjà été commencée avec cette adresse, par l'artisan ou par
+ * quelqu'un d'autre. Le plus souvent c'est déjà le même : Supabase le refuse, rien ne change.
+ */
+async function keepTypedPassword(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  typed: unknown,
+) {
+  const password = passwordSchema.safeParse(typed);
+  if (password.success) {
+    await supabase.auth.updateUser({ password: password.data }).catch(() => null);
+  }
+}
+
 /** Code reçu par e-mail : confirme l'adresse et ouvre la session, sans quitter le parcours. */
 export async function verifyArtisanEmailCode(input: {
   email: string;
   code: string;
+  password?: unknown;
 }): Promise<ArtisanSignupState> {
   const parsed = emailCodeSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? t.code.invalid };
@@ -114,7 +140,7 @@ export async function verifyArtisanEmailCode(input: {
     type: "email",
   });
   if (error) return { error: t.code.invalid };
-  await checkSiret(supabase);
+  await Promise.all([checkSiret(supabase), keepTypedPassword(supabase, input.password)]);
   redirect(ARTISAN_WELCOME_PATH as Route);
 }
 
