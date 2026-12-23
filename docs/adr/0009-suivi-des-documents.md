@@ -11,4 +11,4 @@
 
 ## Conséquences
 - Relances par e-mail (J-30, J-7) à brancher avec Resend ; en attendant, bandeaux dans l'espace artisan et page « À surveiller ».
-- La purge des fichiers bruts abandonnés dans `uploads` reste à faire (suppression via l'API Storage, donc Edge Function planifiée).
+- La purge des fichiers bruts abandonnés dans `uploads` est faite par une Edge Function planifiée (ADR 0528).

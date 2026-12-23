@@ -578,6 +578,11 @@ verify_jwt = true
 [functions.read-document]
 verify_jwt = true
 
+# Purge des fichiers bruts abandonnés dans « uploads » (F-43, ADR 0528) : appelée par la base avec
+# le secret partagé des notifications, sans jeton.
+[functions.purge-uploads]
+verify_jwt = false
+
 # Lecture des factures et tickets fournisseurs (F-62, ADR 0186) : artisan connecté.
 [functions.read-expense]
 verify_jwt = true

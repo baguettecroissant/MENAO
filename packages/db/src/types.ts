@@ -13933,6 +13933,12 @@ export type Database = {
           type: string;
         }[];
       };
+      stale_uploads: {
+        Args: { p_limit?: number };
+        Returns: {
+          name: string;
+        }[];
+      };
       submit_artisan_onboarding: { Args: Record<PropertyKey, never>; Returns: undefined };
       subscribe_launch_alert: {
         Args: {
