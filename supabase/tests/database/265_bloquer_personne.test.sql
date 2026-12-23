@@ -157,6 +157,12 @@ select is(public.record_message_attachment('c2654000-0000-4000-8000-000000000001
   'photo', 'c2654000-0000-4000-8000-000000000001/p.jpg'), 'locked', 'patron : pièce jointe refusée');
 select is(public.record_message_voice('c2654000-0000-4000-8000-000000000001', 'c2650000-0000-4000-8000-000000000005',
   'c2654000-0000-4000-8000-000000000001/v.m4a', 12), 'locked', 'client : vocal refusé');
+select is(public.record_message_attachment('c2654000-0000-4000-8000-000000000001', 'c2650000-0000-4000-8000-000000000003',
+  'photo', 'c2654000-0000-4000-8000-000000000001/o.jpg'), 'locked', 'ouvrier attribué : pièce jointe refusée');
+select is(public.record_message_attachment('c2654000-0000-4000-8000-000000000004', 'c2650000-0000-4000-8000-000000000003',
+  'photo', 'c2654000-0000-4000-8000-000000000004/o.jpg'), 'forbidden', 'ouvrier non attribué : aucune pièce jointe');
+select is(public.record_message_voice('c2654000-0000-4000-8000-000000000004', 'c2650000-0000-4000-8000-000000000003',
+  'c2654000-0000-4000-8000-000000000004/o.m4a', 12), 'forbidden', 'ouvrier non attribué : aucun vocal');
 select is(public.record_chantier_photo('c2654000-0000-4000-8000-000000000001', 'c2650000-0000-4000-8000-000000000001',
   'c2654000-0000-4000-8000-000000000001/s.jpg'), 'ok', 'patron : la photo du suivi passe, le chantier continue');
 select throws_ok($$ insert into public.messages (chantier_id, author_id, kind, body)

@@ -219,7 +219,8 @@ begin
   end if;
   select ch.* into c from public.chantiers ch
   where ch.id = p_chantier_id
-    and (ch.particulier_id = p_user_id or ch.artisan_id = app.artisan_id_of(p_user_id));
+    and (ch.particulier_id = p_user_id
+         or app.user_can_see_chantier(p_user_id, ch.id, ch.artisan_id));
   if not found then
     return 'forbidden';
   end if;
