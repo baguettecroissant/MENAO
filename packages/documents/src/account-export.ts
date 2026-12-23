@@ -92,15 +92,18 @@ export async function accountExport(
     ]);
 
   if (account.role === "particulier") {
-    const [projects, photos, requests, chantiers, quotes, reviews, rest] = await Promise.all([
-      rows("projects", ["user_id", uid]),
-      rows("project_photos"),
-      rows("requests", ["particulier_id", uid]),
-      rows("chantiers", ["particulier_id", uid]),
-      rows("quotes"),
-      rows("reviews", ["particulier_id", uid]),
-      shared(),
-    ]);
+    const [projects, photos, requests, chantiers, quotes, reviews, blocks, rest] =
+      await Promise.all([
+        rows("projects", ["user_id", uid]),
+        rows("project_photos"),
+        rows("requests", ["particulier_id", uid]),
+        rows("chantiers", ["particulier_id", uid]),
+        rows("quotes"),
+        rows("reviews", ["particulier_id", uid]),
+        // Ses propres blocages seulement (F-344) : la base ne montre pas ceux de l'autre.
+        rows("conversation_blocks", ["particulier_id", uid]),
+        shared(),
+      ]);
     const [appointments, updates, chantierMessages, payments, invoices, receptions] = rest;
     return {
       ...common,
@@ -117,6 +120,7 @@ export async function accountExport(
       factures: invoices,
       proces_verbaux_de_reception: receptions,
       avis_donnes: reviews,
+      artisans_bloques: blocks,
     };
   }
 
@@ -143,6 +147,7 @@ export async function accountExport(
     quotes,
     quoteLines,
     reviews,
+    blocks,
     rest,
   ] = await Promise.all([
     rows("artisan_trades", ["artisan_id", aid]),
@@ -160,6 +165,7 @@ export async function accountExport(
     rows("quotes", ["artisan_id", aid]),
     rows("quote_lines"),
     rows("reviews", ["artisan_id", aid]),
+    rows("conversation_blocks", ["artisan_id", aid]),
     shared(),
   ]);
   const [appointments, updates, chantierMessages, payments, invoices, receptions] = rest;
@@ -190,5 +196,6 @@ export async function accountExport(
     factures: invoices,
     proces_verbaux_de_reception: receptions,
     avis_recus: reviews,
+    clients_bloques: blocks,
   };
 }

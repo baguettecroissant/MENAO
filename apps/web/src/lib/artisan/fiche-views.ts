@@ -2,13 +2,15 @@ import "server-only";
 import {
   belowMarginAlert,
   chantierRecapSummary,
-  conversationClosed,
+  conversationLock,
   DEFAULT_DEPOSIT_PERCENT,
   formatRateBp,
   parisToday,
   quoteStartDateError,
   timeLeft,
   type ChantierStatus,
+  type ConversationBlock,
+  type ConversationLock,
   type TeamPosition,
 } from "@menao/core";
 import {
@@ -36,7 +38,7 @@ import { loadQuoteEditorView, type QuoteEditorView } from "@/lib/artisan/quote-e
 import { getRequestDetailWithRaw } from "@/lib/artisan/requests";
 import { requestSizeView } from "@/lib/artisan/request-size";
 import { documentLogoUrl } from "@/lib/documents/logo";
-import { loadConversation } from "@/lib/messages/conversation";
+import { loadConversation, loadConversationBlock } from "@/lib/messages/conversation";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -63,7 +65,9 @@ export type ConversationView =
       phone: string | null;
       messages: ConversationMessage[];
       hasOlder: boolean;
-      closed: boolean;
+      /** Pourquoi l'écriture est fermée (chantier, blocage F-344) ; null : on peut écrire. */
+      lock: ConversationLock;
+      block: ConversationBlock;
       /** Outils de la messagerie riche (F-331), sans les droits (connus de l'espace). */
       firstName: string | null;
       visitLabel: string | null;
@@ -232,10 +236,11 @@ export async function loadConversationView(
   supabase: Client,
   id: string,
 ): Promise<ConversationView> {
-  const [c, page, { data: templates }] = await Promise.all([
+  const [c, page, { data: templates }, block] = await Promise.all([
     getChantierDetail(supabase, id),
     loadConversation(supabase, id),
     supabase.rpc("my_message_templates"),
+    loadConversationBlock(supabase, id),
   ]);
   if (!c) return { kind: "absent" };
   const visit =
@@ -254,7 +259,8 @@ export async function loadConversationView(
     phone: c.client.phone ?? null,
     messages: page.messages,
     hasOlder: page.hasOlder,
-    closed: conversationClosed(c.chantier.status),
+    lock: conversationLock(c.chantier.status, block),
+    block,
     firstName: c.client.first_name ?? null,
     visitLabel: visit,
     address: c.adresse ? address : null,

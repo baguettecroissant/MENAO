@@ -87,6 +87,7 @@ describe("export des données personnelles (RGPD, ADR 0039 et 0083)", () => {
       "factures",
       "proces_verbaux_de_reception",
       "avis_donnes",
+      "artisans_bloques",
     ]);
     expect(data.genere_le).toBe("2026-10-14T08:00:00.000Z");
     expect(data.compte).toEqual({
@@ -107,6 +108,7 @@ describe("export des données personnelles (RGPD, ADR 0039 et 0083)", () => {
     expect(filterOf("requests")).toEqual(["particulier_id", "u1"]);
     expect(filterOf("chantiers")).toEqual(["particulier_id", "u1"]);
     expect(filterOf("reviews")).toEqual(["particulier_id", "u1"]);
+    expect(filterOf("conversation_blocks")).toEqual(["particulier_id", "u1"]);
     // Tables limitées par les droits de la base, sans filtre : messages, paiements, factures…
     expect(calls.some((c) => c.table === "messages")).toBe(false);
     expect(calls.some((c) => c.table === "my_chantier_messages")).toBe(true);
@@ -145,6 +147,7 @@ describe("export des données personnelles (RGPD, ADR 0039 et 0083)", () => {
     expect(filterOf("artisans")).toEqual(["user_id", "u1"]);
     expect(filterOf("requests")).toEqual(["artisan_id", "a1"]);
     expect(filterOf("subscriptions")).toEqual(["artisan_id", "a1"]);
+    expect(filterOf("conversation_blocks")).toEqual(["artisan_id", "a1"]);
   });
 
   it("compte professionnel sans fiche d'entreprise : les données du compte seulement", async () => {

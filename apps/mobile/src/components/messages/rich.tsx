@@ -117,11 +117,14 @@ export function NoteBubble({ message: m }: { message: ConversationMessage }) {
 export function SlotsCard({
   message: m,
   forClient,
+  locked = false,
   onChange,
   onSend,
 }: {
   message: ConversationMessage;
   forClient: boolean;
+  /** Écriture fermée (chantier fermé, blocage F-344) : la carte se lit, sans réponse possible. */
+  locked?: boolean;
   onChange: () => void;
   onSend: (body: string) => void;
 }) {
@@ -153,7 +156,7 @@ export function SlotsCard({
           <Check size={16} color={colors.success} />
           <Text style={styles.chosenText}>{t.slots.chosen(m.chosenSlot)}</Text>
         </View>
-      ) : state === "ouvert" && forClient ? (
+      ) : state === "ouvert" && forClient && !locked ? (
         <>
           <Text style={styles.cardStrong}>{t.slots.cardHintClient}</Text>
           {slots.map((s, i) => (
@@ -180,13 +183,15 @@ export function SlotsCard({
               {s.label}
             </Text>
           ))}
-          <Text style={styles.cardMeta}>
-            {state === "remplace"
-              ? t.slots.replaced
-              : state === "expire"
-                ? t.slots.expired
-                : t.slots.cardHintArtisan}
-          </Text>
+          {state === "ouvert" && locked ? null : (
+            <Text style={styles.cardMeta}>
+              {state === "remplace"
+                ? t.slots.replaced
+                : state === "expire"
+                  ? t.slots.expired
+                  : t.slots.cardHintArtisan}
+            </Text>
+          )}
         </>
       )}
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -199,11 +204,13 @@ export function PhotosRequestCard({
   message: m,
   chantierId,
   forClient,
+  locked = false,
   onChange,
 }: {
   message: ConversationMessage;
   chantierId: string;
   forClient: boolean;
+  locked?: boolean;
   onChange: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -232,7 +239,7 @@ export function PhotosRequestCard({
         <Text style={styles.cardTitle}>{t.photos.cardTitle}</Text>
       </View>
       <Text style={styles.cardText}>{m.body}</Text>
-      {forClient ? (
+      {forClient && !locked ? (
         <Button
           label={busy ? t.uploading : t.photos.reply}
           icon={Camera}
