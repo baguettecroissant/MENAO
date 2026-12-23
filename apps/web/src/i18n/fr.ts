@@ -6455,6 +6455,37 @@ export const fr = {
       sent: "Votre demande est enregistrée : l'équipe MENAO vous répond sous un mois.",
       pending: (date: string) =>
         `Demande de suppression envoyée le ${date}. L'équipe MENAO vous répond sous un mois à l'adresse de votre compte.`,
+      /** Page publique exigée par Google Play (ADR 0526). */
+      page: {
+        eyebrow: "Votre compte",
+        title: "Supprimer mon compte MENAO",
+        intro: "La demande se fait ici, sans l'application.",
+        stepsTitle: "Comment faire",
+        steps: [
+          "Connectez-vous à votre compte MENAO avec le bouton ci-dessous.",
+          "Cochez la case de confirmation et envoyez votre demande.",
+          "L'équipe MENAO la traite sous un mois et vous écrit à l'adresse de votre compte.",
+        ],
+        action: "Demander la suppression",
+        noAccessTitle: "Vous ne pouvez plus vous connecter ?",
+        noAccessBefore: "Écrivez à ",
+        noAccessAfter:
+          " depuis l'adresse e-mail de votre compte, avec « Supprimer mon compte » en objet.",
+        removedTitle: "Ce qui est supprimé",
+        removed: [
+          "Votre nom, votre e-mail, votre téléphone et votre photo de profil",
+          "Vos demandes qui n'ont pas donné lieu à un chantier, avec leurs photos",
+          "Vos notifications et les téléphones reliés à votre compte",
+        ],
+        keptTitle: "Ce qui est conservé",
+        kept: [
+          "Les devis signés et le suivi du chantier, 10 ans après la réception",
+          "Les factures et les documents comptables, 10 ans",
+          "Les litiges et les signalements, 5 ans après leur clôture",
+          "Vos avis publiés, sans votre nom ; ils sont retirés si vous le demandez",
+        ],
+        privacy: "Lire la politique de confidentialité",
+      },
     },
     errors: {
       unavailable: "Le service est momentanément indisponible. Réessayez dans quelques minutes.",

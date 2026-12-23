@@ -347,3 +347,15 @@ test("en-tête : bouton des artisans visible, trois liens au centre (F-182)", as
     page.locator("#menu-mobile").getByRole("link", { name: "Vous êtes artisan ?" }),
   ).toBeVisible();
 });
+
+test("Supprimer mon compte : page publique, puis connexion qui ramène à la demande", async ({
+  page,
+}) => {
+  await page.goto("/supprimer-mon-compte");
+  await expect(
+    page.getByRole("heading", { name: "Supprimer mon compte MENAO", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ce qui est conservé" })).toBeVisible();
+  await page.getByRole("link", { name: "Demander la suppression" }).click();
+  await expect(page).toHaveURL(/\/connexion\?next=%2Fcompte%3Fsupprimer%3D1$/);
+});

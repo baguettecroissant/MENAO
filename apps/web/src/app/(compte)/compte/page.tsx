@@ -7,8 +7,12 @@ export const metadata: Metadata = { title: `${fr.account.title} — MENAO` };
 
 /** « Mon compte » (F-08, ADR 0039 ; refonte F-322, ADR 0508) : données du compte, puis l'écran. */
 export default async function AccountPage({ searchParams }: PageProps<"/compte">) {
-  const { supabase, user, email, role } = await requireAccount();
   const params = await searchParams;
+  // Page publique « Supprimer mon compte » (ADR 0526) : la demande s'ouvre, connexion comprise.
+  const deletionOpen = params.supprimer === "1";
+  const { supabase, user, email, role } = await requireAccount(
+    deletionOpen ? "/compte?supprimer=1" : undefined,
+  );
   const pro = role !== "particulier";
   const artisanSide = role === "artisan" || role === "artisan_en_attente";
   const [{ data: profile }, { data: deletion }, { data: sessions }, { data: member }] =
@@ -60,6 +64,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
           : null
       }
       deletionRequestedAt={deletion?.created_at ?? null}
+      deletionOpen={deletionOpen}
       emailConfirmed={params.email === "confirme"}
       phoneHint={role === "commercial" ? fr.account.profile.phoneHintCommercial : undefined}
       emailsInNotifications={["particulier", "artisan", "artisan_en_attente"].includes(role)}

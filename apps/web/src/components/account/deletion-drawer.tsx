@@ -7,9 +7,12 @@ import { fr } from "@/i18n/fr";
 
 const t = fr.account;
 
-/** « Supprimer mon compte » (F-322) : tout en bas, à part ; la demande s'écrit dans un tiroir. */
-export function DeletionDrawer() {
-  const [open, setOpen] = useState(false);
+/**
+ * « Supprimer mon compte » (F-322) : tout en bas, à part ; la demande s'écrit dans un tiroir.
+ * `initiallyOpen` : arrivée depuis la page publique « Supprimer mon compte » (ADR 0526).
+ */
+export function DeletionDrawer({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
   return (
     <>
       <button

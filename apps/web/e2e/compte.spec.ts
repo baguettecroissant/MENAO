@@ -152,9 +152,15 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   expect(data.compte.profil.marketing_opt_in).toBe(true);
   expect(data.demandes).toEqual([]);
 
-  // Suppression du compte : tout en bas, confirmation explicite, demande transmise à l'équipe.
-  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  // Depuis la page publique donnée aux stores (ADR 0526) : la demande s'ouvre toute seule.
+  await page.goto("/supprimer-mon-compte");
+  await page.getByRole("link", { name: "Demander la suppression" }).click();
   const deletion = page.getByRole("dialog", { name: "Supprimer mon compte" });
+  await expect(deletion).toBeVisible();
+
+  // Suppression du compte : tout en bas, confirmation explicite, demande transmise à l'équipe.
+  await page.goto("/compte");
+  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
   await deletion.getByRole("button", { name: "Envoyer ma demande" }).click();
   await expect(deletion.getByText("Cochez la case pour confirmer votre demande.")).toBeVisible();
   await deletion.getByLabel("Une remarque ?").fill("Demande de test de bout en bout.");
