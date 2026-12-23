@@ -18,7 +18,8 @@ const config: ExpoConfig = {
   name: "MENAO",
   slug: "menao",
   scheme: "menao",
-  version: "0.1.0",
+  // Première version publiée sur les stores (ADR 0526) ; le numéro de build est géré par EAS.
+  version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
@@ -40,6 +41,10 @@ const config: ExpoConfig = {
   },
   android: {
     package: "fr.menao.app",
+    // Affichage par-dessus les autres applications : ajouté par le modèle d'Expo pour le
+    // développement, jamais utilisé par MENAO (ADR 0526). Les accès aux fichiers restent : limités à
+    // Android 12 et avant, et nécessaires à la prise de photo jusqu'à Android 9.
+    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#4869f6",

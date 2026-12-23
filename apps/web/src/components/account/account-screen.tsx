@@ -106,6 +106,7 @@ export function AccountScreen({
   userId,
   photoUrl = null,
   deletionRequestedAt,
+  deletionOpen = false,
   emailConfirmed,
   phoneHint,
   emailsInNotifications = false,
@@ -124,6 +125,8 @@ export function AccountScreen({
   photoUrl?: string | null;
   /** Demande de suppression en cours : sa date. */
   deletionRequestedAt: string | null;
+  /** Ouvre la demande de suppression dès l'arrivée (page publique, ADR 0526). */
+  deletionOpen?: boolean;
   /** Retour d'un lien de confirmation d'adresse e-mail. */
   emailConfirmed: boolean;
   /** Texte sous le téléphone propre au rôle (conseiller, ADR 0394). */
@@ -374,7 +377,7 @@ export function AccountScreen({
             {t.deletion.pending(formatDay(deletionRequestedAt))}
           </p>
         ) : (
-          <DeletionDrawer />
+          <DeletionDrawer initiallyOpen={deletionOpen} />
         )}
       </div>
     </main>
