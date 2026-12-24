@@ -3,8 +3,6 @@ import { Check, ChevronLeft, type LucideIcon } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -21,6 +19,7 @@ import { haptic } from "@/lib/haptics";
 import { goBack } from "@/lib/navigation";
 import type { ScreenPreview } from "@/lib/screen-cache";
 import { Skeleton, Tappable } from "@/ui";
+import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -178,16 +177,7 @@ export function FicheScreen({
           <View style={[styles.barButton, right ? styles.barRight : null]}>{right}</View>
         </View>
       )}
-      {keyboard ? (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          {content}
-        </KeyboardAvoidingView>
-      ) : (
-        content
-      )}
+      <KeyboardShift active={Boolean(keyboard)}>{content}</KeyboardShift>
       {underStatus && shaded ? (
         <Animated.View
           entering={FadeIn.duration(160)}
@@ -660,7 +650,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  flex: { flex: 1 },
   bar: {
     flexDirection: "row",
     alignItems: "center",

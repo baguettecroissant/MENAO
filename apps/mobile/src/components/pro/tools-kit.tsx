@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
   type StyleProp,
   type TextInputProps,
@@ -19,6 +18,7 @@ import { fr } from "@/i18n/fr";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { formatDay } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
+import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
 import { TAG_TONES, type FicheTone } from "./fiche-kit";
 
@@ -92,7 +92,7 @@ export function ToolField({
 }) {
   const [focused, setFocused] = useState(false);
   const field = (
-    <TextInput
+    <FramedInput
       aria-label={label}
       accessibilityHint={error ?? hint}
       placeholderTextColor={colors["subtle-foreground"]}
@@ -104,11 +104,10 @@ export function ToolField({
         setFocused(false);
         onBlur?.(event);
       }}
+      frame={[styles.frame, focused && styles.focused, error ? styles.invalid : null]}
       style={[
         styles.input,
         input.multiline && styles.multiline,
-        focused && styles.focused,
-        error ? styles.invalid : null,
         trailing ? styles.withTrailing : null,
       ]}
       {...input}
@@ -167,7 +166,8 @@ export function SelectField<V extends string>({
           setOpen(true);
         }}
         style={({ pressed }) => [
-          styles.input,
+          styles.frame,
+          styles.framed,
           styles.select,
           error ? styles.invalid : null,
           pressed && styles.pressed,
@@ -248,7 +248,11 @@ export function DateField({
   return (
     <FieldFrame label={label} error={error} style={style}>
       {Platform.OS === "ios" ? (
-        <View accessible accessibilityLabel={label} style={[styles.input, styles.dateBox]}>
+        <View
+          accessible
+          accessibilityLabel={label}
+          style={[styles.frame, styles.framed, styles.dateBox]}
+        >
           <DateTimePicker
             value={value}
             mode="date"
@@ -267,7 +271,7 @@ export function DateField({
             role="button"
             aria-label={date ? t.selectLabel(label, formatDay(date)) : label}
             onPress={() => setOpen(true)}
-            style={[styles.input, styles.select, error ? styles.invalid : null]}
+            style={[styles.frame, styles.framed, styles.select, error ? styles.invalid : null]}
           >
             <Text style={styles.selectText} numberOfLines={1}>
               {date ? formatDay(date) : t.pickDate}
@@ -523,12 +527,17 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   error: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.danger },
-  input: {
-    minHeight: 48,
+  frame: {
     borderRadius: radius.input,
     borderWidth: 1,
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
+  },
+  // Liste de choix et date : même cadre, contenu sur une ligne.
+  framed: { minHeight: 48, paddingHorizontal: 14 },
+  // 48 points avec le contour du cadre.
+  input: {
+    minHeight: 46,
     paddingHorizontal: 14,
     // Android : sans marge verticale précisée, il remplace aussi celles des côtés par les siennes.
     paddingVertical: 0,
@@ -548,13 +557,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   multiline: {
-    minHeight: 110,
+    minHeight: 108,
     paddingTop: spacing(3),
     paddingBottom: spacing(3),
     textAlignVertical: "top",
   },
-  // Contour du champ actif (remplace celui du navigateur sur la version web).
-  focused: { borderColor: colors.primary, outlineWidth: 0 },
+  focused: { borderColor: colors.primary },
   invalid: { borderColor: colors.danger },
   pair: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2.5) },
   // Cartes de choix de même hauteur.

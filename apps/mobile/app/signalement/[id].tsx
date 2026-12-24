@@ -3,15 +3,7 @@ import { ticketMessageSchema } from "@menao/validation";
 import { router, useLocalSearchParams } from "expo-router";
 import { Camera, Send } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { PhotoViewer } from "@/components/photo-viewer";
 import {
@@ -29,6 +21,7 @@ import { choosePhotoSource, pickPhotos, uploadPhoto } from "@/lib/photos";
 import { useSession } from "@/lib/session";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
+import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
 
 const t = fr.dispute;
@@ -219,7 +212,7 @@ function TicketComposer({ ticketId, onSent }: { ticketId: string; onSent: () => 
             <Camera size={20} color={colors.foreground} />
           )}
         </Pressable>
-        <TextInput
+        <FramedInput
           aria-label={t.messageLabel}
           accessibilityHint={error}
           value={body}
@@ -231,7 +224,8 @@ function TicketComposer({ ticketId, onSent }: { ticketId: string; onSent: () => 
           placeholderTextColor={colors["subtle-foreground"]}
           maxLength={TICKET_MESSAGE_MAX_LENGTH}
           multiline
-          style={[styles.input, error ? styles.inputInvalid : null]}
+          frame={[styles.frame, error ? styles.frameInvalid : null]}
+          style={styles.input}
         />
         <Pressable
           role="button"
@@ -293,14 +287,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  input: {
+  frame: {
     flex: 1,
-    minHeight: theme.touchTarget,
-    maxHeight: 140,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
+  },
+  input: {
+    minHeight: theme.touchTarget - 2,
+    maxHeight: 138,
     paddingHorizontal: 14,
     paddingTop: 11,
     paddingBottom: 11,
@@ -309,7 +305,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.foreground,
   },
-  inputInvalid: { borderColor: colors.danger },
+  frameInvalid: { borderColor: colors.danger },
   send: {
     width: theme.touchTarget,
     height: theme.touchTarget,

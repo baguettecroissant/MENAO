@@ -1,14 +1,7 @@
 import type { ReactNode } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -34,14 +27,11 @@ export function BottomSheet({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       {/* Le clavier remonte la feuille (texte de la dictée, par exemple). */}
-      <KeyboardAvoidingView
-        style={styles.fill}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardShift>
         <Pressable
           role="button"
           aria-label={closeLabel}
-          style={styles.backdrop}
+          style={[styles.backdrop, { minHeight: insets.top + spacing(2) }]}
           onPress={onClose}
         />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing(4) }]}>
@@ -56,15 +46,16 @@ export function BottomSheet({
           </View>
           {children}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardShift>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: `${colors.foreground}66` },
+  // Clavier ouvert, c'est le contenu qui rétrécit : le titre ne passe jamais sous l'heure.
   sheet: {
+    flexShrink: 1,
     gap: spacing(3),
     borderTopLeftRadius: radius.hero,
     borderTopRightRadius: radius.hero,

@@ -3151,7 +3151,9 @@ export const fr = {
     allDoneHint: "Aucune action en attente. Les nouvelles demandes apparaîtront ici.",
     todo: {
       demande: "Nouvelle demande",
-      hoursLeft: (h: number) => (h < 1 ? "< 1 h" : `${h} h`),
+      // Au-delà de 99 heures, en jours (comme l'anneau du délai de réponse).
+      hoursLeft: (h: number) =>
+        h < 1 ? "< 1 h" : h > 99 ? `${Math.floor(h / 24)} jours` : `${h} h`,
       hoursLeftLabel: (h: number) =>
         h < 1 ? "moins d'une heure pour répondre" : `${h} heures pour répondre`,
       visite: (time: string) => `Visite à ${time}`,

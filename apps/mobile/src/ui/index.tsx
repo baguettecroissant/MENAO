@@ -2,14 +2,11 @@ import { Check, CircleAlert, CircleCheck, Info, type LucideIcon } from "lucide-r
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   type ScrollViewInstance,
   type TextInputProps,
@@ -18,6 +15,8 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { BlueWash } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
+import { FramedInput } from "./framed-input";
+import { KeyboardShift } from "./keyboard";
 import { Skeleton, Tappable } from "./motion";
 import { theme } from "./theme";
 
@@ -141,19 +140,6 @@ export function Screen({
         ) : null}
       </KeyboardShift>
     </SafeAreaView>
-  );
-}
-
-/** Contenu et pied d'écran remontés au-dessus du clavier (iOS), sinon rendus tels quels. */
-function KeyboardShift({ active, children }: { active: boolean; children: ReactNode }) {
-  if (!active) return <>{children}</>;
-  return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      {children}
-    </KeyboardAvoidingView>
   );
 }
 
@@ -354,7 +340,7 @@ export function TextField({
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
+      <FramedInput
         aria-label={label}
         accessibilityHint={error ?? hint}
         placeholderTextColor={colors["subtle-foreground"]}
@@ -366,12 +352,12 @@ export function TextField({
           setFocused(false);
           onBlur?.(event);
         }}
-        style={[
-          styles.input,
-          input.multiline ? styles.inputMultiline : null,
+        frame={[
+          styles.inputFrame,
           focused ? styles.inputFocused : null,
           error ? styles.inputError : null,
         ]}
+        style={[styles.input, input.multiline ? styles.inputMultiline : null]}
         {...input}
       />
       {error ? (
@@ -458,7 +444,6 @@ export function LinkText({ label, onPress }: { label: string; onPress: () => voi
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: spacing(5), paddingTop: spacing(2) },
   footer: {
@@ -538,12 +523,15 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   field: { gap: spacing(1.5) },
   label: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
-  input: {
-    minHeight: 48,
+  inputFrame: {
     borderRadius: radius.input,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+  },
+  // 48 points avec le contour du cadre.
+  input: {
+    minHeight: 46,
     paddingHorizontal: spacing(4),
     // Android : sans marge verticale précisée, il remplace aussi celles des côtés par les siennes.
     paddingVertical: 0,
@@ -552,13 +540,12 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   inputMultiline: {
-    minHeight: 140,
+    minHeight: 138,
     paddingTop: spacing(3),
     paddingBottom: spacing(3),
     textAlignVertical: "top",
   },
-  // Contour du champ actif (remplace celui du navigateur sur la version web).
-  inputFocused: { borderColor: colors.primary, outlineWidth: 0 },
+  inputFocused: { borderColor: colors.primary },
   inputError: { borderColor: colors.danger },
   error: { fontFamily: font.regular, fontSize: 13, color: colors.danger },
   hint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
