@@ -6,13 +6,14 @@ import {
   type ChantierStatus,
 } from "@menao/core";
 import { STAGE_COLORS } from "@menao/ui-tokens";
-import { CalendarDays, ChevronRight, Clock, HardHat } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
 import { formatDayInline, formatTime } from "@/lib/format";
 import { ExampleBadge } from "./examples";
-import { STAGE_COUNT, StageBars, StageTag, TradeTile, stageNumber } from "./live/live-kit";
+import { TradeTools } from "@/components/objects/trade-tools";
+import { STAGE_COUNT, StageBars, StageTag, stageNumber } from "./live/live-kit";
 import { SheetChip } from "./sheet";
 
 const t = fr.pro.chantiers;
@@ -33,14 +34,6 @@ export const chantierTone = (status: ChantierStatus): Tone =>
         : status === "en_litige"
           ? "danger"
           : "success";
-
-const ICON: Record<Tone, string> = {
-  neutral: "bg-border/70 text-label",
-  primary: "bg-primary-soft text-primary-strong",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-};
 
 /** Chantier de la liste (ligne de artisan_chantiers). */
 export type ChantierListItem = {
@@ -154,11 +147,11 @@ export function ChantierList({
                 className={`${grid} items-center gap-y-3 px-4 py-4 transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none @3xl:px-5`}
               >
                 <span className="flex min-w-0 items-center gap-3.5 [grid-area:main]">
-                  <span
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${ICON[tone]}`}
-                  >
-                    <HardHat aria-hidden="true" className="size-5" />
-                  </span>
+                  <TradeTools
+                    trade={r.trade_code}
+                    seed={r.chantier_id}
+                    className="size-12 rounded-xl"
+                  />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="text-base leading-snug font-semibold @3xl:truncate">
@@ -249,10 +242,11 @@ export function ChantierCards({
                     className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 group-hover:scale-[1.03]"
                   />
                 ) : (
-                  <TradeTile
+                  <TradeTools
                     trade={r.trade_code}
-                    className="size-full rounded-none!"
-                    iconClassName="size-10"
+                    seed={r.chantier_id}
+                    show="row"
+                    className="h-full"
                   />
                 )}
                 <span

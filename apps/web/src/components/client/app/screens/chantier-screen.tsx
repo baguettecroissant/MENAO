@@ -32,7 +32,7 @@ import { ChantierTabs, PersonCard, ReportProblemLink } from "@/components/chanti
 import { ChantierStatusTag } from "@/components/chantier/chantier-status-tag";
 import { JournalCard } from "@/components/chantier/journal-card";
 import { NextIntervention } from "@/components/chantier/next-intervention";
-import { ChantierGauge } from "@/components/client/space/tape-gauge";
+import { ChantierGauge } from "@/components/objects/tape-gauge";
 import { tradeCover } from "@/components/client/space/trade-cover";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";

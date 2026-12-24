@@ -879,7 +879,7 @@ export function QuoteEditor({
           }`}
         >
           <button type="button" onClick={() => setDictating(true)} className={quick}>
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
               <Sparkles aria-hidden="true" className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -899,7 +899,7 @@ export function QuoteEditor({
               onLines={setCamilleLines}
               trigger={(start) => (
                 <button type="button" onClick={start} className={`${quick} w-full flex-1`}>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
                     <Headset aria-hidden="true" className="size-5" />
                   </span>
                   <span className="flex min-w-0 flex-col gap-0.5">

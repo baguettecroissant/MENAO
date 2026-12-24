@@ -104,7 +104,7 @@ export function ClientChantierCard({
       }
     >
       <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-label">
           {carnet?.kind === "pro" ? (
             <Building2 aria-hidden="true" className="size-5" />
           ) : (

@@ -29,7 +29,7 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
                 const Icon = icons[i] ?? Phone;
                 return (
                   <li key={title} className="flex items-start gap-3">
-                    <span className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-[0.625rem] bg-primary-soft text-primary-strong">
+                    <span className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-[0.625rem] bg-background text-label">
                       <Icon aria-hidden="true" className="size-[1.0625rem]" />
                     </span>
                     <span className="flex flex-col gap-0.5">

@@ -4,6 +4,7 @@ import { exampleChantierRows, spaceExamplesShown, teamCan, upcomingAgenda } from
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { SiteHead } from "@/components/bay/bay";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
 import { ChantiersView } from "@/components/pro/chantiers-view";
@@ -42,6 +43,15 @@ export function DashboardScreen() {
   return space.teamPosition === "ouvrier" ? <WorkerDashboard /> : <OwnerDashboard />;
 }
 
+/** La baie, dès le clic, le temps que les chiffres arrivent. */
+function SiteCover({ now }: { now: Date }) {
+  return (
+    <div className="bay-scope">
+      <SiteHead now={now} />
+    </div>
+  );
+}
+
 function OwnerDashboard() {
   const space = useProSpace();
   const params = useSearchParams();
@@ -50,7 +60,7 @@ function OwnerDashboard() {
   const queryClient = useQueryClient();
   const { data } = useQuery(dashboardQuery(queryClient, supabase, space));
   useLiveRefresh("accueil", space.artisanId, LIVE, PRO_KEY);
-  if (!data) return <PageLoading />;
+  if (!data) return <PageLoading cover={<SiteCover now={now} />} />;
   const patron = space.teamPosition === "patron";
   return (
     <DashboardView
@@ -75,10 +85,11 @@ function WorkerDashboard() {
   const [now] = useState(() => new Date());
   const { data: activity } = useQuery(agendaActivityQuery(supabase, space.artisanId));
   useLiveRefresh("accueil", space.artisanId, LIVE, PRO_KEY);
-  if (!activity) return <PageLoading />;
+  if (!activity) return <PageLoading cover={<SiteCover now={now} />} />;
   const { chantiers } = activity;
   return (
     <WorkerDashboardView
+      now={now}
       firstName={space.firstName}
       company={space.company}
       appointments={upcomingAgenda(

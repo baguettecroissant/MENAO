@@ -1,8 +1,19 @@
-import type { SecretaryVoice } from "@menao/core";
+import type { SecretaryVoice, SecretaryVoiceKey } from "@menao/core";
+import alexandre from "@/components/objects/assets/combine-alexandre.webp";
+import claire from "@/components/objects/assets/combine-claire.webp";
+import lucie from "@/components/objects/assets/combine-lucie.webp";
+import marcel from "@/components/objects/assets/combine-marcel.webp";
+
+const HANDSETS: Record<SecretaryVoiceKey, string> = {
+  claire: claire.src,
+  lucie: lucie.src,
+  marcel: marcel.src,
+  alexandre: alexandre.src,
+};
 
 /**
- * Avatar rond d'une voix de la secrétaire (F-273, ADR 0469). Fichier servi tel quel (aucune
- * optimisation d'image payante, règle 13) ; texte alternatif : le prénom de la voix.
+ * Avatar rond d'une voix de la secrétaire (F-273, ADR 0469) : son combiné de téléphone, une couleur
+ * par voix (F-354, ADR 0536). Texte alternatif : le prénom de la voix.
  */
 export function VoiceAvatar({
   voice,
@@ -14,12 +25,12 @@ export function VoiceAvatar({
   return (
     // eslint-disable-next-line @next/next/no-img-element -- petit fichier statique, sans optimisation.
     <img
-      src={voice.avatar}
+      src={HANDSETS[voice.key]}
       alt={voice.name}
-      width={384}
-      height={384}
+      width={224}
+      height={224}
       decoding="async"
-      className={`shrink-0 rounded-full bg-primary-softer object-cover ${className}`}
+      className={`shrink-0 rounded-full bg-[#efe3ce] object-cover ring-1 ring-foreground/5 ring-inset ${className}`}
     />
   );
 }

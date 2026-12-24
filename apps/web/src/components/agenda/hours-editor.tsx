@@ -120,7 +120,7 @@ export function HoursEditor({
     >
       <div className="flex flex-col gap-1">
         <h2 id="horaires-titre" className="flex items-center gap-2.5 text-lg">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-primary-soft text-primary-strong">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-background text-label">
             <Clock aria-hidden="true" className="size-[1.125rem]" />
           </span>
           {t.title}

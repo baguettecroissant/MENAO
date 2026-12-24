@@ -4,15 +4,16 @@ import {
   responseWindow,
   type ArtisanStage,
 } from "@menao/core";
-import { STAGE_COLORS, tradeColor } from "@menao/ui-tokens";
-import { DEFAULT_TRADE_VISUAL, TRADE_VISUALS } from "@/components/site/trade-visuals";
+import { STAGE_COLORS } from "@menao/ui-tokens";
+import type { CSSProperties } from "react";
+import { TradeTools } from "@/components/objects/trade-tools";
 import { fr } from "@/i18n/fr";
 import { formatMonthShort } from "@/lib/format";
 
 /**
  * Briques de l'espace pro « vivant » sur le site (lot 102, F-246, ADR 0444), reprises de l'appli
- * (lot 101) : étape du chantier en couleur, barres d'étapes, tuile du métier, anneau du délai de
- * réponse et barres des encaissements. Couleurs : @menao/ui-tokens (STAGE_COLORS, tradeColor).
+ * (lot 101) : étape du chantier en couleur, barres d'étapes, vignette, anneau du délai de réponse et
+ * barres des encaissements. Couleurs : @menao/ui-tokens (STAGE_COLORS).
  */
 
 const t = fr.proLive;
@@ -85,8 +86,24 @@ export function StageBars({ stage, className = "" }: { stage: ArtisanStage; clas
  */
 export function StageTrack({ stage }: { stage: ArtisanStage | null }) {
   const current = stage ? ARTISAN_STAGES.indexOf(stage) : -1;
+  // Sur téléphone, six noms ne tiennent pas : celui de l'étape en cours, en entier, sous sa pastille.
+  const last = ARTISAN_STAGES.length - 1;
   return (
-    <ol aria-label={t.stepsLabel} className="grid grid-cols-6 gap-1.5 sm:gap-2">
+    <ol
+      aria-label={t.stepsLabel}
+      data-now={stage ? t.stages[stage] : undefined}
+      style={
+        stage
+          ? ({
+              "--now": STAGE_COLORS[stage].fg,
+              // Centré sur sa pastille, calé au bord pour la première et la dernière étape.
+              "--now-column": `${Math.max(1, current)} / ${Math.min(last + 2, current + 3)}`,
+              "--now-align": current === 0 ? "left" : current === last ? "right" : "center",
+            } as CSSProperties)
+          : undefined
+      }
+      className="grid grid-cols-6 gap-x-1.5 gap-y-2 max-sm:data-now:after:[grid-column:var(--now-column)] max-sm:data-now:after:text-sm max-sm:data-now:after:leading-tight max-sm:data-now:after:font-bold max-sm:data-now:after:text-(--now) max-sm:data-now:after:content-[attr(data-now)] max-sm:data-now:after:[text-align:var(--now-align)] sm:gap-x-2"
+    >
       {ARTISAN_STAGES.map((s, i) => {
         const tone = STAGE_COLORS[s];
         const state = i < current ? "done" : i === current ? "now" : "next";
@@ -96,7 +113,7 @@ export function StageTrack({ stage }: { stage: ArtisanStage | null }) {
               className="h-1.5 rounded-pill"
               style={{ backgroundColor: state === "next" ? "var(--color-border)" : tone.fg }}
             />
-            <span className="flex min-w-0 items-center gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5 max-sm:justify-center">
               <span
                 aria-hidden="true"
                 className="flex size-5 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-bold"
@@ -118,7 +135,7 @@ export function StageTrack({ stage }: { stage: ArtisanStage | null }) {
                 {state === "done" ? "✓" : i + 1}
               </span>
               <span
-                className={`truncate text-xs sm:text-[0.8125rem] ${state === "now" ? "font-bold" : "font-semibold text-muted-foreground"}`}
+                className={`truncate text-[0.8125rem] max-sm:sr-only ${state === "now" ? "font-bold" : "font-semibold text-muted-foreground"}`}
                 style={state === "now" ? { color: tone.fg } : undefined}
               >
                 {t.stages[s]}
@@ -132,48 +149,26 @@ export function StageTrack({ stage }: { stage: ArtisanStage | null }) {
   );
 }
 
-/** Tuile du métier (icône sur fond de la couleur du métier) quand il n'y a pas de photo. */
-export function TradeTile({
-  trade,
-  className = "size-14",
-  iconClassName = "size-6",
-}: {
-  trade: string | null | undefined;
-  className?: string;
-  iconClassName?: string;
-}) {
-  const tone = tradeColor(trade);
-  const Icon = (trade && TRADE_VISUALS[trade]?.icon) || DEFAULT_TRADE_VISUAL.icon;
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-xl ${className}`}
-      style={{ backgroundColor: tone.bg, color: tone.fg }}
-    >
-      <Icon className={iconClassName} />
-    </span>
-  );
-}
-
-/** Vignette : photo si elle existe (URL signée), sinon la tuile du métier. */
+/** Vignette : photo si elle existe (URL signée), sinon un outil du métier. */
 export function Thumb({
   url,
   trade,
-  className = "size-14",
-  iconClassName,
+  seed,
+  className = "size-14 rounded-xl",
 }: {
   url: string | null | undefined;
   trade: string | null | undefined;
+  /** Identifiant du chantier ou de la demande : toujours le même outil. */
+  seed: string;
   className?: string;
-  iconClassName?: string;
 }) {
   if (url) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire, sans optimisation payante (règle 13)
-      <img src={url} alt="" className={`shrink-0 rounded-xl object-cover ${className}`} />
+      <img src={url} alt="" className={`shrink-0 object-cover ${className}`} />
     );
   }
-  return <TradeTile trade={trade} className={className} iconClassName={iconClassName} />;
+  return <TradeTools trade={trade} seed={seed} className={className} />;
 }
 
 /**

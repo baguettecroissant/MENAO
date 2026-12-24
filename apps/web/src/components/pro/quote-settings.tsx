@@ -80,10 +80,10 @@ type Trigger = "signature" | "demarrage" | "reception";
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const money = (cents: number) => euros.format(cents / 100).replace(/,00(?=\s*€)/, "");
 
-const TILE: Record<BlockKey, { icon: LucideIcon; tone: string }> = {
-  prix: { icon: Euro, tone: "bg-success-soft text-success" },
-  conditions: { icon: FileText, tone: "bg-primary-soft text-primary-strong" },
-  document: { icon: Palette, tone: "bg-[#efe8ff] text-[#7c3aed]" },
+const BLOCK_ICONS: Record<BlockKey, LucideIcon> = {
+  prix: Euro,
+  conditions: FileText,
+  document: Palette,
 };
 
 // ---------------------------------------------------------------------------
@@ -549,7 +549,7 @@ function Block({
   status: SaveStatus;
   children: ReactNode;
 }) {
-  const { icon: Icon, tone } = TILE[id];
+  const Icon = BLOCK_ICONS[id];
   const panel = `bloc-${id}`;
   return (
     <section
@@ -586,7 +586,7 @@ function Block({
       >
         <span
           aria-hidden="true"
-          className={`flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] ${tone}`}
+          className="flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] bg-background text-label"
         >
           <Icon className="size-5" />
         </span>

@@ -169,8 +169,8 @@ function OpenCard({
       <Thumb
         url={r.thumbUrl}
         trade={r.trade_code}
+        seed={r.request_id}
         className="size-16 rounded-2xl sm:size-[4.5rem]"
-        iconClassName="size-7"
       />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex flex-wrap items-center gap-1.5">

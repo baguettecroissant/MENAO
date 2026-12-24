@@ -12,6 +12,7 @@ import {
   SizePills,
   TshirtArt,
 } from "@/components/pro/gift-kit";
+import { RealObject } from "@/components/objects/objects";
 import { Alert, Button, Field, FieldError, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { chooseWelcomeGift } from "@/lib/artisan/referral-actions";
@@ -35,10 +36,8 @@ export function WelcomeGiftCard({ gift }: { gift: WelcomeGift }) {
         choosing ? "border-2 border-primary" : "border border-border"
       }`}
     >
-      <div className="flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-          <Gift aria-hidden="true" className="size-5" />
-        </span>
+      <div className="flex items-center gap-3.5">
+        <RealObject name="colis" className="size-14" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="hub-welcome-gift" className="text-[1.375rem] leading-tight font-bold">
@@ -195,7 +194,7 @@ function GiftForm({ gift }: { gift: WelcomeGift }) {
         </div>
       </AddressSummary>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <Button type="submit" disabled={pending} block={false} className="sm:self-start">
+        <Button type="submit" disabled={pending} block={false} className="shrink-0 sm:self-start">
           <Gift aria-hidden="true" className="size-4" />
           {t.submit}
         </Button>

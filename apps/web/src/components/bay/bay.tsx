@@ -4,7 +4,7 @@ import { skyMoment, type SkyMoment } from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { BAY_BOATS, BAY_VIEWS } from "./views";
+import { BAY_BOATS, BAY_VIEWS, type BayView } from "./views";
 import "./bay.css";
 
 /** Repère d'un chantier : son lien, son titre, son état et la photo de son métier. */
@@ -114,15 +114,23 @@ function Plane({ wide, tall, className }: { wide: string; tall: string; classNam
   );
 }
 
-function Scene({ moment, marks }: { moment: SkyMoment; marks: readonly BayMark[] }) {
+function Scene({
+  view,
+  moment,
+  marks = [],
+}: {
+  view: BayView;
+  moment: SkyMoment;
+  marks?: readonly BayMark[];
+}) {
   const ref = useDrift();
   usePoliteMarks(ref, marks.length);
-  const view = BAY_VIEWS[moment];
+  const planes = BAY_VIEWS[view][moment];
   return (
     // Décor seul : les repères doublent les cartes des chantiers, plus bas, pour la souris et le doigt.
-    <div className="bay" data-moment={moment} ref={ref} aria-hidden="true">
+    <div className="bay" data-view={view} data-moment={moment} ref={ref} aria-hidden="true">
       <div className="bay-fit">
-        <Plane {...view.far} className="bay-far" />
+        <Plane {...planes.far} className="bay-far" />
         <span className="bay-beam" />
         {BOATS.map((boat) => (
           <span
@@ -137,7 +145,7 @@ function Scene({ moment, marks }: { moment: SkyMoment; marks: readonly BayMark[]
       </div>
       <div className="bay-shade" />
       <div className="bay-fit">
-        <Plane {...view.town} className="bay-town" />
+        <Plane {...planes.town} className="bay-town" />
         {marks.slice(0, MARKS).map((mark, i) => (
           <Link
             key={mark.id}
@@ -190,9 +198,31 @@ export function BayHead({
   return (
     <div className="bay-scope">
       <section aria-labelledby={labelledBy} className={`bay-head ${tall ? "bay-head-new" : ""}`}>
-        <Scene moment={skyMoment(now)} marks={marks} />
+        <Scene view="roofs" moment={skyMoment(now)} marks={marks} />
         {children}
       </section>
     </div>
+  );
+}
+
+/**
+ * Couverture de l'accueil artisan (F-354, ADR 0536) : la même baie, à la même heure, vue de son
+ * chantier (l'échafaudage à la bâche MENAO, la grue). La page porte `bay-scope` : le menu du bouton
+ * « Préparer un devis » passe ainsi devant les cartes.
+ */
+export function SiteHead({
+  now,
+  labelledBy,
+  children,
+}: {
+  now: Date;
+  labelledBy?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={labelledBy} className="bay-head bay-head-site">
+      <Scene view="site" moment={skyMoment(now)} />
+      {children}
+    </section>
   );
 }

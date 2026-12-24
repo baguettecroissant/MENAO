@@ -338,6 +338,7 @@ export function ArtisanFollowUpView({
               )
             : st.next.finishText(clientFirstName)
         }
+        object="casque"
         action={
           <ExampleLock locked={example} note>
             <DeclareFinishedButton chantierId={id} clientName={clientFirstName} />
@@ -348,6 +349,7 @@ export function ArtisanFollowUpView({
       <NextStepCard
         title={st.next.reserves}
         text={st.next.reservesText(clientFirstName)}
+        object="planchette"
         action={
           <ExampleLock locked={example} note>
             {mine ? (
@@ -362,6 +364,7 @@ export function ArtisanFollowUpView({
       <NextStepCard
         title={fr.pro.reception.next(clientFirstName)}
         text={fr.pro.reception.nextText}
+        object="cles"
         action={
           <ExampleLock locked={example} note>
             <ReceptionButton chantierId={id} clientName={clientFirstName} />
@@ -372,15 +375,17 @@ export function ArtisanFollowUpView({
       <NextStepCard
         title={st.next.reception(clientFirstName)}
         text={tf.awaitingReception(clientFirstName)}
+        object="cles"
       />
     ) : status === "receptionne" && settleKind === "solde" ? (
       <NextStepCard
         title={fr.pro.settlement.nextBalance(clientFirstName)}
         text={fr.pro.settlement.nextBalanceText}
+        object="terminal"
         action={settle}
       />
     ) : rights.decisions && status === "acompte_paye" ? (
-      <NextStepCard title={st.next.start} text={st.next.startText} />
+      <NextStepCard title={st.next.start} text={st.next.startText} object="ephemeride" />
     ) : null;
 
   return (

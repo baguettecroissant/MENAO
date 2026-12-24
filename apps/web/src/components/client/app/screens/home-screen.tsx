@@ -37,12 +37,12 @@ import {
   clientTodoHref,
   type ClientTodoRow,
 } from "@/components/chantier/client-todo-list";
-import { BayHead, type BayMark } from "@/components/client/bay/bay";
+import { BayHead, type BayMark } from "@/components/bay/bay";
 import { CountUp } from "@/components/client/space/count-up";
 import { GuaranteesCard, StepsCard } from "@/components/client/space/guide-cards";
 import { HomeFacade } from "@/components/client/space/home-facade";
 import { TradePill, tradePhoto } from "@/components/client/space/parts";
-import { ChantierGauge } from "@/components/client/space/tape-gauge";
+import { ChantierGauge } from "@/components/objects/tape-gauge";
 import { EmptyState } from "@/components/empty-state";
 import { DayLeaf, RealObject, TODO_OBJECTS } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";

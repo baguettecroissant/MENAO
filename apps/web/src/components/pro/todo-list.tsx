@@ -1,30 +1,19 @@
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import type { TodoItem } from "@menao/core";
-import {
-  CalendarCheck,
-  ChevronRight,
-  Clock,
-  FileClock,
-  FilePen,
-  Gift,
-  Inbox,
-  PartyPopper,
-  Star,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRight, Clock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { DayLeaf, PencilTick, RealObject, type ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { formatTime } from "@/lib/format";
 
 const t = fr.pro.dashboard;
 
-export type Tone = "danger" | "warning" | "primary";
 export type TodoLine = {
   key: string;
-  icon: LucideIcon;
-  tone: Tone;
+  object: ObjectName;
+  /** Rendez-vous : la feuille d'éphéméride de ce jour, à la place de l'objet. */
+  day?: string;
   title: string;
   detail: string;
   accessory: string;
@@ -32,12 +21,6 @@ export type TodoLine = {
   clock?: boolean;
   urgent?: boolean;
   href: string;
-};
-
-export const ICON_TONE: Record<Tone, string> = {
-  danger: "bg-danger-soft text-danger",
-  warning: "bg-warning-soft text-warning",
-  primary: "bg-primary-soft text-primary-strong",
 };
 
 const place = (...parts: string[]) => parts.filter(Boolean).join(" · ");
@@ -48,8 +31,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "demande":
       return {
         key: `demande-${item.id}`,
-        icon: Inbox,
-        tone: item.urgent ? "danger" : "primary",
+        object: "lettre",
         title: t.todo.demande,
         detail: place(item.title, item.place),
         accessory: t.todo.hoursLeft(item.hoursLeft),
@@ -61,8 +43,8 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "rdv":
       return {
         key: `rdv-${item.appointment}-${item.chantierId}`,
-        icon: CalendarCheck,
-        tone: "primary",
+        object: "ephemeride",
+        day: item.at,
         title:
           item.appointment === "visite"
             ? t.todo.visite(formatTime(item.at))
@@ -74,8 +56,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "devis":
       return {
         key: `devis-${item.chantierId}`,
-        icon: FilePen,
-        tone: "primary",
+        object: "signature",
         title: t.todo.devis,
         detail: place(item.title, item.place),
         accessory: t.todo.devisAction,
@@ -84,8 +65,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "documents":
       return {
         key: "documents",
-        icon: FileClock,
-        tone: "warning",
+        object: "chemise",
         title: t.todo.documents,
         detail: item.types.map((type) => fr.pro.onboarding.documents.types[type]).join(", "),
         accessory: t.todo.renew,
@@ -94,8 +74,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "urssaf":
       return {
         key: "urssaf",
-        icon: FileClock,
-        tone: "warning",
+        object: "chemise",
         title: t.todo.urssaf,
         detail: t.todo.urssafHint,
         accessory: t.todo.add,
@@ -104,8 +83,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "paiements":
       return {
         key: "paiements",
-        icon: Wallet,
-        tone: "warning",
+        object: "terminal",
         title: t.todo.paiements,
         detail: t.todo.paiementsHint,
         accessory: t.todo.activate,
@@ -114,8 +92,7 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "avis":
       return {
         key: "avis",
-        icon: Star,
-        tone: "primary",
+        object: "etoile",
         title: t.todo.avis(item.count),
         detail: t.todo.avisHint,
         accessory: t.todo.respond,
@@ -124,14 +101,39 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
     case "cadeau":
       return {
         key: "cadeau",
-        icon: Gift,
-        tone: "primary",
+        object: "colis",
         title: t.todo.cadeau,
         detail: t.todo.cadeauHint,
         accessory: t.todo.choose,
         href: "/pro/entreprise",
       };
   }
+}
+
+/** Objet réel de l'action (F-354) : la lettre d'une demande, le stylo du devis, le terminal… */
+export function TodoObject({ line, className }: { line: TodoLine; className: string }) {
+  return line.day ? (
+    <span aria-hidden="true" className={`flex shrink-0 justify-center ${className}`}>
+      <DayLeaf iso={line.day} className="h-full" />
+    </span>
+  ) : (
+    <RealObject name={line.object} className={className} />
+  );
+}
+
+/** Plus rien à faire : coche au crayon. */
+export function AllDone() {
+  return (
+    <div className="flex items-center gap-4 rounded-card border border-border bg-surface p-4 shadow-card">
+      <span className="grid size-12 shrink-0 place-items-center">
+        <PencilTick className="w-9" />
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <span className="font-semibold">{t.allDone}</span>
+        <span className="text-sm text-muted-foreground">{t.allDoneHint}</span>
+      </span>
+    </div>
+  );
 }
 
 /**
@@ -147,17 +149,7 @@ export function TodoList({
   base?: string;
 }) {
   if (items.length === 0) {
-    return (
-      <div className="flex items-center gap-4 rounded-card bg-success-soft p-4">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface text-success">
-          <PartyPopper aria-hidden="true" className="size-6" />
-        </span>
-        <span className="flex flex-col gap-0.5">
-          <span className="font-medium text-success">{t.allDone}</span>
-          <span className="text-sm">{t.allDoneHint}</span>
-        </span>
-      </div>
-    );
+    return <AllDone />;
   }
   // Refonte « Nette » (ADR 0245) : titre et nombre en pastille, grandes lignes ; en grand écran,
   // l'action en bouton (le premier en bleu), sur téléphone une flèche.
@@ -187,11 +179,7 @@ export function TodoList({
                   .join(", ")}
                 className="group flex min-h-[4.5rem] items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
               >
-                <span
-                  className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${ICON_TONE[l.tone]}`}
-                >
-                  <l.icon aria-hidden="true" className="size-5" />
-                </span>
+                <TodoObject line={l} className="size-12" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-base font-semibold">{l.title}</span>
                   {l.detail && (

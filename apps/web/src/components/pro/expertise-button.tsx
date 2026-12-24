@@ -40,7 +40,7 @@ export function ExpertiseButton({
       onClick={() => setOpen(true)}
       className="flex w-full items-start gap-3 rounded-card border border-border bg-surface p-4 text-left shadow-card transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:p-5"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
         <Users aria-hidden="true" className="size-5" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

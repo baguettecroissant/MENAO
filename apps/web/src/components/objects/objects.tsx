@@ -1,15 +1,25 @@
 import type { ClientTodoKind } from "@menao/core";
 import type { CSSProperties } from "react";
 import { formatDayMonthAbbr } from "@/lib/format";
+import appareil from "./assets/appareil.webp";
+import balayette from "./assets/balayette.webp";
+import cafe from "./assets/cafe.webp";
 import carte from "./assets/carte.webp";
 import casque from "./assets/casque.webp";
 import chemise from "./assets/chemise.webp";
 import cles from "./assets/cles.webp";
+import cocarde from "./assets/cocarde.webp";
+import colis from "./assets/colis.webp";
 import ephemeride from "./assets/ephemeride.webp";
 import etoile from "./assets/etoile.webp";
+import gant_argent from "./assets/gant-argent.webp";
+import gant_or from "./assets/gant-or.webp";
 import lettre from "./assets/lettre.webp";
+import pinceau from "./assets/pinceau.webp";
 import planchette from "./assets/planchette.webp";
+import plume from "./assets/plume.webp";
 import recu from "./assets/recu.webp";
+import reveil from "./assets/reveil.webp";
 import signature from "./assets/signature.webp";
 import sonnette from "./assets/sonnette.webp";
 import terminal from "./assets/terminal.webp";
@@ -20,15 +30,25 @@ import "./objects.css";
  * encore vide. Décor seul, le texte à côté porte le sens.
  */
 export const OBJECTS = {
+  appareil,
+  balayette,
+  cafe,
   carte,
   casque,
   chemise,
   cles,
+  cocarde,
+  colis,
   ephemeride,
   etoile,
+  gant_argent,
+  gant_or,
   lettre,
+  pinceau,
   planchette,
+  plume,
   recu,
+  reveil,
   signature,
   sonnette,
   terminal,

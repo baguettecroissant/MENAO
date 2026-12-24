@@ -127,6 +127,7 @@ export function ListRow({
   status,
   badge,
   icon,
+  visual,
   trailing,
 }: {
   href?: string;
@@ -148,12 +149,18 @@ export function ListRow({
     tone: ListTone;
     /** Masquée sur téléphone, où la place manque. */ wideOnly?: boolean;
   };
+  /**
+   * Petite feuille du document, à la place de l'icône (F-354). Au téléphone, le montant et l'état
+   * passent sous le texte : le titre garde toute la largeur.
+   */
+  visual?: ReactNode;
   /** Action à droite de la ligne, hors du lien (menu « … »). */
   trailing?: ReactNode;
 }) {
   const Icon = icon?.icon;
   const body = (
     <>
+      {visual}
       {Icon && icon && (
         <span
           className={`size-11 shrink-0 items-center justify-center rounded-xl ${icon.wideOnly ? "hidden sm:flex" : "flex"} ${CHIPS[icon.tone]}`}
@@ -161,38 +168,48 @@ export function ListRow({
           <Icon aria-hidden="true" className="size-5" />
         </span>
       )}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="line-clamp-2 text-base font-semibold">{title}</span>
-          {badge}
+      <span
+        className={
+          visual
+            ? "flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+            : "contents"
+        }
+      >
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="line-clamp-2 text-base font-semibold">{title}</span>
+            {badge}
+          </span>
+          {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
         </span>
-        {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
+        {context !== undefined && (
+          <span className="hidden w-44 shrink-0 truncate text-sm text-muted-foreground md:block">
+            {context}
+          </span>
+        )}
+        {(value !== undefined || status) && (
+          <span
+            className={`flex shrink-0 flex-col items-end gap-1 text-right ${visual ? "max-sm:flex-row-reverse max-sm:items-center max-sm:justify-between" : ""}`}
+          >
+            {value !== undefined && (
+              <span className="font-display text-base font-bold tabular-nums">{value}</span>
+            )}
+            {status && (
+              <span
+                className={`rounded-chip px-2 py-0.5 text-xs font-bold whitespace-nowrap ${CHIPS[status.tone]}`}
+              >
+                {status.text}
+              </span>
+            )}
+          </span>
+        )}
       </span>
-      {context !== undefined && (
-        <span className="hidden w-44 shrink-0 truncate text-sm text-muted-foreground md:block">
-          {context}
-        </span>
-      )}
-      {(value !== undefined || status) && (
-        <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-          {value !== undefined && (
-            <span className="font-display text-base font-bold tabular-nums">{value}</span>
-          )}
-          {status && (
-            <span
-              className={`rounded-chip px-2 py-0.5 text-xs font-bold whitespace-nowrap ${CHIPS[status.tone]}`}
-            >
-              {status.text}
-            </span>
-          )}
-        </span>
-      )}
       {href && (
         <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
       )}
     </>
   );
-  const row = "flex min-h-[4.5rem] items-center gap-4 px-4 py-3.5 sm:px-5";
+  const row = "flex min-h-[4.5rem] items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-5";
   const linkRow =
     "transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none";
   const content =

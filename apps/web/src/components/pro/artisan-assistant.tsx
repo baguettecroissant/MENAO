@@ -113,7 +113,7 @@ export function ArtisanAssistant() {
     >
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
             <Sparkles aria-hidden="true" className="size-5" />
           </span>
           <div className="flex flex-col">

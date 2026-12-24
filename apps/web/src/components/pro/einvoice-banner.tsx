@@ -1,5 +1,5 @@
-import { Plug } from "lucide-react";
 import type { Route } from "next";
+import { RealObject } from "@/components/objects/objects";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 
@@ -15,10 +15,10 @@ export function EInvoiceBanner() {
   return (
     <div
       role="status"
-      className="flex flex-col gap-3 rounded-card border border-[#c4b5fd] bg-[#f5f3ff] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface px-4 py-3.5 shadow-card sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex items-start gap-3">
-        <Plug aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-[#7c3aed]" />
+      <div className="flex items-center gap-3.5">
+        <RealObject name="lettre" className="size-12" />
         <p className="flex flex-col gap-0.5 text-sm">
           <span className="font-bold text-foreground">{t.title}</span>
           <span className="text-label">{t.text}</span>

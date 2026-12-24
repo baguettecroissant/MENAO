@@ -1,7 +1,8 @@
-import { ArrowLeft, Clock, Flag } from "lucide-react";
+import { ArrowLeft, Clock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 
 /**
@@ -153,7 +154,7 @@ export function Countdown({
   const t = fr.pro.sheet;
   const share = Math.max(0, Math.min(1, (hours + minutes / 60) / totalHours));
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card sm:w-72">
+    <div className="flex w-full flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card sm:w-72">
       <span className="flex items-center gap-2 text-sm font-semibold text-label">
         <Clock aria-hidden="true" className="size-4" />
         {t.answerWithin}
@@ -223,16 +224,19 @@ export function SheetSection({
 }
 
 /**
- * Carte « Prochaine étape » sur fond bleu clair : ce qu'il faut faire maintenant et le bouton qui
- * le fait. En grand écran le bouton est à droite, sur téléphone dessous, sur toute la largeur.
+ * Carte « Prochaine étape » sur fond bleu clair : ce qu'il faut faire maintenant, l'objet du geste
+ * (F-354) et le bouton qui le fait. En grand écran le bouton est à droite, sur téléphone dessous,
+ * sur toute la largeur.
  */
 export function NextStepCard({
   title,
   text,
+  object,
   action,
 }: {
   title: string;
   text?: ReactNode;
+  object: ObjectName;
   action?: ReactNode;
 }) {
   return (
@@ -240,11 +244,9 @@ export function NextStepCard({
       aria-label={fr.pro.sheet.nextStep}
       className="flex flex-col gap-4 rounded-card bg-primary-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
     >
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-primary-strong">
-          <Flag aria-hidden="true" className="size-5" />
-        </span>
-        <div className="flex flex-col gap-0.5">
+      <div className="flex min-w-0 items-center gap-4">
+        <RealObject name={object} className="size-14 sm:size-16" />
+        <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[0.8125rem] font-bold tracking-[0.04em] text-primary-strong uppercase">
             {fr.pro.sheet.nextStep}
           </span>

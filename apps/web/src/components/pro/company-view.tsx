@@ -12,8 +12,6 @@ import {
   FileCheck2,
   Image as ImageIcon,
   MapPin,
-  ShieldAlert,
-  ShieldCheck,
   UserPlus,
   Send,
   Wallet,
@@ -24,6 +22,8 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { EnamelPlate } from "@/components/objects/enamel-plate";
+import { PencilTick, RealObject, type ObjectName } from "@/components/objects/objects";
 import { Ring } from "@/components/pro/live/live-kit";
 import { ButtonLink, StatusBadge, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -41,14 +41,6 @@ const t = fr.pro.company;
 const rows = fr.pro.hub.rows;
 const home = fr.proLive.home;
 const euros = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
-
-/** Tuiles de couleur des lignes, comme « Mon profil » (lot 103, ADR 0445). */
-const TILE = {
-  blue: "bg-primary-soft text-primary-strong",
-  green: "bg-success-soft text-success",
-  orange: "bg-[#ffedd5] text-[#c2410c]",
-  violet: "bg-[#efe8ff] text-[#7c3aed]",
-};
 
 export type CompanyData = {
   /** Nom commercial, sinon raison sociale. */
@@ -135,21 +127,18 @@ export function CompanyView({
       <Card key="activite" id="activite" title={t.activity.title} hint={t.activity.hint}>
         <Line
           icon={Building2}
-          tone={TILE.blue}
           label={rows.company}
           status={company.activity.company}
           href={link(settingsHref("entreprise"))}
         />
         <Line
           icon={Wrench}
-          tone={TILE.orange}
           label={rows.trades}
           status={company.activity.trades}
           href={link(settingsHref("metiers"))}
         />
         <Line
           icon={MapPin}
-          tone={TILE.green}
           label={rows.zone}
           status={company.activity.zone}
           href={link(settingsHref("zone"))}
@@ -163,7 +152,6 @@ export function CompanyView({
         {company.payments && (
           <Line
             icon={Euro}
-            tone={TILE.green}
             label={t.money.online}
             hint={t.money.onlineHint}
             status={company.payments}
@@ -175,7 +163,6 @@ export function CompanyView({
         {company.moneySettings && (
           <Line
             icon={Wallet}
-            tone={TILE.blue}
             label={t.money.settings}
             status={null}
             href={link("/pro/devis/reglages")}
@@ -184,7 +171,6 @@ export function CompanyView({
         {company.accountant && (
           <Line
             icon={Send}
-            tone={TILE.violet}
             label={t.money.accountant}
             status={null}
             href={link("/pro/comptable")}
@@ -195,18 +181,18 @@ export function CompanyView({
   }
   if (company.documents) {
     middle.push(
-      <Card key="dossier" id="dossier" title={t.compliance.title} hint={t.compliance.hint}>
+      <Card
+        key="dossier"
+        id="dossier"
+        title={t.compliance.title}
+        hint={t.compliance.hint}
+        object="chemise"
+      >
         {company.documents.map((doc) => (
           <Line
             key={doc.type}
-            icon={doc.state === "ok" || doc.state === "registry" ? ShieldCheck : FileCheck2}
-            tone={
-              doc.state === "ok" || doc.state === "registry"
-                ? TILE.green
-                : doc.state === "inReview"
-                  ? TILE.blue
-                  : TILE.orange
-            }
+            icon={FileCheck2}
+            done={doc.state === "ok" || doc.state === "registry"}
             label={t.compliance.names[doc.type] ?? doc.type}
             status={documentStatus(doc)}
             href={link(settingsHref("documents"))}
@@ -215,7 +201,7 @@ export function CompanyView({
         {company.charter && (
           <Line
             icon={BadgeCheck}
-            tone={TILE.blue}
+            done={company.charter.tone === "success"}
             label={rows.charter}
             status={company.charter}
             href={link(settingsHref("charte"))}
@@ -254,7 +240,7 @@ export function CompanyView({
               {company.verified && <VerifiedBadge>{t.verified}</VerifiedBadge>}
               {company.insured && <VerifiedBadge>{t.insured}</VerifiedBadge>}
               {company.planName && (
-                <span className="inline-flex items-center rounded-chip bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#b45309]">
+                <span className="inline-flex items-center rounded-chip bg-foreground px-2.5 py-1 text-xs font-bold text-surface">
                   {t.plan(company.planName)}
                 </span>
               )}
@@ -340,14 +326,7 @@ function Logo({ url, name }: { url: string | null; name: string }) {
       .slice(0, 3)
       .map((w) => w[0]?.toUpperCase())
       .join("") || "·";
-  return (
-    <span
-      aria-hidden="true"
-      className="font-display flex size-20 shrink-0 items-center justify-center rounded-[1.375rem] bg-[linear-gradient(135deg,#1f2a44,#4869f6)] text-2xl font-extrabold text-white sm:size-[5.25rem]"
-    >
-      {initials}
-    </span>
-  );
+  return <EnamelPlate text={initials} className="w-24 shrink-0 sm:w-28" />;
 }
 
 function RenewalAlert({
@@ -361,14 +340,9 @@ function RenewalAlert({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-4 rounded-[1.25rem] border border-[#fdba74] bg-[#ffedd5] px-4 py-3.5 sm:px-5"
+      className="flex flex-wrap items-center gap-4 rounded-[1.25rem] border border-warning/30 bg-warning-soft px-4 py-3 sm:px-5"
     >
-      <span
-        aria-hidden="true"
-        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#c2410c] text-white"
-      >
-        <ShieldAlert className="size-5" />
-      </span>
+      <RealObject name="chemise" className="size-14" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold">{home.documentAlert(name, renewal.daysLeft)}</span>
         <span className="text-[0.84rem] text-label">
@@ -378,7 +352,7 @@ function RenewalAlert({
       {href && (
         <Link
           href={href as Route}
-          className="inline-flex min-h-10 items-center rounded-pill bg-[#c2410c] px-4 text-sm font-semibold text-white hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          className="inline-flex min-h-10 items-center rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
           {home.documentAction}
         </Link>
@@ -391,11 +365,13 @@ function Card({
   id,
   title,
   hint,
+  object,
   children,
 }: {
   id: string;
   title: string;
   hint: string;
+  object?: ObjectName;
   children: ReactNode;
 }) {
   return (
@@ -403,10 +379,15 @@ function Card({
       aria-labelledby={`entreprise-${id}`}
       className="rounded-card border border-border bg-surface px-4 pt-4 pb-1.5 shadow-card sm:px-[1.125rem]"
     >
-      <h2 id={`entreprise-${id}`} className="font-sans text-base font-semibold">
-        {title}
-      </h2>
-      <p className="pb-2 text-[0.8125rem] text-muted-foreground">{hint}</p>
+      <div className="flex items-center gap-3 pb-2">
+        <div className="min-w-0 flex-1">
+          <h2 id={`entreprise-${id}`} className="font-sans text-base font-semibold">
+            {title}
+          </h2>
+          <p className="text-[0.8125rem] text-muted-foreground">{hint}</p>
+        </div>
+        {object && <RealObject name={object} className="-my-1 size-14" />}
+      </div>
       <ul>{children}</ul>
     </section>
   );
@@ -414,14 +395,15 @@ function Card({
 
 function Line({
   icon: Icon,
-  tone,
+  done = false,
   label,
   hint,
   status,
   href,
 }: {
   icon: LucideIcon;
-  tone: string;
+  /** Pièce en règle : cochée au crayon. */
+  done?: boolean;
   label: string;
   hint?: string;
   status: HubLineStatus;
@@ -431,9 +413,9 @@ function Line({
     <>
       <span
         aria-hidden="true"
-        className={`flex size-9 shrink-0 items-center justify-center rounded-[0.7rem] ${tone}`}
+        className="flex size-9 shrink-0 items-center justify-center rounded-[0.7rem] bg-background text-label"
       >
-        <Icon className="size-[18px]" />
+        {done ? <PencilTick className="w-5" /> : <Icon className="size-[18px]" />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[0.9rem] font-medium">{label}</span>
@@ -505,7 +487,7 @@ function PlanCard({
             <div className="flex items-center gap-3.5 rounded-2xl bg-background px-3.5 py-3">
               <Ring
                 share={plan.voice.ratio}
-                color={plan.voice.ratio >= 0.8 ? "var(--color-warning)" : "#db2777"}
+                color={plan.voice.ratio >= 0.8 ? "var(--color-warning)" : "var(--color-primary)"}
                 size={52}
                 stroke={5}
               />

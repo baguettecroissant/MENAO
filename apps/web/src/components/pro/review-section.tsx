@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ExampleLock } from "@/components/pro/examples";
+import { MeterRow } from "@/components/pro/live/figure-card";
 import { ReviewReplyForm } from "@/components/pro/review-reply-form";
 import { ReportReview } from "@/components/review/review-list";
 import { Stars } from "@/components/review/stars";
@@ -97,20 +98,12 @@ export function ReviewSection({
           const value = review[criterion];
           return (
             value !== null && (
-              <div key={criterion} className="flex flex-col gap-1">
-                <div className="flex justify-between gap-2 text-[0.78rem]">
-                  <dt className="truncate text-muted-foreground">
-                    {fr.pro.reviews.short[criterion] ?? r.criteria[criterion]}
-                  </dt>
-                  <dd className="font-bold tabular-nums">{r.percent(value)}</dd>
-                </div>
-                <span aria-hidden="true" className="block h-1 rounded-pill bg-background">
-                  <span
-                    className="block h-full rounded-pill bg-success"
-                    style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-                  />
-                </span>
-              </div>
+              <MeterRow
+                key={criterion}
+                label={fr.pro.reviews.short[criterion] ?? r.criteria[criterion]}
+                value={r.percent(value)}
+                percent={value}
+              />
             )
           );
         })}
@@ -160,7 +153,7 @@ function ChantierLine({
       ) : (
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-primary-soft text-primary-strong"
+          className="flex size-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-background text-label"
         >
           <Hammer className="size-[1.125rem]" />
         </span>

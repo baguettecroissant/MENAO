@@ -13,18 +13,8 @@ import { formatTimeAgo } from "@/lib/format";
 
 const t = fr.account;
 
-export type AccountTone = "primary" | "success" | "violet" | "danger";
-
-const TONES: Record<AccountTone, string> = {
-  primary: "bg-primary-soft text-primary",
-  success: "bg-success-soft text-success",
-  violet: "bg-[#f3e8ff] text-[#7c3aed]",
-  danger: "bg-danger-soft text-danger",
-};
-
 function RowBody({
   icon,
-  tone,
   label,
   value,
   action,
@@ -32,7 +22,6 @@ function RowBody({
 }: {
   /** Icône déjà dessinée (un composant ne passe pas du serveur au navigateur). */
   icon: ReactNode;
-  tone: AccountTone;
   label: string;
   value: ReactNode;
   action: string;
@@ -42,7 +31,7 @@ function RowBody({
     <>
       <span
         aria-hidden="true"
-        className={`flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] ${TONES[tone]}`}
+        className="flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] bg-background text-label"
       >
         {icon}
       </span>
@@ -65,7 +54,6 @@ const rowClasses =
 /** Ligne de Mon compte qui ouvre un tiroir (un réglage à la fois, sans quitter la page). */
 export function DrawerRow({
   icon,
-  tone,
   label,
   value,
   action = t.rows.edit,
@@ -75,7 +63,6 @@ export function DrawerRow({
 }: {
   /** Icône déjà dessinée (un composant ne passe pas du serveur au navigateur). */
   icon: ReactNode;
-  tone: AccountTone;
   label: string;
   value: ReactNode;
   action?: string;
@@ -88,14 +75,7 @@ export function DrawerRow({
   return (
     <>
       <button type="button" aria-label={label} onClick={() => setOpen(true)} className={rowClasses}>
-        <RowBody
-          icon={icon}
-          tone={tone}
-          label={label}
-          value={value}
-          action={action}
-          aside={aside}
-        />
+        <RowBody icon={icon} label={label} value={value} action={action} aside={aside} />
       </button>
       <Drawer open={open} onClose={() => setOpen(false)} title={title} backLabel={t.close} side>
         {open && children}
@@ -107,7 +87,6 @@ export function DrawerRow({
 /** Ligne de Mon compte qui mène ailleurs (Notifications, fiche, échanges, fichier). */
 export function LinkRow({
   icon,
-  tone,
   label,
   value,
   action = t.rows.open,
@@ -116,14 +95,13 @@ export function LinkRow({
 }: {
   /** Icône déjà dessinée (un composant ne passe pas du serveur au navigateur). */
   icon: ReactNode;
-  tone: AccountTone;
   label: string;
   value: ReactNode;
   action?: string;
   href: Route;
   download?: boolean;
 }) {
-  const body = <RowBody icon={icon} tone={tone} label={label} value={value} action={action} />;
+  const body = <RowBody icon={icon} label={label} value={value} action={action} />;
   return download ? (
     <a href={href} download aria-label={label} className={rowClasses}>
       {body}

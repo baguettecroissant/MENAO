@@ -242,12 +242,12 @@ export function SecretaryView({
               <section
                 id="entendre"
                 aria-labelledby="entendre-titre"
-                className="flex flex-col gap-3 rounded-card border border-[#fbcfe8] bg-[linear-gradient(135deg,#fdf2f8,#f3efff)] px-[1.125rem] py-4"
+                className="flex flex-col gap-3 rounded-card border border-border bg-surface px-[1.125rem] py-4 shadow-card"
               >
                 <div className="flex items-center gap-3.5">
                   <span
                     aria-hidden="true"
-                    className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] bg-[#fce7f3] text-[#db2777]"
+                    className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] bg-background text-label"
                   >
                     <Play className="size-5" />
                   </span>

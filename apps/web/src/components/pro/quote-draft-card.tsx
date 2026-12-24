@@ -45,7 +45,7 @@ export function QuoteDraftChecks({ state }: { state: QuoteDraftCardState }) {
   return (
     <section aria-labelledby="a-verifier" className={sheetCard}>
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
           <ClipboardCheck aria-hidden="true" className="size-5" />
         </span>
         <div className="flex flex-col gap-0.5">

@@ -124,7 +124,7 @@ function Doors({ onMine }: { onMine: () => void }) {
     <div className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-label">{td.forWho}</p>
       <button type="button" onClick={onMine} className={door}>
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-label">
           <UserRound aria-hidden="true" className="size-5" />
         </span>
         <span className="flex flex-1 flex-col">
@@ -259,7 +259,7 @@ function ClientPicker({
 
 export function ClientAvatar({ client }: { client: CarnetClient }) {
   return client.kind === "pro" ? (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
       <Building2 aria-hidden="true" className="size-5" />
     </span>
   ) : (
