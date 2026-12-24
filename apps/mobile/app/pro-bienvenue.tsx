@@ -4,14 +4,17 @@ import { Check, Clock, MapPin } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
-import { CardHeading, FicheButton, FicheCard, FicheTag } from "@/components/pro/fiche-kit";
-import { SignupHelpBar } from "@/components/pro/signup-help";
+import { CardHeading, FicheButton } from "@/components/pro/fiche-kit";
+import { SignupHelpButton } from "@/components/pro/signup-help";
+import { YardArt } from "@/components/scene/door-arts";
+import { EnamelSign, KraftTag } from "@/components/scene/enamel-sign";
+import { SceneScreen } from "@/components/scene/scene-screen";
 import { fr } from "@/i18n/fr";
 import { loadDossier } from "@/lib/artisan-dossier";
 import { loadWelcome } from "@/lib/artisan-signup";
 import { dossierGuide, guideHref } from "@/lib/dossier-guide";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Notice, Screen, ScreenSkeleton } from "@/ui";
+import { Notice, ScreenSkeleton } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proSignup.welcome;
@@ -32,9 +35,9 @@ function initials(name: string): string {
 
 /**
  * « Votre profil est créé » (ADR 0113), comme sur le site : aperçu de la fiche avec les choix du
- * parcours, puis la suite. Refonte « Nette » (lot 9, maquette « BienvenueNette ») : rond vert,
- * grand titre, aperçu en carte et carte « Dernière étape ». Parcours guidé (ADR 0374) : environ
- * 10 minutes annoncées, trois blocs avec leur durée, et « Commencer » ouvre la première étape.
+ * parcours, puis la suite. Nouvelle identité (F-355) : la porte ouverte sur la cour et l'enseigne
+ * émaillée de l'entreprise. Parcours guidé (ADR 0374) : environ 10 minutes annoncées, trois blocs
+ * avec leur durée, et « Commencer » ouvre la première étape.
  */
 export default function ArtisanWelcomeScreen() {
   const [data] = useFocusData(loadWelcome);
@@ -59,34 +62,45 @@ export default function ArtisanWelcomeScreen() {
     if (first) router.push(guideHref(first));
   }
   return (
-    <Screen header={<SignupHelpBar />}>
-      <View style={styles.success}>
-        <Check size={28} color={colors["primary-foreground"]} strokeWidth={2.6} />
-      </View>
+    <SceneScreen
+      strip={176}
+      logo={false}
+      back={false}
+      right={<SignupHelpButton />}
+      art={(box) => <YardArt box={box} />}
+      footer={
+        <>
+          <FicheButton label={t.cta} tall onPress={start} />
+          <Text style={styles.later}>{t.later}</Text>
+        </>
+      }
+    >
       <PageHead title={t.title} lead={t.lead} />
       {data?.sirene ? <Notice tone="info">{t.sirene[data.sirene]}</Notice> : null}
-      <FicheCard padding={5} gap={3.5}>
-        <View style={styles.preview}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials(name)}</Text>
-          </View>
-          <View style={styles.previewText}>
-            <Text style={styles.name}>{name}</Text>
-            {data?.trades.length ? (
-              <Text style={styles.muted}>{data.trades.join(" · ")}</Text>
-            ) : null}
-          </View>
+      <EnamelSign style={styles.sign}>
+        <View style={styles.initials}>
+          <Text style={styles.initialsText}>{initials(name)}</Text>
         </View>
-        {data?.baseLabel && data.radiusKm ? (
-          <View style={styles.line}>
-            <MapPin size={16} color={colors.label} />
-            <Text style={[styles.zone, styles.flex]}>{t.zone(data.baseLabel, data.radiusKm)}</Text>
-          </View>
-        ) : null}
-        <FicheTag text={t.toVerify} tone="warning" dot />
-      </FicheCard>
-      <FicheCard padding={5} gap={3.5}>
-        <CardHeading title={t.nextTitle} size={19} />
+        <View style={styles.signTexts}>
+          <Text style={styles.name}>{name}</Text>
+          {data?.trades.length ? (
+            <Text style={styles.trades}>{data.trades.join(" · ")}</Text>
+          ) : null}
+          {data?.baseLabel && data.radiusKm ? (
+            <View style={styles.line}>
+              <MapPin size={15} color="#ffffff" />
+              <Text style={[styles.trades, styles.flex]}>
+                {t.zone(data.baseLabel, data.radiusKm)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.tag}>
+          <KraftTag icon={Clock} text={t.toVerify} />
+        </View>
+      </EnamelSign>
+      <View style={styles.next}>
+        <CardHeading title={t.nextTitle} size={23} />
         <View style={styles.line}>
           <Clock size={15} color={colors["primary-strong"]} />
           <Text style={[styles.duration, styles.flex]}>{t.duration}</Text>
@@ -116,11 +130,9 @@ export default function ArtisanWelcomeScreen() {
             </Block>
           </View>
         ) : null}
-        <Text style={styles.later}>{t.skipHint}</Text>
-        <FicheButton label={t.cta} tall onPress={start} />
-        <Text style={styles.later}>{t.later}</Text>
-      </FicheCard>
-    </Screen>
+        <Text style={styles.hint}>{t.skipHint}</Text>
+      </View>
+    </SceneScreen>
   );
 }
 
@@ -138,9 +150,9 @@ function Block({
 }) {
   return (
     <View style={styles.block}>
-      <View style={styles.blockNumber} aria-hidden>
-        <Text style={styles.blockNumberText}>{n}</Text>
-      </View>
+      <Text style={styles.blockNumber} aria-hidden>
+        {n}
+      </Text>
       <View style={styles.flex}>
         <Text style={styles.blockTitle}>{title}</Text>
         {children}
@@ -160,14 +172,12 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   blockNumber: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.foreground,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 26,
+    fontFamily: font.display,
+    fontSize: 24,
+    lineHeight: 26,
+    color: colors.primary,
   },
-  blockNumberText: { fontFamily: font.bold, fontSize: 14, color: colors.surface },
   blockTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   blockText: {
     fontFamily: font.regular,
@@ -183,34 +193,39 @@ const styles = StyleSheet.create({
   },
   kbis: { flexDirection: "row", alignItems: "center", gap: spacing(1.5), marginTop: spacing(1) },
   kbisText: { fontFamily: font.semibold, fontSize: 13, color: colors.success },
-  success: {
+  // L'enseigne : le médaillon d'initiales, le nom, puis l'étiquette de kraft en travers du bas.
+  sign: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3.5),
+    marginTop: spacing(1),
+    marginBottom: spacing(4),
+    paddingVertical: 26,
+  },
+  initials: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.success,
+    borderWidth: 2,
+    borderColor: "#2141bb",
+    backgroundColor: "#f7f8fc",
     alignItems: "center",
     justifyContent: "center",
+    boxShadow: "0 0 0 3px #f7f8fc, 0 3px 6px rgba(10, 20, 80, 0.5)",
   },
-  preview: { flexDirection: "row", alignItems: "center", gap: spacing(4) },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { fontFamily: font.bold, fontSize: 22, color: colors["primary-foreground"] },
-  previewText: { flex: 1, gap: 2 },
+  initialsText: { fontFamily: font.display, fontSize: 20, color: "#1f3fbd" },
+  signTexts: { flex: 1, gap: 3 },
   name: {
     fontFamily: font.display,
-    fontSize: 22,
-    lineHeight: 26,
-    letterSpacing: -0.44,
-    color: colors.foreground,
+    fontSize: 21,
+    lineHeight: 24,
+    letterSpacing: -0.4,
+    color: "#ffffff",
   },
-  muted: { fontFamily: font.regular, fontSize: 15, color: colors["muted-foreground"] },
-  zone: { fontFamily: font.regular, fontSize: 14, color: colors.label },
+  trades: { fontFamily: font.medium, fontSize: 14.5, lineHeight: 19, color: "#ffffff" },
+  tag: { position: "absolute", right: 24, bottom: -14 },
+  next: { gap: spacing(2.5) },
+  hint: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, color: colors.label },
   flex: { flex: 1 },
   line: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   duration: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },

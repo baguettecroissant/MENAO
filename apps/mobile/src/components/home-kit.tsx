@@ -12,21 +12,15 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useCallback, useState, type ReactNode } from "react";
-import {
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvatarImage } from "@/components/avatar";
 import { BlueWash, HeroFill } from "@/components/client-space-kit";
 import { LightMark } from "@/components/light-mark";
 import { Logo } from "@/components/logo";
+import { InView, ScrollSpyProvider, useScrollSpy } from "@/components/scene/in-view";
+import { RoomPhoto, useRoomStory } from "@/components/scene/room-story";
+import { TapeSteps } from "@/components/scene/tape-steps";
 import { tradeIcon } from "@/components/trade-icon";
 import { fr } from "@/i18n/fr";
 import { useProfileSummary } from "@/lib/profile-summary";
@@ -40,11 +34,8 @@ const h = fr.home;
 export const HOME_GUTTER = spacing(4);
 /** Métiers de la rangée qui défile ; les autres par « Tous les métiers ». */
 const SHORTCUTS = 8;
-const STEP_IMAGES: ImageSourcePropType[] = [
-  require("../../assets/home/etape-projet.jpg"),
-  require("../../assets/home/etape-artisans.jpg"),
-  require("../../assets/home/etape-suivi.jpg"),
-];
+/** Hauteur de la photo des étapes. */
+const ROOM = 236;
 
 /**
  * Cadre de l'accueil (lot 65, ADR 0359 ; « ancienne + bleu » du lot 98, F-239) : fond clair,
@@ -63,6 +54,7 @@ export function HomeFrame({
   const insets = useSafeAreaInsets();
   const { refresh } = useUnread();
   const [refreshing, setRefreshing] = useState(false);
+  const spy = useScrollSpy();
 
   // Retour sur l'accueil : pastille de la cloche à jour.
   useFocusEffect(
@@ -75,6 +67,8 @@ export function HomeFrame({
     <View style={styles.page}>
       <ScrollView
         style={styles.page}
+        onScroll={spy.look}
+        scrollEventThrottle={100}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
         refreshControl={
           onRefresh ? (
@@ -94,7 +88,7 @@ export function HomeFrame({
       >
         {wash ? <BlueWash /> : null}
         <HomeHeader />
-        {children}
+        <ScrollSpyProvider spy={spy}>{children}</ScrollSpyProvider>
       </ScrollView>
       {/* Sous l'heure, un voile crème flouté : le texte ne passe plus dessous en défilant (lot 100). */}
       <BlurView
@@ -109,14 +103,14 @@ export function HomeFrame({
 }
 
 /** Marque à gauche ; cloche des notifications et photo du compte (« Mon compte ») à droite. */
-function HomeHeader() {
+export function HomeHeader({ tone = "brand" }: { tone?: "brand" | "white" }) {
   const { notifications } = useUnread();
   const profile = useProfileSummary();
   const { space } = useSession();
   return (
     <View style={styles.top}>
       <View style={styles.brand}>
-        <Logo size={28} />
+        <Logo size={28} tone={tone} />
       </View>
       <Pressable
         role="button"
@@ -185,9 +179,12 @@ export function HomeHello({
 export function NeedEntry({
   compact = false,
   blue = false,
+  lifted = 0,
 }: {
   compact?: boolean;
   blue?: boolean;
+  /** Points dont la carte dépasse au-dessus de la feuille (accueil visiteur, F-355). */
+  lifted?: number;
 }) {
   const open = (params: { texte?: string; urgent?: string; action?: string } = {}) =>
     router.push({ pathname: "/recherche", params });
@@ -205,7 +202,13 @@ export function NeedEntry({
   );
   return (
     <>
-      <View style={[styles.entry, blue && styles.entryBlue]}>
+      <View
+        style={[
+          styles.entry,
+          blue && styles.entryBlue,
+          lifted > 0 && [styles.entryLifted, { marginTop: -lifted }],
+        ]}
+      >
         <Pressable
           role="button"
           aria-label={h.tools.go}
@@ -305,23 +308,34 @@ export function TradeRow({ tint = false }: { tint?: boolean }) {
   );
 }
 
-/** « Comment ça marche », en trois étapes illustrées. */
+/**
+ * « Comment ça marche » (F-355) : quand on y arrive, la salle de bain se refait au fil des trois
+ * étapes, et le mètre se déroule de l'une à l'autre.
+ */
 export function Steps() {
+  return <InView>{(seen) => <StepsCard playing={seen} />}</InView>;
+}
+
+function StepsCard({ playing }: { playing: boolean }) {
+  const { room, reached } = useRoomStory(playing);
+  const [width, setWidth] = useState(0);
   return (
     <View style={styles.section}>
       <Text role="heading" style={styles.sectionTitle}>
         {h.stepsTitle}
       </Text>
-      {h.illustratedSteps.map((step, i) => (
-        <View key={step.title} style={styles.step}>
-          <Image source={STEP_IMAGES[i]} style={styles.stepImage} alt="" />
-          <View style={styles.stepText}>
-            <Text style={styles.stepLabel}>{h.stepLabel(i + 1)}</Text>
-            <Text style={styles.stepTitle}>{step.title}</Text>
-            <Text style={styles.muted}>{step.text}</Text>
-          </View>
+      <View style={styles.steps}>
+        <View
+          aria-hidden
+          style={styles.room}
+          onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        >
+          {width > 0 ? <RoomPhoto room={room} width={width} height={ROOM} /> : null}
         </View>
-      ))}
+        <View style={styles.tape}>
+          <TapeSteps items={h.illustratedSteps} reached={reached} spoken={h.stepLabel} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -424,6 +438,7 @@ const styles = StyleSheet.create({
     borderColor: CLIENT_HOME_BLUE.ring,
     boxShadow: "0 18px 36px -20px rgba(72, 105, 246, 0.55)",
   },
+  entryLifted: { borderWidth: 0, boxShadow: "0 18px 40px -8px rgba(17, 23, 40, 0.28)" },
   entryField: { minHeight: 66 },
   entryFieldCompact: { minHeight: 44 },
   entryPlaceholder: {
@@ -504,25 +519,20 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     textAlign: "center",
   },
-  step: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(3),
-    padding: spacing(2.5),
-    borderRadius: 18,
+  steps: {
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  stepImage: { width: 84, height: 84, borderRadius: 12 },
-  stepText: { flex: 1, gap: 2 },
-  stepLabel: {
-    fontFamily: font.bold,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors["primary-strong"],
+  room: {
+    height: ROOM,
+    overflow: "hidden",
+    borderTopLeftRadius: 21,
+    borderTopRightRadius: 21,
+    backgroundColor: colors.border,
   },
-  stepTitle: { fontFamily: font.bold, fontSize: 15.5, color: colors.foreground },
+  tape: { paddingHorizontal: spacing(4.5), paddingBottom: spacing(4.5) },
   // Invitation d'un artisan, dans le dégradé bleu.
   invite: {
     overflow: "hidden",

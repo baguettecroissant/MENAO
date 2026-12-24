@@ -7,7 +7,6 @@ import {
   type SentSignup,
 } from "@menao/core";
 import { router } from "expo-router";
-import { ShieldCheck } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import {
@@ -22,9 +21,12 @@ import { TradesStep } from "@/components/pro-signup/trades-step";
 import { ZoneStep } from "@/components/pro-signup/zone-step";
 import { HelpVideoCard } from "@/components/pro/onboarding-help";
 import { FicheButton, FicheTag } from "@/components/pro/fiche-kit";
-import { IconSquare } from "@/components/pro/tools-kit";
-import { TopBar } from "@/components/top-bar";
 import { GuestHelpButton } from "@/components/pro/signup-help";
+import { BagArt } from "@/components/scene/door-arts";
+import { PencilTick } from "@/components/scene/pencil-tick";
+import { SceneScreen } from "@/components/scene/scene-screen";
+import { TapeSteps } from "@/components/scene/tape-steps";
+import { TopBar } from "@/components/top-bar";
 import { fr } from "@/i18n/fr";
 import {
   clearSignupDraft,
@@ -179,6 +181,20 @@ export default function ArtisanSignupScreen() {
       />
     ) : undefined;
 
+  if (step === "intro") {
+    return (
+      <SceneScreen
+        logo={false}
+        onBack={back}
+        right={<GuestHelpButton />}
+        art={(box) => <BagArt box={box} />}
+        footer={footer}
+      >
+        <Intro />
+      </SceneScreen>
+    );
+  }
+
   return (
     <Screen
       header={
@@ -198,7 +214,6 @@ export default function ArtisanSignupScreen() {
           text={t.progress(index + 1, steps.length)}
         />
       ) : null}
-      {step === "intro" ? <Intro /> : null}
       {step === "metiers" || step === "zone" ? <HelpVideoCard id="v03-metiers-zone" /> : null}
       {step === "entreprise" ? <HelpVideoCard id="v02-entreprise" /> : null}
       {step === "metiers" ? (
@@ -245,25 +260,13 @@ function Intro() {
       <View style={styles.intro}>
         <FicheTag text={t.intro.eyebrow} tone="primary" />
         <Text role="heading" aria-level={1} style={styles.title}>
-          {t.intro.title}
+          {t.intro.title.replace(/ (\S+)$/, "\u00a0$1")}
         </Text>
         <Text style={styles.lead}>{t.intro.lead}</Text>
       </View>
-      <View style={styles.phases}>
-        {t.intro.phases.map((phase, i) => (
-          <View key={phase.title} style={styles.phase}>
-            <View style={[styles.badge, i === 0 && styles.badgeOn]}>
-              <Text style={[styles.badgeText, i === 0 && styles.badgeTextOn]}>{i + 1}</Text>
-            </View>
-            <View style={styles.phaseText}>
-              <Text style={styles.phaseTitle}>{phase.title}</Text>
-              <Text style={styles.phaseSub}>{phase.text}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
+      <TapeSteps items={t.intro.phases} />
       <View style={styles.trust}>
-        <IconSquare icon={ShieldCheck} tone="success" />
+        <PencilTick delay={900} />
         <Text style={styles.trustText}>{t.intro.trust}</Text>
       </View>
     </>
@@ -286,30 +289,12 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   lead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
-  phases: { gap: spacing(4.5), paddingVertical: spacing(1) },
-  phase: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3.5) },
-  badge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
-  badgeText: { fontFamily: font.display, fontSize: 16, color: colors.foreground },
-  badgeTextOn: { color: colors["primary-foreground"] },
-  phaseText: { flex: 1, gap: 2, paddingTop: 1 },
-  phaseTitle: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.foreground },
-  phaseSub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   trust: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(3),
     padding: spacing(4),
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

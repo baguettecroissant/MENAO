@@ -115,7 +115,7 @@ export default function SignInScreen() {
 
   if (step === "email") {
     return (
-      <AuthScreen title={a.signInTitle} lead={a.signInText}>
+      <AuthScreen step={step} title={a.signInTitle} lead={a.signInText}>
         <OAuthButtons
           onSignedIn={(isPending) =>
             isPending ? router.replace("/finaliser-compte") : continueAfterSignIn()
@@ -160,7 +160,7 @@ export default function SignInScreen() {
 
   if (step === "code") {
     return (
-      <AuthScreen title={a.codeTitle} lead={a.codeText(email)}>
+      <AuthScreen step={step} mail title={a.codeTitle} lead={a.codeText(email)}>
         <View style={styles.form}>
           {emailChip}
           {notices}
@@ -196,7 +196,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <AuthScreen title={a.passwordTitle} lead={a.passwordText}>
+    <AuthScreen step={step} title={a.passwordTitle} lead={a.passwordText}>
       <View style={styles.form}>
         {emailChip}
         {notices}

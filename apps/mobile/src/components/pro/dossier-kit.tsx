@@ -28,12 +28,15 @@ const TONES: Record<DossierTone, FicheTone> = {
   danger: "danger",
 };
 
-/** Grand titre (Inter Tight) et phrase d'introduction des écrans du dossier et de l'inscription. */
+/**
+ * Grand titre (Inter Tight) et phrase d'introduction des écrans du dossier et de l'inscription. Un
+ * petit mot ne reste jamais seul sur la dernière ligne du titre.
+ */
 export function PageHead({ title, lead }: { title: string; lead?: string | null }) {
   return (
     <View style={styles.head}>
       <Text role="heading" aria-level={1} style={styles.headTitle}>
-        {title}
+        {title.replace(/ (\S{1,8})$/, "\u00a0$1")}
       </Text>
       {lead ? <Text style={styles.headLead}>{lead}</Text> : null}
     </View>
