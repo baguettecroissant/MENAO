@@ -234,7 +234,7 @@ export function WorkEditor({
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             <span>
               {t.description}{" "}
-              <span className="font-normal text-subtle-foreground">{t.descriptionNote}</span>
+              <span className="font-normal text-muted-foreground">{t.descriptionNote}</span>
             </span>
             <textarea
               value={description}

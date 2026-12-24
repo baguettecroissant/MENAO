@@ -1,0 +1,89 @@
+/* Noter au mètre (F-353). `--share` : position, de 0 à 1 ; `--thumb` : largeur du boîtier. */
+.tr {
+  --thumb: 3.375rem;
+  --tall: 3.375rem;
+  --start: 0.875rem;
+  --band: 1.6875rem;
+  position: relative;
+  container-type: inline-size;
+  height: var(--tall);
+  border-radius: 0.5rem;
+  transition:
+    filter 0.35s ease-out,
+    opacity 0.35s ease-out;
+}
+.tr[data-set="false"] {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.tr:has(:focus-visible) {
+  outline: 3px solid var(--color-primary-strong);
+  outline-offset: 0.25rem;
+}
+.tr input {
+  position: absolute;
+  inset: 0 0 0 var(--start);
+  width: calc(100% - var(--start));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  opacity: 0;
+  cursor: grab;
+}
+.tr input:active {
+  cursor: grabbing;
+}
+.tr input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--tall);
+  appearance: none;
+}
+.tr input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--tall);
+  border: 0;
+}
+.tr-knob {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--thumb);
+  max-width: none;
+  height: auto;
+  transform: translateX(calc(var(--start) + var(--share) * (100cqw - var(--start) - var(--thumb))));
+  filter: drop-shadow(0.125rem 0.25rem 0.25rem rgb(40 28 10 / 0.4));
+}
+.tr-shadow {
+  position: absolute;
+  inset: auto 0 0.125rem;
+  height: var(--band);
+  filter: drop-shadow(0.0625rem 0.125rem 0.125rem rgb(40 28 10 / 0.35));
+}
+/* Le ruban ne bouge pas : c'est le boîtier qui le découvre. */
+.tr-ribbon {
+  position: absolute;
+  inset: 0;
+  background-position:
+    0 0,
+    calc(var(--band) * 1.292) 0;
+  background-repeat: no-repeat, repeat-x;
+  background-size: auto 100%;
+  clip-path: inset(
+    0 calc(100% - var(--start) - 0.9375rem - var(--share) * (100% - var(--start) - var(--thumb))) 0
+      0
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-knob,
+  .tr-ribbon {
+    transition:
+      transform 0.16s ease-out,
+      clip-path 0.16s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr {
+    transition: none;
+  }
+}

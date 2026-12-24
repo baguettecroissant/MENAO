@@ -6,9 +6,9 @@ import {
   LOGEMENT_TYPES,
   clientChantierGauge,
   logementProgress,
+  type ClientLogement,
   type LogementKind,
 } from "@menao/core";
-import { CLIENT_NAV_COLORS, LOGEMENT_COLORS } from "@menao/ui-tokens";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
@@ -16,7 +16,6 @@ import {
   CalendarDays,
   ChevronRight,
   Flame,
-  HeartHandshake,
   Mail,
   MapPin,
   MessageCircle,
@@ -36,15 +35,15 @@ import { useRouter } from "next/navigation";
 import { lazy, Suspense, useActionState, useState } from "react";
 import { BrandQr } from "@/components/brand/brand-qr";
 import { ChantierCover } from "@/components/chantier/chantier-parts";
-import {
-  HouseIllustration,
-  IconChip,
-  TradePill,
-  tradePhoto,
-} from "@/components/client/space/parts";
+import { HomeFacade } from "@/components/client/space/home-facade";
+import { HouseNumber } from "@/components/client/space/house-number";
+import { TradePill } from "@/components/client/space/parts";
+import { tradeCover } from "@/components/client/space/trade-cover";
 import { EmptyState } from "@/components/empty-state";
+import { RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
+import { PhoneMockup } from "@/components/site/device-mockups";
 import { Alert, Button, ButtonLink, Field, SelectField, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -53,6 +52,8 @@ import { clientKey, clientQuery } from "@/lib/client/queries";
 import type { LogementView } from "@/lib/client/views";
 import { formatDay, formatDayMonth } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
+import { APP_SCREENS } from "@/lib/site/app-screens";
+import { frenchSpacing } from "@/lib/site/typography";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.clientSpace;
@@ -84,16 +85,16 @@ export function ArtisansScreen() {
   if (!data) return <PageLoading />;
   const a = t.artisans;
   return (
-    <main className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
+    <main className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10 motion-reduce:animate-none">
       <PageTitle title={a.title} intro={a.intro} />
       {data.artisans.length === 0 ? (
         <EmptyState illustration="chantiers" title={a.emptyTitle} className="py-12">
           {a.empty}
         </EmptyState>
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
           {data.artisans.map((artisan) => {
-            const cover = artisan.photoUrl ?? tradePhoto(artisan.tradeCode);
+            const cover = tradeCover(artisan.tradeCode)?.card ?? artisan.photoUrl;
             const step = clientChantierGauge(artisan.status);
             const state =
               step === null || step >= 4 ? a.finishedIn(artisan.year) : (a.state[step] ?? "");
@@ -102,7 +103,7 @@ export function ArtisansScreen() {
                 key={artisan.artisanId}
                 className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card"
               >
-                <div className="relative h-24">
+                <div className="relative h-32 3xl:h-40">
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element -- URL signée ou photo précompressée (spec §4.4)
                     <img src={cover} alt="" className="size-full object-cover" />
@@ -117,20 +118,22 @@ export function ArtisansScreen() {
                   <ArtisanPhoto
                     url={artisan.avatarUrl}
                     name={artisan.name}
-                    className="absolute -bottom-7 left-4 size-14 rounded-full ring-4 ring-surface"
-                    initialsClassName="text-base"
+                    className="absolute -bottom-9 left-5 size-24 rounded-2xl shadow-raised ring-4 ring-surface"
+                    initialsClassName="text-xl"
                   />
                 </div>
-                <div className="flex flex-1 flex-col gap-2.5 px-4 pt-9 pb-4">
-                  <h2 className="font-sans text-base font-bold">{artisan.name}</h2>
-                  <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                <div className="flex flex-1 flex-col gap-3 px-5 pt-2.5 pb-5">
+                  <div className="flex min-h-8 items-center justify-end pl-28">
                     <TradePill code={artisan.tradeCode} label={artisan.tradeLabel} small />
-                    <span className="inline-flex items-center gap-1">
-                      <BadgeCheck aria-hidden="true" className="size-3.5 text-success" />
-                      {[a.verified, artisan.city].filter(Boolean).join(" · ")}
-                    </span>
                   </div>
-                  <p className="text-sm text-label">
+                  <div className="flex flex-col gap-1">
+                    <h2 className="text-[1.375rem] leading-tight font-bold">{artisan.name}</h2>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <BadgeCheck aria-hidden="true" className="size-4 text-success" />
+                      {[a.verified, artisan.city].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <p className="text-[0.9375rem] text-label">
                     {artisan.title} · {state}
                   </p>
                   {/* Note : seulement après la clôture, comme dans l'appli (ADR 0439). */}
@@ -140,7 +143,7 @@ export function ArtisansScreen() {
                         {[1, 2, 3, 4, 5].map((n) => (
                           <Star
                             key={n}
-                            className={`size-3.5 ${artisan.score && n <= artisan.score ? "fill-[#f5b400] text-[#f5b400]" : "text-border-strong"}`}
+                            className={`size-4 ${artisan.score && n <= artisan.score ? "fill-[#f5b400] text-[#f5b400]" : "text-border-strong"}`}
                           />
                         ))}
                       </span>
@@ -155,29 +158,30 @@ export function ArtisansScreen() {
                     </TextLink>
                   ) : null}
                   {/* Lot 107 : « Redemander un devis » sur chaque carte, comme le promet la page. */}
-                  <div className="mt-auto flex items-center gap-2 pt-2">
+                  <div className="mt-auto flex flex-col gap-2 pt-1.5">
                     <ButtonLink
                       href={
                         rehirePath(artisan.artisanId, artisan.chantierId, artisan.name) as Route
                       }
                       size="md"
-                      className="flex-1"
                     >
                       {a.rehire}
                     </ButtonLink>
-                    <Link
-                      href={`/mon-espace/messages/${artisan.chantierId}` as Route}
-                      aria-label={a.write(artisan.name)}
-                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-                    >
-                      <MessageCircle aria-hidden="true" className="size-5" />
-                    </Link>
-                    <Link
-                      href={`/mon-espace/chantiers/${artisan.chantierId}` as Route}
-                      className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-                    >
-                      {a.chantier}
-                    </Link>
+                    <div className="flex gap-2">
+                      <Link
+                        href={`/mon-espace/chantiers/${artisan.chantierId}` as Route}
+                        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-border-strong bg-surface px-4 text-[0.9375rem] font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                      >
+                        {a.chantier}
+                      </Link>
+                      <Link
+                        href={`/mon-espace/messages/${artisan.chantierId}` as Route}
+                        aria-label={a.write(artisan.name)}
+                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                      >
+                        <MessageCircle aria-hidden="true" className="size-5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </li>
@@ -187,16 +191,14 @@ export function ArtisansScreen() {
       )}
       <section
         aria-labelledby="inviter"
-        className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-center"
+        className="group flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:px-7"
       >
-        <IconChip color={CLIENT_NAV_COLORS.artisans} className="size-11 rounded-[0.875rem]">
-          <HeartHandshake className="size-5" />
-        </IconChip>
-        <div className="flex flex-1 flex-col gap-0.5">
-          <h2 id="inviter" className="font-sans text-base font-bold">
+        <RealObject name="carte" className="size-20" />
+        <div className="flex flex-1 flex-col gap-1">
+          <h2 id="inviter" className="text-lg font-bold">
             {fr.inviteArtisan.title}
           </h2>
-          <p className="text-sm text-muted-foreground">{fr.inviteArtisan.cardText}</p>
+          <p className="text-[0.9375rem] text-label">{fr.inviteArtisan.cardText}</p>
         </div>
         <ButtonLink
           href="/mon-espace/inviter-un-artisan"
@@ -230,7 +232,7 @@ function rowValue(key: keyof typeof t.logement.fields, l: Logement | null): stri
   switch (key) {
     case "adresse":
       return (
-        [l.adresse, [l.code_postal, l.ville_nom].filter(Boolean).join(" ")]
+        [l.adresse, [l.code_postal, l.ville_nom].filter(Boolean).join("\u00a0")]
           .filter(Boolean)
           .join(", ") || null
       );
@@ -253,32 +255,50 @@ function rowValue(key: keyof typeof t.logement.fields, l: Logement | null): stri
   }
 }
 
-/** « Mon logement » (F-237) : décrit une fois, repris dans chaque demande envoyée. */
+/**
+ * « Mon logement » (F-237) : décrit une fois, repris dans chaque demande envoyée. La façade (F-353)
+ * suit la fiche, même pendant la saisie : maison ou immeuble, étage, fenêtres allumées.
+ */
 export function LogementScreen() {
   const { data } = useQuery(clientQuery("logement"));
   const [kind, setKind] = useState<LogementKind>("principale");
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<ClientLogement | null>(null);
   if (!data) return <PageLoading />;
   const lt = t.logement;
   const logement = data[kind];
   const progress = logementProgress(logement);
   const complete = progress.done === progress.total;
+  const shown = (editing && draft) || logement;
+  const lit = logementProgress(shown);
+  const close = () => {
+    setEditing(false);
+    setDraft(null);
+  };
   return (
-    <main className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
+    <main className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10 motion-reduce:animate-none">
       <section
         aria-labelledby="logement-titre"
-        className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
+        className="overflow-hidden rounded-card border border-border bg-surface shadow-card xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
       >
-        <div className="flex flex-col gap-5 bg-[linear-gradient(135deg,#f3efff_0%,#ffffff_70%)] p-5 sm:flex-row sm:items-center sm:p-7">
-          <HouseIllustration
-            className="w-32 shrink-0 sm:w-36"
-            stroke={LOGEMENT_COLORS.fg}
-            fill="#ede9fe"
+        <div className="relative h-64 sm:h-80 xl:h-auto xl:min-h-[36rem] 4xl:min-h-[46rem]">
+          <HomeFacade
+            type={shown?.type === "maison" ? "maison" : shown?.type ? "appartement" : null}
+            floor={shown?.etage ?? null}
+            done={lit.done}
+            total={lit.total}
+            className="size-full"
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <HouseNumber
+            address={shown?.adresse ?? null}
+            className="absolute bottom-4 left-4 w-18 sm:bottom-6 sm:left-6 sm:w-22"
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 p-5 sm:p-7 xl:justify-center xl:p-9 3xl:p-14">
+          <div className="flex flex-col gap-3">
             <h1
               id="logement-titre"
-              className="font-display text-[1.75rem] leading-[1.05] font-bold tracking-tight sm:text-[2rem]"
+              className="font-display text-[2rem] leading-[1.05] font-bold tracking-tight sm:text-[2.5rem]"
             >
               {lt.title}
               {kind === "secondaire" && (
@@ -287,68 +307,60 @@ export function LogementScreen() {
                 </span>
               )}
             </h1>
-            <p className="text-[0.9375rem] text-label">{lt.intro}</p>
+            <p className="max-w-2xl text-[0.9375rem] text-label sm:text-base">{lt.intro}</p>
             <span
               role="progressbar"
               aria-label={lt.title}
               aria-valuemin={0}
               aria-valuemax={progress.total}
               aria-valuenow={progress.done}
-              className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#ede9fe]"
+              className="mt-1 h-2 overflow-hidden rounded-full bg-border/80"
             >
               <span
-                className="block h-full rounded-full transition-[width] duration-500"
-                style={{
-                  width: `${(progress.done / progress.total) * 100}%`,
-                  backgroundColor: LOGEMENT_COLORS.bar,
-                }}
+                className="block h-full rounded-full bg-[#eda21c] transition-[width] duration-500"
+                style={{ width: `${(progress.done / progress.total) * 100}%` }}
               />
             </span>
-            <span className="text-[0.8125rem] font-semibold" style={{ color: LOGEMENT_COLORS.fg }}>
+            <span className="text-sm font-semibold text-label">
               {complete ? lt.complete : lt.progress(progress.done, progress.total)}
               {logement?.updated_at && ` · ${lt.updated(formatDayMonth(logement.updated_at))}`}
             </span>
           </div>
-        </div>
-        <div className="flex flex-col gap-4 p-5 sm:p-6">
           {editing ? (
             <LogementForm
               key={kind}
               kind={kind}
               logement={logement}
-              onDone={() => setEditing(false)}
+              onPreview={setDraft}
+              onDone={close}
             />
           ) : (
             <>
-              <dl className="grid gap-3 sm:grid-cols-2">
+              <dl className="grid gap-x-8 sm:grid-cols-2">
                 {ROWS.map(([key, Icon]) => {
                   const value = rowValue(key, logement);
                   return (
-                    <div
-                      key={key}
-                      className="flex items-center gap-3 rounded-2xl bg-background px-4 py-3.5"
-                    >
-                      <Icon
-                        aria-hidden="true"
-                        className="size-[1.125rem] shrink-0"
-                        style={{ color: LOGEMENT_COLORS.fg }}
-                      />
-                      <div className="flex min-w-0 flex-col-reverse">
-                        <dd
-                          className={`truncate text-[0.9375rem] ${value ? "font-semibold text-foreground" : "text-muted-foreground"}`}
-                        >
-                          {value ?? lt.toComplete}
-                        </dd>
-                        <dt className="text-xs font-semibold text-label">{lt.fields[key]}</dt>
-                      </div>
+                    <div key={key} className="relative border-t border-border py-4 pl-9">
+                      <dt className="text-[0.8125rem] text-label">
+                        <Icon
+                          aria-hidden="true"
+                          className="absolute top-1/2 left-0 size-5 -translate-y-1/2 text-primary-strong"
+                        />
+                        {lt.fields[key]}
+                      </dt>
+                      <dd
+                        className={`mt-0.5 text-base ${value ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+                      >
+                        {value ?? lt.toComplete}
+                      </dd>
                     </div>
                   );
                 })}
               </dl>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={complete ? "secondary" : "primary"}
                   size="md"
                   block={false}
                   onClick={() => setEditing(true)}
@@ -360,15 +372,15 @@ export function LogementScreen() {
                   <button
                     type="button"
                     onClick={() => setKind("secondaire")}
-                    className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="text-left text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
-                    {data.secondaire ? lt.secondaryEdit : lt.secondaryHint}
+                    {frenchSpacing(data.secondaire ? lt.secondaryEdit : lt.secondaryHint)}
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setKind("principale")}
-                    className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="text-left text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
                     {lt.backToMain}
                   </button>
@@ -381,6 +393,29 @@ export function LogementScreen() {
       {data.works.length > 0 && <HomeWorksSection works={data.works} />}
     </main>
   );
+}
+
+/** La fiche telle qu'elle est dans le formulaire, avant l'enregistrement : pour la façade seule. */
+function draftOf(form: HTMLFormElement): ClientLogement {
+  const data = new FormData(form);
+  const text = (name: string) => String(data.get(name) ?? "").trim() || null;
+  const number = (name: string) => {
+    const value = Number.parseInt(text(name) ?? "", 10);
+    return Number.isNaN(value) ? null : value;
+  };
+  return {
+    adresse: text("adresse"),
+    code_postal: text("code_postal"),
+    ville_nom: text("ville_nom"),
+    type: text("type"),
+    etage: number("etage"),
+    ascenseur: text("ascenseur") === null ? null : text("ascenseur") === "true",
+    surface_m2: number("surface_m2"),
+    pieces: number("pieces"),
+    annee_construction: number("annee_construction"),
+    chauffage: text("chauffage"),
+    statut: text("statut"),
+  };
 }
 
 /**
@@ -443,10 +478,13 @@ function HomeWorksSection({ works }: { works: LogementView["works"] }) {
 function LogementForm({
   kind,
   logement,
+  onPreview,
   onDone,
 }: {
   kind: LogementKind;
   logement: Logement | null;
+  /** À chaque saisie, pour la façade. */
+  onPreview: (draft: ClientLogement) => void;
   onDone: () => void;
 }) {
   const lt = t.logement;
@@ -463,7 +501,12 @@ function LogementForm({
   const value = (name: string, fallback: unknown) =>
     state.values?.[name] ?? (fallback === null || fallback === undefined ? "" : String(fallback));
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form
+      action={action}
+      onChange={(event) => onPreview(draftOf(event.currentTarget))}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <input type="hidden" name="kind" value={kind} />
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -609,41 +652,44 @@ export function HelpScreen() {
     ? items.filter((item) => normalize(`${item.q} ${item.a}`).includes(needle))
     : items;
   return (
-    <main className="mx-auto flex w-full max-w-3xl animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
+    <main className="mx-auto flex w-full max-w-[90rem] animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10 motion-reduce:animate-none">
       <PageTitle title={h.title} intro={h.intro} />
-      <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-        <label className="flex h-12 items-center gap-2 rounded-input border border-border bg-surface px-3.5 text-muted-foreground focus-within:ring-4 focus-within:ring-primary/20">
-          <Search aria-hidden="true" className="size-4 shrink-0" />
-          <span className="sr-only">{h.searchLabel}</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={h.search}
-            className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-        {shown.length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">{h.none}</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {shown.map((item) => (
-              <li key={item.q}>
-                <details className="group">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-                    {item.q}
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
-                    />
-                  </summary>
-                  <p className="pb-4 text-sm leading-relaxed text-label">{item.a}</p>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-col gap-2.5 pt-2">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+          <label className="flex h-12 items-center gap-2 rounded-input border border-border bg-surface px-3.5 text-muted-foreground focus-within:ring-4 focus-within:ring-primary/20">
+            <Search aria-hidden="true" className="size-4 shrink-0" />
+            <span className="sr-only">{h.searchLabel}</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={h.search}
+              className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+          {shown.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">{h.none}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {shown.map((item) => (
+                <li key={item.q}>
+                  <details className="group">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                      {item.q}
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                      />
+                    </summary>
+                    <p className="pb-4 text-sm leading-relaxed text-label">{item.a}</p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <aside className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6 xl:sticky xl:top-24">
+          <RealObject name="lettre" className="mx-auto mb-2 h-24 w-28" />
           <Button type="button" size="md" onClick={() => setAssistant(true)}>
             <MessageSquareText aria-hidden="true" className="size-4" />
             {h.askAssistant}
@@ -653,8 +699,8 @@ export function HelpScreen() {
             {h.writeTeam}
           </ButtonLink>
           <p className="text-[0.8125rem] text-muted-foreground">{h.note}</p>
-        </div>
-      </section>
+        </aside>
+      </div>
       {assistant && (
         <Suspense fallback={null}>
           <ClientAssistantPanel
@@ -685,43 +731,51 @@ export function AppScreen() {
     [data.playStoreUrl, a.playStore],
   ];
   return (
-    <main className="mx-auto flex w-full max-w-3xl animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 motion-reduce:animate-none">
-      <PageTitle title={a.title} intro={a.intro} />
-      <section className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:p-7">
-        <BrandQr
-          qr={data.qr}
-          label={fr.appDownload.qrAlt}
-          className="size-40 shrink-0 self-center rounded-input border border-border"
-        />
-        <div className="flex flex-col gap-4">
-          <div className="flex items-start gap-3">
-            <IconChip color={CLIENT_NAV_COLORS.accueil} className="size-10 rounded-xl">
-              <Smartphone className="size-5" />
-            </IconChip>
-            <p className="text-[0.9375rem] leading-relaxed text-label">{a.text}</p>
-          </div>
-          {stores.some(([url]) => url) ? (
-            <div className="flex flex-wrap gap-2.5">
-              {stores.map(([url, label]) =>
-                url ? (
-                  <a
-                    key={label}
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-foreground px-6 text-[0.9375rem] font-semibold text-white hover:opacity-90"
-                  >
-                    {label}
-                  </a>
-                ) : null,
-              )}
+    <main className="mx-auto grid w-full max-w-[90rem] animate-menao-fade-up items-center gap-x-10 gap-y-8 px-4 py-6 sm:px-6 sm:py-10 lg:px-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] motion-reduce:animate-none">
+      <div className="flex flex-col gap-6">
+        <PageTitle title={a.title} intro={a.intro} />
+        <section className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:p-7">
+          <BrandQr
+            qr={data.qr}
+            label={fr.appDownload.qrAlt}
+            className="size-40 shrink-0 self-center rounded-input border border-border"
+          />
+          <div className="flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <Smartphone
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 text-primary-strong"
+              />
+              <p className="text-[0.9375rem] leading-relaxed text-label">{a.text}</p>
             </div>
-          ) : (
-            <p className="text-sm font-medium text-muted-foreground">{a.soon}</p>
-          )}
-          <p className="text-[0.8125rem] text-muted-foreground">{a.scan}</p>
-        </div>
-      </section>
+            {stores.some(([url]) => url) ? (
+              <div className="flex flex-wrap gap-2.5">
+                {stores.map(([url, label]) =>
+                  url ? (
+                    <a
+                      key={label}
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-foreground px-6 text-[0.9375rem] font-semibold text-white hover:opacity-90"
+                    >
+                      {label}
+                    </a>
+                  ) : null,
+                )}
+              </div>
+            ) : (
+              <p className="text-sm font-medium text-muted-foreground">{a.soon}</p>
+            )}
+            <p className="text-[0.8125rem] text-muted-foreground">{a.scan}</p>
+          </div>
+        </section>
+      </div>
+      {/* Les vrais écrans de l'application : l'accueil et le suivi d'un chantier. */}
+      <div aria-hidden="true" className="flex items-start justify-center gap-5 pb-6 sm:gap-8">
+        <PhoneMockup screen={APP_SCREENS.clientAccueil} alt="" className="w-[42%] max-w-56" />
+        <PhoneMockup screen={APP_SCREENS.clientSuivi} alt="" className="mt-14 w-[42%] max-w-56" />
+      </div>
     </main>
   );
 }

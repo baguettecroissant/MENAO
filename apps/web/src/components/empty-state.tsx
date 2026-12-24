@@ -1,48 +1,21 @@
-import {
-  ILLUSTRATIONS,
-  ILLUSTRATION_STROKE,
-  ILLUSTRATION_VIEWBOX,
-  type IllustrationName,
-  type IllustrationTone,
-} from "@menao/ui-tokens";
+import type { IllustrationName } from "@menao/ui-tokens";
 import type { ReactNode } from "react";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
 
-// Couleurs de chaque ton, par les tokens du thème (suivent le mode sombre).
-const TONE_CLASSES: Record<IllustrationTone, string> = {
-  soft: "fill-primary-soft",
-  card: "fill-surface stroke-primary",
-  line: "fill-none stroke-primary",
-  accent: "fill-primary",
-  inverse: "fill-none stroke-primary-foreground",
+/** L'objet réel posé sur chaque liste vide (F-353) : il dit ce qu'on y trouvera. */
+const EMPTY_OBJECTS: Record<IllustrationName, ObjectName> = {
+  chantiers: "casque",
+  demandes: "planchette",
+  messages: "lettre",
+  documents: "chemise",
+  agenda: "ephemeride",
+  avis: "etoile",
+  devis: "signature",
+  notifications: "sonnette",
 };
 
-/** Illustration maison d'un état vide (ADR 0095), décorative. */
-export function Illustration({
-  name,
-  className = "h-24 w-30",
-}: {
-  name: IllustrationName;
-  className?: string;
-}) {
-  const { width, height } = ILLUSTRATION_VIEWBOX;
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      aria-hidden="true"
-      className={className}
-      strokeWidth={ILLUSTRATION_STROKE}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {ILLUSTRATIONS[name].map((shape, i) => (
-        <path key={i} d={shape.d} className={TONE_CLASSES[shape.tone]} />
-      ))}
-    </svg>
-  );
-}
-
 /**
- * Cadre en pointillés d'une liste vide : illustration, titre éventuel, texte, puis une action
+ * Cadre en pointillés d'une liste vide : objet réel, titre éventuel, texte, puis une action
  * facultative (bouton ou lien).
  */
 export function EmptyState({
@@ -63,7 +36,7 @@ export function EmptyState({
     <section
       className={`flex flex-col items-center gap-3 rounded-card border border-dashed border-border-strong bg-surface px-6 text-center ${className}`}
     >
-      <Illustration name={illustration} />
+      <RealObject name={EMPTY_OBJECTS[illustration]} className="mb-1 h-24 w-28" />
       {title && <p className="text-lg font-medium">{title}</p>}
       {children && <p className="max-w-md text-sm text-muted-foreground">{children}</p>}
       {action}

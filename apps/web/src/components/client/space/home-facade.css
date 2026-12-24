@@ -1,0 +1,61 @@
+/* « Mon logement » : la façade du client, ses fenêtres allumées (F-353). */
+.hf {
+  position: relative;
+  overflow: clip;
+  container-type: size;
+  background: #3d58ad;
+}
+/* L'image couvre toujours le cadre ; l'étage du client reste au milieu. */
+.hf-in {
+  --hf-w: max(100cqw, 80cqh);
+  --hf-h: calc(var(--hf-w) * 1.25);
+  position: absolute;
+  top: clamp(100cqh - var(--hf-h), 50cqh - var(--at) / 100 * var(--hf-h), 0px);
+  left: calc((100cqw - var(--hf-w)) / 2);
+  width: var(--hf-w);
+  height: var(--hf-h);
+  background: var(--off) 0 0 / 100% 100% no-repeat;
+  transition: top 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+/* Une fenêtre : le même mur, volets ouverts et lampe allumée. Bords fondus dans le crépi. */
+.hf-room {
+  --e: 12;
+  position: absolute;
+  left: calc((var(--x) - var(--w) * var(--e) / 100) * 1%);
+  top: calc(var(--y) * 1%);
+  width: calc(var(--w) * (1 + 2 * var(--e) / 100) * 1%);
+  height: calc(var(--h) * 1%);
+  background-image: var(--on);
+  background-repeat: no-repeat;
+  background-size: calc(var(--hf-w)) calc(var(--hf-h));
+  background-position: calc(var(--hf-w) * (var(--x) - var(--w) * var(--e) / 100) / -100)
+    calc(var(--hf-h) * var(--y) / -100);
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent),
+    linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent),
+    linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect;
+  animation: hf-on 0.7s ease-out calc(0.5s + var(--i) * 0.26s) both;
+}
+@keyframes hf-on {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.75;
+  }
+  45% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hf-room {
+    animation: none;
+  }
+}

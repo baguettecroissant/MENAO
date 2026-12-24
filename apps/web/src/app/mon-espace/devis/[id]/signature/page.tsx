@@ -4,6 +4,8 @@ import { Eye } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage, ClientSteps } from "@/components/chantier/client-steps";
+import { RealObject } from "@/components/objects/objects";
+import { PaperSheet } from "@/components/objects/paper-sheet";
 import { QuoteSignatureForm } from "@/components/project/quote-signature-form";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -66,6 +68,7 @@ export default async function QuoteSignaturePage({
       }
       aside={
         <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+          <RealObject name="signature" className="-mt-1 size-16" />
           <QuoteSignatureForm quoteId={id} schedule={schedule} />
           <p className="text-center text-xs text-muted-foreground">
             {hasDeposit ? t.signature.depositNext : t.noDeposit.next}
@@ -73,7 +76,7 @@ export default async function QuoteSignaturePage({
         </section>
       }
     >
-      <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+      <PaperSheet as="section" className="flex flex-col gap-3 p-6 pt-10 sm:p-9 sm:pt-11">
         {data.numero && (
           <p className="text-sm font-semibold text-label">
             {t.signature.summary(data.numero, euros.format(data.totals.totalTtcCents / 100))}
@@ -100,7 +103,7 @@ export default async function QuoteSignaturePage({
           {t.viewPdf}
           <span className="sr-only"> {t.newTab}</span>
         </a>
-      </section>
+      </PaperSheet>
     </ClientFlowPage>
   );
 }

@@ -33,6 +33,7 @@ export function SheetHeader({
   meta,
   aside,
   cover = null,
+  coverAt = 50,
 }: {
   backHref: string;
   backLabel: string;
@@ -45,12 +46,19 @@ export function SheetHeader({
    * dégradé sombre, boutons en bas à droite (lot 102, ADR 0444). Sans photo, l'en-tête habituel.
    */
   cover?: string | null;
+  /** Hauteur du sujet dans la photo, en % (`object-position`). */
+  coverAt?: number;
 }) {
   if (cover) {
     return (
       <div className="relative isolate flex min-h-[15rem] flex-col overflow-hidden rounded-[1.625rem] text-white shadow-raised sm:min-h-[14.5rem]">
         {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire, sans optimisation payante (règle 13) */}
-        <img src={cover} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+        <img
+          src={cover}
+          alt=""
+          className="absolute inset-0 -z-10 size-full object-cover"
+          style={{ objectPosition: `50% ${coverAt}%` }}
+        />
         <span
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,14,26,0.35)_0%,rgba(10,14,26,0.85)_100%)] sm:bg-[linear-gradient(90deg,rgba(10,14,26,0.85)_0%,rgba(10,14,26,0.3)_75%)]"
@@ -176,7 +184,8 @@ export function Countdown({
 /** Deux colonnes en grand écran (contenu, puis colonne de droite), une seule sur téléphone. */
 export function SheetColumns({ main, aside }: { main: ReactNode; aside: ReactNode }) {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
+    // iPad à l'horizontale : le menu prend sa part, la colonne de droite se resserre (F-353).
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
       <div className="flex min-w-0 flex-col gap-6">{main}</div>
       <div className="flex min-w-0 flex-col gap-6">{aside}</div>
     </div>

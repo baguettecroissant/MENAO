@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, CircleCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import type { ScreenProps } from "@/components/app/screens";
 import { PersonCard } from "@/components/chantier/chantier-parts";
 import { ClientSteps } from "@/components/chantier/client-steps";
 import { ReportProblem } from "@/components/dispute/report-problem";
+import { RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { ReviewForm } from "@/components/review/review-form";
 import { ButtonLink, TextLink } from "@/components/ui";
@@ -85,9 +86,7 @@ export function ReviewScreen({ params }: ScreenProps) {
                 className={`absolute h-2.5 w-1.5 rounded-[2px] ${position}`}
               />
             ))}
-            <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <Check aria-hidden="true" className="size-6" strokeWidth={2.5} />
-            </span>
+            <RealObject name="etoile" className="size-20" />
             <h1 className="text-xl font-medium tracking-tight">{t.thanksTitle}</h1>
             <p className="max-w-md text-sm text-muted-foreground">{t.thanksText}</p>
             <ButtonLink href={chantierHref} size="lg" className="mt-2 w-full sm:w-auto">
@@ -102,9 +101,7 @@ export function ReviewScreen({ params }: ScreenProps) {
         ) : (
           <>
             <div className="flex flex-col items-center gap-3 text-center">
-              <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <CircleCheck aria-hidden="true" className="size-6" />
-              </span>
+              <RealObject name="etoile" className="size-20" />
               <h1 className="max-w-xl text-[1.75rem] leading-[1.1] font-medium tracking-tight sm:text-[2.25rem]">
                 {t.title(view.artisanName)}
               </h1>

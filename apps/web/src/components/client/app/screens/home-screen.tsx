@@ -10,33 +10,19 @@ import {
   tradeDomain,
   type ChantierStatus,
   type ClientTodo,
-  type ClientTodoKind,
   type LogementItem,
 } from "@menao/core";
-import {
-  CLIENT_HERO_GRADIENT,
-  CLIENT_NAV_COLORS,
-  CLIENT_TODO_TONES,
-  LOGEMENT_COLORS,
-} from "@menao/ui-tokens";
 import { useQuery } from "@tanstack/react-query";
 import {
   BadgeCheck,
-  Building2,
   CalendarDays,
   CircleCheck,
-  FileText,
   Flower2,
-  Heart,
   Leaf,
   MessageCircle,
-  MessageSquareText,
   Search,
-  ShieldCheck,
   Snowflake,
   SunMedium,
-  Users,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -47,15 +33,18 @@ import { FinishedChantierCard, type ClientChantier } from "@/components/chantier
 import { ChantierCover } from "@/components/chantier/chantier-parts";
 import { ChantierStatusTag } from "@/components/chantier/chantier-status-tag";
 import {
-  CLIENT_TODO_ICONS,
   clientTodoAmount,
   clientTodoHref,
   type ClientTodoRow,
 } from "@/components/chantier/client-todo-list";
+import { BayHead, type BayMark } from "@/components/client/bay/bay";
 import { CountUp } from "@/components/client/space/count-up";
-import { LightBackdrop, LightMark } from "@/components/client/space/light-hero";
-import { ChantierGauge, IconChip, TradePill, tradePhoto } from "@/components/client/space/parts";
+import { GuaranteesCard, StepsCard } from "@/components/client/space/guide-cards";
+import { HomeFacade } from "@/components/client/space/home-facade";
+import { TradePill, tradePhoto } from "@/components/client/space/parts";
+import { ChantierGauge } from "@/components/client/space/tape-gauge";
 import { EmptyState } from "@/components/empty-state";
+import { DayLeaf, RealObject, TODO_OBJECTS } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { DraftSearches } from "@/components/project/draft-searches";
@@ -77,6 +66,7 @@ import {
   formatToday,
   keepHyphens,
 } from "@/lib/format";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.clientSpace;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -92,22 +82,19 @@ const asMap = (record: Record<string, string>) => new Map(Object.entries(record)
 const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Pastilles de métiers du bandeau : les demandes les plus courantes. */
-const HERO_TRADES: readonly [code: string, emoji: string][] = [
-  ["electricien", "⚡"],
-  ["plombier", "💧"],
-  ["climaticien", "❄️"],
-  ["peintre", "🎨"],
-  ["macon", "🧱"],
-  ["menuisier", "🚪"],
-];
+const HERO_TRADES = ["electricien", "plombier", "climaticien", "peintre", "macon", "menuisier"];
 
 const LIVE_HOME: readonly LiveTable[] = [{ table: "notifications" }, { table: "requests" }];
 
+/** Colonne de l'accueil : la largeur des écrans de l'espace (ADR 0440). */
+const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6 lg:px-10";
+
 /**
  * Accueil du particulier (F-12, lot 96 « espace vivant », ADR 0435), affiché par le navigateur
- * (ADR 0417). Nouveau particulier : bandeau « Bonjour » et saisie directe, étapes, idées du mois,
- * Mon logement et garanties. Avec des chantiers : la chose à faire en tête, quatre chiffres, puis
- * les chantiers filtrés (en cours, demandes, terminés).
+ * (ADR 0417). En couverture, la baie de Nice à l'heure qu'il est (F-353, ADR 0535). Nouveau
+ * particulier : « Bonjour » et saisie directe, étapes, idées du mois, Mon logement et garanties.
+ * Avec des chantiers : un repère par chantier dans la baie, la chose à faire en tête, deux
+ * chiffres, puis les chantiers filtrés (en cours, demandes, terminés).
  */
 export function HomeScreen() {
   const { data } = useQuery(clientQuery("accueil"));
@@ -115,7 +102,8 @@ export function HomeScreen() {
   // notifications du client suivent chaque action de l'artisan ; les règles d'accès filtrent.
   useLiveRefresh("accueil-client", "particulier", LIVE_HOME, clientKey("accueil"));
   const [now] = useState(() => new Date());
-  if (!data) return <PageLoading />;
+  // Pendant le chargement, la couverture est déjà là : seul le reste de la page arrive.
+  if (!data) return <PageLoading cover={<BayHead now={now} />} />;
   const isNew = data.chantiers.length === 0 && data.requests.length === 0;
   return (
     <main>
@@ -126,9 +114,7 @@ export function HomeScreen() {
           playStoreUrl={data.appDownload.playStoreUrl}
         />
       )}
-      <div className="mx-auto flex w-full max-w-app animate-menao-fade-up flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 motion-reduce:animate-none">
-        {isNew ? <NewClientHome data={data} now={now} /> : <ActiveHome data={data} now={now} />}
-      </div>
+      {isNew ? <NewClientHome data={data} now={now} /> : <ActiveHome data={data} now={now} />}
     </main>
   );
 }
@@ -139,130 +125,82 @@ function NewClientHome({ data, now }: { data: HomeView; now: Date }) {
   const month = Number(parisMonth.format(now)) - 1;
   return (
     <>
-      <Hero data={data} now={now} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <NewHead data={data} now={now} />
+      <div
+        className={`${COLUMN} relative grid items-start gap-6 pt-6 pb-8 md:grid-cols-2 lg:pt-0 xl:grid-cols-[minmax(0,1fr)_21rem]`}
+      >
+        <div className="flex min-w-0 flex-col gap-6 md:col-span-2 xl:col-span-1">
           {data.proposals.length > 0 && <SlotProposals proposals={data.proposals} />}
-          <Steps />
+          <StepsCard title={t.steps.title} items={t.steps.items} />
           <Ideas month={month} now={now} />
           {data.drafts.length > 0 && <DraftSearches drafts={data.drafts} />}
         </div>
-        <aside className="flex flex-col gap-4">
+        <aside className="xl:row-span-2">
           <LogementCard logement={data.logement} />
-          <Guarantees />
         </aside>
+        <GuaranteesCard title={t.guarantees.title} items={t.guarantees.items} wide />
       </div>
     </>
   );
 }
 
-function Hero({ data, now }: { data: HomeView; now: Date }) {
+/** Date, « Bonjour » et une phrase, en blanc sur la mer. */
+function Hello({ data, now, children }: { data: HomeView; now: Date; children: ReactNode }) {
   return (
-    <section
-      aria-labelledby="bonjour"
-      style={{ background: CLIENT_HERO_GRADIENT.css }}
-      className="relative overflow-hidden rounded-[1.75rem] px-5 py-7 text-white sm:px-10 sm:py-10 lg:min-h-[30rem] lg:py-12"
-    >
-      <LightBackdrop mood={data.heroMood} />
-      <div className="relative flex items-center lg:min-h-[24rem]">
-        <div className="flex w-full min-w-0 flex-col gap-4 lg:max-w-[38rem]">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-white/85">{formatToday(now)}</span>
-              <h1
-                id="bonjour"
-                className="font-display text-[2.25rem] leading-[1.05] font-bold tracking-tight sm:text-[2.75rem]"
-              >
-                {t.hello(data.firstName)}
-              </h1>
-            </div>
-            <LightMark mood={data.heroMood} className="-my-3 -mr-3 w-32 lg:hidden" />
-          </div>
-          <p className="max-w-2xl text-[0.9375rem] leading-relaxed text-white/90 sm:text-[1.0625rem]">
-            <span className="sm:hidden">{t.hero.introShort}</span>
-            <span className="max-sm:hidden">{t.hero.intro}</span>
-          </p>
-          <div>
-            <NeedForm
-              trades={data.trades}
-              variant="hero"
-              chips={(selected, toggle) => (
-                <div
-                  role="group"
-                  aria-label={t.hero.chipsLabel}
-                  className="flex w-full flex-wrap gap-2"
-                >
-                  {HERO_TRADES.filter(([code]) => data.trades.some((tr) => tr.code === code)).map(
-                    ([code, emoji]) => (
-                      <button
-                        key={code}
-                        type="button"
-                        aria-pressed={selected === code}
-                        onClick={() => toggle(code)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/25 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none aria-pressed:bg-white aria-pressed:text-primary-strong"
-                      >
-                        <span aria-hidden="true">{emoji}</span>
-                        {tradeDomain(code)}
-                      </button>
-                    ),
-                  )}
-                </div>
-              )}
-            />
-          </div>
-        </div>
-      </div>
-    </section>
+    <>
+      <span className="text-sm font-semibold text-white/90">{formatToday(now)}</span>
+      <h1
+        id="bonjour"
+        className="mt-1.5 font-display text-[2.25rem] leading-[1.02] font-bold tracking-tight sm:text-[3rem] 3xl:text-[3.75rem]"
+      >
+        {t.hello(data.firstName)}
+      </h1>
+      <p className="mt-2.5 max-w-xl text-[0.9375rem] leading-relaxed text-pretty text-white sm:text-[1.0625rem] 3xl:text-xl">
+        {children}
+      </p>
+    </>
   );
 }
 
-const STEP_ICONS: readonly [LucideIcon, { fg: string; bg: string }][] = [
-  [MessageSquareText, CLIENT_NAV_COLORS.accueil],
-  [Users, { fg: "#c2410c", bg: "#ffedd5" }],
-  [FileText, CLIENT_NAV_COLORS.messages],
-];
-
-function Steps() {
+function NewHead({ data, now }: { data: HomeView; now: Date }) {
   return (
-    <section
-      aria-labelledby="comment"
-      className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
-    >
-      <h2 id="comment" className="text-lg font-bold tracking-tight">
-        {t.steps.title}
-      </h2>
-      <ol className="mt-5 grid gap-5 sm:grid-cols-3">
-        {t.steps.items.map(([title, text], i) => {
-          const [Icon, color] = STEP_ICONS[i]!;
-          return (
-            <li key={title} className="relative flex flex-col gap-2">
-              <div className="flex items-center">
-                <span className="relative">
-                  <IconChip color={color} className="size-14 rounded-2xl">
-                    <Icon className="size-6" />
-                  </IconChip>
-                  <span
-                    aria-hidden="true"
-                    style={{ backgroundColor: color.fg }}
-                    className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-surface"
-                  >
-                    {i + 1}
-                  </span>
-                </span>
-                {i < 2 && (
-                  <span
-                    aria-hidden="true"
-                    className="mx-2 hidden h-px flex-1 border-t-2 border-dashed border-border sm:block"
-                  />
+    <BayHead now={now} tall labelledBy="bonjour">
+      <div className={`${COLUMN} relative pt-4 text-white sm:pt-8 lg:pt-6 lg:pb-8`}>
+        <div className="bay-text">
+          <Hello data={data} now={now}>
+            <span className="sm:hidden">{t.hero.introShort}</span>
+            <span className="max-sm:hidden">{t.hero.intro}</span>
+          </Hello>
+        </div>
+        <div className="mt-6 max-w-[40rem] 3xl:max-w-[46rem]">
+          <NeedForm
+            trades={data.trades}
+            variant="hero"
+            chips={(selected, toggle) => (
+              <div
+                role="group"
+                aria-label={t.hero.chipsLabel}
+                className="flex w-full flex-wrap gap-2"
+              >
+                {HERO_TRADES.filter((code) => data.trades.some((tr) => tr.code === code)).map(
+                  (code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      aria-pressed={selected === code}
+                      onClick={() => toggle(code)}
+                      className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold text-label shadow-card transition-colors hover:border-primary/40 hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:min-h-10"
+                    >
+                      {tradeDomain(code)}
+                    </button>
+                  ),
                 )}
               </div>
-              <h3 className="mt-1 font-sans text-base font-bold">{title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+            )}
+          />
+        </div>
+      </div>
+    </BayHead>
   );
 }
 
@@ -283,11 +221,14 @@ function Ideas({ month, now }: { month: number; now: Date }) {
           <Icon aria-hidden="true" style={{ color }} className="size-[1.125rem]" />
           {t.ideas.title(monthName.format(now))}
         </h2>
-        <Link href="/metiers" className="text-sm font-semibold text-primary-strong hover:underline">
+        <Link
+          href="/metiers"
+          className="shrink-0 text-sm font-semibold text-primary-strong hover:underline"
+        >
           {t.ideas.all}
         </Link>
       </div>
-      <ul className="-mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 4xl:grid-cols-6">
+      <ul className="-mx-4 flex snap-x scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 md:grid-cols-4">
         {seasonIdeas(month).map((idea) => {
           const photo = tradePhoto(idea.trade);
           return (
@@ -301,9 +242,19 @@ function Ideas({ month, now }: { month: number; now: Date }) {
               >
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- photos précompressées, sans optimisation payante (spec §4.4)
-                  <img src={photo} alt="" loading="lazy" className="h-36 w-full object-cover" />
+                  <img
+                    src={photo}
+                    alt=""
+                    loading="lazy"
+                    className="h-36 w-full object-cover 3xl:h-56"
+                  />
                 ) : (
-                  <ChantierCover url={null} trade={idea.trade} compact className="h-36 w-full" />
+                  <ChantierCover
+                    url={null}
+                    trade={idea.trade}
+                    compact
+                    className="h-36 w-full 3xl:h-56"
+                  />
                 )}
                 <TradePill
                   code={idea.trade}
@@ -354,20 +305,22 @@ export function LogementCard({ logement }: { logement: HomeView["logement"] }) {
   return (
     <section
       aria-labelledby="mon-logement"
-      className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-5 shadow-card"
+      className="flex flex-col gap-3.5 overflow-clip rounded-card border border-border bg-surface p-5 shadow-card"
     >
-      <div className="flex items-center gap-3">
-        <IconChip color={CLIENT_NAV_COLORS.logement} className="size-11 rounded-[0.875rem]">
-          <Building2 className="size-[1.375rem]" />
-        </IconChip>
-        <div className="flex flex-col">
-          <h2 id="mon-logement" className="font-sans text-base font-bold">
-            {lc.title}
-          </h2>
-          <span className="text-[0.8125rem] text-muted-foreground">
-            {lc.progress(progress.done, progress.total)}
-          </span>
-        </div>
+      <HomeFacade
+        type={logement?.type ?? null}
+        floor={logement?.etage ?? null}
+        done={progress.done}
+        total={progress.total}
+        className="-mx-5 -mt-5 mb-0.5 h-44"
+      />
+      <div className="flex flex-col">
+        <h2 id="mon-logement" className="font-sans text-base font-bold">
+          {lc.title}
+        </h2>
+        <span className="text-[0.8125rem] text-muted-foreground">
+          {lc.progress(progress.done, progress.total)}
+        </span>
       </div>
       <span
         role="progressbar"
@@ -378,14 +331,13 @@ export function LogementCard({ logement }: { logement: HomeView["logement"] }) {
         className="h-1.5 overflow-hidden rounded-full bg-border/70"
       >
         <span
-          className="block h-full rounded-full transition-[width] duration-500"
-          style={{
-            width: `${(progress.done / progress.total) * 100}%`,
-            backgroundColor: LOGEMENT_COLORS.bar,
-          }}
+          className="block h-full rounded-full bg-[#eda21c] transition-[width] duration-500"
+          style={{ width: `${(progress.done / progress.total) * 100}%` }}
         />
       </span>
-      <p className="text-[0.84375rem] leading-relaxed text-label">{lc.text}</p>
+      <p className="text-[0.84375rem] leading-relaxed text-pretty text-label">
+        {frenchSpacing(lc.text)}
+      </p>
       <ul className="flex flex-col gap-2.5">
         {LOGEMENT_ITEMS.map((item) => {
           const done = progress.items[item] && logement;
@@ -412,44 +364,18 @@ export function LogementCard({ logement }: { logement: HomeView["logement"] }) {
   );
 }
 
-const GUARANTEE_ICONS: readonly [LucideIcon, { fg: string; bg: string }][] = [
-  [ShieldCheck, CLIENT_NAV_COLORS.messages],
-  [Heart, CLIENT_NAV_COLORS.artisans],
-  [Wallet, CLIENT_NAV_COLORS.accueil],
-];
-
-function Guarantees() {
-  return (
-    <section
-      aria-labelledby="garanties"
-      className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-5 shadow-card"
-    >
-      <h2 id="garanties" className="text-base font-bold tracking-tight">
-        {t.guarantees.title}
-      </h2>
-      <ul className="flex flex-col gap-3.5">
-        {t.guarantees.items.map(([title, text], i) => {
-          const [Icon, color] = GUARANTEE_ICONS[i]!;
-          return (
-            <li key={title} className="flex items-start gap-3">
-              <IconChip color={color} className="size-[2.125rem] rounded-[0.6875rem]">
-                <Icon className="size-[1.0625rem]" />
-              </IconChip>
-              <span className="flex flex-col gap-0.5">
-                <b className="text-[0.875rem] font-semibold">{title}</b>
-                <span className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 // ---------- Avec des chantiers ----------
 
 type Tab = "active" | "requests" | "finished";
+
+const tagOf = (c: ClientChantier) =>
+  chantierTag({
+    status: c.status as ChantierStatus,
+    startAt: c.start_at,
+    finishedAt: c.finished_at,
+    closedAt: c.closed_at,
+    receivedAt: c.received_at,
+  });
 
 function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
   const maps = useMemo(
@@ -502,14 +428,26 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
     ["finished", t.filters.finished, finished.length],
   ];
   const finishedOn = new Map(chantiers.map((c) => [c.chantier_id, c.finished_at]));
+  // Repères de la baie : les chantiers qui attendent une action d'abord.
+  const asked = new Set(todos.map((todo) => todo.row.chantier_id));
+  const marks: BayMark[] = [...active]
+    .sort((a, b) => Number(asked.has(b.chantier_id)) - Number(asked.has(a.chantier_id)))
+    .map((c) => ({
+      id: c.chantier_id,
+      href: `/mon-espace/chantiers/${c.chantier_id}` as Route,
+      title: shortTitle(c.title),
+      state: tagOf(c).text,
+      photo: photoOf(c.photo_path) ?? tradePhoto(data.tradeCodes[c.project_id]),
+    }));
 
   const figureTiles = (
-    <dl className={`grid grid-cols-2 gap-3 ${todos.length > 0 ? "lg:grid-cols-1" : ""}`}>
+    <dl className={`grid grid-cols-2 gap-3 ${todos.length > 0 ? "xl:grid-cols-1" : ""}`}>
       <Figure
+        object={<DayLeaf iso={figures.next?.at ?? null} className="w-12 sm:w-[3.75rem]" />}
         label={t.figures.next}
         value={
           figures.next
-            ? `${formatDayRelative(figures.next.at, t.figures)} · ${formatTime(figures.next.at)}`
+            ? `${formatDayRelative(figures.next.at, t.figures)}\u00a0· ${formatTime(figures.next.at)}`
             : "—"
         }
         hint={
@@ -519,6 +457,7 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
         }
       />
       <Figure
+        object={<RealObject name="recu" className="h-14 w-12 sm:h-[4.25rem] sm:w-[3.75rem]" />}
         label={t.figures.paid}
         value={<CountUp value={Math.round(figures.paidCents / 100)} format={eurosRound.format} />}
         hint={t.figures.paidHint}
@@ -528,187 +467,181 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
 
   return (
     <>
-      <section
-        aria-labelledby="bonjour"
-        style={{ background: CLIENT_HERO_GRADIENT.css }}
-        className="relative overflow-hidden rounded-[1.75rem] px-5 py-6 text-white sm:px-8 sm:py-7"
-      >
-        <div className="relative flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-sm font-semibold text-white/85">{formatToday(now)}</span>
-            <h1
-              id="bonjour"
-              className="font-display text-[2rem] leading-[1.05] font-bold tracking-tight sm:text-[2.5rem]"
-            >
-              {t.hello(data.firstName)}
-            </h1>
-            <p className="text-[0.9375rem] text-white/90 sm:text-base">
+      <BayHead now={now} marks={marks} labelledBy="bonjour">
+        <div className={`${COLUMN} relative pt-4 text-white sm:pt-8 lg:pt-6`}>
+          <div className="bay-text">
+            <Hello data={data} now={now}>
               {waiting > 0 ? t.todoCount(waiting) : t.upToDate}
-            </p>
+            </Hello>
           </div>
-          <LightMark mood={data.heroMood} className="-my-6 -mr-4 w-28 sm:-my-8 sm:-mr-2 sm:w-40" />
         </div>
-      </section>
+      </BayHead>
 
-      {/* Rendez-vous à choisir (point 16) : une action qui attend le client, en tête comme « À faire ». */}
-      {data.proposals.length > 0 && <SlotProposals proposals={data.proposals} />}
+      <div className={`${COLUMN} relative flex flex-col gap-6 pb-8`}>
+        {/* Rendez-vous à choisir (point 16) : une action qui attend le client, en tête comme « À faire ». */}
+        {data.proposals.length > 0 && <SlotProposals proposals={data.proposals} />}
 
-      {todos.length > 0 ? (
-        <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-5">
-          <section
-            aria-labelledby="a-faire"
-            className="overflow-hidden rounded-card border border-border bg-surface shadow-card lg:col-span-2"
-          >
-            <h2
-              id="a-faire"
-              className="px-4 pt-4 pb-1.5 font-display text-[1.1875rem] font-bold tracking-tight sm:px-5 sm:text-xl"
+        {todos.length > 0 ? (
+          <div className="grid items-start gap-4 xl:grid-cols-3 xl:gap-5">
+            <section
+              aria-labelledby="a-faire"
+              className="overflow-hidden rounded-card border border-border bg-surface shadow-card xl:col-span-2"
             >
-              {t.todoTitle}
-            </h2>
-            <ul>
-              {todos.map((todo, i) => (
-                <li
-                  key={`${todo.kind}-${todo.row.chantier_id}`}
-                  className={i > 0 ? "border-t border-border" : undefined}
-                >
-                  <TodoRow
-                    todo={todo}
-                    validUntil={data.quoteDates[todo.row.chantier_id]?.validUntil}
-                    finishedAt={finishedOn.get(todo.row.chantier_id) ?? null}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-          {figureTiles}
-        </div>
-      ) : (
-        figureTiles
-      )}
-
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div
-          role="tablist"
-          aria-label={t.filters.label}
-          className="flex self-start rounded-full border border-border bg-surface p-1 shadow-card"
-        >
-          {tabs.map(([key, label, count]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className="min-h-10 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap text-label transition-colors hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-selected:bg-foreground aria-selected:text-surface sm:px-4 sm:text-[0.9375rem]"
-            >
-              {label} · {count}
-            </button>
-          ))}
-        </div>
-        <label className="flex h-11 items-center gap-2 rounded-input border border-border bg-surface px-3.5 text-muted-foreground focus-within:ring-4 focus-within:ring-primary/20 sm:w-72">
-          <Search aria-hidden="true" className="size-4 shrink-0" />
-          <span className="sr-only">{t.filters.searchLabel}</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.filters.search}
-            className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
-          />
-        </label>
-      </div>
-
-      <div role="tabpanel" aria-label={tabs.find(([key]) => key === tab)?.[1]}>
-        {tab === "active" &&
-          (shownActive.length > 0 ? (
-            <ul className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3 4xl:grid-cols-4">
-              {shownActive.map((c) => (
-                <li key={c.chantier_id} className="flex">
-                  <ChantierTile
-                    c={c}
-                    tradeCode={data.tradeCodes[c.project_id] ?? null}
-                    photoUrl={photoOf(c.photo_path)}
-                    avatarUrl={maps.avatars.get(c.artisan_id) ?? null}
-                    quoteDates={data.quoteDates[c.chantier_id] ?? null}
-                    workSlots={data.workSlots[c.chantier_id] ?? []}
-                    now={now}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState illustration="chantiers" className="py-8">
-              {needle ? t.filters.none : t.filters.empty.active}
-            </EmptyState>
-          ))}
-        {/* Demandes en attente : seulement sous leur onglet (lot 107), plus sous les chantiers. */}
-        {tab === "requests" && (
-          <div className="flex flex-col gap-8">
-            {shownPending.length > 0 ? (
-              <section aria-label={t.pending}>
-                <PendingRequests
-                  rows={shownRequests}
-                  photoUrls={maps.projectPhotos}
-                  avatarUrls={maps.avatars}
-                  now={now}
-                  cancelledByClient={maps.cancelled}
-                  chantierOf={maps.chantierOf}
-                  slotsWaiting={maps.slotsWaiting}
-                />
-              </section>
-            ) : (
-              <EmptyState illustration="demandes" className="py-8">
-                {needle ? t.filters.none : t.filters.empty.requests}
-              </EmptyState>
-            )}
-            {data.drafts.length > 0 && <DraftSearches drafts={data.drafts} />}
+              <h2
+                id="a-faire"
+                className="px-4 pt-4 pb-1.5 font-display text-[1.1875rem] font-bold tracking-tight sm:px-5 sm:text-xl"
+              >
+                {t.todoTitle}
+              </h2>
+              <ul>
+                {todos.map((todo, i) => (
+                  <li
+                    key={`${todo.kind}-${todo.row.chantier_id}`}
+                    className={i > 0 ? "border-t border-border" : undefined}
+                  >
+                    <TodoRow
+                      todo={todo}
+                      validUntil={data.quoteDates[todo.row.chantier_id]?.validUntil}
+                      finishedAt={finishedOn.get(todo.row.chantier_id) ?? null}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+            {figureTiles}
           </div>
+        ) : (
+          figureTiles
         )}
-        {tab === "finished" &&
-          (shownFinished.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
-              {shownFinished.map((c) => (
-                <li key={c.chantier_id}>
-                  <FinishedChantierCard
-                    c={c}
-                    photoUrl={photoOf(c.photo_path)}
-                    reviewed={maps.reviewed.has(c.chantier_id)}
+
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div
+            role="tablist"
+            aria-label={t.filters.label}
+            className="flex self-start rounded-full border border-border bg-surface p-1 shadow-card"
+          >
+            {tabs.map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className="min-h-10 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap text-label transition-colors hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-selected:bg-foreground aria-selected:text-surface sm:px-4 sm:text-[0.9375rem]"
+              >
+                {label} · {count}
+              </button>
+            ))}
+          </div>
+          <label className="flex h-11 items-center gap-2 rounded-input border border-border bg-surface px-3.5 text-muted-foreground focus-within:ring-4 focus-within:ring-primary/20 sm:w-72">
+            <Search aria-hidden="true" className="size-4 shrink-0" />
+            <span className="sr-only">{t.filters.searchLabel}</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.filters.search}
+              className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
+            />
+          </label>
+        </div>
+
+        <div role="tabpanel" aria-label={tabs.find(([key]) => key === tab)?.[1]}>
+          {tab === "active" &&
+            (shownActive.length > 0 ? (
+              <ul className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3 4xl:grid-cols-4">
+                {shownActive.map((c) => (
+                  <li key={c.chantier_id} className="flex">
+                    <ChantierTile
+                      c={c}
+                      tradeCode={data.tradeCodes[c.project_id] ?? null}
+                      photoUrl={photoOf(c.photo_path)}
+                      avatarUrl={maps.avatars.get(c.artisan_id) ?? null}
+                      quoteDates={data.quoteDates[c.chantier_id] ?? null}
+                      workSlots={data.workSlots[c.chantier_id] ?? []}
+                      now={now}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState illustration="chantiers" className="py-8">
+                {needle ? t.filters.none : t.filters.empty.active}
+              </EmptyState>
+            ))}
+          {/* Demandes en attente : seulement sous leur onglet (lot 107), plus sous les chantiers. */}
+          {tab === "requests" && (
+            <div className="flex flex-col gap-8">
+              {shownPending.length > 0 ? (
+                <section aria-label={t.pending}>
+                  <PendingRequests
+                    rows={shownRequests}
+                    photoUrls={maps.projectPhotos}
+                    avatarUrls={maps.avatars}
+                    now={now}
+                    cancelledByClient={maps.cancelled}
+                    chantierOf={maps.chantierOf}
+                    slotsWaiting={maps.slotsWaiting}
                   />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState illustration="chantiers" className="py-8">
-              {needle ? t.filters.none : t.filters.empty.finished}
-            </EmptyState>
-          ))}
+                </section>
+              ) : (
+                <EmptyState illustration="demandes" className="py-8">
+                  {needle ? t.filters.none : t.filters.empty.requests}
+                </EmptyState>
+              )}
+              {data.drafts.length > 0 && <DraftSearches drafts={data.drafts} />}
+            </div>
+          )}
+          {tab === "finished" &&
+            (shownFinished.length > 0 ? (
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
+                {shownFinished.map((c) => (
+                  <li key={c.chantier_id}>
+                    <FinishedChantierCard
+                      c={c}
+                      photoUrl={photoOf(c.photo_path)}
+                      reviewed={maps.reviewed.has(c.chantier_id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState illustration="chantiers" className="py-8">
+                {needle ? t.filters.none : t.filters.empty.finished}
+              </EmptyState>
+            ))}
+        </div>
       </div>
     </>
   );
 }
 
-function Figure({ label, value, hint }: { label: string; value: ReactNode; hint: string | null }) {
+function Figure({
+  object,
+  label,
+  value,
+  hint,
+}: {
+  object: ReactNode;
+  label: string;
+  value: ReactNode;
+  hint: string | null;
+}) {
   return (
-    <div className="flex min-w-0 flex-col-reverse gap-1 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5">
-      {hint && <span className="truncate text-[0.8125rem] text-muted-foreground">{hint}</span>}
-      <dd className="font-display text-[1.25rem] leading-tight font-bold tracking-tight text-balance tabular-nums sm:text-[1.5rem]">
+    <div className="relative min-w-0 rounded-card border border-border bg-surface p-4 shadow-card sm:flex sm:min-h-[6.75rem] sm:flex-col sm:justify-center sm:gap-0.5 sm:py-5 sm:pr-5 sm:pl-24">
+      <dt className="text-[0.8125rem] font-semibold text-label">
+        <span className="mb-3 block sm:absolute sm:top-1/2 sm:left-5 sm:mb-0 sm:-translate-y-1/2">
+          {object}
+        </span>
+        {label}
+      </dt>
+      <dd className="font-display text-[1.1875rem] leading-tight font-bold tracking-tight text-balance tabular-nums sm:text-[1.375rem]">
         {value}
       </dd>
-      <dt className="text-[0.8125rem] font-semibold text-label">{label}</dt>
+      {hint && <dd className="truncate text-[0.8125rem] text-muted-foreground">{hint}</dd>}
     </div>
   );
 }
-
-/** Couleurs des lignes « À faire » (lot 107) : argent, signature, réception, avis. */
-const TODO_TONES: Record<ClientTodoKind, { fg: string; bg: string }> = {
-  payer_acompte: CLIENT_TODO_TONES.argent,
-  payer_demarrage: CLIENT_TODO_TONES.argent,
-  payer_solde: CLIENT_TODO_TONES.argent,
-  signer_devis: CLIENT_TODO_TONES.signature,
-  valider_reception: CLIENT_TODO_TONES.reception,
-  confirmer_levee: CLIENT_TODO_TONES.reception,
-  donner_avis: CLIENT_TODO_TONES.avis,
-};
 
 /** Ligne « À faire » (lot 107) : quoi faire et pour qui, le détail, et l'action. */
 function TodoRow({
@@ -720,9 +653,7 @@ function TodoRow({
   validUntil: string | null | undefined;
   finishedAt: string | null;
 }) {
-  const Icon = CLIENT_TODO_ICONS[todo.kind];
   const amount = clientTodoAmount(todo);
-  const tone = TODO_TONES[todo.kind];
   const money =
     todo.kind === "payer_acompte" || todo.kind === "payer_demarrage" || todo.kind === "payer_solde";
   const detail = [
@@ -736,7 +667,7 @@ function TodoRow({
       : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join("\u00a0· ");
   // Même libellé accessible que la liste « À faire maintenant » (ADR 0132).
   const m = fr.myChantiers;
   const label = [
@@ -753,13 +684,7 @@ function TodoRow({
       aria-label={label}
       className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:gap-3.5 sm:px-5"
     >
-      <span
-        aria-hidden="true"
-        style={{ color: tone.fg, backgroundColor: tone.bg }}
-        className="flex size-10 shrink-0 items-center justify-center rounded-[0.875rem]"
-      >
-        <Icon className="size-5" />
-      </span>
+      <RealObject name={TODO_OBJECTS[todo.kind]} className="size-12 sm:size-14" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <b className="text-[0.9375rem] leading-snug font-bold">
           {t.todoHeadline[todo.kind](todo.row.artisan_name)}
@@ -839,15 +764,7 @@ function ChantierTile({
         />
         <TradePill code={tradeCode} label={c.trade_label} className="absolute top-3 left-3" />
         <span className="absolute top-3 right-3">
-          <ChantierStatusTag
-            tag={chantierTag({
-              status,
-              startAt: c.start_at,
-              finishedAt: c.finished_at,
-              closedAt: c.closed_at,
-              receivedAt: c.received_at,
-            })}
-          />
+          <ChantierStatusTag tag={tagOf(c)} />
         </span>
         <h3 className="absolute right-4 bottom-3 left-4 font-display text-xl leading-tight font-bold tracking-tight text-white drop-shadow-sm sm:text-[1.375rem]">
           {keepHyphens(shortTitle(c.title))}

@@ -28,6 +28,7 @@ import {
   COMMERCIAL_TABS,
   isActive,
   MENU_COOKIE,
+  BAY_PAGES,
   SPACE_HOME,
   SPACE_MESSAGES,
   activeItem,
@@ -147,12 +148,10 @@ export function AppFrame({
         />
       </aside>
 
-      {/* Voile bleu et crème en haut des écrans (F-250) ; espace particulier aussi depuis le lot 107,
-          sous sa barre du haut, transparente sur ordinateur. */}
-      <div className={`flex min-w-0 flex-1 flex-col ${space === "client" ? "bg-voile-pro" : ""}`}>
+      <div className="flex min-w-0 flex-1 flex-col">
         {topBanner}
         <header
-          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : space === "client" ? "lg:static lg:border-transparent lg:bg-transparent lg:backdrop-blur-none" : ""}`}
+          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : space === "client" ? `lg:static lg:border-transparent lg:bg-transparent lg:backdrop-blur-none ${BAY_PAGES.includes(pathname) ? "bay-bar" : ""}` : ""}`}
         >
           <button
             type="button"

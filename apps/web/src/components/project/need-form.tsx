@@ -93,14 +93,18 @@ export function NeedForm({
   /**
    * « hero » : saisie du bandeau d'accueil du particulier (F-237, ADR 0435) : la carte seule, avec
    * « Trouver mon artisan » dans sa barre ; les pastilles de métiers fournies par `chips`.
+   * « cover » : « Démarrer un chantier » de l'espace client (F-353), sur la même image : aide et
+   * mention vie privée au bas de la carte, ce qui est compris en dessous, puis les métiers.
    * « search » : page /recherche (F-271, ADR 0467) : grande carte avec le bouton dans sa barre
    * (sous la carte sur téléphone), mention vie privée, pastilles « Tous les métiers » ; ce qui est
    * compris, les exemples et Clara sont dans les blocs voisins (`SearchBridge`).
    */
-  variant?: "page" | "hero" | "search";
+  variant?: "page" | "hero" | "cover" | "search";
   chips?: (selected: string | null, toggle: (code: string) => void) => ReactNode;
 }) {
-  const hero = variant === "hero";
+  const cover = variant === "cover";
+  // Sur une image : petits textes blancs, bouton dans la barre de la carte.
+  const hero = variant === "hero" || cover;
   const search = variant === "search";
   const bridge = useSearchBridge();
   // Demande directe (ADR 0198, P2-57) : l'artisan est choisi, pas de métier à chercher.
@@ -343,6 +347,21 @@ export function NeedForm({
     ? "px-3.5 pt-3.5 text-base sm:px-[1.125rem] sm:pt-[1.125rem]"
     : "px-5 pt-5 text-[1.0625rem]";
 
+  const helpLine = (
+    <div id="description-help" aria-live="polite" className="w-full">
+      {help === "suffisant" ? (
+        <p className="flex items-start gap-1.5 text-xs text-primary-strong">
+          <Sparkles aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+          {t.helpEnough}
+        </p>
+      ) : (
+        <Hint>{help === "vide" ? t.helpEmpty : t.helpShort}</Hint>
+      )}
+    </div>
+  );
+  // Sur l'image, ce qui suit la saisie est posé sur une carte blanche.
+  const onCover = cover ? "rounded-[1.25rem] bg-surface px-4 py-3 shadow-card" : "";
+
   return (
     <>
       <form
@@ -488,7 +507,7 @@ export function NeedForm({
                 placeholder={
                   dictation === "listening" ? t.listening : search ? sp.placeholder : t.placeholder
                 }
-                aria-describedby={hero ? undefined : "description-help"}
+                aria-describedby={variant === "hero" ? undefined : "description-help"}
                 aria-autocomplete="list"
                 aria-controls={showProposals ? "need-proposals" : undefined}
                 aria-activedescendant={
@@ -605,13 +624,19 @@ export function NeedForm({
                   type="submit"
                   disabled={!text.trim() || phase !== "idle"}
                   // Téléphone : sur sa propre ligne, toute la largeur (la barre ne déborde plus).
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 max-sm:basis-full sm:px-5"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary-strong px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 max-sm:basis-full sm:px-5"
                 >
                   <Search aria-hidden="true" className="size-4" />
-                  {fr.clientSpace.hero.submit}
+                  {direct ? t.submitDirect(direct.name) : fr.clientSpace.hero.submit}
                 </button>
               )}
             </div>
+            {cover && (
+              <div className="flex flex-col gap-1.5 border-t border-border px-5 py-3.5 3xl:*:text-sm">
+                {helpLine}
+                <p className="text-xs text-muted-foreground">{t.privacy}</p>
+              </div>
+            )}
           </div>
 
           {showProposals && (
@@ -739,8 +764,10 @@ export function NeedForm({
           </div>
         )}
 
-        {!hero && ((!search && understoodItems.length > 0) || question) && (
-          <div className="flex w-full animate-menao-fade-up flex-col gap-2.5 text-left">
+        {(!hero || cover) && ((!search && understoodItems.length > 0) || question) && (
+          <div
+            className={`flex w-full animate-menao-fade-up flex-col gap-2.5 text-left ${onCover}`}
+          >
             {!search && understoodItems.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs" aria-live="polite">
                 <span className="inline-flex items-center gap-1 font-medium text-primary-strong">
@@ -762,7 +789,7 @@ export function NeedForm({
               <div
                 role="group"
                 aria-label={question.label}
-                className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-primary/20 bg-surface px-3.5 py-2.5 shadow-card"
+                className={`flex flex-wrap items-center gap-2 ${cover ? "" : "rounded-[1.25rem] border border-primary/20 bg-surface px-3.5 py-2.5 shadow-card"}`}
               >
                 <span className="mr-1 text-sm font-medium text-foreground">{question.label}</span>
                 {question.answers.map((answer) => (
@@ -781,11 +808,11 @@ export function NeedForm({
           </div>
         )}
 
-        {!hero && ideas.length > 0 && (
+        {(!hero || cover) && ideas.length > 0 && (
           <div
             role="group"
             aria-label={s.ideasAria}
-            className="flex w-full animate-menao-fade-up flex-wrap items-center gap-2 text-left"
+            className={`flex w-full animate-menao-fade-up flex-wrap items-center gap-2 text-left ${onCover}`}
           >
             <span className="text-xs font-medium text-muted-foreground">{s.ideas}</span>
             {ideas.map((idea) => (
@@ -804,7 +831,16 @@ export function NeedForm({
           </div>
         )}
 
-        {hero ? (
+        {cover ? (
+          !direct && (
+            <TradeChips
+              look="cover"
+              trades={trades}
+              selected={tradeHint}
+              onToggle={(code) => setTradeHint((current) => (current === code ? null : code))}
+            />
+          )
+        ) : hero ? (
           chips?.(tradeHint, (code) => setTradeHint((current) => (current === code ? null : code)))
         ) : search ? (
           <>
@@ -832,16 +868,7 @@ export function NeedForm({
           </>
         ) : (
           <>
-            <div id="description-help" aria-live="polite" className="w-full">
-              {help === "suffisant" ? (
-                <p className="flex items-start gap-1.5 text-xs text-primary-strong">
-                  <Sparkles aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-                  {t.helpEnough}
-                </p>
-              ) : (
-                <Hint>{help === "vide" ? t.helpEmpty : t.helpShort}</Hint>
-              )}
-            </div>
+            {helpLine}
 
             {!direct && (
               <TradeChips
@@ -871,9 +898,10 @@ export function NeedForm({
       </form>
 
       {/* Assistant des particuliers (ADR 0220) : sa demande préparée remplit le champ. */}
-      {phase === "idle" && variant === "page" && (
+      {phase === "idle" && (variant === "page" || cover) && (
         <ClientAssistant
           trades={trades}
+          onImage={cover}
           onUseDraft={(draft) => {
             setText(draft.description);
             if (draft.trade) setTradeHint(draft.trade);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import type { CardDraft } from "@/components/client/space/visiting-card";
 import { Alert, Button, Field, Select, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -9,17 +10,43 @@ import { inviteArtisan } from "@/lib/project/space-actions";
 const t = fr.inviteArtisan;
 
 /** Formulaire d'invitation (ADR 0162) : vidé après l'envoi, pour inviter un autre artisan. */
-export function InviteArtisanForm({ trades }: { trades: { code: string; label: string }[] }) {
+export function InviteArtisanForm({
+  trades,
+  onDraft,
+}: {
+  trades: { code: string; label: string }[];
+  /** À chaque saisie, pour la carte de visite ; `null` une fois l'invitation partie. */
+  onDraft?: (draft: CardDraft | null) => void;
+}) {
   const [state, formAction, pending] = useActionState(inviteArtisan, initialFormState);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.success) form.current?.reset();
-  }, [state]);
+    if (!state.success) return;
+    form.current?.reset();
+    onDraft?.(null);
+  }, [state, onDraft]);
   const errors = state.fieldErrors ?? {};
   const value = (name: string) => (state.success ? "" : (state.values?.[name] ?? ""));
 
   return (
-    <form ref={form} action={formAction} className="flex flex-col gap-4" noValidate>
+    <form
+      ref={form}
+      action={formAction}
+      onChange={(event) => {
+        const data = new FormData(event.currentTarget);
+        const text = (name: string) => String(data.get(name) ?? "").trim();
+        onDraft?.({
+          company: text("company"),
+          name: text("contact_name"),
+          trade: trades.find((trade) => trade.code === text("trade_code"))?.label ?? "",
+          phone: text("phone"),
+          email: text("email"),
+          city: text("city"),
+        });
+      }}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && <Alert tone="success">{state.success}</Alert>}
       <Field
@@ -63,7 +90,7 @@ export function InviteArtisanForm({ trades }: { trades: { code: string; label: s
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="invite-trade" className="text-sm font-medium">
-            {t.trade} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+            {t.trade} <span className="font-normal text-muted-foreground">{t.optional}</span>
           </label>
           <Select id="invite-trade" name="trade_code" defaultValue={value("trade_code")}>
             <option value="">{t.tradeChoose}</option>
@@ -86,7 +113,7 @@ export function InviteArtisanForm({ trades }: { trades: { code: string; label: s
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="invite-message" className="text-sm font-medium">
-          {t.message} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+          {t.message} <span className="font-normal text-muted-foreground">{t.optional}</span>
         </label>
         <textarea
           id="invite-message"

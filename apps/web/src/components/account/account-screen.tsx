@@ -161,7 +161,9 @@ export function AccountScreen({
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+    <main
+      className={`mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 ${pro ? "" : "lg:px-10"}`}
+    >
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
           {t.title}
@@ -195,7 +197,7 @@ export function AccountScreen({
             </p>
             {name && <p className="truncate text-sm text-label">{email}</p>}
             <div className="flex flex-wrap gap-1.5">
-              <span className={`${pill} bg-primary-soft text-primary`}>
+              <span className={`${pill} bg-primary-soft text-primary-strong`}>
                 {company ? `${roleLabel} · ${company}` : roleLabel}
               </span>
               <span className={`${pill} bg-background text-label`}>
@@ -206,7 +208,7 @@ export function AccountScreen({
         </div>
       </Card>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-5">
           <Block
             id="bloc-identite"

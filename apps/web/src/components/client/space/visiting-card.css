@@ -1,0 +1,78 @@
+/* Carte de visite de l'artisan invité (F-353) : trois cartes en éventail, on écrit sur la première. */
+.vc {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 85 / 55;
+}
+.vc-card,
+.vc-under {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.4cqw;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    linear-gradient(158deg, #fffefa, #f6f0e2);
+  box-shadow:
+    0 0 0 0.5px rgb(90 66 24 / 0.16),
+    0 1px 1.5px rgb(60 42 10 / 0.25),
+    0 3cqw 5cqw -1.5cqw rgb(60 42 10 / 0.35);
+}
+.vc-under {
+  rotate: 7deg;
+  translate: 3% 4%;
+}
+.vc-under + .vc-under {
+  rotate: 2.5deg;
+  translate: 1% 2.5%;
+}
+.vc-card {
+  display: flex;
+  flex-direction: column;
+  padding: 7.5cqw 8cqw 7cqw;
+  rotate: -2deg;
+  color: #1c2436;
+  font-size: 4cqw;
+  line-height: 1.42;
+}
+.vc-card p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vc-company {
+  font-family: var(--font-display);
+  font-size: 7.8cqw;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: #1f3fc0;
+}
+.vc-trade {
+  color: #4b5468;
+}
+.vc-foot {
+  margin-top: auto;
+}
+.vc-name {
+  font-weight: 700;
+}
+/* Ce qui manque encore : un trait de crayon. */
+.vc [data-blank] {
+  display: inline-block;
+  width: var(--w, 46%);
+  height: 0.62em;
+  border-radius: 0.2em;
+  background: repeating-linear-gradient(
+    100deg,
+    rgb(70 78 98 / 0.2) 0 1.5px,
+    rgb(70 78 98 / 0.12) 1.5px 3px
+  );
+  vertical-align: baseline;
+}
+.vc [data-blank="s"] {
+  --w: 34%;
+}
+.vc [data-blank="l"] {
+  --w: 66%;
+}

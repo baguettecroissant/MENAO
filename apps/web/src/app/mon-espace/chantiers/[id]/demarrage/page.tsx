@@ -1,8 +1,9 @@
 import { trancheAmount } from "@menao/core";
-import { Check, Lock } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage } from "@/components/chantier/client-steps";
+import { PaymentAside } from "@/components/chantier/payment-aside";
 import { BalancePayButton } from "@/components/project/balance-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -18,8 +19,7 @@ export const metadata: Metadata = { title: `${t.title} — MENAO` };
 type Tranche = { percent: number; trigger: string; amount_cents: number };
 
 /**
- * Paiement au démarrage des travaux (F-146, maquette lot 40) : carte « Travaux commencés » avec
- * la part prévue, frise de l'échéancier (signature, démarrage, réception), paiement Stripe sur le
+ * Paiement au démarrage des travaux (F-146) : « Travaux commencés » avec la part prévue, frise de l'échéancier (signature, démarrage, réception), paiement Stripe sur le
  * compte de l'artisan (règle 12). Le montant est celui figé dans le devis signé.
  */
 export default async function StartPaymentPage({
@@ -85,38 +85,30 @@ export default async function StartPaymentPage({
       title={t.title}
       lead={t.intro}
       aside={
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-          <span className="text-sm font-semibold text-label">{t.today}</span>
-          <span className="font-display text-[2.75rem] leading-none font-bold tracking-tight">
-            {amount}
-          </span>
-          <p className="border-t border-border pt-3 text-sm">{t.beneficiary(company)}</p>
-          <p className="text-xs text-muted-foreground">{fr.clientQuote.deposit.methods}</p>
+        <PaymentAside
+          label={t.today}
+          amount={amount}
+          beneficiary={t.beneficiary(company)}
+          notes={[fr.clientQuote.deposit.methods]}
+          secure={t.secure}
+        >
           {c.start_payment_status === "en_cours" ? (
             <Alert tone="info">{t.inProgress}</Alert>
           ) : (
             <BalancePayButton chantierId={id} amount={amount} kind="demarrage" />
           )}
-          <p className="inline-flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-            <Lock aria-hidden="true" className="size-3.5 shrink-0" />
-            {t.secure}
-          </p>
-        </section>
+        </PaymentAside>
       }
     >
-      <section className="flex flex-col gap-2 rounded-card bg-violet-soft p-5 sm:p-6">
-        <span className="self-start rounded-pill bg-violet px-2.5 py-1 text-xs font-semibold text-surface">
-          {t.chip}
-        </span>
-        <h2 className="text-xl font-bold">{t.title}</h2>
-        <p className="text-[0.9375rem] leading-relaxed text-label">
-          {t.started(c.start_at ? formatDayMonth(c.start_at) : null, startPercent)}
-        </p>
-        <span className="font-display text-[1.875rem] leading-none font-bold tracking-tight">
-          {amount}
-        </span>
-      </section>
-      <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+      <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+        <div className="flex flex-col gap-2 border-b border-border pb-4">
+          <span className="self-start rounded-pill bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
+            {t.chip}
+          </span>
+          <p className="text-[0.9375rem] leading-relaxed text-label">
+            {t.started(c.start_at ? formatDayMonth(c.start_at) : null, startPercent)}
+          </p>
+        </div>
         <h2 className="text-lg">{t.scheduleTitle}</h2>
         <ol className="flex flex-col gap-3">
           {steps.map((step) => (
@@ -127,7 +119,7 @@ export default async function StartPaymentPage({
                   step.state === "done"
                     ? "bg-success text-surface"
                     : step.state === "now"
-                      ? "bg-violet text-surface"
+                      ? "bg-primary text-surface"
                       : "border-2 border-border-strong"
                 }`}
               >

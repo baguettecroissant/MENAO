@@ -1,8 +1,9 @@
 import { parseChantierMoneySummary, paymentProgress } from "@menao/core";
-import { Check, Lock } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage, ClientSteps } from "@/components/chantier/client-steps";
+import { PaymentAside } from "@/components/chantier/payment-aside";
 import { BalancePayButton } from "@/components/project/balance-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -76,24 +77,19 @@ export default async function BalancePage({
         />
       }
       aside={
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-          <span className="text-sm font-semibold text-label">{t.today}</span>
-          <span className="font-display text-[2.75rem] leading-none font-bold tracking-tight">
-            {amount}
-          </span>
-          <p className="border-t border-border pt-3 text-sm">{t.beneficiary(company)}</p>
-          <p className="text-xs text-muted-foreground">{t.direct}</p>
-          <p className="text-xs text-muted-foreground">{fr.clientQuote.deposit.methods}</p>
+        <PaymentAside
+          label={t.today}
+          amount={amount}
+          beneficiary={t.beneficiary(company)}
+          notes={[t.direct, fr.clientQuote.deposit.methods]}
+          secure={fr.clientQuote.deposit.secure}
+        >
           {c.balance_status === "en_cours" ? (
             <Alert tone="info">{t.inProgress}</Alert>
           ) : (
             <BalancePayButton chantierId={id} amount={amount} />
           )}
-          <p className="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-            <Lock aria-hidden="true" className="size-3.5" />
-            {fr.clientQuote.deposit.secure}
-          </p>
-        </section>
+        </PaymentAside>
       }
     >
       <section className="flex flex-col rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">

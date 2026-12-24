@@ -32,7 +32,8 @@ import { ChantierTabs, PersonCard, ReportProblemLink } from "@/components/chanti
 import { ChantierStatusTag } from "@/components/chantier/chantier-status-tag";
 import { JournalCard } from "@/components/chantier/journal-card";
 import { NextIntervention } from "@/components/chantier/next-intervention";
-import { ChantierGauge } from "@/components/client/space/parts";
+import { ChantierGauge } from "@/components/client/space/tape-gauge";
+import { tradeCover } from "@/components/client/space/trade-cover";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";
 import { PageLoading } from "@/components/page-loading";
@@ -123,6 +124,8 @@ export function ChantierScreen({ params }: ScreenProps) {
               quote.numero,
               formatDay(quote.signed_at ?? quote.sent_at ?? c.created_at),
             ),
+            kind: "devis" as const,
+            signed: quote.status === "signe",
           },
         ]
       : []),
@@ -131,6 +134,8 @@ export function ChantierScreen({ params }: ScreenProps) {
       href: `/devis/${a.quote_id}/avenants/${a.id}/pdf`,
       title: fr.clientAmendment.document(a.number ?? 0),
       meta: a.signed_at ? formatDay(a.signed_at) : "",
+      kind: "devis" as const,
+      signed: true,
     })),
     ...view.invoices.map((i) => ({
       href: `/factures/${i.id}/pdf`,
@@ -139,6 +144,7 @@ export function ChantierScreen({ params }: ScreenProps) {
           ? t.dossier.invoiceAmendment(t.dossier.invoice[i.kind], i.avenant)
           : t.dossier.invoice[i.kind],
       meta: t.dossier.meta(i.numero, formatDay(i.issued_on)),
+      kind: "facture" as const,
     })),
     ...(reception?.status === "signe" && reception.signed_at
       ? [
@@ -146,6 +152,7 @@ export function ChantierScreen({ params }: ScreenProps) {
             href: `/receptions/${reception.id}/pdf`,
             title: t.reception.pvDocument,
             meta: t.dossier.meta(reception.numero, formatDay(reception.signed_at)),
+            kind: "pv" as const,
           },
         ]
       : []),
@@ -180,6 +187,9 @@ export function ChantierScreen({ params }: ScreenProps) {
   );
   const started = STARTED.includes(status);
   const empty = journal.photos.length === 0 && journal.messages.length === 0;
+  // En couverture : la dernière photo du chantier, sinon la scène du métier.
+  const cover = journal.photos.map((path) => photos.get(path)).find(Boolean) ?? null;
+  const scene = tradeCover(view.tradeCode);
 
   const tag = (
     <ChantierStatusTag
@@ -213,6 +223,8 @@ export function ChantierScreen({ params }: ScreenProps) {
         }
         title={keepHyphens(shortTitle(c.title))}
         meta={addressOf(c) ?? undefined}
+        cover={cover ?? scene?.wide}
+        coverAt={cover ? 50 : scene?.at}
       />
       {step !== null && (
         <section className={`${sheetCard} gap-3`}>

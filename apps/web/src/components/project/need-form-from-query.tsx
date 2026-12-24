@@ -21,8 +21,8 @@ export function NeedFormFromQuery({
   variant,
 }: {
   trades: { code: string; label: string }[];
-  /** Page /recherche (F-271) : « search » ; sinon la saisie de l'espace client. */
-  variant?: "page" | "search";
+  /** Page /recherche (F-271) : « search » ; espace client, sur l'image de la baie : « cover ». */
+  variant?: "page" | "cover" | "search";
 }) {
   const params = useSearchParams();
   // Demande préparée par la bulle de l'assistant (ADR 0220), reprise une seule fois.

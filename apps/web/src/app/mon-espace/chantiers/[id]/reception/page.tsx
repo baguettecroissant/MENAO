@@ -57,7 +57,7 @@ export default async function ReceptionPage({
 
   // Refonte « Nette » (ADR 0256).
   return (
-    <ClientFlowPage backHref={chantierHref} backLabel={t.back} title={t.title} lead={c.title}>
+    <ClientFlowPage backHref={chantierHref} backLabel={t.back} title={t.title} lead={c.title} wide>
       <ReceptionForm
         chantierId={id}
         preview={preview}

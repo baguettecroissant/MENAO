@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { startTransition, useActionState, useState, type ReactNode } from "react";
+import { TapeRange } from "@/components/objects/tape-range";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -189,21 +190,22 @@ function CriterionSlider({
           {value === null ? t.unset : t.percent(value)}
         </span>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={100}
-        step={5}
-        name={value === null ? undefined : criterion}
-        value={value ?? 50}
-        onChange={(e) => change(Number(e.target.value))}
-        onClick={(e) => change(Number(e.currentTarget.value))}
-        aria-valuetext={value === null ? t.dragToRate : `${t.percent(value)}, ${caption}`}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className="h-2 w-full cursor-pointer accent-primary in-[.app-nette]:accent-success"
-      />
+      <TapeRange value={value ?? 50} set={value !== null}>
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          name={value === null ? undefined : criterion}
+          value={value ?? 50}
+          onChange={(e) => change(Number(e.target.value))}
+          onClick={(e) => change(Number(e.currentTarget.value))}
+          aria-valuetext={value === null ? t.dragToRate : `${t.percent(value)}, ${caption}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+      </TapeRange>
       <p
         aria-hidden="true"
         className={`flex items-center justify-center gap-1.5 text-xs ${

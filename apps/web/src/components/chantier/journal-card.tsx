@@ -1,6 +1,6 @@
 import type { JournalSummary } from "@menao/core";
-import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { formatTimeAgo } from "@/lib/format";
 import { JournalMessages, PhotoMosaic } from "./journal-client";
@@ -68,11 +68,7 @@ export function JournalCard({
       {messages.length > 0 && <JournalMessages messages={messages} />}
       {emptyText && photos.length === 0 && messages.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-card bg-background px-6 py-10 text-center">
-          <ImageIcon
-            aria-hidden="true"
-            strokeWidth={1.5}
-            className="size-8 text-subtle-foreground"
-          />
+          <RealObject name="casque" className="size-24" />
           <p className="max-w-xs text-sm text-muted-foreground">{emptyText}</p>
         </div>
       )}

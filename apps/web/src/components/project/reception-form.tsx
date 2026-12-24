@@ -5,6 +5,7 @@ import { receptionDocumentModel, type ReceptionPdfData } from "@menao/documents"
 import { useActionState, useState } from "react";
 import { ClientSteps } from "@/components/chantier/client-steps";
 import { ReceptionPaper } from "@/components/chantier/reception-paper";
+import { RealObject } from "@/components/objects/objects";
 import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
@@ -93,7 +94,7 @@ export function ReceptionForm({
 
       {step === "reserves" ? (
         <section
-          className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
+          className="flex max-w-3xl flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
           aria-labelledby="reserves-title"
         >
           <h2 id="reserves-title" className="text-lg">
@@ -143,93 +144,99 @@ export function ReceptionForm({
           </Button>
         </section>
       ) : (
+        // Le PV sur sa feuille ; à côté, les réserves, les cases et la signature (F-353).
         <section
-          className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
+          className="grid items-start gap-x-6 gap-y-5 xl:grid-cols-[minmax(0,1fr)_24rem]"
           aria-labelledby="pv-title"
         >
-          <h2 id="pv-title" className="text-lg">
-            {t.pvTitle}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t.pvIntro}</p>
-          <ReceptionPaper model={model} label={t.pvLabel} logoUrl={logoUrl} />
-          {withReserves ? (
-            <Button
-              type="button"
-              variant="secondary"
-              block={false}
-              className="self-start"
-              onClick={() => setStep("reserves")}
-            >
-              {t.editReserves}
-            </Button>
-          ) : (
-            <div className="flex flex-col items-start gap-2 rounded-input bg-primary-softer px-4 py-3">
-              <p className="text-sm text-primary-strong">
-                {fr.chantier.reception.reservesQuestion}
-              </p>
+          <div className="flex min-w-0 flex-col gap-3">
+            <h2 id="pv-title" className="text-lg">
+              {t.pvTitle}
+            </h2>
+            <p className="max-w-2xl text-sm text-muted-foreground">{t.pvIntro}</p>
+            <ReceptionPaper model={model} label={t.pvLabel} logoUrl={logoUrl} />
+          </div>
+          <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6 xl:sticky xl:top-24">
+            <RealObject name="cles" className="-mt-1 size-16" />
+            {withReserves ? (
               <Button
                 type="button"
                 variant="secondary"
                 block={false}
-                onClick={() => {
-                  setWithReserves(true);
-                  setStep("reserves");
-                }}
+                className="self-start"
+                onClick={() => setStep("reserves")}
               >
-                {fr.chantier.reception.addReservesSubmit}
+                {t.editReserves}
               </Button>
-            </div>
-          )}
-          <form action={formAction} noValidate className="flex flex-col gap-4">
-            {state.error && <Alert tone="error">{state.error}</Alert>}
-            <input type="hidden" name="reserves" value={withReserves ? reserves : ""} />
-            {/* TODO(legal): quatre cases à cocher avant de signer le PV (check-up particulier, lot
+            ) : (
+              <div className="flex flex-col items-start gap-2 rounded-input bg-primary-softer px-4 py-3">
+                <p className="text-sm text-primary-strong">
+                  {fr.chantier.reception.reservesQuestion}
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  block={false}
+                  onClick={() => {
+                    setWithReserves(true);
+                    setStep("reserves");
+                  }}
+                >
+                  {fr.chantier.reception.addReservesSubmit}
+                </Button>
+              </div>
+            )}
+            <form action={formAction} noValidate className="flex flex-col gap-4">
+              {state.error && <Alert tone="error">{state.error}</Alert>}
+              <input type="hidden" name="reserves" value={withReserves ? reserves : ""} />
+              {/* TODO(legal): quatre cases à cocher avant de signer le PV (check-up particulier, lot
                 107). Lesquelles sont exigées par la loi ou par le prestataire de signature, et
                 lesquelles pourraient être regroupées en une seule attestation ? À trancher par
                 l'avocat ; rien n'est retiré d'ici là. */}
-            <div className="flex flex-col gap-3">
-              {items.map((item) => {
-                const error = errors[item.name]?.[0];
-                return (
-                  <div key={item.name} className="flex flex-col gap-1">
-                    <label className="flex items-start gap-3 text-sm in-[.app-nette]:text-[0.9375rem]">
-                      <input
-                        type="checkbox"
-                        name={item.name}
-                        defaultChecked={state.values?.[item.name] === "on"}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${item.name}-error` : undefined}
-                        className="mt-0.5 size-4 shrink-0 accent-primary in-[.app-nette]:size-[1.125rem] in-[.app-nette]:accent-foreground"
-                      />
-                      <span>
-                        {item.label}
-                        {item.links.map((link) => (
-                          <span key={link.href}>
-                            {" "}
-                            <a
-                              href={link.href}
-                              className={linkClasses}
-                              {...(link.external
-                                ? { target: "_blank", rel: "noopener noreferrer" }
-                                : {})}
-                            >
-                              {link.label}
-                            </a>
-                          </span>
-                        ))}
-                      </span>
-                    </label>
-                    {error && <FieldError id={`${item.name}-error`}>{error}</FieldError>}
-                  </div>
-                );
-              })}
-            </div>
-            <Hint>{t.otp}</Hint>
-            <Button type="submit" size="lg" disabled={pending}>
-              {t.submit}
-            </Button>
-            <p className="text-center text-xs text-muted-foreground">{t.balanceNext}</p>
-          </form>
+              <div className="flex flex-col gap-3">
+                {items.map((item) => {
+                  const error = errors[item.name]?.[0];
+                  return (
+                    <div key={item.name} className="flex flex-col gap-1">
+                      <label className="flex items-start gap-3 text-sm in-[.app-nette]:text-[0.9375rem]">
+                        <input
+                          type="checkbox"
+                          name={item.name}
+                          defaultChecked={state.values?.[item.name] === "on"}
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby={error ? `${item.name}-error` : undefined}
+                          className="mt-0.5 size-4 shrink-0 accent-primary in-[.app-nette]:size-[1.125rem] in-[.app-nette]:accent-foreground"
+                        />
+                        <span>
+                          {item.label}
+                          {item.links.map((link) => (
+                            <span key={link.href}>
+                              {" "}
+                              <a
+                                href={link.href}
+                                className={linkClasses}
+                                {...(link.external
+                                  ? { target: "_blank", rel: "noopener noreferrer" }
+                                  : {})}
+                              >
+                                {link.label}
+                              </a>
+                            </span>
+                          ))}
+                        </span>
+                      </label>
+                      {error && <FieldError id={`${item.name}-error`}>{error}</FieldError>}
+                    </div>
+                  );
+                })}
+              </div>
+              <Hint>{t.otp}</Hint>
+              <Button type="submit" size="lg" disabled={pending}>
+                {t.submit}
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">{t.balanceNext}</p>
+            </form>
+          </div>
         </section>
       )}
     </div>

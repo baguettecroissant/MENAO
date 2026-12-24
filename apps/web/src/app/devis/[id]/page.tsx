@@ -192,7 +192,13 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
             .map((a) => (
               <SignedAmendmentCard key={a.id} view={a} canPayOnline={false} />
             ))}
-          <QuotePaper model={model} label={t.document} clipped={false} logoUrl={logoUrl} />
+          <QuotePaper
+            model={model}
+            label={t.document}
+            clipped={false}
+            logoUrl={logoUrl}
+            stamp={status === "signe" ? t.statuses.signe : null}
+          />
           <a
             href={`/devis/${token}/pdf`}
             target="_blank"

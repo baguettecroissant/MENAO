@@ -88,8 +88,7 @@ export function ExpertiseButton({
           </SelectField>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="expertise-message" className="text-sm font-medium">
-              {t.message}{" "}
-              <span className="font-normal text-subtle-foreground">{t.messageNote}</span>
+              {t.message} <span className="font-normal text-muted-foreground">{t.messageNote}</span>
             </label>
             <textarea
               id="expertise-message"

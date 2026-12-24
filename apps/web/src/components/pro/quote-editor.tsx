@@ -1963,7 +1963,7 @@ function LineForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-description`} className="text-sm font-medium">
-          {t.description} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+          {t.description} <span className="font-normal text-muted-foreground">{t.optional}</span>
         </label>
         <input
           {...field("description")}
@@ -2029,7 +2029,7 @@ function LineForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-section`} className="text-sm font-medium">
-          {te.section} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+          {te.section} <span className="font-normal text-muted-foreground">{t.optional}</span>
         </label>
         <input
           {...field("section")}
