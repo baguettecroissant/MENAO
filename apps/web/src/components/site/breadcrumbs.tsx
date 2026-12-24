@@ -17,7 +17,7 @@ export function Breadcrumbs({
   return (
     <nav aria-label={fr.site.breadcrumb}>
       <ol
-        className={`flex flex-wrap items-center gap-1 text-xs ${inverse ? "text-white/70" : "text-muted-foreground"}`}
+        className={`flex flex-wrap items-center gap-1 text-xs 3xl:text-[0.9375rem] ${inverse ? "text-white/70" : "text-muted-foreground"}`}
       >
         {items.map((item, i) => {
           const last = i === items.length - 1;

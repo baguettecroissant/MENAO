@@ -15,6 +15,7 @@ import { PencilTick } from "@/components/pro-landing/plans/pencil";
 import { Button, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { useSignupDraft } from "@/lib/artisan/signup-draft";
+import { frenchSpacing } from "@/lib/site/typography";
 import { AccountStep, type AccountEntry, type OAuthIdentity } from "./account-step";
 import { CodeStep } from "./code-step";
 import { CompanyStep } from "./company-step";
@@ -251,7 +252,7 @@ function Intro({ started, onStart }: { started: boolean; onStart: () => void }) 
       </div>
       <p className="flex items-start gap-3 border-t border-border pt-5 text-[0.9375rem] leading-relaxed text-label">
         <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-success" />
-        {t.intro.trust}
+        {frenchSpacing(t.intro.trust)}
       </p>
     </div>
   );
@@ -281,7 +282,7 @@ function Phases() {
 function WorkCard({ screen, draft }: { screen: Screen; draft: ArtisanSignupDraft }) {
   return (
     <aside className="su-card">
-      <p>{t.intro.trust}</p>
+      <p>{frenchSpacing(t.intro.trust)}</p>
       <ol data-view="on">
         {ARTISAN_SIGNUP_STEPS.map((step, i) => (
           <li key={step} aria-current={screen === step ? "step" : undefined}>

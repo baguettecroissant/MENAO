@@ -11,7 +11,7 @@ export default async function TestValidatedPage() {
   const { artisan } = await getOnboardingContext();
   if (!artisan.compte_essai || artisan.status !== "valide") redirect("/pro/onboarding");
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 text-center">
+    <div className="ob-sheet ob-pad mx-auto flex w-full max-w-md flex-col items-center gap-4 text-center">
       <span className="flex size-18 items-center justify-center rounded-full bg-success-soft text-success">
         <Check aria-hidden="true" className="size-9" strokeWidth={3} />
       </span>

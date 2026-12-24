@@ -367,7 +367,7 @@ export function UploadForm({
           )}
           {chosen && (
             <p
-              className="flex items-center gap-2.5 rounded-input border border-border bg-surface px-3 py-2.5 text-sm font-medium"
+              className="ob-clipped flex items-center gap-2.5 rounded-input border border-border bg-surface px-3 py-2.5 text-sm font-medium"
               aria-live="polite"
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-input bg-success-soft text-success">

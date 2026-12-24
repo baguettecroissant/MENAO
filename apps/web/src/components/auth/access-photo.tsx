@@ -4,14 +4,15 @@ import cle from "./assets/cle.avif";
 import medaillon from "./assets/medaillon.avif";
 import bandeSacoche from "./assets/sacoche-bande.avif";
 import sacoche from "./assets/sacoche.avif";
+import { Ceiling } from "../pro-landing/edges";
 import { EdgeBands } from "./edge-bands";
 import "../pro-landing/landing.css";
 import "./access.css";
 
 /** La clé qu'on tourne chez soi ; la sacoche de l'artisan, posée devant la même porte. */
 const PHOTOS = {
-  key: { wide: cle, strip: bandeCle, top: "#0d305b" },
-  bag: { wide: sacoche, strip: bandeSacoche, top: "#1a2c43" },
+  key: { wide: cle, strip: bandeCle, top: "#0a305c" },
+  bag: { wide: sacoche, strip: bandeSacoche, top: "#07325a" },
 } as const;
 
 /**
@@ -30,6 +31,7 @@ export function AccessPhoto({ photo }: { photo: keyof typeof PHOTOS }) {
             <img src={strip.src} alt="" fetchPriority="high" decoding="async" className="ac-shot" />
           </picture>
         </div>
+        <Ceiling color={top} />
       </div>
       {photo === "key" && (
         <div className="ac-fob" aria-hidden="true">

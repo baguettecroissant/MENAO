@@ -12750,7 +12750,6 @@ export const fr = {
       byTradeSubtitle: "Les travaux demandés et les réponses aux questions de chaque métier.",
     },
     landing: {
-      // Aperçus des quatre ouvertures (F-348), à retirer après le choix.
       // Encart « Espace Pro » de l'accueil.
       teaser:
         "MENAO met en relation les artisans du bâtiment vérifiés avec des particuliers. Devis, signature, paiement et suivi de chantier dans un seul outil. Abonnement mensuel, zéro commission.",

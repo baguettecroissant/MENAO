@@ -16,6 +16,8 @@
     { "pattern": "www.menao.fr/*", "zone_name": "menao.fr" },
   ],
   "observability": { "enabled": true },
+  // Cartes de débogage gardées hors de l'envoi : au-delà de 60 Mio, Cloudflare refuse le site.
+  "upload_source_maps": false,
   // Environnement lu par le site (indexation, mesure d'audience, brouillons ; ADR 0407).
   "vars": { "MENAO_DEPLOY_ENV": "production" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "menao-web" }],

@@ -102,7 +102,9 @@ export function DocumentHelpDisclosure({
   className?: string;
 }) {
   return (
-    <details className={`group rounded-input border border-border bg-background ${className}`}>
+    <details
+      className={`ob-kraft group rounded-input border border-border bg-background ${className}`}
+    >
       <summary
         className={`flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold text-primary-strong [&::-webkit-details-marker]:hidden ${focusRing} rounded-input`}
       >

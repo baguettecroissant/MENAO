@@ -2,6 +2,7 @@ import { CHARTER_RULES, CHARTER_TEXT, ENGAGEMENT_VERSION } from "@menao/core";
 import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { LogoMark } from "@/components/brand/logo";
 import { CHARTER_TOTAL, HexBadge } from "@/components/pro/charter/charter-parts";
 import { fr } from "@/i18n/fr";
 
@@ -50,8 +51,14 @@ export function CharterDone({
     [t.recap.level, T.startLevel],
   ];
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 py-6 text-center">
-      <HexBadge />
+    <div className="oc-done mx-auto flex w-full max-w-xl flex-col items-center gap-4 py-6 text-center">
+      <span className="oc-hex">
+        <HexBadge />
+      </span>
+      {/* Dossier de l'inscription (F-348) : le sceau de MENAO sur la charte signée. */}
+      <span className="oc-seal hidden">
+        <LogoMark tone="white" />
+      </span>
       <span className="text-xs font-bold tracking-[0.06em] text-primary-strong uppercase">
         {T.doneEyebrow}
       </span>
@@ -59,7 +66,7 @@ export function CharterDone({
         {T.doneTitle(charter.signer_name.split(" ")[0] ?? null)}
       </h2>
       <p className="text-muted-foreground">{T.doneLead}</p>
-      <dl className="flex w-full flex-col gap-2 rounded-card border border-border bg-surface p-4 text-left text-sm">
+      <dl className="oc-recap flex w-full flex-col gap-2 rounded-card border border-border bg-surface p-4 text-left text-sm">
         {recap.map(([label, value], i) => (
           <div
             key={label}

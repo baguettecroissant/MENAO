@@ -1,7 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { HelpVideo } from "@/components/pro/help-video";
 import { DemoBankDetails } from "@/components/pro/signup-demo/demo-payment";
 import { Alert, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -9,7 +8,8 @@ import { loadCheckoutSession } from "@/lib/artisan/actions";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
-import { CheckoutSteps, FreeMonthsBanner } from "../free-months";
+import { CheckoutHead } from "../checkout-head";
+import { FreeMonthsBanner } from "../free-months";
 import { EmbeddedCheckout } from "./embedded-checkout";
 
 const t = fr.pro.onboarding.plans.checkout;
@@ -31,18 +31,13 @@ export async function CheckoutStep({ session, settings }: { session: unknown; se
   if (checkout.complete) redirect(stepHref("formule", settings, "?paiement=ok"));
   return (
     <div className="flex flex-col gap-6">
-      {!settings && (
-        <div className="max-w-md">
-          <HelpVideo id="v14-iban" />
-        </div>
-      )}
-      <CheckoutSteps current={3} />
+      <CheckoutHead current={3} video={settings ? null : "v14-iban"} />
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       <section
         aria-labelledby="coordonnees"
         className="mx-auto flex w-full max-w-2xl flex-col gap-4"
       >
-        <div className="flex flex-col gap-1">
+        <div className="ob-on flex flex-col gap-1">
           <h2 id="coordonnees" className="text-[1.0625rem] font-bold tracking-tight">
             {t.detailsTitle}
           </h2>
@@ -58,7 +53,7 @@ export async function CheckoutStep({ session, settings }: { session: unknown; se
         )}
         <Link
           href={back as Route}
-          className={`self-start rounded-sm text-sm font-semibold text-muted-foreground underline hover:text-foreground ${focusRing}`}
+          className={`ob-on self-start rounded-sm text-sm font-semibold text-muted-foreground underline hover:text-foreground ${focusRing}`}
         >
           {t.changePlan}
         </Link>

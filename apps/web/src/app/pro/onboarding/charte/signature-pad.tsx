@@ -32,7 +32,8 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
       x.lineWidth = 2.4;
       x.lineCap = "round";
       x.lineJoin = "round";
-      x.strokeStyle = "#111728";
+      // L'encre du thème : bleue sur le dossier de l'inscription (F-348).
+      x.strokeStyle = getComputedStyle(c).color;
     };
     fit();
     let drawing = false;
@@ -98,7 +99,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
           {t.clear}
         </button>
       </div>
-      <div className="relative h-[150px] touch-none rounded-input border-[1.5px] border-dashed border-primary/40 bg-[#fbfbff]">
+      <div className="oc-pad relative h-[150px] touch-none rounded-input border-[1.5px] border-dashed border-primary/40 bg-[#fbfbff]">
         <canvas ref={canvas} aria-label={t.padLabel} className="block size-full rounded-input" />
         <span
           ref={hint}

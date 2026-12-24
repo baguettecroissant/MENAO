@@ -17,10 +17,10 @@ const t = fr.pro.onboarding.charter;
 /** Charte signée, en lecture seule : toutes les règles validées. */
 export function SignedCharter({ backHref }: { backHref: string }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="oc-read flex flex-col gap-5">
       <Link
         href={backHref as Route}
-        className="self-start text-sm font-bold text-primary-strong hover:underline"
+        className="ob-on self-start text-sm font-bold text-primary-strong hover:underline"
       >
         ← {t.back}
       </Link>
@@ -29,7 +29,7 @@ export function SignedCharter({ backHref }: { backHref: string }) {
         <section
           key={section.id}
           aria-labelledby={`h-${section.id}`}
-          className="rounded-card border border-border bg-surface p-5"
+          className="oc-sheet ob-sheet rounded-card border border-border bg-surface p-5"
         >
           <SectionHeader
             section={section}
@@ -45,7 +45,7 @@ export function SignedCharter({ backHref }: { backHref: string }) {
             {section.rules.map((rule, ri) => (
               <li
                 key={rule.title}
-                className="flex items-start gap-3 rounded-input border-[1.5px] border-primary bg-[#f7f8ff] p-3"
+                className="oc-rule flex items-start gap-3 rounded-input border-[1.5px] border-primary bg-[#f7f8ff] p-3"
               >
                 <RuleContent code={`R${si + 1}.${ri + 1}`} {...rule} checked />
               </li>

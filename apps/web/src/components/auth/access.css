@@ -21,14 +21,17 @@
   inset: 0 0 auto;
   height: calc(var(--strip) + 2rem);
   container-type: size;
-  pointer-events: none;
 }
 .ac-photo {
   overflow: hidden;
   background: var(--top);
 }
+.ac-photo > .pl-edge {
+  z-index: 3;
+}
 .ac-fob {
   z-index: 2;
+  pointer-events: none;
 }
 .ac-box {
   /* La photo entière, 2 × 3, calée au bord droit : la main vient de là. */

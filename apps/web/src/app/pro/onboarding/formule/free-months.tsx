@@ -17,7 +17,7 @@ export function FreeMonthsBanner({
   return (
     <section
       aria-labelledby="deux-mois"
-      className="flex flex-col gap-3 rounded-3xl bg-success bg-linear-to-br from-black/20 to-transparent p-5 text-white shadow-card sm:gap-4 sm:p-7"
+      className="ob-coupon flex flex-col gap-3 rounded-3xl bg-success bg-linear-to-br from-black/20 to-transparent p-5 text-white shadow-card sm:gap-4 sm:p-7"
     >
       <div className="flex flex-col gap-1.5">
         <h2
@@ -48,7 +48,7 @@ export function FreeMonthsBanner({
 /** Les trois temps : formule et moyen de paiement, contrat, puis IBAN ou carte. */
 export function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
   return (
-    <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+    <ol className="ob-on flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
       {t.steps.map((label, i) => {
         const done = i + 1 < current;
         const active = i + 1 === current;

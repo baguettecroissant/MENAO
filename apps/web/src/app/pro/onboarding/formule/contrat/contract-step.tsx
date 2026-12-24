@@ -11,7 +11,6 @@ import { Check, Download, FileText } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { HelpVideo } from "@/components/pro/help-video";
 import { ButtonLink, Card, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { checkContractSignature } from "@/lib/artisan/actions";
@@ -19,7 +18,8 @@ import { getOnboardingContext } from "@/lib/artisan/context";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
 import { AutoRefresh } from "../auto-refresh";
-import { CheckoutSteps, FreeMonthsBanner } from "../free-months";
+import { CheckoutHead } from "../checkout-head";
+import { FreeMonthsBanner } from "../free-months";
 import { BankDetailsForm, SignContractForm } from "./contract-forms";
 import { ContractText } from "./contract-text";
 
@@ -76,12 +76,7 @@ export async function ContractStep({
     return (
       <div className="flex flex-col gap-6">
         {/* Signé : la suite est l'IBAN. */}
-        {!settings && (
-          <div className="max-w-md">
-            <HelpVideo id="v14-iban" />
-          </div>
-        )}
-        <CheckoutSteps current={2} />
+        <CheckoutHead current={2} video={settings ? null : "v14-iban"} />
         <Card className="mx-auto flex w-full max-w-2xl flex-col items-start gap-4">
           <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
             <Check aria-hidden="true" className="size-6" strokeWidth={3} />
@@ -104,7 +99,7 @@ export async function ContractStep({
   if (returned && contract.status === "en_attente") {
     return (
       <div className="flex flex-col gap-6">
-        <CheckoutSteps current={2} />
+        <CheckoutHead current={2} video={null} />
         <Card className="mx-auto flex w-full max-w-2xl flex-col items-start gap-3">
           <div role="status" className="flex flex-col gap-1.5">
             <h2 className="font-display text-2xl font-bold tracking-tight">{t.waitingTitle}</h2>
@@ -133,21 +128,15 @@ export async function ContractStep({
   const filled = fillContract(body, contractVariables(terms, company, parisDay.format(new Date())));
   return (
     <div className="flex flex-col gap-6">
-      {/* Pendant l'inscription, ce titre est celui de la page (OnboardingHeader). */}
-      <div className="flex flex-col gap-1">
+      <CheckoutHead current={2} video={settings ? null : "v13-contrat"}>
+        {/* Pendant l'inscription, ce titre est celui de la page (OnboardingHeader). */}
         {settings && (
           <h2 className="font-display text-[1.75rem] leading-tight font-bold tracking-tight">
             {t.title}
           </h2>
         )}
         <p className="text-label">{t.lead}</p>
-      </div>
-      {!settings && (
-        <div className="max-w-md">
-          <HelpVideo id="v13-contrat" />
-        </div>
-      )}
-      <CheckoutSteps current={2} />
+      </CheckoutHead>
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(6rem+var(--demo-bar,0rem))] lg:order-2">
@@ -180,12 +169,12 @@ export async function ContractStep({
             engagement={contractEngagement(terms)}
             annexes={filled.annexes.length}
           />
-          {changePlan}
+          <div className="ob-on flex flex-col">{changePlan}</div>
         </div>
         <section
           id="contrat"
           aria-labelledby="titre-contrat"
-          className="flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-3xl border border-border bg-border/50 lg:order-1"
+          className="ob-reader flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-3xl border border-border bg-border/50 lg:order-1"
         >
           <div
             role="region"

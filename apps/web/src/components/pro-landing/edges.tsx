@@ -1,8 +1,10 @@
+import "./edges.css";
+
 /**
  * Bords de l'écran sur iPhone (F-348). Derrière l'heure et sous la barre d'adresse, Safari ne
  * dessine jamais un décor collé à l'écran : il y étend la couleur de ce qui est fixé au bord. On lui
  * donne celle du haut et du bas de l'image, au fil du récit, et l'image s'y fond : elle semble
- * continuer jusqu'au bout. Sans effet ailleurs (voir `.pl-edge` et `.pl-ground` dans landing.css).
+ * continuer jusqu'au bout. Sans effet ailleurs (voir edges.css).
  */
 export type Edges = {
   /** Du matin à la nuit, un par temps du récit, en `#rrggbb`. */
@@ -67,9 +69,10 @@ const CORNERS = 40;
 /** Une couleur pleine, telle que Safari la donne : trois composantes, sans transparence. */
 const opaque = (color: string) => color.startsWith("rgb(") && !color.includes("/");
 
-/** Ce qui se voit à cet endroit de l'écran, sous les bandes et l'en-tête. */
-const seenAt = (x: number, y: number) =>
-  document.elementsFromPoint(x, y).find((node) => !node.closest(".pl-band, .sh")) ?? null;
+/** Ce qui se trouve à cet endroit de l'écran, du dessus au dessous, sans les bandes ni l'en-tête. */
+const stackAt = (x: number, y: number) =>
+  document.elementsFromPoint(x, y).filter((node) => !node.closest(".pl-band, .sh"));
+const seenAt = (x: number, y: number) => stackAt(x, y)[0] ?? null;
 
 /** Premier fond plein, de l'élément vers la page. */
 function ground(from: Element | null): string {
@@ -82,16 +85,22 @@ function ground(from: Element | null): string {
 
 /**
  * Couleur du bloc qui passe en haut de l'écran, au bord gauche : son fond, ou la suite de couleurs
- * qu'il annonce dans `data-edge-top` (`#rrggbb`, espacées), du premier au dernier pixel.
+ * qu'il annonce dans `data-edge-top` (`#rrggbb`, espacées), du premier au dernier pixel ; `scene` dit
+ * s'il en annonce. Un bandeau transparent posé devant (logo, bouton d'aide) laisse voir ce qu'il y a
+ * dessous.
  */
-function atTop(): string {
-  const node = seenAt(2, 3);
+function atTop(): { color: string; scene: boolean } {
+  const node =
+    stackAt(2, 3).find(
+      (seen) => seen.closest("[data-edge-top]") || opaque(getComputedStyle(seen).backgroundColor),
+    ) ?? null;
   const told = node?.closest("[data-edge-top]");
   const list = told?.getAttribute("data-edge-top")?.split(" ");
-  if (!told || !list) return ground(node);
+  if (!told || !list) return { color: ground(node), scene: false };
   const box = told.getBoundingClientRect();
   const place = (-box.top / box.height) * (list.length - 1);
-  return list.length < 2 ? list[0]! : edgeAt(list, Math.round(place * STEPS) / STEPS);
+  const color = list.length < 2 ? list[0]! : edgeAt(list, Math.round(place * STEPS) / STEPS);
+  return { color, scene: true };
 }
 
 /**
@@ -137,7 +146,7 @@ export function followEdges(root: HTMLElement, edges: Edges) {
       const after = y > end;
       const step = Math.round(p * STEPS) / STEPS;
       let top: string | null = null;
-      if (after) top = y < end + CORNERS ? SHEET : atTop();
+      if (after) top = y < end + CORNERS ? SHEET : atTop().color;
       else if (y >= -height) top = edgeAt(edges.top, step);
       let bottom: string | null = null;
       if (y < end - height - 120) bottom = edgeAt(edges.bottom, step);
@@ -187,6 +196,18 @@ export function Floor({ color }: { color: string }) {
   );
 }
 
+/** Haut d'une photo, sans l'en-tête du site : elle se fond dans la couleur étendue derrière l'heure. */
+export function Ceiling({ color }: { color: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pl-edge"
+      data-page-top=""
+      style={{ backgroundColor: color }}
+    />
+  );
+}
+
 /** Couleur du sol de la scène qui touche le bas de l'écran, s'il y en a une. */
 const atBottom = () =>
   seenAt(innerWidth / 2, innerHeight - 3)
@@ -196,9 +217,11 @@ const atBottom = () =>
 /**
  * Les pages sans récit : les bandes suivent les couleurs annoncées par chaque bloc, puis celle de la
  * suite. Sans rien d'annoncé, Safari garde la couleur de la page ; un récit, lui, s'en charge seul.
+ * `veil` : derrière l'en-tête du site, le haut de la scène s'estompe dans la couleur de la bande.
  */
-export function followPage() {
+export function followPage({ veil = false } = {}) {
   const active = CSS.supports("-webkit-touch-callout", "none");
+  let haze: HTMLElement | null = null;
   const bands: (HTMLElement | null)[] = [null, null];
   const seen: (string | null)[] = [null, null];
   return {
@@ -206,7 +229,17 @@ export function followPage() {
       if (!active) return;
       const told =
         document.querySelector("[data-edge-top]") && !document.querySelector("[data-edge]");
-      const wanted = told ? [atTop(), atBottom()] : [null, null];
+      const top = told ? atTop() : null;
+      const wanted = [top?.color, told ? atBottom() : null];
+      if (veil && top) {
+        if (!haze) {
+          haze = document.createElement("div");
+          haze.className = "pl-haze";
+          document.body.append(haze);
+        }
+        haze.style.color = top.color;
+      }
+      if (haze) haze.style.opacity = top?.scene ? "1" : "0";
       SIDES.forEach((side, i) => {
         const next = wanted[i] ?? null;
         if (next === seen[i]) return;
@@ -224,6 +257,7 @@ export function followPage() {
     },
     stop() {
       bands.forEach((band) => band?.remove());
+      haze?.remove();
     },
   };
 }

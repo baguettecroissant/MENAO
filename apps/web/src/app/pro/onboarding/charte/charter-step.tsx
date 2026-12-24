@@ -24,7 +24,7 @@ export async function CharterStep({ relire, settings }: { relire?: string; setti
       .single();
     const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ");
     return (
-      <div className="max-w-3xl">
+      <div className="oc-wrap max-w-3xl">
         <CharterForm
           defaults={{
             name,
@@ -38,13 +38,13 @@ export async function CharterStep({ relire, settings }: { relire?: string; setti
 
   if (relire)
     return (
-      <div className="max-w-3xl">
+      <div className="oc-wrap max-w-3xl">
         <SignedCharter backHref={stepHref("charte", settings)} />
       </div>
     );
 
   return (
-    <div className="max-w-3xl">
+    <div className="oc-wrap max-w-3xl">
       <CharterDone
         charter={charter}
         continueHref={settings ? "/pro/entreprise" : suiteHref("charte")}

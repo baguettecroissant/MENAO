@@ -73,7 +73,7 @@ export function DemoDocument({
         <Attestation context={context} type="kbis" />
       ) : (
         <>
-          <p className="text-[0.9375rem] text-label">{i.question}</p>
+          <p className="ob-on text-[0.9375rem] text-label">{i.question}</p>
           <ul className="grid grid-cols-3 gap-1.5">
             {IDENTITY_PIECES.map((piece) => (
               <li
@@ -102,7 +102,7 @@ export function DemoDocument({
 export function DemoAttestations({ context }: { context: OnboardingContext }) {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <p className="leading-relaxed text-label">{g.attestations.lead}</p>
+      <p className="ob-on leading-relaxed text-label">{g.attestations.lead}</p>
       {ATTESTATION_TYPES.map((type) => (
         <Attestation key={type} context={context} type={type} />
       ))}

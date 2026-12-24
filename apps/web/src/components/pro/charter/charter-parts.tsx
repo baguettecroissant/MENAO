@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { PencilCheck, PencilFrame } from "@/components/pro/dossier/pencil";
 import { fr } from "@/i18n/fr";
 
 /**
@@ -47,7 +48,7 @@ export const CHARTER_TOTAL = CHARTER_RULES.length;
 
 export function SectionIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="flex size-12 shrink-0 items-center justify-center rounded-input bg-primary-soft">
+    <span className="oc-icon flex size-12 shrink-0 items-center justify-center rounded-input bg-primary-soft">
       <Icon aria-hidden="true" className="size-6 text-primary" strokeWidth={2} />
     </span>
   );
@@ -57,7 +58,7 @@ export function CharterHero({
   howTo,
 }: { /** Mode d'emploi de l'écran, s'il diffère (lecture par parties). */ howTo?: string } = {}) {
   return (
-    <section className="flex flex-col gap-4 rounded-hero border border-border bg-surface p-6 sm:p-7">
+    <section className="oc-hero ob-sheet flex flex-col gap-4 rounded-hero border border-border bg-surface p-6 sm:p-7">
       <span className="text-xs font-bold tracking-[0.06em] text-primary-strong uppercase">
         {T.eyebrow}
       </span>
@@ -75,7 +76,7 @@ export function CharterHero({
               </span>
             )}
             <div
-              className={`relative flex flex-col gap-2 overflow-hidden rounded-card border p-4 ${
+              className={`oc-step relative flex flex-col gap-2 overflow-hidden rounded-card border p-4 ${
                 i === 2
                   ? "border-transparent bg-[linear-gradient(160deg,#4869f6_0%,#7a93fa_100%)] text-white"
                   : i === 1
@@ -88,7 +89,7 @@ export function CharterHero({
               </span>
               <span
                 aria-hidden="true"
-                className="flex size-12 items-center justify-center rounded-input bg-surface text-2xl shadow-card"
+                className="oc-emoji flex size-12 items-center justify-center rounded-input bg-surface text-2xl shadow-card"
               >
                 {step.emoji}
               </span>
@@ -100,7 +101,7 @@ export function CharterHero({
           </li>
         ))}
       </ol>
-      <p className="flex items-center gap-2.5 rounded-input bg-primary-softer px-4 py-3 text-sm">
+      <p className="oc-hint flex items-center gap-2.5 rounded-input bg-primary-softer px-4 py-3 text-sm">
         <Hash aria-hidden="true" className="size-5 shrink-0 text-primary" />
         <span>
           <b>{T.codeHintStrong}</b>
@@ -109,7 +110,7 @@ export function CharterHero({
           {T.codeHintAfter}
         </span>
       </p>
-      <p className="flex items-start gap-2.5 rounded-input bg-background px-4 py-3 text-sm text-muted-foreground">
+      <p className="oc-hint flex items-start gap-2.5 rounded-input bg-background px-4 py-3 text-sm text-muted-foreground">
         <Hand aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
         <span>{howTo ?? T.howTo(CHARTER_TOTAL)}</span>
       </p>
@@ -119,7 +120,7 @@ export function CharterHero({
 
 export function PrincipleCard() {
   return (
-    <div className="rounded-card border border-primary-soft bg-primary-softer p-4">
+    <div className="ob-sheet rounded-card border border-primary-soft bg-primary-softer p-4">
       <h3 className="font-semibold">{T.principleTitle}</h3>
       <p className="mt-1.5 text-sm text-muted-foreground">{T.principle}</p>
     </div>
@@ -136,7 +137,7 @@ export function SectionHeader({
   state?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start gap-3.5 sm:flex-nowrap">
+    <div className="oc-head flex flex-wrap items-start gap-3.5 sm:flex-nowrap">
       <SectionIcon icon={ICONS[section.icon]} />
       <div className="min-w-0 flex-1">
         <h2 id={`h-${section.id}`} className="text-xl font-bold tracking-tight">
@@ -151,9 +152,10 @@ export function SectionHeader({
 
 export function KeyBanner() {
   return (
-    <div className="mt-4 flex flex-col gap-2 rounded-card bg-[linear-gradient(135deg,#4869f6,#6f8bff)] p-5 text-white sm:flex-row sm:items-center sm:gap-4">
+    <div className="oc-key mt-4 flex flex-col gap-2 rounded-card bg-[linear-gradient(135deg,#4869f6,#6f8bff)] p-5 text-white sm:flex-row sm:items-center sm:gap-4">
       <span className="text-5xl leading-none font-bold tracking-tight whitespace-nowrap">
         {T.keyBig}
+        <PencilFrame />
       </span>
       <p className="text-sm text-white/95">{T.keyText}</p>
     </div>
@@ -168,10 +170,13 @@ export function ScoreBlock() {
         {CHARTER_SCORE_WEIGHTS.map((w) => (
           <div
             key={w.key}
-            className="grid grid-cols-[minmax(0,1fr)_120px_40px] items-center gap-2.5 text-sm"
+            className="oc-score grid grid-cols-[minmax(0,1fr)_120px_40px] items-center gap-2.5 text-sm"
           >
             <span>{w.label}</span>
-            <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-primary-soft">
+            <span
+              aria-hidden="true"
+              className="oc-bar h-2 overflow-hidden rounded-full bg-primary-soft"
+            >
               <span className="block h-full bg-primary" style={{ width: `${w.weight * 2}%` }} />
             </span>
             <em className="text-right font-bold not-italic tabular-nums">{w.weight} %</em>
@@ -182,8 +187,8 @@ export function ScoreBlock() {
           <b className="text-foreground">{T.scoreElite}</b>.
         </p>
       </div>
-      <div className="mt-4 flex items-center gap-4 overflow-hidden rounded-card bg-[linear-gradient(135deg,#141a33_0%,#2b3a8c_100%)] p-5 text-white">
-        <span aria-hidden="true" className="shrink-0 text-5xl leading-none">
+      <div className="oc-cup ob-kraft mt-4 flex items-center gap-4 overflow-hidden rounded-card bg-[linear-gradient(135deg,#141a33_0%,#2b3a8c_100%)] p-5 text-white">
+        <span aria-hidden="true" className="oc-emoji shrink-0 text-5xl leading-none">
           🏆
         </span>
         <div>
@@ -211,7 +216,7 @@ const LADDER_TONES = {
 
 export function Ladder() {
   return (
-    <ol className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+    <ol className="oc-ladder mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
       {CHARTER_LADDER.map((step) => (
         <li
           key={step.title}
@@ -253,16 +258,21 @@ export function RuleContent({
     <>
       <span
         aria-hidden="true"
-        className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 ${
+        className={`oc-case mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 ${
           checked ? "border-foreground bg-foreground" : "border-[#a9b0c6] bg-surface"
         }`}
       >
         {checked && <Check className="size-4 text-white" strokeWidth={3.2} />}
       </span>
+      {checked && (
+        <span aria-hidden="true" className="oc-tick hidden">
+          <PencilCheck />
+        </span>
+      )}
       <span className="flex min-w-0 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-2">
           <span
-            className={`flex h-6 min-w-11 items-center justify-center rounded-lg px-2 text-xs font-extrabold tabular-nums ${
+            className={`oc-code flex h-6 min-w-11 items-center justify-center rounded-lg px-2 text-xs font-extrabold tabular-nums ${
               checked ? "bg-foreground text-white" : "bg-primary-soft text-primary-strong"
             }`}
           >
@@ -288,9 +298,9 @@ export function PromisesSection({ index }: { index: number }) {
     <section
       id="engagement"
       aria-labelledby="h-eng"
-      className="scroll-mt-24 rounded-card border border-border bg-surface p-5"
+      className="oc-sheet ob-sheet scroll-mt-24 rounded-card border border-border bg-surface p-5"
     >
-      <div className="flex items-start gap-3.5">
+      <div className="oc-head flex items-start gap-3.5">
         <SectionIcon icon={Handshake} />
         <div>
           <h2 id="h-eng" className="text-xl font-bold tracking-tight">
@@ -303,9 +313,9 @@ export function PromisesSection({ index }: { index: number }) {
         {T.promises.map((p) => (
           <li
             key={p.title}
-            className="flex items-start gap-2.5 rounded-input bg-background p-3 text-sm"
+            className="oc-promise flex items-start gap-2.5 rounded-input bg-background p-3 text-sm"
           >
-            <span aria-hidden="true" className="shrink-0 text-xl leading-tight">
+            <span aria-hidden="true" className="oc-emoji shrink-0 text-xl leading-tight">
               {p.emoji}
             </span>
             <span>
@@ -331,10 +341,10 @@ export function EngagementBlock({ children }: { children?: ReactNode }) {
       id="engagement-artisan"
       role="group"
       aria-labelledby="h-eng-artisan"
-      className="flex scroll-mt-24 flex-col gap-3 rounded-input border-[1.5px] border-border bg-background p-4"
+      className="oc-sheet ob-sheet flex scroll-mt-24 flex-col gap-3 rounded-input border-[1.5px] border-border bg-background p-4"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <ShieldCheck aria-hidden="true" className="size-5 text-primary" strokeWidth={2.2} />
+      <div className="oc-head flex flex-wrap items-center gap-2">
+        <ShieldCheck aria-hidden="true" className="oc-icon size-5 text-primary" strokeWidth={2.2} />
         <h3 id="h-eng-artisan" className="text-lg font-bold tracking-tight">
           {E.title}
         </h3>
@@ -346,7 +356,7 @@ export function EngagementBlock({ children }: { children?: ReactNode }) {
       </div>
       <p className="text-sm text-muted-foreground">{E.why}</p>
       <p className="text-sm font-semibold">{E.intro}</p>
-      <ul className="flex flex-col gap-2 text-sm">
+      <ul className="oc-vows flex flex-col gap-2 text-sm">
         {E.items.map((item) => (
           <li key={item} className="flex items-start gap-2">
             <Check
@@ -367,7 +377,7 @@ export function CheerSection() {
   return (
     <section
       aria-labelledby="h-cheer"
-      className="relative flex flex-col gap-3.5 overflow-hidden rounded-hero bg-[linear-gradient(150deg,#4869f6_0%,#6c86fa_55%,#8ea2fc_100%)] p-6 text-white sm:p-7"
+      className="oc-cheer ob-kraft relative flex flex-col gap-3.5 overflow-hidden rounded-hero bg-[linear-gradient(150deg,#4869f6_0%,#6c86fa_55%,#8ea2fc_100%)] p-6 text-white sm:p-7"
     >
       <span
         aria-hidden="true"
@@ -387,7 +397,7 @@ export function CheerSection() {
             key={item.text}
             className="flex items-center gap-2.5 rounded-card bg-white/15 px-3.5 py-3 font-bold"
           >
-            <span aria-hidden="true" className="text-xl">
+            <span aria-hidden="true" className="oc-emoji text-xl">
               {item.emoji}
             </span>
             {item.text}

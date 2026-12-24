@@ -9,6 +9,7 @@ import medaillon from "@/components/auth/assets/medaillon.avif";
 import bandeSacoche from "@/components/auth/assets/sacoche-bande.avif";
 import sacoche from "@/components/auth/assets/sacoche.avif";
 import { EdgeBands } from "@/components/auth/edge-bands";
+import { Ceiling } from "@/components/pro-landing/edges";
 import fente from "@/components/site-decors/contact/assets/porte-fente.avif";
 import panneau from "@/components/site-decors/contact/assets/porte-panneau.avif";
 import volet from "@/components/site-decors/contact/assets/volet-porte.avif";
@@ -28,15 +29,18 @@ import "@/components/pro-landing/landing.css";
 import "@/components/auth/access.css";
 import "./signup-scene.css";
 
-/** L'arrivée de l'artisan : sa sacoche, ses outils, sa plaque, sa carte, la clé, le courrier, la cour. */
+/**
+ * L'arrivée de l'artisan : sa sacoche, ses outils, sa plaque, sa carte, la clé, le courrier, la cour.
+ * `top` : couleur du haut de la bande, sur téléphone.
+ */
 const SCENES = {
-  bag: { wide: sacoche, strip: bandeSacoche, top: "#1a2c43" },
-  tools: { wide: porte, strip: bandePorte, top: "#08245c" },
-  plate: { wide: plaque, strip: bandePlaque, top: "#cfa67d" },
-  map: { wide: carte, strip: bandeCarte, top: "#c9aa7c" },
-  key: { wide: cle, strip: bandeCle, top: "#0d305b" },
-  letter: { wide: panneau, strip: bandeFente, top: "#0a3d76" },
-  open: { wide: arrivee, strip: bandeArrivee, top: "#b98a55" },
+  bag: { wide: sacoche, strip: bandeSacoche, top: "#07325a" },
+  tools: { wide: porte, strip: bandePorte, top: "#10376a" },
+  plate: { wide: plaque, strip: bandePlaque, top: "#c8a27b" },
+  map: { wide: carte, strip: bandeCarte, top: "#cfa67c" },
+  key: { wide: cle, strip: bandeCle, top: "#0a305c" },
+  letter: { wide: panneau, strip: bandeFente, top: "#0d3f73" },
+  open: { wide: arrivee, strip: bandeArrivee, top: "#2f3030" },
 } as const satisfies Record<string, { wide: StaticImageData; strip: StaticImageData; top: string }>;
 
 export type SceneName = keyof typeof SCENES;
@@ -108,6 +112,7 @@ export function SignupScene({
             </div>
           </div>
         ))}
+        <Ceiling color={top} />
       </div>
       {scene === "letter" && (
         <div aria-hidden="true" className="ac-fob su-over" data-scene="letter">

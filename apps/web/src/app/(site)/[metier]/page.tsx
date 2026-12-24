@@ -16,6 +16,7 @@ import { shareImage } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
 import { ORGANIZATION_ID, breadcrumbJsonLd } from "@/lib/site/structured-data";
 import { SiteAssistantBubble } from "@/components/site/site-assistant-bubble";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.seo;
 const steps = fr.site.clientSteps;
@@ -132,7 +133,7 @@ export default async function TradePage({ params }: PageProps<"/[metier]">) {
 
         <FaqSection id="trade-faq" title={fr.home.faqTitle} items={faq}>
           <OtherSide href={`/pro/${trade.code}`}>
-            {fr.pro.tradeLanding.proTeaser(trade.label)}
+            {frenchSpacing(fr.pro.tradeLanding.proTeaser(trade.label))}
           </OtherSide>
         </FaqSection>
       </div>

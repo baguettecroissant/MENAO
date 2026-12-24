@@ -17,14 +17,14 @@ import {
   VoiceMinutesCard,
 } from "@/components/pro/ai-agents-card";
 import { ClientRemindersCard } from "@/components/pro/client-reminders-card";
-import { HelpVideo } from "@/components/pro/help-video";
 import { Alert, Card, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { civilDay as civil, subscriptionStatus } from "@/lib/artisan/plan-status";
 import { SubscriptionActivation } from "./activation";
-import { CheckoutSteps, FreeMonthsBanner } from "./free-months";
+import { CheckoutHead } from "./checkout-head";
+import { FreeMonthsBanner } from "./free-months";
 import { ManageSubscription, PlanCheckout } from "./plan-forms";
 import { PaymentsSoonCard } from "@/components/site/launch-notice";
 import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
@@ -218,7 +218,7 @@ export async function PlanStep({
               {paymentsOpen && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <ManageSubscription />
-                  <p className="min-w-0 flex-1 text-[0.8125rem] text-muted-foreground">
+                  <p className="min-w-52 flex-1 text-[0.8125rem] text-muted-foreground">
                     {t.manageHint}
                   </p>
                 </div>
@@ -330,13 +330,9 @@ export async function PlanStep({
   return (
     <div className="flex flex-col gap-6">
       {/* Vidéos de l'inscription (ADR 0524) : jamais dans « Mon entreprise ». */}
-      {!settings && (
-        <div className="max-w-md">
-          <HelpVideo id="v12-formule" />
-        </div>
-      )}
-      <p className="max-w-3xl text-label">{choosing ? t.choice.intro : t.intro}</p>
-      <CheckoutSteps current={1} />
+      <CheckoutHead current={1} video={settings ? null : "v12-formule"} videoFirst>
+        <p className="max-w-3xl text-label">{choosing ? t.choice.intro : t.intro}</p>
+      </CheckoutHead>
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       {/* Formule et moyen de paiement, avec l'engagement d'un an (ADR 0383, ADR 0519). */}
       <PlanCheckout
@@ -361,7 +357,7 @@ export async function PlanStep({
         offerPlaces={offer?.places ?? null}
         calendar={calendar}
       />
-      <p className="text-sm text-muted-foreground">{t.vatNote}</p>
+      <p className="ob-on text-sm text-muted-foreground">{t.vatNote}</p>
     </div>
   );
 }
