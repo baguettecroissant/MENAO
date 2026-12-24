@@ -313,6 +313,7 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       // Images trop lentes de façon durable : un cran de résolution en moins, puis images fixes.
       const change = pace(dt);
       if (!change) return;
+      if (change < -2) return fail();
       if (change > 0) level = finer;
       else {
         const ratio = renderer.getPixelRatio();

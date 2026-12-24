@@ -5,6 +5,7 @@ import { EdgeFades, FirstBands, followEdges, type Edges } from "../../pro-landin
 import { delay, pictured } from "../../pro-landing/stills";
 import { followBeats } from "../beats";
 import "../beats.css";
+import { hasGraphics } from "../graphics";
 import type { CardSpec } from "./cards";
 import { POSTER_MEDIA, posterShown, type Posters } from "./posters";
 import type { Player, PlayerOptions } from "./player-tools";
@@ -26,18 +27,8 @@ function prefersStills(): boolean {
   return (
     matchMedia("(prefers-reduced-motion: reduce)").matches ||
     Boolean(connection?.saveData) ||
-    typeof Worker === "undefined" ||
-    typeof WebGL2RenderingContext === "undefined"
+    typeof Worker === "undefined"
   );
-}
-
-/** Sans vraie carte graphique, inutile de télécharger la 3D. */
-function hasGraphics(): boolean {
-  const context = document
-    .createElement("canvas")
-    .getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-  context?.getExtension("WEBGL_lose_context")?.loseContext();
-  return context !== null;
 }
 
 /**

@@ -11,6 +11,7 @@ import palmes from "../assets/palmes.webp";
 import { EdgeFades, FirstBands, followEdges } from "../../pro-landing/edges";
 import { followBeats } from "../beats";
 import "../beats.css";
+import { hasGraphics } from "../graphics";
 import type { CardSpec } from "../city/cards";
 import type { PhotoPlayer } from "./player";
 import type { Scene } from "./views";
@@ -100,6 +101,7 @@ export function PhotoScene({
 
     let cancelled = false;
     const start = async () => {
+      if (!hasGraphics()) return;
       const { startPhoto } = await import("./player");
       if (cancelled) return;
       player = startPhoto({

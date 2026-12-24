@@ -222,7 +222,7 @@ function clockScreen(clock: string) {
   return c;
 }
 
-export function startPhoto(options: Options): PhotoPlayer {
+export function startPhoto(options: Options): PhotoPlayer | null {
   const { host, anchor, still, view, progress, calm } = options;
   const [W, H] = view.size;
   const canvas = document.createElement("canvas");
@@ -231,15 +231,13 @@ export function startPhoto(options: Options): PhotoPlayer {
     alpha: false,
     antialias: false,
     powerPreference: "high-performance",
+    failIfMajorPerformanceCaveat: true,
   });
+  if (!gl) return null;
   let stopped = false;
   let paused = false;
   let ready = false;
   let frame = 0;
-  if (!gl) {
-    options.onFail();
-    return { stop() {}, pause() {}, resume() {} };
-  }
 
   const main = program(gl, VERTEX, FRAGMENT);
   const dust = program(gl, DUST_VERTEX, DUST_FRAGMENT);
@@ -597,6 +595,7 @@ export function startPhoto(options: Options): PhotoPlayer {
     // Images trop lentes de façon durable : un cran de finesse en moins, puis photo fixe.
     const change = pace(dt);
     if (!change) return;
+    if (change < -2) return fail();
     if (change > 0) level = finer;
     else {
       const next = RATIOS.findIndex((ratio) => ratio < canvas.width / vw - 0.05);

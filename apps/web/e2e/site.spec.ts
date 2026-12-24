@@ -106,8 +106,9 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
     page.getByRole("heading", { name: "Un abonnement fixe, aucune commission.", level: 1 }),
   ).toBeVisible();
   const plans = page.getByRole("region", { name: "Un abonnement fixe, aucune commission." });
-  // Intl sépare le montant et « € » par une espace fine insécable.
-  await expect(plans.getByText(/^150\s€$/)).toBeVisible();
+  // Intl sépare le montant et « € » par une espace fine insécable. Le prix est écrit deux fois : le
+  // texte lu à voix haute, puis les chiffres qui tournent (F-348).
+  await expect(plans.getByText(/^150\s€$/).first()).toBeVisible();
   // Trois formules ouvertes, Premium mise en avant (ADR 0200).
   await expect(plans.getByText(/^2 mois gratuits, puis /)).toHaveCount(3);
   await expect(plans.getByText(/^2 mois gratuits, puis 150\s€ HT \/ mois$/)).toBeVisible();
@@ -136,7 +137,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   ).toBeVisible();
   // À l'année : prix ramené au mois (11 mois sur 12), montant annuel en dessous.
   await plans.getByRole("button", { name: /^À l'année/ }).click();
-  await expect(plans.getByText(/^138\s€$/)).toBeVisible();
+  await expect(plans.getByText(/^138\s€$/).first()).toBeVisible();
   await expect(plans.getByText(/^Soit 1\s650\s€ HT facturés par an/)).toBeVisible();
   await expect(plans.getByText("Payé d'avance pour 12 mois").first()).toBeVisible();
   // Engagement d'un an (ADR 0383) : les 4 étapes, l'arrêt jusqu'à 3 mois avant, plus de garantie.

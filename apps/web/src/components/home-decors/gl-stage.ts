@@ -1,3 +1,4 @@
+import { hasGraphics } from "../decors/graphics";
 import { createPace, RATIOS } from "../pro-landing/pace";
 
 /** Scène photo de l'accueil, dessinée par la carte graphique : plein écran, WebGL 2, sans bibliothèque. */
@@ -57,12 +58,13 @@ export function startGlStage<Layout>(options: Options<Layout>): GlStage {
   const { host } = options;
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
-  const context = canvas.getContext("webgl2", {
-    alpha: false,
-    antialias: false,
-    powerPreference: "high-performance",
-    failIfMajorPerformanceCaveat: true,
-  });
+  const context = hasGraphics()
+    ? canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        powerPreference: "high-performance",
+      })
+    : null;
   if (!context) {
     void options.onFail();
     return { pause() {}, resume() {}, stop() {} };
@@ -153,6 +155,7 @@ export function startGlStage<Layout>(options: Options<Layout>): GlStage {
     draw(Math.min(dt, 1 / 20));
     const change = pace(dt);
     if (!change) return;
+    if (change < -2) return fail();
     if (change > 0) level = finer;
     else {
       const next = RATIOS.findIndex((r) => r < canvas.width / view.vw - 0.05);
