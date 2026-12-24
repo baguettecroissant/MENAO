@@ -3,10 +3,11 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { fr } from "@/i18n/fr";
+import "./photo-gallery.css";
 
 const t = fr.search.profile;
 
-/** Chantiers récents : vignettes et galerie en modale (F-10, maquette « Fiche artisan »). */
+/** Chantiers récents : le premier en grand, les autres autour, et la galerie en modale (F-10, F-358). */
 export function PhotoGallery({ urls, name }: { urls: string[]; name: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -18,21 +19,13 @@ export function PhotoGallery({ urls, name }: { urls: string[]; name: string }) {
   const move = (delta: number) => setIndex((i) => (i + delta + urls.length) % urls.length);
 
   return (
-    <>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <div className="pg">
+      <ul data-count={urls.length}>
         {urls.map((url, i) => (
           <li key={url}>
-            <button
-              type="button"
-              onClick={() => open(i)}
-              className="block w-full overflow-hidden rounded-lg focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
-            >
+            <button type="button" onClick={() => open(i)}>
               {/* eslint-disable-next-line @next/next/no-img-element -- images non optimisées par Vercel */}
-              <img
-                src={url}
-                alt={t.photoAlt(i + 1, name)}
-                className="aspect-square w-full object-cover transition-transform duration-300 hover:scale-105"
-              />
+              <img src={url} alt={t.photoAlt(i + 1, name)} loading="lazy" decoding="async" />
             </button>
           </li>
         ))}
@@ -90,6 +83,6 @@ export function PhotoGallery({ urls, name }: { urls: string[]; name: string }) {
           {t.photoCounter(index + 1, urls.length)}
         </p>
       </dialog>
-    </>
+    </div>
   );
 }

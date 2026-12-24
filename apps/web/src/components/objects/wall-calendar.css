@@ -1,0 +1,98 @@
+/* L'éphéméride du mur (F-358), pendue à un clou : la page du jour, et ce qu'on y note au crayon. */
+.wcal {
+  position: relative;
+  display: block;
+  aspect-ratio: 1053 / 1212;
+  container-type: inline-size;
+  background: var(--page) 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 2px rgb(60 40 10 / 0.32)) drop-shadow(0 18px 20px rgb(60 40 10 / 0.3));
+  transform-origin: 50% 3%;
+}
+.wcal-day {
+  position: absolute;
+  inset: 24% 4% 8% 2.5%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: #14226b;
+  font-family: var(--font-display);
+  line-height: 1;
+}
+/* La date est écrite à côté : ces mots-là ne sont qu'un dessin. */
+.wcal-day [data-text]::before {
+  content: attr(data-text);
+}
+.wcal-day > span {
+  font-size: 9.5cqw;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.wcal-day > b {
+  margin-block: 0.02em 0.06em;
+  font-size: 36cqw;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+/* Le crayon de charpentier : un trait plein, puis une reprise plus légère. */
+.wcal-pencil {
+  position: absolute;
+  inset: 27% 8% 11% 6.5%;
+  width: 85.5%;
+  height: 62%;
+  overflow: visible;
+  fill: none;
+  stroke: #2a4fd0;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wcal-pencil g {
+  visibility: hidden;
+}
+.wcal-pencil path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.wcal-pencil path + path {
+  stroke-width: 1.7;
+}
+.wcal-pencil [data-for="ring"] path + path {
+  stroke-width: 1.1;
+  opacity: 0.5;
+}
+.wcal[data-mark="ring"] [data-for="ring"],
+.wcal[data-mark="later"] [data-for="later"],
+.wcal[data-mark="struck"] [data-for="struck"] {
+  visibility: visible;
+}
+.wcal[data-mark] .wcal-pencil path {
+  stroke-dashoffset: 0;
+}
+@keyframes wcal-hang {
+  0% {
+    rotate: -2.2deg;
+  }
+  30% {
+    rotate: 1.3deg;
+  }
+  58% {
+    rotate: -0.6deg;
+  }
+  80% {
+    rotate: 0.25deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wcal {
+    animation: wcal-hang 1.6s ease-in-out 0.1s backwards;
+  }
+  .wcal[data-mark] .wcal-pencil path {
+    transition: stroke-dashoffset 0.75s cubic-bezier(0.5, 0.05, 0.3, 1);
+  }
+  .wcal[data-mark] .wcal-pencil path + path {
+    transition-duration: 0.4s;
+    transition-delay: 0.7s;
+  }
+}

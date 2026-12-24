@@ -2,8 +2,10 @@ import { roleFromAppMetadata, signupPending } from "@menao/core";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AccountStep } from "@/app/recherche/[id]/envoyer/account-step";
-import { Alert, ButtonLink, Card, CardTitle, PageShell } from "@/components/ui";
+import { PaperSheet } from "@/components/objects/paper-sheet";
+import { LostScene } from "@/components/site-decors/lost/lost-scene";
 import { RequestsSoon } from "@/components/site/launch-notice";
+import { Alert, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { appTheme } from "@/lib/fonts";
 import { oauthProviders } from "@/lib/auth/oauth";
@@ -56,17 +58,18 @@ async function nextStep(supabase: Client, projectId: string): Promise<string> {
 
 function Expired() {
   return (
-    <PageShell title={t.expiredTitle}>
-      <div className="flex flex-col gap-5">
-        <p className="text-muted-foreground">{t.expired}</p>
-        <div className="flex flex-wrap gap-3">
+    <LostScene
+      title={t.expiredTitle}
+      text={t.expired}
+      actions={
+        <>
           <ButtonLink href="/">{t.newRequest}</ButtonLink>
-          <ButtonLink href="/connexion" variant="outline">
+          <ButtonLink href="/connexion" variant="secondary">
             {t.signIn}
           </ButtonLink>
-        </div>
-      </div>
-    </PageShell>
+        </>
+      }
+    />
   );
 }
 
@@ -132,10 +135,15 @@ export default async function PreparedRequestPage({
             </p>
           </div>
           {(preview.summary || place) && (
-            <Card className="flex flex-col gap-2">
-              <CardTitle title={t.project} description={place || undefined} />
-              {preview.summary && <p className="text-[0.9375rem] text-label">{preview.summary}</p>}
-            </Card>
+            // Ce que Manon a noté au téléphone, sur une feuille.
+            <PaperSheet
+              as="section"
+              className="flex flex-col gap-2 py-7 pr-6 pl-9 sm:py-9 sm:pr-9 sm:pl-14"
+            >
+              <h2 className="font-display text-xl font-bold tracking-tight">{t.project}</h2>
+              {place && <p className="font-semibold">{place}</p>}
+              {preview.summary && <p className="leading-relaxed text-label">{preview.summary}</p>}
+            </PaperSheet>
           )}
         </div>
         <div className="flex flex-col gap-4">

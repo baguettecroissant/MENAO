@@ -108,6 +108,20 @@ const weekdayDayMonth = new Intl.DateTimeFormat("fr-FR", {
 export const formatWeekdayDayMonth = (day: string) =>
   capitalize(firstOfMonth(weekdayDayMonth.format(new Date(`${day}T12:00:00Z`))));
 
+const dayParts = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Paris",
+});
+/** « vendredi », « 26 », « décembre » (heure de Paris) : l'éphéméride du mur (F-358). */
+export function formatDayParts(iso: string): { weekday: string; day: string; month: string } {
+  const parts = dayParts.formatToParts(new Date(iso));
+  const of = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return { weekday: of("weekday"), day: of("day"), month: of("month") };
+}
+
 export const formatDayLong = (iso: string) =>
   capitalize(firstOfMonth(dayLong.format(new Date(iso))));
 

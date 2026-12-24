@@ -12,7 +12,7 @@ import {
 import { parseGrade } from "@menao/validation";
 import type { ComponentProps } from "react";
 import type { AgendaApp } from "@/components/agenda/board/agenda-app";
-import { formatProfileDay } from "@/components/artisan-profile/profile-view";
+import { formatProfileDay } from "@/components/artisan-profile/format";
 import type { PublicProfileScreen } from "@/components/artisan-profile/public-profile-screen";
 import type { GradeScreen } from "@/components/pro/grade/grade-screen";
 import type { ReviewsScreen } from "@/components/pro/reviews-screen";

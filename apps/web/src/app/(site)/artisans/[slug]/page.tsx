@@ -1,22 +1,25 @@
 import { seoDescription } from "@menao/core";
-import { ArrowRight, Check, ChevronRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArtisanDoor } from "@/components/artisan-profile/artisan-door";
 import {
-  ProfileBody,
-  ProfileHeader,
   formatProfileDay,
   profileTrade,
+  profileTradeCode,
   profileTrades,
-} from "@/components/artisan-profile/profile-view";
+} from "@/components/artisan-profile/format";
+import { ProfileBody, ProfileHeader } from "@/components/artisan-profile/profile-view";
 import type { PublicReview } from "@/components/review/review-list";
+import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
 import { getArtisanPage, getArtisanPageReviews } from "@/lib/site/artisans";
 import { shareImage } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
+import { frenchSpacing } from "@/lib/site/typography";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.seo.artisan;
@@ -98,7 +101,6 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
   const { name } = page;
   const trade = profile.trades[0] ?? null;
   const tradeLabel = profileTrade(profile);
-  const title = fr.search.profile.title(name, tradeLabel);
   const path = `/artisans/${page.slug}`;
   const zoneNames = new Set([profile.zone.city, ...profile.zone.communes].filter(Boolean));
   // Maillage : pages métier × commune pilote de sa zone (les autres n'existent pas).
@@ -167,65 +169,58 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
     ],
   };
 
+  const requestButton = (
+    <>
+      {fr.seo.requestQuote}
+      <ArrowRight aria-hidden="true" className="size-4" />
+    </>
+  );
+
   return (
-    <main className="bg-background">
+    <main className="front-page fp-page bg-background">
       <script
         type="application/ld+json"
         // JSON sérialisé côté serveur à partir de données contrôlées ; « < » échappé.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-          <nav
-            aria-label={fr.search.profile.breadcrumb.label}
-            className="text-xs text-muted-foreground"
-          >
-            <ol className="flex flex-wrap items-center gap-1.5">
-              <li className="inline-flex items-center gap-1.5">
-                <Link href="/" className="hover:text-foreground">
-                  {fr.seo.breadcrumbHome}
-                </Link>
-                <ChevronRight aria-hidden="true" className="size-3.5" />
-              </li>
-              {trade && (
-                <li className="inline-flex items-center gap-1.5">
-                  <Link href={`/${trade.code}` as Route} className="hover:text-foreground">
-                    {trade.label}
-                  </Link>
-                  <ChevronRight aria-hidden="true" className="size-3.5" />
-                </li>
-              )}
-              <li aria-current="page" className="text-foreground">
-                {name}
-              </li>
-            </ol>
-          </nav>
-          <ProfileHeader profile={profile} avatar={avatar} title={title} actions={null} />
-        </div>
-      </div>
+      <ProfileHeader
+        profile={profile}
+        avatar={avatar}
+        photos={photos}
+        name={name}
+        trade={tradeLabel}
+        tradeCode={profileTradeCode(profile)}
+        top={
+          <Breadcrumbs
+            items={[
+              { label: fr.seo.breadcrumbHome, href: "/" },
+              ...(trade ? [{ label: trade.label, href: `/${trade.code}` }] : []),
+              { label: name },
+            ]}
+          />
+        }
+      />
       <ProfileBody
         profile={profile}
         photos={photos}
         reviews={reviews}
         canReport={false}
-        layout="public"
         verifiedOn={page.verifiedOn}
         aside={
-          // Carte fixe de demande (ADR 0269) : la demande ne part qu'à cet artisan.
-          <div className="hidden flex-col gap-4 rounded-[1.5rem] border border-border bg-surface p-6 shadow-raised lg:flex">
-            <h2 className="font-display text-xl font-bold tracking-tight">
+          // Sa porte (ADR 0269, 0539) : la demande ne part qu'à cet artisan.
+          <ArtisanDoor name={profile.display_name}>
+            <h2 className="font-display text-xl leading-tight font-bold tracking-tight">
               {t.cardTitle(profile.display_name)}
             </h2>
-            <p className="text-sm leading-relaxed text-label">
-              {t.requestHint(profile.display_name)}
+            <p className="text-[0.9375rem] leading-relaxed text-label">
+              {frenchSpacing(t.requestHint(profile.display_name))}
             </p>
-            <ButtonLink href={searchHref as Route} size="lg">
-              {fr.seo.requestQuote}
-              <ArrowRight aria-hidden="true" className="size-4" />
+            <ButtonLink href={searchHref as Route} size="lg" className="door-card-cta">
+              {requestButton}
             </ButtonLink>
-            <ul className="flex flex-col gap-2 border-t border-border pt-4">
+            <ul className="grid gap-2 border-t border-border pt-4">
               {t.cardPoints.map((point) => (
-                <li key={point} className="flex items-center gap-2 text-sm font-semibold">
+                <li key={point} className="flex items-center gap-2 text-[0.9375rem] font-semibold">
                   <Check
                     aria-hidden="true"
                     className="size-4 shrink-0 text-success"
@@ -235,47 +230,42 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
                 </li>
               ))}
             </ul>
-          </div>
+          </ArtisanDoor>
         }
-      />
-      {/* Téléphone : la demande toujours à portée de pouce (ADR 0269). */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
-        <ButtonLink href={searchHref as Route} size="lg" block>
-          {fr.seo.requestQuote}
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </ButtonLink>
-        <p className="text-center text-xs text-muted-foreground">
-          {t.mobileHint(profile.display_name)}
-        </p>
-      </div>
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-32 sm:px-6 lg:pb-16">
-        <p className="text-sm text-muted-foreground">{fr.seo.noContact}</p>
+        bar={
+          <>
+            <ButtonLink href={searchHref as Route} size="lg" block>
+              {requestButton}
+            </ButtonLink>
+            <p className="text-center text-sm text-muted-foreground">
+              {t.mobileHint(profile.display_name)}
+            </p>
+          </>
+        }
+      >
+        <p className="text-muted-foreground">{fr.seo.noContact}</p>
         {trade && (
-          <nav aria-label={t.nearbyTitle(trade.label)} className="flex flex-col gap-3">
-            <h2 className="text-lg font-medium">{t.nearbyTitle(trade.label)}</h2>
+          <nav aria-label={t.nearbyTitle(trade.label)} className="grid gap-4">
+            <h2 className="font-display text-2xl leading-tight font-bold tracking-tight">
+              {t.nearbyTitle(trade.label)}
+            </h2>
             <ul className="flex flex-wrap gap-2">
               {nearby.map((c) => (
                 <li key={c.code_insee}>
-                  <Link
-                    href={`/${trade.code}/${c.slug}` as Route}
-                    className="inline-flex min-h-touch items-center rounded-chip border border-border bg-surface px-4 text-sm hover:border-primary/40"
-                  >
+                  <Link href={`/${trade.code}/${c.slug}` as Route} className="fp-link">
                     {t.nearbyCity(trade.label, c.nom)}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link
-                  href={`/${trade.code}` as Route}
-                  className="inline-flex min-h-touch items-center rounded-chip border border-border bg-surface px-4 text-sm hover:border-primary/40"
-                >
+                <Link href={`/${trade.code}` as Route} className="fp-link">
                   {t.allTrade(trade.label)}
                 </Link>
               </li>
             </ul>
           </nav>
         )}
-      </div>
+      </ProfileBody>
     </main>
   );
 }

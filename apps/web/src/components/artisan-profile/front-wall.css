@@ -1,0 +1,314 @@
+/*
+ * Le mur devant chez l'artisan (F-358) : son nom et ses repères d'un côté, son portrait et ses
+ * chantiers encadrés de l'autre. Tout suit la largeur du mur, pas celle de l'écran : dans l'espace du
+ * particulier, le menu en prend une partie.
+ */
+
+.front {
+  --head: 0rem;
+  container: front / inline-size;
+  color: var(--color-foreground);
+}
+/* Sur le site, le mur monte jusque sous l'en-tête. */
+.front-page {
+  margin-top: -4.75rem;
+}
+.front-page .front {
+  --head: 4.75rem;
+}
+@media (min-width: 40rem) {
+  .front-page {
+    margin-top: -6rem;
+  }
+  .front-page .front {
+    --head: 6rem;
+  }
+}
+.front-body {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: calc(var(--head) + 1.25rem) 4.25rem;
+}
+.front-top,
+.front-top nav ol {
+  color: rgb(17 23 40 / 0.8);
+}
+
+/* ---------- Ce qu'on lit ---------- */
+
+.front-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.front-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.125rem, 10cqw, 3rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* Longue raison sociale : elle garde deux lignes. */
+.front-title[data-long] {
+  font-size: clamp(1.75rem, 8cqw, 2.5rem);
+}
+.front-trade {
+  display: block;
+  margin-top: 0.5em;
+  font-size: clamp(1.1875rem, 0.42em, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.front-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* Pastilles posées sur un mur de couleur : fond blanc, texte plus sombre. */
+.front-badges > * {
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(60 30 5 / 0.24);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.front-facts {
+  display: grid;
+  width: 100%;
+  border-top: 1px solid rgb(17 23 40 / 0.22);
+}
+.front-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.6875rem;
+  border-bottom: 1px solid rgb(17 23 40 / 0.22);
+}
+.front-facts dt {
+  flex: none;
+  color: rgb(17 23 40 / 0.8);
+}
+.front-facts dd {
+  font-weight: 650;
+  text-align: right;
+  text-wrap: balance;
+}
+
+/* ---------- Ce qui est accroché ---------- */
+
+.front-hung {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  aspect-ratio: 100 / 66;
+}
+.front-frame,
+.front-plate {
+  position: absolute;
+}
+.front-frame {
+  --bar: 3.4cqw;
+  width: var(--fw);
+  height: var(--fh);
+  background: #fffdf8;
+  box-shadow:
+    0 0 0 0.5px rgb(70 34 6 / 0.45),
+    0.3cqw 0.7cqw 0.9cqw rgb(60 28 4 / 0.4),
+    1cqw 2.4cqw 3.8cqw rgb(60 28 4 / 0.34);
+}
+.front-frame img {
+  position: absolute;
+  inset: calc(var(--bar) - 1px + var(--mat, 0cqw));
+  width: calc(100% - 2 * (var(--bar) - 1px + var(--mat, 0cqw)));
+  height: calc(100% - 2 * (var(--bar) - 1px + var(--mat, 0cqw)));
+  object-fit: cover;
+}
+/* La baguette, son ombre sur la photo, et le reflet du verre. */
+.front-frame::before,
+.front-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+}
+.front-frame::before {
+  inset: 0;
+  /* La couleur du bois, le temps que la photo du cadre arrive. */
+  border: var(--bar) solid #c99b5f;
+  border-image: var(--oak) 7.28% / 1 / 0 stretch;
+}
+.front-frame::after {
+  inset: calc(var(--bar) - 1px);
+  background: linear-gradient(
+    118deg,
+    rgb(255 255 255 / 0.26),
+    rgb(255 255 255 / 0.05) 34%,
+    transparent 35%
+  );
+  box-shadow: inset 0.5cqw 0.8cqw 1.4cqw -0.2cqw rgb(30 14 2 / 0.55);
+}
+.front-portrait {
+  --fw: 45cqw;
+  --fh: 55cqw;
+  top: 5cqw;
+  left: 1cqw;
+}
+/* Logo : jamais recadré (ADR 0355), sur un carton blanc. */
+.front-portrait[data-logo] {
+  --mat: 3.5cqw;
+  --fh: 45cqw;
+  top: 10cqw;
+}
+.front-portrait[data-logo] img {
+  object-fit: contain;
+}
+.front-work {
+  --bar: 2cqw;
+  --mat: 1.6cqw;
+  --fw: 46cqw;
+  --fh: 34cqw;
+  top: 0;
+  left: 51cqw;
+}
+.front-work::before {
+  border-color: #4d3021;
+  border-image: var(--walnut) 6.39% / 1 / 0 stretch;
+}
+.front-work + .front-work {
+  --fw: 31cqw;
+  --fh: 26cqw;
+  top: 38.5cqw;
+}
+.front-plate {
+  top: 9cqw;
+  left: 2cqw;
+  width: 42cqw;
+}
+/* Rien d'autre à accrocher : le portrait, ou la plaque, prend sa place. */
+.front-hung[data-count="0"] {
+  max-width: 15rem;
+  aspect-ratio: 100 / 104;
+}
+.front-hung[data-count="0"] > .front-frame {
+  --fw: 84cqw;
+  --fh: 100cqw;
+  --bar: 6cqw;
+  top: 0;
+  left: 0;
+}
+.front-hung[data-count="0"] > .front-portrait[data-logo] {
+  --mat: 6cqw;
+  --fh: 84cqw;
+}
+.front-hung[data-count="0"] > .front-plate {
+  top: 4cqw;
+  left: 0;
+  width: 78cqw;
+}
+.front-hung[data-count="0"]:has(> [data-logo]) {
+  aspect-ratio: 100 / 88;
+}
+.front-hung[data-count="0"]:has(> .front-plate) {
+  aspect-ratio: 100 / 64;
+}
+.front-hung[data-count="1"] > .front-work {
+  top: 11cqw;
+}
+
+/* On vient de les accrocher : elles se balancent un instant sur leur clou. */
+@keyframes front-hang {
+  from {
+    rotate: 2.4deg;
+  }
+  28% {
+    rotate: -1.4deg;
+  }
+  54% {
+    rotate: 0.7deg;
+  }
+  78% {
+    rotate: -0.25deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .front-hung > * {
+    transform-origin: 50% -4%;
+    animation: front-hang 1.7s ease-in-out 0.15s backwards;
+  }
+  .front-hung > :nth-child(2) {
+    animation-delay: 0.3s;
+    animation-duration: 1.4s;
+  }
+  .front-hung > :nth-child(3) {
+    animation-delay: 0.45s;
+    animation-duration: 1.2s;
+  }
+}
+
+/* ---------- Mur large ---------- */
+
+@container front (min-width: 40rem) {
+  .front-body {
+    grid-template: "top hung" auto "text hung" 1fr / minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 1.5rem 2.25rem;
+    padding-block: calc(var(--head) + 2.25rem) 5.75rem;
+  }
+  .front-top {
+    grid-area: top;
+  }
+  .front-text {
+    grid-area: text;
+    align-self: center;
+    gap: 1.25rem;
+  }
+  .front-hung {
+    grid-area: hung;
+    align-self: center;
+    justify-self: end;
+    max-width: 38rem;
+  }
+  .front-title {
+    font-size: clamp(2.25rem, 5cqw, 3rem);
+  }
+  .front-title[data-long] {
+    font-size: clamp(1.875rem, 4.2cqw, 2.5rem);
+  }
+}
+@container front (min-width: 60rem) {
+  .front-body {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    column-gap: 3.5rem;
+  }
+  .front-title {
+    font-size: clamp(3rem, 4.4cqw, 5rem);
+  }
+  .front-title[data-long] {
+    font-size: clamp(2.5rem, 3.6cqw, 4rem);
+  }
+}
+@container front (min-width: 72rem) {
+  /* Les repères de front. */
+  .front-facts {
+    grid-auto-flow: column;
+    justify-content: space-between;
+    column-gap: 2.5rem;
+    border-bottom: 1px solid rgb(17 23 40 / 0.22);
+  }
+  .front-facts > div {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.125rem;
+    padding-block: 0.875rem;
+    border-bottom: 0;
+  }
+  .front-facts dd {
+    text-align: left;
+  }
+}
