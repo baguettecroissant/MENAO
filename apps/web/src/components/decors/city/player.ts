@@ -1,6 +1,7 @@
 import {
   CanvasTexture,
   LinearFilter,
+  LinearMipmapLinearFilter,
   NoToneMapping,
   RedFormat,
   SRGBColorSpace,
@@ -23,11 +24,15 @@ import tallDay from "./assets/tall-day.avif";
 import tallDusk from "./assets/tall-dusk.avif";
 import tallMask from "./assets/tall-mask.avif";
 import tallNight from "./assets/tall-night.avif";
+import tallPeople from "./assets/tall-people.avif";
+import tallPeopleMask from "./assets/tall-people-mask.avif";
 import tallShade from "./assets/tall-shade.avif";
 import wideDay from "./assets/wide-day.avif";
 import wideDusk from "./assets/wide-dusk.avif";
 import wideMask from "./assets/wide-mask.avif";
 import wideNight from "./assets/wide-night.avif";
+import widePeople from "./assets/wide-people.avif";
+import widePeopleMask from "./assets/wide-people-mask.avif";
 import wideShade from "./assets/wide-shade.avif";
 import { City, type CityAssets } from "./city";
 import { TALL, WIDE } from "./plates-data";
@@ -38,11 +43,13 @@ const FILES = {
   tall: {
     set: TALL,
     images: [tallDay, tallDusk, tallNight, tallMask, tallShade],
+    people: [tallPeople, tallPeopleMask],
     depth: () => new URL("./assets/tall-depth.bin", import.meta.url),
   },
   wide: {
     set: WIDE,
     images: [wideDay, wideDusk, wideNight, wideMask, wideShade],
+    people: [widePeople, widePeopleMask],
     depth: () => new URL("./assets/wide-depth.bin", import.meta.url),
   },
 };
@@ -63,14 +70,22 @@ async function loadImage(url: string, gray: boolean): Promise<Texture> {
   texture.needsUpdate = true;
   return texture;
 }
+/** Petites silhouettes, vues en réduction : des tailles intermédiaires évitent qu'elles scintillent. */
+async function loadPeople(url: string, gray: boolean) {
+  const texture = await loadImage(url, gray);
+  texture.generateMipmaps = true;
+  texture.minFilter = LinearMipmapLinearFilter;
+  return texture;
+}
 
 async function loadCity(tall: boolean): Promise<CityAssets> {
-  const { set, images, depth } = FILES[tall ? "tall" : "wide"];
+  const { set, images, people: crowd, depth } = FILES[tall ? "tall" : "wide"];
   const [bytes, ...textures] = await Promise.all([
     inflate(depth()),
     ...images.map((image, i) => loadImage(image.src, i > 2)),
     loadImage(cars.src, false),
     loadImage(carsMask.src, true),
+    ...crowd.map((image, i) => loadPeople(image.src, i > 0)),
   ]);
   if (!bytes) throw new Error("distances");
   // Deux octets par sommet, rangés par poids, en différences successives.
@@ -81,7 +96,9 @@ async function loadCity(tall: boolean): Promise<CityAssets> {
     value = (value + bytes[i]! + bytes[n + i]! * 256) & 65535;
     inverse[i] = value;
   }
-  const [day, dusk, night, mask, shade, car, carMask] = textures as [
+  const [day, dusk, night, mask, shade, car, carMask, people, peopleMask] = textures as [
+    Texture,
+    Texture,
     Texture,
     Texture,
     Texture,
@@ -90,9 +107,32 @@ async function loadCity(tall: boolean): Promise<CityAssets> {
     Texture,
     Texture,
   ];
-  return { set, day, dusk, night, mask, shade, depth: inverse, cars: car, carsMask: carMask };
+  return {
+    set,
+    tall,
+    day,
+    dusk,
+    night,
+    mask,
+    shade,
+    depth: inverse,
+    cars: car,
+    carsMask: carMask,
+    people,
+    peopleMask,
+  };
 }
-const texturesOf = (a: CityAssets) => [a.day, a.dusk, a.night, a.mask, a.shade, a.cars, a.carsMask];
+const texturesOf = (a: CityAssets) => [
+  a.day,
+  a.dusk,
+  a.night,
+  a.mask,
+  a.shade,
+  a.cars,
+  a.carsMask,
+  a.people,
+  a.peopleMask,
+];
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /**

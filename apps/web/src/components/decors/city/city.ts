@@ -25,6 +25,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { Card, type CardSpec } from "./cards";
+import { Crowd, type CrowdAssets } from "./crowd";
 import { CityPhone, finish, type Light } from "./phone";
 import type { PlateSet } from "./plates";
 import {
@@ -103,8 +104,10 @@ const LIGHTS = [
   },
 ] as const;
 
-export type CityAssets = {
+export type CityAssets = CrowdAssets & {
   set: PlateSet;
+  /** Composition resserrée des écrans étroits. */
+  tall: boolean;
   day: Texture;
   dusk: Texture;
   night: Texture;
@@ -170,6 +173,7 @@ export class City {
   };
   private tools = { v: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), e: new Euler() };
   private set: PlateSet;
+  private crowd: Crowd;
   private flow: CityOptions["flow"];
   /** Toits qui répondent à la recherche, et depuis quand. */
   private asked = -1;
@@ -203,6 +207,8 @@ export class City {
     const { set } = assets;
     const eye = { value: new Vector3(VIEW.x, VIEW.y, VIEW.z) };
     let from = 0;
+    /** Plan des palmiers et des chaises bleues. */
+    let scenery: Uniforms = {};
     set.plates.forEach((plate, i) => {
       const count = (plate.cols + 1) * (plate.rows + 1);
       const g = grid(plate.cols, plate.rows, assets.depth.subarray(from, from + count));
@@ -214,38 +220,42 @@ export class City {
       const band = ([a, b]: readonly [number, number]) => ({
         value: new Vector4(0, a / set.shade.height, 1, b / set.shade.height),
       });
+      const place: Uniforms = {
+        uAlpha: { value: assets.mask },
+        uAtlas: {
+          value: new Vector4(
+            0,
+            plate.at / set.atlas,
+            1,
+            (plate.at + plate.bottom - plate.top) / set.atlas,
+          ),
+        },
+        uArea: {
+          value: new Vector4(
+            -set.cx / set.focal,
+            (plate.top - set.cy) / set.focal,
+            (set.width - set.cx) / set.focal,
+            (plate.bottom - set.cy) / set.focal,
+          ),
+        },
+        uEye: eye,
+      };
+      if (objects) scenery = place;
       const mesh = new Mesh(
         g,
         new ShaderMaterial({
           uniforms: {
             ...shared,
+            ...place,
             uDay: { value: assets.day },
             uDusk: { value: assets.dusk },
             uNight: { value: assets.night },
-            uAlpha: { value: assets.mask },
             uShade: { value: assets.shade },
             uShadeDay: band(objects ? set.shade.objectsDay : set.shade.facadesDay),
             uShadeNight: band(set.shade.facadesNight),
             uShadow: { value: shadow },
             uTexel: { value: new Vector2(1 / set.width, 1 / set.atlas) },
-            uAtlas: {
-              value: new Vector4(
-                0,
-                plate.at / set.atlas,
-                1,
-                (plate.at + plate.bottom - plate.top) / set.atlas,
-              ),
-            },
-            uArea: {
-              value: new Vector4(
-                -set.cx / set.focal,
-                (plate.top - set.cy) / set.focal,
-                (set.width - set.cx) / set.focal,
-                (plate.bottom - set.cy) / set.focal,
-              ),
-            },
             uRange: { value: new Vector2(...plate.range) },
-            uEye: eye,
             uSway: { value: objects ? 1 : 0 },
             uSea: { value: facades ? 1 : 0 },
           },
@@ -262,6 +272,9 @@ export class City {
       (objects ? this.front : this.back).add(mesh);
     });
     this.back.add(this.traffic(assets, shared));
+    this.crowd = new Crowd(assets, shared, scenery, assets.tall);
+    this.back.add(this.crowd.back);
+    this.front.add(this.crowd.front);
 
     this.phone = new CityPhone(this.light, options.logo);
     this.middle.add(this.phone.group);
@@ -491,6 +504,7 @@ export class City {
       const own = plate.name === "facades" || plate.name === "objets";
       this.shadows[i]!.set(own ? planted : 0, plate.name === "facades" ? planted : 0);
     });
+    this.crowd.play(t, planted);
     this.phone.show(b.screen);
     this.phone.uniforms.uGlow!.value = 1 - 0.12 * night;
 
