@@ -10,7 +10,15 @@ import {
 } from "@menao/core";
 import { ArrowDown, ArrowLeft, ArrowRight, Check, Hand, ListChecks, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   CHARTER_TOTAL,
   CharterHero,
@@ -22,10 +30,12 @@ import {
   SectionHeader,
   SectionIcon,
 } from "@/components/pro/charter/charter-parts";
+import { PencilCheck } from "@/components/pro/dossier/pencil";
 import { GuideBar, GuideBarSpace } from "@/components/pro/guide-bar";
 import { HelpVideo } from "@/components/pro/help-video";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { frenchSpacing } from "@/lib/site/typography";
 import { initialFormState } from "@/lib/auth/form";
 import { acceptCharter, type CharterDestination } from "@/lib/artisan/charter-actions";
 import { SignaturePad } from "./signature-pad";
@@ -45,6 +55,8 @@ const SCREEN_NAMES = [
   t.engagementShort,
   t.signatureShort,
 ];
+// Le temps de voir les règles se cocher et la feuille partir (F-348), à l'inscription.
+const TICKING_MS = 720;
 const siretDigits = (value: string) => value.replace(/\s/g, "");
 const siretValid = (value: string) => /^\d{14}$/.test(siretDigits(value));
 
@@ -86,6 +98,10 @@ export function CharterForm({
   const [clientError, setClientError] = useState<string | null>(null);
   // Fin de l'écran atteinte : « Lire la suite » devient le bouton qui accepte.
   const [atEnd, setAtEnd] = useState(false);
+  // Règles en train d'être cochées, juste avant la feuille suivante.
+  const [ticking, setTicking] = useState(false);
+  const turn = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(turn.current), []);
   const end = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
 
@@ -115,6 +131,8 @@ export function CharterForm({
   }, [screen]);
 
   function go(next: number) {
+    clearTimeout(turn.current);
+    setTicking(false);
     setAtEnd(false);
     setClientError(null);
     // Le tracé ne survit pas au changement d'écran : il sera refait.
@@ -130,6 +148,7 @@ export function CharterForm({
   const reading = screen <= ENGAGEMENT && !atEnd && !sectionAccepted;
 
   function advance() {
+    if (ticking) return;
     if (reading) {
       // Déjà en bas : le bouton devient celui qui accepte, sans rien faire défiler.
       if (reachedEnd()) return setAtEnd(true);
@@ -138,6 +157,16 @@ export function CharterForm({
     }
     if (screen < PARTS) setAccepted((n) => Math.max(n, screen + 1));
     if (screen === ENGAGEMENT) setEngagement(true);
+    if (
+      screen < PARTS &&
+      !sectionAccepted &&
+      destination === "onboarding" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setTicking(true);
+      turn.current = setTimeout(() => go(screen + 1), TICKING_MS);
+      return;
+    }
     go(screen + 1);
   }
 
@@ -172,7 +201,7 @@ export function CharterForm({
     ) : undefined;
 
   const header = (
-    <div className="flex flex-col gap-2.5">
+    <div className="ob-on flex flex-col gap-2.5">
       <div className="flex items-center gap-3">
         {screen > 0 ? (
           <button
@@ -200,11 +229,12 @@ export function CharterForm({
           aria-valuemin={1}
           aria-valuemax={SCREENS}
           aria-valuenow={screen + 1}
-          className="flex min-w-0 flex-1 gap-1.5"
+          className="ob-tape flex min-w-0 flex-1 gap-1.5"
         >
           {SCREEN_NAMES.map((label, i) => (
             <span
               key={label}
+              data-done={i <= screen || undefined}
               className={`h-1.5 flex-1 rounded-pill ${
                 i <= screen ? "bg-foreground" : "bg-border-strong/60"
               }`}
@@ -231,8 +261,24 @@ export function CharterForm({
   const nextNote = nextName ? t.nextPart(nextName) : undefined;
 
   return (
-    <div ref={top} tabIndex={-1} className="flex flex-col gap-5 outline-none">
+    <div ref={top} tabIndex={-1} className="oc flex flex-col gap-5 outline-none">
       {header}
+      {/* La fiche des neuf parties, à côté sur ordinateur (F-348) : déjà dite par l'avancement. */}
+      <ol aria-hidden="true" className="oc-index hidden">
+        {SCREEN_NAMES.map((label, i) => (
+          <li
+            key={label}
+            data-name={label}
+            data-state={
+              i === screen ? "now" : i < accepted || (i > PARTS - 1 && i < screen) ? "done" : "todo"
+            }
+          >
+            <i>
+              <PencilCheck />
+            </i>
+          </li>
+        ))}
+      </ol>
 
       {section && (
         <>
@@ -247,53 +293,76 @@ export function CharterForm({
               <PrincipleCard />
             </>
           )}
-          <section
-            id={section.id}
-            aria-labelledby={`h-${section.id}`}
-            className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
+          <div
+            key={screen}
+            className="oc-pile"
+            data-left={SCREENS - 1 - screen}
+            data-ticking={ticking || undefined}
           >
-            <SectionHeader
-              section={section}
-              index={screen}
-              state={
-                sectionAccepted ? (
-                  <span className="rounded-pill bg-success-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-success">
-                    {t.validated}
-                  </span>
-                ) : undefined
-              }
-            />
-            <SectionExtras section={section} />
-            <ul className="mt-3.5 flex flex-col gap-2">
-              {section.rules.map((rule, ri) => (
-                <li
-                  key={rule.title}
-                  className={`flex flex-col gap-1 rounded-input border-[1.5px] p-3 ${
-                    sectionAccepted ? "border-foreground bg-background" : "border-border bg-surface"
-                  }`}
-                >
-                  <RuleLine
-                    code={`R${screen + 1}.${ri + 1}`}
-                    title={rule.title}
-                    tag={rule.tag}
-                    accepted={sectionAccepted}
-                  />
-                  <span className="text-sm text-muted-foreground">{rule.text}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <section
+              id={section.id}
+              aria-labelledby={`h-${section.id}`}
+              className="oc-sheet rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
+            >
+              <SectionHeader
+                section={section}
+                index={screen}
+                state={
+                  sectionAccepted && !ticking ? (
+                    <span className="rounded-pill bg-success-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-success">
+                      {t.validated}
+                    </span>
+                  ) : undefined
+                }
+              />
+              <SectionExtras section={section} />
+              <ul className="mt-3.5 flex flex-col gap-2">
+                {section.rules.map((rule, ri) => (
+                  <li
+                    key={rule.title}
+                    style={{ "--i": String(ri) } as CSSProperties}
+                    className={`oc-rule flex flex-col gap-1 rounded-input border-[1.5px] p-3 ${
+                      sectionAccepted
+                        ? "border-foreground bg-background"
+                        : "border-border bg-surface"
+                    }`}
+                  >
+                    <RuleLine
+                      code={`R${screen + 1}.${ri + 1}`}
+                      title={rule.title}
+                      tag={rule.tag}
+                      accepted={sectionAccepted}
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      {frenchSpacing(rule.text)}
+                    </span>
+                    {sectionAccepted && (
+                      <span aria-hidden="true" className="oc-tick hidden">
+                        <PencilCheck />
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </>
       )}
 
       {screen === PROMISES && (
         <>
-          <PromisesSection index={PARTS + 1} />
+          <div className="oc-pile" data-left={SCREENS - 1 - screen}>
+            <PromisesSection index={PARTS + 1} />
+          </div>
           <CheerSection />
         </>
       )}
 
-      {screen === ENGAGEMENT && <EngagementBlock />}
+      {screen === ENGAGEMENT && (
+        <div className="oc-pile" data-left={SCREENS - 1 - screen}>
+          <EngagementBlock />
+        </div>
+      )}
 
       {screen < SIGNATURE && (
         <>
@@ -314,7 +383,7 @@ export function CharterForm({
                 <>
                   {screen === ENGAGEMENT
                     ? ENGAGEMENT_TEXT.agreeTitle
-                    : section && !sectionAccepted
+                    : section && (!sectionAccepted || ticking)
                       ? t.acceptRules(section.rules.length)
                       : t.continueReading}
                   {screen !== ENGAGEMENT && <ArrowRight aria-hidden="true" className="size-5" />}
@@ -332,10 +401,10 @@ export function CharterForm({
           data-signup-demo="fill"
           onSubmit={validate}
           aria-labelledby="h-sig"
-          className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
+          className="oc-sheet flex flex-col gap-3.5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
           noValidate
         >
-          <div className="flex items-start gap-3.5">
+          <div className="oc-head flex items-start gap-3.5">
             <SectionIcon icon={Hand} />
             <div>
               <h2 id="h-sig" className="text-xl font-bold tracking-tight">
@@ -397,7 +466,7 @@ export function CharterForm({
             <div
               role="group"
               aria-label={t.signer}
-              className="flex items-center gap-3 rounded-input border-[1.5px] border-border bg-background px-3.5 py-3"
+              className="oc-signer flex items-center gap-3 rounded-input border-[1.5px] border-border bg-background px-3.5 py-3"
             >
               <input type="hidden" name="name" value={name} />
               <input type="hidden" name="company" value={company} />
@@ -464,7 +533,7 @@ function RuleLine({
   return (
     <span className="flex flex-wrap items-center gap-2">
       <span
-        className={`flex h-6 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold tabular-nums ${
+        className={`oc-code flex h-6 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold tabular-nums ${
           accepted ? "bg-foreground text-white" : "bg-primary-soft text-primary-strong"
         }`}
       >
@@ -499,7 +568,7 @@ function CheckButton({
       role="checkbox"
       aria-checked={checked}
       onClick={onToggle}
-      className={`flex w-full items-start gap-3 rounded-input border-[1.5px] p-3 text-left ${
+      className={`oc-agree flex w-full items-start gap-3 rounded-input border-[1.5px] p-3 text-left ${
         checked
           ? "border-foreground bg-background"
           : "border-border bg-surface hover:border-primary/40"
@@ -507,11 +576,18 @@ function CheckButton({
     >
       <span
         aria-hidden="true"
-        className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 ${
+        className={`oc-case mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 ${
           checked ? "border-foreground bg-foreground" : "border-[#a9b0c6] bg-surface"
         }`}
       >
-        {checked && <Check className="size-4 text-white" strokeWidth={3.2} />}
+        {checked && (
+          <>
+            <Check className="size-4 text-white" strokeWidth={3.2} />
+            <span className="oc-tick hidden">
+              <PencilCheck />
+            </span>
+          </>
+        )}
       </span>
       <span className="flex flex-col gap-1">{children}</span>
     </button>

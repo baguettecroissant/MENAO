@@ -60,7 +60,7 @@ export default async function AttestationsPage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <p className="leading-relaxed text-label">{a.lead}</p>
+      <p className="ob-on leading-relaxed text-label">{a.lead}</p>
       {/* Compte d'essai (lot 82, ADR 0392) : attestations d'exemple, ou les retirer. */}
       {artisan.compte_essai && (artisan.status === "brouillon" || artisan.status === "refuse") && (
         <TestAttestationsBanner
@@ -148,7 +148,7 @@ export default async function AttestationsPage() {
       })}
       <Link
         href={"/pro/onboarding/documents/assureur?type=decennale" as Route}
-        className={`flex min-h-touch items-center gap-3 rounded-input border border-border bg-surface px-4 py-3 hover:bg-background ${focusRing}`}
+        className={`ob-sheet flex min-h-touch items-center gap-3 rounded-input border border-border bg-surface px-4 py-3 hover:bg-background ${focusRing}`}
       >
         <Mail aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />
         <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{a.insurer}</span>

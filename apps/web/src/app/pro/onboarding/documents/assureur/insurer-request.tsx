@@ -5,6 +5,7 @@ import { Check, Copy, Lock, Send } from "lucide-react";
 import { useState } from "react";
 import { Button, Field, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.pro.onboarding.help.insurer;
 
@@ -100,7 +101,7 @@ export function InsurerRequest({ both, alone }: { both: Message; alone: Message 
         )}
         {copied ? t.copied : t.copy}
       </Button>
-      <p className="text-center text-sm text-muted-foreground">{t.after}</p>
+      <p className="text-center text-sm text-muted-foreground">{frenchSpacing(t.after)}</p>
     </div>
   );
 }

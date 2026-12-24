@@ -98,10 +98,13 @@ export function OnboardingHeader({
           : t.dossier.title;
   const previous = guide && guideKey ? previousGuideStep(guide.steps, guideKey) : null;
 
+  const video = step && STEP_VIDEOS[step];
+  const heading = <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{title}</h1>;
+
   return (
     <div className="flex flex-col gap-2">
       {guide && guideKey && position ? (
-        <div className="flex flex-col gap-2.5">
+        <div className="ob-on flex flex-col gap-2.5">
           <div className="flex items-center gap-3">
             <Link
               href={(previous ? guideStepPath(previous) : "/pro/onboarding") as Route}
@@ -116,15 +119,10 @@ export function OnboardingHeader({
               aria-valuemin={1}
               aria-valuemax={position.total}
               aria-valuenow={position.index}
-              className="flex min-w-0 flex-1 gap-1.5"
+              className="ob-tape flex min-w-0 flex-1"
             >
               {guide.steps.map((s, i) => (
-                <span
-                  key={s.key}
-                  className={`h-1.5 flex-1 rounded-pill ${
-                    i < position.index ? "bg-foreground" : "bg-border-strong/60"
-                  }`}
-                />
+                <span key={s.key} data-done={i < position.index || undefined} />
               ))}
             </div>
             <Link
@@ -140,7 +138,7 @@ export function OnboardingHeader({
           </div>
         </div>
       ) : (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+        <div className="ob-on flex min-h-11 flex-wrap items-center justify-between gap-2">
           {step ? (
             // Artisan validé : ses réglages ont leurs pages dans « Mon entreprise » (F-332,
             // ADR 0515) ; ici, l'inscription seulement.
@@ -152,19 +150,23 @@ export function OnboardingHeader({
               {t.dossier.back}
             </Link>
           ) : (
-            <span />
+            heading
           )}
           {actions}
         </div>
       )}
-      <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{title}</h1>
-      {page?.lead && !document && <p className="text-base text-label">{page.lead}</p>}
-      {/* Vidéo de l'étape pendant l'inscription (ADR 0349). */}
-      {step && STEP_VIDEOS[step] && (
-        <div className="mt-2 max-w-md">
-          <HelpVideo id={STEP_VIDEOS[step]} />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+        <div className="ob-on flex min-w-0 flex-col gap-2">
+          {(step || guideKey) && heading}
+          {page?.lead && !document && <p className="text-base text-label">{page.lead}</p>}
         </div>
-      )}
+        {/* Vidéo de l'étape pendant l'inscription (ADR 0349), à côté du titre sur ordinateur. */}
+        {video && (
+          <div className="w-full max-w-md shrink-0 lg:w-[23.75rem]">
+            <HelpVideo id={video} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

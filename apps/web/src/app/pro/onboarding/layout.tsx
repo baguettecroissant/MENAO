@@ -4,6 +4,7 @@ import { requiredAttestationTypes } from "@menao/core";
 import { helpStateSchema } from "@menao/validation";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { DossierDesk } from "@/components/pro/dossier/desk";
 import { SignupHelp } from "@/components/pro/help/signup-help";
 import { SignupDemoBanner } from "@/components/pro/signup-demo/demo-banner";
 import { SignupDemoGuard } from "@/components/pro/signup-demo/demo-guard";
@@ -72,20 +73,21 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
   );
 
   return (
-    // Inscription de l'artisan (ADR 0034) : coque de l'Espace Pro, sans le site vitrine.
+    // Inscription de l'artisan (ADR 0034) : sa chemise ouverte sur l'établi (F-348).
     <div
-      className={`${appTheme} group/inscription flex min-h-dvh flex-col bg-background ${
+      className={`${appTheme} group/inscription ob-page flex min-h-lvh flex-col ${
         demo ? "[--demo-bar:2.5rem]" : ""
       }`}
     >
+      <DossierDesk name={artisan.nom_commercial ?? artisan.raison_sociale} />
       {/* À l'heure de la visio, sa carte s'affiche sous la barre : la page descend d'autant. */}
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur has-data-visio:mb-[11.5rem]">
+      <header className="ob-bar sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur has-data-visio:mb-[11.5rem]">
         {demo && <SignupDemoBanner />}
         <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link href="/pro/onboarding" aria-label={fr.pro.onboarding.title} className="rounded-md">
             <Logo />
           </Link>
-          <span className="rounded-chip bg-primary-soft px-2 py-1 text-xs font-medium text-primary-strong max-sm:hidden">
+          <span className="ob-mark rounded-chip bg-primary-soft px-2 py-1 text-xs font-medium text-primary-strong max-sm:hidden">
             {fr.nav.pro}
           </span>
           {artisan.compte_essai && (

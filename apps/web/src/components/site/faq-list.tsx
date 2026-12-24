@@ -17,7 +17,7 @@ export function FaqList({ items }: { items: readonly FaqItem[] }) {
             />
           </summary>
           <p className="px-5 pb-5 text-sm leading-relaxed text-pretty text-muted-foreground">
-            {item.a}
+            {frenchSpacing(item.a)}
           </p>
         </details>
       ))}

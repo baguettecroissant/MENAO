@@ -86,7 +86,7 @@ export function GuideBody({
                     <tr>
                       {block.head.map((cell) => (
                         <th key={cell} scope="col" className="px-3 py-3 font-semibold sm:px-4">
-                          {cell}
+                          {frenchSpacing(cell)}
                         </th>
                       ))}
                     </tr>
@@ -101,7 +101,7 @@ export function GuideBody({
                               scope="row"
                               className="px-3 py-3 align-top font-medium text-foreground sm:px-4"
                             >
-                              {cell}
+                              {frenchSpacing(cell)}
                             </th>
                           ) : (
                             <td key={c} className="px-3 py-3 align-top text-pretty sm:px-4">

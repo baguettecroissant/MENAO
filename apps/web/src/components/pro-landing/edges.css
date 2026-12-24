@@ -1,0 +1,61 @@
+/*
+ * Bords de l'écran sur iPhone : derrière l'heure et sous la barre d'adresse, Safari étend la couleur de
+ * ces bandes (edges.tsx).
+ */
+.pl-ground {
+  background-color: var(--scene, transparent);
+}
+.pl-edge,
+.pl-band,
+.pl-haze {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 480px) {
+    .pl-ground {
+      background-color: var(--ground);
+    }
+    .pl-edge {
+      position: absolute;
+      inset-inline: 0;
+      top: 0;
+      display: block;
+      pointer-events: none;
+    }
+    .pl-edge:is([data-edge="top"], [data-page-top]) {
+      height: 3rem;
+      mask-image: linear-gradient(#000 6px, transparent);
+    }
+    .pl-edge:is([data-edge="bottom"], [data-page-floor]) {
+      height: 100dvh;
+      mask-image: linear-gradient(to top, #000 6px, transparent 4.5rem);
+    }
+    /* Devant l'en-tête, derrière les fenêtres. */
+    .pl-band {
+      position: fixed;
+      inset-inline: 0;
+      z-index: 31;
+      display: block;
+      height: 6px;
+    }
+    .pl-band[data-side="top"] {
+      top: 0;
+    }
+    .pl-band[data-side="bottom"] {
+      bottom: 0;
+    }
+    /* Derrière l'en-tête, devant la page. Couleur pleine : Safari ne redessine pas toujours un
+       dégradé en `currentcolor`. Sous les 6 px de la bande, pour ne pas être lue à sa place. */
+    .pl-haze {
+      position: fixed;
+      inset: 6px 0 auto;
+      z-index: 29;
+      display: block;
+      height: calc(2.75rem - 6px);
+      background-color: currentcolor;
+      mask-image: linear-gradient(#000, transparent);
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}

@@ -14,7 +14,7 @@ export default async function SignupDemoEndPage() {
   if (!demo) redirect("/pro/onboarding" as Route);
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-7 pt-4 sm:pt-8">
-      <div className="flex flex-col items-center gap-3.5 text-center">
+      <div className="ob-on flex flex-col items-center gap-3.5 text-center">
         <span className="flex size-[4.875rem] items-center justify-center rounded-full bg-success-soft text-success">
           <Check aria-hidden="true" className="size-9" strokeWidth={3} />
         </span>

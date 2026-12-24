@@ -1,0 +1,494 @@
+/*
+ * La charte qualité dans le dossier de l'artisan (F-348) : un document qu'on lit et qu'on accepte
+ * feuille par feuille. Une marge rouge, les numéros des règles dans la marge, une coche au crayon à
+ * chaque règle acceptée. Rien ici ne s'applique à la charte ouverte depuis « Mon entreprise ».
+ */
+
+.ob-page .oc-wrap {
+  max-width: none;
+}
+.ob-page :is(.oc, .oc-read) {
+  --margin: 3.125rem;
+  --inner: 0.875rem;
+  --edge: 1rem;
+}
+
+/* ---------- La pile ---------- */
+
+.ob-page .oc-pile {
+  position: relative;
+  isolation: isolate;
+}
+.ob-page .oc-pile::before,
+.ob-page .oc-pile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 0.375rem;
+  background: linear-gradient(118deg, #f8f0de, #efe3c8);
+  box-shadow:
+    0 1px 1px rgb(10 18 62 / 0.3),
+    0 0.75rem 1.25rem -0.625rem rgb(8 14 50 / 0.6);
+}
+.ob-page .oc-pile::before {
+  rotate: 0.5deg;
+  translate: 0.125rem 0.375rem;
+}
+.ob-page .oc-pile::after {
+  rotate: -0.4deg;
+  translate: -0.125rem 0.5rem;
+}
+.ob-page .oc-pile[data-left="1"]::after {
+  display: none;
+}
+
+/* ---------- La feuille et sa marge ---------- */
+
+.ob-page .oc-sheet {
+  position: relative;
+  padding: 1.5rem var(--edge) 1.375rem calc(var(--margin) + var(--inner));
+}
+.ob-page .oc-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 var(--margin);
+  width: 1px;
+  background: rgb(206 84 70 / 0.55);
+  pointer-events: none;
+}
+.ob-page .oc-head {
+  position: relative;
+}
+.ob-page .oc-head .oc-icon {
+  position: absolute;
+  top: 0.0625rem;
+  left: calc(-1 * (var(--margin) + var(--inner)));
+  width: var(--margin);
+  height: 1.625rem;
+  background: none;
+}
+.ob-page .oc-head .oc-icon,
+.ob-page .oc-head .oc-icon svg {
+  color: var(--pencil);
+}
+.ob-page .oc-rule {
+  position: relative;
+  gap: 0.25rem;
+  border: 0;
+  border-top: 1px dashed var(--rule);
+  border-radius: 0;
+  background: none;
+  padding: 0.875rem 0;
+}
+.ob-page .oc-sheet > ul:has(> .oc-rule) {
+  gap: 0;
+}
+.ob-page .oc-sheet > ul > .oc-rule:last-child {
+  padding-bottom: 0;
+}
+.ob-page .oc-code {
+  position: absolute;
+  top: 0.9375rem;
+  left: calc(-1 * (var(--margin) + var(--inner)));
+  width: var(--margin);
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: none;
+  color: var(--pencil);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.ob-page .oc-code > svg,
+.ob-page .oc-rule > .oc-case,
+.ob-page .oc-case > svg {
+  display: none;
+}
+
+/* La coche au crayon, sous le numéro de la règle. */
+.ob-page .oc-rule .oc-tick {
+  position: absolute;
+  top: 2.0625rem;
+  left: calc(-1 * (var(--margin) + var(--inner)));
+  display: flex;
+  justify-content: center;
+  width: var(--margin);
+}
+.ob-page .oc-rule .ob-check {
+  position: static;
+  width: 1.875rem;
+}
+
+/* ---------- Au dos de la première feuille : la présentation ---------- */
+
+.ob-page .oc-emoji {
+  background: none;
+  box-shadow: none;
+  filter: grayscale(1) brightness(0.62) contrast(1.35) sepia(1) hue-rotate(192deg) saturate(4.2);
+}
+.ob-page .oc-step {
+  border: 0;
+  border-radius: 0.1875rem;
+  background: #fffefb;
+  box-shadow:
+    0 0 0 1px rgb(120 98 52 / 0.18),
+    0 0.625rem 1.125rem -0.625rem rgb(52 34 8 / 0.5);
+  color: var(--color-foreground);
+}
+.ob-page .oc-step > :first-child {
+  top: 0.875rem;
+  right: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--pencil);
+  border-radius: 50%;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pencil);
+}
+.ob-page .oc-step > .oc-emoji {
+  justify-content: flex-start;
+  height: 2.5rem;
+  font-size: 1.875rem;
+}
+.ob-page .oc-step > :last-child {
+  color: var(--color-muted-foreground);
+}
+.ob-page .oc-hint {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+}
+.ob-page .oc-hint svg {
+  color: var(--pencil);
+}
+
+/* ---------- Les 72 h, le score, le challenge, la procédure ---------- */
+
+.ob-page .oc-key {
+  gap: 0.75rem 1.5rem;
+  border-radius: 0;
+  background: none;
+  padding: 0.375rem 0 0.25rem;
+  color: var(--color-foreground);
+}
+.ob-page .oc-key > span {
+  position: relative;
+  align-self: flex-start;
+  padding: 0.5rem 1.125rem 0.625rem;
+  color: var(--pencil);
+}
+.ob-page .oc-key > span > .ob-frame {
+  display: block;
+}
+.ob-page .oc-key > p {
+  color: var(--color-label);
+}
+.ob-page .oc-bar {
+  height: 0.75rem;
+  border-radius: 0.125rem;
+  background: rgb(60 32 4 / 0.12);
+}
+.ob-page .oc-bar > span {
+  border-radius: 0.125rem;
+  background:
+    linear-gradient(rgb(120 70 0 / 0.22), transparent 26% 66%, rgb(120 70 0 / 0.36)),
+    repeating-linear-gradient(90deg, transparent 0 calc(0.4375rem - 1px), #15181f 0 0.4375rem) 0 0 /
+      100% 42% no-repeat,
+    linear-gradient(#f2b705, #ffd93b 38% 62%, #edb000);
+}
+.ob-page .oc-cup {
+  border-radius: 0.25rem;
+}
+.ob-page .oc-cup .oc-emoji,
+.ob-page .oc-cheer .oc-emoji {
+  filter: grayscale(1) contrast(1.3) sepia(1) saturate(1.8) brightness(0.62);
+}
+.ob-page .oc-cup p {
+  color: #4a320f;
+}
+.ob-page .oc-cup div > div > span {
+  border: 1px solid rgb(74 50 15 / 0.55);
+  border-radius: 0.1875rem;
+  background: rgb(255 253 247 / 0.34);
+  color: #2c1c07;
+}
+.ob-page .oc-ladder > li {
+  border-radius: 0.1875rem;
+  box-shadow: inset 0 0.1875rem 0 rgb(27 34 51 / 0.72);
+  padding-top: 0.875rem;
+}
+.ob-page .oc-ladder > li > span {
+  color: var(--color-label);
+}
+
+/* ---------- Ce que MENAO fait, l'encouragement, l'engagement ---------- */
+
+.ob-page .oc-promise {
+  border-top: 1px dashed var(--rule);
+  border-radius: 0;
+  background: none;
+  padding: 0.75rem 0;
+}
+.ob-page .oc-sheet > ul:has(> .oc-promise) {
+  gap: 0 1.75rem;
+}
+.ob-page .oc-cheer {
+  box-shadow: var(--lying);
+}
+.ob-page .oc-cheer > [aria-hidden] {
+  display: none;
+}
+.ob-page .oc-cheer p {
+  color: #3a270b;
+}
+.ob-page .oc-cheer div > div {
+  border-radius: 0.1875rem;
+  background: #fffefb;
+  box-shadow: 0 0.5rem 1rem -0.5rem rgb(52 34 8 / 0.6);
+}
+.ob-page .oc-vows > li {
+  border-top: 1px dashed var(--rule);
+  padding-top: 0.625rem;
+}
+.ob-page .oc-vows > li > svg {
+  color: var(--pencil);
+}
+
+/* ---------- La signature ---------- */
+
+.ob-page .oc-signer {
+  border: 0;
+  border-top: 1px dashed var(--rule);
+  border-bottom: 1px dashed var(--rule);
+  border-radius: 0;
+  background: none;
+  padding-inline: 0;
+}
+/* Taille réelle quel que soit l'agrandissement de la page : le tracé suit le doigt partout. */
+.ob-page .oc-pad {
+  zoom: calc(1 / var(--grow));
+  height: calc(9.375rem * var(--grow));
+  border: 0;
+  border-radius: 0.25rem;
+  background: #fffefb;
+  box-shadow: inset 0 0 0 1px rgb(120 98 52 / 0.28);
+  color: #2341b8;
+}
+.ob-page .oc-pad::after {
+  content: "";
+  position: absolute;
+  inset: auto 6% 24%;
+  border-bottom: 1.5px solid rgb(27 34 51 / 0.42);
+  pointer-events: none;
+}
+.ob-page .oc-pad > span {
+  color: var(--color-muted-foreground);
+  font-size: calc(0.875rem * var(--grow));
+}
+.ob-page .oc-agree {
+  position: relative;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  padding: 0.375rem 0;
+}
+.ob-page .oc-agree .oc-case {
+  position: relative;
+  border: 1.5px solid #8b826b;
+  border-radius: 0.25rem;
+  background: rgb(255 255 255 / 0.6);
+}
+.ob-page .oc-agree .oc-tick {
+  display: block;
+}
+
+/* ---------- Signée ---------- */
+
+.ob-page .oc-done {
+  border-radius: 0.375rem;
+  background: var(--paper);
+  box-shadow: var(--lying);
+  padding: 2.25rem 1.25rem 1.75rem;
+}
+.ob-page .oc-hex {
+  display: none;
+}
+.ob-page .oc-seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 7.75rem;
+  aspect-ratio: 1;
+  border: 0.1875rem double #fff;
+  border-radius: 50%;
+  outline: 0.25rem solid #3451d1;
+  background: #3451d1;
+  box-shadow: 0 0.625rem 1.25rem -0.5rem rgb(20 32 110 / 0.7);
+  rotate: -6deg;
+}
+.ob-page .oc-seal svg {
+  width: 4.25rem;
+  height: auto;
+}
+.ob-page .oc-recap {
+  border: 0;
+  border-top: 1px dashed var(--rule);
+  border-radius: 0;
+  background: none;
+  padding: 1rem 0 0;
+}
+.ob-page .oc-recap > div {
+  border-top-style: dashed;
+}
+
+/* ---------- Gestes ---------- */
+
+@keyframes oc-in {
+  from {
+    opacity: 0;
+    translate: 0 0.875rem;
+  }
+}
+@keyframes oc-seal {
+  from {
+    opacity: 0;
+    scale: 1.5;
+    rotate: -16deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ob-page .oc-pile > * {
+    animation: oc-in 0.34s cubic-bezier(0.2, 0.8, 0.3, 1);
+    transition:
+      translate 0.24s ease-in,
+      rotate 0.24s ease-in,
+      opacity 0.24s ease-in;
+  }
+  .ob-page .oc-rule .ob-check path {
+    animation: none;
+  }
+  /* Les règles se cochent l'une après l'autre, puis la feuille part de la pile. */
+  .ob-page .oc-pile[data-ticking] .ob-check path {
+    animation: ob-tick 0.2s ease-out calc(var(--i) * 0.055s) backwards;
+  }
+  .ob-page .oc-pile[data-ticking] > * {
+    opacity: 0;
+    rotate: -1.6deg;
+    translate: -9% 0.5rem;
+    transition-delay: 0.48s;
+  }
+  .ob-page .oc-agree .ob-check path {
+    animation: ob-tick 0.3s ease-out backwards;
+  }
+  .ob-page .oc-seal {
+    animation: oc-seal 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) 0.25s backwards;
+  }
+}
+
+/* ---------- Écrans plus larges ---------- */
+
+@media (max-width: 39.99rem) {
+  .ob-page .oc-score {
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    row-gap: 0.25rem;
+  }
+  .ob-page .oc-score > :first-child {
+    grid-column: 1 / -1;
+  }
+  .ob-page .oc-cup {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}
+@media (min-width: 40rem) {
+  .ob-page .oc {
+    --margin: 4.5rem;
+    --inner: 1.25rem;
+    --edge: 1.75rem;
+  }
+  .ob-page .oc-sheet {
+    padding-block: 1.875rem 1.75rem;
+  }
+  .ob-page .oc-code {
+    font-size: 0.9375rem;
+  }
+  .ob-page .oc-done {
+    padding-inline: 2.5rem;
+  }
+}
+@media (min-width: 64rem) {
+  .ob-page .oc {
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 48rem);
+    gap: 1.25rem 2.5rem;
+    align-items: start;
+  }
+  .ob-page .oc > * {
+    grid-column: 2;
+  }
+  .ob-page .oc > :first-child {
+    grid-column: 1 / -1;
+  }
+  /* La fiche des neuf parties : un bristol ligné, coché au fur et à mesure. */
+  .ob-page .oc > .oc-index {
+    position: sticky;
+    top: calc((var(--bar) + 0.375rem + var(--lip)) / var(--grow) + 1.25rem);
+    grid-column: 1;
+    grid-row: 2 / span 5;
+    display: grid;
+    border-radius: 0.1875rem;
+    background: linear-gradient(#d9735f, #d9735f) 0 1.25rem / 100% 1px no-repeat #fffefb;
+    box-shadow: var(--lying);
+    padding: 1.4375rem 0.875rem 1rem;
+    rotate: -0.8deg;
+  }
+  .ob-page .oc-index > li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.375rem;
+    border-bottom: 1px solid rgb(72 105 200 / 0.24);
+    padding-inline: 0.25rem;
+    color: var(--color-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 550;
+    line-height: 1.2;
+  }
+  .ob-page .oc-index > li::after {
+    content: attr(data-name);
+  }
+  .ob-page .oc-index i {
+    position: relative;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border: 1.5px solid #8b826b;
+    border-radius: 0.1875rem;
+  }
+  .ob-page .oc-index .ob-check {
+    display: none;
+    right: -0.4375rem;
+    bottom: 0;
+    width: 1.625rem;
+  }
+  .ob-page .oc-index [data-state="done"] .ob-check {
+    display: block;
+  }
+  .ob-page .oc-index [data-state="now"] {
+    color: var(--pencil);
+    font-weight: 700;
+  }
+  .ob-page .oc-index [data-state="now"] i {
+    border-color: var(--pencil);
+    background: radial-gradient(circle, var(--pencil) 0 0.1875rem, transparent 0.21875rem);
+  }
+}

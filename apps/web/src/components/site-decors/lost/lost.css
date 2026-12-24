@@ -27,6 +27,11 @@
 .lo-foot:hover {
   text-decoration-color: currentcolor;
 }
+@media (min-width: 120rem) {
+  .lo-foot {
+    font-size: 1.25rem;
+  }
+}
 
 /* Écran debout : la porte commence sous le texte et garde sa hauteur. */
 @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {

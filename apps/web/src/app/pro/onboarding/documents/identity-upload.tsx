@@ -307,7 +307,7 @@ export function IdentityUpload({
           <div key={side} className="flex flex-col gap-2">
             <section
               aria-label={text.title}
-              className="flex items-center gap-3 rounded-card border border-border bg-surface p-3.5"
+              className="ob-clipped flex items-center gap-3 rounded-card border border-border bg-surface p-3.5"
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-input bg-success text-white">
                 <Check aria-hidden="true" className="size-[1.125rem]" strokeWidth={3} />

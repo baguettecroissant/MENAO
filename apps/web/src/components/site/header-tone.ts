@@ -52,7 +52,7 @@ export function useHeaderTone() {
   const pathname = usePathname();
   useEffect(() => {
     const node = bar.current!;
-    const clock = followPage();
+    const clock = followPage({ veil: true });
     let frame = 0;
     let rest: ReturnType<typeof setTimeout>;
     const read = () => {

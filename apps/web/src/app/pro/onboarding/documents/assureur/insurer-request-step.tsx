@@ -45,7 +45,7 @@ export async function InsurerRequestStep({
     <div className="flex max-w-2xl flex-col gap-6">
       <Link
         href={stepHref("documents", settings, `?type=${from}`)}
-        className={`inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`}
+        className={`ob-on inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`}
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
         {t.back}

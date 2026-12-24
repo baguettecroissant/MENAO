@@ -1,0 +1,37 @@
+import type { HelpVideoId } from "@menao/core";
+import type { ReactNode } from "react";
+import { HelpVideo } from "@/components/pro/help-video";
+import { CheckoutSteps } from "./free-months";
+
+/**
+ * Haut d'une étape de la formule : ce qu'on y fait, puis les trois temps. La vidéo d'aide de
+ * l'inscription (ADR 0524) se range à droite sur ordinateur ; « Mon entreprise » n'en a pas.
+ */
+export function CheckoutHead({
+  current,
+  video,
+  videoFirst = false,
+  children,
+}: {
+  current: 1 | 2 | 3;
+  video: HelpVideoId | null;
+  /** Sur téléphone, la vidéo avant le texte. */
+  videoFirst?: boolean;
+  children?: ReactNode;
+}) {
+  const film = video && (
+    <div className="w-full max-w-md lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-end">
+      <HelpVideo id={video} />
+    </div>
+  );
+  return (
+    <div
+      className={`grid gap-6 ${film ? "lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-10" : ""}`}
+    >
+      {videoFirst && film}
+      {children && <div className="ob-on flex min-w-0 flex-col gap-1 lg:self-end">{children}</div>}
+      {!videoFirst && film}
+      <CheckoutSteps current={current} />
+    </div>
+  );
+}

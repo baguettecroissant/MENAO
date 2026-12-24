@@ -74,7 +74,7 @@ export function PlanCheckout({
       data-signup-demo="plan"
       className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]"
     >
-      <div className="flex flex-col gap-4">
+      <div className="ob-sheet ob-pad flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2.5">
           <legend className="sr-only">{c.planLegend}</legend>
           {plans.map((p) => (
@@ -189,7 +189,7 @@ export function PlanCheckout({
           </button>
         )}
       </div>
-      <div className="flex flex-col gap-4">
+      <div className="ob-sheet ob-pad flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2.5">
           <legend className="pb-2.5 text-[0.96875rem] font-bold">{c.methodLegend}</legend>
           <label

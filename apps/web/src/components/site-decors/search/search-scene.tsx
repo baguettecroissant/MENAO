@@ -63,7 +63,7 @@ export function SearchScene({ title, children }: { title: ReactNode; children: R
         </div>
         {title}
       </div>
-      <div className="rh-panel" data-head="page">
+      <div className="rh-panel" data-head="page" data-edge-top="#f9f7f0">
         {children}
       </div>
       <div className="rh-room" data-head={head} data-edge-top={ROOM[works]!.bottom}>

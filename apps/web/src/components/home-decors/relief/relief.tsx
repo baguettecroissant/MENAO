@@ -31,6 +31,10 @@ const VIEWS: Record<ReliefView["key"], ReliefView> = {
 const LENGTH = 1.5;
 /** Le ciel en haut du bloc, de l'après-midi à la nuit, puis la mer (voir pro-landing/edges.tsx). */
 const SKY = "#4e88c5 #2e5591 #14285f #14285f #14285f #1b2b58 #0d1a35 #020b2a #020b2a";
+/** La même photo sans animation, de nuit, du haut en bas. */
+const NIGHT = "#072c66 #3e59a1 #091d3b #0b1829 #2c2324 #3f2b2f #01112a #020b2a";
+/** La mer, sous la barre d'adresse. */
+const SEA = "#020b2a";
 
 /**
  * Un nom au bout d'un fil à plomb : longueur du fil en % de l'image (vers le haut s'il est négatif)
@@ -90,7 +94,10 @@ export function Relief({
   });
   useEffect(() => {
     const root = block.current!;
-    if (!("live" in root.dataset)) return;
+    if (!("live" in root.dataset)) {
+      root.dataset.edgeTop = NIGHT;
+      return;
+    }
     let player: GlStage | null = null;
     let gone = false;
     let asked = false;
@@ -100,6 +107,7 @@ export function Relief({
       fold(root, () => {
         clean?.();
         root.dataset.still = "";
+        root.dataset.edgeTop = NIGHT;
       });
     };
     const start = async () => {
@@ -148,6 +156,7 @@ export function Relief({
         className="hr-block"
         data-head="light"
         data-edge-top={SKY}
+        data-edge-bottom={SEA}
         style={{ "--length": LENGTH } as CSSProperties}
       >
         <div className="hr-stage">

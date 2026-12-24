@@ -155,7 +155,11 @@ export async function PaymentsStep({
         {/* Avant le formulaire Stripe (ADR 0347) : ce qu'il demande, à garder sous la main. */}
         {status === "a_demarrer" && !closed && <StripeChecklist withoutIdentity={pieceShared} />}
         <PaymentHow />
-        {status === "actif" && <StripeExplainerLink />}
+        {status === "actif" && (
+          <div className="ob-on">
+            <StripeExplainerLink />
+          </div>
+        )}
       </div>
     </div>
   );

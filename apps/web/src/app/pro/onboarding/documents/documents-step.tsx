@@ -131,11 +131,11 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
   const cards = (
     <div className="flex flex-col gap-6">
       {focused && !guided && onboarding && types[0] && counted.includes(types[0]) && (
-        <span className="self-start rounded-pill bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
+        <span className="ob-on self-start rounded-pill bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
           {t.position(counted.indexOf(types[0]) + 1, counted.length)}
         </span>
       )}
-      <p className="text-label">
+      <p className="ob-on text-label">
         {!focused
           ? t.intro
           : types[0] === "kbis"
@@ -347,7 +347,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
           {stateOf(guided).help && DOCUMENT_HELP[guided].insurerRequest && (
             <Link
               href={`/pro/onboarding/documents/assureur?type=${guided}` as Route}
-              className={`flex min-h-touch items-center gap-3 rounded-input border border-border bg-surface px-4 py-3 hover:bg-background ${focusRing}`}
+              className={`ob-sheet flex min-h-touch items-center gap-3 rounded-input border border-border bg-surface px-4 py-3 hover:bg-background ${focusRing}`}
             >
               <Mail aria-hidden="true" className="size-5 shrink-0 text-label" />
               <span className="flex min-w-0 flex-1 flex-col">
@@ -376,7 +376,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
       {cards}
       <aside className="flex flex-col gap-4">
         {focusedType && stateOf(focusedType).help && (
-          <div className={`${sheetCard} hidden lg:flex`}>
+          <div className={`${sheetCard} ob-kraft hidden lg:flex`}>
             <h2 className="text-[1.0625rem]">{fr.pro.onboarding.help.where}</h2>
             <DocumentHelpSteps type={focusedType} />
           </div>
@@ -395,7 +395,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
             </ul>
           </div>
         )}
-        <p className="flex items-start gap-2 px-1 text-sm text-muted-foreground">
+        <p className="ob-on flex items-start gap-2 px-1 text-sm text-muted-foreground">
           <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {fr.pro.onboarding.dossier.privacy}
         </p>

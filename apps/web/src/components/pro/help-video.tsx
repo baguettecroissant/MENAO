@@ -24,7 +24,7 @@ export function HelpVideo({ id }: { id: HelpVideoId }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`flex w-full items-center gap-3.5 rounded-card border border-border bg-surface p-3 text-left hover:bg-background ${focusRing}`}
+        className={`ob-photo flex w-full items-center gap-3.5 rounded-card border border-border bg-surface p-3 text-left hover:bg-background ${focusRing}`}
       >
         <span className="relative flex h-24 w-[3.375rem] shrink-0 items-center justify-center overflow-hidden rounded-[0.625rem] bg-foreground">
           {/* eslint-disable-next-line @next/next/no-img-element -- aperçu servi par Supabase (règle 13 : pas d'optimisation d'images Vercel) */}

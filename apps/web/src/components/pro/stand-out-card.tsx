@@ -83,9 +83,9 @@ export function StandOutCard({
         </span>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18.75rem] lg:gap-5">
+      <div className="ob-stand grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18.75rem] lg:gap-5">
         {/* Jauge : les points de ce bloc déjà gagnés et ceux qui restent. */}
-        <div className="flex flex-col gap-2 rounded-input bg-foreground px-4 py-3.5 text-surface">
+        <div className="ob-kraft flex flex-col gap-2 rounded-input bg-foreground px-4 py-3.5 text-surface">
           <div className="flex flex-col gap-0.5 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
             <span className="font-semibold text-surface/75">{t.score}</span>
             <span className="text-surface/75">
@@ -100,12 +100,16 @@ export function StandOutCard({
             </span>
           </div>
           <div
-            className="flex h-2.5 gap-1"
+            className="ob-gauge flex h-2.5 gap-1"
             role="img"
             aria-label={`${t.score} : ${t.points(displayPoints(summary.earned))} / ${t.points(displayPoints(summary.max))}`}
           >
             {share > 0 && (
-              <span className="rounded-full bg-success-soft" style={{ flexGrow: share }} />
+              <span
+                data-done=""
+                className="rounded-full bg-success-soft"
+                style={{ flexGrow: share }}
+              />
             )}
             {share < 100 && (
               <span
@@ -163,7 +167,7 @@ function Tile({ item, doneLabel }: { item: StandOutItem; doneLabel: string }) {
     <div
       className={`flex w-full flex-col gap-2.5 rounded-input border border-border p-4 sm:p-4.5 ${
         item.done ? "bg-background" : "bg-surface"
-      }`}
+      } ob-tile`}
     >
       <div className="flex items-start justify-between gap-2.5">
         <span
