@@ -5,9 +5,12 @@
 // (versions légères web-<id>.mp4 et aperçus web-<id>.jpg) et déposées sous <id>.mp4 et <id>.jpg.
 // La clé serveur est lue par l'API de gestion avec le jeton d'accès, jamais affichée.
 //
+// Deux séries (ADR 0532) : celle de l'application à la racine du compartiment, celle du site dans
+// `site/` (option --prefixe site).
+//
 // Usage :
 //   export SUPABASE_ACCESS_TOKEN=…
-//   node scripts/aide-videos.mjs --project <ref> --dossier medias/films/aide/sortie [--dry-run oui]
+//   node scripts/aide-videos.mjs --project <ref> --dossier medias/films/aide-v3/web --prefixe site [--dry-run oui]
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -20,11 +23,12 @@ const args = Object.fromEntries(
     ),
 );
 const { project, dossier } = args;
+const prefixe = args.prefixe ? `${args.prefixe.replace(/^\/+|\/+$/g, "")}/` : "";
 const dryRun = args["dry-run"] === "oui";
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!project || !dossier || !token) {
   console.error(
-    "Usage : SUPABASE_ACCESS_TOKEN=… node scripts/aide-videos.mjs --project <ref> --dossier <dossier>",
+    "Usage : SUPABASE_ACCESS_TOKEN=… node scripts/aide-videos.mjs --project <ref> --dossier <dossier> [--prefixe site]",
   );
   process.exit(1);
 }
@@ -51,7 +55,7 @@ if (!serviceKey) {
 }
 
 for (const fichier of fichiers) {
-  const cible = fichier.replace(/^web-/, "");
+  const cible = prefixe + fichier.replace(/^web-/, "");
   const type = fichier.endsWith(".mp4") ? "video/mp4" : "image/jpeg";
   const corps = readFileSync(join(dossier, fichier));
   if (dryRun) {
