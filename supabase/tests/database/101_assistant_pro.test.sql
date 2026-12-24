@@ -50,14 +50,18 @@ select is((select count(*)::int from public.tickets where type = 'rappel_pro'), 
 
 -- ---------- Équipe ----------
 reset role;
+-- L'échéance suit les horaires d'accueil : maintenant, ou à la prochaine ouverture (soir, fin de
+-- semaine, jour férié). Elle est lue ici : l'équipe n'a pas accès à la fonction qui la calcule.
+select set_config('test.attendue', app.help_due_at(now())::text, true);
 select pg_temp.connecter('e1010000-0000-4000-8000-000000000002', 'support');
 set local role authenticated;
 select results_eq(
-  $$ select contact_email, contact_phone, message, due_at <= now() + interval '1 day', user_id is null
+  $$ select contact_email, contact_phone, message,
+       due_at = current_setting('test.attendue')::timestamptz, user_id is null
      from public.tickets where type = 'rappel_pro' and contact_email = 'camille@example.test' $$,
   $$ values ('camille@example.test'::text, '+33612345678'::text,
              E'Prénom : Camille\nMétier : Menuisier\nCommune : Nice'::text, true, true) $$,
-  'demande reçue par l''équipe, à traiter sous 24 h');
+  'demande reçue par l''équipe, à traiter aux horaires d''accueil');
 select results_eq(
   $$ select message from public.tickets where type = 'rappel_pro' and contact_email = 'autre@example.test' $$,
   $$ values ('Prénom : Camille'::text) $$,
