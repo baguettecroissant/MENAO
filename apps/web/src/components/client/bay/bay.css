@@ -1,0 +1,426 @@
+/* Couverture de l'espace particulier (F-353, ADR 0535) : la baie vue des toits, à l'heure de Nice.
+   Trois plans : le large (ciel, mer, caps), les bateaux, puis la ville, découpée. Rien que des
+   images et des déplacements : aucun moteur 3D dans l'espace. */
+.bay-scope {
+  container-type: inline-size;
+}
+.bay-head {
+  --h: max(clamp(26rem, 37cqw, 27rem), min(29.4cqw, 42rem));
+  position: relative;
+  /* La suite de la page mord de 3,5 rem sur les toits. */
+  min-height: calc(var(--h) - 3.5rem);
+}
+.bay-head-new {
+  --h: clamp(24rem, 44cqw, 44rem);
+  --shift: 0;
+}
+/* La saisie et ses pastilles restent sur l'image, même sur deux lignes. */
+@media (min-width: 640px) {
+  .bay-head-new .bay {
+    height: max(var(--h), 100% + 3.5rem);
+  }
+}
+@media (max-width: 639px) {
+  .bay-head {
+    --h: 21rem;
+  }
+}
+.bay {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--h);
+  container-type: size;
+  overflow: clip;
+  color: #fff;
+  background: var(--bay-sky);
+}
+.bay[data-moment="dawn"] {
+  --bay-sky: linear-gradient(#dcb0bd, #fbdcbc 11%, #b8a9c0 13%, #54628f 45%, #2d3557);
+}
+.bay[data-moment="day"] {
+  --bay-sky: linear-gradient(#5d9ce4, #cfe3f6 11%, #4a90d2 13%, #1f66ad 45%, #8a5a45);
+}
+.bay[data-moment="evening"] {
+  --bay-sky: linear-gradient(#dd7b7c, #fbbb74 11%, #a48a92 13%, #57527a 45%, #3c2a2b);
+}
+.bay[data-moment="night"] {
+  --bay-sky: linear-gradient(#22306e, #4a4b7e 11%, #46669f 13%, #26407c 45%, #161b38);
+}
+
+/* Boîte au rapport de l'image, assez grande pour couvrir : les repères restent sur leur toit. */
+.bay-fit {
+  --ratio: 2.5;
+  --w: max(100cqw, 100cqh * var(--ratio));
+  position: absolute;
+  top: 0;
+  left: calc((100cqw - var(--w)) * var(--shift, 0.66));
+  width: var(--w);
+  aspect-ratio: var(--ratio);
+}
+.bay-plane,
+.bay-plane img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bay-plane img {
+  max-width: none;
+}
+/* Le large glisse moins vite que la ville : le décor a de la profondeur. */
+.bay-far {
+  inset: 0 -0.75% auto;
+  width: 101.5%;
+  transform: translate3d(calc(var(--mx, 0) * -0.22%), calc(var(--sy, 0) * 0.16px), 0);
+}
+.bay-town {
+  inset: 0 -0.75% auto;
+  width: 101.5%;
+  transform: translate3d(calc(var(--mx, 0) * -0.6%), calc(var(--sy, 0) * 0.04px), 0);
+}
+/* Le texte, en blanc sur la mer. */
+.bay-text {
+  text-shadow:
+    0 1px 2px rgb(8 24 72 / 0.5),
+    0 0 22px rgb(8 24 72 / 0.45);
+}
+.bay-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(97deg, rgb(8 24 72 / 0.62), rgb(8 24 72 / 0.36) 30%, transparent 58%);
+}
+.bay[data-moment="night"] .bay-shade {
+  opacity: 0.55;
+}
+
+/* ---------- Le phare du Cap Ferrat ---------- */
+.bay-beam {
+  position: absolute;
+  top: 10.6%;
+  left: 25.87%;
+  width: 3.4%;
+  aspect-ratio: 1;
+  margin: -1.7% 0 0 -1.7%;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    #fff 0 5%,
+    rgb(255 246 220 / 0.85) 9%,
+    rgb(255 236 190 / 0.28) 26%,
+    transparent 66%
+  );
+  animation: bay-beam 5s linear infinite;
+}
+.bay[data-moment="day"] .bay-beam {
+  display: none;
+}
+@keyframes bay-beam {
+  0%,
+  78%,
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  84%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Les bateaux ---------- */
+.bay-boat {
+  position: absolute;
+  top: var(--y);
+  left: 0;
+  width: 100%;
+  animation: bay-sail var(--time) linear var(--delay) infinite;
+}
+.bay-boat img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--size);
+  max-width: none;
+}
+/* Reflet pâle sur l'eau. */
+.bay-boat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: calc(var(--size) * 0.5);
+  background: radial-gradient(
+    46% 88% at 50% 0,
+    rgb(255 255 255 / var(--shine, 0.42)),
+    transparent 100%
+  );
+}
+.bay-boat-back img,
+.bay-boat-back::after {
+  transform: scaleX(-1);
+}
+.bay[data-moment="night"] .bay-boat {
+  --shine: 0.12;
+}
+.bay-boat[data-boat="sloop"] {
+  --y: 36.5%;
+  --size: 3.7%;
+  --time: 210s;
+  --delay: -84s;
+}
+.bay-boat[data-boat="pointu"] {
+  --y: 28.4%;
+  --size: 1.9%;
+  --time: 260s;
+  --delay: -205s;
+  animation-direction: reverse;
+}
+.bay-boat[data-boat="ferry"] {
+  --y: 15.5%;
+  --size: 4.6%;
+  --time: 420s;
+  --delay: -170s;
+}
+@keyframes bay-sail {
+  from {
+    transform: translate3d(-8%, 0, 0);
+  }
+  to {
+    transform: translate3d(104%, 0, 0);
+  }
+}
+
+/* ---------- Un repère par chantier, posé sur son toit ---------- */
+/* Toits choisis sur l'image large ; le premier est l'immeuble sous échafaudage, à la bâche MENAO. */
+.bay-mark:nth-of-type(1) {
+  --x: 55.4%;
+  --y: 47%;
+}
+.bay-mark:nth-of-type(2) {
+  --x: 84.6%;
+  --y: 46.4%;
+}
+.bay-mark:nth-of-type(3) {
+  --x: 18%;
+  --y: 64%;
+}
+.bay-mark {
+  --stem: clamp(1.1rem, 2.6cqw, 2.6rem);
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  z-index: 1;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #111728;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+}
+.bay-mark-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 100%;
+  animation: bay-mark 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) calc(0.35s + var(--i) * 0.14s) both;
+}
+.bay-mark-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 17.5rem;
+  padding: 0.3rem 0.95rem 0.3rem 0.3rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(9 16 44 / 0.3),
+    0 12px 28px -8px rgb(9 16 44 / 0.55);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1),
+    box-shadow 0.25s;
+}
+.bay-mark-label img,
+.bay-mark-label .bay-mark-blank {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.bay-mark-text {
+  display: grid;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #4b5468;
+}
+.bay-mark-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bay-mark-text b {
+  font-size: 0.84375rem;
+  font-weight: 700;
+  color: #111728;
+}
+.bay-mark-stem {
+  position: relative;
+  width: 2px;
+  height: var(--stem);
+  background: #fff;
+  box-shadow: 0 0 3px rgb(9 16 44 / 0.45);
+}
+.bay-mark-stem::after {
+  content: "";
+  position: absolute;
+  bottom: -0.35rem;
+  left: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: -0.35rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #4869f6;
+  box-shadow: 0 1px 4px rgb(9 16 44 / 0.5);
+}
+.bay-mark:hover .bay-mark-label {
+  transform: translateY(-3px);
+  box-shadow:
+    0 1px 2px rgb(9 16 44 / 0.3),
+    0 18px 34px -8px rgb(9 16 44 / 0.65);
+}
+@keyframes bay-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* Grand écran : le bas de l'image est coupé, le repère de gauche monte d'un rang. */
+@container (min-width: 1480px) {
+  .bay-mark:nth-of-type(3) {
+    --x: 16.5%;
+    --y: 44.4%;
+  }
+}
+/* Tablette : le texte garde sa place, le repère de gauche n'est plus qu'une photo. */
+@container (min-width: 640px) and (max-width: 1040px) {
+  .bay-mark-label {
+    max-width: 13.5rem;
+  }
+  .bay-mark:nth-of-type(3) .bay-mark-label {
+    padding: 0.2rem;
+  }
+  .bay-mark:nth-of-type(3) .bay-mark-text {
+    display: none;
+  }
+}
+@container (min-width: 640px) and (max-width: 900px) {
+  .bay-fit {
+    --shift: 0.3;
+  }
+  .bay-mark:nth-of-type(2) {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .bay-fit {
+    --ratio: 1.2581;
+    --shift: 0.5;
+  }
+  .bay-shade {
+    background: linear-gradient(
+      100deg,
+      rgb(8 24 72 / 0.6),
+      rgb(8 24 72 / 0.34) 46%,
+      transparent 82%
+    );
+  }
+  .bay-beam {
+    top: 12.4%;
+    left: 26%;
+    width: 7%;
+    margin: -3.5% 0 0 -3.5%;
+  }
+  .bay-boat[data-boat="sloop"] {
+    --y: 37%;
+    --size: 7%;
+    --time: 120s;
+    --delay: -52s;
+  }
+  .bay-boat[data-boat="pointu"] {
+    --y: 30%;
+    --size: 3.6%;
+    --time: 150s;
+    --delay: -118s;
+  }
+  .bay-boat[data-boat="ferry"] {
+    --y: 16.6%;
+    --size: 8%;
+    --time: 240s;
+  }
+  .bay-mark:nth-of-type(1) {
+    --x: 72.6%;
+    --y: 41.6%;
+  }
+  .bay-mark:nth-of-type(2) {
+    --x: 13.6%;
+    --y: 54.4%;
+  }
+  .bay-mark:nth-of-type(3) {
+    --x: 54.6%;
+    --y: 68%;
+  }
+  .bay-mark {
+    --stem: 0.9rem;
+  }
+  .bay-mark-label {
+    padding: 0.2rem;
+  }
+  .bay-mark-text {
+    display: none;
+  }
+}
+
+/* Barre du haut de l'accueil, sur ordinateur : boutons blancs, lisibles sur le ciel. */
+@media (min-width: 1024px) {
+  .bay-head {
+    margin-top: -4rem;
+    padding-top: 4rem;
+  }
+  .bay-bar {
+    position: relative;
+  }
+  .bay-bar :is(button, a[href="/notifications"]) {
+    color: #111728;
+    background: rgb(255 255 255 / 0.94);
+    box-shadow: 0 4px 14px rgb(9 16 44 / 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bay-far,
+  .bay-town {
+    transform: none;
+  }
+  .bay-boat,
+  .bay-beam,
+  .bay-mark-in {
+    animation: none;
+  }
+  .bay-boat[data-boat="sloop"] {
+    transform: translate3d(47%, 0, 0);
+  }
+  .bay-boat[data-boat="pointu"] {
+    transform: translate3d(83%, 0, 0);
+  }
+  .bay-boat[data-boat="ferry"] {
+    transform: translate3d(41%, 0, 0);
+  }
+}

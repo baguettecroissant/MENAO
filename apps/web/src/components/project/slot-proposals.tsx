@@ -1,7 +1,7 @@
 "use client";
 
-import { CalendarCheck } from "lucide-react";
 import { useActionState } from "react";
+import { DayLeaf } from "@/components/objects/objects";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -25,39 +25,47 @@ export type SlotProposal = {
 export function SlotProposals({ proposals }: { proposals: readonly SlotProposal[] }) {
   if (proposals.length === 0) return null;
   return (
-    <section aria-labelledby="creneaux-proposes" className="flex flex-col gap-3">
-      <h2 id="creneaux-proposes" className="text-lg font-medium">
+    <section
+      aria-labelledby="creneaux-proposes"
+      className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
+    >
+      <h2
+        id="creneaux-proposes"
+        className="px-4 pt-4 pb-1.5 font-display text-[1.1875rem] font-bold tracking-tight sm:px-5 sm:text-xl"
+      >
         {t.title}
       </h2>
-      {proposals.map((p) => (
-        <ProposalCard key={p.id} proposal={p} />
-      ))}
+      <div className="divide-y divide-border">
+        {proposals.map((p) => (
+          <ProposalCard key={p.id} proposal={p} />
+        ))}
+      </div>
     </section>
   );
 }
 
 function ProposalCard({ proposal }: { proposal: SlotProposal }) {
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-primary/25 bg-primary-soft p-4 sm:p-5">
-      <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[0.8rem] bg-primary text-primary-foreground">
-          <CalendarCheck aria-hidden="true" className="size-5" />
-        </span>
-        <div className="flex min-w-0 flex-col">
-          {proposal.project && (
-            <h3 className="text-base font-semibold text-foreground">
-              {keepHyphens(proposal.project)}
-            </h3>
-          )}
-          <p className="text-sm text-muted-foreground">{t.from(proposal.artisan)}</p>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 px-4 py-4 sm:items-start sm:gap-x-4 sm:px-5">
+      <DayLeaf iso={null} className="w-11 sm:row-span-2 sm:w-14" />
+      <div className="flex flex-col gap-0.5">
+        {proposal.project && (
+          <h3 className="font-sans text-[0.9375rem] leading-snug font-bold tracking-normal text-foreground">
+            {keepHyphens(proposal.project)}
+          </h3>
+        )}
+        <p className="text-[0.8125rem] leading-snug text-muted-foreground">
+          {t.from(proposal.artisan)}
+        </p>
+      </div>
+      <div className="col-span-2 flex flex-col gap-3 sm:col-span-1 sm:col-start-2">
+        <div className="flex flex-wrap gap-2">
+          {proposal.slots.map((iso) => (
+            <SlotButton key={iso} proposalId={proposal.id} slot={iso} />
+          ))}
         </div>
+        <p className="text-xs text-pretty text-muted-foreground">{t.hint}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {proposal.slots.map((iso) => (
-          <SlotButton key={iso} proposalId={proposal.id} slot={iso} />
-        ))}
-      </div>
-      <p className="text-xs text-muted-foreground">{t.hint}</p>
     </div>
   );
 }
@@ -72,7 +80,7 @@ function SlotButton({ proposalId, slot }: { proposalId: string; slot: string }) 
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 items-center rounded-pill border border-primary/40 bg-surface px-4 text-sm font-medium text-primary-strong transition hover:border-primary hover:bg-primary-softer disabled:opacity-60"
+        className="inline-flex min-h-11 items-center rounded-pill border border-primary/30 bg-primary-soft px-3 text-[0.8125rem] font-semibold sm:px-4 sm:text-sm text-primary-strong transition hover:border-primary hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
       >
         {fr.pro.appointment.suggestion(formatDayMonthShort(slot), formatTime(slot))}
       </button>

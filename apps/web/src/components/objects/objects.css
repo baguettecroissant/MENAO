@@ -1,0 +1,67 @@
+/* Objets réels des espaces (F-353). */
+.so {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.so img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgb(40 28 10 / 0.3)) drop-shadow(0 4px 5px rgb(40 28 10 / 0.2));
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.group:hover > .so img {
+  transform: translateY(-2px) rotate(-3deg) scale(1.05);
+}
+.so-leaf {
+  position: relative;
+  flex: none;
+  aspect-ratio: 360 / 414;
+  container-type: inline-size;
+  background: var(--page) 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(40 28 10 / 0.3)) drop-shadow(0 4px 5px rgb(40 28 10 / 0.2));
+}
+.so-leaf-in {
+  position: absolute;
+  inset: 23% 3% 7% 1%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: #14226b;
+  font-family: var(--font-display);
+  line-height: 0.92;
+}
+.so-leaf b {
+  font-size: 44cqw;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.so-leaf-in span {
+  font-size: 18cqw;
+  font-weight: 700;
+}
+/* Coche au crayon de charpentier : trait plein, puis une reprise plus légère. */
+.so-tick {
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: #2a4fd0;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.so-tick path + path {
+  stroke-width: 1.4;
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .so img {
+    transition: none;
+  }
+  .group:hover > .so img {
+    transform: none;
+  }
+}

@@ -1,6 +1,6 @@
 import type { ClientChantierAction } from "@menao/core";
-import { CreditCard, FilePen } from "lucide-react";
 import type { Route } from "next";
+import { RealObject, TODO_OBJECTS } from "@/components/objects/objects";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 
@@ -9,8 +9,9 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 
 /**
  * Action attendue du client (maquettes « Mes chantiers ») : signer le devis reçu, payer l'acompte
- * une fois le devis signé, le paiement au démarrage pendant les travaux (F-146, carte violette du
- * lot 40), puis le solde une fois le chantier réceptionné (F-32).
+ * une fois le devis signé, le paiement au démarrage pendant les travaux (F-146), puis le solde une
+ * fois le chantier réceptionné (F-32). L'objet de l'action (terminal, devis et stylo) l'illustre,
+ * comme dans « À faire » (F-353).
  */
 export function ChantierActionBlock({
   action,
@@ -24,72 +25,60 @@ export function ChantierActionBlock({
   /** Part prévue au démarrage, pour la carte du paiement au démarrage. */
   startPercent?: number | null;
 }) {
-  if (action.kind === "payer_demarrage") {
-    return (
-      <section
-        aria-label={t.startTitle}
-        className="flex flex-col gap-2 rounded-card bg-violet-soft p-4 sm:p-5"
-      >
-        <span className="self-start rounded-pill bg-violet px-2.5 py-1 text-xs font-semibold text-surface">
-          {t.startChip}
-        </span>
-        <h2 className="text-lg font-bold">{t.startTitle}</h2>
-        {startPercent !== null && <p className="text-sm text-label">{t.startText(startPercent)}</p>}
-        <span className="font-display text-[1.75rem] leading-none font-bold tracking-tight">
-          {euros.format(action.amountCents / 100)}
-        </span>
-        <ButtonLink
-          href={`/mon-espace/chantiers/${chantierId}/demarrage` as Route}
-          size="lg"
-          block
-          className="mt-1"
-        >
-          {fr.startPayment.submit(euros.format(action.amountCents / 100))}
-        </ButtonLink>
-      </section>
-    );
-  }
+  const start = action.kind === "payer_demarrage";
   const sign = action.kind === "signer_devis";
-  const href =
-    action.kind === "payer_solde"
+  const title = start ? t.startTitle : sign ? t.signTitle : t.payTitle;
+  const text = start
+    ? startPercent !== null && t.startText(startPercent)
+    : sign
+      ? t.signText
+      : action.kind === "payer_solde"
+        ? t.payBalanceText
+        : t.payText;
+  const href = start
+    ? `/mon-espace/chantiers/${chantierId}/demarrage`
+    : action.kind === "payer_solde"
       ? `/mon-espace/chantiers/${chantierId}/solde`
       : action.kind === "payer_acompte"
         ? `/mon-espace/devis/${action.quoteId}/acompte`
         : `/mon-espace/devis/${action.quoteId}`;
   return (
     <section
-      aria-label={sign ? t.signTitle : t.payTitle}
-      className="flex flex-col gap-3 rounded-card border border-primary/50 bg-surface p-4 shadow-card sm:p-5"
+      aria-label={title}
+      className="group flex flex-col gap-4 rounded-card border border-primary/45 bg-surface p-4 shadow-raised sm:p-5 md:flex-row md:items-center md:gap-6"
     >
-      <div className="flex flex-col gap-0.5">
-        <p className="flex items-center gap-2 text-sm font-medium text-primary-strong">
-          {sign ? (
-            <FilePen aria-hidden="true" className="size-4" />
-          ) : (
-            <CreditCard aria-hidden="true" className="size-4" />
+      <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
+        <RealObject name={TODO_OBJECTS[action.kind]} className="size-16 sm:size-24" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {start && (
+            <span className="mb-1 self-start rounded-pill bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
+              {t.startChip}
+            </span>
           )}
-          {sign ? t.signTitle : t.payTitle}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {sign ? t.signText : action.kind === "payer_solde" ? t.payBalanceText : t.payText}
-        </p>
+          <h2 className="text-lg leading-snug font-bold">{title}</h2>
+          {text && <p className="text-sm text-label">{text}</p>}
+          {!sign && (
+            <dl className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <dt className="sr-only">{t.payNow}</dt>
+              <dd className="font-display text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">
+                {euros.format(action.amountCents / 100)}
+              </dd>
+              {!start && totalTtcCents !== null && (
+                <div className="flex gap-1.5 text-sm text-muted-foreground">
+                  <dt>{t.total}</dt>
+                  <dd className="tabular-nums">{euros.format(totalTtcCents / 100)}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </div>
       </div>
-      {action.kind !== "signer_devis" && (
-        <dl className="flex flex-col gap-1 text-sm">
-          <div className="flex items-center justify-between gap-3">
-            <dt>{t.payNow}</dt>
-            <dd className="font-medium">{euros.format(action.amountCents / 100)}</dd>
-          </div>
-          {totalTtcCents !== null && (
-            <div className="flex items-center justify-between gap-3 text-muted-foreground">
-              <dt>{t.total}</dt>
-              <dd>{euros.format(totalTtcCents / 100)}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-      <ButtonLink href={href as Route} size="lg" block>
-        {sign ? t.sign : t.pay}
+      <ButtonLink href={href as Route} size="lg" block className="md:w-auto md:min-w-56">
+        {start
+          ? fr.startPayment.submit(euros.format(action.amountCents / 100))
+          : sign
+            ? t.sign
+            : t.pay}
       </ButtonLink>
     </section>
   );

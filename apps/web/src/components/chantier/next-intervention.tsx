@@ -1,6 +1,6 @@
 import { APPOINTMENT_DURATION_MINUTES, googleCalendarUrl, outlookCalendarUrl } from "@menao/core";
-import { CalendarDays } from "lucide-react";
 import type { ReactNode } from "react";
+import { DayLeaf } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import type { NextInterventionData } from "@/lib/chantier/view";
 import { formatDayShort, formatTime } from "@/lib/format";
@@ -45,19 +45,21 @@ export function NextIntervention({
   return (
     <section
       aria-label={t.title}
-      className={`flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5 ${centered ? "items-stretch text-center" : ""}`}
+      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5"
     >
-      <p className={`flex items-center gap-2 text-sm ${centered ? "justify-center" : ""}`}>
-        <CalendarDays aria-hidden="true" className="size-4 text-primary" />
-        {t.title}
-      </p>
-      <p className="font-medium text-primary-strong">
-        {next.kind === "demarrage"
-          ? t.startOn(day, time)
-          : next.kind === "travaux"
-            ? t.workOn(day, time)
-            : t.appointmentOn(day, time)}
-      </p>
+      <div className={`flex items-center gap-4 ${centered ? "justify-center" : ""}`}>
+        <DayLeaf iso={next.startsAt} className="w-15" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="text-sm text-label">{t.title}</p>
+          <p className="text-[1.0625rem] leading-snug font-bold">
+            {next.kind === "demarrage"
+              ? t.startOn(day, time)
+              : next.kind === "travaux"
+                ? t.workOn(day, time)
+                : t.appointmentOn(day, time)}
+          </p>
+        </div>
+      </div>
       <AddToCalendar
         google={googleCalendarUrl(event)}
         outlook={outlookCalendarUrl(event)}

@@ -32,7 +32,8 @@ import { ChantierTabs, PersonCard, ReportProblemLink } from "@/components/chanti
 import { ChantierStatusTag } from "@/components/chantier/chantier-status-tag";
 import { JournalCard } from "@/components/chantier/journal-card";
 import { NextIntervention } from "@/components/chantier/next-intervention";
-import { ChantierGauge } from "@/components/client/space/parts";
+import { tradePhoto } from "@/components/client/space/parts";
+import { ChantierGauge } from "@/components/client/space/tape-gauge";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";
 import { PageLoading } from "@/components/page-loading";
@@ -180,6 +181,9 @@ export function ChantierScreen({ params }: ScreenProps) {
   );
   const started = STARTED.includes(status);
   const empty = journal.photos.length === 0 && journal.messages.length === 0;
+  // En couverture : la dernière photo du chantier, sinon la photo du métier.
+  const cover =
+    journal.photos.map((path) => photos.get(path)).find(Boolean) ?? tradePhoto(view.tradeCode);
 
   const tag = (
     <ChantierStatusTag
@@ -213,6 +217,7 @@ export function ChantierScreen({ params }: ScreenProps) {
         }
         title={keepHyphens(shortTitle(c.title))}
         meta={addressOf(c) ?? undefined}
+        cover={cover}
       />
       {step !== null && (
         <section className={`${sheetCard} gap-3`}>

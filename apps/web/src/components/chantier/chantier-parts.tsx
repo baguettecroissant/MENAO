@@ -137,11 +137,11 @@ export function PersonCard({
         <ArtisanPhoto
           url={photoUrl}
           name={name}
-          className="size-11 shrink-0 rounded-full"
+          className={`shrink-0 ${photoUrl ? "size-16 rounded-xl" : "size-11 rounded-full"}`}
           initialsClassName="text-sm"
         />
         <div className="min-w-0">
-          <p className="truncate font-medium">{name}</p>
+          <p className="truncate text-[1.0625rem] font-semibold">{name}</p>
           {(detail || verified) && (
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
               {detail}

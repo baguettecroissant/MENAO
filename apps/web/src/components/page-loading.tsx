@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 
 const bar = "animate-pulse rounded-md bg-border/70 motion-reduce:animate-none";
@@ -10,26 +11,34 @@ const bar = "animate-pulse rounded-md bg-border/70 motion-reduce:animate-none";
 export function PageLoading({
   cards = 2,
   inMain = false,
+  cover,
 }: {
   cards?: number;
   /** La mise en page porte déjà le <main> (back-office). */
   inMain?: boolean;
+  /** Couverture déjà connue, à la place du titre (accueil du particulier, F-353). */
+  cover?: ReactNode;
 }) {
   const Root = inMain ? "div" : "main";
   return (
     <Root className="flex-1" aria-busy="true" aria-live="polite">
       <span className="sr-only">{fr.pageLoading}</span>
+      {cover}
       <div
         className={
           inMain
             ? "flex w-full flex-col gap-6"
-            : "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10"
+            : cover
+              ? "relative mx-auto flex w-full max-w-app flex-col gap-6 px-4 pb-8 sm:px-6"
+              : "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10"
         }
       >
-        <div className="flex flex-col gap-3">
-          <span className={`${bar} h-9 w-56`} />
-          <span className={`${bar} h-4 w-full max-w-md`} />
-        </div>
+        {!cover && (
+          <div className="flex flex-col gap-3">
+            <span className={`${bar} h-9 w-56`} />
+            <span className={`${bar} h-4 w-full max-w-md`} />
+          </div>
+        )}
         {Array.from({ length: cards }, (_, i) => (
           <div
             key={i}

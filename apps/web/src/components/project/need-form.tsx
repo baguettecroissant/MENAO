@@ -605,7 +605,7 @@ export function NeedForm({
                   type="submit"
                   disabled={!text.trim() || phase !== "idle"}
                   // Téléphone : sur sa propre ligne, toute la largeur (la barre ne déborde plus).
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 max-sm:basis-full sm:px-5"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary-strong px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 max-sm:basis-full sm:px-5"
                 >
                   <Search aria-hidden="true" className="size-4" />
                   {fr.clientSpace.hero.submit}
