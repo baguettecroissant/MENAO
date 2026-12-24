@@ -11,6 +11,7 @@ import { ScenePicture } from "@/components/site-decors/scene-picture";
 import { NIGHT_BATH, SITE } from "@/components/site-decors/shots";
 import { TapeSteps } from "@/components/site-decors/tape-steps";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.pages.howItWorks;
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
   title: `${t.title} — MENAO`,
   description: t.metaDescription,
   alternates: { canonical: "/comment-ca-marche" },
+  ...sharedAs("fonctionnement", "/comment-ca-marche"),
 };
 
 /**

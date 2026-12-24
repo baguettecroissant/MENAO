@@ -12,6 +12,7 @@ import { FITTING } from "@/components/site-decors/shots";
 import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 import { loadPricing, proObjections } from "@/lib/site/pro-plans";
 
 const t = fr.pro.landing;
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
   title: `${p.metaTitle} — MENAO`,
   description: p.metaDescription,
   alternates: { canonical: "/pro/formules" },
+  ...sharedAs("formules", "/pro/formules"),
 };
 
 // Formules lues en base (tables plans et plan_features), page régénérée toutes les heures.

@@ -14,6 +14,7 @@ import { StarsWall } from "@/components/site-decors/trust/stars-wall";
 import { StripeCard } from "@/components/site-decors/trust/stripe-card";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.pages.guarantees;
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
   title: `${t.title} — MENAO`,
   description: t.metaDescription,
   alternates: { canonical: "/garanties" },
+  ...sharedAs("garanties", "/garanties"),
 };
 
 /**

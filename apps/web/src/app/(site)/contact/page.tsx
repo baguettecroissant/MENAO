@@ -6,6 +6,7 @@ import { PostedLetter } from "@/components/site-decors/contact/letterbox";
 import { LETTERBOX } from "@/components/site-decors/contact/shots";
 import { SceneHero } from "@/components/site-decors/scene-hero";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 
 const t = fr.pages.contact;
 const HELP = [
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   title: `${t.title} — MENAO`,
   description: t.intro,
   alternates: { canonical: "/contact" },
+  ...sharedAs("contact", "/contact"),
 };
 
 /**

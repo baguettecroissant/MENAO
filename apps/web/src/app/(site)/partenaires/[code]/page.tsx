@@ -10,6 +10,7 @@ import { WallHero } from "@/components/site-decors/wall/wall-hero";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
+import { sharedAs } from "@/lib/site/images";
 import { frenchSpacing } from "@/lib/site/typography";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -38,6 +39,7 @@ export async function generateMetadata({
     title: `${t.metaTitle(page.nom)} — MENAO`,
     description: t.metaDescription(page.nom),
     alternates: { canonical: `/partenaires/${page.code}` },
+    ...sharedAs("accueil", `/partenaires/${page.code}`),
     // Page de campagne d'un partenaire : jamais indexée (contenu proche d'une page à l'autre).
     robots: { index: false, follow: true },
   };

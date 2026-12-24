@@ -6,6 +6,7 @@ import { Intercom } from "@/components/site-decors/questions/intercom";
 import { SceneHero } from "@/components/site-decors/scene-hero";
 import { RINGING } from "@/components/site-decors/shots";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 
 const t = fr.pages.faq;
 const CATEGORIES: { id: string; title: string; items: readonly FaqItem[] }[] = [
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   title: `${t.title} — MENAO`,
   description: t.metaDescription,
   alternates: { canonical: "/faq" },
+  ...sharedAs("faq", "/faq"),
 };
 
 /**

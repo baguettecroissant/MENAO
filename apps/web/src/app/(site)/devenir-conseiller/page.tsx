@@ -17,6 +17,7 @@ import { TapeSteps } from "@/components/site-decors/tape-steps";
 import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
 import { ORGANIZATION_ID, breadcrumbJsonLd } from "@/lib/site/structured-data";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -28,6 +29,7 @@ export const metadata: Metadata = {
   title: `${t.metaTitle} — MENAO`,
   description: t.metaDescription,
   alternates: { canonical: PATH },
+  ...sharedAs("conseiller", "/devenir-conseiller"),
 };
 
 /** Petite ligne au-dessus d'un titre. */

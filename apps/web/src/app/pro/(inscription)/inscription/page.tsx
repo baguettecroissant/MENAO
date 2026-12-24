@@ -3,9 +3,14 @@ import { ArtisanSignupFlow } from "@/components/pro/signup/signup-flow";
 import { fr } from "@/i18n/fr";
 import { oauthProviders } from "@/lib/auth/oauth";
 import { baseTradesLimit } from "@/lib/artisan/plan-limits";
+import { sharedAs } from "@/lib/site/images";
 import { createPublicClient } from "@/lib/supabase/public";
 
-export const metadata: Metadata = { title: `${fr.pro.signUp.title} — MENAO` };
+export const metadata: Metadata = {
+  title: `${fr.pro.signUp.title} — MENAO`,
+  description: fr.pro.signUp.intro.lead,
+  ...sharedAs("inscription", "/pro/inscription"),
+};
 
 // Liste des métiers servie depuis le cache (référentiel, spec §4.4).
 export const revalidate = 3600;

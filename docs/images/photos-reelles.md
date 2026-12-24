@@ -6,10 +6,10 @@ Les photos actuelles du site sont générées par IA et montrent des personnes f
 
 | Emplacement | Fichier | Format livré | Où elle apparaît |
 |---|---|---|---|
-| `accueil-bandeau` | `apps/web/public/images/accueil-bandeau.webp` | 1536 × 1024, paysage (3:2) | Bandeau de l'accueil, image de partage par défaut |
-| `electricien`, `plombier`, `climaticien`, `macon`, `peintre`, `plaquiste`, `carreleur`, `menuisier`, `couvreur`, `etancheur`, `facadier`, `serrurier`, `terrassier`, `paysagiste` | `apps/web/public/images/metiers/<emplacement>.webp` | 800 × 1200, portrait (2:3) | Cartes des métiers de l'accueil, haut des pages métier et ville, image de partage du métier |
+| `accueil-bandeau` | `apps/web/public/images/accueil-bandeau.webp` | 1536 × 1024, paysage (3:2) | Bandeau de l'accueil |
+| `electricien`, `plombier`, `climaticien`, `macon`, `peintre`, `plaquiste`, `carreleur`, `menuisier`, `couvreur`, `etancheur`, `facadier`, `serrurier`, `terrassier`, `paysagiste` | `apps/web/public/images/metiers/<emplacement>.webp` | 800 × 1200, portrait (2:3) | Cartes des métiers de l'accueil, haut des pages métier et ville |
 
-Les images de partage (`apps/web/public/images/og/`) sont refaites à partir de ces photos par l'outil ci-dessous. Elles reprennent le même gabarit : texte à gauche, photo sur les 62 % de droite.
+Les cartes de partage (`apps/web/public/images/og/`) sont tirées des pages elles-mêmes, décor et titre, par un second outil (ADR 0541) : `node apps/web/scripts/cartes-partage.mjs`, avec le site lancé.
 
 ## Photos attendues
 
@@ -38,8 +38,6 @@ Les images de partage (`apps/web/public/images/og/`) sont refaites à partir de 
    - Sans indication, le cadrage est centré.
 2. Depuis la racine du dépôt : `node apps/web/scripts/photos-reelles.mjs <dossier des photos>`.
    - Chaque photo est recadrée au format de son emplacement, réduite et convertie en WebP. Les métadonnées, dont la position GPS, sont retirées.
-   - L'image de partage correspondante est refaite.
-   - `--partage` refait seulement les images de partage, d'après les photos déjà en place.
    - Chaque photo est aussi écrite en version réduite, même cadrage (`accueil-bandeau-960.webp`, `metiers/<métier>-400.webp`), servie aux petits écrans et aux vignettes (ADR 0103). `--variantes` les refait seules, d'après les photos déjà en place.
 3. Contrôler en local (`pnpm --filter web dev`) : accueil, une page métier, une page ville.
 4. Mettre à jour la documentation :

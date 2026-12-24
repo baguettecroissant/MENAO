@@ -21,6 +21,7 @@
   - page d'erreur (`app/error.tsx`) : « Un imprévu sur le chantier », bouton « Réessayer », erreur transmise à Sentry ;
   - textes dans `fr.notFound` et `fr.errorPage`.
 - **Images de partage** (Open Graph, 1 200 × 630, JPEG) :
+  - **Remplacé par l'[ADR 0541](0541-cartes-de-partage.md)** (25/12/2026) : une carte par page, tirée de la page elle-même ;
   - fichiers statiques dans `public/images/og` : une image MENAO par défaut et une par métier (photo du métier, logo, titre « {Métier} dans les Alpes-Maritimes ») ;
   - générées une fois à partir des photos des métiers déjà présentes ; 1,4 Mo au total ;
   - `shareImage(code?)` dans `lib/site/images.ts` ;
