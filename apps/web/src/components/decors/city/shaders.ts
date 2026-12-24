@@ -1,5 +1,5 @@
 /** Courbure de la baie : rayon de la promenade et centre du cercle, en mètres. */
-const BAY = /* glsl */ `
+export const BAY = /* glsl */ `
 const float R = 380.0; const float ZC = 335.0;
 float inland(vec3 p){ return length(vec2(p.x, ZC - p.z)) - R; }`;
 
@@ -8,7 +8,7 @@ float hash21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 3
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash21(i), hash21(i+vec2(1,0)), f.x), mix(hash21(i+vec2(0,1)), hash21(i+vec2(1,1)), f.x), f.y); }`;
 
 /** Le décor s'assombrit doucement derrière le texte : il reste lisible à toute heure. */
-const VEIL = /* glsl */ `
+export const VEIL = /* glsl */ `
 uniform vec2 uSize; uniform float uSide, uMiddle; uniform vec3 uDeep;
 float behindText(){
   vec2 q = gl_FragCoord.xy / uSize;
