@@ -40,10 +40,12 @@ import { HouseNumber } from "@/components/client/space/house-number";
 import { TradePill } from "@/components/client/space/parts";
 import { tradeCover } from "@/components/client/space/trade-cover";
 import { EmptyState } from "@/components/empty-state";
+import ecranAccueil from "@/components/home-decors/assets/ecran-accueil.webp";
+import ecranSuivi from "@/components/home-decors/assets/ecran-suivi.webp";
 import { RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
+import { ScreenPhone } from "@/components/pro-landing/screen-phone";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
-import { PhoneMockup } from "@/components/site/device-mockups";
 import { Alert, Button, ButtonLink, Field, SelectField, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -52,7 +54,6 @@ import { clientKey, clientQuery } from "@/lib/client/queries";
 import type { LogementView } from "@/lib/client/views";
 import { formatDay, formatDayMonth } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
-import { APP_SCREENS } from "@/lib/site/app-screens";
 import { frenchSpacing } from "@/lib/site/typography";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -773,8 +774,12 @@ export function AppScreen() {
       </div>
       {/* Les vrais écrans de l'application : l'accueil et le suivi d'un chantier. */}
       <div aria-hidden="true" className="flex items-start justify-center gap-5 pb-6 sm:gap-8">
-        <PhoneMockup screen={APP_SCREENS.clientAccueil} alt="" className="w-[42%] max-w-56" />
-        <PhoneMockup screen={APP_SCREENS.clientSuivi} alt="" className="mt-14 w-[42%] max-w-56" />
+        <div className="w-[42%] max-w-56">
+          <ScreenPhone screen={ecranAccueil} alt="" />
+        </div>
+        <div className="mt-14 w-[42%] max-w-56">
+          <ScreenPhone screen={ecranSuivi} alt="" />
+        </div>
       </div>
     </main>
   );

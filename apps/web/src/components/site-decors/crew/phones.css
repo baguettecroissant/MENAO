@@ -11,23 +11,19 @@
 }
 .tp-row ul {
   display: flex;
-  gap: 0.75rem;
+  gap: 1.5rem;
   width: max-content;
-  padding-inline: 1.25rem;
+  padding: 0.5rem 1.25rem 3.5rem;
 }
 .tp-phone {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(68vw, 17rem);
+  width: min(62vw, 15rem);
   scroll-snap-align: center;
 }
-.tp-phone img {
-  width: 100%;
-  height: auto;
-}
 .tp-phone b {
-  margin-top: -1.75rem;
+  margin-top: 1.5rem;
   font-weight: 650;
   text-align: center;
 }
@@ -52,29 +48,26 @@
   .tp-row ul {
     align-items: flex-start;
     justify-content: center;
-    gap: 0;
+    gap: 4.5%;
     width: auto;
-    padding: 0;
+    padding: 0 0 3rem;
   }
   .tp-phone {
-    width: 31%;
-    margin-top: 4.5rem;
+    width: 26%;
+    margin-top: 5.5rem;
   }
-  .tp-phone[data-rank="0"] {
+  .tp-phone[data-place="0"] {
+    z-index: 1;
+    order: 2;
+    width: 31%;
+    margin-top: 0;
+  }
+  .tp-phone[data-place="1"] {
     order: 1;
     transform: rotate(-3.5deg);
   }
-  .tp-phone[data-rank="1"] {
-    z-index: 1;
-    order: 2;
-    width: 38%;
-    margin-top: 0;
-  }
-  .tp-phone[data-rank="2"] {
+  .tp-phone[data-place="2"] {
     order: 3;
     transform: rotate(3.5deg);
-  }
-  .tp-phone b {
-    margin-top: -2.25rem;
   }
 }

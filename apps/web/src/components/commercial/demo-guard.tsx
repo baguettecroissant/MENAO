@@ -42,16 +42,17 @@ function blockedKind(target: Element): Kind | null {
  */
 export function CommercialDemoBanner() {
   return (
-    // À droite, sur téléphone, la place de la cloche flottante : « Quitter la démo » reste touchable.
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-example-soft bg-example-soft py-2.5 pr-16 pl-4 text-sm text-example-strong sm:pl-6 lg:pr-6">
-      <span className="inline-flex h-6 items-center gap-1.5 rounded-pill bg-example px-2.5 text-xs font-bold tracking-wide text-white uppercase">
+    <div className="border-b border-example-soft bg-example-soft px-4 py-2.5 text-sm text-example-strong sm:px-6 lg:flex lg:items-center lg:gap-x-3">
+      {/* Sur téléphone, la place de la loupe et du compte, posés sur la page : le texte passe à côté. */}
+      <span aria-hidden="true" className="float-right h-11 w-24 lg:hidden" />
+      <span className="mr-2 inline-flex h-6 items-center gap-1.5 rounded-pill bg-example px-2.5 align-middle text-xs font-bold tracking-wide text-white uppercase lg:mr-0">
         <Eye aria-hidden="true" className="size-3.5" />
         {t.badge}
       </span>
       <span>
         <b>{t.banner}</b> {t.bannerDetail}
       </span>
-      <span className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 lg:mt-0 lg:ml-auto">
         <Link href={"/pro/decouvrir" as Route} className="font-bold whitespace-nowrap">
           {t.artisan} →
         </Link>

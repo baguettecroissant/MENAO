@@ -206,7 +206,7 @@ export function AccountScreen({
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <div className="flex flex-col gap-5">
           <Block
             id="bloc-identite"
