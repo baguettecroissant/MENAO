@@ -23,8 +23,7 @@ export function sunOverNice(at: Date): { altitude: number; rising: boolean } {
   // Jours écoulés depuis le 1er janvier 2000 à midi (temps universel).
   const days = at.getTime() / 86_400_000 - 10_957.5;
   const anomaly = 357.529 + 0.98560028 * days;
-  const longitude =
-    280.459 + 0.98564736 * days + 1.915 * sin(anomaly) + 0.02 * sin(2 * anomaly);
+  const longitude = 280.459 + 0.98564736 * days + 1.915 * sin(anomaly) + 0.02 * sin(2 * anomaly);
   const tilt = 23.439;
   const rightAscension = Math.atan2(cos(tilt) * sin(longitude), cos(longitude)) / RAD;
   const declination = Math.asin(sin(tilt) * sin(longitude)) / RAD;
@@ -32,9 +31,8 @@ export function sunOverNice(at: Date): { altitude: number; rising: boolean } {
   // Angle horaire ramené entre -180 et 180 : négatif le matin, positif l'après-midi.
   const hour = ((((sidereal - rightAscension + 180) % 360) + 360) % 360) - 180;
   const altitude =
-    Math.asin(
-      sin(LATITUDE) * sin(declination) + cos(LATITUDE) * cos(declination) * cos(hour),
-    ) / RAD;
+    Math.asin(sin(LATITUDE) * sin(declination) + cos(LATITUDE) * cos(declination) * cos(hour)) /
+    RAD;
   return { altitude, rising: hour < 0 };
 }
 
