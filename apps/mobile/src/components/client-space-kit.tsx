@@ -173,14 +173,16 @@ function useFrameSize() {
   return { size, onLayout };
 }
 
-/** Dégradé linéaire en fond (vertical par défaut), sous le contenu de son cadre. */
+/** Dégradé linéaire en fond (vertical, horizontal ou en diagonale), sous le contenu de son cadre. */
 export function LinearFill({
   stops,
   horizontal = false,
+  diagonal = false,
   style,
 }: {
   stops: readonly (readonly [offset: number, color: string, opacity?: number])[];
   horizontal?: boolean;
+  diagonal?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const id = `lin${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -199,7 +201,7 @@ export function LinearFill({
               id={id}
               x1="0"
               y1="0"
-              x2={horizontal ? "1" : "0"}
+              x2={horizontal || diagonal ? "1" : "0"}
               y2={horizontal ? "0" : "1"}
             >
               {stops.map(([offset, color, opacity = 1]) => (

@@ -545,6 +545,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing(4),
+    // Android : sans marge verticale précisée, il remplace aussi celles des côtés par les siennes.
+    paddingVertical: 0,
     fontFamily: font.regular,
     fontSize: 15,
     color: colors.foreground,

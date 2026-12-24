@@ -20331,7 +20331,7 @@ export const fr = {
     stageLong: (n: number, total: number, stage: string) => `Étape ${n} sur ${total} · ${stage}`,
     stepsLabel: "Étapes du chantier",
     stepState: { done: "terminée", now: "en cours", next: "à venir" },
-    hoursLeft: (h: number) => `${h}\u00a0h`,
+    hoursLeft: (h: number) => (h > 99 ? `${Math.floor(h / 24)}\u00a0j` : `${h}\u00a0h`),
     expired: "Expirée",
     hoursLeftLabel: (h: number) =>
       h > 0 ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre` : "Délai de réponse dépassé",

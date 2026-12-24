@@ -19,7 +19,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { LinearFill } from "@/components/client-space-kit";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { ProgressBar } from "@/components/pro/tools-kit";
@@ -235,21 +235,13 @@ function voiceColor(level: NonNullable<MyPlan["voice"]>["level"]): string {
 function Hero({ plan }: { plan: MyPlan }) {
   return (
     <View style={styles.hero}>
-      <Svg
-        style={StyleSheet.absoluteFill}
-        width="100%"
-        height="100%"
-        preserveAspectRatio="none"
-        aria-hidden
-      >
-        <Defs>
-          <LinearGradient id="formule" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={colors.foreground} />
-            <Stop offset="1" stopColor="#1d2a5c" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#formule)" />
-      </Svg>
+      <LinearFill
+        diagonal
+        stops={[
+          [0, colors.foreground],
+          [1, "#1d2a5c"],
+        ]}
+      />
       <Text style={styles.eyebrow}>{t.yourPlan}</Text>
       <Text role="heading" style={styles.name}>
         {plan.name}

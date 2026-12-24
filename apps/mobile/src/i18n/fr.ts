@@ -5602,8 +5602,8 @@ export const fr = {
     stageOf: (n: number, total: number) => `Étape ${n} sur ${total}`,
     /** Bande de la semaine de l'agenda. */
     weekdays: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
-    /** Anneau du délai de réponse : « 21h », puis « Expirée ». */
-    hoursLeft: (h: number) => `${h}h`,
+    /** Anneau du délai de réponse : « 21h » (« 14j » au-delà de 99 heures), puis « Expirée ». */
+    hoursLeft: (h: number) => (h > 99 ? `${Math.floor(h / 24)}j` : `${h}h`),
     expired: "Expirée",
     hoursLeftLabel: (h: number) =>
       h > 0 ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre` : "Délai de réponse dépassé",
