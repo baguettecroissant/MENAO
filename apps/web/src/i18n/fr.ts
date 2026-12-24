@@ -2831,7 +2831,7 @@ export const fr = {
         proChantier:
           "Application MENAO pour les artisans : un chantier en cours, ses étapes et la prochaine chose à faire",
         webPro:
-          "Espace pro MENAO sur ordinateur : le chantier du jour, la journée, les choses à faire et l'encaissé du mois",
+          "Espace pro MENAO sur ordinateur : la baie de Nice, le chantier du jour, la journée et les choses à faire",
       },
     },
     home: "Accueil",
@@ -3151,15 +3151,15 @@ export const fr = {
         phones: [
           {
             caption: "Les artisans de votre secteur",
-            alt: "Écran Prospects de l'espace commercial : la carte des artisans autour de Nice et la fiche d'un plombier.",
+            alt: "Écran Terrain de l'espace commercial : la liste des artisans du secteur, avec leur métier et la prochaine étape.",
           },
           {
             caption: "Votre code, vos inscrits",
-            alt: "Écran Mon code : le QR code et le code du commercial, ses chiffres et la liste de ses inscriptions.",
+            alt: "Écran Mon QR code et mon lien : le QR code et le code du conseiller, à montrer ou à envoyer.",
           },
           {
             caption: "Votre semaine en direct",
-            alt: "Écran Mes gains : la semaine en cours, les semaines passées, l'objectif commun et l'équipe.",
+            alt: "Écran Ma semaine : une rue d'ateliers, quatre rideaux levés pour quatre artisans validés sur cinq.",
           },
         ],
         carousel: "Écrans de l'espace commercial",
@@ -4792,7 +4792,7 @@ export const fr = {
       howSteps: [
         ["Décrivez vos travaux", "Avec vos mots, à la voix ou en photo."],
         ["Choisissez vos artisans", "Jusqu'à 3 artisans vérifiés près de chez vous."],
-        ["Recevez vos devis", "Ils vous répondent sous 72 h."],
+        ["Recevez vos devis", "Ils vous répondent sous 72\u00a0h."],
       ] as [string, string][],
       guaranteesTitle: "Vos garanties",
       verifiedTitle: "Artisans vérifiés",

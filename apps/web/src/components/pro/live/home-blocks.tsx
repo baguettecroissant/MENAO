@@ -262,22 +262,28 @@ export function DayCard({
                     boxShadow: `0 0 0 4px color-mix(in srgb, ${color} 14%, transparent)`,
                   }}
                 />
-                <span className="flex min-w-0 flex-1 flex-col gap-px">
-                  <span className="truncate text-[0.9375rem] font-semibold">
-                    {item.title ?? t.kinds[item.kind]}
+                {/* Carte étroite (iPad, téléphone) : « Maintenant » passe sous le titre au lieu de le couper. */}
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <span className="flex min-w-[min(10rem,100%)] flex-1 flex-col gap-px">
+                    <span className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold text-pretty">
+                      {item.title ?? t.kinds[item.kind]}
+                    </span>
+                    <span className="truncate text-[0.84rem] text-muted-foreground">
+                      {[t.kinds[item.kind], item.place].filter(Boolean).join(" · ")}
+                    </span>
                   </span>
-                  <span className="truncate text-[0.84rem] text-muted-foreground">
-                    {[t.kinds[item.kind], item.place].filter(Boolean).join(" · ")}
-                  </span>
+                  {item.id === currentId && Date.parse(item.start) <= now.getTime() && (
+                    <span
+                      className="shrink-0 rounded-chip px-2.5 py-1 text-xs font-bold"
+                      style={{
+                        color: STAGE_COLORS.travaux.fg,
+                        background: STAGE_COLORS.travaux.bg,
+                      }}
+                    >
+                      {t.now}
+                    </span>
+                  )}
                 </span>
-                {item.id === currentId && Date.parse(item.start) <= now.getTime() && (
-                  <span
-                    className="shrink-0 rounded-chip px-2.5 py-1 text-xs font-bold"
-                    style={{ color: STAGE_COLORS.travaux.fg, background: STAGE_COLORS.travaux.bg }}
-                  >
-                    {t.now}
-                  </span>
-                )}
               </>
             );
             return (

@@ -92,7 +92,7 @@ export function SidebarContent({
         className={`flex shrink-0 border-b border-border ${
           collapsed
             ? `flex-col items-center justify-center gap-2 ${onToggle ? "py-3" : "h-16"}`
-            : `h-16 items-center ${onToggle ? "gap-2 pr-3 pl-5" : "gap-2.5 px-5"}`
+            : `h-16 items-center ${onToggle ? "gap-2 pr-2 pl-5" : "gap-2.5 px-5"}`
         }`}
       >
         <Link
@@ -100,7 +100,12 @@ export function SidebarContent({
           aria-label={`MENAO, ${t.spaces[space]}`}
           className="rounded-md focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
-          {collapsed ? <LogoMark className="size-8" /> : <Logo />}
+          {collapsed ? (
+            <LogoMark className="size-8" />
+          ) : (
+            // Avec le bouton de repli, la ligne tient dans les 17 rem du menu.
+            <Logo className={onToggle ? "text-[1.25rem]" : ""} />
+          )}
         </Link>
         {!collapsed && (
           <span

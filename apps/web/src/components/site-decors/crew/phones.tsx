@@ -1,11 +1,15 @@
 import type { CSSProperties } from "react";
+import { ScreenPhone } from "@/components/pro-landing/screen-phone";
 import { InView } from "../../pro-landing/in-view";
+import code from "./assets/ecran-code.webp";
+import semaine from "./assets/ecran-semaine.webp";
+import terrain from "./assets/ecran-terrain.webp";
 import "./phones.css";
 
-/** Écrans de l'espace commercial (lot 79) : 840 × 1732, fond transparent. */
-const SHOTS = ["prospects", "code", "resultats"] as const;
+/** Vrais écrans de l'espace commercial (démonstration, données fictives) : 804 × 1748. */
+const SHOTS = [terrain, code, semaine] as const;
 /** Celui du milieu passe en premier sur téléphone. */
-const ORDER = [1, 0, 2] as const;
+const ORDER = [2, 0, 1] as const;
 
 /** L'outil du conseiller, en main : trois téléphones, qu'on fait glisser sur petit écran. */
 export function ToolPhones({
@@ -19,23 +23,15 @@ export function ToolPhones({
     <InView amount={0.2}>
       <div role="region" aria-label={label} tabIndex={0} className="tp-row">
         <ul>
-          {ORDER.map((rank, i) => (
+          {ORDER.map((shot, i) => (
             <li
-              key={SHOTS[rank]}
-              data-rank={rank}
+              key={shot}
+              data-place={i}
               className="tp-phone"
               style={{ "--d": 120 + i * 140 } as CSSProperties}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- fichier du site déjà compressé (règle 13) */}
-              <img
-                src={`/images/recrutement/ecrans/${SHOTS[rank]}.webp`}
-                alt={phones[rank]?.alt ?? ""}
-                width={840}
-                height={1732}
-                loading="lazy"
-                decoding="async"
-              />
-              <b>{phones[rank]?.caption}</b>
+              <ScreenPhone screen={SHOTS[shot]} alt={phones[shot]?.alt ?? ""} className="w-full" />
+              <b>{phones[shot]?.caption}</b>
             </li>
           ))}
         </ul>
