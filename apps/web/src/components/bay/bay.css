@@ -1,5 +1,5 @@
-/* Couverture des accueils (F-353, F-354) : la baie à l'heure de Nice, vue des toits par le
-   particulier, vue de son chantier par l'artisan.
+/* Couverture des accueils (F-353, F-354, F-359) : la baie à l'heure de Nice, vue des toits par le
+   particulier, vue de son chantier par l'artisan, vue de la colline du Château par l'équipe.
    Trois plans : le large (ciel, mer, caps), les bateaux, puis la ville, découpée. Rien que des
    images et des déplacements : aucun moteur 3D dans l'espace. */
 .bay-scope {
@@ -512,5 +512,123 @@
   /* Le bouton principal mord de moitié sur les toits. */
   .bay-site-in {
     grid-template-rows: calc(var(--h) - 1.6rem) auto;
+  }
+}
+
+/* ---------- La ville vue de la colline (Vue d'ensemble de l'équipe, F-359) ---------- */
+/* La mer à gauche, sous le titre ; la plage en arc et la ville à droite. */
+.bay-head-city {
+  --h: clamp(18.75rem, 25cqw, 27rem);
+  --bite: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.bay-head-flat {
+  --bite: 0rem;
+}
+.bay-head-city .bay {
+  height: max(var(--h), 100% + var(--bite));
+}
+@media (min-width: 1024px) {
+  .bay-head-city {
+    margin-top: 0;
+    padding-top: 0;
+  }
+}
+.bay[data-view="city"] .bay-fit {
+  --ratio: 4.3636;
+  --shift: 0;
+}
+/* Le phare de la Garoupe, au bout du cap d'Antibes. */
+.bay[data-view="city"] .bay-beam {
+  top: 21.4%;
+  left: 24.6%;
+  width: 1.8%;
+  margin: -0.9% 0 0 -0.9%;
+}
+/* Le ferry arrive du large et disparaît derrière le cap ; rien ne passe sous le texte. */
+.bay[data-view="city"] .bay-boat[data-boat="ferry"] {
+  --y: 26.6%;
+  --size: 2.6%;
+  --time: 170s;
+  --delay: -60s;
+  animation-name: bay-arrive;
+}
+@keyframes bay-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(29%, 0, 0);
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(48%, 0, 0);
+  }
+}
+/* Le voilier et le pointu sont au mouillage devant la plage. */
+.bay[data-view="city"] .bay-boat:is([data-boat="sloop"], [data-boat="pointu"]) {
+  animation: none;
+  transform: translate3d(var(--x), 0, 0);
+}
+.bay[data-view="city"] .bay-boat:is([data-boat="sloop"], [data-boat="pointu"]) img {
+  transform-origin: 50% 96%;
+  animation: bay-moor 4.6s ease-in-out var(--delay) infinite alternate;
+}
+.bay[data-view="city"] .bay-boat[data-boat="sloop"] {
+  --x: 47%;
+  --y: 71%;
+  --size: 1.9%;
+  --delay: -1s;
+}
+.bay[data-view="city"] .bay-boat[data-boat="pointu"] {
+  --x: 55%;
+  --y: 63%;
+  --size: 1.1%;
+  --delay: -3.2s;
+}
+@keyframes bay-moor {
+  from {
+    rotate: -1.3deg;
+  }
+  to {
+    rotate: 1.3deg;
+  }
+}
+/* Le voile ne couvre que l'eau : le ciel et le soleil gardent leur éclat. */
+.bay[data-view="city"] .bay-shade {
+  background: linear-gradient(97deg, rgb(8 24 72 / 0.6), rgb(8 24 72 / 0.42) 26%, transparent 50%);
+  mask-image: linear-gradient(transparent 14%, #000 30%);
+}
+@media (max-width: 639px) {
+  .bay-head-city {
+    --h: 23rem;
+    justify-content: space-between;
+  }
+  .bay-head-city .bay {
+    height: var(--h);
+  }
+  .bay[data-view="city"] .bay-fit {
+    --ratio: 1.2188;
+    --shift: 0.5;
+  }
+  /* Le texte tient dans le ciel. */
+  .bay[data-view="city"] .bay-shade {
+    background: linear-gradient(rgb(8 24 72 / 0.4), rgb(8 24 72 / 0.22) 34%, transparent 50%);
+    mask-image: none;
+  }
+  .bay[data-view="city"] .bay-beam,
+  .bay[data-view="city"] .bay-boat {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bay[data-view="city"] .bay-boat[data-boat="ferry"] {
+    animation: none;
+    transform: translate3d(38%, 0, 0);
+  }
+  .bay[data-view="city"] .bay-boat[data-boat] img {
+    animation: none;
   }
 }

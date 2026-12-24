@@ -85,7 +85,7 @@ select set_config('test.s1', public.artisan_issue_situation('e2309000-0000-4000-
 -- Travaux faits 6 600 € HT, acompte repris au prorata (× 0,7) : 4 620 € HT, 462 € de TVA.
 select results_eq(
   $$ select kind::text, numero ~ '^FAC-[0-9]{4}-[0-9]{4,}$', total_ht_cents, total_tva_cents, total_ttc_cents,
-       due_on = current_date + 30, paid_on is null, (document #>> '{situation,number}')::int,
+       due_on = (now() at time zone 'Europe/Paris')::date + 30, paid_on is null, (document #>> '{situation,number}')::int,
        (document #>> '{situation,work_ht_cents}')::bigint, (document #>> '{situation,work_percent}')::int
      from public.invoices where id = 'e2309000-0000-4000-8000-0000000000c1' $$,
   $$ values ('situation'::text, true, 462000::bigint, 46200::bigint, 508200::bigint, true, true, 1, 660000::bigint, 29) $$,

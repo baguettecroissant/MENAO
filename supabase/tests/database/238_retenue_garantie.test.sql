@@ -185,7 +185,7 @@ select is((select count(*)::int from public.chantier_retentions), 0, 'un particu
 select throws_ok(format('select public.particulier_report_retention_reserve(%L, %L)', current_setting('test.chantier'), 'Porte'),
   '42501', 'Chantier introuvable', 'pas de réserve sur le chantier d''un autre');
 select pg_temp.connecter('e2382000-0000-4000-8000-000000000001', 'artisan');
-select throws_ok(format('select public.artisan_set_retention_reception(%L, current_date + 1)', current_setting('test.chantier')),
+select throws_ok(format('select public.artisan_set_retention_reception(%L, (now() at time zone ''Europe/Paris'')::date + 1)', current_setting('test.chantier')),
   '22023', null, 'pas de date dans le futur');
 select is(public.artisan_set_retention_reception(current_setting('test.chantier')::uuid, current_date - 10),
   (current_date - 10 + interval '1 year')::date, 'libérable un an après la réception');

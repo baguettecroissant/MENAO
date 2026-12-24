@@ -1,9 +1,25 @@
 /**
- * Images de la baie (F-353, F-354), rendues en 3D : deux points de vue, quatre lumières, deux
+ * Images de la baie (F-353, F-354, F-359), rendues en 3D : trois points de vue, quatre lumières, deux
  * cadrages (large, et téléphone sous 640 px), deux plans (le large, puis la ville découpée), et
  * trois bateaux.
  */
 import type { SkyMoment } from "@menao/core";
+import cityTallDawnFar from "./assets/city-tall-dawn-far.avif";
+import cityTallDawnTown from "./assets/city-tall-dawn-town.avif";
+import cityTallDayFar from "./assets/city-tall-day-far.avif";
+import cityTallDayTown from "./assets/city-tall-day-town.avif";
+import cityTallEveningFar from "./assets/city-tall-evening-far.avif";
+import cityTallEveningTown from "./assets/city-tall-evening-town.avif";
+import cityTallNightFar from "./assets/city-tall-night-far.avif";
+import cityTallNightTown from "./assets/city-tall-night-town.avif";
+import cityWideDawnFar from "./assets/city-wide-dawn-far.avif";
+import cityWideDawnTown from "./assets/city-wide-dawn-town.avif";
+import cityWideDayFar from "./assets/city-wide-day-far.avif";
+import cityWideDayTown from "./assets/city-wide-day-town.avif";
+import cityWideEveningFar from "./assets/city-wide-evening-far.avif";
+import cityWideEveningTown from "./assets/city-wide-evening-town.avif";
+import cityWideNightFar from "./assets/city-wide-night-far.avif";
+import cityWideNightTown from "./assets/city-wide-night-town.avif";
 import ferryDawn from "./assets/ferry-dawn.webp";
 import ferryDay from "./assets/ferry-day.webp";
 import ferryEvening from "./assets/ferry-evening.webp";
@@ -51,8 +67,8 @@ import wideNightTown from "./assets/wide-night-town.avif";
 
 type Plane = { wide: string; tall: string };
 
-/** La baie vue des toits (particulier), ou du chantier (artisan). */
-export type BayView = "roofs" | "site";
+/** La baie vue des toits (particulier), du chantier (artisan) ou de la colline (équipe). */
+export type BayView = "roofs" | "site" | "city";
 
 export const BAY_VIEWS: Record<BayView, Record<SkyMoment, { far: Plane; town: Plane }>> = {
   roofs: {
@@ -89,6 +105,24 @@ export const BAY_VIEWS: Record<BayView, Record<SkyMoment, { far: Plane; town: Pl
     night: {
       far: { wide: siteWideNightFar.src, tall: siteTallNightFar.src },
       town: { wide: siteWideNightTown.src, tall: siteTallNightTown.src },
+    },
+  },
+  city: {
+    dawn: {
+      far: { wide: cityWideDawnFar.src, tall: cityTallDawnFar.src },
+      town: { wide: cityWideDawnTown.src, tall: cityTallDawnTown.src },
+    },
+    day: {
+      far: { wide: cityWideDayFar.src, tall: cityTallDayFar.src },
+      town: { wide: cityWideDayTown.src, tall: cityTallDayTown.src },
+    },
+    evening: {
+      far: { wide: cityWideEveningFar.src, tall: cityTallEveningFar.src },
+      town: { wide: cityWideEveningTown.src, tall: cityTallEveningTown.src },
+    },
+    night: {
+      far: { wide: cityWideNightFar.src, tall: cityTallNightFar.src },
+      town: { wide: cityWideNightTown.src, tall: cityTallNightTown.src },
     },
   },
 };

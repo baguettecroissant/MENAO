@@ -226,3 +226,32 @@ export function SiteHead({
     </section>
   );
 }
+
+/**
+ * Couverture de la « Vue d'ensemble » de l'équipe (F-359, ADR 0540) : toute la ville et sa baie, à
+ * la même heure, vues de la colline du Château.
+ */
+export function CityHead({
+  now,
+  labelledBy,
+  flat = false,
+  children,
+}: {
+  now: Date;
+  labelledBy?: string;
+  /** La suite de la page ne mord pas sur l'image. */
+  flat?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="bay-scope">
+      <section
+        aria-labelledby={labelledBy}
+        className={`bay-head bay-head-city ${flat ? "bay-head-flat" : ""}`}
+      >
+        <Scene view="city" moment={skyMoment(now)} />
+        {children}
+      </section>
+    </div>
+  );
+}

@@ -51,7 +51,7 @@ select throws_ok(format($$ select public.artisan_record_settlement(gen_random_uu
   current_setting('test.chantier')), '22023', 'Moyen de règlement inconnu', 'moyens connus seulement');
 select throws_ok(format($$ select public.artisan_record_settlement(gen_random_uuid(), %L, 'acompte', 'stripe', current_date) $$,
   current_setting('test.chantier')), '22023', 'Moyen de règlement inconnu', 'Stripe ne se note pas à la main');
-select throws_ok(format($$ select public.artisan_record_settlement(gen_random_uuid(), %L, 'acompte', 'cheque', current_date + 1) $$,
+select throws_ok(format($$ select public.artisan_record_settlement(gen_random_uuid(), %L, 'acompte', 'cheque', (now() at time zone 'Europe/Paris')::date + 1) $$,
   current_setting('test.chantier')), '22023', 'Date de réception invalide (pas dans le futur, moins d''un an)',
   'pas de date future');
 
