@@ -3,7 +3,7 @@ import { BadgeCheck, HelpCircle, MessageSquare } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatProfileDay } from "@/components/artisan-profile/profile-view";
+import { formatProfileDay } from "@/components/artisan-profile/format";
 import { EmptyState } from "@/components/empty-state";
 import { FigureCard, FigureIcon, MeterRow } from "@/components/pro/live/figure-card";
 import { Ring } from "@/components/pro/live/live-kit";

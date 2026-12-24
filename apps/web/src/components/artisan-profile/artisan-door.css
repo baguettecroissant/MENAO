@@ -1,0 +1,60 @@
+/* La porte de l'artisan (F-358) : la même que celle de « Votre demande est envoyée ». */
+.door-card {
+  overflow: clip;
+  border-radius: 1.5rem;
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px rgb(17 23 40 / 0.06),
+    0 1.5rem 3rem -1.5rem rgb(17 23 40 / 0.42);
+}
+.door-card .rd-panel {
+  min-height: 40cqw;
+}
+.door-card .rd-plate {
+  font-size: clamp(1rem, 7.4cqw, 1.75rem);
+}
+.door-card-text {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1.375rem 1.5rem 1.5rem;
+}
+
+/* La demande attend au-dessus de la porte, hors de vue. */
+.door-card .lb-slot {
+  animation: none;
+  transition: visibility 0s 0.5s;
+}
+.door-card .lb-envelope {
+  animation: none;
+  transform: translateY(-300%) rotate(8deg);
+  transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+.door-card .lb-flap {
+  animation: none;
+  transition:
+    transform 0.32s ease-out,
+    filter 0.32s ease-out;
+}
+.door-card:is(:has(.door-card-cta:hover), :has(.door-card-cta:focus-visible), [data-view="on"])
+  .lb-slot {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.door-card:is(:has(.door-card-cta:hover), :has(.door-card-cta:focus-visible), [data-view="on"])
+  .lb-envelope {
+  transform: translateY(-34%) rotate(-1.2deg);
+}
+.door-card:is(:has(.door-card-cta:hover), :has(.door-card-cta:focus-visible), [data-view="on"])
+  .lb-flap {
+  transform: rotateX(-68deg);
+  filter: brightness(0.55);
+}
+.door-card[data-view="on"] :is(.lb-envelope, .lb-flap) {
+  transition-duration: 0.9s;
+  transition-delay: 0.35s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-card :is(.lb-envelope, .lb-flap) {
+    transition: none;
+  }
+}

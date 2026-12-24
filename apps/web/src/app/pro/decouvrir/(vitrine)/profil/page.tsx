@@ -1,6 +1,6 @@
 import { availabilityStatus, exampleProfile, exampleReviews, parisToday } from "@menao/core";
 import type { Metadata } from "next";
-import { formatProfileDay } from "@/components/artisan-profile/profile-view";
+import { formatProfileDay } from "@/components/artisan-profile/format";
 import { PublicProfileScreen } from "@/components/artisan-profile/public-profile-screen";
 import { fr } from "@/i18n/fr";
 import { examplePhotoUrl, requireExampleViewer } from "@/lib/artisan/examples";

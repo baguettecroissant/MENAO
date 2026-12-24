@@ -41,31 +41,29 @@ export function ReviewList({
   const [all, setAll] = useState(false);
   const shown = all ? reviews : reviews.slice(0, VISIBLE);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <ul className="flex flex-col divide-y divide-border">
         {shown.map((review) => (
-          <li key={review.id} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <span className="font-medium">{review.author}</span>
-                <span className="text-xs text-muted-foreground">· {review.publishedOn}</span>
+          <li key={review.id} className="flex flex-col gap-3 py-6 first:pt-0 last:pb-0">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold">{review.author}</span>
                 <Stars score={review.score} />
+                <span className="text-sm text-muted-foreground">{review.publishedOn}</span>
               </p>
-              <span className="inline-flex items-center gap-1 rounded-chip bg-success-soft px-2 py-0.5 text-xs font-medium text-success">
-                <BadgeCheck aria-hidden="true" className="size-3.5" />
+              <span className="inline-flex items-center gap-1 text-sm font-semibold text-success">
+                <BadgeCheck aria-hidden="true" className="size-4" />
                 {t.verified}
               </span>
             </div>
-            <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">
+            <p className="max-w-[42em] text-[1.0625rem] leading-relaxed text-pretty whitespace-pre-line">
               {review.comment}
             </p>
-            <p className="text-xs text-muted-foreground">{t.receivedOn(review.receivedOn)}</p>
+            <p className="text-sm text-muted-foreground">{t.receivedOn(review.receivedOn)}</p>
             {review.reply && (
-              <div className="ml-1 flex flex-col gap-1 border-l-2 border-primary-soft pl-3">
-                <p className="text-xs font-medium text-primary-strong">
-                  {t.replyFrom(artisanName)}
-                </p>
-                <p className="text-sm whitespace-pre-line text-foreground/90">{review.reply}</p>
+              <div className="flex max-w-[42em] flex-col gap-1 rounded-2xl rounded-tl-sm bg-surface px-4 py-3 ring-1 ring-border">
+                <p className="text-sm font-semibold">{t.replyFrom(artisanName)}</p>
+                <p className="whitespace-pre-line text-label">{review.reply}</p>
               </div>
             )}
             {canReport && <ReportReview reviewId={review.id} />}
@@ -84,7 +82,7 @@ export function ReviewList({
         </Button>
       )}
       {!canReport && (
-        <TextLink href="/contact" className="self-start text-xs">
+        <TextLink href="/contact" className="self-start text-sm">
           {t.reportSignIn}
         </TextLink>
       )}
@@ -108,7 +106,7 @@ export function ReportReview({ reviewId }: { reviewId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+        className="inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
       >
         <Flag aria-hidden="true" className="size-3.5" />
         {t.report}

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { z } from "zod";
-import { MeetingChooser } from "@/components/recruitment/meeting-chooser";
+import { WallCalendar } from "@/components/objects/wall-calendar";
+import { MeetingBoard } from "@/components/recruitment/meeting-chooser";
+import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
+import "@/components/site-decors/site-decors.css";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { openMeetings } from "@/lib/site/recruitment";
@@ -34,27 +37,32 @@ export default async function RecruitmentMeetingPage({
   const candidate = !error ? data?.[0] : undefined;
 
   return (
-    <main className="bg-background px-4 py-12 sm:py-20">
-      <div className="mx-auto max-w-xl rounded-[1.375rem] border border-border bg-surface p-6 shadow-card sm:p-9">
-        {candidate ? (
-          <MeetingChooser
-            token={token}
-            firstName={candidate.first_name}
-            email={candidate.email}
-            meetings={meetings}
-            booked={
-              candidate.meeting_starts_at
-                ? {
-                    startsAt: candidate.meeting_starts_at,
-                    durationMinutes: candidate.meeting_duration,
-                  }
-                : null
-            }
-          />
-        ) : (
-          <Alert tone="info">{t.invalidLink}</Alert>
-        )}
-      </div>
+    <main className="sd-main">
+      <SunnyWall>
+        <div className="sd-wrap pt-26 pb-14 sm:pt-32 sm:pb-24">
+          {candidate ? (
+            <MeetingBoard
+              token={token}
+              firstName={candidate.first_name}
+              email={candidate.email}
+              meetings={meetings}
+              booked={
+                candidate.meeting_starts_at
+                  ? {
+                      startsAt: candidate.meeting_starts_at,
+                      durationMinutes: candidate.meeting_duration,
+                    }
+                  : null
+              }
+            />
+          ) : (
+            <div className="mx-auto grid max-w-lg justify-items-center gap-7">
+              <WallCalendar iso={null} className="w-[min(12rem,48vw)]" />
+              <Alert tone="info">{t.invalidLink}</Alert>
+            </div>
+          )}
+        </div>
+      </SunnyWall>
     </main>
   );
 }

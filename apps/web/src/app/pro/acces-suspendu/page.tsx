@@ -1,7 +1,9 @@
-import { Lock } from "lucide-react";
+import { skyMoment } from "@menao/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
+import { facadeOf } from "@/components/commercial/street/facades";
+import { ShopFront } from "@/components/commercial/street/street";
 import { fr } from "@/i18n/fr";
 import { appTheme } from "@/lib/fonts";
 import { teamContext } from "@/lib/artisan/space";
@@ -25,32 +27,40 @@ export default async function SuspendedAccessPage() {
           <Logo />
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-md flex-col items-center gap-5 px-5 py-12 text-center">
-        <span className="inline-flex size-18 items-center justify-center rounded-full bg-warning-soft text-warning">
-          <Lock className="size-8" aria-hidden />
-        </span>
-        <h1 className="font-display text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
-          {t.heading}
-        </h1>
-        <p className="text-base leading-relaxed text-label">{t.text(team.company)}</p>
-        <p className="w-full rounded-card border border-border bg-surface p-4 text-sm text-label shadow-card">
-          {t.contact}{" "}
-          <a
-            href={`mailto:${t.email}`}
-            className="font-semibold text-foreground underline-offset-2 hover:underline"
-          >
-            {t.email}
-          </a>
-          .
-        </p>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="inline-flex min-h-touch items-center rounded-full border border-border bg-surface px-5 font-semibold hover:bg-background"
-          >
-            {fr.mySpace.signOut}
-          </button>
-        </form>
+      <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-12">
+        {/* L'atelier de l'entreprise, rideau baissé (F-358). */}
+        <section className="flex flex-col items-center gap-5 overflow-clip rounded-[1.625rem] bg-surface pb-8 text-center shadow-card sm:pb-10 [&>:not(:first-child)]:mx-5 [&>:not(:first-child)]:max-w-md">
+          <span className="block w-full">
+            <ShopFront
+              name={team.company ?? ""}
+              facade={facadeOf(null)}
+              lift={0}
+              moment={skyMoment(new Date())}
+            />
+          </span>
+          <h1 className="font-display text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
+            {t.heading}
+          </h1>
+          <p className="text-base leading-relaxed text-label">{t.text(team.company)}</p>
+          <p className="rounded-2xl bg-background p-4 text-label">
+            {t.contact}{" "}
+            <a
+              href={`mailto:${t.email}`}
+              className="font-semibold text-foreground underline-offset-2 hover:underline"
+            >
+              {t.email}
+            </a>
+            .
+          </p>
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="inline-flex min-h-touch items-center rounded-full border border-border bg-surface px-5 font-semibold hover:bg-background"
+            >
+              {fr.mySpace.signOut}
+            </button>
+          </form>
+        </section>
       </main>
     </div>
   );

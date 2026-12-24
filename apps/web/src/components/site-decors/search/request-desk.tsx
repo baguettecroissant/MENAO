@@ -13,11 +13,11 @@ import "./request-desk.css";
  * les mêmes étapes, ouvertes depuis l'espace client, gardent la leur.
  */
 export function RequestDesk({ children }: { children: ReactNode }) {
-  // La fiche complète d'un artisan garde son fond clair : c'est sa page publique.
+  // La fiche d'un artisan n'est pas sur la table : on est devant chez lui (F-358).
   const onTable = !/\/artisans\/[^/]+$/.test(usePathname());
   return (
     <div
-      className={onTable ? "rd-page" : "flex flex-1 flex-col"}
+      className={onTable ? "rd-page" : "front-page flex flex-1 flex-col"}
       {...(onTable && {
         "data-head": "light",
         "data-opening": "light",

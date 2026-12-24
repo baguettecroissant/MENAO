@@ -8005,16 +8005,12 @@ export const fr = {
         view: "Voir ma fiche",
         share: "Partager ma fiche",
         shared: "Lien copié",
-        bannerEdit: "Bandeau : une de vos réalisations",
         bannerAdd: "Ajouter des réalisations",
         presentationEdit: "Modifier",
         presentationShort: (n: number) =>
           `Présentation trop courte : ${n} caractère${n > 1 ? "s" : ""} sur 300 conseillés`,
         presentationEmpty:
           "Pas encore de présentation : quelques lignes sur vous, vos spécialités et votre secteur.",
-        zone: "Zone",
-        zoneEdit: "Modifier ma zone",
-        respondsIn: "Répond en",
         photos: (n: number) => `Réalisations · ${n} photo${n > 1 ? "s" : ""}`,
         addPhotos: "Ajouter",
         reviewsLine: (n: number) => `${n} avis vérifié${n > 1 ? "s" : ""}`,

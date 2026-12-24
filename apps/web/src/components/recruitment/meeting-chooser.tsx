@@ -5,6 +5,7 @@ import { CalendarDays, Check, Repeat } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { WallCalendar } from "@/components/objects/wall-calendar";
 import { Alert, Button, ButtonLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatTime } from "@/lib/format";
@@ -34,6 +35,40 @@ const dayTitle = (iso: string) => {
 const endTime = (m: Booked) =>
   formatTime(new Date(new Date(m.startsAt).getTime() + m.durationMinutes * 60_000).toISOString());
 
+type ChooserProps = {
+  token: string;
+  firstName: string;
+  email: string;
+  meetings: MeetingSlot[];
+  booked?: Booked | null;
+  justApplied?: boolean;
+  /** Jour montré à l'écran : le créneau coché, puis celui réservé. */
+  onDay?: (iso: string | null, booked: boolean) => void;
+};
+
+/**
+ * La même réservation, ouverte depuis un e-mail (F-358) : l'éphéméride du mur suit le créneau coché,
+ * et l'entoure au crayon une fois réservé.
+ */
+export function MeetingBoard(props: Omit<ChooserProps, "onDay" | "justApplied">) {
+  const [day, setDay] = useState({
+    iso: props.booked?.startsAt ?? props.meetings[0]?.startsAt ?? null,
+    booked: Boolean(props.booked),
+  });
+  return (
+    <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)] lg:gap-16">
+      <WallCalendar
+        iso={day.iso}
+        mark={day.booked ? "ring" : null}
+        className="mx-auto w-[min(13rem,50vw)] lg:mt-6 lg:w-full lg:max-w-[22rem]"
+      />
+      <div className="mx-auto w-full max-w-xl rounded-[1.625rem] bg-surface p-6 shadow-[0_1.75rem_3.5rem_-1.75rem_rgb(60_40_10/0.55)] sm:p-9">
+        <MeetingChooser {...props} onDay={(iso, booked) => setDay({ iso, booked })} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Réservation de la réunion d'information (F-183, ADR 0380), juste après la candidature ou depuis
  * le lien des e-mails : choix du créneau, confirmation, changement, ou demande de rappel.
@@ -45,14 +80,8 @@ export function MeetingChooser({
   meetings: initialMeetings,
   booked: initialBooked = null,
   justApplied = false,
-}: {
-  token: string;
-  firstName: string;
-  email: string;
-  meetings: MeetingSlot[];
-  booked?: Booked | null;
-  justApplied?: boolean;
-}) {
+  onDay,
+}: ChooserProps) {
   const [meetings, setMeetings] = useState(initialMeetings);
   const [booked, setBooked] = useState<Booked | null>(initialBooked);
   const [selected, setSelected] = useState<string | null>(initialMeetings[0]?.id ?? null);
@@ -71,6 +100,7 @@ export function MeetingChooser({
       }
       setError(null);
       setBooked({ startsAt: result.startsAt, durationMinutes: result.durationMinutes ?? 30 });
+      onDay?.(result.startsAt, true);
     });
   const change = () =>
     startTransition(async () => {
@@ -78,6 +108,7 @@ export function MeetingChooser({
       setMeetings(fresh);
       setSelected(fresh[0]?.id ?? null);
       setBooked(null);
+      onDay?.(fresh[0]?.startsAt ?? null, false);
     });
   const callback = () =>
     startTransition(async () => {
@@ -177,21 +208,24 @@ export function MeetingChooser({
               return (
                 <label
                   key={m.id}
-                  className={`flex cursor-pointer items-center gap-3.5 rounded-2xl border bg-surface px-4 py-3.5 transition-colors has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft ${focusRing}`}
+                  className={`flex cursor-pointer flex-wrap items-center gap-x-3.5 rounded-2xl border bg-surface px-4 py-3.5 transition-colors has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft ${focusRing}`}
                 >
                   <input
                     type="radio"
                     name="reunion"
                     value={m.id}
                     checked={selected === m.id}
-                    onChange={() => setSelected(m.id)}
+                    onChange={() => {
+                      setSelected(m.id);
+                      onDay?.(m.startsAt, false);
+                    }}
                     className="size-5 accent-primary"
                   />
                   <span className="flex flex-1 flex-col gap-0.5">
                     <b>{slot.day}</b>
                     <span className="text-sm text-label">{slot.hours}</span>
                   </span>
-                  <span className="text-[0.8125rem] text-muted-foreground">
+                  <span className="text-[0.8125rem] text-muted-foreground max-sm:basis-full max-sm:pl-[2.125rem]">
                     {t.remaining(m.remaining)}
                   </span>
                 </label>

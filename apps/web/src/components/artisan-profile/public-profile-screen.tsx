@@ -13,31 +13,28 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  MapPin,
   Pencil,
   Plus,
-  ShieldCheck,
   Star,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicReview } from "@/components/review/review-list";
-import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { ExampleLock } from "@/components/pro/examples";
 import { FigureCard, FigureIcon, MeterRow } from "@/components/pro/live/figure-card";
 import { Ring } from "@/components/pro/live/live-kit";
-import { ButtonLink, TextLink, VerifiedBadge, buttonClasses } from "@/components/ui";
+import { ButtonLink, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDuration } from "@/lib/format";
 import type { ArtisanProfile } from "@/lib/project/artisans";
-import { AvailabilityBadge, profileTrade } from "./profile-view";
+import { profileTrade, profileTradeCode } from "./format";
 import { formatScorePoints } from "./menao-score";
+import { ProfileHeader } from "./profile-view";
 
 const t = fr.pro.publicProfile;
 const b = t.board;
 const p = fr.search.profile;
-const r = fr.search.results;
 /** Présentation conseillée (conseil « presentation », `profileTips`). */
 const PRESENTATION_MIN = 300;
 
@@ -55,7 +52,7 @@ const card = "rounded-card border border-border bg-surface shadow-card";
 /**
  * Écran « Ma fiche publique » (F-10), lot 103 (F-247, ADR 0445 ; avant : refonte « Nette »,
  * ADR 0250) : quatre chiffres en cartes, la fiche en grand telle que la voit un particulier
- * (bandeau tiré d'une réalisation, photo, badges, note, présentation, réalisations) avec des
+ * (le mur de l'artisan et ses cadres, F-358, puis note, présentation, réalisations) avec des
  * crayons pour la modifier là où on la voit, puis à droite les étapes pour la compléter, le Score
  * MENAO qui la place dans les résultats et « Votre fiche sur internet ».
  */
@@ -99,13 +96,8 @@ export function PublicProfileScreen({
   const response = profile.response_minutes;
   const rating = profile.score ? Math.round(profile.score.global) : null;
   const menao = profile.menao_score;
-  const zone =
-    profile.zone.mode === "rayon" && profile.zone.radius_km
-      ? r.zoneRadius(profile.zone.radius_km, profile.zone.city)
-      : r.zoneCommunes(profile.zone.communes);
   const presentation = profile.presentation?.trim() ?? "";
   const shortPresentation = presentation.length < PRESENTATION_MIN;
-  const title = fr.search.profile.title(profile.display_name, profileTrade(profile));
 
   return (
     <main className="flex-1">
@@ -144,7 +136,7 @@ export function PublicProfileScreen({
           />
         </section>
 
-        <div className="grid items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-[1.125rem] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
             <section
               aria-labelledby="fiche-publique"
@@ -194,62 +186,38 @@ export function PublicProfileScreen({
                 )}
               </div>
 
-              {/* Bandeau : la première réalisation, comme sur la fiche. */}
-              <div className="relative h-48 shrink-0 bg-primary-soft">
-                {photos[0] && (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- image publique, sans optimisation payante (règle 13) */}
-                    <img
-                      src={photos[0]}
-                      alt=""
-                      className="absolute inset-0 size-full object-cover"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-[rgb(10_14_26/0.45)]"
-                    />
-                  </>
-                )}
-                <ExampleLock locked={example}>
-                  <EditChip href={settingsHref("profil")} className="absolute top-3.5 right-3.5">
-                    {photos[0] ? b.bannerEdit : b.bannerAdd}
-                  </EditChip>
-                </ExampleLock>
-              </div>
+              {/* Le haut de la fiche, tel qu'un particulier le voit (F-358) : le mur de l'artisan. */}
+              <ProfileHeader
+                profile={profile}
+                avatar={avatar}
+                photos={photos}
+                name={profile.display_name}
+                trade={profileTrade(profile)}
+                tradeCode={profileTradeCode(profile)}
+                titleAs="h3"
+                top={
+                  <ExampleLock locked={example}>
+                    <EditChip href={settingsHref("profil")}>
+                      {photos.length > 0 ? b.presentationEdit : b.bannerAdd}
+                    </EditChip>
+                  </ExampleLock>
+                }
+              />
 
-              <div className="flex flex-col gap-3.5 px-5 pb-5 sm:px-[1.375rem]">
-                <div className="-mt-10 flex flex-wrap items-end gap-3.5">
-                  <ArtisanPhoto
-                    url={avatar}
-                    name={profile.display_name}
-                    className="size-[5.25rem] shrink-0 rounded-full border-4 border-surface bg-surface"
-                    initialsClassName="text-2xl"
-                  />
-                  <span className="flex flex-wrap gap-1.5 pb-2">
-                    {profile.verified && <VerifiedBadge>{p.verifiedBadge}</VerifiedBadge>}
-                    <AvailabilityBadge profile={profile} />
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <h2 className="text-[1.625rem] leading-[1.1] sm:text-[1.75rem]">{title}</h2>
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-label">
-                      {profile.zone.city && <span>{profile.zone.city}</span>}
-                      {profile.score && rating !== null && (
-                        <>
-                          {profile.zone.city && <span aria-hidden="true">·</span>}
-                          <span className="inline-flex text-[#f59e0b]" aria-hidden="true">
-                            {[0, 1, 2, 3, 4].map((i) => (
-                              <Star key={i} className="size-3.5 fill-current" />
-                            ))}
-                          </span>
-                          <b className="text-foreground">{rating} %</b>
-                          <span aria-hidden="true">·</span>
-                          <span>{b.reviewsLine(profile.score.review_count)}</span>
-                        </>
-                      )}
+              <div className="relative z-10 -mt-8 flex flex-col gap-4 rounded-t-[2rem] bg-surface px-5 pt-5 pb-5 sm:px-6 sm:pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  {profile.score && rating !== null && (
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9375rem] text-label">
+                      <span className="inline-flex text-primary" aria-hidden="true">
+                        {[0, 1, 2, 3, 4].map((i) => (
+                          <Star key={i} className="size-4 fill-current" />
+                        ))}
+                      </span>
+                      <b className="text-foreground">{rating} %</b>
+                      <span aria-hidden="true">·</span>
+                      <span>{b.reviewsLine(profile.score.review_count)}</span>
                     </p>
-                  </div>
+                  )}
                   {/* Bouton des particuliers, montré à l'identique mais inactif dans l'aperçu. */}
                   <span
                     aria-hidden="true"
@@ -286,25 +254,6 @@ export function PublicProfileScreen({
                   </span>
                 </section>
 
-                <dl className="grid gap-2 sm:grid-cols-3">
-                  <InfoTile icon={<MapPin />} label={b.zone}>
-                    {zone}
-                  </InfoTile>
-                  <InfoTile
-                    icon={<ShieldCheck />}
-                    label={profile.decennale_exempt ? p.insuranceRcPro : p.insurance}
-                  >
-                    {profile.verified
-                      ? profile.decennale_exempt
-                        ? p.insuranceRcProValue
-                        : p.insuranceValue
-                      : "—"}
-                  </InfoTile>
-                  <InfoTile icon={<Clock />} label={b.respondsIn}>
-                    {response === null ? "—" : formatDuration(response)}
-                  </InfoTile>
-                </dl>
-
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="font-sans text-[0.9375rem] font-semibold">
                     {b.photos(photos.length)}
@@ -340,7 +289,7 @@ export function PublicProfileScreen({
           </div>
 
           {/* Téléphone : les étapes avant l'aperçu, comme la maquette du lot 5. */}
-          <div className="flex min-w-0 flex-col gap-4 max-lg:order-first">
+          <div className="flex min-w-0 flex-col gap-4 max-xl:order-first">
             <section
               aria-labelledby="conseils"
               className={`${card} flex flex-col gap-3.5 p-[1.125rem]`}
@@ -469,30 +418,5 @@ function EditChip({
       <Pencil aria-hidden="true" className="size-3.5" />
       {children}
     </Link>
-  );
-}
-
-function InfoTile({
-  icon,
-  label,
-  children,
-}: {
-  icon: ReactNode;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="relative flex min-w-0 flex-col justify-center rounded-[0.875rem] bg-background py-2.5 pr-3 pl-10">
-      <dt className="text-xs text-muted-foreground">
-        <span
-          aria-hidden="true"
-          className="absolute top-1/2 left-3 -translate-y-1/2 text-label [&>svg]:size-[1.0625rem]"
-        >
-          {icon}
-        </span>
-        {label}
-      </dt>
-      <dd className="line-clamp-2 text-[0.84rem] leading-snug font-bold">{children}</dd>
-    </div>
   );
 }

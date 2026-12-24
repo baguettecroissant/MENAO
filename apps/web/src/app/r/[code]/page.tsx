@@ -1,12 +1,13 @@
 import { VISIT_CONFIRMATION_CODE, parisDateTime } from "@menao/core";
 import type { Metadata } from "next";
 import { z } from "zod";
+import { WallCalendar } from "@/components/objects/wall-calendar";
 import { LinkShell } from "@/components/project/link-shell";
-import { VisitConfirmationAnswer } from "@/components/project/visit-confirmation";
-import { sheetCard } from "@/components/pro/sheet";
+import { VisitBoard } from "@/components/project/visit-confirmation";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayLong, formatTime } from "@/lib/format";
+import { solidHyphens } from "@/lib/site/typography";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.visitConfirmation;
@@ -42,12 +43,17 @@ export default async function VisitConfirmationPage({ params }: PageProps<"/r/[c
 
   if (!parsed.success) {
     return (
-      <LinkShell>
-        <section className={`${sheetCard} mx-auto w-full max-w-lg text-center`}>
-          <h1 className="text-xl font-bold">{t.goneTitle}</h1>
-          <p className="text-sm text-label">{t.goneText}</p>
-          <TextLink href="/mon-espace">{t.space}</TextLink>
-        </section>
+      <LinkShell wall>
+        <div className="mx-auto grid w-full max-w-lg justify-items-center gap-7 md:pt-[5vh]">
+          <WallCalendar iso={null} className="w-[min(12rem,48vw)]" />
+          <section className="flex w-full flex-col items-center gap-3 rounded-[1.625rem] bg-surface p-6 text-center shadow-[0_1.75rem_3.5rem_-1.75rem_rgb(60_40_10/0.55)] sm:p-8">
+            <h1 className="font-display text-[1.75rem] leading-[1.1] font-bold tracking-[-0.03em]">
+              {t.goneTitle}
+            </h1>
+            <p className="text-label">{solidHyphens(t.goneText)}</p>
+            <TextLink href="/mon-espace">{t.space}</TextLink>
+          </section>
+        </div>
       </LinkShell>
     );
   }
@@ -55,34 +61,18 @@ export default async function VisitConfirmationPage({ params }: PageProps<"/r/[c
   const view = parsed.data;
   const artisan = view.artisan ?? t.someone;
   const day = formatDayLong(parisDateTime(new Date(view.rendez_vous)).date);
+  const place = view.commune ? ` ${t.where(view.commune)}` : "";
   return (
-    <LinkShell>
-      <section className={`${sheetCard} mx-auto w-full max-w-lg`}>
-        <header className="flex flex-col gap-1.5">
-          <h1 className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.02em]">
-            {t.title(artisan)}
-          </h1>
-          <p className="text-lg text-label first-letter:uppercase">
-            {t.when(day, formatTime(view.rendez_vous))}
-            {view.commune ? ` ${t.where(view.commune)}` : ""}
-          </p>
-        </header>
-        {view.annule ? (
-          <div className="flex flex-col gap-1.5">
-            <h2 className="text-lg font-bold">{t.cancelledTitle}</h2>
-            <p className="text-sm text-label">{t.cancelledText}</p>
-            <TextLink href="/mon-espace">{t.space}</TextLink>
-          </div>
-        ) : view.ouvert ? (
-          <VisitConfirmationAnswer code={code} artisan={artisan} initial={view.reponse} />
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <h2 className="text-lg font-bold">{t.closedTitle}</h2>
-            <p className="text-sm text-label">{t.closedText}</p>
-            <TextLink href="/mon-espace">{t.space}</TextLink>
-          </div>
-        )}
-      </section>
+    <LinkShell wall>
+      <VisitBoard
+        code={code}
+        artisan={artisan}
+        iso={view.rendez_vous}
+        title={t.title(artisan)}
+        when={`${t.when(day, formatTime(view.rendez_vous))}${place}`}
+        state={view.annule ? "annule" : view.ouvert ? "ouvert" : "ferme"}
+        initial={view.reponse}
+      />
     </LinkShell>
   );
 }

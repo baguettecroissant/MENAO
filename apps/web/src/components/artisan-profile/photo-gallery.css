@@ -1,0 +1,74 @@
+/* Chantiers récents (F-10, F-358) : le premier en grand, les autres autour. */
+.pg {
+  container: pg / inline-size;
+}
+.pg ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.pg li {
+  aspect-ratio: 1;
+}
+.pg li:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 4 / 3;
+}
+/* Nombre pair de photos : la dernière, seule sur sa ligne, la remplit. */
+.pg li:last-child:nth-child(2n):not(:first-child) {
+  grid-column: 1 / -1;
+  aspect-ratio: 2 / 1;
+}
+.pg button {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.875rem;
+  cursor: zoom-in;
+}
+.pg button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.pg ul img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pg button:hover img {
+    scale: 1.045;
+  }
+}
+@container pg (min-width: 36rem) {
+  .pg ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .pg li,
+  .pg li:last-child:nth-child(2n):not(:first-child) {
+    grid-column: auto;
+    aspect-ratio: 1;
+  }
+  .pg li:first-child {
+    grid-area: span 2 / span 2;
+    aspect-ratio: auto;
+  }
+  /* Une à quatre photos : elles remplissent quand même le bloc. */
+  .pg [data-count="1"] li {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+  }
+  .pg [data-count="2"] li,
+  .pg [data-count="2"] li:last-child:nth-child(2n):not(:first-child) {
+    grid-area: auto / span 2;
+    aspect-ratio: 4 / 3;
+  }
+  .pg [data-count="3"] li:not(:first-child),
+  .pg [data-count="4"] li:nth-child(2) {
+    grid-column: span 2;
+    aspect-ratio: 2 / 1;
+  }
+}

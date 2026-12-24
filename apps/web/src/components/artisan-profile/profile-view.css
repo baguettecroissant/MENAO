@@ -1,0 +1,244 @@
+/*
+ * Suite de la fiche d'un artisan (F-10, F-358) : une feuille qui glisse sur son mur. Tout suit la
+ * largeur de la feuille : dans l'espace du particulier, le menu prend une partie de l'écran.
+ */
+.fp {
+  container: fp / inline-size;
+  margin-top: -2rem;
+}
+.fp-body {
+  display: grid;
+  gap: 2.75rem;
+  padding-block: 2.5rem 2rem;
+}
+.fp-main {
+  display: grid;
+  gap: 2.75rem;
+  align-content: start;
+  min-width: 0;
+}
+.fp-section {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.fp-heading {
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+/* Sa présentation, avec ses mots. */
+.fp-words {
+  max-width: 40em;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+/* ---------- Notes ---------- */
+
+.fp-scores {
+  display: grid;
+  gap: 1rem;
+}
+.fp-score {
+  display: grid;
+  gap: 1.375rem;
+  align-content: space-between;
+  padding: 1.25rem 1.25rem 1.375rem;
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+.fp-rows {
+  display: grid;
+  gap: 0.875rem;
+}
+.fp-global {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.25rem;
+}
+/* Un trait de crayon bleu, sur la ligne qu'il reste à parcourir. */
+.fp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 0.75rem;
+  align-items: baseline;
+  font-size: 0.9375rem;
+}
+.fp-row::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: linear-gradient(#2746c9, #2746c9) 0 0 / var(--fill) 100% no-repeat var(--color-border);
+}
+
+/* ---------- Feuille de contrôle ---------- */
+
+.fp-check {
+  max-width: none;
+  margin-top: 0;
+  padding: 2.25rem 1.25rem 6rem 2.25rem;
+}
+.fp-check ul {
+  margin-block: 1.5rem 1.25rem;
+}
+.fp-check li {
+  display: flex;
+  gap: 0.875rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid rgb(120 98 52 / 0.26);
+}
+/* Case cochée au crayon bleu ; la coche déborde. */
+.fp-box {
+  position: relative;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.0625rem;
+  border: 1.5px solid rgb(120 98 52 / 0.6);
+  border-radius: 0.25rem;
+  color: #2746c9;
+}
+.fp-box svg {
+  position: absolute;
+  top: -0.4375rem;
+  left: 0;
+  width: 1.875rem;
+  max-width: none;
+}
+[data-view="off"] .fp-box svg {
+  opacity: 0;
+}
+.fp-declared {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.0625rem;
+  color: var(--color-label);
+}
+.fp-check .ps-stamp {
+  top: auto;
+  right: 1.25rem;
+  bottom: 1.5rem;
+  font-size: 1.125rem;
+}
+
+/* ---------- Expertises, partenaires ---------- */
+
+.fp-skill {
+  padding: 0.5625rem 1rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+  font-weight: 550;
+}
+.fp-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+  font-weight: 550;
+  transition: box-shadow 0.2s ease;
+}
+.fp-link:hover {
+  box-shadow: 0 0 0 1.5px var(--color-foreground);
+}
+.fp-partners {
+  display: grid;
+  gap: 1rem 2rem;
+}
+.fp-partners li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ---------- Sa porte, la barre du bas ---------- */
+
+/* La demande reste à portée de pouce ; en fin de page, la barre se pose sous la porte. */
+.fp-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: rgb(255 255 255 / 0.94);
+  backdrop-filter: blur(12px);
+}
+@container fp (max-width: 55.99rem) {
+  .fp .door-card {
+    width: 100%;
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+  .fp .door-card-cta {
+    display: none;
+  }
+}
+.fp-end {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 2.5rem 4rem;
+}
+
+@container fp (min-width: 40rem) {
+  .fp-heading {
+    font-size: 2rem;
+  }
+  .fp-check {
+    padding: 2.5rem 2.75rem 2.25rem 3.5rem;
+  }
+  .fp-check ul {
+    margin-bottom: 1.75rem;
+  }
+  .fp-check .ps-stamp {
+    right: 2.25rem;
+    font-size: 1.375rem;
+  }
+  .fp-scores {
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  }
+  .fp-score {
+    padding: 1.625rem 1.75rem 1.75rem;
+  }
+  .fp-partners {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container fp (min-width: 56rem) {
+  .fp-body {
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+    gap: 4rem;
+    padding-block: 4rem;
+  }
+  .fp-main {
+    gap: 4rem;
+  }
+  .fp-side {
+    position: sticky;
+    top: 6.5rem;
+    align-self: start;
+  }
+  .fp-bar {
+    display: none;
+  }
+  .fp-words {
+    font-size: 1.25rem;
+  }
+  .fp-end {
+    padding-block: 0 5rem;
+  }
+}
