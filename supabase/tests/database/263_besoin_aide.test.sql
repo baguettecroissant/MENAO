@@ -165,8 +165,9 @@ select is((select count(*)::int from public.notifications where type = 'equipe_n
   and data ->> 'ticket_id' = '26304630-0000-4000-8000-000000000001'), 0, 'rappel des pages Pro : pas dans les tickets');
 select ok((select count(*)::int from public.notifications where type = 'equipe_aide_demandee'
   and data ->> 'ticket_id' = '26304630-0000-4000-8000-000000000001') >= 2, 'mais dans les appels');
-select ok((select due_at <= now() from public.tickets where id = '26304630-0000-4000-8000-000000000001'),
-  'rappel attendu dès maintenant, bureau ouvert');
+-- Comparé au calcul lui-même : entre 23 h 30 et minuit, « maintenant » devient l'ouverture suivante.
+select is((select due_at from public.tickets where id = '26304630-0000-4000-8000-000000000001'),
+  app.help_due_at(now()), 'rappel attendu dès que l''accueil peut appeler');
 create temp table lignes as select a1, a2,
   (select id from public.help_requests where artisan_id = a1 and status = 'ouverte') as r1,
   (select id from public.help_requests where artisan_id = a2 and status = 'ouverte') as r2 from fiches;
