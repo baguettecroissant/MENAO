@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Logo } from "@/components/logo";
 import { PageHead } from "@/components/pro/dossier-kit";
-import { FicheScreen } from "@/components/pro/fiche-kit";
+import { KeyArt, KeyFob, MailArt } from "@/components/scene/door-arts";
+import { SceneScreen } from "@/components/scene/scene-screen";
 import { theme } from "@/ui/theme";
 
 const { colors, font, spacing } = theme;
@@ -14,29 +14,41 @@ const { colors, font, spacing } = theme;
  */
 
 /**
- * Écran de connexion, d'inscription ou de mot de passe : retour (sauf `back={false}`), logo, grand
- * titre, phrase facultative, puis le contenu.
+ * Écran de connexion, d'inscription ou de mot de passe : la porte bleue, sa clé et le porte-clés
+ * MENAO qui se balance, comme sur le site (F-228, F-355) ; dessous, grand titre, phrase facultative,
+ * puis le contenu. Retour en haut à gauche, sauf `back={false}`.
  */
 export function AuthScreen({
   title,
   lead,
   back = true,
+  step,
+  mail = false,
   children,
 }: {
   title: string;
   lead?: ReactNode;
   back?: boolean;
+  /** Étape affichée : à chaque changement, le porte-clés se balance et l'écran repart du haut. */
+  step?: string;
+  /** Code ou lien reçu par e-mail : la lettre sort de la fente, à la place de la clé. */
+  mail?: boolean;
   children: ReactNode;
 }) {
   return (
-    <FicheScreen back={back}>
-      <View style={styles.head}>
-        <Logo />
+    <SceneScreen
+      logo={!mail}
+      back={back}
+      page={step}
+      art={(box) => (mail ? <MailArt box={box} letter="out" /> : <KeyArt box={box} />)}
+      hang={mail ? undefined : (box) => <KeyFob box={box} beat={step} />}
+    >
+      <View style={[styles.head, !mail && styles.headKey]}>
         <PageHead title={title} />
         {typeof lead === "string" ? <Text style={styles.lead}>{lead}</Text> : lead}
       </View>
       {children}
-    </FicheScreen>
+    </SceneScreen>
   );
 }
 
@@ -70,7 +82,9 @@ export function AuthSwitch({
 }
 
 const styles = StyleSheet.create({
-  head: { gap: spacing(3.5), marginBottom: spacing(1) },
+  head: { gap: spacing(2.5), marginBottom: spacing(1) },
+  // Le porte-clés pend sur le haut de la feuille.
+  headKey: { marginTop: spacing(9) },
   lead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   switch: {
     flexDirection: "row",
