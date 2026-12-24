@@ -235,7 +235,7 @@ export function HelpScreen() {
           <div className="flex flex-col gap-4">
             <section aria-labelledby="ecrire" className={sheetCard}>
               <div className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-success-soft text-success">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-background text-label">
                   <Mail aria-hidden="true" className="size-[1.125rem]" />
                 </span>
                 <h2 id="ecrire" className="font-sans text-base font-semibold">

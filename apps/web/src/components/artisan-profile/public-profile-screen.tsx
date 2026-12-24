@@ -25,6 +25,7 @@ import type { ReactNode } from "react";
 import type { PublicReview } from "@/components/review/review-list";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { ExampleLock } from "@/components/pro/examples";
+import { FigureCard, FigureIcon, MeterRow } from "@/components/pro/live/figure-card";
 import { Ring } from "@/components/pro/live/live-kit";
 import { ButtonLink, TextLink, VerifiedBadge, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -109,39 +110,34 @@ export function PublicProfileScreen({
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-6 pb-10 sm:px-6">
-        <section aria-label={t.figuresLabel} className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <section
+          aria-label={t.figuresLabel}
+          className="grid grid-cols-2 gap-3 sm:gap-3.5 xl:grid-cols-4"
+        >
           <FigureCard
+            className="max-sm:flex-col max-sm:items-start"
             visual={<Ring share={strength / 100} size={46} stroke={5} />}
             label={b.completion}
             value={`${strength} %`}
             hint={t.completionHint(tips.length)}
           />
           <FigureCard
-            visual={<Tile icon={<Star />} fg="#b45309" bg="#fdf0c8" />}
+            className="max-sm:flex-col max-sm:items-start"
+            visual={<FigureIcon icon={Star} />}
             label={t.rating}
             value={rating === null ? "—" : `${rating} %`}
             hint={profile.score ? t.ratingHint(profile.score.review_count) : t.noRating}
           />
           <FigureCard
-            visual={
-              <Tile
-                icon={<Clock />}
-                fg="var(--color-primary-strong)"
-                bg="var(--color-primary-soft)"
-              />
-            }
+            className="max-sm:flex-col max-sm:items-start"
+            visual={<FigureIcon icon={Clock} />}
             label={t.responseTime}
             value={response === null ? "—" : formatDuration(response)}
             hint={response === null ? t.noResponse : t.responseHint}
           />
           <FigureCard
-            visual={
-              <Tile
-                icon={<BadgeCheck />}
-                fg="var(--color-success)"
-                bg="var(--color-success-soft)"
-              />
-            }
+            className="max-sm:flex-col max-sm:items-start"
+            visual={<FigureIcon icon={BadgeCheck} />}
             label={b.score}
             value={menao ? b.scoreValue(Math.round(menao.score)) : "—"}
             hint={menao ? b.scoreHint : b.noScore}
@@ -434,23 +430,13 @@ export function PublicProfileScreen({
                     const max = MENAO_SCORE_POINTS[part];
                     const share = Math.min(1, menao[part] / max);
                     return (
-                      <div key={part} className="flex flex-col gap-1">
-                        <div className="flex justify-between gap-3 text-[0.8125rem]">
-                          <dt className="text-label">{p.scoreParts[part]}</dt>
-                          <dd className="font-bold tabular-nums">
-                            {formatScorePoints(menao[part])} / {max}
-                          </dd>
-                        </div>
-                        <span
-                          aria-hidden="true"
-                          className="block h-[5px] rounded-pill bg-background"
-                        >
-                          <span
-                            className={`block h-full rounded-pill ${share >= 0.7 ? "bg-success" : "bg-primary"}`}
-                            style={{ width: `${Math.round(share * 100)}%` }}
-                          />
-                        </span>
-                      </div>
+                      <MeterRow
+                        key={part}
+                        label={p.scoreParts[part]}
+                        value={`${formatScorePoints(menao[part])} / ${max}`}
+                        percent={share * 100}
+                        tone={share >= 0.7 ? "bg-success" : "bg-primary"}
+                      />
                     );
                   })}
                 </dl>
@@ -463,43 +449,6 @@ export function PublicProfileScreen({
         </div>
       </div>
     </main>
-  );
-}
-
-function FigureCard({
-  visual,
-  label,
-  value,
-  hint,
-}: {
-  visual: ReactNode;
-  label: string;
-  value: string;
-  hint: string;
-}) {
-  return (
-    <div className={`${card} flex items-center gap-3.5 px-[1.125rem] py-4`}>
-      {visual}
-      <dl className="flex min-w-0 flex-col gap-0.5">
-        <dt className="text-[0.8125rem] font-semibold text-label">{label}</dt>
-        <dd className="font-display text-[1.75rem] leading-none font-extrabold tabular-nums">
-          {value}
-        </dd>
-        <dd className="text-[0.78rem] text-muted-foreground">{hint}</dd>
-      </dl>
-    </div>
-  );
-}
-
-function Tile({ icon, fg, bg }: { icon: ReactNode; fg: string; bg: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] [&>svg]:size-[1.375rem]"
-      style={{ color: fg, backgroundColor: bg }}
-    >
-      {icon}
-    </span>
   );
 }
 
@@ -533,14 +482,17 @@ function InfoTile({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[0.875rem] bg-background px-3 py-2.5">
-      <span aria-hidden="true" className="text-label [&>svg]:size-[1.0625rem]">
-        {icon}
-      </span>
-      <div className="flex min-w-0 flex-col">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="line-clamp-2 text-[0.84rem] leading-snug font-bold">{children}</dd>
-      </div>
+    <div className="relative flex min-w-0 flex-col justify-center rounded-[0.875rem] bg-background py-2.5 pr-3 pl-10">
+      <dt className="text-xs text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-3 -translate-y-1/2 text-label [&>svg]:size-[1.0625rem]"
+        >
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="line-clamp-2 text-[0.84rem] leading-snug font-bold">{children}</dd>
     </div>
   );
 }

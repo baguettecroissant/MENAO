@@ -59,7 +59,7 @@ function StripeMemo({
                 focus === item.id ? "rounded-xl bg-primary-softer px-2" : ""
               }`}
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] bg-primary-soft text-primary-strong">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] bg-background text-label">
                 <Icon aria-hidden="true" className="size-[1.125rem]" />
               </span>
               <span className="flex flex-col gap-0.5">
@@ -96,7 +96,7 @@ export function StripeExplainerCard() {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex gap-3.5 rounded-card border-[1.5px] border-primary/30 bg-surface p-4 sm:p-5">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-[0.8125rem] bg-primary-soft text-primary-strong">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-[0.8125rem] bg-background text-label">
         <Info aria-hidden="true" className="size-[1.375rem]" />
       </span>
       <div className="flex min-w-0 flex-col gap-1.5">

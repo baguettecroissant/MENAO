@@ -1,9 +1,10 @@
 import { quoteAwaitsReply, quoteFigures, quoteOpeningState } from "@menao/core";
-import { FileText, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
+import { MiniSheet } from "@/components/objects/sheet";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatTime } from "@/lib/format";
@@ -156,7 +157,7 @@ export function QuoteList({
                     : `${base}/chantiers/${q.chantier_id}`
                 }
                 label={t.list.open(q.title)}
-                icon={{ icon: FileText, tone: q.status === "signe" ? "success" : "primary" }}
+                visual={<MiniSheet signed={q.status === "signe"} />}
                 title={q.title}
                 badge={example ? <ExampleBadge /> : undefined}
                 detail={[

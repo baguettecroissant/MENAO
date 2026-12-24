@@ -6,9 +6,10 @@ import {
   whatsAppShareUrl,
   type ReferralStep,
 } from "@menao/core";
-import { Check, Copy, MessageCircle, Printer, ShieldCheck, Users, X } from "lucide-react";
+import { Check, Copy, MessageCircle, Printer, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
+import { RealObject } from "@/components/objects/objects";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -194,12 +195,7 @@ export function ShareCard({
       {card && referral && current === "card" && (
         // Maquette du lot 103 : le parrainage en petite carte sous la carte de visite.
         <div className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3.5 shadow-card">
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-[0.85rem] bg-[#efe8ff] text-[#7c3aed]"
-          >
-            <Users className="size-5" />
-          </span>
+          <RealObject name="carte" className="size-14" />
           <span className="flex min-w-0 flex-1 flex-col">
             <b className="text-[0.9rem]">{s.invite.title}</b>
             <span className="text-[0.8125rem] text-muted-foreground">{s.invite.hint}</span>

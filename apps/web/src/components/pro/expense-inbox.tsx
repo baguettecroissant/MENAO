@@ -18,6 +18,8 @@ import { CircleAlert, Files, Mail, Sparkles, User, Zap, type LucideIcon } from "
 import type { Route } from "next";
 import { useRef, useState, useTransition } from "react";
 import { MoreMenu } from "@/components/more-menu";
+import { RealObject } from "@/components/objects/objects";
+import { MiniSheet } from "@/components/objects/sheet";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { agendaActivityQuery } from "@/lib/artisan/agenda-queries";
@@ -41,15 +43,12 @@ import { useProSpace } from "./app/space-context";
 const t = fr.pro.expenses;
 const b = t.inbox;
 
-/**
- * Tuile de la source (maquette P115Boite) : e-mail bleu, dépôt groupé violet, équipe vert ;
- * facture électronique bleue (maquette P119Reception).
- */
-const SOURCE_TILES: Record<ExpensePieceSource, { icon: LucideIcon; className: string }> = {
-  email: { icon: Mail, className: "bg-primary-soft text-primary-strong" },
-  depot_groupe: { icon: Files, className: "bg-[#efe8ff] text-[#7c3aed]" },
-  ticket: { icon: User, className: "bg-success-soft text-success" },
-  facture_electronique: { icon: Zap, className: "bg-primary-soft text-primary-strong" },
+/** Icône de la source : e-mail, dépôt groupé, équipe, facture électronique (P115Boite, P119). */
+const SOURCE_ICONS: Record<ExpensePieceSource, LucideIcon> = {
+  email: Mail,
+  depot_groupe: Files,
+  ticket: User,
+  facture_electronique: Zap,
 };
 
 /** Boutons en pilule de 40 px de la maquette. */
@@ -169,11 +168,10 @@ export function ExpenseInbox({
             dragging ? "border-primary bg-primary-softer" : "border-border bg-surface"
           }`}
         >
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#efe8ff] text-[#7c3aed]"
-          >
-            <Files className="size-[1.375rem]" />
+          <span aria-hidden="true" className="flex shrink-0 -space-x-5 pr-1">
+            <MiniSheet kind="ticket" />
+            <MiniSheet kind="facture" />
+            <MiniSheet kind="ticket" />
           </span>
           <span className="flex min-w-48 flex-1 flex-col">
             <b className="text-[0.9375rem]">{b.dropTitle}</b>
@@ -208,7 +206,7 @@ export function ExpenseInbox({
               >
                 {b.title}
               </h2>
-              <span className="inline-flex items-center rounded-full bg-[#ffedd5] px-2.5 py-1 text-[0.78125rem] leading-none font-bold text-[#ea580c]">
+              <span className="inline-flex items-center rounded-full bg-warning-soft px-2.5 py-1 text-[0.78125rem] leading-none font-bold text-warning">
                 {counts.pending}
               </span>
             </span>
@@ -281,12 +279,7 @@ function EmailForward({ address }: { address: string }) {
   const at = address.lastIndexOf("@");
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3.5 rounded-[1.125rem] border border-border bg-surface p-[1.125rem]">
-      <span
-        aria-hidden="true"
-        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
-      >
-        <Mail className="size-[1.375rem]" />
-      </span>
+      <RealObject name="lettre" className="size-12" />
       <span className="flex min-w-48 flex-1 flex-col">
         <b id="depenses-adresse-email" className="text-[0.9375rem]">
           {b.emailTitle}
@@ -331,7 +324,7 @@ function PieceRow({
   onValidate: () => void;
   onDismiss: () => void;
 }) {
-  const tile = SOURCE_TILES[piece.source];
+  const SourceIcon = SOURCE_ICONS[piece.source];
   const ttc = expensePieceTtcCents(piece);
   // Facture électronique (lot 119) : sa source est dite par la pastille, à côté du fournisseur.
   const received = piece.source === "facture_electronique";
@@ -349,7 +342,7 @@ function PieceRow({
       <span className="truncate">{shortChantierTitle(chantier.title)}</span>
     </span>
   ) : (
-    <span className="inline-flex items-center rounded-full bg-[#ffedd5] px-2.5 py-1 text-[0.78125rem] leading-none font-bold whitespace-nowrap text-[#ea580c]">
+    <span className="inline-flex items-center rounded-full bg-warning-soft px-2.5 py-1 text-[0.78125rem] leading-none font-bold whitespace-nowrap text-warning">
       {t.toClassify}
     </span>
   );
@@ -358,9 +351,9 @@ function PieceRow({
       <span className="flex min-w-56 flex-1 items-center gap-3.5">
         <span
           aria-hidden="true"
-          className={`flex size-[2.375rem] shrink-0 items-center justify-center rounded-xl ${tile.className}`}
+          className="flex size-[2.375rem] shrink-0 items-center justify-center rounded-xl bg-background text-label"
         >
-          <tile.icon className="size-[1.1875rem]" />
+          <SourceIcon className="size-[1.1875rem]" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-2">
@@ -374,7 +367,7 @@ function PieceRow({
           </span>
           <span className="text-[0.8125rem] text-muted-foreground">{detail}</span>
           {warning && (
-            <span className="inline-flex items-center gap-1 text-[0.78125rem] font-semibold text-[#ea580c]">
+            <span className="inline-flex items-center gap-1 text-[0.78125rem] font-semibold text-warning">
               <CircleAlert aria-hidden="true" className="size-[0.8125rem] shrink-0" />
               {warning}
             </span>

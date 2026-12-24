@@ -1,9 +1,9 @@
-/* Plaque émaillée du numéro de rue (F-353). */
-.hn {
+/* Plaque émaillée : numéro de rue du particulier (F-353), initiales de l'entreprise (F-354). */
+.ep {
   display: block;
   container-type: inline-size;
 }
-.hn > span {
+.ep > span {
   --screw: #eef1f7 1.6cqw, #7d879c 2.2cqw, rgb(20 40 122 / 0.5) 2.8cqw, transparent 3.4cqw;
   display: flex;
   align-items: baseline;
@@ -28,22 +28,26 @@
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.02em;
-  animation: hn-set 0.4s ease-out;
+  animation: ep-set 0.4s ease-out;
 }
-.hn small {
+.ep[data-long] > span {
+  padding-block: 17cqw 18cqw;
+  font-size: 33cqw;
+}
+.ep small {
   margin-left: 3cqw;
   font-size: 18cqw;
   font-weight: 700;
   letter-spacing: 0;
 }
-@keyframes hn-set {
+@keyframes ep-set {
   from {
     opacity: 0;
     transform: scale(1.12);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hn > span {
+  .ep > span {
     animation: none;
   }
 }

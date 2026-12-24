@@ -107,7 +107,7 @@ export function ExamplesBanner({
         <Eye aria-hidden="true" className="size-4 shrink-0" />
         <p className="min-w-0 flex-1">
           <span className="font-medium">{title}</span>
-          <span className="text-primary-foreground/90"> · {t.banner.text}</span>
+          <span> · {t.banner.text}</span>
         </p>
         {back}
       </div>
@@ -122,7 +122,7 @@ export function ExamplesBanner({
           />
         </summary>
         <div className="flex flex-col items-start gap-2 px-4 pb-3 text-sm">
-          <p className="text-primary-foreground/90">{t.banner.text}</p>
+          <p>{t.banner.text}</p>
           {back}
         </div>
       </details>

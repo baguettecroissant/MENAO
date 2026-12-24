@@ -81,7 +81,10 @@ export function TenderList({
           className={`grid grid-cols-3 divide-x divide-border ${card} !rounded-[1.25rem]`}
         >
           {cells.map((c) => (
-            <div key={c.label} className="flex flex-col-reverse px-4 py-3 sm:px-[1.125rem]">
+            <div
+              key={c.label}
+              className="flex flex-col-reverse justify-end px-4 py-3 sm:px-[1.125rem]"
+            >
               <dt className="text-[0.8125rem] text-label">{c.label}</dt>
               <dd
                 className="font-display text-[1.625rem] leading-tight font-extrabold tabular-nums"

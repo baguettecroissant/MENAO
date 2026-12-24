@@ -3,7 +3,8 @@
  * « Argent » (ADR 0247), listes « Demandes » et « Chantiers » (ADR 0248). Les valeurs viennent
  * des calculs de @menao/core (quoteFigures, requestFigures, chantierFigures…).
  *
- * Par défaut, les chiffres sont côte à côte en grand écran et empilés sur téléphone. `dense` :
+ * Par défaut, les chiffres sont côte à côte en grand écran ; sur téléphone, une ligne par chiffre,
+ * la valeur à droite. `dense` :
  * trois chiffres serrés sur une ligne sur téléphone (valeur puis intitulé court, sans détail) ;
  * une case `desktopOnly` n'apparaît qu'en grand écran, une case `phoneOnly` que sur téléphone.
  */
@@ -41,10 +42,10 @@ export function MoneyFigures({
       {cells.map((cell, i) => (
         <div
           key={cell.label}
-          className={`flex flex-col gap-1.5 ${
+          className={`${
             dense
-              ? `px-3 py-3.5 sm:px-6 sm:py-5 ${i > 0 ? "border-l border-border" : ""}`
-              : `px-5 py-4 sm:px-6 sm:py-5 ${i > 0 ? "border-t border-border sm:border-t-0 sm:border-l" : ""}`
+              ? `flex flex-col gap-1.5 px-3 py-3.5 sm:px-6 sm:py-5 ${i > 0 ? "border-l border-border" : ""}`
+              : `grid content-start items-center gap-x-4 gap-y-0.5 px-4 py-3 max-sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-1.5 sm:px-6 sm:py-5 ${i > 0 ? "border-t border-border sm:border-t-0 sm:border-l" : ""}`
           } ${cell.desktopOnly ? "max-sm:hidden" : ""} ${cell.phoneOnly ? "sm:hidden" : ""}`}
         >
           <span
@@ -54,7 +55,9 @@ export function MoneyFigures({
           </span>
           <span
             className={`font-display leading-none font-bold tracking-[-0.03em] tabular-nums ${
-              dense ? "text-[1.625rem] sm:text-[2.25rem]" : "text-[1.875rem] sm:text-[2.25rem]"
+              dense
+                ? "text-[1.625rem] sm:text-[2.25rem]"
+                : "text-[1.625rem] max-sm:col-start-2 max-sm:row-span-2 sm:text-[2.25rem]"
             } ${cell.tone === "danger" ? "text-danger" : ""}`}
           >
             {cell.value}

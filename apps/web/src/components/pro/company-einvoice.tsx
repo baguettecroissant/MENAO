@@ -283,7 +283,7 @@ export function CompanyEInvoice({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-[0.8rem] bg-[#efe8ff] text-[#7c3aed]"
+          className="flex size-10 shrink-0 items-center justify-center rounded-[0.8rem] bg-background text-label"
         >
           <Plug className="size-5" />
         </span>
@@ -326,7 +326,7 @@ export function CompanyEInvoice({
             ))}
           </ul>
         </section>
-        <p className="flex items-start gap-2 rounded-xl border border-dashed border-[#c4b5fd] bg-[#f5f3ff] px-3 py-2.5 text-[0.78rem] font-semibold text-[#6d28d9]">
+        <p className="flex items-start gap-2 rounded-xl bg-background px-3 py-2.5 text-[0.78rem] font-semibold text-label">
           <Sparkles aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
           {t.before.note}
         </p>
@@ -368,7 +368,7 @@ function EReporting({
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-3">
       <h3 className="flex items-center gap-2 font-sans text-[0.9375rem] font-bold">
-        <Receipt aria-hidden="true" className="size-4 text-[#7c3aed]" />
+        <Receipt aria-hidden="true" className="size-4 text-label" />
         {e.title}
       </h3>
       {state === "question" ? (

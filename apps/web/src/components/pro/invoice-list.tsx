@@ -7,11 +7,11 @@ import {
   parisToday,
   type InvoiceEReporting,
 } from "@menao/core";
-import { Receipt, ReceiptText, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ListHeader, ListPanel, ListRow } from "@/components/list-kit";
 import { MoreMenu } from "@/components/more-menu";
+import { MiniSheet } from "@/components/objects/sheet";
 import { fr } from "@/i18n/fr";
 import { MoneyFigures } from "./money-figures";
 import { ExampleBadge, ExampleLock } from "./examples";
@@ -239,12 +239,12 @@ export function InvoiceList({
                   href={example ? undefined : `/factures/${invoice.id}/pdf`}
                   external
                   label={t.view(invoice.numero)}
-                  icon={{
-                    icon: avoir ? Undo2 : invoice.kind === "libre" ? ReceiptText : Receipt,
-                    tone: avoir ? "neutral" : toPay ? "warning" : "success",
-                    // Menu « … » à droite : sur téléphone, la place va au nom du client.
-                    wideOnly: manage,
-                  }}
+                  // Menu « … » à droite : sur téléphone, la place va au nom du client.
+                  visual={
+                    <span className={manage ? "max-sm:hidden" : undefined}>
+                      <MiniSheet kind={avoir ? "avoir" : toPay ? "a_payer" : "facture"} />
+                    </span>
+                  }
                   title={client || invoice.numero}
                   badge={example ? <ExampleBadge /> : undefined}
                   detail={[

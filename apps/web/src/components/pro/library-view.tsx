@@ -223,7 +223,7 @@ export function LibraryView({
                 ))}
               </nav>
               {view === "ouvrages" && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
                   <form
                     role="search"
                     className="relative"
@@ -242,11 +242,11 @@ export function LibraryView({
                       }
                       placeholder={t.search}
                       aria-label={t.searchLabel}
-                      className={`${inputClasses} !min-h-10 !w-56 pl-9`}
+                      className={`${inputClasses} !min-h-10 pl-9 sm:!w-56`}
                     />
                   </form>
                   <ExampleLock locked={example}>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 max-sm:*:flex-auto">
                       <ButtonLink href={`${root}/importer` as Route} size="sm" variant="secondary">
                         <Upload aria-hidden="true" className="size-4" />
                         {t.importer.button}
@@ -323,7 +323,13 @@ export function LibraryView({
                 {t.noResult}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
+              <div
+                // Tableau plus large que le téléphone : il se fait défiler aussi au clavier.
+                tabIndex={0}
+                role="group"
+                aria-label={t.title}
+                className="overflow-x-auto rounded-card border border-border bg-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              >
                 <table className="w-full min-w-[40rem] text-left text-sm">
                   <caption className="sr-only">{t.title}</caption>
                   <thead className="border-b border-border bg-background text-[0.8125rem] text-muted-foreground">

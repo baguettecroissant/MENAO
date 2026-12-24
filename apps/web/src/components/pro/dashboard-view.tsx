@@ -8,7 +8,6 @@ import type {
 } from "@menao/core";
 import {
   ArrowRight,
-  CalendarDays,
   Camera,
   ChevronRight,
   Clock,
@@ -20,6 +19,8 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { SiteHead } from "@/components/bay/bay";
+import { DayLeaf } from "@/components/objects/objects";
 import { ChantierList } from "@/components/pro/chantier-list";
 import { BadgeIcon } from "@/components/pro/grade/badge-icon";
 import {
@@ -46,6 +47,40 @@ const t = fr.pro.dashboard;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const cardLink =
   "rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+
+/** Colonne de l'accueil : même bord que l'en-tête, la première carte mord sur les toits. */
+const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6 lg:px-10";
+
+/** Date, « Bonjour », une phrase et les boutons, en blanc sur la baie (F-354). */
+function Hello({
+  now,
+  title,
+  lead,
+  children,
+}: {
+  now: Date;
+  title: string;
+  lead: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={`${COLUMN} bay-site-in relative z-10 grid gap-6 text-white sm:pt-8 sm:pb-7 3xl:pt-11`}
+    >
+      <div className="bay-text self-start max-sm:pt-4">
+        <p className="text-sm font-semibold text-white/90">{formatToday(now)}</p>
+        <h1
+          id="bonjour"
+          className="mt-1.5 text-[2.25rem] leading-[1.02] sm:text-[2.75rem] 3xl:text-[3.5rem]"
+        >
+          {title}
+        </h1>
+        <p className="mt-2 text-base 3xl:text-lg">{lead}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 export type DashboardAppointment = {
   kind: "visite" | "demarrage";
@@ -251,29 +286,16 @@ export function DashboardView({
     </Link>
   );
 
-  const greeting = (
-    <div className="flex flex-col gap-1.5">
-      {todo && (
-        <p className="text-sm font-semibold text-muted-foreground">{formatToday(new Date())}</p>
-      )}
-      <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
-        {todo ? t.greeting(firstName) : t.title}
-      </h1>
-      <p className="text-base text-label">
-        {todo ? (
-          todo.length > 0 ? (
-            <>
-              {t.todoLead}{" "}
-              <strong className="font-bold text-foreground">{t.todoCount(todo.length)}</strong>.
-            </>
-          ) : (
-            t.allDone
-          )
-        ) : (
-          t.greeting(firstName)
-        )}
-      </p>
-    </div>
+  const lead = todo ? (
+    todo.length > 0 ? (
+      <>
+        {t.todoLead} <strong className="font-bold">{t.todoCount(todo.length)}</strong>.
+      </>
+    ) : (
+      t.allDone
+    )
+  ) : (
+    t.greeting(firstName)
   );
   const alerts = (
     <>
@@ -296,12 +318,13 @@ export function DashboardView({
   // devis en attente et chiffre d'affaires de l'année vivent dans leurs pages (Chantiers, Argent).
   if (activity && live) {
     return (
-      <main className={`flex-1 ${appTheme}`}>
-        <div className="mx-auto flex w-full max-w-app flex-col gap-7 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-          <header className="flex flex-wrap items-end justify-between gap-5">
-            {greeting}
+      <main className={`bay-scope flex-1 ${appTheme}`}>
+        <SiteHead now={live.now} labelledBy="bonjour">
+          <Hello now={live.now} title={t.greeting(firstName)} lead={lead}>
             <DashboardActions links={activity.shortcuts} />
-          </header>
+          </Hello>
+        </SiteHead>
+        <div className={`${COLUMN} relative flex flex-col gap-7 pt-6 pb-8 sm:pt-0 sm:pb-10`}>
           {alerts}
           <div className="grid grid-cols-1 gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <HeroCard hero={live.hero} base={base} now={live.now} />
@@ -345,7 +368,15 @@ export function DashboardView({
   return (
     <main className={`flex-1 ${appTheme}`}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-4 py-8 sm:px-6 sm:py-10">
-        {greeting}
+        <div className="flex flex-col gap-1.5">
+          {todo && (
+            <p className="text-sm font-semibold text-muted-foreground">{formatToday(new Date())}</p>
+          )}
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
+            {todo ? t.greeting(firstName) : t.title}
+          </h1>
+          <p className="text-base text-label">{lead}</p>
+        </div>
         {alerts}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Kpi
@@ -436,17 +467,9 @@ function UpcomingSection({
                 href={`${base}/chantiers/${a.chantierId}` as Route}
                 className="flex items-center gap-3 rounded-input px-2 py-2.5 transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
               >
-                <span
-                  className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-                    a.kind === "demarrage"
-                      ? "bg-success-soft text-success"
-                      : "bg-primary-soft text-primary-strong"
-                  }`}
-                >
-                  <CalendarDays aria-hidden="true" className="size-5" />
-                </span>
+                <DayLeaf iso={a.startsAt} className="w-12" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate font-semibold">{a.title}</span>
+                  <span className="line-clamp-2 leading-snug font-semibold">{a.title}</span>
                   <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                     <span>{t.kinds[a.kind]}</span>
                     <span aria-hidden="true">·</span>
@@ -484,24 +507,24 @@ function UpcomingSection({
  * attribués, sans aucun montant ni demande.
  */
 export function WorkerDashboardView({
+  now,
   firstName,
   company,
   appointments,
   chantiers,
 }: {
+  now: Date;
   firstName: string | null;
   company: string | null;
   appointments: DashboardAppointment[];
   chantiers: ComponentProps<typeof ChantierList>["rows"];
 }) {
   return (
-    <main className={`flex-1 ${appTheme}`}>
-      <div className="mx-auto flex w-full max-w-app flex-col gap-7 px-4 py-8 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-sm font-semibold text-muted-foreground">{formatToday(new Date())}</p>
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.greeting(firstName)}</h1>
-          <p className="text-base text-label">{t.worker.subtitle(company)}</p>
-        </div>
+    <main className={`bay-scope flex-1 ${appTheme}`}>
+      <SiteHead now={now} labelledBy="bonjour">
+        <Hello now={now} title={t.greeting(firstName)} lead={t.worker.subtitle(company)} />
+      </SiteHead>
+      <div className={`${COLUMN} relative flex flex-col gap-7 pt-6 pb-8 sm:pt-0 sm:pb-10`}>
         {/* Refonte « Nette » (lot 46, ADR 0315) : chantiers à gauche, rendez-vous à droite. */}
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
           <Section title={t.worker.chantiers}>

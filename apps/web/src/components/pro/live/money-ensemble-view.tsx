@@ -31,7 +31,7 @@ const STATE_CHIP: Record<RecentQuoteState, string> = {
 };
 
 /** Couleur de la marge d'un chantier : bonne, faible, à perte (maquette P115Chantier). */
-const PROFIT_TONE = { good: "text-success", low: "text-[#ea580c]", loss: "text-danger" };
+const PROFIT_TONE = { good: "text-success", low: "text-warning", loss: "text-danger" };
 
 type Model = ReturnType<typeof moneyEnsembleModel>;
 
@@ -264,8 +264,8 @@ export function MoneyEnsembleView({
                       <Thumb
                         url={q.photoUrl}
                         trade={q.tradeCode}
-                        className="size-11"
-                        iconClassName="size-5"
+                        seed={q.chantierId}
+                        className="size-11 rounded-xl"
                       />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="truncate text-[0.9375rem] font-semibold">{q.title}</span>

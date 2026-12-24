@@ -6,9 +6,10 @@ import {
   type ChantierRights,
   type ChantierStatus,
 } from "@menao/core";
-import { CalendarDays, CalendarPlus, Clock } from "lucide-react";
+import { CalendarPlus, Clock } from "lucide-react";
 import type { Route } from "next";
 import type { ReactNode } from "react";
+import { DayLeaf } from "@/components/objects/objects";
 import {
   CancelChantierButton,
   CancelVisitButton,
@@ -167,6 +168,7 @@ export function ChantierAppointmentView({
             ? st.next.clientQuoteText(clientFirstName)
             : st.next.quoteText(clientFirstName)
       }
+      object="signature"
       action={quoteLink}
     />
   ) : rights.money &&
@@ -175,6 +177,7 @@ export function ChantierAppointmentView({
     <NextStepCard
       title={st.next.quoteWaiting(clientFirstName)}
       text={st.next.quoteWaitingText}
+      object="signature"
       // Signature sur place, sur le téléphone de l'artisan (lot 111 D, ADR 0484).
       action={
         sentQuote && !example ? (
@@ -193,6 +196,7 @@ export function ChantierAppointmentView({
           : st.next.depositWaiting(clientFirstName)
       }
       text={st.next.depositWaitingText}
+      object="terminal"
       action={
         <>
           <OnsitePaymentNotice until={onsitePaymentUntil} />
@@ -306,9 +310,7 @@ export function ChantierAppointmentView({
                   }
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-                      <CalendarDays aria-hidden="true" className="size-5" />
-                    </span>
+                    <DayLeaf iso={appointment.starts_at} className="w-12" />
                     <span className="flex flex-col">
                       <span className="font-semibold">{formatDayLong(appointment.starts_at)}</span>
                       <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -350,7 +352,6 @@ export function ChantierAppointmentView({
                       chantierId={c.chantier.id}
                       label={t.addVisitPhotos}
                       purpose="visit_photo"
-                      texts={{ added: t.visitPhotosAdded, limit: t.visitPhotosLimit }}
                     />
                   </ExampleLock>
                 </SheetSection>

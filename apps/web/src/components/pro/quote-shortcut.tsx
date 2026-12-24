@@ -63,7 +63,7 @@ export function QuoteShortcut({
   const row =
     "flex items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none";
   return (
-    <div ref={root} className="relative col-span-2 sm:order-last">
+    <div ref={root} className="relative col-span-2">
       <button
         type="button"
         aria-expanded={open}
@@ -81,7 +81,7 @@ export function QuoteShortcut({
       {open && (
         <div
           id={menuId}
-          className="absolute left-0 z-30 mt-2 flex w-[20rem] max-w-[calc(100vw-2rem)] flex-col rounded-[1.25rem] border border-border bg-surface py-1.5 shadow-raised sm:right-0 sm:left-auto"
+          className="absolute left-0 z-30 mt-2 flex w-[20rem] max-w-[calc(100vw-2rem)] flex-col rounded-[1.25rem] border border-border bg-surface py-1.5 shadow-raised"
         >
           {forMyClient && (
             <button
@@ -94,7 +94,7 @@ export function QuoteShortcut({
             >
               <span
                 aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-strong"
+                className="grid size-9 shrink-0 place-items-center rounded-xl bg-background text-label"
               >
                 <UserRound className="size-[18px]" />
               </span>

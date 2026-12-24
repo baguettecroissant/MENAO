@@ -382,8 +382,8 @@ export function TimeGrid({
                   <Thumb
                     url={look?.photo}
                     trade={look?.trade}
+                    seed={s.chantierId}
                     className="size-[1.625rem] rounded-lg"
-                    iconClassName="size-3.5"
                   />
                   <b className="truncate">{s.title}</b>
                   <span className="truncate opacity-90">

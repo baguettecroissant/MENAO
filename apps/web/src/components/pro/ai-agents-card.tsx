@@ -170,7 +170,7 @@ export function SecretaryLinkCard() {
   return (
     <Card className="flex flex-col gap-2">
       <span className="flex items-center gap-2.5">
-        <span className="flex size-[2.125rem] items-center justify-center rounded-[0.625rem] bg-primary-soft text-primary-strong">
+        <span className="flex size-[2.125rem] items-center justify-center rounded-[0.625rem] bg-background text-label">
           <Headset aria-hidden="true" className="size-[1.0625rem]" />
         </span>
         <b className="text-[0.9375rem] font-semibold">{m.title}</b>

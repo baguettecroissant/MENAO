@@ -24,19 +24,19 @@ export function PhotoUpload({
   label = t.addPhoto,
   variant = "button",
   purpose = "chantier_photo",
-  texts,
 }: {
   chantierId: string;
   label?: string;
   /** Photo du fil (F-22) ou de la visite (F-270). */
   purpose?: "chantier_photo" | "visit_photo";
-  /** Messages propres aux photos de la visite (F-270). */
-  texts?: { added: (n: number) => string; limit: string };
   /** Bouton à contour (journal) ou lien (tiroir de fin de chantier). */
   variant?: "button" | "link";
 }) {
   const id = useId();
   const router = useRouter();
+  // Messages propres aux photos de la visite (F-270), lus ici : une page serveur ne peut pas passer
+  // de fonction à ce composant.
+  const visit = purpose === "visit_photo" ? fr.pro.appointment : null;
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -53,7 +53,7 @@ export function PhotoUpload({
       if (status === "ok") {
         added += 1;
       } else if (status === "limit" || status === "rate_limited") {
-        problems.push(status === "limit" && texts ? texts.limit : t.photoErrors[status]);
+        problems.push(status === "limit" && visit ? visit.visitPhotosLimit : t.photoErrors[status]);
         break;
       } else {
         failed += 1;
@@ -61,7 +61,10 @@ export function PhotoUpload({
     }
     setProgress(null);
     if (failed) problems.push(t.photoErrors.failed(failed));
-    const lines = [...(added ? [(texts?.added ?? t.photosAdded)(added)] : []), ...problems];
+    const lines = [
+      ...(added ? [(visit?.visitPhotosAdded ?? t.photosAdded)(added)] : []),
+      ...problems,
+    ];
     if (lines.length) {
       setNotice({ tone: problems.length ? "error" : "success", text: lines.join(" ") });
     }

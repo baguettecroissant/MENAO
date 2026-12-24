@@ -1,7 +1,8 @@
-/* Avancement d'un chantier, au mètre ruban (F-353) : le ruban sort du boîtier MENAO jusqu'à
-   l'étape en cours. */
+/* Avancement au mètre ruban (F-353, F-354) : le ruban sort du boîtier MENAO jusqu'à l'étape en
+   cours, ou jusqu'aux points de l'artisan. */
 .tg {
   --band: 0.8125rem;
+  --case: 1.9375rem;
   display: grid;
   gap: 0.4375rem;
 }
@@ -9,14 +10,14 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  height: 1.875rem;
+  height: calc(var(--case) - 0.0625rem);
 }
 .tg-case {
   position: relative;
   z-index: 1;
   flex: none;
-  width: 1.9375rem;
-  height: 1.9375rem;
+  width: var(--case);
+  height: var(--case);
   margin-right: -0.1875rem;
   filter: drop-shadow(0 2px 3px rgb(17 23 40 / 0.28));
 }
@@ -82,6 +83,55 @@
 .tg-steps [aria-current="step"] {
   font-weight: 700;
   color: var(--color-foreground);
+}
+/* Points de l'artisan : un boîtier plus grand, un repère par niveau, à sa distance. */
+.tg-points {
+  --band: 1.25rem;
+  --case: 3.25rem;
+  gap: 0.625rem;
+  /* Le dernier repère reste dans la carte. */
+  padding-right: 1.25rem;
+}
+.tg-marks {
+  position: relative;
+  height: 3.125rem;
+  margin-left: calc(var(--case) - 0.1875rem);
+}
+.tg-marks li {
+  position: absolute;
+  top: 0;
+  left: var(--at);
+  display: grid;
+  gap: 0.3125rem;
+  justify-items: center;
+  width: max-content;
+  transform: translateX(-50%);
+}
+.tg-marks b {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+}
+.tg-marks [data-reached] b {
+  border-color: var(--color-foreground);
+  background: var(--color-foreground);
+  color: var(--color-surface);
+}
+.tg-marks [data-now] b {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-foreground) 12%, transparent);
+}
+.tg-marks span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-muted-foreground);
 }
 @media (prefers-reduced-motion: reduce) {
   .tg-band {

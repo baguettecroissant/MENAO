@@ -3,16 +3,18 @@
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { STAGE_COLORS } from "@menao/ui-tokens";
 import type { MonitoredDocumentType, MonthAgainstPrevious, TodoItem } from "@menao/core";
-import { ArrowRight, Camera, ChevronRight, PartyPopper, ShieldAlert, Star } from "lucide-react";
+import { ArrowRight, Camera, ChevronRight, Star } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
+import { DayLeaf, RealObject } from "@/components/objects/objects";
+import { TradeTools } from "@/components/objects/trade-tools";
 import { BadgeIcon } from "@/components/pro/grade/badge-icon";
-import { ICON_TONE, todoLine } from "@/components/pro/todo-list";
+import { AllDone, TodoObject, todoLine } from "@/components/pro/todo-list";
 import { fr } from "@/i18n/fr";
 import type { DashboardDayItem, DashboardHero } from "@/lib/artisan/dashboard-data";
 import { formatDay, formatDayLong, formatTime } from "@/lib/format";
-import { RevenueBars, ResponseRing, StageTag, TradeTile } from "./live-kit";
+import { RevenueBars, ResponseRing, StageTag } from "./live-kit";
 
 /**
  * Blocs de l'accueil « ma journée » de l'espace pro sur le site (lot 102, F-246, ADR 0444) : carte
@@ -78,9 +80,7 @@ export function HeroCard({
       <div
         className={`flex min-h-[19.5rem] flex-col items-center justify-center gap-3 p-6 text-center ${card}`}
       >
-        <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
-          <PartyPopper aria-hidden="true" className="size-6" />
-        </span>
+        <RealObject name="planchette" className="size-24" />
         <p className="max-w-xs text-sm text-muted-foreground">{t.emptyDay}</p>
       </div>
     );
@@ -89,23 +89,28 @@ export function HeroCard({
     return (
       <Link
         href={`${base}/demandes/${hero.requestId}` as Route}
-        className={`flex min-h-[19.5rem] flex-col justify-between gap-5 p-6 transition-shadow hover:shadow-raised ${card} ${focusRing}`}
+        className={`group flex min-w-0 flex-col overflow-hidden transition-shadow hover:shadow-raised sm:min-h-[19.5rem] 3xl:flex-row-reverse ${card} ${focusRing}`}
       >
-        <div className="flex items-start justify-between gap-4">
-          <TradeTile trade={hero.tradeCode} className="size-16" iconClassName="size-7" />
-          <ResponseRing createdAt={hero.createdAt} expiresAt={hero.expiresAt} now={now} size={60} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-muted-foreground">{t.heroRequest}</span>
-          <span className="font-display text-[1.75rem] leading-[1.08] font-bold tracking-[-0.02em]">
-            {hero.title}
+        <TradeTools
+          trade={hero.tradeCode}
+          seed={hero.requestId}
+          show="row"
+          className="h-32 w-full sm:h-36 3xl:h-auto 3xl:w-1/2"
+        />
+        <span className="flex flex-1 items-end justify-between gap-4 p-5 sm:px-6">
+          <span className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-sm font-semibold text-muted-foreground">{t.heroRequest}</span>
+            <span className="font-display text-[1.75rem] leading-[1.08] font-bold tracking-[-0.02em]">
+              {hero.title}
+            </span>
+            {hero.place && <span className="text-[0.9375rem] text-label">{hero.place}</span>}
+            <span className="mt-1.5 inline-flex items-center gap-1.5 self-start rounded-pill bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground group-hover:bg-primary-hover">
+              {t.seeRequest}
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </span>
           </span>
-          {hero.place && <span className="text-[0.9375rem] text-label">{hero.place}</span>}
-          <span className="mt-2 inline-flex items-center gap-1.5 self-start rounded-pill bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            {t.seeRequest}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </span>
-        </div>
+          <ResponseRing createdAt={hero.createdAt} expiresAt={hero.expiresAt} now={now} size={64} />
+        </span>
       </Link>
     );
   }
@@ -123,14 +128,12 @@ export function HeroCard({
         // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire (règle 8), sans optimisation payante (règle 13)
         <img src={hero.photoUrl} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
       ) : (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 flex items-center justify-center"
-        >
-          <TradeTile
+        <span className="absolute inset-0 -z-10">
+          <TradeTools
             trade={hero.tradeCode}
-            className="size-full rounded-none"
-            iconClassName="size-24 opacity-40"
+            seed={hero.chantierId}
+            show="two"
+            className="size-full"
           />
         </span>
       )}
@@ -212,7 +215,7 @@ export function DayCard({
   return (
     <section
       aria-labelledby="journee"
-      className={`flex min-h-[19.5rem] flex-col gap-4 px-5 py-4.5 ${card}`}
+      className={`flex flex-col gap-4 px-5 py-4.5 sm:min-h-[19.5rem] ${card}`}
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="journee" className="text-[1.1875rem]">
@@ -228,7 +231,10 @@ export function DayCard({
         )}
       </div>
       {items.length === 0 ? (
-        <p className="my-auto text-center text-sm text-muted-foreground">{t.emptyDay}</p>
+        <div className="my-auto flex flex-col items-center gap-3 pb-3">
+          <DayLeaf iso={now.toISOString()} className="w-20" />
+          <p className="text-center text-sm text-muted-foreground">{t.emptyDay}</p>
+        </div>
       ) : (
         <ol className="flex flex-col gap-3.5">
           {items.map((item, index) => {
@@ -333,17 +339,7 @@ export function TodoCards({
 }) {
   const [all, setAll] = useState(false);
   if (items.length === 0) {
-    return (
-      <div className="flex items-center gap-4 rounded-card bg-success-soft p-4">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface text-success">
-          <PartyPopper aria-hidden="true" className="size-6" />
-        </span>
-        <span className="flex flex-col gap-0.5">
-          <span className="font-medium text-success">{fr.pro.dashboard.allDone}</span>
-          <span className="text-sm">{fr.pro.dashboard.allDoneHint}</span>
-        </span>
-      </div>
-    );
+    return <AllDone />;
   }
   const shown = all ? items : items.slice(0, 4);
   return (
@@ -382,31 +378,32 @@ export function TodoCards({
                 aria-label={[l.title, l.detail, l.accessoryLabel ?? l.accessory]
                   .filter(Boolean)
                   .join(", ")}
-                className={`group flex h-full min-h-[11.875rem] flex-col gap-2.5 p-4 transition-shadow hover:shadow-raised ${card} ${focusRing}`}
+                // Au téléphone : l'objet à gauche, le délai à droite, le texte et le bouton entre les deux.
+                className={`group grid h-full grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-x-3.5 gap-y-1 p-4 transition-shadow hover:shadow-raised sm:flex sm:min-h-[11.875rem] sm:flex-col sm:gap-2.5 ${card} ${focusRing}`}
               >
-                <span className="flex items-start justify-between gap-3">
-                  <span
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-[0.8rem] ${ICON_TONE[l.tone]}`}
-                  >
-                    <l.icon aria-hidden="true" className="size-[1.1875rem]" />
-                  </span>
+                <span className="contents sm:flex sm:items-start sm:justify-between sm:gap-3">
+                  <TodoObject line={l} className="size-14 max-sm:row-span-3" />
                   {window && (
-                    <ResponseRing
-                      createdAt={window.createdAt}
-                      expiresAt={window.expiresAt}
-                      now={now}
-                      size={46}
-                    />
+                    <span className="max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1">
+                      <ResponseRing
+                        createdAt={window.createdAt}
+                        expiresAt={window.expiresAt}
+                        now={now}
+                        size={46}
+                      />
+                    </span>
                   )}
                 </span>
-                <span className="text-[0.97rem] leading-tight font-semibold">{l.title}</span>
+                <span className="text-[0.97rem] leading-tight font-semibold max-sm:col-start-2 max-sm:row-start-1">
+                  {l.title}
+                </span>
                 {l.detail && (
-                  <span className="line-clamp-2 text-[0.84rem] leading-snug text-muted-foreground">
+                  <span className="line-clamp-2 text-[0.84rem] leading-snug text-muted-foreground max-sm:col-start-2 max-sm:row-start-2">
                     {l.detail}
                   </span>
                 )}
                 <span
-                  className={`mt-auto inline-flex h-9 items-center self-start rounded-pill px-4 text-sm font-semibold ${
+                  className={`mt-auto inline-flex h-9 items-center self-start rounded-pill px-4 text-sm font-semibold max-sm:col-start-2 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start ${
                     index === 0
                       ? "bg-primary text-primary-foreground group-hover:bg-primary-hover"
                       : "border border-border-strong bg-surface text-foreground"
@@ -563,29 +560,23 @@ export function WatchColumn({
           <div
             key={r.type}
             role="alert"
-            className="flex flex-col gap-2 rounded-card border p-4"
-            style={{
-              background: STAGE_COLORS.travaux.bg,
-              borderColor: "color-mix(in srgb, #c2410c 30%, transparent)",
-            }}
+            className="flex items-start gap-3.5 rounded-card border border-warning/30 bg-warning-soft p-4"
           >
-            <span
-              className="flex items-center gap-2.5 text-[0.9375rem] font-semibold"
-              style={{ color: STAGE_COLORS.travaux.fg }}
-            >
-              <ShieldAlert aria-hidden="true" className="size-[1.1875rem] shrink-0" />
-              {t.documentAlert(name, r.daysLeft)}
+            <RealObject name="chemise" className="size-14" />
+            <span className="flex min-w-0 flex-1 flex-col gap-2">
+              <span className="text-[0.9375rem] leading-snug font-semibold">
+                {t.documentAlert(name, r.daysLeft)}
+              </span>
+              <span className="text-[0.84rem] text-label">
+                {t.documentAlertText(formatDay(r.dateFin), r.daysLeft < 0)}
+              </span>
+              <Link
+                href={settingsHref("documents")}
+                className={`inline-flex h-9 items-center self-start rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:opacity-90 ${focusRing}`}
+              >
+                {t.documentAction}
+              </Link>
             </span>
-            <span className="text-[0.84rem] text-label">
-              {t.documentAlertText(formatDay(r.dateFin), r.daysLeft < 0)}
-            </span>
-            <Link
-              href={settingsHref("documents")}
-              className={`inline-flex h-9 items-center self-start rounded-pill px-4 text-sm font-semibold text-white ${focusRing}`}
-              style={{ background: STAGE_COLORS.travaux.fg }}
-            >
-              {t.documentAction}
-            </Link>
           </div>
         );
       })}
@@ -604,7 +595,7 @@ export function WatchColumn({
               <span className="text-[0.9rem] font-semibold">{t.level(grade.level, grade.xp)}</span>
               <span className="flex items-center gap-1.5">
                 {grade.newBadge && (
-                  <span className="rounded-pill bg-primary px-2 py-0.5 text-[0.6875rem] font-semibold text-primary-foreground">
+                  <span className="rounded-pill bg-primary px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap text-primary-foreground">
                     {fr.pro.grade.newBadgeShort}
                   </span>
                 )}
@@ -656,9 +647,7 @@ export function WatchColumn({
           href={settingsHref("profil")}
           className={`flex items-center gap-3 px-4 py-3.5 transition-shadow hover:shadow-raised ${card} ${focusRing}`}
         >
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
-            <Camera aria-hidden="true" className="size-5" />
-          </span>
+          <RealObject name="appareil" className="size-12" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[0.9rem] font-semibold">{fr.pro.dashboard.photo.title}</span>
             <span className="text-[0.84rem] text-muted-foreground">

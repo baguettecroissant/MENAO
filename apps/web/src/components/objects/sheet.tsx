@@ -1,10 +1,11 @@
 import "./sheet.css";
 
-export type SheetKind = "devis" | "facture" | "pv";
+export type SheetKind = "devis" | "facture" | "a_payer" | "avoir" | "pv" | "ticket" | "sans_piece";
 
 /**
  * Petite feuille de papier d'une liste de documents (F-353) : les lignes d'un devis, le total d'une
- * facture, les cases d'un PV ; signée au stylo bleu si le document l'est. Décor seul.
+ * facture, les cases d'un PV, le ticket d'une dépense, un cadre vide sans justificatif ; signée au
+ * stylo bleu si le document l'est. Décor seul.
  */
 export function MiniSheet({ kind, signed = false }: { kind?: SheetKind; signed?: boolean }) {
   return (

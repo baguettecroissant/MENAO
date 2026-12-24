@@ -1,4 +1,5 @@
-/* Couverture de l'espace particulier (F-353, ADR 0535) : la baie vue des toits, à l'heure de Nice.
+/* Couverture des accueils (F-353, F-354) : la baie à l'heure de Nice, vue des toits par le
+   particulier, vue de son chantier par l'artisan.
    Trois plans : le large (ciel, mer, caps), les bateaux, puis la ville, découpée. Rien que des
    images et des déplacements : aucun moteur 3D dans l'espace. */
 .bay-scope {
@@ -7,8 +8,9 @@
 .bay-head {
   --h: max(clamp(26rem, 37cqw, 27rem), min(29.4cqw, 42rem));
   position: relative;
-  /* La suite de la page mord de 3,5 rem sur les toits. */
-  min-height: calc(var(--h) - 3.5rem);
+  /* La suite de la page mord sur les toits. */
+  --bite: 3.5rem;
+  min-height: calc(var(--h) - var(--bite));
 }
 .bay-head-new {
   --h: clamp(24rem, 44cqw, 44rem);
@@ -17,7 +19,7 @@
 /* La saisie et ses pastilles restent sur l'image, même sur deux lignes. */
 @media (min-width: 640px) {
   .bay-head-new .bay {
-    height: max(var(--h), 100% + 3.5rem);
+    height: max(var(--h), 100% + var(--bite));
   }
 }
 @media (max-width: 639px) {
@@ -435,5 +437,80 @@
   }
   .bay-boat[data-boat="ferry"] {
     transform: translate3d(41%, 0, 0);
+  }
+}
+
+/* ---------- La baie vue du chantier (accueil artisan, F-354) ---------- */
+/* Plus basse que celle du particulier : la journée de l'artisan reste à l'écran. */
+.bay-head-site {
+  --h: clamp(20rem, 30cqw, 34rem);
+  --bite: 2.5rem;
+}
+.bay-head-site .bay {
+  height: max(var(--h), 100% + var(--bite));
+}
+/* L'espace artisan n'a pas de barre du haut sur ordinateur. */
+@media (min-width: 1024px) {
+  .bay-head-site {
+    margin-top: 0;
+    padding-top: 0;
+  }
+}
+.bay[data-view="site"] .bay-fit {
+  --ratio: 4;
+  --shift: 0.62;
+}
+.bay[data-view="site"] .bay-beam {
+  top: 23.2%;
+  left: 7.1%;
+  width: 2.4%;
+  margin: -1.2% 0 0 -1.2%;
+}
+.bay[data-view="site"] .bay-boat[data-boat="sloop"] {
+  --y: 47%;
+  --size: 3%;
+}
+.bay[data-view="site"] .bay-boat[data-boat="pointu"] {
+  --y: 37%;
+  --size: 1.5%;
+}
+.bay[data-view="site"] .bay-boat[data-boat="ferry"] {
+  --y: 28.4%;
+  --size: 3.6%;
+}
+@media (max-width: 639px) {
+  .bay-head-site {
+    --h: 20.5rem;
+    min-height: 0;
+  }
+  .bay-head-site .bay {
+    height: var(--h);
+  }
+  .bay[data-view="site"] .bay-fit {
+    --ratio: 1.2188;
+    --shift: 0.5;
+  }
+  /* Le texte tient dans le ciel : pas de voile sur le chantier. */
+  .bay[data-view="site"] .bay-shade {
+    background: linear-gradient(rgb(8 24 72 / 0.42), rgb(8 24 72 / 0.2) 30%, transparent 44%);
+  }
+  .bay[data-view="site"] .bay-beam {
+    display: none;
+  }
+  .bay[data-view="site"] .bay-boat[data-boat="sloop"] {
+    --y: 63%;
+    --size: 6%;
+  }
+  .bay[data-view="site"] .bay-boat[data-boat="pointu"] {
+    --y: 59%;
+    --size: 3.2%;
+  }
+  .bay[data-view="site"] .bay-boat[data-boat="ferry"] {
+    --y: 54.8%;
+    --size: 7%;
+  }
+  /* Le bouton principal mord de moitié sur les toits. */
+  .bay-site-in {
+    grid-template-rows: calc(var(--h) - 1.6rem) auto;
   }
 }

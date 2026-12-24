@@ -9,11 +9,12 @@ import type { ReactNode } from "react";
 import { OpportunityActions } from "@/app/pro/(espace)/demandes/[id]/opportunity-actions";
 import { useProSpace } from "@/components/pro/app/space-context";
 import type { InboxItem } from "@/components/pro/inbox-list";
+import { TradeTools } from "@/components/objects/trade-tools";
 import { SheetChip } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
 import { ficheQuery } from "@/lib/artisan/fiche-queries";
 import { formatDayShort, formatTimeAgo } from "@/lib/format";
-import { ResponseRing, TradeTile } from "./live-kit";
+import { ResponseRing } from "./live-kit";
 
 const t = fr.proLive.requests;
 const tr = fr.pro.onboarding.requests;
@@ -22,7 +23,7 @@ const panel =
 
 /**
  * Aperçu d'une demande à côté de la liste (page Demandes en grand écran, lot 102, F-246,
- * ADR 0444) : bandeau photo (sinon la tuile du métier), anneau du délai, quatre repères, le mot du
+ * ADR 0444) : bandeau photo (sinon les outils du métier), anneau du délai, quatre repères, le mot du
  * particulier, puis les boutons de la fiche (proposer des créneaux, fixer un rendez-vous, refuser).
  * Même lecture que la fiche (`ficheQuery("demande")`, ADR 0415) : ouvrir la fiche ensuite est
  * instantané.
@@ -98,11 +99,7 @@ export function RequestPreview({ id, row, now }: { id: string; row?: InboxItem; 
             />
           </>
         ) : (
-          <TradeTile
-            trade={row?.trade_code}
-            className="absolute inset-0 size-full rounded-none"
-            iconClassName="size-16"
-          />
+          <TradeTools trade={row?.trade_code} seed={id} show="row" className="h-full" />
         )}
         <span className="absolute top-3.5 left-3.5 flex flex-wrap gap-1.5">
           {r.trade && <OnImage>{r.trade}</OnImage>}

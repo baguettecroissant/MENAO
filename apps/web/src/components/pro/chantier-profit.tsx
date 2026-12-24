@@ -85,7 +85,7 @@ export function ChantierProfitCard({ profit }: { profit: ChantierProfit }) {
             <b
               className={`tabular-nums ${
                 planned.direction === "over"
-                  ? "text-[#ea580c]"
+                  ? "text-warning"
                   : planned.direction === "under"
                     ? "text-success"
                     : ""
@@ -96,10 +96,10 @@ export function ChantierProfitCard({ profit }: { profit: ChantierProfit }) {
           </p>
           <Bar
             share={planned.actualShare}
-            className={planned.direction === "over" ? "bg-[#ea580c]" : "bg-success"}
+            className={planned.direction === "over" ? "bg-warning" : "bg-success"}
           />
           {planned.direction === "over" && (
-            <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-[#ea580c]">
+            <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-warning">
               <CircleAlert aria-hidden="true" className="size-[0.9375rem] shrink-0" />
               {t.over(profitEuro(planned.gapCents))}
             </p>

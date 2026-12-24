@@ -1,0 +1,27 @@
+/* Outils du métier (F-354) : une planche de trois colonnes et deux rangées de cases carrées. La
+   rangée choisie remplit la hauteur : une vignette montre une case, une couverture la rangée. */
+.tt {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  container-type: size;
+  background: #efe3ce;
+}
+.tt > img {
+  --w: max(100cqw, 300cqh);
+  position: absolute;
+  top: calc(50cqh - (var(--row) + 0.5) * var(--w) / 3);
+  left: calc((100cqw - var(--w)) * var(--at));
+  width: var(--w);
+  max-width: none;
+  aspect-ratio: 3 / 2;
+}
+.tt[data-mirror] > img {
+  transform: scaleX(-1);
+}
+/* Métier inconnu : le casque de chantier. */
+.tt > .tt-blank {
+  position: absolute;
+  inset: 14%;
+}

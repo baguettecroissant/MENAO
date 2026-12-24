@@ -80,7 +80,7 @@ export function DashboardActions({ links }: { links: DashboardShortcutLinks }) {
         href={links.quote}
         choices={links.quoteChoices ?? []}
         forMyClient={links.forMyClient ?? false}
-        className={`${pill} col-span-2 min-h-[3.125rem] bg-primary px-5 text-base text-primary-foreground hover:bg-primary-hover sm:order-last sm:min-h-11 sm:text-sm`}
+        className={`${pill} col-span-2 min-h-[3.125rem] bg-primary px-5 text-base text-primary-foreground hover:bg-primary-hover sm:min-h-11 sm:text-sm`}
       />
       <Link
         href={links.block as Route}

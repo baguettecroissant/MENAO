@@ -8,7 +8,7 @@ import { Suspense, useMemo, useState } from "react";
 import { InviteArtisanForm } from "@/app/mon-espace/inviter-un-artisan/invite-form";
 import type { ScreenProps } from "@/components/app/screens";
 import { ChantierDocuments, type ChantierDocument } from "@/components/chantier/chantier-dossier";
-import { BayHead } from "@/components/client/bay/bay";
+import { BayHead } from "@/components/bay/bay";
 import { GuaranteesCard, StepsCard } from "@/components/client/space/guide-cards";
 import { TradePill } from "@/components/client/space/parts";
 import { VisitingCard, type CardDraft } from "@/components/client/space/visiting-card";

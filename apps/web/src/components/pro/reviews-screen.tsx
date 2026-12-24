@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatProfileDay } from "@/components/artisan-profile/profile-view";
 import { EmptyState } from "@/components/empty-state";
+import { FigureCard, FigureIcon, MeterRow } from "@/components/pro/live/figure-card";
 import { Ring } from "@/components/pro/live/live-kit";
 import { ReviewSection } from "@/components/pro/review-section";
 import { StatusBadge, TextLink } from "@/components/ui";
@@ -91,25 +92,13 @@ export function ReviewsScreen({
             hint={score ? t.globalHint : t.globalEmpty}
           />
           <FigureCard
-            visual={
-              <Tile
-                icon={<BadgeCheck />}
-                fg="var(--color-success)"
-                bg="var(--color-success-soft)"
-              />
-            }
+            visual={<FigureIcon icon={BadgeCheck} />}
             label={t.count}
             value={String(published)}
             hint={t.countHint}
           />
           <FigureCard
-            visual={
-              <Tile
-                icon={<MessageSquare />}
-                fg={toAnswer > 0 ? "var(--color-danger)" : "var(--color-label)"}
-                bg={toAnswer > 0 ? "var(--color-danger-soft)" : "var(--color-background)"}
-              />
-            }
+            visual={<FigureIcon icon={MessageSquare} danger={toAnswer > 0} />}
             label={t.unanswered}
             value={String(toAnswer)}
             hint={t.unansweredHint(toAnswer)}
@@ -220,20 +209,12 @@ export function ReviewsScreen({
                       [fr.review.valueTitle, score.value_for_money],
                     ] as const
                   ).map(([label, value]) => (
-                    <div key={label} className="flex flex-col gap-1">
-                      <div className="flex justify-between gap-3 text-[0.8125rem]">
-                        <dt className="text-muted-foreground">{label}</dt>
-                        <dd className="font-bold tabular-nums">
-                          {fr.review.percent(Math.round(value))}
-                        </dd>
-                      </div>
-                      <span aria-hidden="true" className="block h-1 rounded-pill bg-background">
-                        <span
-                          className="block h-full rounded-pill bg-success"
-                          style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-                        />
-                      </span>
-                    </div>
+                    <MeterRow
+                      key={label}
+                      label={label}
+                      value={fr.review.percent(Math.round(value))}
+                      percent={value}
+                    />
                   ))}
                 </dl>
               ) : (
@@ -272,49 +253,6 @@ export function ReviewsScreen({
         </div>
       </div>
     </main>
-  );
-}
-
-const card = "rounded-card border border-border bg-surface shadow-card";
-
-function FigureCard({
-  visual,
-  label,
-  value,
-  hint,
-  danger = false,
-}: {
-  visual: ReactNode;
-  label: string;
-  value: string;
-  hint: string;
-  danger?: boolean;
-}) {
-  return (
-    <div className={`${card} flex items-center gap-3.5 px-[1.125rem] py-4`}>
-      {visual}
-      <dl className="flex min-w-0 flex-col gap-0.5">
-        <dt className="text-[0.8125rem] font-semibold text-label">{label}</dt>
-        <dd
-          className={`font-display text-[1.75rem] leading-none font-extrabold tabular-nums ${danger ? "text-danger" : ""}`}
-        >
-          {value}
-        </dd>
-        <dd className="text-[0.78rem] text-muted-foreground">{hint}</dd>
-      </dl>
-    </div>
-  );
-}
-
-function Tile({ icon, fg, bg }: { icon: ReactNode; fg: string; bg: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] [&>svg]:size-[1.375rem]"
-      style={{ color: fg, backgroundColor: bg }}
-    >
-      {icon}
-    </span>
   );
 }
 

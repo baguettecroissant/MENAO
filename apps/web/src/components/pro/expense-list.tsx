@@ -9,12 +9,13 @@ import {
   type ExpenseStatus,
   type EInvoiceConnectionView,
 } from "@menao/core";
-import { Plus, Receipt, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { MoreMenu } from "@/components/more-menu";
+import { MiniSheet } from "@/components/objects/sheet";
 import { ButtonLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatCentsSigned } from "@/lib/format";
@@ -232,15 +233,11 @@ export function ExpenseList({
                       key={expense.id}
                       href={example ? undefined : `/pro/depenses/${expense.id}`}
                       label={t.open(expense.title)}
-                      icon={{
-                        icon: Receipt,
-                        tone:
-                          EXPENSE_STATUS_TONE[status] === "danger"
-                            ? "danger"
-                            : expense.document_mime
-                              ? "primary"
-                              : "warning",
-                      }}
+                      visual={
+                        <MiniSheet
+                          kind={expense.document_mime || example ? "ticket" : "sans_piece"}
+                        />
+                      }
                       title={expense.title}
                       badge={example ? <ExampleBadge /> : undefined}
                       detail={

@@ -79,7 +79,6 @@ export function TenderNewForm({
           title={t.modes.dpgf}
           hint={t.modes.dpgfHint}
           icon={<Sheet className="size-[1.375rem]" />}
-          tone="success"
           onSelect={() => setMode("dpgf")}
         />
         <ModeCard
@@ -88,7 +87,6 @@ export function TenderNewForm({
           hint={t.modes.plansHint}
           badge={t.modes.new}
           icon={<Ruler className="size-[1.375rem]" />}
-          tone="violet"
           onSelect={() => setMode("plans")}
         />
       </div>
@@ -116,7 +114,6 @@ function ModeCard({
   hint,
   badge,
   icon,
-  tone,
   onSelect,
 }: {
   selected: boolean;
@@ -124,7 +121,6 @@ function ModeCard({
   hint: string;
   badge?: string;
   icon: ReactNode;
-  tone: "success" | "violet";
   onSelect: () => void;
 }) {
   return (
@@ -141,9 +137,7 @@ function ModeCard({
     >
       <span
         aria-hidden="true"
-        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${
-          tone === "success" ? "bg-success-soft text-success" : "bg-[#efe8ff] text-[#6d28d9]"
-        }`}
+        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl text-label ${selected ? "bg-surface" : "bg-background"}`}
       >
         {icon}
       </span>
@@ -151,7 +145,7 @@ function ModeCard({
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-[0.97rem] font-semibold">{title}</span>
           {badge && (
-            <span className="rounded-chip bg-[#efe8ff] px-2 py-0.5 text-xs font-bold text-[#6d28d9]">
+            <span className="rounded-chip bg-foreground px-2 py-0.5 text-xs font-bold text-surface">
               {badge}
             </span>
           )}
