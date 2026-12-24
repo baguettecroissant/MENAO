@@ -10,22 +10,6 @@ import {
   type AdminQueueKind,
   type AdminQueueSeverity,
 } from "@menao/core";
-import {
-  ClipboardCheck,
-  CreditCard,
-  FileClock,
-  Gauge,
-  HeartHandshake,
-  Hourglass,
-  MessagesSquare,
-  Scale,
-  ShieldAlert,
-  ShieldCheck,
-  Target,
-  TriangleAlert,
-  UserX,
-  type LucideIcon,
-} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -33,17 +17,20 @@ import { fr } from "@/i18n/fr";
 import type { TowerSummary } from "@/lib/admin/control-tower-text";
 import type { ActivityItem, NewArtisans, Overview, Todo } from "@/lib/admin/overview";
 import { formatDay, formatTimeAgo } from "@/lib/format";
+import { frenchSpacing } from "@/lib/site/typography";
 import { MoneyFigures } from "@/components/pro/money-figures";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { SheetChip, sheetCard } from "@/components/pro/sheet";
 import { LiveRefresh } from "./live-refresh";
-import { AdminTabs } from "./admin-tabs";
+import { OverviewHead } from "./overview-head";
 import { ActivityFeed, KeyFigures } from "./overview";
 
 const t = fr.admin.overview;
 const todoT = t.todo;
 
 type Entry = {
-  icon: LucideIcon;
+  /** Objet réel qui dit l'affaire : balance d'un litige, sablier d'une demande qui expire… */
+  object: ObjectName;
   title: string;
   hint: string;
   action: { href: string; label: string };
@@ -55,12 +42,6 @@ const euros = new Intl.NumberFormat("fr-FR", {
   currency: "EUR",
   maximumFractionDigits: 0,
 });
-
-const SEVERITY_TONE: Record<AdminQueueSeverity, string> = {
-  urgent: "bg-danger-soft text-danger",
-  important: "bg-warning-soft text-warning",
-  a_faire: "bg-primary-softer text-primary-strong",
-};
 
 /** Ce qu'affiche chaque élément de la file : titre, raison, action et détails éventuels. */
 function entry(
@@ -75,7 +56,7 @@ function entry(
   switch (kind) {
     case "dossiers":
       return {
-        icon: ShieldCheck,
+        object: "chemise",
         title: todoT.dossiers(o.artisans.en_verification),
         hint: o.artisans.plus_ancien_dossier
           ? todoT.oldest(formatTimeAgo(o.artisans.plus_ancien_dossier, now))
@@ -99,28 +80,28 @@ function entry(
       };
     case "controles":
       return {
-        icon: ClipboardCheck,
+        object: "planchette",
         title: todoT.spotChecks(todo.spotChecks),
         hint: todoT.spotChecksHint,
         action: { href: "/admin/conformite/controles", label: todoT.spotChecksAction },
       };
     case "litiges":
       return {
-        icon: Scale,
+        object: "balance",
         title: todoT.disputes(o.tickets.litiges),
         hint: todoT.disputesHint,
         action: { href: "/admin/tickets?file=litiges", label: todoT.disputesAction },
       };
     case "tickets_retard":
       return {
-        icon: MessagesSquare,
+        object: "lettre",
         title: todoT.late(o.tickets.en_retard),
         hint: todoT.lateHint,
         action: { href: "/admin/tickets?file=en_retard", label: todoT.lateAction },
       };
     case "demandes_expirent":
       return {
-        icon: Hourglass,
+        object: "sablier",
         title: todoT.expiring(o.demandes.expirent_12h),
         hint: todoT.expiringHint,
         action: { href: "/admin/demandes?filtre=expirent", label: todoT.expiringAction },
@@ -149,7 +130,7 @@ function entry(
       };
     case "suppressions":
       return {
-        icon: UserX,
+        object: "corbeille",
         title: todoT.deletions(o.tickets.suppressions),
         hint: o.tickets.suppression_echeance
           ? todoT.deletionsHint(formatDay(o.tickets.suppression_echeance))
@@ -158,35 +139,35 @@ function entry(
       };
     case "renouvellements":
       return {
-        icon: FileClock,
+        object: "attestation",
         title: todoT.renewals(o.documents.renouvellements),
         hint: todoT.renewalsHint,
         action: { href: "/admin/conformite", label: todoT.renewalsAction },
       };
     case "assurances":
       return {
-        icon: ShieldAlert,
+        object: "parapluie",
         title: todoT.insurances(o.documents.assurances_7j),
         hint: todoT.insurancesHint,
         action: { href: "/admin/conformite/echeances", label: todoT.watchAction },
       };
     case "paiements_echoues":
       return {
-        icon: CreditCard,
+        object: "terminal",
         title: todoT.failed(o.paiements.echoues_7j),
         hint: todoT.failedHint,
         action: { href: "/admin/paiements?file=echoues", label: todoT.failedAction },
       };
     case "impayes":
       return {
-        icon: CreditCard,
+        object: "recu",
         title: todoT.unpaid(o.abonnements.impayes),
         hint: todoT.unpaidHint,
         action: { href: "/admin/abonnements?file=impayes", label: todoT.unpaidAction },
       };
     case "accompagnements":
       return {
-        icon: HeartHandshake,
+        object: "combine",
         title: todoT.support(newArtisans?.a_accompagner ?? 0),
         hint: todoT.supportHint(SUPPORT_ALERT_REQUESTS, SUPPORT_ALERT_DAYS),
         // Objet des tickets créés par l'alerte : « Accompagnement : <artisan> ».
@@ -194,21 +175,21 @@ function entry(
       };
     case "objectifs":
       return {
-        icon: Target,
+        object: "cible",
         title: todoT.leads(leadAlerts),
         hint: todoT.leadsHint,
         action: { href: "/admin/objectifs?statut=alertes", label: todoT.leadsAction },
       };
     case "conseillers":
       return {
-        icon: Gauge,
+        object: "reveil",
         title: todoT.pace(paceAlerts),
         hint: todoT.paceHint,
         action: { href: "/admin/lancement/rythme", label: todoT.paceAction },
       };
     case "notifications":
       return {
-        icon: TriangleAlert,
+        object: "prise",
         title: todoT.webhooks(o.notifications.echecs),
         hint: todoT.webhooksHint,
         action: { href: "/admin/technique/notifications", label: todoT.webhooksAction },
@@ -315,53 +296,53 @@ export function OverviewScreen({
   // urgence avec ses pastilles, l'activité et les chiffres détaillés à droite.
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-        </div>
-        <LiveRefresh renderedAt={now.toISOString()} />
-      </header>
-      {/* Onglets de la rubrique (ADR 0283) : « Toute l'activité » est l'ancienne page Activité. */}
-      <AdminTabs set="overview" current="summary" />
-
-      <MoneyFigures
-        label={t.band.label}
-        dense
-        cells={[
-          {
-            label: t.band.visible,
-            short: t.band.visibleShort,
-            value: String(o.artisans.visibles),
-            hint: t.band.visibleHint(o.artisans.inscrits_30j),
-          },
-          {
-            label: t.band.requests,
-            short: t.band.requestsShort,
-            value: String(o.demandes.j7),
-            hint: t.band.requestsHint(o.demandes.aujourdhui),
-          },
-          {
-            label: t.band.urgent,
-            short: t.band.urgentShort,
-            value: String(urgent),
-            tone: urgent > 0 ? "danger" : undefined,
-            phoneOnly: true,
-          },
-          {
-            label: t.band.signed,
-            value: String(o.devis.signes_30j),
-            hint: t.band.signedHint(euros.format(o.devis.signes_30j_cents / 100)),
-            desktopOnly: true,
-          },
-          {
-            label: t.band.paying,
-            value: String(o.abonnements.payants),
-            hint: t.band.payingHint(o.abonnements.essais),
-            desktopOnly: true,
-          },
-        ]}
+      <OverviewHead
+        now={now}
+        current="summary"
+        intro={t.intro}
+        aside={<LiveRefresh renderedAt={now.toISOString()} onImage />}
       />
+
+      {/* Les chiffres mordent sur l'image. */}
+      <div className="relative -mt-6">
+        <MoneyFigures
+          label={t.band.label}
+          dense
+          cells={[
+            {
+              label: t.band.visible,
+              short: t.band.visibleShort,
+              value: String(o.artisans.visibles),
+              hint: t.band.visibleHint(o.artisans.inscrits_30j),
+            },
+            {
+              label: t.band.requests,
+              short: t.band.requestsShort,
+              value: String(o.demandes.j7),
+              hint: t.band.requestsHint(o.demandes.aujourdhui),
+            },
+            {
+              label: t.band.urgent,
+              short: t.band.urgentShort,
+              value: String(urgent),
+              tone: urgent > 0 ? "danger" : undefined,
+              phoneOnly: true,
+            },
+            {
+              label: t.band.signed,
+              value: String(o.devis.signes_30j),
+              hint: t.band.signedHint(euros.format(o.devis.signes_30j_cents / 100)),
+              desktopOnly: true,
+            },
+            {
+              label: t.band.paying,
+              value: String(o.abonnements.payants),
+              hint: t.band.payingHint(o.abonnements.essais),
+              desktopOnly: true,
+            },
+          ]}
+        />
+      </div>
 
       {/* Grand écran (ADR 0422) : trois colonnes, la tour de contrôle et les chiffres au milieu. */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] min-[1800px]:grid-cols-[minmax(0,1fr)_25rem_22rem]">
@@ -378,9 +359,12 @@ export function OverviewScreen({
             </nav>
           )}
           {shown.length === 0 ? (
-            <p className="rounded-card border border-border bg-surface p-5 text-sm text-muted-foreground shadow-card">
-              {queue.length === 0 ? todoT.empty : todoT.emptyPole}
-            </p>
+            <div className="flex items-center gap-4 rounded-card border border-border bg-surface px-5 py-4 shadow-card">
+              <RealObject name="cafe" className="size-14" />
+              <p className="text-sm text-muted-foreground">
+                {queue.length === 0 ? todoT.empty : todoT.emptyPole}
+              </p>
+            </div>
           ) : (
             <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card">
               {ADMIN_QUEUE_SEVERITIES.flatMap((severity) =>
@@ -393,15 +377,14 @@ export function OverviewScreen({
                       <li key={item.kind}>
                         <article
                           aria-label={e.title}
-                          className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:gap-4 sm:px-5"
+                          className="group relative flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:gap-4 sm:px-5"
                         >
-                          <span
-                            aria-hidden="true"
-                            className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl ${SEVERITY_TONE[severity]}`}
-                          >
-                            <e.icon className="size-5" />
-                          </span>
-                          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                          {/* Téléphone : l'objet se range à droite du titre, sans allonger la file. */}
+                          <RealObject
+                            name={e.object}
+                            className="size-14 max-sm:absolute! max-sm:top-4 max-sm:right-4"
+                          />
+                          <div className="flex min-w-0 flex-1 flex-col gap-1.5 max-sm:pr-18">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <SheetChip tone={severityChip[severity]} dot>
                                 {todoT.severities[severity]}
@@ -487,10 +470,10 @@ function TowerSummaryCard({ tower }: { tower: TowerSummary }) {
       </h2>
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-input border border-border bg-border">
         {figures.map(([label, value], i) => (
-          <div key={label} className="flex flex-col gap-1 bg-surface px-3 py-2.5">
+          <div key={label} className="flex flex-col justify-between gap-1 bg-surface px-2.5 py-2.5">
             <dt className="text-xs leading-tight text-muted-foreground">{label}</dt>
             <dd
-              className={`text-lg leading-none font-bold tabular-nums ${i === 1 && tower.cellsLate > 0 ? "text-warning" : ""}`}
+              className={`text-base leading-none font-bold whitespace-nowrap tabular-nums ${i === 1 && tower.cellsLate > 0 ? "text-warning" : ""}`}
             >
               {value}
             </dd>
@@ -511,7 +494,9 @@ function TowerSummaryCard({ tower }: { tower: TowerSummary }) {
                   className="flex flex-col gap-0.5 py-2 hover:underline"
                 >
                   <span className="text-sm font-semibold">{action.place}</span>
-                  <span className="text-sm text-muted-foreground">{action.text}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {frenchSpacing(action.text)}
+                  </span>
                 </Link>
               </li>
             ))}

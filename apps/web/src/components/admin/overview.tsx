@@ -195,7 +195,7 @@ export function ActivityFeed({ items, now }: { items: ActivityItem[]; now: Date 
         >
           <span
             aria-hidden="true"
-            className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-softer text-primary-strong"
+            className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-background text-label"
           >
             <Icon className="size-4" />
           </span>

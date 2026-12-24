@@ -15,6 +15,7 @@ import {
 } from "@/components/admin/list-controls";
 import { SummaryTile, SummaryTiles } from "@/components/admin/money";
 import { ActivityFeed } from "@/components/admin/overview";
+import { OverviewHead } from "@/components/admin/overview-head";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, Button, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -781,7 +782,18 @@ const ACTIVITY_PATH = "/admin/activite";
  */
 export function ActivityScreen() {
   const { data, isPlaceholderData } = useAdminView("activite");
-  if (data === undefined) return <PageLoading inMain />;
+  if (data === undefined) {
+    return (
+      <PageLoading
+        inMain
+        cover={
+          <div className="pb-6">
+            <OverviewHead now={new Date()} current="activity" intro={act.intro} />
+          </div>
+        }
+      />
+    );
+  }
   const { category, page, maxPages, items, hasNext } = data;
   const t = act;
   const href = (next: { categorie?: string; page?: number }) => {
@@ -792,7 +804,7 @@ export function ActivityScreen() {
   return (
     <div className="flex flex-col gap-6">
       {/* Onglet « Toute l'activité » de la Vue d'ensemble (ADR 0283). */}
-      <AdminSectionHeader set="overview" current="activity" intro={t.intro} />
+      <OverviewHead now={new Date()} current="activity" intro={t.intro} />
       <FilterChips
         label={t.filtersLabel}
         items={ACTIVITY_CATEGORIES.map((key) => ({

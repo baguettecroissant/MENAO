@@ -33,11 +33,14 @@ export function LiveRefresh({
   channel: channelName = "admin:vue-ensemble",
   tables = TABLES,
   debounceMs = DEBOUNCE_MS,
+  onImage = false,
 }: {
   renderedAt: string;
   channel?: string;
   tables?: readonly LiveTable[];
   debounceMs?: number;
+  /** Posé sur la couverture de la Vue d'ensemble : en blanc. */
+  onImage?: boolean;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -72,15 +75,23 @@ export function LiveRefresh({
   return (
     <p
       role="status"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground sm:shrink-0 sm:flex-nowrap sm:whitespace-nowrap"
+      className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:shrink-0 sm:flex-nowrap sm:whitespace-nowrap ${
+        onImage ? "text-white/90" : "text-muted-foreground"
+      }`}
     >
       <span
         aria-hidden="true"
         className={`size-2 rounded-full ${
-          live ? "animate-pulse bg-success motion-reduce:animate-none" : "bg-border-strong"
+          live
+            ? `animate-pulse motion-reduce:animate-none ${onImage ? "bg-[#6fe3b1]" : "bg-success"}`
+            : onImage
+              ? "bg-white/70"
+              : "bg-border-strong"
         }`}
       />
-      <span className="font-medium text-foreground">{live ? t.live : t.auto}</span>
+      <span className={`font-medium ${onImage ? "text-white" : "text-foreground"}`}>
+        {live ? t.live : t.auto}
+      </span>
       <span>· {t.updatedAt(clock.format(new Date(renderedAt)))}</span>
     </p>
   );

@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SearchForm } from "@/components/admin/list-controls";
+import { OverviewHead } from "@/components/admin/overview-head";
 import { OverviewScreen } from "@/components/admin/overview-screen";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, Card } from "@/components/ui";
@@ -24,7 +25,22 @@ import { useAdminView } from "../use-admin-view";
 export function AdminHomeScreen() {
   const { data, dataUpdatedAt } = useAdminView("accueil");
   const raw = useSearchParams().get("pole");
-  if (data === undefined) return <PageLoading inMain />;
+  if (data === undefined) {
+    // La ville et le titre sont là tout de suite ; la file et les chiffres arrivent avec les données.
+    return (
+      <PageLoading
+        inMain
+        cover={
+          <OverviewHead
+            now={new Date()}
+            current="summary"
+            intro={fr.admin.overview.intro}
+            aside={<span className="block h-5" />}
+          />
+        }
+      />
+    );
+  }
   const pole = (ADMIN_POLES as readonly string[]).includes(String(raw)) ? (raw as AdminPole) : null;
   if (!data.overview) return <Alert tone="error">{fr.errors.generic}</Alert>;
   return (

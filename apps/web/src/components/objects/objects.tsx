@@ -2,6 +2,8 @@ import type { ClientTodoKind } from "@menao/core";
 import type { CSSProperties } from "react";
 import { formatDayMonthAbbr } from "@/lib/format";
 import appareil from "./assets/appareil.webp";
+import attestation from "./assets/attestation.webp";
+import balance from "./assets/balance.webp";
 import balayette from "./assets/balayette.webp";
 import cafe from "./assets/cafe.webp";
 import carnet from "./assets/carnet.webp";
@@ -10,10 +12,12 @@ import carte_routiere from "./assets/carte-routiere.webp";
 import cartes from "./assets/cartes.webp";
 import casque from "./assets/casque.webp";
 import chemise from "./assets/chemise.webp";
+import cible from "./assets/cible.webp";
 import cles from "./assets/cles.webp";
 import cocarde from "./assets/cocarde.webp";
 import colis from "./assets/colis.webp";
 import combine from "./assets/combine-claire.webp";
+import corbeille from "./assets/corbeille.webp";
 import coupe from "./assets/coupe.webp";
 import ephemeride from "./assets/ephemeride.webp";
 import etoile from "./assets/etoile.webp";
@@ -22,11 +26,14 @@ import gant_or from "./assets/gant-or.webp";
 import lettre from "./assets/lettre.webp";
 import megaphone from "./assets/megaphone.webp";
 import micro from "./assets/micro.webp";
+import parapluie from "./assets/parapluie.webp";
 import pinceau from "./assets/pinceau.webp";
 import planchette from "./assets/planchette.webp";
 import plume from "./assets/plume.webp";
+import prise from "./assets/prise.webp";
 import recu from "./assets/recu.webp";
 import reveil from "./assets/reveil.webp";
+import sablier from "./assets/sablier.webp";
 import signature from "./assets/signature.webp";
 import sonnette from "./assets/sonnette.webp";
 import tablette from "./assets/tablette.webp";
@@ -40,6 +47,8 @@ import "./objects.css";
  */
 export const OBJECTS = {
   appareil,
+  attestation,
+  balance,
   balayette,
   cafe,
   carnet,
@@ -48,10 +57,12 @@ export const OBJECTS = {
   cartes,
   casque,
   chemise,
+  cible,
   cles,
   cocarde,
   colis,
   combine,
+  corbeille,
   coupe,
   ephemeride,
   etoile,
@@ -60,11 +71,14 @@ export const OBJECTS = {
   lettre,
   megaphone,
   micro,
+  parapluie,
   pinceau,
   planchette,
   plume,
+  prise,
   recu,
   reveil,
+  sablier,
   signature,
   sonnette,
   tablette,
