@@ -1,19 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Check,
-  Flame,
-  Hourglass,
-  Info,
-  Mail,
-  Megaphone,
-  MessageCircle,
-  Phone,
-  Send,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, Info, Mail, MessageCircle, Phone, Send, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,6 +9,7 @@ import { useEffect, useState } from "react";
 import type { ScreenProps } from "@/components/app/screens";
 import { ClaimButton, ReleaseButton } from "@/components/commercial/team/team-buttons";
 import { EmptyState } from "@/components/empty-state";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -37,12 +26,12 @@ const stepLabels = fr.admin.stalled.steps as Record<string, string>;
 /** Premières étapes du dossier, montrées faites si elles ne manquent pas. */
 const FIRST_STEPS = ["entreprise", "metiers", "zone", "charte"];
 
-const ICONS = { inscription: Hourglass, pub: Megaphone, rappel: Phone } as const;
-const TONES = {
-  inscription: "bg-warning-soft text-warning",
-  pub: "bg-primary-soft text-primary-strong",
-  rappel: "bg-background text-label",
-} as const;
+/** D'où il vient : un dossier commencé, une publicité, un rappel demandé. */
+const OBJECT_OF = {
+  inscription: "planchette",
+  pub: "megaphone",
+  rappel: "combine",
+} as const satisfies Record<string, ObjectName>;
 
 type Row = {
   id: string;
@@ -57,41 +46,38 @@ type Row = {
 };
 
 function ContactRow({ row }: { row: Row }) {
-  const source = (row.source in ICONS ? row.source : "inscription") as keyof typeof ICONS;
-  const Icon = ICONS[source];
+  const source = (row.source in OBJECT_OF ? row.source : "inscription") as keyof typeof OBJECT_OF;
   const missing = (row.steps ?? []).map((s) => stepLabels[s] ?? s).join(", ");
   return (
-    <li className="flex gap-3 border-t border-border px-4 py-3.5 first:border-t-0">
-      <span
-        className={`flex size-[2.375rem] shrink-0 items-center justify-center rounded-xl ${TONES[source]}`}
-      >
-        <Icon aria-hidden="true" className="size-5" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex flex-col">
-          <b className="text-[0.90625rem]">{row.company || "—"}</b>
-          <span className="text-[0.78125rem] text-muted-foreground">
-            {[row.trade, row.city].filter(Boolean).join(" · ")}
-          </span>
-          <span className="mt-0.5 text-[0.8125rem] text-label">
-            {t.reason[source]}
-            {missing ? ` ${t.missing(missing)}` : ""}
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold text-label">
-            {t.source[source]}
-          </span>
-          {source === "pub" && (
-            <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
-              {t.pubBonus}
+    <li className="flex gap-4 border-t border-border px-4 py-4 first:border-t-0 sm:px-5">
+      <RealObject name={OBJECT_OF[source]} className="size-12" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-col">
+            <b className="text-[0.90625rem]">{row.company || "—"}</b>
+            <span className="text-[0.78125rem] text-muted-foreground">
+              {[row.trade, row.city].filter(Boolean).join(" · ")}
             </span>
-          )}
+            <span className="mt-0.5 text-[0.8125rem] text-label">
+              {t.reason[source]}
+              {missing ? ` ${t.missing(missing)}` : ""}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold text-label">
+              {t.source[source]}
+            </span>
+            {source === "pub" && (
+              <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
+                {t.pubBonus}
+              </span>
+            )}
+          </div>
         </div>
         {row.state === "a_moi" ? (
           <Link
             href={`/commercial/contacts-chauds/${row.id}` as Route}
-            className="self-start text-sm font-semibold text-primary-strong hover:underline"
+            className="shrink-0 self-start text-sm font-semibold text-primary-strong hover:underline sm:self-center"
           >
             {t.open}
           </Link>
@@ -110,8 +96,8 @@ function ContactRow({ row }: { row: Row }) {
 function Section({ title, rows }: { title: string; rows: Row[] }) {
   if (rows.length === 0) return null;
   return (
-    <section className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-      <div className="flex items-baseline justify-between px-4 pt-3.5 pb-2">
+    <section className="overflow-hidden rounded-card bg-surface shadow-card">
+      <div className="flex items-baseline justify-between px-4 pt-4 pb-2 sm:px-5">
         <h2 className="text-[1.0625rem]">{title}</h2>
         <span className="text-[0.8125rem] font-semibold text-muted-foreground">{rows.length}</span>
       </div>
@@ -139,14 +125,14 @@ export function HotContactsScreen() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:px-10">
         <div className="flex flex-col gap-3">
           <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
             {t.title}
           </h1>
-          <p className="flex items-start gap-2.5 rounded-card bg-success-soft px-4 py-3 text-[0.84375rem] leading-snug">
-            <Flame aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-            {t.intro}
+          <p className="flex items-center gap-4 rounded-card bg-surface px-4 py-3 text-[0.9375rem] leading-snug shadow-card sm:px-5">
+            <RealObject name="cafe" className="size-14" />
+            <span className="flex-1">{t.intro}</span>
           </p>
         </div>
         {view.kind === "suspended" ? (
@@ -156,11 +142,11 @@ export function HotContactsScreen() {
         ) : rows.length === 0 ? (
           <EmptyState illustration="documents">{t.empty}</EmptyState>
         ) : (
-          <>
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[repeat(auto-fit,minmax(24rem,1fr))]">
             <Section title={t.mine} rows={mine} />
             <Section title={t.sector} rows={sector} />
             <Section title={t.others} rows={others} />
-          </>
+          </div>
         )}
       </div>
     </main>

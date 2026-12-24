@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { GuideBody } from "@/components/site/guide-body";
 import { COMMERCIAL_GUIDE } from "@/content/commercial/guide";
 import { fr } from "@/i18n/fr";
@@ -17,6 +18,20 @@ import { fr } from "@/i18n/fr";
 const t = fr.commercialSpace.guide;
 const training = fr.commercialTraining.guideRow;
 
+/** Objet de chaque rubrique (ADR 0538) ; le carnet pour une rubrique nouvelle. */
+const SECTION_OBJECTS: Record<string, ObjectName> = {
+  telephone: "telephone",
+  parcours: "carte_routiere",
+  journee: "ephemeride",
+  demo: "tablette",
+  scripts: "combine",
+  objections: "micro",
+  supports: "cartes",
+  regles: "chemise",
+  offre: "recu",
+};
+const objectOf = (slug: string) => SECTION_OBJECTS[slug] ?? "carnet";
+
 /**
  * Guide terrain des commerciaux (F-65, ADR 0205) : une rubrique par page, lisible au téléphone ;
  * en tête, le simulateur d'entraînement (ADR 0224).
@@ -24,7 +39,7 @@ const training = fr.commercialTraining.guideRow;
 export function GuideScreen() {
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-2">
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
             {t.title}
@@ -36,35 +51,37 @@ export function GuideScreen() {
           <li>
             <Link
               href="/commercial/guide/entrainement"
-              className="flex items-center gap-4 rounded-[1.125rem] bg-foreground p-5 text-white hover:opacity-95 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:p-6"
+              className="group flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:gap-7 sm:px-8 sm:py-6"
             >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-[0.875rem] bg-white/12">
-                <Sparkles aria-hidden="true" className="size-6" />
-              </span>
+              <RealObject name="combine" className="size-20 sm:size-28" />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-display text-lg font-bold sm:text-xl">{training.title}</span>
-                <span className="text-sm text-white/80">{training.detail}</span>
+                <span className="font-display text-lg leading-snug font-bold tracking-tight sm:text-[1.625rem]">
+                  {training.title}
+                </span>
+                <span className="text-sm text-muted-foreground sm:text-base">
+                  {training.detail}
+                </span>
               </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
             </Link>
           </li>
         </ul>
         <nav aria-label={t.listLabel}>
           <ul
             aria-label={t.listLabel}
-            className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3"
           >
             {COMMERCIAL_GUIDE.map((section) => (
               <li key={section.slug}>
                 <Link
                   href={`/commercial/guide/${section.slug}`}
-                  className="flex h-full flex-col gap-2.5 rounded-card border border-border bg-surface p-5 shadow-card hover:border-foreground/30 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  className="group flex h-full items-start gap-4 rounded-card bg-surface p-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:p-5"
                 >
-                  <span className="flex size-10 items-center justify-center rounded-input bg-primary-soft text-primary-strong">
-                    <BookOpen aria-hidden="true" className="size-5" />
+                  <RealObject name={objectOf(section.slug)} className="size-14 sm:size-16" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-[1.0625rem] leading-snug font-bold">{section.title}</span>
+                    <span className="text-sm text-muted-foreground">{section.summary}</span>
                   </span>
-                  <span className="font-bold">{section.title}</span>
-                  <span className="text-sm text-muted-foreground">{section.summary}</span>
                 </Link>
               </li>
             ))}
@@ -93,11 +110,14 @@ export function GuideSectionScreen({ params }: ScreenProps) {
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
-        <div className="flex flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {current.title}
-          </h1>
-          <p className="text-muted-foreground">{current.summary}</p>
+        <div className="flex items-center gap-5">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
+              {current.title}
+            </h1>
+            <p className="text-muted-foreground">{current.summary}</p>
+          </div>
+          <RealObject name={objectOf(current.slug)} className="size-28 max-sm:hidden" />
         </div>
         <GuideBody blocks={current.body} />
         <nav

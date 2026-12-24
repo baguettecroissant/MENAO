@@ -1,16 +1,11 @@
-import {
-  Award,
-  CalendarCheck,
-  ChevronRight,
-  HelpCircle,
-  QrCode,
-  Sparkles,
-  Store,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { StreetCard } from "@/components/commercial/street/street";
+import { RealObject } from "@/components/objects/objects";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.commercialDemo.welcome;
 
@@ -18,39 +13,47 @@ const t = fr.commercialDemo.welcome;
  * Accueil de la démo (maquette du lot 57, ADR 0344) : ce que voit le visiteur, trois chiffres et
  * six raccourcis vers les vrais écrans, remplis de données fictives.
  */
-export function DemoWelcome({ copilotHref }: { copilotHref: string }) {
+export function DemoWelcome({ copilotHref, now }: { copilotHref: string; now: string }) {
   const tiles = [
-    { icon: CalendarCheck, text: t.tiles.day, href: "/commercial/journee" },
-    { icon: Store, text: t.tiles.prospects, href: "/commercial/prospects" },
-    { icon: Sparkles, text: t.tiles.copilot, href: copilotHref },
-    { icon: Award, text: t.tiles.results, href: "/commercial/resultats" },
-    { icon: HelpCircle, text: t.tiles.guide, href: "/commercial/guide/entrainement" },
-    { icon: QrCode, text: t.tiles.code, href: "#mon-code" },
-  ];
+    { object: "ephemeride", text: t.tiles.day, href: "/commercial/journee" },
+    { object: "carte_routiere", text: t.tiles.prospects, href: "/commercial/prospects" },
+    { object: "carnet", text: t.tiles.copilot, href: copilotHref },
+    { object: "recu", text: t.tiles.results, href: "/commercial/resultats" },
+    { object: "combine", text: t.tiles.guide, href: "/commercial/guide/entrainement" },
+    { object: "cartes", text: t.tiles.code, href: "#mon-code" },
+  ] as const;
   return (
     <>
-      <section className="flex flex-col gap-4 rounded-[1.25rem] bg-foreground px-6 py-6 text-surface sm:px-7">
-        <span className="text-[0.8125rem] font-bold tracking-wider uppercase opacity-70">
-          {t.eyebrow}
-        </span>
-        <h1 className="max-w-3xl text-[1.625rem] leading-tight font-semibold tracking-tight sm:text-[1.875rem]">
-          {t.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] leading-relaxed opacity-85">{t.text}</p>
-        <div className="flex flex-wrap gap-2.5">
-          <Link href={"/commercial/journee" as Route} className={buttonClasses({ block: false })}>
-            {t.start}
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </Link>
-          <Link
-            href={"/commercial/resultats" as Route}
-            className={`${buttonClasses({ variant: "secondary", block: false })} !text-foreground`}
-          >
-            {t.results}
-          </Link>
-        </div>
+      {/* La rue des ateliers (ADR 0538) : deux rideaux déjà levés, le scooter devant le troisième. */}
+      <section className="overflow-clip rounded-card shadow-card">
+        <StreetCard done={2} target={null} now={now}>
+          <div className="flex flex-col gap-4 px-5 py-6 sm:px-8 sm:py-8">
+            <span className="text-sm font-semibold opacity-80">{t.eyebrow}</span>
+            <h1 className="max-w-4xl font-display text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2.5rem]">
+              {t.title}
+            </h1>
+            <p className="max-w-3xl text-[0.9375rem] leading-relaxed opacity-90 sm:text-base">
+              {frenchSpacing(t.text)}
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              <Link
+                href={"/commercial/journee" as Route}
+                className={buttonClasses({ block: false })}
+              >
+                {t.start}
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </Link>
+              <Link
+                href={"/commercial/resultats" as Route}
+                className={`${buttonClasses({ variant: "secondary", block: false })} !text-foreground`}
+              >
+                {t.results}
+              </Link>
+            </div>
+          </div>
+        </StreetCard>
       </section>
-      <ul className="grid grid-cols-1 overflow-hidden rounded-card border border-border bg-surface shadow-card sm:grid-cols-3">
+      <ul className="grid grid-cols-1 overflow-hidden rounded-card bg-surface shadow-card sm:grid-cols-3">
         {t.figures.map(([label, value, hint]) => (
           <li
             key={label}
@@ -64,17 +67,15 @@ export function DemoWelcome({ copilotHref }: { copilotHref: string }) {
       </ul>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t.seeTitle}</h2>
-        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {tiles.map(({ icon: Icon, text: [title, detail], href }) => (
+        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+          {tiles.map(({ object, text: [title, detail], href }) => (
             <li key={title}>
               <Link
                 href={href as Route}
-                className="flex h-full items-start gap-3.5 rounded-card border border-border bg-surface p-4 hover:bg-background"
+                className="group flex h-full items-center gap-4 rounded-card bg-surface p-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] sm:p-5"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-input bg-primary-soft text-primary-strong">
-                  <Icon aria-hidden="true" className="size-5" />
-                </span>
-                <span className="flex flex-col gap-1">
+                <RealObject name={object} className="size-16" />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <b>{title}</b>
                   <span className="text-[0.8438rem] leading-snug text-muted-foreground">
                     {detail}

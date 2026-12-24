@@ -2,7 +2,7 @@
 
 import { MoreVertical, Share, SquarePlus, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { LogoMark } from "@/components/brand/logo";
+import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 
 const t = fr.commercialField.start.install;
@@ -98,9 +98,7 @@ export function InstallPrompt() {
       className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col gap-4 rounded-[1.5rem] border border-border bg-surface p-5 shadow-raised motion-safe:animate-menao-rise lg:hidden"
     >
       <div className="flex items-start gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-[0.875rem] bg-foreground">
-          <LogoMark className="size-7" />
-        </span>
+        <RealObject name="telephone" className="h-20 w-11" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 id="installer-titre" className="text-[1.0625rem] leading-tight font-bold">
             {t.title}

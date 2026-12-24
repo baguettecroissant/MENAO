@@ -4,17 +4,24 @@ import { formatDayMonthAbbr } from "@/lib/format";
 import appareil from "./assets/appareil.webp";
 import balayette from "./assets/balayette.webp";
 import cafe from "./assets/cafe.webp";
+import carnet from "./assets/carnet.webp";
 import carte from "./assets/carte.webp";
+import carte_routiere from "./assets/carte-routiere.webp";
+import cartes from "./assets/cartes.webp";
 import casque from "./assets/casque.webp";
 import chemise from "./assets/chemise.webp";
 import cles from "./assets/cles.webp";
 import cocarde from "./assets/cocarde.webp";
 import colis from "./assets/colis.webp";
+import combine from "./assets/combine-claire.webp";
+import coupe from "./assets/coupe.webp";
 import ephemeride from "./assets/ephemeride.webp";
 import etoile from "./assets/etoile.webp";
 import gant_argent from "./assets/gant-argent.webp";
 import gant_or from "./assets/gant-or.webp";
 import lettre from "./assets/lettre.webp";
+import megaphone from "./assets/megaphone.webp";
+import micro from "./assets/micro.webp";
 import pinceau from "./assets/pinceau.webp";
 import planchette from "./assets/planchette.webp";
 import plume from "./assets/plume.webp";
@@ -22,6 +29,8 @@ import recu from "./assets/recu.webp";
 import reveil from "./assets/reveil.webp";
 import signature from "./assets/signature.webp";
 import sonnette from "./assets/sonnette.webp";
+import tablette from "./assets/tablette.webp";
+import telephone from "./assets/telephone.webp";
 import terminal from "./assets/terminal.webp";
 import "./objects.css";
 
@@ -33,17 +42,24 @@ export const OBJECTS = {
   appareil,
   balayette,
   cafe,
+  carnet,
   carte,
+  carte_routiere,
+  cartes,
   casque,
   chemise,
   cles,
   cocarde,
   colis,
+  combine,
+  coupe,
   ephemeride,
   etoile,
   gant_argent,
   gant_or,
   lettre,
+  megaphone,
+  micro,
   pinceau,
   planchette,
   plume,
@@ -51,6 +67,8 @@ export const OBJECTS = {
   reveil,
   signature,
   sonnette,
+  tablette,
+  telephone,
   terminal,
 } as const;
 
@@ -92,6 +110,37 @@ export function PencilTick({ className = "w-5" }: { className?: string }) {
       <path d="M3 12.4c2 1.8 3.7 3.8 5.1 6.1C11.3 11.8 15.5 6.6 21 3.2" />
       <path d="M3.4 12.9c1.7 1.7 3.4 3.5 4.7 5.4" />
     </svg>
+  );
+}
+
+/** Case d'une liste : cochée au crayon, entourée de bleu si c'est la suivante, vide sinon. */
+export function PencilBox({
+  state,
+  className = "size-6",
+}: {
+  state: "fait" | "next" | "todo";
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative block shrink-0 rounded-[0.3125rem] border-2 bg-surface ${className} ${
+        state === "next" ? "border-primary ring-4 ring-primary/15" : "border-border-strong"
+      }`}
+    >
+      {state === "fait" && <PencilTick className="absolute -top-[28%] left-0 w-[140%]" />}
+    </span>
+  );
+}
+
+/** Une note en petites cases : autant de cochées au crayon que de points. Le chiffre est à côté. */
+export function PencilMarks({ score, max }: { score: number; max: number }) {
+  return (
+    <span aria-hidden="true" className="flex shrink-0 gap-1.5">
+      {Array.from({ length: max }, (_, i) => (
+        <PencilBox key={i} state={i < score ? "fait" : "todo"} className="size-4" />
+      ))}
+    </span>
   );
 }
 

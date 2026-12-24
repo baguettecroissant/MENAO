@@ -3,6 +3,8 @@
 import { OBJECTION_MAX_LENGTH, OBJECTION_PRESETS, type ObjectionAnswer } from "@menao/core";
 import { LoaderCircle, Mic, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { RealObject } from "@/components/objects/objects";
+import { PaperSheet } from "@/components/objects/paper-sheet";
 import { DictationButton } from "@/components/project/dictation-button";
 import { Alert, Button, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -54,6 +56,8 @@ export function ObjectionCoach() {
           coach, avec un message : la démo n'a pas de compte. Sans démo, ces attributs ne font rien. */}
       <div className="flex flex-col items-center gap-3.5 py-2" data-demo-block="coach">
         <DictationButton
+          look="object"
+          object={<RealObject name="micro" className="size-24" />}
           labels={labels}
           onText={(heard) => {
             setText(heard);
@@ -72,7 +76,7 @@ export function ObjectionCoach() {
                 setText(preset);
                 void ask(preset);
               }}
-              className="rounded-full border border-border-strong bg-surface px-3 py-1.5 text-[0.8125rem] font-semibold"
+              className="min-h-10 rounded-full border border-border-strong bg-surface px-4 text-sm font-semibold hover:border-primary focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
             >
               {preset}
             </button>
@@ -112,12 +116,12 @@ export function ObjectionCoach() {
             </span>
             <b className="text-lg leading-snug">« {asked} »</b>
           </div>
-          <div className="flex flex-col gap-2 rounded-card bg-success-soft p-3.5">
-            <span className="text-xs font-bold tracking-[0.05em] text-success uppercase">
+          <PaperSheet className="flex flex-col gap-1.5 py-4 pr-4 pl-9">
+            <span className="text-xs font-bold tracking-[0.05em] text-muted-foreground uppercase">
               {t.say}
             </span>
-            <p className="text-base leading-relaxed font-semibold">« {answer.say} »</p>
-          </div>
+            <p className="text-lg leading-relaxed font-semibold">« {answer.say} »</p>
+          </PaperSheet>
           <div className="flex flex-col gap-1.5 rounded-card bg-background px-3.5 py-3">
             <span className="text-xs font-bold tracking-[0.05em] text-muted-foreground uppercase">
               {t.ask}

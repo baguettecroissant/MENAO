@@ -189,7 +189,7 @@ export function ListRow({
         )}
         {(value !== undefined || status) && (
           <span
-            className={`flex shrink-0 flex-col items-end gap-1 text-right ${visual ? "max-sm:flex-row-reverse max-sm:items-center max-sm:justify-between" : ""}`}
+            className={`flex shrink-0 flex-col items-end gap-1 text-right ${visual ? `max-sm:flex-row-reverse max-sm:items-center ${value === undefined ? "max-sm:justify-end" : "max-sm:justify-between"}` : ""}`}
           >
             {value !== undefined && (
               <span className="font-display text-base font-bold tabular-nums">{value}</span>

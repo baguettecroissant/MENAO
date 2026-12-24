@@ -5,12 +5,12 @@ import {
   formatFrenchPhone,
   searchMarks,
   sireneDisplayName,
+  skyMoment,
   type ArtisanAttention,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  Check,
   ChevronRight,
   ExternalLink,
   LoaderCircle,
@@ -25,7 +25,11 @@ import { notFound, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ScreenProps } from "@/components/app/screens";
 import { SearchLink } from "@/components/commercial/search-link";
+import { facadeOf } from "@/components/commercial/street/facades";
+import { ShopFront } from "@/components/commercial/street/street";
 import { EmptyState } from "@/components/empty-state";
+import { EnamelPlate } from "@/components/objects/enamel-plate";
+import { PencilBox, RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -93,19 +97,6 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
-function Avatar({ name, tone, large }: { name: string; tone: Tone; large?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center font-bold ${TONES[tone]} ${
-        large ? "size-15 rounded-[1.25rem] text-xl" : "size-10 rounded-[0.875rem] text-sm"
-      }`}
-    >
-      {initials(name)}
-    </span>
-  );
-}
-
 function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span
@@ -156,7 +147,7 @@ function ArtisanLine({ row, first }: { row: ArtisanRow; first: boolean }) {
         href={`/commercial/artisans/${row.id}` as Route}
         className="flex items-center gap-3 px-4 py-3 hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
       >
-        <Avatar name={name} tone={state.tone === "neutral" ? "primary" : state.tone} />
+        <EnamelPlate text={initials(name)} className="w-11 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <b className="truncate text-[0.9375rem]">{name}</b>
           <span className="truncate text-[0.8125rem] text-muted-foreground">
@@ -202,7 +193,7 @@ export function ArtisansScreen() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:px-10">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
             {t.title}
@@ -241,32 +232,36 @@ export function ArtisansScreen() {
                 </button>
               ))}
             </div>
-            {shown.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.emptyFilter}</p>
-            ) : (
-              <section aria-labelledby="artisans-liste" className="flex flex-col gap-2">
-                <h2 id="artisans-liste" className={eyebrow}>
-                  {filter === "suivre" ? t.sections.suivre : t.filters[filter]}
-                </h2>
-                <ul className={card}>
-                  {shown.map((row, i) => (
-                    <ArtisanLine key={row.id} row={row} first={i === 0} />
-                  ))}
-                </ul>
-              </section>
-            )}
-            {recent.length > 0 && (
-              <section aria-labelledby="artisans-recents" className="flex flex-col gap-2">
-                <h2 id="artisans-recents" className={eyebrow}>
-                  {t.sections.recents}
-                </h2>
-                <ul className={card}>
-                  {recent.map((row, i) => (
-                    <ArtisanLine key={row.id} row={row} first={i === 0} />
-                  ))}
-                </ul>
-              </section>
-            )}
+            <div
+              className={`grid grid-cols-1 items-start gap-5 xl:gap-8 ${shown.length > 0 && recent.length > 0 ? "xl:grid-cols-2" : ""}`}
+            >
+              {shown.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t.emptyFilter}</p>
+              ) : (
+                <section aria-labelledby="artisans-liste" className="flex flex-col gap-2">
+                  <h2 id="artisans-liste" className={eyebrow}>
+                    {filter === "suivre" ? t.sections.suivre : t.filters[filter]}
+                  </h2>
+                  <ul className={card}>
+                    {shown.map((row, i) => (
+                      <ArtisanLine key={row.id} row={row} first={i === 0} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {recent.length > 0 && (
+                <section aria-labelledby="artisans-recents" className="flex flex-col gap-2">
+                  <h2 id="artisans-recents" className={eyebrow}>
+                    {t.sections.recents}
+                  </h2>
+                  <ul className={card}>
+                    {recent.map((row, i) => (
+                      <ArtisanLine key={row.id} row={row} first={i === 0} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -314,10 +309,16 @@ export function ArtisanScreen({ params }: ScreenProps) {
   if (!view) return <PageLoading />;
   if (view.kind === "suspended") return <Alert tone="error">{fr.commercialSpace.suspended}</Alert>;
   if (view.kind === "absent" || !a) notFound();
-  return <ArtisanFicheView a={a} />;
+  return <ArtisanFicheView a={a} now={view.now} />;
 }
 
-function ArtisanFicheView({ a }: { a: ArtisanFiche }) {
+/** Rideau de son atelier : levé une fois validé et visible, baissé s'il est suspendu. */
+function shopLift(a: ArtisanFiche): number {
+  if (a.status === "valide") return a.visible ? 1 : 0.6;
+  return { en_verification: 0.6, brouillon: 0.24 }[a.status] ?? 0;
+}
+
+function ArtisanFicheView({ a, now }: { a: ArtisanFiche; now: string }) {
   const f = t.fiche;
   const name = sireneDisplayName(a.nom) ?? a.nom;
   const sub = a.subscription;
@@ -356,313 +357,329 @@ function ArtisanFicheView({ a }: { a: ArtisanFiche }) {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:px-10">
         <Link href={"/commercial/artisans" as Route} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
 
-        <header className="flex flex-col gap-3">
-          <div className="flex items-center gap-3.5">
-            <Avatar name={name} tone="success" large />
-            <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="font-display text-[1.5625rem] leading-[1.1] font-extrabold tracking-[-0.03em] sm:text-[2rem]">
-                {name}
-              </h1>
-              <span className="text-sm text-muted-foreground">
-                {[
-                  a.metier,
-                  [sireneDisplayName(a.commune), a.code_postal ? `(${a.code_postal})` : null]
-                    .filter(Boolean)
-                    .join(" "),
-                  [a.first_name, a.last_name ? `${a.last_name[0]}.` : null]
-                    .filter(Boolean)
-                    .join(" "),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {a.attention && (
-              <Pill tone={ATTENTION_TONE[a.attention]}>{t.attention[a.attention]}</Pill>
-            )}
-            {sub?.status === "trialing" && sub.trial_end && a.attention !== "fin_essai" && (
-              <Pill tone="primary">{t.trialEnds(formatDayMonth(sub.trial_end))}</Pill>
-            )}
-            {sub?.status === "trialing" && sub.trial_end && a.attention === "fin_essai" && (
-              <Pill tone="warning">{t.trialEnds(formatDayMonth(sub.trial_end))}</Pill>
-            )}
-            {a.status === "valide" && a.visible && <Pill tone="success">{f.visible}</Pill>}
-            {a.status !== "valide" &&
-              a.attention !== "bloque" &&
-              a.attention !== "verification" && (
-                <Pill tone="neutral">{t.statuses[a.status] ?? a.status}</Pill>
-              )}
-            {sub?.plan_code && <Pill tone="primary">{f.planBadge(planName(sub.plan_code))}</Pill>}
-          </div>
-        </header>
-
-        <div className="grid grid-cols-3 gap-2">
-          {a.phone ? (
-            <a
-              href={`tel:${a.phone}`}
-              className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-primary px-1 py-3 text-[0.8125rem] font-semibold text-white focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
-            >
-              <Phone aria-hidden="true" className="size-5" />
-              {f.call}
-            </a>
-          ) : (
-            <span className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold text-muted-foreground shadow-card">
-              <Phone aria-hidden="true" className="size-5" />
-              {f.call}
-            </span>
-          )}
-          {a.phone ? (
-            <a
-              href={`sms:${a.phone}`}
-              className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-            >
-              <MessageCircle aria-hidden="true" className="size-5 text-primary-strong" />
-              {f.message}
-            </a>
-          ) : (
-            <span className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold text-muted-foreground shadow-card">
-              <MessageCircle aria-hidden="true" className="size-5" />
-              {f.message}
-            </span>
-          )}
-          {a.slug ? (
-            <a
-              href={`/artisans/${a.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-            >
-              <ExternalLink aria-hidden="true" className="size-5 text-primary-strong" />
-              {f.publicPage}
-            </a>
-          ) : a.prospect_id ? (
-            <Link
-              href={`/commercial/prospects/${a.prospect_id}` as Route}
-              className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-            >
-              <ExternalLink aria-hidden="true" className="size-5 text-primary-strong" />
-              {f.prospect}
-            </Link>
-          ) : (
-            <span className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold text-muted-foreground shadow-card">
-              <ExternalLink aria-hidden="true" className="size-5" />
-              {f.publicPage}
-            </span>
-          )}
-        </div>
-
-        {tip && (
-          <section className="flex flex-col gap-2 rounded-[1.25rem] bg-foreground p-4 text-white">
-            <span className="text-[0.6875rem] font-bold tracking-[0.08em] text-[#f5b83d] uppercase">
-              {f.tipTitle}
-            </span>
-            <p className="text-[0.9375rem] leading-relaxed">{f.tips[tip]}</p>
-          </section>
-        )}
-
-        {a.missing.length > 0 && (
-          <section aria-labelledby="fiche-manque" className="flex flex-col gap-2">
-            <h2 id="fiche-manque" className={eyebrow}>
-              {f.missingTitle}
-            </h2>
-            <ul className={`${card} px-4 py-1`}>
-              {a.missing.map((m, i) => (
-                <li key={m} className={`py-3 text-sm ${i ? "border-t border-border" : ""}`}>
-                  {stepLabels[m] ?? m}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section aria-labelledby="fiche-activite" className="flex flex-col gap-2">
-          <h2 id="fiche-activite" className={eyebrow}>
-            {f.activityTitle}
-          </h2>
-          <ul className={card}>
-            {activity.map((row, i) => (
-              <li
-                key={row.label}
-                className={`flex items-center gap-3 px-4 py-3 text-sm ${i ? "border-t border-border" : ""}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`size-2.5 shrink-0 rounded-full ${dot[row.tone]}`}
-                />
-                <span className="flex-1">{row.label}</span>
-                <b className={row.tone === "warn" ? "text-warning" : ""}>{row.value}</b>
-              </li>
-            ))}
-          </ul>
-          <p className="px-1 text-xs text-muted-foreground">{f.activityNote}</p>
-        </section>
-
-        {(steps.length > 0 || trialPending) && (
-          <section aria-labelledby="fiche-parcours" className="flex flex-col gap-2">
-            <h2 id="fiche-parcours" className={eyebrow}>
-              {f.journeyTitle}
-            </h2>
-            <ol className={`${card} flex flex-col gap-3.5 p-4`}>
-              {steps.map((k) => (
-                <li key={k} className="flex items-start gap-3">
-                  <span className="flex size-5.5 shrink-0 items-center justify-center rounded-full bg-success text-white">
-                    <Check aria-hidden="true" className="size-3" strokeWidth={3} />
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2 xl:gap-8">
+          <div className="flex min-w-0 flex-col gap-5">
+            {/* Son atelier dans la rue : son nom sur l'enseigne, le rideau selon son état (ADR 0538). */}
+            <header className="flex flex-col overflow-clip rounded-card bg-surface shadow-card">
+              <ShopFront
+                name={name}
+                facade={facadeOf(a.metier)}
+                lift={shopLift(a)}
+                moment={skyMoment(new Date(now))}
+              />
+              <div className="flex flex-col gap-3 p-4 sm:p-6">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h1 className="font-display text-[1.5625rem] leading-[1.1] font-extrabold tracking-[-0.03em] sm:text-[2rem]">
+                    {name}
+                  </h1>
+                  <span className="text-sm text-muted-foreground">
+                    {[
+                      a.metier,
+                      [sireneDisplayName(a.commune), a.code_postal ? `(${a.code_postal})` : null]
+                        .filter(Boolean)
+                        .join(" "),
+                      [a.first_name, a.last_name ? `${a.last_name[0]}.` : null]
+                        .filter(Boolean)
+                        .join(" "),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
-                  <span className="flex flex-col gap-0.5">
-                    <b className="text-sm">{f.journey[k]}</b>
-                    <span className="text-[0.8125rem] text-muted-foreground">
-                      {formatDayMonth(a.journey[k] as string)}
-                    </span>
-                  </span>
-                </li>
-              ))}
-              {trialPending && (
-                <li className="flex items-start gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="size-5.5 shrink-0 rounded-full border-2 border-warning"
-                  />
-                  <span className="flex flex-col gap-0.5">
-                    <b className="text-sm">{f.journey.first_paid_at}</b>
-                    <span className="text-[0.8125rem] text-muted-foreground">
-                      {f.trialPending(formatDayMonth(sub.trial_end as string))}
-                    </span>
-                  </span>
-                </li>
-              )}
-            </ol>
-          </section>
-        )}
-
-        <section aria-labelledby="fiche-primes" className="flex flex-col gap-2">
-          <h2 id="fiche-primes" className={eyebrow}>
-            {f.bonusesTitle}
-          </h2>
-          {a.bonuses.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{f.bonusesEmpty}</p>
-          ) : (
-            <ul className={card}>
-              {a.bonuses.map((b, i) => (
-                <li
-                  key={`${b.kind}-${i}`}
-                  className={`flex items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
-                >
-                  <span className="flex flex-1 flex-col gap-0.5">
-                    <b className="text-sm">{f.bonusKinds[b.kind] ?? b.kind}</b>
-                    <span className="text-[0.8125rem] text-muted-foreground">
-                      {b.status === "payee" && b.paid_at
-                        ? f.bonusStatus.payee(formatDayMonth(b.paid_at))
-                        : b.status === "validee"
-                          ? f.bonusStatus.validee
-                          : b.validate_after
-                            ? f.bonusStatus.en_attente(formatDayMonth(b.validate_after))
-                            : ""}
-                    </span>
-                  </span>
-                  <b className={b.status === "payee" ? "" : "text-muted-foreground"}>
-                    {(b.amount_cents / 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €
-                  </b>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="fiche-historique" className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="fiche-historique" className={eyebrow}>
-              {f.historyTitle}
-            </h2>
-            {a.prospect_id && (
-              <Link
-                href={`/commercial/prospects/${a.prospect_id}` as Route}
-                className="text-[0.8125rem] font-semibold text-primary-strong"
-              >
-                {f.addReport}
-              </Link>
-            )}
-          </div>
-          {a.history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{f.historyEmpty}</p>
-          ) : (
-            <ul className={`${card} flex flex-col p-4`}>
-              {a.history.map((h, i) => (
-                <li
-                  key={`${h.at}-${i}`}
-                  className={`flex flex-col gap-0.5 ${i ? "mt-3 border-t border-border pt-3" : ""}`}
-                >
-                  <span className="text-xs text-muted-foreground">
-                    {formatDayTime(h.at)} · {f.history[h.kind] ?? h.kind}
-                  </span>
-                  <span className="text-sm break-words">
-                    {h.kind === "alerte"
-                      ? (f.historyAlerts[h.text ?? ""] ?? h.text)
-                      : h.kind === "inscription"
-                        ? (f.historyVia[h.text ?? ""] ?? h.text)
-                        : h.kind === "visite"
-                          ? ((fr.commercialField.stop.outcomes as Record<string, string>)[
-                              h.text ?? ""
-                            ] ?? h.text)
-                          : h.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {a.notes && (
-          <section aria-labelledby="fiche-notes" className="flex flex-col gap-2">
-            <h2 id="fiche-notes" className={eyebrow}>
-              {f.notesTitle}
-            </h2>
-            <p className={`${card} p-4 text-sm whitespace-pre-line`}>{a.notes}</p>
-          </section>
-        )}
-
-        <section aria-labelledby="fiche-entreprise" className="flex flex-col gap-2">
-          <h2 id="fiche-entreprise" className={eyebrow}>
-            {f.companyTitle}
-          </h2>
-          <dl className={`${card} grid grid-cols-[auto_minmax(0,1fr)] px-4 text-sm`}>
-            {(
-              [
-                [f.company.legal, sireneDisplayName(a.raison_sociale)],
-                [f.company.boss, [a.first_name, a.last_name].filter(Boolean).join(" ") || null],
-                [f.company.phone, a.phone ? formatFrenchPhone(a.phone) : null],
-                [
-                  f.company.zone,
-                  a.zone ? f.company.zoneValue(a.zone.label, a.zone.radius_km) : null,
-                ],
-                [f.company.created, a.creation_year ? String(a.creation_year) : null],
-                [f.company.siret, a.siret],
-              ] as const
-            )
-              .filter(([, v]) => v)
-              .map(([label, value], i) => (
-                <div key={label} className="contents">
-                  <dt
-                    className={`py-3 pr-4 text-muted-foreground ${i ? "border-t border-border" : ""}`}
-                  >
-                    {label}
-                  </dt>
-                  <dd
-                    className={`py-3 text-right break-words ${i ? "border-t border-border" : ""}`}
-                  >
-                    {value}
-                  </dd>
                 </div>
-              ))}
-          </dl>
-        </section>
+                <div className="flex flex-wrap gap-1.5">
+                  {a.attention && (
+                    <Pill tone={ATTENTION_TONE[a.attention]}>{t.attention[a.attention]}</Pill>
+                  )}
+                  {sub?.status === "trialing" && sub.trial_end && a.attention !== "fin_essai" && (
+                    <Pill tone="primary">{t.trialEnds(formatDayMonth(sub.trial_end))}</Pill>
+                  )}
+                  {sub?.status === "trialing" && sub.trial_end && a.attention === "fin_essai" && (
+                    <Pill tone="warning">{t.trialEnds(formatDayMonth(sub.trial_end))}</Pill>
+                  )}
+                  {a.status === "valide" && a.visible && <Pill tone="success">{f.visible}</Pill>}
+                  {a.status !== "valide" &&
+                    a.attention !== "bloque" &&
+                    a.attention !== "verification" && (
+                      <Pill tone="neutral">{t.statuses[a.status] ?? a.status}</Pill>
+                    )}
+                  {sub?.plan_code && (
+                    <Pill tone="primary">{f.planBadge(planName(sub.plan_code))}</Pill>
+                  )}
+                </div>
+              </div>
+            </header>
+
+            <div className="grid grid-cols-3 gap-2">
+              {a.phone ? (
+                <a
+                  href={`tel:${a.phone}`}
+                  className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-primary px-1 py-3 text-[0.8125rem] font-semibold text-white focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+                >
+                  <Phone aria-hidden="true" className="size-5" />
+                  {f.call}
+                </a>
+              ) : (
+                <span className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold text-muted-foreground shadow-card">
+                  <Phone aria-hidden="true" className="size-5" />
+                  {f.call}
+                </span>
+              )}
+              {a.phone ? (
+                <a
+                  href={`sms:${a.phone}`}
+                  className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  <MessageCircle aria-hidden="true" className="size-5 text-primary-strong" />
+                  {f.message}
+                </a>
+              ) : (
+                <span className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold text-muted-foreground shadow-card">
+                  <MessageCircle aria-hidden="true" className="size-5" />
+                  {f.message}
+                </span>
+              )}
+              {a.slug ? (
+                <a
+                  href={`/artisans/${a.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  <ExternalLink aria-hidden="true" className="size-5 text-primary-strong" />
+                  {f.publicPage}
+                </a>
+              ) : a.prospect_id ? (
+                <Link
+                  href={`/commercial/prospects/${a.prospect_id}` as Route}
+                  className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  <ExternalLink aria-hidden="true" className="size-5 text-primary-strong" />
+                  {f.prospect}
+                </Link>
+              ) : (
+                <span className="flex flex-col items-center gap-1.5 rounded-[1.125rem] bg-surface px-1 py-3 text-[0.8125rem] font-semibold text-muted-foreground shadow-card">
+                  <ExternalLink aria-hidden="true" className="size-5" />
+                  {f.publicPage}
+                </span>
+              )}
+            </div>
+
+            {tip && (
+              <section className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card sm:px-6">
+                <RealObject name="combine" className="size-14" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className={eyebrow}>{f.tipTitle}</span>
+                  <p className="text-[0.9375rem] leading-relaxed">{f.tips[tip]}</p>
+                </div>
+              </section>
+            )}
+
+            {a.missing.length > 0 && (
+              <section aria-labelledby="fiche-manque" className="flex flex-col gap-2">
+                <h2 id="fiche-manque" className={eyebrow}>
+                  {f.missingTitle}
+                </h2>
+                <ul className={`${card} px-4 py-1`}>
+                  {a.missing.map((m, i) => (
+                    <li
+                      key={m}
+                      className={`py-3 text-sm first-letter:uppercase ${i ? "border-t border-border" : ""}`}
+                    >
+                      {stepLabels[m] ?? m}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section aria-labelledby="fiche-activite" className="flex flex-col gap-2">
+              <h2 id="fiche-activite" className={eyebrow}>
+                {f.activityTitle}
+              </h2>
+              <ul className={card}>
+                {activity.map((row, i) => (
+                  <li
+                    key={row.label}
+                    className={`flex items-center gap-3 px-4 py-3 text-sm ${i ? "border-t border-border" : ""}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`size-2.5 shrink-0 rounded-full ${dot[row.tone]}`}
+                    />
+                    <span className="flex-1">{row.label}</span>
+                    <b className={row.tone === "warn" ? "text-warning" : ""}>{row.value}</b>
+                  </li>
+                ))}
+              </ul>
+              <p className="px-1 text-xs text-muted-foreground">{f.activityNote}</p>
+            </section>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            {(steps.length > 0 || trialPending) && (
+              <section aria-labelledby="fiche-parcours" className="flex flex-col gap-2">
+                <h2 id="fiche-parcours" className={eyebrow}>
+                  {f.journeyTitle}
+                </h2>
+                <ol className={`${card} flex flex-col gap-3.5 p-4`}>
+                  {steps.map((k) => (
+                    <li key={k} className="flex items-start gap-3">
+                      <PencilBox state="fait" className="size-5.5" />
+                      <span className="flex flex-col gap-0.5">
+                        <b className="text-sm">{f.journey[k]}</b>
+                        <span className="text-[0.8125rem] text-muted-foreground">
+                          {formatDayMonth(a.journey[k] as string)}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                  {trialPending && (
+                    <li className="flex items-start gap-3">
+                      <PencilBox state="todo" className="size-5.5" />
+                      <span className="flex flex-col gap-0.5">
+                        <b className="text-sm">{f.journey.first_paid_at}</b>
+                        <span className="text-[0.8125rem] text-muted-foreground">
+                          {f.trialPending(formatDayMonth(sub.trial_end as string))}
+                        </span>
+                      </span>
+                    </li>
+                  )}
+                </ol>
+              </section>
+            )}
+
+            <section aria-labelledby="fiche-primes" className="flex flex-col gap-2">
+              <h2 id="fiche-primes" className={eyebrow}>
+                {f.bonusesTitle}
+              </h2>
+              {a.bonuses.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{f.bonusesEmpty}</p>
+              ) : (
+                <ul className={card}>
+                  {a.bonuses.map((b, i) => (
+                    <li
+                      key={`${b.kind}-${i}`}
+                      className={`flex items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
+                    >
+                      <span className="flex flex-1 flex-col gap-0.5">
+                        <b className="text-sm">{f.bonusKinds[b.kind] ?? b.kind}</b>
+                        <span className="text-[0.8125rem] text-muted-foreground">
+                          {b.status === "payee" && b.paid_at
+                            ? f.bonusStatus.payee(formatDayMonth(b.paid_at))
+                            : b.status === "validee"
+                              ? f.bonusStatus.validee
+                              : b.validate_after
+                                ? f.bonusStatus.en_attente(formatDayMonth(b.validate_after))
+                                : ""}
+                        </span>
+                      </span>
+                      <b className={b.status === "payee" ? "" : "text-muted-foreground"}>
+                        {(b.amount_cents / 100).toLocaleString("fr-FR", {
+                          maximumFractionDigits: 0,
+                        })}{" "}
+                        €
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section aria-labelledby="fiche-historique" className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="fiche-historique" className={eyebrow}>
+                  {f.historyTitle}
+                </h2>
+                {a.prospect_id && (
+                  <Link
+                    href={`/commercial/prospects/${a.prospect_id}` as Route}
+                    className="text-[0.8125rem] font-semibold text-primary-strong"
+                  >
+                    {f.addReport}
+                  </Link>
+                )}
+              </div>
+              {a.history.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{f.historyEmpty}</p>
+              ) : (
+                <ul className={`${card} flex flex-col p-4`}>
+                  {a.history.map((h, i) => (
+                    <li
+                      key={`${h.at}-${i}`}
+                      className={`flex flex-col gap-0.5 ${i ? "mt-3 border-t border-border pt-3" : ""}`}
+                    >
+                      <span className="text-xs text-muted-foreground">
+                        {formatDayTime(h.at)} · {f.history[h.kind] ?? h.kind}
+                      </span>
+                      <span className="text-sm break-words">
+                        {h.kind === "alerte"
+                          ? (f.historyAlerts[h.text ?? ""] ?? h.text)
+                          : h.kind === "inscription"
+                            ? (f.historyVia[h.text ?? ""] ?? h.text)
+                            : h.kind === "visite"
+                              ? ((fr.commercialField.stop.outcomes as Record<string, string>)[
+                                  h.text ?? ""
+                                ] ?? h.text)
+                              : h.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {a.notes && (
+              <section aria-labelledby="fiche-notes" className="flex flex-col gap-2">
+                <h2 id="fiche-notes" className={eyebrow}>
+                  {f.notesTitle}
+                </h2>
+                <p className={`${card} p-4 text-sm whitespace-pre-line`}>{a.notes}</p>
+              </section>
+            )}
+
+            <section aria-labelledby="fiche-entreprise" className="flex flex-col gap-2">
+              <h2 id="fiche-entreprise" className={eyebrow}>
+                {f.companyTitle}
+              </h2>
+              <dl className={`${card} grid grid-cols-[auto_minmax(0,1fr)] px-4 text-sm`}>
+                {(
+                  [
+                    [f.company.legal, sireneDisplayName(a.raison_sociale)],
+                    [f.company.boss, [a.first_name, a.last_name].filter(Boolean).join(" ") || null],
+                    [f.company.phone, a.phone ? formatFrenchPhone(a.phone) : null],
+                    [
+                      f.company.zone,
+                      a.zone ? f.company.zoneValue(a.zone.label, a.zone.radius_km) : null,
+                    ],
+                    [f.company.created, a.creation_year ? String(a.creation_year) : null],
+                    [f.company.siret, a.siret],
+                  ] as const
+                )
+                  .filter(([, v]) => v)
+                  .map(([label, value], i) => (
+                    <div key={label} className="contents">
+                      <dt
+                        className={`py-3 pr-4 text-muted-foreground ${i ? "border-t border-border" : ""}`}
+                      >
+                        {label}
+                      </dt>
+                      <dd
+                        className={`py-3 text-right break-words ${i ? "border-t border-border" : ""}`}
+                      >
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            </section>
+          </div>
+        </div>
       </div>
     </main>
   );
@@ -932,7 +949,7 @@ export function SearchScreen() {
                         }
                         className="flex items-center gap-3 px-4 py-3 hover:bg-primary-softer"
                       >
-                        <Avatar name={r.nom} tone={r.kind === "artisan" ? "success" : "primary"} />
+                        <EnamelPlate text={initials(r.nom)} className="w-11 shrink-0" />
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <b className="truncate text-[0.9375rem]">{r.nom}</b>
                           <span className="truncate text-[0.8125rem] text-muted-foreground">

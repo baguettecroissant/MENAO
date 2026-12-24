@@ -1,6 +1,7 @@
-import { Check, Navigation, Route as RouteIcon } from "lucide-react";
+import { Check, Navigation } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 
 const t = fr.commercialField.home.tour;
@@ -25,11 +26,9 @@ export function TourCard({ tour }: { tour: HomeTour | null }) {
     return (
       <Link
         href={"/commercial/tournee" as Route}
-        className="flex items-center gap-3.5 rounded-[1.25rem] border border-border bg-surface p-4 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+        className="group flex items-center gap-4 rounded-card bg-surface p-4 shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
       >
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-strong">
-          <RouteIcon aria-hidden="true" className="size-6" />
-        </span>
+        <RealObject name="carte_routiere" className="size-14" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <b className="text-[1.0625rem]">{t.prepare}</b>
           <span className="text-[0.84375rem] text-muted-foreground">{t.prepareHint}</span>
@@ -43,7 +42,7 @@ export function TourCard({ tour }: { tour: HomeTour | null }) {
   return (
     <section
       aria-labelledby="tournee-du-jour"
-      className="flex flex-col gap-3 rounded-[1.25rem] border border-border bg-surface p-4"
+      className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="tournee-du-jour" className="text-lg">

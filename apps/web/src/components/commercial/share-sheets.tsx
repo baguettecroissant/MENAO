@@ -1,19 +1,10 @@
 "use client";
 
 import { whatsAppShareUrl } from "@menao/core";
-import {
-  Check,
-  ChevronRight,
-  Copy,
-  MessageCircle,
-  MessageSquare,
-  Printer,
-  QrCode,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, ChevronRight, Copy, MessageCircle, MessageSquare, Printer, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
+import { RealObject } from "@/components/objects/objects";
 import { QrSvg } from "@/components/pro/share-card";
 import { fr } from "@/i18n/fr";
 import type { QrData } from "@/lib/qr";
@@ -66,26 +57,14 @@ function Sheet({
   );
 }
 
-function Choice({
-  icon: Icon,
-  title,
-  hint,
-  onClick,
-}: {
-  icon: LucideIcon;
-  title: string;
-  hint: string;
-  onClick: () => void;
-}) {
+function Choice({ title, hint, onClick }: { title: string; hint: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-3.5 rounded-[1.25rem] border border-border bg-surface p-4 text-left focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+      className="group flex h-full items-center gap-4 rounded-card bg-surface p-4 text-left shadow-card focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:gap-5 sm:p-5"
     >
-      <span className="flex size-[3.25rem] shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-strong">
-        <Icon aria-hidden="true" className="size-6" />
-      </span>
+      <RealObject name="cartes" className="size-16 sm:size-20" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <b className="text-[1.0625rem] leading-snug">{title}</b>
         <span className="text-[0.84375rem] text-muted-foreground">{hint}</span>
@@ -118,7 +97,6 @@ export function ShareSheets({ code, link, qr }: { code: string; link: string; qr
   return (
     <>
       <Choice
-        icon={QrCode}
         title={hub.choices.share.title}
         hint={hub.choices.share.hint}
         onClick={() => sheet.current?.showModal()}

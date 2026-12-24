@@ -2,15 +2,7 @@
 
 import { sireneDisplayName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Mail,
-  MapPin,
-  Mic,
-  Route as RouteIcon,
-} from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Mail, MapPin } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -21,16 +13,19 @@ import { ObjectionCoach } from "@/components/commercial/coach/objection-coach";
 import { HomeTodo } from "@/components/commercial/field/home-todo";
 import { PushSettings } from "@/components/commercial/field/push-settings";
 import { CallLink } from "@/components/commercial/prospect-forms";
+import { StreetCard } from "@/components/commercial/street/street";
 import { AnnouncementCard } from "@/components/commercial/team/announcement-card";
 import { EmptyState } from "@/components/empty-state";
 import { LaunchBoard } from "@/components/launch/launch-board";
 import { ListPanel } from "@/components/list-kit";
+import { RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { Alert } from "@/components/ui";
 import { SearchLink } from "@/components/commercial/search-link";
 import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
 import { formatDayFull, formatDayTime, formatMonthName, formatTime } from "@/lib/format";
+import { frenchSpacing } from "@/lib/site/typography";
 import { parseLaunchView } from "@/lib/launch/board";
 
 /**
@@ -77,65 +72,47 @@ function DayRow({ item }: { item: DayItem }) {
 const euros = (cents: number) =>
   `${(cents / 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €`;
 
-/** Carte sombre de la semaine (lot 106) : validés sur l'objectif, gains du mois et à venir. */
+/** Raccourci avec son objet : la carte pour la tournée, le micro pour l'objection. */
+const TILE =
+  "flex flex-col gap-2.5 rounded-[1.25rem] bg-surface p-3.5 shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+
+/** La semaine : un atelier ouvert par artisan validé (F-356), les gains du mois et à venir. */
 function WeekCard({
   week,
+  now,
   monthCents,
   upcomingCents,
   monthName,
 }: {
   week: { done: number; target: number | null } | null;
+  now: string;
   monthCents: number | null;
   upcomingCents: number | null;
   monthName: string;
 }) {
   const h = fr.commercialField.home.week;
   const done = week?.done ?? 0;
-  const ratio = week?.target ? Math.min(1, done / week.target) : 0;
-  const r = 24;
-  const c = 2 * Math.PI * r;
   return (
     <Link
       href={"/commercial/semaine" as Route}
-      className="flex items-center gap-3.5 rounded-[1.375rem] bg-foreground px-4 py-3.5 text-white focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+      className="rounded-[1.375rem] focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
     >
-      <span className="relative flex size-[3.625rem] shrink-0 items-center justify-center">
-        <svg viewBox="0 0 58 58" aria-hidden="true" className="absolute inset-0 -rotate-90">
-          <circle
-            cx="29"
-            cy="29"
-            r={r}
-            fill="none"
-            stroke="rgb(255 255 255 / 0.14)"
-            strokeWidth="6"
-          />
-          {ratio > 0 && (
-            <circle
-              cx="29"
-              cy="29"
-              r={r}
-              fill="none"
-              stroke="#f5b83d"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={`${c * ratio} ${c}`}
-            />
-          )}
-        </svg>
-        <b className="font-display text-lg tabular-nums">{done}</b>
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <b className="text-[0.9375rem]">{h.title(done, week?.target ?? null)}</b>
-        {monthCents !== null && (
-          <span className="text-[0.8125rem] text-white/70">
-            {h.money(euros(monthCents), monthName, upcomingCents ? euros(upcomingCents) : null)}
+      <StreetCard done={done} target={week?.target ?? null} now={now}>
+        <span className="flex items-center gap-3.5 px-4 py-3.5 sm:px-6 sm:py-4.5">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <b className="font-display text-[1.0625rem] leading-tight tracking-[-0.01em] sm:text-[1.375rem]">
+              {h.title(done, week?.target ?? null)}
+            </b>
+            {monthCents !== null && (
+              <span className="text-[0.8125rem] text-white/85 sm:text-[0.9375rem]">
+                {h.money(euros(monthCents), monthName, upcomingCents ? euros(upcomingCents) : null)}
+              </span>
+            )}
           </span>
-        )}
-        <span className="hidden text-[0.8125rem] font-semibold text-[#f5b83d] lg:block">
-          {h.more}
+          <span className="hidden text-[0.9375rem] font-semibold lg:block">{h.more}</span>
+          <ChevronRight aria-hidden="true" className="size-[1.125rem] shrink-0 text-white/75" />
         </span>
-      </span>
-      <ChevronRight aria-hidden="true" className="size-[1.125rem] shrink-0 text-white/60" />
+      </StreetCard>
     </Link>
   );
 }
@@ -153,7 +130,7 @@ export function DayScreen() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
             <span className="text-[0.8125rem] font-medium text-muted-foreground first-letter:uppercase">
@@ -173,17 +150,18 @@ export function DayScreen() {
         ) : view.error ? (
           <Alert tone="error">{t.errors.unavailable}</Alert>
         ) : (
-          // Téléphone : la semaine, « À faire », aujourd'hui. Ordinateur : « À faire » à gauche.
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-7">
-            <div className="lg:col-start-2 lg:row-start-1">
+          // La rue de la semaine, puis « À faire » ; aujourd'hui dessous, à droite sur ordinateur.
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-7 3xl:grid-cols-[minmax(0,1fr)_32rem] 3xl:gap-10">
+            <div className="flex flex-col xl:col-span-2">
               <WeekCard
                 week={view.week}
+                now={view.now}
                 monthCents={view.monthCents}
                 upcomingCents={view.upcomingCents}
                 monthName={formatMonthName(today.slice(0, 7))}
               />
             </div>
-            <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <div className="flex min-w-0 flex-col gap-5">
               {view.unread && <AnnouncementCard announcement={view.unread} />}
               <HomeTodo
                 money={view.money}
@@ -194,7 +172,7 @@ export function DayScreen() {
                 today={today}
               />
             </div>
-            <div className="flex flex-col gap-3.5 lg:col-start-2 lg:row-start-2">
+            <div className="flex min-w-0 flex-col gap-3.5">
               <h2 className="px-0.5 font-display text-[1.3125rem] font-bold tracking-[-0.02em]">
                 {h.today.title}
               </h2>
@@ -259,14 +237,11 @@ export function DayScreen() {
               ))}
               <div className="grid grid-cols-2 gap-2.5">
                 {!view.tour && (
-                  <Link
-                    href={"/commercial/tournee" as Route}
-                    className="flex flex-col gap-2.5 rounded-[1.25rem] bg-success-soft p-3.5 text-success focus-visible:ring-4 focus-visible:ring-success/20 focus-visible:outline-none"
-                  >
-                    <RouteIcon aria-hidden="true" className="size-[1.375rem]" />
+                  <Link href={"/commercial/tournee" as Route} className={TILE}>
+                    <RealObject name="carte_routiere" className="h-14 w-16" />
                     <span className="flex flex-col gap-0.5">
                       <b className="text-[0.9375rem] leading-tight">{h.today.tour}</b>
-                      <span className="hidden text-[0.78125rem] opacity-85 lg:block">
+                      <span className="hidden text-[0.78125rem] text-muted-foreground lg:block">
                         {h.today.tourHint}
                       </span>
                     </span>
@@ -274,14 +249,14 @@ export function DayScreen() {
                 )}
                 <Link
                   href={"/commercial/objection" as Route}
-                  className={`flex flex-col gap-2.5 rounded-[1.25rem] bg-warning-soft p-3.5 text-[#7c2d12] focus-visible:ring-4 focus-visible:ring-warning/20 focus-visible:outline-none ${view.tour ? "col-span-2" : ""}`}
+                  className={`${TILE} ${view.tour ? "col-span-2" : ""}`}
                 >
-                  <Mic aria-hidden="true" className="size-[1.375rem]" />
+                  <RealObject name="micro" className="size-14" />
                   <span className="flex flex-col gap-0.5">
                     <b className="text-[0.9375rem] leading-tight">
                       {fr.commercialCoach.next.objection}
                     </b>
-                    <span className="hidden text-[0.78125rem] opacity-85 lg:block">
+                    <span className="hidden text-[0.78125rem] text-muted-foreground lg:block">
                       {fr.commercialCoach.next.objectionHint}
                     </span>
                   </span>
@@ -311,12 +286,14 @@ export function PlanningScreen() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-2">
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
             {l.title}
           </h1>
-          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{l.intro}</p>
+          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">
+            {frenchSpacing(l.intro)}
+          </p>
         </div>
 
         {!view.commercial ? (

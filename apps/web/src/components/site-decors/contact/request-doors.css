@@ -1,0 +1,103 @@
+/*
+ * Les portes des artisans contactés (F-11) : panneau en neuf morceaux pour garder ses moulures à
+ * toutes les hauteurs, plaque de laiton à leur nom, et la fente où la demande vient de tomber.
+ */
+.rd-row {
+  display: flex;
+  overflow: clip;
+  background: #0a4078;
+}
+.rd-door {
+  container-type: inline-size;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  box-shadow: inset 1px 0 0 rgb(3 16 40 / 0.55);
+}
+.rd-panel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 34cqw;
+  border: solid transparent;
+  border-width: 6.25cqw 12.3cqw 10.85cqw;
+  border-image: var(--panel) 6.5% 12.3% 11.3% fill / 1 / 0 stretch;
+}
+.rd-strip {
+  --x: 17.77%;
+  --y: 27.68%;
+  --w: 64.5%;
+  --h: 18.42%;
+  position: relative;
+  aspect-ratio: 1200 / 646;
+  margin-top: -1px;
+  background: var(--strip) center / 100% 100% no-repeat;
+}
+
+/* Plaque de laiton gravée, vissée des deux côtés. */
+.rd-plate {
+  --screw: #f0cf86 0.09em, #54370c 0.15em, transparent 0.21em;
+  overflow: hidden;
+  max-width: 100%;
+  margin-inline: -2cqw;
+  padding: 0.42em 0.95em 0.46em;
+  border-radius: 0.24em;
+  background:
+    radial-gradient(circle at 0.42em 50%, var(--screw)),
+    radial-gradient(circle at calc(100% - 0.42em) 50%, var(--screw)),
+    linear-gradient(97deg, transparent 30%, rgb(255 226 150 / 0.55) 46%, transparent 64%),
+    linear-gradient(176deg, #d9ab54, #b98333 30%, #9a6a22 66%, #c39443);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 228 160 / 0.5),
+    inset 0 0 0 2px rgb(72 44 6 / 0.4),
+    0 1px 0 #6a4a14,
+    0 0.35em 0.7em rgb(3 12 34 / 0.55);
+  color: #221403;
+  font-family: var(--font-display);
+  font-size: clamp(0.6875rem, 8.4cqw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 rgb(255 222 150 / 0.55);
+  white-space: nowrap;
+}
+.rd-plate::before {
+  content: attr(data-text);
+}
+
+/* La lettre arrive d'en haut, se redresse au-dessus de la fente, puis tombe ; porte après porte. */
+@keyframes rd-post {
+  from {
+    transform: translateY(-340%) rotate(7deg);
+  }
+  34% {
+    transform: translateY(-114%) rotate(-3deg);
+    animation-timing-function: ease-in-out;
+  }
+  46%,
+  50% {
+    transform: translateY(-94%);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.5);
+  }
+  74%,
+  to {
+    transform: translateY(104%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rd-door {
+    --at: calc(0.5s + var(--i) * 0.5s);
+  }
+  .rd-door .lb-slot {
+    animation: lb-show 3.2s var(--at) both;
+  }
+  .rd-door .lb-envelope {
+    animation: rd-post 3.2s var(--at) cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  }
+  .rd-door .lb-flap {
+    animation: lb-swing 3.2s var(--at) ease-out both;
+  }
+}

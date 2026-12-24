@@ -1,5 +1,7 @@
-import { Check, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
+import { PencilMarks, PencilTick } from "@/components/objects/objects";
+import { TradeTools } from "@/components/objects/trade-tools";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 
@@ -14,9 +16,7 @@ export function DemoTraining({ aside }: { aside: ReactNode }) {
     <div className="flex flex-col items-start gap-5 lg:flex-row">
       <section className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card">
         <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-warning-soft text-sm font-bold text-warning">
-            LM
-          </span>
+          <TradeTools trade="plombier" seed="mefiant" className="size-12 rounded-xl" />
           <span className="flex min-w-0 flex-1 flex-col">
             <b>{t.persona}</b>
             <span className="text-[0.8125rem] text-muted-foreground">{t.personaDetail}</span>
@@ -56,17 +56,13 @@ export function DemoTraining({ aside }: { aside: ReactNode }) {
           </p>
           <ul className="flex flex-col">
             {t.criteria.map(([label, score]) => (
-              <li key={label} className="flex flex-col gap-1.5 border-t border-border py-2.5">
-                <span className="flex justify-between text-sm">
-                  <span className="font-semibold">{label}</span>
-                  <span className="text-muted-foreground">{score} / 5</span>
-                </span>
-                <span className="h-1.5 overflow-hidden rounded-pill bg-background">
-                  <span
-                    className={`block h-full rounded-pill ${score >= 4 ? "bg-success" : "bg-warning"}`}
-                    style={{ width: `${score * 20}%` }}
-                  />
-                </span>
+              <li
+                key={label}
+                className="flex items-center gap-3 border-t border-border py-2.5 text-sm"
+              >
+                <span className="flex-1 font-semibold">{label}</span>
+                <PencilMarks score={score} max={5} />
+                <span className="w-8 text-right text-muted-foreground">{score} / 5</span>
               </li>
             ))}
           </ul>
@@ -74,7 +70,7 @@ export function DemoTraining({ aside }: { aside: ReactNode }) {
             <b className="text-sm">{t.tipsTitle}</b>
             {t.tips.map((tip) => (
               <p key={tip} className="flex gap-2 text-[0.8438rem] leading-snug text-label">
-                <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+                <PencilTick className="mt-0.5 w-4 shrink-0" />
                 {tip}
               </p>
             ))}

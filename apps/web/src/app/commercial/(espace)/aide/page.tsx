@@ -1,8 +1,10 @@
-import { BookOpen, ChevronRight, MessageSquare, ReceiptText, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { ContactForm } from "@/app/(site)/contact/contact-form";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
+import { frenchSpacing } from "@/lib/site/typography";
 import { getCommercialSpace } from "@/lib/commercial/space";
 
 const t = fr.commercialField.tools.help;
@@ -10,10 +12,10 @@ const items = fr.commercialField.tools.items;
 
 export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { index: false } };
 
-const SHORTCUTS: readonly [keyof typeof items, string, LucideIcon][] = [
-  ["guide", "/commercial/guide", BookOpen],
-  ["objection", "/commercial/objection", MessageSquare],
-  ["billing", "/commercial/facturation", ReceiptText],
+const SHORTCUTS: readonly [keyof typeof items, string, ObjectName][] = [
+  ["guide", "/commercial/guide", "carnet"],
+  ["objection", "/commercial/objection", "micro"],
+  ["billing", "/commercial/facturation", "plume"],
 ];
 
 /**
@@ -25,8 +27,8 @@ export default async function CommercialHelpPage() {
   const space = await getCommercialSpace("/commercial/aide");
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-2">
+      <div className="mx-auto grid w-full max-w-3xl grid-cols-1 items-start gap-6 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] xl:gap-x-10 xl:px-10">
+        <div className="flex flex-col gap-2 xl:col-span-2">
           <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
             {t.title}
           </h1>
@@ -40,14 +42,14 @@ export default async function CommercialHelpPage() {
           >
             {t.shortcutsTitle}
           </h2>
-          <ul className="overflow-hidden rounded-card border border-border bg-surface">
-            {SHORTCUTS.map(([key, href, Icon]) => (
+          <ul className="overflow-hidden rounded-card bg-surface shadow-card">
+            {SHORTCUTS.map(([key, href, object]) => (
               <li key={key} className="border-t border-border first:border-t-0">
                 <Link
                   href={href as Route}
-                  className="flex items-center gap-3 px-4 py-3.5 hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
+                  className="group flex items-center gap-4 px-4 py-3.5 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
                 >
-                  <Icon aria-hidden="true" className="size-5 shrink-0 text-label" />
+                  <RealObject name={object} className="size-12" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[0.9375rem] font-semibold">{items[key].title}</span>
                     <span className="text-[0.8125rem] text-muted-foreground">
@@ -63,13 +65,16 @@ export default async function CommercialHelpPage() {
 
         <section
           aria-labelledby="aide-formulaire"
-          className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 sm:p-6"
+          className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card sm:p-7"
         >
-          <div className="flex flex-col gap-1">
-            <h2 id="aide-formulaire" className="font-display text-xl font-bold tracking-tight">
-              {t.formTitle}
-            </h2>
-            <p className="text-sm text-label">{t.formHint}</p>
+          <div className="flex items-center gap-4">
+            <RealObject name="lettre" className="size-16" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 id="aide-formulaire" className="font-display text-xl font-bold tracking-tight">
+                {t.formTitle}
+              </h2>
+              <p className="text-sm text-label">{frenchSpacing(t.formHint)}</p>
+            </div>
           </div>
           <ContactForm defaultEmail={space.email} />
         </section>

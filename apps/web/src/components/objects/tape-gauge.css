@@ -133,6 +133,26 @@
   line-height: 1.1;
   color: var(--color-muted-foreground);
 }
+/* Avancement simple (F-356) : graduations régulières, repère au crayon rouge. */
+.tg-bar {
+  padding-right: 0.25rem;
+}
+.tg-large {
+  --band: 1.25rem;
+  --case: 3.25rem;
+  padding-right: 0.375rem;
+}
+.tg-bar .tg-slot::before {
+  background-size: 40% 100%;
+}
+.tg-pencil {
+  position: absolute;
+  bottom: -0.25rem;
+  width: 2px;
+  height: calc(var(--band) + 0.75rem);
+  border-radius: 1px;
+  background: #b3261e;
+}
 @media (prefers-reduced-motion: reduce) {
   .tg-band {
     animation: none;

@@ -1,17 +1,12 @@
-import { TOUR_TRADES, apeLabel, isTourTrade, sireneDisplayName, tourApeCodes } from "@menao/core";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Droplets,
-  Flame,
-  Hammer,
-  Paintbrush,
-  Search,
-  Trees,
-  Wrench,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+  TOUR_TRADES,
+  apeLabel,
+  isTourTrade,
+  prospectTradeCodes,
+  sireneDisplayName,
+  tourApeCodes,
+} from "@menao/core";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -21,6 +16,8 @@ import { ProspectMap } from "@/components/commercial/prospect-map";
 import { TerrainTabs } from "@/components/commercial/terrain-tabs";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
+import { RealObject } from "@/components/objects/objects";
+import { TradeTools } from "@/components/objects/trade-tools";
 import { Alert, Tag, inputClasses } from "@/components/ui";
 import { SearchLink } from "@/components/commercial/search-link";
 import { fr } from "@/i18n/fr";
@@ -49,18 +46,6 @@ const STATUS_TONES: Record<string, ListTone> = {
   demo_faite: "success",
   pas_interesse: "neutral",
 };
-
-/** Métier d'une entreprise en couleur, d'après son code d'activité (ADR 0427). */
-function tradeIcon(ape: string | null): { icon: LucideIcon; tone: ListTone } {
-  // Sur téléphone, le nom de l'entreprise garde toute la largeur (`wideOnly` à l'appel).
-  const code = (ape ?? "").replace(".", "");
-  if (code.startsWith("4321")) return { icon: Zap, tone: "warning" };
-  if (code.startsWith("4322")) return { icon: Droplets, tone: "primary" };
-  if (code.startsWith("433")) return { icon: Paintbrush, tone: "danger" };
-  if (code.startsWith("8130")) return { icon: Trees, tone: "success" };
-  if (code.startsWith("439") || code.startsWith("41")) return { icon: Hammer, tone: "neutral" };
-  return { icon: Wrench, tone: "neutral" };
-}
 
 const one = (value: string | string[] | undefined) =>
   typeof value === "string" ? value : undefined;
@@ -167,7 +152,7 @@ export default async function CommercialProspectsPage({
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center justify-between gap-3">
             <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
@@ -188,11 +173,11 @@ export default async function CommercialProspectsPage({
         {space.active && hotCount > 0 && (
           <Link
             href={"/commercial/contacts-chauds" as Route}
-            className="flex items-center gap-3 self-start rounded-full bg-success-soft px-4 py-2 text-sm font-semibold text-success"
+            className="group flex items-center gap-3 self-start rounded-card bg-surface py-2 pr-4 pl-3 text-[0.9375rem] font-semibold shadow-card hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            <Flame aria-hidden="true" className="size-4" />
+            <RealObject name="cafe" className="size-11" />
             {fr.commercialTeam.hot.tab(hotCount)}
-            <ChevronRight aria-hidden="true" className="size-4" />
+            <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
           </Link>
         )}
 
@@ -326,7 +311,13 @@ export default async function CommercialProspectsPage({
                         title={sireneDisplayName(r.nom)}
                         detail={detail}
                         status={status}
-                        icon={{ ...tradeIcon(r.ape_code), wideOnly: true }}
+                        visual={
+                          <TradeTools
+                            trade={prospectTradeCodes(r.ape_code)[0]}
+                            seed={r.id}
+                            className="size-12 rounded-xl"
+                          />
+                        }
                         badge={
                           r.rge ? (
                             <Tag tone="neutral" className="shrink-0">

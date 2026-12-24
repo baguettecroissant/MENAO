@@ -46,6 +46,7 @@ async function loadHome(space: CommercialSpace) {
     link,
     qr: link ? qrSvg(link) : null,
     signups: signups ?? [],
+    now: new Date().toISOString(),
   };
 }
 
@@ -113,6 +114,7 @@ async function loadPrepare(space: CommercialSpace) {
     trades: trades ?? [],
     advisor: space.account.firstName ?? space.commercial?.nom ?? "votre conseiller",
     maxTrades: baseTradesLimit(base?.limites),
+    now: new Date().toISOString(),
   };
 }
 
@@ -167,6 +169,7 @@ async function loadProspect(space: CommercialSpace, id: string | undefined) {
     myArtisanId,
     tradeLabels: Object.fromEntries((trades ?? []).map((tr) => [tr.code, tr.label])),
     link: partnerLinks(env.NEXT_PUBLIC_SITE_URL, space.commercial.code).pros,
+    now: new Date().toISOString(),
   };
 }
 

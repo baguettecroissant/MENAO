@@ -1,7 +1,7 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useActionState } from "react";
+import { PencilBox } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { setLaunchTaskStatus } from "@/lib/launch/actions";
@@ -9,7 +9,7 @@ import { setLaunchTaskStatus } from "@/lib/launch/actions";
 const t = fr.commercialLaunch.board;
 
 /**
- * Bouton rond pour cocher une tâche faite, ou la rouvrir (F-66, ADR 0208). Formulaire envoyé à
+ * Case à cocher au crayon pour marquer une tâche faite, ou la rouvrir (F-66, ADR 0208). Formulaire envoyé à
  * l'action serveur, utilisable avant le chargement de JavaScript ; la page se met à jour ensuite.
  */
 export function LaunchTaskToggle({
@@ -26,23 +26,17 @@ export function LaunchTaskToggle({
     <form action={action} className="flex shrink-0 flex-col items-center">
       <input type="hidden" name="task" value={taskId} />
       <input type="hidden" name="statut" value={done ? "a_faire" : "fait"} />
-      {/* Zone de contact de 44 px autour du rond de 26 px (marge négative : alignement). */}
+      {/* Zone de contact de 44 px autour de la case de 26 px (marge négative : alignement). */}
       <button
         type="submit"
         disabled={pending}
         aria-label={done ? t.reopen(title) : t.markDone(title)}
-        className="group -m-[0.5625rem] flex size-11 items-center justify-center rounded-full outline-none disabled:opacity-60"
+        className="group -m-[0.5625rem] flex size-11 items-center justify-center rounded-xl outline-none disabled:opacity-60"
       >
-        <span
-          aria-hidden="true"
-          className={`flex size-[1.625rem] items-center justify-center rounded-full border-2 transition-colors group-focus-visible:ring-4 group-focus-visible:ring-primary/20 ${
-            done
-              ? "border-success bg-success text-primary-foreground"
-              : "border-border-strong bg-surface text-transparent group-hover:border-primary group-hover:text-primary"
-          }`}
-        >
-          <Check className="size-3.5" strokeWidth={3} />
-        </span>
+        <PencilBox
+          state={done ? "fait" : "todo"}
+          className="size-[1.625rem] transition-colors group-hover:border-primary group-focus-visible:ring-4 group-focus-visible:ring-primary/20"
+        />
       </button>
       {state.error && (
         <span
