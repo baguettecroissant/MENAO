@@ -2,7 +2,7 @@
 
 import { tourSummary, type TourOutcome, sireneDisplayName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, DoorClosed, Euro, Map as MapIcon, Phone, QrCode } from "lucide-react";
+import { ChevronRight, DoorClosed, Map as MapIcon, Phone, QrCode } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,6 +14,7 @@ import { TourStopView } from "@/components/commercial/field/tour-stop";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink } from "@/components/ui";
 import { TerrainTabs } from "@/components/commercial/terrain-tabs";
+import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
 import type { CommercialViews } from "@/lib/commercial/views";
@@ -65,7 +66,7 @@ export function TourScreen() {
   const { recent } = view;
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
             {fr.commercialField.terrain.title}
@@ -73,9 +74,12 @@ export function TourScreen() {
           {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
           <TerrainTabs active="tournee" />
         </div>
-        <div className="flex max-w-3xl flex-col gap-1">
-          <h2 className="text-xl">{t.title}</h2>
-          <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
+        <div className="flex items-center gap-5 sm:gap-7">
+          <RealObject name="carte_routiere" className="size-20 sm:size-28" />
+          <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-1">
+            <h2 className="text-xl sm:text-2xl">{t.title}</h2>
+            <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
+          </div>
         </div>
         <TourPlanner starts={view.starts} />
         {recent.length > 0 && (
@@ -197,15 +201,13 @@ export function TourSummaryScreen({ params }: ScreenProps) {
           ))}
         </section>
         {tour.inscriptions > 0 && prime > 0 && (
-          <section className="flex items-center gap-3.5 rounded-card bg-foreground p-4 text-surface">
-            <span className="flex size-11 items-center justify-center rounded-input bg-[#7ee2b0]/20 text-[#7ee2b0]">
-              <Euro aria-hidden="true" className="size-5" />
-            </span>
+          <section className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card">
+            <RealObject name="recu" className="size-16" />
             <span className="flex flex-col">
               <span className="text-lg font-semibold">
                 {t.atStake(euros(tour.inscriptions * prime))}
               </span>
-              <span className="text-[0.8125rem] opacity-80">
+              <span className="text-[0.8125rem] text-label">
                 {t.atStakeText(tour.inscriptions, euros(prime))}
               </span>
             </span>

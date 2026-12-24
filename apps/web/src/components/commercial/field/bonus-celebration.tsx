@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import { Button } from "@/components/ui";
+import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { markCelebrated } from "@/lib/commercial/alert-actions";
 
@@ -85,13 +86,14 @@ export function BonusCelebration({ celebration }: { celebration: Celebration }) 
             style={{ left: `${left}%`, top: `${top}%`, transform: `rotate(${rotate}deg)` }}
           />
         ))}
-        <span className="mt-3 flex size-36 flex-col items-center justify-center rounded-full bg-success-soft text-success shadow-[0_0_0_14px_rgb(23_120_78/0.08)]">
-          <span className="text-[2.5rem] leading-none font-bold tracking-tight">
-            {celebration.montant_centimes !== null
-              ? `+${euros(celebration.montant_centimes)}`
-              : "🎉"}
-          </span>
-          <span className="mt-1 text-xs font-bold">
+        <RealObject name="cocarde" className="mt-1 h-32 w-24" />
+        <span className="flex flex-col items-center">
+          {celebration.montant_centimes !== null && (
+            <span className="font-display text-[3.25rem] leading-none font-extrabold tracking-tight">
+              +{euros(celebration.montant_centimes)}
+            </span>
+          )}
+          <span className="mt-1 text-sm font-semibold text-label">
             {validation ? t.kindValidation : t.kindAbonnement}
           </span>
         </span>

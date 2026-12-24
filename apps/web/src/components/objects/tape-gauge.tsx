@@ -6,14 +6,18 @@ import "./tape-gauge.css";
 
 const t = fr.clientSpace;
 
-/** Le mètre MENAO, tiré jusqu'à `at` % de la ligne. Décor : la légende dessous porte le sens. */
-function TapeLine({ at }: { at: number }) {
+/**
+ * Le mètre MENAO, tiré jusqu'à `at` % de la ligne ; `mark` : repère au crayon. Décor : la légende
+ * dessous porte le sens.
+ */
+function TapeLine({ at, mark = null }: { at: number; mark?: number | null }) {
   return (
     <div aria-hidden="true" className="tg-line">
       {/* eslint-disable-next-line @next/next/no-img-element -- image précompressée (spec §4.4) */}
       <img src={tape.src} alt="" className="tg-case" />
       <span className="tg-slot">
         <span className="tg-band" style={{ "--at": `${at}%` } as CSSProperties} />
+        {mark !== null && <span className="tg-pencil" style={{ left: `${mark}%` }} />}
       </span>
     </div>
   );
@@ -82,6 +86,26 @@ export function PointsTape({
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+/**
+ * Avancement simple au mètre ruban (F-356) : objectif commun, défi, parcours. `mark` : repère au
+ * crayon (où l'on devrait en être aujourd'hui). Décor : le texte à côté donne les chiffres.
+ */
+export function TapeBar({
+  percent,
+  mark = null,
+  large = false,
+}: {
+  percent: number;
+  mark?: number | null;
+  large?: boolean;
+}) {
+  return (
+    <div className={`tg tg-bar ${large ? "tg-large" : ""}`}>
+      <TapeLine at={Math.max(0, Math.min(100, percent))} mark={mark} />
     </div>
   );
 }

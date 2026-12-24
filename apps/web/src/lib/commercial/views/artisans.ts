@@ -78,7 +78,11 @@ async function loadArtisan(space: CommercialSpace, id: string | undefined) {
   if (!id || !UUID.test(id)) return { kind: "absent" as const };
   const { data } = await space.supabase.rpc("commercial_artisan", { p_id: id });
   if (!data) return { kind: "absent" as const };
-  return { kind: "fiche" as const, fiche: data as unknown as ArtisanFiche };
+  return {
+    kind: "fiche" as const,
+    fiche: data as unknown as ArtisanFiche,
+    now: new Date().toISOString(),
+  };
 }
 
 /** Vues du groupe « artisans » de l'espace commercial. */

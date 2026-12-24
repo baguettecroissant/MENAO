@@ -1,6 +1,13 @@
 "use client";
 
-import { FORMES_JURIDIQUES, apeLabel, directionsUrl, sireneDisplayName } from "@menao/core";
+import {
+  FORMES_JURIDIQUES,
+  apeLabel,
+  directionsUrl,
+  prospectTradeCodes,
+  sireneDisplayName,
+  skyMoment,
+} from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MessageSquare, Navigation, Phone, UserPlus } from "lucide-react";
 import type { Route } from "next";
@@ -17,6 +24,9 @@ import {
   ProspectFollowForm,
   ReleaseProspectForm,
 } from "@/components/commercial/prospect-forms";
+import { facadeOf } from "@/components/commercial/street/facades";
+import { ShopFront } from "@/components/commercial/street/street";
+import { RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink, Card, CardTitle, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -145,72 +155,86 @@ export function ProspectScreen({ params }: ScreenProps) {
         }}
       />
       <main className="bg-background">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+        <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
           <Back />
-          <div className="flex flex-col gap-2">
-            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight break-words sm:text-[2.5rem]">
-              {sireneDisplayName(p.nom)}
-            </h1>
-            {p.denomination && p.denomination !== p.nom && (
-              <p className="text-sm text-muted-foreground">{sireneDisplayName(p.denomination)}</p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {p.mine && <StatusBadge tone="primary">{t.status[p.status] ?? p.status}</StatusBadge>}
-              {p.followed_by_other && (
-                <StatusBadge tone="warning">{t.list.followedByOther}</StatusBadge>
+          {/* Son atelier : rideau baissé tant qu'il n'est pas sur MENAO (ADR 0538). */}
+          <div className="grid grid-cols-1 overflow-clip rounded-card bg-surface shadow-card xl:grid-cols-2">
+            <ShopFront
+              name={sireneDisplayName(p.nom) ?? p.nom}
+              facade={facadeOf(prospectTradeCodes(p.ape_code)[0])}
+              lift={p.stage ? 1 : 0}
+              moment={skyMoment(new Date(view.now))}
+            />
+            <div className="flex min-w-0 flex-col justify-center gap-2 p-4 sm:p-6 lg:p-8">
+              <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight break-words sm:text-[2.5rem]">
+                {sireneDisplayName(p.nom)}
+              </h1>
+              {p.denomination && p.denomination !== p.nom && (
+                <p className="text-sm text-muted-foreground">{sireneDisplayName(p.denomination)}</p>
               )}
-              {p.stage && <StatusBadge tone="success">{t.stage[p.stage] ?? p.stage}</StatusBadge>}
-              {p.rge && <StatusBadge tone="neutral">{d.rge}</StatusBadge>}
-              {p.est_siege && <StatusBadge tone="neutral">{d.headOffice}</StatusBadge>}
-            </div>
-            {view.myArtisanId && (
-              // Inscrit avec ce conseiller (F-328) : sa fiche d'artisan, plus utile que le prospect.
-              <Link
-                href={`/commercial/artisans/${view.myArtisanId}` as Route}
-                className="mt-2 flex items-center gap-3 rounded-[1.125rem] bg-success-soft px-4 py-3 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-              >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <b className="text-[0.9375rem] text-success">
-                    {fr.commercialArtisans.yours.title}
-                  </b>
-                  <span className="text-[0.8125rem] text-foreground">
-                    {fr.commercialArtisans.yours.text}
-                  </span>
-                </span>
-                <span className="shrink-0 rounded-full bg-surface px-3.5 py-2 text-sm font-semibold text-foreground shadow-card">
-                  {fr.commercialArtisans.yours.action}
-                </span>
-              </Link>
-            )}
-            {/* Actions d'abord (ADR 0452) : l'inscrire avec son SIRET déjà rempli, l'appeler, lui écrire. */}
-            {!p.followed_by_other && (!p.stage || p.phone) && (
-              <div className="flex flex-wrap gap-2 pt-2">
-                {!p.stage && (
-                  <ButtonLink href={`/commercial/inscrire?prospect=${p.id}` as Route}>
-                    <UserPlus aria-hidden="true" className="size-4" />
-                    {d.signUp}
-                  </ButtonLink>
+              <div className="flex flex-wrap gap-2">
+                {p.mine && (
+                  <StatusBadge tone="primary">{t.status[p.status] ?? p.status}</StatusBadge>
                 )}
-                {p.phone && (
-                  <>
-                    <a href={`tel:${p.phone}`} className={quickAction}>
-                      <Phone aria-hidden="true" className="size-4" />
-                      {t.day.call}
-                    </a>
-                    <a href={`sms:${p.phone}`} className={quickAction}>
-                      <MessageSquare aria-hidden="true" className="size-4" />
-                      {d.sms}
-                    </a>
-                  </>
+                {p.followed_by_other && (
+                  <StatusBadge tone="warning">{t.list.followedByOther}</StatusBadge>
                 )}
+                {p.stage && <StatusBadge tone="success">{t.stage[p.stage] ?? p.stage}</StatusBadge>}
+                {p.rge && <StatusBadge tone="neutral">{d.rge}</StatusBadge>}
+                {p.est_siege && <StatusBadge tone="neutral">{d.headOffice}</StatusBadge>}
               </div>
-            )}
+              {view.myArtisanId && (
+                // Inscrit avec ce conseiller (F-328) : sa fiche d'artisan, plus utile que le prospect.
+                <Link
+                  href={`/commercial/artisans/${view.myArtisanId}` as Route}
+                  className="mt-2 flex items-center gap-3 rounded-[1.125rem] bg-success-soft px-4 py-3 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <b className="text-[0.9375rem] text-success">
+                      {fr.commercialArtisans.yours.title}
+                    </b>
+                    <span className="text-[0.8125rem] text-foreground">
+                      {fr.commercialArtisans.yours.text}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-surface px-3.5 py-2 text-sm font-semibold text-foreground shadow-card">
+                    {fr.commercialArtisans.yours.action}
+                  </span>
+                </Link>
+              )}
+              {/* Actions d'abord (ADR 0452) : l'inscrire avec son SIRET déjà rempli, l'appeler, lui écrire. */}
+              {!p.followed_by_other && (!p.stage || p.phone) && (
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {!p.stage && (
+                    <ButtonLink href={`/commercial/inscrire?prospect=${p.id}` as Route}>
+                      <UserPlus aria-hidden="true" className="size-4" />
+                      {d.signUp}
+                    </ButtonLink>
+                  )}
+                  {p.phone && (
+                    <>
+                      <a href={`tel:${p.phone}`} className={quickAction}>
+                        <Phone aria-hidden="true" className="size-4" />
+                        {t.day.call}
+                      </a>
+                      <a href={`sms:${p.phone}`} className={quickAction}>
+                        <MessageSquare aria-hidden="true" className="size-4" />
+                        {d.sms}
+                      </a>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Refonte « Nette » (ADR 0260) : le copilote et l'historique à gauche ; l'entreprise et le suivi à droite. */}
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="flex min-w-0 flex-col gap-6">
-              <Alert tone="info">{d.firstContact}</Alert>
+              <p className="flex items-center gap-4 rounded-card bg-surface px-4 py-3 text-sm leading-relaxed text-label shadow-card sm:px-5">
+                <RealObject name="combine" className="size-12" />
+                <span className="flex-1">{d.firstContact}</span>
+              </p>
 
               {p.mine && (
                 <ProspectCopilot
@@ -263,7 +287,7 @@ export function ProspectScreen({ params }: ScreenProps) {
                 </Card>
               )}
             </div>
-            <div className="flex flex-col gap-6 lg:sticky lg:top-6">
+            <div className="flex flex-col gap-6 xl:sticky xl:top-6">
               <Card className="flex flex-col gap-3">
                 <CardTitle title={d.company} />
                 <dl className="flex flex-col">

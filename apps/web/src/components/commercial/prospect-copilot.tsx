@@ -31,6 +31,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useActionState, useId, useState, type ReactNode } from "react";
+import { RealObject } from "@/components/objects/objects";
 import { DictationButton } from "@/components/project/dictation-button";
 import {
   Alert,
@@ -104,9 +105,7 @@ export function ProspectCopilot({
     // Refonte « Nette » (lot 51, maquette ComProspectNette) : en-tête à icône, onglets soulignés.
     <section className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
       <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-input bg-primary-soft text-primary-strong">
-          <Sparkles aria-hidden="true" className="size-5" />
-        </span>
+        <RealObject name="carnet" className="size-12" />
         <span className="flex min-w-0 flex-col">
           <h2 className="text-[0.9375rem] font-bold">{c.title}</h2>
           <span className="text-[0.8125rem] text-muted-foreground">{c.subtitle}</span>
@@ -239,7 +238,7 @@ function BriefPanel({
                 <li key={i} className="flex gap-3 text-sm leading-relaxed">
                   <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-medium text-primary-strong"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-background text-xs font-bold text-label"
                   >
                     {i + 1}
                   </span>
@@ -261,7 +260,7 @@ function BriefPanel({
             </dl>
           </Section>
           <Section title={c.brief.opening}>
-            <p className="rounded-input bg-primary-softer px-4 py-3 text-sm leading-relaxed">
+            <p className="rounded-input bg-background px-4 py-3 text-[0.9375rem] leading-relaxed font-medium">
               {brief.openingQuestion}
             </p>
           </Section>

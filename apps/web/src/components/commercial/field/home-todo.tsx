@@ -1,20 +1,13 @@
 "use client";
 
 import type { CommercialMoneyTodo, NextAction } from "@menao/core";
-import {
-  Award,
-  CalendarCheck,
-  ChevronRight,
-  Hourglass,
-  Link2,
-  Phone,
-  TriangleAlert,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { type ArtisanAlert, RelanceDialog } from "@/components/commercial/field/artisan-alerts";
+import { type ObjectName, RealObject } from "@/components/objects/objects";
+import { TapeBar } from "@/components/objects/tape-gauge";
 import { fr } from "@/i18n/fr";
 
 const t = fr.commercialField.home.todo;
@@ -30,13 +23,15 @@ export type ShownAction = NextAction & {
 
 export type HomeStart = { done: number; total: number; next: string | null };
 
-const ICONS: Record<Exclude<NextAction["kind"], "tournee">, [LucideIcon, string]> = {
-  fin_essai: [Hourglass, "bg-warning-soft text-warning"],
-  bloque: [TriangleAlert, "bg-danger-soft text-danger"],
-  relance: [Phone, "bg-warning-soft text-warning"],
-  rdv: [CalendarCheck, "bg-primary-soft text-primary-strong"],
-  lien: [Link2, "bg-primary-soft text-primary-strong"],
+/** L'objet de chaque action : le réveil de l'essai, la chemise du dossier, le combiné, la lettre. */
+const ACTION_OBJECTS: Record<Exclude<NextAction["kind"], "tournee">, ObjectName> = {
+  fin_essai: "reveil",
+  bloque: "chemise",
+  relance: "combine",
+  rdv: "ephemeride",
+  lien: "lettre",
 };
+const objectOf = (kind: NextAction["kind"]) => ACTION_OBJECTS[kind as keyof typeof ACTION_OBJECTS];
 
 /** Lignes montrées avant « Voir n de plus ». */
 const SHOWN = 6;
@@ -133,7 +128,6 @@ export function HomeTodo({
   }
 
   function row(a: ShownAction, nested = false): ReactNode {
-    const [Icon, tone] = ICONS[a.kind as keyof typeof ICONS];
     // Fin d'essai ou dossier bloqué : l'alerte porte l'artisan (« fin_essai:<id> »), son nom
     // ouvre sa fiche (F-328).
     const artisanId =
@@ -151,11 +145,7 @@ export function HomeTodo({
           nested ? "bg-background/60 pl-8" : "pl-4"
         }`}
       >
-        <span
-          className={`flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] ${tone}`}
-        >
-          <Icon aria-hidden="true" className="size-5" />
-        </span>
+        <RealObject name={objectOf(a.kind)} className="size-11" />
         {artisanId ? (
           <Link
             href={`/commercial/artisans/${artisanId}` as Route}
@@ -188,7 +178,11 @@ export function HomeTodo({
       </div>
 
       {showMoney && (
-        <div className="flex flex-col gap-3 rounded-[1.375rem] bg-primary p-[1.125rem] text-white shadow-[0_10px_28px_rgb(72_105_246/0.28)]">
+        <div className="relative flex flex-col gap-3 overflow-hidden rounded-[1.375rem] bg-primary p-[1.125rem] text-white shadow-[0_10px_28px_rgb(72_105_246/0.28)] sm:pr-40">
+          <RealObject
+            name="recu"
+            className="absolute! -top-3 right-5 h-40 w-28 rotate-6 max-sm:hidden"
+          />
           <span className="text-[0.6875rem] font-bold tracking-[0.08em] text-white/85 uppercase">
             {t.moneyEyebrow}
           </span>
@@ -241,7 +235,6 @@ export function HomeTodo({
         <ul className="overflow-hidden rounded-[1.25rem] bg-surface shadow-card">
           {shown.map((line) => {
             if ("action" in line) return row(line.action);
-            const [Icon, tone] = ICONS[line.kind as keyof typeof ICONS];
             const isOpen = opened.includes(line.kind);
             const first = line.items[0]?.name ?? "";
             return [
@@ -249,11 +242,7 @@ export function HomeTodo({
                 key={`groupe-${line.kind}`}
                 className="flex items-center gap-3 border-t border-border py-3.5 pr-3.5 pl-4 first:border-t-0"
               >
-                <span
-                  className={`flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] ${tone}`}
-                >
-                  <Icon aria-hidden="true" className="size-5" />
-                </span>
+                <RealObject name={objectOf(line.kind)} className="size-11" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <b className="text-[0.9375rem]">{t.group[line.kind]?.(line.items.length)}</b>
                   <span className="text-[0.8125rem] leading-snug text-muted-foreground">
@@ -293,22 +282,10 @@ export function HomeTodo({
                 href={"/commercial/demarrer" as Route}
                 className="flex items-center gap-3 px-4 py-3.5 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] bg-[#f3efff] text-[#7c3aed]">
-                  <Award aria-hidden="true" className="size-5" />
-                </span>
+                <RealObject name="cocarde" className="size-11" />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <b className="text-[0.9375rem]">{t.startTitle(start.done, start.total)}</b>
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 overflow-hidden rounded-full bg-[#f3efff]"
-                  >
-                    <span
-                      className="block h-full rounded-full bg-[#7c3aed]"
-                      style={{
-                        width: `${Math.round((start.done / Math.max(1, start.total)) * 100)}%`,
-                      }}
-                    />
-                  </span>
+                  <TapeBar percent={(start.done / Math.max(1, start.total)) * 100} />
                   {start.next && (
                     <span className="text-[0.8125rem] text-muted-foreground">
                       {t.startNext(start.next)}

@@ -1,0 +1,84 @@
+/* « Montrer à l'artisan » (F-356, ADR 0538) : la tablette, la note de calcul et le panneau à scanner. */
+.sa-page {
+  min-height: 100dvh;
+}
+/* La vraie tablette, l'espace artisan allumé dessus. */
+.sa-tablet {
+  position: relative;
+  display: block;
+  filter: drop-shadow(0 2px 2px rgb(60 36 8 / 0.35)) drop-shadow(0 22px 24px rgb(74 44 10 / 0.34));
+}
+.sa-tablet img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* Reflet de la baie vitrée qui passe une fois sur l'écran. */
+.sa-tablet::after {
+  content: "";
+  position: absolute;
+  inset: 5% 3.4% 5.2%;
+  border-radius: 1.4%;
+  background: linear-gradient(
+      105deg,
+      transparent 42%,
+      rgb(255 255 255 / 0.34) 48%,
+      rgb(255 255 255 / 0.1) 52%,
+      transparent 58%
+    )
+    0 0 / 300% 100% no-repeat;
+  background-position-x: 100%;
+}
+/* Résultat souligné au crayon. */
+.sa-result {
+  align-self: flex-start;
+  padding-bottom: 0.45rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 14' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%232a4fd0' stroke-linecap='round'%3E%3Cpath d='M3 6.500C58 3.400 126 8.400 192 4.700c38-2 74-1.200 104 1' stroke-width='3'/%3E%3Cpath d='M40 11.500c62-2.600 128-1.200 198-3.200' stroke-width='1.800' opacity='.55'/%3E%3C/g%3E%3C/svg%3E")
+    0 100% / 100% 0.65rem no-repeat;
+}
+/* Panneau vissé au mur : le QR code reste noir sur blanc, bien plat. */
+.sa-panel {
+  --screw: #f7f8fb 0.1rem, #8b93a5 0.16rem, rgb(40 46 66 / 0.35) 0.22rem, transparent 0.28rem;
+  padding: 2rem;
+  border-radius: 1.125rem;
+  background:
+    radial-gradient(circle at 1rem 1rem, var(--screw)),
+    radial-gradient(circle at calc(100% - 1rem) 1rem, var(--screw)),
+    radial-gradient(circle at 1rem calc(100% - 1rem), var(--screw)),
+    radial-gradient(circle at calc(100% - 1rem) calc(100% - 1rem), var(--screw)), #fff;
+  box-shadow:
+    inset 0 0 0 0.25rem #fff,
+    inset 0 0 0 0.375rem #2546c6,
+    0 1px 0 #c9cede,
+    0 3px 3px rgb(60 36 8 / 0.28),
+    0 20px 28px -8px rgb(74 44 10 / 0.36);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sa-tablet {
+    animation: sa-lift 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .sa-tablet::after {
+    animation: sa-shine 1.5s ease-in-out 0.55s backwards;
+  }
+  .sa-panel {
+    animation: sa-hang 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    transform-origin: 50% -10%;
+  }
+}
+@keyframes sa-lift {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) rotate(-1.4deg);
+  }
+}
+@keyframes sa-shine {
+  from {
+    background-position-x: 0;
+  }
+}
+@keyframes sa-hang {
+  from {
+    opacity: 0;
+    transform: rotate(-3.5deg) translateY(-0.75rem);
+  }
+}

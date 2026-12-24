@@ -4,12 +4,14 @@ import {
   upcomingTotal,
   type CommercialMoneyTodo,
   type GainsStep,
-  type GainsStepKey,
 } from "@menao/core";
-import { ArrowRight, Banknote, Check, ChevronRight, PenLine, ReceiptText } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PencilBox, RealObject } from "@/components/objects/objects";
+import { PaperSheet } from "@/components/objects/paper-sheet";
+import { MiniSheet } from "@/components/objects/sheet";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 // Jour à Paris pris dans @menao/core : l'écran « Mes gains » s'affiche dans le navigateur (ADR 0418).
@@ -36,19 +38,6 @@ export type StatementRow = {
   invoice_issued_at: string | null;
   paid_at: string | null;
 };
-
-const ICONS: Record<GainsStepKey, typeof Check> = {
-  primes: Check,
-  releve: ReceiptText,
-  facture: PenLine,
-  virement: Banknote,
-};
-
-const STATE_CLASSES = {
-  fait: "border-success bg-success text-white",
-  next: "border-primary bg-primary text-white",
-  todo: "border-border-strong bg-surface text-muted-foreground",
-} as const;
 
 function stepText(step: GainsStep, month: string, monthCents: number, today: string) {
   const s = t.steps;
@@ -88,19 +77,17 @@ function StepsCard({
 }) {
   const invoiceDone = steps.find((s) => s.key === "facture")?.state === "fait";
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5">
+    <PaperSheet
+      as="section"
+      className="mx-0! flex max-w-none! flex-col gap-4 px-5 pt-5 pb-5 pl-9 sm:pt-6 sm:pr-7 sm:pb-7 sm:pl-12"
+    >
       <h2 className="text-lg">{t.steps.title(month)}</h2>
-      <ol className="flex flex-col gap-3.5">
+      <ol className="flex flex-col divide-y divide-border">
         {steps.map((step) => {
-          const Icon = ICONS[step.key];
           const [title, detail] = stepText(step, month, monthCents, today);
           return (
-            <li key={step.key} className="flex items-start gap-3">
-              <span
-                className={`flex size-[2.125rem] shrink-0 items-center justify-center rounded-full border-2 ${STATE_CLASSES[step.state]}`}
-              >
-                <Icon aria-hidden="true" className="size-4" />
-              </span>
+            <li key={step.key} className="flex items-center gap-4 py-3 first:pt-1 last:pb-1">
+              <PencilBox state={step.state} />
               <span className="flex flex-col">
                 <b className="text-[0.9375rem]">{title}</b>
                 <span className="text-[0.8125rem] text-muted-foreground">{detail}</span>
@@ -118,7 +105,7 @@ function StepsCard({
           <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       )}
-    </section>
+    </PaperSheet>
   );
 }
 
@@ -139,8 +126,9 @@ function Statements({ rows }: { rows: StatementRow[] }) {
           {rows.map((row) => (
             <li
               key={row.id}
-              className="flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0"
+              className="flex items-center gap-4 border-t border-border px-4 py-3.5 first:border-t-0"
             >
+              <MiniSheet kind={row.paid_at ? "facture" : "a_payer"} signed={!!row.invoice_mode} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <b className="text-[0.9375rem] first-letter:uppercase">
                   {p.row(formatMonthName(row.period_end.slice(0, 7)), money(row.total_cents))}
@@ -204,46 +192,54 @@ export function GainsOverview({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-4">
-        <section className="col-span-2 flex flex-col gap-1 rounded-[1.375rem] bg-foreground p-5 text-white lg:col-span-1">
-          <span className="text-xs font-bold tracking-[0.06em] uppercase opacity-70">
-            {h.earned(monthName)}
-          </span>
-          <b className="font-display text-[2.75rem] leading-none font-bold tracking-[-0.03em] text-[#f5b83d] tabular-nums">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4 xl:gap-4">
+        <section className="relative col-span-2 flex min-h-40 flex-col justify-center gap-1.5 overflow-hidden rounded-card bg-surface p-5 pr-32 shadow-card sm:p-7 sm:pr-48">
+          <RealObject
+            name="recu"
+            className="absolute! -top-9 right-4 h-44 w-28 rotate-6 sm:-top-14 sm:right-12 sm:h-56 sm:w-32"
+          />
+          <span className="text-[0.9375rem] font-semibold text-label">{h.earned(monthName)}</span>
+          <b className="font-display text-[3rem] leading-none font-bold tracking-[-0.03em] sm:text-[4rem]">
             {money(gains.mois_centimes)}
           </b>
-          <span className="text-[0.84375rem] opacity-80">
+          <span className="text-[0.875rem] text-muted-foreground">
             {h.detail(gains.validations_mois, gains.abonnements_mois)}
           </span>
         </section>
         <Link
           href={"/commercial/resultats/a-venir" as Route}
-          className="flex flex-col justify-center gap-1 rounded-[1.25rem] bg-surface px-4 py-3.5 shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          className="flex flex-col justify-center gap-1 rounded-card bg-surface px-4 py-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-6"
         >
-          <span className="flex items-center justify-between text-[0.8125rem] text-muted-foreground">
+          <span className="flex items-center justify-between text-[0.8125rem] text-muted-foreground sm:text-[0.9375rem]">
             {h.upcoming}
             <ChevronRight aria-hidden="true" className="size-4" />
           </span>
-          <b className="font-display text-[1.25rem] tracking-tight lg:text-[1.75rem]">
+          <b className="font-display text-[1.25rem] tracking-tight sm:text-[1.625rem]">
             {h.upTo(money(upcoming))}
           </b>
-          <span className="hidden text-[0.8125rem] text-muted-foreground lg:block">
+          <span className="hidden text-[0.8125rem] text-muted-foreground sm:block">
             {h.upcomingHint(gains.a_venir.length)}
           </span>
         </Link>
-        <div className="flex flex-col justify-center gap-1 rounded-[1.25rem] bg-surface px-4 py-3.5 shadow-card">
-          <span className="text-[0.8125rem] text-muted-foreground">{h.paid(year)}</span>
-          <b className="font-display text-[1.25rem] tracking-tight lg:text-[1.75rem]">
+        <div className="flex flex-col justify-center gap-1 rounded-card bg-surface px-4 py-4 shadow-card sm:px-6">
+          <span className="text-[0.8125rem] text-muted-foreground sm:text-[0.9375rem]">
+            {h.paid(year)}
+          </span>
+          <b className="font-display text-[1.25rem] tracking-tight sm:text-[1.625rem]">
             {money(gains.payes_annee_centimes)}
           </b>
-          <span className="hidden text-[0.8125rem] text-muted-foreground lg:block">
+          <span className="hidden text-[0.8125rem] text-muted-foreground sm:block">
             {h.paidHint}
           </span>
         </div>
       </div>
 
       {waiting && (
-        <div className="flex flex-col gap-3 rounded-[1.375rem] bg-primary p-5 text-white shadow-[0_10px_28px_rgb(72_105_246/0.28)] lg:flex-row lg:items-center lg:gap-6">
+        <div className="flex flex-col gap-3 rounded-card bg-primary p-5 text-white shadow-card lg:flex-row lg:items-center lg:gap-6 lg:px-7">
+          <RealObject
+            name={waiting.kind === "infos" ? "chemise" : "plume"}
+            className="size-16 max-lg:hidden"
+          />
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <b className="font-display text-[1.25rem] leading-tight tracking-[-0.02em]">
               {w.title(euroCents(waiting.amountCents))}
@@ -269,7 +265,7 @@ export function GainsOverview({
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-6">
           <StepsCard
             steps={steps}

@@ -156,9 +156,12 @@ export function CompanyFinder({
   onManual,
   initialQuery = "",
   notListedLabel,
+  onQuery,
 }: {
   onPick: (company: CompanySuggestion) => void;
   onManual: (siret: string) => void;
+  /** Ce qui est tapé, à chaque touche (enseigne de l'atelier, ADR 0538). */
+  onQuery?: (query: string) => void;
   /** Recherche de départ (inscription préparée depuis un prospect, ADR 0395). */
   initialQuery?: string;
   /** Conseiller (ADR 0452) : « Son entreprise n'apparaît pas ». */
@@ -200,7 +203,15 @@ export function CompanyFinder({
   const results = !tooShort && search.status === "done" ? search.results : [];
   return (
     <div className="flex flex-col gap-3">
-      <SearchInput label={t.search} value={query} onChange={setQuery} hint={t.searchHint} />
+      <SearchInput
+        label={t.search}
+        value={query}
+        onChange={(value) => {
+          setQuery(value);
+          onQuery?.(value);
+        }}
+        hint={t.searchHint}
+      />
       <div aria-live="polite" className="flex flex-col gap-2">
         {!tooShort && search.status === "loading" && (
           <AiWorking kind="calcul" label={search.slow ? t.slow : t.searching} />

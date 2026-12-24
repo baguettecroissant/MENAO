@@ -2,12 +2,13 @@ import { addDays, initials } from "@menao/core";
 import { Check, CircleAlert } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { DayLeaf } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { launchDate, launchDayMonth, launchRange } from "./format";
 
 /**
  * Pièces visuelles des tableaux de lancement (F-66, ADR 0208), en CSS et SVG maison : pastille
- * d'initiales, anneau et barre d'avancement, comptes à rebours des jalons, bande des semaines.
+ * d'initiales, barre d'avancement, comptes à rebours des jalons, bande des semaines.
  * Aucun calcul ici : les chiffres viennent de @menao/core.
  */
 
@@ -24,62 +25,6 @@ export function MemberAvatar({ nom, size = "md" }: { nom: string; size?: "md" | 
     >
       {initials(nom)}
     </span>
-  );
-}
-
-const RADIUS = 26;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-/** Anneau d'avancement, lu comme une barre de progression (« 3 tâches faites sur 8 »). */
-export function ProgressRing({
-  percent,
-  label,
-  valueText,
-}: {
-  percent: number;
-  label: string;
-  valueText: string;
-}) {
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent}
-      aria-valuetext={valueText}
-      className="relative size-16 shrink-0"
-    >
-      <svg viewBox="0 0 64 64" aria-hidden="true" className="size-16 -rotate-90">
-        <circle
-          cx="32"
-          cy="32"
-          r={RADIUS}
-          fill="none"
-          strokeWidth="6"
-          className="stroke-primary-soft"
-        />
-        {percent > 0 && (
-          <circle
-            cx="32"
-            cy="32"
-            r={RADIUS}
-            fill="none"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={CIRCUMFERENCE * (1 - percent / 100)}
-            className={percent === 100 ? "stroke-success" : "stroke-primary"}
-          />
-        )}
-      </svg>
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 flex items-center justify-center text-sm font-medium tabular-nums"
-      >
-        {percent} %
-      </span>
-    </div>
   );
 }
 
@@ -131,13 +76,14 @@ export function MilestoneCountdowns({
       {milestones.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <ol className={stacked ? "grid gap-2" : "grid gap-2 sm:grid-cols-3"}>
+        <ol className={stacked ? "grid gap-2" : "grid gap-2 sm:grid-cols-2 xl:grid-cols-3"}>
           {milestones.map((m) => (
             <li
               key={m.id}
-              className="flex items-center gap-3 rounded-card border border-border bg-surface p-3 shadow-card"
+              className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card"
             >
-              <span className="shrink-0 rounded-input bg-primary-soft px-2.5 py-1.5 text-lg font-medium text-primary-strong tabular-nums">
+              <DayLeaf iso={`${m.echeance}T12:00:00Z`} className="w-14" />
+              <span className="shrink-0 font-display text-xl font-bold tracking-tight">
                 {t.countdown(m.daysLeft)}
               </span>
               <span className="sr-only"> · </span>

@@ -247,6 +247,8 @@ async function semaine(space: CommercialSpace) {
       : null,
     tips: review ? parseWeeklyTips(review.tips) : [],
     pace,
+    // Heure de la lecture : la rue des ateliers est à la lumière de Nice (ADR 0538).
+    now: new Date().toISOString(),
   };
 }
 

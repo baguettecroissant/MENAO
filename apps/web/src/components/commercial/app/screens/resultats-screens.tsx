@@ -22,12 +22,17 @@ import { DocumentUpload } from "@/components/commercial/field/document-upload";
 import { PacePanel } from "@/components/commercial/pace-panel";
 import { EmptyState } from "@/components/empty-state";
 import { ListPanel, ListRow, type ListTone } from "@/components/list-kit";
+import { RealObject } from "@/components/objects/objects";
+import { PaperSheet } from "@/components/objects/paper-sheet";
+import { TapeBar } from "@/components/objects/tape-gauge";
 import { PageLoading } from "@/components/page-loading";
+import { KitPhoto } from "@/components/pro-landing/plans/kit-photo";
 import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import type { CommercialViews } from "@/lib/commercial/views";
 import { formatDay, formatDayLong, formatDayMonth } from "@/lib/format";
+import { frenchSpacing } from "@/lib/site/typography";
 
 /**
  * Écrans du groupe « resultats » de l'espace commercial, affichés par le navigateur (navigation
@@ -71,7 +76,7 @@ export function ResultsScreen() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-[2.5rem]">
             {t.title}
@@ -99,9 +104,9 @@ function ResultsBody({ view }: { view: ResultsView }) {
   const { data, bonuses, gains } = view;
   if (!gains) return <Alert tone="error">{fr.commercialProspects.errors.unavailable}</Alert>;
   const plans = [
-    ["base", data.prime_abonnement_centimes],
-    ["premium", data.prime_abonnement_premium_centimes],
-    ["entreprise", data.prime_abonnement_entreprise_centimes],
+    ["base", data.prime_abonnement_centimes, "base"],
+    ["premium", data.prime_abonnement_premium_centimes, "premium"],
+    ["entreprise", data.prime_abonnement_entreprise_centimes, "ultimate"],
   ] as const;
 
   return (
@@ -116,15 +121,16 @@ function ResultsBody({ view }: { view: ResultsView }) {
             <h2 id="primes" className="text-lg">
               {t.bonuses.title}
             </h2>
-            <div className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card">
+            <div className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card sm:p-5">
               {data.prime_validation_centimes == null && data.prime_abonnement_centimes == null ? (
                 <p className="text-sm text-muted-foreground">{t.bonuses.notSet}</p>
               ) : (
                 <>
                   {data.prime_validation_centimes != null && (
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-[0.9375rem]">{t.bonuses.perValidated}</span>
-                      <b className="font-display text-[1.375rem] tabular-nums">
+                    <div className="flex items-center gap-3">
+                      <RealObject name="cocarde" className="size-12" />
+                      <span className="flex-1 text-[0.9375rem]">{t.bonuses.perValidated}</span>
+                      <b className="font-display text-[1.625rem]">
                         {money(data.prime_validation_centimes)}
                       </b>
                     </div>
@@ -134,18 +140,22 @@ function ResultsBody({ view }: { view: ResultsView }) {
                       <p className="text-[0.8125rem] text-muted-foreground">
                         {t.bonuses.scale.subscription}
                       </p>
-                      <ul className="grid grid-cols-3 gap-2">
-                        {plans.map(([plan, cents]) => (
+                      {/* Ce que l'artisan emporte avec chaque offre : caisse, servante, fourgon. */}
+                      <ul className="grid grid-cols-3 gap-2 sm:gap-3">
+                        {plans.map(([plan, cents, kit], i) => (
                           <li
                             key={plan}
-                            className="flex flex-col rounded-input bg-background px-3 py-2"
+                            className="flex flex-col overflow-clip rounded-input bg-background"
                           >
-                            <span className="text-xs text-muted-foreground">
-                              {t.bonuses.scale.plans[plan]}
+                            <KitPhoto kit={kit} wait={i * 180} />
+                            <span className="flex flex-col px-3 py-2">
+                              <span className="text-xs text-muted-foreground">
+                                {t.bonuses.scale.plans[plan]}
+                              </span>
+                              <b className="font-display text-lg whitespace-nowrap">
+                                {`+${moneyRounded(cents ?? data.prime_abonnement_centimes ?? 0)}`}
+                              </b>
                             </span>
-                            <b className="text-base whitespace-nowrap tabular-nums">
-                              {`+${moneyRounded(cents ?? data.prime_abonnement_centimes ?? 0)}`}
-                            </b>
                           </li>
                         ))}
                       </ul>
@@ -287,6 +297,12 @@ function SectorCard({ zone }: { zone: readonly string[] }) {
  * « À venir » (F-197, lot 86, ADR 0397) : chaque prime possible, ce qu'il manque pour la déclencher
  * (vérification du dossier, fin de l'essai, dossier à compléter). Rien n'est promis.
  */
+const UPCOMING_OBJECTS = {
+  verification: "chemise",
+  essai: "reveil",
+  dossier: "planchette",
+} as const;
+
 export function UpcomingScreen() {
   const t = fr.commercialGains.upcoming;
   const plans = fr.commercialResults.bonuses.scale.plans as Record<string, string>;
@@ -317,12 +333,13 @@ export function UpcomingScreen() {
           <EmptyState illustration="documents">{t.empty}</EmptyState>
         ) : (
           <>
-            <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card">
+            <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface shadow-card">
               {items.map((item, i) => (
                 <li
                   key={`${item.artisan}-${item.etape}-${i}`}
-                  className="flex items-center gap-3 px-4 py-3"
+                  className="flex items-center gap-4 px-4 py-3 sm:px-5"
                 >
+                  <RealObject name={UPCOMING_OBJECTS[item.etape]} className="size-12" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <b className="truncate text-[0.90625rem]">{item.artisan}</b>
                     <span className="text-[0.78125rem] text-muted-foreground">
@@ -346,12 +363,9 @@ export function UpcomingScreen() {
               ))}
             </ul>
             {quickest && (
-              <p className="flex items-start gap-2.5 rounded-card bg-primary-soft px-4 py-3 text-[0.84375rem] leading-snug">
-                <Sparkles
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-primary-strong"
-                />
-                <span>{t.tip(quickest.artisan)}</span>
+              <p className="flex items-center gap-4 rounded-card bg-surface px-4 py-3 text-[0.9375rem] leading-snug shadow-card sm:px-5">
+                <RealObject name="planchette" className="size-14" />
+                <span className="flex-1">{frenchSpacing(t.tip(quickest.artisan))}</span>
               </p>
             )}
           </>
@@ -391,7 +405,10 @@ export function StatementScreen({ params }: ScreenProps) {
           {t.title(view.month)}
         </h1>
 
-        <section className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-4 shadow-card">
+        <PaperSheet
+          as="section"
+          className="flex flex-col gap-3 px-5 pt-5 pb-6 pl-9 sm:px-8 sm:pt-7 sm:pb-8 sm:pl-12"
+        >
           <div className="flex items-center justify-between gap-3">
             <b className="text-[1.0625rem]">{view.number ?? "—"}</b>
             <span
@@ -425,7 +442,7 @@ export function StatementScreen({ params }: ScreenProps) {
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3 border-t border-border py-1.5">
                 <dt className="text-label">{label}</dt>
-                <dd className="text-right font-semibold">{value}</dd>
+                <dd className="shrink-0 text-right font-semibold">{value}</dd>
               </div>
             ))}
           </dl>
@@ -458,7 +475,7 @@ export function StatementScreen({ params }: ScreenProps) {
               {t.viewStatement}
             </Link>
           </div>
-        </section>
+        </PaperSheet>
 
         {!invoice &&
           (view.hasBilling ? (
@@ -559,24 +576,24 @@ export function ChallengeScreen() {
           <EmptyState illustration="documents">{t.none}</EmptyState>
         ) : (
           <>
-            <section className="flex flex-col gap-3 rounded-[1.25rem] bg-[linear-gradient(150deg,var(--color-primary)_0%,#2c3f86_100%)] p-5 text-white">
-              <span className="text-xs font-bold tracking-[0.06em] uppercase opacity-80">
-                {t.eyebrow}
-              </span>
-              <h1 className="text-[1.5rem] leading-tight font-bold text-white">
-                {challenge.title}
-              </h1>
-              <div className="flex items-baseline gap-2">
-                <b className="text-[2.75rem] leading-none tabular-nums">{challenge.done}</b>
-                <span className="text-[0.9375rem] opacity-85">{t.of(challenge.target)}</span>
+            <section className="flex flex-col gap-4 rounded-[1.375rem] bg-surface p-5 shadow-card sm:p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex min-w-0 flex-col gap-2">
+                  <span className="text-[0.9375rem] font-semibold text-primary-strong">
+                    {t.eyebrow}
+                  </span>
+                  <h1 className="text-[1.625rem] leading-tight font-bold">{challenge.title}</h1>
+                  <div className="flex items-baseline gap-2">
+                    <b className="font-display text-[3rem] leading-none">{challenge.done}</b>
+                    <span className="text-[0.9375rem] text-muted-foreground">
+                      {t.of(challenge.target)}
+                    </span>
+                  </div>
+                </div>
+                <RealObject name="coupe" className="h-32 w-28 sm:h-40 sm:w-36" />
               </div>
-              <span className="h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-                <span
-                  className="block h-full rounded-full bg-white"
-                  style={{ width: `${progress.percent}%` }}
-                />
-              </span>
-              <span className="text-[0.84375rem] opacity-90">
+              <TapeBar large percent={progress.percent} />
+              <span className="text-[0.9375rem] leading-snug text-label">
                 {progress.reached ? t.reached : t.remaining(progress.remaining, progress.daysLeft)}
                 {challenge.reward ? ` ${t.reward(challenge.reward)}` : ""}
               </span>
@@ -587,7 +604,7 @@ export function ChallengeScreen() {
               <ul>
                 {challenge.members.map((m) => (
                   <li key={m.nom} className="flex items-center gap-3 border-t border-border py-2.5">
-                    <span className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-extrabold text-primary-strong">
+                    <span className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-full bg-background text-xs font-extrabold text-label">
                       {initials(m.nom)}
                     </span>
                     <span className="flex-1 text-sm">
@@ -628,12 +645,13 @@ export function WeekScreen() {
   const review = view.kind === "ok" ? view.review : null;
   const tips = view.kind === "ok" ? view.tips : [];
   const pace = view.kind === "ok" ? view.pace : null;
+  const now = view.kind === "ok" ? view.now : "";
   const from = review ? shift(review.weekStart, -7) : null;
   const monday = pace ? paceWeek(pace.me.weeks, pace.today).semaine : null;
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <Link href={"/commercial/journee" as Route} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
@@ -653,7 +671,7 @@ export function WeekScreen() {
         ) : (
           <>
             {pace ? (
-              <PacePanel pace={pace} />
+              <PacePanel pace={pace} now={now} />
             ) : (
               <Alert tone="error">{fr.commercialResults.pace.unavailable}</Alert>
             )}

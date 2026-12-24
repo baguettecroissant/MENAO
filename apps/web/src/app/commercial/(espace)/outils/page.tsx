@@ -1,45 +1,27 @@
 import {
   Award,
   Bell,
-  BookOpen,
-  CalendarDays,
   ChevronRight,
-  Eye,
-  Flame,
   LifeBuoy,
-  Megaphone,
-  MessageSquare,
-  Mic,
-  Printer,
   ReceiptText,
-  Trophy,
   UserRound,
-  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { fr } from "@/i18n/fr";
 import { parseMyLaunchPlan } from "@menao/validation";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
+import { fr } from "@/i18n/fr";
 import { demoOnboarding, getOnboarding } from "@/lib/commercial/onboarding";
 import { getCommercialSpace } from "@/lib/commercial/space";
 import { hotContactCount, parseChallenge } from "@/lib/commercial/team";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.commercialField.tools;
 
 export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { index: false } };
 
 type Item = keyof typeof t.items;
-type Tone = "blue" | "amber" | "violet" | "green" | "red";
-
-const TONES: Record<Tone, string> = {
-  blue: "bg-primary-soft text-primary-strong",
-  amber: "bg-warning-soft text-warning",
-  violet: "bg-[#ede9fe] text-[#6d28d9]",
-  green: "bg-success-soft text-success",
-  red: "bg-danger-soft text-danger",
-};
-
 const ME: readonly [Item, string, LucideIcon][] = [
   ["start", "/commercial/demarrer", Award],
   ["billing", "/commercial/facturation", ReceiptText],
@@ -48,56 +30,80 @@ const ME: readonly [Item, string, LucideIcon][] = [
   ["help", "/commercial/aide", LifeBuoy],
 ];
 
-const SELL: readonly [Item, string, LucideIcon, Tone][] = [
-  ["objection", "/commercial/objection", MessageSquare, "amber"],
-  ["training", "/commercial/guide/entrainement", Mic, "violet"],
-  ["guide", "/commercial/guide", BookOpen, "green"],
-  ["cards", "/commercial/cartes", Printer, "blue"],
+/** Chaque outil a son objet : celui qu'on a en main quand on s'en sert (F-356, ADR 0538). */
+const SELL: readonly [Item, string, ObjectName][] = [
+  ["objection", "/commercial/objection", "micro"],
+  ["training", "/commercial/guide/entrainement", "combine"],
+  ["guide", "/commercial/guide", "carnet"],
+  ["cards", "/commercial/cartes", "cartes"],
 ];
-const TEAM: readonly [Item, string, LucideIcon, Tone][] = [
-  ["hot", "/commercial/contacts-chauds", Flame, "green"],
-  ["announcements", "/commercial/annonces", Megaphone, "red"],
-  ["challenge", "/commercial/defi", Trophy, "amber"],
-  ["planning", "/commercial/planning", CalendarDays, "blue"],
+const TEAM: readonly [Item, string, ObjectName][] = [
+  ["hot", "/commercial/contacts-chauds", "cafe"],
+  ["announcements", "/commercial/annonces", "megaphone"],
+  ["challenge", "/commercial/defi", "coupe"],
+  ["planning", "/commercial/planning", "ephemeride"],
 ];
 
+const tile =
+  "group flex h-full rounded-card bg-surface shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+
+/** `hero` : les deux grands outils de la visite ; `wide` : une ligne ; sinon, une carte. */
 function Tile({
   item,
   href,
-  Icon,
-  tone,
-  wide = false,
+  object,
+  shape = "card",
 }: {
   item: Item;
   href: string;
-  Icon: LucideIcon;
-  tone: Tone;
-  wide?: boolean;
+  object: ObjectName;
+  shape?: "hero" | "wide" | "card";
 }) {
+  const { title, hint } = t.items[item];
   return (
     <Link
       href={href as Route}
-      className={`flex h-full gap-3 rounded-[1.25rem] bg-surface p-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${wide ? "items-center" : "flex-col"}`}
+      className={`${tile} ${
+        shape === "card"
+          ? "flex-col gap-3 p-4 sm:p-5"
+          : shape === "wide"
+            ? "items-center gap-4 p-4 sm:px-6 xl:flex-col xl:items-start xl:gap-2 xl:px-5 3xl:flex-row 3xl:items-center 3xl:gap-5 3xl:px-6"
+            : "items-center gap-4 p-4 sm:px-6"
+      }`}
     >
-      <span
-        className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${TONES[tone]}`}
-      >
-        <Icon aria-hidden="true" className="size-[1.375rem]" />
-      </span>
+      <RealObject
+        name={object}
+        className={
+          shape === "hero"
+            ? "size-20 sm:size-32"
+            : shape === "wide"
+              ? "size-14 sm:size-16 xl:size-14 3xl:size-20"
+              : "size-16 sm:size-20"
+        }
+      />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <b className="text-[0.96875rem] leading-snug">{t.items[item].title}</b>
-        <span className="text-[0.78125rem] leading-snug text-muted-foreground">
-          {t.items[item].hint}
+        <b
+          className={`leading-snug ${shape === "hero" ? "font-display text-[1.1875rem] tracking-tight sm:text-[1.625rem]" : "text-[1rem] sm:text-[1.0625rem]"}`}
+        >
+          {title}
+        </b>
+        <span
+          className={`leading-snug text-muted-foreground ${shape === "hero" ? "text-[0.875rem] sm:text-[0.9375rem]" : "text-[0.8125rem]"}`}
+        >
+          {frenchSpacing(hint)}
         </span>
       </span>
-      {wide && (
-        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      {shape !== "card" && (
+        <ChevronRight
+          aria-hidden="true"
+          className={`size-4 shrink-0 text-muted-foreground ${shape === "wide" ? "xl:max-3xl:hidden" : ""}`}
+        />
       )}
     </Link>
   );
 }
 
-const groupTitle = "pt-1 text-xs font-bold tracking-[0.08em] text-muted-foreground uppercase";
+const groupTitle = "font-display text-[1.25rem] font-bold tracking-[-0.02em]";
 
 /**
  * Rubrique « Outils » de l'espace commercial (F-229, ADR 0427 ; allégée au lot 106, ADR 0453) :
@@ -141,74 +147,80 @@ export default async function CommercialToolsPage() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
           {t.title}
         </h1>
         <h2 className={groupTitle}>{t.groups.sell}</h2>
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <li className="col-span-2 lg:col-span-4">
-            <Tile item="show" href="/commercial/montrer" Icon={Eye} tone="blue" wide />
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <li className="col-span-2">
+            <Tile item="show" href="/commercial/montrer" object="tablette" shape="hero" />
           </li>
           {/* Fiches de mes artisans (F-328, ADR 0511) : leur activité, leur essai, mes primes. */}
-          <li className="col-span-2 lg:col-span-4">
-            <Tile item="artisans" href="/commercial/artisans" Icon={UsersRound} tone="green" wide />
+          <li className="col-span-2">
+            <Tile item="artisans" href="/commercial/artisans" object="casque" shape="hero" />
           </li>
-          {SELL.map(([key, href, Icon, tone]) => (
+          {SELL.map(([key, href, object]) => (
             <li key={key}>
-              <Tile item={key} href={href} Icon={Icon} tone={tone} />
+              <Tile item={key} href={href} object={object} />
             </li>
           ))}
         </ul>
-        {team.length > 0 && (
-          <>
-            <h2 className={groupTitle}>{t.groups.team}</h2>
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {team.map(([key, href, Icon, tone]) => (
-                <li key={key}>
-                  <Tile item={key} href={href} Icon={Icon} tone={tone} wide />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <h2 className={groupTitle}>{t.groups.me}</h2>
-        <ul className="overflow-hidden rounded-[1.25rem] bg-surface shadow-card">
-          {ME.map(([key, href, Icon]) => {
-            const state = status[key];
-            return (
-              <li key={key} className="border-t border-border first:border-t-0">
-                <Link
-                  href={href as Route}
-                  className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
-                >
-                  <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <b className="text-[0.9375rem] font-semibold">{t.items[key].title}</b>
-                    <span className="truncate text-[0.78125rem] text-muted-foreground">
-                      {t.items[key].hint}
-                    </span>
-                  </span>
-                  {state && (
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-                        state.tone === "done"
-                          ? "bg-success-soft text-success"
-                          : "bg-warning-soft text-warning"
-                      }`}
+        <div
+          className={`grid grid-cols-1 gap-x-4 gap-y-6 pt-3 ${team.length > 0 ? "xl:grid-cols-2" : ""}`}
+        >
+          {team.length > 0 && (
+            <section className="flex flex-col gap-4">
+              <h2 className={groupTitle}>{t.groups.team}</h2>
+              <ul className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4">
+                {team.map(([key, href, object]) => (
+                  <li key={key}>
+                    <Tile item={key} href={href} object={object} shape="wide" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="flex flex-col gap-4">
+            <h2 className={groupTitle}>{t.groups.me}</h2>
+            <ul className="overflow-hidden rounded-card bg-surface shadow-card">
+              {ME.map(([key, href, Icon]) => {
+                const state = status[key];
+                return (
+                  <li key={key} className="border-t border-border first:border-t-0">
+                    <Link
+                      href={href as Route}
+                      className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
                     >
-                      {state.text}
-                    </span>
-                  )}
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                      <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <b className="text-[0.9375rem] font-semibold">{t.items[key].title}</b>
+                        <span className="truncate text-[0.78125rem] text-muted-foreground">
+                          {t.items[key].hint}
+                        </span>
+                      </span>
+                      {state && (
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                            state.tone === "done"
+                              ? "bg-success-soft text-success"
+                              : "bg-warning-soft text-warning"
+                          }`}
+                        >
+                          {state.text}
+                        </span>
+                      )}
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
       </div>
     </main>
   );

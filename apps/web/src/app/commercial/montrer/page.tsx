@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 const TABS: readonly ShowTab[] = ["demo", "calcul", "formules", "inscription"];
 
 /**
- * « Montrer à l'artisan » (F-194, lot 83, ADR 0394) : plein écran sombre sur le téléphone du
- * conseiller, lisible en plein soleil, hors de la coque : la démo, le calcul de rentabilité, les
- * formules (lues en base) et le QR code d'inscription avec son code.
+ * « Montrer à l'artisan » (F-194, lot 83, ADR 0394) : plein écran clair sur le téléphone ou la
+ * tablette du conseiller, lisible en plein soleil, hors de la coque : la démo, le calcul de
+ * rentabilité, les formules (lues en base) et le QR code d'inscription avec son code.
  */
 export default async function ShowArtisanPage({ searchParams }: PageProps<"/commercial/montrer">) {
   const tab = (await searchParams).onglet;

@@ -15,6 +15,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListPanel } from "@/components/list-kit";
+import { TapeBar } from "@/components/objects/tape-gauge";
 import { Card, Tag } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
@@ -25,13 +26,7 @@ import {
 } from "@/lib/launch/board";
 import { launchDate, launchRange } from "./format";
 import { LaunchTaskToggle } from "./task-toggle";
-import {
-  MemberAvatar,
-  MilestoneCountdowns,
-  ProgressRing,
-  WeekStrip,
-  type WeekCase,
-} from "./visuals";
+import { MemberAvatar, MilestoneCountdowns, WeekStrip, type WeekCase } from "./visuals";
 
 const t = fr.commercialLaunch;
 const b = t.board;
@@ -249,15 +244,21 @@ export function LaunchBoard({
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <ProgressRing
-            percent={progress.percent}
-            label={b.progressLabel}
-            valueText={b.progress(progress.done, progress.total)}
-          />
-          <p aria-hidden="true" className="max-w-36 text-sm text-muted-foreground">
-            {b.progress(progress.done, progress.total)}
+        <div className="flex w-full flex-col gap-2 sm:w-80">
+          <p aria-hidden="true" className="flex justify-between gap-3 text-sm">
+            <span className="font-semibold">{b.progress(progress.done, progress.total)}</span>
+            <span className="text-muted-foreground">{progress.percent} %</span>
           </p>
+          <div
+            role="progressbar"
+            aria-label={b.progressLabel}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress.percent}
+            aria-valuetext={b.progress(progress.done, progress.total)}
+          >
+            <TapeBar percent={progress.percent} />
+          </div>
         </div>
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
       </Card>

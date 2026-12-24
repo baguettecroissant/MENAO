@@ -9,19 +9,7 @@ import {
   type CommercialStepGroup,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import {
-  BadgeCheck,
-  BookOpen,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  GraduationCap,
-  IdCard,
-  MessageCircle,
-  Smartphone,
-  Target,
-  type LucideIcon,
-} from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
@@ -31,11 +19,14 @@ import { DocumentUpload } from "@/components/commercial/field/document-upload";
 import { QuizRunner } from "@/components/commercial/field/quiz-runner";
 import { ReadyCelebration } from "@/components/commercial/field/ready-celebration";
 import { RsacForm } from "@/components/commercial/field/rsac-form";
+import { DayLeaf, PencilBox, RealObject, type ObjectName } from "@/components/objects/objects";
+import { TapeBar } from "@/components/objects/tape-gauge";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink, Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import type { CommercialViews } from "@/lib/commercial/views";
+import { frenchSpacing } from "@/lib/site/typography";
 import { formatDay } from "@/lib/format";
 
 /**
@@ -45,6 +36,7 @@ import { formatDay } from "@/lib/format";
 
 const t = fr.commercialField.start;
 /** Formation d'équipe des 4 et 5 janvier 2027 : la carte disparaît ensuite. */
+const TRAINING_FIRST_DAY = "2027-01-04";
 const TRAINING_LAST_DAY = "2027-01-05";
 const s = t.steps;
 
@@ -53,29 +45,12 @@ type OnboardingView = StartView["view"];
 type Links = StartView["links"];
 type FormationTitles = StartView["formation"];
 
-const GROUP_ICONS: Record<CommercialStepGroup, LucideIcon> = {
-  statut: IdCard,
-  telephone: Smartphone,
-  formation: GraduationCap,
-  prospect: Target,
+const GROUP_OBJECTS: Record<CommercialStepGroup, ObjectName> = {
+  statut: "planchette",
+  telephone: "telephone",
+  formation: "carnet",
+  prospect: "casque",
 };
-
-function Dot({ step, next }: { step: CommercialStep; next: boolean }) {
-  if (step.done) {
-    return (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success text-white">
-        <Check aria-hidden="true" className="size-4" strokeWidth={3} />
-      </span>
-    );
-  }
-  return next ? (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary">
-      <span className="size-2.5 rounded-full bg-white" />
-    </span>
-  ) : (
-    <span className="size-8 shrink-0 rounded-full border-2 border-border-strong" />
-  );
-}
 
 function ViewLink({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
@@ -287,7 +262,7 @@ export function StartScreen() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         {data.kind === "missing" ? (
           <Alert tone="info">{fr.commercialSpace.missing}</Alert>
         ) : data.kind === "suspended" ? (
@@ -313,16 +288,16 @@ function StartContent({ data }: { data: StartView }) {
           code={data.code}
         />
       )}
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
         <div className="flex max-w-3xl flex-col gap-2">
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
             {view.ready ? t.titleReady : t.title(firstName)}
           </h1>
           <p className="text-[0.9375rem] text-label sm:text-base">
-            {view.ready ? t.introReady : t.intro}
+            {frenchSpacing(view.ready ? t.introReady : t.intro)}
           </p>
         </div>
-        <div className="flex w-full flex-col gap-2 lg:w-80">
+        <div className="flex w-full flex-col gap-2 xl:w-96">
           <p className="flex justify-between text-sm">
             <span className="font-semibold">
               {t.progress(view.progress.done, view.progress.total)}
@@ -337,32 +312,25 @@ function StartContent({ data }: { data: StartView }) {
             aria-valuemin={0}
             aria-valuemax={view.progress.total}
             aria-valuenow={view.progress.done}
-            className="block h-2.5 overflow-hidden rounded-full bg-border"
           >
-            <span
-              className="block h-full rounded-full bg-success"
-              style={{ width: `${(view.progress.done / view.progress.total) * 100}%` }}
-            />
+            <TapeBar percent={(view.progress.done / view.progress.total) * 100} />
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-5 3xl:grid-cols-2">
           {COMMERCIAL_STEP_GROUPS.map((group) => {
             const steps = view.steps.filter((x) => x.group === group);
-            const Icon = GROUP_ICONS[group];
             return (
               <section
                 key={group}
                 aria-labelledby={`groupe-${group}`}
-                className="overflow-hidden rounded-card border border-border bg-surface"
+                className="overflow-hidden rounded-card bg-surface shadow-card"
               >
-                <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
-                  <span className="flex size-8 items-center justify-center rounded-input bg-background">
-                    <Icon aria-hidden="true" className="size-4" />
-                  </span>
-                  <h2 id={`groupe-${group}`} className="flex-1 text-[1.0625rem] font-semibold">
+                <div className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
+                  <RealObject name={GROUP_OBJECTS[group]} className="size-12" />
+                  <h2 id={`groupe-${group}`} className="flex-1 text-[1.1875rem] font-semibold">
                     {t.groups[group]}
                   </h2>
                   <span className="text-sm font-semibold text-muted-foreground">
@@ -380,7 +348,7 @@ function StartContent({ data }: { data: StartView }) {
                         className={`flex flex-col gap-3 border-t border-border px-4 py-3.5 sm:px-5 ${next ? "bg-primary-softer" : ""}`}
                       >
                         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
-                          <Dot step={step} next={next} />
+                          <PencilBox state={step.done ? "fait" : next ? "next" : "todo"} />
                           <span className="flex min-w-48 flex-1 flex-col">
                             <span className="text-[0.9375rem] font-semibold">{c.title}</span>
                             <span className="text-[0.8125rem] text-muted-foreground">
@@ -389,7 +357,7 @@ function StartContent({ data }: { data: StartView }) {
                           </span>
                           {c.action}
                         </div>
-                        {c.below && <div className="pl-11.5">{c.below}</div>}
+                        {c.below && <div className="pl-9.5">{c.below}</div>}
                       </li>
                     );
                   })}
@@ -401,28 +369,35 @@ function StartContent({ data }: { data: StartView }) {
 
         <aside className="flex flex-col gap-4">
           {view.today <= TRAINING_LAST_DAY && (
-            <section className="flex flex-col gap-2.5 rounded-card bg-foreground p-5 text-surface">
-              <p className="text-xs font-bold tracking-wide uppercase opacity-70">
-                {t.training.title}
-              </p>
-              <p className="text-2xl leading-tight font-semibold">{t.training.dates}</p>
-              <p className="text-sm opacity-85">{t.training.text}</p>
+            <section className="flex items-start gap-4 rounded-card bg-surface p-5 shadow-card">
+              <DayLeaf iso={`${TRAINING_FIRST_DAY}T12:00:00Z`} className="w-16" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <p className="text-sm font-semibold text-label">{t.training.title}</p>
+                <p className="font-display text-xl leading-tight font-bold tracking-tight">
+                  {t.training.dates}
+                </p>
+                <p className="text-sm text-label">{t.training.text}</p>
+              </div>
             </section>
           )}
-          <section className="flex flex-col items-start gap-2.5 rounded-card border border-border bg-surface p-5">
-            <span
-              className={`flex size-12 items-center justify-center rounded-input ${view.ready ? "bg-success-soft text-success" : "bg-background text-muted-foreground"}`}
-            >
-              <BadgeCheck aria-hidden="true" className="size-7" />
-            </span>
-            <h2 className="text-lg font-semibold">{view.ready ? t.badge.earned : t.badge.title}</h2>
-            <p className="text-sm text-label">{t.badge.text(SIMULATOR_PASS_SCORE)}</p>
+          <section className="flex items-start gap-4 rounded-card bg-surface p-5 shadow-card">
+            {/* La cocarde se colore une fois le badge gagné. */}
+            <RealObject
+              name="cocarde"
+              className={`h-20 w-16 ${view.ready ? "" : "opacity-45 grayscale"}`}
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <h2 className="text-lg font-semibold">
+                {view.ready ? t.badge.earned : t.badge.title}
+              </h2>
+              <p className="text-sm text-label">{t.badge.text(SIMULATOR_PASS_SCORE)}</p>
+            </div>
           </section>
           <Link
             href={"/commercial/aide" as Route}
-            className="flex items-center gap-3 rounded-card bg-primary-softer p-4 hover:bg-primary-soft"
+            className="group flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] sm:px-5"
           >
-            <MessageCircle aria-hidden="true" className="size-5 text-primary-strong" />
+            <RealObject name="lettre" className="size-12" />
             <span className="flex flex-1 flex-col">
               <span className="text-sm font-semibold">{t.contact.title}</span>
               <span className="text-[0.8125rem] text-label">{t.contact.text}</span>
@@ -476,9 +451,12 @@ export function FormationScreen({ params }: ScreenProps) {
             {f.module(content.n, FORMATION_MODULES.length)}
           </span>
         </div>
-        <h1 className="text-[1.75rem] leading-tight font-medium tracking-tight sm:text-[2.25rem]">
-          {content.title}
-        </h1>
+        <div className="flex items-center gap-5">
+          <h1 className="min-w-0 flex-1 text-[1.75rem] leading-tight font-medium tracking-tight sm:text-[2.25rem]">
+            {content.title}
+          </h1>
+          <RealObject name="carnet" className="size-24 max-sm:hidden" />
+        </div>
         <Card className="flex flex-col gap-3">
           <ol className="flex flex-col gap-3">
             {content.lesson.map((line, i) => (

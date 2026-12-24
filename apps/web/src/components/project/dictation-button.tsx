@@ -2,7 +2,7 @@
 
 import { MAX_DICTATION_SECONDS } from "@menao/core";
 import { AudioLines, LoaderCircle, Mic } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 import { ensureSession, invokeFunction } from "@/lib/project/client";
 import { dictationSupported, recordingToWav } from "@/lib/project/dictation";
@@ -30,6 +30,7 @@ export function DictationButton({
   onStateChange,
   labels: t = fr.search.dictation,
   look = "default",
+  object,
 }: {
   onText: (text: string) => void;
   onError: (message: string | null) => void;
@@ -37,9 +38,11 @@ export function DictationButton({
   labels?: DictationLabels;
   /**
    * « search » : page de saisie (F-271) : 48 px plein sur téléphone, 44 px bleu doux ensuite ;
-   * « quiet » : recherche de l'accueil (F-01), habillée par `search-box.css`.
+   * « quiet » : recherche de l'accueil (F-01), habillée par `search-box.css` ;
+   * « object » : l'objet donné dans `object`, à toucher (ADR 0538).
    */
-  look?: "default" | "search" | "quiet";
+  look?: "default" | "search" | "quiet" | "object";
+  object?: ReactNode;
 }) {
   const [state, setStateRaw] = useState<DictationState>("idle");
   const [seconds, setSeconds] = useState(0);
@@ -132,7 +135,7 @@ export function DictationButton({
         ? `${t.listening(seconds)} — ${t.stop}`
         : t.start;
   return (
-    <div className="flex items-center gap-2">
+    <div className={`flex items-center ${look === "object" ? "flex-col-reverse gap-3" : "gap-2"}`}>
       {state !== "idle" && (
         <span
           aria-live="polite"
@@ -161,18 +164,22 @@ export function DictationButton({
           title={label}
           data-listening={listening ? "" : undefined}
           className={`inline-flex items-center justify-center rounded-full transition-colors focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none disabled:opacity-70 ${
-            look === "quiet"
-              ? "qb-tool"
-              : look === "search"
-                ? listening
-                  ? "size-12 bg-primary-hover text-primary-foreground sm:size-11"
-                  : "size-12 bg-primary text-primary-foreground hover:bg-primary-hover sm:size-11 sm:bg-primary-soft sm:text-primary-strong sm:hover:bg-primary sm:hover:text-primary-foreground"
-                : listening
-                  ? "size-10 bg-primary-hover text-primary-foreground"
-                  : "size-10 bg-primary text-primary-foreground hover:bg-primary-hover"
+            look === "object"
+              ? `size-36 bg-surface shadow-card hover:shadow-[0_10px_28px_rgb(17_23_40/0.12)] ${listening ? "ring-4 ring-primary" : ""}`
+              : look === "quiet"
+                ? "qb-tool"
+                : look === "search"
+                  ? listening
+                    ? "size-12 bg-primary-hover text-primary-foreground sm:size-11"
+                    : "size-12 bg-primary text-primary-foreground hover:bg-primary-hover sm:size-11 sm:bg-primary-soft sm:text-primary-strong sm:hover:bg-primary sm:hover:text-primary-foreground"
+                  : listening
+                    ? "size-10 bg-primary-hover text-primary-foreground"
+                    : "size-10 bg-primary text-primary-foreground hover:bg-primary-hover"
           }`}
         >
-          {state === "transcribing" ? (
+          {look === "object" ? (
+            <span className={state === "transcribing" ? "animate-pulse" : undefined}>{object}</span>
+          ) : state === "transcribing" ? (
             <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
           ) : listening ? (
             <AudioLines aria-hidden="true" className="size-5" />

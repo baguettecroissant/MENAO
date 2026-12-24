@@ -117,7 +117,7 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-2.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
             {t.where}
@@ -218,7 +218,7 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
       {message && <Alert tone={message === t.empty ? "info" : "error"}>{message}</Alert>}
 
       {stops && start && route && (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="relative">
             <TourMap stops={stops} start={start} height="h-80 lg:h-[34rem]" />
             <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-input bg-surface px-3 py-2 text-sm font-semibold shadow-card">
@@ -333,11 +333,11 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
       )}
 
       <div className="flex flex-col gap-3 lg:flex-row">
-        <section className="flex-1 rounded-card bg-primary-softer p-4 text-sm text-label">
-          <p className="mb-1 font-semibold text-foreground">{t.how}</p>
+        <section className="flex-1 rounded-card bg-surface p-4 text-sm text-label shadow-card sm:p-5">
+          <p className="mb-1 text-[0.9375rem] font-semibold text-foreground">{t.how}</p>
           {t.howText}
         </section>
-        <p className="flex flex-1 items-start gap-2.5 rounded-card border border-border bg-surface p-4 text-sm text-label">
+        <p className="flex flex-1 items-start gap-2.5 rounded-card bg-surface p-4 text-sm text-label shadow-card sm:p-5">
           <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {t.privacy}
         </p>

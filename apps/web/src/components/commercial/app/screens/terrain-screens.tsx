@@ -2,14 +2,7 @@
 
 import { preparedProgress } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import {
-  BookOpen,
-  ChevronRight,
-  ShieldCheck,
-  UserPlus,
-  Video,
-  type LucideIcon,
-} from "lucide-react";
+import { BookOpen, ChevronRight, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ShareSheets } from "@/components/commercial/share-sheets";
@@ -21,6 +14,8 @@ import { PrepareSignupWizard } from "@/components/commercial/field/prepare-signu
 import { PreparedActions } from "@/components/commercial/field/prepared-actions";
 import { EmptyState } from "@/components/empty-state";
 import { ListPanel, ListRow, type ListTone } from "@/components/list-kit";
+import { RealObject, type ObjectName } from "@/components/objects/objects";
+import { TapeBar } from "@/components/objects/tape-gauge";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -55,10 +50,10 @@ export function CommercialHomeScreen() {
 
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         {view.demo ? (
           // Démo par lien (ADR 0344) : l'accueil du visiteur, puis l'écran réel.
-          <DemoWelcome copilotHref={view.copilotHref} />
+          <DemoWelcome copilotHref={view.copilotHref} now={view.now} />
         ) : (
           <div className="flex flex-col gap-2">
             <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
@@ -71,7 +66,7 @@ export function CommercialHomeScreen() {
         {/* Refonte « Nette » (ADR 0260) : le code à gauche, les inscriptions à droite. */}
         <div
           id="mon-code"
-          className="grid grid-cols-1 scroll-mt-6 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]"
+          className="grid grid-cols-1 scroll-mt-6 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]"
         >
           <div className="flex min-w-0 flex-col gap-6">
             {!view.hasCommercial ? (
@@ -134,19 +129,14 @@ export function CommercialHomeScreen() {
 
 const STEPS = 7;
 
-function Progress({ done, active }: { done: number; active: boolean }) {
+function Progress({ done }: { done: number }) {
   return (
     <span
-      className="flex gap-1"
+      className="block"
       aria-label={fr.commercialField.signups.progressLabel(done, STEPS)}
       role="img"
     >
-      {Array.from({ length: STEPS }, (_, i) => (
-        <span
-          key={i}
-          className={`h-1.5 flex-1 rounded-full ${i < done ? "bg-success" : i === done && active ? "bg-primary" : "bg-border"}`}
-        />
-      ))}
+      <TapeBar percent={(done / STEPS) * 100} />
     </span>
   );
 }
@@ -159,13 +149,13 @@ function Progress({ done, active }: { done: number; active: boolean }) {
 /** Une façon d'inscrire un artisan (ADR 0427) : la première, la plus directe, est mise en avant. */
 function HubChoice({
   href,
-  icon: Icon,
+  object,
   title,
   hint,
   strong = false,
 }: {
   href: string;
-  icon: LucideIcon;
+  object: ObjectName;
   title: string;
   hint: string;
   strong?: boolean;
@@ -173,18 +163,12 @@ function HubChoice({
   return (
     <Link
       href={href as Route}
-      className={`flex items-center gap-3.5 rounded-[1.25rem] p-4 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${strong ? "bg-primary text-white shadow-[0_8px_20px_rgb(72_105_246/0.3)]" : "border border-border bg-surface"}`}
+      className={`group flex h-full items-center gap-4 rounded-card p-4 shadow-card focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:gap-5 sm:p-5 ${strong ? "bg-primary text-white" : "bg-surface"}`}
     >
-      <span
-        className={`flex size-[3.25rem] shrink-0 items-center justify-center rounded-2xl ${strong ? "bg-white/20" : "bg-primary-soft text-primary-strong"}`}
-      >
-        <Icon aria-hidden="true" className="size-6" />
-      </span>
+      <RealObject name={object} className="size-16 sm:size-20" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <b className="text-[1.0625rem] leading-snug">{title}</b>
-        <span
-          className={`text-[0.84375rem] ${strong ? "text-[#dfe6ff]" : "text-muted-foreground"}`}
-        >
+        <span className={`text-[0.84375rem] ${strong ? "text-white" : "text-muted-foreground"}`}>
           {hint}
         </span>
       </span>
@@ -203,15 +187,15 @@ export function SignupsScreen() {
   return (
     <main className="bg-background">
       <AutoRefresh />
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:px-10">
         <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
           {hub.title}
         </h1>
         {view.active && (
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 xl:gap-4">
             <HubChoice
               href="/commercial/inscrire"
-              icon={UserPlus}
+              object="planchette"
               title={hub.choices.together.title}
               hint={hub.choices.together.hint}
               strong
@@ -224,14 +208,16 @@ export function SignupsScreen() {
         {!view.active ? (
           <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
         ) : (
-          <>
+          <div
+            className={`grid grid-cols-1 items-start gap-6 xl:gap-8 ${view.rows.length > 0 ? "xl:grid-cols-2" : ""}`}
+          >
             {view.rows.length > 0 && (
-              <section aria-labelledby="preparees" className="flex flex-col gap-3">
+              <section aria-labelledby="preparees" className="flex min-w-0 flex-col gap-3">
                 <h2 id="preparees" className="text-lg">
                   {t.prepared}
                 </h2>
                 {
-                  <ul className="overflow-hidden rounded-card border border-border bg-surface">
+                  <ul className="overflow-hidden rounded-card bg-surface shadow-card">
                     {view.rows.map((row) => {
                       const { state } = row;
                       const done =
@@ -265,7 +251,7 @@ export function SignupsScreen() {
                               {formatDay(row.createdAt)}
                             </span>
                           </div>
-                          <Progress done={done} active={state !== "expire"} />
+                          <Progress done={done} />
                           <p className="text-[0.8125rem] text-label">{detail}</p>
                           {state !== "inscrit" && (
                             <PreparedActions
@@ -284,7 +270,7 @@ export function SignupsScreen() {
                 }
               </section>
             )}
-            <section aria-labelledby="tous" className="flex flex-col gap-3">
+            <section aria-labelledby="tous" className="flex min-w-0 flex-col gap-3">
               <div className="flex items-end justify-between gap-3">
                 <div className="flex flex-col gap-0.5">
                   <h2 id="tous" className="text-lg">
@@ -302,7 +288,7 @@ export function SignupsScreen() {
                 )}
               </div>
               {view.all.length ? (
-                <ul className="overflow-hidden rounded-card border border-border bg-surface">
+                <ul className="overflow-hidden rounded-card bg-surface shadow-card">
                   {view.all.map((s, i) => (
                     <li
                       key={`${s.signed_up_at}-${i}`}
@@ -316,9 +302,11 @@ export function SignupsScreen() {
                           </span>
                         )}
                       </span>
-                      <StatusBadge tone={s.status === "valide" ? "success" : "neutral"}>
-                        {fr.commercialSpace.signups.status[s.status] ?? s.status}
-                      </StatusBadge>
+                      <span className="shrink-0 whitespace-nowrap">
+                        <StatusBadge tone={s.status === "valide" ? "success" : "neutral"}>
+                          {fr.commercialSpace.signups.status[s.status] ?? s.status}
+                        </StatusBadge>
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -328,7 +316,7 @@ export function SignupsScreen() {
                 </EmptyState>
               )}
             </section>
-          </>
+          </div>
         )}
       </div>
     </main>
@@ -368,22 +356,23 @@ export function PrepareScreen() {
         ) : !view.active ? (
           <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="min-w-0 rounded-card border border-border bg-surface p-4 sm:p-6">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="min-w-0">
               <PrepareSignupWizard
                 trades={view.trades}
                 advisor={view.advisor}
                 initialQuery={initialQuery}
                 maxTrades={view.maxTrades}
+                now={view.now}
               />
             </div>
             <aside className="flex flex-col gap-4">
-              <section className="flex flex-col gap-3 rounded-card bg-foreground p-5 text-surface">
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <Video aria-hidden="true" className="size-4" />
-                  {t.remoteRulesTitle}
-                </h2>
-                <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm opacity-90">
+              <section className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
+                <div className="flex items-center gap-3">
+                  <RealObject name="combine" className="size-14" />
+                  <h2 className="font-semibold">{t.remoteRulesTitle}</h2>
+                </div>
+                <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm text-label">
                   {t.remoteRules.map((rule) => (
                     <li key={rule}>{rule}</li>
                   ))}

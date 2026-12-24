@@ -5,8 +5,10 @@ import {
   paceWeek,
   type PaceWeek,
 } from "@menao/core";
-import { Flag, Target } from "lucide-react";
+import { StreetCard } from "@/components/commercial/street/street";
 import { launchDayMonth } from "@/components/launch/format";
+import { RealObject } from "@/components/objects/objects";
+import { TapeBar } from "@/components/objects/tape-gauge";
 import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { CommercialPace } from "@/lib/commercial/pace";
@@ -20,91 +22,61 @@ const count = (n: number) => n.toLocaleString("fr-FR");
  * commun et classement. Aucun calcul ici : tout vient de @menao/core. Les objectifs portent sur
  * des artisans validés ; le repère de visites n'est qu'un repère.
  */
-export function PacePanel({ pace }: { pace: CommercialPace }) {
+export function PacePanel({ pace, now }: { pace: CommercialPace; now: string }) {
   return (
     <div className="flex flex-col gap-5">
-      <WeekCard pace={pace} />
-      <WeekBars weeks={pace.me.weeks} today={pace.today} settings={pace.settings} />
-      <TeamGoal pace={pace} />
-      {pace.classement && pace.classement.length > 0 && <Ranking rows={pace.classement} />}
+      <WeekCard pace={pace} now={now} />
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
+        <WeekBars weeks={pace.me.weeks} today={pace.today} settings={pace.settings} />
+        <div className="flex min-w-0 flex-col gap-5">
+          <TeamGoal pace={pace} />
+          {pace.classement && pace.classement.length > 0 && <Ranking rows={pace.classement} />}
+        </div>
+      </div>
     </div>
   );
 }
 
-const RING = 2 * Math.PI * 42;
-
-function Ring({ done, goal }: { done: number; goal: number }) {
-  const part = goal > 0 ? Math.min(1, done / goal) : 0;
-  return (
-    <div
-      role="img"
-      aria-label={t.ringLabel(done, goal)}
-      className="relative size-28 shrink-0 sm:size-36"
-    >
-      <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full -rotate-90">
-        <circle
-          cx="50"
-          cy="50"
-          r="42"
-          fill="none"
-          strokeWidth="9"
-          stroke="rgb(255 255 255 / 0.14)"
-        />
-        {part > 0 && (
-          <circle
-            cx="50"
-            cy="50"
-            r="42"
-            fill="none"
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeDasharray={RING}
-            strokeDashoffset={RING * (1 - part)}
-            stroke={part === 1 ? "#7ee2b0" : "#f5b83d"}
-          />
-        )}
-      </svg>
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 flex flex-col items-center justify-center"
-      >
-        <span className="font-display text-2xl leading-none font-bold tracking-tight tabular-nums sm:text-[2rem]">
-          {count(done)}
-          <span className="font-semibold text-white/60"> / {count(goal)}</span>
-        </span>
-        <span className="mt-1 text-xs text-white/70">{t.validated}</span>
-      </span>
-    </div>
-  );
-}
-
-function WeekCard({ pace }: { pace: CommercialPace }) {
+/** La rue des ateliers (F-356) : un rideau levé par artisan validé dans la semaine. */
+function WeekCard({ pace, now }: { pace: CommercialPace; now: string }) {
   const week = paceWeek(pace.me.weeks, pace.today);
   const goal = week.objectif;
   const headline =
     goal === null ? t.noGoal : week.manque === 0 ? t.reached : t.remaining(week.manque);
   return (
-    <section className="flex flex-col gap-4 rounded-[1.375rem] bg-foreground p-5 text-white">
-      <div className="flex items-center gap-4">
-        {goal !== null && <Ring done={week.valides} goal={goal} />}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h2 className="font-display text-xl leading-tight font-bold tracking-tight text-white sm:text-[1.625rem]">
-            {headline}
-          </h2>
-          <p className="text-[0.84375rem] leading-relaxed text-white/75">
-            {t.pending(pace.me.en_verification)}
-          </p>
-        </div>
-      </div>
-      {goal !== null && (
-        <p className="flex items-start gap-3 rounded-2xl bg-white/10 px-4 py-3 text-[0.84375rem] leading-relaxed text-white/85">
-          <Target aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>
-            <b className="font-semibold text-white">{t.hintLabel}</b>{" "}
-            {t.hint(pace.settings.rythme_semaine, pace.settings.repere_visites_jour)}
+    <section>
+      <StreetCard
+        done={week.valides}
+        target={goal || null}
+        now={now}
+        label={goal === null ? undefined : t.ringLabel(week.valides, goal)}
+      >
+        <span className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-7 sm:px-7 sm:py-6">
+          {goal !== null && (
+            <span aria-hidden="true" className="flex items-baseline gap-2 sm:flex-col sm:gap-1">
+              <span className="font-display text-[2.75rem] leading-none font-bold tracking-tight sm:text-[3.25rem]">
+                {count(week.valides)}
+                <span className="font-semibold text-white/70"> / {count(goal)}</span>
+              </span>
+              <span className="text-[0.9375rem] text-white/85">{t.validated}</span>
+            </span>
+          )}
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h2 className="font-display text-xl leading-tight font-bold tracking-tight text-white sm:text-[1.625rem]">
+              {headline}
+            </h2>
+            <span className="text-[0.9375rem] leading-relaxed text-white/85">
+              {t.pending(pace.me.en_verification)}
+            </span>
+            {goal !== null && (
+              <span className="text-[0.875rem] leading-relaxed text-white/85">
+                <b className="font-semibold text-white">{t.hintLabel}</b>{" "}
+                {t.hint(pace.settings.rythme_semaine, pace.settings.repere_visites_jour)}
+              </span>
+            )}
           </span>
-        </p>
-      )}
+        </span>
+      </StreetCard>
     </section>
   );
 }
@@ -199,32 +171,27 @@ function TeamGoal({ pace }: { pace: CommercialPace }) {
   const needed = paceNeededPerWeek(s, done, pace.today);
   const tt = t.team;
   return (
-    <section className="flex flex-col gap-3 rounded-card bg-foreground p-5 text-white sm:p-6">
-      <p className="flex items-center gap-2 text-[0.8125rem] font-bold tracking-wide uppercase opacity-75">
-        <Flag aria-hidden="true" className="size-4" />
-        {tt.label}
-      </p>
-      <p className="flex flex-wrap items-baseline gap-2">
-        <span className="font-display text-[2rem] leading-none font-bold tracking-tight tabular-nums sm:text-4xl">
-          {count(done)}
-        </span>
-        <span className="text-[0.9375rem] opacity-80">
-          {tt.count(goal, s.fin ? launchDayMonth(s.fin) : null)}
-        </span>
-      </p>
-      <div aria-hidden="true" className="relative h-2.5 rounded-pill bg-white/20">
-        <span
-          className="absolute inset-y-0 left-0 rounded-pill bg-[#7ee2b0]"
-          style={{ width: `${Math.min(100, (done / goal) * 100)}%` }}
-        />
-        {expected !== null && expected > 0 && expected < goal && (
-          <span
-            className="absolute -inset-y-1 border-l-2 border-white"
-            style={{ left: `${(expected / goal) * 100}%` }}
-          />
-        )}
+    <Card className="flex flex-col gap-3.5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-[0.9375rem] font-semibold text-label">{tt.label}</p>
+          <p className="flex flex-wrap items-baseline gap-2">
+            <span className="font-display text-[2.5rem] leading-none font-bold tracking-tight sm:text-5xl">
+              {count(done)}
+            </span>
+            <span className="text-[0.9375rem] text-muted-foreground">
+              {tt.count(goal, s.fin ? launchDayMonth(s.fin) : null)}
+            </span>
+          </p>
+        </div>
+        <RealObject name="coupe" className="size-20 sm:size-24" />
       </div>
-      <p className="text-sm leading-relaxed opacity-85">
+      <TapeBar
+        large
+        percent={(done / goal) * 100}
+        mark={expected !== null && expected > 0 && expected < goal ? (expected / goal) * 100 : null}
+      />
+      <p className="text-sm leading-relaxed text-label">
         {done >= goal
           ? tt.done
           : [
@@ -234,7 +201,7 @@ function TeamGoal({ pace }: { pace: CommercialPace }) {
               .filter(Boolean)
               .join(" ")}
       </p>
-    </section>
+    </Card>
   );
 }
 

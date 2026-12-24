@@ -1,10 +1,11 @@
 "use client";
 
-import { BadgeCheck, Map as MapIcon } from "lucide-react";
+import { Map as MapIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@/components/ui";
+import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { markBadgeSeen } from "@/lib/commercial/onboarding-actions";
 
@@ -55,9 +56,7 @@ export function ReadyCelebration({
           style={{ left: `${left}%`, top: `${top}%`, transform: `rotate(${rotate}deg)` }}
         />
       ))}
-      <span className="flex size-28 items-center justify-center rounded-full bg-success-soft text-success shadow-[0_0_0_12px_rgb(23_120_78/0.08)]">
-        <BadgeCheck aria-hidden="true" className="size-14" strokeWidth={1.6} />
-      </span>
+      <RealObject name="cocarde" className="h-44 w-32" />
       <h2 id="pret-terrain" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
         {t.title(firstName)}
       </h2>

@@ -18,6 +18,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bubble, Composer, Typing } from "@/components/assistant/assistant-ui";
 import { Alert, Button, Card, StatusBadge, focusRing } from "@/components/ui";
+import { PencilMarks } from "@/components/objects/objects";
+import { TradeTools } from "@/components/objects/trade-tools";
 import { fr } from "@/i18n/fr";
 import { invokeFunction } from "@/lib/project/client";
 import { VoiceTraining, voiceTrainingAvailable } from "./coach/voice-training";
@@ -127,9 +129,8 @@ export function TrainingSimulator({
             </div>
           )}
           <ul className="flex flex-col">
-            {TRAINING_PERSONAS.map((p, i) => {
+            {TRAINING_PERSONAS.map((p) => {
               const label = t.personas[p]?.label ?? p;
-              const tone = AVATAR_TONES[i % AVATAR_TONES.length];
               return (
                 <li key={p} className="border-t border-border">
                   <button
@@ -141,12 +142,7 @@ export function TrainingSimulator({
                     aria-pressed={persona === p}
                     className={`flex w-full items-center gap-3 rounded-sm py-3 text-left ${focusRing}`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${tone}`}
-                    >
-                      {initials(label)}
-                    </span>
+                    <TradeTools trade={PERSONA_TRADES[p]} seed={p} className="size-12 rounded-xl" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="text-sm font-semibold">{label}</span>
                       <span className="text-xs text-muted-foreground">
@@ -166,21 +162,14 @@ export function TrainingSimulator({
   );
 }
 
-const AVATAR_TONES = [
-  "bg-warning-soft text-warning",
-  "bg-primary-soft text-primary-strong",
-  "bg-success-soft text-success",
-];
-
-/** « Le méfiant » → « LM ». */
-function initials(label: string) {
-  return label
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
+/** Outils du métier de chaque artisan joué (voir leurs présentations dans `fr.ts`). */
+const PERSONA_TRADES: Record<TrainingPersona, string> = {
+  mefiant: "plombier",
+  presse: "electricien",
+  autre_plateforme: "peintre",
+  debutant: "menuisier",
+  patron: "macon",
+};
 
 function Session({
   persona,
@@ -356,13 +345,8 @@ export function ReviewCard({
         {TRAINING_CRITERIA.map((c) => (
           <div key={c} className="grid grid-cols-[7rem_1fr_auto] items-center gap-3 text-sm">
             <dt>{t.criteria[c]}</dt>
-            <dd className="flex gap-1" aria-hidden="true">
-              {Array.from({ length: TRAINING_CRITERION_MAX }, (_, i) => (
-                <span
-                  key={i}
-                  className={`h-2 flex-1 rounded-pill ${i < review.scores[c] ? "bg-primary" : "bg-border"}`}
-                />
-              ))}
+            <dd aria-hidden="true">
+              <PencilMarks score={review.scores[c]} max={TRAINING_CRITERION_MAX} />
             </dd>
             <dd className="text-xs text-muted-foreground tabular-nums">
               {t.criterionScore(review.scores[c])}
