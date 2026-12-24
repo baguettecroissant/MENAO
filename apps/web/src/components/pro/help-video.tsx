@@ -17,7 +17,7 @@ const t = fr.pro.onboarding.help.video;
 export function HelpVideo({ id }: { id: HelpVideoId }) {
   const [open, setOpen] = useState(false);
   const { title, seconds } = HELP_VIDEOS[id];
-  const urls = helpVideoUrls(env.NEXT_PUBLIC_SUPABASE_URL, id);
+  const urls = helpVideoUrls(env.NEXT_PUBLIC_SUPABASE_URL, id, "site");
 
   return (
     <>

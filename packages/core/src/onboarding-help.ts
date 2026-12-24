@@ -237,8 +237,8 @@ export function insurerMailto(to: string, subject: string, body: string): string
 }
 
 /**
- * Vidéos verticales de l'aide (lot 60, ADR 0349 ; refaites en décembre 2026, ADR 0524) : 22 à
- * 29 secondes chacune, hébergées dans le compartiment public `aide-videos` du stockage Supabase
+ * Vidéos verticales de l'aide (lot 60, ADR 0349 ; refaites en décembre 2026, ADR 0524 et 0532) :
+ * 22 à 29 secondes chacune, hébergées dans le compartiment public `aide-videos` du stockage Supabase
  * (règle 13).
  */
 export type HelpVideoId =
@@ -304,17 +304,25 @@ export const DOCUMENT_HELP_VIDEO: Record<RequiredDocumentType, HelpVideoId> = {
 
 export const HELP_VIDEO_BUCKET = "aide-videos";
 
-/** À augmenter après un nouveau dépôt : les navigateurs gardent chaque adresse 24 heures. */
-const HELP_VIDEOS_VERSION = 2;
+/**
+ * Deux séries des mêmes vidéos, même voix et même durée : celle du site montre le dossier dans sa
+ * chemise (ADR 0532) ; celle de l'application garde les écrans d'avant, qui sont encore les siens.
+ */
+export type HelpVideoEdition = "site" | "app";
+
+/** `version` : à augmenter après un nouveau dépôt, les navigateurs gardent une adresse 24 heures. */
+const HELP_VIDEO_FILES: Record<HelpVideoEdition, { folder: string; version: number }> = {
+  site: { folder: "site/", version: 1 },
+  app: { folder: "", version: 2 },
+};
 
 /** Adresses publiques de la vidéo et de son image d'aperçu. */
 export function helpVideoUrls(
   supabaseUrl: string,
   id: HelpVideoId,
+  edition: HelpVideoEdition = "app",
 ): { video: string; poster: string } {
-  const base = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${HELP_VIDEO_BUCKET}/${id}`;
-  return {
-    video: `${base}.mp4?v=${HELP_VIDEOS_VERSION}`,
-    poster: `${base}.jpg?v=${HELP_VIDEOS_VERSION}`,
-  };
+  const { folder, version } = HELP_VIDEO_FILES[edition];
+  const base = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${HELP_VIDEO_BUCKET}/${folder}${id}`;
+  return { video: `${base}.mp4?v=${version}`, poster: `${base}.jpg?v=${version}` };
 }

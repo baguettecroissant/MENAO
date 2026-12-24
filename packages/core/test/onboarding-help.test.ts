@@ -171,4 +171,15 @@ describe("vidéos de l'aide", () => {
       poster: "https://exemple.supabase.co/storage/v1/object/public/aide-videos/v08-urssaf.jpg?v=2",
     });
   });
+
+  it("le site a sa propre série, l'application garde la sienne", () => {
+    const base = "https://exemple.supabase.co/storage/v1/object/public/aide-videos";
+    expect(helpVideoUrls("https://exemple.supabase.co", "v04-charte", "site")).toEqual({
+      video: `${base}/site/v04-charte.mp4?v=1`,
+      poster: `${base}/site/v04-charte.jpg?v=1`,
+    });
+    expect(helpVideoUrls("https://exemple.supabase.co", "v04-charte", "app").video).toBe(
+      `${base}/v04-charte.mp4?v=2`,
+    );
+  });
 });
