@@ -2,13 +2,12 @@ import { normalizePartnerCode } from "@menao/core";
 import { parsePartnerPage } from "@menao/validation";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Quote, ShieldCheck } from "lucide-react";
-import { LogoMark } from "@/components/brand/logo";
+import { Headline } from "@/components/pro-landing/headline";
 import { NeedForm } from "@/components/project/need-form";
-import { PageHero } from "@/components/site/page-hero";
-import { SectionHeading } from "@/components/site/section-heading";
-import { Steps } from "@/components/site/steps";
-import { Card, TextLink } from "@/components/ui";
+import { FobPair } from "@/components/site-decors/partners/fob-pair";
+import { TapeSteps } from "@/components/site-decors/tape-steps";
+import { WallHero } from "@/components/site-decors/wall/wall-hero";
+import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -56,77 +55,59 @@ export default async function PartnerLandingPage({ params }: PageProps<"/partena
   const steps = fr.site.clientSteps;
 
   return (
-    <main className="bg-background">
-      <PageHero
+    <main className="sd-main">
+      <WallHero
         id="page-partenaire"
-        eyebrow={t.eyebrow(page.nom)}
         title={t.title(page.nom)}
         subtitle={t.lead}
-        aside={
-          // Maquette du lot 38 : le partenaire et MENAO côte à côte (nom du partenaire, faute de logo).
-          <div aria-hidden="true" className="hidden items-center justify-center gap-4 lg:flex">
-            <span className="font-display flex h-24 max-w-[16rem] min-w-24 items-center justify-center truncate rounded-[1.5rem] bg-white px-6 text-[1.75rem] font-extrabold tracking-[-0.03em] text-foreground shadow-raised">
-              {page.nom}
-            </span>
-            <span className="text-3xl text-white/70">×</span>
-            <span className="flex size-24 items-center justify-center rounded-[1.5rem] bg-white shadow-raised">
-              <LogoMark className="w-12" />
-            </span>
-          </div>
-        }
+        aside={<FobPair name={page.nom} />}
       />
 
-      <section aria-labelledby="page-partenaire-formulaire" className="py-12 sm:py-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <Card className="flex flex-col gap-5 sm:p-7">
-            <div className="flex flex-col gap-1.5">
-              <h2 id="page-partenaire-formulaire" className="text-[1.375rem] font-bold">
-                {t.formTitle}
-              </h2>
-              <p className="text-sm text-muted-foreground">{t.formLead}</p>
-            </div>
-            <NeedForm trades={trades} partnerCode={page.code} />
-          </Card>
-          {/* Sur mobile, le mot du partenaire avant le formulaire : c'est lui qui donne confiance. */}
-          <aside className="order-first flex flex-col gap-3.5 lg:order-none">
+      <div className="sd-sheet">
+        <section
+          aria-labelledby="page-partenaire-formulaire"
+          className="sd-wrap grid grid-cols-1 gap-12 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-20 lg:py-32"
+        >
+          <div className="flex flex-col gap-8 lg:gap-12">
+            <Headline
+              id="page-partenaire-formulaire"
+              title={t.formTitle}
+              subtitle={t.formLead}
+              className="order-2 lg:order-none"
+            />
+            {/* Sur mobile, le mot du partenaire avant le formulaire : c'est lui qui donne confiance. */}
             {page.message && (
-              <figure className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-                <Quote aria-hidden="true" className="size-5 text-primary" />
-                <blockquote className="text-[0.9375rem] leading-relaxed text-pretty">
+              <figure className="border-l-4 border-primary pl-5 lg:pl-7">
+                <blockquote className="text-xl leading-snug font-medium text-pretty lg:text-2xl">
                   {frenchSpacing(page.message)}
                 </blockquote>
-                <figcaption className="text-sm font-semibold text-primary-strong">
+                <figcaption className="mt-3 font-semibold text-primary-strong">
                   {t.messageFrom(page.nom)}
                 </figcaption>
               </figure>
             )}
-            <div className="flex gap-2.5 rounded-card bg-primary-soft p-4 text-[0.8125rem] leading-relaxed text-label">
-              <ShieldCheck
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-primary-strong"
-              />
-              <p>
-                {t.transparency(page.nom)}{" "}
-                <TextLink href="/garanties" className="font-semibold">
-                  {t.guarantees}
-                </TextLink>
-              </p>
-            </div>
-          </aside>
-        </div>
-      </section>
+          </div>
+          <div className="flex flex-col gap-5">
+            <NeedForm trades={trades} partnerCode={page.code} />
+            <p className="mt-6 border-t border-foreground/14 pt-6 text-pretty text-label">
+              {t.transparency(page.nom)}{" "}
+              <TextLink href="/garanties" className="font-semibold">
+                {t.guarantees}
+              </TextLink>
+            </p>
+          </div>
+        </section>
 
-      <section aria-labelledby="page-partenaire-etapes" className="bg-surface py-14 sm:py-20">
-        <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 sm:px-6">
-          <SectionHeading
-            id="page-partenaire-etapes"
-            eyebrow={steps.eyebrow}
-            title={steps.title}
-            subtitle={steps.subtitle}
-          />
-          <Steps items={steps.items} />
-        </div>
-      </section>
+        <section
+          aria-labelledby="page-partenaire-etapes"
+          className="sd-wrap pt-10 pb-24 lg:pt-12 lg:pb-40"
+        >
+          <Headline id="page-partenaire-etapes" title={steps.title} subtitle={steps.subtitle} />
+          <div className="mt-10 lg:mt-20">
+            <TapeSteps items={steps.items} />
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

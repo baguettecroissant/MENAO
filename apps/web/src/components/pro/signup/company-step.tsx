@@ -226,7 +226,7 @@ export function CompanyFinder({
         )}
       </div>
       {results.length > 0 && (
-        <ul aria-label={t.results} className="flex flex-col gap-2">
+        <ul aria-label={t.results} className="su-results flex flex-col gap-2">
           {results.map((c) => (
             <li key={c.siret}>
               <button
@@ -331,44 +331,40 @@ function CompanyCard({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 rounded-card border-2 border-foreground bg-surface p-5 shadow-card">
-        {/* Sur téléphone, le bouton passe sous le nom : à côté, il l'écrasait sur trois lignes. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="text-lg font-semibold">{company.name ?? t.manualName}</p>
-            {(form || company.creationYear) && (
-              <p className="text-sm text-muted-foreground">
-                {[form, company.creationYear && t.createdIn(company.creationYear)]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-            {company.name && (
-              <span className="mt-1 inline-flex items-center gap-1 self-start rounded-pill bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
-                <CircleCheck aria-hidden="true" className="size-3.5" />
-                {t.active}
-              </span>
-            )}
-          </div>
-          {/* Changer d'entreprise, là où se pose le regard : à côté du nom. */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            block={false}
-            onClick={onReset}
-            className="shrink-0 self-start"
-          >
-            <ArrowLeftRight aria-hidden="true" className="size-4" />
-            {t.change}
-          </Button>
-        </div>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+      {/* Sa fiche, tamponnée « Active » : le même papier que la fiche punaisée sur la porte. */}
+      <div className="su-company">
+        <p className="su-company-name">{company.name ?? t.manualName}</p>
+        {(form || company.creationYear) && (
+          <p className="mt-1 text-[0.9375rem] text-label">
+            {[form, company.creationYear && t.createdIn(company.creationYear)]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+        {company.name && (
+          <span className="su-stamp">
+            <CircleCheck aria-hidden="true" className="size-4" strokeWidth={2.5} />
+            {t.active}
+          </span>
+        )}
+        {/* Changer d'entreprise, là où se pose le regard : sous le nom. */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          block={false}
+          onClick={onReset}
+          className="mt-3 rounded-full"
+        >
+          <ArrowLeftRight aria-hidden="true" className="size-4" />
+          {t.change}
+        </Button>
+        <dl className="su-lines">
           {rows
             .filter((row): row is [string, string] => row[1] !== null)
             .map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-muted-foreground">{label}</dt>
+              <div key={label}>
+                <dt>{label}</dt>
                 <dd>{value}</dd>
               </div>
             ))}

@@ -4,22 +4,49 @@ import { frenchSpacing } from "@/lib/site/typography";
 import { DecisionFigure, DocumentFigure, FlowFigure, PeriodsFigure } from "./guide-figures";
 import { RichText } from "./rich-text";
 
+/** Présentation : la page du site, ou le guide de l'espace commercial (cartes de l'application). */
+const LOOKS = {
+  site: {
+    body: "gap-5 text-[1.0625rem] leading-[1.65] lg:gap-6 lg:text-[1.1875rem]",
+    title: "ga-title pt-7 first:pt-0 lg:pt-10",
+    table: "rounded-2xl border-foreground/14",
+    note: { menao: "ga-note mt-3", warning: "ga-note mt-3" },
+    noteTitle: "text-lg font-bold tracking-tight lg:text-xl",
+    noteIcon: "hidden",
+  },
+  app: {
+    body: "gap-5 text-[1.0625rem] leading-relaxed",
+    title:
+      "scroll-mt-24 pt-6 text-[1.5rem] leading-tight font-bold tracking-tight text-balance sm:text-[1.75rem]",
+    table: "rounded-card border-border shadow-card",
+    note: {
+      menao: "gap-3 rounded-card border border-primary-soft bg-primary-softer p-5 text-[0.9375rem]",
+      warning: "gap-3 rounded-card border border-warning/30 bg-warning-soft p-5 text-[0.9375rem]",
+    },
+    noteTitle: "font-semibold",
+    noteIcon: "",
+  },
+} as const;
+
 /**
  * Corps d'un guide (ADR 0135) : intertitres ancrés, paragraphes, listes, tableaux, encadrés et
  * schémas (ADR 0150).
  */
-export function GuideBody({ blocks }: { blocks: readonly GuideBlock[] }) {
+export function GuideBody({
+  blocks,
+  look = "app",
+}: {
+  blocks: readonly GuideBlock[];
+  look?: keyof typeof LOOKS;
+}) {
+  const style = LOOKS[look];
   return (
-    <div className="flex flex-col gap-5 text-[1.0625rem] leading-relaxed text-foreground/90">
+    <div className={`flex flex-col text-foreground/90 ${style.body}`}>
       {blocks.map((block, i) => {
         switch (block.type) {
           case "h2":
             return (
-              <h2
-                key={block.id}
-                id={block.id}
-                className="scroll-mt-24 pt-6 text-[1.5rem] leading-tight font-bold tracking-tight text-balance text-foreground sm:text-[1.75rem]"
-              >
+              <h2 key={block.id} id={block.id} className={`text-foreground ${style.title}`}>
                 {frenchSpacing(block.text)}
               </h2>
             );
@@ -48,7 +75,10 @@ export function GuideBody({ blocks }: { blocks: readonly GuideBlock[] }) {
             return (
               <div
                 key={i}
-                className="overflow-x-auto rounded-card border border-border bg-surface shadow-card"
+                role="group"
+                aria-label={block.caption}
+                tabIndex={0}
+                className={`overflow-x-auto border bg-surface ${style.table}`}
               >
                 <table className="w-full border-collapse text-left text-sm sm:text-[0.9375rem]">
                   <caption className="sr-only">{block.caption}</caption>
@@ -94,23 +124,18 @@ export function GuideBody({ blocks }: { blocks: readonly GuideBlock[] }) {
           case "document":
             return <DocumentFigure key={i} block={block} />;
           case "callout": {
-            const menao = block.tone === "menao";
-            const Icon = menao ? Sparkles : CircleAlert;
+            const tone = block.tone === "menao" ? "menao" : "warning";
+            const Icon = tone === "menao" ? Sparkles : CircleAlert;
             return (
-              <aside
-                key={i}
-                className={`flex gap-3 rounded-card border p-5 ${
-                  menao
-                    ? "border-primary-soft bg-primary-softer"
-                    : "border-warning/30 bg-warning-soft"
-                }`}
-              >
+              <aside key={i} data-tone={tone} className={`flex ${style.note[tone]}`}>
                 <Icon
                   aria-hidden="true"
-                  className={`mt-0.5 size-5 shrink-0 ${menao ? "text-primary" : "text-warning"}`}
+                  className={`mt-0.5 size-5 shrink-0 ${tone === "menao" ? "text-primary" : "text-warning"} ${style.noteIcon}`}
                 />
-                <div className="flex flex-col gap-1 text-[0.9375rem]">
-                  <p className="font-semibold text-foreground">{block.title}</p>
+                <div className="flex flex-col gap-1">
+                  <p className={`text-foreground ${style.noteTitle}`}>
+                    {frenchSpacing(block.title)}
+                  </p>
                   <p className="text-pretty">
                     <RichText text={block.text} />
                   </p>

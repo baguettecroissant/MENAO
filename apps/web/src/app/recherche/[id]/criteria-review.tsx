@@ -5,6 +5,7 @@ import {
   canSearchArtisans,
   detectedCriteria,
   detectUrgency,
+  highlightParts,
   LIEU_TYPES,
   MAX_PROJECT_LOTS,
   MAX_PROJECT_PHOTOS,
@@ -29,6 +30,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useState, useTransition, type ReactNode } from "react";
 import { Autocomplete } from "@/components/autocomplete";
+import { LogoMark, LogoWordmark } from "@/components/brand/logo";
 import { LaunchDialog } from "@/components/site/launch-announcement";
 import { TokenPicker } from "@/components/project/token-picker";
 import { Alert, Button, Hint, Select, inputClasses } from "@/components/ui";
@@ -363,7 +365,7 @@ export function CriteriaReview({
         {/* Description : bandeau sombre, « Modifier » l'ouvre sur place. */}
         <section aria-label={t.yourText}>
           {editing === "description" ? (
-            <div className="flex flex-col gap-3 rounded-[1.25rem] border border-border bg-surface p-4 sm:rounded-3xl sm:p-6">
+            <div className="rq-sheet flex flex-col gap-3 rounded-[1.25rem] border border-border bg-surface p-4 sm:rounded-3xl sm:p-6">
               <label htmlFor="projectText" className="text-sm font-semibold">
                 {t.text.label}
               </label>
@@ -385,25 +387,33 @@ export function CriteriaReview({
               />
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5 rounded-[1.25rem] bg-foreground p-4 text-white sm:flex-row sm:items-start sm:gap-4 sm:rounded-3xl sm:px-6 sm:py-[1.375rem]">
+            <div className="rq-sheet rq-desc flex flex-col gap-2.5 rounded-[1.25rem] bg-foreground p-4 text-white sm:flex-row sm:items-start sm:gap-4 sm:rounded-3xl sm:px-6 sm:py-[1.375rem]">
+              <span aria-hidden="true" className="rq-brand hidden">
+                <LogoMark className="h-[1.1em] w-auto" />
+                <LogoWordmark className="h-[0.7em] w-auto" />
+              </span>
               <span
                 aria-hidden="true"
-                className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-primary sm:flex"
+                className="rq-desc-icon hidden size-9 shrink-0 items-center justify-center rounded-full bg-primary sm:flex"
               >
                 <MessageSquareText className="size-[1.125rem]" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <p className="text-[0.6875rem] font-bold tracking-[0.06em] text-[#9fb3ff] uppercase sm:text-xs">
+                <p className="rq-label text-[0.6875rem] font-bold tracking-[0.06em] text-[#9fb3ff] uppercase sm:text-xs">
                   {t.yourText}
                 </p>
-                <DescriptionText text={description} />
+                <DescriptionText
+                  text={description}
+                  known={[...(tradeLabel?.split("/") ?? []), saved.ville?.nom, ...roomTags]}
+                  alarming={urgent ? urgencyExcerpt : null}
+                />
               </div>
               <button
                 type="button"
                 onClick={() => edit("description")}
                 disabled={locked}
                 aria-label={t.editLabel(t.yourText)}
-                className="inline-flex min-h-11 shrink-0 items-center self-start rounded-full border border-white/25 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:ring-4 focus-visible:ring-white/30 focus-visible:outline-none disabled:opacity-50"
+                className="rq-edit inline-flex min-h-11 shrink-0 items-center self-start rounded-full border border-white/25 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:ring-4 focus-visible:ring-white/30 focus-visible:outline-none disabled:opacity-50"
               >
                 {t.edit}
               </button>
@@ -414,7 +424,7 @@ export function CriteriaReview({
         {urgent && (
           <section
             aria-label={t.urgency.title}
-            className="flex flex-col gap-3 rounded-[1.25rem] border border-danger/20 bg-danger-soft p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
+            className="rq-sheet rq-urgent flex flex-col gap-3 rounded-[1.25rem] border border-danger/20 bg-danger-soft p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
           >
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
               <span
@@ -463,7 +473,7 @@ export function CriteriaReview({
                 value={saved.tradeCode ?? ""}
                 disabled={locked}
                 onChange={(e) => changeTrade(e.target.value || null)}
-                className="text-base font-semibold"
+                className="rq-field rq-value text-base font-semibold"
               >
                 <option value="">{t.trade.placeholder}</option>
                 {trades.map((trade) => (
@@ -491,8 +501,8 @@ export function CriteriaReview({
                   <AddressEditor draft={draft} setDraft={setDraft} />
                 </Editor>
               ) : (
-                <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-input border border-border-strong bg-input px-3">
-                  <span className="py-2 text-base font-semibold">
+                <div className="rq-field flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-input border border-border-strong bg-input px-3">
+                  <span className="rq-value py-2 text-base font-semibold">
                     {saved.adresse?.label ?? cityLabel ?? (
                       <span className="font-medium text-muted-foreground">{t.notSet}</span>
                     )}
@@ -522,7 +532,7 @@ export function CriteriaReview({
                 return (
                   <label
                     key={value}
-                    className={`relative flex min-h-16 cursor-pointer flex-col justify-center gap-[3px] rounded-[0.875rem] border-[1.5px] p-3 transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:rounded-2xl sm:p-3.5 ${
+                    className={`rq-delay relative flex min-h-16 cursor-pointer flex-col justify-center gap-[3px] rounded-[0.875rem] border-[1.5px] p-3 transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:rounded-2xl sm:p-3.5 ${
                       checked
                         ? "border-primary bg-primary-softer"
                         : "border-border bg-surface hover:bg-background"
@@ -698,7 +708,7 @@ export function CriteriaReview({
                 onChange={(e) =>
                   persist({ ...saved, budget: (e.target.value || null) as Criteria["budget"] })
                 }
-                className={`min-h-11 w-full cursor-pointer rounded-input border px-3 text-sm focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60 sm:min-h-10 ${
+                className={`rq-field min-h-11 w-full cursor-pointer rounded-input border px-3 text-sm focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-60 sm:min-h-10 ${
                   saved.budget
                     ? "border-border-strong bg-input font-semibold text-foreground"
                     : "border-dashed border-border-strong bg-surface text-muted-foreground"
@@ -737,7 +747,7 @@ export function CriteriaReview({
 
       {/* Ordinateur : « Votre projet », collé en haut au défilement. */}
       <aside className="hidden flex-col gap-3.5 lg:sticky lg:top-24 lg:col-span-4 lg:col-start-9 lg:mt-[5.75rem] lg:flex">
-        <div className="flex flex-col gap-3.5 rounded-3xl border border-border bg-surface p-[1.375rem] shadow-[0_18px_48px_rgb(17_23_40/0.08)]">
+        <div className="rq-sheet rq-clipped flex flex-col gap-3.5 rounded-3xl border border-border bg-surface p-[1.375rem] shadow-[0_18px_48px_rgb(17_23_40/0.08)]">
           <h2 className="text-xl font-bold">{t.summaryTitle}</h2>
           <Gauge percent={completion.percent} />
           <dl className="flex flex-col text-sm">
@@ -765,7 +775,7 @@ export function CriteriaReview({
           </p>
         </div>
         {urgent && (
-          <p className="flex items-start gap-2 px-1 text-[0.8125rem] leading-snug text-muted-foreground">
+          <p className="rq-on flex items-start gap-2 px-1 text-[0.8125rem] leading-snug text-muted-foreground">
             <TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
             {fr.search.urgency.danger}
           </p>
@@ -773,7 +783,7 @@ export function CriteriaReview({
       </aside>
 
       {/* Téléphone : résumé, jauge et bouton fixés en bas de l'écran. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2.5 rounded-t-[1.25rem] border-t border-border bg-surface px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(17_23_40/0.08)] lg:hidden">
+      <div className="rq-bar fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2.5 rounded-t-[1.25rem] border-t border-border bg-surface px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(17_23_40/0.08)] lg:hidden">
         <div className="flex items-center gap-2.5">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="truncate text-sm font-bold">
@@ -814,7 +824,7 @@ function Group({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3.5 rounded-[1.375rem] border border-border bg-surface p-[1.125rem] sm:gap-[1.125rem] sm:rounded-3xl sm:p-6">
+    <div className="rq-sheet flex flex-col gap-3.5 rounded-[1.375rem] border border-border bg-surface p-[1.125rem] sm:gap-[1.125rem] sm:rounded-3xl sm:p-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h2 className="text-xl font-bold sm:text-[1.375rem]">{title}</h2>
         <p className="text-[0.8125rem] text-muted-foreground">{description}</p>
@@ -847,14 +857,16 @@ function Card({
   return (
     <section
       aria-label={region}
-      className={`flex min-w-0 flex-col gap-2 sm:gap-2.5 sm:rounded-[1.125rem] sm:border sm:border-border sm:p-4 ${
-        flat ? "border-t border-border py-3 first:border-t-0 first:pt-0 sm:py-4" : ""
+      className={`rq-cell flex min-w-0 flex-col gap-2 sm:gap-2.5 sm:rounded-[1.125rem] sm:border sm:border-border sm:p-4 ${
+        flat
+          ? "border-t border-border py-3 first:border-t-0 first:pt-0 sm:py-4 sm:first:border-t sm:first:pt-4"
+          : ""
       } ${wide ? "sm:col-span-2" : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[0.8125rem] font-semibold text-muted-foreground">{title}</p>
         {badge && (
-          <span className="rounded-full bg-success-soft px-2 py-0.5 text-[0.6875rem] font-bold text-success sm:text-xs">
+          <span className="rq-found rounded-full bg-success-soft px-2 py-0.5 text-[0.6875rem] font-bold text-success sm:text-xs">
             {badge}
           </span>
         )}
@@ -937,7 +949,7 @@ function InlineAction({
 
 function Pill({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full bg-primary-soft px-2.5 py-1.5 text-[0.8125rem] font-semibold text-primary-strong">
+    <span className="rq-pill rounded-full bg-primary-soft px-2.5 py-1.5 text-[0.8125rem] font-semibold text-primary-strong">
       {children}
     </span>
   );
@@ -1000,7 +1012,7 @@ function AddPill({
 
 function SummaryRow({ term, value }: { term: string; value: ReactNode }) {
   return (
-    <div className="flex justify-between gap-3 border-t border-border py-2.5">
+    <div className="rq-row flex justify-between gap-3 border-t border-border py-2.5">
       <dt className="text-muted-foreground">{term}</dt>
       <dd className="text-right font-bold">{value}</dd>
     </div>
@@ -1011,7 +1023,7 @@ function Bar({ percent, thin = false }: { percent: number; thin?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className={`overflow-hidden rounded-full bg-border/70 ${thin ? "h-1.5" : "h-2"}`}
+      className={`rq-gauge overflow-hidden rounded-full bg-border/70 ${thin ? "h-1.5" : "h-2"}`}
     >
       <div
         className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
@@ -1113,7 +1125,7 @@ function LotsCard({
   return (
     <section
       aria-label={t.lots.title}
-      className="flex flex-col gap-3 rounded-[1.375rem] border border-border bg-surface p-[1.125rem] sm:gap-3.5 sm:rounded-3xl sm:p-6"
+      className="rq-sheet flex flex-col gap-3 rounded-[1.375rem] border border-border bg-surface p-[1.125rem] sm:gap-3.5 sm:rounded-3xl sm:p-6"
     >
       <h2 className="text-xl font-bold sm:text-[1.375rem]">{t.lots.title}</h2>
       <p className="text-sm leading-normal text-muted-foreground sm:text-[0.9375rem]">
@@ -1198,16 +1210,41 @@ function LotsCard({
   );
 }
 
-/** Description du particulier, entre guillemets : les textes longs sont repliés sur quatre lignes. */
-function DescriptionText({ text }: { text: string }) {
+/**
+ * Description du particulier, entre guillemets : les textes longs sont repliés sur quatre lignes.
+ * `known`, `alarming` : mots reconnus, soulignés au crayon sur la fiche des visiteurs (`rq-mark`).
+ */
+function DescriptionText({
+  text,
+  known,
+  alarming,
+}: {
+  text: string;
+  known: (string | null | undefined)[];
+  alarming: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const long = text.length > 280 || text.split("\n").length > 4;
+  const parts = highlightParts(text, [
+    { term: alarming, tone: "urgent" as const },
+    ...known.map((term) => ({ term: term?.trim(), tone: "info" as const })),
+  ]);
   return (
     <div className="flex w-full flex-col items-start gap-1">
       <p
         className={`text-[0.9375rem] leading-normal whitespace-pre-line sm:text-base sm:leading-[1.55] ${long && !open ? "line-clamp-4" : ""}`}
       >
-        « {text} »
+        «{" "}
+        {parts.map((part, i) =>
+          part.tone ? (
+            <span key={i} className="rq-mark" data-tone={part.tone}>
+              {part.text}
+            </span>
+          ) : (
+            part.text
+          ),
+        )}{" "}
+        »
       </p>
       {long && (
         <button
@@ -1373,7 +1410,7 @@ function PhotosZone({
           setOver(false);
           if (!off) void add(Array.from(e.dataTransfer.files));
         }}
-        className={`relative flex items-center gap-3 rounded-2xl border-[1.5px] border-dashed p-3.5 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:gap-3.5 sm:rounded-[1.125rem] sm:p-[1.125rem] ${
+        className={`rq-photos relative flex items-center gap-3 rounded-2xl border-[1.5px] border-dashed p-3.5 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 sm:gap-3.5 sm:rounded-[1.125rem] sm:p-[1.125rem] ${
           off ? "cursor-not-allowed opacity-70" : "cursor-pointer"
         } ${over ? "border-primary bg-primary-soft" : "border-primary/30 bg-primary-softer"}`}
       >
@@ -1428,7 +1465,7 @@ function PhotosZone({
                 <img
                   src={photo.url}
                   alt={t.photos.alt(index + 1)}
-                  className="size-16 rounded-lg object-cover sm:size-[4.5rem]"
+                  className="rq-print size-16 rounded-lg object-cover sm:size-[4.5rem]"
                 />
               )}
               <button

@@ -18,7 +18,7 @@ export function TicketBlock({ projectId, askEmail }: { projectId: string; askEma
   return (
     <section
       aria-label={t.title}
-      className="relative overflow-hidden rounded-card border border-primary/25 bg-[linear-gradient(120deg,#eef2fe_0%,#e4eafd_100%)] p-5 sm:p-6"
+      className="rq-kraft relative overflow-hidden rounded-card border border-primary/25 bg-[linear-gradient(120deg,#eef2fe_0%,#e4eafd_100%)] p-5 sm:p-6"
     >
       <LogoMark className="pointer-events-none absolute -right-4 -bottom-6 size-28 opacity-30" />
       <div className="relative flex flex-col gap-3">

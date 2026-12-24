@@ -1,0 +1,191 @@
+/* Ouverture de l'accueil (F-348) : recherche et étapes devant la ville. */
+
+.hs-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: calc(4.75rem + 1.6svh) 1.25rem 0;
+  text-align: center;
+}
+.hs-title {
+  max-width: 16.5em;
+  font-size: clamp(1.75rem, min(9.4vw, 4.7svh), 2.75rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+.hs-lead {
+  max-width: 26rem;
+  margin-top: clamp(0.5rem, 1.2svh, 1rem);
+  font-size: clamp(0.875rem, min(3.9vw, 1.9svh), 1.0625rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.hs-search {
+  width: 100%;
+  max-width: 34rem;
+  margin-top: clamp(0.625rem, 1.5svh, 1.5rem);
+}
+.hs-button:focus-visible,
+.hs-button-quiet:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.hs-row {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  height: 100svh;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 6.25rem 1.25rem 0;
+  /* Chaque temps passe par-dessus la fin du précédent : ses liens restent à portée de clic. */
+  pointer-events: none;
+}
+.hs-row > * {
+  pointer-events: auto;
+}
+.hs-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.hs-subtitle {
+  font-size: clamp(1.75rem, 7.6vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.hs-text {
+  font-size: 1rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.hs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+.hs-button,
+.hs-button-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding-inline: 1.75rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+.hs-button {
+  background: #fff;
+  color: #14226b;
+  box-shadow: 0 10px 30px -8px rgb(8 12 30 / 0.6);
+}
+.hs-button:hover {
+  background: #eef2ff;
+}
+.hs-button-quiet {
+  border: 1px solid rgb(255 255 255 / 0.6);
+  background: rgb(10 16 34 / 0.35);
+  font-weight: 600;
+}
+.hs-button-quiet:hover {
+  background: rgb(10 16 34 / 0.6);
+}
+
+@media (min-width: 40rem) {
+  .hs-hero {
+    padding: calc(6rem + 3svh) 2.5rem 0;
+  }
+  .hs-title {
+    font-size: clamp(2.5rem, min(6.4vw, 5.6svh), 4rem);
+  }
+  .hs-lead {
+    max-width: 34rem;
+    font-size: clamp(1.0625rem, 2svh, 1.3125rem);
+  }
+  .hs-row {
+    padding: 8rem 2.5rem 0;
+  }
+  .hs-step {
+    max-width: 34rem;
+  }
+  .hs-text {
+    font-size: 1.125rem;
+  }
+}
+
+/* Grand écran : grands titres, à la mesure de la fenêtre. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .hs-hero,
+  .hs-row {
+    max-width: max(1440px, 88vw);
+  }
+  .hs-hero {
+    padding-top: calc(5.5rem + 2.4svh);
+  }
+  .hs-title {
+    font-size: clamp(2.75rem, min(4.35vw, 8.1svh), 6.25rem);
+    line-height: 1;
+    letter-spacing: -0.042em;
+  }
+  .hs-lead {
+    max-width: none;
+    margin-top: clamp(0.875rem, 2svh, 1.75rem);
+    font-size: clamp(1.0625rem, min(1.35vw, 2.4svh), 1.75rem);
+    line-height: 1.4;
+  }
+  .hs-search {
+    max-width: clamp(52rem, 60vw, 80rem);
+    margin-top: clamp(1.125rem, 3svh, 2.5rem);
+  }
+  /* Le texte d'un côté, le téléphone de l'autre ; la dernière étape au milieu. */
+  .hs-row {
+    align-items: center;
+    padding-top: 3rem;
+    padding-bottom: 19svh;
+  }
+  .hs-subtitle {
+    font-size: clamp(2.75rem, min(4.3vw, 8.2svh), 5.75rem);
+    line-height: 1.01;
+    letter-spacing: -0.038em;
+  }
+  .hs-text {
+    max-width: 30rem;
+    font-size: clamp(1.125rem, min(1.3vw, 2.4svh), 1.625rem);
+    line-height: 1.5;
+  }
+  .hs-step {
+    align-items: flex-start;
+    gap: 1.25rem;
+    max-width: min(40vw, 54rem);
+    margin-inline: 0;
+    text-align: left;
+  }
+  .hs-step[data-side="right"] {
+    margin-left: auto;
+  }
+  .hs-step[data-side="end"] {
+    align-items: center;
+    align-self: flex-start;
+    max-width: 52rem;
+    margin: calc(3rem + 6svh) auto 0;
+    text-align: center;
+  }
+}

@@ -1,9 +1,10 @@
-import { MapPin } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { CtaBand } from "@/components/site/cta-band";
-import { PageHero } from "@/components/site/page-hero";
-import { TextLink } from "@/components/ui";
+import { Relief } from "@/components/home-decors/relief/relief";
+import { CitySign } from "@/components/site-decors/cities/city-sign";
+import { PageClosing } from "@/components/site-decors/page-closing";
+import { NIGHT_STREET } from "@/components/site-decors/shots";
 import { fr } from "@/i18n/fr";
 import { cityArtisans, seoCatalog } from "@/lib/site/catalog";
 
@@ -20,7 +21,8 @@ export const metadata: Metadata = {
 
 /**
  * Page carrefour des communes (ADR 0264) : chaque commune pilote et ses métiers. Seules les pages
- * métier × commune qui présentent un artisan (celles du plan du site) sont liées.
+ * métier × commune qui présentent un artisan (celles du plan du site) sont liées. En haut, la Côte
+ * d'Azur vue du ciel s'allume ville après ville (F-03).
  */
 export default async function CitiesPage() {
   const { trades, communes } = await seoCatalog();
@@ -37,58 +39,58 @@ export default async function CitiesPage() {
     })),
   );
   return (
-    <main className="bg-background">
-      <PageHero
+    <main className="sd-main">
+      <Relief
         id="villes-title"
-        eyebrow={t.zone.eyebrow}
-        title={about.areaTitle}
-        subtitle={about.area}
+        communes={communes}
         breadcrumbs={[{ label: fr.site.home, href: "/" }, { label: t.citiesPage.breadcrumb }]}
       />
-      <section className="py-14 sm:py-20">
-        <ul className="mx-auto grid max-w-6xl gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+
+      <section aria-label={t.zone.communesLabel} className="py-20 lg:py-36">
+        <ul className="sd-wrap grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-12 lg:gap-y-20">
           {covered.map(({ commune, trades: list }) => (
             <li
               key={commune.slug}
               id={commune.slug}
-              className="flex scroll-mt-24 flex-col gap-3 rounded-[1.25rem] border border-border bg-surface p-5"
+              className="cs-place flex scroll-mt-28 flex-col items-start gap-4 lg:scroll-mt-40 lg:gap-5"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                <MapPin aria-hidden="true" className="size-4 text-primary" />
-                {commune.nom}
-              </h2>
+              <CitySign name={commune.nom} />
               {list.length > 0 ? (
-                <ul
-                  aria-label={t.citiesPage.tradesIn(commune.nom)}
-                  className="flex flex-wrap gap-2"
-                >
+                <ul aria-label={t.citiesPage.tradesIn(commune.nom)} className="w-full">
                   {list.map((trade) => (
-                    <li key={trade.code}>
+                    <li key={trade.code} className="border-b border-foreground/14">
                       <Link
                         href={`/${trade.code}/${commune.slug}` as Route}
-                        className="inline-flex min-h-9 items-center rounded-pill border border-border bg-background px-3 text-sm font-semibold transition-colors hover:border-border-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                        className="group flex min-h-12 items-center gap-3 py-2 font-semibold hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none lg:text-lg"
                       >
                         {fr.seo.cityTitle(trade.label, commune.nom)}
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="ml-auto size-4 shrink-0 text-primary-strong transition-transform group-hover:translate-x-0.5"
+                        />
                       </Link>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <TextLink href="/recherche" className="self-start text-sm">
+                <Link
+                  href="/recherche"
+                  aria-label={`${fr.site.cta.action}, ${commune.nom}`}
+                  className="group inline-flex items-center gap-2 rounded-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none lg:text-lg"
+                >
                   {fr.site.cta.action}
-                </TextLink>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform group-hover:translate-x-0.5"
+                  />
+                </Link>
               )}
             </li>
           ))}
         </ul>
       </section>
-      <CtaBand
-        id="villes-cta"
-        title={fr.site.cta.title}
-        text={fr.site.cta.text}
-        action={{ href: "/recherche", label: fr.site.cta.action }}
-        reassurance={fr.site.cta.reassurance}
-      />
+
+      <PageClosing id="villes-cta" shot={NIGHT_STREET.shot} ground={NIGHT_STREET.ground} />
     </main>
   );
 }

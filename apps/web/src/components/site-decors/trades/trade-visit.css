@@ -1,0 +1,388 @@
+/* La maison d'un métier (F-02) : le titre sur sa façade, sa porte ouverte, puis le chantier. */
+
+.tv-root {
+  --stage: 150vw;
+  --house: 100vw;
+  position: relative;
+  isolation: isolate;
+  background: var(--top);
+}
+/* Le mur au-dessus de la porte, derrière le titre. */
+.tv-above {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  width: 100%;
+  height: 46rem;
+  object-fit: cover;
+  object-position: 60% 100%;
+}
+.tv-text {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: 6.25rem 1.25rem 0;
+}
+/* Lumière sur le mur, derrière le texte. */
+.tv-root[data-light] .tv-text::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto -2.5rem 0;
+  z-index: -1;
+  width: 100vw;
+  background: rgb(var(--light));
+  mask-image: linear-gradient(#000 calc(100% - 7rem), transparent);
+  pointer-events: none;
+}
+.tv-text nav ol {
+  color: rgb(17 23 40 / 0.8);
+}
+.tv-hint {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.tv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tv-chips > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2.125rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.tv-stage {
+  position: relative;
+  height: var(--stage);
+  overflow: clip;
+}
+.tv-street {
+  position: absolute;
+  inset: 0;
+}
+.tv-wall {
+  display: none;
+}
+/* Le haut de la façade se fond dans le mur du titre : il commence sous le texte. */
+.tv-block {
+  margin-top: -14vw;
+}
+.tv-house {
+  position: absolute;
+  right: 50%;
+  bottom: 0;
+  width: var(--house);
+  height: calc(var(--house) * 1.5);
+  transform: translateX(50%);
+}
+.tv-house::before {
+  content: none;
+}
+/* Une seule maison : sa porte ne dépend que de l'arrivée sur la page. */
+.tv-house.ds-house {
+  --open: 0;
+}
+.tv-front {
+  mask-image: linear-gradient(transparent, #000 11%);
+}
+.tv-house .ds-link {
+  --hover: 1;
+}
+.tv-house .ds-plaque {
+  width: max-content;
+  max-width: 86%;
+  font-size: clamp(1.25rem, calc(var(--house) * 0.054), 2.375rem);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+/* La suite : les prestations du métier, sur la feuille. */
+.tv-inside {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: -2rem;
+  padding: 4rem 1.25rem 0;
+  border-radius: 2rem 2rem 0 0;
+  background: var(--color-background);
+}
+.tv-root:not([data-still]) {
+  display: flex;
+  flex-direction: column;
+}
+.tv-root:not([data-still]) > .tv-inside {
+  order: 1;
+}
+.tv-root:not([data-still]) + .sd-sheet {
+  border-radius: 0;
+}
+.tv-root[data-still] + .sd-sheet {
+  margin-top: -2rem;
+}
+.tv-works {
+  display: grid;
+  margin-top: 0.75rem;
+}
+.tv-works > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-block: 0.8125rem;
+  border-top: 1px solid rgb(17 23 40 / 0.14);
+  font-size: 1.125rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.tv-works svg {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--color-primary);
+  translate: 0 0.12em;
+}
+
+@media (min-width: 40rem) {
+  .tv-text {
+    gap: 1.25rem;
+    padding: 9rem 2.5rem 0;
+  }
+  .tv-inside {
+    padding: 5.5rem 2.5rem 0;
+    border-radius: 3rem 3rem 0 0;
+  }
+  .tv-works {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
+  .tv-above {
+    height: 60rem;
+  }
+  .tv-root[data-still] + .sd-sheet {
+    margin-top: -3rem;
+  }
+}
+
+/* La porte s'ouvre à l'arrivée sur la page. */
+@keyframes tv-open {
+  from {
+    --hover: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tv-house .ds-link {
+    animation: tv-open 1.5s cubic-bezier(0.45, 0, 0.15, 1) 0.55s backwards;
+  }
+}
+
+/* ---------- On entre au défilement ---------- */
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .tv-root:not([data-still]) {
+    --stage: max(100svh, 34rem);
+    --house: max(100vw, calc(var(--stage) * 2 / 3));
+    --at: var(--at-tall);
+    --ratio: calc(2 / 3);
+    --scene-w: calc(max(100vw, var(--stage) * var(--ratio)) * 1.04);
+    --scene-left: min(0px, max(100vw - var(--scene-w), 50vw - var(--at) * var(--scene-w)));
+    --door-x: 50vw;
+    --door-y: calc(var(--stage) - var(--house) * 1.5 * 0.3952);
+    --way: 203svh;
+  }
+  .tv-root:not([data-still]) {
+    .tv-block {
+      height: calc(var(--stage) + var(--way));
+      margin-top: calc(var(--house) * -0.17);
+    }
+    .tv-stage {
+      position: sticky;
+      top: 0;
+    }
+    .tv-scene {
+      position: absolute;
+      top: calc(50% - var(--scene-w) / var(--ratio) / 2);
+      left: var(--scene-left);
+      width: var(--scene-w);
+      height: calc(var(--scene-w) / var(--ratio));
+      transform-origin: calc(var(--at) * 100%) 50%;
+      transform: translate3d(
+          calc(var(--door-x) - var(--scene-left) - var(--at) * var(--scene-w)),
+          calc(var(--door-y) - var(--stage) / 2),
+          0
+        )
+        scale(0.8);
+      will-change: transform;
+    }
+    .tv-street {
+      transform-origin: var(--door-x) var(--door-y);
+      will-change: transform;
+    }
+    /* L'ouverture de la porte : la façade est percée, le chantier est derrière. */
+    .tv-front {
+      clip-path: polygon(
+        evenodd,
+        0 0,
+        100% 0,
+        100% 100%,
+        0 100%,
+        0 0,
+        26.56% 30.6%,
+        73.44% 30.6%,
+        73.44% 90.37%,
+        26.56% 90.37%,
+        26.56% 30.6%
+      );
+    }
+    .ds-way {
+      background: none;
+    }
+    .ds-inside {
+      display: none;
+    }
+    .tv-inside {
+      margin-top: -100svh;
+    }
+  }
+}
+.tv-photo {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+}
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .tv-scene {
+    display: none;
+  }
+}
+
+/* ---------- Grand écran : le titre à gauche, la maison au bord droit ---------- */
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .tv-root,
+  .tv-root:not([data-still]) {
+    --stage: max(100svh, 34rem);
+    --house: calc(var(--stage) * 2 / 3);
+    --at: var(--at-wide);
+    --ratio: 1.5;
+    --scene-left: calc(100vw - var(--scene-w));
+    --door-x: calc(100vw - var(--house) / 2);
+    --way: 240svh;
+  }
+  .tv-above {
+    display: none;
+  }
+  /* Le titre reste en place pendant qu'on avance vers la porte. */
+  .tv-text {
+    position: sticky;
+    top: 0;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 47vw;
+    max-width: none;
+    height: var(--stage);
+    margin-bottom: calc(var(--stage) * -1);
+    margin-left: max(0px, calc(50vw - max(720px, 44vw)));
+    padding: 6.5rem 0 3.5rem 4rem;
+    opacity: var(--out, 1);
+  }
+  .tv-root[data-light] .tv-text::before {
+    inset: 0 auto 0 -20vw;
+    width: 80vw;
+    mask-image: linear-gradient(90deg, #000 78%, transparent);
+  }
+  .tv-root:not([data-outside]) .tv-text:not(:focus-within) {
+    visibility: hidden;
+  }
+  .tv-block,
+  .tv-root:not([data-still]) .tv-block {
+    margin-top: 0;
+  }
+  .tv-house {
+    right: 0;
+    transform: none;
+  }
+  .tv-front {
+    mask-image: linear-gradient(90deg, transparent, #000 9%);
+  }
+  .tv-wall {
+    position: absolute;
+    top: 0;
+    /* Mesures de la photo : la façade commence avant le bord droit du mur. */
+    right: calc(var(--stage) * 0.5918);
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 100%;
+  }
+  .tv-root[data-still] {
+    position: sticky;
+    top: 0;
+  }
+  .tv-inside {
+    padding: 7rem 4rem 0;
+  }
+  .tv-works > li {
+    padding-block: clamp(0.625rem, 1.5svh, 1rem);
+    font-size: clamp(1.0625rem, min(1.32vw, 2.3svh), 1.75rem);
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .tv-root:not([data-still]) {
+    display: block;
+    & > .tv-inside {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 50vw;
+      height: var(--stage);
+      margin: 0 0 calc(var(--stage) * -1) max(0px, calc(50vw - max(720px, 44vw)));
+      padding: 6.5rem 0 3.5rem 4rem;
+      border-radius: 0;
+      background: none;
+      opacity: var(--in, 0);
+      transform: translateY(calc((1 - var(--in, 0)) * 1.5rem));
+    }
+    &:not([data-inside]) > .tv-inside:not(:focus-within) {
+      visibility: hidden;
+    }
+    & + .sd-sheet {
+      margin-top: -100svh;
+      border-radius: 3rem 3rem 0 0;
+    }
+  }
+}
+/* Peu de prestations : une seule colonne, en grand. */
+.tv-works[data-few] > li {
+  padding-block: 1.125rem;
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 40rem) {
+  .tv-works[data-few] {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 34rem;
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .tv-works[data-few] > li {
+    padding-block: clamp(0.875rem, 2svh, 1.5rem);
+    font-size: clamp(1.375rem, min(1.9vw, 3.3svh), 2.5rem);
+  }
+}

@@ -2,8 +2,10 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
-import { ErrorIllustration } from "@/components/site/illustrations";
-import { Button, ButtonLink } from "@/components/ui";
+import Link from "next/link";
+import { EdgeBands } from "@/components/auth/edge-bands";
+import { LostScene } from "@/components/site-decors/lost/lost-scene";
+import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 
 const t = fr.errorPage;
@@ -23,18 +25,23 @@ export default function ErrorPage({
     Sentry.captureException(error);
   }, [error]);
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 bg-background px-4 py-16 text-center">
-      <ErrorIllustration className="w-60 sm:w-72" />
-      <h1 className="max-w-xl text-2xl font-medium tracking-tight sm:text-[2rem]">{t.title}</h1>
-      <p className="max-w-lg text-muted-foreground">{t.text}</p>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button type="button" size="lg" block={false} onClick={reset}>
-          {t.retry}
-        </Button>
-        <ButtonLink href="/" size="lg" variant="outline">
-          {t.home}
-        </ButtonLink>
-      </div>
-    </main>
+    <>
+      <LostScene
+        alone
+        title={t.title}
+        text={t.text}
+        actions={
+          <>
+            <Button type="button" size="lg" block={false} onClick={reset}>
+              {t.retry}
+            </Button>
+            <Link href="/" className="sd-quiet">
+              {t.home}
+            </Link>
+          </>
+        }
+      />
+      <EdgeBands />
+    </>
   );
 }

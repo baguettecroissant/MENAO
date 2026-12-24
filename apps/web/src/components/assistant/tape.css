@@ -1,0 +1,158 @@
+/*
+ * Le mètre MENAO (F-348) : le bouton de l'assistant, sans personnage. Deux photos : le boîtier, qui
+ * porte le logo, et la lame, qui en sort avec quelques mots puis se rembobine d'un coup sec.
+ * --u : unité de la scène, le boîtier en fait 68.
+ */
+.tape {
+  --u: 0.94px;
+  width: calc(68 * var(--u));
+  height: calc(68 * var(--u));
+}
+@media (min-width: 40rem) {
+  .tape {
+    --u: 1px;
+  }
+}
+@media (min-width: 90.0625rem) {
+  .tape {
+    --u: 1.15px;
+  }
+}
+/* Barre fixe en bas de l'écran (téléphone) : le mètre se pose au-dessus et ne la couvre pas. */
+@media (max-width: 63.99rem) {
+  :has([data-dock]) > .tape {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+}
+.tape-case {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* Courte : Safari sur iPhone coupe tout ce qui dépasse de l'écran utile, 1 rem plus bas. */
+  filter: drop-shadow(0 calc(4 * var(--u)) calc(5 * var(--u)) rgb(14 18 44 / 0.42));
+  /* Le ruban arrive en butée : le boîtier recule, puis se remet en place. */
+  transition: transform 0.5s cubic-bezier(0.3, 3.2, 0.45, 1) 0.18s;
+}
+
+@media (min-width: 40rem) {
+  .tape-case {
+    filter: drop-shadow(0 calc(8 * var(--u)) calc(11 * var(--u)) rgb(14 18 44 / 0.4));
+  }
+}
+
+/* Fenêtre d'où sort la lame : son bord droit est caché sous le boîtier. */
+.tape-slot {
+  position: absolute;
+  right: calc(48 * var(--u));
+  bottom: calc(-17.5 * var(--u));
+  overflow: hidden;
+  padding: calc(8 * var(--u)) 0 calc(20 * var(--u)) calc(12 * var(--u));
+  pointer-events: none;
+}
+/* L'ombre du boîtier sur la lame, qui passe derrière lui. */
+.tape-slot::after {
+  position: absolute;
+  top: calc(9.4 * var(--u));
+  right: calc(12 * var(--u));
+  bottom: calc(20.8 * var(--u));
+  width: calc(12 * var(--u));
+  background: linear-gradient(270deg, rgb(14 18 44 / 0.55) 30%, transparent);
+  content: "";
+}
+.tape-strip {
+  position: relative;
+  display: block;
+  height: calc(34 * var(--u));
+  padding: calc(6.6 * var(--u)) calc(28 * var(--u)) 0 calc(23 * var(--u));
+  background: url("./assets/lame.webp") 0 0 / auto 100% no-repeat;
+  color: #111728;
+  font-size: calc(15 * var(--u));
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  pointer-events: auto;
+  /* Au repos, seul le crochet dépasse, avec un peu de jaune. */
+  transform: translateX(calc(100% - 36 * var(--u)));
+  transition: transform 0.24s cubic-bezier(0.55, 0, 0.9, 0.45);
+}
+.tape-strip::before {
+  position: absolute;
+  inset: 5% 0 3% calc(2 * var(--u));
+  /* Elle ne dépasse pas sous le boîtier, où le bord de la fenêtre la couperait. */
+  box-shadow: 0 calc(2 * var(--u)) calc(5 * var(--u)) rgb(14 18 44 / 0.36);
+  content: "";
+}
+
+.tape[data-out="true"] .tape-strip,
+.tape:focus-visible .tape-strip {
+  transform: none;
+  transition: transform 0.62s cubic-bezier(0.2, 0.9, 0.25, 1.04);
+}
+.tape[data-out="true"] .tape-case,
+.tape:focus-visible .tape-case {
+  transform: translateX(calc(-2.5 * var(--u)));
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@media (hover: hover) {
+  .tape:hover .tape-strip {
+    transform: none;
+    transition: transform 0.62s cubic-bezier(0.2, 0.9, 0.25, 1.04);
+  }
+  .tape:hover .tape-case {
+    transform: translateX(calc(-2.5 * var(--u)));
+    transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+/* Dans la conversation : la lame va et vient à droite du boîtier pendant que la réponse arrive. */
+.tape-wait {
+  overflow: hidden;
+  width: 5.25rem;
+  height: 1.375rem;
+  margin-left: -1.1rem;
+  padding-top: 0.25rem;
+}
+.tape-wait .tape-strip {
+  --u: 0.47px;
+  width: 100%;
+  padding: 0;
+  background: none;
+  transform: translateX(-30%);
+}
+.tape-wait .tape-strip::before {
+  inset: 0;
+  background: url("./assets/lame.webp") 0 0 / auto 100% no-repeat;
+  box-shadow: none;
+  transform: scaleX(-1);
+}
+@keyframes tape-wait {
+  from {
+    transform: translateX(-74%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tape-wait .tape-strip {
+    animation: tape-wait 0.95s cubic-bezier(0.6, 0, 0.3, 1) infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape .tape-strip,
+  .tape .tape-case {
+    transition: none;
+  }
+}
+
+/* Téléphone, clavier ouvert : la page n'apparaît plus autour de la fenêtre d'aide. */
+body[data-typing] {
+  visibility: hidden;
+}
+body[data-typing] [role="dialog"] {
+  visibility: visible;
+}
+body[data-typing] [role="dialog"] input {
+  scroll-margin-block: 1.5rem;
+}

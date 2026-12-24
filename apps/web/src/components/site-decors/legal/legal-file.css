@@ -1,0 +1,160 @@
+/* Textes légaux : un dossier à onglets posé sur le mur, la feuille devant (F-03). */
+
+.lf-main .wh-hero {
+  --under: 5.5rem;
+}
+.lf-file {
+  position: relative;
+  z-index: 1;
+  max-width: 78rem;
+  margin: -5.5rem auto 5rem;
+}
+.lf-nav {
+  position: relative;
+}
+.lf-tabs {
+  position: relative;
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.5rem 1.25rem 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lf-tabs li {
+  flex: none;
+}
+.lf-tab {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: linear-gradient(#ecdcb9, #dfcaa0);
+  box-shadow: inset 0 -0.5rem 0.5rem -0.5rem rgb(70 48 12 / 0.35);
+  color: #3d3216;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+.lf-tab[aria-current] {
+  background: #fffdf6;
+  box-shadow: none;
+  color: var(--color-foreground);
+  font-weight: 700;
+}
+.lf-tab:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+.lf-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  margin-inline: 0.5rem;
+  padding: 2rem 1.125rem 2.5rem;
+  border-radius: 0.375rem;
+  background: linear-gradient(#fffdf6, #fdf9ee);
+  box-shadow:
+    0 1px 2px rgb(70 48 12 / 0.28),
+    0 22px 44px -18px rgb(70 48 12 / 0.42);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+/* Le tampon, un peu de travers, comme posé à la main. */
+.lf-stamp {
+  align-self: flex-end;
+  margin: -0.25rem 0.25rem -1rem;
+  padding: 0.3125rem 0.75rem;
+  border: 0.1875rem solid;
+  border-radius: 0.375rem;
+  color: #a8431c;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.86;
+  rotate: -4deg;
+}
+.lf-title {
+  scroll-margin-top: 6rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+@media (min-width: 40rem) {
+  .lf-tabs {
+    padding-inline: 2.5rem;
+  }
+  .lf-page {
+    margin-inline: 1.5rem;
+    padding: 3rem 3rem 3.5rem;
+  }
+}
+@media (min-width: 64rem) {
+  .lf-main .wh-hero {
+    --under: 7rem;
+  }
+  .lf-file {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    margin: -7rem auto 8rem;
+    padding-inline: 2.5rem;
+  }
+  /* Feuille seule, sans onglets : alignée sur le titre. */
+  .lf-file[data-single] {
+    grid-template-columns: minmax(0, 54rem);
+  }
+  .lf-tabs {
+    position: sticky;
+    top: 7rem;
+    flex-direction: column;
+    padding: 2.5rem 0 2.5rem 0.5rem;
+    overflow: visible;
+  }
+  .lf-tab {
+    min-height: 3.25rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem 0 0 0.75rem;
+    background: linear-gradient(90deg, #ecdcb9, #dfcaa0);
+    box-shadow:
+      inset -0.625rem 0 0.625rem -0.625rem rgb(70 48 12 / 0.4),
+      0 0.25rem 0.625rem -0.375rem rgb(70 48 12 / 0.4);
+    line-height: 1.25;
+    white-space: normal;
+    transition: translate 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lf-tab:not([aria-current]) {
+    translate: 0.5rem;
+  }
+  .lf-tab:not([aria-current]):hover {
+    translate: 0;
+  }
+  .lf-tab[aria-current] {
+    box-shadow: -0.25rem 0.5rem 0.875rem -0.5rem rgb(70 48 12 / 0.45);
+  }
+  .lf-nav {
+    z-index: 1;
+    /* La feuille passe sous l'onglet ouvert, et sur les autres. */
+    clip-path: inset(-2rem 0 -2rem -2rem);
+  }
+  .lf-page {
+    margin: 0;
+    padding: 4.5rem 5rem 5.5rem;
+    font-size: 1.125rem;
+    line-height: 1.7;
+  }
+  .lf-stamp {
+    position: absolute;
+    top: 2.25rem;
+    right: 2.75rem;
+    margin: 0;
+    font-size: 1rem;
+  }
+  .lf-title {
+    font-size: 1.875rem;
+  }
+}

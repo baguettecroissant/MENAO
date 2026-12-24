@@ -2647,6 +2647,12 @@ export const fr = {
     guaranteesShort: "Garanties",
     // Bouton des artisans dans l'en-tête (F-182, ADR 0379) ; sur téléphone, « Espace Pro ».
     proCta: "Vous êtes artisan ?",
+    // En-tête des pages Pro (F-348, ADR 0525) : l'inscription à la place des boutons du particulier.
+    proPlans: "Formules",
+    proFaq: "Questions fréquentes",
+    proSignIn: "Se connecter",
+    proSignUp: "Créer mon compte pro",
+    clientCta: "Vous êtes un particulier ?",
     myClientSpace: "Mon espace client",
     findArtisan: "Trouver un artisan",
     describeProject: "Décrire mon projet",
@@ -2686,13 +2692,27 @@ export const fr = {
     ranking: "Critères de classement",
   },
   home: {
-    // Vidéo de présentation dans « Comment ça marche » (ADR 0278) : aucun texte visible, libellés
-    // d'accessibilité seulement.
-    video: {
-      label: "Vidéo de présentation de MENAO, avec voix off",
-      play: "Lire la vidéo de présentation de MENAO",
-      fallback: "Votre navigateur ne peut pas lire cette vidéo.",
-    },
+    // Cartes qui surgissent devant le téléphone du décor : valeurs d'exemple, celles de ses écrans.
+    storyCards: [
+      {
+        icon: "verified" as const,
+        title: "Vérifié par MENAO",
+        strong: "Julien Ferrand",
+        soft: "Plombier · 25 km autour de Nice",
+      },
+      {
+        icon: "signed" as const,
+        title: "Devis signé en ligne",
+        strong: "4\u00a0603,50\u00a0€ TTC",
+        soft: "Rénovation de la salle de bain",
+      },
+      {
+        icon: "photo" as const,
+        title: "Nouvelle photo",
+        strong: "Le carrelage est posé",
+        soft: "Julien Ferrand · il y a 1 h",
+      },
+    ],
     title: "Trouvez l'artisan pro du BTP dont vous avez besoin",
     heroTitleStart: "Trouvez l'artisan pro du BTP dont",
     heroTitleAccent: "vous avez besoin",
@@ -2708,10 +2728,8 @@ export const fr = {
       "Refaire la salle de bain avec une douche à l'italienne…",
       "Installer une borne de recharge dans mon garage…",
     ],
-    searchSubmit: "Lancer la recherche",
     shortcuts: "Raccourcis par métier",
     moreTrades: "Plus de métiers",
-    heroTags: ["Artisan vérifié", "Décennale contrôlée", "Réponse sous 72\u00a0h"],
     space: {
       eyebrow: "Votre espace client",
       title: "Tout votre chantier, au même endroit.",
@@ -2737,19 +2755,12 @@ export const fr = {
         text: "Votre avis vérifié guide les prochains clients.",
       },
     },
-    tradesEyebrow: "Métiers",
     tradesTitle: "Tous les métiers du bâtiment.",
     tradesSubtitle: "Des artisans vérifiés pour chaque corps de métier, dans les Alpes-Maritimes.",
-    faqEyebrow: "Questions fréquentes",
     faqTitle: "Vos questions, nos réponses.",
     faqMore: "Toutes les questions",
-    // Accueil, nouvelle structure (ADR 0264). TODO(legal) : faire relire privacyNote, controlsTitle
-    // et le prix de l'encart pro avant l'ouverture.
-    privacyNote:
-      "Vos coordonnées ne vont qu'aux artisans qui acceptent votre demande, 3 au plus. Jamais revendues.",
     proofsMore: (label: string) => `${label} : en savoir plus`,
     allTrades: "Voir tous les métiers",
-    moreTradesLabel: "Autres métiers",
     controlsTitle: "Contrôlés avant d'apparaître :",
     // Pages carrefour (ADR 0264).
     tradesPage: {
@@ -2762,10 +2773,7 @@ export const fr = {
       tradesIn: (city: string) => `Métiers ${aLieu(city)}`,
     },
     zone: {
-      eyebrow: "Alpes-Maritimes",
       all: "Voir toutes les villes",
-      mapLabel: "Carte des communes couvertes dans les Alpes-Maritimes",
-      sea: "Mer Méditerranée",
       communesLabel: "Communes couvertes",
     },
   },
@@ -2783,6 +2791,28 @@ export const fr = {
   },
   site: {
     breadcrumb: "Fil d'Ariane",
+    // Mot du fondateur (F-01), tiré de sa propre présentation de MENAO. À faire relire par lui.
+    founder: {
+      title: "Parole du fondateur",
+      name: "Mickaël Lamare",
+      role: "Fondateur de MENAO",
+      past: "Ancien artisan, 16 ans dans le bâtiment",
+      client: [
+        "J'ai été artisan, puis client.",
+        "J'ai vécu la peur de manquer de travail, et l'attente des devis.",
+        "Je sais ce qu'il faut pour que ça marche des deux côtés du chantier.",
+      ],
+      pro: [
+        "J'ai été artisan.",
+        "La peur de manquer de travail, je l'ai vécue.",
+        "Avec MENAO, je veux donner à l'artisanat la plateforme qu'il mérite.",
+      ],
+      about: [
+        "16 ans dans le bâtiment\u00a0: artisan, puis maître d'ouvrage et maître d'œuvre.",
+        "J'ai vécu la peur de manquer de travail et l'attente des devis, des deux côtés.",
+        "Avec MENAO, je veux donner à l'artisanat la plateforme qu'il mérite.",
+      ],
+    },
     // Mockups : vrais écrans de l'application (ADR 0147).
     mockups: {
       screens: {
@@ -2792,72 +2822,20 @@ export const fr = {
           "Application MENAO : un particulier décrit son projet de salle de bain, l'assistant en déduit le métier",
         clientArtisans:
           "Application MENAO : deux artisans plombiers vérifiés sélectionnés, avec leur photo, leur expérience et leur disponibilité",
-        clientFiche:
-          "Application MENAO : la fiche d'un plombier vérifié, avec sa photo, son expérience et sa zone d'intervention",
         clientRdv:
           "Application MENAO : le chantier avec le rendez-vous planifié et l'artisan choisi",
         clientDevis:
           "Application MENAO : le devis détaillé, ligne par ligne, avec le total TTC et le bouton Signer le devis",
-        clientAcompte: "Application MENAO : l'acompte à régler en ligne pour démarrer le chantier",
         clientSuivi:
           "Application MENAO : le suivi du chantier avec les photos et les nouvelles de l'artisan",
-        clientAvis:
-          "Application MENAO : l'avis du client noté sur la qualité, les délais et la communication",
-        proAccueil:
-          "Application MENAO pour les artisans : l'accueil avec l'encaissé du mois, l'argent à venir et les choses à faire",
-        proDemandes:
-          "Application MENAO pour les artisans : les demandes à traiter, avec le délai pour répondre",
+        proChantier:
+          "Application MENAO pour les artisans : un chantier en cours, ses étapes et la prochaine chose à faire",
         webPro:
-          "Espace pro MENAO sur ordinateur : le tableau de bord avec l'encaissé du mois, les demandes à traiter, le chiffre d'affaires et les chantiers en cours",
+          "Espace pro MENAO sur ordinateur : le chantier du jour, la journée, les choses à faire et l'encaissé du mois",
       },
-      // Parcours du bandeau de l'Espace Pro (ADR 0270) : valeurs d'exemple, celles des écrans.
-      flow: {
-        request: {
-          eyebrow: "Nouvelle demande",
-          title: "Douche à l'italienne à la place de la baignoire",
-          sub: "06000 Nice · photos jointes",
-          pill: "46 h pour répondre",
-        },
-        signed: {
-          eyebrow: "Devis signé en ligne",
-          title: "4 854,30 € TTC",
-          sub: "Devis D-2026-0017 · Camille Martin",
-        },
-        deposit: {
-          eyebrow: "Acompte reçu",
-          title: "+ 1 456,29 €",
-          sub: "Versés sur votre compte",
-        },
-      },
-      deposit: {
-        title: "Acompte reçu",
-        text: "1 456,29 € versés sur votre compte pour la salle de bain de Camille.",
-        time: "maintenant",
-      },
-      example: "Exemple de fiche",
-    },
-    // Photos de scènes (ADR 0271) : personnages fictifs, textes alternatifs.
-    scenes: {
-      julienPortrait:
-        "Un artisan plombier souriant, bras croisés, adossé à sa camionnette dans une rue de village",
-      julienVan:
-        "Un artisan assis dans sa camionnette en fin de journée regarde son téléphone en souriant",
-      meeting: "Une particulière accueille un artisan à la porte de son appartement",
-      handover:
-        "Un artisan et sa cliente dans une salle de bain rénovée : elle signe la réception du chantier sur un téléphone",
-      camilleProject: "Une particulière photographie sa salle de bain ancienne avec son téléphone",
-      camilleArtisans: "Une particulière sur son canapé choisit ses artisans sur son téléphone",
-      camilleQuote: "Une particulière à sa table de cuisine signe un devis sur son téléphone",
-      camilleFollow:
-        "Une particulière en terrasse de café suit l'avancement de son chantier sur son téléphone",
-      camillePortrait:
-        "Une particulière souriante dans sa salle de bain rénovée, avec une douche à l'italienne",
-      coast:
-        "Vue aérienne d'un littoral méditerranéen : villages aux toits de tuiles, petit port et collines boisées",
     },
     home: "Accueil",
     clientSteps: {
-      eyebrow: "Comment ça marche",
       title: "Votre projet entre de bonnes mains.",
       subtitle:
         "Décrivez vos travaux : MENAO trouve les artisans vérifiés de votre secteur. Vous gardez la main à chaque étape.",
@@ -2883,7 +2861,6 @@ export const fr = {
       more: "Tout savoir sur le fonctionnement",
     },
     guarantees: {
-      eyebrow: "Garanties & confiance",
       title: "La confiance, ça se vérifie.",
       subtitle:
         "Avant d'être visible sur MENAO, chaque artisan passe nos contrôles. Ensuite, des règles claires protègent votre chantier.",
@@ -2923,41 +2900,6 @@ export const fr = {
       price: (amount: string) => amount,
       priceUnit: (plan: string) => `HT / mois · formule ${plan}`,
     },
-    // Illustrations du parcours client (valeurs d'exemple).
-    journey: {
-      quoteLabel:
-        "Illustration : un devis détaillé à signer en ligne depuis l'espace client MENAO.",
-      quote: "Devis",
-      quoteNumber: "DEVIS-2026-0031",
-      quoteLines: [
-        { label: "Dépose de l'ancienne baignoire", amount: "280,00\u00a0€" },
-        { label: "Receveur extra-plat, fourniture et pose", amount: "520,00\u00a0€" },
-        { label: "Paroi de douche, fourniture et pose", amount: "200,00\u00a0€" },
-      ],
-      quoteTotalLabel: "Total TTC",
-      quoteTotal: "1\u00a0100,00\u00a0€",
-      quoteSign: "Signer le devis",
-      quoteCode: "Code de confirmation envoyé",
-      paymentLabel:
-        "Illustration : un acompte payé par carte, versé directement sur le compte de l'artisan.",
-      payment: "Acompte",
-      paymentAmount: "330,00\u00a0€",
-      paymentCard: "Carte bancaire",
-      paymentSecure: "Paiement sécurisé par Stripe",
-      paymentDirect: "Versé directement à votre artisan",
-      progressLabel:
-        "Illustration : l'avancement d'un chantier et une photo partagée par l'artisan.",
-      progressPhoto: "Nouvelle photo du chantier",
-      progressCaption: "Pose du receveur terminée",
-      progressWhen: "Aujourd'hui",
-      receptionLabel: "Illustration : la signature du procès-verbal de réception.",
-      reception: "Procès-verbal de réception",
-      receptionWithout: "Sans réserves",
-      receptionWith: "Avec réserves",
-      receptionSign: "Signer le procès-verbal",
-      reviewLabel: "Illustration : le formulaire d'avis, ouvert après la réception du chantier.",
-      reviewBadge: "Avis vérifié",
-    },
   },
   tradeDomains: {
     electricien: { label: "Électricité", emoji: "⚡" },
@@ -2967,7 +2909,7 @@ export const fr = {
     peintre: { label: "Peinture", emoji: "🎨" },
     plaquiste: { label: "Plâtrerie, staff", emoji: "📐" },
     carreleur: { label: "Carrelage", emoji: "🔲" },
-    menuisier: { label: "Menuiserie, fermetures", emoji: "🪚" },
+    menuisier: { label: "Menuiserie-fermeture", emoji: "🪟" },
     couvreur: { label: "Toiture, charpente", emoji: "🏠" },
     etancheur: { label: "Étanchéité", emoji: "☔" },
     facadier: { label: "Façade", emoji: "🏢" },
@@ -2981,7 +2923,6 @@ export const fr = {
       `Des artisans ${tradePlural(trade)} vérifiés par MENAO, près de chez vous. Décrivez votre projet : jusqu'à 3 artisans vous répondent sous 72\u00a0h.`,
     tradeMetaDescription: (trade: string) =>
       `Trouvez un ${trade.toLowerCase()} vérifié dans les Alpes-Maritimes : entreprise, assurance décennale et RC Pro contrôlées par MENAO. Nice, Cannes, Antibes, Grasse, Menton…`,
-    tradeEyebrow: "Alpes-Maritimes",
     workTitle: (domain: string) => {
       const d = domain.toLowerCase();
       return `Vos travaux ${deMot(d)}`;
@@ -3037,7 +2978,6 @@ export const fr = {
       const d = domain.toLowerCase();
       return `Vos travaux ${deMot(d)} ${aLieu(city)}`;
     },
-    nearbyEyebrow: (city: string) => `Autour ${deLieu(city)}`,
     nearbyTitle: (trade: string, city: string) => `${trade} près ${deLieu(city)}`,
     nearbySubtitle: "Les communes voisines et le nombre d'artisans vérifiés qui y interviennent.",
     nearbyCount: (n: number) => (n === 1 ? "1 artisan vérifié" : `${n} artisans vérifiés`),
@@ -3084,7 +3024,6 @@ export const fr = {
       metaTitle: "Devenir partenaire MENAO : recommandez des artisans vérifiés",
       metaDescription:
         "Agences, syndics, notaires, assureurs, comptables, négoces, créateurs de contenu : recommandez MENAO et recevez une prime pour chaque demande qualifiée et chaque artisan abonné.",
-      eyebrow: "Programme partenaires",
       heroTitle: "Recommandez des artisans vérifiés,",
       heroAccent: "soyez récompensé",
       intro:
@@ -3096,7 +3035,6 @@ export const fr = {
         "Experts-comptables et négoces",
         "Créateurs de contenu sur la maison et les travaux",
       ],
-      stepsEyebrow: "Comment ça marche",
       stepsTitle: "Quatre étapes, aucun traceur",
       steps: [
         {
@@ -3284,7 +3222,6 @@ export const fr = {
           { title: "Démarrage", text: "Votre code, votre espace, la formation, puis le terrain." },
         ],
       },
-      faqEyebrow: "Questions fréquentes",
       faqTitle: "Avant de candidater.",
       faq: [
         {
@@ -3433,7 +3370,6 @@ export const fr = {
       title: "À propos de MENAO",
       metaDescription:
         "MENAO met en relation les particuliers avec des artisans du bâtiment vérifiés dans les Alpes-Maritimes, et fournit un outil complet : devis, signature, paiement sécurisé et suivi de chantier, sans commission.",
-      eyebrow: "À propos",
       heroTitle: "Rendre les travaux",
       heroAccent: "simples et sûrs",
       intro:
@@ -3480,7 +3416,6 @@ export const fr = {
       title: "Comment ça marche ?",
       metaDescription:
         "Trouver un artisan du bâtiment vérifié avec MENAO : description du projet, devis et signature en ligne, paiement direct à l'artisan, suivi et réception du chantier.",
-      eyebrow: "Comment ça marche",
       heroTitle: "De la première idée",
       heroAccent: "à la réception du chantier.",
       intro:
@@ -3490,7 +3425,6 @@ export const fr = {
       audienceLabel: "Choisir un parcours",
       clientTab: "Particuliers",
       proTab: "Artisans",
-      clientEyebrow: "Pour les particuliers",
       clientTitle: "Six étapes, un seul espace.",
       clientSubtitle: "Gratuit et sans engagement : vous décidez à chaque étape.",
       client: [
@@ -3525,7 +3459,6 @@ export const fr = {
           tag: "Avis vérifié",
         },
       ],
-      roleEyebrow: "Le rôle de MENAO",
       roleTitle: "MENAO organise. Votre artisan réalise.",
       roleSubtitle:
         "MENAO vérifie, structure et suit. Le chantier, lui, reste une affaire entre vous et votre artisan.",
@@ -3543,7 +3476,6 @@ export const fr = {
         "Vendre de meilleures places aux artisans",
         "Réaliser les travaux : votre artisan en répond, devis signé à l'appui",
       ],
-      proEyebrow: "Pour les artisans",
       proTitle: "Des chantiers près de chez vous, sans commission.",
       proSubtitle:
         "Un abonnement fixe pour recevoir des demandes qualifiées et gérer chaque chantier, du devis à la facture.",
@@ -3558,7 +3490,7 @@ export const fr = {
         },
         {
           title: "Recevez des demandes qualifiées",
-          text: "Des projets précisés par l'IA, dans votre zone : vous avez 72\u00a0h pour accepter.",
+          text: "Des projets précisés par l'IA, dans votre zone : 24\u00a0h pour accepter ou refuser, 72\u00a0h pour envoyer votre devis.",
         },
         {
           title: "Devis, signature, paiements",
@@ -3573,27 +3505,15 @@ export const fr = {
       title: "Garanties & Confiance",
       metaDescription:
         "Artisans vérifiés (entreprise vérifiée au registre, décennale, RC Pro, identité), paiement direct à l'artisan via Stripe, avis vérifiés, données protégées et recours en cas de problème : les garanties MENAO.",
-      eyebrow: "Garanties & Confiance",
       heroTitle: "La confiance,",
       heroAccent: "ça se vérifie.",
       intro:
         "Ce que MENAO contrôle avant de vous présenter un artisan, comment votre argent et vos données sont protégés, et ce qui se passe en cas de problème.",
       cta: "Décrire mon projet",
       card: {
-        label:
-          "Illustration : les contrôles réalisés par l'équipe MENAO sur le dossier d'un artisan.",
         title: "Dossier artisan",
         status: "Vérifié",
-        checks: [
-          "Entreprise active (INSEE)",
-          "Entreprise vérifiée au registre (ou Kbis récent)",
-          "Assurance décennale",
-          "Responsabilité civile professionnelle",
-          "Pièce d'identité du dirigeant",
-        ],
-        footer: "Contrôlé par l'équipe MENAO",
       },
-      checksEyebrow: "Artisans vérifiés",
       checksTitle: "Aucun artisan n'est visible sans avoir été vérifié.",
       checksSubtitle:
         "Chaque dossier est contrôlé par l'équipe MENAO, document par document, avant la première mise en relation.",
@@ -3618,7 +3538,6 @@ export const fr = {
       ],
       expiry:
         "Échéances suivies : un artisan dont l'assurance expire sans être renouvelée n'est plus proposé.",
-      paymentEyebrow: "Paiements",
       paymentTitle: "Votre argent ne transite jamais par MENAO.",
       paymentText:
         "Vous réglez votre artisan par carte, via Stripe, prestataire de paiement agréé. Les fonds sont versés directement sur son compte : MENAO ne prélève aucune commission et ne détient jamais votre argent.",
@@ -3646,7 +3565,18 @@ export const fr = {
           text: "Factures d'acompte et de solde, au nom de votre artisan, rangées dans votre espace.",
         },
       ],
-      reviewsEyebrow: "Avis vérifiés",
+      // Faits relus sur les pages de Stripe le 20/11/2026 (ADR 0384).
+      stripe: {
+        title: "Stripe, c'est quoi ?",
+        text: "Le service qui encaisse votre paiement en ligne, comme le terminal de carte d'un magasin. Des millions d'entreprises dans le monde s'en servent. En Europe, il est agréé et contrôlé par la Banque centrale d'Irlande.",
+        why: "Pourquoi MENAO travaille avec Stripe",
+        reasons: [
+          "Votre argent va droit à votre artisan : MENAO n'y touche jamais.",
+          "Votre numéro de carte est saisi chez Stripe : ni MENAO ni votre artisan ne le voient.",
+          "Stripe vérifie l'identité de l'artisan qui reçoit l'argent.",
+          "Vous réglez l'acompte puis le solde en ligne, en quelques secondes.",
+        ],
+      },
       reviewsTitle: "Des avis qui ne s'achètent pas.",
       reviews: [
         "Seuls les clients ayant réalisé un chantier via MENAO peuvent laisser un avis, une fois le procès-verbal de réception signé.",
@@ -3654,7 +3584,6 @@ export const fr = {
         "L'artisan peut répondre publiquement, une seule fois.",
         "Un avis n'est jamais masqué parce qu'il est négatif : seulement s'il enfreint la loi ou nos conditions d'utilisation.",
       ],
-      dataEyebrow: "Données personnelles",
       dataTitle: "Vos informations restent les vôtres.",
       data: [
         {
@@ -3670,7 +3599,6 @@ export const fr = {
           text: "Seuls vous et les artisans que vous contactez y avez accès.",
         },
       ],
-      issueEyebrow: "En cas de problème",
       issueTitle: "Un souci sur le chantier ? Vous n'êtes pas seul.",
       issue: [
         {
@@ -3686,7 +3614,6 @@ export const fr = {
           text: "L'équipe MENAO examine le signalement et vous répond, puis fait reprendre le chantier ou l'annule.",
         },
       ],
-      rankingEyebrow: "Classement",
       rankingTitle: "Aucune place ne s'achète.",
       rankingText:
         "Les artisans de proximité passent avant ceux qui couvrent une région ou toute la France. Parmi eux, les disponibles tout de suite passent en premier, puis viennent leur Score MENAO sur 100 (vérifications, expérience, diplômes, profil, réactivité et avis des clients) et leur distance. Une place est réservée à un nouvel artisan, le temps qu'il se fasse connaître. Le classement ne dépend ni de leur formule d'abonnement ni d'un paiement.",
@@ -3696,7 +3623,6 @@ export const fr = {
       title: "Questions fréquentes",
       metaDescription:
         "Toutes les réponses sur MENAO : gratuité, choix des artisans, devis et signature en ligne, paiements, avis vérifiés, données personnelles et Espace Pro.",
-      eyebrow: "Aide",
       heroTitle: "Questions",
       heroAccent: "fréquentes",
       intro:
@@ -3704,7 +3630,17 @@ export const fr = {
       categoriesLabel: "Thèmes",
       // Questions des particuliers : partagées avec l'application (ADR 0361).
       project: CLIENT_FAQ.project,
-      payments: CLIENT_FAQ.payments,
+      payments: {
+        ...CLIENT_FAQ.payments,
+        items: [
+          ...CLIENT_FAQ.payments.items.slice(0, 2),
+          {
+            q: "Stripe, c'est quoi ?",
+            a: "Le service de paiement en ligne avec lequel vous réglez votre artisan, comme le terminal de carte d'un magasin. Des millions d'entreprises s'en servent ; en Europe, il est agréé et contrôlé par la Banque centrale d'Irlande. MENAO l'a choisi pour que votre argent aille droit à votre artisan : votre numéro de carte est saisi chez Stripe, qui vérifie aussi l'identité de celui qui reçoit l'argent.",
+          },
+          ...CLIENT_FAQ.payments.items.slice(2),
+        ],
+      },
       trust: CLIENT_FAQ.trust,
       pros: {
         title: "Artisans",
@@ -3729,7 +3665,6 @@ export const fr = {
     },
     contact: {
       title: "Contact",
-      eyebrow: "Contact",
       heroTitle: "Une question ?",
       heroAccent: "Parlons-en.",
       intro:
@@ -3795,8 +3730,6 @@ export const fr = {
     page: {
       intro:
         "Décrivez vos travaux avec vos mots, ou dictez-les. MENAO prépare votre demande et vous propose des artisans vérifiés près de chez vous.",
-      privacy:
-        "Ni nom, ni téléphone, ni e-mail dans la description : ils sont retirés avant l'analyse.",
       placeholder:
         "Ex. : je cherche un plombier pour rénover entièrement ma salle de bain de 8 m² à Nice",
       allTrades: "Tous les métiers",
@@ -3870,13 +3803,10 @@ export const fr = {
           },
         ],
       },
-      // Chiffres de `trust.stats` ; libellés courts sur téléphone.
-      trustShort: ["Artisans vérifiés", "Commission", "Pour répondre"],
       clara: {
         title: "Vous ne savez pas comment décrire votre problème ?",
-        body: "Clara, l'assistante MENAO, vous aide à préparer votre demande en quelques questions.",
-        short: "Clara, l'assistante MENAO, vous aide à préparer votre demande.",
-        action: "Demander à Clara",
+        body: "L'assistant MENAO vous aide à préparer votre demande en quelques questions.",
+        action: "Demander à MENAO",
       },
     },
     label: "Décrivez votre projet",
@@ -3884,20 +3814,10 @@ export const fr = {
     assistant: {
       open: "Vous ne savez pas comment décrire votre problème, ou vous avez une question ?",
       openAction: "Demandez à l'assistant",
-      // Bulle sur les pages d'information du site.
-      bubbleLabel: "Poser une question à Clara, l'assistante MENAO",
-      bubbleTitle: "Une question ?",
-      // Message d'accroche de la bulle (ADR 0430) : une fois par visite, sur le site public.
-      teaser: {
-        name: "Clara · MENAO",
-        text: "Bonjour ! Besoin d'aide pour vos travaux ?",
-        // Les deux premiers raccourcis sont envoyés comme première question ; le dernier ouvre la fenêtre.
-        ask: ["Décrire mes travaux", "Trouver un artisan"],
-        open: "Poser une question",
-        close: "Fermer le message de Clara",
-        typing: "Clara écrit…",
-      },
-      title: "Clara",
+      // Bouton sur les pages d'information du site : mots du ruban, puis nom complet.
+      bubbleText: "Besoin d'aide ?",
+      bubbleLabel: "Besoin d'aide ? Demandez à MENAO",
+      title: "MENAO",
       subtitle: "IA · répond en quelques secondes",
       close: "Fermer l'assistant",
       greeting:
@@ -4711,7 +4631,6 @@ export const fr = {
     proQuestion: "Vous êtes artisan ?",
     proHere: "Connectez-vous ici aussi.",
     proLink: "Découvrir l'espace pro",
-    panelAlt: "Illustration : une cliente et trois artisans vérifiés",
     panel: {
       client: {
         title: "Votre espace client, à portée de main",
@@ -10478,11 +10397,11 @@ export const fr = {
       title: "Aide et support",
       subtitle: "Posez votre question : l'assistant connaît votre espace et votre compte.",
       assistantTitle: "Posez votre question",
-      speaker: "Clara",
+      speaker: "MENAO",
       knows: "Connaît votre espace et votre compte",
       you: "Vous",
       // Lot A (ADR 0446) : les anciens « Guides pas à pas » menaient à des listes ; leurs sujets
-      // deviennent des questions à Clara, qui répond étape par étape.
+      // deviennent des questions à l'assistant, qui répond étape par étape.
       quick: [
         "Qu'est-ce que je dois faire maintenant ?",
         "Comment envoyer mon premier devis ?",
@@ -12788,7 +12707,6 @@ export const fr = {
         `Artisan ${trade.toLowerCase()} dans les Alpes-Maritimes : trouvez des chantiers`,
       metaDescription: (trade: string) =>
         `Artisan ${trade.toLowerCase()} dans les Alpes-Maritimes ? Recevez les demandes des particuliers de votre zone, sans commission : devis, signature, paiement et suivi de chantier dans une seule app.`,
-      eyebrow: "Espace Pro · Alpes-Maritimes",
       breadcrumb: "Espace Pro",
       audience: (trade: string) => `Artisans ${tradePlural(trade)} des Alpes-Maritimes`,
       title: (trade: string) => `Artisan ${trade.toLowerCase()} : des chantiers près de chez vous`,
@@ -12796,12 +12714,10 @@ export const fr = {
         `MENAO vous transmet les demandes des particuliers qui cherchent un ${trade.toLowerCase()} vérifié dans votre zone. Vous gardez 100\u00a0% de vos chantiers : aucune commission, et chaque paiement arrive directement sur votre compte.`,
       signUp: "Créer mon compte pro",
       more: "Découvrir l'Espace Pro",
-      worksEyebrow: "Vos chantiers",
       worksTitle: (trade: string) =>
         `Les travaux que demandent les clients d'un ${trade.toLowerCase()}`,
       worksSubtitle:
         "Les prestations que les particuliers peuvent décrire sur MENAO pour ce métier.",
-      citiesEyebrow: "Votre zone",
       citiesTitle: "Les communes où MENAO démarre",
       citiesSubtitle:
         "Vous choisissez votre zone d'intervention : un rayon autour de votre adresse, une liste de communes, des départements, des régions ou toute la France.",
@@ -12818,7 +12734,7 @@ export const fr = {
         },
         {
           q: "Combien d'artisans reçoivent la même demande ?",
-          a: "Trois au plus. Vous avez 72\u00a0h pour l'accepter ou la refuser ; l'adresse exacte et les coordonnées du client vous sont transmises dès que vous acceptez.",
+          a: "Trois au plus. Vous avez 24\u00a0h pour l'accepter ou la refuser, et 72\u00a0h pour envoyer votre devis ; l'adresse exacte et les coordonnées du client vous sont transmises dès que vous acceptez.",
         },
         {
           q: "Comment suis-je payé ?",
@@ -12830,11 +12746,11 @@ export const fr = {
         "Créez votre profil en quelques minutes : l'équipe MENAO vérifie votre entreprise, puis les demandes de votre zone arrivent dans votre espace.",
       proTeaser: (trade: string) =>
         `Vous êtes ${trade.toLowerCase()} ? Recevez les demandes des particuliers de votre zone`,
-      byTradeEyebrow: "Par métier",
       byTradeTitle: "MENAO pour votre métier",
       byTradeSubtitle: "Les travaux demandés et les réponses aux questions de chaque métier.",
     },
     landing: {
+      // Aperçus des quatre ouvertures (F-348), à retirer après le choix.
       // Encart « Espace Pro » de l'accueil.
       teaser:
         "MENAO met en relation les artisans du bâtiment vérifiés avec des particuliers. Devis, signature, paiement et suivi de chantier dans un seul outil. Abonnement mensuel, zéro commission.",
@@ -12842,20 +12758,46 @@ export const fr = {
       metaDescription:
         "Recevez les demandes qualifiées des particuliers de votre zone. Devis dictés, signature, acompte et facture dans une seule app. Abonnement fixe, aucune commission, 2 mois offerts.",
       hero: {
-        eyebrow: "Espace Pro · Alpes-Maritimes",
         titleLead: "Remplissez votre agenda.",
         titleAccent: "Gardez 100\u00a0% de vos chantiers.",
         subtitle:
           "Les demandes des particuliers de votre zone, déjà qualifiées. Devis, signature, paiements et factures dans une seule app, et chaque paiement arrive directement sur votre compte. Aucune commission, jamais.",
+        // Phrase du bandeau (F-348) : l'essentiel, le reste est raconté juste après.
+        short:
+          "Les demandes des particuliers de votre zone, déjà qualifiées. Aucune commission, jamais.",
         signUp: "Créer mon compte pro",
         plans: "Voir les formules",
-        signIn: "J'ai déjà un compte",
         // Lot 19 (ADR 0265) : ouvre le formulaire de rappel de l'assistant (ADR 0218).
         callback: "Être rappelé",
         proofs: [
           "0\u00a0% de commission",
           "Paiements versés sur votre compte",
           "2 mois d'essai gratuits",
+        ],
+      },
+      // Journée en 3D du haut de page (F-348, ADR 0525) : cartes qui surgissent devant le téléphone,
+      // valeurs d'exemple cohérentes avec ses écrans, et heure affichée le soir.
+      journey: {
+        clock: "21:34",
+        cards: [
+          {
+            icon: "request" as const,
+            title: "Nouvelle demande",
+            strong: "Pompe à chaleur air-air",
+            soft: "Beausoleil · photos jointes",
+          },
+          {
+            icon: "signed" as const,
+            title: "Devis signé en ligne",
+            strong: "7\u00a0304,00\u00a0€ TTC",
+            soft: "Pompe à chaleur air-air",
+          },
+          {
+            icon: "paid" as const,
+            title: "Acompte reçu",
+            strong: "+ 2\u00a0191,20\u00a0€",
+            soft: "Versés sur votre compte",
+          },
         ],
       },
       // Lot 19 (ADR 0265). TODO(legal) : faire relire la bande de preuves et les assistants.
@@ -12869,7 +12811,6 @@ export const fr = {
         ],
       },
       agents: {
-        eyebrow: "Assistants IA",
         title: "Pendant que vous êtes sur le chantier, MENAO travaille pour vous.",
         items: [
           {
@@ -12890,7 +12831,6 @@ export const fr = {
           },
         ],
         more: "Voir ce qui est inclus dans chaque formule",
-        callLabel: "Exemple de compte rendu d'appel de Manon",
         callTitle: "Manon · appel entrant",
         callMeta: "06 •• •• •• 41 · il y a 12 min",
         callStatus: "RDV pris",
@@ -12899,27 +12839,32 @@ export const fr = {
         draftTitle: "Brouillon de devis prêt",
         draftText: "Salle de bain · Antibes : 6 lignes à relire depuis votre catalogue.",
         draftTime: "il y a 1 h",
+        // Exemples des deux autres assistants (F-348), valeurs d'exemple.
+        receiptTitle: "Ticket lu",
+        receiptRows: [
+          { label: "Fournitures · Salle de bain", value: "84,60\u00a0€" },
+          { label: "Dont TVA", value: "14,10\u00a0€" },
+        ],
+        receiptStatus: "Envoyé à votre comptable",
+        reminders: [
+          { title: "Devis à signer", text: "Mme Bernard relancée ce matin" },
+          { title: "Paiement en attente", text: "M. Costa relancé hier" },
+          { title: "Rendez-vous de demain", text: "Rappel envoyé pour 9h" },
+        ],
       },
       plansCompare: "Comparer les formules en détail",
       // Pages par fonction (lot 21, ADR 0267) : faits repris de la FAQ des artisans et des
       // réglages de l'espace pro. TODO(legal) : faire relire les promesses avant l'ouverture.
       featurePages: {
         breadcrumb: "Espace Pro",
-        stepsEyebrow: "Comment ça marche",
-        gainsEyebrow: "Ce que vous y gagnez",
         gainsTitle: "Moins de soirées sur les papiers.",
-        includedEyebrow: "Formules",
         includedHead: "Dans chaque formule",
-        faqEyebrow: "Questions fréquentes",
-        othersEyebrow: "Tout-en-un",
         othersTitle: "Les autres outils de MENAO",
         discover: "Découvrir",
         trial: "2 mois d'essai offerts",
         noCommission: "Sans commission",
-        toolsEyebrow: "Tout-en-un",
         toolsTitle: "Les outils MENAO pour votre métier",
         guideTitle: "Facture électronique : ce qui change pour les artisans du bâtiment",
-        guideEyebrow: "À lire",
         pages: {
           "logiciel-devis": {
             eyebrow: "Logiciel de devis artisan",
@@ -13142,7 +13087,6 @@ export const fr = {
       // Fragments d'interface des cartes de l'outil (valeurs d'exemple, ADR 0265).
       featureVisuals: {
         signedBy: "Signé par Camille R.",
-        signature: "Camille R.",
         codeOk: "Code de vérification validé",
         deposit: "+ 1 456,29 €",
         depositNote: "Acompte versé sur votre compte · Stripe",
@@ -13156,6 +13100,14 @@ export const fr = {
           { title: "Facture de solde", ref: "FA-2026-032" },
         ],
         review: "« Travail propre, délais tenus. »",
+        // Écrans d'exemple des pages de fonctions (F-03), aux mots de l'appli.
+        settings: ["Votre nom", "Vos horaires", "Vos consignes", "Rendez-vous de visite"],
+        share: "30\u00a0%",
+        shareRows: [
+          { label: "Total du chantier", value: "4\u00a0854,30\u00a0€" },
+          { label: "Acompte à la signature", value: "1\u00a0456,29\u00a0€" },
+        ],
+        files: ["Factures", "Dépenses", "Pièces"],
       },
       // Questions sur les objections, reprises de la FAQ des artisans (ADR 0265).
       objections: [
@@ -13192,33 +13144,15 @@ export const fr = {
         note: "Calcul indicatif : prix mensuel de la formule comparé à la marge d'un chantier moyen. MENAO ne garantit aucun nombre de demandes.",
       },
       video: {
-        eyebrow: "En vidéo",
         title: "MENAO en 60 secondes",
         subtitle:
           "De la demande de votre client à la réception du chantier : voyez comment MENAO vous accompagne à chaque étape.",
         label: "Vidéo de démonstration de MENAO, avec voix off et sous-titres",
+        play: "Lire la vidéo",
         captions: "Français",
         fallback: "Votre navigateur ne peut pas lire cette vidéo.",
       },
-      preview: {
-        label:
-          "Illustration : une demande de chantier qualifiée, un devis signé et un acompte reçu dans l'application MENAO.",
-        request: "Nouvelle demande",
-        requestTrade: "Plomberie · 06000 Nice",
-        requestSummary: "Fuite sous l'évier de la cuisine, 3 photos jointes",
-        requestQualified: "Qualifiée par l'IA",
-        requestShared: "3 artisans au plus",
-        requestDeadline: "Réponse attendue sous 72 h",
-        quote: "Devis",
-        quoteNumber: "DEVIS-2026-0012",
-        quoteSigned: "Signé en ligne",
-        quoteAmount: "1 240,00 € TTC",
-        payment: "Acompte reçu",
-        paymentAmount: "372,00 €",
-        paymentWhere: "sur votre compte",
-      },
       pains: {
-        eyebrow: "Le constat",
         title: "Votre temps vaut mieux que la prospection.",
         subtitle:
           "Trois choses pèsent sur les artisans du bâtiment. MENAO les règle pour un abonnement fixe.",
@@ -13242,7 +13176,6 @@ export const fr = {
         ],
       },
       steps: {
-        eyebrow: "Comment ça marche",
         title: "De l'inscription au premier chantier.",
         subtitle:
           "L'équipe MENAO vérifie votre entreprise une fois, puis les demandes de votre zone arrivent dans votre espace.",
@@ -13253,7 +13186,7 @@ export const fr = {
           },
           {
             title: "Recevez des demandes qualifiées",
-            text: "Besoin, photos, commune et délais précisés avec l'IA. Trois artisans au plus par demande, et 72\u00a0h pour accepter.",
+            text: "Besoin, photos, commune et délais précisés avec l'IA. Trois artisans au plus par demande, et 24\u00a0h pour accepter.",
           },
           {
             title: "Envoyez votre devis en quelques minutes",
@@ -13266,16 +13199,12 @@ export const fr = {
         ],
       },
       features: {
-        eyebrow: "Tout-en-un",
         title: "Tout votre chantier dans une seule app.",
         subtitle: "Du premier contact à la facture de solde, sans jongler entre cinq outils.",
         voice: {
-          tag: "Dictée du devis",
           title: "Vous dictez, MENAO rédige le devis.",
           text: "Décrivez les travaux à voix haute, sur le chantier ou dans le camion : chaque prestation devient une ligne chiffrée, avec TVA, totaux et mentions obligatoires. Vous relisez, vous envoyez.",
           promise: "MENAO n'invente aucun prix : seuls ceux que vous dictez sont repris.",
-          // Illustration (valeurs d'exemple).
-          recording: "Dictée en cours",
           transcript:
             "« Mitigeur d'évier, fourniture et pose, 89 euros. Une heure de main-d'œuvre à 55 euros. »",
           lines: [
@@ -13286,7 +13215,6 @@ export const fr = {
           total: "144,00 €",
         },
         request: {
-          tag: "Demandes qualifiées",
           title: "Vous savez tout avant d'accepter.",
           text: "Le besoin analysé par l'IA, les photos, la commune et les délais souhaités : vous choisissez vos chantiers en connaissance de cause.",
           checks: ["Besoin analysé", "Photos du chantier", "Commune", "Délais souhaités"],
@@ -13319,7 +13247,6 @@ export const fr = {
         ],
       },
       commission: {
-        eyebrow: "Zéro commission",
         title: "Le montant de vos chantiers vous revient. En entier.",
         text: "Sur MENAO, vous payez un abonnement fixe, et rien d'autre. Vos clients vous paient directement, sur votre compte : MENAO ne prélève ni commission, ni marge, et ne détient jamais votre argent.",
         bullets: [
@@ -13342,7 +13269,6 @@ export const fr = {
         },
       },
       fairness: {
-        eyebrow: "Un réseau juste",
         title: "Votre réputation se construit sur vos chantiers.",
         subtitle:
           "Pas sur un budget publicitaire : les particuliers découvrent votre fiche vérifiée, vos spécialités et vos disponibilités, classées selon des critères publics.",
@@ -13514,7 +13440,6 @@ export const fr = {
       },
       plansNote:
         "Prix hors taxes. Frais de paiement de Stripe à votre charge sur les sommes encaissées. Toute mise en avant dans les résultats est signalée par la mention « Mis en avant ».",
-      faqEyebrow: "Questions fréquentes",
       faqTitle: "Tout ce que vous voulez savoir.",
       faq: [
         {
@@ -13531,7 +13456,7 @@ export const fr = {
         },
         {
           q: "Combien d'artisans reçoivent la même demande ?",
-          a: "Trois au plus. Vous avez 72\u00a0h pour l'accepter ou la refuser ; passé ce délai, la demande expire et le particulier peut choisir un autre artisan. L'adresse exacte et les coordonnées du client vous sont transmises dès que vous acceptez.",
+          a: "Trois au plus. Vous avez 24\u00a0h pour l'accepter ou la refuser, et 72\u00a0h pour envoyer votre devis. Sans réponse au bout de 72\u00a0h, la demande expire et le particulier peut choisir un autre artisan. L'adresse exacte et les coordonnées du client vous sont transmises dès que vous acceptez.",
         },
         {
           q: "Que faut-il pour m'inscrire ?",
@@ -13572,8 +13497,8 @@ export const fr = {
           "L'appel n'a pas pu démarrer. Vérifiez que le micro est autorisé pour ce site, puis réessayez.",
       },
       open: "Une question ?",
-      openLabel: "Poser une question à Clara, l'assistante MENAO",
-      title: "Clara",
+      openLabel: "Une question ? Demandez à MENAO",
+      title: "MENAO",
       subtitle: "IA · répond en quelques secondes",
       close: "Fermer l'assistant",
       greeting:

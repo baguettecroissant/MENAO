@@ -10,6 +10,7 @@ import { fr } from "@/i18n/fr";
 import { savePreparedPrefill, type PreparedPrefill } from "@/lib/artisan/prepared-prefill";
 import { forgetPreparedSignup } from "@/lib/commercial/prepared-signup-actions";
 import { formatPhone } from "@/lib/format";
+import { SignupFrame } from "./signup-frame";
 
 const t = fr.commercialField.preparedLanding;
 
@@ -59,9 +60,9 @@ export function PreparedLanding({
 
   if (forgotten) {
     return (
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
+      <SignupFrame scene="bag">
         <Alert tone="success">{t.forgotten}</Alert>
-      </main>
+      </SignupFrame>
     );
   }
 
@@ -74,48 +75,42 @@ export function PreparedLanding({
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 py-8">
+    <SignupFrame scene="bag">
       {advisor && (
-        <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-4">
-          <span className="flex size-11 items-center justify-center rounded-full bg-foreground text-sm font-bold text-surface">
+        <div className="flex items-center gap-3">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-foreground font-display text-lg font-bold text-surface">
             {advisor.slice(0, 1).toUpperCase()}
           </span>
           <span className="flex flex-col">
             <span className="font-semibold">{t.advisor(advisor)}</span>
-            <span className="text-sm text-muted-foreground">{t.advisorText}</span>
+            <span className="text-[0.9375rem] text-label">{t.advisorText}</span>
           </span>
         </div>
       )}
-      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-        {t.title(prefill.firstName)}
-      </h1>
-      <dl className="flex flex-col rounded-card border border-border bg-surface px-4">
+      <h1 className="su-title">{t.title(prefill.firstName)}</h1>
+      {/* Ce que le conseiller a noté, sur la même feuille que la fiche de l'entreprise. */}
+      <dl className="su-company su-lines su-noted">
         {rows
           .filter(([, value]) => value)
           .map(([label, value]) => (
-            <div
-              key={label}
-              className="flex gap-3 border-t border-border py-3 text-sm first:border-t-0"
-            >
-              <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
-              <dd className="font-semibold break-words">{value}</dd>
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
           ))}
       </dl>
-      <p className="text-sm text-muted-foreground">{t.fixHint}</p>
-      <Button type="button" size="lg" onClick={start}>
-        {t.cta}
-        <ArrowRight aria-hidden="true" className="size-4" />
-      </Button>
-      <section className="flex flex-col gap-1.5 rounded-card border border-border bg-surface p-4 text-sm text-label">
-        <p className="font-semibold text-foreground">{t.nextTitle}</p>
+      <p className="text-[0.9375rem] text-label">{t.fixHint}</p>
+      <section className="flex flex-col gap-1.5 text-[0.9375rem] leading-relaxed text-label">
+        <p className="font-display text-[1.1875rem] font-bold tracking-tight text-foreground">
+          {t.nextTitle}
+        </p>
         <p>{t.nextText}</p>
       </section>
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+      <p className="flex items-start gap-2 text-sm leading-relaxed text-label">
+        <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {t.privacy}
       </p>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-label">
         {t.forget}{" "}
         <button
           type="button"
@@ -131,6 +126,12 @@ export function PreparedLanding({
           {t.forgetCta}
         </button>
       </p>
-    </main>
+      <div className="su-foot">
+        <Button type="button" size="lg" onClick={start} className="px-4 max-sm:text-[0.9375rem]">
+          {t.cta}
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Button>
+      </div>
+    </SignupFrame>
   );
 }

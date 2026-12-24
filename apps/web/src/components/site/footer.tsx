@@ -60,7 +60,7 @@ export async function SiteFooter() {
   ];
   return (
     // Refonte « Nette » (ADR 0261) : pied de page bleu nuit.
-    <footer className="bg-foreground text-white">
+    <footer data-head="light" className="bg-foreground text-white">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-14 sm:px-6 md:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.2fr]">
         <div className="col-span-2 flex flex-col gap-4 md:col-span-3 lg:col-span-1">
           <Logo tone="white" />

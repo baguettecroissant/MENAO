@@ -2,14 +2,18 @@ import { availability, parisToday, specialtiesPreview, tradeTitle } from "@menao
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Check, MapPin, MapPinned } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import plan from "@/components/home-decors/assets/plan.webp";
+import { Zone } from "@/components/site-decors/zone/zone";
+import { Headline } from "@/components/pro-landing/headline";
 import { ArtisanResultCard } from "@/components/project/artisan-result-card";
-import { CtaBand } from "@/components/site/cta-band";
-import { FaqList } from "@/components/site/faq-list";
-import { SectionHeading } from "@/components/site/section-heading";
-import { Steps } from "@/components/site/steps";
-import { TradeHero } from "@/components/site/trade-hero";
-import { ZoneMap } from "@/components/site/zone-section";
+import { CheckList } from "@/components/site-decors/check-list";
+import { FaqSection } from "@/components/site-decors/faq-section";
+import { PageClosing } from "@/components/site-decors/page-closing";
+import { NIGHT_STREET } from "@/components/site-decors/shots";
+import { TapeSteps } from "@/components/site-decors/tape-steps";
+import { TradeBench } from "@/components/site-decors/trades/trade-bench";
+import { TradeHead, TradeWorks } from "@/components/site-decors/trades/trade-parts";
 import { ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { artisanPages } from "@/lib/site/artisans";
@@ -175,16 +179,16 @@ export default async function TradeCityPage({ params }: PageProps<"/[metier]/[vi
   const steps = fr.site.clientSteps;
 
   return (
-    <main className="bg-background">
+    <main className="sd-main">
       <script
         type="application/ld+json"
         // JSON sérialisé côté serveur à partir de données contrôlées ; « < » échappé.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <TradeHero
+      <TradeHead
         id="city-title"
         code={trade.code}
-        eyebrow={`${commune.nom} · ${fr.seo.tradeEyebrow}`}
+        label={trade.label}
         title={title}
         intro={t.cityIntro(trade.label, commune.nom)}
         breadcrumbs={[
@@ -197,244 +201,176 @@ export default async function TradeCityPage({ params }: PageProps<"/[metier]/[vi
         chips={t.cityChips(artisans.length)}
       />
 
-      <section aria-labelledby="city-artisans" className="py-16 sm:py-20">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6">
-          <div className="flex flex-col gap-2">
-            <h2
+      <div className="sd-sheet">
+        <section aria-labelledby="city-artisans" className="pt-20 lg:pt-32">
+          <div className="sd-wrap flex flex-col gap-9 lg:gap-14">
+            <Headline
               id="city-artisans"
-              className="text-[1.75rem] leading-tight font-bold tracking-tight"
-            >
-              {t.artisansTitle(trade.label, commune.nom)}
-            </h2>
-            {artisans.length > 0 && (
-              <p className="text-muted-foreground">{t.found(artisans.length)}</p>
+              title={t.artisansTitle(trade.label, commune.nom)}
+              subtitle={artisans.length > 0 ? t.found(artisans.length) : undefined}
+            />
+            {artisans.length > 0 ? (
+              <>
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {artisans.map((a) => {
+                    const avail = availability(
+                      { paused: false, availableFrom: a.available_from },
+                      today,
+                    );
+                    const specs = specialtiesPreview(a.specialties, []);
+                    return (
+                      <ArtisanResultCard
+                        key={a.artisan_id}
+                        artisanId={a.artisan_id}
+                        href={a.pagePath}
+                        verified={a.verified}
+                        name={a.display_name}
+                        photoUrl={a.avatarUrl}
+                        tradeLabel={tradeTitle(trade, a.feminine)}
+                        experienceYears={a.experience_years}
+                        zone={
+                          a.zone_mode === "rayon" && a.zone_radius_km
+                            ? fr.search.results.zoneRadius(a.zone_radius_km, a.zone_city)
+                            : fr.search.results.zoneCommunes(a.zone_communes)
+                        }
+                        distanceKm={null}
+                        availableFrom={
+                          avail.kind === "from"
+                            ? dayFormat.format(new Date(`${avail.date}T00:00:00Z`))
+                            : null
+                        }
+                        specialties={specs.shown}
+                        moreSpecialties={specs.more}
+                        selection="none"
+                        headingLevel={3}
+                        requestHref={`/recherche?${new URLSearchParams({
+                          metier: trade.code,
+                          fiche: a.artisan_id,
+                          nom: a.display_name,
+                        }).toString()}`}
+                      />
+                    );
+                  })}
+                </ul>
+                <p className="text-sm text-muted-foreground">{t.noContact}</p>
+              </>
+            ) : (
+              <div className="flex flex-col items-start gap-5 border-t border-foreground/14 pt-7 lg:gap-6 lg:pt-10">
+                <h3 className="max-w-3xl text-2xl font-bold tracking-tight text-balance lg:text-4xl">
+                  {t.noneTitle(trade.label, commune.nom)}
+                </h3>
+                <p className="max-w-2xl text-lg leading-relaxed text-pretty text-label lg:text-xl lg:leading-relaxed">
+                  {t.none(trade.label, commune.nom)}
+                </p>
+                <ButtonLink href={searchHref as Route} size="lg">
+                  {t.cta}
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </ButtonLink>
+              </div>
             )}
           </div>
-          {artisans.length > 0 ? (
-            <>
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {artisans.map((a) => {
-                  const avail = availability(
-                    { paused: false, availableFrom: a.available_from },
-                    today,
-                  );
-                  const specs = specialtiesPreview(a.specialties, []);
-                  return (
-                    <ArtisanResultCard
-                      key={a.artisan_id}
-                      artisanId={a.artisan_id}
-                      href={a.pagePath}
-                      verified={a.verified}
-                      name={a.display_name}
-                      photoUrl={a.avatarUrl}
-                      tradeLabel={tradeTitle(trade, a.feminine)}
-                      experienceYears={a.experience_years}
-                      zone={
-                        a.zone_mode === "rayon" && a.zone_radius_km
-                          ? fr.search.results.zoneRadius(a.zone_radius_km, a.zone_city)
-                          : fr.search.results.zoneCommunes(a.zone_communes)
-                      }
-                      distanceKm={null}
-                      availableFrom={
-                        avail.kind === "from"
-                          ? dayFormat.format(new Date(`${avail.date}T00:00:00Z`))
-                          : null
-                      }
-                      specialties={specs.shown}
-                      moreSpecialties={specs.more}
-                      selection="none"
-                      headingLevel={3}
-                      requestHref={`/recherche?${new URLSearchParams({
-                        metier: trade.code,
-                        fiche: a.artisan_id,
-                        nom: a.display_name,
-                      }).toString()}`}
-                    />
-                  );
-                })}
-              </ul>
-              <p className="text-sm text-muted-foreground">{t.noContact}</p>
-            </>
-          ) : (
-            <div className="flex flex-col items-center gap-4 rounded-hero border border-dashed border-border-strong bg-surface px-6 py-12 text-center sm:px-12">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-                <MapPinned aria-hidden="true" className="size-7" strokeWidth={1.75} />
-              </span>
-              <h3 className="text-xl font-medium">{t.noneTitle(trade.label, commune.nom)}</h3>
-              <p className="max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground">
-                {t.none(trade.label, commune.nom)}
-              </p>
-              <ButtonLink href={searchHref as Route} size="lg">
-                {t.cta}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </ButtonLink>
-            </div>
-          )}
-        </div>
-      </section>
+        </section>
 
-      {/* Travaux du métier et contrôles (ADR 0268) */}
-      <section aria-labelledby="city-works" className="pb-16 sm:pb-20">
-        <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
-          <div className="flex flex-col gap-4">
-            <SectionHeading
-              id="city-works"
-              eyebrow={fr.pro.tradeLanding.worksEyebrow}
-              title={t.worksCityTitle(
-                fr.tradeDomains[trade.code]?.label ?? trade.label,
-                commune.nom,
-              )}
-              subtitle={t.workSubtitle}
-              align="left"
-            />
-            {works.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
-                {works.map((work) => (
-                  <li
-                    key={work.code}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-[0.9375rem] font-semibold"
+        {/* Travaux du métier, chez l'artisan au travail, et contrôles (ADR 0268) */}
+        <TradeBench
+          id="city-works"
+          code={trade.code}
+          title={t.worksCityTitle(fr.tradeDomains[trade.code]?.label ?? trade.label, commune.nom)}
+          subtitle={t.workSubtitle}
+        >
+          <TradeWorks works={works} />
+        </TradeBench>
+        <div className="sd-wrap pt-20 lg:pt-28">
+          <CheckList
+            title={fr.home.controlsTitle.replace(/ :$/, "")}
+            items={fr.pages.guarantees.checks.map((check) => check.title)}
+          />
+          <TextLink href="/garanties#guarantees-checks" className="mt-5 inline-flex">
+            {t.controlsLink}
+          </TextLink>
+        </div>
+
+        <section aria-labelledby="city-steps" className="pt-24 lg:pt-36">
+          <div className="sd-wrap flex flex-col gap-10 lg:gap-16">
+            <Headline id="city-steps" title={steps.title} subtitle={steps.subtitle} />
+            <TapeSteps items={steps.items} />
+          </div>
+        </section>
+
+        {/* Autour de la ville : carte et vrais compteurs des communes voisines (ADR 0268) */}
+        <Zone
+          id="city-nearby"
+          title={t.nearbyTitle(trade.label, commune.nom)}
+          text={t.nearbySubtitle}
+          action={null}
+          communes={communes}
+          sheet={plan}
+          highlight={commune.slug}
+          href={(c) => `/${trade.code}/${c.slug}`}
+          name={(c) => t.cityTitle(trade.label, c.nom)}
+        />
+        <nav aria-label={t.otherCities(trade.label)} className="sd-wrap pt-8 lg:pt-10">
+          <ul className="grid lg:grid-cols-2 lg:gap-x-16">
+            {neighbours.map((c, i) => {
+              const n = neighbourCounts[i] ?? 0;
+              return (
+                <li key={c.slug} className="border-b border-foreground/14">
+                  <Link
+                    href={`/${trade.code}/${c.slug}` as Route}
+                    className="group flex min-h-16 items-center justify-between gap-4 rounded-sm py-3 text-lg font-semibold hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none lg:min-h-20 lg:text-xl"
                   >
-                    <Check
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-success"
-                      strokeWidth={2.6}
-                    />
-                    {work.label}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="flex flex-col gap-3 rounded-[1.375rem] border border-border bg-surface p-6">
-            <p className="text-[0.8125rem] font-bold tracking-[0.08em] text-success uppercase">
-              {fr.home.controlsTitle.replace(/ :$/, "")}
-            </p>
-            <ul className="flex flex-col gap-2">
-              {fr.pages.guarantees.checks.map((check) => (
-                <li
-                  key={check.title}
-                  className="flex items-center gap-2.5 text-[0.9375rem] font-semibold"
-                >
-                  <Check
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-success"
-                    strokeWidth={2.8}
-                  />
-                  {check.title}
+                    {t.cityTitle(trade.label, c.nom)}
+                    <span
+                      className={`shrink-0 text-base font-semibold ${n > 0 ? "text-success" : "text-muted-foreground"}`}
+                    >
+                      {n > 0 ? t.nearbyCount(n) : t.nearbySoon}
+                    </span>
+                  </Link>
                 </li>
-              ))}
-            </ul>
-            <TextLink href="/garanties#guarantees-checks" className="self-start text-sm">
-              {t.controlsLink}
-            </TextLink>
-          </div>
-        </div>
-      </section>
+              );
+            })}
+          </ul>
+        </nav>
 
-      <section
-        aria-labelledby="city-steps"
-        className="border-y border-border bg-surface py-14 sm:py-16"
-      >
-        <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 sm:px-6">
-          <SectionHeading
-            id="city-steps"
-            eyebrow={steps.eyebrow}
-            title={steps.title}
-            subtitle={steps.subtitle}
-          />
-          <Steps items={steps.items} />
-        </div>
-      </section>
+        <FaqSection
+          id="city-faq"
+          title={t.faqTitle}
+          items={[
+            t.localFaq(trade.label, commune.nom, artisans.length),
+            ...t.tradeFaq(trade.label),
+          ]}
+          structured={false}
+        />
 
-      {/* Autour de la ville : carte et vrais compteurs des communes voisines (ADR 0268) */}
-      <section aria-labelledby="city-nearby" className="py-16 sm:py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_32rem] lg:gap-10">
-          <div className="flex flex-col gap-5">
-            <SectionHeading
-              id="city-nearby"
-              eyebrow={t.nearbyEyebrow(commune.nom)}
-              title={t.nearbyTitle(trade.label, commune.nom)}
-              subtitle={t.nearbySubtitle}
-              align="left"
-            />
-            <nav aria-label={t.otherCities(trade.label)}>
-              <ul className="overflow-hidden rounded-[1.25rem] border border-border bg-surface">
-                {neighbours.map((c, i) => {
-                  const n = neighbourCounts[i] ?? 0;
-                  return (
-                    <li key={c.slug} className="border-t border-border first:border-t-0">
-                      <Link
-                        href={`/${trade.code}/${c.slug}` as Route}
-                        className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset sm:px-5"
-                      >
-                        <span className="flex items-center gap-2.5 font-semibold">
-                          <MapPin
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground"
-                          />
-                          {t.cityTitle(trade.label, c.nom)}
-                        </span>
-                        <span
-                          className={`text-sm font-semibold ${n > 0 ? "text-success" : "text-muted-foreground"}`}
-                        >
-                          {n > 0 ? t.nearbyCount(n) : t.nearbySoon}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          </div>
-          <div className="overflow-hidden rounded-[1.375rem] border border-border">
-            <ZoneMap communes={communes} highlight={commune.slug} />
-          </div>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="city-faq"
-        className="border-t border-border bg-surface py-16 sm:py-20"
-      >
-        <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 sm:px-6">
-          <SectionHeading id="city-faq" eyebrow={fr.home.faqEyebrow} title={t.faqTitle} />
-          <FaqList
-            items={[
-              t.localFaq(trade.label, commune.nom, artisans.length),
-              ...t.tradeFaq(trade.label),
-            ]}
-          />
-        </div>
-      </section>
-
-      {tradesWithArtisans.length > 0 && (
-        <nav aria-labelledby="city-other-trades" className="px-4 py-14 sm:px-6">
-          <div className="mx-auto flex max-w-6xl flex-col gap-4">
-            <h2 id="city-other-trades" className="text-2xl font-bold tracking-tight">
+        {tradesWithArtisans.length > 0 && (
+          <nav aria-labelledby="city-other-trades" className="sd-wrap pb-24 lg:pb-36">
+            <h2
+              id="city-other-trades"
+              className="text-[1.75rem] leading-tight font-bold tracking-tight lg:text-4xl"
+            >
               {t.otherTrades(commune.nom)}
             </h2>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="mt-6 flex flex-wrap gap-2 lg:mt-8 lg:gap-2.5">
               {tradesWithArtisans.map((tr) => (
                 <li key={tr.code}>
                   <Link
                     href={`/${tr.code}/${commune.slug}` as Route}
-                    className="inline-flex min-h-10 items-center rounded-pill border border-border bg-surface px-4 text-sm font-semibold hover:border-border-strong"
+                    className="inline-flex min-h-11 items-center rounded-pill bg-surface px-5 font-semibold transition-colors hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none"
                   >
                     {t.cityTitle(tr.label, commune.nom)}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
-        </nav>
-      )}
+          </nav>
+        )}
+      </div>
 
-      <CtaBand
+      <PageClosing
         id="city-cta"
-        title={fr.site.cta.title}
-        text={fr.site.cta.text}
+        shot={NIGHT_STREET.shot}
+        ground={NIGHT_STREET.ground}
         action={{ href: searchHref, label: fr.site.cta.action }}
-        reassurance={fr.site.cta.reassurance}
       />
       <SiteAssistantBubble />
     </main>

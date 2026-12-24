@@ -1,0 +1,62 @@
+/* « Un réseau juste » : un niveau à bulle se met d'aplomb (F-348). */
+.wn-frame {
+  width: min(100%, 78svh);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  box-shadow: 0 40px 90px -50px rgb(16 24 64 / 0.55);
+}
+@media (min-width: 64rem) {
+  .wn-frame {
+    margin-right: 0;
+  }
+}
+
+/* Niveau à bulle : places mesurées sur la photo (outil medias/pro-decors/bulle.py). */
+.wn-photo {
+  inset: 0;
+  width: 100%;
+}
+.wn-bubble {
+  top: 42.353%;
+  left: 44.632%;
+  width: 11.103%;
+}
+.wn-marks {
+  top: 41.912%;
+  left: 43.529%;
+  width: 13.309%;
+}
+[data-view="off"] .wn-level {
+  transform: rotate(-4deg) scale(1.12);
+}
+[data-view="off"] .wn-bubble {
+  transform: translateX(104%);
+}
+@keyframes wn-level {
+  from {
+    transform: rotate(-4deg) scale(1.12);
+  }
+}
+@keyframes wn-bubble {
+  0% {
+    transform: translateX(104%);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  46% {
+    transform: translateX(-30%);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
+  }
+  68% {
+    transform: translateX(13%);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
+  }
+  86% {
+    transform: translateX(-4%);
+  }
+}
+[data-view="on"] .wn-level {
+  animation: wn-level 2s cubic-bezier(0.3, 0.1, 0.2, 1) 0.2s backwards;
+}
+[data-view="on"] .wn-bubble {
+  animation: wn-bubble 3.1s 0.35s backwards;
+}

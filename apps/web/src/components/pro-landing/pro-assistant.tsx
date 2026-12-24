@@ -41,7 +41,7 @@ export function ProAssistant() {
         </Suspense>
       )}
       {!open && (
-        <AssistantBubble label={t.openLabel} title={t.open} onOpen={() => setOpen("chat")} />
+        <AssistantBubble label={t.openLabel} text={t.open} onOpen={() => setOpen("chat")} />
       )}
     </>
   );

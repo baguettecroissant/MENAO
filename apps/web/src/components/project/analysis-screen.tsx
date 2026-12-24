@@ -1,172 +1,44 @@
 "use client";
 
-import { LOGO_SYMBOL, LOGO_SYMBOL_DRAWN } from "@/components/brand/logo-paths";
 import { highlightParts } from "@menao/core";
-import {
-  BrickWall,
-  Check,
-  Clock,
-  Flame,
-  Hammer,
-  type LucideIcon,
-  MapPin,
-  PaintRoller,
-  Siren,
-  Sparkles,
-  Wrench,
-  Zap,
-} from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { Siren } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { LogoMark, LogoWordmark } from "@/components/brand/logo";
+import pince from "@/components/site-decors/partners/assets/pince.avif";
+import ombre from "@/components/site-decors/search/assets/main-ombre.webp";
+import { HAND, SCRIBBLE, TABLE, WIDE } from "@/components/site-decors/search/analysis-table";
+import { PencilHand } from "@/components/site-decors/search/pencil-hand";
+import olivier from "@/components/site-decors/wall/assets/ombre-olivier.webp";
 import { fr } from "@/i18n/fr";
+import "@/components/site-decors/search/analysis-table.css";
 
 const t = fr.search;
 const a = fr.search.analysis;
 
-/** Ce qui a déjà été compris pendant la saisie (ADR 0179), affiché sans attendre l'analyse. */
+/** Ce qui a déjà été compris pendant la saisie (ADR 0179), repris sans attendre l'analyse. */
 export type AnalysisUnderstanding = {
   trade: string | null;
   city: string | null;
   timing: string | null;
+  /** Pièce et surface : soulignées dans la description quand elles y sont. */
+  room?: string | null;
+  surface?: string | null;
 };
 
-/** Rythme des étapes et des « Le saviez-vous ? » (millisecondes). */
+/** Rythme des étapes (sans animation) et des « Le saviez-vous ? » (millisecondes). */
 const STEP_MS = 1500;
 const FACT_MS = 4500;
 /** Les quatre étapes de l'analyse ; la dernière reste en cours jusqu'à la réponse. */
 const ANALYSIS_STEPS = ["read", "trade", "place", "criteria"] as const;
 
-/** Métiers en orbite autour du logo : plomberie, électricité, peinture, menuiserie, chauffage, maçonnerie. */
-const TRADES: LucideIcon[] = [Wrench, Zap, PaintRoller, Hammer, Flame, BrickWall];
-
-/** Logo MENAO qui se dessine : le toit, puis le sourire (mêmes tracés que LogoMark). */
-function DrawnMark() {
-  const id = useId();
-  return (
-    <svg viewBox="0 0 32 28" fill="none" aria-hidden="true" className="size-14">
-      <defs>
-        <linearGradient
-          id={id}
-          x1={LOGO_SYMBOL.gradient.x1}
-          y1="0"
-          x2={LOGO_SYMBOL.gradient.x2}
-          y2="0"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor={LOGO_SYMBOL.gradient.from} />
-          <stop offset="1" stopColor={LOGO_SYMBOL.gradient.to} />
-        </linearGradient>
-      </defs>
-      <path
-        d={LOGO_SYMBOL_DRAWN.roof}
-        pathLength={1}
-        stroke={`url(#${id})`}
-        strokeWidth={LOGO_SYMBOL_DRAWN.roofWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="animate-menao-draw"
-      />
-      <path
-        d={LOGO_SYMBOL_DRAWN.smile}
-        pathLength={1}
-        stroke={`url(#${id})`}
-        strokeWidth={LOGO_SYMBOL_DRAWN.smileWidth}
-        strokeLinecap="round"
-        className="animate-menao-draw [animation-delay:450ms]"
-      />
-    </svg>
-  );
-}
-
-/** Illustration : halo, ondes qui se propagent, métiers en orbite, logo au centre. */
-function AnalysisVisual() {
-  return (
-    <div aria-hidden="true" className="relative size-56 shrink-0 sm:size-72">
-      <span className="absolute inset-[22%] animate-menao-pulse rounded-full bg-primary/20 blur-2xl" />
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="absolute inset-0 m-auto size-28 animate-menao-ripple rounded-full border border-primary/30 bg-primary/10"
-          style={{ animationDelay: `${i * 0.8}s` }}
-        />
-      ))}
-      <span className="absolute inset-[11%] rounded-full border border-dashed border-primary/25" />
-      <div className="absolute inset-0 animate-menao-orbit">
-        {TRADES.map((Icon, i) => {
-          const angle = (i / TRADES.length) * 2 * Math.PI - Math.PI / 2;
-          return (
-            <span
-              key={i}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{
-                left: `${50 + 39 * Math.cos(angle)}%`,
-                top: `${50 + 39 * Math.sin(angle)}%`,
-              }}
-            >
-              <span className="block animate-menao-orbit-reverse">
-                <span
-                  className="block animate-menao-float"
-                  style={{ animationDelay: `${i * -0.9}s`, animationDuration: "3.6s" }}
-                >
-                  <span
-                    className="flex size-11 animate-menao-pop items-center justify-center rounded-full bg-surface text-primary-strong shadow-raised ring-4 ring-primary-softer"
-                    style={{ animationDelay: `${250 + i * 120}ms` }}
-                  >
-                    <Icon className="size-5" />
-                  </span>
-                </span>
-              </span>
-            </span>
-          );
-        })}
-      </div>
-      <span className="absolute inset-0 m-auto flex size-28 items-center justify-center rounded-full border-2 border-primary/20 bg-surface shadow-raised">
-        <span className="animate-menao-pulse [animation-delay:1.4s]">
-          <DrawnMark />
-        </span>
-      </span>
-    </div>
-  );
-}
-
-/** Une information comprise : pastille ronde, libellé, valeur (rouge pour l'urgence). */
-function UnderstoodChip({
-  icon: Icon,
-  label,
-  value,
-  urgent = false,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  urgent?: boolean;
-}) {
-  return (
-    <li
-      className={`inline-flex min-h-11 animate-menao-pop items-center gap-2 rounded-full border bg-surface py-1.5 pr-3.5 pl-2 ${
-        urgent ? "border-danger" : "border-border"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
-          urgent ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary-strong"
-        }`}
-      >
-        <Icon className="size-3.5" />
-      </span>
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={`text-sm font-bold ${urgent ? "text-danger" : "text-foreground"}`}>
-        {value}
-      </span>
-    </li>
-  );
-}
+const drawn = (path: SVGPathElement) => path.style.strokeDashoffset === "0";
 
 /**
- * Écran « Analyse de votre projet en cours » (F-05, refonte F-128) : la description du particulier
- * avec les mots repérés, ce qui en est déjà compris, les étapes qui se cochent une à une, et des
- * faits sur MENAO qui défilent. Urgence : dite d'emblée. Sans animation pour les personnes qui ont
- * demandé moins de mouvement.
+ * Écran « Analyse de votre projet en cours » (F-05, F-128, refait pour F-348) : la table d'un artisan
+ * vue de dessus. Une main relit la description, souligne ce qu'elle reconnaît, remplit la fiche et
+ * coche les étapes ; elle écrit encore quand la réponse arrive. Sans animation pour les personnes
+ * qui ont demandé moins de mouvement : la fiche est remplie, les étapes se cochent seules.
  */
 export function AnalysisScreen({
   photos = false,
@@ -174,6 +46,7 @@ export function AnalysisScreen({
   understood = null,
   urgent = false,
   urgencyExcerpt = null,
+  shots = [],
 }: {
   photos?: boolean;
   /** Description saisie, relue à l'écran avec les mots repérés. */
@@ -182,21 +55,117 @@ export function AnalysisScreen({
   urgent?: boolean;
   /** Mots de la description qui disent l'urgence, surlignés en rouge. */
   urgencyExcerpt?: string | null;
+  /** Photos jointes à la demande : posées sur la table (adresses locales). */
+  shots?: string[];
 }) {
   const [step, setStep] = useState(0);
   const [fact, setFact] = useState(0);
+  // Affiché seulement après l'envoi du formulaire : jamais calculé par le serveur.
+  const [moving, setMoving] = useState(
+    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const scene = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const facts = setInterval(() => setFact((i) => (i + 1) % a.facts.length), FACT_MS);
+    return () => clearInterval(facts);
+  }, []);
+
+  useEffect(() => {
+    if (moving) return;
     const steps = setInterval(
       () => setStep((i) => Math.min(i + 1, ANALYSIS_STEPS.length - 1)),
       STEP_MS,
     );
-    const facts = setInterval(() => setFact((i) => (i + 1) % a.facts.length), FACT_MS);
-    return () => {
-      clearInterval(steps);
-      clearInterval(facts);
+    return () => clearInterval(steps);
+  }, [moving]);
+
+  // La main : lecture, fiche, étapes, puis elle écrit jusqu'à la réponse.
+  useEffect(() => {
+    const desk = scene.current;
+    const node = desk?.querySelector<HTMLElement>(".an-hand");
+    const shade = node?.querySelector<HTMLElement>(".an-hand-shade");
+    if (!moving || !desk || !node || !shade) return;
+    const hand = new PencilHand(desk, node, shade);
+    const all = <T extends Element>(what: string) => [...desk.querySelectorAll<T>(what)];
+    const ticks = all<SVGPathElement>(".an-tick path");
+    const values = all<HTMLElement>(".an-value");
+    const text = desk.querySelector<HTMLElement>(".an-words");
+    // Une ligne d'écriture sur téléphone, deux sur grand écran.
+    const scribble = all<SVGPathElement>(".an-scribble path").filter(
+      (path) => path.getBoundingClientRect().width > 0,
+    );
+
+    const check = async (n: number) => {
+      const tick = ticks[n];
+      if (tick && !drawn(tick)) await hand.trace(tick, 210);
+      setStep(n + 1);
     };
-  }, []);
+    const fill = async (row: string) => {
+      const value = values.find((v) => v.dataset.row === row);
+      if (!value) return;
+      if (value.dataset.stamp === undefined) return hand.write(value);
+      await hand.go(hand.beside(value));
+      value.dataset.stamp = "on";
+    };
+    const read = async () => {
+      if (!text) return hand.wait(600);
+      const marks = all<HTMLElement>(".an-words mark");
+      const lines = hand.lines(text).slice(0, 5);
+      // Texte court ou long, la lecture dure à peu près autant.
+      const pace = Math.min(0.7, 850 / lines.reduce((sum, l) => sum + l.right - l.left, 1));
+      for (const line of lines) {
+        let x = line.left;
+        await hand.go({ x, y: line.y }, line === lines[0] ? undefined : 130);
+        for (const mark of marks) {
+          const box = hand.box(mark);
+          if (Math.abs(box.top + box.height / 2 - (line.y - box.height * 0.42)) > box.height / 2)
+            continue;
+          await hand.follow({ x, y: line.y }, { x: box.left, y: line.y }, pace);
+          mark.dataset.seen = "";
+          const path = mark.querySelector("path");
+          if (path) await hand.trace(path, 170);
+          x = box.right;
+        }
+        await hand.follow({ x, y: line.y }, { x: line.right, y: line.y }, pace);
+      }
+    };
+
+    const work = async () => {
+      for (const path of [...ticks, ...scribble, ...all<SVGPathElement>(".an-words path")])
+        path.style.strokeDashoffset = "1.02";
+      hand.hide();
+      await hand.wait(250);
+      await read();
+      await check(0);
+      await fill("trade");
+      await check(1);
+      await fill("place");
+      await fill("timing");
+      await check(2);
+      for (;;) {
+        for (const word of scribble) await hand.trace(word, 90 + word.getTotalLength() * 4.6);
+        await hand.wait(300);
+        const page = scribble[0]?.closest<HTMLElement>(".an-scribble");
+        if (!page) return;
+        page.dataset.worn = "";
+        await hand.wait(320);
+        for (const word of scribble) word.style.strokeDashoffset = "1.02";
+        delete page.dataset.worn;
+      }
+    };
+    // Analyse terminée, les photos partent : la fiche est complète, la main finit de cocher et s'en va.
+    const finish = async () => {
+      for (const value of values) {
+        value.style.clipPath = "none";
+        if (value.dataset.stamp !== undefined) value.dataset.stamp = "on";
+      }
+      for (let n = 0; n < ANALYSIS_STEPS.length; n++) await check(n);
+      await hand.leave();
+    };
+    (photos ? finish() : work()).catch(() => setMoving(false));
+    return () => hand.stop();
+  }, [moving, photos]);
 
   const labels = [
     ...ANALYSIS_STEPS.map((key) => a.steps[key]),
@@ -208,161 +177,161 @@ export function AnalysisScreen({
   const quote = text.trim();
   const parts = highlightParts(quote, [
     { term: urgent ? urgencyExcerpt : null, tone: "urgent" as const },
-    { term: understood?.trade, tone: "info" as const },
-    { term: understood?.city, tone: "info" as const },
+    ...[
+      understood?.trade,
+      ...(understood?.trade?.split("/") ?? []),
+      understood?.city,
+      understood?.room,
+      understood?.surface,
+    ].map((term) => ({ term, tone: "info" as const })),
   ]);
   const timing = urgent ? t.urgency.button : (understood?.timing ?? null);
-  const hasUnderstood = Boolean(understood?.trade || understood?.city || timing);
+  const rows = [
+    { key: "trade", label: a.understood.trade, value: understood?.trade },
+    { key: "place", label: a.understood.place, value: understood?.city },
+    { key: "timing", label: a.understood.timing, value: timing },
+  ].filter((row): row is typeof row & { value: string } => Boolean(row.value));
 
-  return (
-    <div className="fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto bg-background px-4 py-8 sm:px-6 lg:py-12">
-      <div className="mx-auto flex min-h-full w-full max-w-md flex-col items-center justify-center gap-6 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:content-center lg:items-center lg:gap-x-16 lg:gap-y-6">
-        <div className="lg:col-start-2 lg:row-start-1 lg:justify-self-center">
-          <AnalysisVisual />
-        </div>
-
-        <div className="flex w-full flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-7">
-          <p
-            role="status"
-            className="text-center text-[1.625rem] leading-[1.08] font-bold tracking-tight text-balance sm:text-[2rem] lg:text-left lg:text-[2.875rem]"
-          >
-            {photos ? t.uploadingPhotos : t.analyzing}
-          </p>
-
-          {quote && (
-            <div className="hidden flex-col gap-2 rounded-card border border-border bg-surface px-5 py-4 shadow-card sm:flex">
-              <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                {a.yourText}
+  return createPortal(
+    <div
+      ref={scene}
+      className="an-scene"
+      data-moving={moving || undefined}
+      data-sending={photos || undefined}
+    >
+      <picture className="an-wood">
+        <source media={WIDE} srcSet={TABLE.wide} />
+        <img src={TABLE.tall} alt="" />
+      </picture>
+      <div className="an-scroll">
+        <div className="an-table">
+          <div className="an-head">
+            <p role="status" className="an-title">
+              {photos ? t.uploadingPhotos : t.analyzing}
+            </p>
+            {urgent && (
+              <p className="an-urgent">
+                <Siren aria-hidden="true" />
+                {t.urgency.searching}
               </p>
-              <p className="line-clamp-5 text-[1.0625rem] leading-relaxed whitespace-pre-line text-foreground">
-                {parts.map((part, i) =>
-                  part.tone ? (
-                    <mark
-                      key={i}
-                      className={`rounded-md px-1 py-px ${
-                        part.tone === "urgent"
-                          ? "bg-danger-soft text-danger"
-                          : "bg-primary-soft text-primary-strong"
-                      }`}
-                    >
-                      {part.text}
-                    </mark>
-                  ) : (
-                    <span key={i}>{part.text}</span>
-                  ),
-                )}
-              </p>
+            )}
+          </div>
+
+          {shots.length > 0 && (
+            <div aria-hidden="true" className="an-shots">
+              {shots.slice(0, 3).map((src) => (
+                // eslint-disable-next-line @next/next/no-img-element -- aperçu local (blob:)
+                <img key={src} src={src} alt="" />
+              ))}
             </div>
           )}
 
-          {hasUnderstood && (
-            <div className="flex flex-col gap-2.5">
-              <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                {a.understoodTitle}
-              </p>
-              <ul className="flex flex-wrap gap-2">
-                {understood?.trade && (
-                  <UnderstoodChip
-                    icon={Wrench}
-                    label={a.understood.trade}
-                    value={understood.trade}
-                  />
-                )}
-                {understood?.city && (
-                  <UnderstoodChip
-                    icon={MapPin}
-                    label={a.understood.place}
-                    value={understood.city}
-                  />
-                )}
-                {timing && (
-                  <UnderstoodChip
-                    icon={urgent ? Siren : Clock}
-                    label={a.understood.timing}
-                    value={timing}
-                    urgent={urgent}
-                  />
-                )}
-                {!photos && (
-                  <li
-                    aria-hidden="true"
-                    className="inline-flex min-h-11 animate-menao-pulse items-center rounded-full border border-dashed border-border-strong px-4 text-sm text-muted-foreground"
-                  >
-                    {a.pending}
-                  </li>
-                )}
-              </ul>
+          <div className="an-paper an-sheet">
+            <span aria-hidden="true" className="an-brand">
+              <LogoMark className="h-[1.1em] w-auto" />
+              <LogoWordmark className="h-[0.7em] w-auto" />
+            </span>
+            {quote && (
+              <>
+                <p className="an-label">{a.yourText}</p>
+                <p className="an-words">
+                  {parts.map((part, i) =>
+                    part.tone ? (
+                      <mark key={i} data-tone={part.tone}>
+                        {part.text}
+                        {part.tone === "info" && (
+                          <svg
+                            viewBox="0 0 100 10"
+                            preserveAspectRatio="none"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path d="M1 6C20 3.4 52 7 99 3.6" pathLength={1} />
+                          </svg>
+                        )}
+                      </mark>
+                    ) : (
+                      part.text
+                    ),
+                  )}
+                </p>
+              </>
+            )}
+            <p className="an-label">{a.understoodTitle}</p>
+            {rows.length > 0 && (
+              <dl className="an-rows">
+                {rows.map(({ key, label, value }) => (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <span
+                        className="an-value"
+                        data-row={key}
+                        data-stamp={key === "timing" && urgent ? "" : undefined}
+                      >
+                        {value}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div aria-hidden="true" className="an-pending">
+              <span>{a.pending}</span>
+              <span className="an-scribble">
+                {SCRIBBLE.map((words, i) => (
+                  <svg key={i} viewBox="0 0 150 26" fill="none">
+                    {words.map((d) => (
+                      <path key={d} d={d} pathLength={1} />
+                    ))}
+                  </svg>
+                ))}
+              </span>
             </div>
-          )}
+          </div>
 
-          <ol className="flex w-full flex-col gap-2.5 text-left lg:flex-row lg:gap-0">
-            {labels.map((label, i) => {
-              const state = i < current ? "done" : i === current ? "active" : "todo";
-              return (
+          <div className="an-paper an-list">
+            <span aria-hidden="true" className="an-shade">
+              {/* eslint-disable-next-line @next/next/no-img-element -- fichier du site déjà compressé (règle 13) */}
+              <img src={olivier.src} alt="" width={1536} height={1024} />
+            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- fichier du site déjà compressé (règle 13) */}
+            <img src={pince.src} alt="" width={560} height={280} className="an-clip" />
+            <ol>
+              {labels.map((label, i) => (
                 <li
                   key={label}
-                  className="flex items-center gap-3 text-sm lg:flex-1 lg:flex-col lg:items-stretch lg:gap-2.5"
+                  data-state={i < current ? "done" : i === current ? "active" : "todo"}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className={`flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-300 lg:size-7 ${
-                        state === "done"
-                          ? "bg-primary text-primary-foreground"
-                          : state === "active"
-                            ? "border-2 border-primary bg-primary-softer"
-                            : "border border-border-strong bg-surface"
-                      }`}
-                    >
-                      {state === "done" && <Check className="size-3.5 animate-menao-pop" />}
-                      {state === "active" && (
-                        <span className="size-2 animate-menao-pulse rounded-full bg-primary" />
-                      )}
-                    </span>
-                    {i < labels.length - 1 && (
-                      <span
-                        aria-hidden="true"
-                        className={`hidden h-[3px] flex-1 rounded-full transition-colors duration-300 lg:block ${
-                          state === "done" ? "bg-primary" : "bg-border"
-                        }`}
+                  <span aria-hidden="true" className="an-box">
+                    <svg viewBox="0 0 24 22" fill="none" className="an-tick">
+                      <path
+                        d="M3 12.4c2 1.8 3.7 3.8 5.1 6.1C11.3 11.8 15.5 6.6 21 3.2"
+                        pathLength={1}
                       />
-                    )}
+                    </svg>
                   </span>
-                  <span
-                    className={`lg:pr-3 lg:leading-snug ${
-                      state === "active"
-                        ? "font-semibold text-foreground"
-                        : state === "done"
-                          ? "text-muted-foreground"
-                          : "text-subtle-foreground"
-                    }`}
-                  >
-                    {label}
-                  </span>
+                  {label}
                 </li>
-              );
-            })}
-          </ol>
-        </div>
+              ))}
+            </ol>
+          </div>
 
-        <div className="flex w-full flex-col gap-3 lg:col-start-2 lg:row-start-2 lg:self-start">
-          {urgent && (
-            <p className="flex items-center gap-2.5 rounded-2xl bg-danger-soft px-3.5 py-3 text-sm leading-snug font-semibold text-danger">
-              <Siren aria-hidden="true" className="size-[1.125rem] shrink-0" />
-              {t.urgency.searching}
-            </p>
-          )}
-          <div className="w-full rounded-card border border-border bg-surface px-5 py-4 text-left shadow-card">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-primary-strong">
-              <Sparkles aria-hidden="true" className="size-3.5" />
-              {a.factsTitle}
-            </p>
-            <p key={fact} className="mt-1 animate-menao-fade-up text-sm text-foreground">
-              {a.facts[fact]}
-            </p>
+          <div className="an-fact">
+            <p className="an-label">{a.factsTitle}</p>
+            <p key={fact}>{a.facts[fact]}</p>
           </div>
         </div>
       </div>
-    </div>
+      <span aria-hidden="true" className="an-hand">
+        {/* eslint-disable-next-line @next/next/no-img-element -- fichier du site déjà compressé (règle 13) */}
+        <img src={ombre.src} alt="" className="an-hand-shade" />
+        <picture>
+          <source media={WIDE} srcSet={HAND.wide} />
+          <img src={HAND.tall} alt="" />
+        </picture>
+      </span>
+    </div>,
+    document.body,
   );
 }

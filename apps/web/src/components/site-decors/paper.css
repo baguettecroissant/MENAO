@@ -1,0 +1,103 @@
+/* Une feuille de papier où l'on écrit : la lettre de Contact, la candidature des partenaires (F-03). */
+
+.pp-sheet {
+  position: relative;
+  padding: 1.375rem 1.125rem 1.5rem;
+  border-radius: 0.25rem;
+  background:
+    linear-gradient(transparent 33%, rgb(94 72 30 / 0.09) 33.3%, transparent 34.4%),
+    linear-gradient(transparent 66%, rgb(94 72 30 / 0.09) 66.3%, transparent 67.4%),
+    linear-gradient(105deg, #fffdf6, #fbf5e6 60%, #f6eedb);
+  box-shadow:
+    0 1px 1px rgb(4 12 34 / 0.4),
+    0 18px 34px -10px rgb(4 12 34 / 0.65);
+  color: var(--color-foreground);
+}
+.pp-sheet :is(input, textarea) {
+  border-color: transparent transparent #8b826b;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background-color: rgb(255 255 255 / 0.62);
+}
+/* Papier réglé : le texte se pose sur les lignes. */
+.pp-sheet textarea {
+  padding-block: 0 0.5rem;
+  background-image: linear-gradient(transparent calc(100% - 1px), rgb(72 105 246 / 0.24) 0);
+  background-size: 100% 2rem;
+  background-attachment: local;
+  line-height: 2rem;
+}
+@media (min-width: 40rem) {
+  .pp-sheet {
+    padding: 2rem 2rem 2.25rem;
+  }
+}
+
+/* ---------- Liasse ---------- */
+
+/* Deux feuilles dépassent dessous, une pince en laiton tient le tout. */
+.pp-stack {
+  position: relative;
+  isolation: isolate;
+}
+.pp-stack::before,
+.pp-stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 0.25rem;
+  background: #f8f1df;
+  box-shadow: 0 10px 28px -8px rgb(60 44 14 / 0.36);
+  rotate: 1.3deg;
+}
+.pp-stack::after {
+  z-index: -2;
+  background: #f1e8d2;
+  rotate: -1.6deg;
+}
+.pp-stack > .pp-sheet {
+  padding-top: 4.5rem;
+  box-shadow: 0 1px 2px rgb(60 44 14 / 0.3);
+}
+.pp-clip {
+  position: absolute;
+  top: -2.25rem;
+  left: 50%;
+  z-index: 1;
+  width: min(46%, 13rem);
+  max-width: none;
+  filter: drop-shadow(0 6px 6px rgb(50 34 8 / 0.4));
+  transform: translateX(-50%);
+}
+@media (min-width: 40rem) {
+  .pp-stack > .pp-sheet {
+    padding: 5.5rem 2.75rem 2.75rem;
+  }
+}
+
+/* ---------- Tampon ---------- */
+
+.pp-done {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2rem;
+  min-height: 24rem;
+  outline: none;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+.pp-seal {
+  display: grid;
+  place-items: center;
+  width: 8.5rem;
+  aspect-ratio: 1;
+  border: 0.375rem double rgb(255 255 255 / 0.9);
+  border-radius: 50%;
+  background: #3451d1;
+  box-shadow: 0 0 0 0.3125rem #3451d1;
+  opacity: 0.9;
+}

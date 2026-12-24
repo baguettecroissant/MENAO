@@ -124,6 +124,7 @@ export function ProAssistantPanel({
         <>
           <div
             ref={listRef}
+            data-conversation={messages.length > 0 || undefined}
             className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4"
           >
             <Bubble role="assistant" speaker={t.title} avatar>
@@ -162,7 +163,7 @@ export function ProAssistantPanel({
                   )}
               </div>
             ))}
-            {pending && <Typing label={t.thinking} />}
+            {pending && <Typing label={t.thinking} avatar />}
           </div>
 
           <div className="flex flex-col gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

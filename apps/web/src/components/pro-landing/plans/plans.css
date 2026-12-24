@@ -1,0 +1,54 @@
+/* Formules (F-348) : ce que leurs blocs ont en commun, sur la page des prix et sur la page /pro. */
+
+.fo-title {
+  max-width: 21em;
+  font-size: clamp(1.875rem, 7.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.fo-wall {
+  padding: 3.25rem 1rem 4.5rem;
+}
+/* Page /pro : le mur a son propre titre. */
+.fo-open {
+  padding-top: 5rem;
+}
+.fo-eyebrow {
+  margin-bottom: 0.75rem;
+  color: #26399b;
+  font-weight: 700;
+}
+/* Offre, choix du paiement, cartes, abonnement : l'un sous l'autre, accrochés au mur. */
+.fo-stack {
+  display: grid;
+  gap: 2.75rem;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+.fo-stack > .yc-year {
+  margin-top: 2.25rem;
+}
+@media (min-width: 40rem) {
+  .fo-wall {
+    padding-inline: 1.5rem;
+  }
+}
+@media (min-width: 64rem) {
+  .fo-title {
+    font-size: clamp(2.5rem, 3.7vw, 3.25rem);
+  }
+  .fo-wall {
+    padding-block: 4.75rem 7rem;
+  }
+  .fo-open {
+    padding-block: 9rem;
+  }
+  .fo-stack {
+    gap: 3.5rem;
+  }
+  .fo-stack > .yc-year {
+    margin-top: 3.5rem;
+  }
+}

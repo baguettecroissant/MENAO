@@ -1,18 +1,21 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CircleCheck, MapPin } from "lucide-react";
-import { CtaBand } from "@/components/site/cta-band";
-import { FeatureLinks } from "@/components/pro-landing/feature-page";
+import { ArrowRight } from "lucide-react";
+import { SHOTS } from "@/components/decors/page/shots";
+import plan from "@/components/home-decors/assets/plan.webp";
+import { Zone } from "@/components/site-decors/zone/zone";
+import { Headline } from "@/components/pro-landing/headline";
+import { Proofs } from "@/components/pro-landing/pains";
 import { PriceGuarantee } from "@/components/pro-landing/price-guarantee";
 import { ProAssistant } from "@/components/pro-landing/pro-assistant";
-import { ProofStrip } from "@/components/pro-landing/proof-strip";
-import { FaqJsonLd, FaqList } from "@/components/site/faq-list";
+import { FaqSection } from "@/components/site-decors/faq-section";
+import { PageClosing } from "@/components/site-decors/page-closing";
+import { ToolCards } from "@/components/site-decors/pro/tool-cards";
+import { TapeSteps } from "@/components/site-decors/tape-steps";
+import { OtherSide, TradeHead } from "@/components/site-decors/trades/trade-parts";
 import { JsonLd } from "@/components/site/json-ld";
-import { SectionHeading } from "@/components/site/section-heading";
-import { Steps } from "@/components/site/steps";
-import { TradeHero } from "@/components/site/trade-hero";
-import { ButtonLink, TextLink } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
 import { shareImage } from "@/lib/site/images";
@@ -79,7 +82,7 @@ export default async function ProTradePage({ params }: PageProps<"/pro/[metier]"
   const faq = t.faq(trade.label);
 
   return (
-    <main className="bg-background">
+    <main className="sd-main">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -104,10 +107,10 @@ export default async function ProTradePage({ params }: PageProps<"/pro/[metier]"
           ],
         }}
       />
-      <TradeHero
+      <TradeHead
         id="pro-trade-title"
         code={trade.code}
-        eyebrow={t.eyebrow}
+        label={trade.label}
         title={t.title(trade.label)}
         intro={t.subtitle(trade.label)}
         breadcrumbs={[
@@ -117,109 +120,71 @@ export default async function ProTradePage({ params }: PageProps<"/pro/[metier]"
         ]}
         cta={{ href: "/pro/inscription", label: t.signUp }}
         hint={landing.hero.proofs.join(" · ")}
+        works={{ title: t.worksTitle(trade.label), subtitle: t.worksSubtitle, items: works }}
       />
 
-      {/* Bande de preuves (ADR 0267) */}
-      <ProofStrip />
+      <div className="sd-sheet">
+        <Proofs />
 
-      {works.length > 0 && (
-        <section aria-labelledby="pro-trade-works" className="py-16 sm:py-24">
-          <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 sm:px-6">
-            <SectionHeading
-              id="pro-trade-works"
-              eyebrow={t.worksEyebrow}
-              title={t.worksTitle(trade.label)}
-              subtitle={t.worksSubtitle}
+        {/* Les outils, vers les pages par fonction (ADR 0267) */}
+        <ToolCards
+          id="pro-trade-tools"
+          title={landing.featurePages.toolsTitle}
+          className="pt-24 lg:pt-40"
+        />
+
+        <section aria-labelledby="pro-trade-steps" className="py-24 lg:py-40">
+          <div className="sd-wrap flex flex-col gap-10 lg:gap-16">
+            <Headline
+              id="pro-trade-steps"
+              title={landing.steps.title}
+              subtitle={landing.steps.subtitle}
             />
-            <ul className="flex flex-wrap justify-center gap-2.5">
-              {works.map((work) => (
-                <li
-                  key={work.code}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-[0.9375rem] shadow-card"
-                >
-                  <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                  {work.label}
-                </li>
-              ))}
-            </ul>
+            <TapeSteps items={landing.steps.items} />
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <ButtonLink href="/pro/inscription" size="lg">
+                {t.signUp}
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </ButtonLink>
+              <ButtonLink href="/pro" variant="ghost" size="lg">
+                {t.more}
+              </ButtonLink>
+            </div>
           </div>
         </section>
-      )}
 
-      {/* Les outils, vers les pages par fonction (ADR 0267) */}
-      <FeatureLinks
-        id="pro-trade-tools"
-        eyebrow={landing.featurePages.toolsEyebrow}
-        title={landing.featurePages.toolsTitle}
-      />
+        {entry && <PriceGuarantee plan={entry} />}
 
-      <section aria-labelledby="pro-trade-steps" className="bg-surface py-16 sm:py-24">
-        <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 sm:px-6">
-          <SectionHeading
-            id="pro-trade-steps"
-            eyebrow={landing.steps.eyebrow}
-            title={landing.steps.title}
-            subtitle={landing.steps.subtitle}
-          />
-          <Steps items={landing.steps.items} />
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <ButtonLink href="/pro/inscription" size="lg">
-              {t.signUp}
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </ButtonLink>
-            <ButtonLink href="/pro" variant="ghost" size="lg">
-              {t.more}
-            </ButtonLink>
-          </div>
-        </div>
-      </section>
+        <Zone
+          id="pro-trade-cities"
+          title={t.citiesTitle}
+          text={t.citiesSubtitle}
+          action={
+            <div className="lg:max-w-[21rem]">
+              <OtherSide href={`/${trade.code}`}>{t.clientPage(trade.label)}</OtherSide>
+            </div>
+          }
+          communes={communes}
+          sheet={plan}
+          href={null}
+          className="pt-24 lg:pt-24"
+        />
 
-      {entry && <PriceGuarantee plan={entry} />}
+        <FaqSection id="pro-trade-faq" title={t.faqTitle(trade.label)} items={faq}>
+          <Link
+            href="/pro/formules"
+            className="inline-flex items-center gap-2 text-lg font-semibold text-primary-strong hover:underline"
+          >
+            {landing.hero.plans}
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </FaqSection>
+      </div>
 
-      <section aria-labelledby="pro-trade-cities" className="py-16 sm:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 sm:px-6">
-          <SectionHeading
-            id="pro-trade-cities"
-            eyebrow={t.citiesEyebrow}
-            title={t.citiesTitle}
-            subtitle={t.citiesSubtitle}
-          />
-          <ul className="flex flex-wrap justify-center gap-2.5">
-            {communes.map((c) => (
-              <li
-                key={c.code_insee}
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-[0.9375rem] shadow-card"
-              >
-                <MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                {c.nom}
-              </li>
-            ))}
-          </ul>
-          <TextLink href={`/${trade.code}` as Route} className="self-center text-sm">
-            {t.clientPage(trade.label)}
-          </TextLink>
-        </div>
-      </section>
-
-      <section aria-labelledby="pro-trade-faq" className="bg-surface py-16 sm:py-24">
-        <div className="mx-auto flex max-w-3xl flex-col gap-10 px-4 sm:px-6">
-          <SectionHeading
-            id="pro-trade-faq"
-            eyebrow={landing.faqEyebrow}
-            title={t.faqTitle(trade.label)}
-          />
-          <FaqList items={faq} />
-          <p className="text-center text-sm text-muted-foreground">
-            <Link href="/pro/formules" className="text-primary underline-offset-2 hover:underline">
-              {landing.hero.plans}
-            </Link>
-          </p>
-        </div>
-        <FaqJsonLd items={faq} />
-      </section>
-
-      <CtaBand
+      <PageClosing
         id="pro-trade-cta"
+        shot={SHOTS.roomEvening}
+        ground="35 43 54"
         title={t.ctaTitle}
         text={t.ctaText}
         action={{ href: "/pro/inscription", label: t.signUp }}

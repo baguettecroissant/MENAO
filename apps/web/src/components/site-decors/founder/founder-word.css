@@ -1,0 +1,81 @@
+/* Parole du fondateur : ses phrases sur un mur, à côté de son bleu de travail (F-01). */
+
+.fw-section {
+  padding-inline: 0.5rem;
+}
+.fw-plaque {
+  align-self: flex-start;
+  font-size: 1.1875rem;
+}
+.fw-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 7.3vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.fw-name {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.fw-name b {
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 40rem) {
+  .fw-section {
+    padding-inline: 0.75rem;
+  }
+  .fw-card {
+    --spot: 50% 100%;
+  }
+  .fw-plaque {
+    font-size: 1.5rem;
+  }
+  .fw-quote {
+    font-size: 5.6vw;
+  }
+  .fw-name {
+    font-size: 1.25rem;
+  }
+}
+@media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
+  .fw-plaque {
+    font-size: clamp(1.25rem, 1.65vw, 2.125rem);
+  }
+  .fw-quote {
+    font-size: min(3.5vw, 4.5rem);
+  }
+  .fw-name {
+    font-size: clamp(1rem, 1.2vw, 1.5rem);
+  }
+  .fw-name b {
+    font-size: 1.25em;
+  }
+}
+
+/* Les mots s'allument au rythme de la lecture. */
+@keyframes fw-lit {
+  from {
+    opacity: 0.16;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fw-quote {
+      view-timeline: --reading block;
+    }
+    .fw-word {
+      --at: calc(16% + var(--i) / var(--n) * 30%);
+      animation: fw-lit linear both;
+      animation-timeline: --reading;
+      animation-range: cover var(--at) cover calc(var(--at) + 5%);
+    }
+  }
+}

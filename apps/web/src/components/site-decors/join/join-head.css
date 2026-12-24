@@ -1,0 +1,88 @@
+/* Page des campagnes (ADR 0266, F-348) : une feuille accrochée au mur des métiers. */
+
+.jn-head {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #f4dcba;
+}
+/* Téléphone : les outils au pied du mur, qui continue au-dessus de la photo. */
+.jn-picture {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+}
+.jn-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(transparent, #000 34%);
+}
+.jn-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 4.75rem;
+}
+.jn-body {
+  display: grid;
+  gap: 3.75rem;
+  padding-block: 0.75rem min(46vw, 22rem);
+}
+.jn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.jn-sheet {
+  width: min(100%, 31rem);
+  margin-inline: auto;
+}
+.jn-checks {
+  display: none;
+}
+
+/* Grand écran : la photo couchée, le titre à gauche, la feuille à droite. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .jn-head {
+    display: flex;
+    flex-direction: column;
+    min-height: min(100svh, 66vw);
+  }
+  .jn-picture {
+    inset: 0;
+  }
+  .jn-photo {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 100%;
+    mask-image: none;
+  }
+  .jn-bar {
+    flex: none;
+    width: 100%;
+    height: 6rem;
+  }
+  .jn-body {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 29rem;
+    grid-template-rows: auto 1fr;
+    gap: 1.5rem clamp(3rem, 6vw, 7rem);
+    width: 100%;
+    padding-block: clamp(1rem, 5svh, 4rem) 7rem;
+  }
+  .jn-text {
+    gap: 1.25rem;
+  }
+  .jn-sheet {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    margin-top: 2rem;
+  }
+  .jn-checks {
+    display: flex;
+    align-self: start;
+  }
+}

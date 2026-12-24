@@ -21,7 +21,7 @@ Poids exprimés en Ko décimaux : **1 Ko = 1 000 octets**. Les liens « Prompt e
 | [apps/web/public/images/metiers/peintre.webp](../../apps/web/public/images/metiers/peintre.webp) | [Prompt exact](#prompt-peintre) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 74,016 |
 | [apps/web/public/images/metiers/plaquiste.webp](../../apps/web/public/images/metiers/plaquiste.webp) | [Prompt exact](#prompt-plaquiste) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 67,148 |
 | [apps/web/public/images/metiers/carreleur.webp](../../apps/web/public/images/metiers/carreleur.webp) | [Prompt exact](#prompt-carreleur) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 56,626 |
-| [apps/web/public/images/metiers/menuisier.webp](../../apps/web/public/images/metiers/menuisier.webp) | [Prompt exact](#prompt-menuisier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 85,318 |
+| [apps/web/public/images/metiers/menuisier.webp](../../apps/web/public/images/metiers/menuisier.webp) — remplacée le 2026-12-24 (F-348 : pose de fenêtres, plus de travail du bois) | [Série du 24 décembre](#serie-f-348) | `image_gen` (Codex, abonnement ChatGPT) — modèle non exposé | 2026-12-24 | 800 × 1200 | 110,058 |
 | apps/web/public/images/metiers/charpentier.webp — retirée le 2026-12-11 (F-272, métier fusionné avec le couvreur) | [Prompt exact](#prompt-charpentier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 106,834 |
 | [apps/web/public/images/metiers/couvreur.webp](../../apps/web/public/images/metiers/couvreur.webp) | [Prompt exact](#prompt-couvreur) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 136,112 |
 | [apps/web/public/images/metiers/etancheur.webp](../../apps/web/public/images/metiers/etancheur.webp) | [Prompt exact](#prompt-etancheur) | `image_gen` (Codex, abonnement ChatGPT) — modèle non exposé | 2026-12-10 | 800 × 1200 | 131,736 |
@@ -935,3 +935,30 @@ Phone (critical): a modern unbranded smartphone used NATURALLY, exactly the way 
 Style: authentic candid documentary photograph, exceptional photorealism, full-frame 35-40 mm lens at f/4, realistic skin pores and small imperfections, natural hair and fabric texture, light photographic grain. Soft natural Côte d'Azur daylight, gentle neutral-warm grading with subtle cool blue shadows, palette of pale limestone, cream and navy blue, restrained contrast. Correct human anatomy, five fingers per hand, natural grip. Homogeneous MENAO series aesthetic, same look as the reference images.
 Avoid: any text, letters, numbers, logos, brand names, watermarks, readable signage, license plates, UI or generated screen content, glossy stock-photo posing, wide toothy smiles, plastic or retouched skin, excessive bokeh, HDR, teal-orange cinematic grading, CGI, 3D render, illustration, extra or fused fingers, distorted phone, phone screen turned toward the camera, phone held up beside the face, hand twisted backwards, duplicated objects, children, celebrities. Fictional illustrative scene, not a real customer or a real tradesperson. Return one single photograph: no collage, no border.
 ```
+
+<a id="serie-f-348"></a>
+
+## Série du 24 décembre 2026 : décors du site vitrine (F-348, ADR 0525)
+
+Toutes les scènes du nouveau site : l'appartement en travaux de /pro, l'immeuble des métiers, une
+façade et un chantier par métier, la porte et le palier des garanties, les murs, plaques et objets des
+autres pages, le mètre ruban de la bulle d'aide. Elles sont rangées à côté du composant qui les affiche :
+
+- `apps/web/src/components/decors/**/assets` : accueil et /pro ;
+- `apps/web/src/components/home-decors/assets` : accueil ;
+- `apps/web/src/components/site-decors/**/assets` : toutes les autres pages ;
+- `apps/web/src/components/{auth,assistant}/assets` : connexion, inscription et bulle d'aide.
+
+La grande ville de l'accueil n'est pas une photo générée : c'est un modèle 3D fait pour MENAO, calculé
+en images. La carte en relief part d'un modèle calculé d'après le trait de côte de l'IGN, que l'outil
+d'images a rendu en vue aérienne ; c'est une illustration, pas une carte exacte.
+
+- **Outil** : `image_gen` (Codex, abonnement ChatGPT), modèle non exposé ; retouches, raccords et
+  exports en AVIF ou WebP faits à part.
+- **Personnes** : toutes fictives, majeures, sans ressemblance recherchée. Aucun portrait du
+  fondateur : son bloc montre un bleu de travail accroché au mur.
+- **Marques** : aucune, sauf le logo MENAO, posé après coup à partir du fichier officiel.
+- **Prompts exacts et originaux** : conservés hors du dépôt, dans le dossier de travail
+  `medias/accueils` (ignoré par Git), avec les variantes écartées.
+- Les photos `apps/web/public/images/scenes/*` des séries de novembre (Julien et Camille) sont
+  retirées du site ; leurs prompts restent ci-dessus.

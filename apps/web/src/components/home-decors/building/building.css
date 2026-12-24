@@ -1,0 +1,236 @@
+/* L'immeuble en coupe (accueil 6). Sans animation : la photo allumée et ses étiquettes. */
+
+.bd-block {
+  position: relative;
+  background: #0b1330;
+}
+.bd-stage {
+  position: relative;
+  overflow: hidden;
+}
+.bd-poster {
+  display: none;
+}
+.bd-map {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  max-width: 96rem;
+  margin-inline: auto;
+}
+.bd-still > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bd-spot {
+  position: absolute;
+  top: var(--wy);
+  left: var(--wx);
+  width: var(--ww);
+  height: var(--wh);
+}
+.bd-room {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4.5%;
+}
+.bd-tag {
+  padding: 0.4em 0.85em;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 6px 18px -6px rgb(6 10 28 / 0.75);
+  color: var(--color-foreground);
+  font-size: clamp(0.6875rem, 0.98vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.bd-room:hover .bd-tag {
+  background: var(--color-primary);
+  color: #fff;
+}
+.bd-room:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.bd-names {
+  display: none;
+}
+/* Le lien vers tous les métiers, dans la cage d'escalier. */
+.bd-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.62em 1.05em;
+  background: var(--color-primary);
+  color: #fff;
+}
+.bd-room:hover .bd-all {
+  background: var(--color-primary-strong);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .bd-map {
+    aspect-ratio: 2 / 3;
+  }
+  .bd-spot {
+    top: var(--ty);
+    left: var(--tx);
+    width: var(--tw);
+    height: var(--th);
+  }
+  .bd-tag {
+    font-size: clamp(0.6875rem, 2.7vw, 1.125rem);
+  }
+}
+
+/* Avec le défilement : la scène se colle à l'écran, la caméra visite. */
+.bd-block[data-live]:not([data-still]) {
+  height: calc(100svh * (1 + var(--length)));
+}
+.bd-block[data-live]:not([data-still]) .bd-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+/* La hauteur finale est prise dès le premier affichage : rien ne se décale quand la scène démarre. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .bd-block:not([data-still]) {
+    height: calc(100svh * (1 + var(--length)));
+  }
+  .bd-block:not([data-still]) .bd-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+}
+/* Barre d'adresse repliée, l'écran dépasse la scène : elle se fond dans la couleur du bloc. */
+@media (pointer: coarse) {
+  .bd-block[data-live]:not([data-still]) .bd-stage::before {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    height: 6%;
+    background: linear-gradient(rgb(11 19 48 / 0), #0b1330);
+    content: "";
+    pointer-events: none;
+  }
+}
+.bd-block[data-live]:not([data-still]) .bd-poster {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.bd-poster > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bd-block[data-live]:not([data-still]) .bd-host {
+  position: absolute;
+  inset: 0;
+}
+.bd-block[data-live]:not([data-still]) .bd-map {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  margin: 0;
+  aspect-ratio: auto;
+  transform-origin: 0 0;
+}
+.bd-block[data-live]:not([data-still]) .bd-still {
+  display: none;
+}
+.bd-block[data-live]:not([data-still]) .bd-tag {
+  opacity: 0;
+  transform: translateY(0.75rem) scale(0.86);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    background-color 0.2s ease;
+}
+.bd-block[data-live]:not([data-still]) .bd-stage:not([data-open]) .bd-room {
+  pointer-events: none;
+}
+.bd-block[data-live]:not([data-still]) .bd-stage[data-open] .bd-tag {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.4s ease calc(var(--k) * 45ms),
+    transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--k) * 45ms),
+    background-color 0.2s ease;
+}
+.bd-host > canvas {
+  animation: bd-show 0.6s ease;
+}
+@keyframes bd-show {
+  from {
+    opacity: 0;
+  }
+}
+/* Nom du métier visité, en très grand. */
+.bd-block[data-live]:not([data-still]) .bd-stage::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 46%;
+  background: linear-gradient(rgb(7 12 34 / 0), rgb(7 12 34 / 0.82));
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.bd-block[data-live]:not([data-still]) .bd-stage:has([data-state="now"])::after {
+  opacity: 1;
+}
+.bd-block[data-live]:not([data-still]) .bd-names {
+  position: absolute;
+  /* Au-dessus du bouton d'aide. */
+  inset: auto 1.25rem max(6rem, 8svh);
+  z-index: 1;
+  display: grid;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, min(12vw, 8svh), 6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.bd-names > [data-state="now"] a {
+  pointer-events: auto;
+}
+.bd-names > li {
+  grid-area: 1 / 1;
+  align-self: end;
+  padding-block: 0.06em 0.14em;
+  opacity: 0;
+  transform: translateY(75%);
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s ease;
+  visibility: hidden;
+}
+.bd-names > [data-state="past"] {
+  transform: translateY(-75%);
+}
+.bd-names > [data-state="now"] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .bd-block[data-live]:not([data-still]) .bd-names {
+    inset: auto max(2.5rem, (100% - max(1440px, 88vw)) / 2 + 2.5rem) max(1.5rem, 4.2svh);
+    font-size: clamp(4rem, min(8.6vw, 17svh), 13rem);
+    text-align: left;
+    text-wrap: nowrap;
+  }
+}

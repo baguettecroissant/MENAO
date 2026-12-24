@@ -223,12 +223,12 @@ export default async function SendRequestPage({
         <div className="flex min-w-0 flex-col gap-6">
           <Link
             href={backHref as Route}
-            className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
+            className="rq-on inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             {t.back}
           </Link>
-          <div className="flex flex-col gap-2">
+          <div className="rq-head flex flex-col gap-2">
             <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
               {anonymous ? t.accountTitle : t.title(names)}
             </h1>

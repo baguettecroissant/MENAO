@@ -1,0 +1,53 @@
+/* Les avis (F-03) : le mur se découvre d'un carreau à la fois, la main arrive avec le dernier. */
+
+.sw-frame {
+  view-timeline: --stars block;
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background: #8b8b89;
+}
+.sw-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (min-width: 64rem) {
+  .sw-frame {
+    border-radius: 2.25rem;
+  }
+}
+/* Bords droits des carreaux, relevés sur la photo. */
+@keyframes sw-lay {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  18% {
+    clip-path: inset(0 80.3% 0 0);
+  }
+  36% {
+    clip-path: inset(0 64% 0 0);
+  }
+  54% {
+    clip-path: inset(0 47.9% 0 0);
+  }
+  72%,
+  84% {
+    clip-path: inset(0 32.3% 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sw-laid {
+      animation: sw-lay steps(1, end) both;
+      animation-timeline: --stars;
+      animation-range: cover 24% cover 58%;
+    }
+  }
+}

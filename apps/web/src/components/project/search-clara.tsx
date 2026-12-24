@@ -3,6 +3,7 @@
 import { lazy, Suspense, useState } from "react";
 import { AssistantAvatar } from "@/components/assistant/assistant-avatar";
 import { fr } from "@/i18n/fr";
+import { frenchSpacing } from "@/lib/site/typography";
 import { useSearchBridge } from "./search-bridge";
 
 const t = fr.search.page.clara;
@@ -13,37 +14,35 @@ const ClientAssistantPanel = lazy(() =>
 );
 
 /**
- * Bloc Clara de la page de saisie (F-271, ADR 0467) : ouvre l'assistante des particuliers
- * (ADR 0220) ; la demande qu'elle prépare remplit la saisie, en haut de la page.
+ * Aide de MENAO sur la page de recherche (F-271, ADR 0467) : ouvre l'assistant des particuliers
+ * (ADR 0220) ; la demande qu'il prépare remplit la saisie, en haut de la page.
  */
 export function SearchClara({ trades }: { trades: { code: string; label: string }[] }) {
   const bridge = useSearchBridge();
   const [open, setOpen] = useState(false);
   return (
-    <section
-      aria-labelledby="clara-recherche"
-      className="mx-4 mt-5 mb-8 flex flex-col gap-3 rounded-[1.375rem] bg-primary-soft p-5 sm:mx-6 lg:mx-auto lg:mt-12 lg:mb-[4.5rem] lg:w-full lg:max-w-[73.75rem] lg:flex-row lg:flex-wrap lg:items-center lg:gap-5 lg:rounded-[1.75rem] lg:px-8 lg:py-7"
-    >
-      <AssistantAvatar className="hidden size-[3.25rem] shrink-0 lg:block" />
-      <div className="flex min-w-0 flex-col gap-1 lg:min-w-[17.5rem] lg:flex-1">
-        <h2
-          id="clara-recherche"
-          className="font-sans text-[1.0625rem] font-bold tracking-normal lg:text-lg"
+    <section aria-labelledby="clara-recherche" className="sd-wrap pb-20 lg:pb-32">
+      <div className="flex flex-col items-start gap-6 border-t border-foreground/15 pt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:pt-14">
+        <div className="flex flex-col gap-3">
+          <h2
+            id="clara-recherche"
+            className="max-w-[17em] text-[1.875rem] leading-[1.06] font-bold tracking-[-0.035em] text-balance lg:text-[2.75rem]"
+          >
+            {frenchSpacing(t.title)}
+          </h2>
+          <p className="max-w-[36rem] text-[1.0625rem] leading-relaxed text-pretty text-label lg:text-lg">
+            {frenchSpacing(t.body)}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-[3.25rem] shrink-0 items-center gap-2.5 rounded-full bg-foreground pr-6 pl-2 text-base font-bold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
         >
-          {t.title}
-        </h2>
-        <p className="text-sm text-label lg:text-[0.9375rem]">
-          <span className="lg:hidden">{t.short}</span>
-          <span className="hidden lg:inline">{t.body}</span>
-        </p>
+          <AssistantAvatar className="size-9 shrink-0" />
+          {t.action}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center self-start rounded-full bg-foreground px-[1.125rem] text-[0.9375rem] font-bold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none lg:self-center lg:px-5"
-      >
-        {t.action}
-      </button>
       {open && (
         <Suspense fallback={null}>
           <ClientAssistantPanel

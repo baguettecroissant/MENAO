@@ -110,7 +110,7 @@ export default async function ProjectReviewPage({
         <CriteriaReview
           header={
             <>
-              <div className="flex flex-col gap-2 pt-2 sm:pt-0">
+              <div className="rq-head flex flex-col gap-2 pt-2 sm:pt-0">
                 <h1 className="text-[1.875rem] leading-[1.08] font-extrabold sm:text-[2.25rem] lg:text-[2.75rem] lg:leading-[1.05]">
                   {t.title}
                 </h1>

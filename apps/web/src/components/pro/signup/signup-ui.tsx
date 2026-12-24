@@ -13,22 +13,20 @@ export function normalizeSearch(value: string): string {
 
 export function StepTitle({ title, lead }: { title: string; lead?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <h1 className="text-[1.875rem] leading-[1.08] font-semibold tracking-tight sm:text-[2.25rem]">
-        {title}
-      </h1>
-      {lead && <p className="text-[0.9375rem] leading-relaxed text-label sm:text-base">{lead}</p>}
+    <div className="flex flex-col gap-3">
+      <h1 className="su-title">{title}</h1>
+      {lead && (
+        <p className="text-base leading-relaxed text-pretty text-label lg:text-[1.0625rem]">
+          {lead}
+        </p>
+      )}
     </div>
   );
 }
 
 /** Bouton principal toujours visible en bas de l'écran, au pouce sur téléphone. */
 export function StepFooter({ children }: { children: ReactNode }) {
-  return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-center gap-1 border-t border-border bg-surface px-4 pt-3 pb-4 sm:mx-0 sm:rounded-card sm:border sm:shadow-raised">
-      {children}
-    </div>
-  );
+  return <div className="su-foot">{children}</div>;
 }
 
 export function SearchInput({
@@ -46,7 +44,7 @@ export function SearchInput({
 }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="su-search flex flex-col gap-1.5">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -108,7 +106,7 @@ export function ChoiceGroup<T extends string | number | boolean>({
               className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"
             />
             <span
-              className={`flex min-h-[3.25rem] cursor-pointer items-center justify-center rounded-input border-[1.5px] border-border-strong bg-surface px-3 py-2 text-center text-[0.9375rem] font-semibold transition-colors peer-checked:border-2 peer-checked:border-foreground peer-checked:bg-surface peer-checked:text-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:border-primary`}
+              className={`su-choice flex min-h-[3.25rem] cursor-pointer items-center justify-center rounded-input border-[1.5px] border-border-strong bg-surface px-3 py-2 text-center text-[0.9375rem] font-semibold transition-colors peer-checked:border-2 peer-checked:border-foreground peer-checked:bg-surface peer-checked:text-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:border-primary`}
             >
               <span className="flex flex-col gap-0.5">
                 {option.label}

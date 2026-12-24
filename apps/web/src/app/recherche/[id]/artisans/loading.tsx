@@ -2,7 +2,7 @@
 export default function Loading() {
   return (
     <main
-      className="@container mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10"
+      className="rq-wait @container mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10"
       aria-busy="true"
     >
       <div className="h-9 w-2/3 animate-pulse rounded-button bg-border" />

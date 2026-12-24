@@ -7,10 +7,11 @@ test("pages métier × ville : artisans de la commune, données structurées, sa
   page,
 }) => {
   await page.goto("/");
+  // L'immeuble des métiers (ADR 0525) : au clavier, la visite va droit à la vue d'ensemble.
   await page
-    .getByRole("region", { name: "Métiers du bâtiment" })
+    .getByRole("list", { name: "Métiers du bâtiment" })
     .getByRole("link", { name: "Plombier" })
-    .click();
+    .press("Enter");
   await expect(page).toHaveURL(/\/plombier$/);
   await expect(
     page.getByRole("heading", { name: "Plombier / chauffagiste dans les Alpes-Maritimes" }),
@@ -93,7 +94,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   // Film de vente (ADR 0275) : chargé seulement à la lecture, aperçu et sous-titres servis.
   const video = page.getByRole("region", { name: "MENAO en 60 secondes" }).locator("video");
   await expect(video).toHaveAttribute("preload", "none");
-  for (const file of ["/videos/menao-film-pro.webp", "/videos/menao-film-pro.vtt"]) {
+  for (const file of ["/videos/menao-film-pro.webp", "/videos/menao-film-pro-2.vtt"]) {
     expect((await page.request.get(file)).status()).toBe(200);
   }
   // Simulation de commission (F-03) : 15 % de 8 000 € comparés à l'abonnement Base.
@@ -105,8 +106,9 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
     page.getByRole("heading", { name: "Un abonnement fixe, aucune commission.", level: 1 }),
   ).toBeVisible();
   const plans = page.getByRole("region", { name: "Un abonnement fixe, aucune commission." });
-  // Intl sépare le montant et « € » par une espace fine insécable.
-  await expect(plans.getByText(/^150\s€$/)).toBeVisible();
+  // Intl sépare le montant et « € » par une espace fine insécable. Le prix est écrit deux fois : le
+  // texte lu à voix haute, puis les chiffres qui tournent (F-348).
+  await expect(plans.getByText(/^150\s€$/).first()).toBeVisible();
   // Trois formules ouvertes, Premium mise en avant (ADR 0200).
   await expect(plans.getByText(/^2 mois gratuits, puis /)).toHaveCount(3);
   await expect(plans.getByText(/^2 mois gratuits, puis 150\s€ HT \/ mois$/)).toBeVisible();
@@ -135,7 +137,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   ).toBeVisible();
   // À l'année : prix ramené au mois (11 mois sur 12), montant annuel en dessous.
   await plans.getByRole("button", { name: /^À l'année/ }).click();
-  await expect(plans.getByText(/^138\s€$/)).toBeVisible();
+  await expect(plans.getByText(/^138\s€$/).first()).toBeVisible();
   await expect(plans.getByText(/^Soit 1\s650\s€ HT facturés par an/)).toBeVisible();
   await expect(plans.getByText("Payé d'avance pour 12 mois").first()).toBeVisible();
   // Engagement d'un an (ADR 0383) : les 4 étapes, l'arrêt jusqu'à 3 mois avant, plus de garantie.
@@ -275,11 +277,8 @@ test("badges App Store et Google Play : pied de page, accueil et page Pro (ADR 0
     expect((await request.get(badge)).status(), badge).toBe(200);
   }
   await page.goto("/");
-  // Badges sous les étapes de « Comment ça marche » (ADR 0264).
-  const app = page.getByRole("region", { name: "Votre projet entre de bonnes mains." });
-  await expect(
-    app.getByRole("heading", { name: "Suivez tous vos chantiers, depuis votre poche." }),
-  ).toBeVisible();
+  // Section de l'application, après les métiers (ADR 0525).
+  const app = page.getByRole("region", { name: "Suivez tous vos chantiers, depuis votre poche." });
   await expect(app.getByRole("link", { name: "Télécharger dans l'App Store" })).toHaveAttribute(
     "href",
     /^https:\/\/apps\.apple\.com\//,
@@ -333,10 +332,14 @@ test("en-tête : bouton des artisans visible, trois liens au centre (F-182)", as
   await expect(pro).toBeVisible();
   await pro.click();
   await expect(page).toHaveURL(/\/pro$/);
-  await expect(nav.getByRole("link", { name: "Vous êtes artisan ?" })).toHaveAttribute(
+  // Pages Pro (F-348, ADR 0525) : même en-tête, avec les liens et l'inscription des artisans.
+  await expect(nav.getByRole("link", { name: "Espace Pro", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  await expect(nav.getByRole("link", { name: "Créer mon compte pro" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Vous êtes un particulier ?" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Décrire mon projet" })).toHaveCount(0);
 
   // Sur téléphone, le bouton n'est pas dans la barre : il est dans le menu.
   await page.setViewportSize({ width: 390, height: 844 });

@@ -1,0 +1,113 @@
+/* Fin de la page de recherche : les engagements, sur le mur du chantier (F-05). */
+
+.rt-scene {
+  --ground: 192 161 135;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: rgb(var(--ground));
+}
+.rt-picture {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+/* Écran étroit : le mur continue au-dessus de la photo, qui garde sa hauteur. */
+.rt-photo {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(transparent, #000 5rem);
+}
+.rt-text {
+  padding: 4rem 1.25rem 126vw;
+}
+.rt-text > h2 {
+  max-width: 10em;
+  font-size: clamp(2.25rem, 9.6vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.rt-text > p {
+  max-width: 32rem;
+  margin-top: 1rem;
+}
+.rt-text > dl {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+.rt-text dl > div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.875rem;
+}
+.rt-text dd {
+  min-width: 2.2em;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.rt-text dt {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+@media (min-width: 40rem) {
+  .rt-text {
+    padding: 6rem 2.5rem 118vw;
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .rt-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: max(80rem, 88vw);
+    min-height: min(100svh, 62vw);
+    margin-inline: auto;
+    padding: 6rem 2.5rem;
+  }
+  .rt-photo {
+    height: 100%;
+    object-fit: cover;
+    object-position: 100% 70%;
+    mask-image: none;
+  }
+  .rt-text > h2 {
+    max-width: 8.4em;
+    font-size: clamp(3rem, 5.1vw, 6.5rem);
+  }
+  .rt-text > p {
+    max-width: 34vw;
+    font-size: clamp(1.0625rem, 1.25vw, 1.5rem);
+  }
+  .rt-text > dl {
+    grid-template-columns: repeat(3, max-content);
+    gap: 0 clamp(1.5rem, 2.6vw, 4rem);
+    margin-top: clamp(2rem, 3.4vw, 4rem);
+  }
+  .rt-text dl > div {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .rt-text dd {
+    min-width: 0;
+    font-size: clamp(3.25rem, 4.8vw, 7rem);
+  }
+  .rt-text dt {
+    max-width: 9em;
+    font-size: clamp(1rem, 1.15vw, 1.5rem);
+  }
+}

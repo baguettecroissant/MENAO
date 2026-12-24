@@ -1,0 +1,220 @@
+/* Ouverture de la page /pro devant la photo du chantier (F-348). */
+
+/*
+ * Cadrage de l'image fixe, repris tel quel par la photo animée : comme `object-fit: cover` avec la
+ * position `--px`, `--py`, agrandi de `--zoom`.
+ */
+.photo-still {
+  --px: 0.42;
+  --py: 1;
+  --zoom: 1;
+  top: calc((1 - var(--zoom)) * var(--py) * 100%);
+  left: calc((1 - var(--zoom)) * var(--px) * 100%);
+  width: calc(var(--zoom) * 100%);
+  height: calc(var(--zoom) * 100%);
+  object-position: calc(var(--px) * 100%) calc(var(--py) * 100%);
+}
+/*
+ * Petit téléphone : la photo descend, le bouton ne touche jamais celui du décor. Mesuré sur la scène
+ * et non sur la fenêtre, dont la hauteur change quand la barre d'adresse se replie.
+ */
+.photo-stage {
+  container: photo / size;
+}
+@container photo (max-width: 480px) and (max-height: 799px) {
+  .photo-still {
+    --py: 0;
+    --zoom: 1.06;
+  }
+}
+@container photo (max-width: 480px) and (max-height: 699px) {
+  .photo-still {
+    --zoom: 1.1;
+  }
+}
+/* Tablette debout. */
+@media (min-width: 600px) and (min-aspect-ratio: 13/20) and (max-aspect-ratio: 1/1) {
+  .photo-still {
+    --py: 0.85;
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .photo-still {
+    --px: 0.5;
+    --py: 0.34;
+  }
+}
+
+/* Grand écran : texte à gauche du téléphone. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .photo-hero {
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 3rem;
+    padding-bottom: 13svh;
+    text-align: left;
+  }
+  .photo-title {
+    max-width: 9.4em;
+    font-size: clamp(3rem, min(4.85vw, 9.2svh), 6.5rem);
+    line-height: 1;
+    letter-spacing: -0.042em;
+  }
+  .photo-lead {
+    max-width: 31rem;
+    font-size: clamp(1.125rem, min(1.35vw, 2.5svh), 1.75rem);
+  }
+  .photo-row {
+    align-items: center;
+    padding-top: 3rem;
+    padding-bottom: 6svh;
+  }
+  .photo-step {
+    max-width: min(40vw, 54rem);
+    gap: 1.25rem;
+    margin-inline: 0;
+    text-align: left;
+  }
+  .photo-subtitle {
+    max-width: 11em;
+    font-size: clamp(2.75rem, min(4.3vw, 8.2svh), 5.75rem);
+    line-height: 1.01;
+    letter-spacing: -0.038em;
+  }
+  .photo-text {
+    max-width: 30rem;
+    font-size: clamp(1.125rem, min(1.3vw, 2.4svh), 1.625rem);
+  }
+}
+
+/* Voiles : la photo s'éclaircit ou s'assombrit derrière le texte, jamais sur les objets. */
+.photo-veil {
+  --light: 253 250 245;
+  --shade: 22 16 20;
+}
+.photo-veil::before,
+.photo-veil::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.photo-veil::before {
+  background: linear-gradient(
+    to bottom,
+    rgb(252 249 243 / 0.5) 0%,
+    rgb(252 249 243 / 0.42) 32%,
+    rgb(252 249 243 / 0) 52%
+  );
+}
+.photo-veil::after {
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--shade) / 0.66) 0%,
+    rgb(var(--shade) / 0.5) 32%,
+    rgb(var(--shade) / 0) 54%
+  );
+}
+[data-tone="ink"] .photo-veil::before,
+[data-tone="light"] .photo-veil::after {
+  opacity: 1;
+}
+/* Sans JavaScript : la photo reste au matin, tous les textes passent en blanc sur le voile sombre. */
+@media (scripting: none) {
+  .photo-veil::before {
+    display: none;
+  }
+  .photo-veil::after {
+    opacity: 1;
+  }
+  .photo-scene [data-fade] {
+    color: #fff;
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .photo-veil::before {
+    background: radial-gradient(
+      62% 74% at 6% 40%,
+      rgb(var(--light) / 0.42) 0%,
+      rgb(var(--light) / 0.3) 48%,
+      rgb(var(--light) / 0) 100%
+    );
+  }
+  .photo-veil::after {
+    background: radial-gradient(
+      64% 78% at 4% 40%,
+      rgb(var(--shade) / 0.7) 0%,
+      rgb(var(--shade) / 0.52) 48%,
+      rgb(var(--shade) / 0) 100%
+    );
+  }
+}
+
+/*
+ * Cartes : placées dans le repère du téléphone (1 000 unités = la hauteur de son écran). `--left` et
+ * `--right` sont les bords de la fenêtre dans ce repère : une carte n'en sort jamais.
+ */
+.photo-card {
+  --x: 110px;
+  --y: 0px;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  box-shadow:
+    0 2px 6px rgb(16 20 40 / 0.1),
+    0 34px 70px -18px rgb(16 20 40 / 0.45);
+  transform: translate3d(
+      clamp(var(--left) + 28px, var(--x), var(--right) - 100% - 28px),
+      calc(var(--y) + 60px),
+      0
+    )
+    scale(0.82);
+  transition:
+    opacity 0.26s ease,
+    transform 0.75s cubic-bezier(0.2, 1.35, 0.35, 1);
+}
+.photo-card[data-on="true"] {
+  opacity: 1;
+  transform: translate3d(
+    clamp(var(--left) + 28px, var(--x), var(--right) - 100% - 28px),
+    var(--y),
+    0
+  );
+}
+.photo-card[data-card="request"] {
+  --y: 30px;
+}
+.photo-card[data-card="signed"] {
+  --x: calc(-100% - 40px);
+  --y: 150px;
+}
+.photo-card[data-card="paid"] {
+  --y: -150px;
+}
+/* Fenêtre presque carrée : la carte reste sur le téléphone, loin du texte. */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .photo-card[data-card="signed"] {
+    --x: calc(-100% + 150px);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  /* Sur téléphone : posées en travers de l'écran. */
+  .photo-card[data-card="request"],
+  .photo-card[data-card="paid"] {
+    --x: calc(-50% + 90px);
+  }
+  .photo-card[data-card="paid"] {
+    --y: -20px;
+  }
+  .photo-card[data-card="signed"] {
+    --x: calc(-50% - 90px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-card,
+  .photo-veil::before,
+  .photo-veil::after {
+    transition: none;
+  }
+}

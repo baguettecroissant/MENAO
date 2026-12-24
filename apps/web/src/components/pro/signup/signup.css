@@ -1,0 +1,668 @@
+/*
+ * Le parcours d'inscription des artisans (F-348), sur la fiche posée devant la porte bleue
+ * (access.css). Certaines briques servent aussi dans l'application : leur habillage reste limité à
+ * `.su-page`, seule page à porter ce cadre.
+ */
+
+.ac-page.su-page {
+  --strip: 9.25rem;
+}
+.ac-page.su-page[data-screen="intro"] {
+  --strip: 10.25rem;
+}
+.ac-page.su-page .ac-sheet {
+  padding: 1rem 1.25rem 0;
+}
+.ac-page.su-page[data-screen="intro"] .ac-sheet {
+  padding: 2.25rem 1.25rem 1.5rem;
+}
+.su-page .su-form {
+  gap: 0;
+  max-width: 33rem;
+}
+
+/* ---------- Avancement : le mètre se déroule ---------- */
+
+.su-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-label);
+}
+.su-bar > span:last-child {
+  margin-left: auto;
+}
+.su-back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -0.375rem;
+  border-radius: 50%;
+  color: var(--color-primary-strong);
+}
+.su-back:hover {
+  background: var(--color-primary-soft);
+}
+.su-back:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgb(72 105 246 / 0.25);
+}
+.su-tape {
+  position: relative;
+  height: 0.8125rem;
+  margin-top: 0.5rem;
+  border-radius: 0.1875rem;
+  background: rgb(17 23 40 / 0.08);
+}
+.su-tape > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--done) * 100%);
+  border-radius: 0.1875rem 0 0 0.1875rem;
+  background:
+    linear-gradient(rgb(120 70 0 / 0.22), transparent 26% 66%, rgb(120 70 0 / 0.36)),
+    repeating-linear-gradient(90deg, #15181f 0 1.5px, transparent 1.5px 2.5rem) 0 0 / 100% 68%
+      no-repeat,
+    repeating-linear-gradient(90deg, #15181f 0 1px, transparent 1px 0.5rem) 0 0 / 100% 38% no-repeat,
+    linear-gradient(#f2b705, #ffd93b 38% 62%, #edb000);
+  box-shadow: 0 5px 9px -4px rgb(40 24 6 / 0.45);
+  transition: width 0.9s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+/* Le crochet du ruban. */
+.su-tape > span::after {
+  content: "";
+  position: absolute;
+  inset: -0.1875rem -0.25rem -0.1875rem auto;
+  width: 0.4375rem;
+  border-radius: 1px 2px 2px 1px;
+  background: linear-gradient(90deg, #f0f2f5, #aeb5bf 55%, #7d858f);
+  box-shadow: 1px 2px 4px rgb(40 24 6 / 0.4);
+}
+
+/* ---------- Une étape ---------- */
+
+.su-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  outline: none;
+}
+.su-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+}
+.su-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 7.7vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.su-page .su-search input {
+  min-height: 3.5rem;
+  border-color: var(--color-border-strong);
+  border-radius: 1.125rem;
+  background: #fff;
+}
+.su-page :is(input:not([type="checkbox"], [type="radio"], [type="search"]), select) {
+  background-color: #fff;
+}
+/* Le bouton reste sous le pouce ; la fiche s'estompe derrière lui. */
+.su-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto -1.25rem 0;
+  padding: 2rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+  background: linear-gradient(rgb(249 247 240 / 0), var(--color-background) 1.625rem);
+  pointer-events: none;
+}
+.su-foot > * {
+  pointer-events: auto;
+}
+.su-foot > button {
+  border-radius: 999px;
+}
+
+/* ---------- Métiers ---------- */
+
+.su-trades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.su-trade {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.875rem;
+  padding: 0 1.125rem 0 0.75rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.2s;
+}
+.su-trade:hover {
+  border-color: var(--color-foreground);
+}
+.su-trade:active {
+  scale: 0.97;
+}
+.su-trade:has(:focus-visible) {
+  box-shadow: 0 0 0 4px rgb(72 105 246 / 0.25);
+}
+/* Invisible, mais posée sur tout le bouton : le clic ou le toucher l'atteint directement. */
+.su-trade input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.su-check {
+  position: relative;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 0.375rem;
+  background: #fff;
+}
+.su-check > svg {
+  position: absolute;
+  inset: auto -0.375rem 0.125rem -0.0625rem;
+  width: 1.75rem;
+  color: var(--color-primary);
+}
+.su-trade:has(:checked) {
+  border-color: var(--color-foreground);
+  background: var(--color-foreground);
+  color: #fff;
+}
+.su-trade:has(:disabled) {
+  border-color: var(--color-border);
+  color: var(--color-subtle-foreground);
+  cursor: not-allowed;
+}
+.su-trade:has(:disabled) .su-check {
+  border-color: var(--color-border);
+}
+
+/* Les départements choisis, un peu plus foncés sur leur fond clair. */
+.su-page .bg-primary-soft.text-primary {
+  color: var(--color-primary-strong);
+}
+
+/* ---------- Réponses en gros boutons ---------- */
+
+.su-page fieldset legend {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.su-page .su-choice {
+  min-height: 3.5rem;
+  border-radius: 1rem;
+}
+
+/* ---------- Entreprise : sa fiche, tamponnée ---------- */
+
+.su-page .su-results button {
+  border-radius: 1.125rem;
+}
+.su-company {
+  position: relative;
+  padding: 1.375rem 1.25rem 1.5rem;
+  border-radius: 0.25rem;
+  background:
+    linear-gradient(transparent 49.4%, rgb(94 72 30 / 0.09) 49.8%, transparent 50.6%),
+    linear-gradient(105deg, #fffdf6, #fbf5e6 60%, #f6eedb);
+  box-shadow:
+    0 1px 2px rgb(60 44 14 / 0.28),
+    0 18px 34px -18px rgb(60 44 14 / 0.55);
+}
+.su-company-name {
+  padding-right: 6.5rem;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.su-stamp {
+  position: absolute;
+  top: 1.125rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3125rem 0.625rem;
+  border: 0.125rem solid currentcolor;
+  border-radius: 0.375rem;
+  color: #17784e;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  rotate: -7deg;
+  mix-blend-mode: multiply;
+}
+.su-lines {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-top: 0.875rem;
+  font-size: 0.9375rem;
+}
+.su-lines > div {
+  display: contents;
+}
+.su-lines :is(dt, dd) {
+  padding-block: 0.5rem;
+  border-top: 1px dashed rgb(94 72 30 / 0.28);
+}
+.su-lines dt {
+  padding-right: 1.25rem;
+  color: var(--color-label);
+}
+.su-lines dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.su-noted {
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+}
+.su-noted > div:first-child > * {
+  border-top: 0;
+}
+
+/* ---------- Zone : la carte imprimée ---------- */
+
+.su-print {
+  padding: 0.5rem;
+  border-radius: 0.375rem;
+  background: #fffdf6;
+  box-shadow:
+    0 1px 2px rgb(60 44 14 / 0.28),
+    0 18px 34px -18px rgb(60 44 14 / 0.55);
+}
+.su-print > div {
+  border: 0;
+  border-radius: 0.1875rem;
+}
+
+/* ---------- Code : une case par chiffre ---------- */
+
+.su-code {
+  --cell: min(3.625rem, (100vw - 2.5rem) / 6);
+  overflow: hidden;
+  width: calc(6 * var(--cell));
+  max-width: 100%;
+}
+.su-page .su-code input {
+  width: calc(6 * var(--cell) + 1.5rem);
+  height: 4rem;
+  padding: 0 0 0 calc((var(--cell) - 0.375rem - 1ch) / 2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 1.875rem !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: calc(var(--cell) - 1ch);
+  outline: none;
+  box-shadow: none;
+}
+.su-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, var(--cell));
+  pointer-events: none;
+}
+.su-cells > span {
+  margin-right: 0.375rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.su-cells > span[data-next] {
+  border-color: var(--color-primary);
+}
+.su-code:focus-within .su-cells > span[data-next] {
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.su-code[data-error] .su-cells > span {
+  border-color: var(--color-danger);
+}
+
+/* ---------- La fiche de chantier, punaisée sur la porte ---------- */
+
+.su-card {
+  display: none;
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .ac-page.su-page {
+    --strip: 13rem;
+  }
+  .ac-page.su-page .ac-sheet {
+    padding: 1.75rem 2.5rem 0;
+  }
+  .ac-page.su-page[data-screen="intro"] .ac-sheet {
+    padding: 3.5rem 2.5rem 1.5rem;
+  }
+  .su-title {
+    font-size: 2.75rem;
+  }
+}
+/* Un téléphone couché : la photo se fait petite. */
+@media (max-width: 63.99rem) and (max-height: 30rem) {
+  .ac-page.su-page {
+    --strip: 5rem;
+  }
+}
+@media (min-width: 64rem) {
+  .ac-page.su-page .ac-sheet {
+    padding: 6.5rem 3.5rem 0;
+  }
+  .ac-page.su-page[data-screen="intro"] .ac-sheet {
+    padding: 7rem 3.5rem 1.75rem;
+  }
+  .su-page .su-form {
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+  .su-title {
+    font-size: clamp(2.5rem, min(3.1vw, 6svh), 3.25rem);
+  }
+  .su-panel {
+    gap: 1.625rem;
+    padding-top: 2rem;
+  }
+  .su-foot {
+    margin-inline: 0;
+    padding: 2.25rem 0 1.75rem;
+  }
+  .su-company {
+    padding: 1.75rem 1.75rem 1.875rem;
+  }
+  .su-card {
+    /* Sa place dans la photo : `--px`, `--py` de 0 (à gauche, en haut) à 1. */
+    --px: 0.5;
+    --py: 0;
+    --edge: 2.5rem;
+    position: fixed;
+    top: calc(var(--edge) + var(--py) * (100% - 2 * var(--edge)));
+    left: calc(var(--half) + var(--edge) + var(--px) * (100% - var(--half) - 2 * var(--edge)));
+    z-index: 1;
+    display: block;
+    box-sizing: border-box;
+    width: 20em;
+    padding: 1.875em 1.625em 1.5em;
+    border-radius: 0.1875em;
+    background:
+      linear-gradient(transparent 49.5%, rgb(94 72 30 / 0.09) 49.8%, transparent 50.5%),
+      linear-gradient(105deg, #fffdf6, #fbf5e6 60%, #f4ead3);
+    box-shadow:
+      0 1px 1px rgb(4 12 34 / 0.35),
+      0 1.25em 2em -0.75em rgb(4 12 34 / 0.65);
+    color: var(--color-foreground);
+    font-size: clamp(0.8125rem, min(1.1vw, 1.85svh), 1rem);
+    transform: translate(calc(var(--px) * -100%), calc(var(--py) * -100%)) rotate(-1.4deg);
+    transition:
+      top 0.9s cubic-bezier(0.5, 0, 0.2, 1),
+      left 0.9s cubic-bezier(0.5, 0, 0.2, 1),
+      transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .su-page[data-scene="plate"] .su-card {
+    --px: 0.4;
+  }
+  .su-page[data-scene="map"] .su-card {
+    --px: 1;
+    --py: 1;
+  }
+  /* La punaise de laiton. */
+  .su-card::before {
+    content: "";
+    position: absolute;
+    top: 0.5em;
+    left: calc(50% - 0.5em);
+    width: 1em;
+    height: 1em;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #fff3c4, #d9a83c 34%, #9a6d1a 72%, #6d4a0c);
+    box-shadow:
+      0.0625em 0.125em 0.125em rgb(40 26 4 / 0.55),
+      0.25em 0.4em 0.4em rgb(40 26 4 / 0.28);
+  }
+  .su-card p {
+    font-size: 0.9375em;
+    font-weight: 500;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .su-card ol {
+    margin-top: 0.875em;
+    padding-top: 0.5em;
+    border-top: 1px dashed rgb(94 72 30 / 0.4);
+  }
+  .su-card li {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    padding-block: 0.375em;
+    color: #5a5444;
+    font-size: 1.0625em;
+  }
+  .su-card li[aria-current] {
+    color: var(--color-foreground);
+    font-weight: 700;
+  }
+  .su-box-hand {
+    position: relative;
+    flex: none;
+    width: 1.125em;
+    height: 1.125em;
+    border: 1.5px solid #8b826b;
+    border-radius: 0.1875em;
+  }
+  .su-card li:nth-child(odd) .su-box-hand {
+    rotate: -3deg;
+  }
+  .su-card li:nth-child(even) .su-box-hand {
+    rotate: 2deg;
+  }
+  .su-box-hand > svg {
+    position: absolute;
+    inset: auto -0.5em 0.0625em -0.0625em;
+    width: 1.6em;
+    color: var(--color-primary);
+  }
+}
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .su-card {
+    --edge: 1.5rem;
+  }
+  .si-shell:has(> .su-page) .si-chip {
+    display: none;
+  }
+}
+@media (min-width: 120rem) {
+  .ac-page.su-page .ac-sheet,
+  .ac-page.su-page[data-screen="intro"] .ac-sheet {
+    padding-top: 9rem;
+  }
+  .su-page .ac-form {
+    zoom: 1.25;
+  }
+  .su-card {
+    --edge: 3.25rem;
+    font-size: clamp(1.0625rem, 0.86vw, 1.4375rem);
+  }
+  /* La carte est montrée plus haut : la fiche passe de l'autre côté du compas. */
+  .su-page[data-scene="map"] .su-card {
+    --px: 0;
+  }
+}
+
+@media (min-width: 144rem) {
+  .su-page .ac-form {
+    zoom: 1.42;
+  }
+  .si-shell:has(> .su-page) > header button[aria-haspopup] {
+    transform: scale(1.42);
+  }
+}
+
+/* ---------- Mouvement ---------- */
+
+@keyframes su-forward {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+@keyframes su-backward {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+@keyframes su-pin {
+  from {
+    opacity: 0;
+    translate: 0 -2.5rem;
+    rotate: -7deg;
+  }
+}
+@keyframes su-inked {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .su-page .ac-sheet {
+    transition: margin-top 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .su-panel {
+    animation: su-forward 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .su-panel[data-back] {
+    animation-name: su-backward;
+  }
+  .su-card {
+    animation: su-pin 0.8s 0.25s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+  }
+  .su-stamp {
+    animation: su-inked 0.4s 0.25s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .su-tape > span,
+  .su-card {
+    transition: none;
+  }
+}
+
+/* ---------- En-tête du parcours ---------- */
+
+/* Grand écran : la fiche défile sous le logo et « Besoin d'aide ? ». */
+@media (min-width: 64rem) {
+  .si-shell:has(> .su-page) > header {
+    position: fixed;
+    right: auto;
+    width: 50%;
+    border-radius: 0 3rem 0 0;
+    background: linear-gradient(var(--color-background) 5rem, rgb(249 247 240 / 0));
+    pointer-events: none;
+  }
+  .si-shell:has(> .su-page) > header > div > * {
+    pointer-events: auto;
+  }
+  /* L'heure de la visio : son lien attend sous l'en-tête. */
+  .si-shell:has([data-visio]) .ac-page.su-page .ac-sheet {
+    padding-top: 18rem;
+  }
+}
+@media (min-width: 120rem) {
+  .si-shell:has(> .su-page) .si-chip {
+    zoom: 1.4;
+  }
+  .si-shell:has(> .su-page) > header {
+    width: 46%;
+    background: linear-gradient(var(--color-background) 6.5rem, rgb(249 247 240 / 0));
+  }
+}
+/* Téléphone : au défilement, « Besoin d'aide ? » se replie en un bouton rond. */
+@keyframes su-help {
+  from {
+    max-width: 11rem;
+  }
+  to {
+    max-width: 2.75rem;
+    height: 2.75rem;
+    padding-inline: 0.875rem;
+  }
+}
+@keyframes su-help-label {
+  60%,
+  to {
+    opacity: 0;
+  }
+}
+@media (max-width: 21.99rem) {
+  .si-shell:has(> .su-page) > header button[aria-haspopup="dialog"] {
+    padding-inline: 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 63.99rem) {
+  .si-shell:has([data-visio]) .ac-page.su-page {
+    --strip: 16.5rem;
+  }
+  @supports (animation-timeline: scroll()) {
+    .si-shell:has(> .su-page) > header button[aria-haspopup="dialog"] {
+      overflow: clip;
+      animation: su-help linear both;
+      animation-timeline: scroll(root);
+      animation-range: 2rem 7rem;
+
+      & > svg {
+        flex: none;
+      }
+      & > span {
+        animation: su-help-label linear both;
+        animation-timeline: scroll(root);
+        animation-range: 2rem 7rem;
+      }
+    }
+  }
+}

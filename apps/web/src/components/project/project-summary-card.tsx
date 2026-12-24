@@ -18,7 +18,7 @@ export function ProjectSummaryCard({
   return (
     <section
       aria-label={t.title}
-      className="rounded-card border border-border bg-surface p-5 shadow-card"
+      className="rq-clipped rounded-card border border-border bg-surface p-5 shadow-card"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-[1.0625rem] font-medium">{t.title}</h2>
@@ -113,14 +113,14 @@ export function ProjectSummaryBand({
 
 function Row({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
   return (
-    <div className="flex gap-3">
-      <span aria-hidden="true" className="mt-0.5 text-primary [&>svg]:size-4">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="text-sm">{value}</dd>
-      </div>
+    <div className="relative pl-7">
+      <dt className="text-xs text-muted-foreground">
+        <span aria-hidden="true" className="absolute top-0.5 left-0 text-primary [&>svg]:size-4">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="text-sm">{value}</dd>
     </div>
   );
 }

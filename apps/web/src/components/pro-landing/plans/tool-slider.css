@@ -1,0 +1,173 @@
+/*
+ * Curseurs de l'établi (F-348). `--share` : position, de 0 à 1 ; `--start` et `--end` : marges de la
+ * course ; `--thumb` : largeur de l'objet, la même que celle du vrai curseur transparent.
+ */
+
+.ts-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ts-label output {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+.ts-track {
+  position: relative;
+  container-type: inline-size;
+  height: var(--tall);
+  margin-top: 0.625rem;
+  border-radius: 0.5rem;
+}
+.ts-track:has(:focus-visible) {
+  outline: 3px solid var(--color-primary-strong);
+  outline-offset: 0.375rem;
+}
+.ts-track input {
+  position: absolute;
+  inset: 0 var(--end) 0 var(--start);
+  width: calc(100% - var(--start) - var(--end));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  opacity: 0;
+  cursor: grab;
+}
+.ts-track input:active {
+  cursor: grabbing;
+}
+.ts-track input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--tall);
+  appearance: none;
+}
+.ts-track input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--tall);
+  border: 0;
+}
+.ts-knob {
+  --at: calc(var(--start) + var(--share) * (100cqw - var(--start) - var(--end) - var(--thumb)));
+  position: absolute;
+  left: 0;
+  width: var(--thumb);
+  max-width: none;
+  transform: translateX(var(--at));
+}
+
+/* ---------- Le mètre ---------- */
+
+.ts-track[data-tool="tape"] {
+  --thumb: 4.75rem;
+  --tall: 4.75rem;
+  --start: 1.125rem;
+  --end: 0rem;
+}
+.ts-track[data-tool="tape"] .ts-knob {
+  bottom: 0;
+  height: auto;
+  filter: drop-shadow(0.25rem 0.4375rem 0.375rem rgb(74 44 10 / 0.5));
+}
+.ts-shadow {
+  position: absolute;
+  inset: auto 0 0.1875rem;
+  height: 2.375rem;
+  filter: drop-shadow(0.125rem 0.25rem 0.1875rem rgb(74 44 10 / 0.45));
+}
+/* Le ruban ne bouge pas : c'est le boîtier qui le découvre. Ses traits suivent ceux du crochet. */
+.ts-ribbon {
+  position: absolute;
+  inset: 0;
+  background-position:
+    0 0,
+    calc(2.375rem * 1.292) 0;
+  background-repeat: no-repeat, repeat-x;
+  background-size: auto 100%;
+  clip-path: inset(
+    0 calc(100% - var(--start) - 1.25rem - var(--share) * (100% - var(--start) - var(--thumb))) 0 0
+  );
+}
+
+/* ---------- Le niveau ---------- */
+
+.ts-track[data-tool="level"] {
+  --thumb: 3.25rem;
+  --tall: 4rem;
+  --start: calc(var(--tall) * 0.68);
+  --end: calc(var(--tall) * 0.68);
+}
+.ts-level {
+  position: absolute;
+  inset: 0;
+  border-image: none 0 116 fill / 0 calc(var(--tall) * 1.172) / 0 stretch;
+  filter: drop-shadow(0.25rem 0.4375rem 0.375rem rgb(74 44 10 / 0.5));
+}
+/* Un trait par cran, sous la bulle. */
+.ts-marks {
+  position: absolute;
+  top: 36%;
+  bottom: 34%;
+  right: calc(var(--end) + var(--thumb) / 2 - 1px);
+  left: calc(var(--start) + var(--thumb) / 2 - 1px);
+  background: linear-gradient(90deg, rgb(38 52 0 / 0.75) 2px, transparent 0) 0 0 /
+    calc((100% - 2px) / var(--steps)) 100%;
+}
+.ts-bubble {
+  top: 50%;
+  height: calc(var(--tall) * 0.25);
+  margin-top: calc(var(--tall) * -0.125);
+  border-radius: 999px;
+  background:
+    radial-gradient(60% 60% at 32% 24%, rgb(255 255 255 / 0.95), transparent 70%),
+    linear-gradient(rgb(250 255 196 / 0.92), rgb(232 250 120 / 0.88));
+  box-shadow:
+    inset 0 0 0 1px rgb(74 96 0 / 0.55),
+    inset 0 -0.1875rem 0.25rem rgb(96 128 0 / 0.55),
+    0 0 0.25rem rgb(60 80 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ts-knob,
+  .ts-ribbon {
+    transition:
+      transform 0.16s ease-out,
+      clip-path 0.16s ease-out;
+  }
+  /* La bulle dépasse un peu, puis revient. */
+  .ts-bubble {
+    transition: transform 0.55s cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+}
+@media (min-width: 64rem) {
+  .ts-label {
+    font-size: 1.125rem;
+  }
+  .ts-label output {
+    font-size: 2rem;
+  }
+  .ts-track[data-tool="tape"] {
+    --thumb: 5.25rem;
+    --tall: 5.25rem;
+  }
+  .ts-shadow {
+    height: 2.625rem;
+  }
+  .ts-ribbon {
+    background-position:
+      0 0,
+      calc(2.625rem * 1.292) 0;
+  }
+  .ts-track[data-tool="level"] {
+    --thumb: 3.5rem;
+    --tall: 4.5rem;
+  }
+}

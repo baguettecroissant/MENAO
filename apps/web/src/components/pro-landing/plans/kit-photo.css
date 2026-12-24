@@ -1,0 +1,128 @@
+/* La caisse, la servante et le fourgon des formules : ils s'ouvrent à l'arrivée à l'écran (F-348). */
+
+.kp-frame {
+  position: relative;
+  aspect-ratio: 1080 / 691;
+  overflow: clip;
+  background: #fadfbd;
+}
+.kp-frame img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+.kp-piece,
+.kp-drawer {
+  position: absolute;
+  opacity: 0;
+}
+.kp-drawer {
+  inset: 0;
+}
+[data-view="off"] :is(.kp-piece:not([data-piece="half"]), .kp-drawer) {
+  opacity: 1;
+}
+[data-view="off"] .kp-drawer img {
+  transform: translateY(var(--back));
+}
+
+@keyframes kp-stay {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+/* La caisse remue, puis le couvercle se lève en trois poses. */
+@keyframes kp-stir {
+  40% {
+    transform: translate(-0.5%, -0.3%) rotate(-0.5deg);
+  }
+  55% {
+    transform: translate(0.5%, 0) rotate(0.5deg);
+  }
+  70% {
+    transform: translate(-0.3%, -0.2%) rotate(-0.3deg);
+  }
+}
+@keyframes kp-land {
+  from {
+    transform: translateY(-0.7%) scale(1.012);
+  }
+}
+[data-kit="base"][data-view="on"] {
+  & [data-piece="shut"] {
+    animation:
+      kp-stay 520ms linear var(--wait) backwards,
+      kp-stir 460ms ease-in-out var(--wait);
+  }
+  & [data-piece="half"] {
+    animation: kp-stay 130ms linear calc(var(--wait) + 500ms);
+  }
+  & > img {
+    transform-origin: 50% 92%;
+    animation: kp-land 320ms cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--wait) + 620ms) backwards;
+  }
+}
+/* Chaque tiroir glisse vers nous ; la façade fermée reste dessous jusqu'au dernier. */
+@keyframes kp-pull {
+  from {
+    transform: translateY(var(--back));
+  }
+}
+[data-kit="premium"][data-view="on"] {
+  & [data-piece="shut"] {
+    animation: kp-stay 1300ms linear var(--wait) backwards;
+  }
+  & .kp-drawer {
+    animation: kp-stay 1300ms linear var(--wait) backwards;
+  }
+  & .kp-drawer img {
+    animation: kp-pull 620ms cubic-bezier(0.25, 1.15, 0.45, 1)
+      calc(var(--wait) + 160ms + var(--i) * 190ms) backwards;
+  }
+}
+/* La porte sort de son logement, puis coulisse vers l'arrière. */
+@keyframes kp-slide {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  10% {
+    transform: scale(1.012);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.18, 1);
+  }
+  88%,
+  100% {
+    transform: translateX(-98.6%) scaleX(0.745);
+  }
+}
+@keyframes kp-shade {
+  from,
+  to {
+    box-shadow: 0 0 0.75rem rgb(6 14 40 / 0.5);
+    opacity: 1;
+  }
+}
+[data-kit="ultimate"] [data-piece="door"] {
+  transform-origin: 100% 50%;
+}
+[data-kit="ultimate"][data-view="on"] {
+  & [data-piece="shut"] {
+    animation: kp-stay 1380ms linear var(--wait) backwards;
+  }
+  & [data-piece="door"] {
+    animation:
+      kp-slide 1200ms linear calc(var(--wait) + 200ms) both,
+      kp-shade 1200ms linear calc(var(--wait) + 200ms) backwards,
+      kp-gone 160ms linear calc(var(--wait) + 1360ms) forwards;
+  }
+}
+@keyframes kp-gone {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

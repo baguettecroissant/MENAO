@@ -164,6 +164,7 @@ export function SignInForm({
       <AuthHeading title={t.methodTitle} intro={t.methodIntro} context={context} />
       {chip}
       <form
+        data-step="method"
         action={passwordAction}
         className="flex flex-col gap-3.5 rounded-[1.25rem] border border-border bg-surface p-5"
         noValidate

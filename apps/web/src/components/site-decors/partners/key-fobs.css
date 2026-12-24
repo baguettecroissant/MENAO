@@ -1,0 +1,156 @@
+/*
+ * Porte-clés en cuir accrochés au mur (F-59). Mesures prises sur la photo (620 × 1408) : crochet
+ * jusqu'à 16,6 % de la hauteur, anneau autour de lui à 47,3 % de la largeur, cuir de 1,35 à 85,3 %.
+ */
+.kf-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 1.25rem;
+}
+.kf-item {
+  position: relative;
+  width: min(100%, 15rem);
+  aspect-ratio: 620 / 1408;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.kf-hook,
+.kf-fob {
+  position: absolute;
+  inset: 0;
+  background: var(--fob) 0 0 / 100% 100% no-repeat;
+}
+.kf-hook {
+  clip-path: inset(0 0 83.4% 0);
+}
+/* L'anneau tourne autour du crochet ; son ombre, floutée d'avance, tourne avec lui. */
+.kf-swing {
+  position: absolute;
+  inset: 0;
+  transform-origin: 47.3% 14.6%;
+}
+.kf-swing::before {
+  content: "";
+  position: absolute;
+  inset: 1.5% -14% -5.5% -2%;
+  background: var(--cast) 0 0 / 100% 100% no-repeat;
+}
+.kf-fob {
+  clip-path: inset(12.4% -2% -2% -2%);
+}
+/* Le nom, embossé dans le cuir. */
+.kf-text {
+  position: absolute;
+  inset: 42% 14.7% 5% 1.35%;
+  display: grid;
+  place-content: center;
+  padding-inline: 8cqi;
+  color: #f7efdc;
+  font-family: var(--font-display);
+  font-size: 10.4cqi;
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.012em;
+  text-align: center;
+  text-shadow:
+    0 0.05em 0.04em rgb(2 8 40 / 0.75),
+    0 -0.03em 0 rgb(160 185 255 / 0.25);
+  text-wrap: balance;
+}
+
+@keyframes kf-swing {
+  0% {
+    transform: rotate(-10deg);
+  }
+  18% {
+    transform: rotate(7deg);
+  }
+  37% {
+    transform: rotate(-4.6deg);
+  }
+  56% {
+    transform: rotate(2.8deg);
+  }
+  74% {
+    transform: rotate(-1.4deg);
+  }
+  89% {
+    transform: rotate(0.5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes kf-nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(4deg);
+  }
+  45% {
+    transform: rotate(-2.6deg);
+  }
+  70% {
+    transform: rotate(1.2deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kf-swing {
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  [data-view="off"] .kf-swing {
+    transform: rotate(-10deg);
+  }
+  [data-view="on"] .kf-swing {
+    animation: kf-swing 3.4s cubic-bezier(0.45, 0, 0.55, 1) calc(var(--i) * 130ms) both;
+  }
+  @media (hover: hover) {
+    .kf-item:hover .kf-swing {
+      animation: kf-nudge 1.8s cubic-bezier(0.45, 0, 0.55, 1);
+    }
+  }
+}
+@media (min-width: 48rem) {
+  .kf-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+/* Deux porte-clés seulement : ils se balancent dès l'ouverture de la page. */
+.kf-pair {
+  display: flex;
+  justify-content: center;
+  gap: clamp(1rem, 3vw, 3rem);
+}
+.kf-pair .kf-item {
+  width: min(38vw, 9.5rem);
+  margin: 0;
+}
+.kf-pair .kf-text {
+  font-size: calc(15cqi * var(--fit, 1));
+}
+.kf-mark {
+  width: 44cqi;
+  filter: drop-shadow(0 0.04em 0.05em rgb(2 8 40 / 0.7));
+}
+@media (min-width: 40rem) {
+  .kf-pair .kf-item {
+    width: clamp(8rem, 15vw, 19rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kf-pair .kf-swing {
+    animation: kf-swing 3.4s cubic-bezier(0.45, 0, 0.55, 1) calc(0.35s + var(--i) * 130ms) both;
+  }
+}
+
+@media (min-width: 120rem) {
+  .kf-list {
+    gap: 3rem;
+  }
+  .kf-item {
+    width: min(100%, 19rem);
+  }
+}

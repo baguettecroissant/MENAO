@@ -1,0 +1,194 @@
+/* L'établi du calculateur, vu de dessus : du contreplaqué de bouleau au soleil (F-348). */
+
+.wb-bench {
+  position: relative;
+  padding: 4rem 1rem 5.5rem;
+  background: #eccf9f 100% 100% / cover no-repeat;
+}
+/* Contre le mur : son ombre. Devant : la tranche du plateau, en plis clairs et foncés. */
+.wb-bench::before,
+.wb-bench::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+.wb-bench::before {
+  top: 0;
+  height: 2.25rem;
+  background: linear-gradient(rgb(74 44 10 / 0.5), rgb(74 44 10 / 0.16) 30%, transparent);
+}
+.wb-bench::after {
+  bottom: 0;
+  height: 1.375rem;
+  background:
+    linear-gradient(rgb(255 244 214 / 0.9), transparent 0.125rem),
+    linear-gradient(90deg, rgb(255 240 205 / 0.28), transparent 45%, rgb(74 44 10 / 0.24)),
+    repeating-linear-gradient(
+      #d9ae70 0 0.1875rem,
+      #9a6b37 0.1875rem 0.25rem,
+      #c4945a 0.25rem 0.4375rem,
+      #87592b 0.4375rem 0.5rem
+    );
+}
+.wb-wrap {
+  position: relative;
+  display: grid;
+  gap: 2.25rem;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+.wb-words {
+  display: grid;
+  gap: 0.875rem;
+}
+.wb-eyebrow {
+  color: #26399b;
+  font-weight: 700;
+}
+.wb-lead {
+  max-width: 36em;
+  color: rgb(17 23 40 / 0.88);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.wb-tools {
+  display: grid;
+  gap: 1.875rem;
+}
+/* Trois petites plaques ; celle de la formule choisie est émaillée de bleu. */
+.wb-plans {
+  display: flex;
+  gap: 0.625rem;
+}
+.wb-plans > button {
+  flex: 1 1 0;
+  min-height: 3rem;
+  padding-inline: 0.5em;
+  font-size: 1.125rem;
+  transition: translate 0.18s ease;
+}
+.wb-plans > button[aria-pressed="false"] {
+  background:
+    radial-gradient(circle at 0.62em 50%, #e9edf5 0.09em, #7d879c 0.13em, transparent 0.17em),
+    radial-gradient(
+      circle at calc(100% - 0.62em) 50%,
+      #e9edf5 0.09em,
+      #7d879c 0.13em,
+      transparent 0.17em
+    ),
+    linear-gradient(172deg, rgb(255 255 255 / 0.9), transparent 36%),
+    linear-gradient(#fbfaf5, #ebe6d8);
+  box-shadow:
+    inset 0 0 0 0.075em #fff,
+    inset 0 0 0 0.13em #2c4cc4,
+    0 0.05em 0 #a89d84,
+    0 0.14em 0.16em rgb(74 44 10 / 0.45),
+    0 0.5em 0.75em -0.3em rgb(74 44 10 / 0.5);
+  color: #1c2f8d;
+}
+.wb-plans > button[aria-pressed="true"] {
+  translate: 0 1px;
+}
+.wb-plans > button:focus-visible {
+  outline: 3px solid var(--color-primary-strong);
+  outline-offset: 0.25rem;
+}
+
+/* ---------- La feuille ---------- */
+
+.wb-sheet {
+  width: min(100%, 27rem);
+  margin: 2.5rem auto 0;
+}
+.wb-sheet .pp-stack > .pp-sheet {
+  padding: 4.75rem 1.5rem 1.5rem;
+}
+.wb-sheet .pp-clip {
+  width: 10.5rem;
+}
+.wb-result {
+  display: grid;
+  gap: 1.5rem;
+}
+.wb-result > p > span:first-child {
+  display: block;
+  color: #4b5365;
+  font-weight: 600;
+}
+.wb-margin {
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.wb-answer {
+  position: relative;
+  display: inline-block;
+  margin: 1.25rem 0 0.875rem 1.25rem;
+  color: #14226b;
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, 5.5vw, 1.4375rem);
+  white-space: nowrap;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  word-spacing: 0.1em;
+}
+.wb-note {
+  margin-top: 1.25rem;
+  color: #535b6e;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+@media (min-width: 40rem) {
+  .wb-bench {
+    padding-inline: 1.5rem;
+  }
+  .wb-plans {
+    max-width: 27rem;
+  }
+}
+@media (min-width: 64rem) {
+  .wb-bench {
+    padding-block: 6rem 7.5rem;
+  }
+  .wb-wrap {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 26rem;
+    gap: 2.75rem 5.5rem;
+  }
+  .wb-words {
+    gap: 1.125rem;
+  }
+  .wb-lead {
+    font-size: 1.1875rem;
+  }
+  .wb-tools {
+    gap: 2.5rem;
+  }
+  .wb-sheet {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+    margin: 0;
+    rotate: 1.4deg;
+  }
+  .wb-sheet .pp-stack > .pp-sheet {
+    padding: 5.75rem 2.25rem 2.25rem;
+  }
+  .wb-sheet .pp-clip {
+    width: 13rem;
+  }
+  .wb-margin {
+    font-size: 3.75rem;
+  }
+  .wb-answer {
+    margin-top: 1.375rem;
+    font-size: 1.5rem;
+  }
+}

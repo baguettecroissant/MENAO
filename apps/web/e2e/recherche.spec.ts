@@ -286,7 +286,7 @@ test("une session anonyme n'ouvre pas l'espace client", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Bon retour parmi nous" })).toBeVisible();
 });
 
-test("page de saisie : exemples, tous les métiers et Clara (F-271)", async ({ page }) => {
+test("page de saisie : exemples, tous les métiers et l'assistant (F-271)", async ({ page }) => {
   await page.goto("/recherche");
   await expect(
     page.getByRole("heading", {
@@ -310,6 +310,6 @@ test("page de saisie : exemples, tous les métiers et Clara (F-271)", async ({ p
   await expect(
     page.getByRole("heading", { name: "Des artisans du bâtiment vérifiés" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Demander à Clara" }).click();
+  await page.getByRole("button", { name: "Demander à MENAO" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });

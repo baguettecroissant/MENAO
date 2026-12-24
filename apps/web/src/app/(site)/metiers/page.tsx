@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { CtaBand } from "@/components/site/cta-band";
-import { PageHero } from "@/components/site/page-hero";
-import { TradeTile } from "@/components/site/trade-tile";
+import { Breadcrumbs } from "@/components/site/breadcrumbs";
+import { PageClosing } from "@/components/site-decors/page-closing";
+import { NIGHT_STREET } from "@/components/site-decors/shots";
+import { TradeWall } from "@/components/site-decors/trades/trade-wall";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.home;
 
@@ -17,40 +19,29 @@ export const metadata: Metadata = {
 
 /**
  * Page carrefour des métiers (ADR 0264) : tous les métiers actifs, vers leurs pages, pour les
- * visiteurs et pour relier les pages locales entre elles.
+ * visiteurs et pour relier les pages locales entre elles. Une maison de Nice par métier.
  */
 export default async function TradesPage() {
   const { trades } = await seoCatalog();
   return (
-    <main className="bg-background">
-      <PageHero
-        id="metiers-title"
-        eyebrow={t.tradesEyebrow}
-        title={t.tradesTitle}
-        subtitle={t.tradesSubtitle}
-        breadcrumbs={[{ label: fr.site.home, href: "/" }, { label: t.tradesPage.breadcrumb }]}
-      />
-      <section className="py-14 sm:py-20">
-        <ul className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
-          {trades.map((trade) => (
-            <li key={trade.code}>
-              <TradeTile
-                code={trade.code}
-                label={trade.label}
-                detail={fr.tradeDomains[trade.code]?.label}
-                href={`/${trade.code}`}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <CtaBand
-        id="metiers-cta"
-        title={fr.site.cta.title}
-        text={fr.site.cta.text}
-        action={{ href: "/recherche", label: fr.site.cta.action }}
-        reassurance={fr.site.cta.reassurance}
-      />
+    <main className="sd-main">
+      <TradeWall
+        label={t.tradesPage.title}
+        trades={trades.map(({ code, label }) => ({
+          code,
+          label,
+          detail: fr.tradeDomains[code]?.label,
+        }))}
+      >
+        <Breadcrumbs
+          items={[{ label: fr.site.home, href: "/" }, { label: t.tradesPage.breadcrumb }]}
+        />
+        <h1 id="metiers-title" className="sd-title">
+          {frenchSpacing(t.tradesTitle)}
+        </h1>
+        <p className="sd-lead">{frenchSpacing(t.tradesSubtitle)}</p>
+      </TradeWall>
+      <PageClosing id="metiers-cta" shot={NIGHT_STREET.shot} ground={NIGHT_STREET.ground} />
     </main>
   );
 }

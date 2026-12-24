@@ -14,7 +14,7 @@ const t = fr.pro.landing.campaign;
 const VISIBLE = 8;
 
 /**
- * Première étape de l'inscription dans le bandeau de la page d'atterrissage (ADR 0266) : le métier
+ * Première étape de l'inscription en haut de la page d'atterrissage (ADR 0266) : le métier
  * choisi rejoint le brouillon d'inscription (gardé dans le navigateur, ADR 0110), puis le parcours
  * reprend à l'étape suivante, avec le code du lien suivi.
  */
@@ -45,12 +45,12 @@ export function CampaignTradePicker({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-[1.5rem] bg-surface p-5 text-foreground shadow-raised sm:p-7">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold tracking-[0.08em] text-primary-strong uppercase">
-          {t.step}
-        </p>
-        <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">{t.question}</h2>
+        <p className="text-sm font-semibold text-primary-strong">{t.step}</p>
+        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-[1.75rem]">
+          {t.question}
+        </h2>
       </div>
       <ul aria-label={t.tradesLabel} className="flex flex-wrap gap-2">
         {shown.map((trade) => {
@@ -61,7 +61,7 @@ export function CampaignTradePicker({
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(trade.code)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill border px-3.5 text-sm font-semibold transition-colors ${focusRing} ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-pill border px-4 text-[0.9375rem] font-semibold transition-colors ${focusRing} ${
                   on
                     ? "border-primary bg-primary-soft text-primary-strong"
                     : "border-border bg-surface hover:border-border-strong"
@@ -78,7 +78,7 @@ export function CampaignTradePicker({
             <button
               type="button"
               onClick={() => setAll(true)}
-              className={`inline-flex min-h-10 items-center rounded-pill px-3.5 text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`}
+              className={`inline-flex min-h-11 items-center rounded-pill px-4 text-[0.9375rem] font-semibold text-label hover:text-foreground ${focusRing}`}
             >
               {t.more(trades.length - VISIBLE)}
             </button>
@@ -114,14 +114,17 @@ export function CampaignTradePicker({
 export function CampaignSignupLink({
   block = false,
   arrow = false,
+  className,
 }: {
   block?: boolean;
   arrow?: boolean;
+  /** Bouton de la scène finale, blanc sur la nuit. */
+  className?: string;
 }) {
   const code = usePartnerCode();
   const href = code ? `/pro/inscription?p=${encodeURIComponent(code)}` : "/pro/inscription";
   return (
-    <Link href={href as Route} className={buttonClasses({ size: "lg", block })}>
+    <Link href={href as Route} className={className ?? buttonClasses({ size: "lg", block })}>
       {fr.pro.landing.hero.signUp}
       {arrow && <ArrowRight aria-hidden="true" className="size-4" />}
     </Link>

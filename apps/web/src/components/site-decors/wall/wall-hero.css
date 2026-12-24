@@ -1,0 +1,71 @@
+/* Titre sur un mur au soleil ; `--under` : ce que la suite de la page recouvre (F-03). */
+
+.wh-body {
+  display: grid;
+  gap: 2rem;
+  padding-top: 6.5rem;
+  padding-bottom: calc(2.5rem + var(--under, 0rem));
+}
+.wh-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.wh-text nav ol {
+  color: rgb(17 23 40 / 0.8);
+}
+.wh-title {
+  max-width: 16em;
+  font-size: clamp(2.125rem, 9.2vw, 3rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.wh-lead {
+  max-width: 38em;
+}
+.wh-eyebrow {
+  font-weight: 600;
+  color: rgb(17 23 40 / 0.8);
+}
+@media (min-width: 40rem) {
+  .wh-body {
+    padding-top: 10rem;
+    padding-bottom: calc(4rem + var(--under, 0rem));
+  }
+  .wh-body[data-aside] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 3rem;
+    padding-top: 8.5rem;
+  }
+  .wh-text {
+    gap: 1.25rem;
+  }
+}
+@media (min-width: 64rem) {
+  .wh-title {
+    font-size: clamp(3rem, 4.9vw, 5.25rem);
+  }
+  .wh-lead {
+    font-size: clamp(1.125rem, 1.4vw, 1.5rem);
+  }
+}
+
+/* La suite de la page glisse par-dessus, en feuille aux coins ronds. */
+.wh-hero:has(+ .sd-sheet) {
+  --under: 2rem;
+}
+.wh-hero + .sd-sheet {
+  margin-top: -2rem;
+}
+@media (min-width: 40rem) {
+  .wh-hero:has(+ .sd-sheet) {
+    --under: 3rem;
+  }
+  .wh-hero + .sd-sheet {
+    margin-top: -3rem;
+  }
+}

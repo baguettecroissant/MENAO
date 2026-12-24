@@ -1,0 +1,150 @@
+/* L'application, accueil des aperçus : la photo, l'écran du téléphone et les points forts. */
+
+.ha-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  max-width: 120rem;
+  margin-inline: auto;
+  border-radius: 1.75rem;
+  background: rgb(var(--ground));
+  color: #fff;
+}
+.ha-shot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.ha-shot[data-media="wide"] {
+  display: none;
+}
+.ha-shot[data-media="tall"] {
+  height: auto;
+  aspect-ratio: 760 / 1500;
+}
+.ha-screen {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.ha-screen[data-on] {
+  opacity: 1;
+}
+.ha-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 2.25rem 1.25rem 1.5rem;
+}
+.ha-more {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.ha-features {
+  display: flex;
+  flex-direction: column;
+}
+.ha-feature {
+  position: relative;
+  width: 100%;
+  padding-block: 0.875rem;
+  border-top: 2px solid rgb(255 255 255 / 0.22);
+  color: rgb(255 255 255 / 0.8);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  text-shadow:
+    0 0 1.25rem rgb(var(--ground) / 0.9),
+    0 1px 4px rgb(var(--ground) / 0.75);
+  text-wrap: balance;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+.ha-feature:is(:hover, [aria-pressed="true"]) {
+  color: #fff;
+}
+.ha-feature::before {
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 2px;
+  background: #fff;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.ha-feature[aria-pressed="true"]::before {
+  transform: none;
+}
+.ha-scene[data-auto] .ha-feature[aria-pressed="true"]::before {
+  animation: ha-turn var(--turn) linear;
+}
+.ha-feature:focus-visible {
+  border-radius: 0.375rem;
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+@keyframes ha-turn {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 43.99rem) {
+  .ha-more {
+    margin: calc(min(100vw - 1rem, 43rem) * 1.42 - 9.25rem) -1.25rem -1.5rem;
+    padding: 6rem 1.25rem 1.5rem;
+    background: linear-gradient(rgb(var(--ground) / 0), rgb(var(--ground)) 5.5rem);
+  }
+}
+@media (min-width: 40rem) {
+  .ha-scene {
+    border-radius: 2.25rem;
+  }
+}
+@media (min-width: 44rem) {
+  .ha-shot[data-media="tall"] {
+    display: none;
+  }
+  .ha-shot[data-media="wide"] {
+    display: block;
+  }
+  /* Le côté du texte s'assombrit : la vue ne gêne pas la lecture. */
+  .ha-scene::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      90deg,
+      rgb(var(--ground) / 0.9) 14%,
+      rgb(var(--ground) / 0.72) 38%,
+      rgb(var(--ground) / 0) 66%
+    );
+    content: "";
+  }
+  .ha-text {
+    justify-content: center;
+    gap: 2rem;
+    width: 46%;
+    min-height: 62vw;
+    padding: 3rem 0 3rem 2.5rem;
+  }
+}
+@media (min-width: 64rem) {
+  .ha-text {
+    gap: 2.75rem;
+    width: 48%;
+    min-height: min(80rem, 64vw);
+    padding: 4rem 0 4rem max(4rem, 8.3%);
+  }
+  .ha-more {
+    max-width: 34rem;
+    gap: 2.25rem;
+  }
+  .ha-feature {
+    padding-block: 1.25rem;
+    font-size: 1.375rem;
+  }
+}

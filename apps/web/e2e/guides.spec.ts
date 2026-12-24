@@ -22,10 +22,10 @@ test("guides : sommaire, article, brouillon non indexé, absent du sitemap", asy
   await expect(page.getByRole("heading", { name: "L'essentiel" })).toBeVisible();
   const choisir = GUIDES.find((g) => g.slug === "choisir-un-artisan");
   if (choisir?.cover) {
-    await expect(page.getByRole("img", { name: choisir.cover.alt })).toHaveAttribute(
-      "src",
-      guideCover(choisir.slug).src,
-    );
+    // Sa photo est sur la couverture du livre (ADR 0525) : décorative, à côté du titre.
+    await expect(
+      page.locator(`main img[src="${guideCover(choisir.slug).src}"]`).first(),
+    ).toBeVisible();
   }
   await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(

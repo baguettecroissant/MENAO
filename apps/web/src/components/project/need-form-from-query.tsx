@@ -4,6 +4,7 @@ import { currentTradeCode, normalizePartnerCode } from "@menao/core";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { clearDraft, peekDraft } from "@/lib/project/assistant-draft";
+import { clearPhotos, peekPhotos } from "@/lib/project/kept-photos";
 import { NeedForm } from "./need-form";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -27,6 +28,9 @@ export function NeedFormFromQuery({
   // Demande préparée par la bulle de l'assistant (ADR 0220), reprise une seule fois.
   const [draft] = useState(peekDraft);
   useEffect(clearDraft, []);
+  // Photos choisies dans la recherche de l'accueil (F-01), reprises une seule fois elles aussi.
+  const [photos] = useState(peekPhotos);
+  useEffect(clearPhotos, []);
   const q = params.get("q")?.slice(0, 5000) || draft?.description || "";
   // Métiers fusionnés (F-272) : un ancien lien garde le métier gardé.
   const asked = params.get("metier") ?? draft?.trade ?? null;
@@ -49,6 +53,7 @@ export function NeedFormFromQuery({
       rehire={rehire}
       fromPage={fromPage}
       partnerCode={partnerCode}
+      initialPhotos={photos}
       variant={variant}
     />
   );

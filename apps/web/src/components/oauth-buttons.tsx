@@ -26,7 +26,7 @@ export function OAuthButtons({
 }) {
   if (providers.length === 0) return null;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="rq-oauth flex flex-col gap-4">
       {error && <Alert tone="error">{error}</Alert>}
       <form action={action} className="flex flex-col gap-2" aria-label={t.group}>
         {next && <input type="hidden" name="next" value={next} />}
