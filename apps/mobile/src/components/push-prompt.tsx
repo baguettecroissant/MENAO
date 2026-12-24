@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: theme.colors["primary-strong"],
   },
-  denied: { gap: theme.spacing(1) },
+  denied: { gap: theme.spacing(1), paddingHorizontal: theme.spacing(3) },
   deniedText: {
     fontFamily: theme.font.regular,
     fontSize: 13,

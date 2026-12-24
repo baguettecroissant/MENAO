@@ -363,7 +363,9 @@ describe("présentation du devis (F-236)", () => {
     expect(quoteVatBp(lignes, rates, 550)).toBe(1000);
     expect(quoteVatBp([{ vatRateBp: 2000 }, { vatRateBp: 550 }], rates, null)).toBe(2000);
     expect(quoteVatBp([], rates, 550)).toBe(550);
-    expect(quoteVatBp([], rates, null)).toBe(550);
+    // Sans réglage : taux normal, jamais un taux réduit (F-346).
+    expect(quoteVatBp([], rates, null)).toBe(2000);
+    expect(quoteVatBp([], [], null)).toBe(0);
     expect(quoteVatBp([], [0], 1000)).toBe(0);
   });
 

@@ -530,6 +530,8 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
     paddingHorizontal: 14,
+    // Android : sans marge verticale précisée, il remplace aussi celles des côtés par les siennes.
+    paddingVertical: 0,
     fontFamily: font.regular,
     // 16 points au moins : pas de zoom automatique sur iPhone (version web).
     fontSize: 16,

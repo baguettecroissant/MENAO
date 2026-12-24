@@ -195,7 +195,8 @@ export function quoteValidityError(
 
 /**
  * « TVA du devis » (F-236) : le taux le plus fréquent parmi les lignes, sinon le taux proposé
- * (réglages), sinon le premier taux permis. En cas d'égalité, le taux de la première ligne.
+ * (réglages), sinon le taux normal, comme la dictée et le brouillon préparé en base : un taux réduit
+ * se choisit, il ne s'applique jamais tout seul. En cas d'égalité, le taux de la première ligne.
  */
 export function quoteVatBp(
   lines: readonly { vatRateBp: number }[],
@@ -216,7 +217,7 @@ export function quoteVatBp(
   }
   if (best !== null) return best;
   if (proposed !== null && rates.includes(proposed)) return proposed;
-  return rates[0] ?? VAT_EXEMPT_BP;
+  return rates.length > 0 ? Math.max(...rates) : VAT_EXEMPT_BP;
 }
 
 /**

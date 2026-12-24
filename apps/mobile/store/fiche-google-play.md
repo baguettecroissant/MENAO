@@ -10,7 +10,7 @@ l'application fait.
 | ------------------------------- | ------------------------------------------------------------------------ |
 | Nom (30 caractères au plus)     | MENAO : artisans et travaux                                              |
 | Description courte (80 au plus) | Trouvez un artisan vérifié, signez votre devis et suivez votre chantier. |
-| Type, catégorie                 | Application, Maison et habitat                                           |
+| Type, catégorie                 | Application, Maison et intérieur                                           |
 | Prix, publicité                 | Gratuite, sans publicité                                                 |
 | Pays, langue                    | France, français                                                         |
 | E-mail                          | contact@menao.fr                                                         |
@@ -73,10 +73,19 @@ Le paragraphe sur l'ouverture est à retirer le 1er avril 2027.
 | Fonctionnalités financières       | Aucune : les paiements règlent des travaux, chez Stripe                                                                     |
 | Identifiant publicitaire          | Non utilisé (à confirmer dans le fichier de la version : aucune autorisation `AD_ID`)                                       |
 
-**Consignes d'accès, en anglais pour l'équipe de Google**
+**Consignes d'accès, en anglais, une fiche par compte.** Les mots de passe ne sont saisis que dans la
+Play Console.
+
+Particulier :
 
 ```text
-MENAO connects homeowners with building tradespeople in France. Two demo accounts are provided: a homeowner and a professional. Sign in with "Se connecter", then e-mail and password. The homeowner account shows a project from request to completion. The professional account shows requests, quotes, jobs and invoices. Payments are only for real-world construction services performed outside the app, handled by Stripe. The business subscription is managed outside the app: the app neither sells it nor links to a purchase page. To delete an account: profile menu > "Supprimer mon compte".
+Homeowner demo account. Sign in with "Se connecter", then e-mail and password. It shows projects from request to completion: quote to sign, signed quote, invoice, messages. To send a request, describe a plumbing or tiling job in Nice, for example "Fuite sous l'évier de ma cuisine à Nice (06000)", then choose the demo professional "Atelier Delmas". Public requests open on April 1, 2027; this demo account can already send them. Payments are only for real-world construction services performed outside the app, handled by Stripe. To delete an account: profile menu > "Supprimer mon compte".
+```
+
+Artisan :
+
+```text
+Building professional demo account. Sign in with "Se connecter", then e-mail and password. It shows requests, quotes, jobs, invoices, calendar and messages. The business subscription is managed outside the app: the app neither sells it nor links to a purchase page.
 ```
 
 ## Classification du contenu
@@ -89,6 +98,7 @@ Catégorie du questionnaire : application utilitaire, de productivité, de commu
 | Les utilisateurs peuvent échanger ou partager du contenu         | Oui : messages et photos entre un particulier et l'artisan de son chantier, avis publiés |
 | Signalement et modération                                        | Oui : signaler un message ou un avis, l'équipe MENAO l'examine ; bloquer une personne                           |
 | Position du téléphone partagée avec d'autres utilisateurs        | Non                                                                                      |
+| Contenu en ligne, en dehors du téléchargement initial            | Oui                                                                                      |
 | Achat de biens numériques                                        | Non                                                                                      |
 
 ## Sécurité des données
@@ -108,11 +118,11 @@ Réponses générales :
 | Catégorie                   | Type                                 | Contenu                                                                    | Obligatoire | Pourquoi                                          |
 | --------------------------- | ------------------------------------ | -------------------------------------------------------------------------- | ----------- | ------------------------------------------------- |
 | Informations personnelles   | Nom                                  | Compte, clients saisis par l'artisan                                       | Oui         | Fonctionnement, gestion du compte                 |
-|                             | Adresse e-mail                       | Compte                                                                     | Oui         | Fonctionnement, gestion du compte, communications |
+|                             | Adresse e-mail                       | Compte                                                                     | Oui         | Fonctionnement, gestion du compte, communications, marketing |
 |                             | Identifiants utilisateur             | Compte MENAO                                                               | Oui         | Fonctionnement, gestion du compte                 |
 |                             | Adresse                              | Adresse du chantier, de l'entreprise                                       | Oui         | Fonctionnement                                    |
 |                             | Numéro de téléphone                  | Rappel par l'artisan, code par SMS                                         | Oui         | Fonctionnement, sécurité                          |
-|                             | Autres informations                  | Date de naissance du dirigeant, pour l'ouverture de son compte de paiement | Non         | Fonctionnement                                    |
+|                             | Autres informations                  | Date de naissance du dirigeant, pour l'ouverture de son compte de paiement | Non         | Fonctionnement, prévention de la fraude |
 | Informations financières    | Infos de paiement                    | Carte saisie chez Stripe, jamais reçue par MENAO                           | Non         | Fonctionnement, prévention de la fraude           |
 |                             | Historique des achats                | Règlements des chantiers                                                   | Non         | Fonctionnement                                    |
 |                             | Autres informations financières      | Devis, factures et dépenses                                                | Non         | Fonctionnement                                    |
@@ -123,7 +133,7 @@ Réponses générales :
 | Agenda                      | Événements                           | Heures occupées de l'agenda du téléphone, si l'artisan l'autorise          | Non         | Fonctionnement                                    |
 | Activité dans l'application | Interactions                         | Écrans de paiement, relevées par Stripe                                    | Non         | Prévention de la fraude, statistiques             |
 |                             | Autre contenu créé par l'utilisateur | Description du projet, avis, notes de chantier                             | Non         | Fonctionnement                                    |
-| Identifiants de l'appareil  | Identifiants de l'appareil ou autres | Adresse de notification du téléphone                                       | Non         | Fonctionnement                                    |
+| Identifiants de l'appareil  | Identifiants de l'appareil ou autres | Adresse de notification du téléphone                                       | Non         | Fonctionnement, prévention de la fraude |
 
 À ne pas cocher : position, contacts du téléphone (jamais lus), santé, historique de navigation,
 journaux de plantage (aucun outil de relevé dans l'application).
@@ -132,5 +142,7 @@ Ces réponses engagent Menao France : les relire avant l'envoi, et à chaque nou
 
 ## Avant la publication
 
-1. Comptes de démonstration, sur la vraie base, avec des données fictives.
+1. Comptes de démonstration, sur la vraie base, avec des données fictives : rejouer
+   `supabase/scripts/demo-stores.sql` juste avant l'envoi (dates fraîches, mots de passe gardés). Ils
+   envoient des demandes avant l'ouverture, seulement à l'artisan de démonstration (ADR 0530).
 2. Essais sur un vrai téléphone Android, dont une notification.
