@@ -62,8 +62,8 @@ export function ProfileHeader({
   tradeCode: string | null;
   /** Fil d'Ariane, ou retour aux artisans trouvés. */
   top?: ReactNode;
-  /** Niveau du titre : h3 dans l'aperçu de l'artisan, sous « Votre fiche ». */
-  titleAs?: "h1" | "h3";
+  /** Niveau du titre : h2 dans l'aperçu de l'artisan, dont la page a son propre titre. */
+  titleAs?: "h1" | "h2";
 }) {
   const zone =
     profile.zone.mode === "rayon" && profile.zone.radius_km

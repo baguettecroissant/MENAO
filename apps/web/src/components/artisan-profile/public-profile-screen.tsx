@@ -194,7 +194,7 @@ export function PublicProfileScreen({
                 name={profile.display_name}
                 trade={profileTrade(profile)}
                 tradeCode={profileTradeCode(profile)}
-                titleAs="h3"
+                titleAs="h2"
                 top={
                   <ExampleLock locked={example}>
                     <EditChip href={settingsHref("profil")}>
