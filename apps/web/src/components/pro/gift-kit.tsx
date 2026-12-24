@@ -3,54 +3,31 @@
 import { REWARD_SIZES } from "@menao/core";
 import { Check, MapPin, Truck } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import casquette from "@/components/objects/assets/casquette.webp";
+import tshirt from "@/components/objects/assets/tshirt.webp";
 import { FieldError } from "@/components/ui";
 
-/** Bleu nuit des dessins de la tenue, du t-shirt et de la casquette MENAO. */
-const NAVY = "#1d2a5b";
-const NAVY_LIGHT = "#2c3c7a";
+type ArtProps = { className?: string };
 
-/** T-shirt MENAO dessiné (illustration, pas le vrai produit). */
-export function TshirtArt({ className = "size-24" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className={className}>
-      <path
-        d="M30 14 L42 10 Q50 18 58 10 L70 14 L88 32 L76 42 L70 36 L70 90 L30 90 L30 36 L24 42 L12 32 Z"
-        fill={NAVY}
-      />
-      <text
-        x="50"
-        y="58"
-        textAnchor="middle"
-        className="font-display"
-        fontSize="11"
-        fontWeight="800"
-        fill="#fff"
-      >
-        menao
-      </text>
-    </svg>
-  );
+/** T-shirt MENAO : tissu bleu nuit, logo floqué. Décor, le nom du cadeau est écrit à côté. */
+export function TshirtArt({ className = "size-24" }: ArtProps) {
+  return <GarmentPhoto src={tshirt.src} className={className} />;
 }
 
-/** Casquette MENAO dessinée (illustration, pas le vrai produit). */
-export function CapArt({ className = "size-24" }: { className?: string }) {
+/** Casquette MENAO : bleu nuit, le logo seul devant. */
+export function CapArt({ className = "size-24" }: ArtProps) {
+  return <GarmentPhoto src={casquette.src} className={className} />;
+}
+
+function GarmentPhoto({ src, className }: { src: string; className: string }) {
   return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className={className}>
-      <path d="M18 62 Q18 26 52 26 Q82 26 84 60 Z" fill={NAVY} />
-      <path d="M14 62 L92 62 Q96 70 86 72 L20 72 Q10 70 14 62 Z" fill={NAVY_LIGHT} />
-      <circle cx="52" cy="26" r="3.5" fill={NAVY_LIGHT} />
-      <text
-        x="51"
-        y="52"
-        textAnchor="middle"
-        className="font-display"
-        fontSize="11"
-        fontWeight="800"
-        fill="#fff"
-      >
-        menao
-      </text>
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element -- image précompressée (spec §4.4)
+    <img
+      src={src}
+      alt=""
+      decoding="async"
+      className={`object-contain drop-shadow-[0_6px_10px_rgb(17_23_40/0.22)] ${className}`}
+    />
   );
 }
 

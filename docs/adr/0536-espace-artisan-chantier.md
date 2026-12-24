@@ -22,6 +22,7 @@ faut un outil calme, où le regard va d'abord à ce qu'il doit faire et à son a
 - **Une chose à faire a son objet** : lettre, planchette, casque, clés, terminal, éphéméride à la bonne date.
 - **Mon niveau** : les points sont un mètre ruban tiré jusqu'au niveau atteint ; les badges sont de vrais
   trophées, gris tant qu'ils ne sont pas gagnés.
+- **Les cadeaux** (t-shirt, casquette, ensemble de chantier) sont de vrais vêtements au logo officiel, plus des dessins.
 - **La secrétaire vocale n'a plus de visage** : un combiné de téléphone par voix. Un portrait dessiné laissait
   croire à une personne.
 - **Agenda, messages, éditeur de devis, appels d'offres et ouvrages** restent des outils nus : aucun décor.

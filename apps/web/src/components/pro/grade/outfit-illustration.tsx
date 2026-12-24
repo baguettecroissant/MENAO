@@ -1,29 +1,15 @@
-import { OUTFIT, OUTFIT_VIEWBOX } from "@menao/ui-tokens";
+import tenue from "@/components/objects/assets/tenue.webp";
 import { fr } from "@/i18n/fr";
 
-/**
- * Ensemble de chantier MENAO (récompense du niveau 5), dessiné en attendant la photo de la tenue
- * (ADR 0096). Même dessin que l'application (`@menao/ui-tokens`).
- */
+/** Ensemble de chantier MENAO (récompense du niveau 5) : veste et pantalon, logo brodé (F-354). */
 export function OutfitIllustration({ className = "h-24" }: { className?: string }) {
   return (
-    <svg
-      viewBox={`0 0 ${OUTFIT_VIEWBOX.width} ${OUTFIT_VIEWBOX.height}`}
-      role="img"
-      aria-label={fr.pro.grade.outfitAlt}
-      className={`w-auto ${className}`}
-    >
-      {OUTFIT.map((shape, i) => (
-        <path
-          key={i}
-          d={shape.d}
-          fill={shape.fill ?? "none"}
-          stroke={shape.stroke}
-          strokeWidth={shape.strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element -- image précompressée (spec §4.4)
+    <img
+      src={tenue.src}
+      alt={fr.pro.grade.outfitAlt}
+      decoding="async"
+      className={`w-auto object-contain drop-shadow-[0_6px_10px_rgb(17_23_40/0.22)] ${className}`}
+    />
   );
 }
