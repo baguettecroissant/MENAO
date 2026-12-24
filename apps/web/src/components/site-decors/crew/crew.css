@@ -1,0 +1,143 @@
+/* Devenir conseiller : haut de page et mise en place de l'outil (F-183, F-03). */
+
+.cw-hero {
+  position: relative;
+}
+.cw-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+  max-width: 40rem;
+  padding: 6rem 1.25rem 1.75rem;
+}
+.cw-text > .sd-eyebrow {
+  margin: 0;
+  font-size: 1rem;
+}
+.cw-hero .cg-gate {
+  height: 118vw;
+}
+.cw-checks {
+  display: grid;
+  gap: 1rem;
+  padding: 1.75rem 1.25rem 3.75rem;
+  font-weight: 600;
+}
+.cw-checks ul {
+  display: grid;
+  gap: 0.5rem;
+}
+.cw-checks li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.cw-checks li::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 99px;
+  background: var(--color-primary-strong);
+}
+.cw-hero + .sd-sheet {
+  margin-top: -2rem;
+}
+.cw-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3.5rem;
+}
+.cw-tool-text {
+  display: grid;
+  gap: 2rem;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 40rem) {
+  .cw-text {
+    gap: 1.125rem;
+    padding: 9rem 2.5rem 2.5rem;
+  }
+  .cw-hero .cg-gate {
+    height: 96vw;
+  }
+  .cw-checks {
+    padding: 2.5rem 2.5rem 5.5rem;
+  }
+  .cw-hero + .sd-sheet {
+    margin-top: -3rem;
+  }
+  .cw-tool-text {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Écran couché : le mur et le texte à gauche, le portail à droite sur toute la hauteur. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .cw-hero {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 40rem;
+  }
+  .cw-wall {
+    display: grid;
+    grid-template-rows: minmax(6.5rem, 1.15fr) auto auto minmax(4rem, 1fr);
+    grid-template-columns: 47% minmax(0, 1fr);
+    height: 100%;
+  }
+  .cw-text,
+  .cw-checks {
+    grid-column: 1;
+    margin-left: max(0px, calc(50vw - max(720px, 44vw)));
+    padding: 0 2rem 0 4rem;
+  }
+  .cw-text {
+    grid-row: 2;
+    gap: clamp(0.875rem, 2.4svh, 1.5rem);
+  }
+  .cw-text > .sd-eyebrow {
+    font-size: clamp(1rem, 1.15vw, 1.375rem);
+  }
+  .cw-hero .sd-title {
+    font-size: clamp(2.75rem, min(4.5vw, 8.6svh), 6.5rem);
+  }
+  .cw-checks {
+    grid-row: 3;
+    gap: 0.75rem;
+    padding-top: clamp(1.25rem, 4svh, 2.5rem);
+    font-size: clamp(1rem, 1.1vw, 1.25rem);
+  }
+  .cw-checks ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+  }
+  .cw-hero .cg-gate {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    height: auto;
+  }
+}
+@media (min-width: 64rem) {
+  .cw-tool {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 4rem;
+    align-items: center;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding-inline: 2.5rem;
+  }
+  .cw-tool-text {
+    gap: 2.75rem;
+    padding: 0;
+  }
+}
+@media (min-width: 120rem) {
+  .cw-tool {
+    max-width: 112rem;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Stamped } from "@/components/site-decors/paper";
 import { Alert, Button, Field, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -11,7 +12,7 @@ const t = fr.pages.partners;
 /** Candidature au programme Partenaires (ADR 0139) : envoyée à l'équipe comme un ticket. */
 export function PartnerApplicationForm() {
   const [state, action, pending] = useActionState(applyAsPartner, initialFormState);
-  if (state.success) return <Alert tone="success">{state.success}</Alert>;
+  if (state.success) return <Stamped>{state.success}</Stamped>;
   const errors = state.fieldErrors ?? {};
   const v = state.values;
   return (

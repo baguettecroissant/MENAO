@@ -15,7 +15,7 @@ export function RequestSteps({ current, back }: { current: number; back: string 
   const label = t.items[current - 1] ?? "";
   return (
     <>
-      <nav aria-label={t.label} className="hidden sm:block">
+      <nav aria-label={t.label} className="rq-steps hidden sm:block">
         <ol className="flex flex-wrap items-center gap-2.5">
           {t.items.map((item, i) => {
             const n = i + 1;
@@ -67,7 +67,7 @@ export function RequestSteps({ current, back }: { current: number; back: string 
           })}
         </ol>
       </nav>
-      <div className="flex flex-col gap-1.5 sm:hidden">
+      <div className="rq-steps flex flex-col gap-1.5 sm:hidden">
         <p className="flex justify-between gap-3 text-[0.8125rem] font-semibold">
           <span aria-current="step">{t.mobile(current, total, label)}</span>
           {current < total && <span className="text-muted-foreground">{t.next}</span>}

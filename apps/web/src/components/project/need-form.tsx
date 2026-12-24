@@ -21,7 +21,6 @@ import {
   Check,
   Clock,
   House,
-  LockKeyhole,
   MapPin,
   Paperclip,
   Plus,
@@ -42,6 +41,7 @@ import { ensureSession, invokeFunction } from "@/lib/project/client";
 import { describeProjectPhoto } from "@/lib/project/photo-description";
 import { PHOTO_ACCEPT, selectPhotos, uploadProjectPhoto } from "@/lib/project/photos";
 import { useNeedSuggestions } from "@/lib/project/suggestions";
+import { loadTable } from "@/components/site-decors/search/analysis-table";
 import { AnalysisScreen } from "./analysis-screen";
 import { ClientAssistant } from "./client-assistant";
 import { DictationButton, type DictationState } from "./dictation-button";
@@ -72,6 +72,7 @@ export function NeedForm({
   trades,
   initialText = "",
   initialTrade = null,
+  initialPhotos,
   rehire = null,
   fromPage = null,
   partnerCode = null,
@@ -81,6 +82,8 @@ export function NeedForm({
   trades: { code: string; label: string }[];
   initialText?: string;
   initialTrade?: string | null;
+  /** Photos choisies dans la recherche de l'accueil (F-01) : jointes à l'arrivée. */
+  initialPhotos?: File[];
   /** « Redemander un devis » : artisan d'un chantier précédent, seul à recevoir la demande. */
   rehire?: { artisanId: string; chantierId: string; name: string } | null;
   /** Recherche lancée depuis la fiche publique d'un artisan (ADR 0173, 0198) : seul à la recevoir. */
@@ -221,6 +224,9 @@ export function NeedForm({
     setBridgeRows?.(JSON.parse(rowsKey) as UnderstoodRow[]);
   }, [setBridgeRows, rowsKey]);
 
+  const setBridgeDraft = search ? bridge?.setDraft : undefined;
+  useEffect(() => setBridgeDraft?.(text), [setBridgeDraft, text]);
+
   // Exemple choisi ou demande préparée par Clara : le texte remplace la saisie.
   const registerFill = search ? bridge?.register : undefined;
   useEffect(() => {
@@ -249,6 +255,12 @@ export function NeedForm({
     // Retirée : « non » seulement s'il y a quelque chose à contredire dans le texte.
     setUrgencyChoice(urgent ? (detectedUrgency ? "non" : "auto") : "oui");
   }
+
+  // Écran d'analyse : sa table se charge dès qu'une vraie description s'écrit.
+  const writing = text.trim().length >= SUGGESTION_MIN_LENGTH;
+  useEffect(() => {
+    if (writing) loadTable();
+  }, [writing]);
 
   const help = needHelpLevel(text);
   const canAddPhotos = photos.length < MAX_PROJECT_PHOTOS;
@@ -279,6 +291,15 @@ export function NeedForm({
       void describePhoto(first);
     }
   }
+
+  // Venue de l'accueil avec des photos : jointes une fois la page affichée, la première est décrite.
+  const arrived = useRef(initialPhotos);
+  useEffect(() => {
+    const files = arrived.current;
+    arrived.current = undefined;
+    if (files?.length) addFiles(files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule fois, à l'arrivée
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -362,8 +383,8 @@ export function NeedForm({
           <div
             className={
               search
-                ? `rounded-3xl border bg-surface p-1.5 text-left shadow-[0_14px_36px_rgb(17_23_40/0.10)] transition-colors sm:rounded-[1.75rem] sm:p-2 sm:shadow-[0_18px_48px_rgb(17_23_40/0.10)] ${
-                    urgent ? "border-warning" : active ? "border-primary" : "border-border"
+                ? `rounded-[1.75rem] border bg-surface p-1.5 text-left shadow-[0_1px_2px_rgb(16_23_40/0.08),0_24px_48px_-22px_rgb(8_16_48/0.4)] transition-colors sm:p-2 ${
+                    urgent ? "border-warning" : active ? "border-primary" : "border-transparent"
                   }`
                 : `rounded-[1.375rem] border bg-surface text-left shadow-[0_12px_32px_rgb(17_23_40/0.06)] transition-[border-color,box-shadow] ${
                     urgent
@@ -480,7 +501,8 @@ export function NeedForm({
             </div>
             <div
               className={`flex items-center border-t border-border ${
-                search ? "gap-2 p-1.5 sm:p-2" : "gap-2.5 px-3.5 py-3"
+                // Cadre étroit (iPad à l'horizontale) : la rangée se resserre au lieu de déborder.
+                search ? "@container/tools gap-2 p-1.5 sm:p-2" : "gap-2.5 px-3.5 py-3"
               } ${hero ? "flex-wrap" : ""}`}
             >
               <label
@@ -524,7 +546,11 @@ export function NeedForm({
                 }`}
               >
                 <Siren aria-hidden="true" className={search ? "size-4" : "size-[1.0625rem]"} />
-                {ur.button}
+                <span
+                  className={search && completion ? "sm:@max-[31.5rem]/tools:sr-only" : undefined}
+                >
+                  {ur.button}
+                </span>
                 {urgent && <Check aria-hidden="true" strokeWidth={3} className="size-3.5" />}
               </button>
               {completion && (
@@ -537,8 +563,14 @@ export function NeedForm({
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-xs font-medium text-primary-strong transition-colors hover:bg-primary hover:text-primary-foreground"
                 >
                   <ArrowRight aria-hidden="true" className="size-3.5" />
-                  <span className="hidden sm:inline">{s.accept}</span>
-                  <kbd className="hidden rounded border border-current/30 px-1 font-sans text-[0.6875rem] sm:inline">
+                  <span
+                    className={`hidden sm:inline ${search ? "sm:@max-[38.5rem]/tools:hidden" : ""}`}
+                  >
+                    {s.accept}
+                  </span>
+                  <kbd
+                    className={`hidden rounded border border-current/30 px-1 font-sans text-[0.6875rem] sm:inline ${search ? "sm:@max-[38.5rem]/tools:hidden" : ""}`}
+                  >
                     Tab
                   </kbd>
                 </button>
@@ -557,10 +589,15 @@ export function NeedForm({
                 <button
                   type="submit"
                   disabled={!text.trim() || phase !== "idle"}
-                  className="hidden h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-[1.375rem] text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:inline-flex"
+                  className="hidden h-12 min-w-0 items-center gap-2 rounded-full bg-primary px-[1.375rem] @max-[31.5rem]/tools:px-4 text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:inline-flex"
                 >
-                  {direct ? t.submitDirect(direct.name) : t.submit}
-                  <ArrowRight aria-hidden="true" className="size-[1.125rem]" />
+                  <span className="truncate">
+                    {direct ? t.submitDirect(direct.name) : t.submit}
+                  </span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className={`size-[1.125rem] shrink-0 ${completion ? "@max-[31.5rem]/tools:hidden" : "@max-[29rem]/tools:hidden"}`}
+                  />
                 </button>
               )}
               {hero && (
@@ -613,19 +650,14 @@ export function NeedForm({
         </div>
 
         {search && (
-          <>
-            <button
-              type="submit"
-              disabled={!text.trim() || phase !== "idle"}
-              className="flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-base font-bold text-white transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:hidden"
-            >
-              {direct ? t.submitDirect(direct.name) : t.submit}
-            </button>
-            <p className="flex items-center gap-1.5 text-xs leading-normal text-muted-foreground sm:ml-3 sm:text-[0.8125rem]">
-              <LockKeyhole aria-hidden="true" className="hidden size-3.5 shrink-0 sm:block" />
-              {sp.privacy}
-            </p>
-          </>
+          <button
+            type="submit"
+            disabled={!text.trim() || phase !== "idle"}
+            className="flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-primary-strong px-4 text-lg font-bold text-white transition-colors hover:bg-primary-strong/90 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 sm:hidden"
+          >
+            {direct ? t.submitDirect(direct.name) : t.submit}
+            <ArrowRight aria-hidden="true" className="size-[1.125rem]" />
+          </button>
         )}
 
         {urgent && (
@@ -860,7 +892,10 @@ export function NeedForm({
               null,
             city: understood?.city ?? null,
             timing: understood?.timing ?? null,
+            room: understood?.room,
+            surface: understood?.surface,
           }}
+          shots={previews}
           urgent={urgent}
           urgencyExcerpt={detectedUrgency?.excerpt ?? null}
         />

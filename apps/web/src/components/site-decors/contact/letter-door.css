@@ -1,0 +1,184 @@
+/*
+ * Le formulaire de contact : une lettre posée contre la porte bleue (F-03). Le panneau du haut est
+ * découpé en neuf morceaux, pour garder ses moulures à toutes les hauteurs ; la fente suit dessous.
+ */
+
+.ld-door {
+  position: relative;
+  container-type: inline-size;
+  overflow: clip;
+  border-radius: 1.75rem;
+  background: #0a4078;
+  box-shadow: 0 30px 60px -30px rgb(8 24 60 / 0.7);
+}
+.ld-panel {
+  position: relative;
+  border: solid transparent;
+  border-width: 6.25cqw 12.3cqw 10.85cqw;
+  border-image: var(--panel) 6.5% 12.3% 11.3% fill / 1 / 0 stretch;
+}
+.ld-strip {
+  --x: 17.77%;
+  --y: 27.68%;
+  --w: 64.5%;
+  --h: 18.42%;
+  position: relative;
+  aspect-ratio: 1200 / 646;
+  margin-top: -1px;
+  background: var(--strip) center / 100% 100% no-repeat;
+}
+
+/* ---------- La lettre ---------- */
+
+.ld-letter {
+  margin: 0 -8cqw -3cqw;
+}
+.ld-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.ld-title {
+  padding-top: 0.25rem;
+  font-size: clamp(1.625rem, 7.4cqw, 2.625rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+/* Timbre dentelé. */
+.ld-stamp {
+  --tooth: 0.3125rem;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 4.125rem;
+  border: 0.25rem solid #fff;
+  background: linear-gradient(150deg, #5f7dfa, #3451d1);
+  mask:
+    radial-gradient(circle, transparent 42%, #000 46%) calc(var(--tooth) / -2)
+      calc(var(--tooth) / -2) / var(--tooth) var(--tooth),
+    linear-gradient(#000 0 0) center / calc(100% - var(--tooth)) calc(100% - var(--tooth)) no-repeat;
+  rotate: 4deg;
+}
+/* Une lettre se remplit ligne après ligne. */
+.ld-letter form > div:first-of-type {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ld-done {
+  position: absolute;
+  inset: auto 0 2.5rem;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 6.6cqw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+  outline: none;
+  pointer-events: none;
+}
+.ld-done > a {
+  display: inline-block;
+  margin-top: 1rem;
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ld-door[data-sent] .ld-letter {
+  visibility: hidden;
+}
+.ld-door[data-sent] .ld-done {
+  pointer-events: auto;
+}
+@media (min-width: 40rem) {
+  .ld-door {
+    border-radius: 2.25rem;
+  }
+  .ld-stamp {
+    --tooth: 0.4375rem;
+    width: 5rem;
+    height: 5.875rem;
+    border-width: 0.375rem;
+  }
+}
+
+/* ---------- Le départ ---------- */
+
+/* La lettre rapetisse, puis descend derrière l'enveloppe : son bord bas ne bouge pas. */
+@keyframes ld-fold {
+  from {
+    visibility: visible;
+    clip-path: inset(0);
+    transform: none;
+  }
+  40% {
+    clip-path: inset(0);
+    transform: scale(0.6);
+  }
+  to {
+    visibility: visible;
+    clip-path: inset(0 0 100%);
+    transform: translateY(60%) scale(0.6);
+  }
+}
+@keyframes ld-blank {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ld-envelope {
+  from {
+    opacity: 0;
+    transform: translateY(-58%) scale(0.9);
+  }
+  12%,
+  44% {
+    opacity: 1;
+    transform: translateY(-72%);
+  }
+  54%,
+  58% {
+    transform: translateY(-96%);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.5);
+  }
+  76%,
+  to {
+    opacity: 1;
+    transform: translateY(104%);
+  }
+}
+@keyframes ld-answer {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ld-door[data-sent] .ld-letter {
+    transform-origin: 50% 100%;
+    animation: ld-fold 1.35s 0.15s cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+  .ld-door[data-sent] .ld-letter > * {
+    animation: ld-blank 0.3s both;
+  }
+  .ld-door[data-sent] .lb-slot {
+    animation: lb-show 3.6s both;
+  }
+  .ld-door[data-sent] .lb-envelope {
+    animation: ld-envelope 3.6s 0.1s ease-in-out both;
+  }
+  .ld-door[data-sent] .lb-flap {
+    animation: lb-swing 3.6s 0.28s ease-out both;
+  }
+  .ld-door[data-sent] .ld-done > * {
+    animation: ld-answer 0.8s 2.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}

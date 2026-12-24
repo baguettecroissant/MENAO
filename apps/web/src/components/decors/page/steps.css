@@ -1,0 +1,222 @@
+/*
+ * Étapes devant une photo qui avance (F-348). `--p` va de 0 à 4 au défilement (steps-track.tsx) ;
+ * `--k` est le rang de l'image, de la barre ou de l'étape.
+ */
+.ws-track {
+  --p: 0;
+}
+.ws-stage {
+  display: flex;
+  flex-direction: column;
+}
+.ws-picture {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+}
+.ws-layer,
+.ws-layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ws-layer {
+  overflow: hidden;
+}
+.ws-layer img {
+  object-fit: cover;
+  object-position: var(--steps-x, 50%) 50%;
+}
+.ws-panel {
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+.ws-bars {
+  display: none;
+}
+.ws-list {
+  display: grid;
+  gap: 1.75rem;
+}
+.ws-list > li {
+  display: flex;
+  gap: 1rem;
+}
+.ws-number {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.ws-title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ws-text {
+  margin-top: 0.5rem;
+  color: var(--color-label);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .ws-panel {
+    padding-inline: 2.5rem;
+  }
+}
+@media (min-width: 64rem) {
+  .ws-picture {
+    aspect-ratio: 2.4;
+  }
+  .ws-panel {
+    width: 100%;
+    max-width: 100rem;
+    margin-inline: auto;
+    /* À droite, la place du bouton de l'assistant. */
+    padding: 1.75rem 8rem 2rem 2.5rem;
+  }
+  .ws-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.5rem, 2.8vw, 3.25rem);
+  }
+}
+
+/* L'image tient en place et les étapes avancent avec le défilement. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .ws-track {
+    height: calc(100svh + 4 * 58svh);
+  }
+  .ws-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    background: var(--color-background);
+  }
+  .ws-picture {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  /* Nouvel état : un volet qui s'ouvre de gauche à droite, l'image dessous ne bouge pas. */
+  .ws-layer {
+    --open: clamp(0, (var(--p) - var(--k) + 0.22) / 0.62, 1);
+  }
+  .ws-layer:first-child {
+    --open: 1;
+  }
+  .ws-layer {
+    transform: translate3d(calc((var(--open) - 1) * 100%), 0, 0);
+  }
+  .ws-layer picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: translate3d(calc((1 - var(--open)) * 100%), 0, 0);
+  }
+  .ws-layer:not(:first-child)::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 3px;
+    background: #fff;
+    box-shadow: 0 0 28px 6px rgb(16 20 40 / 0.32);
+    content: "";
+    opacity: clamp(0, (1 - var(--open)) * 40, 1);
+  }
+
+  .ws-bars {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.375rem;
+    margin-bottom: 1.125rem;
+  }
+  .ws-bars span {
+    height: 4px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: rgb(17 23 40 / 0.12);
+  }
+  .ws-bars span::after {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+    content: "";
+    transform: translateX(calc((clamp(0, var(--p) - var(--k), 1) - 1) * 101%));
+  }
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+  /* Téléphone : une étape à la fois, à la même place ; dessous, celle du bouton d'inscription. */
+  .ws-panel {
+    padding-bottom: calc(6.75rem + env(safe-area-inset-bottom));
+  }
+  .ws-list {
+    gap: 0;
+  }
+  .ws-list > li {
+    grid-area: 1 / 1;
+    opacity: clamp(0, min((var(--p) - var(--k) + 0.06) * 9, (var(--k) + 0.97 - var(--p)) * 9), 1);
+  }
+  .ws-list > li:first-child {
+    opacity: clamp(0, (0.97 - var(--p)) * 9, 1);
+  }
+  .ws-list > li:last-child {
+    opacity: clamp(0, (var(--p) - 2.94) * 9, 1);
+  }
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-width: 64rem) {
+  .ws-track {
+    height: calc(100svh + 4 * 64svh);
+  }
+  .ws-bars {
+    gap: clamp(1.5rem, 2.8vw, 3.25rem);
+    margin-bottom: 1.5rem;
+  }
+  /* Le numéro se remplit quand l'étape commence. */
+  .ws-number {
+    --lit: clamp(0, (var(--p) - var(--k) + 0.02) * 14, 1);
+    background: color-mix(
+      in srgb,
+      var(--color-primary) calc(var(--lit) * 100%),
+      var(--color-surface)
+    );
+    color: color-mix(in srgb, #fff calc(var(--lit) * 100%), var(--color-foreground));
+  }
+}
+@media (min-width: 112.5rem) {
+  .ws-panel {
+    max-width: 120rem;
+    padding-block: 2.25rem 2.75rem;
+  }
+  .ws-title {
+    font-size: 1.75rem;
+  }
+  .ws-text {
+    font-size: 1.1875rem;
+  }
+}
+@media (scripting: enabled) and (min-width: 40rem) and (max-width: 63.99rem) {
+  .ws-panel {
+    padding-right: 8rem;
+    padding-bottom: 2.5rem;
+  }
+}
+@media (max-height: 44rem) and (max-width: 63.99rem) {
+  .ws-panel {
+    padding-top: 0.875rem;
+  }
+  .ws-text {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+}

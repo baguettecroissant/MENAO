@@ -4,7 +4,7 @@ import { ChevronRight, Lock } from "lucide-react";
 import { BannerKit } from "@/components/banner-kit";
 import { CopyField } from "@/components/copy-snippet";
 import { PartnerKitTabs } from "@/components/partner/partner-kit-tabs";
-import { PageHero } from "@/components/site/page-hero";
+import { WallHero } from "@/components/site-decors/wall/wall-hero";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 
@@ -62,9 +62,9 @@ export function PartnerSpaceView({
   ];
 
   return (
-    <main className="bg-background">
-      <PageHero id="espace-partenaire" eyebrow={t.eyebrow} title={dashboard.nom} tone="soft" />
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <main className="sd-main">
+      <WallHero id="espace-partenaire" eyebrow={t.eyebrow} title={dashboard.nom} />
+      <div className="sd-wrap grid gap-5 py-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:py-16">
         <div className="flex min-w-0 flex-col gap-5">
           {dashboard.status === "suspendu" && <Alert tone="error">{t.suspended}</Alert>}
 

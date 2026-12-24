@@ -241,7 +241,7 @@ export function AccountStep({
           <button
             type="button"
             onClick={() => setReferralOpen(true)}
-            className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline"
+            className="self-start text-sm font-medium text-primary-strong underline-offset-2 hover:underline"
           >
             {t.referralToggle}
           </button>

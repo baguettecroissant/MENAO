@@ -2,6 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { PencilTick } from "@/components/pro-landing/plans/pencil";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { SearchInput, StepFooter, StepTitle, normalizeSearch } from "./signup-ui";
@@ -41,28 +42,21 @@ export function TradesStep({
       <SearchInput label={t.trades.search} value={query} onChange={setQuery} />
       <fieldset className="min-w-0">
         <legend className="sr-only">{t.trades.title}</legend>
-        <ul className="flex flex-wrap gap-2">
-          {visible.map((trade) => {
+        <ul className="su-trades">
+          {visible.map((trade, i) => {
             const on = selected.includes(trade.code);
-            const locked = full && !on;
             return (
               <li key={trade.code}>
-                <label
-                  className={`flex min-h-11 items-center gap-2.5 rounded-pill border px-4 text-[0.9375rem] font-semibold transition-colors focus-within:ring-4 focus-within:ring-primary/20 ${
-                    on
-                      ? "cursor-pointer border-foreground bg-foreground text-white"
-                      : locked
-                        ? "cursor-not-allowed border-border bg-surface text-subtle-foreground"
-                        : "cursor-pointer border-border-strong bg-surface hover:border-foreground"
-                  }`}
-                >
+                <label className="su-trade">
                   <input
                     type="checkbox"
                     checked={on}
-                    disabled={locked}
+                    disabled={full && !on}
                     onChange={() => toggle(trade.code)}
-                    className="size-4 shrink-0 accent-white"
                   />
+                  <span aria-hidden="true" data-view="on" className="su-check">
+                    {on && <PencilTick n={i} />}
+                  </span>
                   {trade.label}
                 </label>
               </li>

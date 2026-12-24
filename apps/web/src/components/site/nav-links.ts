@@ -11,7 +11,14 @@ export const NAV_LINKS = [
   { href: "/garanties", label: fr.nav.guaranteesShort },
 ] as const;
 
-/** Pages de l'Espace Pro : le bouton des artisans y est marqué comme page en cours. */
+/** Liens du centre sur les pages de l'Espace Pro (F-348, ADR 0525). */
+export const PRO_NAV_LINKS = [
+  { href: "/pro", label: fr.nav.pro },
+  { href: "/pro/formules", label: fr.nav.proPlans },
+  { href: "/pro/faq", label: fr.nav.proFaq },
+] as const;
+
+/** Pages publiques de l'Espace Pro : elles ont leurs propres liens et leurs propres boutons. */
 export function isProPath(pathname: string | null): boolean {
-  return pathname === "/pro" || (pathname?.startsWith("/pro/") ?? false);
+  return /^\/pro(\/|$)/.test(pathname ?? "");
 }

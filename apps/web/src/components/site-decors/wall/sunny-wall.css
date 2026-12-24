@@ -1,0 +1,69 @@
+/* Mur enduit au soleil : le relief se multiplie avec la couleur, quelle qu'elle soit (F-03). */
+
+.sw-wall {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--plaster) 0 0 / 48rem rgb(var(--wall));
+  background-blend-mode: multiply;
+}
+.sw-wall::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(80% 90% at 8% 0%, rgb(255 247 226 / 0.62), transparent 70%),
+    linear-gradient(200deg, transparent 52%, rgb(122 84 36 / 0.16));
+}
+.sw-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+}
+.sw-shade img {
+  position: absolute;
+  top: -1.5rem;
+  right: -13rem;
+  width: 32rem;
+  max-width: none;
+  opacity: 0.6;
+  mix-blend-mode: multiply;
+  transform-origin: 100% 0;
+}
+.sw-wall[data-shade="left"] .sw-shade {
+  scale: -1 1;
+}
+@keyframes sw-breeze {
+  0% {
+    transform: rotate(-0.8deg);
+  }
+  38% {
+    transform: rotate(0.6deg) translateX(-0.35%);
+  }
+  64% {
+    transform: rotate(0.1deg) translateY(0.3%);
+  }
+  100% {
+    transform: rotate(1.4deg) translate(-0.7%, 0.5%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sw-shade img {
+    animation: sw-breeze 13s ease-in-out infinite alternate;
+  }
+}
+@media (min-width: 40rem) {
+  .sw-shade img {
+    top: -5%;
+    right: -9rem;
+    width: max(46rem, 66%);
+  }
+}
+@media (min-width: 64rem) {
+  .sw-shade img {
+    right: -6rem;
+  }
+}

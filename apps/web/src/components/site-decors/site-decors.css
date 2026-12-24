@@ -1,0 +1,421 @@
+/*
+ * Pages d'information du site au style de l'accueil et de /pro (aperçus, F-03) : une photo pleine
+ * largeur sous l'en-tête, le titre à gauche sur un mur vide, puis la suite de la page en feuille.
+ */
+
+/* ---------- Haut de page ---------- */
+
+.sd-main {
+  margin-top: -4.75rem;
+  background: var(--color-background);
+}
+.sd-title {
+  font-size: clamp(2.375rem, 10.4vw, 3.375rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.sd-lead {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.sd-eyebrow {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+/* Le haut de page reste en place pendant que la feuille le recouvre. */
+.sd-hero {
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  overflow: clip;
+  height: 100svh;
+  min-height: 34rem;
+  background: rgb(var(--wall));
+  color: var(--color-foreground);
+}
+.sd-hero[data-tone="light"] {
+  color: #fff;
+}
+.sd-hero[data-size="short"] {
+  position: relative;
+  height: auto;
+  min-height: 0;
+}
+.sd-picture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.sd-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--tall-at, 50% 100%);
+}
+.sd-hero > .pl-edge {
+  z-index: -1;
+}
+/* Le mur continue derrière le texte : sous lui sur écran étroit, à sa gauche sur grand écran. */
+.sd-veil {
+  display: none;
+}
+.sd-text::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto -3rem 0;
+  z-index: -1;
+  width: 100vw;
+  background: linear-gradient(rgb(var(--wall) / 0.88) calc(100% - 9rem), rgb(var(--wall) / 0));
+  pointer-events: none;
+}
+.sd-hero[data-size="short"] .sd-text::before {
+  display: none;
+}
+.sd-text {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: 6.25rem 1.25rem 2rem;
+}
+/* Fil d'Ariane lisible sur un mur de couleur. */
+.sd-hero:not([data-tone="light"]) > .sd-text nav ol {
+  color: rgb(17 23 40 / 0.8);
+}
+.sd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.375rem;
+}
+/* Téléphone : les deux boutons tiennent sur une ligne. */
+@media (max-width: 26.99rem) {
+  .sd-actions {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    width: 100%;
+  }
+  .sd-actions > * {
+    flex: 1 1 auto;
+    padding-inline: 0.875rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .sd-actions svg {
+    display: none;
+  }
+}
+.sd-hero[data-size="short"] .sd-text {
+  padding-bottom: var(--room, min(80vw, 30rem));
+}
+/* Téléphone : la photo d'un bandeau commence sous le texte et se fond dans le mur. */
+@media (max-width: 39.99rem) {
+  .sd-hero[data-size="short"] :is(.sd-picture, .sd-drawing .sd-photo) {
+    inset: auto 0 0;
+    height: calc(var(--room, min(80vw, 30rem)) + 3rem);
+    mask-image: linear-gradient(transparent, #000 3rem);
+  }
+  /* Sous des coches, elle ne monte pas derrière le texte. */
+  .sd-hero[data-size="short"]:has(.sd-checks) .sd-picture {
+    height: var(--room);
+  }
+}
+/* Pastille sur verre dépoli : lien secondaire posé sur une photo. */
+.sd-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding-inline: 1.5rem;
+  border: 1px solid rgb(17 23 40 / 0.16);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(10px);
+  color: var(--color-foreground);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+.sd-quiet:hover {
+  background: rgb(255 255 255 / 0.9);
+}
+.sd-quiet:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Suite de la page ---------- */
+
+.sd-sheet {
+  position: relative;
+  z-index: 10;
+  overflow: clip;
+  border-radius: 2rem 2rem 0 0;
+  background: var(--color-background);
+}
+.sd-hero[data-size="short"] + .sd-sheet {
+  margin-top: -2rem;
+}
+/* Elle monte par-dessus la dernière image d'une grande scène. */
+.sd-over {
+  margin-top: -100svh;
+}
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .sd-over {
+    margin-top: -2rem;
+  }
+}
+.sd-wrap {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* ---------- Encart ---------- */
+
+/* Mur uni : sur écran étroit, il continue au-dessus de la photo. */
+.hi-frame[data-tone="wall"] {
+  background: rgb(207 189 173);
+}
+.hi-frame[data-tone="wall"] .hi-veil {
+  display: none;
+}
+@media (max-width: 63.99rem) {
+  .hi-frame[data-tone="wall"] .hi-photo {
+    inset: auto 0 0;
+    height: calc(var(--room) + 3rem);
+    mask-image: linear-gradient(transparent, #000 3rem);
+  }
+}
+
+/* ---------- Fin de page ---------- */
+
+.sd-close-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.sd-close-button,
+.sd-close-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding-inline: 1.75rem;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+.sd-close-button {
+  background: #fff;
+  color: #14226b;
+  box-shadow: 0 10px 30px -8px rgb(8 12 30 / 0.6);
+}
+.sd-close-button:hover {
+  background: #eef2ff;
+}
+.sd-close-quiet {
+  border: 1px solid rgb(255 255 255 / 0.55);
+  background: rgb(10 16 34 / 0.3);
+  font-weight: 600;
+}
+.sd-close-quiet:hover {
+  background: rgb(10 16 34 / 0.6);
+}
+:is(.sd-close-button, .sd-close-quiet):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (min-width: 40rem) {
+  .sd-main {
+    margin-top: -6rem;
+  }
+  .sd-lead {
+    font-size: 1.1875rem;
+  }
+  .sd-text {
+    gap: 1.25rem;
+    padding: 9rem 2.5rem 2.5rem;
+  }
+  .sd-sheet {
+    border-radius: 3rem 3rem 0 0;
+  }
+  .sd-wrap {
+    padding-inline: 2.5rem;
+  }
+  /* Un bandeau : le texte à gauche, la photo à droite. */
+  .sd-hero[data-size="short"] {
+    min-height: var(--short, min(46vw, 78svh));
+  }
+  .sd-hero[data-size="short"] + .sd-sheet {
+    margin-top: -3rem;
+  }
+  .sd-hero[data-size="short"] .sd-photo {
+    object-position: var(--wide-at, 50% 50%);
+  }
+  .sd-hero[data-size="short"] .sd-text {
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--text-width, 52%);
+    min-height: inherit;
+    padding: 8rem 0 calc(5rem + var(--lift, 0rem)) 2.5rem;
+  }
+  .sd-hero[data-size="short"] .sd-title {
+    font-size: clamp(2.25rem, 5.4vw, 3.375rem);
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .sd-photo {
+    object-position: var(--wide-at, 50% 50%);
+  }
+  .sd-title,
+  .sd-hero[data-size="short"] .sd-title {
+    font-size: clamp(3rem, min(4.9vw, 9svh), 6.75rem);
+    letter-spacing: -0.045em;
+  }
+  .sd-lead {
+    max-width: 31em;
+    font-size: clamp(1.125rem, min(1.4vw, 2.5svh), 1.75rem);
+  }
+  .sd-text::before {
+    display: none;
+  }
+  .sd-veil {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    background: linear-gradient(90deg, rgb(var(--wall) / 0.5), rgb(var(--wall) / 0) 48%);
+    pointer-events: none;
+  }
+  .sd-text,
+  .sd-hero[data-size="short"] .sd-text {
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--text-width, 48%);
+    max-width: none;
+    height: 100%;
+    min-height: inherit;
+    margin-left: max(0px, calc(50vw - max(720px, 44vw)));
+    padding: 6.5rem 0 calc(3.5rem + var(--lift, 0rem)) 4rem;
+  }
+}
+/* Fin de page : le texte part du même bord que celui du haut de page. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .sd-main .hc-scene[data-layout="left"] .hc-text {
+    padding-left: 4rem;
+  }
+}
+@media (min-width: 120rem) {
+  .sd-wrap {
+    max-width: 100rem;
+  }
+}
+
+/* Le haut de page s'installe en douceur ; la photo glisse moins vite que la page. */
+@keyframes sd-settle {
+  from {
+    transform: scale(1.07);
+  }
+}
+@keyframes sd-drift {
+  to {
+    transform: translateY(6%) scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-picture {
+    animation: sd-settle 2.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @supports (animation-timeline: scroll()) {
+    .sd-photo {
+      animation: sd-drift linear both;
+      animation-timeline: scroll();
+      animation-range: 0 100svh;
+    }
+  }
+}
+
+/* ---------- Le plan devient la photo ---------- */
+
+.sd-drawing,
+.sd-beam {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-hero[data-drawn] {
+    --built: 1.7s cubic-bezier(0.62, 0, 0.24, 1) 0.65s both;
+  }
+  .sd-drawing {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    background: #294eef;
+    color: #fff;
+    animation: sd-built var(--built);
+    pointer-events: none;
+  }
+  .sd-beam {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    animation: sd-beam var(--built);
+    pointer-events: none;
+  }
+  .sd-beam::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -1px;
+    width: 2px;
+    background: #fff;
+    box-shadow:
+      0 0 10px 2px rgb(140 165 255 / 0.95),
+      0 0 46px 12px rgb(72 105 246 / 0.75);
+  }
+  .sd-drawing .sd-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    animation: none;
+  }
+  .sd-hero[data-drawn] .sd-picture {
+    animation: none;
+  }
+}
+@keyframes sd-built {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+  }
+}
+@keyframes sd-beam {
+  from {
+    transform: none;
+  }
+  99% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}

@@ -2,6 +2,7 @@ import { PREPARED_SIGNUP_KEY_PATTERN, preparedDraftFromStored } from "@menao/cor
 import type { Metadata, Route } from "next";
 import { z } from "zod";
 import { PreparedLanding } from "@/components/pro/signup/prepared-landing";
+import { SignupFrame } from "@/components/pro/signup/signup-frame";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { createClient } from "@/lib/supabase/server";
@@ -40,15 +41,13 @@ export default async function PreparedSignupPage({
 
   if (!parsed.success) {
     return (
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-10">
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-          {t.invalidTitle}
-        </h1>
-        <p className="text-[0.9375rem] text-muted-foreground">{t.invalidText}</p>
-        <ButtonLink href={"/pro/inscription" as Route} className="self-start">
+      <SignupFrame scene="bag">
+        <h1 className="su-title">{t.invalidTitle}</h1>
+        <p className="text-[1.0625rem] leading-relaxed text-label">{t.invalidText}</p>
+        <ButtonLink href={"/pro/inscription" as Route} size="lg" block className="rounded-full">
           {t.signup}
         </ButtonLink>
-      </main>
+      </SignupFrame>
     );
   }
 

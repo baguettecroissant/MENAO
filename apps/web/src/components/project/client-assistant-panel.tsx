@@ -38,13 +38,10 @@ type Message = ProAssistantMessage & {
  */
 export function ClientAssistantPanel({
   trades,
-  initialQuestion,
   onClose,
   onUseDraft,
 }: {
   trades: { code: string; label: string }[];
-  /** Première question envoyée à l'ouverture (raccourci du message d'accroche, ADR 0430). */
-  initialQuestion?: string;
   onClose: () => void;
   onUseDraft: (draft: ClientDraft) => void;
 }) {
@@ -99,15 +96,6 @@ export function ClientAssistantPanel({
     ]);
   }
 
-  // Raccourci du message d'accroche : envoyé une seule fois, à l'ouverture.
-  const firstSent = useRef(false);
-  useEffect(() => {
-    if (!initialQuestion || firstSent.current) return;
-    firstSent.current = true;
-    void send(initialQuestion);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'ouverture seulement.
-  }, []);
-
   const last = messages[messages.length - 1];
 
   return (
@@ -120,6 +108,7 @@ export function ClientAssistantPanel({
     >
       <div
         ref={listRef}
+        data-conversation={messages.length > 0 || undefined}
         className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4"
       >
         <Bubble role="assistant" speaker={t.title} avatar>
@@ -172,7 +161,7 @@ export function ClientAssistantPanel({
               )}
           </div>
         ))}
-        {pending && <Typing label={t.thinking} />}
+        {pending && <Typing label={t.thinking} avatar />}
       </div>
 
       <div className="flex flex-col gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -198,7 +187,7 @@ export function ClientAssistantPanel({
   );
 }
 
-/** Réponse de Clara : l'adresse d'un guide MENAO qu'elle cite devient un lien (P2-2). */
+/** Réponse de l'assistant : l'adresse d'un guide MENAO qu'il cite devient un lien (P2-2). */
 function AssistantText({ text }: { text: string }) {
   return (
     <>

@@ -1,0 +1,443 @@
+/*
+ * Page /pro (F-348, ADR 0525). Deux familles d'animations :
+ * - liées au défilement, en CSS seul (`animation-timeline`) : sans prise en charge, l'état final ;
+ * - jouées une fois à l'arrivée à l'écran : `InView` pose `data-view` ("off" puis "on") après le
+ *   chargement ; sans lui, l'état final.
+ * Rien ne bouge si la personne a demandé moins de mouvement.
+ */
+
+/* ---------- Apparitions ---------- */
+
+@keyframes pl-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes pl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes pl-word {
+  from {
+    opacity: 0.16;
+  }
+}
+@keyframes pl-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+[data-view="off"] :is(.pl-in, .pl-pop) {
+  opacity: 0;
+}
+[data-view="off"] .pl-word {
+  opacity: 0.16;
+}
+[data-view="on"] .pl-in {
+  animation: pl-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0) * 1ms) backwards;
+}
+[data-view="on"] .pl-pop {
+  animation: pl-pop 0.5s cubic-bezier(0.34, 1.5, 0.64, 1) calc(var(--d, 0) * 1ms) backwards;
+}
+[data-view="on"] .pl-word {
+  animation: pl-word 0.28s ease-out calc(var(--d, 0) * 1ms) backwards;
+}
+.pl-draw {
+  stroke-dasharray: 1;
+}
+[data-view="off"] .pl-draw {
+  stroke-dashoffset: 1;
+}
+[data-view="on"] .pl-draw {
+  animation: pl-draw var(--t, 1.4s) cubic-bezier(0.6, 0, 0.3, 1) calc(var(--d, 0) * 1ms) backwards;
+}
+
+/* ---------- Nombres à molettes ---------- */
+
+.pl-roll {
+  position: relative;
+  display: inline-block;
+  line-height: 1.12;
+  color: transparent;
+  clip-path: inset(0 -0.06em);
+}
+.pl-roll::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max-content;
+  content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+  color: var(--roll, var(--color-foreground));
+  text-align: center;
+  white-space: pre;
+  transform: translate(-50%, calc(var(--n) * -1.12em));
+  transition: transform 1.1s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+[data-view="off"] .pl-roll::before {
+  transform: translate(-50%, 0);
+}
+[data-view="on"] .pl-roll::before {
+  transition-delay: calc(var(--d, 0) * 1ms + var(--k, 0) * 45ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-roll::before {
+    transition: none;
+  }
+}
+
+/* ---------- Défilement ---------- */
+
+.pl-strike {
+  background: linear-gradient(var(--color-primary), var(--color-primary)) 0 58% / 100% 0.075em
+    no-repeat;
+}
+@keyframes pl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(44px);
+  }
+}
+@keyframes pl-strike {
+  from {
+    background-size: 0 0.075em;
+  }
+}
+@keyframes pl-answer {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes pl-film {
+  from {
+    transform: scale(0.8);
+  }
+}
+@keyframes pl-tilt {
+  from {
+    transform: perspective(1600px) rotateX(26deg) scale(0.9);
+  }
+}
+@keyframes pl-tilt-phone {
+  from {
+    transform: translateY(26%);
+  }
+}
+@keyframes pl-parallax {
+  from {
+    transform: translateY(-5%) scale(1.04);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+.pl-tilt {
+  transform-origin: 50% 0;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pl-rise {
+      animation: pl-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+    .pl-pain {
+      view-timeline: --pl-pain block;
+    }
+    .pl-strike {
+      animation: pl-strike linear both;
+      animation-timeline: --pl-pain;
+      animation-range: cover 30% cover 46%;
+    }
+    .pl-answer {
+      animation: pl-answer linear both;
+      animation-timeline: --pl-pain;
+      animation-range: cover 34% cover 50%;
+    }
+    .pl-film {
+      animation: pl-film linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 95%;
+    }
+    .pl-devices {
+      view-timeline: --pl-devices block;
+    }
+    .pl-tilt {
+      animation: pl-tilt linear both;
+      animation-timeline: --pl-devices;
+      animation-range: entry 0% cover 42%;
+    }
+    .pl-tilt-phone {
+      animation: pl-tilt-phone linear both;
+      animation-timeline: --pl-devices;
+      animation-range: entry 20% cover 50%;
+    }
+    .pl-parallax {
+      animation: pl-parallax linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 0%;
+    }
+  }
+}
+
+/* ---------- Bords de l'écran sur iPhone ---------- */
+
+/* Derrière l'heure et sous la barre d'adresse, Safari étend la couleur de ces bandes (edges.tsx). */
+.pl-ground {
+  background-color: var(--scene, transparent);
+}
+.pl-edge,
+.pl-band,
+.pl-haze {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 480px) {
+    .pl-ground {
+      background-color: var(--ground);
+    }
+    .pl-edge {
+      position: absolute;
+      inset-inline: 0;
+      top: 0;
+      display: block;
+      pointer-events: none;
+    }
+    .pl-edge[data-edge="top"] {
+      height: 3rem;
+      mask-image: linear-gradient(#000 6px, transparent);
+    }
+    .pl-edge:is([data-edge="bottom"], [data-page-floor]) {
+      height: 100dvh;
+      mask-image: linear-gradient(to top, #000 6px, transparent 4.5rem);
+    }
+    /* Devant l'en-tête, derrière les fenêtres. */
+    .pl-band {
+      position: fixed;
+      inset-inline: 0;
+      z-index: 31;
+      display: block;
+      height: 6px;
+    }
+    .pl-band[data-side="top"] {
+      top: 0;
+    }
+    .pl-band[data-side="bottom"] {
+      bottom: 0;
+    }
+    /* Derrière l'en-tête, devant la page. Couleur pleine : Safari ne redessine pas toujours un
+       dégradé en `currentcolor`. Sous les 6 px de la bande, pour ne pas être lue à sa place. */
+    .pl-haze {
+      position: fixed;
+      inset: 6px 0 auto;
+      z-index: 29;
+      display: block;
+      height: calc(2.75rem - 6px);
+      background-color: currentcolor;
+      mask-image: linear-gradient(#000, transparent);
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}
+
+/* ---------- Démonstrations de l'appli ---------- */
+
+/* Voix : les barres bougent le temps de la dictée, puis gardent leur forme. */
+@keyframes pl-voice {
+  from {
+    transform: scaleY(0.28);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+[data-view="on"] .pl-voice {
+  animation: pl-voice calc(0.32s + var(--v) * 0.02s) ease-in-out calc(var(--v) * -0.09s) 9 alternate;
+}
+/* Micro : trois ondes, puis plus rien. */
+@keyframes pl-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.pl-ring {
+  opacity: 0;
+}
+[data-view="on"] .pl-ring {
+  animation: pl-ring 1.5s ease-out calc(var(--d, 0) * 1ms) 3;
+}
+/* Paiement : la pièce va du client au compte, sans détour. */
+@keyframes pl-pay {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  12%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+.pl-pay {
+  opacity: 0;
+}
+[data-view="on"] .pl-pay {
+  animation: pl-pay 1.5s cubic-bezier(0.45, 0, 0.3, 1) calc(var(--d, 0) * 1ms) 1 both;
+}
+@keyframes pl-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.9);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+.pl-stamp {
+  transform: rotate(-6deg);
+}
+[data-view="off"] .pl-stamp {
+  opacity: 0;
+}
+[data-view="on"] .pl-stamp {
+  animation: pl-stamp 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--d, 0) * 1ms) backwards;
+}
+@keyframes pl-fan {
+  from {
+    transform: rotate(0) translate(0, 0);
+  }
+}
+[data-view="off"] .pl-fan {
+  transform: none !important;
+}
+[data-view="on"] .pl-fan {
+  animation: pl-fan 0.9s cubic-bezier(0.22, 1.2, 0.36, 1) calc(var(--d, 0) * 1ms) backwards;
+}
+
+/* ---------- Assistants ---------- */
+
+@keyframes pl-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pl-hover {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.pl-agent-bar {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .pl-agent[data-on] .pl-agent-bar {
+    display: block;
+    transform-origin: 0 50%;
+  }
+  .pl-agents[data-auto] .pl-agent[data-on] .pl-agent-bar {
+    animation: pl-progress 6s linear both;
+  }
+  .pl-agents:is(:hover, :focus-within, :not([data-seen])) .pl-agent-bar {
+    animation-play-state: paused !important;
+  }
+  .pl-agent-card {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(26px) scale(0.96);
+    transition:
+      opacity 0.25s ease-out,
+      transform 0.3s ease-out,
+      visibility 0s 0.3s;
+  }
+  .pl-agent[data-on] .pl-agent-card {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.35s ease-out 0.18s,
+      transform 0.75s cubic-bezier(0.22, 1.25, 0.36, 1) 0.18s,
+      visibility 0s;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pl-hover {
+    animation: pl-hover 6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-agents .pl-agent-bar {
+    animation: none !important;
+  }
+}
+
+/* ---------- Simulateur de commission ---------- */
+
+.pl-range {
+  --thumb: 1.75rem;
+  appearance: none;
+  height: 2.75rem;
+  cursor: pointer;
+  background: linear-gradient(
+      90deg,
+      var(--color-primary) calc(var(--fill) * 1%),
+      var(--color-border) calc(var(--fill) * 1%)
+    )
+    0 50% / 100% 0.5rem no-repeat;
+  border-radius: 0.25rem;
+}
+.pl-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--color-surface);
+  border-radius: 9999px;
+  background: var(--color-primary);
+  box-shadow: 0 2px 10px rgb(17 23 40 / 0.28);
+  transition: transform 0.15s ease-out;
+}
+.pl-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--color-surface);
+  border-radius: 9999px;
+  background: var(--color-primary);
+  box-shadow: 0 2px 10px rgb(17 23 40 / 0.28);
+}
+.pl-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.pl-range:focus-visible {
+  outline: none;
+}
+.pl-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px rgb(72 105 246 / 0.3);
+}
+.pl-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 5px rgb(72 105 246 / 0.3);
+}
+
+/* Écran de 27 pouces : la section garde ses proportions, en plus grand. */
+@media (min-width: 120rem) {
+  .pl-grow {
+    --grow: 1.18;
+    zoom: var(--grow);
+  }
+}
+@media (min-width: 144rem) {
+  .pl-grow {
+    --grow: 1.32;
+  }
+}

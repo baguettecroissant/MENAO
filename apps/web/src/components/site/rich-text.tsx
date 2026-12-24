@@ -27,7 +27,7 @@ export function RichText({ text }: { text: string }) {
         <Link
           key={match.index}
           href={href as Route}
-          className="font-medium text-primary underline underline-offset-2 hover:text-primary-strong"
+          className="font-medium text-primary-strong underline underline-offset-2 hover:text-primary"
         >
           {frenchSpacing(label ?? "")}
         </Link>,
@@ -39,7 +39,7 @@ export function RichText({ text }: { text: string }) {
           href={href}
           target="_blank"
           rel="noopener"
-          className="font-medium text-primary underline underline-offset-2 hover:text-primary-strong"
+          className="font-medium text-primary-strong underline underline-offset-2 hover:text-primary"
         >
           {frenchSpacing(label ?? "")}
         </a>,

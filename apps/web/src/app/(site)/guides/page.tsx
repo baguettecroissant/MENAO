@@ -1,20 +1,18 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowRight, Clock } from "lucide-react";
-import { CtaBand } from "@/components/site/cta-band";
+import { Headline } from "@/components/pro-landing/headline";
 import { JsonLd } from "@/components/site/json-ld";
-import { PageHero } from "@/components/site/page-hero";
-import { SectionHeading } from "@/components/site/section-heading";
-import { StatusBadge } from "@/components/ui";
-import type { Guide } from "@/content/guides";
+import { SiteAssistantBubble } from "@/components/site/site-assistant-bubble";
+import { Library } from "@/components/site-decors/guides/library";
+import { DESK } from "@/components/site-decors/guides/shots";
+import { PageClosing } from "@/components/site-decors/page-closing";
+import { SceneHero } from "@/components/site-decors/scene-hero";
+import { NIGHT_TERRACE } from "@/components/site-decors/terrace";
+import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { fr } from "@/i18n/fr";
-import { publishedGuides, readingMinutes, visibleGuides } from "@/lib/site/guides";
-import { guideCover } from "@/lib/site/images";
+import { publishedGuides, visibleGuides } from "@/lib/site/guides";
 import { absoluteUrl } from "@/lib/site/seo";
 import { ORGANIZATION_ID, breadcrumbJsonLd } from "@/lib/site/structured-data";
-import { frenchSpacing } from "@/lib/site/typography";
-import { SiteAssistantBubble } from "@/components/site/site-assistant-bubble";
 
 const t = fr.guides;
 const AUDIENCES = ["particuliers", "artisans"] as const;
@@ -27,62 +25,6 @@ export const metadata: Metadata = {
   ...(publishedGuides().length === 0 ? { robots: { index: false, follow: false } } : {}),
 };
 
-function GuideCard({ guide }: { guide: Guide }) {
-  const cover = guide.cover && guideCover(guide.slug);
-  return (
-    <li>
-      <Link
-        href={`/guides/${guide.slug}` as Route}
-        className="group flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition hover:border-primary/40 hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none"
-      >
-        {cover && guide.cover && (
-          <span className="block aspect-[16/9] overflow-hidden bg-primary-softer">
-            {/* eslint-disable-next-line @next/next/no-img-element -- images non optimisées par Vercel (spec §4.4) */}
-            <img
-              src={cover.src}
-              srcSet={cover.srcSet}
-              sizes="(min-width: 1024px) 23rem, (min-width: 640px) 50vw, 100vw"
-              width={cover.width}
-              height={cover.height}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              style={{ objectPosition: guide.cover.position }}
-              className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-            />
-          </span>
-        )}
-        <span className="flex flex-1 flex-col gap-3 p-6">
-          {guide.draft && (
-            <span className="self-start">
-              <StatusBadge tone="warning">{t.draft}</StatusBadge>
-            </span>
-          )}
-          <h3 className="text-lg leading-snug font-medium text-balance">
-            {frenchSpacing(guide.title)}
-          </h3>
-          <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
-            {guide.description}
-          </p>
-          <span className="mt-auto flex items-center justify-between gap-3 pt-2 text-sm">
-            <span className="inline-flex items-center gap-1.5 text-subtle-foreground">
-              <Clock aria-hidden="true" className="size-4" />
-              {t.minutes(readingMinutes(guide))}
-            </span>
-            <span className="inline-flex items-center gap-1 font-medium text-primary">
-              {t.read}
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 transition-transform group-hover:translate-x-0.5"
-              />
-            </span>
-          </span>
-        </span>
-      </Link>
-    </li>
-  );
-}
-
 /**
  * Rubrique Guides (ADR 0135) : articles relus, sourcés, regroupés par public. Les brouillons ne
  * sont visibles qu'en local et en prévisualisation, pour la relecture.
@@ -91,9 +33,14 @@ export default function GuidesPage() {
   const guides = visibleGuides();
   if (guides.length === 0) notFound();
   const published = publishedGuides();
+  const shelves = AUDIENCES.map((audience, i) => ({
+    audience,
+    list: guides.filter((g) => g.audience === audience),
+    from: i === 0 ? 0 : guides.filter((g) => g.audience === AUDIENCES[0]).length,
+  })).filter(({ list }) => list.length > 0);
 
   return (
-    <main className="bg-background">
+    <main className="sd-main">
       {published.length > 0 && (
         <JsonLd
           data={{
@@ -124,48 +71,44 @@ export default function GuidesPage() {
           }}
         />
       )}
-      <PageHero
+      <SceneHero
         id="guides-title"
-        eyebrow={t.eyebrow}
         title={t.title}
         accent={t.accent}
         subtitle={t.subtitle}
         breadcrumbs={[{ label: fr.seo.breadcrumbHome, href: "/" }, { label: t.breadcrumb }]}
+        shot={DESK}
+        wall="227 200 170"
+        size="short"
+        height="min(45.8vw, 84svh)"
+        room="min(104vw, 34rem)"
+        wideAt="100% 62%"
+        tallAt="50% 100%"
+        textWidth="46%"
+        lift="min(14vw, 24svh)"
       />
 
-      {AUDIENCES.map((audience) => {
-        const list = guides.filter((g) => g.audience === audience);
-        if (list.length === 0) return null;
-        return (
-          <section
-            key={audience}
-            aria-labelledby={`guides-${audience}`}
-            className="py-12 first-of-type:pt-16 sm:py-16"
-          >
-            <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6">
-              <SectionHeading
-                id={`guides-${audience}`}
-                eyebrow={t.eyebrow}
-                title={t.audiences[audience]}
-                align="left"
-              />
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {list.map((guide) => (
-                  <GuideCard key={guide.slug} guide={guide} />
-                ))}
-              </ul>
-            </div>
-          </section>
-        );
-      })}
+      <div className="sd-sheet">
+        <SunnyWall className="pt-20 pb-24 lg:pt-32 lg:pb-44">
+          <div className="sd-wrap flex flex-col gap-24 lg:gap-40">
+            {shelves.map(({ audience, list, from }) => (
+              <section
+                key={audience}
+                aria-labelledby={`guides-${audience}`}
+                className={`flex flex-col gap-10 lg:gap-16 ${list.length === 1 ? "lg:grid lg:grid-cols-2 lg:items-center" : ""}`}
+              >
+                <Headline id={`guides-${audience}`} title={t.audiences[audience]} />
+                <Library guides={list} from={from} eager={from === 0 ? 1 : 0} />
+              </section>
+            ))}
+          </div>
+        </SunnyWall>
+      </div>
 
-      <CtaBand
+      <PageClosing
         id="guides-cta"
-        title={fr.site.cta.title}
-        text={fr.site.cta.text}
-        action={{ href: "/recherche", label: fr.site.cta.action }}
+        {...NIGHT_TERRACE}
         secondary={{ href: "/pro", label: fr.nav.pro }}
-        reassurance={fr.site.cta.reassurance}
       />
       <SiteAssistantBubble />
     </main>

@@ -1,0 +1,144 @@
+/* Le trajet de l'argent (F-03) : une corde à linge entre deux fenêtres de Nice. */
+
+.cl-block {
+  position: relative;
+}
+.cl-stage {
+  position: relative;
+  height: 100svh;
+  min-height: 36rem;
+  overflow: clip;
+  background: #4c92e2;
+  color: var(--color-foreground);
+}
+.cl-frame {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+/* La photo couvre la scène ; le fil est dessiné dans ses mesures. */
+.cl-picture {
+  --l: max(100cqw, 66.667cqh);
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: var(--l);
+  height: calc(var(--l) * 1.5);
+  transform: translateX(-50%);
+}
+.cl-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cl-rope {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cl-rope[data-line="wide"] {
+  display: none;
+}
+.cl-letter {
+  filter: drop-shadow(0 7px 7px rgb(20 40 90 / 0.28));
+}
+.cl-title {
+  position: absolute;
+  top: 5.75rem;
+  left: 50%;
+  width: min(100% - 6.75rem, 27rem);
+  text-align: center;
+  transform: translateX(-50%);
+}
+.cl-stops {
+  position: absolute;
+  top: 69.5%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(100% - 4.75rem, 26rem);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.cl-stops p {
+  opacity: 0.82;
+  transition: opacity 0.35s ease;
+}
+.cl-stops strong {
+  display: block;
+  margin-bottom: 0.125rem;
+  font-size: 0.9375rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+[data-stop="you"] [data-key="you"],
+[data-stop="stripe"] [data-key="stripe"],
+[data-stop="artisan"] [data-key="artisan"] {
+  opacity: 1;
+}
+.cl-zero {
+  position: absolute;
+  bottom: 5.75rem;
+  left: 50%;
+  padding: 0.6875rem 1.25rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 14px 34px -12px rgb(16 23 40 / 0.55);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .cl-picture {
+    --l: max(100cqw, 150cqh);
+    height: calc(var(--l) / 1.5);
+  }
+  .cl-rope[data-line="wide"] {
+    display: block;
+  }
+  .cl-rope[data-line="tall"] {
+    display: none;
+  }
+  .cl-title {
+    top: max(6.5rem, 13svh);
+    width: 50vw;
+  }
+  .cl-stops {
+    top: auto;
+    bottom: calc((1 - 0.596) * max(66.667vw, 100svh));
+    width: 48.5vw;
+    font-size: clamp(0.9375rem, 1.15vw, 1.5rem);
+  }
+  .cl-stops strong {
+    font-size: 1.5em;
+    letter-spacing: -0.03em;
+  }
+  .cl-stops p:first-child {
+    text-align: left;
+  }
+  .cl-stops p:last-child {
+    text-align: right;
+  }
+  .cl-zero {
+    bottom: 2.25rem;
+    padding: 0.875rem 1.75rem;
+    font-size: clamp(1rem, 1.15vw, 1.5rem);
+  }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .cl-block {
+    height: 235svh;
+  }
+  .cl-stage {
+    position: sticky;
+    top: 0;
+  }
+}

@@ -1,17 +1,15 @@
 import type { Metadata, Route } from "next";
-import {
-  ArrowRight,
-  Award,
-  Building2,
-  Calculator,
-  Clapperboard,
-  Inbox,
-  Umbrella,
-} from "lucide-react";
-import { CheckLine, NumberedSteps } from "@/components/site/info-blocks";
+import { ArrowRight } from "lucide-react";
+import { Headline } from "@/components/pro-landing/headline";
 import { JsonLd } from "@/components/site/json-ld";
-import { PageHero } from "@/components/site/page-hero";
-import { SectionHeading } from "@/components/site/section-heading";
+import { CheckList } from "@/components/site-decors/check-list";
+import { ClipBoard } from "@/components/site-decors/paper";
+import { KeyFobs } from "@/components/site-decors/partners/key-fobs";
+import { COUNTER } from "@/components/site-decors/partners/shots";
+import { RuleRows } from "@/components/site-decors/rule-rows";
+import { SceneHero } from "@/components/site-decors/scene-hero";
+import { TapeSteps } from "@/components/site-decors/tape-steps";
+import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { absoluteUrl } from "@/lib/site/seo";
@@ -19,9 +17,6 @@ import { ORGANIZATION_ID, breadcrumbJsonLd } from "@/lib/site/structured-data";
 import { PartnerApplicationForm } from "./partner-application-form";
 
 const t = fr.pages.partners;
-const AUDIENCE_ICONS = [Building2, Umbrella, Calculator, Clapperboard];
-const RULE_ICONS = [Inbox, Award];
-const RULE_TONES = ["bg-primary-soft text-primary-strong", "bg-success-soft text-success"];
 
 export const metadata: Metadata = {
   title: `${t.metaTitle} — MENAO`,
@@ -35,7 +30,7 @@ export const metadata: Metadata = {
  */
 export default function PartnersPage() {
   return (
-    <main className="bg-background">
+    <main className="sd-main">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -55,160 +50,85 @@ export default function PartnersPage() {
           ],
         }}
       />
-      <PageHero
+      <SceneHero
         id="partenaires-titre"
-        eyebrow={t.eyebrow}
         title={t.heroTitle}
         accent={t.heroAccent}
         subtitle={t.intro}
         breadcrumbs={[{ label: fr.seo.breadcrumbHome, href: "/" }, { label: t.title }]}
         actions={
-          <ButtonLink
-            href={"#candidature" as Route}
-            variant="secondary"
-            size="lg"
-            className="border-white"
-          >
+          <ButtonLink href={"#candidature" as Route} size="lg">
             {t.formTitle}
             <ArrowRight aria-hidden="true" className="size-4" />
           </ButtonLink>
         }
-        photo={{ scene: "meeting", position: "50% 30%" }}
-        overlay={
-          // Les deux cas récompensés, posés sur la photo (décoratif : le détail est plus bas).
-          <div aria-hidden="true" className="hidden lg:block">
-            {t.rules.map((rule, i) => {
-              const Icon = RULE_ICONS[i] ?? Inbox;
-              return (
-                <div
-                  key={rule.title}
-                  className={`absolute flex w-72 items-start gap-3.5 rounded-[1.25rem] bg-surface p-4 text-foreground shadow-[0_24px_50px_-12px_rgb(4_8_30/0.5)] ${i === 0 ? "bottom-36 left-[54%]" : "right-12 bottom-12"}`}
-                >
-                  <span
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${RULE_TONES[i % 2]}`}
-                  >
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-[0.6875rem] font-bold tracking-[0.06em] text-label uppercase">
-                      {t.rulesTitle}
-                    </span>
-                    <span className="font-display text-[1.0625rem] leading-tight font-bold tracking-tight">
-                      {rule.title}
-                    </span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        }
+        shot={COUNTER}
+        wall="241 214 179"
+        size="short"
+        height="min(58vw, 92svh)"
+        room="min(118vw, 40rem)"
+        wideAt="100% 42%"
+        tallAt="50% 100%"
+        textWidth="52%"
       />
 
-      <section aria-labelledby="partenaires-cible" className="py-14 sm:py-20">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6">
-          <SectionHeading
-            id="partenaires-cible"
-            eyebrow={t.eyebrow}
-            title={t.audienceTitle}
-            align="left"
-          />
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {t.audiences.map((item, i) => {
-              const Icon = AUDIENCE_ICONS[i] ?? Building2;
-              return (
-                <li
-                  key={item}
-                  className="reveal flex flex-col gap-4 rounded-[1.375rem] border border-border bg-surface p-6 shadow-card"
-                >
-                  <span className="flex size-11 items-center justify-center rounded-[0.875rem] bg-primary-soft text-primary-strong">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <span className="font-display text-xl leading-tight font-bold tracking-tight text-balance">
-                    {item}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      <section aria-labelledby="partenaires-etapes" className="px-2 sm:px-4">
-        <div className="mx-auto max-w-[1440px] rounded-hero bg-foreground px-6 py-14 text-white sm:px-12 sm:py-20">
-          <div className="mx-auto flex max-w-6xl flex-col gap-10">
-            <SectionHeading
-              id="partenaires-etapes"
-              eyebrow={t.stepsEyebrow}
-              title={t.stepsTitle}
-              align="left"
-              tone="inverse"
-            />
-            <NumberedSteps items={t.steps} tone="inverse" />
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="partenaires-regles" className="py-14 sm:py-20">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-          <div className="flex flex-col gap-5">
-            <h2
-              id="partenaires-regles"
-              className="text-[1.75rem] leading-[1.08] font-bold tracking-tight sm:text-[2.25rem]"
-            >
-              {t.rulesTitle}
-            </h2>
-            <div className="grid flex-1 gap-4 sm:grid-cols-2">
-              {t.rules.map((rule, i) => {
-                const Icon = RULE_ICONS[i] ?? Inbox;
-                return (
-                  <div
-                    key={rule.title}
-                    className="reveal flex flex-col gap-3 rounded-[1.375rem] border border-border bg-surface p-7 shadow-card"
-                  >
-                    <span
-                      className={`flex size-11 items-center justify-center rounded-[0.875rem] ${RULE_TONES[i % 2]}`}
-                    >
-                      <Icon aria-hidden="true" className="size-5" />
-                    </span>
-                    <h3 className="font-display text-xl leading-snug font-bold tracking-tight">
-                      {rule.title}
-                    </h3>
-                    <p className="leading-relaxed text-pretty text-label">{rule.text}</p>
-                  </div>
-                );
-              })}
+      <div className="sd-sheet">
+        <section aria-labelledby="partenaires-cible">
+          <SunnyWall className="py-20 lg:py-32">
+            <div className="sd-wrap grid gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] xl:items-center xl:gap-16">
+              <Headline id="partenaires-cible" title={t.audienceTitle} />
+              <KeyFobs items={t.audiences} />
             </div>
-            <p className="text-[0.9375rem] text-muted-foreground">{t.amounts}</p>
-          </div>
-          <div className="flex flex-col gap-4 rounded-[1.375rem] bg-primary-soft p-7">
-            <h2 className="font-display text-2xl font-bold tracking-tight">{t.trustTitle}</h2>
-            <ul className="flex flex-col gap-4">
-              {t.trust.map((item) => (
-                <CheckLine key={item}>{item}</CheckLine>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+          </SunnyWall>
+        </section>
 
-      <section
-        id="candidature"
-        aria-labelledby="partenaires-candidature"
-        className="scroll-mt-24 bg-surface py-14 sm:py-20"
-      >
-        <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-16">
-          <SectionHeading
-            id="partenaires-candidature"
-            eyebrow={t.eyebrow}
-            title={t.formTitle}
-            subtitle={t.formLead}
-            align="left"
-          />
-          <div className="rounded-hero border border-border bg-surface p-6 shadow-card sm:p-10">
-            <PartnerApplicationForm />
+        <section aria-labelledby="partenaires-etapes" className="sd-wrap pt-24 lg:pt-40">
+          <Headline id="partenaires-etapes" title={t.stepsTitle} />
+          <div className="mt-10 lg:mt-20">
+            <TapeSteps items={t.steps} />
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section
+          aria-labelledby="partenaires-regles"
+          className="sd-wrap grid gap-10 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-20 lg:pt-44"
+        >
+          <div className="lg:sticky lg:top-32 lg:self-start">
+            <Headline id="partenaires-regles" title={t.rulesTitle} />
+          </div>
+          <div>
+            <RuleRows items={t.rules} />
+            <p className="border-t border-foreground/14 pt-5 text-[1.0625rem] text-label lg:pt-7 lg:text-lg">
+              {t.amounts}
+            </p>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="partenaires-transparence"
+          className="sd-wrap grid gap-8 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-20 lg:pt-36"
+        >
+          <Headline id="partenaires-transparence" title={t.trustTitle} />
+          <CheckList items={t.trust} />
+        </section>
+
+        <section
+          id="candidature"
+          aria-labelledby="partenaires-candidature"
+          className="scroll-mt-16 pt-24 lg:pt-44"
+        >
+          <SunnyWall shade="left" className="pt-20 pb-24 lg:pt-36 lg:pb-40">
+            <div className="sd-wrap grid items-start gap-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-24">
+              <div className="lg:sticky lg:top-40">
+                <Headline id="partenaires-candidature" title={t.formTitle} subtitle={t.formLead} />
+              </div>
+              <ClipBoard>
+                <PartnerApplicationForm />
+              </ClipBoard>
+            </div>
+          </SunnyWall>
+        </section>
+      </div>
     </main>
   );
 }

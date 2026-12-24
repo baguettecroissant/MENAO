@@ -1,0 +1,153 @@
+/* Une maison par métier (F-02) : façade, porte à deux battants, plaque. Mesures prises sur les photos. */
+@property --hover {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.ds-house {
+  --open: 1;
+  position: relative;
+  width: var(--house);
+  height: 100%;
+}
+/* L'angle de deux maisons. */
+.ds-house::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 8.86%;
+  left: 0;
+  width: 1.25rem;
+  background: linear-gradient(
+    to right,
+    rgb(40 26 14 / 0.42),
+    rgb(40 26 14 / 0.12) 18%,
+    transparent
+  );
+  pointer-events: none;
+}
+.ds-link {
+  --hover: 0;
+  --ajar: max(var(--open), var(--hover));
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: #fff;
+  transition: --hover 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+@media (hover: hover) {
+  .ds-link:hover {
+    --hover: 1;
+  }
+}
+.ds-link:focus-visible {
+  --hover: 1;
+  outline: 4px solid var(--color-primary);
+  outline-offset: -6px;
+}
+.ds-front {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+}
+.ds-way {
+  position: absolute;
+  top: 30.6%;
+  left: 26.56%;
+  width: 46.88%;
+  height: 59.77%;
+  overflow: hidden;
+  background: #17120d;
+  perspective: calc(var(--house) * 1.5);
+  perspective-origin: 50% 45%;
+}
+.ds-inside {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: calc(0.25 + var(--ajar) * 0.75);
+  transform: scale(calc(1.16 - var(--ajar) * 0.09));
+}
+.ds-way::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 1.25rem 1.5rem -0.75rem rgb(10 8 6 / 0.75),
+    inset 1.25rem 0 1.5rem -1rem rgb(10 8 6 / 0.7),
+    inset -1.25rem 0 1.5rem -1rem rgb(10 8 6 / 0.7);
+}
+/* Les deux battants : un morceau de la façade, qui pivote vers l'intérieur. */
+.ds-leaf {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+/* La façade entière, dont le battant ne montre que son morceau. */
+.ds-wood {
+  position: absolute;
+  top: -51.2%;
+  width: 426.67%;
+  max-width: none;
+  height: 167.32%;
+}
+.ds-leaf[data-side="left"] {
+  left: 0;
+  transform: rotateY(calc(var(--ajar) * 82deg));
+  transform-origin: left center;
+}
+.ds-leaf[data-side="right"] {
+  right: 0;
+  transform: rotateY(calc(var(--ajar) * -82deg));
+  transform-origin: right center;
+}
+.ds-leaf[data-side="left"] .ds-wood {
+  left: -113.33%;
+}
+.ds-leaf[data-side="right"] .ds-wood {
+  right: -113.33%;
+}
+.ds-leaf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0d0a08;
+  opacity: calc(var(--ajar) * 0.5);
+}
+/* Le nom du métier, sur sa plaque (`enamel.css`). */
+.ds-plaque {
+  position: absolute;
+  top: 21.6%;
+  left: 50%;
+  font-size: clamp(1.25rem, calc(var(--house) * 0.05), 2.375rem);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+/* Un métier sans maison : un simple lien. */
+.ds-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.375rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 12px 30px -10px rgb(30 18 8 / 0.65);
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+.ds-all:hover {
+  background: #eef2ff;
+}
+.ds-all:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}

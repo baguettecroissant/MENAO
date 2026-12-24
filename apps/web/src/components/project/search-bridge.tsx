@@ -11,6 +11,9 @@ type Bridge = {
   /** Ce que la saisie a compris en direct (vide tant que rien n'est compris). */
   understood: UnderstoodRow[];
   setUnderstood: (rows: UnderstoodRow[]) => void;
+  /** Texte en cours de saisie : le décor et le téléphone de la page le suivent (F-03). */
+  draft: string;
+  setDraft: (text: string) => void;
   /** Exemple choisi (aperçu de la colonne de droite). */
   example: number;
   setExample: (index: number) => void;
@@ -27,6 +30,7 @@ const SearchBridgeContext = createContext<Bridge | null>(null);
  */
 export function SearchBridge({ children }: { children: ReactNode }) {
   const [understood, setUnderstood] = useState<UnderstoodRow[]>([]);
+  const [draft, setDraft] = useState("");
   const [example, setExample] = useState(0);
   const handler = useRef<((value: SearchFill) => void) | null>(null);
   const value = useMemo<Bridge>(
@@ -36,6 +40,8 @@ export function SearchBridge({ children }: { children: ReactNode }) {
         setUnderstood((current) =>
           JSON.stringify(current) === JSON.stringify(rows) ? current : rows,
         ),
+      draft,
+      setDraft,
       example,
       setExample,
       fill: (next) => handler.current?.(next),
@@ -43,7 +49,7 @@ export function SearchBridge({ children }: { children: ReactNode }) {
         handler.current = next;
       },
     }),
-    [understood, example],
+    [understood, draft, example],
   );
   return <SearchBridgeContext.Provider value={value}>{children}</SearchBridgeContext.Provider>;
 }

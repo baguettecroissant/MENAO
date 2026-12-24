@@ -247,7 +247,7 @@ export default async function ProjectResultsPage({
               </TextLink>
             </p>
           )}
-          <div className="flex flex-col gap-2">
+          <div className="rq-head flex flex-col gap-2">
             <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
               {direct
                 ? t.direct.title(directName)
@@ -286,7 +286,7 @@ export default async function ProjectResultsPage({
           <form id="selection" method="get" action={`/recherche/${id}/envoyer`} />
           {recommended.length > 0 && (
             <section aria-labelledby="recommandes" className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
+              <div className="rq-head flex flex-col gap-1">
                 <h2 id="recommandes" className="text-lg font-medium">
                   {t.recommended.title}
                 </h2>
@@ -305,7 +305,7 @@ export default async function ProjectResultsPage({
           {wider.length > 0 &&
             (results.length > 0 ? (
               <section aria-labelledby="plus-loin" className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
+                <div className="rq-head flex flex-col gap-1">
                   <h2 id="plus-loin" className="text-lg font-medium">
                     {t.wider.title}
                   </h2>
@@ -319,7 +319,7 @@ export default async function ProjectResultsPage({
 
           {lots.length > 0 && (
             <section aria-labelledby="autres-metiers" className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
+              <div className="rq-head flex flex-col gap-1">
                 <h2 id="autres-metiers" className="text-lg font-medium">
                   {t.lots.title}
                 </h2>
@@ -409,7 +409,7 @@ export default async function ProjectResultsPage({
             <TicketBlock projectId={id} askEmail={Boolean(claims?.claims.is_anonymous)} />
           )}
 
-          <p className="text-xs text-muted-foreground">
+          <p className="rq-on text-xs text-muted-foreground">
             <TextLink href="/criteres-de-classement">{t.ranking}</TextLink>
           </p>
         </div>

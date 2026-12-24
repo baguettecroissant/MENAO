@@ -1,152 +1,168 @@
 "use client";
 
-import { Menu, Search, UserRound, X } from "lucide-react";
+import { ArrowRight, Search, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Logo } from "@/components/brand/logo";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { LogoMark, LogoWordmark } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
-import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { NAV_LINKS, isProPath } from "./nav-links";
+import { useHeaderTone } from "./header-tone";
+import "./header.css";
+import { NAV_LINKS, PRO_NAV_LINKS, isProPath } from "./nav-links";
 
 const t = fr.nav;
 
+/** Le logo en grand : son symbole passe du bleu au blanc avec le fond. */
+function Brand() {
+  return (
+    <span aria-hidden="true" className="sh-brand">
+      <span className="sh-mark">
+        <LogoMark />
+        <LogoMark tone="white" />
+      </span>
+      <LogoWordmark className="sh-word" />
+    </span>
+  );
+}
+
 /**
- * En-tête du site (ADR 0199) : la pilule en verre dépoli de l'accueil (maquette « Homepage »),
- * sur toutes les pages du site vitrine et de la recherche ; l'application et le back-office ont
- * leurs coques (ADR 0034).
- * - Placée comme dans le bandeau de l'accueil, qui passe dessous (marge négative de `HomeHero`) :
- *   76 px de haut (20 + 56), 96 px dès `sm` (40 + 56).
- * - Collée en haut au défilement : le haut de l'en-tête sort de l'écran (`top` négatif) et la
- *   pilule s'arrête à 8 px du bord, 64 px de haut en tout, comme l'ancienne barre (barres
- *   collées en `top-16` des pages).
- * - Seule la pilule capte les clics : les marges transparentes laissent passer vers la page.
- * - Liens et boutons dans la pilule dès 1 280 px (`xl`) ; en dessous, menu replié (la pilule est
- *   plus étroite que l'ancienne barre : à 1 024 px, les liens passaient sur deux lignes).
- * - Composition (F-182, ADR 0379) : trois liens courts au centre ; à droite, une seule action
- *   principale, « Décrire mon projet » (bleu), le bouton des artisans en bleu nuit, et l'accès au
- *   compte en lien discret. Le bouton des artisans reste visible sur téléphone (« Espace Pro »).
+ * En-tête du site (F-01) : le grand MENAO posé directement sur l'image, sans cadre (retour de Mickaël,
+ * 24/12/2026). Il garde la place de l'ancienne pilule (ADR 0199) : 76 px de haut, 96 px dès `sm`, et
+ * 64 px une fois collé en haut, où le logo se réduit et l'action principale le rejoint sur téléphone.
+ * - Sa couleur suit le bloc qui passe dessous : voir `useHeaderTone`.
+ * - Seuls le logo, les liens et les boutons captent les clics.
+ * - Liens et boutons dès 1 280 px (`xl`) ; en dessous, un menu plein écran.
+ * - Pages publiques de l'Espace Pro (F-348, ADR 0525) : tout y mène à l'inscription de l'artisan ; le
+ *   particulier arrivé là garde un lien vers l'accueil.
  */
 export function SiteHeader() {
   const pathname = usePathname();
-  // Le menu mobile reste ouvert pour la page où il a été ouvert : il se referme en naviguant.
-  const [openFor, setOpenFor] = useState<string | null>(null);
-  const open = openFor === pathname;
+  const bar = useHeaderTone();
+  const menu = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+
   const onPro = isProPath(pathname);
+  const links = onPro ? PRO_NAV_LINKS : NAV_LINKS;
+  const main = onPro
+    ? ({ href: "/pro/inscription", label: t.proSignUp } as const)
+    : ({ href: "/recherche", label: t.describeProject } as const);
+  const account = onPro
+    ? ({ href: "/connexion", label: t.proSignIn } as const)
+    : ({ href: "/mon-espace", label: t.myClientSpace } as const);
+  /** L'autre public. */
+  const other = onPro
+    ? ({ href: "/", label: t.clientCta } as const)
+    : ({ href: "/pro", label: t.proCta } as const);
+
+  // Le menu plein écran n'existe pas sur grand écran : il se referme si la fenêtre s'élargit.
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 80rem)");
+    const close = () => menu.current?.close();
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
 
   return (
-    <header className="pointer-events-none sticky -top-3 z-30 px-2 pt-5 sm:-top-8 sm:px-4 sm:pt-10">
-      <nav
-        aria-label={t.main}
-        className="pointer-events-auto relative mx-auto max-w-[1440px] px-3 sm:px-6"
+    <header ref={bar} className="sh">
+      <nav aria-label={t.main} className="sh-row">
+        <Link href="/" aria-label="MENAO, accueil" className="sh-logo">
+          <Brand />
+        </Link>
+        <ul className="sh-links">
+          {links.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="sh-actions">
+          <NotificationBell />
+          <Link href={other.href} className="sh-button sh-other">
+            {other.label}
+          </Link>
+          <Link href={account.href} className="sh-button sh-account">
+            <UserRound aria-hidden="true" className="size-[1.125rem]" />
+            {account.label}
+          </Link>
+          <Link href={main.href} className="sh-button sh-main">
+            {main.label}
+            {!onPro && <Search aria-hidden="true" className="size-4" />}
+          </Link>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            menu.current?.showModal();
+            // Sur le menu lui-même : Safari encadrerait sinon le logo, premier lien trouvé.
+            menu.current?.focus({ preventScroll: true });
+            setOpen(true);
+          }}
+          aria-expanded={open}
+          aria-controls="menu-mobile"
+          aria-label={t.menu}
+          className="sh-burger"
+        >
+          <span aria-hidden="true" />
+        </button>
+      </nav>
+
+      <dialog
+        ref={menu}
+        id="menu-mobile"
+        tabIndex={-1}
+        aria-label={t.menu}
+        className="sh-menu"
+        onClose={() => setOpen(false)}
+        onClick={(event) => {
+          if ((event.target as Element).closest("a")) menu.current?.close();
+        }}
       >
-        <div className="flex h-14 items-center justify-between gap-4 rounded-pill border border-white/60 bg-white/80 pr-2 pl-5 shadow-raised backdrop-blur-md">
-          <div className="flex items-center gap-8">
-            <Link href="/" aria-label="MENAO, accueil" className="rounded-md">
-              <Logo />
-            </Link>
-            <ul className="hidden items-center gap-6 text-sm text-foreground/80 xl:flex">
-              {NAV_LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    aria-current={pathname === l.href ? "page" : undefined}
-                    className="whitespace-nowrap hover:text-primary-strong aria-[current=page]:font-semibold aria-[current=page]:text-primary-strong"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="ml-auto flex items-center gap-1 xl:hidden">
-            <NotificationBell />
-            {/* Sur tablette : le bouton des artisans reste dans la barre. Sur téléphone, il est
-                dans le menu seulement (choix de l'utilisateur, 19/11/2026). */}
-            <span className="hidden sm:inline-flex">
-              <ButtonLink
-                href="/pro"
-                variant="dark"
-                size="sm"
-                aria-current={onPro ? "page" : undefined}
-              >
-                {t.proCta}
-              </ButtonLink>
-            </span>
-          </div>
-          <div className="hidden items-center gap-2 xl:flex">
-            <NotificationBell />
-            <ButtonLink
-              href="/pro"
-              variant="dark"
-              size="sm"
-              aria-current={onPro ? "page" : undefined}
-            >
-              {t.proCta}
-            </ButtonLink>
-            <ButtonLink href="/mon-espace" variant="ghost" size="sm" className="text-foreground">
-              <UserRound aria-hidden="true" className="size-4" />
-              {t.myClientSpace}
-            </ButtonLink>
-            <ButtonLink href="/recherche" size="sm">
-              {t.describeProject}
-              <Search aria-hidden="true" className="size-4" />
-            </ButtonLink>
-          </div>
+        {/* Couleur du menu, que Safari étend derrière l'heure et la barre d'adresse (`edges.tsx`). */}
+        {open &&
+          ["top", "bottom"].map((side) => (
+            <span key={side} aria-hidden="true" className="sh-menu-edge" data-side={side} />
+          ))}
+        <div className="sh-menu-head">
+          <Link href="/" aria-label="MENAO, accueil" className="sh-logo">
+            <Brand />
+          </Link>
           <button
             type="button"
-            onClick={() => setOpenFor(open ? null : pathname)}
-            aria-expanded={open}
-            aria-controls="menu-mobile"
-            aria-label={open ? t.closeMenu : t.menu}
-            className="inline-flex size-10 items-center justify-center rounded-full text-foreground hover:bg-background xl:hidden"
+            onClick={() => menu.current?.close()}
+            aria-label={t.closeMenu}
+            className="sh-burger"
+            data-open=""
           >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            <span aria-hidden="true" />
           </button>
         </div>
-        {open && (
-          <div
-            id="menu-mobile"
-            className="absolute inset-x-3 top-16 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-card border border-border bg-surface p-4 shadow-raised sm:inset-x-6 xl:hidden"
-          >
-            <ul className="flex flex-col">
-              {NAV_LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    aria-current={pathname === l.href ? "page" : undefined}
-                    className="flex min-h-12 items-center border-b border-border text-[0.9375rem] aria-[current=page]:text-primary-strong"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex flex-col gap-2">
-              <ButtonLink href="/recherche" block>
-                {t.describeProject}
-                <Search aria-hidden="true" className="size-4" />
-              </ButtonLink>
-              <ButtonLink href="/mon-espace" variant="outline" block>
-                <UserRound aria-hidden="true" className="size-4" />
-                {t.myClientSpace}
-              </ButtonLink>
-            </div>
-            {/* Les artisans, à part des particuliers. */}
-            <div className="mt-4 border-t border-border pt-4">
-              <ButtonLink
-                href="/pro"
-                variant="dark"
-                block
-                aria-current={onPro ? "page" : undefined}
-              >
-                {t.proCta}
-              </ButtonLink>
-            </div>
-          </div>
-        )}
-      </nav>
+        <ul className="sh-menu-links">
+          {links.map((link, i) => (
+            <li key={link.href} style={{ "--i": i } as CSSProperties}>
+              <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
+                {link.label}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="sh-menu-actions">
+          <Link href={main.href} className="sh-button sh-main">
+            {main.label}
+            {!onPro && <Search aria-hidden="true" className="size-4" />}
+          </Link>
+          <Link href={account.href} className="sh-button sh-account">
+            <UserRound aria-hidden="true" className="size-[1.125rem]" />
+            {account.label}
+          </Link>
+          <Link href={other.href} className="sh-button sh-other">
+            {other.label}
+          </Link>
+        </div>
+      </dialog>
     </header>
   );
 }

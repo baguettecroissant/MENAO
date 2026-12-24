@@ -2,169 +2,109 @@
 
 import { ArrowUp, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { focusRing, inputClasses } from "@/components/ui";
+import { frenchSpacing } from "@/lib/site/typography";
 import { AssistantAvatar } from "./assistant-avatar";
+import "./tape.css";
 
 /**
  * Éléments communs des assistants MENAO (pages Pro, ADR 0218 ; particuliers, ADR 0220) : fenêtre
  * plein écran sur téléphone (page derrière figée) et en bas à droite sur grand écran, bulles,
- * questions à poser d'un toucher, points « en train d'écrire », champ de saisie, bulle d'ouverture.
+ * questions à poser d'un toucher, attente de la réponse, champ de saisie, bouton d'ouverture.
  */
 
-/** Message d'accroche de la bulle : nom, phrase et raccourcis (un toucher ouvre la fenêtre). */
-export type AssistantTeaser = {
-  name: string;
-  text: string;
-  chips: readonly string[];
-  closeLabel: string;
-  typingLabel: string;
-  onPick: (chip: string) => void;
-};
-
-const TEASER_SEEN = "menao-clara-accroche";
+/** Arrêt du visiteur avant que le ruban sorte, puis temps passé dehors. */
+const PAUSE_MS = 2600;
+const OUT_MS = 5200;
+/** Le ruban ne sort seul qu'une fois par visite. */
+let told = false;
 
 /**
- * Bulle de Clara en bas à droite (ADR 0430) : elle dépasse du cercle, monte, salue une fois, puis
- * ne garde qu'une respiration légère. Avec `teaser`, elle écrit ensuite son message d'accroche,
- * une seule fois par visite. Animations réduites : tout est affiché sans mouvement.
+ * Le ruban sort quand le visiteur s'arrête en haut de la page, et rentre dès qu'il lit la suite. Il
+ * reste rentré pendant une saisie et au-dessus d'une barre fixe (`data-dock`).
+ */
+function useTape() {
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const wait = () => {
+      window.clearTimeout(timer);
+      if (told) return;
+      timer = window.setTimeout(() => {
+        if (document.activeElement?.matches("input, textarea")) return wait();
+        const dock = document.querySelector<HTMLElement>("[data-dock]");
+        if (window.scrollY > 80 || dock?.offsetHeight) return;
+        told = true;
+        setOut(true);
+        timer = window.setTimeout(() => setOut(false), OUT_MS);
+      }, PAUSE_MS);
+    };
+    const onScroll = () => {
+      setOut(false);
+      wait();
+    };
+    wait();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+  return out;
+}
+
+/**
+ * Bouton de l'assistant en bas à droite (F-348) : un mètre ruban MENAO. Son ruban porte quelques
+ * mots ; il sort seul une fois en haut de la page, puis au survol. Animations réduites : sans
+ * mouvement.
  */
 export function AssistantBubble({
   label,
-  title,
+  text,
   onOpen,
-  teaser,
 }: {
+  /** Nom du bouton pour les lecteurs d'écran ; commence par les mots du ruban. */
   label: string;
-  title: string;
+  /** Mots écrits sur le ruban. */
+  text: string;
   onOpen: () => void;
-  teaser?: AssistantTeaser;
 }) {
-  const [waving, setWaving] = useState(false);
-  const [teaserStep, setTeaserStep] = useState<"off" | "typing" | "text">("off");
-  const wantsTeaser = teaser !== undefined;
-
-  useEffect(() => {
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let seen = false;
-    try {
-      seen = window.sessionStorage.getItem(TEASER_SEEN) === "1";
-    } catch {
-      // Stockage indisponible : l'accroche s'affiche, sans mémoire.
-    }
-    const timers: number[] = [];
-    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
-    if (!calm) {
-      later(() => setWaving(true), 1600);
-      later(() => setWaving(false), 3400);
-    }
-    if (wantsTeaser && !seen) {
-      later(() => setTeaserStep(calm ? "text" : "typing"), calm ? 1200 : 3600);
-      later(() => {
-        setTeaserStep("text");
-        try {
-          window.sessionStorage.setItem(TEASER_SEEN, "1");
-        } catch {
-          // Sans stockage, rien à retenir.
-        }
-      }, 4700);
-    }
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [wantsTeaser]);
-
+  const out = useTape();
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-40 flex items-end gap-3 sm:right-6 sm:bottom-6">
-      {teaser && teaserStep !== "off" && (
-        <div className="animate-menao-teaser pointer-events-auto relative mb-2 w-[min(18rem,calc(100vw-7.5rem))] rounded-[1.125rem] rounded-br-md bg-surface px-4 py-3.5 text-left shadow-[0_1px_2px_rgb(17_23_40/0.08),0_14px_36px_rgb(17_23_40/0.16)]">
-          <button
-            type="button"
-            onClick={() => setTeaserStep("off")}
-            aria-label={teaser.closeLabel}
-            className={`absolute -top-2.5 -left-2.5 inline-flex size-7 items-center justify-center rounded-pill bg-foreground text-white ${focusRing}`}
-          >
-            <X aria-hidden="true" className="size-3.5" />
-          </button>
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-            <span aria-hidden="true" className="size-1.5 rounded-pill bg-[#22c55e]" />
-            {teaser.name}
-          </p>
-          <div aria-live="polite" className="mt-1 min-h-[1.3125rem]">
-            {teaserStep === "typing" ? (
-              <Typing label={teaser.typingLabel} bare />
-            ) : (
-              <button
-                type="button"
-                onClick={onOpen}
-                className={`rounded-md text-left text-[0.9375rem] leading-snug font-medium ${focusRing}`}
-              >
-                {teaser.text}
-              </button>
-            )}
-          </div>
-          {teaserStep === "text" && teaser.chips.length > 0 && (
-            <div className="mt-2.5 hidden flex-wrap gap-1.5 sm:flex">
-              {teaser.chips.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => teaser.onPick(chip)}
-                  className={`animate-menao-fade-up rounded-pill bg-primary-soft px-3 py-1.5 text-[0.8125rem] font-semibold text-primary hover:bg-primary/15 ${focusRing}`}
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={label}
-        title={title}
-        className={`animate-menao-bubble-in group pointer-events-auto relative size-16 shrink-0 rounded-pill transition-transform duration-200 active:scale-95 ${focusRing}`}
-      >
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 rounded-pill shadow-[0_12px_30px_rgb(72_105_246/0.45)]"
-        />
-        <span aria-hidden="true" className="menao-clara-ring absolute -inset-1 rounded-pill" />
-        <span aria-hidden="true" className="absolute -inset-px rounded-pill bg-white" />
-        <span
-          aria-hidden="true"
-          className="absolute inset-0.5 rounded-pill bg-[radial-gradient(120%_120%_at_30%_15%,#7f98fa_0%,#4869f6_45%,#2f49c9_100%)]"
-        />
-        {/* Clara dépasse du cercle ; quand elle salue, elle monte et sa main sort à gauche. */}
-        <span
-          aria-hidden="true"
-          className="menao-clara-cut pointer-events-none absolute bottom-0.5 left-1/2 -ml-16 h-[8.375rem] w-32 overflow-hidden"
-        >
-          {/* eslint-disable @next/next/no-img-element -- petits fichiers statiques, sans optimisation. */}
-          <img
-            src="/assistant/clara.webp"
-            alt=""
-            width={276}
-            height={276}
-            className={`menao-clara-pose absolute -bottom-2.5 left-1/2 w-[5.75rem] max-w-none ${waving ? "invisible" : ""}`}
-          />
-          {waving && (
-            <img
-              src="/assistant/clara-salut.webp"
-              alt=""
-              width={336}
-              height={275}
-              className="menao-clara-wave absolute -bottom-2.5 left-1/2 -ml-2.5 w-28 max-w-none"
-            />
-          )}
-          {/* eslint-enable @next/next/no-img-element */}
-        </span>
-        <span
-          aria-hidden="true"
-          className="absolute right-0 bottom-0.5 size-4 rounded-pill border-[3px] border-white bg-[#22c55e]"
-        />
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={label}
+      data-out={out}
+      className={`tape animate-menao-bubble-in fixed right-4 bottom-4 z-40 rounded-[1.875rem_1.875rem_1rem_1rem] sm:right-6 sm:bottom-6 ${focusRing}`}
+    >
+      <span aria-hidden="true" className="tape-slot">
+        <span className="tape-strip font-display">{text}</span>
+      </span>
+      <AssistantAvatar className="tape-case" />
+    </button>
   );
 }
+
+/**
+ * Safari sur iPhone prolonge sous sa barre la couleur de ce qui est fixé au bas de l'écran, et garde
+ * le blanc de la fenêtre après sa fermeture. Une bande invisible, le temps que le clavier descende,
+ * le lui fait oublier.
+ */
+function clearToolbarColour() {
+  const strip = document.createElement("div");
+  strip.style.cssText = "position:fixed;inset:auto 0 0;height:14px;z-index:50;opacity:0";
+  document.body.append(strip);
+  window.setTimeout(() => strip.remove(), 700);
+}
+
+/** Clavier du téléphone ouvert : la partie visible est nettement plus courte que la page. */
+function keyboardIsOpen() {
+  const view = window.visualViewport;
+  return !!view && view.scale < 1.01 && view.height < window.innerHeight - 80;
+}
+
 export function AssistantDialog({
   id,
   title,
@@ -180,33 +120,81 @@ export function AssistantDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [closing, setClosing] = useState(false);
   useEffect(() => closeRef.current?.focus(), []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  // Plein écran sur téléphone : la page derrière ne défile plus.
+  // Clavier ouvert : il descend d'abord, la fenêtre reprenant tout l'écran, et elle ne se ferme
+  // qu'ensuite. Fermée pendant ce mouvement, elle laisse parfois la page décalée dans Safari.
+  useEffect(() => {
+    if (!closing) return;
+    const view = window.visualViewport;
+    let timer = window.setTimeout(onClose, 900);
+    const settle = () => {
+      if (keyboardIsOpen()) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(onClose, 100);
+    };
+    view?.addEventListener("resize", settle);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    return () => {
+      view?.removeEventListener("resize", settle);
+      window.clearTimeout(timer);
+    };
+  }, [closing, onClose]);
+  // Plein écran sur téléphone : la page derrière ne défile plus. Le clavier ne réduit pas la page,
+  // il la pousse vers le haut : la fenêtre prend alors la place restée visible, en-tête compris.
   useEffect(() => {
     if (!window.matchMedia("(max-width: 39.99rem)").matches) return;
     const root = document.documentElement;
     const previous = root.style.overflow;
+    const { pathname } = window.location;
+    const { scrollY } = window;
     root.style.overflow = "hidden";
+    const view = window.visualViewport;
+    const fit = (event: Event) => {
+      const dialog = dialogRef.current;
+      if (!view || !dialog) return;
+      const typing = keyboardIsOpen();
+      dialog.style.top = typing ? `${view.offsetTop}px` : "";
+      dialog.style.height = typing ? `${view.height}px` : "";
+      document.body.toggleAttribute("data-typing", typing);
+      if (!typing || event.type !== "resize") return;
+      const list = dialog.querySelector("[data-conversation]");
+      if (list) list.scrollTop = list.scrollHeight;
+      else document.activeElement?.scrollIntoView({ block: "nearest" });
+    };
+    view?.addEventListener("resize", fit);
+    view?.addEventListener("scroll", fit);
     return () => {
+      view?.removeEventListener("resize", fit);
+      view?.removeEventListener("scroll", fit);
+      document.body.removeAttribute("data-typing");
       root.style.overflow = previous;
+      // Le clavier a pu faire défiler la page : elle revient où le visiteur l'avait laissée.
+      if (window.location.pathname === pathname)
+        window.scrollTo({ top: scrollY, behavior: "instant" });
+      clearToolbarColour();
     };
   }, []);
 
-  return (
+  // Rangée au bout de la page : la section qui l'ouvre peut passer sous l'en-tête du site.
+  return createPortal(
     <section
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${id}-title`}
-      className="animate-menao-assistant fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-surface text-left sm:inset-auto sm:right-6 sm:bottom-6 sm:h-auto sm:max-h-[min(42rem,85dvh)] sm:w-[25rem] sm:rounded-card sm:border sm:border-border sm:shadow-raised"
+      data-closing={closing || undefined}
+      className="animate-menao-assistant fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-surface text-left max-sm:data-closing:top-0! max-sm:data-closing:h-dvh! sm:inset-auto sm:right-6 sm:bottom-6 sm:h-auto sm:max-h-[min(42rem,85dvh)] sm:w-[25rem] sm:rounded-card sm:border sm:border-border sm:shadow-raised"
     >
       <header className="flex items-center gap-3 bg-[linear-gradient(120deg,#0b1438_0%,#1a2b85_50%,#4869f6_100%)] px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white">
-        <AssistantAvatar className="size-10 shrink-0 ring-2 ring-white/25" />
+        <AssistantAvatar className="mx-0.5 size-10 shrink-0" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 id={`${id}-title`} className="font-medium">
             {title}
@@ -216,7 +204,7 @@ export function AssistantDialog({
         <button
           ref={closeRef}
           type="button"
-          onClick={onClose}
+          onClick={() => (keyboardIsOpen() ? setClosing(true) : onClose())}
           aria-label={closeLabel}
           className={`inline-flex size-10 items-center justify-center rounded-pill text-white/90 hover:bg-white/15 ${focusRing}`}
         >
@@ -224,7 +212,8 @@ export function AssistantDialog({
         </button>
       </header>
       {children}
-    </section>
+    </section>,
+    document.body,
   );
 }
 
@@ -242,13 +231,14 @@ export function Bubble({
   /** Texte, ou texte avec les liens vers les guides (F-266). */
   children: ReactNode;
 }) {
+  const text = typeof children === "string" ? frenchSpacing(children) : children;
   if (role === "assistant" && avatar) {
     return (
       <div className="flex max-w-[94%] items-end gap-2 self-start">
         <AssistantAvatar className="size-7 shrink-0" />
         <p className="min-w-0 rounded-card rounded-bl-md bg-background px-3.5 py-2.5 text-[0.9375rem] whitespace-pre-line in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-bl-md in-[.app-nette]:border in-[.app-nette]:border-border in-[.app-nette]:px-4">
           <span className="sr-only">{speaker} : </span>
-          {children}
+          {text}
         </p>
       </div>
     );
@@ -257,12 +247,12 @@ export function Bubble({
     // Espaces connectés (refonte « Nette ») : bulle bleu nuit comme les messages ; site public inchangé.
     <p className="max-w-[85%] self-end rounded-card rounded-br-md bg-primary px-3.5 py-2.5 text-[0.9375rem] whitespace-pre-line text-white in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-br-md in-[.app-nette]:bg-foreground in-[.app-nette]:px-4">
       <span className="sr-only">{speaker} : </span>
-      {children}
+      {text}
     </p>
   ) : (
     <p className="max-w-[90%] self-start rounded-card rounded-bl-md bg-background px-3.5 py-2.5 text-[0.9375rem] whitespace-pre-line in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-bl-md in-[.app-nette]:border in-[.app-nette]:border-border in-[.app-nette]:px-4">
       <span className="sr-only">{speaker} : </span>
-      {children}
+      {text}
     </p>
   );
 }
@@ -297,16 +287,26 @@ export function Chips({
   );
 }
 
-/** « L'assistant écrit… » : trois points qui s'animent (fixes si les animations sont réduites). */
-export function Typing({ label, bare = false }: { label: string; bare?: boolean }) {
+/**
+ * « L'assistant écrit… » : avec `avatar`, le ruban du mètre va et vient ; sinon, trois points qui
+ * s'animent. Fixe si les animations sont réduites.
+ */
+export function Typing({ label, avatar = false }: { label: string; avatar?: boolean }) {
+  if (avatar) {
+    return (
+      <p role="status" className="animate-menao-fade-up flex items-end self-start pb-1 pl-0.5">
+        <span className="sr-only">{label}</span>
+        <AssistantAvatar className="relative z-10 size-7 shrink-0" />
+        <span aria-hidden="true" className="tape-wait">
+          <span className="tape-strip" />
+        </span>
+      </p>
+    );
+  }
   return (
     <p
       role="status"
-      className={
-        bare
-          ? "flex items-center gap-1 py-1.5"
-          : "animate-menao-fade-up flex items-center gap-1 self-start rounded-card rounded-bl-md bg-background px-4 py-3.5"
-      }
+      className="animate-menao-fade-up flex items-center gap-1 self-start rounded-card rounded-bl-md bg-background px-4 py-3.5"
     >
       <span className="sr-only">{label}</span>
       {[0, 150, 300].map((delay) => (

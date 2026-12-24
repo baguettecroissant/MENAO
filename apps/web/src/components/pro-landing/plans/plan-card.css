@@ -1,0 +1,304 @@
+/*
+ * Cartes des formules (F-348) : une photo, une plaque émaillée, puis une feuille, ou la tôle bleue de
+ * la servante pour la formule recommandée. Posées au soleil : l'ombre part vers la droite.
+ */
+
+.pc-list {
+  display: grid;
+  gap: 2.75rem;
+}
+.pc-card {
+  --ink: var(--color-foreground);
+  --soft: #535b6e;
+  --rule: rgb(94 72 30 / 0.2);
+  --mark: var(--color-primary-strong);
+  position: relative;
+  display: grid;
+  align-content: start;
+  border-radius: 1.375rem;
+  background: linear-gradient(105deg, #fffdf6, #fcf6e8 60%, #f7efdd);
+  box-shadow:
+    0 1px 2px rgb(88 52 12 / 0.3),
+    1.125rem 1.75rem 3rem -1.25rem rgb(88 52 12 / 0.55);
+  color: var(--ink);
+}
+.pc-card[data-featured] {
+  --ink: #fff;
+  --soft: rgb(255 255 255 / 0.82);
+  --rule: rgb(255 255 255 / 0.2);
+  --mark: #ffd23e;
+  background:
+    linear-gradient(100deg, rgb(255 255 255 / 0.13), transparent 26% 78%, rgb(4 12 44 / 0.28)),
+    linear-gradient(#143c9f, #0c2b7d);
+}
+
+/* ---------- Tête ---------- */
+
+.pc-head {
+  position: relative;
+}
+.pc-head > .kp-frame {
+  border-radius: 1.375rem 1.375rem 0 0;
+}
+/* Le rail d'aluminium des tiroirs, entre la photo et la tôle. */
+.pc-card[data-featured] > .pc-head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -0.375rem;
+  height: 0.75rem;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.5), transparent 20% 70%, rgb(60 66 78 / 0.35)),
+    linear-gradient(#8f959e, #f3f4f6 22%, #c9cdd3 52%, #989ea8 82%, #6d747f);
+  box-shadow: 0 0.25rem 0.5rem rgb(4 12 44 / 0.45);
+}
+.pc-name {
+  position: absolute;
+  bottom: -1.1em;
+  left: 0.75em;
+  z-index: 1;
+  font-size: 1.875rem;
+  line-height: 1.1;
+}
+/* Étiquette de ruban jaune, posée un peu de travers. */
+.pc-label {
+  position: absolute;
+  top: -0.9375rem;
+  left: -0.5rem;
+  z-index: 1;
+  padding: 0.4375rem 1rem 0.4375rem 0.875rem;
+  clip-path: polygon(
+    0 6%,
+    1.5% 0,
+    98.4% 0,
+    100% 14%,
+    98.8% 30%,
+    100% 46%,
+    98.8% 64%,
+    100% 80%,
+    98.4% 100%,
+    1.2% 100%,
+    0 84%,
+    1.2% 66%,
+    0 48%,
+    1.2% 28%
+  );
+  background:
+    linear-gradient(rgb(255 255 255 / 0.42), transparent 30% 78%, rgb(120 70 0 / 0.2)),
+    linear-gradient(90deg, #f5c51c, #ffd93b 40% 70%, #f3bf14);
+  color: #15181f;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  rotate: -2deg;
+}
+
+/* ---------- Corps ---------- */
+
+.pc-card > :not(.pc-head) {
+  padding-inline: 1.375rem;
+}
+.pc-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-top: 2.75rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.pc-price {
+  padding-top: 1.125rem;
+}
+.pc-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+}
+.pc-now {
+  --roll: var(--ink);
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.pc-was {
+  flex-basis: 100%;
+}
+.pc-was s {
+  position: relative;
+  display: inline-block;
+  color: var(--soft);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.pc-card[data-featured] .pc-strike {
+  color: #ffd23e;
+}
+.pc-unit {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.pc-saving {
+  width: fit-content;
+  margin-top: 0.625rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.1875rem;
+  background: #ffd93b;
+  color: #15181f;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pc-hint {
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.pc-hint + .pc-hint {
+  margin-top: 0.125rem;
+}
+.pc-requests {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-block: 0.875rem;
+}
+.pc-requests::before,
+.pc-points::before {
+  content: "";
+  position: absolute;
+  right: 1.375rem;
+  left: 1.375rem;
+  height: 1px;
+  background: var(--rule);
+}
+.pc-requests::before {
+  margin-top: -0.875rem;
+}
+.pc-requests svg {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.0625rem;
+  color: var(--mark);
+}
+.pc-requests b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.pc-requests span {
+  display: block;
+  margin-top: 0.1875rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.pc-points {
+  padding-block: 1.125rem 1.5rem;
+}
+.pc-points::before {
+  margin-top: -1.125rem;
+}
+.pc-all {
+  margin-bottom: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.pc-agents {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pc-agents svg {
+  flex: none;
+  width: 1rem;
+  color: var(--mark);
+}
+.pc-points ul {
+  display: grid;
+  gap: 0.6875rem;
+}
+.pc-points li {
+  display: grid;
+  grid-template-columns: 1.125rem 1fr;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.42;
+}
+.pc-tick {
+  width: 1.1875rem;
+  margin-top: 0.0625rem;
+  overflow: visible;
+  color: var(--mark);
+}
+.pc-dash {
+  height: 0.125rem;
+  margin-top: 0.625rem;
+  border-radius: 1px;
+  background: var(--soft);
+}
+.pc-points li[data-absent] {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+.pc-action {
+  align-self: end;
+  padding-bottom: 1.5rem;
+  text-align: center;
+}
+.pc-card[data-featured] .pc-button {
+  background: #fff;
+  color: #14226b;
+}
+.pc-card[data-featured] .pc-button:hover {
+  background: #eaf0ff;
+}
+
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .pc-list {
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+}
+/* Trois cartes côte à côte : chaque ligne commence à la même hauteur. */
+@media (min-width: 64rem) {
+  .pc-list {
+    grid-template-rows: repeat(4, auto) 1fr auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 1.625rem;
+  }
+  .pc-card {
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+}
+@media (min-width: 80rem) {
+  .pc-card > :not(.pc-head) {
+    padding-inline: 1.75rem;
+  }
+  .pc-requests::before,
+  .pc-points::before {
+    right: 1.75rem;
+    left: 1.75rem;
+  }
+}
+.pc-note {
+  margin: 2.25rem auto 0;
+  max-width: 46rem;
+  color: rgb(17 23 40 / 0.84);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}

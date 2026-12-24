@@ -19,17 +19,16 @@ export function LegalBody({ document }: { document: LegalDocument }) {
         switch (block.type) {
           case "h2":
             return (
-              <h2
-                key={block.id}
-                id={block.id}
-                className="scroll-mt-24 pt-4 text-xl font-bold tracking-tight text-foreground first:pt-0"
-              >
+              <h2 key={block.id} id={block.id} className="lf-title pt-7 text-foreground">
                 {frenchSpacing(block.text)}
               </h2>
             );
           case "h3":
             return (
-              <h3 key={i} className="pt-2 text-base font-semibold text-foreground">
+              <h3
+                key={i}
+                className="pt-3 text-lg font-bold tracking-tight text-foreground lg:text-xl"
+              >
                 {frenchSpacing(block.text)}
               </h3>
             );
@@ -56,10 +55,16 @@ export function LegalBody({ document }: { document: LegalDocument }) {
           }
           case "table":
             return (
-              <div key={i} className="overflow-x-auto rounded-card border border-border bg-surface">
+              <div
+                key={i}
+                role="group"
+                aria-label={block.caption}
+                tabIndex={0}
+                className="overflow-x-auto rounded-lg border border-[#e2d6ba] bg-white/60"
+              >
                 <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
                   <caption className="sr-only">{block.caption}</caption>
-                  <thead className="bg-primary-softer text-primary-strong">
+                  <thead className="bg-[#f3ead3] text-foreground">
                     <tr>
                       {block.head.map((cell) => (
                         <th key={cell} scope="col" className="px-3 py-3 font-semibold sm:px-4">
@@ -68,7 +73,7 @@ export function LegalBody({ document }: { document: LegalDocument }) {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-[#ebe1c9]">
                     {block.rows.map((row) => (
                       <tr key={row.join("|")}>
                         {row.map((cell, c) =>

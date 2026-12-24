@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { BulletList, ContentSection } from "@/components/site/content-page";
-import { PageHero } from "@/components/site/page-hero";
+import { WallHero } from "@/components/site-decors/wall/wall-hero";
 import { ButtonLink, TextLink } from "@/components/ui";
 import { COMPANY } from "@/content/legal/company";
 import { fr } from "@/i18n/fr";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.account.deletion.page;
 
@@ -24,17 +25,16 @@ export const metadata: Metadata = {
 // elle ; sort d'un abonnement artisan en cours au moment de la demande à préciser.
 export default function DeleteAccountPage() {
   return (
-    <main className="bg-background">
-      <PageHero
+    <main className="sd-main lf-main">
+      <WallHero
         id="deletion-title"
-        tone="soft"
         eyebrow={t.eyebrow}
         title={t.title}
         subtitle={t.intro}
         breadcrumbs={[{ label: fr.site.home, href: "/" }, { label: fr.account.deletion.title }]}
       />
-      <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        <article className="flex flex-col gap-8 rounded-card border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed shadow-card sm:p-10">
+      <div className="lf-file" data-single="">
+        <article className="lf-page">
           <ContentSection title={t.stepsTitle}>
             <BulletList items={t.steps} ordered />
             <ButtonLink href="/compte?supprimer=1" size="lg" className="mt-2 self-start">
@@ -50,7 +50,7 @@ export default function DeleteAccountPage() {
               >
                 {COMPANY.email}
               </a>
-              {t.noAccessAfter}
+              {frenchSpacing(t.noAccessAfter)}
             </p>
           </ContentSection>
           <ContentSection title={t.removedTitle}>

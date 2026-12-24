@@ -1,0 +1,32 @@
+/* « Assistants IA » devant le mur nu du chantier (F-348) : texte à l'encre, carte sur le mur. */
+.wa-scene {
+  --agent-on: rgb(255 255 255 / 0.62);
+  --agent-hover: rgb(255 255 255 / 0.34);
+  --agent-bar: var(--color-primary);
+  --agent-ring: rgb(72 105 246 / 0.55);
+  --agent-chip: rgb(255 255 255 / 0.55);
+  --agent-right: 27.5%;
+  --agent-bottom: 24%;
+  --agent-width: 21rem;
+  background: #cdc0b0;
+  color: var(--color-foreground);
+}
+.wa-block {
+  min-height: calc(max(52rem, min(62vw, 100svh + 12rem)) / var(--grow, 1));
+}
+@media (max-width: 63.99rem) {
+  .wa-block {
+    min-height: 0;
+  }
+}
+.wa-wide {
+  object-position: 100% 30%;
+}
+.wa-tall {
+  width: calc(100% - 1.5rem);
+  margin: 2.25rem auto 0.75rem;
+  border-radius: 1.75rem;
+}
+.wa-more {
+  --tw-ring-color: var(--agent-ring);
+}

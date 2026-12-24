@@ -1,0 +1,439 @@
+/* « Comment ça marche » (F-03) : une salle de bain vue d'un seul point, du premier jour au dernier. */
+
+.bs-block {
+  --tape: 1.625rem;
+  --edge: 0.875rem;
+  /* Hauteur du titre des étapes, et longueur d'un cran du mètre. */
+  --line: 6.75rem;
+  --notch: calc((100svh - var(--line) - 2.75rem) / 6);
+  position: relative;
+}
+.bs-stage {
+  isolation: isolate;
+  color: var(--color-foreground);
+}
+.bs-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.bs-title {
+  font-size: clamp(1.875rem, 8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.036em;
+  text-wrap: balance;
+}
+.bs-body {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.bs-tag {
+  align-self: flex-start;
+  padding: 0.4375rem 0.875rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.78);
+  color: var(--color-primary-strong);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.bs-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+.bs-tape,
+.bs-phone,
+.bs-beam {
+  display: none;
+}
+.bs-anchor {
+  position: absolute;
+  top: 105svh;
+}
+/* Le choix du parcours, sur verre dépoli, en bas de la scène. */
+.bs-paths {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: 1px solid rgb(17 23 40 / 0.12);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(12px);
+  color: var(--color-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.bs-paths a {
+  padding: 0.5625rem 1.125rem;
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+.bs-paths a:hover {
+  background: rgb(17 23 40 / 0.08);
+}
+.bs-paths a[aria-current] {
+  background: var(--color-foreground);
+  color: #fff;
+}
+.bs-paths a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Sans animation : les étapes dans le fil de la page ---------- */
+
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .bs-hero {
+    position: relative;
+    min-height: 100svh;
+  }
+  .bs-hero .bs-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .bs-open {
+    max-width: 40rem;
+    padding: 6.25rem 1.25rem 60vw;
+  }
+  .bs-client {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 5rem 1.25rem 7rem;
+  }
+  .bs-anchor {
+    top: auto;
+    bottom: 100%;
+  }
+  .bs-steps {
+    display: grid;
+    gap: 3.5rem;
+    margin-top: 3rem;
+  }
+  .bs-step {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  .bs-step .bs-photo {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 1.75rem;
+  }
+  .bs-tag {
+    background: var(--color-primary-soft);
+  }
+  @media (min-width: 64rem) {
+    .bs-open {
+      padding: 9rem 4rem 4rem;
+    }
+    .bs-client {
+      padding-inline: 2.5rem;
+    }
+    .bs-step:not([data-bare]) {
+      grid-template-columns: 1.4fr 1fr;
+      gap: 4rem;
+    }
+  }
+}
+
+/* ---------- La scène ---------- */
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .bs-block {
+    height: calc((var(--way) + 1) * 100svh + 100lvh);
+  }
+  .bs-stage {
+    position: sticky;
+    top: 0;
+    height: 100lvh;
+    overflow: clip;
+    background: #dcc4a4;
+  }
+  .bs-photo {
+    position: absolute;
+    inset: 0;
+    /* Une photo posée sur la précédente, dans l'ordre des étapes. */
+    visibility: hidden;
+  }
+  .bs-hero .bs-photo {
+    visibility: visible;
+    animation: sd-settle 2.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .bs-text {
+    position: absolute;
+    top: var(--line);
+    left: calc(var(--edge) + var(--tape) + 1rem);
+    z-index: 5;
+    width: min(100% - var(--edge) - var(--tape) - 2.25rem, 34rem);
+    opacity: 0;
+    visibility: hidden;
+  }
+  .bs-open {
+    left: 1.25rem;
+    width: min(100% - 2.5rem, 40rem);
+    opacity: 1;
+    visibility: visible;
+  }
+  .bs-intro {
+    left: 1.25rem;
+    width: min(100% - 2.5rem, 40rem);
+  }
+  .bs-text[data-tone="light"] {
+    color: #fff;
+  }
+  /* Le mur s'éclaircit derrière le texte, sur téléphone. */
+  .bs-text::before {
+    content: "";
+    position: absolute;
+    inset: -7rem auto -3rem -4rem;
+    width: calc(100vw + 4rem);
+    z-index: -1;
+    background: linear-gradient(rgb(238 224 201 / 0.72) 62%, rgb(238 224 201 / 0));
+  }
+  .bs-text[data-tone="light"]::before {
+    background: linear-gradient(rgb(41 76 236 / 0.9) 62%, rgb(41 76 236 / 0));
+  }
+
+  .bs-paths {
+    position: absolute;
+    top: calc(100svh - 4.5rem);
+    left: 50%;
+    z-index: 6;
+    opacity: 0;
+    visibility: hidden;
+    translate: var(--paths-x, -50%) 0;
+    transform: translateY(0.75rem);
+    transition:
+      opacity 0.35s ease,
+      transform 0.35s ease,
+      visibility 0.35s;
+  }
+  .bs-paths[data-on],
+  .bs-paths:focus-within {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  /* Téléphone : à gauche, l'aide occupe le coin droit. */
+  @media (max-width: 39.99rem) {
+    .bs-paths {
+      --paths-x: 0;
+
+      left: 1.25rem;
+    }
+  }
+
+  /* Trait de lumière au bord de ce qui change, comme dans la visite de l'accueil. */
+  .bs-beam {
+    position: absolute;
+    z-index: 3;
+    background: #fff;
+    box-shadow:
+      0 0 10px 2px rgb(140 165 255 / 0.95),
+      0 0 46px 12px rgb(72 105 246 / 0.75);
+  }
+  .bs-beam[data-axis="x"] {
+    display: block;
+    inset-block: 0;
+    left: var(--at);
+    width: 2px;
+  }
+  .bs-beam[data-axis="y"] {
+    display: block;
+    inset-inline: 0;
+    top: var(--at);
+    height: 2px;
+  }
+
+  /*
+   * Le mètre : il sort à hauteur du titre et se déroule d'un cran par étape. Le chiffre qui sort est
+   * celui de l'étape ; les précédents descendent avec le ruban.
+   */
+  .bs-tape {
+    position: absolute;
+    top: calc(var(--line) - 1.25rem);
+    bottom: 0;
+    left: var(--edge);
+    z-index: 6;
+    display: block;
+    width: calc(var(--tape) + 2rem);
+    margin-left: -1rem;
+    padding-inline: 1rem;
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 1.125rem);
+  }
+  .bs-ribbon {
+    position: absolute;
+    inset-inline: 1rem;
+    top: calc(1.25rem + 1.125em + var(--measured, -0.8) * var(--notch));
+    height: calc(6.4 * var(--notch));
+    border-radius: 0 0 2px 2px;
+    background:
+      linear-gradient(90deg, rgb(120 70 0 / 0.38), transparent 22% 74%, rgb(120 70 0 / 0.42)),
+      repeating-linear-gradient(to top, #15181f 0 1.5px, transparent 1.5px calc(var(--notch) / 10))
+        0 100% / 26% 100% no-repeat,
+      repeating-linear-gradient(to top, #15181f 0 1.5px, transparent 1.5px calc(var(--notch) / 10))
+        100% 100% / 26% 100% no-repeat,
+      repeating-linear-gradient(to top, #15181f 0 2px, transparent 2px var(--notch)) 0 100% / 100%
+        100%,
+      linear-gradient(90deg, #f2b705, #ffd93b 38% 62%, #edb000);
+    box-shadow:
+      5px 8px 18px rgb(40 24 6 / 0.34),
+      1px 1px 3px rgb(40 24 6 / 0.35);
+    transform: translateY(-100%);
+  }
+  /* Le crochet du ruban. */
+  .bs-ribbon::after {
+    content: "";
+    position: absolute;
+    bottom: -0.5rem;
+    left: -0.1875rem;
+    right: -0.1875rem;
+    height: 0.6875rem;
+    border-radius: 1px 1px 3px 3px;
+    background:
+      radial-gradient(circle at 28% 45%, #5b626d 1.4px, transparent 1.8px),
+      radial-gradient(circle at 72% 45%, #5b626d 1.4px, transparent 1.8px),
+      linear-gradient(#f0f2f5, #aeb5bf 55%, #7d858f);
+    box-shadow: 2px 5px 8px rgb(40 24 6 / 0.4);
+  }
+  .bs-ribbon span {
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(var(--k) * var(--notch));
+    color: #15181f;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1;
+    text-align: center;
+    transform: translateY(50%);
+  }
+  .bs-ribbon span::before {
+    content: "";
+    position: absolute;
+    inset: -0.3125rem 0;
+    z-index: -1;
+    background: linear-gradient(90deg, #f2b705, #ffd93b 38% 62%, #edb000);
+  }
+}
+
+@media (min-width: 40rem) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .bs-block {
+    --tape: 2.25rem;
+    --edge: 2.5rem;
+    --line: 8.5rem;
+  }
+  .bs-text {
+    left: calc(var(--edge) + var(--tape) + 1.5rem);
+  }
+  .bs-open,
+  .bs-intro {
+    left: 2.5rem;
+  }
+}
+
+/* Grand écran : le texte à gauche sur le mur, le téléphone à droite. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .bs-image {
+    object-position: 55% 50%;
+  }
+  .bs-title {
+    font-size: clamp(2.375rem, min(3.7vw, 7.2svh), 5rem);
+    letter-spacing: -0.042em;
+  }
+  .bs-body {
+    font-size: clamp(1.0625rem, min(1.3vw, 2.4svh), 1.625rem);
+  }
+  .bs-tag {
+    font-size: clamp(0.875rem, 1vw, 1.125rem);
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .bs-block {
+    --tape: clamp(2.5rem, 3.1vw, 4rem);
+    --edge: max(4rem, calc(50vw - max(720px, 44vw) + 4rem));
+    --line: 31svh;
+  }
+  .bs-text {
+    gap: 1.25rem;
+    left: calc(var(--edge) + var(--tape) + 1.75rem);
+    width: min(33vw, 44rem);
+  }
+  .bs-text::before,
+  .bs-text[data-tone="light"]::before {
+    content: none;
+  }
+  .bs-open,
+  .bs-intro {
+    left: var(--edge);
+  }
+  .bs-open {
+    top: 0;
+    justify-content: center;
+    width: min(37.5vw, 58rem);
+    height: 100svh;
+    padding-top: 3.5rem;
+  }
+  .bs-intro {
+    width: min(37vw, 52rem);
+  }
+  .bs-ribbon span {
+    font-size: clamp(1.375rem, 1.9vw, 2.375rem);
+  }
+  .bs-phone {
+    position: absolute;
+    right: max(5vw, calc(50vw - max(720px, 44vw) + 4rem));
+    bottom: -8lvh;
+    z-index: 4;
+    display: block;
+    width: clamp(210px, min(19vw, 37lvh), 440px);
+    padding: clamp(5px, 0.45vw, 9px);
+    border-radius: 15.5% / 7.2%;
+    background: linear-gradient(115deg, #cfd3da, #8d929c 30%, #dfe2e7 55%, #7c818b);
+    box-shadow:
+      0 60px 90px -30px rgb(30 20 8 / 0.7),
+      0 12px 30px rgb(30 20 8 / 0.3);
+    transform: perspective(1500px) translateY(118%) rotateY(-14deg) rotateX(4deg) rotateZ(1.5deg);
+    transition: transform 0.95s cubic-bezier(0.2, 0.85, 0.2, 1);
+  }
+  .bs-phone[data-on] {
+    transform: perspective(1500px) rotateY(-14deg) rotateX(4deg) rotateZ(1.5deg);
+  }
+  .bs-phone img {
+    position: absolute;
+    inset: clamp(5px, 0.45vw, 9px);
+    width: calc(100% - 2 * clamp(5px, 0.45vw, 9px));
+    height: calc(100% - 2 * clamp(5px, 0.45vw, 9px));
+    border-radius: 14% / 6.6%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  .bs-phone img:first-child {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    opacity: 1;
+  }
+  .bs-phone img[data-on] {
+    opacity: 1;
+  }
+  .bs-phone i {
+    position: absolute;
+    top: 3%;
+    left: 50%;
+    width: 29%;
+    height: 3.3%;
+    border-radius: 999px;
+    background: #05070d;
+    transform: translateX(-50%);
+  }
+}

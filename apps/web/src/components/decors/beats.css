@@ -1,0 +1,6 @@
+/* Avant que le récit ne suive le défilement, seul le premier texte est en place (F-348). */
+@media (scripting: enabled) {
+  [data-beat] ~ [data-beat] [data-fade] {
+    opacity: 0;
+  }
+}

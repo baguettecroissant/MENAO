@@ -47,7 +47,7 @@ export function AccountStep({
       ) : (
         <SignInStep action={actions.signIn} defaults={defaults} />
       )}
-      <div className="flex flex-col items-start justify-between gap-3 rounded-card border border-primary/25 bg-primary-softer p-5 sm:flex-row sm:items-center">
+      <div className="rq-kraft flex flex-col items-start justify-between gap-3 rounded-card border border-primary/25 bg-primary-softer p-5 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm font-medium">
             {mode === "signup" ? t.haveAccountTitle : t.spaceTitle}

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Alert, Button, Field, FieldError, TextLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { initialFormState } from "@/lib/auth/form";
+import { initialFormState, type FormState } from "@/lib/auth/form";
 import { sendContactMessage } from "@/lib/site/actions";
 
 const t = fr.pages.contact;
@@ -23,6 +23,23 @@ export function ContactForm({ defaultEmail }: { defaultEmail?: string | null } =
       </div>
     );
   }
+  return (
+    <ContactFields state={state} action={action} pending={pending} defaultEmail={defaultEmail} />
+  );
+}
+
+/** Champs du formulaire, sans la confirmation : la page Contact l'affiche à sa façon. */
+export function ContactFields({
+  state,
+  action,
+  pending,
+  defaultEmail,
+}: {
+  state: FormState;
+  action: (data: FormData) => void;
+  pending: boolean;
+  defaultEmail?: string | null;
+}) {
   const errors = state.fieldErrors ?? {};
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>

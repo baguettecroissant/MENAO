@@ -1,0 +1,97 @@
+/* Devenir conseiller : l'équipe arrive par un portail en pierre (F-183, F-03). */
+
+.cg-gate {
+  --lintel: 3.5rem;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #8fb9e4;
+}
+.cg-view {
+  position: absolute;
+  inset: calc(var(--lintel) - 0.5rem) 0 0;
+  z-index: -1;
+  overflow: clip;
+}
+.cg-view img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+/* L'épaisseur du mur : une ombre sous le linteau. */
+.cg-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(28 20 8 / 0.5), rgb(28 20 8 / 0) 3.5rem);
+}
+.cg-lintel {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--lintel);
+  background: var(--stone) 30% 0 / auto 100%;
+  filter: drop-shadow(0 2px 3px rgb(40 26 8 / 0.35));
+}
+/* La clef de voûte, à l'échelle des pierres. */
+.cg-lintel > img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 119%;
+  translate: -50% 0;
+  filter: drop-shadow(5px 0 3px rgb(70 46 16 / 0.42));
+}
+.cg-jamb {
+  display: none;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .cg-gate {
+    --lintel: 7rem;
+    --side: 4.25rem;
+  }
+  .cg-view {
+    inset: calc(var(--lintel) - 1rem) 0 0 calc(var(--side) - 0.75rem);
+  }
+  .cg-view img {
+    object-position: 97% 50%;
+  }
+  .cg-view::after {
+    background:
+      linear-gradient(90deg, rgb(28 20 8 / 0.5), rgb(28 20 8 / 0) 5.5rem),
+      linear-gradient(rgb(28 20 8 / 0.5), rgb(28 20 8 / 0) 6rem);
+  }
+  .cg-jamb {
+    position: absolute;
+    inset: calc(var(--lintel) - 1px) auto 0 0;
+    display: block;
+    width: var(--side);
+    background:
+      linear-gradient(90deg, transparent 84%, rgb(108 74 32 / 0.62) 86%, rgb(74 48 18 / 0.7)),
+      var(--jamb) 0 0 / 100% auto;
+  }
+}
+@media (min-width: 120rem) and (min-aspect-ratio: 1/1) {
+  .cg-gate {
+    --lintel: 8rem;
+    --side: 5.5rem;
+  }
+}
+/* La scène avance un peu moins vite que le mur. */
+@keyframes cg-drift {
+  to {
+    transform: translateY(3%) scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .cg-view img {
+      animation: cg-drift linear both;
+      animation-timeline: scroll();
+      animation-range: 0 100svh;
+    }
+  }
+}

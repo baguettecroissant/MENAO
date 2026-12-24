@@ -1,0 +1,61 @@
+/* Les volets qui se ferment (F-03). Mesures relevées sur la photo de 1 024 × 1 536. */
+
+.sh-frame {
+  view-timeline: --shutters block;
+  overflow: hidden;
+  border-radius: 1.75rem;
+}
+.sh-window {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  perspective: 90rem;
+  perspective-origin: 50% 45%;
+}
+.sh-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sh-leaf {
+  position: absolute;
+  top: 17.97%;
+  height: 66.54%;
+  background: var(--closed) no-repeat;
+}
+.sh-leaf[data-side="left"] {
+  left: 28.32%;
+  width: 22.07%;
+  background-size: 453.1% 150.29%;
+  background-position: 36.34% 53.7%;
+  transform-origin: 0 50%;
+  --open: -122deg;
+}
+.sh-leaf[data-side="right"] {
+  left: 50.39%;
+  width: 21.29%;
+  background-size: 469.7% 150.29%;
+  background-position: 64.02% 53.7%;
+  transform-origin: 100% 50%;
+  --open: 122deg;
+}
+@media (min-width: 64rem) {
+  .sh-frame {
+    border-radius: 2.25rem;
+  }
+}
+@keyframes sh-close {
+  from {
+    transform: rotateY(var(--open));
+    filter: brightness(0.82);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sh-leaf {
+      animation: sh-close cubic-bezier(0.45, 0, 0.4, 1) both;
+      animation-timeline: --shutters;
+      animation-range: cover 36% cover 60%;
+    }
+  }
+}

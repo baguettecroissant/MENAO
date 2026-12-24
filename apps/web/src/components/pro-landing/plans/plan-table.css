@@ -1,0 +1,460 @@
+/* Le détail des formules : une grande feuille pour ordinateur, des onglets sur téléphone (F-348). */
+
+/* La feuille monte sur le mur du soir. */
+.pt-room {
+  position: relative;
+  margin-top: -2rem;
+  padding: 1.75rem 1rem 1rem;
+  border-radius: 2rem 2rem 0 0;
+  background: var(--color-background);
+}
+.pt-note {
+  max-width: 48rem;
+  margin: 2.25rem auto 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.pt-paper {
+  display: none;
+}
+
+/* ---------- Ce que tableau et onglets partagent ---------- */
+
+/* Ruban de masquage bleu, déchiré à la main aux deux bouts. */
+.pt-tape {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4375rem 1.125rem 0.4375rem 1rem;
+  clip-path: polygon(
+    0.4% 0,
+    99.2% 0,
+    100% 12%,
+    98.9% 26%,
+    99.8% 41%,
+    98.7% 57%,
+    99.6% 72%,
+    98.8% 88%,
+    99.4% 100%,
+    0.7% 100%,
+    0 87%,
+    0.9% 71%,
+    0.1% 55%,
+    1% 38%,
+    0.2% 22%
+  );
+  background:
+    linear-gradient(rgb(255 255 255 / 0.2), transparent 24% 80%, rgb(8 20 80 / 0.22)),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px), #3355d4;
+  color: #fff;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  rotate: -0.5deg;
+}
+.pt-tape svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.pt-tape b {
+  font-weight: 700;
+}
+.pt-value {
+  display: inline-block;
+  color: #39414f;
+}
+.pt-value[data-strong] {
+  color: #14226b;
+  font-weight: 700;
+}
+.pt-tick {
+  display: inline-block;
+  width: 1.5rem;
+  overflow: visible;
+  color: #6c7fd6;
+  vertical-align: -0.25rem;
+}
+[data-strong] > .pt-tick {
+  width: 1.75rem;
+  color: #2c4bd0;
+}
+.pt-absent {
+  color: #a39a83;
+  font-weight: 600;
+}
+.pt-soon {
+  display: block;
+  color: var(--color-subtle-foreground);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ---------- Tableau ---------- */
+
+@media (min-width: 64rem) {
+  .pt-room {
+    margin-top: -3rem;
+    padding: 7.5rem 1.5rem 1rem;
+    border-radius: 3rem 3rem 0 0;
+  }
+  .pt-paper {
+    --paper: #fdf8ea;
+    --line: rgb(94 72 30 / 0.17);
+    --mark: rgb(112 164 255 / 0.23);
+    position: relative;
+    isolation: isolate;
+    display: block;
+    max-width: 74rem;
+    margin-inline: auto;
+    padding: 7rem 2.25rem 2.5rem;
+  }
+  /* Deux feuilles dépassent dessous ; `::after` est celle où l'on écrit. */
+  .pt-under,
+  .pt-paper::before,
+  .pt-paper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    border-radius: 0.25rem;
+    background: #f1e8d2;
+    box-shadow: 0 0.625rem 1.75rem -0.5rem rgb(60 44 14 / 0.36);
+    rotate: -0.4deg;
+  }
+  .pt-paper::before {
+    z-index: -2;
+    background: #f8f1df;
+    rotate: 0.35deg;
+  }
+  .pt-paper::after {
+    z-index: -1;
+    background: var(--paper);
+    box-shadow: 0 1px 2px rgb(60 44 14 / 0.3);
+    rotate: none;
+  }
+  .pt-clip {
+    position: absolute;
+    top: -2.75rem;
+    left: 50%;
+    z-index: 3;
+    width: 15rem;
+    max-width: none;
+    height: auto;
+    filter: drop-shadow(0 6px 6px rgb(50 34 8 / 0.4));
+    translate: -50% 0;
+  }
+  .pt-paper > h3 {
+    padding-inline: 0.75rem;
+  }
+  .pt-paper table {
+    width: 100%;
+    margin-top: 1.25rem;
+    border-spacing: 0;
+    border-collapse: separate;
+    table-layout: fixed;
+    font-size: 1rem;
+  }
+  .pt-paper :is(th, td) {
+    font-weight: 400;
+  }
+  .pt-paper :is(td, thead th):not(:first-child) {
+    padding-inline: 1rem;
+    text-align: center;
+  }
+  .pt-paper [data-marked] {
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--mark) 0.25rem calc(100% - 0.25rem),
+      transparent
+    );
+  }
+  /* Les noms et les prix restent en vue sous le menu. */
+  .pt-paper thead th {
+    position: sticky;
+    top: calc(4.25rem / var(--grow, 1));
+    z-index: 2;
+    padding-block: 1rem 0.75rem;
+    background-color: var(--paper);
+    vertical-align: bottom;
+  }
+  .pt-paper thead th::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--line);
+  }
+  .pt-name {
+    display: inline-block;
+    font-size: 1.375rem;
+  }
+  .pt-price {
+    display: block;
+    margin-top: 0.5rem;
+    color: #535b6e;
+    font-size: 0.875rem;
+  }
+  .pt-price b {
+    color: var(--color-foreground);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+  .pt-intro td {
+    padding-block: 1.125rem 1.75rem;
+    vertical-align: bottom;
+  }
+  .pt-intro td:first-child {
+    padding-inline: 0.75rem 2rem;
+    vertical-align: top;
+  }
+  .pt-summary {
+    display: block;
+    max-width: 24rem;
+    color: var(--color-label);
+  }
+  .pt-legend {
+    display: flex;
+    gap: 1.25rem;
+    margin-top: 0.875rem;
+    color: var(--color-label);
+    font-size: 0.9375rem;
+  }
+  .pt-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .pt-label {
+    position: static;
+    display: block;
+    width: fit-content;
+    margin: 0 auto 0.75rem;
+    white-space: nowrap;
+  }
+  .pt-pitch {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: #535b6e;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .pt-pitch + a,
+  .pt-pitch + .pt-soon {
+    margin-top: 0.875rem;
+  }
+  .pt-group th {
+    padding: 1.75rem 0 0.75rem;
+    text-align: left;
+  }
+  .pt-line th {
+    padding: 0.8125rem 1.5rem 0.8125rem 0.75rem;
+    text-align: left;
+  }
+  .pt-line :is(th, td) {
+    border-bottom: 1px solid var(--line);
+  }
+  .pt-line td {
+    padding-block: 0.625rem;
+  }
+  .pt-feature {
+    display: block;
+    font-weight: 600;
+  }
+  .pt-detail {
+    display: block;
+    margin-top: 0.125rem;
+    color: #535b6e;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .pt-end td {
+    padding-block: 1.75rem 0.5rem;
+  }
+  .pt-end td:first-child {
+    padding-inline: 0.75rem 2rem;
+    color: var(--color-label);
+  }
+}
+/* Un coup de surligneur sous la souris, pour suivre la ligne. */
+@media (min-width: 64rem) and (hover: hover) {
+  .pt-line:hover > * {
+    background-image: linear-gradient(rgb(255 217 59 / 0.3), rgb(255 217 59 / 0.3));
+  }
+}
+
+/* ---------- Téléphone ---------- */
+
+.pl-tabs {
+  position: sticky;
+  top: 4rem;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(var(--color-background) 82%, transparent);
+}
+.pl-tabs > button {
+  flex: 1 1 0;
+  min-height: 3.25rem;
+  padding: 0.4em 0.25em 0.45em;
+  font-size: 1rem;
+}
+.pl-tabs > button > span {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.pl-tabs > button[aria-pressed="false"] {
+  background:
+    linear-gradient(172deg, rgb(255 255 255 / 0.9), transparent 36%),
+    linear-gradient(#fbfaf5, #ebe6d8);
+  box-shadow:
+    inset 0 0 0 0.075em #fff,
+    inset 0 0 0 0.13em #2c4cc4,
+    0 0.05em 0 #a89d84,
+    0 0.14em 0.16em rgb(74 44 10 / 0.4);
+  color: #1c2f8d;
+}
+.pl-tabs > button[aria-pressed="true"] {
+  background:
+    linear-gradient(172deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.05) 34%, transparent 36%),
+    linear-gradient(180deg, #2f55e0, #2546c6 55%, #1c37a6);
+}
+.pl-tabs > button:focus-visible {
+  outline: 3px solid var(--color-primary-strong);
+  outline-offset: 0.1875rem;
+}
+.pl-sheet {
+  margin-top: 0.75rem;
+  padding: 1.375rem 1.125rem 1.375rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(105deg, #fffdf6, #fbf5e6 60%, #f6eedb);
+  box-shadow:
+    0 1px 2px rgb(60 44 14 / 0.3),
+    0 1.125rem 2.25rem -1rem rgb(60 44 14 / 0.45);
+}
+.pl-sheet + .pl-sheet {
+  margin-top: 1.5rem;
+}
+.pl-plan {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.pl-pitch {
+  display: block;
+  margin-top: 0.3125rem;
+  color: #535b6e;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.pl-group {
+  margin-top: 1.5rem;
+}
+.pl-group .pt-tape {
+  margin-left: -0.625rem;
+  font-size: 1rem;
+}
+.pl-group ul {
+  margin-top: 0.5rem;
+}
+.pl-group li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.6875rem;
+  border-bottom: 1px solid rgb(94 72 30 / 0.17);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.pl-group li > span:first-child > span {
+  display: block;
+}
+.pl-group li .pl-feature {
+  font-weight: 600;
+}
+.pl-group li .pl-other {
+  margin-top: 0.125rem;
+  color: #5b6272;
+  font-size: 0.8125rem;
+}
+.pl-group li[data-absent] .pl-feature {
+  color: #5b6272;
+  font-weight: 500;
+}
+.pl-group li > span:last-child {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+}
+.pl-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+.pl-more svg {
+  width: 1rem;
+  transition: rotate 0.2s ease;
+}
+.pl-more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.pl-action {
+  margin-top: 0.75rem;
+}
+.pl-common {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.pl-common + p {
+  margin-top: 0.5rem;
+  color: var(--color-label);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.pl-all {
+  display: grid;
+  gap: 0.5625rem;
+  margin-top: 0.875rem;
+}
+.pl-all li {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.pl-all svg {
+  width: 1.25rem;
+  overflow: visible;
+  color: #2c4bd0;
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .pl-list {
+    max-width: 36rem;
+    margin-inline: auto;
+  }
+}
+@media (min-width: 64rem) {
+  .pl-list {
+    display: none;
+  }
+}

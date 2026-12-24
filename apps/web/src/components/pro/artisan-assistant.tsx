@@ -173,7 +173,7 @@ export function ArtisanAssistant() {
                 )}
               </div>
             ))}
-            {pending && <Typing label={t.typing} />}
+            {pending && <Typing label={t.typing} avatar />}
             {!pending && last?.role === "assistant" && !limitReached && (
               <Chips
                 items={last.suggestions ?? []}

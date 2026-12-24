@@ -1,0 +1,58 @@
+/* Page introuvable et imprévu : la porte murée (F-03). */
+
+/* Rien ne vient recouvrir la scène : elle défile avec la page. */
+.lo-page .sd-hero {
+  position: relative;
+  height: auto;
+  min-height: max(34rem, 100svh);
+}
+.lo-page[data-alone] {
+  position: relative;
+  flex: 1;
+  margin-top: 0;
+}
+.lo-logo {
+  position: absolute;
+  top: 1.125rem;
+  left: 1.25rem;
+  z-index: 2;
+}
+.lo-foot {
+  color: var(--color-foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(17 23 40 / 0.35);
+  text-underline-offset: 0.25em;
+}
+.lo-foot:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* Écran debout : la porte commence sous le texte et garde sa hauteur. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .lo-page .sd-text {
+    padding-bottom: 96vw;
+  }
+  .lo-page .sd-text::before {
+    display: none;
+  }
+  .lo-page .sd-picture {
+    inset: auto 0 0;
+    height: calc(92vw + 3rem);
+    mask-image: linear-gradient(transparent, #000 3rem);
+  }
+}
+@media (min-width: 40rem) {
+  .lo-logo {
+    top: 1.875rem;
+    left: 2.5rem;
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .lo-logo {
+    left: calc(4rem + max(0px, 50vw - max(720px, 44vw)));
+  }
+  .lo-page .sd-text {
+    min-height: inherit;
+  }
+}

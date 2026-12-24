@@ -102,12 +102,14 @@ export function ZoneStep({
       />
 
       {mode === "rayon" && base && (
-        <ZoneMap
-          lon={base.lon}
-          lat={base.lat}
-          radiusKm={draft.radiusKm}
-          label={fromSeat && draft.company?.city ? draft.company.city : t.address}
-        />
+        <div className="su-print">
+          <ZoneMap
+            lon={base.lon}
+            lat={base.lat}
+            radiusKm={draft.radiusKm}
+            label={fromSeat && draft.company?.city ? draft.company.city : t.address}
+          />
+        </div>
       )}
 
       {mode === "rayon" && (

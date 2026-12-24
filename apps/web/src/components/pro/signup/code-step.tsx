@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
-import { Alert, Button, inputClasses } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
   resendArtisanEmailCode,
@@ -48,26 +48,30 @@ export function CodeStep({
 
   return (
     <>
-      <span className="flex size-14 items-center justify-center rounded-card bg-primary-soft text-primary-strong">
-        <Mail aria-hidden="true" className="size-7" />
-      </span>
       <StepTitle title={t.title} lead={t.lead(email)} />
       <form id="artisan-code" onSubmit={submit} className="flex flex-col gap-3" noValidate>
         <label htmlFor="artisan-code-input" className="text-sm font-medium">
           {t.label}
         </label>
-        <input
-          id="artisan-code-input"
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          placeholder="000000"
-          aria-invalid={state.error ? true : undefined}
-          className={`${inputClasses} min-h-16 bg-surface text-center text-3xl font-semibold tracking-[0.5em]`}
-        />
+        <div className="su-code relative" data-error={state.error ? "" : undefined}>
+          <span aria-hidden="true" className="su-cells">
+            {Array.from({ length: 6 }, (_, i) => (
+              <span key={i} data-next={i === code.length ? "" : undefined} />
+            ))}
+          </span>
+          <input
+            id="artisan-code-input"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            placeholder="000000"
+            aria-invalid={state.error ? true : undefined}
+            className="relative placeholder:text-subtle-foreground/60"
+          />
+        </div>
         {state.error && <Alert tone="error">{state.error}</Alert>}
         {state.resent && <Alert tone="success">{t.resent}</Alert>}
         <p className="text-sm text-muted-foreground">

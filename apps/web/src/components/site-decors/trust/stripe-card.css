@@ -1,0 +1,38 @@
+/* Stripe expliqué, à côté d'un paiement sans contact (F-03). */
+
+.sp-card {
+  --room: 113vw;
+  --spot: 50% 0;
+  --spot-wide: 100% 62%;
+  --share: 50%;
+}
+.sp-card .wc-text {
+  gap: 1.25rem;
+}
+.sp-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 11vw, 4.5rem);
+  font-weight: 750;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.sp-text {
+  font-size: clamp(1.125rem, 2.6vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+@media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
+  .sp-card .wc-text {
+    justify-content: flex-start;
+    gap: clamp(1rem, 1.8vw, 2.25rem);
+    padding-top: clamp(2.5rem, 5vw, 6.5rem);
+  }
+  .sp-title {
+    font-size: clamp(2.75rem, 5.4vw, 7rem);
+  }
+  .sp-text {
+    font-size: clamp(1.0625rem, 1.45vw, 1.875rem);
+  }
+}
