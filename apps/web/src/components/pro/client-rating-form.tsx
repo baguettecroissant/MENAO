@@ -3,6 +3,7 @@
 import { CLIENT_RATING_COMMENT_LIMITS, CLIENT_RATING_CRITERIA, reviewBand } from "@menao/core";
 import { Check, UserRound } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
+import { TapeRange } from "@/components/objects/tape-range";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -145,21 +146,22 @@ function RatingSlider({
           {value === null ? tr.unset : tr.percent(value)}
         </span>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={100}
-        step={5}
-        name={value === null ? undefined : name}
-        value={value ?? 50}
-        onChange={(e) => change(Number(e.target.value))}
-        onClick={(e) => change(Number(e.currentTarget.value))}
-        aria-valuetext={value === null ? tr.dragToRate : `${tr.percent(value)}, ${caption}`}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className="h-2 w-full cursor-pointer accent-primary"
-      />
+      <TapeRange value={value ?? 50} set={value !== null}>
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          name={value === null ? undefined : name}
+          value={value ?? 50}
+          onChange={(e) => change(Number(e.target.value))}
+          onClick={(e) => change(Number(e.currentTarget.value))}
+          aria-valuetext={value === null ? tr.dragToRate : `${tr.percent(value)}, ${caption}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+      </TapeRange>
       <p
         aria-hidden="true"
         className={`text-center text-xs ${value === null ? "text-muted-foreground" : "font-medium text-primary-strong"}`}

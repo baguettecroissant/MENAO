@@ -66,7 +66,6 @@ function Plane({ wide, tall, className }: { wide: string; tall: string; classNam
     <div className={`bay-plane ${className}`}>
       <picture>
         <source media="(max-width: 639px)" srcSet={tall} />
-        {/* eslint-disable-next-line @next/next/no-img-element -- images précompressées (spec §4.4) */}
         <img src={wide} alt="" decoding="async" fetchPriority="high" />
       </picture>
     </div>

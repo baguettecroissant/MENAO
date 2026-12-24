@@ -33,6 +33,7 @@ import {
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { frenchSpacing } from "@/lib/site/typography";
 import {
   loadOlderMessages,
   markConversationRead,
@@ -391,7 +392,7 @@ export function Conversation({
               }`}
             >
               <p className="rounded-[1.125rem] rounded-br-md bg-foreground px-4 py-2.5 text-[0.9375rem] leading-snug break-words whitespace-pre-line text-surface">
-                {p.body}
+                {frenchSpacing(p.body)}
               </p>
               {p.status === "failed" ? (
                 <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-danger">
@@ -572,7 +573,7 @@ function Bubble({
     <p
       className={`rounded-[1.125rem] px-4 py-2.5 text-[0.9375rem] leading-snug break-words whitespace-pre-line ${tone}`}
     >
-      {m.body}
+      {frenchSpacing(m.body ?? "")}
     </p>
   );
 }

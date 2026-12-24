@@ -11,7 +11,8 @@ const SEARCH_FEATURED = [...FEATURED, "climaticien", "menuisier", "carreleur"];
 
 /**
  * Raccourcis métiers (maquettes) : sélection unique, qui pré-remplit le métier recherché.
- * - « default » : avec emoji, 5 visibles puis « … » pour afficher la suite.
+ * - « default » : 5 visibles puis « … » pour afficher la suite.
+ * - « cover » : les mêmes, à gauche et plus hautes, posées sur l'image de la baie (F-353).
  * - « search » : page de saisie, sans emoji, 8 visibles puis « Tous les métiers » ; sur téléphone,
  *   une ligne qui défile de côté tant que la liste est repliée.
  */
@@ -24,7 +25,7 @@ export function TradeChips({
   trades: { code: string; label: string }[];
   selected: string | null;
   onToggle: (code: string) => void;
-  look?: "default" | "search";
+  look?: "default" | "cover" | "search";
 }) {
   const search = look === "search";
   const featured = search ? SEARCH_FEATURED : FEATURED;
@@ -87,10 +88,9 @@ export function TradeChips({
     <div
       role="group"
       aria-label={fr.search.tradesLegend}
-      className="flex flex-wrap justify-center gap-2"
+      className={`flex w-full flex-wrap gap-2 ${look === "cover" ? "" : "justify-center"}`}
     >
       {list.map((trade) => {
-        const domain = fr.tradeDomains[trade.code];
         const on = selected === trade.code;
         return (
           <button
@@ -98,14 +98,13 @@ export function TradeChips({
             type="button"
             aria-pressed={on}
             onClick={() => onToggle(trade.code)}
-            className={`inline-flex min-h-8 items-center gap-1.5 rounded-pill border px-3 text-xs transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+            className={`inline-flex min-h-10 items-center rounded-pill border px-3.5 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
               on
                 ? "border-primary bg-primary-soft text-primary-strong"
                 : "border-border bg-surface text-foreground hover:border-border-strong"
             }`}
           >
-            <span aria-hidden="true">{domain?.emoji}</span>
-            {domain?.label ?? trade.label}
+            {fr.tradeDomains[trade.code]?.label ?? trade.label}
           </button>
         );
       })}
@@ -115,7 +114,7 @@ export function TradeChips({
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-label={expanded ? fr.search.lessTrades : fr.search.moreTrades}
-          className="inline-flex min-h-8 items-center rounded-pill border border-border bg-surface px-3 text-xs text-muted-foreground hover:border-border-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          className="inline-flex min-h-10 items-center rounded-pill border border-border bg-surface px-3.5 text-sm text-muted-foreground hover:border-border-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
           {expanded ? "−" : "…"}
         </button>

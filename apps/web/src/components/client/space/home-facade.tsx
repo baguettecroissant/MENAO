@@ -1,4 +1,3 @@
-import type { LogementType } from "@menao/core";
 import type { CSSProperties } from "react";
 import buildingOff from "./assets/building-off.avif";
 import buildingOn from "./assets/building-on.avif";
@@ -33,14 +32,15 @@ export function HomeFacade({
   total,
   className = "",
 }: {
-  type: LogementType | null;
+  /** « appartement » ou « maison » ; un immeuble tant que rien n'est dit. */
+  type: string | null;
   /** Étage du client : 0 pour le rez-de-chaussée, au-delà du cinquième on reste sous le toit. */
   floor: number | null;
   done: number;
   total: number;
   className?: string;
 }) {
-  const home = HOMES[type ?? "appartement"];
+  const home = HOMES[type === "maison" ? "maison" : "appartement"];
   const top = home.levels.length - 2;
   // Une maison s'allume à l'étage, puis partout quand la fiche est complète.
   // Sans étage connu, on est devant la porte.

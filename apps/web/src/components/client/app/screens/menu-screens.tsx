@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Euro, FileSignature, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,13 +8,16 @@ import { Suspense, useMemo, useState } from "react";
 import { InviteArtisanForm } from "@/app/mon-espace/inviter-un-artisan/invite-form";
 import type { ScreenProps } from "@/components/app/screens";
 import { ChantierDocuments, type ChantierDocument } from "@/components/chantier/chantier-dossier";
+import { BayHead } from "@/components/client/bay/bay";
+import { GuaranteesCard, StepsCard } from "@/components/client/space/guide-cards";
 import { TradePill } from "@/components/client/space/parts";
+import { VisitingCard, type CardDraft } from "@/components/client/space/visiting-card";
 import { EmptyState } from "@/components/empty-state";
 import { ConversationMenu } from "@/components/messages/block";
 import { Conversation } from "@/components/messages/conversation";
 import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
+import { MiniSheet } from "@/components/objects/sheet";
 import { PageLoading } from "@/components/page-loading";
-import { sheetCard } from "@/components/pro/sheet";
 import { NeedForm } from "@/components/project/need-form";
 import { NeedFormFromQuery } from "@/components/project/need-form-from-query";
 import { StatusBadge } from "@/components/ui";
@@ -144,12 +146,7 @@ function QuoteInThread({
   const amount = euros.format((quote.totalCents ?? 0) / 100);
   return (
     <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-3.5 shadow-card">
-      <span
-        aria-hidden="true"
-        className="flex size-11 shrink-0 items-center justify-center rounded-input bg-primary-soft text-primary-strong"
-      >
-        <FileSignature className="size-5" />
-      </span>
+      <MiniSheet kind="devis" signed={quote.signed} />
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="truncate text-sm font-bold">{m.quoteTitle(quote.numero)}</p>
         <p className="truncate text-xs text-muted-foreground">
@@ -194,7 +191,7 @@ export function DocumentsScreen() {
   // par type et couleur du métier de chaque chantier.
   return (
     <main>
-      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-2">
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
             {t.title}
@@ -231,8 +228,8 @@ export function DocumentsScreen() {
         ) : sections.length === 0 ? (
           <p className="text-sm text-muted-foreground">{f.none}</p>
         ) : (
-          // Grand écran (ADR 0440) : les chantiers sur deux colonnes.
-          <div className="grid items-start gap-6 3xl:grid-cols-2">
+          // Une chemise par chantier, sur deux colonnes dès que la place le permet (ADR 0440).
+          <div className="-mb-6 gap-6 xl:columns-2 4xl:columns-3 [&>*]:mb-6 [&>*]:break-inside-avoid">
             {sections.map((section) => (
               <ChantierDocuments
                 key={section.id}
@@ -255,78 +252,61 @@ export function DocumentsScreen() {
 }
 
 /**
- * « Démarrer un chantier » depuis l'espace client (F-05, ADR 0042) : même saisie que la page
- * publique (texte, dictée, photos, analyse), sans quitter l'espace.
+ * « Démarrer un chantier » dans l'espace client (maquettes « Démarrer un projet ») : même saisie que la page
+ * publique (texte, dictée, photos, analyse), sans quitter l'espace. Même couverture que l'accueil
+ * (F-353) : la baie, à l'heure qu'il est ; dessous, les étapes et les garanties.
  */
 export function NewRequestScreen() {
   const t = fr.myChantiers;
   const n = t.newRequest;
   const { data } = useQuery(clientQuery("nouvelle-demande"));
-  if (!data) return <PageLoading />;
+  const [now] = useState(() => new Date());
+  if (!data) return <PageLoading cover={<BayHead now={now} tall />} />;
   const { trades } = data;
-  // Refonte « Nette » (lot 48, ADR 0317) : la saisie du lot 12 à gauche, « Comment ça marche » et
-  // les garanties à droite, dans l'espace client.
   return (
-    <main className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{t.start}</h1>
-        <p className="text-base text-label">{n.intro}</p>
-      </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
-        <div className="min-w-0">
-          <Suspense fallback={<NeedForm trades={trades} />}>
-            <NeedFormFromQuery trades={trades} />
-          </Suspense>
+    <main>
+      <BayHead now={now} tall labelledBy="demarrer">
+        <div className="relative mx-auto w-full max-w-app px-4 pt-6 text-white sm:px-6 sm:pt-8 lg:px-10 lg:pt-6 lg:pb-8">
+          <div className="bay-text">
+            <h1
+              id="demarrer"
+              className="font-display text-[2.25rem] leading-[1.02] font-bold tracking-tight sm:text-[3rem] 3xl:text-[3.75rem]"
+            >
+              {t.start}
+            </h1>
+            <p className="mt-2.5 max-w-xl text-[0.9375rem] leading-relaxed text-pretty sm:text-[1.0625rem] 3xl:text-xl">
+              {n.intro}
+            </p>
+          </div>
+          <div className="mt-6 max-w-[42rem] 3xl:max-w-[48rem]">
+            <Suspense fallback={<NeedForm trades={trades} variant="cover" />}>
+              <NeedFormFromQuery trades={trades} variant="cover" />
+            </Suspense>
+          </div>
         </div>
-        <div className="flex flex-col gap-4">
-          <section aria-labelledby="comment-ca-marche" className={sheetCard}>
-            <h2 id="comment-ca-marche" className="text-base font-bold tracking-tight">
-              {n.howTitle}
-            </h2>
-            <ol className="flex flex-col">
-              {n.howSteps.map(([title, text], index) => (
-                <li key={title} className="flex gap-3 border-t border-border py-2.5">
-                  <span className="flex size-[1.625rem] shrink-0 items-center justify-center rounded-full bg-foreground text-[0.8125rem] font-bold text-white">
-                    {index + 1}
-                  </span>
-                  <span className="flex flex-col gap-0.5">
-                    <b className="text-[0.90625rem] font-semibold">{title}</b>
-                    <span className="text-[0.84375rem] text-muted-foreground">{text}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-          <section aria-labelledby="garanties" className={sheetCard}>
-            <h2 id="garanties" className="text-base font-bold tracking-tight">
-              {n.guaranteesTitle}
-            </h2>
-            <ul className="flex flex-col">
-              <li className="flex items-center gap-3 border-t border-border py-2.5">
-                <span className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-[0.625rem] bg-success-soft text-success">
-                  <ShieldCheck aria-hidden="true" className="size-[1.0625rem]" />
-                </span>
-                <span className="flex flex-col">
-                  <b className="text-[0.90625rem] font-semibold">{n.verifiedTitle}</b>
-                  <span className="text-[0.8125rem] text-muted-foreground">{n.verifiedText}</span>
-                </span>
-              </li>
-              <li className="flex items-center gap-3 border-t border-border py-2.5">
-                <span className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-[0.625rem] bg-background text-label">
-                  <Euro aria-hidden="true" className="size-[1.0625rem]" />
-                </span>
-                <span className="flex flex-col">
-                  <b className="text-[0.90625rem] font-semibold">{n.freeTitle}</b>
-                  <span className="text-[0.8125rem] text-muted-foreground">{n.freeText}</span>
-                </span>
-              </li>
-            </ul>
-          </section>
-        </div>
+      </BayHead>
+      <div className="relative mx-auto grid w-full max-w-app items-start gap-6 px-4 pt-6 pb-8 sm:px-6 lg:px-10 lg:pt-0 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <StepsCard title={n.howTitle} items={n.howSteps} />
+        <GuaranteesCard
+          title={n.guaranteesTitle}
+          items={[
+            [n.verifiedTitle, n.verifiedText],
+            [n.freeTitle, n.freeText],
+          ]}
+        />
       </div>
     </main>
   );
 }
+
+const BLANK_CARD: CardDraft = {
+  company: "",
+  name: "",
+  trade: "",
+  phone: "",
+  email: "",
+  city: "",
+};
 
 /**
  * « Invitez votre artisan de confiance » (ADR 0162) : le particulier donne les coordonnées d'un
@@ -335,49 +315,50 @@ export function NewRequestScreen() {
 export function InviteScreen() {
   const t = fr.inviteArtisan;
   const { data } = useQuery(clientQuery("inviter"));
+  const [draft, setDraft] = useState<CardDraft | null>(null);
   if (!data) return <PageLoading />;
   const { invitations } = data;
-  const hasList = invitations.length > 0;
-  // Refonte « Nette » (ADR 0256) : le formulaire à gauche, les invitations à droite.
+  // Le formulaire à gauche ; à droite, la carte de visite qui se remplit (F-353), puis le suivi.
   return (
-    <main className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
       <div className="flex max-w-3xl flex-col gap-2">
         <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
           {t.title}
         </h1>
         <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
       </div>
-      <div
-        className={`grid items-start gap-6 ${hasList ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : "max-w-3xl"}`}
-      >
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_30rem]">
         <section className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-          <InviteArtisanForm trades={data.trades} />
+          <InviteArtisanForm trades={data.trades} onDraft={setDraft} />
         </section>
-        {hasList && (
-          <section
-            aria-labelledby="invitations"
-            className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
-          >
-            <h2 id="invitations" className="px-5 pt-4 pb-2.5 text-lg">
-              {t.listTitle}
-            </h2>
-            <ul className="divide-y divide-border border-t border-border">
-              {invitations.map((invitation) => (
-                <li key={invitation.id} className="flex items-center gap-3 px-5 py-3">
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">{invitation.company}</span>
-                    <span className="text-[0.8125rem] text-muted-foreground">
-                      {t.sentOn(formatDay(invitation.created_at))}
+        <div className="flex min-w-0 flex-col gap-8">
+          <VisitingCard draft={draft ?? BLANK_CARD} className="mx-4 my-6 max-xl:hidden" />
+          {invitations.length > 0 && (
+            <section
+              aria-labelledby="invitations"
+              className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
+            >
+              <h2 id="invitations" className="px-5 pt-4 pb-2.5 text-lg">
+                {t.listTitle}
+              </h2>
+              <ul className="divide-y divide-border border-t border-border">
+                {invitations.map((invitation) => (
+                  <li key={invitation.id} className="flex items-center gap-3 px-5 py-3">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-semibold">{invitation.company}</span>
+                      <span className="text-[0.8125rem] text-muted-foreground">
+                        {t.sentOn(formatDay(invitation.created_at))}
+                      </span>
                     </span>
-                  </span>
-                  <StatusBadge tone={invitation.status === "inscrit" ? "success" : "neutral"}>
-                    {t.status[invitation.status]}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                    <StatusBadge tone={invitation.status === "inscrit" ? "success" : "neutral"}>
+                      {t.status[invitation.status]}
+                    </StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </div>
     </main>
   );

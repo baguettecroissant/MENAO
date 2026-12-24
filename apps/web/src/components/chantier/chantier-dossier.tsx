@@ -1,6 +1,8 @@
 import type { ScheduleTrancheStatus } from "@menao/core";
-import { Check, FileText } from "lucide-react";
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
+import { RealObject } from "@/components/objects/objects";
+import { MiniSheet } from "@/components/objects/sheet";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth } from "@/lib/format";
 
@@ -12,7 +14,7 @@ export type ChantierDocument = {
   href: string;
   title: string;
   meta: string;
-  /** Pastille du type (Mes documents, refonte « Nette », ADR 0256). */
+  /** Type du document : filtres de « Mes documents » et petite feuille (ADR 0256, 0535). */
   kind?: "devis" | "facture" | "pv";
   /** Devis signé (pastille « Signé » de Mes documents, F-237). */
   signed?: boolean;
@@ -39,10 +41,11 @@ export function ChantierDocuments({
   badge?: ReactNode;
 }) {
   return (
-    <section aria-labelledby={headingId} className={card}>
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h2 id={headingId} className="text-[1.0625rem] font-medium">
+    <section aria-labelledby={headingId} className={`group ${card}`}>
+      <div className="flex items-center gap-4">
+        <RealObject name="chemise" className="size-14" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 id={headingId} className="text-lg leading-snug font-bold">
             {title}
           </h2>
           {badge}
@@ -64,14 +67,9 @@ export function ChantierDocuments({
                 href={d.href}
                 target="_blank"
                 rel="noopener"
-                className="flex items-center gap-3 rounded-input border border-border p-3 transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none in-[.app-nette]:rounded-none in-[.app-nette]:border-0 in-[.app-nette]:px-5"
+                className="flex items-center gap-4 rounded-input border border-border p-3 transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none in-[.app-nette]:rounded-none in-[.app-nette]:border-0 in-[.app-nette]:px-5"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary in-[.app-nette]:rounded-input in-[.app-nette]:bg-background in-[.app-nette]:text-label"
-                >
-                  <FileText className="size-5" />
-                </span>
+                <MiniSheet kind={d.kind} signed={d.signed || d.kind === "pv"} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-medium in-[.app-nette]:text-[0.9375rem] in-[.app-nette]:font-semibold">
                     {d.title}

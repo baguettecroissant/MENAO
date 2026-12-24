@@ -1,5 +1,6 @@
 import { QUOTE_TEXTS, type QuoteDocumentModel } from "@menao/documents";
 import { DocumentLogo } from "@/components/document-logo";
+import { PaperSheet } from "@/components/objects/paper-sheet";
 
 const t = QUOTE_TEXTS;
 
@@ -25,6 +26,7 @@ export function QuotePaper({
   clipped = true,
   logoUrl = null,
   markers = false,
+  stamp = null,
 }: {
   model: QuoteDocumentModel;
   label: string;
@@ -33,16 +35,16 @@ export function QuotePaper({
   logoUrl?: string | null;
   /** Pastilles 1 à 4 : TVA, validité, échéancier, note (« Mes réglages de devis »). */
   markers?: boolean;
+  /** Tampon posé sur la feuille entière (« Signé », F-353). */
+  stamp?: string | null;
 }) {
   const last = model.totals.length - 1;
   const mark = (n: number) => (markers ? <Marker n={n} /> : null);
-  return (
-    <figure
-      className={`relative w-full overflow-hidden rounded-chip border border-border bg-surface shadow-card ${clipped ? "max-w-md" : "max-w-2xl"}`}
-    >
+  const sheet = (
+    <>
       <figcaption className="sr-only">{label}</figcaption>
       <div
-        className={`@container flex flex-col gap-3 p-5 leading-snug ${clipped ? "max-h-[38rem] overflow-hidden text-[0.6875rem]" : "text-xs sm:p-8 sm:text-[0.8125rem]"}`}
+        className={`@container flex flex-col gap-3 p-5 leading-snug ${clipped ? "max-h-[38rem] overflow-hidden text-[0.6875rem]" : "text-xs sm:p-9 sm:text-[0.8125rem] 3xl:p-14 3xl:text-base"}`}
       >
         {/* Étroit : titre et références au-dessus de l'artisan ; sinon côte à côte, comme le PDF. */}
         <div className="flex flex-col gap-2 @sm:flex-row @sm:items-start @sm:justify-between @sm:gap-4">
@@ -176,12 +178,22 @@ export function QuotePaper({
           ))}
         </div>
       </div>
-      {clipped && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface to-transparent"
-        />
-      )}
+    </>
+  );
+  if (!clipped) {
+    return (
+      <PaperSheet as="figure" stamp={stamp}>
+        {sheet}
+      </PaperSheet>
+    );
+  }
+  return (
+    <figure className="relative w-full max-w-md overflow-hidden rounded-chip border border-border bg-surface shadow-card">
+      {sheet}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface to-transparent"
+      />
     </figure>
   );
 }

@@ -158,15 +158,15 @@ export function PersonCard({
       {(phone || messageHref) && (
         <div className={`grid gap-2 ${phone && messageHref ? "grid-cols-2" : ""}`}>
           {messageHref && (
-            <Link href={messageHref as Route} className={buttonClasses()}>
+            <Link href={messageHref as Route} className={`${buttonClasses()} px-3!`}>
               {fr.messages.button}
-              <MessageCircle aria-hidden="true" className="size-4" />
+              <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
             </Link>
           )}
           {phone && (
-            <a href={`tel:${phone}`} className={buttonClasses({ variant: "outline" })}>
+            <a href={`tel:${phone}`} className={`${buttonClasses({ variant: "outline" })} px-3!`}>
               {t.call}
-              <Phone aria-hidden="true" className="size-4" />
+              <Phone aria-hidden="true" className="size-4 shrink-0" />
             </a>
           )}
         </div>

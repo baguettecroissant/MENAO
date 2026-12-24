@@ -1,8 +1,9 @@
 import type { Database } from "@menao/db";
-import { ArrowLeft, MessagesSquare, Phone } from "lucide-react";
+import { ArrowLeft, Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { RealObject } from "@/components/objects/objects";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
 import { ConversationBrowser } from "./conversation-browser";
@@ -53,7 +54,9 @@ export function ProMessagesLayout({
         {/* Cadre « clip » et colonnes « min-w-0 » (P2-11) : le défilement vers le dernier message
             ne décale plus le cadre vers la gauche (overflow-hidden se laisse défiler par le script). */}
         {empty ?? (
-          <div className="lg:grid lg:h-[calc(100dvh-14rem)] lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-clip lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card">
+          <div
+            className={`${base === "/mon-espace/messages" ? "lg:h-[calc(100dvh-15rem)]" : "lg:h-[calc(100dvh-14rem)]"} lg:grid lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-clip lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card`}
+          >
             <div
               className={`flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border ${open ? "max-lg:hidden" : ""}`}
             >
@@ -70,8 +73,8 @@ export function ProMessagesLayout({
               className={`flex min-h-0 min-w-0 flex-col bg-background ${open ? "" : "max-lg:hidden"}`}
             >
               {children ?? (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-muted-foreground">
-                  <MessagesSquare aria-hidden="true" className="size-8 text-subtle-foreground" />
+                <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center text-[0.9375rem] text-label">
+                  <RealObject name="lettre" className="h-24 w-28" />
                   {t.pick}
                 </div>
               )}
@@ -137,7 +140,8 @@ export function ProConversationPane({
             <h2 id="conversation-title" className="truncate font-sans text-base font-bold">
               {otherName}
             </h2>
-            {badge}
+            {/* Téléphone : le nom entier d'abord, le métier se lit dans la liste. */}
+            {badge && <span className="flex max-sm:hidden">{badge}</span>}
           </div>
           <Link
             href={chantierHref as Route}

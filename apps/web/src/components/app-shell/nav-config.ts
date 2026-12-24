@@ -34,7 +34,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { teamCan, type TeamPermission, type TeamPosition } from "@menao/core";
-import { CLIENT_NAV_COLORS } from "@menao/ui-tokens";
 import { fr } from "@/i18n/fr";
 
 // « exemples » : aperçu de l'espace pro rempli d'exemples (ADR 0184). « commercial » : commerciaux
@@ -72,8 +71,6 @@ export type NavItem = {
   roles?: readonly ("support" | "verification")[];
   /** Espace pro : rubrique réservée aux places qui ont ce droit (ADR 0241). */
   team?: TeamPermission;
-  /** Espace du particulier (ADR 0435) : icône dans une pastille de cette couleur. */
-  color?: { fg: string; bg: string };
   /** Pastille « Nouveau », jusqu'à la première visite de la rubrique. */
   isNew?: boolean;
   /** Exemples de l'espace pro (ADR 0184) : adresse à la place de `href` (page absente des exemples). */
@@ -96,6 +93,9 @@ export const SPACE_HOME: Record<Space, string> = {
   exemples: "/pro/decouvrir/tableau-de-bord",
   commercial: "/commercial/journee",
 };
+
+/** Espace client : écrans ouverts sur la baie de Nice (F-353), la barre du haut posée sur le ciel. */
+export const BAY_PAGES: readonly string[] = ["/mon-espace", "/mon-espace/nouvelle-demande"];
 
 /**
  * Barre d'onglets en bas de l'écran, sur téléphone, dans l'espace des conseillers seulement
@@ -257,34 +257,29 @@ export const NAV: Record<Space, readonly NavSection[]> = {
             "/mon-espace/nouvelle-demande",
             "/recherche",
           ],
-          color: CLIENT_NAV_COLORS.accueil,
         },
         {
           href: "/mon-espace/messages",
           label: fr.clientSpace.nav.messages,
           icon: MessageCircle,
           badge: "messages",
-          color: CLIENT_NAV_COLORS.messages,
         },
         {
           href: "/mon-espace/documents",
           label: fr.clientSpace.nav.documents,
           icon: FileText,
-          color: CLIENT_NAV_COLORS.documents,
         },
         {
           href: "/mon-espace/artisans",
           label: fr.clientSpace.nav.artisans,
           icon: Users,
           also: ["/mon-espace/inviter-un-artisan"],
-          color: CLIENT_NAV_COLORS.artisans,
           isNew: true,
         },
         {
           href: "/mon-espace/logement",
           label: fr.clientSpace.nav.logement,
           icon: Building2,
-          color: CLIENT_NAV_COLORS.logement,
           isNew: true,
         },
       ],

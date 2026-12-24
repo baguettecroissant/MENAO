@@ -96,7 +96,7 @@ export function QuoteScreen({ params }: ScreenProps) {
         }
         title={artisan ? t.title(artisan) : t.titleFallback}
       />
-      <div className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div className="flex min-w-0 flex-col gap-5">
           {quote.status === "envoye" && signature === "terminee" && (
             <Alert tone="info">{t.signatureReturned}</Alert>
@@ -164,6 +164,7 @@ export function QuoteScreen({ params }: ScreenProps) {
             label={t.document}
             clipped={false}
             logoUrl={view.logoUrl}
+            stamp={quote.status === "signe" ? t.statuses.signe : null}
           />
           <a
             href={`/devis/${id}/pdf`}

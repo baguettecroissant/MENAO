@@ -39,17 +39,12 @@ import {
 } from "@/components/chantier/client-todo-list";
 import { BayHead, type BayMark } from "@/components/client/bay/bay";
 import { CountUp } from "@/components/client/space/count-up";
+import { GuaranteesCard, StepsCard } from "@/components/client/space/guide-cards";
 import { HomeFacade } from "@/components/client/space/home-facade";
 import { TradePill, tradePhoto } from "@/components/client/space/parts";
 import { ChantierGauge } from "@/components/client/space/tape-gauge";
 import { EmptyState } from "@/components/empty-state";
-import {
-  DayLeaf,
-  PencilTick,
-  RealObject,
-  TODO_OBJECTS,
-  type ObjectName,
-} from "@/components/objects/objects";
+import { DayLeaf, RealObject, TODO_OBJECTS } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { DraftSearches } from "@/components/project/draft-searches";
@@ -92,7 +87,7 @@ const HERO_TRADES = ["electricien", "plombier", "climaticien", "peintre", "macon
 const LIVE_HOME: readonly LiveTable[] = [{ table: "notifications" }, { table: "requests" }];
 
 /** Colonne de l'accueil : la largeur des écrans de l'espace (ADR 0440). */
-const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6";
+const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6 lg:px-10";
 
 /**
  * Accueil du particulier (F-12, lot 96 « espace vivant », ADR 0435), affiché par le navigateur
@@ -136,14 +131,14 @@ function NewClientHome({ data, now }: { data: HomeView; now: Date }) {
       >
         <div className="flex min-w-0 flex-col gap-6 md:col-span-2 xl:col-span-1">
           {data.proposals.length > 0 && <SlotProposals proposals={data.proposals} />}
-          <Steps />
+          <StepsCard title={t.steps.title} items={t.steps.items} />
           <Ideas month={month} now={now} />
           {data.drafts.length > 0 && <DraftSearches drafts={data.drafts} />}
         </div>
         <aside className="xl:row-span-2">
           <LogementCard logement={data.logement} />
         </aside>
-        <Guarantees />
+        <GuaranteesCard title={t.guarantees.title} items={t.guarantees.items} wide />
       </div>
     </>
   );
@@ -206,38 +201,6 @@ function NewHead({ data, now }: { data: HomeView; now: Date }) {
         </div>
       </div>
     </BayHead>
-  );
-}
-
-/** L'objet de chaque étape : la demande, les cartes de visite reçues, le devis signé. */
-const STEP_OBJECTS: readonly ObjectName[] = ["planchette", "carte", "signature"];
-
-function Steps() {
-  return (
-    <section
-      aria-labelledby="comment"
-      className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
-    >
-      <h2 id="comment" className="text-lg font-bold tracking-tight">
-        {t.steps.title}
-      </h2>
-      <ol className="mt-4 grid gap-5 sm:grid-cols-3 sm:gap-6">
-        {t.steps.items.map(([title, text], i) => (
-          <li key={title} className="flex items-start gap-4 sm:flex-col sm:gap-3">
-            <RealObject name={STEP_OBJECTS[i]!} className="size-16 sm:size-[5.5rem]" />
-            <div className="flex flex-col gap-1.5">
-              <h3 className="flex items-baseline gap-2 font-sans text-base font-bold">
-                <span aria-hidden="true" className="text-primary-strong tabular-nums">
-                  {i + 1}
-                </span>
-                {title}
-              </h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 
@@ -397,30 +360,6 @@ export function LogementCard({ logement }: { logement: HomeView["logement"] }) {
       <ButtonLink href="/mon-espace/logement" variant="secondary" size="md">
         {progress.done === progress.total ? lc.see : lc.complete}
       </ButtonLink>
-    </section>
-  );
-}
-
-function Guarantees() {
-  return (
-    <section
-      aria-labelledby="garanties"
-      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
-    >
-      <h2 id="garanties" className="text-lg font-bold tracking-tight">
-        {t.guarantees.title}
-      </h2>
-      <ul className="grid gap-4 xl:grid-cols-3 xl:gap-6">
-        {t.guarantees.items.map(([title, text]) => (
-          <li key={title} className="flex items-start gap-3">
-            <PencilTick className="mt-0.5 w-[1.375rem]" />
-            <span className="flex flex-col gap-0.5">
-              <b className="text-[0.875rem] font-semibold">{title}</b>
-              <span className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

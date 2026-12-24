@@ -3,6 +3,7 @@ import { CalendarDays, Lock } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage, ClientSteps } from "@/components/chantier/client-steps";
+import { PaymentAside } from "@/components/chantier/payment-aside";
 import { DepositPayButton } from "@/components/project/deposit-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -64,25 +65,19 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
         />
       }
       aside={
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-          <span className="text-sm font-semibold text-label">{t.deposit.today}</span>
-          <span className="font-display text-[2.75rem] leading-none font-bold tracking-tight">
-            {depositAmount}
-          </span>
-          <p className="border-t border-border pt-3 text-sm">
-            {t.deposit.beneficiary(data.issuer.name)}
-          </p>
-          <p className="text-xs text-muted-foreground">{t.deposit.methods}</p>
+        <PaymentAside
+          label={t.deposit.today}
+          amount={depositAmount}
+          beneficiary={t.deposit.beneficiary(data.issuer.name)}
+          notes={[t.deposit.methods]}
+          secure={t.deposit.secure}
+        >
           {payment?.status === "en_cours" ? (
             <Alert tone="info">{t.depositInProgress}</Alert>
           ) : (
             <DepositPayButton quoteId={id} amount={depositAmount} />
           )}
-          <p className="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-            <Lock aria-hidden="true" className="size-3.5" />
-            {t.deposit.secure}
-          </p>
-        </section>
+        </PaymentAside>
       }
     >
       <section className="flex flex-col rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">

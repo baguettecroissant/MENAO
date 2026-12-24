@@ -36,7 +36,7 @@ export function ReportProblem({
           </h1>
           <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
           <section className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
             <ProblemReportForm chantierId={chantierId} />
           </section>

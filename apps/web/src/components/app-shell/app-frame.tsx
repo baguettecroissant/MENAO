@@ -28,6 +28,7 @@ import {
   COMMERCIAL_TABS,
   isActive,
   MENU_COOKIE,
+  BAY_PAGES,
   SPACE_HOME,
   SPACE_MESSAGES,
   activeItem,
@@ -150,7 +151,7 @@ export function AppFrame({
       <div className="flex min-w-0 flex-1 flex-col">
         {topBanner}
         <header
-          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : space === "client" ? `lg:static lg:border-transparent lg:bg-transparent lg:backdrop-blur-none ${pathname === SPACE_HOME.client ? "bay-bar" : ""}` : ""}`}
+          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : space === "client" ? `lg:static lg:border-transparent lg:bg-transparent lg:backdrop-blur-none ${BAY_PAGES.includes(pathname) ? "bay-bar" : ""}` : ""}`}
         >
           <button
             type="button"

@@ -68,6 +68,7 @@ export function ClientFlowPage({
   lead,
   steps,
   aside,
+  wide = false,
   children,
 }: {
   backHref: Route;
@@ -76,11 +77,14 @@ export function ClientFlowPage({
   lead?: ReactNode;
   steps?: ReactNode;
   aside?: ReactNode;
+  /** Le contenu gère lui-même ses colonnes (réception). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      {/* Une chose à la fois : sur grand écran, la page reste au centre au lieu de s'étirer. */}
+      <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <Link
           href={backHref}
           className="inline-flex items-center gap-1.5 self-start rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
@@ -100,12 +104,12 @@ export function ClientFlowPage({
         )}
         {steps}
         {aside ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="flex min-w-0 flex-col gap-4">{children}</div>
             <div className="flex flex-col gap-4 lg:sticky lg:top-24">{aside}</div>
           </div>
         ) : (
-          <div className="flex max-w-3xl flex-col gap-5">{children}</div>
+          <div className={`flex flex-col gap-5 ${wide ? "" : "max-w-3xl"}`}>{children}</div>
         )}
       </div>
     </main>

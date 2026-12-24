@@ -270,18 +270,7 @@ function NavLink({
           : "font-medium text-foreground hover:bg-background"
       }`}
     >
-      {item.color ? (
-        // Espace du particulier (ADR 0435) : icône dans une pastille de couleur.
-        <span
-          aria-hidden="true"
-          style={active ? undefined : { color: item.color.fg, backgroundColor: item.color.bg }}
-          className={`-ml-1 inline-flex size-8 shrink-0 items-center justify-center rounded-[0.625rem] ${active ? "bg-white/15 text-surface" : ""}`}
-        >
-          <Icon className="size-[1.0625rem]" />
-        </span>
-      ) : (
-        <Icon aria-hidden="true" className="size-5 shrink-0" />
-      )}
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
       <span className={collapsed ? "sr-only" : "min-w-0 flex-1 truncate"}>{item.label}</span>
       {showNew && !collapsed && count === 0 && (
         <span className="shrink-0 rounded-full bg-[#fef3c7] px-1.5 py-0.5 text-[0.6875rem] font-bold text-[#92400e]">

@@ -47,6 +47,9 @@ export const TODO_OBJECTS: Record<ClientTodoKind, ObjectName> = {
   donner_avis: "etoile",
 };
 
+/** Les trois temps d'une demande : décrire, choisir ses artisans, recevoir les devis. */
+export const STEP_OBJECTS: readonly ObjectName[] = ["planchette", "carte", "signature"];
+
 export function RealObject({
   name,
   className = "size-12",

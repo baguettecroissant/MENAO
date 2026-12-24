@@ -1,6 +1,7 @@
 import type { ReceptionDocumentModel } from "@menao/documents";
 import { Check } from "lucide-react";
 import { DocumentLogo } from "@/components/document-logo";
+import { PaperSheet } from "@/components/objects/paper-sheet";
 
 /** Le PV de réception en HTML, issu du même modèle que le PDF (maquette « Signature du PV »). */
 export function ReceptionPaper({
@@ -15,9 +16,9 @@ export function ReceptionPaper({
 }) {
   const last = model.financial.length - 1;
   return (
-    <figure className="w-full overflow-hidden rounded-chip border border-border bg-surface shadow-card">
+    <PaperSheet as="figure">
       <figcaption className="sr-only">{label}</figcaption>
-      <div className="@container flex flex-col gap-3 p-5 text-xs leading-snug sm:p-6">
+      <div className="@container flex flex-col gap-3 p-5 text-xs leading-snug sm:p-9 sm:text-[0.8125rem] 3xl:p-14 3xl:text-base">
         <div className="flex flex-col gap-2 @sm:flex-row @sm:items-start @sm:justify-between @sm:gap-4">
           <div className="min-w-0">
             <DocumentLogo url={logoUrl} name={model.issuerName} />
@@ -115,6 +116,6 @@ export function ReceptionPaper({
           <p className="font-medium">{model.signatureLabel}</p>
         </div>
       </div>
-    </figure>
+    </PaperSheet>
   );
 }
