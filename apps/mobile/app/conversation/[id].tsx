@@ -3,9 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowDown, ChevronLeft, Ellipsis, Phone } from "lucide-react-native";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,6 +37,7 @@ import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { readScreenPreview } from "@/lib/screen-cache";
 import { Notice, Screen, Tappable } from "@/ui";
+import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 import { ExampleLock } from "@/components/examples";
 import { BlueWash } from "@/components/client-space-kit";
@@ -215,10 +214,7 @@ export default function ConversationScreen() {
         </View>
         <PushDeniedNotice />
       </View>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardShift style={styles.thread}>
         <ScrollView
           ref={scrollRef}
           aria-label={t.conversation(conversation.otherName)}
@@ -361,7 +357,7 @@ export default function ConversationScreen() {
             />
           </ExampleLock>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardShift>
       <BlockSheet
         visible={blocking}
         onClose={() => setBlocking(false)}
@@ -388,7 +384,7 @@ function mergeMessages(
 const styles = StyleSheet.create({
   // Haut blanc (en-tête), fil sur fond crème.
   safe: { flex: 1, backgroundColor: colors.surface },
-  flex: { flex: 1, backgroundColor: colors.background },
+  thread: { backgroundColor: colors.background },
   sending: { opacity: 0.6 },
   header: {
     gap: spacing(2),

@@ -8,7 +8,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   type TextInputInstance,
   View,
 } from "react-native";
@@ -18,6 +17,7 @@ import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { sendInternalNote, sendMessage, uploadVoice, type ConversationTools } from "@/lib/messages";
 import { choosePhotoSource, pickPhotos, uploadPhoto, type PickedPhoto } from "@/lib/photos";
+import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
 import {
   ActionsSheet,
@@ -305,8 +305,8 @@ export function Composer({
                 )}
               </Pressable>
             )}
-            <TextInput
-              ref={inputRef}
+            <FramedInput
+              inputRef={inputRef}
               aria-label={t.composerLabel}
               value={body}
               onChangeText={(value) => {
@@ -317,7 +317,8 @@ export function Composer({
               placeholderTextColor={colors["subtle-foreground"]}
               maxLength={MESSAGE_MAX_LENGTH}
               multiline
-              style={[styles.input, noteMode && styles.inputNote]}
+              frame={[styles.frame, noteMode && styles.frameNote]}
+              style={styles.input}
             />
             {showMic ? (
               <MicButton onPress={() => void voice.start()} disabled={uploading} />
@@ -421,14 +422,16 @@ const styles = StyleSheet.create({
     paddingTop: spacing(3),
   },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
-  input: {
+  frame: {
     flex: 1,
-    minHeight: theme.touchTarget,
-    maxHeight: 140,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
+  },
+  input: {
+    minHeight: theme.touchTarget - 2,
+    maxHeight: 138,
     paddingHorizontal: spacing(4),
     paddingTop: 11,
     paddingBottom: 11,
@@ -456,7 +459,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sendDisabled: { opacity: 0.5 },
-  inputNote: { borderColor: colors.warning, backgroundColor: colors["warning-soft"] },
+  frameNote: { borderColor: colors.warning, backgroundColor: colors["warning-soft"] },
   noteMode: {
     flexDirection: "row",
     alignItems: "center",
