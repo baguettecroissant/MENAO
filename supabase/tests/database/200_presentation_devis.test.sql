@@ -91,15 +91,15 @@ set local role authenticated;
 select is((public.quote_document(current_setting('test.devis_a')::uuid)) ->> 'note', 'Fournitures garanties 2 ans.',
   'aperçu : la note des réglages est dans le document');
 select throws_ok(format('select public.artisan_send_quote(%L, 30, %L, 2, false, 0, %L)',
-    current_setting('test.devis_a'), current_date + 10, current_date),
+    current_setting('test.devis_a'), current_date + 10, (now() at time zone 'Europe/Paris')::date),
   '22023', 'Choisissez une date de validité à venir, dans les 6 mois', 'validité au jour même refusée');
 select throws_ok(format('select public.artisan_send_quote(%L, 30, %L, 2, false, 0, %L)',
-    current_setting('test.devis_a'), current_date + 10, current_date + 181),
+    current_setting('test.devis_a'), current_date + 10, (now() at time zone 'Europe/Paris')::date + 181),
   '22023', 'Choisissez une date de validité à venir, dans les 6 mois', 'validité au-delà de 6 mois refusée');
 select lives_ok(format('select public.artisan_send_quote(%L, 30, %L, 2)', current_setting('test.devis_a'), current_date + 10),
   'envoi sans validité choisie');
 select lives_ok(format('select public.artisan_send_quote(%L, 30, %L, 2, false, 0, %L)',
-    current_setting('test.devis_b'), current_date + 10, current_date + 15),
+    current_setting('test.devis_b'), current_date + 10, (now() at time zone 'Europe/Paris')::date + 15),
   'envoi avec une validité choisie');
 reset role;
 select results_eq(

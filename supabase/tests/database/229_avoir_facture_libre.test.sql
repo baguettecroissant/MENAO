@@ -150,7 +150,7 @@ select results_eq(
   $$ select kind::text, numero ~ '^FAC-[0-9]{4}-[0-9]{4}$', total_ht_cents, total_tva_cents, total_ttc_cents, due_on,
        paid_on, chantier_id, quote_id, payment_id, document #>> '{invoice,title}', jsonb_array_length(document -> 'lines')
      from public.invoices where id = 'e2299000-0000-4000-8000-0000000000c1' $$,
-  $$ values ('libre'::text, true, 11500::bigint, 1400::bigint, 12900::bigint, current_date + 30, null::date,
+  $$ values ('libre'::text, true, 11500::bigint, 1400::bigint, 12900::bigint, (now() at time zone 'Europe/Paris')::date + 30, null::date,
        null::uuid, null::uuid, null::uuid, 'Dépannage plafond'::text, 2) $$,
   'facture libre : 90 € HT à 10 % + 25 € HT à 20 %, à régler sous 30 jours');
 select is((select document #>> '{issuer,raison_sociale}' from public.invoices where id = 'e2299000-0000-4000-8000-0000000000c1'),
@@ -174,7 +174,7 @@ select lives_ok($$ select app.send_auto_payment_reminders(now() + interval '40 d
 set local role authenticated;
 select ok(public.invoice_document('e2299000-0000-4000-8000-0000000000c1') is not null, 'document lisible sans chantier');
 
-select throws_ok($$ select public.artisan_settle_invoice('e2299000-0000-4000-8000-0000000000c1', 'cheque', current_date + 1) $$,
+select throws_ok($$ select public.artisan_settle_invoice('e2299000-0000-4000-8000-0000000000c1', 'cheque', (now() at time zone 'Europe/Paris')::date + 1) $$,
   '22023', 'La date du règlement ne peut pas être dans le futur', 'pas de date future');
 select throws_ok(format($$ select public.artisan_settle_invoice(%L, 'cheque', current_date) $$, current_setting('test.acompte')),
   '22023', 'Cette facture se règle depuis son chantier', 'les factures de chantier se règlent depuis le chantier');

@@ -369,7 +369,7 @@ select throws_ok(format($$ select public.artisan_start_refund(%L) $$, current_se
   'Les paiements par carte ne couvrent pas ce remboursement : notez-le (virement, chèque…)', 'pas de carte : remboursement noté');
 select throws_ok(format($$ select public.artisan_record_refund(%L, 'bitcoin') $$, current_setting('test.avoir_c')), '22023',
   'Moyen de remboursement inconnu', 'moyen vérifié');
-select throws_ok(format($$ select public.artisan_record_refund(%L, 'virement', %L) $$, current_setting('test.avoir_c'), current_date + 1),
+select throws_ok(format($$ select public.artisan_record_refund(%L, 'virement', %L) $$, current_setting('test.avoir_c'), (now() at time zone 'Europe/Paris')::date + 1),
   '22023', 'La date du remboursement ne peut pas être dans le futur', 'pas dans le futur');
 select pg_temp.connecter('e2352000-0000-4000-8000-000000000003', 'artisan');
 select throws_ok(format($$ select public.artisan_record_refund(%L, 'virement') $$, current_setting('test.avoir_c')), '42501',
