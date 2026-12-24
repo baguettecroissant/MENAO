@@ -28,6 +28,7 @@ import { Card, type CardSpec } from "./cards";
 import { Crowd, type CrowdAssets } from "./crowd";
 import { CityPhone, finish, type Light } from "./phone";
 import type { PlateSet } from "./plates";
+import type { Santa } from "./santa";
 import {
   CAR_FRAGMENT,
   CAR_VERTEX,
@@ -174,6 +175,7 @@ export class City {
   private tools = { v: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), e: new Euler() };
   private set: PlateSet;
   private crowd: Crowd;
+  private santa: Santa | null = null;
   private flow: CityOptions["flow"];
   /** Toits qui répondent à la recherche, et depuis quand. */
   private asked = -1;
@@ -505,6 +507,7 @@ export class City {
       this.shadows[i]!.set(own ? planted : 0, plate.name === "facades" ? planted : 0);
     });
     this.crowd.play(t, planted);
+    this.santa?.play(t, b, settled, tall, planted, night);
     this.phone.show(b.screen);
     this.phone.uniforms.uGlow!.value = 1 - 0.12 * night;
 
@@ -570,6 +573,14 @@ export class City {
     this.link.uBack.value = flow === "quote" ? 1 : 0;
     if (flow === "payments") this.link.uTint.value.set(0.13, 0.78, 0.55);
     else this.link.uTint.value.set(0.3, 0.42, 1);
+  }
+
+  /** En décembre, le Père Noël rejoint la ville déjà en place, sans la faire attendre (F-352). */
+  async welcome(renderer: WebGLRenderer, make: (hour: IUniform<Vector2>) => Santa) {
+    const santa = make(this.uHour);
+    await renderer.compileAsync(santa.mesh, this.camera, this.front);
+    this.front.add(santa.mesh);
+    this.santa = santa;
   }
 
   render(renderer: WebGLRenderer) {
