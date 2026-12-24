@@ -340,16 +340,19 @@ export function LogementScreen() {
                 {ROWS.map(([key, Icon]) => {
                   const value = rowValue(key, logement);
                   return (
-                    <div key={key} className="flex items-center gap-4 border-t border-border py-4">
-                      <Icon aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />
-                      <div className="flex min-w-0 flex-col-reverse gap-0.5">
-                        <dd
-                          className={`text-base ${value ? "font-semibold text-foreground" : "text-muted-foreground"}`}
-                        >
-                          {value ?? lt.toComplete}
-                        </dd>
-                        <dt className="text-[0.8125rem] text-label">{lt.fields[key]}</dt>
-                      </div>
+                    <div key={key} className="relative border-t border-border py-4 pl-9">
+                      <dt className="text-[0.8125rem] text-label">
+                        <Icon
+                          aria-hidden="true"
+                          className="absolute top-1/2 left-0 size-5 -translate-y-1/2 text-primary-strong"
+                        />
+                        {lt.fields[key]}
+                      </dt>
+                      <dd
+                        className={`mt-0.5 text-base ${value ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+                      >
+                        {value ?? lt.toComplete}
+                      </dd>
                     </div>
                   );
                 })}

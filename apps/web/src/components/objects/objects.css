@@ -18,6 +18,7 @@
 }
 .so-leaf {
   position: relative;
+  display: block;
   flex: none;
   aspect-ratio: 360 / 414;
   container-type: inline-size;

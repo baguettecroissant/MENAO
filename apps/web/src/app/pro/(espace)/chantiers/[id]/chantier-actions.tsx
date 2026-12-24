@@ -222,7 +222,7 @@ export function CancelChantierButton({ chantierId }: { chantierId: string }) {
           <div className="flex flex-col gap-1.5">
             <label htmlFor="cancel-reason" className="text-sm font-medium">
               {t.cancelReason}{" "}
-              <span className="font-normal text-subtle-foreground">{t.cancelReasonNote}</span>
+              <span className="font-normal text-muted-foreground">{t.cancelReasonNote}</span>
             </label>
             <textarea
               id="cancel-reason"
@@ -481,7 +481,7 @@ export function SignalLiftButton({
           <div className="flex flex-col gap-1.5">
             <label htmlFor="lift-message" className="text-sm font-medium">
               {tf.liftMessage}{" "}
-              <span className="font-normal text-subtle-foreground">{tf.liftMessageNote}</span>
+              <span className="font-normal text-muted-foreground">{tf.liftMessageNote}</span>
             </label>
             <textarea
               id="lift-message"

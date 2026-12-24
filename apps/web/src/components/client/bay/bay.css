@@ -264,6 +264,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.bay-mark-text > ::before {
+  content: attr(data-text);
+}
 .bay-mark-text b {
   font-size: 0.84375rem;
   font-weight: 700;
@@ -295,6 +298,16 @@
     0 1px 2px rgb(9 16 44 / 0.3),
     0 18px 34px -8px rgb(9 16 44 / 0.65);
 }
+/* Trop près du texte : la photo seule, puis plus rien (mesuré dans `bay.tsx`). */
+.bay-mark[data-fit="photo"] .bay-mark-label {
+  padding: 0.2rem;
+}
+.bay-mark[data-fit="photo"] .bay-mark-text {
+  display: none;
+}
+.bay-mark[data-fit="away"] {
+  visibility: hidden;
+}
 @keyframes bay-mark {
   from {
     opacity: 0;
@@ -306,7 +319,7 @@
 @container (min-width: 1480px) {
   .bay-mark:nth-of-type(3) {
     --x: 16.5%;
-    --y: 44.4%;
+    --y: 56.6%;
   }
 }
 /* Tablette : le texte garde sa place, le repère de gauche n'est plus qu'une photo. */

@@ -11,6 +11,7 @@ import { fr } from "@/i18n/fr";
 import { formatTimeAgo } from "@/lib/format";
 import { loadOlderNotifications, markNotificationsRead } from "@/lib/notifications/actions";
 import type { CenterItem, NotificationCursor } from "@/lib/notifications/center";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.notificationCenter;
 
@@ -71,11 +72,11 @@ export function NotificationFeed({
       />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={`text-[0.9375rem] ${item.unread ? "font-bold" : "font-semibold"}`}>
-          {item.title}
+          {frenchSpacing(item.title)}
           {item.unread && <span className="sr-only"> ({t.unread})</span>}
           {extra}
         </span>
-        <span className="text-sm text-muted-foreground">{item.preview}</span>
+        <span className="text-sm text-muted-foreground">{frenchSpacing(item.preview)}</span>
       </span>
       <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
         {formatTimeAgo(item.createdAt, now)}

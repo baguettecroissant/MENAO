@@ -163,7 +163,7 @@ export function Field({
         className="text-sm font-medium text-foreground in-[.app-nette]:font-semibold"
       >
         {label}
-        {labelNote && <span className="font-normal text-subtle-foreground"> {labelNote}</span>}
+        {labelNote && <span className="font-normal text-muted-foreground"> {labelNote}</span>}
       </label>
       <input
         id={inputId}

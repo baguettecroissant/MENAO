@@ -80,7 +80,7 @@ function CancelDrawerButton({
           </fieldset>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${id}-comment`} className="text-sm font-medium">
-              {t.comment} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+              {t.comment} <span className="font-normal text-muted-foreground">{t.optional}</span>
             </label>
             <textarea
               id={`${id}-comment`}

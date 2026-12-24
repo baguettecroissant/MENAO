@@ -18,7 +18,7 @@ export function ReceptionPaper({
   return (
     <PaperSheet as="figure">
       <figcaption className="sr-only">{label}</figcaption>
-      <div className="@container flex flex-col gap-3 p-5 text-xs leading-snug sm:p-9 sm:text-[0.8125rem] 3xl:p-14 3xl:text-base">
+      <div className="@container flex flex-col gap-3 p-5 pt-9 text-xs leading-snug sm:p-9 sm:text-[0.8125rem] 3xl:p-14 3xl:text-base">
         <div className="flex flex-col gap-2 @sm:flex-row @sm:items-start @sm:justify-between @sm:gap-4">
           <div className="min-w-0">
             <DocumentLogo url={logoUrl} name={model.issuerName} />

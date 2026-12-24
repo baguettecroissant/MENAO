@@ -3,7 +3,7 @@
 import { skyMoment, type SkyMoment } from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { BAY_BOATS, BAY_VIEWS } from "./views";
 import "./bay.css";
 
@@ -60,6 +60,48 @@ function useDrift() {
   return ref;
 }
 
+/** Air laissé autour du texte, en pixels ; en hauteur, l'interligne en donne déjà un peu. */
+const AIR = 8;
+const LEADING = 3;
+
+/**
+ * Un repère ne passe jamais sur le texte (prénom long, caractères agrandis) : il perd d'abord son
+ * étiquette, puis s'efface.
+ */
+function usePoliteMarks(ref: RefObject<HTMLDivElement | null>, count: number) {
+  useEffect(() => {
+    const bay = ref.current;
+    const text = bay?.parentElement?.querySelector<HTMLElement>(".bay-text");
+    if (!bay || !text || count === 0) return;
+    const place = () => {
+      const lines = [...text.querySelectorAll("h1, p")].flatMap((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()];
+      });
+      const touches = (mark: Element) => {
+        const box = mark.getBoundingClientRect();
+        return lines.some(
+          (line) =>
+            box.left < line.right + AIR &&
+            box.right > line.left - AIR &&
+            box.top < line.bottom - LEADING &&
+            box.bottom > line.top + LEADING,
+        );
+      };
+      for (const mark of bay.querySelectorAll<HTMLElement>(".bay-mark")) {
+        delete mark.dataset.fit;
+        if (touches(mark)) mark.dataset.fit = "photo";
+        if (touches(mark)) mark.dataset.fit = "away";
+      }
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(bay);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [ref, count]);
+}
+
 /** Un plan du décor : image du téléphone, puis image large. */
 function Plane({ wide, tall, className }: { wide: string; tall: string; className: string }) {
   return (
@@ -74,6 +116,7 @@ function Plane({ wide, tall, className }: { wide: string; tall: string; classNam
 
 function Scene({ moment, marks }: { moment: SkyMoment; marks: readonly BayMark[] }) {
   const ref = useDrift();
+  usePoliteMarks(ref, marks.length);
   const view = BAY_VIEWS[moment];
   return (
     // Décor seul : les repères doublent les cartes des chantiers, plus bas, pour la souris et le doigt.
@@ -112,8 +155,9 @@ function Scene({ moment, marks }: { moment: SkyMoment; marks: readonly BayMark[]
                   <span className="bay-mark-blank bg-primary-soft" />
                 )}
                 <span className="bay-mark-text">
-                  <b>{mark.title}</b>
-                  <span>{mark.state}</span>
+                  {/* Repris par la feuille de style : ces mots sont déjà sur la carte du chantier. */}
+                  <b data-text={mark.title} />
+                  <span data-text={mark.state} />
                 </span>
               </span>
               <span className="bay-mark-stem" />

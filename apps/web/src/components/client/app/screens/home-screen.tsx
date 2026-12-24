@@ -628,15 +628,17 @@ function Figure({
   hint: string | null;
 }) {
   return (
-    <div className="flex min-w-0 flex-col items-start gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:gap-4 sm:p-5">
-      {object}
-      <div className="flex w-full min-w-0 flex-1 flex-col-reverse gap-0.5">
-        {hint && <span className="truncate text-[0.8125rem] text-muted-foreground">{hint}</span>}
-        <dd className="font-display text-[1.1875rem] leading-tight font-bold tracking-tight text-balance tabular-nums sm:text-[1.375rem]">
-          {value}
-        </dd>
-        <dt className="text-[0.8125rem] font-semibold text-label">{label}</dt>
-      </div>
+    <div className="relative min-w-0 rounded-card border border-border bg-surface p-4 shadow-card sm:flex sm:min-h-[6.75rem] sm:flex-col sm:justify-center sm:gap-0.5 sm:py-5 sm:pr-5 sm:pl-24">
+      <dt className="text-[0.8125rem] font-semibold text-label">
+        <span className="mb-3 block sm:absolute sm:top-1/2 sm:left-5 sm:mb-0 sm:-translate-y-1/2">
+          {object}
+        </span>
+        {label}
+      </dt>
+      <dd className="font-display text-[1.1875rem] leading-tight font-bold tracking-tight text-balance tabular-nums sm:text-[1.375rem]">
+        {value}
+      </dd>
+      {hint && <dd className="truncate text-[0.8125rem] text-muted-foreground">{hint}</dd>}
     </div>
   );
 }

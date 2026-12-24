@@ -90,7 +90,7 @@ export function InviteArtisanForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="invite-trade" className="text-sm font-medium">
-            {t.trade} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+            {t.trade} <span className="font-normal text-muted-foreground">{t.optional}</span>
           </label>
           <Select id="invite-trade" name="trade_code" defaultValue={value("trade_code")}>
             <option value="">{t.tradeChoose}</option>
@@ -113,7 +113,7 @@ export function InviteArtisanForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="invite-message" className="text-sm font-medium">
-          {t.message} <span className="font-normal text-subtle-foreground">{t.optional}</span>
+          {t.message} <span className="font-normal text-muted-foreground">{t.optional}</span>
         </label>
         <textarea
           id="invite-message"

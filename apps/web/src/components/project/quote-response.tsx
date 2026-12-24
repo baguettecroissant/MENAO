@@ -116,7 +116,7 @@ function RefusalButton({ target }: { target: Target }) {
           <div className="flex flex-col gap-1.5">
             <label htmlFor="refusal-comment" className="text-sm font-medium">
               {t.refusal.comment}{" "}
-              <span className="font-normal text-subtle-foreground">{t.refusal.optional}</span>
+              <span className="font-normal text-muted-foreground">{t.refusal.optional}</span>
             </label>
             <textarea
               id="refusal-comment"

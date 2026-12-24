@@ -24,7 +24,7 @@ export function ClientAssistant({
   onImage = false,
 }: {
   trades: { code: string; label: string }[];
-  /** Posé sur une image (« Démarrer un chantier », F-353) : à gauche, en blanc. */
+  /** Posé sur une image (« Démarrer un chantier », F-353) : à gauche, sur une pastille blanche. */
   onImage?: boolean;
   onUseDraft: (draft: ClientDraft) => void;
 }) {
@@ -32,13 +32,13 @@ export function ClientAssistant({
   return (
     <>
       <p
-        className={`max-w-xl text-sm ${onImage ? "mt-4 max-sm:text-muted-foreground sm:text-white sm:[text-shadow:0_1px_2px_rgb(8_24_72/0.6),0_0_18px_rgb(8_24_72/0.5)]" : "text-center text-muted-foreground"}`}
+        className={`max-w-xl text-sm text-muted-foreground ${onImage ? "mt-3 sm:w-fit sm:max-w-full sm:rounded-[1.25rem] sm:bg-surface sm:px-4 sm:py-2.5 sm:shadow-card" : "text-center"}`}
       >
         {t.open}{" "}
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`inline-flex items-center gap-1 rounded-sm underline-offset-2 hover:underline ${onImage ? "font-bold underline max-sm:text-primary-strong" : "font-medium text-primary-strong"} ${focusRing}`}
+          className={`inline-flex items-center gap-1 rounded-sm font-medium text-primary-strong underline-offset-2 hover:underline ${focusRing}`}
         >
           <MessageCircle aria-hidden="true" className="size-4" />
           {t.openAction}

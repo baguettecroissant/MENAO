@@ -39,7 +39,7 @@ export function PhoneField({
     <div className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-sm font-medium text-foreground">
         {label}
-        {labelNote && <span className="font-normal text-subtle-foreground"> {labelNote}</span>}
+        {labelNote && <span className="font-normal text-muted-foreground"> {labelNote}</span>}
       </label>
       <div className="flex">
         {!international && (

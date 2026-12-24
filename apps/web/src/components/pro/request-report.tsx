@@ -89,7 +89,7 @@ export function RequestReport({
           )}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="request-report-detail" className="text-sm font-medium">
-              {t.detail} <span className="font-normal text-subtle-foreground">{t.detailNote}</span>
+              {t.detail} <span className="font-normal text-muted-foreground">{t.detailNote}</span>
             </label>
             <textarea
               id="request-report-detail"

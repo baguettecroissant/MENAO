@@ -59,10 +59,12 @@ export function ChantierActionBlock({
           {text && <p className="text-sm text-label">{text}</p>}
           {!sign && (
             <dl className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <dt className="sr-only">{t.payNow}</dt>
-              <dd className="font-display text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">
-                {euros.format(action.amountCents / 100)}
-              </dd>
+              <div>
+                <dt className="sr-only">{t.payNow}</dt>
+                <dd className="font-display text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">
+                  {euros.format(action.amountCents / 100)}
+                </dd>
+              </div>
               {!start && totalTtcCents !== null && (
                 <div className="flex gap-1.5 text-sm text-muted-foreground">
                   <dt>{t.total}</dt>

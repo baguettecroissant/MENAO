@@ -63,6 +63,14 @@
 .ps-stamp::before {
   content: attr(data-stamp);
 }
+/* Au téléphone, la marge est étroite : trombone plus court, il ne touche pas le titre. */
+@media (max-width: 39.99rem) {
+  .ps-clip {
+    left: 0.375rem;
+    width: 0.75rem;
+    height: 3rem;
+  }
+}
 @media (min-width: 112.5rem) {
   .ps {
     max-width: 56rem;

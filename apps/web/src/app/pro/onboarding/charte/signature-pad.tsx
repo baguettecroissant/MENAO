@@ -103,7 +103,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
         <canvas ref={canvas} aria-label={t.padLabel} className="block size-full rounded-input" />
         <span
           ref={hint}
-          className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-normal text-subtle-foreground"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-normal text-muted-foreground"
         >
           {t.padHint}
         </span>

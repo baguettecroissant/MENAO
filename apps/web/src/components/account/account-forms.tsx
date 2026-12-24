@@ -198,7 +198,7 @@ export function DeletionForm({ initiallyOpen = false }: { initiallyOpen?: boolea
       <div className="flex flex-col gap-1.5">
         <label htmlFor="deletion-message" className="text-sm font-medium">
           {t.deletion.message}
-          <span className="font-normal text-subtle-foreground"> {t.deletion.messageNote}</span>
+          <span className="font-normal text-muted-foreground"> {t.deletion.messageNote}</span>
         </label>
         <textarea
           id="deletion-message"
