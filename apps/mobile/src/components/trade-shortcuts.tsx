@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { theme } from "@/ui/theme";
+import { tradeIcon } from "./trade-icon";
 
 const { colors, font, radius, spacing } = theme;
 const VISIBLE = 5;
@@ -9,8 +10,8 @@ const VISIBLE = 5;
 const FEATURED = ["electricien", "plombier", "macon", "peintre", "terrassier"];
 
 /**
- * Raccourcis métiers avec emoji (maquette « Recherche »), comme sur le site : 5 visibles puis « … »
- * pour afficher la suite. Sélection unique (pré-remplit le métier recherché).
+ * Raccourcis métiers avec leur icône, comme sur le site : 5 visibles puis « … » pour afficher la
+ * suite. Sélection unique (pré-remplit le métier recherché).
  */
 export function TradeShortcuts({
   trades,
@@ -37,6 +38,7 @@ export function TradeShortcuts({
       {list.map((trade) => {
         const domain = fr.tradeDomains[trade.code];
         const on = selected === trade.code;
+        const Icon = tradeIcon(trade.code);
         return (
           <Pressable
             key={trade.code}
@@ -45,7 +47,11 @@ export function TradeShortcuts({
             onPress={() => onToggle(trade.code)}
             style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
           >
-            {domain ? <Text style={styles.emoji}>{domain.emoji}</Text> : null}
+            <Icon
+              size={15}
+              strokeWidth={2.1}
+              color={on ? colors["primary-strong"] : colors.foreground}
+            />
             <Text style={[styles.label, on && styles.labelOn]}>{domain?.label ?? trade.label}</Text>
           </Pressable>
         );
@@ -80,7 +86,6 @@ const styles = StyleSheet.create({
   },
   chipOn: { borderColor: colors.primary, backgroundColor: colors["primary-soft"] },
   pressed: { opacity: 0.85 },
-  emoji: { fontSize: 13 },
   label: { fontFamily: font.regular, fontSize: 13, color: colors.foreground },
   labelOn: { fontFamily: font.medium, color: colors["primary-strong"] },
   more: { fontFamily: font.medium, fontSize: 13, color: colors["muted-foreground"] },
