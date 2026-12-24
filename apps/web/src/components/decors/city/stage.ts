@@ -30,6 +30,8 @@ export type Beat = {
   side: number;
   /** Bas du texte, en pixels d'écran : le téléphone planté reste dessous. 0 : aucun. */
   floor?: number;
+  /** Bas du texte affiché, en pixels d'écran : le Père Noël vole dessous. */
+  text?: number;
 };
 
 /** Point de vue des images calculées : tout le reste s'en déduit. */

@@ -36,6 +36,7 @@ import widePeopleMask from "./assets/wide-people-mask.avif";
 import wideShade from "./assets/wide-shade.avif";
 import { City, type CityAssets } from "./city";
 import { TALL, WIDE } from "./plates-data";
+import { isChristmas } from "./season";
 import { beatAt, isTall, lensOf, smooth } from "./stage";
 import type { CityStory } from "./story";
 
@@ -223,6 +224,21 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
     let current = assets;
     let city = await build(assets);
     if (stopped) return;
+    /** Le Père Noël, une fois arrivé : il suit la ville quand l'écran tourne. */
+    let welcome: ((to: City) => Promise<void>) | undefined;
+    const guests: Texture[] = [];
+    const invite = async () => {
+      const { Santa, SANTA_FILES } = await import("./santa");
+      guests.push(...(await Promise.all(SANTA_FILES.map((url, i) => loadPeople(url, i > 0)))));
+      if (stopped) return guests.forEach((texture) => texture.dispose());
+      for (const texture of guests) {
+        renderer.initTexture(texture);
+        await frame();
+      }
+      if (stopped) return;
+      welcome = (to) => to.welcome(renderer, (hour) => new Santa(guests[0]!, guests[1]!, hour));
+      await welcome(city);
+    };
 
     /** Temps forts, avec le bas de chaque texte tel qu'il est affiché. */
     let beats = tale.beats(tall);
@@ -273,6 +289,7 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       const left = (1 - smooth((shown - 0.7) / 1.8)) * (1 - smooth(p * 3));
       // À l'arrivée, les repères surgissent un par un sur les toits.
       beat.pins *= Math.min(1, shown / 3);
+      beat.text = beats[Math.round(p)]?.floor;
       pointer.dx += (pointer.x - pointer.dx) * (1 - Math.exp(-dt / 0.35));
       pointer.dy += (pointer.y - pointer.dy) * (1 - Math.exp(-dt / 0.35));
       const drift = Math.sin((time - START) * 0.16) * (tall ? 0.8 : 1.3);
@@ -313,6 +330,7 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       swapping = true;
       const loaded = await loadCity(wanted);
       const next = stopped ? null : await build(loaded);
+      if (next) await welcome?.(next);
       swapping = false;
       if (!next || stopped) return;
       const [old, used] = [city, current];
@@ -384,7 +402,7 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       canvas.removeEventListener("webglcontextlost", lost);
       live.stop();
       city.dispose();
-      for (const texture of [...texturesOf(current), ...screens]) texture.dispose();
+      for (const texture of [...texturesOf(current), ...screens, ...guests]) texture.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     };
@@ -398,6 +416,8 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
         screens[i] = texture;
       }),
     );
+    // Il manque à l'appel ? La ville se passe de lui.
+    if (!stopped && isChristmas(new Date())) invite().catch(() => {});
   }
 
   let resume = () => {
