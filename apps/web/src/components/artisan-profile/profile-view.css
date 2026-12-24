@@ -2,8 +2,11 @@
  * Suite de la fiche d'un artisan (F-10, F-358) : une feuille qui glisse sur son mur. Tout suit la
  * largeur de la feuille : dans l'espace du particulier, le menu prend une partie de l'écran.
  */
-.fp {
+/* Toute la page, mur compris : la barre du bas tient dès l'arrivée. */
+.fp-page {
   container: fp / inline-size;
+}
+.fp {
   margin-top: -2rem;
 }
 .fp-body {

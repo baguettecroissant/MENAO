@@ -74,7 +74,7 @@ export default async function ArtisanProfilePage({
   // Refonte « Nette » (lot 48, ADR 0317) puis ADR 0539 : retour aux artisans trouvés, le mur de
   // l'artisan, sa fiche à gauche et, à droite, sa porte avec « Votre projet ».
   return (
-    <main className="bg-background">
+    <main className="fp-page bg-background">
       <ProfileHeader
         profile={profile}
         avatar={avatar}

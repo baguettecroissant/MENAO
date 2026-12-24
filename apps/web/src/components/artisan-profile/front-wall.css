@@ -140,7 +140,8 @@
 }
 .front-frame::before {
   inset: 0;
-  border: var(--bar) solid transparent;
+  /* La couleur du bois, le temps que la photo du cadre arrive. */
+  border: var(--bar) solid #c99b5f;
   border-image: var(--oak) 7.28% / 1 / 0 stretch;
 }
 .front-frame::after {
@@ -177,6 +178,7 @@
   left: 51cqw;
 }
 .front-work::before {
+  border-color: #4d3021;
   border-image: var(--walnut) 6.39% / 1 / 0 stretch;
 }
 .front-work + .front-work {

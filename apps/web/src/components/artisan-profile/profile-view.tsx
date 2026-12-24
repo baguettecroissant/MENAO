@@ -152,106 +152,110 @@ export function ProfileBody({
   children?: ReactNode;
 }) {
   return (
-    <div className="sd-sheet fp">
-      <div className="sd-wrap fp-body">
-        <div className="fp-main">
-          {profile.presentation && (
-            <Section title={t.about(profile.display_name)}>
-              <p className="fp-words">{profile.presentation}</p>
-              {profile.company_name && (
-                <p className="text-sm text-muted-foreground">
-                  {t.company} : {profile.company_name}
+    <>
+      <div className="sd-sheet fp">
+        <div className="sd-wrap fp-body">
+          <div className="fp-main">
+            {profile.presentation && (
+              <Section title={t.about(profile.display_name)}>
+                <p className="fp-words">{profile.presentation}</p>
+                {profile.company_name && (
+                  <p className="text-sm text-muted-foreground">
+                    {t.company} : {profile.company_name}
+                  </p>
+                )}
+              </Section>
+            )}
+            {/* Sans photo, la partie n'apparaît pas (lot 61, ADR 0351). */}
+            {photos.length > 0 && (
+              <Section title={t.recent}>
+                <PhotoGallery urls={photos} name={profile.display_name} />
+              </Section>
+            )}
+            {/* Avis en un seul bloc : Score MENAO, note des clients, avis, note Google. */}
+            <Section title={t.clientReviews}>
+              {(profile.menao_score || profile.score) && (
+                <div className="fp-scores">
+                  {profile.menao_score && <ScoreTape score={profile.menao_score} />}
+                  {profile.score && <ScoreBreakdown score={profile.score} />}
+                </div>
+              )}
+              {!profile.score && (
+                <p className="flex items-start gap-2 text-label">
+                  <BadgeCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+                  {t.scoreEmpty}
                 </p>
               )}
-            </Section>
-          )}
-          {/* Sans photo, la partie n'apparaît pas (lot 61, ADR 0351). */}
-          {photos.length > 0 && (
-            <Section title={t.recent}>
-              <PhotoGallery urls={photos} name={profile.display_name} />
-            </Section>
-          )}
-          {/* Avis en un seul bloc : Score MENAO, note des clients, avis, note Google. */}
-          <Section title={t.clientReviews}>
-            {(profile.menao_score || profile.score) && (
-              <div className="fp-scores">
-                {profile.menao_score && <ScoreTape score={profile.menao_score} />}
-                {profile.score && <ScoreBreakdown score={profile.score} />}
-              </div>
-            )}
-            {!profile.score && (
-              <p className="flex items-start gap-2 text-label">
-                <BadgeCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-                {t.scoreEmpty}
+              {reviews.length > 0 && (
+                <section aria-label={t.reviews}>
+                  <ReviewList
+                    reviews={reviews}
+                    artisanName={profile.display_name}
+                    canReport={canReport}
+                  />
+                </section>
+              )}
+              {profile.google && (
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-semibold">
+                    {t.google(
+                      profile.google.rating.toLocaleString("fr-FR", { minimumFractionDigits: 1 }),
+                      profile.google.count,
+                    )}
+                  </span>
+                  <a
+                    href={profile.google.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="inline-flex items-center gap-1 font-semibold text-primary-strong underline-offset-2 hover:underline"
+                  >
+                    {t.googleLink}
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
+                  </a>
+                </p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {t.reviewsRule}{" "}
+                <TextLink href={"/garanties#guarantees-reviews" as Route}>{t.reviewsHow}</TextLink>
               </p>
-            )}
-            {reviews.length > 0 && (
-              <section aria-label={t.reviews}>
-                <ReviewList
-                  reviews={reviews}
-                  artisanName={profile.display_name}
-                  canReport={canReport}
-                />
-              </section>
-            )}
-            {profile.google && (
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-semibold">
-                  {t.google(
-                    profile.google.rating.toLocaleString("fr-FR", { minimumFractionDigits: 1 }),
-                    profile.google.count,
-                  )}
-                </span>
-                <a
-                  href={profile.google.url}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="inline-flex items-center gap-1 font-semibold text-primary-strong underline-offset-2 hover:underline"
-                >
-                  {t.googleLink}
-                  <ExternalLink aria-hidden="true" className="size-3.5" />
-                </a>
-              </p>
-            )}
-            <p className="text-sm text-muted-foreground">
-              {t.reviewsRule}{" "}
-              <TextLink href={"/garanties#guarantees-reviews" as Route}>{t.reviewsHow}</TextLink>
-            </p>
-          </Section>
-          <ProfileGuarantees profile={profile} verifiedOn={verifiedOn} />
-          {profile.work_types.length > 0 && (
-            <Section title={t.expertise}>
-              <ul className="flex flex-wrap gap-2">
-                {profile.work_types.map((w) => (
-                  <li key={w.code} className="fp-skill">
-                    {w.label}
-                  </li>
-                ))}
-              </ul>
             </Section>
-          )}
-          {profile.partners.length > 0 && (
-            <Section title={t.partners}>
-              <p className="text-label">{t.partnersHint(profile.display_name)}</p>
-              <ul className="fp-partners">
-                {profile.partners.map((partner) => (
-                  <li key={partner.id}>
-                    <EnamelPlate text={initialsOf(partner.name)} className="w-14 shrink-0" />
-                    <span className="grid min-w-0">
-                      <ArtisanName artisan={partner} className="break-words" />
-                      {partner.trade && <span className="text-sm text-label">{partner.trade}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
+            <ProfileGuarantees profile={profile} verifiedOn={verifiedOn} />
+            {profile.work_types.length > 0 && (
+              <Section title={t.expertise}>
+                <ul className="flex flex-wrap gap-2">
+                  {profile.work_types.map((w) => (
+                    <li key={w.code} className="fp-skill">
+                      {w.label}
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+            {profile.partners.length > 0 && (
+              <Section title={t.partners}>
+                <p className="text-label">{t.partnersHint(profile.display_name)}</p>
+                <ul className="fp-partners">
+                  {profile.partners.map((partner) => (
+                    <li key={partner.id}>
+                      <EnamelPlate text={initialsOf(partner.name)} className="w-14 shrink-0" />
+                      <span className="grid min-w-0">
+                        <ArtisanName artisan={partner} className="break-words" />
+                        {partner.trade && (
+                          <span className="text-sm text-label">{partner.trade}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+          </div>
+          <div className="fp-side">{aside}</div>
         </div>
-        <div className="fp-side">{aside}</div>
       </div>
       <div className="fp-bar">{bar}</div>
       {children && <div className="sd-wrap fp-end">{children}</div>}
-    </div>
+    </>
   );
 }
 

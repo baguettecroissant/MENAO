@@ -177,7 +177,7 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
   );
 
   return (
-    <main className="front-page bg-background">
+    <main className="front-page fp-page bg-background">
       <script
         type="application/ld+json"
         // JSON sérialisé côté serveur à partir de données contrôlées ; « < » échappé.
