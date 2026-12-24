@@ -94,8 +94,16 @@ export async function signUpArtisan(
   account: ArtisanAccount,
   /** Code de parrainage saisi (F-60), revérifié par la base. */
   referralCode: string | null = null,
+  /** Mot de passe du premier envoi de ce parcours, s'il y en a eu un. */
+  previousPassword: string | null = null,
 ): Promise<string | null> {
   if (await isSiretRegistered(profile.siret)) return fr.proSignup.company.taken.error;
+  // Même adresse, saisie corrigée : la première, jamais confirmée, s'efface et la dernière compte
+  // (ADR 0529). Le mot de passe déjà tapé prouve que c'est la même personne.
+  await supabase.rpc("restart_signup", {
+    p_email: account.email,
+    p_password: previousPassword ?? account.password,
+  });
   const { error } = await supabase.auth.signUp({
     email: account.email,
     password: account.password,
@@ -121,11 +129,19 @@ async function checkSiret() {
   await supabase.functions.invoke("sirene-check", { method: "POST" }).catch(() => null);
 }
 
-/** Code reçu par e-mail : confirme l'adresse et ouvre la session. Message d'erreur, ou null. */
-export async function verifyArtisanCode(email: string, code: string): Promise<string | null> {
+/**
+ * Code reçu par e-mail : confirme l'adresse et ouvre la session. Message d'erreur, ou null. Le mot
+ * de passe tapé dans ce parcours l'emporte (ADR 0529), même si une inscription avait déjà été
+ * commencée avec cette adresse ; le plus souvent c'est déjà le même et rien ne change.
+ */
+export async function verifyArtisanCode(
+  email: string,
+  code: string,
+  password: string,
+): Promise<string | null> {
   const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
   if (error) return fr.proSignup.code.invalid;
-  await checkSiret();
+  await Promise.all([checkSiret(), supabase.auth.updateUser({ password }).catch(() => null)]);
   return null;
 }
 

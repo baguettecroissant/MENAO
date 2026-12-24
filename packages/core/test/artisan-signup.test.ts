@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   ARTISAN_SIGNUP_FINALIZE_PATH,
   SIGNUP_DEFAULT_RADIUS_KM,
+  SIGNUP_SAME_CODE_MS,
   emptySignupDraft,
   firstOpenSignupStep,
   isArtisanFinalizePath,
   parseSignupDraft,
+  sentSignupFor,
   signupBaseFromCompany,
   signupStepDone,
   type ArtisanSignupCompany,
@@ -38,6 +40,20 @@ const complete: ArtisanSignupDraft = {
   radiusKm: 20,
   territories: [],
 };
+
+describe("compte renvoyé depuis l'étape « compte »", () => {
+  const sent = { email: "camille@example.test", password: "essai", key: "saisie", at: 1_000 };
+
+  it("même saisie, code parti il y a peu : on revient au code", () => {
+    expect(sentSignupFor(sent, "saisie", 2_000)).toBe(sent);
+  });
+
+  it("saisie corrigée, envoi trop ancien ou premier envoi : le compte se crée", () => {
+    expect(sentSignupFor(sent, "saisie corrigée", 2_000)).toBeNull();
+    expect(sentSignupFor(sent, "saisie", 1_000 + SIGNUP_SAME_CODE_MS)).toBeNull();
+    expect(sentSignupFor(null, "saisie", 2_000)).toBeNull();
+  });
+});
 
 describe("étapes de l'inscription artisan", () => {
   it("brouillon vide : tout reste à faire, rayon de 20 km par défaut", () => {

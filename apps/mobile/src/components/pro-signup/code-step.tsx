@@ -15,10 +15,13 @@ const { colors, font, spacing } = theme;
 /** Code à 6 chiffres reçu par e-mail : confirme l'adresse sans quitter l'application. */
 export function CodeStep({
   email,
+  password,
   onVerified,
   onChangeEmail,
 }: {
   email: string;
+  /** Mot de passe tapé à l'étape « compte » (ADR 0529). */
+  password: string;
   onVerified: () => void;
   onChangeEmail: () => void;
 }) {
@@ -30,7 +33,7 @@ export function CodeStep({
   async function submit() {
     setPending(true);
     setError(null);
-    const failure = await verifyArtisanCode(email, code);
+    const failure = await verifyArtisanCode(email, code, password);
     setPending(false);
     if (failure) return setError(failure);
     onVerified();

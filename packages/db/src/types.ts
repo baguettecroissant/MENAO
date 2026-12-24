@@ -13712,6 +13712,7 @@ export type Database = {
         Returns: undefined;
       };
       requests_opening: { Args: Record<PropertyKey, never>; Returns: Json };
+      restart_signup: { Args: { p_email: string; p_password: string }; Returns: undefined };
       revoke_my_session: { Args: { p_session_id: string }; Returns: undefined };
       rge_refresh_candidates: {
         Args: { p_limit?: number };

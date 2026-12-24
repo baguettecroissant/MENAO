@@ -1,6 +1,12 @@
 "use client";
 
-import { signupZoneInput, type ArtisanSignupDraft, type OAuthProvider } from "@menao/core";
+import {
+  sentSignupFor,
+  signupZoneInput,
+  type ArtisanSignupDraft,
+  type OAuthProvider,
+  type SentSignup,
+} from "@menao/core";
 import { PASSWORD_MIN_LENGTH } from "@menao/validation";
 import { ArrowRight } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
@@ -29,6 +35,16 @@ export type OAuthIdentity = {
   lastName: string;
 };
 
+/**
+ * Ce qui a été tapé à l'étape « compte », gardé en mémoire le temps du parcours : tout est encore là
+ * en revenant du code ou d'une étape précédente. Jamais enregistré dans le navigateur (mot de passe).
+ */
+export type AccountEntry = Omit<ReturnType<typeof accountFields>, "firstName" | "lastName"> & {
+  /** null : nom proposé, laissé tel quel (il suit l'entreprise choisie). */
+  firstName: string | null;
+  lastName: string | null;
+};
+
 /** Choix du parcours, dans la forme attendue par le serveur (revérifiée là-bas). */
 function profilePayload(draft: ArtisanSignupDraft) {
   return {
@@ -51,6 +67,7 @@ function accountFields(form: FormData) {
     acceptTerms: form.get("acceptTerms") === "on",
     acceptCgv: form.get("acceptCgv") === "on",
     marketingOptIn: form.get("marketingOptIn") === "on",
+    referralCode: value("referralCode"),
   };
 }
 
@@ -59,13 +76,19 @@ export function AccountStep({
   draft,
   providers,
   oauth,
+  entry,
+  onEntry,
+  sent,
   onCodeSent,
   onProfileInvalid,
 }: {
   draft: ArtisanSignupDraft;
   providers: readonly OAuthProvider[];
   oauth?: OAuthIdentity;
-  onCodeSent: (email: string) => void;
+  entry: AccountEntry | null;
+  onEntry: (entry: AccountEntry) => void;
+  sent: SentSignup | null;
+  onCodeSent: (sent: SentSignup) => void;
   onProfileInvalid: () => void;
 }) {
   const [state, setState] = useState<ArtisanSignupState>({});
@@ -78,27 +101,54 @@ export function AccountStep({
   const linkCode = usePartnerCode();
   // Inscription préparée par un conseiller (ADR 0395) : coordonnées pré-remplies, modifiables.
   const prepared = usePreparedPrefill();
-  const [referralOpen, setReferralOpen] = useState(false);
+  const proposed = {
+    firstName: oauth?.firstName || prepared?.firstName || manager?.firstName || "",
+    lastName: oauth?.lastName || prepared?.lastName || manager?.lastName || "",
+  };
+  // Saisie retrouvée à l'arrivée sur l'étape ; ensuite, les champs vivent leur vie.
+  const [saved] = useState(entry);
+  const [referralOpen, setReferralOpen] = useState(Boolean(saved?.referralCode));
+
+  function remember(form: HTMLFormElement) {
+    const typed = accountFields(new FormData(form));
+    onEntry({
+      ...typed,
+      firstName: typed.firstName === proposed.firstName ? null : typed.firstName,
+      lastName: typed.lastName === proposed.lastName ? null : typed.lastName,
+    });
+    return typed;
+  }
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const account = accountFields(formData);
-    const typed = formData.get("referralCode");
-    const partnerCode = linkCode ?? (typeof typed === "string" ? typed : null);
+    const { referralCode, ...account } = remember(e.currentTarget);
+    const profile = profilePayload(draft);
+    const partnerCode = linkCode ?? referralCode;
+    const key = JSON.stringify([profile, account, partnerCode]);
+    // Même saisie : le code est déjà parti, en demander un autre serait refusé (une minute).
+    const alreadySent = sentSignupFor(sent, key, Date.now());
+    if (alreadySent) return onCodeSent(alreadySent);
     startTransition(async () => {
       // La finalisation Google ou Apple redirige en cas de succès : elle ne renvoie alors rien.
       const result = (
         oauth
-          ? await completeArtisanOAuthSignup({
-              profile: profilePayload(draft),
+          ? await completeArtisanOAuthSignup({ profile, account, partnerCode })
+          : await signUpArtisan({
+              profile,
               account,
               partnerCode,
+              previousPassword: sent?.password,
             })
-          : await signUpArtisan({ profile: profilePayload(draft), account, partnerCode })
       ) as ArtisanSignupState | undefined;
       if (!result) return;
-      if (result.codeSentTo) return onCodeSent(result.codeSentTo);
+      if (result.codeSentTo) {
+        return onCodeSent({
+          email: result.codeSentTo,
+          password: account.password,
+          key,
+          at: Date.now(),
+        });
+      }
       setState(result);
       if (result.profileInvalid) onProfileInvalid();
     });
@@ -118,7 +168,13 @@ export function AccountStep({
         />
       )}
 
-      <form id="artisan-account" onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      <form
+        id="artisan-account"
+        onSubmit={submit}
+        onChange={(e) => remember(e.currentTarget)}
+        className="flex flex-col gap-5"
+        noValidate
+      >
         {state.error && <Alert tone="error">{state.error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
@@ -126,7 +182,7 @@ export function AccountStep({
             name="firstName"
             autoComplete="given-name"
             required
-            defaultValue={oauth?.firstName || prepared?.firstName || manager?.firstName}
+            defaultValue={saved?.firstName ?? proposed.firstName}
             errors={errors.firstName}
           />
           <Field
@@ -134,7 +190,7 @@ export function AccountStep({
             name="lastName"
             autoComplete="family-name"
             required
-            defaultValue={oauth?.lastName || prepared?.lastName || manager?.lastName}
+            defaultValue={saved?.lastName ?? proposed.lastName}
             errors={errors.lastName}
           />
         </div>
@@ -146,7 +202,7 @@ export function AccountStep({
               type="email"
               autoComplete="email"
               required
-              defaultValue={prepared?.email ?? undefined}
+              defaultValue={saved?.email ?? prepared?.email ?? undefined}
               errors={errors.email}
             />
             <PasswordField
@@ -156,6 +212,7 @@ export function AccountStep({
               required
               minLength={PASSWORD_MIN_LENGTH}
               hint={s.passwordHint}
+              defaultValue={saved?.password}
               errors={errors.password}
             />
           </>
@@ -165,7 +222,7 @@ export function AccountStep({
           name="phone"
           required
           hint={t.phoneHint}
-          defaultValue={prepared?.phone?.replace(/^\+33/, "0") ?? undefined}
+          defaultValue={saved?.phone ?? prepared?.phone?.replace(/^\+33/, "0") ?? undefined}
           errors={errors.phone}
         />
         {linkCode ? (
@@ -178,6 +235,7 @@ export function AccountStep({
             autoCapitalize="none"
             maxLength={32}
             hint={t.referralHint}
+            defaultValue={saved?.referralCode}
           />
         ) : (
           <button
@@ -189,7 +247,12 @@ export function AccountStep({
           </button>
         )}
         <div className="flex flex-col gap-3">
-          <CheckboxField name="acceptTerms" required errors={errors.acceptTerms}>
+          <CheckboxField
+            name="acceptTerms"
+            required
+            defaultChecked={saved?.acceptTerms}
+            errors={errors.acceptTerms}
+          >
             {s.acceptTermsBefore}
             <TextLink href="/cgu" target="_blank">
               {s.terms}
@@ -200,14 +263,21 @@ export function AccountStep({
             </TextLink>
             .
           </CheckboxField>
-          <CheckboxField name="acceptCgv" required errors={errors.acceptCgv}>
+          <CheckboxField
+            name="acceptCgv"
+            required
+            defaultChecked={saved?.acceptCgv}
+            errors={errors.acceptCgv}
+          >
             {t.acceptCgvBefore}
             <TextLink href="/cgv-artisans" target="_blank">
               {t.cgv}
             </TextLink>
             .
           </CheckboxField>
-          <CheckboxField name="marketingOptIn">{s.marketing}</CheckboxField>
+          <CheckboxField name="marketingOptIn" defaultChecked={saved?.marketingOptIn}>
+            {s.marketing}
+          </CheckboxField>
         </div>
       </form>
 

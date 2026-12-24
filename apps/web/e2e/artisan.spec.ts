@@ -1,13 +1,122 @@
 import { expect, test } from "./test";
 import { dates, fakeSiret, files, mockCompanySearch, mockGeocoding } from "./fixtures";
 import { acceptCharterParts, drawSignature } from "./charter";
-import { authCodeFor } from "./mailpit";
+import { authCodeFor, mailCountFor } from "./mailpit";
 
 // Données fictives uniquement (domaine .test, tranche ARCEP fiction, SIRET du faux serveur Sirene).
 const password = "mot-de-passe-e2e-artisan";
 
 test.beforeEach(async ({ page }) => {
   await mockGeocoding(page);
+});
+
+// Arrivée depuis une publicité, métier déjà choisi (ADR 0266) : l'étape affichée au départ ne change
+// que sur « Continuer ».
+test("métier choisi sur la page des campagnes : l'étape de la zone n'est pas sautée", async ({
+  page,
+}) => {
+  await mockCompanySearch(page, fakeSiret("active"));
+  await page.goto("/pro/rejoindre");
+  await page.getByRole("button", { name: "Électricien" }).click();
+  await page.getByRole("button", { name: /^Continuer/ }).click();
+  await expect(page).toHaveURL(/\/pro\/inscription\?reprendre=1$/);
+
+  // L'entreprise est complète après la dernière réponse : c'est l'artisan qui passe à la suite.
+  await page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" }).fill("menuiserie");
+  await page.getByRole("button", { name: /MENUISERIE EXEMPLE/ }).click();
+  await page
+    .getByRole("group", { name: "Êtes-vous Dominique Exemple ?" })
+    .getByRole("radio", { name: "Non" })
+    .check();
+  await page
+    .getByRole("group", { name: "Votre entreprise facture-t-elle la TVA ?" })
+    .getByRole("radio", { name: "Non" })
+    .check();
+  await expect(page.getByText("Étape 2 sur 5")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(page.getByText("Étape 3 sur 5")).toBeVisible();
+});
+
+// Adresse mal tapée à l'inscription (F-345, ADR 0529) : l'artisan revient, corrige, et ne retape rien
+// d'autre. Son entreprise reste libre tant qu'aucune adresse n'est confirmée.
+test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  const stamp = Date.now();
+  const typo = `e2e-faute-${stamp}@example.test`;
+  const email = `e2e-corrige-${stamp}@example.test`;
+  await mockCompanySearch(page, fakeSiret("active"));
+
+  await page.goto("/pro/inscription");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await page.getByRole("checkbox", { name: "Menuisier" }).check();
+  await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
+  await page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" }).fill("menuiserie");
+  await page.getByRole("button", { name: /MENUISERIE EXEMPLE/ }).click();
+  await page.getByRole("radio", { name: "Oui, c'est moi" }).check();
+  await page
+    .getByRole("group", { name: "Votre entreprise facture-t-elle la TVA ?" })
+    .getByRole("radio", { name: "Oui" })
+    .check();
+  const next = page.getByRole("button", { name: "Continuer", exact: true });
+  await next.click();
+  await expect(page.getByText("Depuis Nice")).toBeVisible();
+  await next.click();
+
+  const address = page.getByLabel("E-mail professionnel");
+  const create = page.getByRole("button", { name: "Créer mon compte" });
+  const codeSentTo = (to: string) =>
+    page.getByText(`Entrez le code à 6 chiffres envoyé à ${to}.`, { exact: true });
+  await address.fill(typo);
+  await page.getByLabel("Mot de passe").fill(password);
+  await page.getByLabel("Téléphone portable").fill("06 39 98 00 05");
+  await page.getByLabel(/J'accepte les conditions générales d'utilisation/).check();
+  await page.getByLabel(/J'accepte les conditions générales de vente/).check();
+  await create.click();
+  await expect(codeSentTo(typo)).toBeVisible();
+  await authCodeFor(request, typo);
+
+  // Rien de changé : le code déjà parti suffit, aucun second e-mail.
+  const fixAddress = page.getByRole("button", { name: "Modifier l'adresse" });
+  await fixAddress.click();
+  await expect(address).toBeFocused();
+  await expect(address).toHaveValue(typo);
+  await create.click();
+  await expect(codeSentTo(typo)).toBeVisible();
+  expect(await mailCountFor(request, typo)).toBe(1);
+
+  // Retour jusqu'à l'entreprise : elle n'est pas « déjà inscrite ».
+  await fixAddress.click();
+  const back = page.getByRole("button", { name: "Retour", exact: true });
+  await back.click();
+  await expect(page.getByText("Étape 3 sur 5")).toBeVisible();
+  const checked = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/pro/inscription"),
+  );
+  await back.click();
+  await expect(page.getByText("1 Rue de l'Exemple 06000 Nice")).toBeVisible();
+  await checked;
+  await expect(page.getByText("Cette entreprise a déjà un compte MENAO")).toHaveCount(0);
+  await next.click();
+  await expect(page.getByText("Étape 3 sur 5")).toBeVisible();
+  await next.click();
+
+  // Tout est encore là : seule l'adresse se corrige.
+  await expect(page.getByLabel("Prénom")).toHaveValue("Dominique");
+  await expect(page.getByLabel("Mot de passe")).toHaveValue(password);
+  await expect(page.getByLabel("Téléphone portable")).toHaveValue("06 39 98 00 05");
+  await expect(page.getByLabel(/J'accepte les conditions générales d'utilisation/)).toBeChecked();
+  await expect(page.getByLabel(/J'accepte les conditions générales de vente/)).toBeChecked();
+  await address.fill(email);
+  await create.click();
+  await expect(codeSentTo(email)).toBeVisible();
+
+  await page.getByLabel("Code reçu par e-mail").fill(await authCodeFor(request, email));
+  await page.getByRole("button", { name: "Valider" }).click();
+  await expect(page).toHaveURL(/\/pro\/bienvenue$/);
+  await expect(page.getByText("MENUISERIE EXEMPLE")).toBeVisible();
 });
 
 test("inscription artisan, onboarding complet et envoi en vérification", async ({

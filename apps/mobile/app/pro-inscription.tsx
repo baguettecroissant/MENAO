@@ -4,12 +4,17 @@ import {
   signupStepDone,
   type ArtisanSignupDraft,
   type ArtisanSignupStep,
+  type SentSignup,
 } from "@menao/core";
 import { router } from "expo-router";
 import { ShieldCheck } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { AccountStep } from "@/components/pro-signup/account-step";
+import {
+  AccountStep,
+  EMPTY_ACCOUNT_ENTRY,
+  type AccountEntry,
+} from "@/components/pro-signup/account-step";
 import { CodeStep } from "@/components/pro-signup/code-step";
 import { CompanyStep } from "@/components/pro-signup/company-step";
 import { Progress } from "@/components/pro-signup/signup-parts";
@@ -53,7 +58,9 @@ export default function ArtisanSignupScreen() {
   const trades = useTrades();
   const [draft, setDraft] = useState<ArtisanSignupDraft | null>(null);
   const [step, setStep] = useState<Step>("intro");
-  const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  // Compte tapé et dernier envoi du code : en mémoire seulement (mot de passe, ADR 0529).
+  const [entry, setEntry] = useState<AccountEntry>(EMPTY_ACCOUNT_ENTRY);
+  const [sent, setSent] = useState<SentSignup | null>(null);
   const [oauth, setOauth] = useState<Identity | null>(null);
   // Entreprise déjà inscrite (ADR 0175) : SIRET déjà rattaché à un compte MENAO.
   const [takenSiret, setTakenSiret] = useState<string | null>(null);
@@ -209,16 +216,24 @@ export default function ArtisanSignupScreen() {
         <AccountStep
           draft={current}
           oauth={oauth}
-          onCodeSent={(email) => {
-            setCodeEmail(email);
+          entry={entry}
+          onEntry={(patch) => setEntry((typed) => ({ ...typed, ...patch }))}
+          sent={sent}
+          onCodeSent={(signup) => {
+            setSent(signup);
             setStep("code");
           }}
           onProfileInvalid={() => setStep(firstOpenSignupStep(current))}
           onDone={finish}
         />
       ) : null}
-      {step === "code" && codeEmail ? (
-        <CodeStep email={codeEmail} onVerified={finish} onChangeEmail={() => setStep("compte")} />
+      {step === "code" && sent ? (
+        <CodeStep
+          email={sent.email}
+          password={sent.password}
+          onVerified={finish}
+          onChangeEmail={() => setStep("compte")}
+        />
       ) : null}
     </Screen>
   );

@@ -1,4 +1,9 @@
-import { signupZoneInput, type ArtisanSignupDraft } from "@menao/core";
+import {
+  sentSignupFor,
+  signupZoneInput,
+  type ArtisanSignupDraft,
+  type SentSignup,
+} from "@menao/core";
 import {
   PASSWORD_MIN_LENGTH,
   artisanAccountSchema,
@@ -25,6 +30,35 @@ const a = fr.auth;
 type Field =
   "firstName" | "lastName" | "phone" | "email" | "password" | "acceptTerms" | "acceptCgv";
 
+/**
+ * Ce qui a été tapé à l'étape « compte », gardé en mémoire le temps du parcours : tout est encore là
+ * en revenant du code ou d'une étape précédente. Jamais enregistré sur le téléphone (mot de passe).
+ */
+export type AccountEntry = {
+  /** null : nom proposé, laissé tel quel (il suit l'entreprise choisie). */
+  firstName: string | null;
+  lastName: string | null;
+  phone: string;
+  email: string;
+  password: string;
+  referralCode: string;
+  acceptTerms: boolean;
+  acceptCgv: boolean;
+  marketingOptIn: boolean;
+};
+
+export const EMPTY_ACCOUNT_ENTRY: AccountEntry = {
+  firstName: null,
+  lastName: null,
+  phone: "",
+  email: "",
+  password: "",
+  referralCode: "",
+  acceptTerms: false,
+  acceptCgv: false,
+  marketingOptIn: false,
+};
+
 /** Choix du parcours, dans la forme attendue par les schémas partagés avec le site. */
 export function signupProfile(draft: ArtisanSignupDraft) {
   return artisanSignupProfileSchema.safeParse({
@@ -43,45 +77,46 @@ export function signupProfile(draft: ArtisanSignupDraft) {
 export function AccountStep({
   draft,
   oauth,
+  entry,
+  onEntry,
+  sent,
   onCodeSent,
   onProfileInvalid,
   onDone,
 }: {
   draft: ArtisanSignupDraft;
   oauth: { firstName: string; lastName: string } | null;
-  onCodeSent: (email: string) => void;
+  entry: AccountEntry;
+  onEntry: (patch: Partial<AccountEntry>) => void;
+  sent: SentSignup | null;
+  onCodeSent: (sent: SentSignup) => void;
   onProfileInvalid: () => void;
   /** Compte artisan créé après Google ou Apple. */
   onDone: () => void;
 }) {
   // Le dirigeant qui s'est reconnu à l'étape « entreprise » n'a pas à retaper son nom.
   const manager = draft.isDirigeant ? draft.company?.managers[0] : undefined;
-  const [values, setValues] = useState({
-    firstName: oauth?.firstName || manager?.firstName || "",
-    lastName: oauth?.lastName || manager?.lastName || "",
-    phone: "",
-    email: "",
-    password: "",
-  });
-  const [acceptTerms, setAcceptTerms] = useState(false);
-  const [acceptCgv, setAcceptCgv] = useState(false);
-  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const { referralCode, ...typed } = entry;
+  const values = {
+    ...typed,
+    firstName: entry.firstName ?? (oauth?.firstName || manager?.firstName || ""),
+    lastName: entry.lastName ?? (oauth?.lastName || manager?.lastName || ""),
+  };
   // Parrainage (F-60) : code facultatif, revérifié par la base.
-  const [referralOpen, setReferralOpen] = useState(false);
-  const [referralCode, setReferralCode] = useState("");
+  const [referralOpen, setReferralOpen] = useState(referralCode !== "");
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const set = (field: keyof typeof values) => (text: string) =>
-    setValues((current) => ({ ...current, [field]: text }));
+  const set =
+    (field: "firstName" | "lastName" | "phone" | "email" | "password") => (text: string) =>
+      onEntry({ [field]: text });
 
   async function submit() {
     const profile = signupProfile(draft);
     if (!profile.success) return onProfileInvalid();
-    const input = { ...values, acceptTerms, acceptCgv, marketingOptIn };
     const parsed = oauth
-      ? artisanOAuthAccountSchema.safeParse(input)
-      : artisanAccountSchema.safeParse(input);
+      ? artisanOAuthAccountSchema.safeParse(values)
+      : artisanAccountSchema.safeParse(values);
     if (!parsed.success) {
       const fields = z.flattenError(parsed.error).fieldErrors as Record<
         string,
@@ -93,17 +128,26 @@ export function AccountStep({
     }
     setErrors({});
     setFailure(null);
+    // Même saisie : le code est déjà parti, en demander un autre serait refusé (une minute).
+    const key = JSON.stringify([profile.data, values, referralCode]);
+    const alreadySent = oauth ? null : sentSignupFor(sent, key, Date.now());
+    if (alreadySent) return onCodeSent(alreadySent);
     setPending(true);
     if (oauth) {
       const error = await completeArtisanOAuth(profile.data, parsed.data, referralCode || null);
       setPending(false);
       return error ? setFailure(error) : onDone();
     }
-    const account = artisanAccountSchema.parse(input);
-    const error = await signUpArtisan(profile.data, account, referralCode || null);
+    const account = artisanAccountSchema.parse(values);
+    const error = await signUpArtisan(
+      profile.data,
+      account,
+      referralCode || null,
+      sent?.password ?? null,
+    );
     setPending(false);
     if (error) return setFailure(error);
-    onCodeSent(account.email);
+    onCodeSent({ email: account.email, password: account.password, key, at: Date.now() });
   }
 
   return (
@@ -166,7 +210,7 @@ export function AccountStep({
         <ToolField
           label={t.referralLabel}
           value={referralCode}
-          onChangeText={setReferralCode}
+          onChangeText={(text) => onEntry({ referralCode: text })}
           autoCapitalize="none"
           autoCorrect={false}
           hint={t.referralHint}
@@ -175,7 +219,11 @@ export function AccountStep({
         <LinkText label={t.referralToggle} onPress={() => setReferralOpen(true)} />
       )}
       <View>
-        <CheckRow label={a.acceptTerms} checked={acceptTerms} onChange={setAcceptTerms} />
+        <CheckRow
+          label={a.acceptTerms}
+          checked={values.acceptTerms}
+          onChange={(acceptTerms) => onEntry({ acceptTerms })}
+        />
         {errors.acceptTerms ? <Text style={styles.error}>{errors.acceptTerms}</Text> : null}
       </View>
       <View style={styles.links}>
@@ -189,14 +237,22 @@ export function AccountStep({
         />
       </View>
       <View>
-        <CheckRow label={t.acceptCgv} checked={acceptCgv} onChange={setAcceptCgv} />
+        <CheckRow
+          label={t.acceptCgv}
+          checked={values.acceptCgv}
+          onChange={(acceptCgv) => onEntry({ acceptCgv })}
+        />
         {errors.acceptCgv ? <Text style={styles.error}>{errors.acceptCgv}</Text> : null}
       </View>
       <LinkText
         label={t.readCgv}
         onPress={() => WebBrowser.openBrowserAsync(siteLinks.cgvArtisans)}
       />
-      <CheckRow label={a.marketing} checked={marketingOptIn} onChange={setMarketingOptIn} />
+      <CheckRow
+        label={a.marketing}
+        checked={values.marketingOptIn}
+        onChange={(marketingOptIn) => onEntry({ marketingOptIn })}
+      />
       <FicheButton
         label={oauth ? t.oauthSubmit : t.submit}
         tall

@@ -106,6 +106,24 @@ export function firstOpenSignupStep(draft: ArtisanSignupDraft): ArtisanSignupSte
   return ARTISAN_SIGNUP_STEPS.find((step) => !signupStepDone(step, draft)) ?? "compte";
 }
 
+/**
+ * Compte créé, code envoyé à `email` (ADR 0529). `key` : la saisie exacte de l'étape « compte ».
+ * Gardé en mémoire le temps du parcours, jamais enregistré : il porte le mot de passe.
+ */
+export type SentSignup = { email: string; password: string; key: string; at: number };
+
+/** Même saisie renvoyée dans ce délai : le code déjà parti suffit. */
+export const SIGNUP_SAME_CODE_MS = 10 * 60_000;
+
+/** Envoi déjà fait pour cette même saisie, ou null s'il faut créer le compte. */
+export function sentSignupFor(
+  sent: SentSignup | null,
+  key: string,
+  now: number,
+): SentSignup | null {
+  return sent !== null && sent.key === key && now - sent.at < SIGNUP_SAME_CODE_MS ? sent : null;
+}
+
 /** Adresse de départ de la zone : le siège, s'il est localisé. */
 export function signupBaseFromCompany(company: ArtisanSignupCompany): ArtisanSignupBase | null {
   if (company.citycode === null || company.lon === null || company.lat === null) return null;
