@@ -25,6 +25,11 @@ fond crème et des tuiles pastel devant chaque affaire à traiter.
 - Aucun mot, aucun chiffre, aucune action ne change.
 - Dans le même lot, le téléphone de l'accueil de menao.fr reprend l'écran de demande de l'application tel qu'il
   est depuis l'ADR 0537 : des icônes de métiers, plus d'emojis.
+- **La toile de l'échafaudage porte le logo MENAO** (F-360) sur la ville de l'accueil, comme dans l'application et
+  l'espace artisan : elle était grise et vierge. Bleu de la marque, à la lumière du jour, du soir et de la nuit ;
+  logo entier au-dessus des palmiers sur ordinateur, symbole seul entre deux palmiers sur téléphone, où la toile
+  est déplacée. Les planches et les treize images fixes (affiche d'attente, version sans animation) sont refaites
+  ensemble : l'échange entre les deux ne se voit pas.
 
 ## Limites
 
