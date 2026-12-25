@@ -95,7 +95,7 @@ export const COMMERCIAL_FORMATION: readonly FormationContent[] = [
     lesson: [
       "Le chemin : le premier contact, la démo dans l'espace d'exemples, l'inscription accompagnée **avec votre code**, la vérification par l'équipe, la fiche complète, puis l'essai.",
       "**Votre code** se saisit à l'étape « Créez votre compte » (« J'ai un code ») ; votre QR code ou votre lien l'apportent tout seuls. Sans code, l'inscription ne vous est pas rattachée, et le code ne s'ajoute pas après.",
-      "Les documents : Kbis ou extrait de **moins de 3 mois**, décennale en cours de validité (sauf métiers non soumis), RC Pro en cours, pièce d'identité du dirigeant, attestation Urssaf de **moins de 6 mois**.",
+      "Pour envoyer son dossier : **sa pièce d'identité**. MENAO vérifie l'entreprise au registre ; un Kbis de **moins de 3 mois** n'est demandé que si cette vérification échoue. Ses attestations (décennale, sauf métiers non soumis, RC Pro, Urssaf ou MSA de **moins de 6 mois**) s'ajoutent tout de suite ou plus tard : sa fiche est en ligne quand elles sont validées.",
       "Dossier incomplet : MENAO envoie des rappels automatiques les premiers jours, et vous rappelez l'artisan **environ une semaine après** l'inscription.",
       "Aucun délai de vérification n'est promis : l'artisan reçoit un e-mail dès que son dossier est validé.",
     ],
@@ -119,10 +119,15 @@ export const COMMERCIAL_FORMATION: readonly FormationContent[] = [
           "Une attestation Urssaf de plus de 6 mois fait partie des motifs de refus à éviter.",
       },
       {
-        question: "Le Kbis ou l'extrait doit dater de…",
-        choices: ["Moins de 3 mois", "Moins d'un an", "Peu importe la date"],
-        answer: 0,
-        explanation: "Moins de 3 mois : un Kbis plus ancien est refusé.",
+        question: "De quoi l'artisan a-t-il besoin pour envoyer son dossier ?",
+        choices: [
+          "De tous ses documents, le même jour",
+          "De sa pièce d'identité : ses attestations s'ajoutent ensuite",
+          "De son Kbis, envoyé par courrier",
+        ],
+        answer: 1,
+        explanation:
+          "MENAO vérifie l'entreprise au registre. Un Kbis de moins de 3 mois n'est demandé que si cette vérification échoue.",
       },
       {
         question: "Le dossier reste incomplet. Quand rappelez-vous l'artisan ?",
