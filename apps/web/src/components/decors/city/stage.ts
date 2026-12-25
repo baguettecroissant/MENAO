@@ -32,6 +32,8 @@ export type Beat = {
   floor?: number;
   /** Bas du texte affiché, en pixels d'écran : le Père Noël vole dessous. */
   text?: number;
+  /** Écran large : bas du texte posé à côté du téléphone ; aucun repère derrière lui. */
+  words?: number;
 };
 
 /** Point de vue des images calculées : tout le reste s'en déduit. */

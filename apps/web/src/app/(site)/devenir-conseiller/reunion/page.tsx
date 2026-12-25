@@ -43,6 +43,7 @@ export default async function RecruitmentMeetingPage({
     <main className="sd-main">
       <SunnyWall>
         <div className="sd-wrap pt-26 pb-14 sm:pt-32 sm:pb-24">
+          <h1 className="sr-only">{t.reunionTitle}</h1>
           {candidate ? (
             <MeetingBoard
               token={token}
