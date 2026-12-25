@@ -187,6 +187,15 @@
   .animate-menao-fade-up {
     animation: menao-fade-up 0.45s ease-out both;
   }
+  /* Ligne de devis qui vient d'arriver (F-377) : éclairée, puis rendue au tableau. */
+  @keyframes menao-flash {
+    from {
+      background-color: var(--color-primary-soft);
+    }
+  }
+  .animate-menao-flash {
+    animation: menao-flash 1.8s ease-out;
+  }
   /* Assistant des pages Pro (ADR 0218) : feuille qui monte sur mobile, fenêtre qui apparaît sur
      grand écran, points « en train d'écrire ». Animations discrètes, sans rebond. */
   @keyframes menao-sheet {

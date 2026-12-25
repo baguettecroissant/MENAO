@@ -103,7 +103,7 @@ export type QuoteTerms = {
 };
 
 /** Ligne enregistrée → ligne de l'éditeur ; partie, option et unité libre seulement si utiles. */
-function editorLine(l: {
+export function editorLine(l: {
   type: QuoteLineInput["type"];
   designation: string;
   description: string | null;
@@ -333,20 +333,6 @@ export async function saveQuoteDraft(
   return null;
 }
 
-/** « Rechercher l'article » : lignes déjà saisies par l'artisan (catalogue personnel, D10). */
-export async function searchPreviousLines(query: string): Promise<QuoteLineInput[]> {
-  const { data } = await supabase.rpc("artisan_previous_lines", { p_query: query.slice(0, 100) });
-  return (data ?? []).map((l) => ({
-    type: l.type,
-    designation: l.designation,
-    description: l.description ?? "",
-    quantityMilli: 1000,
-    unit: l.unit,
-    unitPriceHtCents: l.unit_price_ht_cents,
-    vatRateBp: l.vat_rate_bp,
-  }));
-}
-
 /** Texte d'une dictée sauvegardée pour ce chantier (F-19), comme sur le site (RLS : l'artisan). */
 export async function loadSavedDictation(chantierId: string): Promise<string | null> {
   if (isExampleId(chantierId)) return null;
@@ -367,6 +353,12 @@ export async function saveDictation(
     p_chantier_id: chantierId,
     p_transcript: transcript.slice(0, 5000),
   });
+  return error ? sqlError(error) : null;
+}
+
+/** Dictée appliquée ou vidée : plus rien à reprendre à la prochaine ouverture. */
+export async function deleteDictation(chantierId: string): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_delete_dictation", { p_chantier_id: chantierId });
   return error ? sqlError(error) : null;
 }
 

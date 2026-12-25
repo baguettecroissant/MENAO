@@ -162,6 +162,37 @@ export function parseCarnetClients(data: unknown): CarnetClient[] {
   });
 }
 
+const fold = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** Chiffres d'un téléphone, comme on le dicte : « +33 6 12… » et « 06 12… » se rejoignent. */
+const phoneDigits = (value: string) => value.replace(/\D/g, "").replace(/^(00)?33/, "0");
+
+/**
+ * Clients dont le nom, l'entreprise, la ville, l'e-mail ou le téléphone contient la recherche, sans
+ * accents ni majuscules. Les clients rangés n'y sont que sur demande.
+ */
+export function matchClients(
+  clients: readonly CarnetClient[],
+  query: string,
+  { archived = false }: { archived?: boolean } = {},
+): CarnetClient[] {
+  const q = fold(query.trim());
+  const digits = /^[\d\s.+()-]{3,}$/.test(q) ? phoneDigits(q) : "";
+  return clients.filter(
+    (c) =>
+      (archived || !c.archived) &&
+      (!q ||
+        fold(
+          [c.display_name, c.company_name, c.ville_nom, c.email].filter(Boolean).join(" "),
+        ).includes(q) ||
+        (digits.length >= 3 && phoneDigits(c.phone ?? "").includes(digits))),
+  );
+}
+
 /** Nouveau chantier pour un client du carnet. */
 export const clientChantierSchema = z.object({
   title: z

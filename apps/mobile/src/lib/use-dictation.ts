@@ -114,7 +114,11 @@ export function useDictation({
   async function stop() {
     if (stopping.current) return;
     stopping.current = true;
-    stream.stop();
+    try {
+      stream.stop();
+    } catch {
+      // Écran fermé pendant la prise : le micro est déjà rendu, ce qui a été dit se transcrit.
+    }
     const captured = chunks.current;
     chunks.current = [];
     if (discarding.current) return setState("idle");

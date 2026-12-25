@@ -40,6 +40,9 @@ const fullDay = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
 });
 
+/** « vendredi 1 janvier » → « vendredi 1er janvier » (comme `firstOfMonth`, sans import). */
+const ordinal = (day: string) => day.replace(/ 1 (?=\p{L})/u, " 1er ");
+
 /** Le jour qu'il est à Paris, AAAA-MM-JJ. */
 export function recapDuesToday(now: Date = new Date()): string {
   return parisIso.format(now);
@@ -130,7 +133,7 @@ export function readRecapDues(data: Record<string, unknown>, now?: Date): RecapD
 function dueDayLabel(dueOn: string, today: string): string {
   if (dueOn === today) return "aujourd'hui";
   if (dueOn === shift(today, 1)) return "demain";
-  if (dueOn >= shift(today, RECAP_DUE_DAYS)) return fullDay.format(noon(dueOn));
+  if (dueOn >= shift(today, RECAP_DUE_DAYS)) return ordinal(fullDay.format(noon(dueOn)));
   return weekday.format(noon(dueOn));
 }
 

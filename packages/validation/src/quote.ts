@@ -101,6 +101,31 @@ export const quoteLinesSchema = z
   .array(quoteLineSchema)
   .max(QUOTE_LIMITS.maxLines, { error: messages.tooManyLines });
 
+/** Ligne gardée dans un modèle ou reprise d'un ancien devis, avec son coût privé (ADR 0294). */
+export type ReusableQuoteLine = QuoteLineInput & {
+  unitCostCents: number | null;
+  workId: string | null;
+};
+
+const reusableRows = z.array(
+  z.looseObject({
+    unitCostCents: z.number().int().min(0).max(100_000_000).nullable().catch(null),
+    workId: z.uuid().nullable().catch(null),
+  }),
+);
+
+/** Lignes d'un modèle relues : une ligne invalide est écartée, jamais d'erreur à l'ouverture. */
+export function reusableQuoteLines(value: unknown): ReusableQuoteLine[] {
+  const rows = reusableRows.safeParse(value);
+  if (!rows.success) return [];
+  return rows.data.flatMap((row) => {
+    const line = quoteLineSchema.safeParse(row);
+    return line.success
+      ? [{ ...line.data, unitCostCents: row.unitCostCents, workId: row.workId }]
+      : [];
+  });
+}
+
 /** Formulaire « Ajout d'une ligne » : quantité et prix saisis en texte (« 2,5 », « 22,50 »). */
 export const quoteLineFormSchema = z
   .object({

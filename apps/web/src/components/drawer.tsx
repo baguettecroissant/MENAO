@@ -21,8 +21,11 @@ export function Drawer({
   /** Lien « Retour » des maquettes, en haut à droite. */
   backLabel: string;
   children: ReactNode;
-  /** Sur ordinateur, panneau collé à droite sur toute la hauteur (mémo, ADR 0384). */
-  side?: boolean;
+  /**
+   * Sur ordinateur, panneau collé à droite sur toute la hauteur (mémo, ADR 0384) ; `wide` : plus
+   * large, pour un formulaire à lignes (facture libre, F-377).
+   */
+  side?: boolean | "wide";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -39,13 +42,14 @@ export function Drawer({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
+      // `scroll-pb` : un champ visé au clavier ne se cache pas sous le bas collé (`DrawerFooter`).
       onClick={(event) => {
         // Clic sur le fond assombri (en dehors du contenu).
         if (event.target === event.currentTarget) onClose();
       }}
-      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-[1.625rem] bg-surface p-0 text-foreground shadow-raised backdrop:bg-[#0b1230]/50 ${
+      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none scroll-pb-28 overflow-y-auto rounded-t-[1.625rem] bg-surface p-0 text-foreground shadow-raised backdrop:bg-[#0b1230]/50 ${
         side
-          ? "sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:max-w-[30rem] sm:rounded-none sm:rounded-l-[1.375rem]"
+          ? `sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:rounded-none sm:rounded-l-[1.375rem] ${side === "wide" ? "sm:max-w-[45rem]" : "sm:max-w-[30rem]"}`
           : "sm:m-auto sm:max-w-xl sm:rounded-[1.375rem]"
       }`}
     >
@@ -54,7 +58,7 @@ export function Drawer({
         aria-hidden="true"
         className="mx-auto mt-2.5 block h-1.5 w-10 rounded-pill bg-border-strong sm:hidden"
       />
-      <div className="flex flex-col gap-5 px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
+      <div className="flex min-h-full flex-col gap-5 px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <h2
             id={titleId}
@@ -75,5 +79,14 @@ export function Drawer({
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** Bas du tiroir : le bouton principal reste visible quand le contenu défile. */
+export function DrawerFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-5 mt-auto -mb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-border bg-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
+      {children}
+    </div>
   );
 }

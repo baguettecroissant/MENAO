@@ -2848,7 +2848,7 @@ const texts = {
     closedTag: "Conversation fermée",
     seeChantier: "Voir le chantier",
     // Devis dans le fil, comme sur le site (lot 96, F-263).
-    quoteTitle: (numero: string) => `Devis ${numero}`,
+    quoteTitle: (numero: string) => `Devis ${numero.replace(/^DEVIS-/, "")}`,
     quoteDetail: (amount: string, date: string | null) =>
       date ? `${amount} TTC · à signer avant le ${date}` : `${amount} TTC`,
     quoteSigned: (amount: string) => `${amount} TTC · signé`,
@@ -3531,25 +3531,55 @@ const texts = {
     // F-265 (point 37) : ce que veut dire « À vérifier », et tout valider d'un coup.
     reviewHint: (n: number) =>
       `${n > 1 ? `${n} lignes « À vérifier » : relisez-les` : "1 ligne « À vérifier » : relisez-la"}, puis validez. « À vérifier » ne bloque pas l'envoi, seule une ligne à 0 € le bloque.`,
-    costHint: "« Coût inconnu » : la ligne ne compte pas dans votre marge.",
     validateAll: "Tout valider",
+    // Relecture une par une (F-377) : d'où vient la ligne, avec les mots du site.
+    oneByOne: "Relire une par une",
+    position: (n: number, total: number) => `${n} sur ${total}`,
+    skip: "Passer",
+    accept: "Valider",
+    originRequest: (extract: string) => `La demande : « ${extract} »`,
+    originQuantity: (quantity: string, note: string | null) =>
+      `Quantité estimée : ${quantity}.${note ? ` ${note.trim().replace(/\.$/, "")}.` : ""} À mesurer pendant la visite.`,
+    originPrice: {
+      bibliotheque: (ref: string, price: string) =>
+        `Prix : votre ouvrage « ${ref} », ${price}, dans votre bibliothèque.`,
+      devis: (ref: string, price: string) =>
+        `Prix : le dernier que vous avez donné pour « ${ref} », ${price}, dans vos anciens devis.`,
+      menao: (ref: string, price: string) =>
+        `Prix : l'ouvrage MENAO « ${ref} », ${price}, chiffré avec votre prix de l'heure et votre coefficient.`,
+      reglages: (_ref: string, price: string) =>
+        `Prix : ${price}, ligne ajoutée à chaque brouillon dans vos réglages de devis.`,
+    },
+    originNoPrice: "Prix : MENAO ne le connaît pas. Indiquez le vôtre, ou retirez la ligne.",
+    pricePer: (price: string, unit: string) => `${price} ${unit}`,
+    perUnit: {
+      u: "l'unité",
+      h: "l'heure",
+      jour: "le jour",
+      m: "le mètre",
+      ml: "le mètre linéaire",
+      m2: "le m²",
+      m3: "le m³",
+      kg: "le kilo",
+      l: "le litre",
+      forfait: "le forfait",
+    } as Record<string, string>,
   },
   proQuote: {
     // Bibliothèque d'ouvrages et marge dans le devis (ADR 0294) : pour l'artisan seul.
     library: {
       heading: "Votre bibliothèque",
-      previous: "Vos anciens devis",
       detailed: "détaillé",
       suppliesSuffix: "(fournitures)",
       laborSuffix: "(main d'œuvre)",
       marginTitle: "Votre marge",
       private: "Vous seul",
-      counted: (counted: number, total: number) =>
-        `Calculée sur ${counted} ligne${counted > 1 ? "s" : ""} sur ${total}.`,
       none: "Ajoutez des ouvrages de votre bibliothèque pour voir votre marge.",
-      unknownCost: "Coût inconnu",
       loss: "Vendu à perte",
       lineMargin: (rate: string) => `Marge ${rate}`,
+      withoutCost: (n: number) => (n > 1 ? `${n} lignes sans coût.` : "1 ligne sans coût."),
+      addCost: "Ajouter leur coût",
+      cost: "Votre coût unitaire (€)",
       threshold: (rate: string) => `Votre seuil : ${rate}.`,
       below: (rate: string, threshold: string) =>
         `Ce devis vous laisse ${rate} de marge, sous votre seuil ${deMot(threshold)}. L'envoi reste possible : vous décidez.`,
@@ -3559,7 +3589,6 @@ const texts = {
     resume: "Reprendre le devis",
     edit: "Modifier le devis",
     statusDraft: "Brouillon",
-    statusDirty: "Modifications non enregistrées",
     statusSaved: "Enregistré",
     save: "Enregistrer",
     generate: "Suivant : aperçu",
@@ -3572,14 +3601,27 @@ const texts = {
       label: "Créer les lignes plus vite",
       dictationHint: "Dites vos lignes, MENAO les écrit",
       conversationHint: "Elle vous pose les questions",
+      conversationShort: "Manon",
       articles: "Mes articles",
       articlesHint: "Reprendre un article déjà chiffré",
+      templatesShort: "Modèles",
       premium: "Premium",
+    },
+    // Mes articles (F-377) : la liste où piocher, les plus utilisés d'abord.
+    articles: {
+      search: "Rechercher l'article",
+      inQuotes: (n: number) => `Dans ${n} de vos devis`,
+      empty: "Aucun article pour l'instant. Ils arrivent avec vos devis.",
+      add: (designation: string) => `Ajouter « ${designation} »`,
+      remove: (designation: string) => `Retirer « ${designation} »`,
+      quantity: (designation: string) => `Quantité de « ${designation} »`,
+      submit: (n: number) => (n > 1 ? `Ajouter ${n} articles au devis` : "Ajouter au devis"),
+      added: (n: number) => (n > 1 ? `${n} lignes ajoutées.` : "1 ligne ajoutée."),
     },
     lineAmount: (quantity: string, price: string) => `${quantity} × ${price} HT`,
     ttc: "TTC",
     ht: "HT",
-    totalsTitle: "TOTAUX",
+    totalsTitle: "Totaux",
     vatLine: (rate: string) => `TVA ${rate}`,
     depositLine: (percent: number) => `Acompte ${percent} % à la signature`,
     visit: (day: string, time: string) => `visite du ${day} à ${time}`,
@@ -3588,9 +3630,6 @@ const texts = {
     lineType: "Type de ligne",
     types: { materiel: "Matériel", main_oeuvre: "Main d'œuvre", autre: "Autre" },
     designation: "Désignation",
-    search: "Rechercher l'article",
-    closeSearch: "Fermer la recherche",
-    searchLabel: "Article déjà utilisé dans vos devis",
     noResult: "Aucun article de vos devis ne correspond.",
     description: "Description (optionnel)",
     quantity: "Quantité",
@@ -3631,12 +3670,19 @@ const texts = {
     vatHint:
       "Taux réduits (5,5 % et 10 %) : travaux dans un logement achevé depuis plus de 2 ans, sous conditions.",
     validate: "Valider la ligne",
-    cancelLine: "Annuler la ligne",
+    nextLine: "Ligne suivante",
+    cancelLine: "Annuler",
+    details: "Plus de détails",
+    less: "Une unité de moins",
+    more: "Une unité de plus",
+    /** Touches de calcul de la quantité (« 4,2 × 2,5 »), lues par VoiceOver. */
+    keys: { "×": "fois", "+": "plus", "−": "moins", "÷": "divisé par" } as Record<string, string>,
     editAction: (designation: string) => `Modifier « ${designation} »`,
-    remove: (designation: string) => `Supprimer « ${designation} »`,
-    removeTitle: "Supprimer la ligne ?",
-    removeText: (designation: string) => `« ${designation} » sera retirée du devis.`,
+    duplicate: "Dupliquer",
+    duplicated: "Ligne dupliquée.",
+    removed: (designation: string) => `Ligne supprimée : ${designation}`,
     removeConfirm: "Supprimer",
+    undo: "Annuler",
     toReview: "À vérifier",
     leaveTitle: "Quitter sans enregistrer ?",
     leaveText: "Vos dernières modifications du devis ne sont pas enregistrées.",
@@ -3675,8 +3721,6 @@ const texts = {
       transcribing: "Transcription…",
       quiet: "On ne vous entend pas : rapprochez-vous du micro ou vérifiez qu'il n'est pas coupé.",
       save: "Sauvegarder cet enregistrement",
-      saveHint:
-        "Vous pourrez générer les lignes plus tard à partir d'un enregistrement sauvegardé.",
       saved: "Enregistrement sauvegardé.",
       generating: "Génération des lignes…",
       errors: {
@@ -3692,13 +3736,13 @@ const texts = {
       generated: (n: number) =>
         n <= 1 ? "1 ligne ajoutée : vérifiez-la." : `${n} lignes ajoutées : vérifiez-les.`,
       // F-265 : la dictée peut modifier une ligne du devis au lieu d'en ajouter une.
-      applied: (added: number, updated: number) =>
+      applied: (added: number, updated: number, toPrice: number) =>
         [
           added > 0 ? (added > 1 ? `${added} lignes ajoutées` : "1 ligne ajoutée") : "",
           updated > 0 ? (updated > 1 ? `${updated} lignes modifiées` : "1 ligne modifiée") : "",
         ]
           .filter(Boolean)
-          .join(", ") + (added + updated > 1 ? " : vérifiez-les." : " : vérifiez-la."),
+          .join(", ") + (toPrice > 0 ? `. ${toPrice} prix à compléter.` : "."),
       close: "Fermer la dictée",
       rateLimited: "Trop de dictées en peu de temps. Réessayez dans une heure.",
       empty:
@@ -3783,10 +3827,18 @@ const texts = {
       unitList: "Revenir à la liste",
       moveUp: (d: string) => `Monter ${d}`,
       moveDown: (d: string) => `Descendre ${d}`,
+      drag: (d: string) => `Glisser pour déplacer ${d}`,
+      arrange: "Ranger",
+      arrangeDone: "Terminé",
+      noSection: "Sans partie",
+      sectionName: "Nom de la partie",
+      sectionRename: (name: string) => `Renommer la partie ${name}`,
+      none: "Aucune",
       discount: "Remise commerciale",
       discountPercent: "En %",
       discountAmount: "En €",
       discountInvalid: "Remise invalide.",
+      discountRemove: "Retirer la remise",
       discountLine: (percent: string | null) =>
         percent ? `Remise commerciale (${percent} %)` : "Remise commerciale",
       linesTotal: "Total des lignes HT",
@@ -3806,8 +3858,33 @@ const texts = {
         amount: "Retenue sur ce devis",
         release: "Libérable",
         releaseValue: "un an après la réception",
+        on: (percent: number) => `${percent} %`,
+        cautionShort: "Caution bancaire",
       },
       autosaving: "Enregistrement…",
+      // Modèles et reprise d'un ancien devis, « Oublis possibles » (F-377), avec les mots du site.
+      templates: "Modèles et anciens devis",
+      templatesHint: "Repartir d'un modèle ou d'un devis déjà envoyé",
+      templatesTitle: "Repartir d'un modèle ou d'un devis",
+      myTemplates: "Mes modèles",
+      noTemplate: "Aucun modèle pour l'instant.",
+      pastQuotes: "Mes derniers devis envoyés",
+      noPastQuote: "Aucun devis envoyé pour l'instant.",
+      reuse: "Ajouter ses lignes",
+      reused: (n: number) =>
+        n > 1 ? `${n} lignes ajoutées au devis, à relire.` : "1 ligne ajoutée au devis, à relire.",
+      saveTemplate: "Enregistrer ce devis comme modèle",
+      templateName: "Nom du modèle",
+      templateSave: "Enregistrer le modèle",
+      templateSaved: "Modèle enregistré.",
+      templateEmpty: "Ajoutez au moins une ligne avant d'enregistrer un modèle.",
+      templateDelete: (name: string) => `Supprimer le modèle ${name}`,
+      templateDeleteConfirm: (name: string) => `Supprimer le modèle « ${name} » ?`,
+      forgotten: "Oublis possibles",
+      forgottenHint: "Comparé à vos devis qui ressemblent à celui-ci",
+      forgottenCount: (count: number, of: number) => `Dans ${count} de vos ${of} devis semblables`,
+      forgottenAdd: "Ajouter",
+      forgottenAdded: (d: string) => `${d} ajoutée, à relire.`,
     },
     // « TVA du devis » en tête des lignes (F-236, lot 95).
     quoteVat: {
@@ -3819,7 +3896,6 @@ const texts = {
         2000: { title: "Taux normal", text: "Neuf, moins de 2 ans, locaux pro" },
       } as Record<number, { title: string; text: string }>,
       apply: "Appliquer",
-      close: "Fermer",
       changed: (n: number, rate: string) =>
         n > 1 ? `${n} lignes passées à ${rate}.` : `1 ligne passée à ${rate}.`,
       kept: (n: number) => (n > 1 ? `${n} lignes gardent leur taux.` : "1 ligne garde son taux."),
@@ -4436,30 +4512,24 @@ const texts = {
     free: {
       title: "Facture libre",
       client: "Client",
-      search: "Rechercher un client",
-      noClient: "Ajoutez d'abord ce client dans « Mes clients ».",
-      clientsLink: "Ouvrir Mes clients",
+      changeClient: "Changer de client",
       subject: "Objet",
       subjectPlaceholder: "Dépannage, petite réparation…",
-      line: (n: number) => `Ligne ${n}`,
-      designation: "Désignation",
-      quantity: "Quantité",
-      unit: "Unité",
-      unitPrice: "Prix unitaire HT",
+      lines: "Lignes",
       vat: "TVA",
-      vatOptions: { 2000: "20 %", 1000: "10 %", 550: "5,5 %", 0: "Non applicable" } as Record<
-        number,
-        string
-      >,
+      openVat: (rate: string) => `TVA : ${rate}. Changer le taux`,
       addLine: "Ajouter une ligne",
-      removeLine: "Retirer",
+      addArticles: (n: number) =>
+        n > 1 ? `Ajouter ${n} articles à la facture` : "Ajouter à la facture",
       totalHt: "Total HT",
       totalTtc: "Total TTC",
       alreadyPaid: "Déjà réglée",
       dueOn: "À régler avant le",
-      lineError: "Complétez chaque ligne : désignation, quantité et prix.",
+      lineError: "Ajoutez au moins une ligne.",
       clientError: "Choisissez un client.",
       subjectError: "Donnez un objet à la facture.",
+      totalError: "Le total de la facture doit être positif.",
+      leaveText: "Votre facture n'est pas encore émise.",
       submit: "Émettre la facture",
       done: (numero: string) => `Facture ${numero} émise.`,
       notice:
@@ -5781,7 +5851,7 @@ const texts = {
     yourClient: "votre client",
     handOver: (name: string) =>
       `Tendez le téléphone à ${name}. Il relit le devis, coche les cases, puis signe avec le doigt.`,
-    quote: (numero: string) => `Devis ${numero}`,
+    quote: (numero: string) => `Devis ${numero.replace(/^DEVIS-/, "")}`,
     readQuote: "Lire le devis (PDF)",
     consents: {
       document: "J'ai lu et j'accepte le devis.",
@@ -5823,7 +5893,6 @@ const texts = {
     } as Record<string, string>,
     quoteRef: (numero: string, date: string | null) =>
       date ? `Au ${numero} signé le ${date}` : `Au ${numero}`,
-    draftSaved: "brouillon enregistré",
     notSigned:
       "Tant que l'avenant n'est pas signé, les travaux en plus restent à ne pas commencer.",
     dictate: "Dicter",
@@ -5841,7 +5910,6 @@ const texts = {
     takeBackTitle: "Reprendre une ligne du devis",
     takeBackClose: "Fermer",
     edit: (designation: string) => `Modifier ${designation}`,
-    remove: (designation: string) => `Supprimer ${designation}`,
     tooManyLines: "Un avenant compte 50 lignes au plus.",
     noLines: "Ajoutez au moins une ligne.",
     planning: "Effet sur le planning",
@@ -5896,7 +5964,7 @@ const texts = {
     overpaid: "Trop-perçu",
     creditAtSignature: (numero: string) => `Avoir ${numero} à la signature`,
     save: "Enregistrer",
-    saved: "Brouillon enregistré.",
+    leaveText: "Vos dernières modifications de l'avenant ne sont pas enregistrées.",
     onsite: "Sur place",
     send: "Envoyer",
     sendTitle: "Envoyer l'avenant ?",
@@ -6057,10 +6125,10 @@ const texts = {
       "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans les formules Premium et Ultimate.",
     summary: (chantiers: number) =>
       chantiers === 0
-        ? "Aucun chantier"
+        ? "Aucun chantier"
         : chantiers === 1
-          ? "1 chantier"
-          : `${chantiers} chantiers`,
+          ? "1 chantier"
+          : `${chantiers} chantiers`,
     menaoHint: "Venu par votre fiche MENAO : ouvrez son chantier.",
     archive: "Ranger ce client",
     unarchive: "Ressortir ce client",
@@ -6070,15 +6138,27 @@ const texts = {
     otherAddress: "Adresse du chantier différente de celle du client",
     create: "Créer le devis",
     form: {
+      editTitle: "Modifier le client",
+      kind: "Type de client",
+      companySearch: "SIREN ou nom de l'entreprise",
+      companyFound: "Trouvée au registre : nom, SIREN et adresse du siège remplis.",
+      companyNone: "Aucune entreprise trouvée.",
+      companyUnavailable: "Le registre ne répond pas pour le moment.",
       companyName: "Nom de l'entreprise",
-      siren: "SIREN (facultatif)",
+      siren: "SIREN",
+      sirenFound: (name: string) => `Vérifié au registre : ${name}.`,
+      sirenUnknown:
+        "Ce SIREN est introuvable au registre. Vérifiez-le : vos factures électroniques partiraient vers une autre entreprise.",
       vat: "N° de TVA intracommunautaire (facultatif)",
       firstName: "Prénom",
       lastName: "Nom",
+      contactFirstName: "Prénom du contact",
+      contactLastName: "Nom du contact",
       email: "E-mail",
       emailHint: "Pour lui envoyer le devis et le devis signé.",
       phone: "Téléphone",
       address: "Adresse",
+      billingAddress: "Adresse de facturation",
       postcode: "Code postal",
       city: "Ville",
       notes: "Notes privées",
@@ -6226,7 +6306,7 @@ const texts = {
     document: {
       templateTitle: "Modèle",
       templates: {
-        classique: { name: "Classique", hint: "La mise en page d'aujourd'hui, sobre" },
+        classique: { name: "Classique", hint: "Sobre, sur fond blanc" },
         moderne: { name: "Moderne", hint: "Bandeau de couleur, tableau marqué" },
         compact: { name: "Compact", hint: "Plus de lignes par page, colonnes détaillées" },
       },

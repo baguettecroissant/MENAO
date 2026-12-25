@@ -5,6 +5,7 @@
  * travaux préparée pour un particulier (F-77, ADR 0227), l'état des demandes d'un particulier
  * (F-79, ADR 0229), envoyé à l'adresse de son compte.
  */
+import { firstOfMonth } from "../../core/src/french.ts";
 import { SIGNUP_STEP_LABELS, type EmailContent } from "./content.ts";
 
 /** Pied de page : l'appelant a demandé l'e-mail ; aucune inscription à une liste. */
@@ -209,11 +210,13 @@ const REQUEST_STATUS_PHRASES: Record<string, string> = {
 const STILL_OPEN = ["envoyee", "acceptee", "a_verifier"];
 
 const sentDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "long",
-    timeZone: "Europe/Paris",
-  });
+  firstOfMonth(
+    new Date(iso).toLocaleDateString("fr-FR", {
+      day: "numeric",
+      month: "long",
+      timeZone: "Europe/Paris",
+    }),
+  );
 
 /** « Où en est ma demande ? » (ADR 0229) : l'état des demandes, rien n'a été dit au téléphone. */
 export function voiceRequestsStatusContent(

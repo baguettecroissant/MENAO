@@ -2,8 +2,9 @@
  * SMS des rappels au client (F-88, ADR 0239), au nom de l'entreprise de l'artisan : un seul SMS
  * de 160 caractères (alphabet GSM 7 bits, sans lequel le message passerait en Unicode, 70
  * caractères), sans mention « STOP » (elle ferait passer le SMS en marketing chez Brevo).
- * Fichier sans dépendance : chargé aussi par Deno (fonction notify).
+ * L'import porte son extension : ce fichier est aussi chargé par Deno (fonction notify).
  */
+import { firstOfMonth } from "../../core/src/french.ts";
 
 export const SMS_MAX_LENGTH = 160;
 
@@ -76,12 +77,14 @@ function moment(value: unknown): { day: string; time: string } | null {
   if (typeof value !== "string") return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const day = new Intl.DateTimeFormat("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: PARIS,
-  }).format(date);
+  const day = firstOfMonth(
+    new Intl.DateTimeFormat("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: PARIS,
+    }).format(date),
+  );
   const time = new Intl.DateTimeFormat("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",

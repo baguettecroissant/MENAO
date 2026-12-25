@@ -145,15 +145,17 @@ function QuoteInThread({
   const m = fr.clientSpace.messages;
   const amount = euros.format((quote.totalCents ?? 0) / 100);
   return (
-    <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-3.5 shadow-card">
-      <MiniSheet kind="devis" signed={quote.signed} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="truncate text-sm font-bold">{m.quoteTitle(quote.numero)}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {quote.signed
-            ? m.quoteSigned(amount)
-            : m.quoteDetail(amount, quote.validUntil ? formatDayMonth(quote.validUntil) : null)}
-        </p>
+    <div className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-3.5 shadow-card">
+      <div className="flex min-w-48 flex-1 items-center gap-3">
+        <MiniSheet kind="devis" signed={quote.signed} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="text-sm font-bold">{m.quoteTitle(quote.numero)}</p>
+          <p className="text-xs text-pretty text-muted-foreground">
+            {quote.signed
+              ? m.quoteSigned(amount)
+              : m.quoteDetail(amount, quote.validUntil ? formatDayMonth(quote.validUntil) : null)}
+          </p>
+        </div>
       </div>
       <Link
         href={`/mon-espace/devis/${quote.id}` as Route}

@@ -4,10 +4,34 @@ import {
   clientFormSchema,
   clientRpcPayload,
   linkSignatureConsentsSchema,
+  matchClients,
   parseArtisanChantierDetail,
   parseCarnetClients,
   quoteRemindersSchema,
 } from "../src";
+
+const row = {
+  client_id: "c",
+  origin: "client",
+  kind: "particulier",
+  display_name: "Hélène Exemple",
+  first_name: "Hélène",
+  last_name: "Exemple",
+  company_name: null,
+  siren: null,
+  vat_number: null,
+  email: null,
+  phone: null,
+  adresse: null,
+  code_postal: null,
+  ville_nom: null,
+  notes: null,
+  archived: false,
+  chantiers: 2,
+  signed_ttc_cents: 110000,
+  last_chantier_id: null,
+  last_activity_at: null,
+};
 
 describe("carnet de clients (F-285)", () => {
   it("particulier : nom ou prénom, e-mail en minuscules, téléphone normalisé", () => {
@@ -61,30 +85,26 @@ describe("carnet de clients (F-285)", () => {
   });
 
   it("lignes du carnet lues et contrôlées", () => {
-    const row = {
-      client_id: "c",
-      origin: "client",
-      kind: "particulier",
-      display_name: "Hélène Exemple",
-      first_name: "Hélène",
-      last_name: "Exemple",
-      company_name: null,
-      siren: null,
-      vat_number: null,
-      email: null,
-      phone: null,
-      adresse: null,
-      code_postal: null,
-      ville_nom: null,
-      notes: null,
-      archived: false,
-      chantiers: 2,
-      signed_ttc_cents: 110000,
-      last_chantier_id: null,
-      last_activity_at: null,
-    };
     expect(parseCarnetClients([row, { client_id: 1 }])).toHaveLength(1);
     expect(parseCarnetClients(null)).toEqual([]);
+  });
+
+  it("recherche : sans accents ni majuscules, au téléphone comme on le dicte (F-377)", () => {
+    const clients = parseCarnetClients([
+      { ...row, client_id: "helene", phone: "+33612345678", ville_nom: "Nice" },
+      { ...row, client_id: "sci", kind: "pro", display_name: "SCI Les Oliviers" },
+      { ...row, client_id: "range", display_name: "Hélène Rangée", archived: true },
+    ]);
+    const found = (query: string, options?: { archived?: boolean }) =>
+      matchClients(clients, query, options).map((c) => c.client_id);
+    expect(found("")).toEqual(["helene", "sci"]);
+    expect(found(" HELENE ")).toEqual(["helene"]);
+    expect(found("helene", { archived: true })).toEqual(["helene", "range"]);
+    expect(found("oliviers")).toEqual(["sci"]);
+    expect(found("nice")).toEqual(["helene"]);
+    expect(found("06 12 34")).toEqual(["helene"]);
+    expect(found("+33 6 12")).toEqual(["helene"]);
+    expect(found("06 99")).toEqual([]);
   });
 
   it("nouveau chantier : titre obligatoire", () => {

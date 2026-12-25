@@ -3,7 +3,7 @@
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { formatQuantity } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, ClipboardCheck, LoaderCircle, Sparkles } from "lucide-react";
+import { CircleAlert, CircleCheck, ClipboardCheck, LoaderCircle } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -168,10 +168,16 @@ export function QuoteDraftCard({
         </h2>
         <p className="text-[0.9375rem] text-label">{t.idleText}</p>
         {error && <Alert tone="error">{error}</Alert>}
-        <Button type="button" onClick={prepare} disabled={pending || example}>
-          <Sparkles aria-hidden="true" className="size-4" />
-          {t.prepare}
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button type="button" onClick={prepare} disabled={pending || example}>
+            {t.prepare}
+          </Button>
+          {editorHref && (
+            <ButtonLink href={editorHref} variant="secondary" block>
+              {t.createEmpty}
+            </ButtonLink>
+          )}
+        </div>
       </section>
     );
   }

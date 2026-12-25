@@ -306,3 +306,6 @@ export function keepHyphens(text: string): string {
 export function formatDayMonthAbbr(iso: string): string {
   return firstOfMonth(dayMonthNoWeekday.format(new Date(iso)));
 }
+
+/** Taux de TVA en points de base : « 5,5 % ». */
+export const formatVatRate = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;

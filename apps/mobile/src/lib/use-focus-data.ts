@@ -87,3 +87,13 @@ export function useFocusData<T>(
   }, [key, reload]);
   return [data, reload] as const;
 }
+
+/**
+ * Dernières données lues d'un éditeur : une relecture qui échoue (retour au premier plan sans
+ * réseau) ne ferme pas l'écran sur une saisie en cours (F-377).
+ */
+export function useLastLoaded<T>(data: T | null | undefined): T | null | undefined {
+  const [last, setLast] = useState<T | null>(null);
+  if (data && data !== last) setLast(data);
+  return data ?? last ?? data;
+}

@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { fr } from "@/i18n/fr";
 import { formatDayInline } from "@/lib/format";
 
@@ -57,13 +58,20 @@ export function QuoteHeader({
         <ArrowLeft aria-hidden="true" className="size-4" />
         {backLabel}
       </Link>
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div className="flex min-w-0 max-w-2xl flex-col gap-2">
-          <h1 className="text-[1.875rem] leading-[1.08] sm:text-[2.5rem] sm:leading-[1.05]">
+      <header className="flex flex-wrap items-end justify-between gap-x-5 gap-y-4">
+        <div className="flex max-w-3xl min-w-0 flex-col gap-2">
+          <h1 className="text-2xl leading-[1.1] sm:text-[1.875rem]">
             {st.quoteHeading(chantierTitle)}
           </h1>
           {meta.length > 0 && (
-            <p className="text-[0.9375rem] text-label sm:text-base">{meta.join(" · ")}</p>
+            <p className="text-[0.9375rem] text-label">
+              {meta.map((part, i) => (
+                <Fragment key={part}>
+                  {i > 0 && " · "}
+                  <span className="inline-block">{part}</span>
+                </Fragment>
+              ))}
+            </p>
           )}
         </div>
         <QuoteSteps step={step} chantierId={chantierId} editorHref={backHref} />
@@ -93,10 +101,7 @@ function QuoteSteps({
   ];
   const current = steps.findIndex((s) => s.key === step);
   return (
-    <nav
-      aria-label={t.tabs.label}
-      className="flex w-full items-center gap-2.5 rounded-card border border-border bg-surface px-4 py-3 shadow-card sm:w-auto sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
-    >
+    <nav aria-label={t.tabs.label} className="flex w-full items-center gap-2.5 sm:w-auto">
       {steps.map((s, i) => {
         const body = (
           <>
@@ -117,7 +122,10 @@ function QuoteSteps({
           i === current ? "font-bold text-foreground" : "font-semibold text-muted-foreground"
         }`;
         return (
-          <span key={s.key} className="flex flex-1 items-center gap-2.5 sm:flex-none">
+          <span
+            key={s.key}
+            className={`flex items-center gap-2.5 sm:flex-none ${i > 0 ? "flex-auto" : ""}`}
+          >
             {i > 0 && (
               <span
                 aria-hidden="true"

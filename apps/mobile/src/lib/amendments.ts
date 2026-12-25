@@ -292,9 +292,12 @@ export async function saveAmendment(input: {
   extraDays: number;
   transcript: string | null;
   language: string | null;
-  /** Paiement de l'avenant (lot 112 F2) : ajouté au solde, ou acompte à la signature (1 à 99 %). */
-  paymentMode: AmendmentPaymentMode;
-  depositPercent: number | null;
+  /**
+   * Paiement de l'avenant (lot 112 F2) : ajouté au solde, ou acompte à la signature (1 à 99 %).
+   * Absent : inchangé.
+   */
+  paymentMode?: AmendmentPaymentMode;
+  depositPercent?: number;
 }): Promise<{ id: string } | { error: string }> {
   const { data, error } = await supabase.rpc("artisan_save_amendment", {
     // Nouvel avenant : identifiant absent (la base le crée).
@@ -314,10 +317,8 @@ export async function saveAmendment(input: {
     p_extra_days: input.extraDays,
     ...(input.transcript ? { p_transcript: input.transcript.slice(0, 5000) } : {}),
     ...(input.language ? { p_language: input.language } : {}),
-    p_payment_mode: input.paymentMode,
-    ...(input.paymentMode === "acompte" && input.depositPercent !== null
-      ? { p_deposit_percent: input.depositPercent }
-      : {}),
+    ...(input.paymentMode ? { p_payment_mode: input.paymentMode } : {}),
+    ...(input.paymentMode === "acompte" ? { p_deposit_percent: input.depositPercent } : {}),
   });
   if (error || !data) return { error: error ? sqlError(error) : fr.errors.generic };
   return { id: data };

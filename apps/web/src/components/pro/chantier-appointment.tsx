@@ -145,11 +145,12 @@ export function ChantierAppointmentView({
     </ButtonLink>
   );
   // Brouillon préparé par MENAO (F-235) : sa carte remplace « Prochaine étape » tant qu'il attend
-  // d'être relu.
+  // d'être relu. Devis déjà commencé : « Reprendre le devis » passe devant, rien n'est à préparer.
   const draftShown =
     draftCard !== null &&
     status === "rdv_planifie" &&
-    !(draftCard.kind === "ready" && draftCard.settled);
+    !(draftCard.kind === "ready" && draftCard.settled) &&
+    !(hasDraft && draftCard.kind !== "ready");
   // Carte « Prochaine étape » (ADR 0246) selon l'état du chantier avant l'acompte ; rien pour un devis
   // expiré : la carte « Devis expiré » (F-236) dit quoi faire.
   const nextStep = draftShown ? null : awaitingQuote ? (

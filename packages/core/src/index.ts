@@ -33,6 +33,8 @@ export * from "./ics";
 export * from "./quote";
 export * from "./quote-draft";
 export * from "./quote-suggestions";
+export * from "./person-name";
+export * from "./quote-entry";
 export * from "./legal-forms";
 export * from "./signature";
 export * from "./spot-check";

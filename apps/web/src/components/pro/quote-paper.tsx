@@ -125,7 +125,9 @@ export function QuotePaper({
                 >
                   <td className="px-2 py-1.5">
                     <p className="font-medium">{row.designation}</p>
-                    {row.description && <p className="text-muted-foreground">{row.description}</p>}
+                    {row.description && (
+                      <p className="whitespace-pre-line text-muted-foreground">{row.description}</p>
+                    )}
                     <p className="text-muted-foreground">
                       {row.quantity} {row.unit} × {row.unitPrice}
                       {!model.vatExempt && ` · ${t.columns.vat} ${row.vat}`}

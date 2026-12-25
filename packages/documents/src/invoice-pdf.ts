@@ -5,38 +5,38 @@
 import { PDFDocument } from "pdf-lib";
 import { winAnsi } from "./format.ts";
 import { INVOICE_TEXTS as T, invoiceDocumentModel, type InvoicePdfData } from "./invoice-model.ts";
+import { DOCUMENT_BOTTOM, drawFooters } from "./pdf-ending.ts";
 import {
-  CONTENT,
   COLOR,
   Canvas,
-  PAGE,
   embedFonts,
   embedLogo,
-  wrap,
   type DocumentAssets,
+  type TextItem,
 } from "./pdf-layout.ts";
-import {
-  documentTheme,
-  drawHeader,
-  drawParties,
-  drawTableHeader,
-  rowBackground,
-  rowEnd,
-  totalBand,
-} from "./pdf-theme.ts";
+import { drawTable, totalsPiece } from "./pdf-table.ts";
+import { documentTheme, drawHeader, drawParties, repeatHeader } from "./pdf-theme.ts";
 import { QUOTE_TEXTS } from "./quote-model.ts";
 
-const AMOUNT_WIDTH = 110;
-// Bloc des totaux : libellés longs de la facture de solde (« Acompte versé (facture …) »).
-const TOTALS_WIDTH = 330;
+const EMPTY = { description: null, quantity: "", unit: "", unitPrice: "", vat: "" };
 
 export async function renderInvoicePdf(
   data: InvoicePdfData,
   assets: DocumentAssets = {},
 ): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  await drawInvoice(doc, data, assets);
+  return doc.save();
+}
+
+/** Dessin de la facture sur un document pdf-lib (à part, pour les essais de mise en page). */
+export async function drawInvoice(
+  doc: PDFDocument,
+  data: InvoicePdfData,
+  assets: DocumentAssets = {},
+): Promise<void> {
   const m = invoiceDocumentModel(data);
   const theme = documentTheme(data.style);
-  const doc = await PDFDocument.create();
   doc.setTitle(`Facture ${data.numero}`);
   doc.setAuthor(m.issuerName);
   doc.setCreator("MENAO");
@@ -44,18 +44,20 @@ export async function renderInvoicePdf(
   doc.setLanguage("fr-FR");
   const fonts = await embedFonts(doc);
   const c = new Canvas(doc, fonts);
-  const right = PAGE.width - PAGE.margin;
+  c.bottom = DOCUMENT_BOTTOM;
+  const title = winAnsi(m.title);
+  const number = winAnsi(m.numberLine);
+  repeatHeader(c, theme, m.issuerName, `${title} ${number}`);
 
   // En-tête : artisan à gauche, titre et références à droite.
   const logo = await embedLogo(doc, assets.logo);
   drawHeader(c, theme, {
-    issuer: { name: m.issuerName, lines: m.issuerLines, logo },
-    issuerWidth: 300,
-    title: winAnsi(m.title),
+    issuer: { name: m.issuerName, parts: m.issuerParts, logo },
+    title,
     titleSize: 18,
     titleWidth: 260,
     lines: [
-      { text: winAnsi(m.numberLine), bold: true },
+      { text: number, bold: true },
       { text: winAnsi(m.dateLine) },
       m.quoteLine ? { text: winAnsi(m.quoteLine), muted: true } : null,
     ],
@@ -70,80 +72,27 @@ export async function renderInvoicePdf(
     siteLines: m.siteLines,
   });
 
-  c.paragraph(m.subjectLine, 10, { bold: true });
+  c.paragraph(m.subjectLine, 11, { bold: true });
+  c.y -= 1;
   if (m.insuranceLine) c.paragraph(m.insuranceLine, 8, { color: COLOR.muted });
-  c.y -= 4;
+  c.y -= 10;
 
-  // Désignation et montant hors taxe.
-  const t = theme.table;
-  drawTableHeader(c, theme, [
-    { label: winAnsi(T.columns.designation), x: PAGE.margin + 4 },
-    {
-      label: winAnsi(T.columns.total),
-      x: right - AMOUNT_WIDTH,
-      width: AMOUNT_WIDTH - 4,
-      align: "right",
-    },
-  ]);
-  m.rows.forEach((row, index) => {
-    const lines = wrap(row.designation, fonts.regular, t.size, CONTENT - AMOUNT_WIDTH - 12);
-    const height = lines.length * t.line + t.pad;
-    c.ensure(height);
-    rowBackground(c, theme, index, height);
-    const rowTop = c.y - t.line;
-    lines.forEach((line, i) => c.text(line, PAGE.margin + 4, rowTop - i * t.line, t.size));
-    c.text(row.total, right - AMOUNT_WIDTH, rowTop, t.size, {
-      align: "right",
-      width: AMOUNT_WIDTH - 4,
-    });
-    c.y -= height;
-    rowEnd(c, theme);
+  // Facture libre ou de solde : quantité, prix unitaire et TVA de chaque ligne, comme sur le devis
+  // (F-377). Acompte, situation et avoir : une phrase et son montant hors taxe.
+  const { vat, ...columns } = QUOTE_TEXTS.columns;
+  const side: TextItem[] = [
+    ...(m.paymentLine ? [{ text: m.paymentLine, size: 9.5, bold: true }] : []),
+    ...(m.transferLine ? [{ text: m.transferLine, size: 9, before: 3 }] : []),
+  ];
+  drawTable(c, theme, {
+    labels: m.table ? (m.vatExempt ? columns : { ...columns, vat }) : T.columns,
+    rows: m.table ?? m.rows.map((row) => ({ ...EMPTY, ...row })),
+    tail: totalsPiece(c, theme, {
+      rows: m.totals.map(([label, value]) => [winAnsi(label), value]),
+      side,
+    }),
   });
+  for (const mention of m.mentions) c.paragraph(mention, 8, { color: COLOR.muted, whole: true });
 
-  // Totaux, alignés à droite.
-  c.ensure(m.totals.length * 14 + 12);
-  c.y -= 6;
-  m.totals.forEach(([label, value], i) => {
-    const last = i === m.totals.length - 1;
-    c.y -= last ? 16 : 13;
-    const ink = last ? totalBand(c, theme, right - TOTALS_WIDTH, TOTALS_WIDTH) : undefined;
-    const tone = ink ? { color: ink } : {};
-    c.text(winAnsi(label), right - TOTALS_WIDTH + 5, c.y, last ? 10 : 9, {
-      bold: last,
-      ...tone,
-    });
-    c.text(value, right - 125, c.y, last ? 10 : 9, {
-      bold: last,
-      align: "right",
-      width: 120,
-      ...tone,
-    });
-  });
-  c.y -= 14;
-
-  if (m.paymentLine) c.paragraph(m.paymentLine, 9, { bold: true });
-  if (m.transferLine) c.paragraph(m.transferLine, 9);
-  c.y -= 2;
-  for (const mention of m.mentions) c.paragraph(mention, 8, { color: COLOR.muted });
-
-  // Pied de page.
-  const pages = doc.getPages();
-  pages.forEach((page, i) => {
-    page.drawText(m.footer, {
-      x: PAGE.margin,
-      y: 22,
-      size: 7,
-      font: fonts.regular,
-      color: COLOR.muted,
-    });
-    const label = winAnsi(QUOTE_TEXTS.page(i + 1, pages.length));
-    page.drawText(label, {
-      x: right - fonts.regular.widthOfTextAtSize(label, 7),
-      y: 22,
-      size: 7,
-      font: fonts.regular,
-      color: COLOR.muted,
-    });
-  });
-  return doc.save();
+  drawFooters(doc, fonts, theme, { footer: m.footer });
 }

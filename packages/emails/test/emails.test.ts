@@ -981,6 +981,10 @@ describe("contenu des notifications (F-41)", () => {
       `Camille attend votre réponse pour son projet ${quoted("Fuite sous l'évier")} à Nice.`,
     );
     expect(first.paragraphs[2]).toContain("avant le samedi 24 octobre à 10h00");
+    const january = { ...data, expire_le: "2027-01-01T08:00:00Z" };
+    expect(notificationContent("demande_relance", january, ctx).paragraphs[2]).toContain(
+      "avant le vendredi 1er janvier à 09h00",
+    );
     expect(first.cta).toEqual({
       label: "Répondre à la demande",
       url: `https://menao.example/pro/demandes/${requestId}`,

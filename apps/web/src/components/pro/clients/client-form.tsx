@@ -1,8 +1,10 @@
 "use client";
 
+import { clientFromSearch } from "@menao/core";
 import type { CarnetClient, ClientFormInput, ClientKind } from "@menao/validation";
-import { Building2, Lock, Search, User } from "lucide-react";
+import { Building2, Lock, Plus, Search, User } from "lucide-react";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { DrawerFooter } from "@/components/drawer";
 import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { searchCompanies, type CompanySuggestion } from "@/lib/artisan/company-search";
@@ -36,6 +38,14 @@ function street(s: CompanySuggestion): string {
     : full;
 }
 
+/** Client enregistré, de quoi l'afficher sans attendre la relecture du carnet. */
+export type SavedClient = { id: string; name: string; kind: ClientKind; city: string | null };
+
+/** Au clavier, la fiche s'ouvre prête à taper ; au doigt, le clavier attend qu'on touche un champ. */
+const focusFirst = (node: HTMLInputElement | null) => {
+  if (node && window.matchMedia("(pointer: fine)").matches) node.focus();
+};
+
 /**
  * Fiche d'un client du carnet (F-285, ADR 0480, maquette lot 111 « Nouveau client ») : particulier
  * ou professionnel ; pour un pro, recherche au registre (même API de l'État que l'inscription).
@@ -43,25 +53,51 @@ function street(s: CompanySuggestion): string {
 export function ClientForm({
   client = null,
   initialKind = "particulier",
+  typed = "",
   clientsPro,
   onSaved,
   onCancel,
 }: {
   client?: CarnetClient | null;
   initialKind?: ClientKind;
+  /** Nom déjà tapé dans la recherche d'un client : il n'est pas à retaper (F-377). */
+  typed?: string;
   /** Clients pros compris dans la formule (Premium et Ultimate). */
   clientsPro: boolean;
-  onSaved: (id: string) => void;
+  onSaved: (client: SavedClient) => void;
   onCancel: () => void;
 }) {
-  const [kind, setKind] = useState<ClientKind>(client?.kind ?? initialKind);
-  const [values, setValues] = useState<Values>(() => fromClient(client));
+  const [kind, setKindState] = useState<ClientKind>(client?.kind ?? initialKind);
+  const [values, setValues] = useState<Values>(() => ({
+    ...fromClient(client),
+    ...(client ? {} : clientFromSearch(typed, initialKind)),
+  }));
+  const [noted, setNoted] = useState(Boolean(client?.notes));
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const set = (key: keyof Values) => (e: { target: { value: string } }) =>
+  const set = (key: keyof Values) => (e: { target: { value: string } }) => {
+    // On corrige : les reproches s'effacent.
+    if (Object.keys(errors).length > 0) setErrors({});
     setValues((v) => ({ ...v, [key]: e.target.value }));
+  };
   const proLocked = kind === "pro" && !clientsPro && client?.kind !== "pro";
+
+  function setKind(next: ClientKind) {
+    setKindState(next);
+    setErrors({});
+    if (client || !typed) return;
+    // Le nom tapé passe de la personne à l'entreprise, s'il n'a pas été corrigé entre-temps.
+    const before = clientFromSearch(typed, kind);
+    const { firstName, lastName, companyName } = clientFromSearch(typed, next);
+    setValues((v) =>
+      v.firstName === before.firstName &&
+      v.lastName === before.lastName &&
+      v.companyName === before.companyName
+        ? { ...v, firstName, lastName, companyName }
+        : v,
+    );
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -69,8 +105,15 @@ export function ClientForm({
     setError(null);
     start(async () => {
       const result = await saveClient(client?.client_id ?? null, { kind, ...values });
-      if (result.ok) onSaved(result.id);
-      else {
+      if (result.ok) {
+        const person = [values.firstName, values.lastName].map((v) => v.trim()).filter(Boolean);
+        onSaved({
+          id: result.id,
+          name: (kind === "pro" && values.companyName.trim()) || person.join(" "),
+          kind,
+          city: values.villeNom.trim() || null,
+        });
+      } else {
         setErrors(result.fieldErrors ?? {});
         setError(result.error ?? null);
       }
@@ -79,8 +122,7 @@ export function ClientForm({
 
   const err = (key: string) => errors[key];
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {error && <Alert tone="error">{error}</Alert>}
+    <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-semibold">{tf.kind}</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -119,6 +161,7 @@ export function ClientForm({
             <>
               {!client && (
                 <CompanyLookup
+                  typed={typed}
                   onPick={(s) =>
                     setValues((v) => ({
                       ...v,
@@ -137,15 +180,15 @@ export function ClientForm({
                 value={values.companyName}
                 onChange={set("companyName")}
                 errors={err("companyName")}
-                autoComplete="organization"
+                autoComplete="off"
                 required
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label={tf.siren}
-                  labelNote={`(${tf.optional})`}
                   name="siren"
                   inputMode="numeric"
+                  autoComplete="off"
                   value={values.siren}
                   onChange={set("siren")}
                   errors={err("siren")}
@@ -154,6 +197,7 @@ export function ClientForm({
                   label={tf.vat}
                   labelNote={`(${tf.optional})`}
                   name="vatNumber"
+                  autoComplete="off"
                   value={values.vatNumber}
                   onChange={set("vatNumber")}
                   errors={err("vatNumber")}
@@ -167,11 +211,13 @@ export function ClientForm({
               />
             </>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          {/* Le navigateur proposerait les coordonnées de l'artisan, pas celles de son client. */}
+          <div className="grid grid-cols-2 gap-4">
             <Field
               label={kind === "pro" ? tf.contactFirstName : tf.firstName}
               name="firstName"
-              autoComplete="given-name"
+              autoComplete="off"
+              ref={!client && kind === "particulier" && !typed ? focusFirst : undefined}
               value={values.firstName}
               onChange={set("firstName")}
               errors={err("firstName")}
@@ -179,7 +225,7 @@ export function ClientForm({
             <Field
               label={kind === "pro" ? tf.contactLastName : tf.lastName}
               name="lastName"
-              autoComplete="family-name"
+              autoComplete="off"
               value={values.lastName}
               onChange={set("lastName")}
               errors={err("lastName")}
@@ -191,7 +237,7 @@ export function ClientForm({
               name="email"
               type="email"
               inputMode="email"
-              autoComplete="email"
+              autoComplete="off"
               value={values.email}
               onChange={set("email")}
               errors={err("email")}
@@ -201,7 +247,7 @@ export function ClientForm({
               label={tf.phone}
               name="phone"
               type="tel"
-              autoComplete="tel"
+              autoComplete="off"
               value={values.phone}
               onChange={set("phone")}
               errors={err("phone")}
@@ -210,7 +256,7 @@ export function ClientForm({
           <Field
             label={kind === "pro" ? tf.billingAddress : tf.address}
             name="adresse"
-            autoComplete="street-address"
+            autoComplete="off"
             value={values.adresse}
             onChange={set("adresse")}
             errors={err("adresse")}
@@ -220,7 +266,7 @@ export function ClientForm({
               label={tf.postcode}
               name="codePostal"
               inputMode="numeric"
-              autoComplete="postal-code"
+              autoComplete="off"
               value={values.codePostal}
               onChange={set("codePostal")}
               errors={err("codePostal")}
@@ -228,40 +274,56 @@ export function ClientForm({
             <Field
               label={tf.city}
               name="villeNom"
-              autoComplete="address-level2"
+              autoComplete="off"
               value={values.villeNom}
               onChange={set("villeNom")}
               errors={err("villeNom")}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="client-notes" className="text-sm font-semibold">
+          {noted ? (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="client-notes" className="text-sm font-semibold">
+                {tf.notes}
+              </label>
+              <textarea
+                id="client-notes"
+                name="notes"
+                rows={3}
+                maxLength={1000}
+                value={values.notes}
+                onChange={set("notes")}
+                aria-describedby="client-notes-hint"
+                className={`${inputClasses} min-h-20 py-3`}
+              />
+              <Hint id="client-notes-hint">{tf.notesHint}</Hint>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setNoted(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            >
+              <Plus aria-hidden="true" className="size-4" />
               {tf.notes}
-            </label>
-            <textarea
-              id="client-notes"
-              name="notes"
-              rows={3}
-              maxLength={1000}
-              value={values.notes}
-              onChange={set("notes")}
-              aria-describedby="client-notes-hint"
-              className={`${inputClasses} min-h-20 py-3`}
-            />
-            <Hint id="client-notes-hint">{tf.notesHint}</Hint>
-          </div>
+            </button>
+          )}
         </>
       )}
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
-        <Button type="button" variant="outline" block={false} onClick={onCancel}>
-          {tf.cancel}
-        </Button>
-        {!proLocked && (
-          <Button type="submit" block={false} disabled={pending}>
-            {pending ? tf.saving : tf.save}
-          </Button>
-        )}
-      </div>
+      <DrawerFooter>
+        <div className="flex flex-col gap-3">
+          {error && <Alert tone="error">{error}</Alert>}
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" block={false} onClick={onCancel}>
+              {tf.cancel}
+            </Button>
+            {!proLocked && (
+              <Button type="submit" disabled={pending}>
+                {pending ? tf.saving : tf.save}
+              </Button>
+            )}
+          </div>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }
@@ -307,30 +369,50 @@ function SirenCheck({ siren, onFound }: { siren: string; onFound: (name: string)
   );
 }
 
-/** Recherche au registre par SIREN ou nom ; un choix remplit nom, SIREN et adresse du siège. */
-function CompanyLookup({ onPick }: { onPick: (s: CompanySuggestion) => void }) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<CompanySuggestion[]>([]);
-  const [loading, setLoading] = useState(false);
+/** Propositions du registre montrées sous le champ. */
+const SHOWN = 5;
+
+/**
+ * Recherche au registre par SIREN ou nom ; un choix remplit nom, SIREN et adresse du siège. Une
+ * société fermée se voit, sans pouvoir être choisie.
+ */
+function CompanyLookup({
+  typed,
+  onPick,
+}: {
+  /** Nom déjà tapé : la recherche part toute seule. */
+  typed: string;
+  onPick: (s: CompanySuggestion) => void;
+}) {
+  const [query, setQuery] = useState(typed);
+  /** `results` nul : le registre n'a pas répondu. */
+  const [search, setSearch] = useState<{
+    query: string;
+    results: CompanySuggestion[] | null;
+  } | null>(null);
   const [found, setFound] = useState(false);
+  const q = query.trim();
+  // Moins de 3 caractères : aucune proposition (les anciennes ne s'affichent plus).
+  const active = q.length >= 3 && !found;
   useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) return;
+    if (!active) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      setLoading(true);
       searchCompanies(q, controller.signal)
-        .then((r) => setResults(r.slice(0, 5)))
-        .catch(() => setResults([]))
-        .finally(() => setLoading(false));
+        .then((results) =>
+          [...results].sort((a, b) => Number(b.active) - Number(a.active)).slice(0, SHOWN),
+        )
+        .catch(() => null)
+        .then((results) => {
+          if (!controller.signal.aborted) setSearch({ query: q, results });
+        });
     }, 300);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
-  // Moins de 3 caractères : aucune proposition (les anciennes ne s'affichent plus).
-  const shown = query.trim().length >= 3 ? results : [];
+  }, [q, active]);
+  const answer = active && search?.query === q ? search : null;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor="company-lookup" className="text-sm font-semibold">
@@ -343,6 +425,7 @@ function CompanyLookup({ onPick }: { onPick: (s: CompanySuggestion) => void }) {
         />
         <input
           id="company-lookup"
+          ref={focusFirst}
           type="search"
           value={query}
           onChange={(e) => {
@@ -353,24 +436,34 @@ function CompanyLookup({ onPick }: { onPick: (s: CompanySuggestion) => void }) {
           className={`${inputClasses} pl-10`}
         />
       </div>
-      {loading && <Hint>{tf.companySearching}</Hint>}
-      {found && <Hint tone="success">{tf.companyFound}</Hint>}
-      {shown.length > 0 && !found && (
+      <div aria-live="polite">
+        {active && !answer && <Hint>{tf.companySearching}</Hint>}
+        {found && <Hint tone="success">{tf.companyFound}</Hint>}
+        {answer && !answer.results?.length && (
+          <Hint>{answer.results ? tf.companyNone : tf.companyUnavailable}</Hint>
+        )}
+      </div>
+      {answer?.results && answer.results.length > 0 && (
         <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-input border border-border bg-surface">
-          {shown.map((r) => (
+          {answer.results.map((r) => (
             <li key={r.siret}>
               <button
                 type="button"
+                disabled={!r.active}
                 onClick={() => {
                   onPick(r);
+                  setQuery(r.name);
                   setFound(true);
-                  setResults([]);
                 }}
-                className="flex w-full flex-col items-start px-4 py-2.5 text-left hover:bg-background focus-visible:bg-background focus-visible:outline-none"
+                className="flex w-full flex-col items-start px-4 py-2.5 text-left hover:bg-background focus-visible:bg-background focus-visible:outline-none disabled:opacity-55 disabled:hover:bg-surface"
               >
                 <span className="text-sm font-semibold">{r.name}</span>
                 <span className="text-[0.8125rem] text-muted-foreground">
-                  {[r.siren.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"), r.city]
+                  {[
+                    r.siren.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"),
+                    r.city,
+                    r.active ? null : tf.companyClosed,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

@@ -54,8 +54,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: spacing(1),
   },
+  // Largeur selon le libellé, le reste partagé : « Main d'œuvre » n'est plus coupé à côté de « Autre ».
   option: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
     minHeight: 40,
     alignItems: "center",
     justifyContent: "center",

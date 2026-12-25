@@ -1,6 +1,6 @@
 "use client";
 
-import type { CarnetClient, ClientKind } from "@menao/validation";
+import { matchClients, type CarnetClient, type ClientKind } from "@menao/validation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -31,11 +31,9 @@ const td = t.drawer;
 type Step =
   | { kind: "door" }
   | { kind: "clients" }
-  | { kind: "form"; clientKind: ClientKind }
+  /** `typed` : nom déjà tapé dans la recherche, repris dans la fiche. */
+  | { kind: "form"; clientKind: ClientKind; typed: string }
   | { kind: "chantier"; clientId: string };
-
-/** Recherche sans accents ni casse. */
-const fold = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /**
  * « Nouveau devis » d'Argent (F-285, ADR 0480, maquette lot 111) : deux portes (un de mes clients,
@@ -92,7 +90,7 @@ export function NewQuoteDrawer({
           clientsPro={carnet?.clientsPro ?? false}
           onBack={() => setStep({ kind: "door" })}
           onPick={(id) => setStep({ kind: "chantier", clientId: id })}
-          onNew={(clientKind) => setStep({ kind: "form", clientKind })}
+          onNew={(clientKind, typed) => setStep({ kind: "form", clientKind, typed })}
         />
       )}
       {step.kind === "form" && (
@@ -100,7 +98,8 @@ export function NewQuoteDrawer({
           initialKind={step.clientKind}
           clientsPro={carnet?.clientsPro ?? false}
           onCancel={() => setStep({ kind: "clients" })}
-          onSaved={(id) => {
+          typed={step.typed}
+          onSaved={({ id }) => {
             void refresh();
             setStep({ kind: "chantier", clientId: id });
           }}
@@ -158,22 +157,10 @@ function ClientPicker({
   clientsPro: boolean;
   onBack: () => void;
   onPick: (id: string) => void;
-  onNew: (kind: ClientKind) => void;
+  onNew: (kind: ClientKind, typed: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => {
-    const q = fold(query.trim());
-    return (clients ?? [])
-      .filter((c) => !c.archived)
-      .filter(
-        (c) =>
-          !q ||
-          fold(
-            [c.display_name, c.company_name, c.ville_nom, c.email].filter(Boolean).join(" "),
-          ).includes(q),
-      )
-      .slice(0, 30);
-  }, [clients, query]);
+  const shown = useMemo(() => matchClients(clients ?? [], query).slice(0, 30), [clients, query]);
   return (
     <div className="flex flex-col gap-4">
       <BackButton label={td.forWho} onClick={onBack} />
@@ -198,7 +185,7 @@ function ClientPicker({
           variant="outline"
           size="sm"
           block={false}
-          onClick={() => onNew("particulier")}
+          onClick={() => onNew("particulier", query)}
         >
           <Plus aria-hidden="true" className="size-4" />
           {t.newParticulier}
@@ -208,7 +195,7 @@ function ClientPicker({
           variant="outline"
           size="sm"
           block={false}
-          onClick={() => onNew("pro")}
+          onClick={() => onNew("pro", query)}
         >
           <Building2 aria-hidden="true" className="size-4" />
           {t.newPro}
@@ -257,7 +244,7 @@ function ClientPicker({
   );
 }
 
-export function ClientAvatar({ client }: { client: CarnetClient }) {
+export function ClientAvatar({ client }: { client: Pick<CarnetClient, "kind" | "display_name"> }) {
   return client.kind === "pro" ? (
     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
       <Building2 aria-hidden="true" className="size-5" />

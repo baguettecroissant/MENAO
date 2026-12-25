@@ -24,12 +24,15 @@ export const COLOR = {
 
 export type Fonts = { regular: PDFFont; bold: PDFFont };
 
-/** Découpe un texte en lignes tenant dans la largeur (coupe aussi les mots trop longs). */
+/**
+ * Découpe un texte en lignes tenant dans la largeur (coupe aussi les mots trop longs). Une espace
+ * insécable garde ses deux mots ensemble (« 1 890,17 € », F-377), sauf s'ils ne tiennent pas.
+ */
 export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
   const out: string[] = [];
   for (const paragraph of text.split(/\r?\n/)) {
     let current = "";
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+    for (const word of paragraph.split(/[ \t]+/).filter(Boolean)) {
       const candidate = current ? `${current} ${word}` : word;
       if (font.widthOfTextAtSize(candidate, size) <= width) {
         current = candidate;
@@ -41,8 +44,9 @@ export function wrap(text: string, font: PDFFont, size: number, width: number): 
       while (font.widthOfTextAtSize(rest, size) > width) {
         let cut = rest.length - 1;
         while (cut > 1 && font.widthOfTextAtSize(rest.slice(0, cut), size) > width) cut--;
-        out.push(rest.slice(0, cut));
-        rest = rest.slice(cut);
+        const space = rest.lastIndexOf("\u00a0", cut);
+        out.push(rest.slice(0, space > 0 ? space : cut));
+        rest = rest.slice(space > 0 ? space + 1 : cut);
       }
       current = rest;
     }
@@ -51,9 +55,54 @@ export function wrap(text: string, font: PDFFont, size: number, width: number): 
   return out;
 }
 
+/** Texte à mettre en lignes dans une colonne ; `bullet` : liste à puces, lignes en retrait. */
+export type TextItem = {
+  text: string;
+  size: number;
+  bold?: boolean;
+  color?: RGB;
+  /** Espace avant ce texte. */
+  before?: number;
+  bullet?: boolean;
+};
+
+/** Texte déjà mis en lignes : sa hauteur est connue avant de le dessiner (F-377). */
+export type TextBlock = {
+  height: number;
+  lines: { text: string; x: number; down: number; size: number; bold?: boolean; color?: RGB }[];
+};
+
+/** Met des textes en lignes dans une largeur donnée (mêmes interlignes que `paragraph`). */
+export function textBlock(fonts: Fonts, items: TextItem[], width: number): TextBlock {
+  const lines: TextBlock["lines"] = [];
+  let down = 0;
+  for (const { text, size, bold, color, before, bullet } of items) {
+    const font = bold ? fonts.bold : fonts.regular;
+    const mark = bullet ? "\u2022 " : "";
+    const indent = mark ? font.widthOfTextAtSize(mark, size) : 0;
+    down += before ?? 0;
+    wrap(text, font, size, width - indent).forEach((line, i) => {
+      down += size + 3;
+      lines.push({
+        text: i === 0 ? mark + line : line,
+        x: i === 0 ? 0 : indent,
+        down,
+        size,
+        ...(bold ? { bold } : {}),
+        ...(color ? { color } : {}),
+      });
+    });
+  }
+  return { height: down, lines };
+}
+
 export class Canvas {
   page: PDFPage;
   y: number;
+  /** Bas de la zone utile, au-dessus du pied de page. */
+  bottom = PAGE.margin + PAGE.footer;
+  /** Rappel en haut des pages suivantes (entreprise et numéro, F-377) : descend `y` sous lui. */
+  runningHeader: (() => void) | null = null;
 
   constructor(
     readonly doc: PDFDocument,
@@ -67,12 +116,18 @@ export class Canvas {
     const page = this.doc.addPage([PAGE.width, PAGE.height]);
     this.page = page;
     this.y = PAGE.height - PAGE.margin;
+    this.runningHeader?.();
     return page;
+  }
+
+  /** Hauteur restante au-dessus du pied de page. */
+  get room(): number {
+    return this.y - this.bottom;
   }
 
   /** Nouvelle page si la hauteur demandée ne tient pas au-dessus du pied de page. */
   ensure(height: number): boolean {
-    if (this.y - height >= PAGE.margin + PAGE.footer) return false;
+    if (this.room >= height) return false;
     this.addPage();
     return true;
   }
@@ -90,19 +145,26 @@ export class Canvas {
     this.page.drawText(value, { x: left, y, size, font, color: options.color ?? COLOR.text });
   }
 
-  /** Paragraphe enveloppé ; renvoie la hauteur utilisée. */
+  /** Paragraphe enveloppé ; `whole` : passe entier à la page suivante plutôt que d'être coupé. */
   paragraph(
     value: string,
     size: number,
-    options: { bold?: boolean; color?: RGB; width?: number } = {},
+    options: { bold?: boolean; color?: RGB; width?: number; whole?: boolean } = {},
   ) {
     const font = options.bold ? this.fonts.bold : this.fonts.regular;
     const lines = wrap(value, font, size, options.width ?? CONTENT);
+    if (options.whole && lines.length <= 12) this.ensure(lines.length * (size + 3));
     for (const line of lines) {
       this.ensure(size + 3);
       this.y -= size + 3;
       this.text(line, PAGE.margin, this.y, size, options);
     }
+  }
+
+  /** Texte mis en lignes par `textBlock`, posé à l'endroit voulu (le curseur ne bouge pas). */
+  block(block: TextBlock, x: number, top: number) {
+    for (const line of block.lines)
+      this.text(line.text, x + line.x, top - line.down, line.size, line);
   }
 
   rule() {

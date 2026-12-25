@@ -1,58 +1,141 @@
-import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, memo, useEffect, useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
 
+/** Montée vive qui se pose en douceur ; descente plus courte, on a déjà décidé de partir. */
+const OPEN = { duration: 300, easing: Easing.bezier(0.22, 1, 0.36, 1) };
+const CLOSE = { duration: 210, easing: Easing.bezier(0.4, 0, 1, 1) };
+/** Temps que met la feuille (ou le clavier) à se poser avant de viser un champ. */
+export const SHEET_OPENED_MS = 320;
+/** Une confirmation attend que la feuille soit redescendue : elle passerait dessous. */
+export const SHEET_CLOSED_MS = 380;
+/** Tirée d'autant vers le bas, ou lancée d'un geste, la feuille se ferme. */
+const PULL = 110;
+const FLICK = 900;
+
+/** Contenu gardé tel quel pendant que la feuille redescend : il ne se vide pas sous les yeux. */
+const Held = memo(
+  function Held({ children }: { visible: boolean; children: ReactNode }) {
+    return <>{children}</>;
+  },
+  (_previous, next) => !next.visible,
+);
+
 /**
  * Feuille qui monte du bas de l'écran (maquettes : « Ajouter à mon agenda », « Ce chantier est-il
- * terminé ? ») : fond assombri qui la ferme, poignée, titre et lien « Fermer ».
+ * terminé ? ») : le fond s'assombrit en fondu et la ferme, la poignée se tire vers le bas, titre et
+ * lien « Fermer » (F-377). Animations coupées si le téléphone les réduit.
  */
 export function BottomSheet({
   visible,
   onClose,
+  onBackdrop = onClose,
   title,
   closeLabel,
   children,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** À côté de la feuille ou poignée tirée : la ferme, sauf si une saisie en cours s'y perdrait. */
+  onBackdrop?: () => void;
   title: string;
   closeLabel: string;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  /** Reste montée le temps de redescendre. */
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
+  /** 0 : sous l'écran ; 1 : posée. */
+  const progress = useSharedValue(0);
+  /** Points dont le doigt l'a tirée vers le bas. */
+  const pulled = useSharedValue(0);
+
+  useEffect(() => {
+    if (!mounted) return;
+    progress.set(
+      withTiming(visible ? 1 : 0, visible ? OPEN : CLOSE, (finished) => {
+        if (finished && !visible) scheduleOnRN(setMounted, false);
+      }),
+    );
+  }, [mounted, visible, progress]);
+
+  const shade = useAnimatedStyle(() => ({
+    opacity: progress.get() * (1 - Math.min(0.6, pulled.get() / height)),
+  }));
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - progress.get()) * height + pulled.get() }],
+  }));
+
+  const pull = Gesture.Pan()
+    .activeOffsetY(6)
+    .failOffsetY(-6)
+    .onChange((event) => {
+      pulled.set(Math.max(0, pulled.get() + event.changeY));
+    })
+    .onFinalize((event) => {
+      if (pulled.get() > PULL || (pulled.get() > 12 && event.velocityY > FLICK)) {
+        scheduleOnRN(onBackdrop);
+      }
+      pulled.set(withTiming(0, OPEN));
+    });
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      {/* Le clavier remonte la feuille (texte de la dictée, par exemple). */}
-      <KeyboardShift>
-        <Pressable
-          role="button"
-          aria-label={closeLabel}
-          style={[styles.backdrop, { minHeight: insets.top + spacing(2) }]}
-          onPress={onClose}
-        />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing(4) }]}>
-          <View style={styles.handle} />
-          <View style={styles.head}>
-            <Text role="heading" style={styles.title}>
-              {title}
-            </Text>
-            <Pressable role="button" hitSlop={8} onPress={onClose}>
-              <Text style={styles.close}>{closeLabel}</Text>
-            </Pressable>
-          </View>
-          {children}
-        </View>
-      </KeyboardShift>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
+      {/* Android : les gestes ne passent pas dans une fenêtre à part sans cette racine. */}
+      <GestureHandlerRootView style={styles.fill}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} />
+        {/* Le clavier remonte la feuille (texte de la dictée, par exemple). */}
+        <KeyboardShift>
+          <Pressable
+            role="button"
+            aria-label={closeLabel}
+            style={[styles.outside, { minHeight: insets.top + spacing(2) }]}
+            onPress={onBackdrop}
+          />
+          <Animated.View
+            style={[styles.sheet, { paddingBottom: insets.bottom + spacing(4) }, slide]}
+          >
+            <Held visible={visible}>
+              <GestureDetector gesture={pull}>
+                <View style={styles.top}>
+                  <View style={styles.handle} />
+                  <View style={styles.head}>
+                    <Text role="heading" style={styles.title}>
+                      {title}
+                    </Text>
+                    <Pressable role="button" hitSlop={12} onPress={onClose}>
+                      <Text style={styles.close}>{closeLabel}</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </GestureDetector>
+              {children}
+            </Held>
+          </Animated.View>
+        </KeyboardShift>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: `${colors.foreground}66` },
+  fill: { flex: 1 },
+  shade: { backgroundColor: `${colors.foreground}66` },
+  outside: { flex: 1 },
   // Clavier ouvert, c'est le contenu qui rétrécit : le titre ne passe jamais sous l'heure.
   sheet: {
     flexShrink: 1,
@@ -61,15 +144,16 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.hero,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing(5),
-    paddingTop: spacing(3),
   },
+  // Toute la largeur du haut se tire, pas seulement la poignée.
+  top: { marginHorizontal: -spacing(5), paddingHorizontal: spacing(5), paddingTop: spacing(3) },
   handle: {
     alignSelf: "center",
     width: 40,
     height: 4,
     borderRadius: 2,
     backgroundColor: colors["border-strong"],
-    marginBottom: spacing(1),
+    marginBottom: spacing(4),
   },
   head: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   title: { flex: 1, fontFamily: font.display, fontSize: 18, color: colors.foreground },

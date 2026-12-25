@@ -1,22 +1,17 @@
 "use server";
 
-import {
-  type LibraryQuoteLine,
-  parisToday,
-  parseLineOrigin,
-  quoteStartDateError,
-  quoteValidityError,
-  workQuoteLines,
-} from "@menao/core";
+import { parisToday, parseLineOrigin, quoteStartDateError, quoteValidityError } from "@menao/core";
 import {
   messages,
   quoteLinesSchema,
   quoteTemplateNameSchema,
   quoteTermsSchema,
   retentionSchema,
+  reusableQuoteLines,
   sendQuoteSchema,
   voiceDraftLines,
   type QuoteLineInput,
+  type ReusableQuoteLine,
 } from "@menao/validation";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
@@ -25,7 +20,7 @@ import { z } from "zod";
 import type { VoiceSession } from "@/components/assistant/voice-call";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
-import { loadLibrary, quoteLineCosts } from "./library";
+import { quoteLineCosts } from "./library";
 import { editorLine } from "./quote-lines";
 import { requireArtisan } from "./requests";
 import { requireTeamPermission } from "./space";
@@ -126,10 +121,7 @@ export async function saveQuoteDraft(
 // ---------------------------------------------------------------------------
 
 /** Ligne reprise d'un modèle ou d'un ancien devis : ligne de l'éditeur et son coût privé. */
-export type ReusableLine = QuoteLineInput & {
-  unitCostCents: number | null;
-  workId: string | null;
-};
+export type ReusableLine = ReusableQuoteLine;
 
 export type QuoteTemplate = {
   id: string;
@@ -146,25 +138,6 @@ export type PastQuoteSummary = {
   totalTtcCents: number;
   sentOn: string | null;
 };
-
-const reusableLines = z.array(
-  z.looseObject({
-    unitCostCents: z.number().int().min(0).max(100_000_000).nullable().catch(null),
-    workId: z.uuid().nullable().catch(null),
-  }),
-);
-
-/** Lignes d'un modèle relues : une ligne invalide est écartée (jamais d'erreur à l'ouverture). */
-function templateLines(value: unknown): ReusableLine[] {
-  const rows = reusableLines.safeParse(value);
-  if (!rows.success) return [];
-  return rows.data.flatMap((row) => {
-    const line = quoteLinesSchema.element.safeParse(row);
-    return line.success
-      ? [{ ...line.data, unitCostCents: row.unitCostCents, workId: row.workId }]
-      : [];
-  });
-}
 
 /** « Modèles » et « Reprendre un ancien devis » : modèles du patron, derniers devis envoyés. */
 export async function loadQuoteSources(): Promise<{
@@ -189,7 +162,7 @@ export async function loadQuoteSources(): Promise<{
     templates: (templates ?? []).map((t) => ({
       id: t.id,
       name: t.name,
-      lines: templateLines(t.lines),
+      lines: reusableQuoteLines(t.lines),
       discountPercentBp: t.discount_percent_bp,
       note: t.note,
     })),
@@ -233,7 +206,7 @@ export async function saveQuoteTemplate(input: {
 }): Promise<SaveQuoteResult> {
   const name = quoteTemplateNameSchema.safeParse(input.name);
   if (!name.success) return { ok: false, error: name.error.issues[0]?.message ?? "" };
-  const lines = templateLines(input.lines);
+  const lines = reusableQuoteLines(input.lines);
   if (lines.length === 0) return { ok: false, error: fr.pro.quote.elite.templateEmpty };
   const terms = quoteTermsSchema.safeParse({
     discountPercentBp: input.discountPercentBp,
@@ -262,72 +235,6 @@ export async function deleteQuoteTemplate(id: string): Promise<SaveQuoteResult> 
   const { supabase } = await requireArtisan();
   const { error } = await supabase.rpc("artisan_delete_quote_template", { p_id: id });
   return error ? { ok: false, error: fr.errors.generic } : { ok: true };
-}
-
-export type LibrarySearchResult = {
-  workId: string;
-  designation: string;
-  unit: string;
-  priceCents: number;
-  markupBp: number | null;
-  detailed: boolean;
-  /** Éléments de la composition (0 : ouvrage repris d'un ancien devis). */
-  components: number;
-  vatRateBp: number;
-  lines: LibraryQuoteLine[];
-};
-
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
-/**
- * « Rechercher l'article » (ADR 0294) : d'abord les ouvrages de la bibliothèque, avec leur prix,
- * leur marge et leurs lignes de devis (coût privé compris). Patron et chef d'équipe.
- */
-export async function searchLibraryWorks(query: string): Promise<LibrarySearchResult[]> {
-  const { supabase } = await requireTeamPermission("money");
-  const library = await loadLibrary(supabase, { seed: false });
-  const words = plain(query.slice(0, 100)).split(/\s+/).filter(Boolean);
-  const labels = {
-    supplies: fr.pro.quote.library.suppliesSuffix,
-    labor: fr.pro.quote.library.laborSuffix,
-  };
-  return library.works
-    .filter((w) => words.every((word) => plain(w.designation).includes(word)))
-    .flatMap((w) => {
-      const lines = workQuoteLines(
-        {
-          id: w.id,
-          designation: w.designation,
-          description: w.description,
-          unit: w.unit,
-          lineType: w.line_type,
-          vatRateBp: w.vat_rate_bp,
-          detailed: w.detailed,
-        },
-        w.pricing,
-        labels,
-      );
-      return lines.length && w.pricing.priceCents !== null
-        ? [
-            {
-              workId: w.id,
-              designation: w.designation,
-              unit: w.unit,
-              priceCents: w.pricing.priceCents,
-              markupBp: w.pricing.markupBp,
-              detailed: lines.length > 1,
-              components: w.components.length,
-              vatRateBp: w.vat_rate_bp,
-              lines,
-            },
-          ]
-        : [];
-    })
-    .slice(0, 6);
 }
 
 // ---------------------------------------------------------------------------
@@ -431,29 +338,6 @@ export async function settleVoiceQuoteDrafts(chantierId: string): Promise<void> 
   if (!z.uuid().safeParse(chantierId).success) return;
   const { supabase } = await requireArtisan();
   await supabase.rpc("settle_voice_quote_drafts", { p_chantier_id: chantierId });
-}
-
-export type PreviousLine = {
-  type: "materiel" | "main_oeuvre" | "autre";
-  designation: string;
-  description: string | null;
-  unit: string;
-  unitPriceHtCents: number;
-  vatRateBp: number;
-};
-
-/** « Rechercher l'article » : lignes déjà saisies par l'artisan (catalogue personnel, D10). */
-export async function searchPreviousLines(query: string): Promise<PreviousLine[]> {
-  const { supabase } = await requireArtisan();
-  const { data } = await supabase.rpc("artisan_previous_lines", { p_query: query.slice(0, 100) });
-  return (data ?? []).map((l) => ({
-    type: l.type,
-    designation: l.designation,
-    description: l.description,
-    unit: l.unit,
-    unitPriceHtCents: l.unit_price_ht_cents,
-    vatRateBp: l.vat_rate_bp,
-  }));
 }
 
 /** « Sauvegarder cet enregistrement » (F-19) : le texte de la dictée, pour générer plus tard. */

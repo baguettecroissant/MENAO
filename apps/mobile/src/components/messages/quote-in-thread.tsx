@@ -24,18 +24,18 @@ export function QuoteInThread({
   const sign = client && !quote.signed;
   return (
     <View style={styles.card}>
-      <View style={styles.icon}>
-        <FileSignature size={20} color={colors["primary-strong"]} />
-      </View>
-      <View style={styles.text}>
-        <Text style={styles.title} numberOfLines={1}>
-          {t.quoteTitle(quote.numero)}
-        </Text>
-        <Text style={styles.detail} numberOfLines={1}>
-          {quote.signed
-            ? t.quoteSigned(amount)
-            : t.quoteDetail(amount, quote.validUntil ? formatDayMonth(quote.validUntil) : null)}
-        </Text>
+      <View style={styles.quote}>
+        <View style={styles.icon}>
+          <FileSignature size={20} color={colors["primary-strong"]} />
+        </View>
+        <View style={styles.text}>
+          <Text style={styles.title}>{t.quoteTitle(quote.numero)}</Text>
+          <Text style={styles.detail}>
+            {quote.signed
+              ? t.quoteSigned(amount)
+              : t.quoteDetail(amount, quote.validUntil ? formatDayMonth(quote.validUntil) : null)}
+          </Text>
+        </View>
       </View>
       <Pressable
         role="link"
@@ -56,8 +56,10 @@ export function QuoteInThread({
 }
 
 const styles = StyleSheet.create({
+  // Petit écran ou grands caractères : le bouton passe dessous, sur toute la largeur.
   card: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: spacing(3),
     alignSelf: "center",
@@ -78,11 +80,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
     backgroundColor: colors["primary-soft"],
   },
+  quote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    flexGrow: 1000,
+    flexShrink: 1,
+    flexBasis: 184,
+  },
   text: { flex: 1, minWidth: 0 },
   title: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
   detail: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },
   button: {
-    minHeight: 40,
+    flexGrow: 1,
+    minHeight: 44,
+    alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
     paddingHorizontal: spacing(4),

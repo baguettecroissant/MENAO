@@ -225,7 +225,8 @@ export function SectionHeader({
   onAddLine,
 }: {
   title: string;
-  subtotalHtCents: number;
+  /** null : rien à compter (options seulement). */
+  subtotalHtCents: number | null;
   onRename: (name: string) => void;
   onAddLine: () => void;
 }) {
@@ -264,10 +265,12 @@ export function SectionHeader({
     <div className="flex items-center gap-2 bg-background px-4 py-2 sm:px-5">
       <Layers aria-hidden="true" className="size-4 shrink-0 text-primary-strong" />
       <h3 className="min-w-0 flex-1 truncate text-sm font-bold">{title}</h3>
-      <span className="text-sm font-semibold text-label tabular-nums">
-        <span className="sr-only">{t.sectionSubtotal(title)} : </span>
-        {money(subtotalHtCents)} HT
-      </span>
+      {subtotalHtCents !== null && (
+        <span className="text-sm font-semibold text-label tabular-nums">
+          <span className="sr-only">{t.sectionSubtotal(title)} : </span>
+          {money(subtotalHtCents)} HT
+        </span>
+      )}
       <button
         type="button"
         onClick={() => {

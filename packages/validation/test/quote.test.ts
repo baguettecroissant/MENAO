@@ -12,6 +12,7 @@ import {
   signatureConsentsSchema,
   voiceDraftLines,
   retentionSchema,
+  reusableQuoteLines,
 } from "../src/quote";
 
 const base = {
@@ -183,5 +184,33 @@ describe("retenue de garantie (F-299, F-308)", () => {
     expect(retentionSchema.safeParse({ mode: "retenue", percent: 2.5 }).success).toBe(false);
     expect(retentionSchema.safeParse({ mode: "retenue" }).success).toBe(false);
     expect(retentionSchema.safeParse({ mode: "autre" }).success).toBe(false);
+  });
+});
+
+describe("lignes d'un modèle ou d'un ancien devis (F-284, F-377)", () => {
+  const line = {
+    type: "main_oeuvre",
+    designation: "Pose du carrelage",
+    description: "",
+    quantityMilli: 12000,
+    unit: "m2",
+    unitPriceHtCents: 3800,
+    vatRateBp: 1000,
+  };
+  it("garde la ligne avec son coût privé et l'ouvrage", () => {
+    const workId = "c1280000-0000-4000-8000-0000000000a4";
+    expect(reusableQuoteLines([{ ...line, unitCostCents: 2100, workId }])).toEqual([
+      { ...line, unitCostCents: 2100, workId },
+    ]);
+  });
+  it("écarte une ligne invalide et ignore un coût illisible, sans jamais échouer", () => {
+    expect(
+      reusableQuoteLines([
+        { ...line, unitCostCents: -4, workId: "autre" },
+        { ...line, quantityMilli: 0 },
+      ]),
+    ).toEqual([{ ...line, unitCostCents: null, workId: null }]);
+    expect(reusableQuoteLines("rien")).toEqual([]);
+    expect(reusableQuoteLines(null)).toEqual([]);
   });
 });

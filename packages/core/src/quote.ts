@@ -437,9 +437,9 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
 // Espaces de milliers acceptés : espace, insécable, fine insécable (toutes couvertes par \s).
 const SPACES = /\s/g;
 
-/** « 22,50 » ou « 22.5 » → 2250 centimes ; null si invalide (2 décimales au plus). */
+/** « 22,50 », « 22.5 » ou « 22,50 € » → 2250 centimes ; null si invalide (2 décimales au plus). */
 export function parseEuros(input: string): number | null {
-  const value = input.replace(SPACES, "").replace(",", ".");
+  const value = input.replace(SPACES, "").replace(/€$/, "").replace(",", ".");
   const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(value);
   if (!m) return null;
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
@@ -450,13 +450,84 @@ export function formatEurosInput(cents: number): string {
   return (cents / 100).toFixed(2).replace(".", ",");
 }
 
-/** « 2,5 » → 2500 millièmes ; null si invalide, nulle ou à plus de 3 décimales. */
+/** Fraction exacte (F-377) : un calcul de métré ne passe jamais par un nombre à virgule. */
+type Fraction = { n: number; d: number };
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+const reduce = (n: number, d: number): Fraction => {
+  const g = gcd(Math.abs(n), d) || 1;
+  return { n: n / g, d: d / g };
+};
+
+/** « 4,2 x 2,5 », « (4,2 + 3) x 2,5 » → fraction ; null si le calcul ne se lit pas. */
+function evaluateFormula(input: string): Fraction | null {
+  const text = input.replace(SPACES, "").replace(/,/g, ".");
+  let at = 0;
+
+  function factor(): Fraction | null {
+    if (text[at] === "(") {
+      at += 1;
+      const inside = sum();
+      if (!inside || text[at] !== ")") return null;
+      at += 1;
+      return inside;
+    }
+    const m = /^(\d{1,6})(?:\.(\d{1,3}))?/.exec(text.slice(at));
+    if (!m) return null;
+    at += m[0].length;
+    return reduce(Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0")), 1000);
+  }
+
+  function product(): Fraction | null {
+    let left = factor();
+    while (left && at < text.length && /[x×*/÷:]/i.test(text[at] ?? "")) {
+      const divide = /[/÷:]/.test(text[at] ?? "");
+      at += 1;
+      const right = factor();
+      if (!right || (divide && right.n === 0)) return null;
+      left = divide
+        ? reduce(left.n * right.d, left.d * right.n)
+        : reduce(left.n * right.n, left.d * right.d);
+    }
+    return left;
+  }
+
+  function sum(): Fraction | null {
+    let left = product();
+    while (left && (text[at] === "+" || text[at] === "-" || text[at] === "−")) {
+      const sign = text[at] === "+" ? 1 : -1;
+      at += 1;
+      const right = product();
+      if (!right) return null;
+      left = reduce(left.n * right.d + sign * right.n * left.d, left.d * right.d);
+    }
+    return left;
+  }
+
+  const value = sum();
+  return value && at === text.length ? value : null;
+}
+
+/** Quantité tapée comme un calcul lisible (« 4,2 x 2,5 »), et pas un simple nombre. */
+export function isQuantityFormula(input: string): boolean {
+  return /[x×*/÷:+−-]/i.test(input) && parseQuantity(input) !== null;
+}
+
+/**
+ * « 2,5 » → 2500 millièmes ; null si invalide, nulle ou à plus de 3 décimales. Un métré se tape
+ * aussi comme un calcul (F-377) : « 4,2 x 2,5 » → 10 500, arrondi au millième.
+ */
 export function parseQuantity(input: string): number | null {
   const value = input.replace(SPACES, "").replace(",", ".");
   const m = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(value);
-  if (!m) return null;
-  const milli = Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0"));
-  return milli > 0 ? milli : null;
+  if (m) {
+    const milli = Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0"));
+    return milli > 0 ? milli : null;
+  }
+  const formula = evaluateFormula(input);
+  if (!formula) return null;
+  const milli = Math.round((formula.n * 1000) / formula.d);
+  return milli > 0 && Number.isSafeInteger(milli) ? milli : null;
 }
 
 const quantityFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });

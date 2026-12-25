@@ -107,6 +107,14 @@ describe("agenda de l'assistant de l'espace artisan (F-269)", () => {
     ]);
   });
 
+  it("premier du mois : « 1er » (F-377)", () => {
+    const text = assistantAgendaText({
+      ...input({ absences: [{ starts_on: "2027-01-01", ends_on: "2027-01-01", label: "Congés" }] }),
+      now: new Date("2026-12-28T09:00:00Z"),
+    });
+    expect(text).toContain("vendredi 1er janvier");
+  });
+
   it("créneau répété : même heure de Paris après le passage à l'heure d'été", () => {
     const text = assistantAgendaText(
       input({
