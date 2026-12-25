@@ -167,18 +167,16 @@ async function releve(space: CommercialSpace, id: string | undefined) {
 /** Informations de facturation (F-197, lot 86, ADR 0397) : valeurs du formulaire et RIB. */
 async function facturation(space: CommercialSpace) {
   if (!space.active) return { kind: "suspended" as const };
-  const [{ data: billing }, { data: onboarding }, { data: issued }] = !space.demo
-    ? await Promise.all([
-        space.supabase.from("commercial_billing").select("*").maybeSingle(),
-        space.supabase.from("commercial_onboarding").select("rib_depose_le").maybeSingle(),
-        space.supabase
-          .from("commercial_invoices")
-          .select("id")
-          .eq("mode", "preparee")
-          .limit(1)
-          .maybeSingle(),
-      ])
-    : [{ data: null }, { data: null }, { data: null }];
+  const [{ data: billing }, { data: onboarding }, { data: issued }] = await Promise.all([
+    space.supabase.from("commercial_billing").select("*").maybeSingle(),
+    space.supabase.from("commercial_onboarding").select("rib_depose_le").maybeSingle(),
+    space.supabase
+      .from("commercial_invoices")
+      .select("id")
+      .eq("mode", "preparee")
+      .limit(1)
+      .maybeSingle(),
+  ]);
   const name =
     [space.account.firstName, space.account.lastName].filter(Boolean).join(" ").trim() ||
     space.commercial?.nom ||

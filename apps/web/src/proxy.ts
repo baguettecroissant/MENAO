@@ -2,6 +2,7 @@ import {
   ARTISAN_SIGNUP_FINALIZE_PATH,
   ARTISAN_WELCOME_PATH,
   homePathForRole,
+  isCommercialDemoAccount,
   roleFromAppMetadata,
   signupPending,
 } from "@menao/core";
@@ -58,6 +59,15 @@ const PROTECTED_PREFIXES = [
 ];
 const DEMO_LINK = "/commercial/demo";
 const DEMO_PREFIXES = ["/commercial", "/pro/decouvrir"];
+// Compte de démonstration de l'espace commercial (ADR 0544) : partagé pendant la formation, il ne
+// change ni son adresse ni son mot de passe, et n'a ni notification ni échange.
+const DEMO_ACCOUNT_CLOSED = [
+  "/compte",
+  "/notifications",
+  "/echanges",
+  "/signalements",
+  "/nouveau-mot-de-passe",
+];
 // Compte Google ou Apple à finaliser (ADR 0108) : ramené à cette page tant que les CGU ne sont
 // pas acceptées, depuis les espaces protégés et la recherche. Depuis l'inscription artisan, la
 // finalisation a sa propre page (ADR 0110).
@@ -107,6 +117,14 @@ export async function proxy(request: NextRequest) {
     const url = new URL("/connexion", request.url);
     url.searchParams.set("next", safeRedirectPath(pathname + search));
     return redirectWithSession(url, session.response);
+  }
+
+  if (
+    claims &&
+    isCommercialDemoAccount(claims.app_metadata) &&
+    DEMO_ACCOUNT_CLOSED.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  ) {
+    return redirectWithSession(new URL("/commercial/journee", request.url), session.response);
   }
 
   if (

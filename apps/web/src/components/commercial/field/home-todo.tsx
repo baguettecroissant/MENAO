@@ -181,7 +181,7 @@ export function HomeTodo({
         <div className="relative flex flex-col gap-3 overflow-hidden rounded-[1.375rem] bg-primary p-[1.125rem] text-white shadow-[0_10px_28px_rgb(72_105_246/0.28)] sm:pr-40">
           <RealObject
             name="recu"
-            className="absolute! -top-3 right-5 h-40 w-28 rotate-6 max-sm:hidden"
+            className="absolute! -top-3 right-5 h-40 w-28 rotate-6 max-sm:hidden!"
           />
           <span className="text-[0.6875rem] font-bold tracking-[0.08em] text-white/85 uppercase">
             {t.moneyEyebrow}

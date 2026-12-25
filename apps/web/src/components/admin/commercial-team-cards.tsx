@@ -12,6 +12,7 @@ import {
   endCommercialChallenge,
   publishCommercialAnnouncement,
 } from "@/lib/admin/commercial-actions";
+import { firstOfMonth } from "@/lib/format";
 
 const t = fr.commercialTeam.admin;
 const sources = fr.commercialTeam.hot.source;
@@ -95,7 +96,7 @@ export function HotContactsAdminCard({ data }: { data: HotAdmin }) {
                     : r.claimed_by
                       ? t.taken(r.claimed_by)
                       : r.sector
-                        ? `${t.offered} · ${day.format(new Date(r.offered_at))}`
+                        ? `${t.offered} · ${firstOfMonth(day.format(new Date(r.offered_at)))}`
                         : t.free}
                 </td>
               </tr>
@@ -161,7 +162,7 @@ export function AnnouncementAdminCard({ recent }: { recent: AdminAnnouncement[] 
             {recent.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
                 <span className="min-w-0 truncate">
-                  {day.format(new Date(a.published_at))} · {a.title}
+                  {firstOfMonth(day.format(new Date(a.published_at)))} · {a.title}
                 </span>
                 <button
                   type="button"

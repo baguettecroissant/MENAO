@@ -25,7 +25,7 @@ import {
 } from "@/components/pro/secretary-forms";
 import { sheetCard } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
-import { formatPhone } from "@/lib/format";
+import { firstOfMonth, formatPhone } from "@/lib/format";
 
 const t = fr.pro.secretaryPage;
 const ts = fr.pro.onboarding.plans.secretary;
@@ -327,7 +327,7 @@ function LineCard({
             {state === "verifiee" && line.verifiedAt ? (
               <>
                 <Check aria-hidden="true" strokeWidth={3} className="size-4 text-[#22c55e]" />
-                {tl.verifiedOn(verifiedDay.format(new Date(line.verifiedAt)))}
+                {tl.verifiedOn(firstOfMonth(verifiedDay.format(new Date(line.verifiedAt))))}
               </>
             ) : (
               <>

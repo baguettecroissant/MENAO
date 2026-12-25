@@ -16,6 +16,11 @@ export function statementMonth(statement: Statement) {
   return `${formatMonthName(month)} ${month.slice(0, 4)}`;
 }
 
+/**
+ * Primes du mois et totaux. Sur téléphone, la prime et sa date passent sous le nom de l'artisan :
+ * quatre colonnes sortaient de la feuille. Les totaux sont hors du tableau : la mention de TVA
+ * élargissait la colonne des montants.
+ */
 function Lines({
   statement,
   totals,
@@ -25,52 +30,56 @@ function Lines({
 }) {
   const c = t.columns;
   return (
-    <table className="w-full border-collapse text-left text-[0.8125rem]">
-      <thead>
-        <tr className="text-[0.6875rem] tracking-[0.04em] text-muted-foreground uppercase">
-          <th className="pb-1.5 font-semibold">{c.artisan}</th>
-          <th className="pb-1.5 font-semibold">{c.prime}</th>
-          <th className="pb-1.5 font-semibold">{c.acquired}</th>
-          <th className="pb-1.5 text-right font-semibold">{c.amount}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {statement.lines.map((line, i) => (
-          <tr key={i} className="border-t border-border">
-            <td className="py-2 pr-2">{line.artisan}</td>
-            <td className="py-2 pr-2 text-label">
-              {[
-                t.kind[line.kind] ?? line.kind,
-                line.kind === "abonnement" && line.plan ? plans[line.plan] : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </td>
-            <td className="py-2 pr-2 text-label">
-              {line.validated_at ? formatDay(line.validated_at) : "—"}
-            </td>
-            <td className="py-2 text-right tabular-nums">
-              {line.amount_cents != null ? money(line.amount_cents) : "—"}
-            </td>
+    <div className="flex flex-col gap-1 text-[0.8125rem]">
+      <table className="w-full border-collapse text-left">
+        <thead>
+          <tr className="text-[0.6875rem] tracking-[0.04em] text-muted-foreground uppercase">
+            <th className="pb-1.5 font-semibold">{c.artisan}</th>
+            <th className="pb-1.5 font-semibold max-sm:hidden">{c.prime}</th>
+            <th className="pb-1.5 font-semibold max-sm:hidden">{c.acquired}</th>
+            <th className="pb-1.5 text-right font-semibold whitespace-nowrap">{c.amount}</th>
           </tr>
-        ))}
+        </thead>
+        <tbody>
+          {statement.lines.map((line, i) => {
+            const prime = [
+              t.kind[line.kind] ?? line.kind,
+              line.kind === "abonnement" && line.plan ? plans[line.plan] : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const acquired = line.validated_at ? formatDay(line.validated_at) : "—";
+            return (
+              <tr key={i} className="break-inside-avoid border-t border-border">
+                <td className="py-2 pr-2">
+                  {line.artisan}
+                  <span className="block text-xs text-label sm:hidden">
+                    {prime} · <span className="whitespace-nowrap">{acquired}</span>
+                  </span>
+                </td>
+                <td className="py-2 pr-2 whitespace-nowrap text-label max-sm:hidden">{prime}</td>
+                <td className="py-2 pr-2 whitespace-nowrap text-label max-sm:hidden">{acquired}</td>
+                <td className="py-2 text-right whitespace-nowrap tabular-nums">
+                  {line.amount_cents != null ? money(line.amount_cents) : "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <dl className="flex break-inside-avoid flex-col border-t border-border pt-1.5">
         {totals.map((row) => (
-          <tr key={row.label}>
-            <td
-              colSpan={3}
-              className={`py-1.5 text-right ${row.strong ? "font-bold" : "text-label"}`}
-            >
-              {row.label}
-            </td>
-            <td
-              className={`py-1.5 pl-3 text-right tabular-nums ${row.strong ? "text-[0.9375rem] font-bold" : ""}`}
+          <div key={row.label} className="flex items-baseline justify-end gap-3 py-1.5">
+            <dt className={row.strong ? "font-bold" : "text-label"}>{row.label}</dt>
+            <dd
+              className={`min-w-20 text-right tabular-nums ${row.strong ? "text-[0.9375rem] font-bold" : ""}`}
             >
               {row.value}
-            </td>
-          </tr>
+            </dd>
+          </div>
         ))}
-      </tbody>
-    </table>
+      </dl>
+    </div>
   );
 }
 

@@ -51,9 +51,9 @@ export function CommercialHomeScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        {view.demo ? (
+        {view.figures ? (
           // Démo par lien (ADR 0344) : l'accueil du visiteur, puis l'écran réel.
-          <DemoWelcome copilotHref={view.copilotHref} now={view.now} />
+          <DemoWelcome copilotHref={view.copilotHref} figures={view.figures} now={view.now} />
         ) : (
           <div className="flex flex-col gap-2">
             <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">

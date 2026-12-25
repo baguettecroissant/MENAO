@@ -308,6 +308,43 @@ export async function setCommercialDemo(_prev: FormState, formData: FormData): P
 }
 
 /**
+ * Compte de démonstration (F-373, ADR 0544) : l'Edge Function commercial-demo-account le crée ou
+ * change son mot de passe (admin en session aal2, vérifié par la fonction). Le mot de passe n'est
+ * ni gardé, ni renvoyé à l'écran.
+ */
+export async function saveCommercialDemoAccount(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const ta = td.account;
+  const email = (text(formData, "email") ?? "").trim().toLowerCase();
+  const password = text(formData, "password") ?? "";
+  const values = { email };
+  const fieldErrors: Record<string, string[]> = {};
+  if (!EMAIL.test(email)) fieldErrors.email = [INVALID];
+  if (password.length < 8) fieldErrors.password = [ta.errors.invalid ?? INVALID];
+  if (Object.keys(fieldErrors).length) return { fieldErrors, values };
+
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.functions.invoke<{ status: string; created?: boolean }>(
+    "commercial-demo-account",
+    { method: "POST", body: { email, password } },
+  );
+  let status = data?.status ?? "unavailable";
+  if (error instanceof FunctionsHttpError) {
+    const parsed = (await error.context.json().catch(() => null)) as { status?: string } | null;
+    status = parsed?.status ?? "unavailable";
+  }
+  if (status !== "ok") {
+    const message = ta.errors[status] ?? ta.errors.unavailable ?? fr.errors.generic;
+    if (status === "email_taken") return { fieldErrors: { email: [message] }, values };
+    if (status === "weak_password") return { fieldErrors: { password: [message] }, values };
+    return { error: message, values };
+  }
+  return { success: data?.created ? ta.created(email) : ta.updated(email), values };
+}
+
+/**
  * Contrat signé déposé par le conseiller, relu puis confirmé avec sa date de signature, ou
  * confirmation retirée (F-194, ADR 0394).
  */

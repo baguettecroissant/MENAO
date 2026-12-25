@@ -136,7 +136,12 @@ export function AccountMenu({
               ))}
             </ul>
           )}
-          <form action={signOut} onSubmit={markSigningOut} className="border-t border-border">
+          <form
+            action={signOut}
+            onSubmit={markSigningOut}
+            data-sign-out
+            className="border-t border-border"
+          >
             <button
               type="submit"
               className="flex min-h-11 w-full items-center gap-2 px-4 text-sm text-danger hover:bg-danger-soft"

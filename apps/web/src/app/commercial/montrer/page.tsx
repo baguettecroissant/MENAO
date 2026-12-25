@@ -41,7 +41,7 @@ export default async function ShowArtisanPage({ searchParams }: PageProps<"/comm
       link={link}
       qr={link ? qrSvg(link) : null}
       // Démo ouverte par le lien à clé, sans compte : l'inscription de démonstration reste fermée.
-      signupDemo={space.demo ? await staffSignedIn() : space.active}
+      signupDemo={space.demo ? space.demoAccount || (await staffSignedIn()) : space.active}
     />
   );
 }

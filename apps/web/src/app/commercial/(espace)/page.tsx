@@ -18,8 +18,9 @@ export const metadata: Metadata = { title: t.metaTitle, robots: { index: false }
 export default async function CommercialHomePage() {
   const space = await getCommercialSpace();
   // Le code, le lien et le QR sont dans « Inscrire un artisan » (ADR 0452) : cette page ne sert
-  // plus qu'à l'accueil de la démo.
-  if (!space.demo) redirect("/commercial/journee");
+  // plus qu'à l'accueil de la démo ouverte par lien. Le compte de démonstration arrive, comme un
+  // conseiller, sur « Aujourd'hui » (ADR 0544).
+  if (!space.demo || space.demoAccount) redirect("/commercial/journee");
   return (
     <Seed
       queryKey={commercialKey("accueil")}

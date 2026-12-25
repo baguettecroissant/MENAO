@@ -8,12 +8,42 @@ import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.commercialDemo.welcome;
+const euros = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
 
 /**
  * Accueil de la démo (maquette du lot 57, ADR 0344) : ce que voit le visiteur, trois chiffres et
- * six raccourcis vers les vrais écrans, remplis de données fictives.
+ * six raccourcis vers les vrais écrans, remplis de données fictives. Les chiffres sont ceux du
+ * portefeuille d'exemple (ADR 0544), donc les mêmes que dans « Gains ».
  */
-export function DemoWelcome({ copilotHref, now }: { copilotHref: string; now: string }) {
+export function DemoWelcome({
+  copilotHref,
+  figures: f,
+  now,
+}: {
+  copilotHref: string;
+  figures: {
+    signups: number;
+    signupsMonth: number;
+    validated: number;
+    validatedMonth: number;
+    subscribedMonth: number;
+    monthCents: number;
+  };
+  now: string;
+}) {
+  const figures = [
+    [t.figures.signups, String(f.signups), t.figures.thisMonth(f.signupsMonth)],
+    [t.figures.validated, String(f.validated), t.figures.thisMonth(f.validatedMonth)],
+    [
+      t.figures.gains,
+      euros.format(f.monthCents / 100),
+      t.figures.gainsHint(f.validatedMonth, f.subscribedMonth),
+    ],
+  ] as const;
   const tiles = [
     { object: "ephemeride", text: t.tiles.day, href: "/commercial/journee" },
     { object: "carte_routiere", text: t.tiles.prospects, href: "/commercial/prospects" },
@@ -54,7 +84,7 @@ export function DemoWelcome({ copilotHref, now }: { copilotHref: string; now: st
         </StreetCard>
       </section>
       <ul className="grid grid-cols-1 overflow-hidden rounded-card bg-surface shadow-card sm:grid-cols-3">
-        {t.figures.map(([label, value, hint]) => (
+        {figures.map(([label, value, hint]) => (
           <li
             key={label}
             className="flex flex-col gap-1 border-border px-5 py-4 not-first:border-t sm:not-first:border-t-0 sm:not-first:border-l"

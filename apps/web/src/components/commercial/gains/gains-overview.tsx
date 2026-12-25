@@ -238,7 +238,7 @@ export function GainsOverview({
         <div className="flex flex-col gap-3 rounded-card bg-primary p-5 text-white shadow-card lg:flex-row lg:items-center lg:gap-6 lg:px-7">
           <RealObject
             name={waiting.kind === "infos" ? "chemise" : "plume"}
-            className="size-16 max-lg:hidden"
+            className="size-16 max-lg:hidden!"
           />
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <b className="font-display text-[1.25rem] leading-tight tracking-[-0.02em]">

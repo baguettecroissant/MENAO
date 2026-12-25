@@ -107,7 +107,7 @@ function WeekBars({
         {shown.map((w) => {
           const live = w.semaine === current;
           return (
-            <div key={w.semaine} className="flex flex-1 flex-col items-center gap-1.5">
+            <div key={w.semaine} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
               <span className="text-xs font-bold tabular-nums">{count(w.valides)}</span>
               <div className="relative flex h-32 w-full items-end justify-center sm:h-44">
                 {w.objectif !== null && (
@@ -123,7 +123,8 @@ function WeekBars({
                   style={{ height: `${Math.max(2, (w.valides / max) * 100)}%` }}
                 />
               </div>
-              <span className="text-[0.6875rem] whitespace-nowrap text-muted-foreground">
+              {/* Téléphone : le jour au-dessus du mois, sinon huit dates élargissent la page. */}
+              <span className="text-center text-[0.6875rem] leading-tight text-muted-foreground sm:whitespace-nowrap">
                 {launchDayMonth(w.semaine)}
               </span>
             </div>

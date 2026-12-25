@@ -1,5 +1,10 @@
 import "server-only";
-import { homePathForRole, partnerLinks, roleFromAppMetadata } from "@menao/core";
+import {
+  homePathForRole,
+  isCommercialDemoAccount,
+  partnerLinks,
+  roleFromAppMetadata,
+} from "@menao/core";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -23,6 +28,8 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
   }
   const role = roleFromAppMetadata(auth.claims.app_metadata);
   if (role !== "commercial") redirect(homePathForRole(role) as Route);
+  // Compte de démonstration (ADR 0544) : la conseillère fictive, sans rien lire en base.
+  if (isCommercialDemoAccount(auth.claims.app_metadata)) return demoCommercialSpace(true);
   const userId = auth.claims.sub;
   const [{ data: commercial }, { data: profile }] = await Promise.all([
     supabase
@@ -53,6 +60,7 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     /** Débuts de code postal de sa zone (ADR 0207) ; vide : pas de zone. */
     zone: commercial?.zone_codes_postaux ?? [],
     demo: false,
+    demoAccount: false,
   };
 });
 

@@ -455,7 +455,7 @@ export function FormationScreen({ params }: ScreenProps) {
           <h1 className="min-w-0 flex-1 text-[1.75rem] leading-tight font-medium tracking-tight sm:text-[2.25rem]">
             {content.title}
           </h1>
-          <RealObject name="carnet" className="size-24 max-sm:hidden" />
+          <RealObject name="carnet" className="size-24 max-sm:hidden!" />
         </div>
         <Card className="flex flex-col gap-3">
           <ol className="flex flex-col gap-3">

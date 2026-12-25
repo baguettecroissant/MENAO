@@ -1,4 +1,4 @@
-import { isTeam, roleFromAppMetadata } from "@menao/core";
+import { isCommercialDemoAccount, isTeam, roleFromAppMetadata } from "@menao/core";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -17,5 +17,8 @@ export async function requireAccount(next = "/compte") {
   }
   const role = roleFromAppMetadata(user.app_metadata);
   if (isTeam(role)) redirect("/admin");
+  // Compte de démonstration partagé en formation (ADR 0544) : son adresse et son mot de passe se
+  // changent dans l'administration seulement.
+  if (isCommercialDemoAccount(user.app_metadata)) redirect("/commercial/journee");
   return { supabase, user, email: user.email, role };
 }

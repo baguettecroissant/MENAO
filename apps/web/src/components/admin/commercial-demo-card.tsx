@@ -2,9 +2,22 @@
 
 import { Copy, Eye, RefreshCw, Send, X } from "lucide-react";
 import { useActionState, useState } from "react";
-import { Alert, Button, Card, CardTitle, buttonClasses, inputClasses } from "@/components/ui";
+import { PasswordField } from "@/components/form-fields";
+import {
+  Alert,
+  Button,
+  Card,
+  CardTitle,
+  Field,
+  buttonClasses,
+  inputClasses,
+} from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { rotateCommercialDemo, setCommercialDemo } from "@/lib/admin/commercial-actions";
+import {
+  rotateCommercialDemo,
+  saveCommercialDemoAccount,
+  setCommercialDemo,
+} from "@/lib/admin/commercial-actions";
 import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.commercialDemo.admin;
@@ -90,6 +103,55 @@ export function CommercialDemoCard({ url, enabled }: { url: string; enabled: boo
       <p className="rounded-input bg-background px-3.5 py-3 text-[0.8125rem] text-label">
         {t.note}
       </p>
+    </Card>
+  );
+}
+
+/** Adresse proposée : celle de la conseillère fictive. */
+const DEMO_EMAIL = "sarah@menao.fr";
+
+/**
+ * Compte de démonstration (F-373, ADR 0544) : e-mail et mot de passe choisis par l'équipe, pour la
+ * formation. Le même formulaire crée le compte ou change son mot de passe.
+ */
+export function CommercialDemoAccountCard() {
+  const [state, save, saving] = useActionState(saveCommercialDemoAccount, initialFormState);
+  const ta = t.account;
+  return (
+    <Card className="flex flex-col gap-4">
+      <CardTitle title={ta.title} />
+      <p className="text-sm text-label">{ta.lead}</p>
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      {state.success && <Alert tone="success">{state.success}</Alert>}
+      <form action={save} noValidate className="flex flex-col gap-4">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Field
+            id="demo-account-email"
+            label={ta.email}
+            name="email"
+            type="email"
+            defaultValue={state.values?.email ?? DEMO_EMAIL}
+            maxLength={320}
+            autoComplete="off"
+            errors={state.fieldErrors?.email}
+            required
+          />
+          <PasswordField
+            id="demo-account-password"
+            label={ta.password}
+            name="password"
+            hint={ta.passwordHint}
+            minLength={8}
+            maxLength={72}
+            autoComplete="new-password"
+            errors={state.fieldErrors?.password}
+            required
+          />
+        </div>
+        <Button type="submit" block={false} disabled={saving} className="self-start">
+          {ta.submit}
+        </Button>
+      </form>
     </Card>
   );
 }
