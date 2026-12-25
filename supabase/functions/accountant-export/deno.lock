@@ -6,7 +6,6 @@
     "npm:@react-email/container@0.0.16": "0.0.16_react@19.3.0",
     "npm:@react-email/head@0.0.13": "0.0.13_react@19.3.0",
     "npm:@react-email/heading@0.0.16": "0.0.16_react@19.3.0",
-    "npm:@react-email/hr@0.0.12": "0.0.12_react@19.3.0",
     "npm:@react-email/html@0.0.12": "0.0.12_react@19.3.0",
     "npm:@react-email/preview@0.0.14": "0.0.14_react@19.3.0",
     "npm:@react-email/section@0.0.17": "0.0.17_react@19.3.0",
@@ -15,7 +14,8 @@
     "npm:@types/react@19.3.0": "19.3.0",
     "npm:fflate@0.8.3": "0.8.3",
     "npm:pdf-lib@1.17.1": "1.17.1",
-    "npm:react-dom@19.3.0": "19.3.0_react@19.3.0"
+    "npm:react-dom@19.3.0": "19.3.0_react@19.3.0",
+    "npm:react@19.3.0": "19.3.0"
   },
   "npm": {
     "@pdf-lib/standard-fonts@1.0.0": {
@@ -60,13 +60,6 @@
     },
     "@react-email/heading@0.0.16_react@19.3.0": {
       "integrity": "sha512-jmsKnQm1ykpBzw4hCYHwBkt5pW2jScXffPeEH5ZRF5tZeF5b1pvlFTO9han7C0pCkZYo1kEvWiRtx69yfCIwuw==",
-      "dependencies": [
-        "react"
-      ],
-      "deprecated": true
-    },
-    "@react-email/hr@0.0.12_react@19.3.0": {
-      "integrity": "sha512-TwmOmBDibavUQpXBxpmZYi2Iks/yeZOzFYh+di9EltMSnEabH8dMZXrl+pxNXzCgZ2XE8HY7VmUL65Lenfu5PA==",
       "dependencies": [
         "react"
       ],
@@ -199,7 +192,6 @@
       "npm:@react-email/container@0.0.16",
       "npm:@react-email/head@0.0.13",
       "npm:@react-email/heading@0.0.16",
-      "npm:@react-email/hr@0.0.12",
       "npm:@react-email/html@0.0.12",
       "npm:@react-email/preview@0.0.14",
       "npm:@react-email/section@0.0.17",

@@ -20,7 +20,6 @@
     "@react-email/container": "0.0.16",
     "@react-email/head": "0.0.13",
     "@react-email/heading": "0.0.16",
-    "@react-email/hr": "0.0.12",
     "@react-email/html": "0.0.12",
     "@react-email/link": "0.0.13",
     "@react-email/preview": "0.0.14",

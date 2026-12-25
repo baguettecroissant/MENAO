@@ -386,9 +386,6 @@ importers:
       '@react-email/heading':
         specifier: 0.0.16
         version: 0.0.16(react@19.3.0)
-      '@react-email/hr':
-        specifier: 0.0.12
-        version: 0.0.12(react@19.3.0)
       '@react-email/html':
         specifier: 0.0.12
         version: 0.0.12(react@19.3.0)
@@ -2634,13 +2631,6 @@ packages:
 
   '@react-email/heading@0.0.16':
     resolution: {integrity: sha512-jmsKnQm1ykpBzw4hCYHwBkt5pW2jScXffPeEH5ZRF5tZeF5b1pvlFTO9han7C0pCkZYo1kEvWiRtx69yfCIwuw==}
-    engines: {node: '>=20.0.0'}
-    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
-    peerDependencies:
-      react: ^18.0 || ^19.0 || ^19.0.0-rc
-
-  '@react-email/hr@0.0.12':
-    resolution: {integrity: sha512-TwmOmBDibavUQpXBxpmZYi2Iks/yeZOzFYh+di9EltMSnEabH8dMZXrl+pxNXzCgZ2XE8HY7VmUL65Lenfu5PA==}
     engines: {node: '>=20.0.0'}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
     peerDependencies:
@@ -9830,10 +9820,6 @@ snapshots:
       react: 19.3.0
 
   '@react-email/heading@0.0.16(react@19.3.0)':
-    dependencies:
-      react: 19.3.0
-
-  '@react-email/hr@0.0.12(react@19.3.0)':
     dependencies:
       react: 19.3.0
 

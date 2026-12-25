@@ -1,4 +1,6 @@
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { skyMoment } from "../../core/src/sky-moment.ts";
 import {
   CLIENT_QUOTE_EMAIL_FOOTER,
   EMAIL_FOOTER,
@@ -11,7 +13,7 @@ import {
   type EmailContext,
   type NotificationType,
 } from "./content.ts";
-import { NotificationEmail } from "./notification-email.tsx";
+import { NotificationEmail, SHEET, SHEET_CLASS } from "./notification-email.tsx";
 import { LAUNCH_ALERT_EMAIL_FOOTER, launchAlertContent, type LaunchAlert } from "./launch-alert.ts";
 import {
   accountantExportContent,
@@ -36,6 +38,25 @@ export type RenderedEmail = { subject: string; html: string; text: string };
 const DOCTYPE =
   '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
 
+/**
+ * Outlook pour Windows ignore max-width : la feuille y prendrait toute la fenêtre, autour d'images
+ * de 560 px. Un tableau de largeur fixe, dans des commentaires qu'il est seul à lire, la tient.
+ */
+const OUTLOOK_OPEN = `<!--[if mso]><table role="presentation" align="center" width="${SHEET}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->`;
+const OUTLOOK_CLOSE = "<!--[if mso]></td></tr></table><![endif]-->";
+const SHEET_START = new RegExp(`<table(?=[^>]* class="${SHEET_CLASS}")`);
+// La feuille est le seul contenu du corps : sa fin précède celle du tableau du corps.
+const SHEET_END = /<\/table>(?=<\/td><\/tr><\/tbody><\/table><\/body>)/;
+
+function toHtml(email: ReactElement): string {
+  return (
+    DOCTYPE +
+    renderToStaticMarkup(email)
+      .replace(SHEET_START, `${OUTLOOK_OPEN}<table`)
+      .replace(SHEET_END, `</table>${OUTLOOK_CLOSE}`)
+  );
+}
+
 /** E-mail prêt à envoyer (objet, HTML, texte) pour une notification (F-41). */
 export function renderNotification(
   type: NotificationType,
@@ -52,15 +73,14 @@ export function renderNotification(
   const preferencesUrl = `${ctx.siteUrl.replace(/\/+$/, "")}/notifications`;
   return {
     subject: content.subject,
-    html:
-      DOCTYPE +
-      renderToStaticMarkup(
-        <NotificationEmail
-          content={content}
-          siteUrl={ctx.siteUrl}
-          preferencesUrl={preferencesUrl}
-        />,
-      ),
+    html: toHtml(
+      <NotificationEmail
+        content={content}
+        siteUrl={ctx.siteUrl}
+        preferencesUrl={preferencesUrl}
+        moment={skyMoment(new Date())}
+      />,
+    ),
     text: plainText(content, `${EMAIL_FOOTER}\n${EMAIL_PREFERENCES_LABEL} : ${preferencesUrl}`),
   };
 }
@@ -74,11 +94,14 @@ export function renderAccountantExport(
   const footer = accountantFooter(email.company);
   return {
     subject: content.subject,
-    html:
-      DOCTYPE +
-      renderToStaticMarkup(
-        <NotificationEmail content={content} siteUrl={siteUrl} footer={footer} />,
-      ),
+    html: toHtml(
+      <NotificationEmail
+        content={content}
+        siteUrl={siteUrl}
+        footer={footer}
+        moment={skyMoment(new Date())}
+      />,
+    ),
     text: plainText(content, footer),
   };
 }
@@ -86,11 +109,14 @@ export function renderAccountantExport(
 function renderContent(content: EmailContent, siteUrl: string, footer: string): RenderedEmail {
   return {
     subject: content.subject,
-    html:
-      DOCTYPE +
-      renderToStaticMarkup(
-        <NotificationEmail content={content} siteUrl={siteUrl} footer={footer} />,
-      ),
+    html: toHtml(
+      <NotificationEmail
+        content={content}
+        siteUrl={siteUrl}
+        footer={footer}
+        moment={skyMoment(new Date())}
+      />,
+    ),
     text: plainText(content, footer),
   };
 }
