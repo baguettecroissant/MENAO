@@ -34,6 +34,8 @@ type House = {
   inside: StaticImageData;
   /** Couleur du mur juste sous l'heure, pour les bords d'écran de l'iPhone. */
   top: string;
+  /** Sur téléphone, part du haut de la façade laissée au mur du titre : auvent, fleurs. */
+  veil?: number;
 };
 
 export const HOUSES: Record<string, House> = {
@@ -45,10 +47,10 @@ export const HOUSES: Record<string, House> = {
   plaquiste: { front: maisonPlaquiste, inside: plaquiste, top: "#c2be9d" },
   carreleur: { front: maisonCarreleur, inside: carreleur, top: "#e6e0dc" },
   menuisier: { front: maisonMenuisier, inside: menuisier, top: "#ea814a" },
-  couvreur: { front: maisonCouvreur, inside: couvreur, top: "#f1c191" },
+  couvreur: { front: maisonCouvreur, inside: couvreur, top: "#f1c191", veil: 0.1 },
   etancheur: { front: maisonEtancheur, inside: etancheur, top: "#8793a0" },
   facadier: { front: maisonFacadier, inside: facadier, top: "#e19273" },
   serrurier: { front: maisonSerrurier, inside: serrurier, top: "#d9ba99" },
   terrassier: { front: maisonTerrassier, inside: terrassier, top: "#ecc290" },
-  paysagiste: { front: maisonPaysagiste, inside: paysagiste, top: "#dec2a3" },
+  paysagiste: { front: maisonPaysagiste, inside: paysagiste, top: "#dec2a3", veil: 0.05 },
 };

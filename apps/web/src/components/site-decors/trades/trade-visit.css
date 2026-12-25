@@ -94,7 +94,10 @@
   --open: 0;
 }
 .tv-front {
-  mask-image: linear-gradient(transparent, #000 11%);
+  mask-image: linear-gradient(
+    transparent calc(var(--veil, 0) * 100%),
+    #000 calc(var(--veil, 0) * 100% + 11%)
+  );
 }
 .tv-house .ds-link {
   --hover: 1;

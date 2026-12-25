@@ -77,6 +77,7 @@ export function TradeVisit({
       style={
         {
           "--top": house.top,
+          "--veil": house.veil,
           "--light": LIGHT[code],
           "--at-wide": shots.at[0],
           "--at-tall": shots.at[1],
