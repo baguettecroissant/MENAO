@@ -11,6 +11,7 @@ import { TapeSteps } from "@/components/site-decors/tape-steps";
 import "@/components/site-decors/site-decors.css";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
+import { sharedAs } from "@/lib/site/images";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.search;
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
   title: `${fr.nav.describeProject} — MENAO`,
   description: fr.meta.description,
   alternates: { canonical: "/recherche" },
+  ...sharedAs("recherche", "/recherche"),
 };
 
 // Page statique (métiers mis en cache) ; la saisie est pré-remplie côté navigateur.

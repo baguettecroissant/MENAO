@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 /**
  * Photos d'illustration générées par IA, personnes fictives (voir docs/images/photos-generees.md),
  * à remplacer par de vraies photos avec apps/web/scripts/photos-reelles.mjs (docs/images/photos-reelles.md).
@@ -36,13 +38,64 @@ export const TRADE_IMAGES: Partial<Record<string, string>> = {
   paysagiste: "/images/metiers/paysagiste.webp",
 };
 
+/** Cartes de partage des pages (ADR 0541) : le décor et le titre de la page, 1 200 × 630. */
+export type ShareCard =
+  | "a-propos"
+  | "accueil"
+  | "acompte"
+  | "connexion"
+  | "conseiller"
+  | "contact"
+  | "devis"
+  | "facturation"
+  | "faq"
+  | "faq-pro"
+  | "fonctionnement"
+  | "formules"
+  | "garanties"
+  | "guides"
+  | "inscription"
+  | "menao"
+  | "metiers"
+  | "partenaires"
+  | "pro"
+  | "recherche"
+  | "secretaire"
+  | "villes";
+
+const shareCard = (file: string) => ({
+  url: `/images/og/${file}.jpg`,
+  width: 1200,
+  height: 630,
+  alt: "MENAO",
+});
+
 /**
- * Image de partage (Open Graph, 1200 × 630) : une par métier pour les pages métier et ville, sinon
- * celle de MENAO. Fichiers statiques dans public/images/og (ADR 0094).
+ * Image de partage d'un métier (ADR 0094, 0541) : sa maison, côté particulier (« Plombier dans les
+ * Alpes-Maritimes ») ou côté artisan (« des chantiers près de chez vous »). Sans métier connu, la
+ * carte générale. Fichiers statiques dans public/images/og.
  */
-export function shareImage(tradeCode?: string) {
-  const file = tradeCode && TRADE_IMAGES[tradeCode] ? tradeCode : "menao";
-  return { url: `/images/og/${file}.jpg`, width: 1200, height: 630, alt: "MENAO" };
+export function shareImage(tradeCode?: string, side: "client" | "pro" = "client") {
+  if (!tradeCode || !TRADE_IMAGES[tradeCode]) return shareCard(side === "pro" ? "pro" : "menao");
+  return shareCard(side === "pro" ? `pro-${tradeCode}` : tradeCode);
+}
+
+/**
+ * Aperçu d'un lien partagé (WhatsApp, SMS, réseaux sociaux) : la carte de la page. Le titre et la
+ * description ne sont pas répétés ici : ceux de la page sont repris, à placer dans ses métadonnées.
+ */
+export function sharedAs(card: ShareCard, path?: string): Pick<Metadata, "openGraph" | "twitter"> {
+  const image = shareCard(card);
+  return {
+    openGraph: {
+      type: "website",
+      locale: "fr_FR",
+      siteName: "MENAO",
+      images: [image],
+      ...(path ? { url: path } : {}),
+    },
+    twitter: { card: "summary_large_image", images: [image.url] },
+  };
 }
 
 /** Couverture d'un guide (ADR 0149) : WebP 1 536 × 1 024 et versions réduites, même cadrage. */

@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
-import { frenchSpacing } from "@/lib/site/typography";
+import { frenchSpacing, keepTogether } from "@/lib/site/typography";
 import { SearchBox } from "./search-box";
 import "./story.css";
 import { TownScene } from "./town-scene";
@@ -17,7 +17,8 @@ function Beats() {
       <section aria-labelledby="home-title" data-beat data-head="light" className="h-svh">
         <div data-fade className="hs-hero text-white">
           <h1 id="home-title" className="hs-title">
-            {t.heroTitleStart} <span className="whitespace-nowrap">{t.heroTitleAccent}</span>
+            {keepTogether(t.heroTitleStart)}{" "}
+            <span className="whitespace-nowrap">{t.heroTitleAccent}</span>
           </h1>
           <p className="hs-lead">
             <strong className="block font-bold">{t.heroFree}</strong>

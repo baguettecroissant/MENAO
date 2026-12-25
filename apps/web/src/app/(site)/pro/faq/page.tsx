@@ -7,6 +7,7 @@ import { GuideToc } from "@/components/site-decors/guides/guide-toc";
 import { PageClosing } from "@/components/site-decors/page-closing";
 import { SceneHero } from "@/components/site-decors/scene-hero";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 import "@/components/site-decors/guides/guide-article.css";
 
 const t = fr.pro.faqPage;
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
   title: `${t.title} — MENAO`,
   description: t.metaDescription,
   alternates: { canonical: "/pro/faq" },
+  ...sharedAs("faq-pro", "/pro/faq"),
 };
 
 /**

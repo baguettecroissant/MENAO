@@ -13,6 +13,7 @@ import { JoinHead } from "@/components/site-decors/join/join-head";
 import { FEATURE_SHOTS } from "@/components/site-decors/pro/shots";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 import { loadPricing, proObjections } from "@/lib/site/pro-plans";
 import { frenchSpacing } from "@/lib/site/typography";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -40,6 +41,7 @@ export const metadata: Metadata = {
   // Page de campagne : même contenu que /pro, hors des résultats de recherche (ADR 0266).
   robots: { index: false, follow: true },
   alternates: { canonical: "/pro" },
+  ...sharedAs("pro"),
 };
 
 export const revalidate = 3600;

@@ -15,6 +15,7 @@ import { JsonLd } from "@/components/site/json-ld";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
+import { sharedAs } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
 import { ORGANIZATION_ID, WEBSITE_ID, organizationJsonLd } from "@/lib/site/structured-data";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -29,6 +30,7 @@ export const metadata: Metadata = {
   title: `${t.title} — MENAO`,
   description: t.metaDescription,
   alternates: { canonical: "/a-propos" },
+  ...sharedAs("a-propos", "/a-propos"),
 };
 
 /**

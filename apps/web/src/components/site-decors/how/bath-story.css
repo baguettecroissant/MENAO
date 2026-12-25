@@ -140,6 +140,18 @@
       gap: 4rem;
     }
   }
+  /* Même colonne que la scène : le titre grandit avec l'écran, elle aussi. */
+  @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+    .bs-open {
+      justify-content: center;
+      width: min(37.5vw, 58rem);
+      max-width: none;
+      min-height: 100svh;
+      margin-left: max(0px, calc(50vw - max(720px, 44vw)));
+      padding: 6rem 0 3.5rem 4rem;
+      box-sizing: content-box;
+    }
+  }
 }
 
 /* ---------- La scène ---------- */

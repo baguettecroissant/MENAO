@@ -28,7 +28,7 @@ export function SunnyWall({
     >
       <span aria-hidden="true" className="sw-shade">
         {/* eslint-disable-next-line @next/next/no-img-element -- fichier du site déjà compressé (règle 13) */}
-        <img src={olivier.src} alt="" width={1536} height={1024} decoding="async" />
+        <img src={olivier.src} alt="" width={1536} height={1024} loading="lazy" decoding="async" />
       </span>
       {children}
     </div>

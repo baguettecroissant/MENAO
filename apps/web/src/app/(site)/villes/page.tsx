@@ -7,6 +7,7 @@ import { PageClosing } from "@/components/site-decors/page-closing";
 import { NIGHT_STREET } from "@/components/site-decors/shots";
 import { fr } from "@/i18n/fr";
 import { cityArtisans, seoCatalog } from "@/lib/site/catalog";
+import { sharedAs } from "@/lib/site/images";
 
 const t = fr.home;
 const about = fr.pages.about;
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
   title: `${t.citiesPage.title} — MENAO`,
   description: about.area,
   alternates: { canonical: "/villes" },
+  ...sharedAs("villes", "/villes"),
 };
 
 /**

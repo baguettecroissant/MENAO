@@ -60,9 +60,9 @@ export async function generateMetadata({ params }: PageProps<"/pro/[metier]">): 
       type: "website",
       locale: "fr_FR",
       siteName: "MENAO",
-      images: [shareImage(data.trade.code)],
+      images: [shareImage(data.trade.code, "pro")],
     },
-    twitter: { card: "summary_large_image", images: [shareImage(data.trade.code).url] },
+    twitter: { card: "summary_large_image", images: [shareImage(data.trade.code, "pro").url] },
   };
 }
 

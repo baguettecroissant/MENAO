@@ -7,9 +7,14 @@ import { fr } from "@/i18n/fr";
 import { continueWithProvider } from "@/lib/auth/actions";
 import { authAudience } from "@/lib/auth/context";
 import { oauthProviders } from "@/lib/auth/oauth";
+import { sharedAs } from "@/lib/site/images";
 import { SignInForm } from "./sign-in-form";
 
-export const metadata: Metadata = { title: `${fr.signIn.title} — MENAO` };
+export const metadata: Metadata = {
+  title: `${fr.signIn.title} — MENAO`,
+  description: fr.authShell.signInIntro.client,
+  ...sharedAs("connexion", "/connexion"),
+};
 
 const t = fr.authShell;
 

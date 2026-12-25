@@ -11,6 +11,7 @@ import { NIGHT_TERRACE } from "@/components/site-decors/terrace";
 import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { fr } from "@/i18n/fr";
 import { publishedGuides, visibleGuides } from "@/lib/site/guides";
+import { sharedAs } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
 import { ORGANIZATION_ID, breadcrumbJsonLd } from "@/lib/site/structured-data";
 
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
   title: `${t.metaTitle} — MENAO`,
   description: t.metaDescription,
   alternates: { canonical: "/guides" },
+  ...sharedAs("guides", "/guides"),
   // Tant qu'aucun guide n'est publié, la rubrique (brouillons) ne doit pas être indexée.
   ...(publishedGuides().length === 0 ? { robots: { index: false, follow: false } } : {}),
 };

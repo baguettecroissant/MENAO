@@ -6,6 +6,7 @@ import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import "@/components/site-decors/site-decors.css";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { sharedAs } from "@/lib/site/images";
 import { openMeetings } from "@/lib/site/recruitment";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -13,7 +14,9 @@ const t = fr.pages.recruitment;
 
 export const metadata: Metadata = {
   title: `${t.reunionTitle} — MENAO`,
+  description: t.metaDescription,
   robots: { index: false, follow: false },
+  ...sharedAs("conseiller"),
 };
 
 /**

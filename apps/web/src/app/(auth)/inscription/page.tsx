@@ -5,9 +5,14 @@ import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { continueWithProvider } from "@/lib/auth/actions";
 import { oauthProviders } from "@/lib/auth/oauth";
+import { sharedAs } from "@/lib/site/images";
 import { SignUpForm } from "./sign-up-form";
 
-export const metadata: Metadata = { title: `${fr.signUp.title} — MENAO` };
+export const metadata: Metadata = {
+  title: `${fr.signUp.title} — MENAO`,
+  description: fr.authShell.signUpIntro,
+  ...sharedAs("accueil", "/inscription"),
+};
 
 const t = fr.authShell;
 

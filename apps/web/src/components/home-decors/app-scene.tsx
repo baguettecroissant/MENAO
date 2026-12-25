@@ -14,6 +14,8 @@ const t = fr.appDownload;
 const SCREENS = [ecranArtisans, ecranDevis, ecranSuivi];
 const [WIDTH, HEIGHT] = [804, 1748];
 const TURN = 4200;
+/** Photos déjà demandées, sur téléphone et sur grand écran. */
+type Shown = { tall: boolean; wide: boolean };
 
 /** Photo d'un téléphone à l'écran noir : taille, coins de l'écran (haut gauche, haut droit, bas gauche), rayon. */
 export type PhoneShot = {
@@ -25,7 +27,17 @@ export type PhoneShot = {
   radius: number;
 };
 
-function Shot({ shot, active, media }: { shot: PhoneShot; active: number; media: string }) {
+function Shot({
+  shot,
+  active,
+  media,
+  shown,
+}: {
+  shot: PhoneShot;
+  active: number;
+  media: keyof Shown;
+  shown: boolean;
+}) {
   const [w, h] = shot.size;
   const [x0, y0, x1, y1, x2, y2] = shot.screen;
   const place = [x1 - x0, y1 - y0]
@@ -43,7 +55,7 @@ function Shot({ shot, active, media }: { shot: PhoneShot; active: number; media:
       className="ha-shot"
       data-media={media}
     >
-      <image href={shot.image.src} width={w} height={h} />
+      {shown && <image href={shot.image.src} width={w} height={h} />}
       <defs>
         <clipPath id={id}>
           <rect
@@ -54,7 +66,7 @@ function Shot({ shot, active, media }: { shot: PhoneShot; active: number; media:
         </clipPath>
       </defs>
       <g transform={`matrix(${place.map((n) => n.toFixed(5)).join(" ")})`} clipPath={`url(#${id})`}>
-        {SCREENS.map((screen, k) => (
+        {(shown ? SCREENS : []).map((screen, k) => (
           <image
             key={screen.src}
             href={screen.src}
@@ -89,6 +101,31 @@ export function AppScene({
   const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(false);
+  const [shown, setShown] = useState<Shown>({ tall: false, wide: false });
+
+  // Une seule des deux photos est montrée, selon la largeur : elle seule est chargée, à l'approche.
+  useEffect(() => {
+    const scene = root.current!;
+    const pick = () => {
+      const wide = scene.querySelector<SVGElement>('[data-media="wide"]')!;
+      const media = getComputedStyle(wide).display === "none" ? "tall" : "wide";
+      setShown((before) => (before[media] ? before : { ...before, [media]: true }));
+    };
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        watch.disconnect();
+        pick();
+        addEventListener("resize", pick);
+      },
+      { rootMargin: "150% 0px" },
+    );
+    watch.observe(scene);
+    return () => {
+      watch.disconnect();
+      removeEventListener("resize", pick);
+    };
+  }, []);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -112,8 +149,8 @@ export function AppScene({
       data-auto={auto || undefined}
       style={{ "--turn": `${TURN}ms`, "--ground": ground } as CSSProperties}
     >
-      <Shot shot={tall} active={active} media="tall" />
-      <Shot shot={wide} active={active} media="wide" />
+      <Shot shot={tall} active={active} media="tall" shown={shown.tall} />
+      <Shot shot={wide} active={active} media="wide" shown={shown.wide} />
       <div className="ha-text">
         <h2 id="home-app" className="hh-title">
           {frenchSpacing(t.title)}

@@ -5,6 +5,7 @@ import { NIGHT_STREET } from "@/components/site-decors/shots";
 import { TradeWall } from "@/components/site-decors/trades/trade-wall";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
+import { sharedAs } from "@/lib/site/images";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.home;
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
   title: `${t.tradesPage.title} — MENAO`,
   description: t.tradesSubtitle,
   alternates: { canonical: "/metiers" },
+  ...sharedAs("metiers", "/metiers"),
 };
 
 /**
