@@ -13,7 +13,7 @@ Poids exprimés en Ko décimaux : **1 Ko = 1 000 octets**. Les liens « Prompt e
 | Fichier | Prompt exact | Outil / modèle | Date | Dimensions | Poids (Ko) |
 |---|---|---|---|---|---:|
 | [apps/web/public/images/accueil-bandeau.webp](../../apps/web/public/images/accueil-bandeau.webp) | [Prompt exact](#prompt-accueil-bandeau) | `image_gen` — modèle non exposé | 2026-10-10 | 1536 × 1024 | 143,510 |
-| [apps/web/public/images/metiers/electricien.webp](../../apps/web/public/images/metiers/electricien.webp) | [Prompt exact](#prompt-electricien) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 78,862 |
+| [apps/web/public/images/metiers/electricien.webp](../../apps/web/public/images/metiers/electricien.webp) — retouchée le 2026-12-25 (F-374 : nouveau visage) | [Prompt exact](#prompt-electricien), puis [retouche du 25 décembre](#retouche-f-374) | `image_gen` (Codex, abonnement ChatGPT) — modèle non exposé | 2026-12-25 | 800 × 1200 | 76,036 |
 | [apps/web/public/images/metiers/plombier.webp](../../apps/web/public/images/metiers/plombier.webp) | [Prompt exact](#prompt-plombier) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 85,108 |
 | apps/web/public/images/metiers/chauffagiste.webp — retirée le 2026-12-11 (F-272, métier fusionné avec le plombier ; seule la version 400 reste, pour les exemples de l'espace pro) | [Prompt exact](#prompt-chauffagiste) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 74,828 |
 | [apps/web/public/images/metiers/climaticien.webp](../../apps/web/public/images/metiers/climaticien.webp) | [Prompt exact](#prompt-climaticien) | `image_gen` — modèle non exposé | 2026-10-10 | 800 × 1200 | 99,764 |
@@ -962,3 +962,16 @@ d'images a rendu en vue aérienne ; c'est une illustration, pas une carte exacte
   `medias/accueils` (ignoré par Git), avec les variantes écartées.
 - Les photos `apps/web/public/images/scenes/*` des séries de novembre (Julien et Camille) sont
   retirées du site ; leurs prompts restent ci-dessus.
+
+<a id="retouche-f-374"></a>
+
+## Retouche du 25 décembre 2026 : nouveau visage de l'électricien (F-374)
+
+À la demande de l'équipe, l'électricien a un autre visage, partout où il apparaît : page du métier,
+liste des métiers, immeuble de l'accueil, espace client et cartes de partage. Seule la tête vient de
+la nouvelle image ; le corps, les mains, le tableau et le décor sont ceux des photos d'origine, au
+pixel près.
+
+```
+Edit the attached photograph. Change only the head of the electrician: he becomes a completely different man, about 34 years old, southern French, slim face, olive skin, short dark brown hair cut very close on the sides, a short neat dark brown beard, dark eyebrows, straight nose, calm and focused look. No grey hair anywhere, no wrinkles, no stubbly white beard, no long hair on the neck. He keeps exactly the same white safety helmet, the same clear safety glasses with dark temples, the same strict profile view turned towards the electrical panel, the same head size and the same head position, and the same collar. Everything else in the picture stays strictly identical, pixel for pixel: body, posture, navy work clothes, arms, hands, test probes, red and black cables, multimeter, electrical panel, walls, floor, light, shadows, framing and colours. Photorealistic, natural skin texture, same grain, same light direction. He is a fictional person and does not look like any public figure. No text, no logo, no watermark.
+```

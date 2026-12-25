@@ -1,6 +1,6 @@
 # Mise en production de MENAO
 
-État réel de la production et liste de ce qu'il reste à faire avant l'ouverture complète. **Relevé le 21/12/2026, complété le 22/12/2026** à partir du code, de la base de production et des tableaux de bord. À tenir à jour : cocher au fur et à mesure et dater chaque relevé.
+État réel de la production et liste de ce qu'il reste à faire avant l'ouverture complète. **Relevé le 21/12/2026, complété les 22 et 25/12/2026** à partir du code, de la base de production et des tableaux de bord. À tenir à jour : cocher au fur et à mesure et dater chaque relevé.
 
 **Qui fait quoi**
 - **Toi** : comptes, dépenses, mots de passe, codes de vérification, décisions d'associés.
@@ -12,7 +12,7 @@
 
 ---
 
-## 1. Où en est-on (21/12/2026)
+## 1. Où en est-on (21/12/2026, complété le 25/12/2026)
 
 | Domaine | État |
 |---|---|
@@ -22,10 +22,10 @@
 | **Base** | Toutes les migrations appliquées (dernière : `20270101000100`), 56 tâches planifiées, 22 espaces de stockage, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles seulement : réglages, prospects, un administrateur, deux artisans. |
 | **Fonctions** | 50 fonctions déployées. |
 | **Connexion** | E-mail (envoi par Resend), Google et Apple actifs. Google ouvert à tous, nom et logo MENAO validés le 22/12/2026 (projet `menao-511802`). Réglages alignés sur staging le 22/12/2026. |
-| **Stripe** | Clés **réelles** posées. Webhooks (abonnements et Connect) et prix des 3 formules et de la recharge créés. Compte bancaire rattaché, virements quotidiens, fuseau de Paris, logo et e-mail d'assistance en place (22/12/2026). **Paiements et virements activés par Stripe le 22/12/2026**, identité du représentant validée ; Stripe vérifie encore l'adresse du site. |
+| **Stripe** | Clés **réelles** en place, remises le 25/12/2026 (voir § 6). Webhooks (abonnements et Connect, 7 événements chacun) essayés le 25/12/2026, prix des 3 formules et de la recharge créés. Carte et prélèvement SEPA actifs. Compte bancaire rattaché, virements quotidiens, fuseau de Paris, logo et e-mail d'assistance en place (22/12/2026). **Paiements et virements activés par Stripe le 22/12/2026**, identité du représentant validée ; Stripe vérifie encore l'adresse du site. |
 | **Formules** | Base 150 €, Premium 350 €, Ultimate (`entreprise`) 950 € HT par mois, toutes ouvertes. |
 | **Signature (DocuSeal)** | Webhook **live** vers la production, signé en HMAC, essai reçu. Mais la clé API est encore celle du **mode test** : voir § 2. |
-| **E-mails (Resend)** | Clé de production posée. Le webhook `email.received` (factures reçues par e-mail) pointe vers la production, mais la fonction reste fermée (`factures_email_actives = false`). |
+| **E-mails (Resend)** | Clé de production en place, remise le 25/12/2026 (voir § 6). Le webhook `email.received` (factures reçues par e-mail) pointe vers la production, mais la fonction reste fermée (`factures_email_actives = false`). |
 | **SMS (Brevo)** | Compte MENAO FRANCE, clé et expéditeur « MENAO » posés. **Aucun crédit SMS** : rien ne part. |
 | **Secrétaire vocale (Vapi)** | Assistantes, outils et numéro 04 15 87 07 84 branchés sur la production. Aucun numéro encore attribué à un artisan. Staging n'a plus de voix. |
 | **IA** | Claude en direct (`ANTHROPIC_API_KEY`, ADR 0518), Mistral pour la transcription. |
@@ -54,7 +54,7 @@
 - [x] **Connexion de l'administrateur** : compte actif, double authentification en place (21/12/2026).
 - [ ] **Supabase Pro** pour la production (début janvier 2027) : sauvegardes quotidiennes, pas de mise en pause. D'ici là, sauvegarde manuelle (une première faite le 22/12/2026, hors dépôt).
 - [x] **Stripe, compte de MENAO** : banque rattachée, identité validée, paiements et virements activés (22/12/2026).
-- [ ] **Stripe Connect** : terminer l'inscription de la plateforme (Stripe ne l'ouvrait pas encore en réel le 22/12/2026) avec le modèle du code : l'artisan paie les frais, Stripe porte les pertes, tableau de bord Stripe complet (ADR 0011). L'engagement de MENAO sur les soldes négatifs n'est pas demandé pour ce modèle : ne pas le confirmer. Puis reprendre l'image de marque (ADR 0215).
+- [x] **Stripe Connect** : inscription de la plateforme faite le 22/12/2026, ouverte en réel (contrôlé le 25/12/2026, aucun compte d'artisan encore). Modèle du code : l'artisan paie les frais, Stripe porte les pertes, tableau de bord Stripe complet (ADR 0011). Reste à vérifier l'image de marque (ADR 0215) avec le premier artisan.
 - [ ] **DocuSeal Pro**, voir § 2.
 - [ ] **Crédits SMS Brevo**.
 - [ ] **Resend** : offre adaptée au volume (l'offre gratuite plafonne à 100 e-mails par jour et à un seul webhook).
@@ -129,6 +129,13 @@ Secrets des fonctions (Supabase › Edge Functions › Secrets) présents au 21/
 - **Voix** : `VAPI_PRIVATE_KEY`, `VAPI_SERVER_SECRET`, `VAPI_SECRETARY_ASSISTANT_ID`, `VAPI_QUOTE_ASSISTANT_ID`.
 - **Entreprises** : `INSEE_API_KEY`, `INSEE_API_BASE_URL`.
 - **Facture électronique** : `EINVOICE_TOKEN_KEY`.
+
+**Règle.** `supabase secrets set` ne sert jamais pour la production : la commande envoie aussi tous les
+réglages `env(…)` de `supabase/config.toml` lus dans le terminal, donc ceux de staging si
+`.env.staging` y est chargé. C'est arrivé le 21/12/2026 : les clés d'essai de Stripe et de Resend ont
+remplacé les vraies, sans dommage (aucun client ni abonnement réel), et tout a été remis en réel le
+25/12/2026. Poser une valeur par l'API de gestion (`POST /v1/projects/<ref>/secrets`), une par une, puis
+comparer les empreintes de **tous** les secrets avant et après (`GET /v1/projects/<ref>/secrets`).
 
 Absents, et pourquoi :
 - `EXPO_ACCESS_TOKEN` : facultatif.

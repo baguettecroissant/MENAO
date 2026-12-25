@@ -6,6 +6,8 @@ export const DOOR = { width: 0.4688, height: 0.5977, middle: 0.6048 } as const;
 export const FAR = 0.8;
 /** La photo du chantier dépasse un peu de l'écran : rien ne se découvre sur les bords. */
 export const SPARE = 1.04;
+/** Bas du menu, avec un peu d'air, en pixels. */
+const MENU = 88;
 
 /** Part du défilement : on avance, on lit, puis la suite de la page recouvre la scène. */
 const WAY = { wide: { walk: 95, hold: 45 }, tall: { walk: 95, hold: 8 } } as const;
@@ -22,10 +24,28 @@ export function layout(w: number, h: number, wide: boolean, at: number, pan = 1)
 }
 
 /**
+ * De combien descendre la photo pour que la tête de l'artisan reste entière : juste sous le linteau
+ * quand on la voit par la porte (même calcul dans trade-visit.css), sous le menu une fois entré. Sur
+ * un écran très large, la photo couchée dépasse beaucoup en haut et en bas. Jamais au-delà de ses
+ * bords.
+ */
+export function lower(h: number, house: number, height: number, head: number) {
+  const door = house * 1.5 * DOOR.height;
+  const far = height * FAR;
+  const slack = (far - door) / 2;
+  const over = (height - h) / 2;
+  return {
+    door: Math.max(-slack, Math.min((0.5 - head) * far - door * 0.44, slack)),
+    screen: Math.max(0, Math.min(MENU + over - head * height, over)),
+  };
+}
+
+/**
  * On passe la porte (F-02). La façade, toute proche, grandit vite et sort de l'écran ; le chantier,
  * plus loin, grandit peu et finit plein écran. `at` : place de l'artisan dans la largeur de la photo ;
- * `pan` : bord où elle est calée sur grand écran ; `over` : ce qui dépasse en haut d'une tablette
- * debout (on finit sur le haut de la photo, jamais sur un visage coupé).
+ * `pan` : bord où elle est calée sur grand écran ; `head` : haut de sa tête sur la photo ;
+ * `over` : ce qui dépasse en haut d'une tablette debout (on finit sur le haut de la photo, jamais
+ * sur un visage coupé).
  */
 export function camera(
   p: number,
@@ -35,8 +55,11 @@ export function camera(
   at: number,
   pan = 1,
   over = 0,
+  head = 0.5,
 ) {
-  const { house, doorX, doorY, width, left } = layout(w, h, wide, at, pan);
+  const { house, doorX, doorY, width, height, left } = layout(w, h, wide, at, pan);
+  const down = lower(h, house, height, head);
+  const end = wide ? down.screen : over;
   const { walk, hold } = WAY[wide ? "wide" : "tall"];
   const total = walk + hold + 100;
   const z = ease(span(p, 0, walk / total));
@@ -54,7 +77,7 @@ export function camera(
     near,
     m,
     s,
-    scene: `translate3d(${px((doorX - left - at * width) * (1 - m))}, ${px((doorY - h / 2) * (1 - m) + over * m)}, 0) scale(${s.toFixed(4)})`,
+    scene: `translate3d(${px((doorX - left - at * width) * (1 - m))}, ${px((doorY - h / 2 + down.door) * (1 - m) + end * m)}, 0) scale(${s.toFixed(4)})`,
     street: `translate3d(${px(-slide)}, ${px(((h + over) / 2 - doorY) * m)}, 0) scale(${near.toFixed(4)})`,
     fade: 1 - span(z, 0.93, 1),
     out: 1 - span(z, 0.02, 0.2),
