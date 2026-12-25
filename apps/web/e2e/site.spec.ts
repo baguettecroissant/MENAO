@@ -94,7 +94,11 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   // Film de vente (ADR 0275) : chargé seulement à la lecture, aperçu et sous-titres servis.
   const video = page.getByRole("region", { name: "MENAO en 60 secondes" }).locator("video");
   await expect(video).toHaveAttribute("preload", "none");
-  for (const file of ["/videos/menao-film-pro.webp", "/videos/menao-film-pro-2.vtt"]) {
+  for (const file of [
+    "/videos/menao-film-pro-3.webp",
+    "/videos/menao-film-pro-3-960.webp",
+    "/videos/menao-film-pro-3.vtt",
+  ]) {
     expect((await page.request.get(file)).status()).toBe(200);
   }
   // Simulation de commission (F-03) : 15 % de 8 000 € comparés à l'abonnement Base.
