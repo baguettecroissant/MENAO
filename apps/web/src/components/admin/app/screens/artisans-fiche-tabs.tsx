@@ -22,7 +22,7 @@ import {
 import { MenaoScore } from "@/components/artisan-profile/menao-score";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatPhone } from "@/lib/format";
 import { AccountActions } from "@/app/admin/(app)/personnes/[id]/account-actions";
 import { RadiationForm } from "@/app/admin/(app)/artisans/[id]/radiation-form";
 import { SuspensionForm } from "@/app/admin/(app)/artisans/[id]/suspension-form";
@@ -89,7 +89,7 @@ export function CompanyTab({
           <dl className="grid gap-2">
             <Info label={fr.signUp.firstName} value={p?.firstName ?? null} />
             <Info label={fr.signUp.lastName} value={p?.lastName ?? null} />
-            <Info label={t.phone} value={p?.phone ?? null} />
+            <Info label={t.phone} value={p?.phone ? formatPhone(p.phone) : null} />
           </dl>
         </Section>
 

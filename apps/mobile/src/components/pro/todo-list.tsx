@@ -1,21 +1,9 @@
 import type { TodoItem } from "@menao/core";
 import { router, type Href } from "expo-router";
-import {
-  ArrowRight,
-  CalendarCheck,
-  ChevronRight,
-  Clock,
-  FileClock,
-  FilePen,
-  Gift,
-  Inbox,
-  PartyPopper,
-  Star,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react-native";
+import { ArrowRight, ChevronRight, Clock } from "lucide-react-native";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { DayLeaf, RealObject, type ObjectName } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { formatDayAndTime } from "@/lib/format";
 import { Tappable } from "@/ui";
@@ -27,7 +15,9 @@ const { colors, font, radius, spacing } = theme;
 type Tone = "danger" | "warning" | "primary";
 type Line = {
   key: string;
-  icon: LucideIcon;
+  /** Objet réel, le même que sur le site (F-376) ; `day` : feuille d'éphéméride à cette date. */
+  object: ObjectName;
+  day?: string;
   tone: Tone;
   title: string;
   detail: string;
@@ -41,11 +31,14 @@ type Line = {
   href: Href;
 };
 
-const PALETTE: Record<Tone, { bg: string; fg: string }> = {
-  danger: { bg: colors["danger-soft"], fg: colors.danger },
-  warning: { bg: colors["warning-soft"], fg: colors.warning },
-  primary: { bg: colors["primary-soft"], fg: colors["primary-strong"] },
-};
+/** Objet de la ligne, ou la feuille du jour pour un rendez-vous. */
+function LineObject({ line: l, size }: { line: Line; size: number }) {
+  return l.day ? (
+    <DayLeaf iso={l.day} width={size * 0.86} />
+  ) : (
+    <RealObject name={l.object} width={size} height={size} />
+  );
+}
 
 /** Ligne affichée pour chaque élément de `artisanTodo` (@menao/core). */
 export function line(item: TodoItem): Line {
@@ -53,7 +46,7 @@ export function line(item: TodoItem): Line {
     case "demande":
       return {
         key: `demande-${item.id}`,
-        icon: Inbox,
+        object: "lettre",
         tone: item.urgent ? "danger" : "primary",
         title: t.todo.demande,
         detail: [item.title, item.place].filter(Boolean).join(" · "),
@@ -67,7 +60,8 @@ export function line(item: TodoItem): Line {
       const { time } = formatDayAndTime(item.at);
       return {
         key: `rdv-${item.appointment}-${item.chantierId}`,
-        icon: CalendarCheck,
+        object: "ephemeride",
+        day: item.at,
         tone: "primary",
         title: item.appointment === "visite" ? t.todo.visite(time) : t.todo.demarrage(time),
         detail: [item.title, item.place].filter(Boolean).join(" · "),
@@ -78,7 +72,7 @@ export function line(item: TodoItem): Line {
     case "devis":
       return {
         key: `devis-${item.chantierId}`,
-        icon: FilePen,
+        object: "signature",
         tone: "primary",
         title: t.todo.devis,
         detail: [item.title, item.place].filter(Boolean).join(" · "),
@@ -88,7 +82,7 @@ export function line(item: TodoItem): Line {
     case "documents":
       return {
         key: "documents",
-        icon: FileClock,
+        object: "chemise",
         tone: "warning",
         title: t.todo.documents,
         detail: item.types.map((type) => fr.proDossier.documents[type]).join(", "),
@@ -101,7 +95,7 @@ export function line(item: TodoItem): Line {
     case "urssaf":
       return {
         key: "urssaf",
-        icon: FileClock,
+        object: "chemise",
         tone: "warning",
         title: t.todo.urssaf,
         detail: t.todo.urssafHint,
@@ -111,7 +105,7 @@ export function line(item: TodoItem): Line {
     case "paiements":
       return {
         key: "paiements",
-        icon: Wallet,
+        object: "terminal",
         tone: "warning",
         title: t.todo.paiements,
         detail: t.todo.paiementsHint,
@@ -121,7 +115,7 @@ export function line(item: TodoItem): Line {
     case "avis":
       return {
         key: "avis",
-        icon: Star,
+        object: "etoile",
         tone: "primary",
         title: t.todo.avis(item.count),
         detail: t.todo.avisHint,
@@ -131,7 +125,7 @@ export function line(item: TodoItem): Line {
     case "cadeau":
       return {
         key: "cadeau",
-        icon: Gift,
+        object: "colis",
         tone: "primary",
         title: t.todo.cadeau,
         detail: t.todo.cadeauHint,
@@ -154,9 +148,8 @@ export function TodoList({ items }: { items: TodoItem[] }) {
       >
         <Animated.View
           entering={ZoomIn.delay(120).springify().damping(12).reduceMotion(ReduceMotion.System)}
-          style={styles.doneIcon}
         >
-          <PartyPopper size={26} color={colors.success} />
+          <RealObject name="cafe" width={58} height={52} />
         </Animated.View>
         <View style={styles.doneText}>
           <Text style={styles.doneTitle}>{t.allDone}</Text>
@@ -178,7 +171,6 @@ export function TodoList({ items }: { items: TodoItem[] }) {
       <View style={styles.group}>
         {items.map((item, index) => {
           const l = line(item);
-          const palette = PALETTE[l.tone];
           return (
             <Animated.View
               key={l.key}
@@ -195,8 +187,8 @@ export function TodoList({ items }: { items: TodoItem[] }) {
                 scaleTo={0.985}
                 style={[styles.row, index > 0 && styles.rowBorder]}
               >
-                <View style={[styles.icon, { backgroundColor: palette.bg }]}>
-                  <l.icon size={20} color={palette.fg} />
+                <View style={styles.icon}>
+                  <LineObject line={l} size={44} />
                 </View>
                 <View style={styles.texts}>
                   <Text style={styles.title} numberOfLines={1}>
@@ -255,7 +247,6 @@ export function TodoCarousel({ items }: { items: TodoItem[] }) {
     >
       {items.map((item, index) => {
         const l = line(item);
-        const palette = PALETTE[l.tone];
         const detail = [l.detail, l.clock ? fr.proLiveHome.left(l.accessory) : null]
           .filter(Boolean)
           .join(" · ");
@@ -275,8 +266,8 @@ export function TodoCarousel({ items }: { items: TodoItem[] }) {
               scaleTo={0.98}
               style={[styles.slide, l.urgent && styles.slideUrgent]}
             >
-              <View style={[styles.icon, { backgroundColor: palette.bg }]}>
-                <l.icon size={20} color={palette.fg} />
+              <View style={styles.slideObject}>
+                <LineObject line={l} size={54} />
               </View>
               <Text style={styles.slideTitle} numberOfLines={2}>
                 {l.title}
@@ -325,6 +316,7 @@ const styles = StyleSheet.create({
     boxShadow: "0 1px 3px rgba(17, 23, 40, 0.06)",
   },
   slideUrgent: { borderColor: "#fecaca" },
+  slideObject: { height: 56, justifyContent: "center", alignItems: "flex-start" },
   slideTitle: { fontFamily: font.bold, fontSize: 16, lineHeight: 21, color: colors.foreground },
   slideDetail: {
     flex: 1,
@@ -378,13 +370,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-  icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  icon: { width: 46, alignItems: "center" },
   texts: { flex: 1, gap: 2 },
   title: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   detail: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
@@ -401,14 +387,6 @@ const styles = StyleSheet.create({
     padding: spacing(4),
     borderRadius: radius.card,
     backgroundColor: colors["success-soft"],
-  },
-  doneIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
   },
   doneText: { flex: 1, gap: 2 },
   doneTitle: { fontFamily: font.bold, fontSize: 16, color: colors.success },

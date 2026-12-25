@@ -3,13 +3,17 @@ import { Bell, MessageCircle, UserRound } from "lucide-react-native";
 import { useCallback, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AvatarImage } from "@/components/avatar";
+import { Logo } from "@/components/logo";
 import { fr } from "@/i18n/fr";
 import { useProfileSummary } from "@/lib/profile-summary";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
+import { useNarrow } from "@/lib/use-narrow";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
+/** Au-delà, le titre passe sous les boutons au lieu de s'écraser à côté (« Faire vérifier… »). */
+const LONG_TITLE = 18;
 
 /**
  * En-tête des onglets, comme les maquettes (« Dashboard », « Mes chantiers », « Devis ») : grand
@@ -21,12 +25,15 @@ export function TabHeader({
   title,
   subtitle,
   eyebrow,
+  onPhoto = false,
   children,
 }: {
   title: string;
   subtitle?: string;
   /** Petite ligne au-dessus du titre (date du jour de l'accueil, ADR 0245). */
   eyebrow?: string;
+  /** Posé sur la baie de l'accueil (F-376) : textes en blanc. */
+  onPhoto?: boolean;
   children?: ReactNode;
 }) {
   const { notifications, messages, refresh } = useUnread();
@@ -87,23 +94,36 @@ export function TabHeader({
       </Pressable>
     </>
   );
+  const tight = useNarrow();
   const heading = (
-    <Text role="heading" style={styles.title}>
+    <Text
+      role="heading"
+      style={[styles.title, tight && styles.titleTight, onPhoto && styles.onPhoto]}
+    >
       {title}
     </Text>
   );
   // Avec une ligne au-dessus (accueil) : date et boutons sur une ligne, grand titre sur toute la
-  // largeur dessous, pour que « Bonjour Prénom » tienne sur une ligne.
-  if (eyebrow) {
+  // largeur dessous, pour que « Bonjour Prénom » tienne sur une ligne. Un long titre fait de même,
+  // la marque à la place de la date (F-376).
+  if (eyebrow || title.length > LONG_TITLE) {
     return (
       <View style={styles.header}>
         <View style={styles.top}>
-          <Text style={[styles.eyebrow, styles.texts]}>{eyebrow}</Text>
+          {eyebrow ? (
+            <Text style={[styles.eyebrow, styles.texts, onPhoto && styles.onPhoto]}>{eyebrow}</Text>
+          ) : (
+            <View style={styles.texts}>
+              <Logo size={24} />
+            </View>
+          )}
           {actions}
         </View>
         <View style={styles.stacked}>
           {heading}
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          {subtitle ? (
+            <Text style={[styles.subtitle, onPhoto && styles.onPhoto]}>{subtitle}</Text>
+          ) : null}
         </View>
         {children}
       </View>
@@ -136,8 +156,11 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
     color: colors.foreground,
   },
+  // Téléphone étroit (360 points) : « Mes documents » reste sur une ligne, à côté des boutons.
+  titleTight: { fontSize: 28, lineHeight: 33 },
   subtitle: { fontFamily: font.regular, fontSize: 15, color: colors["muted-foreground"] },
   subtitleBelow: { marginTop: -spacing(1.5) },
+  onPhoto: { color: "#ffffff", ...theme.onPhoto },
   pressed: { opacity: 0.85 },
   bell: {
     width: theme.touchTarget,

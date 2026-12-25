@@ -56,6 +56,8 @@ const config: ExpoConfig = {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-fond.png",
       backgroundColor: "#4869f6",
+      // Icône à la couleur du fond d'écran (Android 13 et suivants, F-376) : le logo blanc seul.
+      monochromeImage: "./assets/adaptive-icon.png",
     },
   },
   web: {

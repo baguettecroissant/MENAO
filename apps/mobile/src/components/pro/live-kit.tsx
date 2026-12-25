@@ -1,11 +1,11 @@
-import { STAGE_COLORS, tradeColor } from "@menao/ui-tokens";
+import { STAGE_COLORS } from "@menao/ui-tokens";
 import {
   ARTISAN_STAGES,
   RESPONSE_URGENT_HOURS,
   responseWindow,
   type ArtisanStage,
 } from "@menao/core";
-import { createElement, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Image,
   Pressable,
@@ -25,14 +25,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
-import { tradeIcon } from "@/components/trade-icon";
+import { TradeTools } from "@/components/trade-tools";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatMonthName, formatMonthShort } from "@/lib/format";
 import { theme } from "@/ui/theme";
 
 /**
  * Espace artisan « vivant » (lot 101, F-245, ADR 0443) : couleurs des étapes du chantier, vignettes
- * (photo ou tuile du métier), anneau du délai de réponse et barres des encaissements. Partagés par
+ * (photo ou outil du métier), anneau du délai de réponse et barres des encaissements. Partagés par
  * l'accueil, les demandes, les chantiers et Argent : la même couleur d'étape partout.
  */
 
@@ -82,43 +82,24 @@ export function StageBars({ index, style }: { index: number; style?: StyleProp<V
   );
 }
 
-/** Tuile du métier, à la place d'une photo absente (bleu glacier pour la clim, etc.). */
-export function TradeTile({
-  code,
-  size = 56,
-  radius = 14,
-}: {
-  code: string | null | undefined;
-  size?: number;
-  radius?: number;
-}) {
-  const c = tradeColor(code);
-  return (
-    <View
-      aria-hidden
-      style={[
-        styles.tile,
-        { width: size, height: size, borderRadius: radius, backgroundColor: c.bg },
-      ]}
-    >
-      {createElement(tradeIcon(code ?? ""), { size: Math.round(size * 0.42), color: c.fg })}
-    </View>
-  );
-}
-
-/** Vignette d'une demande ou d'un chantier : la photo, sinon la tuile du métier. */
+/** Vignette d'une demande ou d'un chantier : la photo, sinon un outil du métier (F-376). */
 export function Thumb({
   url,
   code,
+  seed,
   size = 56,
   radius = 14,
 }: {
   url: string | null | undefined;
   code: string | null | undefined;
+  /** Identifiant du chantier ou de la demande : toujours le même outil. */
+  seed: string;
   size?: number;
   radius?: number;
 }) {
-  if (!url) return <TradeTile code={code} size={size} radius={radius} />;
+  if (!url) {
+    return <TradeTools trade={code} seed={seed} size={size} style={{ borderRadius: radius }} />;
+  }
   return (
     <Image
       source={{ uri: url }}
@@ -297,7 +278,6 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: font.semibold, fontSize: 12 },
   bars: { flexDirection: "row", gap: 4 },
   bar: { flex: 1, height: 4, borderRadius: 2 },
-  tile: { alignItems: "center", justifyContent: "center" },
   ringCenter: { alignItems: "center", justifyContent: "center" },
   ringText: { fontFamily: font.bold },
   monthBars: { gap: spacing(1) },

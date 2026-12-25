@@ -105,7 +105,7 @@ export function ChantierListRow({
       onPress={onPress}
       style={({ pressed }) => [styles.card, { borderLeftColor: accent }, pressed && styles.pressed]}
     >
-      <Thumb url={r.photoUrl} code={r.trade_code} size={56} radius={12} />
+      <Thumb url={r.photoUrl} code={r.trade_code} seed={r.chantier_id} radius={12} />
       <View style={styles.texts}>
         <View style={styles.top}>
           {stage ? (

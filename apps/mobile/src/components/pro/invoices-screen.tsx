@@ -25,6 +25,7 @@ import { loadArtisanInvoices, shareInvoicesCsv } from "@/lib/pro-documents";
 import { invoiceNetText } from "@/lib/retention-view";
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
+import { useNarrow } from "@/lib/use-narrow";
 import { Notice, Screen, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -43,6 +44,8 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
   // Déclaration des ventes aux particuliers (lot 121) : mention sous chaque facture.
   const [ereporting] = useFocusData(loadInvoiceEReporting, undefined, "tab:factures:declaration");
   const examples = useExamplesActive();
+  // « Facture libre », « Envoi au comptable » et « … » sur une ligne : sans icône sur un téléphone.
+  const narrow = useNarrow(430);
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [actions, setActions] = useState<InvoiceActionsTarget | null>(null);
@@ -140,16 +143,16 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher?: ReactNode } = {
             {manage ? (
               <FicheButton
                 label={t.newFree}
-                icon={ReceiptText}
-                grow
+                icon={narrow ? undefined : ReceiptText}
+                grow="fit"
                 onPress={() => router.push("/pro-facture-libre")}
               />
             ) : null}
             <FicheButton
               label={fr.proAccountant.title}
               variant="secondary"
-              icon={FileText}
-              grow
+              icon={narrow ? undefined : FileText}
+              grow="fit"
               onPress={() => router.push("/pro-comptable")}
             />
             {list.length > 0 ? (

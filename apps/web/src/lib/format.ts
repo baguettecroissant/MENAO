@@ -1,4 +1,7 @@
 /** Formats d'affichage des dates et heures, toujours à l'heure de Paris. */
+import { firstOfMonth } from "@menao/core";
+
+export { firstOfMonth };
 
 const PARIS = "Europe/Paris";
 const dayLong = new Intl.DateTimeFormat("fr-FR", {
@@ -55,11 +58,6 @@ const dayMonthShort = new Intl.DateTimeFormat("fr-FR", {
 });
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** « 1 janvier » → « 1er janvier » : Intl n'écrit pas l'ordinal (check-up particulier, ADR 0454). */
-const MONTH_START = /(^|[^\d])1 (janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)/g;
-export const firstOfMonth = (s: string) =>
-  s.replace(MONTH_START, (_m, before: string, month: string) => `${before}1er ${month}`);
 
 const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" });
 

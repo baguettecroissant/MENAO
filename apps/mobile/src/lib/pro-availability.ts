@@ -32,6 +32,22 @@ export type Availability = {
   feed: { url: string; lastReadAt: string | null } | null;
 };
 
+/** Absences en cours et à venir, dans l'ordre. */
+export async function loadAbsences(artisanId: string, today: string): Promise<AgendaAbsence[]> {
+  const { data } = await supabase
+    .from("artisan_absences")
+    .select("id, starts_on, ends_on, label")
+    .eq("artisan_id", artisanId)
+    .gte("ends_on", today)
+    .order("starts_on");
+  return (data ?? []).map((a) => ({
+    id: a.id,
+    startsOn: a.starts_on,
+    endsOn: a.ends_on,
+    label: a.label,
+  }));
+}
+
 /**
  * « Mes disponibilités » (F-44), comme sur le site : statut, date de reprise, horaires de travail,
  * absences en cours et à venir, lien d'abonnement .ics. Lectures avec les droits du compte (RLS).
@@ -48,31 +64,20 @@ export async function loadAvailability(): Promise<Availability | null> {
     .maybeSingle();
   if (!artisan) return null;
   const today = parisToday();
-  const [{ data: hours }, { data: absences }, { data: feed }] = await Promise.all([
+  const [{ data: hours }, upcoming, { data: feed }] = await Promise.all([
     supabase
       .from("artisan_hours")
       .select("weekday, start_time, end_time")
       .eq("artisan_id", artisan.id)
       .order("weekday")
       .order("start_time"),
-    supabase
-      .from("artisan_absences")
-      .select("id, starts_on, ends_on, label")
-      .eq("artisan_id", artisan.id)
-      .gte("ends_on", today)
-      .order("starts_on"),
+    loadAbsences(artisan.id, today),
     supabase
       .from("artisan_calendar_feeds")
       .select("token, last_read_at")
       .eq("artisan_id", artisan.id)
       .maybeSingle(),
   ]);
-  const upcoming = (absences ?? []).map((a) => ({
-    id: a.id,
-    startsOn: a.starts_on,
-    endsOn: a.ends_on,
-    label: a.label,
-  }));
   return {
     today,
     status: availabilityStatus({

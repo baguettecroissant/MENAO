@@ -29,7 +29,7 @@ import {
   Settings as SettingsIcon,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
 import {
   FicheButton,
@@ -40,6 +40,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { SecretaryTestCall } from "@/components/pro/secretary-test-call";
 import { ProgressBar, SwitchCard, ToolField } from "@/components/pro/tools-kit";
+import { VoiceAvatar } from "@/components/pro/voice-avatar";
 import { Swipe } from "@/components/list-kit";
 import { Segmented } from "@/components/segmented";
 import { withTeamPermission } from "@/components/team-gate";
@@ -47,7 +48,7 @@ import { ExampleLock } from "@/components/examples";
 import { fr } from "@/i18n/fr";
 import { env } from "@/lib/env";
 import { useExamplesActive } from "@/lib/examples";
-import { formatDayLabel, formatTime } from "@/lib/format";
+import { formatDayLabel, formatDayMonth, formatTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { OUTCOME_TONES } from "@/lib/secretary-calls";
 import {
@@ -191,12 +192,6 @@ function markable(call: SecretaryCall): boolean {
 }
 
 const tl = t.line;
-const verifiedDay = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  timeZone: "Europe/Paris",
-});
-
 /** En-tête (V2, F-280) : l'avatar et sa pastille, le prénom, l'état en une ligne, la roue. */
 function Head({ secretary, onSettings }: { secretary: Included; onSettings: () => void }) {
   const { line } = secretary;
@@ -344,7 +339,7 @@ function LineCard({ secretary }: { secretary: Included }) {
             )}
             <Text style={styles.lineSoft}>
               {state === "verifiee" && line.verifiedAt
-                ? tl.verifiedOn(verifiedDay.format(new Date(line.verifiedAt)))
+                ? tl.verifiedOn(formatDayMonth(line.verifiedAt))
                 : tl.waiting}
             </Text>
           </View>
@@ -931,17 +926,6 @@ function Duties({ secretary }: { secretary: Included }) {
   );
 }
 
-/** Avatar rond d'une voix (F-273), chargé depuis le site ; texte alternatif : le prénom. */
-function VoiceAvatar({ voice, size }: { voice: SecretaryVoice; size: number }) {
-  return (
-    <Image
-      source={{ uri: `${SITE}${voice.avatar}` }}
-      alt={voice.name}
-      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
   headTitle: {
@@ -1279,7 +1263,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   listenText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
-  avatar: { backgroundColor: colors["primary-softer"] },
   greeting: {
     flexDirection: "row",
     alignItems: "flex-start",

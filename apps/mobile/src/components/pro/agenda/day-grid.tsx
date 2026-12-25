@@ -102,7 +102,7 @@ export function DayGrid({
           ))}
         {showNow ? (
           <Text style={[styles.hour, styles.nowLabel, { top: yOf(nowAt.minutes) - 7 }]}>
-            {`${Math.floor(nowAt.minutes / 60)} h ${String(nowAt.minutes % 60).padStart(2, "0")}`}
+            {`${String(Math.floor(nowAt.minutes / 60)).padStart(2, "0")}h${String(nowAt.minutes % 60).padStart(2, "0")}`}
           </Text>
         ) : null}
       </View>

@@ -149,10 +149,12 @@ function ZoneForm({ zone, onSaved }: { zone: Zone; onSaved: () => Promise<void> 
             {!editingBase && (base || zone.baseLabel) ? (
               <View style={styles.base}>
                 <IconSquare icon={MapPin} white />
-                <Text style={styles.baseText}>
-                  {t.current(base?.label ?? zone.baseLabel ?? "")}
-                </Text>
-                <LinkText label={t.change} onPress={() => setEditingBase(true)} />
+                <View style={styles.baseTexts}>
+                  <Text style={styles.baseText}>
+                    {t.current(base?.label ?? zone.baseLabel ?? "")}
+                  </Text>
+                  <LinkText label={t.change} onPress={() => setEditingBase(true)} />
+                </View>
               </View>
             ) : (
               <AutocompleteField<AddressSuggestion>
@@ -245,7 +247,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
     backgroundColor: colors["primary-softer"],
   },
-  baseText: { flex: 1, fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  baseTexts: { flex: 1, alignItems: "flex-start", gap: spacing(1) },
+  baseText: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: colors.foreground },
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   chip: {

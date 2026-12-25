@@ -59,16 +59,15 @@ describe("résumés des blocs de « Mes réglages de devis »", () => {
   });
 
   it("résume Mes conditions comme la maquette", () => {
-    expect(
-      conditionsSummary({
-        vatExempt: false,
-        defaultVatBp: 1000,
-        validityDays: 30,
-        deposit: 30,
-        start: 40,
-        reminderDays: 3,
-      }),
-    ).toBe("TVA 10 % · 30 jours · 30 / 40 / 30 · relance après 3 jours");
+    const summary = conditionsSummary({
+      vatExempt: false,
+      defaultVatBp: 1000,
+      validityDays: 30,
+      deposit: 30,
+      start: 40,
+      reminderDays: 3,
+    });
+    expect(plain(summary)).toBe("TVA 10 % · 30 jours · 30 / 40 / 30 · relance après 3 jours");
   });
 
   it("dit « Sans TVA » en franchise et « sans relance » à 0 jour", () => {
@@ -85,7 +84,7 @@ describe("résumés des blocs de « Mes réglages de devis »", () => {
   });
 
   it("écrit le taux proposé", () => {
-    expect(vatLabel(false, 550)).toBe("TVA 5,5 %");
+    expect(plain(vatLabel(false, 550))).toBe("TVA 5,5 %");
     expect(vatLabel(false, null)).toBe("TVA selon la ligne");
     expect(validityLabel(90)).toBe("3 mois");
     expect(validityLabel(45)).toBe("45 jours");

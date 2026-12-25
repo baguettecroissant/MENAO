@@ -21,7 +21,7 @@ import { Alert, Button, ButtonLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { archiveClient } from "@/lib/artisan/clients-actions";
 import { carnetKey, type Carnet } from "@/lib/artisan/clients-data";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatPhone } from "@/lib/format";
 import { useProSpace } from "../app/space-context";
 import { ClientForm } from "./client-form";
 import { ClientAvatar, NewQuoteDrawer } from "./new-quote-drawer";
@@ -286,7 +286,7 @@ function ClientFiche({
                 className="inline-flex items-center gap-2.5 hover:underline"
               >
                 <Phone aria-hidden="true" className="size-4 text-muted-foreground" />
-                {c.phone}
+                {formatPhone(c.phone)}
               </a>
             </li>
           )}

@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { EmptyState } from "@/components/empty-state";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { CheckRow } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/library-prices";
 import { invalidateScreen } from "@/lib/screen-cache";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Body, Notice, toast } from "@/ui";
+import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proLibrary.invoices;
@@ -60,7 +61,7 @@ export function InvoicePricesScreen() {
   if (data.changes.length === 0 && data.fresh.length === 0) {
     return (
       <FicheScreen title={t.title}>
-        <Body muted>{t.empty}</Body>
+        <EmptyState object="recu">{t.empty}</EmptyState>
       </FicheScreen>
     );
   }

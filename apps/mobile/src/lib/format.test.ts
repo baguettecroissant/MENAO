@@ -63,7 +63,9 @@ describe("mise en forme", () => {
     expect(formatDayLabel("2026-10-13T06:30:00Z", now)).toBe("Aujourd'hui");
     // 23h30 à Paris le 12 octobre.
     expect(formatDayLabel("2026-10-12T21:30:00Z", now)).toBe("Hier");
-    expect(formatDayLabel("2026-10-05T10:00:00Z", now)).toBe("lundi 5 octobre 2026");
+    expect(formatDayLabel("2026-10-05T10:00:00Z", now)).toBe("lundi 5 octobre");
+    // Une autre année : elle est dite.
+    expect(formatDayLabel("2025-12-01T10:00:00Z", now)).toBe("lundi 1er décembre 2025");
   });
 
   it("jour même à l'heure de Paris (groupe « Aujourd'hui » des notifications)", () => {
@@ -94,7 +96,7 @@ describe("mise en forme", () => {
 describe("dates de l'agenda", () => {
   it("affiche le jour et le mois, comme sur le site", () => {
     expect(formatDayMonth("2026-10-12")).toBe("12 octobre");
-    expect(formatDayMonth("2026-11-01")).toBe("1 novembre");
+    expect(formatDayMonth("2026-11-01")).toBe("1er novembre");
   });
 
   it("abrège le jour et le mois au fil d'une phrase", () => {
@@ -119,7 +121,7 @@ describe("dates de l'agenda", () => {
     expect(formatHour("08:00")).toBe("8\u00a0h");
     expect(formatHour("10:30")).toBe("10\u00a0h\u00a030");
     expect(formatWeekShort("2026-11-09", "2026-11-15")).toBe("9 – 15 nov.");
-    expect(formatWeekShort("2026-10-26", "2026-11-01")).toBe("26 oct. – 1 nov.");
+    expect(formatWeekShort("2026-10-26", "2026-11-01")).toBe("26 oct. – 1er nov.");
   });
 
   it("date d'une ligne de messages et numéro de téléphone", () => {

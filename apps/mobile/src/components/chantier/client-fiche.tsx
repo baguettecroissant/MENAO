@@ -9,7 +9,8 @@ import {
 } from "@menao/core";
 import { router } from "expo-router";
 import { MessageCircle, Phone } from "lucide-react-native";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { AddToCalendar } from "./add-to-calendar";
 import { Avatar } from "@/components/avatar";
 import {
@@ -304,7 +305,28 @@ export function ClientMoneyCard({
   );
 }
 
+/** « Votre description » : la demande du client, repliée à quatre lignes (F-376). */
+export function DescriptionCard({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const r = fr.review;
+  return (
+    <FicheCard padding={5} gap={2.5}>
+      <CardHeading title={r.yourText} size={17} />
+      <Text style={styles.description} numberOfLines={open ? undefined : 4}>
+        {text}
+      </Text>
+      {text.length > 180 ? (
+        <Pressable role="button" hitSlop={8} onPress={() => setOpen(!open)}>
+          <Text style={styles.link}>{open ? r.less : r.more}</Text>
+        </Pressable>
+      ) : null}
+    </FicheCard>
+  );
+}
+
 const styles = StyleSheet.create({
+  description: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
+  link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   start: {
     gap: spacing(2),
     padding: spacing(4),

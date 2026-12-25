@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Archive, Building2, ChevronLeft, HardHat, UserRound } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ListGroup, ListRow } from "@/components/list-kit";
+import { ListGroup, ListRow, ListSearch } from "@/components/list-kit";
 import {
   FicheButton,
   FicheCard,
@@ -104,6 +104,8 @@ function ClientList({
   onNew: (kind: ClientKind) => void;
 }) {
   const [query, setQuery] = useState("");
+  // « Client MENAO » n'apprend rien si tous le sont : dit seulement dans un carnet mélangé.
+  const mixed = carnet.clients.some((c) => c.origin !== "menao");
   const shown = useMemo(() => {
     const q = fold(query.trim());
     return carnet.clients
@@ -123,24 +125,18 @@ function ClientList({
         <FicheButton
           label={t.newParticulier}
           icon={UserRound}
-          grow
+          grow="fit"
           onPress={() => onNew("particulier")}
         />
         <FicheButton
           label={t.newPro}
           icon={Building2}
           variant="secondary"
-          grow
+          grow="fit"
           onPress={() => onNew("pro")}
         />
       </View>
-      <TextField
-        label={t.search}
-        value={query}
-        onChangeText={setQuery}
-        autoCorrect={false}
-        returnKeyType="search"
-      />
+      <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
       {shown.length === 0 ? (
         <Text style={styles.muted}>{carnet.clients.length === 0 ? t.empty : t.noMatch}</Text>
       ) : (
@@ -154,7 +150,9 @@ function ClientList({
                 .filter(Boolean)
                 .join(" · ")}
               icon={{ icon: c.kind === "pro" ? Building2 : UserRound, tone: "primary" }}
-              status={c.origin === "menao" ? { text: t.chipMenao, tone: "neutral" } : undefined}
+              status={
+                mixed && c.origin === "menao" ? { text: t.chipMenao, tone: "neutral" } : undefined
+              }
               onPress={() => onPick(c)}
             />
           ))}
@@ -395,7 +393,7 @@ function ChantierStep({
 
 const styles = StyleSheet.create({
   lead: { fontFamily: font.semibold, fontSize: 15, color: colors.label },
-  actions: { flexDirection: "row", gap: spacing(2) },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   chips: { flexDirection: "row", gap: spacing(2) },
   links: { gap: spacing(2) },
   name: { fontFamily: font.semibold, fontSize: 17, color: colors.foreground },

@@ -91,6 +91,17 @@ describe("états de « Mon profil », communs au site et à l'application (ADR 0
     expect(s.reviews).toEqual({ code: "toAnswer", n: 2, tone: "danger" });
     expect(s.availability).toEqual({ code: "from", date: "2026-11-12", tone: "neutral" });
   });
+
+  it("dit les congés et leur fin plutôt que la pause", () => {
+    const s = profileHubStatuses({ ...facts, paused: true, absentUntil: "2027-01-01" }, now);
+    expect(s.availability).toEqual({ code: "away", until: "2027-01-01", tone: "warning" });
+    expect(
+      profileHubStatuses({ ...facts, paused: true, absentUntil: null }, now).availability,
+    ).toEqual({
+      code: "paused",
+      tone: "warning",
+    });
+  });
 });
 
 describe("logo des documents dans « Mon profil » (ADR 0300)", () => {

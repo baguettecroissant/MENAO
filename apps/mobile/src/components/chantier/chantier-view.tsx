@@ -12,7 +12,7 @@ import { CalendarDays, CircleCheck, CircleX, ShieldAlert } from "lucide-react-na
 import { StyleSheet, Text, View } from "react-native";
 import { actionOf, addressOf, rehire, tagOf } from "./chantier-card";
 import { ClientAmendments } from "./client-amendments";
-import { ArtisanCard, ClientMoneyCard, ClientNextStep } from "./client-fiche";
+import { ArtisanCard, ClientMoneyCard, ClientNextStep, DescriptionCard } from "./client-fiche";
 import { ClientRetentionCard } from "./client-retention";
 import { DocumentsCard } from "./dossier";
 import { PhotoRow } from "./photo-row";
@@ -20,11 +20,11 @@ import { ReceptionBlocks } from "./reception-blocks";
 import { WarrantyCard } from "./warranty-card";
 import { ClientGauge } from "@/components/client-space-kit";
 import { JournalTimeline } from "@/components/journal-timeline";
+import { ChantierBanner } from "@/components/pro/chantier-live";
 import {
   CardHeading,
   FicheButton,
   FicheCard,
-  FicheHead,
   FicheLink,
   FicheScreen,
   FicheTag,
@@ -52,10 +52,12 @@ const RECEIVED: readonly ChantierStatus[] = ["receptionne", "cloture"];
 
 /**
  * Fiche d'un chantier côté client (F-12), refonte « Nette » (lot 6, maquette
- * « ClientChantierApp ») : retour sans titre de barre, pastilles métier et état, titre, adresse,
- * prochain rendez-vous, jauge en 4 étapes (comme la carte, F-239), « Prochaine étape » (action attendue avec son bouton, prochaine intervention, ou
- * réception), carte de l'artisan (« Appeler », « Message »), fil du suivi, « Argent du chantier »
- * (toujours calculé), documents et garanties, puis avis, signalement et annulation.
+ * « ClientChantierApp ») : en tête, la photo du projet ou les outils du métier, l'état, l'adresse et
+ * le titre (F-376), puis le prochain rendez-vous, la jauge en 4 étapes (comme la carte, F-239),
+ * « Prochaine étape » (action attendue avec son bouton, prochaine intervention, ou réception),
+ * carte de l'artisan (« Appeler », « Message »), fil du suivi en grandes photos, « Argent du
+ * chantier » (toujours calculé), description, documents et garanties, puis avis, signalement et
+ * annulation.
  * Retenue de garantie (lot 114, F-308) : réclamée, elle se paie depuis une carte en tête ; sinon
  * la réserve se signale sous « Argent du chantier ».
  * `retour` : fin de la signature du PV ou d'un paiement (solde, retenue) ; `onChanged` recharge le
@@ -98,12 +100,8 @@ export function ChantierView({
       ? paymentProgress(c.quote_total_ttc_cents, detail.payments)
       : null;
   const address = addressOf(c);
-  const meta = [
-    address,
-    status === "en_cours" && c.start_at ? t.fiche.started(formatDayMonthShort(c.start_at)) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const started =
+    status === "en_cours" && c.start_at ? t.fiche.started(formatDayMonthShort(c.start_at)) : null;
   const tag = tagOf(c);
   const retention = clientRetention(detail.retention);
   const retentionCard = retention ? (
@@ -122,18 +120,19 @@ export function ChantierView({
   ) : null;
 
   return (
-    <FicheScreen onRefresh={async () => onChanged()}>
-      <FicheHead
-        tags={
-          <>
-            {c.trade_label ? <FicheTag text={c.trade_label} tone="primary" /> : null}
-            <FicheTag text={tag.text} tone={tag.tone} dot />
-          </>
-        }
+    // Le bandeau défile avec la fiche et passe sous la barre d'état, comme chez l'artisan.
+    <FicheScreen band={<View />} underStatusBar onRefresh={async () => onChanged()}>
+      <ChantierBanner
+        photoUrl={detail.coverUrl}
+        trade={c.trade_label}
+        seed={c.chantier_id}
+        meta={[c.trade_label, address].filter(Boolean).join(" · ")}
         title={c.title}
-        meta={meta || null}
+        tags={<FicheTag text={tag.text} tone={tag.tone} dot />}
+        onMessage={null}
+        onCall={null}
+        onRoute={null}
       />
-      {c.description ? <Text style={styles.description}>{c.description}</Text> : null}
       {status === "cloture" && c.closed_at ? (
         <View style={styles.row}>
           <CircleCheck size={16} color={colors.success} />
@@ -141,10 +140,10 @@ export function ChantierView({
         </View>
       ) : null}
 
-      {nextLine ? (
+      {(nextLine ?? started) ? (
         <View style={styles.row}>
           <CalendarDays size={16} color={colors["primary-strong"]} />
-          <Text style={styles.next}>{nextLine}</Text>
+          <Text style={styles.next}>{nextLine ?? started}</Text>
         </View>
       ) : null}
       {step !== null ? (
@@ -229,6 +228,7 @@ export function ChantierView({
           </Body>
         ) : (
           <JournalTimeline
+            large
             days={detail.timeline}
             photoUrlByPath={detail.photoUrlByPath}
             // Entrée d'un membre de l'équipe de l'artisan (ADR 0243) : son nom ; sinon l'artisan.
@@ -247,6 +247,7 @@ export function ChantierView({
         beforeReception={!RECEIVED.includes(status)}
       />
       {retention && !retention.claimed ? retentionCard : null}
+      {c.description ? <DescriptionCard text={c.description} /> : null}
       <DocumentsCard documents={detail.documents} />
       {c.received_at ? (
         <WarrantyCard
@@ -298,7 +299,6 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   next: { flexShrink: 1, fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
-  description: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
   dispute: { gap: spacing(2) },
   footerLinks: { gap: spacing(1), paddingTop: spacing(1) },
 });

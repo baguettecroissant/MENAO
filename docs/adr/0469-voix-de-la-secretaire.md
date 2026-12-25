@@ -32,7 +32,8 @@ ajouts ») : l'artisan choisit la voix qui répond à ses clients.
    lus par un élément audio sur le site et par expo-audio dans l'application, depuis l'adresse
    publique du site. Un avatar rond par voix (`apps/web/public/assistant/secretaire/<clé>.webp`,
    texte alternatif : le prénom) dans les cartes de voix, l'encadré des premiers mots et la ligne
-   « Voix » de la carte (site).
+   « Voix » de la carte (site). Remplacé par un combiné photographié par voix, sur le site
+   (F-354) puis dans l'application (F-376, ADR 0546).
 
 ## Conséquences
 

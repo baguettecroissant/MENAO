@@ -383,7 +383,7 @@ export function ListRow({
           {title}
         </Text>
         {detail ? (
-          <Text style={styles.detail} numberOfLines={leading ? 2 : 1}>
+          <Text style={styles.detail} numberOfLines={2}>
             {detail}
           </Text>
         ) : null}

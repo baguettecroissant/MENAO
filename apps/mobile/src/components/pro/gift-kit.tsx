@@ -1,8 +1,7 @@
-import { REWARD_SIZES, type RewardSize } from "@menao/core";
+import { REWARD_SIZES, type RewardSize, type WelcomeGiftItem } from "@menao/core";
 import { Check, MapPin } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { theme } from "@/ui/theme";
 
@@ -11,56 +10,24 @@ const { colors, font, spacing } = theme;
 /**
  * Briques de la récompense de niveau et du cadeau de bienvenue (refonte « Nette », lot 37),
  * d'après la maquette validée « RecompenseCadeauApp » : tailles en pastilles, adresse de livraison
- * en résumé avec « Modifier », grandes tuiles de choix illustrées et dessins du t-shirt et de la
- * casquette MENAO (illustrations, pas les vrais articles).
+ * en résumé avec « Modifier », grandes tuiles de choix avec la photo du t-shirt et de la casquette
+ * MENAO.
  */
 
-/** Bleu nuit des articles MENAO dessinés (maquette du lot 37). */
-const NAVY = "#1d2a5b";
-const NAVY_LIGHT = "#2c3c7a";
-
-/** T-shirt MENAO dessiné (maquette du lot 37). */
-export function TShirtDrawing({ size = 72 }: { size?: number }) {
+/** T-shirt ou casquette MENAO, en photo détourée comme sur le site (F-354). */
+export function GiftPhoto({ item, size = 72 }: { item: WelcomeGiftItem; size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessible={false}>
-      <Path
-        d="M30 14 L42 10 Q50 18 58 10 L70 14 L88 32 L76 42 L70 36 L70 90 L30 90 L30 36 L24 42 L12 32 Z"
-        fill={NAVY}
-      />
-      <SvgText
-        x={50}
-        y={58}
-        textAnchor="middle"
-        fontFamily={font.display}
-        fontSize={11}
-        fontWeight="800"
-        fill="#ffffff"
-      >
-        menao
-      </SvgText>
-    </Svg>
-  );
-}
-
-/** Casquette MENAO dessinée (maquette du lot 37). */
-export function CapDrawing({ size = 72 }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessible={false}>
-      <Path d="M18 62 Q18 26 52 26 Q82 26 84 60 Z" fill={NAVY} />
-      <Path d="M14 62 L92 62 Q96 70 86 72 L20 72 Q10 70 14 62 Z" fill={NAVY_LIGHT} />
-      <Circle cx={52} cy={26} r={3.5} fill={NAVY_LIGHT} />
-      <SvgText
-        x={51}
-        y={52}
-        textAnchor="middle"
-        fontFamily={font.display}
-        fontSize={11}
-        fontWeight="800"
-        fill="#ffffff"
-      >
-        menao
-      </SvgText>
-    </Svg>
+    <Image
+      source={
+        item === "tshirt"
+          ? require("../../../assets/objects/tshirt.webp")
+          : require("../../../assets/objects/casquette.webp")
+      }
+      aria-hidden
+      accessibilityIgnoresInvertColors
+      resizeMode="contain"
+      style={{ width: size, height: size }}
+    />
   );
 }
 
@@ -149,12 +116,12 @@ export function DeliverySummary({
 /** Grande tuile de choix illustrée, coche ronde en haut à droite. */
 export function GiftTile({
   label,
-  drawing,
+  photo,
   selected,
   onPress,
 }: {
   label: string;
-  drawing: ReactNode;
+  photo: ReactNode;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -172,7 +139,7 @@ export function GiftTile({
       <View style={[styles.check, selected ? styles.checkOn : styles.checkOff]}>
         {selected ? <Check size={13} color={colors["primary-foreground"]} strokeWidth={3} /> : null}
       </View>
-      {drawing}
+      {photo}
       <Text style={styles.tileLabel}>{label}</Text>
     </Pressable>
   );

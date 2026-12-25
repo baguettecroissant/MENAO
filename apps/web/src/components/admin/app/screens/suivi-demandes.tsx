@@ -20,7 +20,7 @@ import { PageLoading } from "@/components/page-loading";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { formatDay, formatDayTimeInline, formatTimeAgo } from "@/lib/format";
+import { formatDay, formatDayTimeInline, formatPhone, formatTimeAgo } from "@/lib/format";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -369,7 +369,7 @@ export function RequestScreen({ params }: ScreenProps) {
                     </a>
                   ) : null,
                 },
-                { label: t.phone, value: client.phone },
+                { label: t.phone, value: client.phone && formatPhone(client.phone) },
               ]}
             />
             {/* Lien croisé vers son compte (ADR 0285), sauf visiteur sans compte. */}

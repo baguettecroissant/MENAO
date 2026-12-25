@@ -25,13 +25,12 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
     expect(DEFAULT_SECRETARY_VOICE).toBe("claire");
   });
 
-  it("ElevenLabs Flash v2.5, un identifiant distinct, un extrait et un avatar par voix", () => {
+  it("ElevenLabs Flash v2.5, un identifiant distinct et un extrait par voix", () => {
     for (const v of SECRETARY_VOICES) {
       expect(v.provider).toBe("11labs");
       expect(v.model).toBe("eleven_flash_v2_5");
       expect(v.voiceId.length).toBeGreaterThan(0);
       expect(v.sample).toBe(`/audio/secretaire/${v.key}.m4a`);
-      expect(v.avatar).toBe(`/assistant/secretaire/${v.key}.webp`);
     }
     expect(new Set(SECRETARY_VOICES.map((v) => v.voiceId)).size).toBe(4);
   });

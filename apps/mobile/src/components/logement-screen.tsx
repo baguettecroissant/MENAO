@@ -15,10 +15,9 @@ import {
 } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { LinearFill } from "@/components/client-space-kit";
-import { HouseIllustration } from "@/components/house-illustration";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { RealObject } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { formatCivilDay } from "@/lib/format";
 import { loadHomeWorks, loadLogements } from "@/lib/logement";
@@ -103,21 +102,7 @@ export function LogementScreen({ kind }: { kind: LogementKind }) {
       <PageHead title={title} />
       <Animated.View entering={reveal} style={styles.stack}>
         <View style={styles.intro}>
-          <LinearFill
-            horizontal
-            stops={[
-              [0, "#f3efff"],
-              [1, colors.surface],
-            ]}
-          />
-          {/* Dans une vue : sur le web, un <svg> seul passait sous le dégradé (positionné). */}
-          <View>
-            <HouseIllustration
-              width={96}
-              stroke={LOGEMENT_COLORS.fg}
-              fill="rgba(124, 58, 237, 0.08)"
-            />
-          </View>
+          <RealObject name="cles" width={76} height={64} />
           <Text style={styles.introText}>{kind === "principale" ? t.lead : t.secondaryLead}</Text>
         </View>
         {logements === null ? <Notice tone="error">{t.unavailable}</Notice> : null}
@@ -257,7 +242,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: "#f3efff",
+    backgroundColor: colors.surface,
   },
   introText: {
     flex: 1,

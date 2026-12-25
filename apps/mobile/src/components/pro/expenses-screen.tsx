@@ -244,7 +244,7 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
             <FicheButton
               label={t.photo}
               icon={Camera}
-              grow
+              grow="fit"
               onPress={() => router.push("/pro-depense/nouvelle?photo=1")}
             />
             <FicheButton

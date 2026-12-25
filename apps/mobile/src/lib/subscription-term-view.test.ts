@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withFrenchSpacing } from "@/i18n/spacing";
 import { stopView, termView, type TermSubscription } from "./subscription-term-view";
 
 // Fin d'essai à minuit, heure de Paris : premier prélèvement le 15 mars 2027.
@@ -17,7 +18,9 @@ const base: TermSubscription = {
 describe("termView", () => {
   it("avant la mise en ligne : l'essai n'a pas commencé, pas de date provisoire", () => {
     const view = termView({ ...base, essai_demarre_le: null }, "2026-12-01");
-    expect(view.state).toBe("Essai gratuit : il démarre à la mise en ligne de votre fiche");
+    expect(view.state).toBe(
+      withFrenchSpacing("Essai gratuit : il démarre à la mise en ligne de votre fiche"),
+    );
     expect(view.rows).toEqual([["Engagement", "12 mois à partir du premier paiement"]]);
     expect(view.canStop).toBe(true);
   });
@@ -64,7 +67,9 @@ describe("stopView", () => {
   it("pendant l'essai : renoncer sans frais", () => {
     const view = stopView(base, "2027-02-01");
     expect(view).toMatchObject({ kind: "trial", confirm: "Renoncer sans frais" });
-    if (view.kind === "trial") expect(view.rows[0]).toEqual(["À payer", "0 €"]);
+    if (view.kind === "trial") {
+      expect(view.rows[0]).toEqual(withFrenchSpacing(["À payer", "0 €"]));
+    }
   });
 
   it("pendant l'année : arrêt à l'échéance, date limite en vue", () => {
@@ -72,7 +77,7 @@ describe("stopView", () => {
     expect(view).toMatchObject({
       kind: "renewal",
       option: "Arrêter à l'échéance",
-      confirm: "Confirmer : arrêt le 14 mars 2028",
+      confirm: withFrenchSpacing("Confirmer : arrêt le 14 mars 2028"),
       noExitTitle: "Pas d'arrêt avant le 14 mars 2028",
     });
   });
@@ -82,7 +87,9 @@ describe("stopView", () => {
       stopView({ ...base, status: "active", arret_effet_le: "2028-03-14" }, "2027-09-01"),
     ).toEqual({
       kind: "requested",
-      text: "Votre demande d'arrêt est enregistrée : votre abonnement prend fin le 14 mars 2028.",
+      text: withFrenchSpacing(
+        "Votre demande d'arrêt est enregistrée : votre abonnement prend fin le 14 mars 2028.",
+      ),
     });
     expect(stopView({ ...base, status: "canceled" }, "2027-09-01")).toEqual({ kind: "closed" });
     expect(stopView(null, "2027-09-01")).toEqual({ kind: "closed" });

@@ -95,7 +95,10 @@ function OpportunityScreen() {
         ]
       : []),
     ...(r.surface ? [{ label: live.cells.surface, value: fr.surfaces[r.surface] }] : []),
-    ...(r.budget ? [{ label: live.cells.budget, value: fr.budgets[r.budget] }] : []),
+    // Déjà en grand dans la carte de taille quand le client a donné son budget.
+    ...(r.budget && size?.kind !== "budget"
+      ? [{ label: live.cells.budget, value: fr.budgets[r.budget] }]
+      : []),
     ...(distance !== null
       ? [{ label: live.cells.travel, value: live.travel(distance, roadMinutes(distance)) }]
       : []),
@@ -154,7 +157,8 @@ function OpportunityScreen() {
     >
       <RequestHero
         photoUrls={photoUrls}
-        tradeCode={metier ?? null}
+        tradeCode={metier ?? r.trade}
+        seed={r.id}
         deadline={left ? { createdAt: r.created_at, expiresAt: r.expires_at } : null}
         tags={
           <>

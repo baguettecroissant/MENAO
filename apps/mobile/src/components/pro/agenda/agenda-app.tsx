@@ -240,19 +240,58 @@ export function AgendaApp({
   return (
     <FicheScreen title={t.title} right={addButton} onRefresh={reload}>
       <View style={styles.top}>
-        <Text role="heading" style={styles.month}>
-          {capitalize(formatMonthName(month))} {month.slice(0, 4)}
-        </Text>
-        <View style={styles.tabs}>
-          <PillTabs
-            label={tb.viewsLabel}
-            options={[
-              { value: "jour", label: tb.views.jour },
-              { value: "mois", label: tb.views.mois },
-            ]}
-            value={view}
-            onChange={(v) => setView(v)}
-          />
+        <View style={styles.topRow}>
+          <Text role="heading" style={[styles.month, styles.flex]}>
+            {capitalize(formatMonthName(month))} {month.slice(0, 4)}
+          </Text>
+          {/* Vue du mois : les flèches à côté du nom du mois. */}
+          {view === "mois" ? (
+            <>
+              <Tappable
+                role="button"
+                aria-label={tb.previousMonth}
+                onPress={() => shift(-1)}
+                hitSlop={4}
+                style={styles.monthArrow}
+              >
+                <ChevronLeft size={18} color={colors.foreground} />
+              </Tappable>
+              <Tappable
+                role="button"
+                aria-label={tb.nextMonth}
+                onPress={() => shift(1)}
+                hitSlop={4}
+                style={styles.monthArrow}
+              >
+                <ChevronRight size={18} color={colors.foreground} />
+              </Tappable>
+            </>
+          ) : null}
+        </View>
+        <View style={styles.topRow}>
+          <View style={styles.tabs}>
+            <PillTabs
+              label={tb.viewsLabel}
+              options={[
+                { value: "jour", label: tb.views.jour },
+                { value: "mois", label: tb.views.mois },
+              ]}
+              value={view}
+              onChange={(v) => setView(v)}
+            />
+          </View>
+          {view === "mois" && month !== today.slice(0, 7) ? (
+            <Tappable
+              role="button"
+              onPress={() => {
+                haptic.select();
+                setDate(today);
+              }}
+              style={styles.todayButton}
+            >
+              <Text style={styles.todayButtonText}>{tb.today}</Text>
+            </Tappable>
+          ) : null}
         </View>
       </View>
       {data === null ? <Notice tone="error">{tb.error}</Notice> : null}
@@ -414,38 +453,6 @@ export function AgendaApp({
         </>
       ) : (
         <>
-          <View style={styles.stripRow}>
-            <Tappable
-              role="button"
-              aria-label={tb.previousMonth}
-              onPress={() => shift(-1)}
-              style={styles.arrow}
-            >
-              <ChevronLeft size={18} color={colors.foreground} />
-            </Tappable>
-            <View style={[styles.flex, styles.center]}>
-              {date.slice(0, 7) !== today.slice(0, 7) ? (
-                <Tappable
-                  role="button"
-                  onPress={() => {
-                    haptic.select();
-                    setDate(today);
-                  }}
-                  style={styles.todayButton}
-                >
-                  <Text style={styles.todayButtonText}>{tb.today}</Text>
-                </Tappable>
-              ) : null}
-            </View>
-            <Tappable
-              role="button"
-              aria-label={tb.nextMonth}
-              onPress={() => shift(1)}
-              style={styles.arrow}
-            >
-              <ChevronRight size={18} color={colors.foreground} />
-            </Tappable>
-          </View>
           <MonthGrid
             date={date}
             selected={date}
@@ -625,6 +632,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   top: { gap: 10 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  monthArrow: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   month: { fontFamily: font.display, fontSize: 28, letterSpacing: -0.6, color: colors.foreground },
   tabs: { width: 200 },
   // Lot 101 : la semaine dans une carte blanche, sur une ligne.
@@ -639,7 +657,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  center: { alignItems: "center" },
   todayButton: {
     minHeight: 36,
     paddingHorizontal: 14,

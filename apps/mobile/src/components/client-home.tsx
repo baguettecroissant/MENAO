@@ -23,7 +23,6 @@ import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import {
   ClientChantierCard,
-  TODO_ICONS,
   openTodo,
   todoAmount,
   type HomeTodo,
@@ -41,6 +40,7 @@ import {
 import { GroupTitle, ListGroup, ListRow } from "@/components/list-kit";
 import { ProgressBar } from "@/components/pro/tools-kit";
 import { PushPrompt } from "@/components/push-prompt";
+import { RealObject, TODO_OBJECTS } from "@/components/real-object";
 import { SlotProposals } from "@/components/slot-proposals";
 import { fr } from "@/i18n/fr";
 import { projectTitles } from "@/lib/chantiers";
@@ -135,7 +135,7 @@ export function ClientHomeScreen() {
   ];
 
   return (
-    <HomeFrame wash onRefresh={onRefresh}>
+    <HomeFrame onRefresh={onRefresh}>
       <HomeHello
         title={d.hello(home?.firstName ?? null)}
         subtitle={home ? summaryText(home.summary) : d.newProjectTitle}
@@ -166,7 +166,7 @@ export function ClientHomeScreen() {
         <Animated.View entering={reveal} style={styles.stack}>
           {busy ? <ActiveContent home={home} /> : null}
           <InviteCard />
-          <TradeRow tint />
+          <TradeRow />
           {fresh ? <Steps /> : null}
           <Ideas />
           {fresh || home.logement.done < home.logement.total ? (
@@ -335,7 +335,6 @@ function ActiveContent({ home }: { home: ClientHome }) {
 
 /** Carte jaune de la chose à faire, en tête de l'accueil. */
 function TodoCard({ todo }: { todo: HomeTodo }) {
-  const Icon = TODO_ICONS[todo.kind];
   const amount = todoAmount(todo);
   const title = t.todo[todo.kind](todo.row.c.artisan_name);
   const detail = [
@@ -363,9 +362,7 @@ function TodoCard({ todo }: { todo: HomeTodo }) {
           [1, colors.surface],
         ]}
       />
-      <View style={styles.todoIcon}>
-        <Icon size={18} strokeWidth={2.2} color={colors["primary-foreground"]} />
-      </View>
+      <RealObject name={TODO_OBJECTS[todo.kind]} width={46} height={46} />
       <View style={styles.flex}>
         <Text style={styles.todoTitle} numberOfLines={2}>
           {title}
@@ -417,13 +414,14 @@ const styles = StyleSheet.create({
   stack: { gap: spacing(4.5) },
   active: { gap: spacing(3) },
   skeleton: { gap: spacing(3) },
-  counters: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2), marginTop: spacing(1) },
+  counters: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   counter: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(1.5),
     borderRadius: radius.pill,
-    backgroundColor: colors["primary-soft"],
+    backgroundColor: colors.surface,
+    boxShadow: "0 4px 12px -4px rgba(8, 24, 72, 0.5)",
     paddingHorizontal: spacing(3),
     paddingVertical: spacing(1.5),
   },
@@ -487,14 +485,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: CLIENT_TODO_COLORS.border,
     backgroundColor: CLIENT_TODO_COLORS.from,
-  },
-  todoIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: CLIENT_TODO_COLORS.icon,
-    alignItems: "center",
-    justifyContent: "center",
   },
   todoTitle: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
   todoDetail: { fontFamily: font.regular, fontSize: 12.5, color: colors.label },

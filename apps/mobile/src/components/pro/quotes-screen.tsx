@@ -201,7 +201,7 @@ export function ArtisanQuotesScreen({
               <FicheButton
                 label={fr.proClients.newQuote}
                 icon={FilePlus}
-                grow
+                grow="fit"
                 onPress={() => router.push("/pro-clients")}
               />
             ) : null}
@@ -209,7 +209,7 @@ export function ArtisanQuotesScreen({
               label={fr.tabs.library}
               variant="secondary"
               icon={Layers}
-              grow
+              grow="fit"
               onPress={onLibrary}
             />
           </MoneyActions>
@@ -263,6 +263,7 @@ export function ArtisanQuotesScreen({
                     <Thumb
                       url={thumbs.get(q.chantier_id)?.url}
                       code={thumbs.get(q.chantier_id)?.tradeCode}
+                      seed={q.chantier_id}
                       size={44}
                       radius={12}
                     />

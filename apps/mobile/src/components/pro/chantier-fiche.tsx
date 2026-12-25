@@ -1,6 +1,5 @@
 import {
   artisanStageIndex,
-  referenceCode,
   type ChantierPayments,
   type ChantierStatus,
   type ScheduleTrancheStatus,
@@ -77,7 +76,8 @@ export function ChantierFrame({
     >
       <ChantierBanner
         photoUrl={photoUrl}
-        tradeCode={c.trade ? referenceCode(c.trade) : null}
+        trade={c.trade}
+        seed={id}
         meta={meta}
         title={c.chantier.title}
         tags={stage === null ? tags : null}

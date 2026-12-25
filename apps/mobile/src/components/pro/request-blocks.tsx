@@ -10,6 +10,7 @@ import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
 import { publicUrl } from "@/lib/project";
 import { formatLongDate } from "@/lib/dates";
+import { formatPhone } from "@/lib/format";
 import { callRequestClient } from "@/lib/pro-requests";
 import { Card } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -248,7 +249,7 @@ function ClientCard({
         <View style={styles.line}>
           {icon(Phone)}
           <View style={styles.phone}>
-            <Text style={[styles.lineText, styles.phoneText]}>{phone}</Text>
+            <Text style={[styles.lineText, styles.phoneText]}>{formatPhone(phone)}</Text>
             {/* Numéro confirmé par un code SMS (lot 117, ADR 0501). */}
             {r.phone_verified ? <FicheTag text={t.phoneVerified} tone="success" /> : null}
           </View>
@@ -437,7 +438,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing(2),
   },
-  phoneText: { flex: 0 },
+  phoneText: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   outside: {
     fontFamily: font.regular,

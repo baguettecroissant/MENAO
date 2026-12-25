@@ -217,12 +217,11 @@ export function LinearFill({
 }
 
 /**
- * Lavis bleu du haut de l'accueil et de « Mon compte » (F-239, lots 98-99) : #dbe3ff → #e9edfb →
- * transparent sur 430 points, lueur ronde en haut à droite, même bleu au-dessus quand on tire la
- * page vers le bas. Se place en premier dans son conteneur, en position absolue.
+ * Lavis bleu du haut des écrans connectés (F-239, lots 98-99) : #dbe3ff → #e9edfb → transparent sur
+ * 430 points, même bleu au-dessus quand on tire la page vers le bas. Se place en premier dans son
+ * conteneur, en position absolue. Sans lueur depuis F-376 (ADR 0546).
  */
 export function BlueWash() {
-  const id = `glow${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <View style={styles.wash} aria-hidden pointerEvents="none">
       <View style={styles.washOverscroll} />
@@ -233,15 +232,6 @@ export function BlueWash() {
           [1, colors.background, 0],
         ]}
       />
-      <Svg width={260} height={260} style={styles.glow}>
-        <Defs>
-          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset={0} stopColor={CLIENT_HOME_BLUE.glow} stopOpacity={0.35} />
-            <Stop offset={1} stopColor={CLIENT_HOME_BLUE.glow} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
     </View>
   );
 }
@@ -286,7 +276,6 @@ const styles = StyleSheet.create({
     height: 1000,
     backgroundColor: CLIENT_HOME_BLUE.washTop,
   },
-  glow: { position: "absolute", top: 40, right: -40, width: 260, height: 260 },
   pill: {
     flexDirection: "row",
     alignItems: "center",

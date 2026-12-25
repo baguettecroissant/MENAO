@@ -610,7 +610,8 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     overflow: "hidden",
-    backgroundColor: colors["primary-soft"],
+    // Bleu nuit, comme la photo du compte de l'en-tête : visible sur le lavis bleu du haut.
+    backgroundColor: colors.foreground,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -621,7 +622,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  initials: { fontFamily: font.display, fontSize: 22, color: colors.foreground },
+  initials: { fontFamily: font.display, fontSize: 22, color: colors["primary-foreground"] },
   camera: {
     position: "absolute",
     right: -2,

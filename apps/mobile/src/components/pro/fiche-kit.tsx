@@ -18,6 +18,7 @@ import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { goBack } from "@/lib/navigation";
 import type { ScreenPreview } from "@/lib/screen-cache";
+import { useNarrow } from "@/lib/use-narrow";
 import { Skeleton, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
@@ -354,8 +355,11 @@ export function FicheButton({
   icon?: LucideIcon;
   /** 50 px (barre d'actions, prochaine étape) au lieu de 44. */
   tall?: boolean;
-  /** Partage la largeur de sa rangée avec ses voisins. */
-  grow?: boolean;
+  /**
+   * Partage la largeur de sa rangée avec ses voisins ; « fit » : jamais plus étroit que son
+   * libellé, la rangée passe alors à la ligne.
+   */
+  grow?: boolean | "fit";
   loading?: boolean;
   disabled?: boolean;
 }) {
@@ -378,7 +382,7 @@ export function FicheButton({
         primary ? styles.buttonPrimary : styles.buttonSecondary,
         variant === "danger" && styles.buttonDanger,
         variant === "dark" && styles.buttonDark,
-        grow && styles.grow,
+        grow && (grow === "fit" ? styles.growFit : styles.grow),
         grow && styles.buttonTight,
         inactive && styles.disabled,
       ]}
@@ -390,6 +394,8 @@ export function FicheButton({
           {Icon ? <Icon size={16} color={fg} strokeWidth={2.2} style={styles.icon} /> : null}
           <Text
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
             style={[styles.buttonLabel, { color: fg, fontSize: tall ? 15 : 14 }]}
           >
             {label}
@@ -566,6 +572,7 @@ export function PillTabs<V extends string>({
   onChange: (value: V) => void;
   scrollable?: boolean;
 }) {
+  const tight = useNarrow();
   const scroller = useRef<ScrollViewInstance>(null);
   const offsets = useRef(new Map<V, number>());
   const reveal = (key: V) => {
@@ -603,7 +610,10 @@ export function PillTabs<V extends string>({
         }
         style={[styles.tab, scrollable && styles.tabFree, on && styles.tabOn]}
       >
-        <Text numberOfLines={1} style={[styles.tabText, on && styles.tabTextOn]}>
+        <Text
+          numberOfLines={1}
+          style={[styles.tabText, on && styles.tabTextOn, tight && styles.tabTextTight]}
+        >
           {o.label}
         </Text>
         {o.badge ? (
@@ -753,6 +763,7 @@ const styles = StyleSheet.create({
   // Les icônes ne rétrécissent pas quand le libellé est long (version web).
   icon: { flexShrink: 0 },
   grow: { flexGrow: 1, flexBasis: 0 },
+  growFit: { flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
   // Boutons qui partagent une rangée (Message / Appeler / Itinéraire) : marges réduites.
   buttonTight: { paddingHorizontal: spacing(2.5), gap: spacing(1.5) },
   disabled: { opacity: 0.5 },
@@ -847,13 +858,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 24,
   },
+  // Chaque onglet a la place de son mot, plus une part égale du reste.
   tab: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing(1.5),
     height: 40,
+    paddingHorizontal: spacing(1.5),
     borderRadius: 20,
   },
   // Rangée qui défile : le cadre arrondi reste fixe, les onglets glissent dedans.
@@ -870,6 +885,8 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: colors.foreground },
   tabText: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
   tabTextOn: { fontFamily: font.semibold, color: colors["primary-foreground"] },
+  /** Téléphone étroit (360 points, courant sur Android). */
+  tabTextTight: { fontSize: 14 },
   tabBadge: {
     minWidth: 18,
     height: 18,

@@ -1,11 +1,9 @@
 import { CLIENT_HERO_GRADIENT, CLIENT_HOME_BLUE } from "@menao/ui-tokens";
-import { BlurView } from "expo-blur";
 import { router, useFocusEffect } from "expo-router";
 import {
   ArrowRight,
   Bell,
   Camera,
-  HeartHandshake,
   Mic,
   Siren,
   UserRound,
@@ -13,20 +11,23 @@ import {
 } from "lucide-react-native";
 import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvatarImage } from "@/components/avatar";
-import { BlueWash, HeroFill } from "@/components/client-space-kit";
-import { LightMark } from "@/components/light-mark";
+import { HeroFill } from "@/components/client-space-kit";
 import { Logo } from "@/components/logo";
+import { RealObject } from "@/components/real-object";
+import { TradeTools } from "@/components/trade-tools";
+import { Bay, StatusVeil, useBayScroll } from "@/components/scene/bay";
 import { InView, ScrollSpyProvider, useScrollSpy } from "@/components/scene/in-view";
 import { RoomPhoto, useRoomStory } from "@/components/scene/room-story";
 import { TapeSteps } from "@/components/scene/tape-steps";
-import { tradeIcon } from "@/components/trade-icon";
 import { fr } from "@/i18n/fr";
 import { useProfileSummary } from "@/lib/profile-summary";
 import { useSession } from "@/lib/session";
 import { useTrades } from "@/lib/trades";
 import { useUnread } from "@/lib/unread";
+import { useNarrow } from "@/lib/use-narrow";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -37,17 +38,19 @@ const SHORTCUTS = 8;
 /** Hauteur de la photo des étapes. */
 const ROOM = 236;
 
+/** Hauteur du bonjour et de la vue sur les toits, au-dessus de la saisie. */
+const HELLO = 178;
+
 /**
- * Cadre de l'accueil (lot 65, ADR 0359 ; « ancienne + bleu » du lot 98, F-239) : fond clair,
- * marque, cloche et photo du compte, puis le contenu. `wash` : lavis bleu et lueur en haut de la
- * page. Tirer vers le bas relit les données (`onRefresh`) et les compteurs de la cloche.
+ * Cadre de l'accueil connecté (lot 65, ADR 0359 ; « ancienne + bleu » du lot 98, F-239) : marque,
+ * cloche et photo du compte, puis le contenu. En haut, la baie de Nice à l'heure qu'il est (F-376) :
+ * le bonjour est sur la mer, la saisie mord sur les toits. Tirer vers le bas relit les données
+ * (`onRefresh`) et les compteurs de la cloche.
  */
 export function HomeFrame({
-  wash = false,
   onRefresh,
   children,
 }: {
-  wash?: boolean;
   onRefresh?: () => Promise<void>;
   children: ReactNode;
 }) {
@@ -55,6 +58,7 @@ export function HomeFrame({
   const { refresh } = useUnread();
   const [refreshing, setRefreshing] = useState(false);
   const spy = useScrollSpy();
+  const { y, covered, onScroll } = useBayScroll(HELLO + spacing(13), spy.look);
 
   // Retour sur l'accueil : pastille de la cloche à jour.
   useFocusEffect(
@@ -65,16 +69,17 @@ export function HomeFrame({
 
   return (
     <View style={styles.page}>
-      <ScrollView
+      <Animated.ScrollView
         style={styles.page}
-        onScroll={spy.look}
-        scrollEventThrottle={100}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
         refreshControl={
           onRefresh ? (
             <RefreshControl
               refreshing={refreshing}
-              tintColor={colors.primary}
+              tintColor="#ffffff"
+              colors={[colors.primary]}
               accessibilityLabel={fr.nav.refreshing}
               onRefresh={async () => {
                 setRefreshing(true);
@@ -86,18 +91,11 @@ export function HomeFrame({
           ) : undefined
         }
       >
-        {wash ? <BlueWash /> : null}
-        <HomeHeader />
+        <Bay horizon={insets.top + 62} y={y} />
+        <HomeHeader tone="white" />
         <ScrollSpyProvider spy={spy}>{children}</ScrollSpyProvider>
-      </ScrollView>
-      {/* Sous l'heure, un voile crème flouté : le texte ne passe plus dessous en défilant (lot 100). */}
-      <BlurView
-        intensity={24}
-        tint="light"
-        style={[styles.statusVeil, wash && styles.statusVeilBlue, { height: insets.top }]}
-        pointerEvents="none"
-        aria-hidden
-      />
+      </Animated.ScrollView>
+      <StatusVeil shown={covered} />
     </View>
   );
 }
@@ -150,7 +148,7 @@ export function HomeHeader({ tone = "brand" }: { tone?: "brand" | "white" }) {
   );
 }
 
-/** « Bonjour {prénom} ! » et la question en dessous (le logo en verre est sur l'invitation). */
+/** « Bonjour {prénom} ! » et la question, sur la mer ; `children` au pied des toits. */
 export function HomeHello({
   title,
   subtitle,
@@ -162,10 +160,12 @@ export function HomeHello({
 }) {
   return (
     <View style={styles.hello}>
-      <Text role="heading" aria-level={1} style={styles.helloTitle}>
-        {title}
-      </Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      <View style={styles.helloTexts}>
+        <Text role="heading" aria-level={1} style={styles.helloTitle}>
+          {title}
+        </Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
+      </View>
       {children}
     </View>
   );
@@ -188,13 +188,14 @@ export function NeedEntry({
 }) {
   const open = (params: { texte?: string; urgent?: string; action?: string } = {}) =>
     router.push({ pathname: "/recherche", params });
+  const tight = useNarrow();
   const tool = (Icon: LucideIcon, label: string, onPress: () => void) => (
     <Pressable
       role="button"
       aria-label={label}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tool, tight && styles.toolTight, pressed && styles.pressed]}
     >
       <Icon size={17} color={colors.foreground} />
       <Text style={styles.toolText}>{label}</Text>
@@ -217,7 +218,7 @@ export function NeedEntry({
         >
           <Text style={styles.entryPlaceholder}>{h.searchPlaceholder}</Text>
         </Pressable>
-        <View style={styles.tools}>
+        <View style={[styles.tools, tight && styles.toolsTight]}>
           {tool(Camera, h.tools.photo, () => open({ action: "photo" }))}
           {tool(Mic, h.tools.dictate, () => open({ action: "dictee" }))}
           <Pressable
@@ -225,7 +226,12 @@ export function NeedEntry({
             aria-label={h.tools.urgent}
             onPress={() => open({ urgent: "1" })}
             hitSlop={4}
-            style={({ pressed }) => [styles.tool, styles.toolUrgent, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.tool,
+              tight && styles.toolTight,
+              styles.toolUrgent,
+              pressed && styles.pressed,
+            ]}
           >
             <Siren size={16} color={colors.warning} />
             <Text style={[styles.toolText, styles.toolUrgentText]}>{h.tools.urgent}</Text>
@@ -263,8 +269,8 @@ export function NeedEntry({
   );
 }
 
-/** Métiers en une rangée qui défile, vers la recherche. `tint` : tuiles bleu clair (lot 98). */
-export function TradeRow({ tint = false }: { tint?: boolean }) {
+/** Métiers en une rangée qui défile, vers la recherche : chacun par son outil (F-376). */
+export function TradeRow() {
   const trades = useTrades();
   if (trades.length === 0) return null;
   return (
@@ -283,26 +289,25 @@ export function TradeRow({ tint = false }: { tint?: boolean }) {
         style={styles.bleed}
         contentContainerStyle={styles.bleedContent}
       >
-        {trades.slice(0, SHORTCUTS).map((trade) => {
-          const Icon = tradeIcon(trade.code);
-          return (
-            <Pressable
-              key={trade.code}
-              role="button"
-              onPress={() =>
-                router.push({ pathname: "/recherche", params: { metier: trade.code } })
-              }
-              style={({ pressed }) => [styles.trade, pressed && styles.pressed]}
-            >
-              <View style={[styles.tradeIcon, tint && styles.tradeIconTint]}>
-                <Icon size={26} color={colors.primary} />
-              </View>
-              <Text style={styles.tradeLabel} numberOfLines={1}>
-                {trade.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {trades.slice(0, SHORTCUTS).map((trade) => (
+          <Pressable
+            key={trade.code}
+            role="button"
+            onPress={() => router.push({ pathname: "/recherche", params: { metier: trade.code } })}
+            style={({ pressed }) => [styles.trade, pressed && styles.pressed]}
+          >
+            <TradeTools
+              trade={trade.code}
+              seed={trade.code}
+              emblem
+              size={64}
+              style={styles.tradeTools}
+            />
+            <Text style={styles.tradeLabel} numberOfLines={2}>
+              {trade.label}
+            </Text>
+          </Pressable>
+        ))}
       </ScrollView>
     </View>
   );
@@ -341,21 +346,22 @@ function StepsCard({ playing }: { playing: boolean }) {
 }
 
 /**
- * « Invitez votre artisan de confiance » (ADR 0162) dans le dégradé bleu MENAO (lot 98) : logo en
- * verre en haut à droite, pastille d'icône blanche et bouton blanc.
+ * « Invitez votre artisan de confiance » (ADR 0162) dans le dégradé bleu MENAO (lot 98) : sa carte de
+ * visite à droite, comme sur le site, et un bouton blanc.
  */
 export function InviteCard() {
   const i = fr.inviteArtisan;
+  const tight = useNarrow();
   return (
     <View style={styles.invite}>
       <HeroFill colors={CLIENT_HERO_GRADIENT.stops} />
-      <View style={styles.inviteMark} aria-hidden pointerEvents="none">
-        <LightMark mood="accueil" width={140} />
-      </View>
-      <View style={styles.inviteTexts}>
-        <View style={styles.inviteIcon}>
-          <HeartHandshake size={20} color={colors["primary-foreground"]} />
-        </View>
+      <RealObject
+        name="carte"
+        width={tight ? 104 : 132}
+        height={tight ? 84 : 106}
+        style={styles.inviteCards}
+      />
+      <View style={[styles.inviteTexts, tight && styles.inviteTextsTight]}>
         <Text style={styles.inviteTitle}>{i.title}</Text>
         <Text style={styles.inviteText}>{i.cardText}</Text>
       </View>
@@ -371,15 +377,6 @@ export function InviteCard() {
 }
 
 const styles = StyleSheet.create({
-  statusVeil: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "rgba(249, 247, 240, 0.82)",
-  },
-  // Accueil connecté : même bleu que le haut du lavis (#dbe3ff).
-  statusVeilBlue: { backgroundColor: "rgba(219, 227, 255, 0.82)" },
   page: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: HOME_GUTTER, paddingBottom: spacing(10), gap: spacing(4.5) },
   pressed: { opacity: 0.8 },
@@ -414,15 +411,23 @@ const styles = StyleSheet.create({
   avatarFilled: { backgroundColor: colors.foreground, borderColor: colors.foreground },
   avatarImage: { width: theme.touchTarget, height: theme.touchTarget },
   avatarInitial: { fontFamily: font.bold, fontSize: 15, color: colors["primary-foreground"] },
-  hello: { gap: spacing(1.5) },
+  hello: { minHeight: HELLO, justifyContent: "space-between", gap: spacing(3) },
+  helloTexts: { gap: spacing(1) },
   helloTitle: {
     fontFamily: font.display,
     fontSize: 32,
     lineHeight: 35,
     letterSpacing: -1,
-    color: colors.foreground,
+    color: "#ffffff",
+    ...theme.onPhoto,
   },
-  subtitle: { fontFamily: font.regular, fontSize: 16, lineHeight: 23, color: colors.label },
+  subtitle: {
+    fontFamily: font.medium,
+    fontSize: 16,
+    lineHeight: 23,
+    color: "#ffffff",
+    ...theme.onPhoto,
+  },
   entry: {
     gap: spacing(3.5),
     padding: spacing(4),
@@ -447,8 +452,9 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: colors["muted-foreground"],
   },
-  // Trois outils et le bouton d'envoi sur une ligne, même sur un petit iPhone (375 points).
+  // Trois outils et le bouton d'envoi sur une ligne, même sur un petit téléphone (360 points).
   tools: { flexDirection: "row", alignItems: "center", gap: 6 },
+  toolsTight: { gap: 4 },
   tool: {
     flexDirection: "row",
     alignItems: "center",
@@ -458,6 +464,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.background,
   },
+  toolTight: { gap: 4, paddingHorizontal: 8 },
   toolText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
   toolUrgent: { backgroundColor: colors["warning-soft"] },
   toolUrgentText: { fontFamily: font.bold, color: colors.warning },
@@ -499,20 +506,7 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   trade: { width: 78, alignItems: "center", gap: spacing(2) },
-  tradeIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tradeIconTint: {
-    backgroundColor: CLIENT_HOME_BLUE.tile,
-    borderColor: CLIENT_HOME_BLUE.tileBorder,
-  },
+  tradeTools: { borderRadius: 20, borderWidth: 1, borderColor: "rgba(17, 23, 40, 0.08)" },
   tradeLabel: {
     fontFamily: font.medium,
     fontSize: 12.5,
@@ -542,17 +536,9 @@ const styles = StyleSheet.create({
     backgroundColor: CLIENT_HERO_GRADIENT.stops[1],
     boxShadow: "0 18px 34px -22px rgba(47, 69, 196, 0.8)",
   },
-  inviteMark: { position: "absolute", top: -18, right: -26, opacity: 0.9 },
+  inviteCards: { position: "absolute", right: -18, bottom: 8, transform: [{ rotate: "-7deg" }] },
   inviteTexts: { gap: spacing(1), maxWidth: 245 },
-  inviteIcon: {
-    width: 42,
-    height: 42,
-    marginBottom: spacing(1.5),
-    borderRadius: 13,
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  inviteTextsTight: { maxWidth: 216 },
   inviteTitle: { fontFamily: font.bold, fontSize: 16.5, color: colors["primary-foreground"] },
   inviteText: {
     fontFamily: font.regular,

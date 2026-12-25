@@ -1,4 +1,5 @@
 import {
+  frenchSpacing,
   shortTitle,
   APPOINTMENT_DURATION_MINUTES,
   PROPOSED_SLOTS_MAX,
@@ -6,9 +7,8 @@ import {
   isNewRequest,
   proposedSlotsError,
 } from "@menao/core";
-import { tradeColor } from "@menao/ui-tokens";
-import { Check, Euro, MapPin, Send, Sparkles } from "lucide-react-native";
-import { createElement, useEffect, useState, type ReactNode } from "react";
+import { Check, Euro, MapPin, NotebookPen, Send } from "lucide-react-native";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Image,
   Pressable,
@@ -25,7 +25,7 @@ import { PhotoViewer } from "@/components/photo-viewer";
 import { FicheButton, FicheTag, capitalize } from "@/components/pro/fiche-kit";
 import { DeadlineRing, Thumb } from "@/components/pro/live-kit";
 import { slotWarningTexts } from "@/components/pro/slot-helpers";
-import { tradeIcon } from "@/components/trade-icon";
+import { TradeTools } from "@/components/trade-tools";
 import { fr } from "@/i18n/fr";
 import { formatAgo, formatDayAndTime, formatTime, parisDateTime } from "@/lib/format";
 import { loadAppointmentAgenda, type AppointmentAgenda } from "@/lib/pro-agenda";
@@ -35,7 +35,7 @@ import { theme } from "@/ui/theme";
 
 /**
  * Onglet Demandes « vivant » (lot 101, F-245, ADR 0443) : carte d'une demande à traiter (photo ou
- * tuile du métier, budget, distance, anneau du délai), bandeau photo de la fiche, « L'essentiel »
+ * outil du métier, budget, distance, anneau du délai), bandeau photo de la fiche, « L'essentiel »
  * en quatre cases et feuille « Proposez un passage » (accepter en un toucher, ADR 0222).
  */
 
@@ -87,7 +87,7 @@ export function LiveRequestCard({
         pressed && styles.pressed,
       ]}
     >
-      <Thumb url={r.photoUrl} code={r.trade_code} size={64} />
+      <Thumb url={r.photoUrl} code={r.trade_code} seed={r.request_id} size={64} />
       <View style={styles.texts}>
         <View style={styles.tags}>
           {isExampleId(r.request_id) ? <ExampleBadge /> : null}
@@ -95,7 +95,7 @@ export function LiveRequestCard({
           {r.urgence ? <FicheTag text={tr.urgent} tone="danger" dot /> : null}
           {fresh ? <FicheTag text={t.newTag} tone="success" dot /> : null}
         </View>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title}>{frenchSpacing(title)}</Text>
         {place ? (
           <View style={styles.inline}>
             <MapPin size={14} color={colors["muted-foreground"]} />
@@ -117,17 +117,20 @@ export function LiveRequestCard({
 
 /**
  * Bandeau photo de la fiche d'une demande, sous la barre d'état : les photos se font glisser et
- * s'ouvrent en grand ; sans photo, la tuile du métier en grand. Pastilles et anneau du délai posés
+ * s'ouvrent en grand ; sans photo, les outils du métier. Pastilles et anneau du délai posés
  * sur la photo.
  */
 export function RequestHero({
   photoUrls,
   tradeCode,
+  seed,
   tags,
   deadline,
 }: {
   photoUrls: string[];
   tradeCode: string | null;
+  /** Identifiant de la demande : toujours les mêmes outils. */
+  seed: string;
   tags: ReactNode;
   deadline: { createdAt: string; expiresAt: string } | null;
 }) {
@@ -135,7 +138,8 @@ export function RequestHero({
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
   const [viewing, setViewing] = useState<number | null>(null);
-  const height = 250 + insets.top;
+  // Sans photo : bandeau plus court, le texte de la demande remonte.
+  const height = (photoUrls.length > 0 ? 250 : 196) + insets.top;
   const frame = {
     // Le bandeau déborde des marges de la fiche et passe sous la barre d'état.
     marginTop: -(insets.top + spacing(1.5)),
@@ -143,7 +147,6 @@ export function RequestHero({
     width,
     height,
   };
-  const c = tradeColor(tradeCode);
   return (
     <View style={[styles.hero, frame]}>
       {photoUrls.length > 0 ? (
@@ -165,9 +168,7 @@ export function RequestHero({
           ))}
         </ScrollView>
       ) : (
-        <View style={[styles.heroTile, { backgroundColor: c.bg }]} aria-hidden>
-          {createElement(tradeIcon(tradeCode ?? ""), { size: 72, color: c.fg, strokeWidth: 1.6 })}
-        </View>
+        <TradeTools trade={tradeCode} seed={seed} show="cover" style={StyleSheet.absoluteFill} />
       )}
       <View style={styles.heroBottom} pointerEvents="box-none">
         <View style={styles.heroTags}>
@@ -211,7 +212,7 @@ export function EssentialCard({ text }: { text: string }) {
   return (
     <View style={styles.essential}>
       <View style={styles.inline}>
-        <Sparkles size={15} color="#6d28d9" />
+        <NotebookPen size={15} color={colors["primary-strong"]} />
         <Text role="heading" style={styles.essentialTitle}>
           {t.essential}
         </Text>
@@ -430,7 +431,6 @@ const styles = StyleSheet.create({
   small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   danger: { color: colors.danger },
   hero: { overflow: "hidden", backgroundColor: colors.border },
-  heroTile: { flex: 1, alignItems: "center", justifyContent: "center" },
   heroBottom: {
     position: "absolute",
     left: spacing(4),
@@ -472,9 +472,9 @@ const styles = StyleSheet.create({
     gap: spacing(1.5),
     borderRadius: radius.card,
     padding: spacing(4),
-    backgroundColor: "#efe8ff",
+    backgroundColor: colors["primary-soft"],
   },
-  essentialTitle: { fontFamily: font.semibold, fontSize: 14, color: "#6d28d9" },
+  essentialTitle: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   essentialText: {
     fontFamily: font.regular,
     fontSize: 15,

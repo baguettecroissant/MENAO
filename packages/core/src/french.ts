@@ -1,7 +1,7 @@
 /**
  * Petites règles du français pour les textes composés avec un nom, une ville ou un mois
  * (F-266, ADR 0462) : élision (« d'Antibes », « d'Anthony », « qu'Inès ») et contraction des
- * articles des noms de lieux (« du Cannet », « des Adrets »).
+ * articles des noms de lieux (« du Cannet », « des Adrets »), premier du mois et espaces insécables.
  *
  * Autonome (aucun import) : ce fichier est aussi chargé par Deno, à travers les e-mails.
  */
@@ -53,4 +53,27 @@ export function aLieu(place: string): string {
   const article = placeArticle(place);
   if (article) return `${article.article === "le" ? "au" : "aux"} ${article.rest}`;
   return `à ${place.trim()}`;
+}
+
+const FIRST_DAY = /(^|\D)1 (?=janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)/g;
+
+/** « 1 janvier » → « 1er janvier » : `Intl` n'écrit pas l'ordinal (ADR 0454). */
+export function firstOfMonth(text: string): string {
+  return text.replace(FIRST_DAY, (_match, before: string) => `${before}1er `);
+}
+
+// Espace insécable (U+00A0), écrite par son code pour rester visible dans le source.
+const NBSP = String.fromCharCode(0xa0);
+const SPACED = /[?!:;»«€%]|\d \d/;
+
+/**
+ * Typographie française : espace insécable avant « ? ! : ; € % », à l'intérieur des guillemets et
+ * entre les milliers, pour qu'aucune ligne ne commence par une ponctuation.
+ */
+export function frenchSpacing(text: string): string {
+  if (!SPACED.test(text)) return text;
+  return text
+    .replace(/ ([?!:;»€%])/g, `${NBSP}$1`)
+    .replace(/« /g, `«${NBSP}`)
+    .replace(/(\d) (?=\d{3}(?!\d))/g, `$1${NBSP}`);
 }
