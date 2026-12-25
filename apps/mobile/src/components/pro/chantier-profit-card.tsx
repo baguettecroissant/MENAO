@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { formatProfitCents, loadChantierProfit } from "@/lib/chantier-profit";
 import { useFocusData } from "@/lib/use-focus-data";
+import { useNarrow } from "@/lib/use-narrow";
 import { LinkText, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { FicheCard } from "./fiche-kit";
@@ -143,6 +144,7 @@ function Tile({
   note?: string | null;
   noteColor?: string;
 }) {
+  const narrow = useNarrow();
   return (
     <View
       accessible
@@ -153,7 +155,7 @@ function Tile({
         {label}
       </Text>
       <Text
-        style={[styles.tileValue, dark && { color: "#fff" }]}
+        style={[styles.tileValue, narrow && styles.tileValueNarrow, dark && { color: "#fff" }]}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
@@ -240,6 +242,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
     color: colors.foreground,
   },
+  tileValueNarrow: { fontSize: 19, letterSpacing: -0.5 },
   tileNote: { fontFamily: font.semibold, fontSize: 12.5 },
   planned: { gap: 6 },
   plannedRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing(3) },

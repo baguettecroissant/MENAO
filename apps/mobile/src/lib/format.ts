@@ -1,4 +1,4 @@
-import { formatFrenchPhone, normalizeFrenchPhone } from "@menao/core";
+import { firstOfMonth, formatFrenchPhone, normalizeFrenchPhone } from "@menao/core";
 import { fr } from "@/i18n/fr";
 
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -31,7 +31,7 @@ const hourMinute = new Intl.DateTimeFormat("fr-FR", {
 
 /** « Samedi 7 novembre », au-dessus de la salutation de l'accueil (ADR 0245). */
 export function formatToday(date: Date = new Date()): string {
-  const text = longDay.format(date);
+  const text = firstOfMonth(longDay.format(date));
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -87,18 +87,21 @@ export function formatDayMonthNumeric(iso: string): string {
 
 /** « 25 octobre 2026 » (heure de Paris), comme sur le site. */
 export function formatDay(iso: string): string {
-  return dayLong.format(new Date(iso));
+  return firstOfMonth(dayLong.format(new Date(iso)));
 }
 
 /** Jour civil (AAAA-MM-JJ) en toutes lettres : « 15 mars 2027 », sans décalage d'heure. */
 export function formatCivilDay(day: string): string {
-  return dayLong.format(new Date(`${day}T12:00:00Z`));
+  return firstOfMonth(dayLong.format(new Date(`${day}T12:00:00Z`)));
 }
 
 /** « dimanche 25 octobre » et « 08h30 », comme sur le site (heure de Paris). */
 export function formatDayAndTime(iso: string): { day: string; time: string } {
   const date = new Date(iso);
-  return { day: longDay.format(date), time: hourMinute.format(date).replace(":", "h") };
+  return {
+    day: firstOfMonth(longDay.format(date)),
+    time: hourMinute.format(date).replace(":", "h"),
+  };
 }
 
 /** « 08h30 » (heure de Paris). */
@@ -111,12 +114,16 @@ export function isParisToday(iso: string, now: Date = new Date()): boolean {
   return parisDay.format(new Date(iso)) === parisDay.format(now);
 }
 
-/** Séparateur de jour d'une conversation : « Aujourd'hui », « Hier » ou « lundi 12 octobre 2026 ». */
+/**
+ * Séparateur de jour d'une conversation : « Aujourd'hui », « Hier » ou « lundi 12 octobre » ; l'année
+ * seulement quand ce n'est pas celle en cours (F-376).
+ */
 export function formatDayLabel(iso: string, now: Date = new Date()): string {
   const day = parisDay.format(new Date(iso));
   if (day === parisDay.format(now)) return fr.ago.today;
   if (day === parisDay.format(new Date(now.getTime() - 86_400_000))) return fr.ago.yesterday;
-  return dayFull.format(new Date(iso));
+  const sameYear = day.slice(0, 4) === parisDay.format(now).slice(0, 4);
+  return firstOfMonth((sameYear ? longDay : dayFull).format(new Date(iso)));
 }
 
 const parisParts = new Intl.DateTimeFormat("fr-CA", {
@@ -149,7 +156,7 @@ const dayMonth = new Intl.DateTimeFormat("fr-FR", {
 
 /** « 12 octobre » (date AAAA-MM-JJ ou instant, heure de Paris), comme sur le site. */
 export function formatDayMonth(iso: string): string {
-  return dayMonth.format(new Date(iso));
+  return firstOfMonth(dayMonth.format(new Date(iso)));
 }
 
 const dayMonthShort = new Intl.DateTimeFormat("fr-FR", {
@@ -161,7 +168,19 @@ const dayMonthShort = new Intl.DateTimeFormat("fr-FR", {
 
 /** « mar. 13 oct. », au fil d'une phrase (absences), comme sur le site. */
 export function formatDayMonthShort(iso: string): string {
-  return dayMonthShort.format(new Date(iso));
+  return firstOfMonth(dayMonthShort.format(new Date(iso)));
+}
+
+const leafDay = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Europe/Paris",
+});
+
+/** Jour et mois d'une feuille d'éphéméride : « 26 », « déc. » (heure de Paris). */
+export function formatLeafDay(iso: string): readonly [day: string, month: string] {
+  const [day = "", month = ""] = leafDay.format(new Date(iso)).split(" ");
+  return [day, month];
 }
 
 const weekdayDay = new Intl.DateTimeFormat("fr-FR", {
@@ -196,11 +215,13 @@ const dayShortMonth = new Intl.DateTimeFormat("fr-FR", {
 
 /** Semaine (lundi, dimanche AAAA-MM-JJ) → « 9 – 15 nov. », « 26 oct. – 1 nov. ». */
 export function formatWeekShort(monday: string, sunday: string): string {
-  const to = dayShortMonth.format(new Date(`${sunday}T12:00:00Z`));
+  const to = firstOfMonth(dayShortMonth.format(new Date(`${sunday}T12:00:00Z`)));
   if (monday.slice(0, 7) === sunday.slice(0, 7)) {
-    return fr.proAgenda.weekShort(String(Number(monday.slice(8, 10))), to);
+    const from = Number(monday.slice(8, 10));
+    return fr.proAgenda.weekShort(from === 1 ? "1er" : String(from), to);
   }
-  return fr.proAgenda.weekShort(dayShortMonth.format(new Date(`${monday}T12:00:00Z`)), to);
+  const from = firstOfMonth(dayShortMonth.format(new Date(`${monday}T12:00:00Z`)));
+  return fr.proAgenda.weekShort(from, to);
 }
 
 const monthShort = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
@@ -270,7 +291,7 @@ export function formatListDate(iso: string, now: Date = new Date()): string {
   if (parisDay.format(at).slice(0, 4) !== parisDay.format(now).slice(0, 4)) {
     return formatDateNumeric(iso);
   }
-  return dayMonthNoWeekday.format(at);
+  return firstOfMonth(dayMonthNoWeekday.format(at));
 }
 
 /**
@@ -283,5 +304,5 @@ export function keepHyphens(text: string): string {
 
 /** « 2 déc. » (heure de Paris) : paiements du chantier (F-297, maquette P112F2Acompte). */
 export function formatDayMonthAbbr(iso: string): string {
-  return dayMonthNoWeekday.format(new Date(iso));
+  return firstOfMonth(dayMonthNoWeekday.format(new Date(iso)));
 }

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { ChevronRight, Mail } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
+import { EmptyState } from "@/components/empty-state";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheButton, FicheScreen, FicheSkeleton, FicheTag } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
@@ -32,7 +33,7 @@ export default function Exchanges() {
       {exchanges === null ? (
         <Notice tone="error">{fr.errors.generic}</Notice>
       ) : exchanges.length === 0 ? (
-        <Text style={styles.empty}>{t.empty}</Text>
+        <EmptyState illustration="messages">{t.empty}</EmptyState>
       ) : (
         <View style={styles.list}>
           {exchanges.map((exchange) => (
@@ -71,7 +72,6 @@ function Row({ exchange }: { exchange: Exchange }) {
 
 const styles = StyleSheet.create({
   list: { gap: spacing(2) },
-  empty: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
   row: {
     flexDirection: "row",
     alignItems: "center",

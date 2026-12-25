@@ -1,5 +1,6 @@
 import { PRESTATIONS } from "@menao/core";
 import { describe, expect, it } from "vitest";
+import { withFrenchSpacing } from "@/i18n/spacing";
 import {
   JOB_STEPS,
   UNLIMITED_INDEX,
@@ -105,7 +106,7 @@ describe("phrase d'effet", () => {
 
   it("écarte les gros chantiers au-delà du maximum (artisan seul)", () => {
     expect(jobRangeEffect({ minCents: 0, maxCents: 1_000_000 }).big).toBe(
-      `Pas de chantiers au-delà de 10${nb}000${nb}€ : rénovations complètes et gros œuvre écartés.`,
+      `Pas de chantiers au-delà de 10${nb}000${nb}€${nb}: rénovations complètes et gros œuvre écartés.`,
     );
     expect(jobRangeEffect({ minCents: 0, maxCents: 100_000 }).big).toContain(
       "dépannages et petits travaux seulement",
@@ -170,13 +171,15 @@ describe("taille estimée d'une demande", () => {
   it("montre la classe, la fourchette et les prestations reconnues", () => {
     expect(surface).toBeDefined();
     const view = requestSizeView(estimate, mine);
-    expect(view).toEqual({
-      kind: "estimate",
-      headline: `Rénovation · 8${nb}000 à 20${nb}000${nb}€`,
-      basedOn: `D'après : ${surfaceLabel} (6${nb}m²).`,
-      confidence: "Confiance : bonne",
-      inRange: true,
-    });
+    expect(view).toEqual(
+      withFrenchSpacing({
+        kind: "estimate",
+        headline: `Rénovation · 8${nb}000 à 20${nb}000${nb}€`,
+        basedOn: `D'après : ${surfaceLabel} (6${nb}m²).`,
+        confidence: "Confiance : bonne",
+        inRange: true,
+      }),
+    );
   });
 
   it("dit si la demande sort de la fourchette de l'artisan", () => {
@@ -196,19 +199,21 @@ describe("taille estimée d'une demande", () => {
       },
       mine,
     );
-    expect(view).toEqual({
-      kind: "estimate",
-      headline: `Gros chantier · À partir de 8${nb}000${nb}€`,
-      basedOn: "D'après : la description du client.",
-      confidence: "Confiance : faible",
-      inRange: true,
-    });
+    expect(view).toEqual(
+      withFrenchSpacing({
+        kind: "estimate",
+        headline: `Gros chantier · À partir de 8${nb}000${nb}€`,
+        basedOn: "D'après : la description du client.",
+        confidence: "Confiance : faible",
+        inRange: true,
+      }),
+    );
   });
 
   it("met le budget du client avant l'estimation", () => {
     expect(requestSizeView({ ...estimate, budget: "5000_15000" }, mine)).toEqual({
       kind: "budget",
-      text: `Budget indiqué : 5${nb}000 à 15${nb}000${nb}€`,
+      text: `Budget indiqué${nb}: 5${nb}000 à 15${nb}000${nb}€`,
     });
   });
 

@@ -1,69 +1,75 @@
 import { router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { StatusBar } from "expo-status-bar";
+import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { Screen } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const { colors, font, spacing } = theme;
+/** Enduit du mur : il prolonge la photo jusqu'en haut de l'écran. */
+const WALL = "#f5b452";
+/** Fondu entre l'enduit uni et la photo. */
+const BLEND = 72;
 
-/** Maison et loupe, comme la page introuvable du site (refonte « Nette », lot 49, ADR 0318). */
-function Illustration() {
-  return (
-    <Svg
-      width={150}
-      height={110}
-      viewBox="0 0 150 110"
-      fill="none"
-      stroke={colors.primary}
-      strokeWidth={3}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="M18 52 L58 18 L98 52" />
-      <Rect x={28} y={48} width={60} height={44} rx={6} fill={colors["primary-soft"]} />
-      <Rect x={38} y={58} width={12} height={10} rx={2} />
-      <Rect x={66} y={58} width={12} height={10} rx={2} />
-      <Path d="M52 92 V76 a6 6 0 0 1 12 0 V92" />
-      <Circle cx={112} cy={58} r={17} fill="#fff" />
-      <Path d="M124 70 L138 84" />
-      <Path d="M107 53 q5 -5 10 0 q2 4 -5 7 v3" />
-      <Path d="M112 68 v0.5" />
-    </Svg>
-  );
-}
-
+/** La porte murée par erreur, truelle au pied, comme la page introuvable du site (F-376). */
 export default function NotFound() {
+  const { width } = useWindowDimensions();
+  const height = width * 1.5;
+  const insets = useSafeAreaInsets();
   return (
-    <Screen centered>
-      <View style={styles.wrap}>
-        <Illustration />
+    <View style={styles.page}>
+      <StatusBar style="dark" />
+      <View aria-hidden pointerEvents="none" style={[styles.scene, { height }]}>
+        <Image
+          source={require("../assets/scene/bricked.webp")}
+          accessibilityIgnoresInvertColors
+          style={[styles.photo, { width, height }]}
+        />
+        <Svg width={width} height={BLEND}>
+          <Defs>
+            <LinearGradient id="mur" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={WALL} stopOpacity="1" />
+              <Stop offset="1" stopColor={WALL} stopOpacity="0" />
+            </LinearGradient>
+          </Defs>
+          <Rect width={width} height={BLEND} fill="url(#mur)" />
+        </Svg>
+      </View>
+      <View style={[styles.texts, { paddingTop: insets.top + spacing(11) }]}>
         <Text style={styles.eyebrow}>{fr.notFound.eyebrow}</Text>
         <Text role="heading" style={styles.title}>
           {fr.notFound.title}
         </Text>
         <Text style={styles.text}>{fr.notFound.text}</Text>
+        <View style={styles.action}>
+          <FicheButton label={fr.notFound.home} tall onPress={() => router.replace("/")} />
+        </View>
       </View>
-      <FicheButton label={fr.notFound.home} tall onPress={() => router.replace("/")} />
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: "center", gap: spacing(3) },
-  eyebrow: {
-    fontFamily: font.bold,
-    fontSize: 12.5,
-    letterSpacing: 1,
-    color: colors["primary-strong"],
-  },
-  title: { fontFamily: font.display, fontSize: 26, letterSpacing: -0.52, color: colors.foreground },
-  text: {
-    fontFamily: font.regular,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.label,
+  page: { flex: 1, backgroundColor: WALL },
+  scene: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  photo: { position: "absolute", top: 0, left: 0 },
+  texts: { alignItems: "center", gap: spacing(2.5), paddingHorizontal: spacing(6) },
+  eyebrow: { fontFamily: font.bold, fontSize: 12.5, letterSpacing: 1, color: colors.foreground },
+  title: {
+    fontFamily: font.display,
+    fontSize: 32,
+    letterSpacing: -0.9,
+    color: colors.foreground,
     textAlign: "center",
   },
+  text: {
+    fontFamily: font.medium,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.foreground,
+    textAlign: "center",
+  },
+  action: { alignSelf: "stretch", marginTop: spacing(2) },
 });

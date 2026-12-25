@@ -1,6 +1,4 @@
-import { ARTISAN_STAGES, type ArtisanStage } from "@menao/core";
-import { createElement } from "react";
-import { tradeColor } from "@menao/ui-tokens";
+import { ARTISAN_STAGES, frenchSpacing, type ArtisanStage } from "@menao/core";
 import { Check, ChevronLeft, MessageCircle, Navigation, Phone } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
@@ -8,7 +6,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearFill } from "@/components/client-space-kit";
 import { STAGE_TONES } from "@/components/pro/live-kit";
-import { tradeIcon } from "@/components/trade-icon";
+import { TradeTools } from "@/components/trade-tools";
 import { fr } from "@/i18n/fr";
 import { goBack } from "@/lib/navigation";
 import { theme } from "@/ui/theme";
@@ -21,6 +19,8 @@ import { theme } from "@/ui/theme";
 const t = fr.proLiveChantiers;
 const { colors, font, spacing } = theme;
 const BANNER_HEIGHT = 250;
+/** Sans photo : bandeau plus court, l'étape et l'action remontent. */
+const BANNER_HEIGHT_TOOLS = 206;
 
 /** Bouton rond blanc posé sur le bandeau (retour, message, appel). */
 function RoundButton({
@@ -52,13 +52,28 @@ function RoundButton({
   );
 }
 
+const VEIL_PHOTO = [
+  [0, "#0b1020", 0.45],
+  [0.3, "#0b1020", 0],
+  [0.5, "#0b1020", 0],
+  [1, "#0b1020", 0.78],
+] as const;
+const VEIL_TOOLS = [
+  [0, "#0b1020", 0.35],
+  [0.25, "#0b1020", 0],
+  [0.4, "#0b1020", 0],
+  [0.62, "#0b1020", 0.56],
+  [1, "#0b1020", 0.82],
+] as const;
+
 /**
- * Bandeau du haut de la fiche : dernière photo du chantier (sinon la tuile du métier), retour à
+ * Bandeau du haut de la fiche : dernière photo du chantier (sinon les outils du métier), retour à
  * gauche, message et appel à droite, puis « Ville · Client · Devis » et le titre en blanc.
  */
 export function ChantierBanner({
   photoUrl,
-  tradeCode,
+  trade,
+  seed,
   meta,
   title,
   tags,
@@ -68,7 +83,10 @@ export function ChantierBanner({
   onRoute,
 }: {
   photoUrl: string | null;
-  tradeCode: string | null;
+  /** Code ou libellé du métier. */
+  trade: string | null;
+  /** Identifiant du chantier : toujours les mêmes outils. */
+  seed: string;
   meta: string;
   title: string;
   /** Pastilles d'un chantier hors des six étapes (annulé, refusé, litige). */
@@ -80,9 +98,9 @@ export function ChantierBanner({
   onRoute: (() => void) | null;
 }) {
   const insets = useSafeAreaInsets();
-  const trade = tradeColor(tradeCode);
+  const height = (photoUrl ? BANNER_HEIGHT : BANNER_HEIGHT_TOOLS) + insets.top;
   return (
-    <View style={[styles.banner, { height: BANNER_HEIGHT + insets.top }]}>
+    <View style={[styles.banner, { height }]}>
       {photoUrl ? (
         <Image
           source={{ uri: photoUrl }}
@@ -92,24 +110,10 @@ export function ChantierBanner({
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <View style={[StyleSheet.absoluteFill, styles.tile, { backgroundColor: trade.bg }]}>
-          {createElement(tradeIcon(tradeCode ?? ""), {
-            size: 96,
-            color: trade.fg,
-            strokeWidth: 1.4,
-            style: styles.tileIcon,
-          })}
-        </View>
+        <TradeTools trade={trade} seed={seed} show="cover" style={StyleSheet.absoluteFill} />
       )}
-      {/* Voile sombre en haut (barre d'état, boutons) et en bas (titre). */}
-      <LinearFill
-        stops={[
-          [0, "#0b1020", 0.45],
-          [0.3, "#0b1020", 0],
-          [0.5, "#0b1020", 0],
-          [1, "#0b1020", 0.78],
-        ]}
-      />
+      {/* Voile sombre en haut (barre d'état, boutons) et en bas (titre) ; plus fort sur l'enduit clair. */}
+      <LinearFill stops={photoUrl ? VEIL_PHOTO : VEIL_TOOLS} />
       <View style={[styles.bannerBar, { top: insets.top + spacing(1) }]}>
         <RoundButton icon={ChevronLeft} label={fr.nav.back} onPress={goBack} />
         <View style={styles.bannerActions}>
@@ -133,7 +137,7 @@ export function ChantierBanner({
           </Text>
         ) : null}
         <Text role="heading" style={styles.bannerTitle} numberOfLines={3}>
-          {title}
+          {frenchSpacing(title)}
         </Text>
       </View>
     </View>
@@ -201,12 +205,15 @@ export function StageNextCard({
   icon: Icon,
   title,
   text,
+  over = false,
   children,
 }: {
   stage: ArtisanStage | null;
   icon?: LucideIcon;
   title: string;
   text?: string | null;
+  /** Rien ne vient après (chantier terminé, litige) : sans « Prochaine étape » au-dessus. */
+  over?: boolean;
   children?: ReactNode;
 }) {
   const c = stage
@@ -221,7 +228,11 @@ export function StageNextCard({
           </View>
         ) : null}
         <View style={styles.nextText}>
-          <Text style={[styles.nextEyebrow, { color: c.fg }]}>{fr.proChantierFiche.nextStep}</Text>
+          {over ? null : (
+            <Text style={[styles.nextEyebrow, { color: c.fg }]}>
+              {fr.proChantierFiche.nextStep}
+            </Text>
+          )}
           <Text role="heading" style={styles.nextTitle}>
             {title}
           </Text>
@@ -241,8 +252,6 @@ const styles = StyleSheet.create({
     marginTop: -spacing(5),
     backgroundColor: colors.foreground,
   },
-  tile: { alignItems: "center", justifyContent: "center" },
-  tileIcon: { opacity: 0.9 },
   bannerBar: {
     position: "absolute",
     left: spacing(4),

@@ -50,7 +50,7 @@ export function RequestGroup({
   );
   return (
     <View style={styles.card}>
-      <ChantierCover url={photoUrl} trade={head.trade_label} height={120} />
+      <ChantierCover url={photoUrl} trade={head.trade_label} seed={head.project_id} height={120} />
       <View style={styles.body}>
         <StatusPill text={t.status[lead.status]} tone={TONE[lead.status]} />
         {/* Le sujet de la demande en titre ; le métier passe sur la ligne de la ville. */}

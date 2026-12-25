@@ -27,8 +27,6 @@ export type SecretaryVoice = {
   model: "eleven_flash_v2_5";
   /** Extrait à écouter, servi par le site (`apps/web/public`). */
   sample: string;
-  /** Avatar rond de la voix, servi par le site (`apps/web/public`). */
-  avatar: string;
 };
 
 export const DEFAULT_SECRETARY_VOICE: SecretaryVoiceKey = "claire";
@@ -58,7 +56,6 @@ const voice = (
   voiceId: VOICE_IDS[key],
   model: MODEL,
   sample: sample(key),
-  avatar: `/assistant/secretaire/${key}.webp`,
 });
 
 /** Les voix, dans l'ordre d'affichage. */

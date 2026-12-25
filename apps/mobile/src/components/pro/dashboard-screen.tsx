@@ -3,7 +3,6 @@ import { ArrowRight, CalendarDays, ChevronRight, Clock, MapPin, Phone } from "lu
 import { useState, type ReactNode } from "react";
 import {
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,7 +10,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated from "react-native-reanimated";
-import { BlurView } from "expo-blur";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { dashboardActivity, teamCan, todoForPosition } from "@menao/core";
@@ -28,9 +26,9 @@ import {
   MonthMoneyCard,
   ReviewCard,
 } from "@/components/pro/day-kit";
-import { BlueWash } from "@/components/client-space-kit";
 import { ExamplesCard } from "@/components/examples";
 import { PushPrompt } from "@/components/push-prompt";
+import { Bay, StatusVeil, useBayScroll } from "@/components/scene/bay";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
@@ -195,11 +193,14 @@ function Upcoming({ appointments }: { appointments: Dashboard["appointments"] })
   );
 }
 
+/** Hauteur de la date, du bonjour et de la vue sur les toits, au-dessus de la journée. */
+const HEAD = 212;
+
 /**
  * Tableau de bord de l'artisan (F-16), d'après les maquettes « Dashboard » et « Dashboard avec
- * RDV » et comme sur le site : en-tête (bonjour, cloche, photo), indicateurs, rendez-vous à venir
- * (en premier dès qu'il y en a), dernières demandes et raccourcis. Aucun lien vers l'abonnement ni
- * vers le site (règle 10).
+ * RDV » et comme sur le site : en-tête (bonjour, cloche, photo) sur la baie de Nice à l'heure qu'il
+ * est (F-376), puis la journée, les choses à faire, l'argent du mois et ce qui est à surveiller.
+ * Aucun lien vers l'abonnement ni vers le site (règle 10).
  */
 export function DashboardScreen() {
   const [data, reload] = useFocusData(loadDashboard, undefined, "tab:accueil");
@@ -211,6 +212,7 @@ export function DashboardScreen() {
   const { refresh } = useUnread();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
+  const { y, covered, onScroll } = useBayScroll(HEAD);
   const examples = useExamplesActive();
   // Place dans l'entreprise (ADR 0241) : l'ouvrier voit ses rendez-vous et ses chantiers ; le chef,
   // tout sauf ce qui revient au patron (dossier, paiements en ligne, avis, grade, parrainage).
@@ -242,14 +244,16 @@ export function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right"]}>
-      <ScrollView
-        // Le voile passe sous l'heure, comme l'accueil du particulier (lot 100) : pas de coupure.
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(4) }]}
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
         style={styles.scroll}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor={colors.primary}
+            tintColor="#ffffff"
+            colors={[colors.primary]}
             onRefresh={async () => {
               setRefreshing(true);
               refresh();
@@ -259,13 +263,15 @@ export function DashboardScreen() {
           />
         }
       >
-        {/* Voile bleu et crème du haut, comme côté particulier (lot 101). */}
-        <BlueWash />
-        <TabHeader
-          eyebrow={formatToday(now)}
-          title={t.greeting(data?.firstName ?? null)}
-          subtitle={data && position !== "ouvrier" ? t.todoLead(todo.length) : undefined}
-        />
+        <Bay horizon={insets.top + 58} y={y} />
+        <View style={styles.head}>
+          <TabHeader
+            onPhoto
+            eyebrow={formatToday(now)}
+            title={t.greeting(data?.firstName ?? null)}
+            subtitle={data && position !== "ouvrier" ? t.todoLead(todo.length) : undefined}
+          />
+        </View>
 
         {data === undefined ? (
           <DashboardSkeleton />
@@ -370,20 +376,13 @@ export function DashboardScreen() {
             {examples ? null : <PushPrompt compact />}
           </Animated.View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
       <NewBadgeModal
         badge={newBadge}
         onClose={() => closeBadge()}
         onCollection={() => closeBadge(() => router.push("/pro-grade"))}
       />
-      {/* Sous l'heure, un voile bleu flouté : le texte ne passe pas dessous en défilant. */}
-      <BlurView
-        intensity={24}
-        tint="light"
-        style={[styles.statusVeil, { height: insets.top }]}
-        pointerEvents="none"
-        aria-hidden
-      />
+      <StatusVeil shown={covered} />
     </SafeAreaView>
   );
 }
@@ -413,13 +412,7 @@ const styles = StyleSheet.create({
   secretaryHint: { fontFamily: font.regular, fontSize: 13, color: colors.label },
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { backgroundColor: "transparent" },
-  statusVeil: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "rgba(219, 227, 255, 0.82)",
-  },
+  head: { minHeight: HEAD - spacing(8) },
   todoBlock: { gap: spacing(3) },
   content: { padding: spacing(4), gap: spacing(6), paddingBottom: spacing(10) },
   revealed: { gap: spacing(6) },

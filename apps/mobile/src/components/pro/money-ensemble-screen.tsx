@@ -10,6 +10,7 @@ import { fr } from "@/i18n/fr";
 import { formatCents, formatCentsWhole, formatMonthName } from "@/lib/format";
 import { loadMoneyEnsemble } from "@/lib/pro-money-ensemble";
 import { useFocusData } from "@/lib/use-focus-data";
+import { useNarrow } from "@/lib/use-narrow";
 import { Notice, Screen, Tappable, useCountUp, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -40,11 +41,12 @@ function FigureCard({
   onPress?: () => void;
   action?: string;
 }) {
+  const tight = useNarrow();
   const body = (
     <>
       <Text style={styles.cardLabel}>{label}</Text>
       <Text
-        style={[styles.cardValue, { color: TONE[tone] }]}
+        style={[styles.cardValue, tight && styles.cardValueTight, { color: TONE[tone] }]}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
@@ -216,9 +218,11 @@ const styles = StyleSheet.create({
   },
   heroHead: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    flexWrap: "wrap",
+    alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing(2),
+    columnGap: spacing(2),
+    rowGap: spacing(1),
   },
   heroLabel: { flexShrink: 1, fontFamily: font.semibold, fontSize: 15, color: colors.label },
   pill: { borderRadius: 999, paddingHorizontal: spacing(2.5), paddingVertical: spacing(1) },
@@ -254,6 +258,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
     fontVariant: ["tabular-nums"],
   },
+  cardValueTight: { fontSize: 20, letterSpacing: -0.5 },
   cardHint: {
     fontFamily: font.regular,
     fontSize: 12,

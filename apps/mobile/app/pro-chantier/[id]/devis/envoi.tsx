@@ -26,7 +26,7 @@ import {
 import { QuoteSteps } from "@/components/pro/quote-kit";
 import { CheckRow, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
-import { formatCents, formatCivilDay } from "@/lib/format";
+import { formatCents, formatCivilDay, formatPhone } from "@/lib/format";
 import { loadQuoteSendContext, sendQuote } from "@/lib/pro-quotes";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, celebrate } from "@/ui";
@@ -284,7 +284,9 @@ function QuoteSendScreen() {
           <Text style={styles.eyebrow}>{s.client}</Text>
           {ctx.client.name ? <Text style={styles.strong}>{ctx.client.name}</Text> : null}
           {ctx.client.email ? <Text style={styles.text}>{ctx.client.email}</Text> : null}
-          {ctx.client.phone ? <Text style={styles.text}>{ctx.client.phone}</Text> : null}
+          {ctx.client.phone ? (
+            <Text style={styles.text}>{formatPhone(ctx.client.phone)}</Text>
+          ) : null}
         </View>
         <View style={[styles.block, styles.blockBorder]}>
           <Text style={styles.eyebrow}>{s.chantier}</Text>

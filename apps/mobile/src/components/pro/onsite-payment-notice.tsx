@@ -1,5 +1,6 @@
 import { onsitePaymentWaitUntil, parisToday } from "@menao/core";
 import { fr } from "@/i18n/fr";
+import { formatDayMonth } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
@@ -39,11 +40,5 @@ export function useOnsitePaymentUntil(chantierId: string): string | null | undef
 export function OnsitePaymentNotice({ chantierId }: { chantierId: string }) {
   const until = useOnsitePaymentUntil(chantierId);
   if (!until) return null;
-  const [y, m, d] = until.split("-").map(Number);
-  const date = new Intl.DateTimeFormat("fr-FR", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)));
-  return <Notice tone="info">{fr.proOnsiteSignature.paymentWait(date)}</Notice>;
+  return <Notice tone="info">{fr.proOnsiteSignature.paymentWait(formatDayMonth(until))}</Notice>;
 }

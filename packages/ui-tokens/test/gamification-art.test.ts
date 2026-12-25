@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADGE_STYLES, OUTFIT, OUTFIT_VIEWBOX, badgeStyle } from "../src/gamification-art";
+import { BADGE_STYLES, badgeStyle } from "../src/gamification-art";
 
 describe("badges MENAO", () => {
   it("bleu une fois obtenu, doré pour « Main d'or », gris à obtenir", () => {
@@ -16,18 +16,6 @@ describe("badges MENAO", () => {
       }
       expect(style.shine).toBeGreaterThan(0);
       expect(style.shine).toBeLessThanOrEqual(1);
-    }
-  });
-});
-
-describe("illustration de la tenue", () => {
-  it("formes visibles, dans le cadre", () => {
-    for (const shape of OUTFIT) {
-      expect(shape.fill ?? shape.stroke).toBeTruthy();
-      for (const [, x, y] of shape.d.matchAll(/^M([\d.]+)[ ,]([\d.]+)/g)) {
-        expect(Number(x)).toBeLessThanOrEqual(OUTFIT_VIEWBOX.width);
-        expect(Number(y)).toBeLessThanOrEqual(OUTFIT_VIEWBOX.height);
-      }
     }
   });
 });

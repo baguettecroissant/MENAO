@@ -24,16 +24,19 @@ function whenLabel(iso: string): string {
  * Fil chronologique du suivi d'un chantier (refonte « Nette », ADR 0246), commun aux fiches de
  * l'artisan et du particulier : une entrée par jour, la plus récente en tête (point bleu), avec
  * le moment, l'auteur éventuel, les messages et les photos arrondies (ouvertes en grand d'un
- * appui). `authorOf` : auteur affiché d'une journée (« Vous », un collègue), ou rien.
+ * appui). `authorOf` : auteur affiché d'une journée (« Vous », un collègue), ou rien. `large` :
+ * photos en grand, pour le particulier qui suit ses travaux de loin (F-376).
  */
 export function JournalTimeline({
   days,
   photoUrlByPath,
   authorOf,
+  large = false,
 }: {
   days: JournalDay[];
   photoUrlByPath: Readonly<Record<string, string>>;
   authorOf: (day: JournalDay) => string | null;
+  large?: boolean;
 }) {
   const [viewing, setViewing] = useState<{ photos: string[]; index: number } | null>(null);
   return (
@@ -63,8 +66,14 @@ export function JournalTimeline({
               {photoUrls.length > 0 ? (
                 <ScrollView
                   horizontal
+                  scrollEnabled={!large || photoUrls.length > 1}
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.photos}
+                  style={large && styles.bleed}
+                  contentContainerStyle={[
+                    styles.photos,
+                    large && styles.photosLarge,
+                    large && photoUrls.length === 1 && styles.photosOne,
+                  ]}
                 >
                   {photoUrls.map((uri, index) => (
                     <Pressable
@@ -72,11 +81,18 @@ export function JournalTimeline({
                       role="button"
                       aria-label={fr.photoViewer.open(index + 1, photoUrls.length)}
                       onPress={() => setViewing({ photos: photoUrls, index })}
-                      style={({ pressed }) => pressed && styles.pressed}
+                      style={({ pressed }) => [
+                        large && photoUrls.length === 1 && styles.whole,
+                        pressed && styles.pressed,
+                      ]}
                     >
                       <Image
                         source={{ uri }}
-                        style={styles.photo}
+                        style={[
+                          styles.photo,
+                          large && styles.photoLarge,
+                          large && photoUrls.length === 1 && styles.photoOne,
+                        ]}
                         alt={`${fr.chantier.journal.photosTitle} ${index + 1}`}
                       />
                     </Pressable>
@@ -120,5 +136,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors["primary-soft"],
   },
+  // En grand : une photo sur toute la largeur ; plusieurs, une rangée qui file au bord de la carte.
+  bleed: { marginRight: -spacing(5) },
+  photosLarge: { paddingRight: spacing(5) },
+  photosOne: { flexGrow: 1 },
+  photoLarge: { width: 212, height: 159, borderRadius: 14 },
+  photoOne: { width: "100%", height: undefined, aspectRatio: 4 / 3 },
+  whole: { flex: 1 },
   pressed: { opacity: 0.85 },
 });

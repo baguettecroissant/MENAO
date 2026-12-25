@@ -168,7 +168,7 @@ export function ClientChantierCard({
           {cover ? (
             <Image source={{ uri: cover }} style={styles.photoImage} resizeMode="cover" alt="" />
           ) : (
-            <ChantierCover url={null} trade={c.trade_label} height="100%" />
+            <ChantierCover url={null} trade={c.trade_label} seed={c.chantier_id} height="100%" />
           )}
         </View>
         <LinearFill

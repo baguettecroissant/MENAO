@@ -6895,7 +6895,7 @@ export const fr = {
       },
       verified: "Assuré et vérifié",
       score: (percent: number, count: number) =>
-        `Score ${percent} % · ${count === 1 ? "1 avis" : `${count} avis`}`,
+        `Note ${percent} % · ${count === 1 ? "1 avis" : `${count} avis`}`,
       status: {
         brouillon: "Dossier à compléter",
         en_verification: "Dossier en vérification",

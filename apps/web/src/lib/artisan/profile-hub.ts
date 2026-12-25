@@ -1,5 +1,6 @@
 import type { ProfileHubRow, ProfileHubStatus } from "@menao/core";
 import { fr } from "@/i18n/fr";
+import { firstOfMonth, formatDayMonth } from "@/lib/format";
 
 const v = fr.pro.hub.values;
 const longDay = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
@@ -30,7 +31,9 @@ export function hubStatusText(s: ProfileHubStatus): string {
     case "trades":
       return v.trades(s.n, s.rge);
     case "from":
-      return v.from(longDay.format(new Date(`${s.date}T00:00:00Z`)));
+      return v.from(firstOfMonth(longDay.format(new Date(`${s.date}T00:00:00Z`))));
+    case "away":
+      return fr.appShell.availability.conges(formatDayMonth(s.until));
     default:
       return v[s.code];
   }

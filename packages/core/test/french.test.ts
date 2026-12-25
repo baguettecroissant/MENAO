@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { aLieu, deLieu, deMot, queMot, startsWithVowelSound } from "../src/french";
+import {
+  aLieu,
+  deLieu,
+  deMot,
+  firstOfMonth,
+  frenchSpacing,
+  queMot,
+  startsWithVowelSound,
+} from "../src/french";
 
 describe("élision devant un nom (F-266)", () => {
   it.each([
@@ -43,5 +51,38 @@ describe("noms de lieux", () => {
   ])("%s → %s, %s", (place, de, a) => {
     expect(deLieu(place)).toBe(de);
     expect(aLieu(place)).toBe(a);
+  });
+});
+
+describe("premier du mois", () => {
+  it.each([
+    ["1 janvier 2027", "1er janvier 2027"],
+    ["vendredi 1 janvier", "vendredi 1er janvier"],
+    ["ven. 1 janv.", "ven. 1er janv."],
+    ["1 août", "1er août"],
+    ["11 janvier", "11 janvier"],
+    ["21 mars – 1 avr.", "21 mars – 1er avr."],
+    ["1 demande", "1 demande"],
+  ])("%s → %s", (text, expected) => {
+    expect(firstOfMonth(text)).toBe(expected);
+  });
+});
+
+describe("espaces insécables", () => {
+  const shown = (text: string) => frenchSpacing(text).replace(/\u00a0/g, "_");
+
+  it("la ponctuation double reste avec le mot qui la précède", () => {
+    expect(shown("Un nouveau projet ?")).toBe("Un nouveau projet_?");
+    expect(shown("À savoir : « Oui »")).toBe("À savoir_: «_Oui_»");
+  });
+
+  it("les montants et les pourcentages ne se coupent pas", () => {
+    expect(shown("1 240 € soit 20 %")).toBe("1_240_€ soit 20_%");
+    expect(shown("12 345 678 €")).toBe("12_345_678_€");
+  });
+
+  it("un numéro de téléphone et une phrase simple restent tels quels", () => {
+    expect(shown("06 12 34 56 78")).toBe("06 12 34 56 78");
+    expect(shown("Votre client est prévenu.")).toBe("Votre client est prévenu.");
   });
 });

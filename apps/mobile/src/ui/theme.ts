@@ -17,4 +17,10 @@ export const theme = {
     display: "InterTight_700Bold",
   },
   spacing: (n: number) => n * 4,
+  /** Texte blanc posé sur un décor : ombre marine, comme sur le site. */
+  onPhoto: {
+    textShadowColor: "rgba(8, 24, 72, 0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
+  },
 } as const;

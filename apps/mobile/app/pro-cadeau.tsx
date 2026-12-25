@@ -5,16 +5,16 @@ import { Check, Gift, Truck } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
+import { EmptyState } from "@/components/empty-state";
 import { ActionSubmit } from "@/components/pro/action-kit";
 import { FicheButton, FicheScreen, FicheSkeleton, FicheTag } from "@/components/pro/fiche-kit";
 import {
-  CapDrawing,
   DeliverySummary,
   GiftLabel,
   GiftTile,
   GiftTiles,
   SizePills,
-  TShirtDrawing,
+  GiftPhoto,
 } from "@/components/pro/gift-kit";
 import { FieldPair, ToolField } from "@/components/pro/tools-kit";
 import { withTeamPermission } from "@/components/team-gate";
@@ -28,9 +28,6 @@ import { theme } from "@/ui/theme";
 const t = fr.proHub.welcomeGift;
 const { colors, font, spacing } = theme;
 type Field = "item" | "size" | "recipient" | "ligne" | "code_postal" | "commune";
-
-const drawing = (item: WelcomeGiftItem, size: number) =>
-  item === "tshirt" ? <TShirtDrawing size={size} /> : <CapDrawing size={size} />;
 
 /**
  * « Mon cadeau » du filleul (F-60, ADR 0154), refonte « Nette » (lot 37, maquette
@@ -46,7 +43,7 @@ function WelcomeGiftScreen() {
   if (!gift) {
     return (
       <FicheScreen title={t.bar}>
-        <Notice tone="info">{t.unavailable}</Notice>
+        <EmptyState object="colis">{t.unavailable}</EmptyState>
         <FicheButton label={t.back} variant="secondary" onPress={() => router.back()} />
       </FicheScreen>
     );
@@ -129,7 +126,7 @@ function GiftForm({ gift }: { gift: WelcomeGift }) {
             <GiftTile
               key={value}
               label={t.items[value]}
-              drawing={drawing(value, 72)}
+              photo={<GiftPhoto item={value} size={84} />}
               selected={item === value}
               onPress={() => setItem(value)}
             />
@@ -228,7 +225,7 @@ function GiftStatus({
   return (
     <FicheScreen title={t.bar}>
       <View style={[styles.card, styles.itemCard]}>
-        {item ? drawing(item, 110) : null}
+        {item ? <GiftPhoto item={item} size={130} /> : null}
         {summary ? (
           <Text role="heading" style={styles.itemTitle}>
             {summary}

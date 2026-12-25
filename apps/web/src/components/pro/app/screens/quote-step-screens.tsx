@@ -17,6 +17,7 @@ import { fr } from "@/i18n/fr";
 import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import type { FicheViews } from "@/lib/artisan/fiche-views";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
+import { formatPhone } from "@/lib/format";
 import type { ScreenProps } from "./registry";
 
 const t = fr.pro.quote;
@@ -183,7 +184,7 @@ export function QuoteSendScreen({ params }: ScreenProps) {
           <div className="flex flex-col gap-0.5 text-sm">
             {client.name && <p className="font-medium">{client.name}</p>}
             {client.email && <p>{client.email}</p>}
-            {client.phone && <p>{client.phone}</p>}
+            {client.phone && <p>{formatPhone(client.phone)}</p>}
           </div>
           <p className="text-xs text-primary-strong">
             {!client.mine

@@ -66,7 +66,13 @@ export function FinishedChantierCard({
       {/* Image sur toute la hauteur de la carte, même quand le lien passe sur deux lignes. */}
       <View style={styles.finishedCover}>
         <View style={StyleSheet.absoluteFill}>
-          <ChantierCover url={photoUrl} trade={c.trade_label} height="100%" compact />
+          <ChantierCover
+            url={photoUrl}
+            trade={c.trade_label}
+            seed={c.chantier_id}
+            height="100%"
+            compact
+          />
         </View>
       </View>
       <View style={styles.finishedBody}>

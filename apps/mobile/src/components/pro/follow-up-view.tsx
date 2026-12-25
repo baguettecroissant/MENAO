@@ -357,6 +357,7 @@ export function FollowUpView({
       case "cloture":
         return (
           <StageNextCard
+            over
             stage={stage}
             icon={CircleCheck}
             title={tf.next.closedTitle}
@@ -370,6 +371,7 @@ export function FollowUpView({
       case "en_litige":
         return (
           <StageNextCard
+            over
             stage={stage}
             icon={ShieldAlert}
             title={tf.next.disputeTitle}

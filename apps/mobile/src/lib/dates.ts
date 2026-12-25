@@ -1,4 +1,4 @@
-import { parisToday } from "@menao/core";
+import { firstOfMonth, parisToday } from "@menao/core";
 
 /** Dates du calendrier au format AAAA-MM-JJ, lues et écrites en heure locale (sans décalage UTC). */
 export function toIsoDate(date: Date): string {
@@ -23,7 +23,9 @@ const longDate = new Intl.DateTimeFormat("fr-FR", {
  * échéance Stripe), affiché au jour de Paris.
  */
 export function formatLongDate(iso: string): string {
-  if (iso.length <= 10) return longDate.format(fromIsoDate(iso));
+  if (iso.length <= 10) return firstOfMonth(longDate.format(fromIsoDate(iso)));
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? iso : longDate.format(fromIsoDate(parisToday(at)));
+  return Number.isNaN(at.getTime())
+    ? iso
+    : firstOfMonth(longDate.format(fromIsoDate(parisToday(at))));
 }

@@ -5,6 +5,7 @@ import { Gift } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
+import { EmptyState } from "@/components/empty-state";
 import { OutfitIllustration } from "@/components/grade/outfit-illustration";
 import { ActionSubmit, SentCard } from "@/components/pro/action-kit";
 import { FicheButton, FicheScreen, FicheSkeleton, FicheTag } from "@/components/pro/fiche-kit";
@@ -43,7 +44,7 @@ function RewardScreen() {
   if (!grade || !reward || (niveau && Number(niveau) !== reward.level)) {
     return (
       <FicheScreen title={t.bar}>
-        <Notice tone="info">{t.unavailable}</Notice>
+        <EmptyState object="colis">{t.unavailable}</EmptyState>
         <FicheButton label={t.back} variant="secondary" onPress={() => router.back()} />
       </FicheScreen>
     );

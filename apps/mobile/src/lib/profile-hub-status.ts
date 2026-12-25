@@ -7,6 +7,7 @@ import {
 } from "@menao/core";
 import { fr } from "@/i18n/fr";
 import { formatLongDate } from "./dates";
+import { formatDayMonth } from "./format";
 
 /**
  * État affiché à droite de chaque ligne de « Mon profil » (ADR 0129) : les règles sont communes
@@ -45,6 +46,8 @@ function text(s: ProfileHubStatus): string {
       return v.trades(s.n, s.rge);
     case "from":
       return v.from(formatLongDate(s.date));
+    case "away":
+      return fr.proAgenda.availability.conges(formatDayMonth(s.until));
     default:
       return v[s.code];
   }

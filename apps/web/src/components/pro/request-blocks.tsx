@@ -16,7 +16,7 @@ import { Tag, buttonClasses } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import type { RequestDetail } from "@/lib/artisan/requests";
-import { formatClock, formatDay } from "@/lib/format";
+import { formatClock, formatDay, formatPhone } from "@/lib/format";
 import { CallLink } from "./call-link";
 import { DetailBlock, PhotoStrip } from "./detail";
 import { ExpandableBlock } from "./expandable-text";
@@ -72,7 +72,7 @@ export function RequestBlocks({
               phone={r.client.phone}
               className="self-start text-muted-foreground hover:text-primary-strong"
             >
-              {r.client.phone}
+              {formatPhone(r.client.phone)}
             </CallLink>
           )}
           {accepted && r.client.phone && r.phone_verified && (
@@ -375,7 +375,7 @@ export function RequestClientCard({
           {r.client.phone && callInHeader && (
             <p className="inline-flex items-center gap-2 text-sm">
               <PhoneCall aria-hidden="true" className="size-4 text-primary" />
-              {r.client.phone}
+              {formatPhone(r.client.phone)}
             </p>
           )}
           {r.client.phone && !callInHeader && (
@@ -386,7 +386,9 @@ export function RequestClientCard({
             >
               <PhoneCall aria-hidden="true" className="size-4" />
               {t.call(r.client.first_name)}
-              <span className="font-normal text-muted-foreground">{r.client.phone}</span>
+              <span className="font-normal text-muted-foreground">
+                {formatPhone(r.client.phone)}
+              </span>
             </CallLink>
           )}
           {r.client.email && (

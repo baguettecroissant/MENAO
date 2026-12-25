@@ -12,12 +12,12 @@ import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check, Phone } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { ToolField } from "@/components/pro/tools-kit";
+import { VoiceAvatar } from "@/components/pro/voice-avatar";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
-import { env } from "@/lib/env";
 import { haptic } from "@/lib/haptics";
 import {
   disconnectSecretaryLine,
@@ -34,8 +34,6 @@ import { theme } from "@/ui/theme";
 const t = fr.proSecretary;
 const tl = t.line;
 const { colors, font, spacing } = theme;
-/** Avatars des voix, servis par le site (F-273). */
-const SITE = new URL(env.siteUrl).origin;
 
 type Step = 1 | 2 | 3 | "fini" | "debrancher";
 type Check_ = { phase: "idle" } | { phase: "running" } | { phase: "failed"; message: string };
@@ -191,11 +189,9 @@ function Wizard({
 
       {step === 1 ? (
         <View style={styles.block}>
-          <Image
-            source={{ uri: `${SITE}${voice.avatar}` }}
-            alt={voice.name}
-            style={styles.avatar}
-          />
+          <View style={styles.voice}>
+            <VoiceAvatar voice={voice} size={88} />
+          </View>
           <Text role="heading" aria-level={2} style={[styles.title, styles.center]}>
             {tl.modeTitle(voice.name, words.il)}
           </Text>
@@ -383,13 +379,7 @@ const styles = StyleSheet.create({
   block: { gap: spacing(4) },
   centerBlock: { alignItems: "stretch" },
   center: { textAlign: "center" },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    alignSelf: "center",
-    backgroundColor: colors["primary-softer"],
-  },
+  voice: { alignItems: "center" },
   title: {
     fontFamily: font.display,
     fontSize: 28,

@@ -148,6 +148,9 @@ describe("états des rubriques de « Mon profil » (ADR 0129)", () => {
       text: "En pause",
       tone: "warning",
     });
+    expect(
+      hubStatuses({ ...facts, paused: true, absentUntil: "2027-01-01" }, now).availability,
+    ).toEqual({ text: "En congés jusqu'au 1er janvier", tone: "warning" });
     expect(hubStatuses({ ...facts, availableFrom: "2026-11-12" }, now).availability).toEqual({
       text: "Dès le 12 novembre 2026",
       tone: "neutral",

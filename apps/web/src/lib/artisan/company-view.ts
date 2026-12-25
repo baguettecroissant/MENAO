@@ -87,6 +87,7 @@ export async function loadCompanyView(): Promise<CompanyView> {
       hasRge: false,
       paused: space.paused,
       availableFrom: space.availableFrom,
+      absentUntil: space.availability.kind === "conges" ? space.availability.until : null,
       today: space.today,
     }),
   );

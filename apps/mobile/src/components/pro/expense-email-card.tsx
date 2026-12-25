@@ -1,5 +1,5 @@
 import { Mail } from "lucide-react-native";
-import { Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { theme } from "@/ui/theme";
 
@@ -23,8 +23,9 @@ export function ExpenseEmailCard({ address }: { address: string }) {
         </View>
         <View style={styles.texts}>
           <Text style={styles.title}>{b.emailTitle}</Text>
-          <Text selectable style={styles.address}>
-            {address}
+          {/* Coupée devant l'arobase plutôt qu'au milieu d'un mot ; copiée par le bouton. */}
+          <Text style={styles.address} aria-label={address}>
+            {address.replace("@", "\u200b@")}
           </Text>
         </View>
       </View>
@@ -63,9 +64,9 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: 2 },
   title: { fontFamily: font.bold, fontSize: 14.5, color: colors.foreground },
   address: {
-    fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
-    fontSize: 12.5,
-    fontWeight: "600",
+    fontFamily: font.medium,
+    fontSize: 13.5,
+    lineHeight: 19,
     color: colors["primary-strong"],
   },
   button: {

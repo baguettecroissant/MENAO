@@ -123,7 +123,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(main.getByText("Merci de me rappeler au [téléphone].")).toBeVisible();
   await expect(main.getByText("Ses coordonnées et l'adresse exacte s'affichent")).toBeVisible();
   await expect(main.getByText("À contacter de préférence entre 09h00 et 12h00")).toBeVisible();
-  expect(await main.innerText()).not.toContain("+33612345678");
+  // Ni sous la forme enregistrée, ni sous celle qui s'affiche une fois la demande acceptée.
+  const seen = (await main.innerText()).replace(/\s/g, "");
+  for (const phone of ["+33612345678", "0612345678"]) expect(seen).not.toContain(phone);
 
   // « Fixer un rendez-vous » (tiroir) : date passée refusée, puis rendez-vous dans 3 jours.
   await proPage.getByRole("button", { name: "Fixer un rendez-vous" }).click();

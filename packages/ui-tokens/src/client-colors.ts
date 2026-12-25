@@ -46,15 +46,12 @@ export const CLIENT_HERO_GRADIENT = {
 
 /**
  * Accueil de l'application « ancienne + bleu » (F-239, lot 98) : lavis bleu en haut de la page,
- * lueur en haut à droite, saisie cerclée de bleu, métiers sur fond bleu clair.
+ * saisie cerclée de bleu.
  */
 export const CLIENT_HOME_BLUE = {
   washTop: "#dbe3ff",
   washMid: "#e9edfb",
-  glow: "#7d95ff",
   ring: "#c7d3ff",
-  tile: "#eef2ff",
-  tileBorder: "#dfe6ff",
 } as const;
 
 /** Carte « à faire » en tête de l'accueil. */

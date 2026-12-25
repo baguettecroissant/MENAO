@@ -1,11 +1,12 @@
 import { REFERRAL_TEXTS, REVIEW_COMMENT_LIMITS, aLieu, deLieu, deMot, queMot } from "@menao/core";
+import { withFrenchSpacing } from "./spacing";
 
 /** Courrier d'inscription ou de connexion classé en indésirable (retour terrain du 24/11/2026). */
 const SPAM_HINT =
   "Pas reçu ? Regardez dans vos courriers indésirables : l'e-mail vient de notifications@menao.fr.";
 
 /** Textes de l'application native, en français et centralisés (comme ceux du site). */
-export const fr = {
+const texts = {
   brand: "MENAO",
   /** Moments de réussite (ADR 0197) : rares, donc marquants. */
   moments: {
@@ -1493,7 +1494,7 @@ export const fr = {
     todo: {
       signer_devis: (artisan: string) => `Devis ${deMot(artisan)} à signer`,
       payer_acompte: (artisan: string) => `Acompte à régler à ${artisan}`,
-      payer_demarrage: (artisan: string) => `Paiement du démarrage pour ${artisan}`,
+      payer_demarrage: (artisan: string) => `Démarrage à régler à ${artisan}`,
       valider_reception: () => "Travaux terminés : à réceptionner",
       confirmer_levee: () => "Réserves levées : à confirmer",
       payer_solde: (artisan: string) => `Solde à régler à ${artisan}`,
@@ -5723,12 +5724,13 @@ export const fr = {
     tab: "Aperçu",
     error: "Impossible d'afficher votre argent pour le moment. Réessayez dans quelques instants.",
     collectedIn: (month: string) => `Encaissé en ${month}`,
-    against: (kind: "depasse" | "en_cours", percent: number, month: string) =>
-      kind === "en_cours"
-        ? `${percent} % ${deMot(month)} entier`
-        : percent > 100
-          ? `+${percent - 100} % sur ${month} entier`
-          : `${month.charAt(0).toUpperCase()}${month.slice(1)} entier égalé`,
+    // Au-delà du double, le pourcentage ne dit plus rien (« +1616 % ») : des mots, comme à l'accueil.
+    against: (kind: "depasse" | "en_cours", percent: number, month: string) => {
+      const name = `${month.charAt(0).toUpperCase()}${month.slice(1)}`;
+      if (kind === "en_cours") return `${percent} % ${deMot(month)} entier`;
+      if (percent > 200) return `${name} entier déjà dépassé`;
+      return percent > 100 ? `+${percent - 100} % sur ${month} entier` : `${name} entier égalé`;
+    },
     since: (month: string, amount: string, count: number) =>
       `Depuis ${month} : ${amount} encaissés sur ${count} paiement${count > 1 ? "s" : ""}`,
     upcoming: "À venir",
@@ -6864,7 +6866,7 @@ export const fr = {
     },
     verified: "Assuré et vérifié",
     score: (percent: number, count: number) =>
-      `Score ${percent}\u00a0% · ${count === 1 ? "1 avis" : `${count} avis`}`,
+      `Note ${percent}\u00a0% · ${count === 1 ? "1 avis" : `${count} avis`}`,
     status: {
       brouillon: "Dossier à compléter",
       en_verification: "Dossier en vérification",
@@ -6883,7 +6885,7 @@ export const fr = {
       secretary: "Secrétaire",
       identity: "Mon compte",
       help: "Aide et support",
-      helpHint: "Clara, écrire à l'équipe, mes échanges",
+      helpHint: "Poser une question, écrire à l'équipe, mes échanges",
       examples: "Afficher des données d'exemple",
     },
     values: {
@@ -7784,7 +7786,7 @@ export const fr = {
     assistant: {
       title: "Posez votre question",
       // En-tête de la carte (refonte « Nette », lot 8).
-      name: "Clara",
+      name: "MENAO",
       knows: "Connaît votre espace et votre compte",
       quickTitle: "Questions fréquentes",
       quick: [
@@ -8038,3 +8040,6 @@ export const fr = {
     autre: "Autre diplôme du bâtiment",
   },
 } as const;
+
+/** Les mêmes, espaces insécables posées : aucune ligne ne commence par « ? », « : » ou « » ». */
+export const fr = withFrenchSpacing(texts);

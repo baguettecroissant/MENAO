@@ -1,6 +1,7 @@
 import {
   FORMES_JURIDIQUES,
   artisanPageUrl,
+  availabilityStatus,
   companyCompliance,
   parisToday,
   profileStrength,
@@ -23,6 +24,8 @@ import { loadDossier, type Dossier } from "./artisan-dossier";
 import { env } from "./env";
 import { exampleMyPage, exampleProfileHub } from "./example-data";
 import { examplesActive } from "./examples";
+import type { AgendaAbsence } from "./pro-agenda";
+import { loadAbsences } from "./pro-availability";
 import { countReviewsToAnswer } from "./pro-reviews";
 import { hubStatuses, type HubRow, type HubStatus } from "./profile-hub-status";
 import { publicUrl } from "./project";
@@ -135,6 +138,7 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     { data: artisan },
     team,
     context,
+    absences,
   ] = await Promise.all([
     loadDossier(),
     supabase.rpc("my_public_profile"),
@@ -153,12 +157,13 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     supabase
       .from("artisans")
       .select(
-        "slug, logo_path, siret, forme_juridique_code, nom_commercial, raison_sociale, masque_public",
+        "slug, logo_path, siret, forme_juridique_code, nom_commercial, raison_sociale, masque_public, paused, available_from",
       )
       .eq("id", await myArtisanKey())
       .maybeSingle(),
     teamSummary(),
     myTeamContext(),
+    myArtisanKey().then((id) => loadAbsences(id, parisToday())),
   ]);
   const profile = parseArtisanProfile(page);
   if (!dossier || !profile) return null;
@@ -215,6 +220,7 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
       availableFrom: profile.available_from,
       hasLogo: logoPath !== null,
       today: parisToday(),
+      absentUntil: absentUntil(artisan, absences),
     }),
     logoUrl,
     // Même règle que les cartes de visite du site : fiche publique d'un artisan validé.
@@ -241,6 +247,21 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
       }),
     },
   };
+}
+
+/** Dernier jour des congés en cours, hors pause (la fiche dit « en pause » dans les deux cas). */
+function absentUntil(
+  artisan: { paused: boolean; available_from: string | null } | null,
+  absences: readonly AgendaAbsence[],
+): string | null {
+  if (!artisan) return null;
+  const status = availabilityStatus({
+    paused: artisan.paused,
+    availableFrom: artisan.available_from,
+    absences,
+    today: parisToday(),
+  });
+  return status.kind === "conges" ? status.until : null;
 }
 
 /**

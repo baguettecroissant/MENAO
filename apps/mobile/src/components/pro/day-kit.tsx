@@ -4,13 +4,13 @@ import {
   type MonitoredDocumentType,
   shortTitle,
 } from "@menao/core";
-import { tradeColor } from "@menao/ui-tokens";
 import { router } from "expo-router";
 import { Gift, ShieldAlert } from "lucide-react-native";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { LinearFill } from "@/components/client-space-kit";
-import { MonthBars, STAGE_TONES, TradeTile } from "@/components/pro/live-kit";
+import { MonthBars, STAGE_TONES } from "@/components/pro/live-kit";
+import { TradeTools } from "@/components/trade-tools";
 import { fr } from "@/i18n/fr";
 import {
   formatCents,
@@ -58,6 +58,19 @@ export function LiveSectionHead({
     </View>
   );
 }
+
+/** Voile sous le titre ; plus fort sur l'enduit clair des outils que sur une photo. */
+const VEIL_PHOTO = [
+  [0, "#0b1020", 0],
+  [0.45, "#0b1020", 0.1],
+  [1, "#0b1020", 0.78],
+] as const;
+const VEIL_TOOLS = [
+  [0, "#0b1020", 0],
+  [0.32, "#0b1020", 0.08],
+  [0.58, "#0b1020", 0.56],
+  [1, "#0b1020", 0.82],
+] as const;
 
 /** Carte du haut : photo du chantier du jour, sinon prochain rendez-vous ou demande pressée. */
 export function DayHeroCard({ hero }: { hero: DayHero }) {
@@ -116,24 +129,15 @@ export function DayHeroCard({ hero }: { hero: DayHero }) {
       {photo ? (
         <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
       ) : (
-        // Sans photo : la couleur du métier, sa tuile en haut à droite, loin du titre.
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.heroTileBox,
-            { backgroundColor: tradeColor(code).bg },
-          ]}
-        >
-          <TradeTile code={code} size={88} radius={26} />
-        </View>
+        // Sans photo : les outils du métier (F-376).
+        <TradeTools
+          trade={code}
+          seed={hero.kind === "demande" ? hero.request.request_id : hero.chantierId}
+          show="cover"
+          style={StyleSheet.absoluteFill}
+        />
       )}
-      <LinearFill
-        stops={[
-          [0, "#0b1020", 0],
-          [0.45, "#0b1020", 0.1],
-          [1, "#0b1020", 0.78],
-        ]}
-      />
+      <LinearFill stops={photo ? VEIL_PHOTO : VEIL_TOOLS} />
       <View style={styles.heroTop}>
         {tag ? (
           <View style={[styles.heroTag, { backgroundColor: tag.bg }]}>
@@ -467,7 +471,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     boxShadow: "0 10px 30px rgba(17, 23, 40, 0.18)",
   },
-  heroTileBox: { alignItems: "flex-end", padding: spacing(4) },
   heroTop: { flexDirection: "row", padding: spacing(3.5) },
   heroTag: {
     flexDirection: "row",

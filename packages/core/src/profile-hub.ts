@@ -59,6 +59,7 @@ export type ProfileHubStatus = { tone: ProfileHubTone } & (
   | { code: "radius"; km: number }
   | { code: "trades"; n: number; rge: boolean }
   | { code: "from"; date: string }
+  | { code: "away"; until: string }
 );
 
 export type ProfileHubFacts = {
@@ -74,6 +75,8 @@ export type ProfileHubFacts = {
   hasRge: boolean;
   paused: boolean;
   availableFrom: string | null;
+  /** Dernier jour des congés en cours (AAAA-MM-JJ), hors pause. */
+  absentUntil?: string | null;
   /** Logo des documents déposé (ADR 0038) ; absent : rubrique sans état. */
   hasLogo?: boolean;
   /** Date du jour à Paris (AAAA-MM-JJ). */
@@ -142,6 +145,7 @@ function zoneStatus(s: ArtisanOnboardingSnapshot): ProfileHubStatus {
 }
 
 function availabilityStatus(f: ProfileHubFacts): ProfileHubStatus {
+  if (f.absentUntil) return { code: "away", until: f.absentUntil, tone: "warning" };
   const a = availability({ paused: f.paused, availableFrom: f.availableFrom }, f.today);
   if (a.kind === "paused") return { code: "paused", tone: "warning" };
   if (a.kind === "from") return { code: "from", date: a.date, tone: "neutral" };

@@ -14,7 +14,7 @@ import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Check, MessageSquareText, Phone, RotateCcw } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import {
   FicheButton,
@@ -23,9 +23,9 @@ import {
   FicheSkeleton,
   FicheTag,
 } from "@/components/pro/fiche-kit";
+import { VoiceAvatar } from "@/components/pro/voice-avatar";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
-import { env } from "@/lib/env";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayLabel, formatTime, parisDateTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
@@ -38,8 +38,6 @@ import { theme } from "@/ui/theme";
 const tc = fr.proSecretaryCalls;
 const s = tc.sheet;
 const { colors, font, spacing } = theme;
-/** Avatars des voix, servis par le site (F-273). */
-const SITE = new URL(env.siteUrl).origin;
 
 /**
  * Fiche d'un appel de la secrétaire (F-276, ADR 0472, maquette « Fiche d'un appel »), comme sur le
@@ -170,11 +168,7 @@ function SecretaryCallScreen() {
 
       <FicheCard gap={3}>
         <View style={styles.understoodHead}>
-          <Image
-            source={{ uri: `${SITE}${voice.avatar}` }}
-            alt={voice.name}
-            style={styles.avatar}
-          />
+          <VoiceAvatar voice={voice} size={34} />
           <Text role="heading" aria-level={2} style={styles.cardTitle}>
             {s.understood(voice.name)}
           </Text>
@@ -282,7 +276,6 @@ const styles = StyleSheet.create({
   phone: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   buttons: { flexDirection: "row", gap: spacing(2) },
   understoodHead: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
-  avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors["primary-soft"] },
   cardTitle: { fontFamily: font.bold, fontSize: 17, color: colors.foreground },
   text: { fontFamily: font.regular, fontSize: 15, lineHeight: 23, color: colors.label },
   details: {

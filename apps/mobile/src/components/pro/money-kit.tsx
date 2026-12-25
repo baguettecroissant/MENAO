@@ -1,5 +1,6 @@
 import { Children, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useNarrow } from "@/lib/use-narrow";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -54,8 +55,9 @@ function Cell({ figure, big = false }: { figure: MoneyFigure; big?: boolean }) {
 
 /** Rangée d'actions sous les chiffres (« Photo du ticket », « Saisir », « … »). */
 export function MoneyActions({ children }: { children: ReactNode }) {
+  const narrow = useNarrow();
   if (Children.count(children) === 0) return null;
-  return <View style={styles.actions}>{children}</View>;
+  return <View style={[styles.actions, narrow && styles.actionsNarrow]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -84,5 +86,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors["muted-foreground"],
   },
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
+  // Un libellé long (« Envoi au comptable ») passe dessous plutôt que d'être coupé.
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(2.5) },
+  actionsNarrow: { gap: spacing(1.5) },
 });
