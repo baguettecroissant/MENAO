@@ -94,7 +94,10 @@
   --open: 0;
 }
 .tv-front {
-  mask-image: linear-gradient(transparent, #000 11%);
+  mask-image: linear-gradient(
+    transparent calc(var(--veil, 0) * 100%),
+    #000 calc(var(--veil, 0) * 100% + 11%)
+  );
 }
 .tv-house .ds-link {
   --hover: 1;
@@ -278,7 +281,7 @@
     --house: calc(var(--stage) * 2 / 3);
     --at: var(--at-wide);
     --ratio: 1.5;
-    --scene-left: calc(100vw - var(--scene-w));
+    --scene-left: calc((100vw - var(--scene-w)) * var(--pan, 1));
     --door-x: calc(100vw - var(--house) / 2);
     --way: 240svh;
   }
@@ -349,14 +352,21 @@
       z-index: 2;
       justify-content: center;
       box-sizing: border-box;
-      width: 50vw;
+      /* Le texte s'arrête avant l'artisan. */
+      --start: max(0px, calc(50vw - max(720px, 44vw)));
+      --edge: calc(var(--scene-left) + var(--scene-w) * var(--free, 1));
+      width: min(50vw, var(--edge) - var(--start));
       height: var(--stage);
-      margin: 0 0 calc(var(--stage) * -1) max(0px, calc(50vw - max(720px, 44vw)));
+      margin: 0 0 calc(var(--stage) * -1) var(--start);
       padding: 6.5rem 0 3.5rem 4rem;
       border-radius: 0;
       background: none;
       opacity: var(--in, 0);
       transform: translateY(calc((1 - var(--in, 0)) * 1.5rem));
+      /* Un titre long tient en trois lignes : la liste reste sur le mur. */
+      .hh-title[data-long] {
+        font-size: clamp(2.5rem, 3.8vw, 5.25rem);
+      }
     }
     &:not([data-inside]) > .tv-inside:not(:focus-within) {
       visibility: hidden;
@@ -364,6 +374,18 @@
     & + .sd-sheet {
       margin-top: -100svh;
       border-radius: 3rem 3rem 0 0;
+    }
+  }
+}
+/* Tablette couchée : le texte tient sur le mur, au-dessus du sol. */
+@media (min-width: 64rem) and (max-width: 80rem) and (min-aspect-ratio: 1/1) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .tv-root:not([data-still]) > .tv-inside {
+    .hh-lead {
+      font-size: 1.125rem;
+    }
+    .tv-works:not([data-few]) > li {
+      padding-block: 0.625rem;
+      font-size: 1rem;
     }
   }
 }

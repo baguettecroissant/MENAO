@@ -39,9 +39,27 @@
     position: absolute;
     inset: 0 auto 0 0;
     justify-content: center;
-    width: 50%;
+    /* Le texte s'arrête avant l'artisan : la photo prend toute la largeur de l'encart. */
+    width: min(50%, var(--free, 1) * 100%);
     gap: 1.25rem;
     padding: 0 1rem 0 max(4rem, calc((100% - 80rem) / 2 + 2.5rem));
+  }
+  .tb-text[data-tight] .hh-title {
+    font-size: clamp(2.5rem, 3.6vw, 4.25rem);
+  }
+}
+@media (min-width: 64rem) and (max-width: 80rem) and (min-aspect-ratio: 1/1) {
+  .tb-text .hh-lead {
+    font-size: 1.125rem;
+  }
+  .tb-text .tv-works:not([data-few]) {
+    column-gap: 1.25rem;
+    margin-top: 0;
+  }
+  .tb-text .tv-works:not([data-few]) > li {
+    gap: 0.5rem;
+    padding-block: 0.5625rem;
+    font-size: 1rem;
   }
 }
 @media (min-width: 120rem) {

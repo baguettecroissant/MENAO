@@ -62,7 +62,11 @@ export function TradeHead({
   );
   const list = works && works.items.length > 0 && (
     <>
-      <h2 id={`${code}-works`} className="hh-title">
+      <h2
+        id={`${code}-works`}
+        className="hh-title"
+        data-long={works.title.length > 40 || undefined}
+      >
         {frenchSpacing(works.title)}
       </h2>
       <p className="hh-lead">{frenchSpacing(works.subtitle)}</p>
