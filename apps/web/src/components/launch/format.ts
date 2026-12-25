@@ -1,4 +1,5 @@
 import { fr } from "@/i18n/fr";
+import { firstOfMonth } from "@/lib/format";
 
 /**
  * Dates des tableaux de lancement (F-66) : jours AAAA-MM-JJ sans heure, affichés tels quels (lus à
@@ -19,16 +20,16 @@ const dayMonth = new Intl.DateTimeFormat("fr-FR", {
 const dayOnly = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: "UTC" });
 
 /** « mar. 15 déc. » */
-export const launchDate = (date: string) => dayShort.format(at(date));
+export const launchDate = (date: string) => firstOfMonth(dayShort.format(at(date)));
 
 /** « 15 déc. » */
-export const launchDayMonth = (date: string) => dayMonth.format(at(date));
+export const launchDayMonth = (date: string) => firstOfMonth(dayMonth.format(at(date)));
 
 /** « du 2 au 8 nov. », ou « du 30 nov. au 6 déc. » à cheval sur deux mois. */
 export function launchRange(from: string, to: string) {
   const sameMonth = from.slice(0, 7) === to.slice(0, 7);
   return fr.commercialLaunch.board.range(
-    (sameMonth ? dayOnly : dayMonth).format(at(from)),
-    dayMonth.format(at(to)),
+    sameMonth ? dayOnly.format(at(from)).replace(/^1$/, "1er") : launchDayMonth(from),
+    launchDayMonth(to),
   );
 }

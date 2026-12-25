@@ -1,7 +1,11 @@
 import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BusinessCard, BusinessCardSheet } from "@/components/pro/business-card-sheet";
+import {
+  BusinessCard,
+  BusinessCardSheet,
+  BusinessCardZoom,
+} from "@/components/pro/business-card-sheet";
 import { Alert } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
@@ -64,19 +68,17 @@ export default async function CommercialCardsPage() {
               aria-label={t.previewLabel}
               className="flex flex-col items-center gap-4 overflow-hidden rounded-card border border-border bg-surface px-4 py-8 shadow-card sm:py-10"
             >
-              <div className="h-[calc(55mm*1.25)] w-[calc(85mm*1.25)] max-w-full">
-                <div className="w-[85mm] origin-top-left scale-125 overflow-hidden rounded-[2mm] shadow-raised">
-                  <BusinessCard
-                    model="signature"
-                    card={card}
-                    qr={qr}
-                    qrAlt={fr.commercialSpace.code.qrAlt}
-                    scan={t.scan}
-                    scanHint={null}
-                    uid="apercu"
-                  />
-                </div>
-              </div>
+              <BusinessCardZoom className="rounded-[2mm] shadow-raised">
+                <BusinessCard
+                  model="signature"
+                  card={card}
+                  qr={qr}
+                  qrAlt={fr.commercialSpace.code.qrAlt}
+                  scan={t.scan}
+                  scanHint={null}
+                  uid="apercu"
+                />
+              </BusinessCardZoom>
               <p className="text-[0.8125rem] text-muted-foreground">{t.format}</p>
             </section>
             <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card">
@@ -104,6 +106,7 @@ export default async function CommercialCardsPage() {
             qr={qr}
             qrAlt={fr.commercialSpace.code.qrAlt}
             scan={t.scan}
+            scanHint={null}
           />
         </div>
       )}

@@ -10,7 +10,8 @@ import {
 } from "@menao/core";
 import { env } from "@/env";
 import { baseTradesLimit } from "@/lib/artisan/plan-limits";
-import { DEMO_COPILOT_PROSPECT } from "@/lib/commercial/demo-data";
+import { DEMO_COPILOT_PROSPECT } from "@/lib/commercial/demo-space/portfolio";
+import { getGains } from "@/lib/commercial/gains";
 import { parseSearchResults } from "@/lib/commercial/search-data";
 import { preparedSignupLink } from "@/lib/commercial/prepared-signup-actions";
 import { signupLink } from "@/lib/commercial/space";
@@ -28,15 +29,38 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const signupLinkOf = (space: CommercialSpace) => signupLink(space, env.NEXT_PUBLIC_SITE_URL);
 
+/** Inscrits montrés sur ces écrans ; les autres sont dans « Mes artisans ». */
+const RECENT_SIGNUPS = 12;
+
+/** Les trois chiffres de l'accueil de la démo (ADR 0544), lus comme dans « Gains ». */
+async function demoFigures(space: CommercialSpace) {
+  const [{ data }, gains] = await Promise.all([
+    space.supabase.rpc("commercial_results"),
+    getGains(space.supabase),
+  ]);
+  const r = (data ?? {}) as Record<string, unknown>;
+  const count = (key: string) => (typeof r[key] === "number" ? r[key] : 0);
+  return {
+    signups: count("signups"),
+    signupsMonth: count("signups_month"),
+    validated: count("validated"),
+    validatedMonth: count("validated_month"),
+    subscribedMonth: count("subscribed_month"),
+    monthCents: gains?.mois_centimes ?? 0,
+  };
+}
+
 /** Accueil (F-65, ADR 0205) : code, lien et QR code d'inscription, puis les inscrits. */
 async function loadHome(space: CommercialSpace) {
   const { commercial, active } = space;
-  const { data: signups } = active
-    ? await space.supabase.rpc("my_commercial_signups")
-    : { data: [] };
+  const [{ data: signups }, figures] = await Promise.all([
+    active ? space.supabase.rpc("my_commercial_signups") : { data: [] },
+    space.demo ? demoFigures(space) : null,
+  ]);
   const link = commercial ? partnerLinks(env.NEXT_PUBLIC_SITE_URL, commercial.code).pros : null;
   return {
-    demo: space.demo,
+    // Démo : les chiffres du jour (ADR 0544) ; sinon null.
+    figures,
     firstName: space.account.firstName,
     // Démo par lien (ADR 0344) : le raccourci du copilote mène au prospect fictif.
     copilotHref: `/commercial/prospects/${DEMO_COPILOT_PROSPECT}`,
@@ -45,14 +69,14 @@ async function loadHome(space: CommercialSpace) {
     code: commercial?.code ?? null,
     link,
     qr: link ? qrSvg(link) : null,
-    signups: signups ?? [],
+    signups: (signups ?? []).slice(0, RECENT_SIGNUPS),
     now: new Date().toISOString(),
   };
 }
 
 /**
  * « Mes inscriptions » (F-195, ADR 0395) : inscriptions préparées, leur état calculé à la lecture
- * (comme la page, relue toutes les 30 s), puis tous les inscrits avec le code.
+ * (comme la page, relue toutes les 30 s), puis les derniers inscrits avec le code.
  */
 async function loadSignups(space: CommercialSpace) {
   const [{ data: prepared }, { data: all }] = space.active
@@ -91,7 +115,7 @@ async function loadSignups(space: CommercialSpace) {
       return link ? qrSvg(link) : null;
     })(),
     rows,
-    all: all ?? [],
+    all: (all ?? []).slice(0, RECENT_SIGNUPS),
   };
 }
 

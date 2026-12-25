@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  addDays,
   commercialOnboardingProgress,
   commercialOnboardingSteps,
   commercialReady,
@@ -10,6 +11,8 @@ import {
 } from "@menao/core";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
+import { DEMO_RSAC, demoRibDate } from "./demo-space/money";
+import { demoPortfolio } from "./demo-space/portfolio";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -79,26 +82,31 @@ export async function getOnboarding(supabase: Client): Promise<OnboardingView | 
   return parsed.success ? onboardingView(parsed.data) : null;
 }
 
-/** Démo par lien (ADR 0344) : une conseillère fictive à mi-parcours, sans base. */
+/**
+ * Démo (ADR 0344, 0544) : une conseillère fictive en place depuis six mois, dossier complet, badge
+ * obtenu ; elle arrive donc sur « Aujourd'hui », comme un conseiller en activité.
+ */
 export function demoOnboarding(): OnboardingView {
   const today = parisToday();
+  const { start } = demoPortfolio();
   return onboardingView(
     {
-      contrat_depose_le: today,
-      contrat_signe_le: today,
+      contrat_depose_le: addDays(start, -9),
+      contrat_signe_le: addDays(start, -7),
       contrat: true,
-      rsac_numero: "2027 AC 00042",
+      rsac_numero: DEMO_RSAC,
       rsac_greffe: "Nice",
-      urssaf_deposee_le: null,
-      rib_depose_le: null,
-      ecran_installe_le: today,
-      badge_vu_le: null,
+      // À renouveler tous les six mois : celle-ci l'a été à mi-parcours.
+      urssaf_deposee_le: addDays(today, -80),
+      rib_depose_le: demoRibDate(),
+      ecran_installe_le: addDays(start, -3),
+      badge_vu_le: addDays(start, -1),
       rappels: true,
-      push: false,
-      facturation: false,
-      modules: { menao: 5, parcours: 4, objections: 3 },
-      meilleur_entrainement: 12,
-      premier_prospect: false,
+      push: true,
+      facturation: true,
+      modules: { menao: 5, parcours: 5, objections: 4, offre: 5, regles: 4 },
+      meilleur_entrainement: 18,
+      premier_prospect: true,
     },
     today,
   );

@@ -4,6 +4,7 @@ import {
   appSpaceForRole,
   homePathForRole,
   isAdmin,
+  isCommercialDemoAccount,
   isRole,
   isStaff,
   isTeam,
@@ -51,6 +52,19 @@ describe("rôles", () => {
   it("isAdmin ne couvre que admin", () => {
     expect(isAdmin("admin")).toBe(true);
     expect(isAdmin("support")).toBe(false);
+  });
+});
+
+describe("isCommercialDemoAccount (ADR 0544)", () => {
+  it("demande le rôle « commercial » et la marque du serveur", () => {
+    expect(isCommercialDemoAccount({ role: "commercial", commercial_demo: true })).toBe(true);
+  });
+
+  it("refuse un vrai commercial, un autre rôle et une marque qui n'est pas vraie", () => {
+    expect(isCommercialDemoAccount({ role: "commercial" })).toBe(false);
+    expect(isCommercialDemoAccount({ role: "admin", commercial_demo: true })).toBe(false);
+    expect(isCommercialDemoAccount({ role: "commercial", commercial_demo: "true" })).toBe(false);
+    expect(isCommercialDemoAccount(null)).toBe(false);
   });
 });
 

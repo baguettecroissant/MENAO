@@ -35,16 +35,17 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
     space.active && !space.demo
       ? await space.supabase.from("commercial_onboarding").select("ecran_installe_le").maybeSingle()
       : { data: null };
-  // Démo par lien (ADR 0344) : bandeau orange et actions arrêtées avant d'agir.
+  // Démo, par lien ou avec son compte (ADR 0344, 0544) : bandeau orange et actions arrêtées avant
+  // d'agir.
   return (
     <AppShell
       space="commercial"
       account={space.account}
-      topBanner={space.demo ? <CommercialDemoBanner /> : null}
+      topBanner={space.demo ? <CommercialDemoBanner account={space.demoAccount} /> : null}
     >
       <QueryProvider>
         {space.demo ? (
-          <CommercialDemoGuard>
+          <CommercialDemoGuard account={space.demoAccount}>
             <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
           </CommercialDemoGuard>
         ) : (

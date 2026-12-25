@@ -643,6 +643,10 @@ verify_jwt = false
 [functions.commercial-invite]
 verify_jwt = true
 
+# Compte de démonstration de l'espace commercial (F-373, ADR 0544) : admin en session aal2.
+[functions.commercial-demo-account]
+verify_jwt = true
+
 # Invitation d'un admin ou d'un membre du support (F-67, ADR 0210) : admin en session aal2.
 [functions.staff-invite]
 verify_jwt = true

@@ -25,7 +25,7 @@ import {
 } from "@/components/pro/secretary-calls";
 import { SheetChip } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
-import { formatTime } from "@/lib/format";
+import { firstOfMonth, formatTime } from "@/lib/format";
 
 const c = fr.pro.secretaryCalls;
 /** Appels montrés à la fois ; « Voir les 20 suivants » en montre 20 de plus. */
@@ -45,7 +45,7 @@ export function callDayLabel(iso: string, now: Date = new Date()): string {
   const day = parisDay.format(new Date(iso));
   if (day === parisDay.format(now)) return c.groupToday;
   if (day === parisDay.format(new Date(now.getTime() - 86_400_000))) return c.groupYesterday;
-  const label = longDay.format(new Date(iso));
+  const label = firstOfMonth(longDay.format(new Date(iso)));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 

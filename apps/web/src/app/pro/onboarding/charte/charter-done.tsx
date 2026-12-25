@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LogoMark } from "@/components/brand/logo";
 import { CHARTER_TOTAL, HexBadge } from "@/components/pro/charter/charter-parts";
 import { fr } from "@/i18n/fr";
+import { firstOfMonth } from "@/lib/format";
 
 const t = fr.pro.onboarding.charter;
 const T = CHARTER_TEXT;
@@ -24,12 +25,14 @@ export function CharterDone({
   rereadHref: string;
 }) {
   const signedAt = new Date(charter.accepted_at);
-  const date = signedAt.toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: PARIS,
-  });
+  const date = firstOfMonth(
+    signedAt.toLocaleDateString("fr-FR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: PARIS,
+    }),
+  );
   const time = signedAt.toLocaleTimeString("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",

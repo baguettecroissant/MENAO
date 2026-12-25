@@ -18,6 +18,7 @@ import {
   startOnsiteSignature,
   type OnsiteSignatureSetup,
 } from "@/lib/artisan/onsite-signature-actions";
+import { firstOfMonth } from "@/lib/format";
 
 const t = fr.pro.onsiteSignature;
 const ta = fr.pro.amendment.onsite;
@@ -272,10 +273,10 @@ export function OnsitePaymentNotice({
 }) {
   if (!until) return null;
   const [y, m, d] = until.split("-").map(Number);
-  const date = new Intl.DateTimeFormat("fr-FR", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)));
+  const date = firstOfMonth(
+    new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" }).format(
+      new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)),
+    ),
+  );
   return <Alert tone="info">{text(date)}</Alert>;
 }

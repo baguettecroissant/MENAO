@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import {
   BusinessCard,
   BusinessCardSheet,
+  BusinessCardZoom,
   CARD_MODELS,
   isCardModel,
   type BusinessCardData,
@@ -123,11 +124,9 @@ export default async function BusinessCardsPage({
           >
             {(["recto", "verso"] as const).map((face) => (
               <figure key={face} className="flex flex-col items-center gap-2">
-                <div className="h-[calc(55mm*1.25)] w-[calc(85mm*1.25)] max-w-full">
-                  <div className="w-[85mm] origin-top-left scale-125 overflow-hidden rounded-[3mm] shadow-[0_18px_40px_rgb(11_20_56/0.35)]">
-                    <BusinessCard model={model} face={face} card={card} qr={qr} uid="apercu" />
-                  </div>
-                </div>
+                <BusinessCardZoom className="rounded-[3mm] shadow-[0_18px_40px_rgb(11_20_56/0.35)]">
+                  <BusinessCard model={model} face={face} card={card} qr={qr} uid="apercu" />
+                </BusinessCardZoom>
                 <figcaption className="text-xs text-white/60">{t.faces[face]}</figcaption>
               </figure>
             ))}

@@ -6,6 +6,17 @@
     @apply bg-background font-sans text-foreground antialiased;
     font-feature-settings: "ss01";
   }
+  /* Une liste qui défile de côté retient ses textes pour lecteurs d'écran (position absolue) :
+     sans cela, ils élargissaient toute la page sur téléphone. */
+  :where([class*="overflow-x-auto"]) {
+    position: relative;
+  }
+  /* À l'impression, la feuille est blanche : le fond crème remplissait le bas des pages en PDF. */
+  @media print {
+    body {
+      background: #fff;
+    }
+  }
   h1,
   h2,
   h3 {

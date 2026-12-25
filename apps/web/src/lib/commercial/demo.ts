@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import type { ShellAccount } from "@/lib/client/shell";
 import { createClient } from "@/lib/supabase/server";
-import { demoClient } from "./demo-data";
+import { demoClient } from "./demo-space/client";
 import { isStaff, roleFromAppMetadata } from "@menao/core";
 import { COMMERCIAL_DEMO_COOKIE, COMMERCIAL_DEMO_STAFF } from "./demo-cookie";
 
@@ -11,6 +11,7 @@ import { COMMERCIAL_DEMO_COOKIE, COMMERCIAL_DEMO_STAFF } from "./demo-cookie";
  * Démo de l'espace commercial (F-65, lot 57, ADR 0344) : ouverte par le lien à clé secrète, qui
  * pose un cookie. Chaque page revérifie la clé (lien changé ou désactivé : la démo se ferme).
  * L'équipe l'ouvre aussi depuis le back-office (ADR 0428) : sans clé, son rôle est revérifié.
+ * Troisième entrée, sans cookie : le compte de démonstration (ADR 0544), reconnu dans `space.ts`.
  */
 export const commercialDemoActive = cache(async (): Promise<boolean> => {
   const key = (await cookies()).get(COMMERCIAL_DEMO_COOKIE)?.value;
@@ -37,12 +38,15 @@ export const DEMO_ACCOUNT: ShellAccount = {
   role: "commercial",
 };
 
-/** Espace d'une conseillère fictive, de la même forme que `getCommercialSpace()`. */
-export function demoCommercialSpace() {
+/**
+ * Espace d'une conseillère fictive, de la même forme que `getCommercialSpace()`. `demoAccount` :
+ * ouvert avec le compte de démonstration, pas avec le lien.
+ */
+export function demoCommercialSpace(demoAccount = false) {
   return {
     supabase: demoClient(),
     email: null,
-    phone: "0639980010",
+    phone: "+33639980010",
     account: DEMO_ACCOUNT,
     commercial: {
       code: "SARAH-06",
@@ -53,5 +57,6 @@ export function demoCommercialSpace() {
     active: true,
     zone: ["06"],
     demo: true,
+    demoAccount,
   };
 }

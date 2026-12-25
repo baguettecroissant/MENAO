@@ -1,6 +1,7 @@
 import {
   SIGNUP_DEMO_START,
   homePathForRole,
+  isCommercialDemoAccount,
   roleFromAppMetadata,
   signupDemoAllowed,
 } from "@menao/core";
@@ -10,7 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 
 /**
  * Ouvre l'inscription de démonstration, ou la reprend au début (F-339, ADR 0522). Réservée aux
- * commerciaux actifs et à l'équipe : les autres comptes retournent à leur accueil.
+ * commerciaux actifs, au compte de démonstration et à l'équipe : les autres comptes retournent à
+ * leur accueil.
  */
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -23,7 +25,8 @@ export async function GET(request: NextRequest) {
   };
   if (!auth || !role) return to("/connexion?next=/commercial/montrer?onglet=demo");
   if (!signupDemoAllowed(role)) return to(homePathForRole(role));
-  if (role === "commercial") {
+  // Le compte de démonstration (ADR 0544) n'a pas de fiche de commercial : sa marque suffit.
+  if (role === "commercial" && !isCommercialDemoAccount(auth.claims.app_metadata)) {
     const { data } = await supabase
       .from("commercials")
       .select("status")

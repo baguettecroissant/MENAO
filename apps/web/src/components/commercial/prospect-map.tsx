@@ -3,6 +3,7 @@
 import {
   MARKET_MAX_ZOOM,
   fitView,
+  groupMapPoints,
   panView,
   projectPoint,
   scaledTiles,
@@ -36,6 +37,12 @@ const DOT: Record<ProspectPointKind, string> = {
 };
 /** Délai après le dernier geste avant de recharger la partie affichée. */
 const RELOAD_MS = 350;
+/** De près, chaque entreprise a son point : deux voisines de palier restent accessibles. */
+const ALONE_ZOOM = 15;
+
+/** Taille dessinée d'un point (1 entreprise) ou d'une pastille. */
+const pointDiameter = (n: number) =>
+  n <= 1 ? 14 : Math.round(Math.min(56, 26 + Math.log10(n) * 10));
 
 type Hovered = { point: ProspectMapPoint; x: number; y: number };
 type Pointer = { x: number; y: number };
@@ -46,9 +53,10 @@ const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFra
 /**
  * Carte des prospects (F-65, ADR 0206 ; secteur et zoom progressif, ADR 0510) sur le Plan IGN.
  * Elle s'ouvre sur les prospects suivis du conseiller (sinon sa zone) et recharge la partie
- * affichée après chaque déplacement : ses prospects un par un, les autres regroupés en pastilles
- * quand ils sont trop nombreux (toucher une pastille zoome dessus). Le zoom suit le geste :
- * molette, pincement du trackpad (Chrome, Safari) ou des doigts sur téléphone.
+ * affichée après chaque déplacement. Vus de loin, les points qui se toucheraient sont réunis en
+ * pastilles : le nombre d'entreprises, et en bleu plein celles du conseiller (toucher une pastille
+ * zoome dessus) ; de près, chacune a son point. Le zoom suit le geste : molette, pincement du
+ * trackpad (Chrome, Safari) ou des doigts sur téléphone.
  */
 export function ProspectMap({
   initial,
@@ -182,6 +190,19 @@ export function ProspectMap({
     return () => window.clearTimeout(timer);
   }, [moved, size.width, size.height, query]);
 
+  // Par quart de niveau : les pastilles ne changent pas quand la carte se déplace.
+  const step = view ? Math.floor(view.zoom * 4) / 4 : null;
+  const groups = useMemo(() => {
+    if (step === null) return [];
+    if (step < ALONE_ZOOM) return groupMapPoints(data.points, step, pointDiameter, 3);
+    return data.points.map((point) => ({
+      lon: point.lon,
+      lat: point.lat,
+      n: point.n,
+      points: [point],
+    }));
+  }, [data.points, step]);
+
   const project = (lon: number, lat: number) =>
     view ? projectPoint(view, size.width, size.height, lon, lat) : { x: 0, y: 0 };
   const inFrame = (p: { x: number; y: number }, margin = 24) =>
@@ -298,21 +319,33 @@ export function ProspectMap({
       )}
 
       {view &&
-        data.points.map((point, index) => {
-          const p = project(point.lon, point.lat);
-          if (!inFrame(p)) return null;
-          if (point.kind === "cluster") {
-            const diameter = Math.round(Math.min(56, 26 + Math.log10(point.n) * 10));
+        groups.map((group, index) => {
+          const p = project(group.lon, group.lat);
+          const [point] = group.points;
+          if (!point || !inFrame(p)) return null;
+          if (group.points.length > 1 || point.kind === "cluster") {
+            const mine = group.points.filter((one) => one.kind === "mine").length;
+            const allMine = mine === group.n;
+            const diameter = pointDiameter(group.n);
             return (
               <button
-                key={`c${index}-${point.lon}-${point.lat}`}
+                key={`c${index}-${group.lon}-${group.lat}`}
                 type="button"
-                aria-label={t.mapCluster(point.n)}
+                aria-label={t.mapCluster(group.n, mine)}
                 onClick={() => zoomAt(Math.min(2, MARKET_MAX_ZOOM - view.zoom), p.x, p.y)}
-                className="absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-surface bg-primary/85 text-[11px] font-semibold text-white tabular-nums shadow-[0_1px_4px_rgb(17_23_40/0.35)] transition-transform hover:scale-110 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+                className={`absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums shadow-[0_1px_4px_rgb(17_23_40/0.35)] transition-transform hover:scale-110 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${
+                  allMine
+                    ? "border-2 border-surface bg-primary text-white"
+                    : "border-[2.5px] border-primary bg-surface text-foreground"
+                }`}
                 style={{ left: p.x, top: p.y, width: diameter, height: diameter }}
               >
-                {compact.format(point.n)}
+                {compact.format(group.n)}
+                {mine > 0 && !allMine && (
+                  <span className="absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-primary px-1 text-[10px] leading-none text-white">
+                    {compact.format(mine)}
+                  </span>
+                )}
               </button>
             );
           }

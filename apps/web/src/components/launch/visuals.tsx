@@ -121,7 +121,8 @@ export function WeekStrip({ weeks }: { weeks: readonly WeekCase[] }) {
   if (weeks.length === 0) return null;
   return (
     <nav aria-label={t.weeks}>
-      <ol className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-2">
+      {/* `relative` : sans lui, les textes pour lecteurs d'écran élargiraient la page. */}
+      <ol className="relative -mx-1 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-2">
         {weeks.map((w) => {
           const label = `${t.weekCase(launchRange(w.start, addDays(w.start, 6)), w.total, w.done, w.late)}${
             w.current ? ` (${t.thisWeekCase})` : ""

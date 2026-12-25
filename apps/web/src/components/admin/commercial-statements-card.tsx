@@ -8,6 +8,7 @@ import { Alert, Button, Card, CardTitle, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { markCommercialInvoicePaid } from "@/lib/admin/commercial-actions";
+import { firstOfMonth } from "@/lib/format";
 
 const t = fr.commercialGains.admin;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -82,7 +83,11 @@ export function CommercialStatementsCard({
       <CardTitle title={t.title} description={t.lead} />
       <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-card border border-border bg-border sm:grid-cols-3">
         {[
-          [f.statements(day.format(new Date(statementDay))), String(rows.length), f.statementsHint],
+          [
+            f.statements(firstOfMonth(day.format(new Date(statementDay)))),
+            String(rows.length),
+            f.statementsHint,
+          ],
           [f.invoices, f.invoicesValue(received.length, rows.length), f.invoicesHint],
           [f.toPay, money(toPay), f.toPayHint],
         ].map(([label, value, hint]) => (
@@ -161,7 +166,7 @@ export function CommercialStatementsCard({
                 <td className="py-3">
                   {r.paid_at ? (
                     <span className="text-success">
-                      {t.paidOn(day.format(new Date(r.paid_at)))}
+                      {t.paidOn(firstOfMonth(day.format(new Date(r.paid_at))))}
                       {r.payout_reference ? ` · ${r.payout_reference}` : ""}
                     </span>
                   ) : r.invoice_id ? (

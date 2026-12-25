@@ -45,6 +45,62 @@ export function projectPoint(
   return { x: point.x - center.x + width / 2, y: point.y - center.y + height / 2 };
 }
 
+export type MapGroup<T> = { lon: number; lat: number; n: number; points: T[] };
+
+/**
+ * Points réunis en pastilles quand elles se toucheraient à l'écran (carte des prospects, ADR 0544).
+ * Les distances se mesurent en pixels du monde, jamais du cadre : déplacer la carte ne change pas
+ * les groupes. `n` compte les entreprises d'un point (une pastille de la base en réunit déjà
+ * plusieurs) et `diameter` donne la taille dessinée pour ce nombre. Les plus gros d'abord, chacun
+ * posé au centre de ce qu'il réunit ; à la fin, aucune pastille n'en touche une autre.
+ */
+export function groupMapPoints<T extends { lon: number; lat: number; n: number }>(
+  points: readonly T[],
+  zoom: number,
+  diameter: (n: number) => number,
+  gap = 0,
+): MapGroup<T>[] {
+  type Cell = { x: number; y: number; n: number; points: T[] };
+  const largestFirst = (a: Cell, b: Cell) => b.n - a.n;
+  let cells: Cell[] = points
+    .map((point) => ({
+      ...worldPixel(point.lon, point.lat, zoom),
+      n: Math.max(1, point.n),
+      points: [point],
+    }))
+    .sort(largestFirst);
+  for (;;) {
+    const kept: Cell[] = [];
+    for (const cell of cells) {
+      let near: Cell | null = null;
+      let best = Infinity;
+      for (const other of kept) {
+        const distance = Math.hypot(other.x - cell.x, other.y - cell.y);
+        if (distance < (diameter(other.n) + diameter(cell.n)) / 2 + gap && distance < best) {
+          near = other;
+          best = distance;
+        }
+      }
+      if (!near) {
+        kept.push(cell);
+        continue;
+      }
+      const n = near.n + cell.n;
+      near.x = (near.x * near.n + cell.x * cell.n) / n;
+      near.y = (near.y * near.n + cell.y * cell.n) / n;
+      near.n = n;
+      near.points.push(...cell.points);
+    }
+    if (kept.length === cells.length) break;
+    cells = kept.sort(largestFirst);
+  }
+  return cells.map(({ x, y, n, points: grouped }) => ({
+    ...worldToLonLat(x, y, zoom),
+    n,
+    points: grouped,
+  }));
+}
+
 /** Tuiles qui couvrent le cadre de la carte. */
 export function visibleTiles(view: MapView, width: number, height: number): MapTile[] {
   if (!(width > 0) || !(height > 0)) return [];

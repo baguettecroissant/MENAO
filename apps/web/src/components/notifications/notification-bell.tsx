@@ -1,5 +1,6 @@
 "use client";
 
+import { isCommercialDemoAccount } from "@menao/core";
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -31,7 +32,8 @@ export function NotificationBell({
       const supabase = createClient();
       const { data } = await supabase.auth.getSession();
       const user = data.session?.user;
-      if (!user || user.is_anonymous) {
+      // Le compte de démonstration (ADR 0544) n'a pas de notifications.
+      if (!user || user.is_anonymous || isCommercialDemoAccount(user.app_metadata)) {
         if (active) setCount(null);
         return;
       }

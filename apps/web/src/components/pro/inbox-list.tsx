@@ -4,7 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import { fr } from "@/i18n/fr";
-import { formatTimeAgo } from "@/lib/format";
+import { firstOfMonth, formatTimeAgo } from "@/lib/format";
 import { ExampleBadge } from "./examples";
 import { ResponseRing, Thumb } from "./live/live-kit";
 import { SheetChip } from "./sheet";
@@ -251,7 +251,7 @@ function DoneRow({
             r.trade_label,
             [r.code_postal, r.ville_nom].filter(Boolean).join(" "),
             r.client_first_name,
-            dayBrief.format(new Date(r.created_at)),
+            firstOfMonth(dayBrief.format(new Date(r.created_at))),
           ]
             .filter(Boolean)
             .join(" · ")}

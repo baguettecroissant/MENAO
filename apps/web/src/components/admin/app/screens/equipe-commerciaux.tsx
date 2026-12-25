@@ -6,7 +6,10 @@ import Link from "next/link";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { CommercialAlertSettingsCard } from "@/components/admin/commercial-alert-settings";
 import { CommercialCoachCard } from "@/components/admin/commercial-coach-card";
-import { CommercialDemoCard } from "@/components/admin/commercial-demo-card";
+import {
+  CommercialDemoAccountCard,
+  CommercialDemoCard,
+} from "@/components/admin/commercial-demo-card";
 import { CommercialInviteForm, CommercialStatusForm } from "@/components/admin/commercial-forms";
 import { CommercialOnboardingCard } from "@/components/admin/commercial-onboarding";
 import { CommercialStatementsCard } from "@/components/admin/commercial-statements-card";
@@ -84,6 +87,7 @@ export function CommercialsScreen() {
       {v.statements && <CommercialStatementsCard month={v.month} rows={v.statements} />}
       {v.alertSettings && <CommercialAlertSettingsCard settings={v.alertSettings} />}
       {v.coach && <CommercialCoachCard data={v.coach} />}
+      <CommercialDemoAccountCard />
       {v.demo && <CommercialDemoCard url={v.demo.url} enabled={v.demo.enabled} />}
 
       <Card className="flex flex-col gap-4 overflow-x-auto">

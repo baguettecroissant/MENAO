@@ -20,7 +20,8 @@ une page que les annuaires refusent souvent à notre robot.
   du cadre. Sans cadre : mes suivis (+0,02°), sinon ma zone, sinon la Côte d'Azur. Mes prospects
   restent un par un ; les autres aussi jusqu'à 600, puis une pastille par case d'une grille de
   14 colonnes. L'écran recharge 350 ms après le dernier geste et ignore les réponses dépassées ;
-  toucher une pastille zoome de deux niveaux dessus.
+  toucher une pastille zoome de deux niveaux dessus. À l'écran, l'ADR 0544 réunit ensuite les points
+  qui se toucheraient.
 - **Zoom progressif** (`packages/core/src/market-map.ts`) : zoom fractionnaire (`zoomViewBy`),
   delta proportionnel au geste (`wheelZoomDelta` : 0,012 par pixel au pincement, 0,0025 à la
   molette, ±0,5 au plus), gestes Safari et pincement à deux doigts sur téléphone, tuiles du niveau

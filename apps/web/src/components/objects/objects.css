@@ -1,4 +1,5 @@
 /* Objets réels des espaces (F-353). */
+/* Hors couche, donc plus fort que les utilitaires : pour le cacher ou le placer, « hidden! ». */
 .so {
   position: relative;
   display: block;

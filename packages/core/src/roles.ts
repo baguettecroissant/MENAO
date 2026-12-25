@@ -43,6 +43,18 @@ export function roleFromAppMetadata(appMetadata: unknown): Role {
   return isRole(role) ? role : "visiteur";
 }
 
+/**
+ * Compte de démonstration de l'espace commercial (F-373, ADR 0544) : un vrai compte de connexion,
+ * marqué par le serveur. Il n'a pas de fiche de commercial : la base ne lui montre rien, et le site
+ * lui montre la conseillère fictive et ses données d'exemple.
+ */
+export function isCommercialDemoAccount(appMetadata: unknown): boolean {
+  return (
+    roleFromAppMetadata(appMetadata) === "commercial" &&
+    (appMetadata as { commercial_demo?: unknown }).commercial_demo === true
+  );
+}
+
 /** Page d'accueil après connexion selon le rôle. */
 export function homePathForRole(role: Role): string {
   switch (role) {

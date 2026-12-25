@@ -22,6 +22,7 @@ import { LocateFixed, Minus, Pause, Play, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fr } from "@/i18n/fr";
+import { firstOfMonth } from "@/lib/format";
 
 const t = fr.admin.market.map;
 const DAY_MS = 86_400_000;
@@ -36,7 +37,7 @@ const STAGE_DOT: Record<MarketStage, string> = {
 };
 
 const formatDate = (at: Date) =>
-  at.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  firstOfMonth(at.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }));
 
 type Hovered =
   | { kind: "artisan"; artisan: MarketArtisan; stage: MarketStage; x: number; y: number }

@@ -117,7 +117,7 @@ export function GuideSectionScreen({ params }: ScreenProps) {
             </h1>
             <p className="text-muted-foreground">{current.summary}</p>
           </div>
-          <RealObject name={objectOf(current.slug)} className="size-28 max-sm:hidden" />
+          <RealObject name={objectOf(current.slug)} className="size-28 max-sm:hidden!" />
         </div>
         <GuideBody blocks={current.body} />
         <nav

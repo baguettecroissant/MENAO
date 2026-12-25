@@ -3,6 +3,7 @@ import {
   demandByCommune,
   demandRadius,
   fitView,
+  groupMapPoints,
   kmToPixels,
   marketFunnel,
   marketStart,
@@ -221,5 +222,76 @@ describe("carte des prospects : zoom progressif et cadre (ADR 0510)", () => {
     const up = scaledTiles({ ...view, zoom: 11.6 }, 800, 500);
     expect(up.tiles.every((t) => t.z === 12)).toBe(true);
     expect(up.scale).toBeLessThan(1);
+  });
+});
+
+describe("carte des prospects : points réunis en pastilles (ADR 0544)", () => {
+  const diameter = (n: number) => (n === 1 ? 14 : Math.min(56, 26 + Math.log10(n) * 10));
+  const view = { ...nice, zoom: 10 };
+  /** Écart, en pixels, entre deux positions au zoom 10. */
+  const gapBetween = (a: { lon: number; lat: number }, b: { lon: number; lat: number }) => {
+    const p = projectPoint(view, 0, 0, a.lon, a.lat);
+    const q = projectPoint(view, 0, 0, b.lon, b.lat);
+    return Math.hypot(p.x - q.x, p.y - q.y);
+  };
+
+  it("laisse seuls les points éloignés", () => {
+    const groups = groupMapPoints(
+      [
+        { ...nice, n: 1 },
+        { ...antibes, n: 1 },
+      ],
+      10,
+      diameter,
+    );
+    expect(groups.map((g) => g.points.length)).toEqual([1, 1]);
+  });
+
+  it("réunit les points qui se toucheraient, au centre de ce qu'ils comptent", () => {
+    const groups = groupMapPoints(
+      [
+        { lon: 7.26, lat: 43.71, n: 3 },
+        { lon: 7.27, lat: 43.71, n: 1 },
+      ],
+      10,
+      diameter,
+    );
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.n).toBe(4);
+    expect(groups[0]?.points).toHaveLength(2);
+    expect(groups[0]?.lon).toBeCloseTo(7.2625, 6);
+    expect(groups[0]?.lat).toBeCloseTo(43.71, 6);
+  });
+
+  it("sépare en zoomant ce qu'il réunissait de loin", () => {
+    const points = [
+      { lon: 7.26, lat: 43.71, n: 1 },
+      { lon: 7.27, lat: 43.71, n: 1 },
+    ];
+    expect(groupMapPoints(points, 9, diameter)).toHaveLength(1);
+    expect(groupMapPoints(points, 14, diameter)).toHaveLength(2);
+  });
+
+  it("ne perd personne et ne laisse aucune pastille en toucher une autre", () => {
+    // Côte dense : 600 points en bande, positions fixes sans hasard.
+    const points = Array.from({ length: 600 }, (_, i) => ({
+      lon: 6.9 + ((i * 37) % 600) / 1000,
+      lat: 43.5 + ((i * 53) % 600) / 2400 + ((i * 7) % 11) / 400,
+      n: 1 + ((i * 13) % 4),
+    }));
+    const groups = groupMapPoints(points, 10, diameter, 3);
+    expect(groups.reduce((sum, g) => sum + g.n, 0)).toBe(points.reduce((sum, p) => sum + p.n, 0));
+    expect(groups.flatMap((g) => g.points)).toHaveLength(600);
+    for (const [i, a] of groups.entries()) {
+      for (const b of groups.slice(i + 1)) {
+        expect(gapBetween(a, b)).toBeGreaterThanOrEqual(
+          (diameter(a.n) + diameter(b.n)) / 2 + 3 - 1e-6,
+        );
+      }
+    }
+  });
+
+  it("accepte une carte vide", () => {
+    expect(groupMapPoints([], 10, diameter)).toEqual([]);
   });
 });

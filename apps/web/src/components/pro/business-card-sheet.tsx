@@ -230,6 +230,26 @@ function Mark({
   );
 }
 
+/**
+ * La carte en grand à l'écran : 125 % sur ordinateur, à la largeur du téléphone en dessous (85 mm
+ * font 321 px : agrandie, elle y perdait son QR code).
+ */
+export function BusinessCardZoom({
+  className,
+  children,
+}: {
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="h-[calc(55mm*var(--zoom))] w-[calc(85mm*var(--zoom))] [--zoom:0.78] min-[360px]:[--zoom:0.9] min-[390px]:[--zoom:1] sm:[--zoom:1.25]">
+      <div className={`w-[85mm] origin-top-left scale-(--zoom) overflow-hidden ${className}`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 const subline = (card: BusinessCardData) => [card.person, card.trade].filter(Boolean).join(" · ");
 
 function Face({ background, children }: { background: string; children: ReactNode }) {

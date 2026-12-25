@@ -119,7 +119,7 @@ export const fr = {
         "Dans le vrai espace, le coach vous donne en quelques secondes quoi répondre et quoi demander. Ici, rien n'est envoyé.",
       save: "Dans le vrai espace, cette action est enregistrée. Ici, rien n'est enregistré.",
       account:
-        "Dans le vrai espace, vous y gérez votre compte de connexion. La démo n'a pas de compte.",
+        "Dans le vrai espace, vous y gérez votre compte de connexion. Ici, rien n'est modifié.",
     },
     close: "Fermer",
     welcome: {
@@ -128,11 +128,15 @@ export const fr = {
       text: "Sarah démarche les artisans du bâtiment des Alpes-Maritimes. Chaque artisan inscrit avec son code est rattaché à son nom : 110 € quand son dossier est validé, puis 30, 100 ou 200 € selon l'offre qu'il choisit quand il devient abonné payant.",
       start: "Commencer par l'accueil",
       results: "Voir mes gains",
-      figures: [
-        ["Inscrits", "14", "3 ce mois-ci"],
-        ["Validés", "6", "2 ce mois-ci"],
-        ["Gains du mois", "250 €", "2 validés · 1 abonné"],
-      ] as const,
+      // Chiffres du portefeuille d'exemple, à la date du jour (ADR 0544).
+      figures: {
+        signups: "Inscrits",
+        validated: "Validés",
+        gains: "Gains du mois",
+        thisMonth: (n: number) => `${n} ce mois-ci`,
+        gainsHint: (validated: number, subscribed: number) =>
+          `${validated} validé${validated > 1 ? "s" : ""} · ${subscribed} abonné${subscribed > 1 ? "s" : ""}`,
+      },
       seeTitle: "Ce que vous allez voir",
       tiles: {
         day: ["Accueil", "Rendez-vous, appels et relances du jour"],
@@ -204,6 +208,26 @@ export const fr = {
       rotated: "Nouveau lien créé : l'ancien ne marche plus.",
       saved: "C'est enregistré.",
       error: "Le lien de démo n'a pas pu être changé. Réessayez.",
+      // Vrai compte de connexion pour la formation (F-373, ADR 0544).
+      account: {
+        title: "Compte de démonstration",
+        lead: "Pour la formation : un vrai compte, avec son e-mail et son mot de passe. Il ouvre l'espace de Sarah, une conseillère fictive, rempli de données d'exemple. Il ne voit aucune vraie donnée et ne compte dans aucun chiffre.",
+        email: "E-mail",
+        password: "Mot de passe",
+        passwordHint: "8 caractères au moins. Pour le changer, enregistrez-en un nouveau ici.",
+        submit: "Enregistrer le compte",
+        created: (email: string) =>
+          `Le compte ${email} est créé. Il se connecte depuis la page de connexion de MENAO.`,
+        updated: (email: string) => `Le mot de passe de ${email} est changé.`,
+        errors: {
+          invalid: "Vérifiez l'e-mail et le mot de passe (8 caractères au moins).",
+          weak_password: "Ce mot de passe est trop simple. Choisissez-en un autre.",
+          email_taken: "Cette adresse a déjà un compte MENAO. Prenez-en une autre.",
+          rate_limited: "Trop d'essais. Réessayez dans une heure.",
+          forbidden: "Reconnectez-vous avec la double authentification, puis réessayez.",
+          unavailable: "Le compte n'a pas pu être enregistré. Réessayez.",
+        } as Record<string, string>,
+      },
     },
   },
   // Carte de France de la zone d'intervention (F-162, ADR 0349).
@@ -385,7 +409,8 @@ export const fr = {
       mapRecenter: "Recentrer sur les prospects",
       mapLoading: "Chargement de la carte…",
       mapError: "La carte n'a pas pu se mettre à jour. Déplacez-la pour réessayer.",
-      mapCluster: (count: number) => `${count} entreprises ici : zoomer`,
+      mapCluster: (count: number, mine = 0) =>
+        `${count} entreprises ici${mine ? `, dont ${mine} à vous` : ""} : zoomer`,
     },
     status: {
       a_contacter: "À contacter",

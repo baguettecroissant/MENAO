@@ -8,7 +8,7 @@ import { useState, useTransition } from "react";
 import { WallCalendar } from "@/components/objects/wall-calendar";
 import { Alert, Button, ButtonLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { formatTime } from "@/lib/format";
+import { firstOfMonth, formatTime } from "@/lib/format";
 import type { MeetingSlot } from "@/lib/site/recruitment";
 import {
   bookRecruitmentMeeting,
@@ -26,7 +26,7 @@ const dayFormat = new Intl.DateTimeFormat("fr-FR", {
   month: "long",
   timeZone: "Europe/Paris",
 });
-const dayInline = (iso: string) => dayFormat.format(new Date(iso));
+const dayInline = (iso: string) => firstOfMonth(dayFormat.format(new Date(iso)));
 const dayTitle = (iso: string) => {
   const d = dayInline(iso);
   return d.charAt(0).toUpperCase() + d.slice(1);
