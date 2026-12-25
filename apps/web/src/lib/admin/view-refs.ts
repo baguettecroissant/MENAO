@@ -1,3 +1,4 @@
+import { isSigningOut } from "@/lib/auth/signing-out";
 import type { AdminViews } from "./views";
 import type { AdminViewKind } from "./views/specs";
 
@@ -28,8 +29,10 @@ export async function fetchAdminViews(refs: readonly AdminRef[]): Promise<Loaded
     cache: "no-store",
   });
   // Session expirée ou double authentification à refaire : la page rechargée mène où il faut.
+  // Pas pendant une déconnexion : cette lecture d'avance n'a plus de session, et la page rechargée
+  // mènerait à la connexion au lieu de l'accueil (F-326).
   if (response.status === 401 || response.redirected) {
-    window.location.reload();
+    if (!isSigningOut()) window.location.reload();
     throw new Error("Session expirée");
   }
   if (!response.ok) throw new Error(`Lecture impossible (${response.status})`);

@@ -1,3 +1,4 @@
+import { isSigningOut } from "@/lib/auth/signing-out";
 import type { ClientViewKind, ClientViews } from "./views";
 
 /** Écran de l'espace client à lire ; `id` pour une fiche. */
@@ -23,8 +24,10 @@ export async function fetchClientViews(refs: readonly ClientRef[]): Promise<Load
     cache: "no-store",
   });
   // Session expirée : la page rechargée mène à la connexion (proxy), puis y revient.
+  // Pas pendant une déconnexion : cette lecture d'avance n'a plus de session, et la page rechargée
+  // mènerait à la connexion au lieu de l'accueil (F-326).
   if (response.status === 401 || response.redirected) {
-    window.location.reload();
+    if (!isSigningOut()) window.location.reload();
     throw new Error("Session expirée");
   }
   if (!response.ok) throw new Error(`Lecture impossible (${response.status})`);
