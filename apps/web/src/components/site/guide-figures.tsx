@@ -37,7 +37,7 @@ export function PeriodsFigure({ block }: { block: Block<"periods"> }) {
         ))}
       </ul>
       <div aria-hidden="true" className="flex flex-col gap-2 border-t border-border pt-3">
-        <div className="relative h-5 text-xs font-medium text-subtle-foreground">
+        <div className="relative h-5 text-xs font-medium text-muted-foreground">
           {block.ticks.map((tick) => (
             <span
               key={tick.at}
@@ -101,7 +101,7 @@ export function DecisionFigure({ block }: { block: Block<"decision"> }) {
         ))}
         <li className="flex flex-wrap items-center gap-3 rounded-card bg-primary p-4 text-primary-foreground">
           <span className="text-2xl font-semibold">{frenchSpacing(block.otherwise.result)}</span>
-          <span className="text-[0.9375rem] text-pretty text-white/90">
+          <span className="text-[0.9375rem] text-pretty">
             {frenchSpacing(block.otherwise.detail)}
           </span>
         </li>

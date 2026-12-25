@@ -102,7 +102,9 @@ export default function QrLandingPage() {
                   <span className="font-display text-2xl leading-tight font-extrabold">
                     {c.title}
                   </span>
-                  <span className="text-sm leading-snug text-white/80">{c.text}</span>
+                  <span className={`text-sm leading-snug ${c.primary ? "" : "text-white/80"}`}>
+                    {c.text}
+                  </span>
                 </span>
                 <ChevronRight
                   aria-hidden="true"
