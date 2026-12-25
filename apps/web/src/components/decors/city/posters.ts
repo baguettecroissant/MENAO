@@ -3,7 +3,11 @@
  * hauteur de l'horizon `cy`. La scène part exactement de là, puis glisse vers sa place (F-348).
  */
 export type Poster = { src: string; w: number; h: number; f: number; cy: number };
-export type Posters = { phone: Poster; tablet: Poster; wide: Poster };
+/** Une vue par forme d'écran : téléphone, tablette debout, écran couché. */
+type Shapes<T> = { phone: T; tablet: T; wide: T };
+export type Posters = Shapes<Poster>;
+/** Vue fixe d'un temps du récit. */
+export type Still = Shapes<string>;
 
 /** Téléphone, puis tablette debout ; l'image large partout ailleurs. */
 export const POSTER_MEDIA = {
@@ -11,7 +15,11 @@ export const POSTER_MEDIA = {
   tablet: "(max-aspect-ratio: 43/50)",
 };
 
-export function posterShown({ phone, tablet, wide }: Posters): Poster {
+/** La vue qui convient à cet écran. */
+export function shapeShown<T>({ phone, tablet, wide }: Shapes<T>): T {
   if (matchMedia(POSTER_MEDIA.phone).matches) return phone;
   return matchMedia(POSTER_MEDIA.tablet).matches ? tablet : wide;
 }
+
+/** Écran étroit (téléphone, tablette debout) : la composition resserrée. */
+export const isTall = (w: number, h: number) => w / h < 0.86;

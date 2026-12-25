@@ -1,0 +1,29 @@
+/*
+ * Images fixes d'un récit, empilées (F-375) : la nouvelle s'allume par-dessus la précédente, qui reste
+ * entière dessous. Un vrai fondu laisserait voir les deux à moitié, comme un fantôme.
+ */
+.still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0s 0.32s,
+    visibility 0s 0.32s;
+}
+.still[data-on] {
+  z-index: 1;
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.32s ease;
+}
+/* Écran étroit : le texte est en haut, l'image s'y cale pour que le téléphone reste dessous. */
+@media (max-aspect-ratio: 43/50) {
+  .still[data-step] {
+    object-position: top;
+  }
+}

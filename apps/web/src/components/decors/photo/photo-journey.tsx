@@ -66,22 +66,24 @@ export function PhotoJourney() {
             aria-labelledby={`pro-etape-${i + 1}`}
             data-beat
             data-head={TONES[i + 1]}
-            className="-mt-[25svh] h-[145svh]"
+            className="relative -mt-[25svh] h-[145svh]"
           >
-            <div className="photo-row sticky top-0 mx-auto flex h-svh max-w-[1440px] items-start px-5 pt-[6.25rem] sm:px-10 sm:pt-[8rem] 3xl:max-w-[2100px]">
-              <div
-                data-fade
-                className={`photo-step mx-auto flex max-w-[24rem] flex-col gap-3 text-center ${tone(i + 1)}`}
-              >
-                <h2
-                  id={`pro-etape-${i + 1}`}
-                  className="photo-subtitle text-[clamp(1.75rem,7.6vw,2.375rem)] leading-[1.04] font-bold tracking-[-0.03em] text-balance"
+            <div data-hold="">
+              <div className="photo-row sticky top-0 mx-auto flex h-svh max-w-[1440px] items-start px-5 pt-[6.25rem] sm:px-10 sm:pt-[8rem] 3xl:max-w-[2100px]">
+                <div
+                  data-fade
+                  className={`photo-step mx-auto flex max-w-[24rem] flex-col gap-3 text-center ${tone(i + 1)}`}
                 >
-                  {frenchSpacing(benefit.title)}
-                </h2>
-                <p className="photo-text text-base leading-relaxed text-pretty sm:text-lg">
-                  {frenchSpacing(benefit.text)}
-                </p>
+                  <h2
+                    id={`pro-etape-${i + 1}`}
+                    className="photo-subtitle text-[clamp(1.75rem,7.6vw,2.375rem)] leading-[1.04] font-bold tracking-[-0.03em] text-balance"
+                  >
+                    {frenchSpacing(benefit.title)}
+                  </h2>
+                  <p className="photo-text text-base leading-relaxed text-pretty sm:text-lg">
+                    {frenchSpacing(benefit.text)}
+                  </p>
+                </div>
               </div>
             </div>
           </section>
@@ -91,20 +93,22 @@ export function PhotoJourney() {
           aria-labelledby="pro-pains"
           data-beat
           data-head={TONES[4]}
-          className="-mt-[25svh] h-[145svh]"
+          className="relative -mt-[25svh] h-[145svh]"
         >
-          <div className="photo-row sticky top-0 mx-auto flex h-svh max-w-[1440px] items-start px-5 pt-[7rem] sm:px-10 3xl:max-w-[2100px]">
-            <div
-              data-fade
-              className={`photo-step mx-auto flex max-w-[24rem] flex-col gap-4 text-center ${tone(4)}`}
-            >
-              <h2
-                id="pro-pains"
-                className="photo-subtitle text-[clamp(2rem,8.6vw,2.75rem)] leading-[1.03] font-bold tracking-[-0.035em] text-balance"
+          <div data-hold="">
+            <div className="photo-row sticky top-0 mx-auto flex h-svh max-w-[1440px] items-start px-5 pt-[7rem] sm:px-10 3xl:max-w-[2100px]">
+              <div
+                data-fade
+                className={`photo-step mx-auto flex max-w-[24rem] flex-col gap-4 text-center ${tone(4)}`}
               >
-                {frenchSpacing(t.pains.title)}
-              </h2>
-              <p className="photo-text text-lg text-balance">{frenchSpacing(t.pains.subtitle)}</p>
+                <h2
+                  id="pro-pains"
+                  className="photo-subtitle text-[clamp(2rem,8.6vw,2.75rem)] leading-[1.03] font-bold tracking-[-0.035em] text-balance"
+                >
+                  {frenchSpacing(t.pains.title)}
+                </h2>
+                <p className="photo-text text-lg text-balance">{frenchSpacing(t.pains.subtitle)}</p>
+              </div>
             </div>
           </div>
         </section>

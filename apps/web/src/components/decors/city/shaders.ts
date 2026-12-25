@@ -56,16 +56,25 @@ void main(){
       at += sea * uTexel * vec2((n1 - 0.5) * 5.0, (n2 - 0.5) * 2.4);
     }
   }
-  vec3 day = texture2D(uDay, at).rgb, dusk = texture2D(uDusk, at).rgb, night = texture2D(uNight, at).rgb;
-  // Ombre du téléphone : elle s'efface quand il s'envole.
-  if (uShadow.x > 0.0) day *= mix(1.0, texture2D(uShade, mix(uShadeDay.xy, uShadeDay.zw, uv)).r, uShadow.x);
-  if (uShadow.y > 0.0) night *= mix(1.0, texture2D(uShade, mix(uShadeNight.xy, uShadeNight.zw, uv)).r, uShadow.y);
-  vec3 c = mix(day, dusk, uHour.x);
-  // Les fenêtres et les lampes s'allument une à une.
-  float r = hash21(floor(vec2(vWorld.x / 2.7 + floor(vWorld.z / 14.0) * 7.0, vWorld.y / 3.15)));
-  float bright = smoothstep(0.42, 0.66, night.r) * smoothstep(0.02, 0.10, night.r - night.b) * (1.0 - sea);
-  float on = smoothstep(r * 0.62, r * 0.62 + 0.1, uHour.y * 1.25);
-  c = mix(c, night, mix(uHour.y, on, bright));
+  // Seules les heures qui se voient sont lues.
+  vec3 c = vec3(0.0);
+  if (uHour.y < 1.0) {
+    if (uHour.x < 1.0) {
+      c = texture2D(uDay, at).rgb;
+      // Ombre du téléphone : elle s'efface quand il s'envole.
+      if (uShadow.x > 0.0) c *= mix(1.0, texture2D(uShade, mix(uShadeDay.xy, uShadeDay.zw, uv)).r, uShadow.x);
+    }
+    if (uHour.x > 0.0) c = mix(c, texture2D(uDusk, at).rgb, uHour.x);
+  }
+  if (uHour.y > 0.0) {
+    vec3 night = texture2D(uNight, at).rgb;
+    if (uShadow.y > 0.0) night *= mix(1.0, texture2D(uShade, mix(uShadeNight.xy, uShadeNight.zw, uv)).r, uShadow.y);
+    // Les fenêtres et les lampes s'allument une à une.
+    float r = hash21(floor(vec2(vWorld.x / 2.7 + floor(vWorld.z / 14.0) * 7.0, vWorld.y / 3.15)));
+    float bright = smoothstep(0.42, 0.66, night.r) * smoothstep(0.02, 0.10, night.r - night.b) * (1.0 - sea);
+    float on = smoothstep(r * 0.62, r * 0.62 + 0.1, uHour.y * 1.25);
+    c = mix(c, night, mix(uHour.y, on, bright));
+  }
   if (sea > 0.0) {
     float near = smoothstep(260.0, 150.0, distance(cameraPosition, vWorld));
     float glint = smoothstep(0.80, 0.97, n1 * 0.45 + n2 * 0.62) * sea * near;
@@ -85,10 +94,14 @@ void main(){
   vec2 q = vec2(vQ.x * 0.5 + 0.5, 0.5 - vQ.y * 0.5); float x = (q.x - uLens.x) * uLens.z, y = (uLens.y - q.y) * uLens.w;
   float el = max(0.0, degrees(atan(y))); float u = (sqrt(min(el, 30.0) / 30.0) * 63.0 + 0.5) / 64.0;
   vec3 c = mix(mix(texture2D(uSky, vec2(u, 0.5 / 3.0)).rgb, texture2D(uSky, vec2(u, 1.5 / 3.0)).rgb, uHour.x), texture2D(uSky, vec2(u, 2.5 / 3.0)).rgb, uHour.y);
-  vec2 w = vec2(x * 7.5 + el * 0.16 + uTime * 0.006, el * 0.5); float n = fbm(w + 0.9 * vec2(fbm(w * 0.7 + 4.0), 0.0)); float m = smoothstep(0.50, 0.82, n) * smoothstep(1.2, 3.6, el) * (1.0 - smoothstep(7.0, 15.0, el));
-  vec3 tint = mix(mix(vec3(0.90, 0.95, 1.0), vec3(1.0, 0.66, 0.58), uHour.x), vec3(0.13, 0.17, 0.33), uHour.y);
-  c = mix(c, tint, m * mix(mix(0.34, 0.42, uHour.x), 0.35, uHour.y));
-  if (uHour.y > 0.01) { vec2 g = vec2(x * 62.0, el * 1.1); vec2 i = floor(g); float h = hash21(i); vec2 o = vec2(hash21(i + 7.1), hash21(i + 3.7)) * 0.7 + 0.15;
+  // Voiles de nuages : dans leur bande de ciel seulement.
+  float band = smoothstep(1.2, 3.6, el) * (1.0 - smoothstep(7.0, 15.0, el));
+  if (band > 0.0) {
+    vec2 w = vec2(x * 7.5 + el * 0.16 + uTime * 0.006, el * 0.5); float n = fbm(w + 0.9 * vec2(fbm(w * 0.7 + 4.0), 0.0)); float m = smoothstep(0.50, 0.82, n) * band;
+    vec3 tint = mix(mix(vec3(0.90, 0.95, 1.0), vec3(1.0, 0.66, 0.58), uHour.x), vec3(0.13, 0.17, 0.33), uHour.y);
+    c = mix(c, tint, m * mix(mix(0.34, 0.42, uHour.x), 0.35, uHour.y));
+  }
+  if (uHour.y > 0.01 && el > 4.0) { vec2 g = vec2(x * 62.0, el * 1.1); vec2 i = floor(g); float h = hash21(i); vec2 o = vec2(hash21(i + 7.1), hash21(i + 3.7)) * 0.7 + 0.15;
     float tw = 0.7 + 0.3 * sin(uTime * (1.0 + h * 2.0) + h * 40.0); c += vec3(0.8, 0.88, 1.0) * smoothstep(0.075, 0.0, length(fract(g) - o)) * step(0.80, h) * tw * 0.75 * uHour.y * smoothstep(4.0, 11.0, el); }
   // Sous l'horizon : un sol sombre, si jamais un passage entre deux murs laisse voir au travers.
   if (y < -0.004) c = mix(mix(vec3(0.20, 0.21, 0.22), vec3(0.16, 0.12, 0.14), uHour.x), vec3(0.03, 0.04, 0.08), uHour.y);

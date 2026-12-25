@@ -1,165 +1,52 @@
-import {
-  CanvasTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  NoToneMapping,
-  RedFormat,
-  SRGBColorSpace,
-  Texture,
-  WebGLRenderer,
-} from "three";
+import { CanvasTexture, NoToneMapping, Vector2, WebGLRenderer, type Texture } from "three";
 import { LOGO_SYMBOL } from "@/components/brand/logo-paths";
-import { createPace, RATIOS } from "../../pro-landing/pace";
-import {
-  inflate,
-  loadScreen,
-  Spring,
-  START,
-  type Player,
-  type PlayerOptions,
-} from "./player-tools";
-import cars from "./assets/cars.avif";
-import carsMask from "./assets/cars-mask.avif";
-import tallDay from "./assets/tall-day.avif";
-import tallDusk from "./assets/tall-dusk.avif";
-import tallMask from "./assets/tall-mask.avif";
-import tallNight from "./assets/tall-night.avif";
-import tallPeople from "./assets/tall-people.avif";
-import tallPeopleMask from "./assets/tall-people-mask.avif";
-import tallShade from "./assets/tall-shade.avif";
-import wideDay from "./assets/wide-day.avif";
-import wideDusk from "./assets/wide-dusk.avif";
-import wideMask from "./assets/wide-mask.avif";
-import wideNight from "./assets/wide-night.avif";
-import widePeople from "./assets/wide-people.avif";
-import widePeopleMask from "./assets/wide-people-mask.avif";
-import wideShade from "./assets/wide-shade.avif";
+import { createPace, LIGHT, RATIOS } from "../../pro-landing/pace";
+import { FADE } from "../life";
+import type { Reader } from "../pixels";
 import { City, type CityAssets } from "./city";
-import { TALL, WIDE } from "./plates-data";
+import { openKit, type Kit, type Part } from "./kit";
+import { fineness, Spring, START, type Player, type PlayerOptions } from "./player-tools";
+import { isTall } from "./posters";
 import { isChristmas } from "./season";
-import { beatAt, isTall, lensOf, smooth } from "./stage";
+import { beatAt, lensOf, smooth } from "./stage";
 import type { CityStory } from "./story";
+import { send } from "./textures";
 
-const FILES = {
-  tall: {
-    set: TALL,
-    images: [tallDay, tallDusk, tallNight, tallMask, tallShade],
-    people: [tallPeople, tallPeopleMask],
-    depth: () => new URL("./assets/tall-depth.bin", import.meta.url),
-  },
-  wide: {
-    set: WIDE,
-    images: [wideDay, wideDusk, wideNight, wideMask, wideShade],
-    people: [widePeople, widePeopleMask],
-    depth: () => new URL("./assets/wide-depth.bin", import.meta.url),
-  },
-};
-
-/** Image chargée hors du fil principal ; `gray` : un seul canal (opacité, ombre). */
-async function loadImage(url: string, gray: boolean): Promise<Texture> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(url);
-  const bitmap = await createImageBitmap(await response.blob(), {
-    premultiplyAlpha: "none",
-    colorSpaceConversion: "none",
-  });
-  const texture = new Texture(bitmap);
-  texture.flipY = false;
-  texture.generateMipmaps = false;
-  texture.minFilter = texture.magFilter = LinearFilter;
-  if (gray) texture.format = RedFormat;
-  texture.needsUpdate = true;
-  return texture;
-}
-/** Petites silhouettes, vues en réduction : des tailles intermédiaires évitent qu'elles scintillent. */
-async function loadPeople(url: string, gray: boolean) {
-  const texture = await loadImage(url, gray);
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
-  return texture;
-}
-
-async function loadCity(tall: boolean): Promise<CityAssets> {
-  const { set, images, people: crowd, depth } = FILES[tall ? "tall" : "wide"];
-  const [bytes, ...textures] = await Promise.all([
-    inflate(depth()),
-    ...images.map((image, i) => loadImage(image.src, i > 2)),
-    loadImage(cars.src, false),
-    loadImage(carsMask.src, true),
-    ...crowd.map((image, i) => loadPeople(image.src, i > 0)),
-  ]);
-  if (!bytes) throw new Error("distances");
-  // Deux octets par sommet, rangés par poids, en différences successives.
-  const n = bytes.length / 2;
-  const inverse = new Uint16Array(n);
-  let value = 0;
-  for (let i = 0; i < n; i++) {
-    value = (value + bytes[i]! + bytes[n + i]! * 256) & 65535;
-    inverse[i] = value;
-  }
-  const [day, dusk, night, mask, shade, car, carMask, people, peopleMask] = textures as [
-    Texture,
-    Texture,
-    Texture,
-    Texture,
-    Texture,
-    Texture,
-    Texture,
-    Texture,
-    Texture,
-  ];
-  return {
-    set,
-    tall,
-    day,
-    dusk,
-    night,
-    mask,
-    shade,
-    depth: inverse,
-    cars: car,
-    carsMask: carMask,
-    people,
-    peopleMask,
-  };
-}
-const texturesOf = (a: CityAssets) => [
-  a.day,
-  a.dusk,
-  a.night,
-  a.mask,
-  a.shade,
-  a.cars,
-  a.carsMask,
-  a.people,
-  a.peopleMask,
-];
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+/** Le soir tombe en douceur s'il arrive après nous, en secondes. */
+const NIGHTFALL = 0.9;
 
 /**
  * Lecteur de la grande ville (F-348) : chargé après le premier affichage, il suit le défilement.
  * Résolution adaptée à la carte graphique, 60 images par seconde au plus, arrêt complet hors de
  * l'écran ; composition large ou haute selon la forme de l'écran.
+ *
+ * Il se prépare sans bloquer la page et ne garde en mémoire que ce que la carte graphique dessine
+ * (F-375, ADR 0545) : le matin d'abord, puis le soir et les autres écrans, enfin l'invité de Noël.
  */
 export function startCity(options: PlayerOptions, tale: CityStory): Player {
-  const { host } = options;
+  const { host, light = false } = options;
   const canvas = document.createElement("canvas");
   canvas.className = "absolute inset-0 block size-full";
   let stopped = false;
   let running = true;
   let raf = 0;
   let cleanup = () => {};
+  const readers = new Set<Reader>([options.kit.reader]);
 
   const clear = () => {
+    for (const reader of readers) reader.close();
     cleanup();
     cleanup = () => {};
     canvas.remove();
   };
-  const fail = () => {
+  const fail = (lost = false) => {
     if (stopped) return;
     stopped = true;
     cancelAnimationFrame(raf);
-    void Promise.resolve(options.onFail()).finally(clear);
+    if (lost) canvas.remove();
+    void Promise.resolve(options.onFail(lost)).finally(clear);
   };
   function stop() {
     stopped = true;
@@ -168,50 +55,71 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
   }
 
   async function load() {
-    const touch = matchMedia("(pointer: coarse)").matches;
     const renderer = new WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !light,
       powerPreference: "high-performance",
       // Rendu logiciel : trop lent, on garde les images fixes.
       failIfMajorPerformanceCaveat: true,
     });
-    cleanup = () => {
+    // Cette vérification fige la page le temps de tout préparer : pour nous seulement.
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV === "development";
+    renderer.toneMapping = NoToneMapping;
+    const lost = (event: Event) => {
+      event.preventDefault();
+      fail(true);
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    const release = () => {
+      canvas.removeEventListener("webglcontextlost", lost);
       renderer.dispose();
       renderer.forceContextLoss();
     };
-    renderer.toneMapping = NoToneMapping;
+    cleanup = release;
+
+    /** Images d'une composition, envoyées l'une après l'autre dès qu'elles sont prêtes. */
+    const dress = async ({ first, depth, tall }: Kit): Promise<CityAssets> => {
+      const parts = await Promise.all(
+        Object.entries(first).map(async ([name, image]) => {
+          const pixels = await image;
+          if (stopped) throw new Error("arrêt");
+          return [name, send(renderer, pixels, name.startsWith("people"))] as const;
+        }),
+      );
+      return { ...(Object.fromEntries(parts) as Record<Part, Texture>), depth: await depth, tall };
+    };
+    const darken = async (from: Kit, to: City) => {
+      const [dusk, night] = await from.evening();
+      if (!stopped) to.evening(send(renderer, dusk), send(renderer, night));
+    };
 
     const size = { w: Math.max(1, host.clientWidth), h: Math.max(1, host.clientHeight) };
-    let tall = isTall(size.w, size.h);
-    const [assets, first] = await Promise.all([
-      loadCity(tall),
-      loadScreen(options.screens[0]!),
+    let tall = options.kit.tall;
+    const [assets, screen] = await Promise.all([
+      dress(options.kit),
+      options.screen,
       document.fonts.ready,
     ]);
-    if (stopped) return;
-
-    const font = getComputedStyle(host).fontFamily;
-    // Les autres écrans arrivent après la première image.
-    const screens: Texture[] = options.screens.map(() => first);
-    const live = await tale.live();
+    const live = await tale.live(screen.height);
     if (stopped) return live.stop();
-    let stamp = -1;
-    const typed = new CanvasTexture(live.canvas);
-    typed.colorSpace = SRGBColorSpace;
-    typed.anisotropy = 8;
-    screens[0] = typed;
     cleanup = () => {
       live.stop();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      release();
     };
-    /** Envoie les images à la carte graphique une par une, sans bloquer le défilement. */
-    const build = async (loaded: CityAssets) => {
-      for (const texture of texturesOf(loaded)) {
-        renderer.initTexture(texture);
-        await frame();
+    // Les autres écrans arrivent après la première image.
+    const first = send(renderer, screen, true);
+    const screens: Texture[] = options.screens.map(() => first);
+    /** Ce qui s'écrit dans la recherche : seul le morceau d'écran redessiné repart. */
+    const patches = new Map<HTMLCanvasElement, CanvasTexture>();
+    const spot = new Vector2();
+    const type = () => {
+      for (const { canvas: piece, x, y } of live.fresh()) {
+        if (!patches.has(piece)) patches.set(piece, new CanvasTexture(piece));
+        renderer.copyTextureToTexture(patches.get(piece)!, first, null, spot.set(x, y));
       }
+    };
+    const font = getComputedStyle(host).fontFamily;
+    const build = (loaded: CityAssets) => {
       const built = new City(loaded, {
         logo: LOGO_SYMBOL,
         cards: options.cards,
@@ -221,24 +129,23 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       built.phone.setScreens(screens);
       return built;
     };
-    let current = assets;
-    let city = await build(assets);
-    if (stopped) return;
+    let city = build(assets);
+    let others: Promise<unknown> | undefined;
+    /** Le soir et les autres écrans : après la première image, sauf si le récit les montre déjà. */
+    const rest = () =>
+      (others ??= Promise.all([
+        darken(options.kit, city),
+        ...options.screens.map(async (url, i) => {
+          if (i === 0) return;
+          const pixels = await options.kit.reader.read(url, { height: screen.height });
+          if (!stopped) screens[i] = send(renderer, pixels, true);
+        }),
+      ]));
+    /** Part de la nuit déjà permise : elle attend ses images. */
+    let dark = 0;
     /** Le Père Noël, une fois arrivé : il suit la ville quand l'écran tourne. */
     let welcome: ((to: City) => Promise<void>) | undefined;
     const guests: Texture[] = [];
-    const invite = async () => {
-      const { Santa, SANTA_FILES } = await import("./santa");
-      guests.push(...(await Promise.all(SANTA_FILES.map((url, i) => loadPeople(url, i > 0)))));
-      if (stopped) return guests.forEach((texture) => texture.dispose());
-      for (const texture of guests) {
-        renderer.initTexture(texture);
-        await frame();
-      }
-      if (stopped) return;
-      welcome = (to) => to.welcome(renderer, (hour) => new Santa(guests[0]!, guests[1]!, hour));
-      await welcome(city);
-    };
 
     /** Temps forts, avec le bas de chaque texte tel qu'il est affiché. */
     let beats = tale.beats(tall);
@@ -247,20 +154,22 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       beats = tale.beats(tall).map((beat, k) => {
         const floor = floors[k] ?? 0;
         if (!beat.fly) return { ...beat, floor };
-        if (!tall) return { ...beat, words: floor };
+        if (!tall) {
+          // Fenêtre peu large : il s'écarte, sa carte ne touche jamais le texte voisin.
+          const edge = Math.max(0.2, Math.min(0.3, 0.545 - (0.51 * beat.ph * size.h) / size.w));
+          return { ...beat, floor: 0, words: floor, px: beat.side > 0 ? edge : 1 - edge };
+        }
         // En vol sur un écran étroit : juste sous le texte, quelle que soit la hauteur de l'écran.
-        return floor ? { ...beat, py: floor / size.h + 0.028 + beat.ph / 2 } : beat;
+        const py = floor ? floor / size.h + 0.028 + beat.ph / 2 : beat.py;
+        return { ...beat, floor: 0, py };
       });
     };
-    place();
-    const budget = touch ? 2.6e6 : 5.2e6;
-    let level = 0;
+    let level = light ? LIGHT : 0;
     const resize = () => {
       size.w = Math.max(1, host.clientWidth);
       size.h = Math.max(1, host.clientHeight);
-      const limit = Math.min(devicePixelRatio || 1, Math.sqrt(budget / (size.w * size.h)));
-      renderer.setPixelRatio(Math.min(limit, RATIOS[level]!));
-      renderer.setSize(size.w, size.h, false);
+      const ratio = Math.min(fineness(size.w, size.h), RATIOS[level]!);
+      renderer.setDrawingBufferSize(size.w, size.h, ratio);
       place();
     };
 
@@ -268,24 +177,25 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
     const poster = options.poster();
     let time = START;
     let shown = 0;
-    let p = options.progress() ?? 0;
+    let p = options.at();
+    /** Dernier mouvement de la page. */
+    let stirred = START;
     const pointer = { x: 0, y: 0, dx: 0, dy: 0 };
     const springs = tale.cardsAt.map(() => new Spring());
 
-    /** Une image du récit ; dt en secondes. */
-    const draw = (dt: number) => {
-      const target = options.progress() ?? p;
+    /** Un instant du récit ; dt en secondes. */
+    const play = (dt: number) => {
+      const target = shown < FADE ? p : (options.progress() ?? p);
       time += dt;
       shown += dt;
+      if (Math.abs(target - p) > 0.002) stirred = time;
       p += (target - p) * (1 - Math.exp(-dt / 0.13));
       const beat = beatAt(beats, p);
       const cards = tale.cardsAt.map((at, k) =>
         springs[k]!.to(Math.abs(p - at) < 0.17 ? 1 : 0, dt),
       );
-      if (live.stamp() !== stamp) {
-        stamp = live.stamp();
-        typed.needsUpdate = true;
-      }
+      if (city.hasEvening) dark = Math.min(1, dark + dt / NIGHTFALL);
+      beat.hour = Math.min(beat.hour, dark);
       city.answer(tale.answer(), time, dt);
       const left = (1 - smooth((shown - 0.7) / 1.8)) * (1 - smooth(p * 3));
       // À l'arrivée, les repères surgissent un par un sur les toits.
@@ -306,13 +216,26 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
         -pointer.dy * 0.8,
         left > 0 ? { lens: lensOf(poster, size.w, size.h), left } : undefined,
       );
+    };
+    const draw = (dt: number) => {
+      type();
+      play(dt);
       city.render(renderer);
     };
 
+    // Tout se prépare à côté de la page, puis la première image se dessine, un plan à la fois.
     resize();
-    draw(0);
+    play(0);
     await city.compile(renderer);
     if (stopped) return;
+    await city.warm(renderer, frame);
+    if (stopped) return;
+    if (options.at()) {
+      await rest();
+      if (stopped) return;
+      dark = 1;
+    }
+    p = options.at();
     draw(0);
     host.append(canvas);
     options.onReady();
@@ -330,16 +253,19 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       const wanted = isTall(size.w, size.h);
       if (swapping || wanted === tall) return;
       swapping = true;
-      const loaded = await loadCity(wanted);
-      const next = stopped ? null : await build(loaded);
-      if (next) await welcome?.(next);
+      const kit = openKit(wanted);
+      readers.add(kit.reader);
+      const next = build(await dress(kit));
+      await darken(kit, next);
+      await welcome?.(next);
+      kit.reader.close();
+      readers.delete(kit.reader);
       swapping = false;
-      if (!next || stopped) return;
-      const [old, used] = [city, current];
-      [city, current, tall] = [next, loaded, wanted];
+      if (stopped) return;
+      const old = city;
+      [city, tall] = [next, wanted];
       place();
       old.dispose();
-      for (const texture of texturesOf(used)) texture.dispose();
       draw(0);
       void swap();
     };
@@ -347,16 +273,10 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       if (host.clientWidth !== size.w || host.clientHeight !== size.h) {
         resize();
         draw(0);
-        swap().catch(fail);
+        swap().catch(() => fail());
       }
     });
     observer.observe(host);
-    const lost = (event: Event) => {
-      event.preventDefault();
-      canvas.remove();
-      fail();
-    };
-    canvas.addEventListener("webglcontextlost", lost);
 
     let last = performance.now();
     const pace = createPace();
@@ -401,31 +321,41 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
     cleanup = () => {
       removeEventListener("pointermove", move);
       observer.disconnect();
-      canvas.removeEventListener("webglcontextlost", lost);
       live.stop();
       city.dispose();
-      for (const texture of [...texturesOf(current), ...screens, ...guests]) texture.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      for (const texture of [...screens, ...guests, ...patches.values()]) texture.dispose();
+      release();
     };
 
-    await Promise.all(
-      options.screens.map(async (url, i) => {
-        if (i === 0) return;
-        const texture = await loadScreen(url);
-        if (stopped) return texture.dispose();
-        renderer.initTexture(texture);
-        screens[i] = texture;
-      }),
-    );
-    // Il manque à l'appel ? La ville se passe de lui.
-    if (!stopped && isChristmas(new Date())) invite().catch(() => {});
+    // ── Le reste, dans l'ordre où l'on en aura besoin ──
+    await rest();
+    const { reader } = options.kit;
+    /** Page arrêtée depuis un instant, ville à l'écran. */
+    const calm = async () => {
+      while (!stopped && (!running || time - stirred < 0.5)) await delay(120);
+    };
+    /** Le Père Noël s'invite quand tout est calme ; il manque à l'appel ? La ville se passe de lui. */
+    const invite = async () => {
+      const { Santa, SANTA_FILES } = await import("./santa");
+      const images = await Promise.all(
+        SANTA_FILES.map((url, i) => reader.read(url, { gray: i > 0 })),
+      );
+      for (const pixels of images) {
+        await calm();
+        if (stopped) return;
+        guests.push(send(renderer, pixels, true));
+      }
+      welcome = (to) => to.welcome(renderer, (hour) => new Santa(guests[0]!, guests[1]!, hour));
+      await welcome(city);
+    };
+    if (!light && isChristmas(new Date())) await invite().catch(() => {});
+    reader.close();
   }
 
   let resume = () => {
     running = true;
   };
-  load().catch(fail);
+  load().catch(() => fail());
 
   return {
     pause: () => {

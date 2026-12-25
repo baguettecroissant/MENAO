@@ -98,7 +98,7 @@ export class CityPhone {
     const g = new ShapeGeometry(roundedRect(sw, sh, 0.41), 22);
     const p = g.attributes.position!;
     const uv = g.attributes.uv!;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / sw + 0.5, p.getY(i) / sh + 0.5);
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / sw + 0.5, 0.5 - p.getY(i) / sh);
     const screen = new Mesh(
       g,
       new ShaderMaterial({
@@ -114,7 +114,7 @@ export class CityPhone {
             // Reflet du ciel sur le verre, plus net quand le téléphone se présente de biais.
             vec3 v = normalize(cameraPosition - vW), n = normalize(vN), r = reflect(-v, n);
             float f = 0.015 + 0.45 * pow(1.0 - max(dot(n, v), 0.0), 3.2);
-            vec3 sky = mix(uLow, uHigh, smoothstep(0.0, 0.55, abs(r.y) + 0.08)); float t = vUv.x * 0.62 + vUv.y - 1.02 + r.x * 0.5;
+            vec3 sky = mix(uLow, uHigh, smoothstep(0.0, 0.55, abs(r.y) + 0.08)); float t = vUv.x * 0.62 - vUv.y - 0.02 + r.x * 0.5;
             gl_FragColor = vec4(mix(c * uGlow, sky, f) + sky * smoothstep(0.0, 0.02, t) * smoothstep(0.34, 0.32, t) * 0.03, 1.0);
           }`,
       }),
@@ -173,7 +173,7 @@ export class CityPhone {
     }
   }
 
-  /** Écrans dans l'ordre du récit. */
+  /** Écrans dans l'ordre du récit, rangés depuis le haut. */
   setScreens(textures: Texture[]) {
     this.screens = textures;
     this.uniforms.uA!.value = this.uniforms.uB!.value = textures[0];

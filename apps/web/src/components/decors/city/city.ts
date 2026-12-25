@@ -16,18 +16,19 @@ import {
   Scene,
   ShaderMaterial,
   SphereGeometry,
+  Texture,
   Vector2,
   Vector3,
   Vector4,
   type IUniform,
   type Object3D,
-  type Texture,
   type WebGLRenderer,
 } from "three";
 import { Card, type CardSpec } from "./cards";
 import { Crowd, type CrowdAssets } from "./crowd";
 import { CityPhone, finish, type Light } from "./phone";
 import type { PlateSet } from "./plates";
+import { TALL, WIDE } from "./plates-data";
 import type { Santa } from "./santa";
 import {
   CAR_FRAGMENT,
@@ -106,12 +107,9 @@ const LIGHTS = [
 ] as const;
 
 export type CityAssets = CrowdAssets & {
-  set: PlateSet;
   /** Composition resserrée des écrans étroits. */
   tall: boolean;
   day: Texture;
-  dusk: Texture;
-  night: Texture;
   mask: Texture;
   shade: Texture;
   depth: Uint16Array;
@@ -174,9 +172,15 @@ export class City {
   };
   private tools = { v: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), e: new Euler() };
   private set: PlateSet;
+  /** Images du soir et de la nuit : celles du jour, en attendant. */
+  private uDusk: IUniform<Texture>;
+  private uNight: IUniform<Texture>;
+  hasEvening = false;
   private crowd: Crowd;
   private santa: Santa | null = null;
   private flow: CityOptions["flow"];
+  /** Images à elle, rendues avec elle. */
+  private owned: Texture[];
   /** Toits qui répondent à la recherche, et depuis quand. */
   private asked = -1;
   private since = 0;
@@ -184,7 +188,11 @@ export class City {
   private power: number[] = [];
 
   constructor(assets: CityAssets, options: CityOptions) {
-    this.set = assets.set;
+    const set = assets.tall ? TALL : WIDE;
+    this.set = set;
+    this.uDusk = { value: assets.day };
+    this.uNight = { value: assets.day };
+    this.owned = Object.values(assets).filter((one) => one instanceof Texture);
     this.flow = options.flow;
     const veil: Uniforms = {
       uSize: { value: this.size },
@@ -206,7 +214,6 @@ export class City {
     dome.frustumCulled = false;
     this.back.add(dome);
 
-    const { set } = assets;
     const eye = { value: new Vector3(VIEW.x, VIEW.y, VIEW.z) };
     let from = 0;
     /** Plan des palmiers et des chaises bleues. */
@@ -250,8 +257,8 @@ export class City {
             ...shared,
             ...place,
             uDay: { value: assets.day },
-            uDusk: { value: assets.dusk },
-            uNight: { value: assets.night },
+            uDusk: this.uDusk,
+            uNight: this.uNight,
             uShade: { value: assets.shade },
             uShadeDay: band(objects ? set.shade.objectsDay : set.shade.facadesDay),
             uShadeNight: band(set.shade.facadesNight),
@@ -604,10 +611,25 @@ export class City {
     renderer.render(this.middle, this.camera);
     renderer.render(this.front, this.camera);
   }
+  /** Prépare tous les dessins sans bloquer la page. */
   async compile(renderer: WebGLRenderer) {
+    const scenes = [this.back, this.middle, this.front];
+    await Promise.all(scenes.map((scene) => renderer.compileAsync(scene, this.camera)));
+  }
+  /** Premier dessin, un plan à la fois : chacun fait patienter la page un court instant. */
+  async warm(renderer: WebGLRenderer, frame: () => Promise<unknown>) {
+    for (const card of this.cards) card.show(0.003, 1);
     for (const scene of [this.back, this.middle, this.front]) {
-      await renderer.compileAsync(scene, this.camera);
+      renderer.render(scene, this.camera);
+      await frame();
     }
+  }
+  /** Le soir et la nuit sont arrivés. */
+  evening(dusk: Texture, night: Texture) {
+    this.uDusk.value = dusk;
+    this.uNight.value = night;
+    this.owned.push(dusk, night);
+    this.hasEvening = true;
   }
   dispose() {
     for (const scene of [this.back, this.middle, this.front]) {
@@ -617,6 +639,7 @@ export class City {
         for (const m of [mesh.material].flat()) m?.dispose();
       });
     }
+    for (const texture of this.owned) texture.dispose();
   }
 }
 

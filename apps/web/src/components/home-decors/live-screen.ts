@@ -1,11 +1,13 @@
-import type { LiveScreen } from "../decors/city/story";
+import type { LiveScreen, Piece } from "../decors/city/story";
 import base from "./assets/ecran-besoin.webp";
 import trades from "./assets/ecran-metiers.webp";
 import { onNeed, readNeed } from "./need";
 
 /** Écran de demande de l'application, tel que capturé, sans texte ; mesures prises sur cet écran. */
-const SIZE = { w: 804, h: 1748 };
+const HEIGHT = 1748;
 const TEXT = { x: 75, y: 533, width: 654, line: 52, size: 35, lines: 4 };
+/** Ce que le texte et son curseur peuvent couvrir. */
+const FIELD = { x: 72, y: 496, w: 665, h: 208 };
 /** Bande des métiers : une image par métier reconnu, empilées. */
 const CHIPS = { x: 24, y: 1009, w: 756, h: 170 };
 const ROWS: Record<string, number> = {
@@ -35,32 +37,53 @@ function wrap(g: CanvasRenderingContext2D, text: string): string[] {
   return lines;
 }
 
+/** Un morceau de l'écran, à l'échelle `k`, où l'on dessine avec les mesures de l'écran entier. */
+function cut(screen: HTMLImageElement, k: number, { x, y, w, h }: typeof FIELD) {
+  const piece = { x: Math.floor(x * k), y: Math.floor(y * k) };
+  const blank = document.createElement("canvas");
+  blank.width = Math.ceil((x + w) * k) - piece.x;
+  blank.height = Math.ceil((y + h) * k) - piece.y;
+  const canvas = blank.cloneNode() as HTMLCanvasElement;
+  // Gardés par le processeur : la carte graphique les reçoit dix fois plus vite.
+  const [clean, g] = [blank, canvas].map((one) => {
+    const context = one.getContext("2d", { willReadFrequently: true })!;
+    context.imageSmoothingQuality = "high";
+    context.setTransform(k, 0, 0, k, -piece.x, -piece.y);
+    return context;
+  }) as [CanvasRenderingContext2D, CanvasRenderingContext2D];
+  clean.drawImage(screen, 0, 0);
+  const wipe = () => {
+    g.save();
+    g.resetTransform();
+    g.drawImage(blank, 0, 0);
+    g.restore();
+  };
+  return { piece: { ...piece, canvas } satisfies Piece, g, wipe };
+}
+
 /**
  * Écran « Décrivez votre projet » de l'application, redessiné au fil de la saisie dans la recherche
- * de l'accueil : le texte s'y écrit, et le métier reconnu s'y allume.
+ * de l'accueil : le texte s'y écrit, et le métier reconnu s'y allume. Seuls ces deux morceaux
+ * changent : l'écran entier ne repart jamais (F-375).
  */
-export async function startNeedScreen(): Promise<LiveScreen> {
+export async function startNeedScreen(height: number): Promise<LiveScreen> {
   const [screen, chips] = await Promise.all([
     load(base.src),
     load(trades.src),
     document.fonts.ready,
   ]);
-  const canvas = document.createElement("canvas");
-  canvas.width = SIZE.w;
-  canvas.height = SIZE.h;
-  const g = canvas.getContext("2d")!;
+  const k = height / HEIGHT;
+  const field = cut(screen, k, FIELD);
+  const band = cut(screen, k, CHIPS);
   const font = `400 ${TEXT.size}px ${getComputedStyle(document.body).fontFamily}`;
-  let stamp = 0;
+  const changed = new Set<Piece>();
+  let lit: string | null = null;
   let caret = true;
 
-  const draw = () => {
+  const write = () => {
     const { text, trade } = readNeed();
-    g.drawImage(screen, 0, 0);
-    const row = trade ? ROWS[trade] : undefined;
-    if (row !== undefined) {
-      const { x, y, w, h } = CHIPS;
-      g.drawImage(chips, 0, row * h, w, h, x, y, w, h);
-    }
+    const { g } = field;
+    field.wipe();
     g.font = font;
     g.fillStyle = "#111728";
     const lines = wrap(g, text).slice(-TEXT.lines);
@@ -71,12 +94,19 @@ export async function startNeedScreen(): Promise<LiveScreen> {
       const x = TEXT.x + g.measureText(lines[last]!).width + 3;
       g.fillRect(x, TEXT.y + last * TEXT.line - 32, 4, 42);
     }
-    stamp += 1;
+    changed.add(field.piece);
+    if (trade === lit) return;
+    lit = trade;
+    band.wipe();
+    const row = trade ? ROWS[trade] : undefined;
+    const { x, y, w, h } = CHIPS;
+    if (row !== undefined) band.g.drawImage(chips, 0, row * h, w, h, x, y, w, h);
+    changed.add(band.piece);
   };
-  draw();
+  write();
   const forget = onNeed(() => {
     caret = true;
-    draw();
+    write();
   });
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const blink = calm
@@ -84,12 +114,15 @@ export async function startNeedScreen(): Promise<LiveScreen> {
     : window.setInterval(() => {
         if (document.hidden) return;
         caret = !caret;
-        draw();
+        write();
       }, BLINK_MS);
 
   return {
-    canvas,
-    stamp: () => stamp,
+    fresh() {
+      const pieces = [...changed];
+      changed.clear();
+      return pieces;
+    },
     stop() {
       forget();
       clearInterval(blink);

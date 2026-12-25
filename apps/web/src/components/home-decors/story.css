@@ -45,8 +45,6 @@
   max-width: 1440px;
   margin-inline: auto;
   padding: 6.25rem 1.25rem 0;
-  /* Chaque temps passe par-dessus la fin du précédent : ses liens restent à portée de clic. */
-  pointer-events: none;
 }
 .hs-row > * {
   pointer-events: auto;

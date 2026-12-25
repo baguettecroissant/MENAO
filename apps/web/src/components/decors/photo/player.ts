@@ -1,11 +1,15 @@
-import { createPace, RATIOS } from "../../pro-landing/pace";
+import { createPace, LIGHT, RATIOS } from "../../pro-landing/pace";
+import { createProgram, linked, sendPixels } from "../gl";
+import { FADE, type Moving } from "../life";
+import { openReader, type Pixels } from "../pixels";
 import type { Beat, PhotoView } from "./views";
 
 /**
  * Photo qui vit (F-348) : la photo est posée sur une grille mise en relief par une carte de
  * profondeur, puis éclairée du matin à la nuit en mêlant trois prises de la même vue. L'eau bouge,
  * l'ombre des palmes glisse sur le mur, et les vrais écrans de l'application sont plaqués dans le
- * téléphone de la photo. WebGL 2 seul, sans bibliothèque.
+ * téléphone de la photo. WebGL 2 seul, sans bibliothèque. Comme la ville, elle se prépare sans
+ * bloquer la page et n'en garde que ce que la carte graphique dessine (F-375, ADR 0545).
  */
 
 /** Taille d'une maille du relief, en pixels de la photo. */
@@ -25,7 +29,7 @@ const HALO = 16;
 
 const VERTEX = /* glsl */ `#version 300 es
 precision highp float;
-in vec2 aUv; in vec2 aOut;
+layout(location = 0) in vec2 aUv; layout(location = 1) in vec2 aOut;
 uniform sampler2D uMap; uniform vec2 uSize, uPivot, uShift, uCentre, uView; uniform float uScale, uDolly; uniform vec4 uBox; uniform bool uPhone;
 out vec2 vUv, vPx;${BODY}
 void main(){
@@ -98,7 +102,7 @@ void main(){
 
 const DUST_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
-in vec4 aSeed; uniform vec2 uCentre, uView, uPivot, uShift, uSize; uniform vec4 uBeam; uniform float uScale, uDolly, uTime, uDust; out float vA;
+layout(location = 0) in vec4 aSeed; uniform vec2 uCentre, uView, uPivot, uShift, uSize; uniform vec4 uBeam; uniform float uScale, uDolly, uTime, uDust; out float vA;
 void main(){
   float t = uTime * (0.012 + aSeed.w * 0.02); vec2 f = fract(aSeed.xy + vec2(t * (aSeed.z - 0.35), -t * 0.55)); float d = 0.55 + aSeed.z * 0.95;
   vec2 p = f * uSize + vec2(sin(uTime * 0.31 + aSeed.w * 40.0), cos(uTime * 0.23 + aSeed.x * 40.0)) * 9.0;
@@ -110,7 +114,6 @@ const DUST_FRAGMENT = /* glsl */ `#version 300 es
 precision highp float; in float vA; out vec4 o; uniform vec3 uTint;
 void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.25, r) * max(vA, 0.0); o = vec4(uTint * a, a * 0.6); }`;
 
-export type PhotoPlayer = { stop(): void; pause(): void; resume(): void };
 type Options = {
   host: HTMLElement;
   anchor: HTMLElement;
@@ -124,11 +127,20 @@ type Options = {
   clock: string;
   /** Moins de mouvement demandé : rien ne bouge, seuls la lumière et l'écran changent. */
   calm: boolean;
-  /** Place dans le récit (0 à 4), ou `null` si la photo n'est plus visible. */
+  /** Deuxième essai, après un arrêt par l'appareil : une image plus légère. */
+  light: boolean;
+  /** Place dans le récit (0 à 4), même hors de vue. */
+  at: () => number;
+  /** La même, ou `null` si la photo n'est plus visible. */
   progress: () => number | null;
   onReady: () => void;
-  onFail: () => void;
-  onStep: (step: { beat: number; card: number }) => void;
+  /**
+   * Trop lent : la dernière image reste à l'écran jusqu'à la fin de la promesse ; `lost` : l'appareil
+   * a repris la carte graphique, il n'y a plus d'image.
+   */
+  onFail: (lost: boolean) => void | Promise<void>;
+  /** Carte à montrer près du téléphone ; -1 : aucune. */
+  onCard: (card: number) => void;
 };
 
 /** Matrice qui passe d'un point de la photo à un point de l'écran (0 à 1), rangée par colonnes. */
@@ -160,22 +172,9 @@ function homography(quad: PhotoView["quad"]): Float32Array {
   return new Float32Array([h[0]!, h[3]!, h[6]!, h[1]!, h[4]!, h[7]!, h[2]!, h[5]!, 1]);
 }
 
-function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
-  const p = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, source);
-    gl.compileShader(s);
-    gl.attachShader(p, s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-      throw new Error(gl.getShaderInfoLog(s) ?? "shader");
-  }
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(p) ?? "programme");
+/** Un dessin et ses réglages. */
+function drawing(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
+  const p = createProgram(gl, vertex, fragment);
   const at = new Map<string, WebGLUniformLocation | null>();
   return {
     p,
@@ -195,35 +194,44 @@ const smooth = (t: number) => {
   return u * u * (3 - 2 * u);
 };
 
+/** Lever du soir ou de la nuit, quand leurs images arrivent en retard (secondes). */
+const RISE = 0.6;
+/** Taille des écrans de l'application, et part d'avance sur leur taille à l'écran : le texte reste net. */
+const SCREEN = [804, 1748] as const;
+const SHARP = 1.3;
+
 /** Écran verrouillé du soir : l'heure, rien d'autre. */
-function clockScreen(clock: string) {
+function clockScreen(clock: string, height: number): Pixels {
+  const [w, h] = SCREEN;
   const c = document.createElement("canvas");
-  c.width = 804;
-  c.height = 1748;
-  const g = c.getContext("2d")!;
-  const sky = g.createLinearGradient(0, 0, 0, c.height);
+  c.width = Math.round((w * height) / h);
+  c.height = height;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.scale(c.width / w, height / h);
+  const sky = g.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, "#070c26");
   sky.addColorStop(0.55, "#132057");
   sky.addColorStop(1, "#3450b4");
   g.fillStyle = sky;
-  g.fillRect(0, 0, c.width, c.height);
+  g.fillRect(0, 0, w, h);
   g.fillStyle = "#000";
   g.beginPath();
-  g.roundRect(c.width / 2 - 126, 44, 252, 74, 37);
+  g.roundRect(w / 2 - 126, 44, 252, 74, 37);
   g.fill();
   g.textAlign = "center";
   g.fillStyle = "rgba(232, 238, 255, 0.95)";
   g.font = `600 246px ${getComputedStyle(document.body).fontFamily}`;
-  g.fillText(clock, c.width / 2, 545);
+  g.fillText(clock, w / 2, 545);
   g.fillStyle = "rgba(232, 238, 255, 0.55)";
   g.beginPath();
-  g.roundRect(c.width / 2 - 135, c.height - 34, 270, 10, 5);
+  g.roundRect(w / 2 - 135, h - 34, 270, 10, 5);
   g.fill();
-  return c;
+  const { width, data } = g.getImageData(0, 0, c.width, height);
+  return { width, height, data: new Uint8Array(data.buffer) };
 }
 
-export function startPhoto(options: Options): PhotoPlayer | null {
-  const { host, anchor, still, view, progress, calm } = options;
+export function startPhoto(options: Options): Moving | null {
+  const { host, anchor, still, view, progress, calm, at } = options;
   const [W, H] = view.size;
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
@@ -239,46 +247,44 @@ export function startPhoto(options: Options): PhotoPlayer | null {
   let ready = false;
   let frame = 0;
 
-  const main = program(gl, VERTEX, FRAGMENT);
-  const dust = program(gl, DUST_VERTEX, DUST_FRAGMENT);
+  const main = drawing(gl, VERTEX, FRAGMENT);
+  const dust = drawing(gl, DUST_VERTEX, DUST_FRAGMENT);
 
   // Grille : une rangée de plus de chaque côté prolonge les bords de la photo.
-  const uv: number[] = [];
-  const out: number[] = [];
-  const index: number[] = [];
   const cols = Math.round(W / CELL);
   const rows = Math.round(H / CELL);
   const nx = cols + 3;
   const ny = rows + 3;
+  const uv = new Float32Array(nx * ny * 2);
+  const out = new Float32Array(nx * ny * 2);
+  const index = new Uint32Array((nx - 1) * (ny - 1) * 6);
+  const count = index.length;
+  const cell = [0, 1, nx, 1, nx + 1, nx];
+  let filled = 0;
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
-      const x = Math.min(1, Math.max(0, (i - 1) / cols));
-      const y = Math.min(1, Math.max(0, (j - 1) / rows));
-      uv.push(x, y);
-      out.push(i === 0 ? -1 : i === nx - 1 ? 1 : 0, j === 0 ? -1 : j === ny - 1 ? 1 : 0);
-      if (i < nx - 1 && j < ny - 1) {
-        const a = j * nx + i;
-        index.push(a, a + 1, a + nx, a + 1, a + nx + 1, a + nx);
-      }
+      const a = j * nx + i;
+      uv[a * 2] = Math.min(1, Math.max(0, (i - 1) / cols));
+      uv[a * 2 + 1] = Math.min(1, Math.max(0, (j - 1) / rows));
+      out[a * 2] = i === 0 ? -1 : i === nx - 1 ? 1 : 0;
+      out[a * 2 + 1] = j === 0 ? -1 : j === ny - 1 ? 1 : 0;
+      if (i < nx - 1 && j < ny - 1) for (const step of cell) index[filled++] = a + step;
     }
   const buffer = (data: Float32Array | Uint32Array, target: number) => {
-    const b = gl.createBuffer();
-    gl.bindBuffer(target, b);
+    gl.bindBuffer(target, gl.createBuffer());
     gl.bufferData(target, data, gl.STATIC_DRAW);
-    return b;
+  };
+  /** Points lus par un dessin, à la place écrite dans celui-ci. */
+  const points = (place: number, data: Float32Array, size: number) => {
+    buffer(data, gl.ARRAY_BUFFER);
+    gl.enableVertexAttribArray(place);
+    gl.vertexAttribPointer(place, size, gl.FLOAT, false, 0, 0);
   };
   const mesh = gl.createVertexArray();
   gl.bindVertexArray(mesh);
-  for (const [name, data] of [
-    ["aUv", uv],
-    ["aOut", out],
-  ] as const) {
-    buffer(new Float32Array(data), gl.ARRAY_BUFFER);
-    const l = gl.getAttribLocation(main.p, name);
-    gl.enableVertexAttribArray(l);
-    gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-  }
-  buffer(new Uint32Array(index), gl.ELEMENT_ARRAY_BUFFER);
+  points(0, uv, 2);
+  points(1, out, 2);
+  buffer(index, gl.ELEMENT_ARRAY_BUFFER);
   const seeds = new Float32Array(view.dust * 4);
   let seed = 7;
   for (let i = 0; i < seeds.length; i++) {
@@ -287,44 +293,7 @@ export function startPhoto(options: Options): PhotoPlayer | null {
   }
   const motes = gl.createVertexArray();
   gl.bindVertexArray(motes);
-  buffer(seeds, gl.ARRAY_BUFFER);
-  const seedAt = gl.getAttribLocation(dust.p, "aSeed");
-  gl.enableVertexAttribArray(seedAt);
-  gl.vertexAttribPointer(seedAt, 4, gl.FLOAT, false, 0, 0);
-
-  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-  const texture = (
-    source: TexImageSource,
-    { srgb = true, mips = true, repeat = false } = {},
-  ): WebGLTexture => {
-    const t = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      source,
-    );
-    const wrap = repeat ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-    gl.texParameteri(
-      gl.TEXTURE_2D,
-      gl.TEXTURE_MIN_FILTER,
-      mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
-    );
-    if (mips) gl.generateMipmap(gl.TEXTURE_2D);
-    if (mips && aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-    return t;
-  };
-  const load = async (url: string) => {
-    const answer = await fetch(url);
-    if (!answer.ok) throw new Error(url);
-    return createImageBitmap(await answer.blob(), { colorSpaceConversion: "none" });
-  };
+  points(0, seeds, 4);
 
   const q = view.quad;
   const pivot = [(q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4] as const;
@@ -354,6 +323,7 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     return { x: b.px * vw, y: b.py * vh, h };
   };
 
+  const reader = openReader();
   const textures: {
     day?: WebGLTexture;
     dusk?: WebGLTexture;
@@ -362,16 +332,23 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     leaves?: WebGLTexture;
     screens: WebGLTexture[];
   } = { screens: [] };
-  const blank = texture(new ImageData(new Uint8ClampedArray([0, 0, 0, 255]), 1), { mips: false });
+  /** L'écran verrouillé vient après ceux de l'application. */
+  const evening = options.screens.length;
+  const black = { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 255]) };
+  const blank = sendPixels(gl, black, { mips: false });
 
-  let smoothed = progress() ?? 0;
+  /** Le décor part du cadrage de la photo fixe, et n'en bouge pas le temps du fondu. */
+  let smoothed = 0;
+  let held = FADE;
+  /** Part déjà permise du soir et de la nuit : ils se lèvent une fois leurs images arrivées. */
+  const risen = { dusk: 0, night: 0 };
   let clock = 0;
   let live = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   let from = 0;
   let to = 0;
   let since = 1;
-  let said = "";
+  let said = -1;
   let idle = 0;
   const touch = matchMedia("(pointer: coarse)").matches;
   const move = (e: PointerEvent) => {
@@ -383,7 +360,7 @@ export function startPhoto(options: Options): PhotoPlayer | null {
 
   let vw = 1;
   let vh = 1;
-  let level = 0;
+  let level = options.light ? LIGHT : 0;
   const frameOf = { px: 0.5, py: 0.5, zoom: 1 };
   const resize = () => {
     vw = host.clientWidth || 1;
@@ -406,7 +383,8 @@ export function startPhoto(options: Options): PhotoPlayer | null {
 
   /** Une image, `dt` secondes après la précédente. */
   const draw = (dt: number) => {
-    const p = progress() ?? smoothed;
+    const p = held > 0 ? smoothed : (progress() ?? smoothed);
+    held -= dt;
     clock += dt;
     if (!calm) live = Math.min(1, live + dt / 1.6);
     smoothed += (p - smoothed) * (1 - Math.exp(-dt * 9));
@@ -442,8 +420,10 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     ] as const;
 
     const hour = lerp(a.hour, b.hour, t);
-    const dusk = hour <= 1 ? smooth(hour) : 1 - smooth(hour - 1);
-    const night = hour <= 1 ? 0 : smooth(hour - 1);
+    for (const k of ["dusk", "night"] as const)
+      if (textures[k]) risen[k] = Math.min(1, risen[k] + dt / RISE);
+    const night = hour <= 1 ? 0 : smooth(hour - 1) * risen.night;
+    const dusk = (smooth(Math.min(1, hour)) - night) * risen.dusk;
     const day = Math.max(0, 1 - dusk - night);
 
     // Écrans et cartes : au repos, le téléphone raconte l'histoire tout seul ; ensuite, il suit le récit.
@@ -463,16 +443,15 @@ export function startPhoto(options: Options): PhotoPlayer | null {
         left -= s.time;
       }
     } else idle = 0;
-    if (since >= 1 && want !== to) {
+    if (since >= 1 && want !== to && textures.screens[want]) {
       from = to;
       to = want;
       since = 0;
     }
     since = Math.min(1, since + dt / 0.62);
-    const key = `${nearest}/${card}`;
-    if (key !== said) {
-      said = key;
-      options.onStep({ beat: nearest, card });
+    if (card !== said) {
+      said = card;
+      options.onCard(card);
     }
 
     // Le repère des cartes suit le téléphone.
@@ -490,7 +469,6 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     gl.useProgram(main.p);
-    const evening = textures.screens.length - 1;
     const bind = (unit: number, name: string, tex: WebGLTexture | undefined) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, tex ?? blank);
@@ -501,8 +479,8 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     bind(2, "uDusk", textures.dusk ?? textures.day);
     bind(3, "uNight", textures.night ?? textures.dusk ?? textures.day);
     bind(4, "uLeaves", textures.leaves);
-    bind(5, "uA", textures.screens[from]);
-    bind(6, "uB", textures.screens[to]);
+    bind(5, "uA", textures.screens[from] ?? textures.screens[0]);
+    bind(6, "uB", textures.screens[to] ?? textures.screens[0]);
     const common = (g: typeof main) => {
       gl.uniform2f(g.u("uSize"), W, H);
       gl.uniform2f(g.u("uPivot"), pivot[0], pivot[1]);
@@ -541,12 +519,12 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     // La pièce, puis le téléphone par-dessus.
     gl.bindVertexArray(mesh);
     gl.uniform1i(main.u("uPhone"), 0);
-    gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
     gl.uniform1i(main.u("uPhone"), 1);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
 
     const amount = (day + dusk * 1.25) * smooth(live);
     if (amount > 0.01) {
@@ -566,16 +544,16 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     cancelAnimationFrame(frame);
     removeEventListener("pointermove", move);
     sizes.disconnect();
+    reader.close();
     canvas.remove();
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   };
-  /** Appareil trop lent, ou carte graphique perdue : la dernière image s'efface devant la photo fixe. */
-  const fail = () => {
+  const fail = (lost = false) => {
     if (stopped) return;
-    paused = true;
+    stopped = true;
     cancelAnimationFrame(frame);
-    options.onFail();
-    setTimeout(stop, 600);
+    if (lost) canvas.remove();
+    void Promise.resolve(options.onFail(lost)).finally(stop);
   };
 
   let last = 0;
@@ -610,39 +588,62 @@ export function startPhoto(options: Options): PhotoPlayer | null {
     draw(0);
   };
 
-  void (async () => {
-    const [day, map, leaves, first] = await Promise.all(
-      [view.images.day, view.map, options.leaves, options.screens[0]!].map(load),
-    );
-    if (stopped) return;
-    textures.day = texture(day!);
-    textures.map = texture(map!, { srgb: false, mips: false });
-    textures.leaves = texture(leaves!, { srgb: false, repeat: true });
-    textures.screens = options.screens.map(() => texture(first!));
-    textures.screens.push(texture(clockScreen(options.clock)));
-    host.append(canvas);
+  const load = async () => {
     resize();
+    // Hauteur utile d'un écran : celle du téléphone quand il est au plus près.
+    const closest = Math.max(...view.beats.map((beat) => beat.ph)) * canvas.height;
+    const height = Math.min(SCREEN[1], Math.ceil(closest * SHARP));
+    const photo = async (url: string) => {
+      const pixels = await reader.read(url);
+      if (stopped) throw new Error("arrêt");
+      return sendPixels(gl, pixels, { srgb: true });
+    };
+    const screen = async (pixels: Pixels | Promise<Pixels>, k: number) => {
+      const image = await pixels;
+      if (!stopped) textures.screens[k] = sendPixels(gl, image, { srgb: true });
+    };
+    const [day, map, leaves] = await Promise.all([
+      photo(view.images.day),
+      reader.read(view.map),
+      reader.read(options.leaves, { gray: true }),
+      screen(reader.read(options.screens[0]!, { height }), 0),
+      linked(gl, main.p, dust.p),
+    ]);
+    if (stopped) return;
+    textures.day = day;
+    textures.map = sendPixels(gl, map, { mips: false });
+    textures.leaves = sendPixels(gl, leaves, { repeat: true });
+    let others: Promise<unknown> | undefined;
+    /** Le soir, la nuit et les autres écrans : après la première image. */
+    const rest = () =>
+      (others ??= Promise.all([
+        ...options.screens.slice(1).map((url, k) => screen(reader.read(url, { height }), k + 1)),
+        screen(clockScreen(options.clock, height), evening),
+        photo(view.images.dusk).then((image) => (textures.dusk = image)),
+        photo(view.images.night).then((image) => (textures.night = image)),
+      ]));
+    // Page retrouvée par le bas : le décor attend à sa place, au complet.
+    if (progress() === null) {
+      await rest();
+      smoothed = at();
+      from = to = view.beats[Math.round(smoothed)]!.screen;
+      risen.dusk = risen.night = 1;
+    }
+    if (stopped) return;
     draw(0);
+    host.append(canvas);
     sizes.observe(host);
     ready = true;
     if (!paused) frame = requestAnimationFrame(loop);
-    requestAnimationFrame(() => !stopped && options.onReady());
-    // Le reste arrive ensuite, sans bloquer l'affichage.
-    for (let k = 1; k < options.screens.length; k++) {
-      const image = await load(options.screens[k]!);
-      if (stopped) return;
-      textures.screens[k] = texture(image);
-    }
-    for (const name of ["dusk", "night"] as const) {
-      const image = await load(view.images[name]);
-      if (stopped) return;
-      textures[name] = texture(image);
-    }
-  })().catch(fail);
+    options.onReady();
+    await rest();
+    reader.close();
+  };
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
-    fail();
+    fail(true);
   });
+  load().catch(() => fail());
 
   return {
     stop,

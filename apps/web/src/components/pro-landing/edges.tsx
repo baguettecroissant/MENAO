@@ -124,6 +124,15 @@ function stageBelow(root: HTMLElement): string | null {
 export function followEdges(root: HTMLElement, edges: Edges) {
   const fades = SIDES.map((side) => root.querySelector<HTMLElement>(`[data-edge="${side}"]`));
   const active = CSS.supports("-webkit-touch-callout", "none") && fades.every(Boolean);
+  const narrow = matchMedia("(max-width: 480px)");
+  /** Au-dessus de la page, quand on la tire vers le bas. */
+  let roof = "";
+  let lit = -1;
+  const cover = (color: string) => {
+    if (color === roof) return;
+    roof = color;
+    document.documentElement.style.backgroundColor = color;
+  };
   const firsts = SIDES.map((side) =>
     root.querySelector<HTMLElement>(`.pl-band[data-first][data-side="${side}"]`),
   );
@@ -142,7 +151,8 @@ export function followEdges(root: HTMLElement, edges: Edges) {
 
   return {
     move(p: number, { y, end, height }: { y: number; end: number; height: number }) {
-      if (!active) return;
+      cover(y < height ? edges.top[0] : "");
+      if (!active || !narrow.matches) return;
       const after = y > end;
       const step = Math.round(p * STEPS) / STEPS;
       let top: string | null = null;
@@ -152,10 +162,14 @@ export function followEdges(root: HTMLElement, edges: Edges) {
       if (y < end - height - 120) bottom = edgeAt(edges.bottom, step);
       else if (bands[1]) bottom = stageBelow(root);
       const wanted = [top, bottom];
+      if (step !== lit) {
+        lit = step;
+        SIDES.forEach((side, i) => {
+          fades[i]!.style.backgroundColor = edgeAt(edges[side], step);
+        });
+        root.style.backgroundColor = edgeAt(edges.bottom, step);
+      }
       SIDES.forEach((side, i) => {
-        const color = edgeAt(edges[side], p);
-        fades[i]!.style.backgroundColor = color;
-        if (side === "bottom") root.style.setProperty("--ground", color);
         const next = wanted[i] ?? null;
         if (next === seen[i]) return;
         seen[i] = next;
@@ -176,6 +190,7 @@ export function followEdges(root: HTMLElement, edges: Edges) {
       }
     },
     stop() {
+      cover("");
       bands.forEach(drop);
     },
   };
