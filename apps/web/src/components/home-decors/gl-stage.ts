@@ -1,4 +1,6 @@
+import { createProgram, linked, sendPixels } from "../decors/gl";
 import { hasGraphics } from "../decors/graphics";
+import { openReader, type Reader } from "../decors/pixels";
 import { createPace, RATIOS } from "../pro-landing/pace";
 
 /** Scène photo de l'accueil, dessinée par la carte graphique : plein écran, WebGL 2, sans bibliothèque. */
@@ -37,23 +39,6 @@ type Options<Layout> = {
 const VERTEX = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 
-function link(gl: WebGL2RenderingContext, fragment: string) {
-  const program = gl.createProgram()!;
-  for (const [type, code] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(program) ?? "");
-  return program;
-}
-
 export function startGlStage<Layout>(options: Options<Layout>): GlStage {
   const { host } = options;
   const canvas = document.createElement("canvas");
@@ -70,9 +55,7 @@ export function startGlStage<Layout>(options: Options<Layout>): GlStage {
     return { pause() {}, resume() {}, stop() {} };
   }
   const gl = context;
-  const program = link(gl, options.fragment);
-  gl.useProgram(program);
-  gl.bindVertexArray(gl.createVertexArray());
+  const program = createProgram(gl, VERTEX, options.fragment);
   const places = new Map<string, WebGLUniformLocation | null>();
   const view: GlView<Layout> = {
     gl,
@@ -86,6 +69,7 @@ export function startGlStage<Layout>(options: Options<Layout>): GlStage {
   };
 
   let textures: WebGLTexture[] = [];
+  const readers = new Set<Reader>();
   let ready = false;
   let loading = false;
   let stopped = false;
@@ -96,23 +80,6 @@ export function startGlStage<Layout>(options: Options<Layout>): GlStage {
   let finer = 0;
   const pace = createPace();
   const touch = matchMedia("(pointer: coarse)").matches;
-
-  const texture = async (url: string) => {
-    const answer = await fetch(url);
-    if (!answer.ok) throw new Error(url);
-    const image = await createImageBitmap(await answer.blob(), { colorSpaceConversion: "none" });
-    const target = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE15);
-    gl.bindTexture(gl.TEXTURE_2D, target);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    image.close();
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return target;
-  };
 
   const resize = (changed = false) => {
     view.vw = host.clientWidth || 1;
@@ -138,6 +105,7 @@ export function startGlStage<Layout>(options: Options<Layout>): GlStage {
     sizes.disconnect();
   };
   const clear = () => {
+    for (const reader of readers) reader.close();
     canvas.remove();
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   };
@@ -175,9 +143,25 @@ export function startGlStage<Layout>(options: Options<Layout>): GlStage {
     loading = true;
     const layout = options.layoutFor(host.clientWidth, host.clientHeight);
     const photos = Object.entries(options.photos(layout));
-    const fresh = await Promise.all(photos.map(([, url]) => texture(url)));
+    // Lues à l'écart de la page, puis oubliées : seule la carte graphique les garde (F-375).
+    const reader = openReader();
+    readers.add(reader);
+    const [fresh] = await Promise.all([
+      Promise.all(
+        photos.map(async ([, url]) => {
+          const pixels = await reader.read(url);
+          if (stopped) throw new Error("arrêt");
+          return sendPixels(gl, pixels);
+        }),
+      ),
+      linked(gl, program),
+    ]);
+    reader.close();
+    readers.delete(reader);
     loading = false;
     if (stopped) return;
+    gl.useProgram(program);
+    if (!ready) gl.bindVertexArray(gl.createVertexArray());
     textures.forEach((old) => gl.deleteTexture(old));
     textures = fresh;
     photos.forEach(([name], unit) => {

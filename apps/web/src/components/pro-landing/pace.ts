@@ -1,5 +1,7 @@
 /** Résolutions essayées, de la plus fine à la plus légère. */
 export const RATIOS = [2, 1.75, 1.5, 1.25, 1, 0.8];
+/** Celle d'un deuxième essai, quand l'appareil a repris la carte graphique : sa place dans la liste. */
+export const LIGHT = 2;
 
 /** Secondes laissées de côté après chaque changement, puis secondes et images mesurées. */
 const REST = 0.8;

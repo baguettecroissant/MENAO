@@ -45,6 +45,10 @@
   }
 }
 
+.photo-row > * {
+  pointer-events: auto;
+}
+
 /* Grand écran : texte à gauche du téléphone. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .photo-hero {
@@ -98,7 +102,7 @@
   inset: 0;
   content: "";
   opacity: 0;
-  transition: opacity 0.7s ease;
+  transition: opacity 0.35s ease;
 }
 .photo-veil::before {
   background: linear-gradient(

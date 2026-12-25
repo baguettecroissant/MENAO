@@ -1,14 +1,23 @@
-import { SRGBColorSpace, Texture } from "three";
+import { RATIOS } from "../../pro-landing/pace";
+import type { Pixels } from "../pixels";
 import type { CardSpec } from "./cards";
+import type { Kit } from "./kit";
 import type { Poster } from "./posters";
 
 /** Ce que la scène attend de son lecteur (F-348). */
 export type PlayerOptions = {
   host: HTMLElement;
+  /** Temps du récit que montre l'image fixe du moment : la première image du décor est la même. */
+  at: () => number;
   /** Avancée dans le récit (0 : bandeau … 5 : nuit) ; null quand le décor est caché. */
   progress: () => number | null;
   /** Écrans de l'application, dans l'ordre du récit. */
   screens: string[];
+  /** Images de la ville et premier écran, déjà en route. */
+  kit: Kit;
+  screen: Promise<Pixels>;
+  /** Deuxième essai, après un arrêt par l'appareil : une image plus légère, sans invité. */
+  light?: boolean;
   cards: readonly CardSpec[];
   /** Image affichée en attendant : la scène part du même cadrage. */
   poster: () => Poster;
@@ -17,9 +26,10 @@ export type PlayerOptions = {
   onReady: () => void;
   /**
    * Pas de carte graphique, ou trop lente : la page passe aux images fixes. La dernière image du
-   * décor reste à l'écran jusqu'à la fin de la promesse.
+   * décor reste à l'écran jusqu'à la fin de la promesse ; `lost` : l'appareil a repris la carte
+   * graphique, il n'y a plus d'image.
    */
-  onFail: () => void | Promise<void>;
+  onFail: (lost: boolean) => void | Promise<void>;
 };
 export type Player = { pause: () => void; resume: () => void; stop: () => void };
 
@@ -31,16 +41,15 @@ export const smooth = (t: number) => {
   return u * u * (3 - 2 * u);
 };
 
-export async function loadScreen(url: string): Promise<Texture> {
-  const blob = await (await fetch(url)).blob();
-  // Décodage hors du fil principal.
-  const texture = new Texture(await createImageBitmap(blob, { imageOrientation: "flipY" }));
-  texture.flipY = false;
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
-  texture.needsUpdate = true;
-  return texture;
+/** Points dessinés par pixel de la page : jamais plus que l'appareil n'en suit. */
+export function fineness(w: number, h: number): number {
+  const budget = matchMedia("(pointer: coarse)").matches ? 2.6e6 : 5.2e6;
+  return Math.min(devicePixelRatio || 1, Math.sqrt(budget / (w * h)));
 }
+
+/** Hauteur utile d'un écran de l'application : le téléphone en vol, un peu plus fin que dessiné. */
+export const screenHeight = (w: number, h: number) =>
+  Math.min(1748, Math.ceil(h * Math.min(fineness(w, h), RATIOS[0]!) * 0.85));
 
 /** Données compressées (deflate) fabriquées par les scripts du décor. */
 export async function inflate(url: URL): Promise<Uint8Array<ArrayBuffer> | null> {

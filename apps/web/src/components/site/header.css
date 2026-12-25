@@ -240,6 +240,17 @@ body:has([data-opening="light"]) .sh:not([data-tone]) {
     opacity: 0;
     transform: translateY(-0.5rem);
   }
+  /* Chacun son tour, ils partagent la même place : le logo se réduit, puis le bouton arrive ; au
+     retour en haut, le bouton s'en va, puis le logo grandit. */
+  .sh[data-scrolled] .sh-row .sh-main {
+    transition-delay: 0s, 0s, 0s, 0.16s, 0.16s, 0.16s;
+  }
+  .sh:not([data-scrolled]) .sh-row .sh-main {
+    transition-duration: 0.12s;
+  }
+  .sh:not([data-scrolled]) .sh-row .sh-logo {
+    transition-delay: 0.1s;
+  }
 }
 @media (max-width: 21.99rem) {
   .sh-row .sh-main {

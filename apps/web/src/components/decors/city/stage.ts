@@ -43,9 +43,6 @@ export const TALLNESS = { wide: 28, tall: 36 };
 const GROUND = 4.3;
 const SPOT_Z = -22;
 
-/** Écran étroit (téléphone, tablette debout) : la composition resserrée. */
-export const isTall = (w: number, h: number) => w / h < 0.86;
-
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const smooth = (t: number) => {

@@ -16,14 +16,23 @@ const TAKES_OVER = 0.4;
 const LOOKS = [0.14, 0.5, 0.84];
 const TEXT = "h1, h2, h3, h4, p, li, a, button, label, textarea, summary, dt, dd, blockquote";
 
+/** Défilement : une lecture au plus tous les tant de millisecondes… */
+const EVERY = 90;
+/** … puis à l'arrêt, et une fois éteints les textes qui mettent plus longtemps à s'effacer. */
+const RESTS = [140, 600];
+
 /**
  * Un texte encore visible : dans un récit, il s'efface de lui-même avant d'arriver en haut. Un objet
  * de couleur accroché au mur (`data-solid`) compte aussi.
  */
 function isText(one: Element): boolean {
   if (!one.closest(`${TEXT}, [data-solid]`)) return false;
-  const fading = one.closest<HTMLElement>("[data-fade], [data-beat]");
-  return !fading || Number(fading.style.opacity || 1) > 0.15;
+  const story = one.closest("[data-fade], [data-beat]");
+  for (let node: Element | null = story && one; node; node = node.parentElement) {
+    if (node instanceof HTMLElement && Number(node.style.opacity || 1) <= 0.15) return false;
+    if (node === story) break;
+  }
+  return true;
 }
 
 /** Dans un récit, la lumière du temps suivant arrive avant que son texte n'atteigne le menu. */
@@ -54,10 +63,13 @@ export function useHeaderTone() {
     const node = bar.current!;
     const clock = followPage({ veil: true });
     let frame = 0;
-    let rest: ReturnType<typeof setTimeout>;
+    let rests: ReturnType<typeof setTimeout>[] = [];
+    let last = 0;
+    const shrink = () => node.toggleAttribute("data-scrolled", scrollY > 24);
     const read = () => {
       frame = 0;
-      node.toggleAttribute("data-scrolled", scrollY > 24);
+      last = performance.now();
+      shrink();
       const y = node.getBoundingClientRect().bottom - MIDDLE;
       const at = (part: number, line = y) =>
         document
@@ -79,9 +91,10 @@ export function useHeaderTone() {
     };
     // Une fois la page arrêtée, on relit : la scène du dessous a pu changer juste après nous.
     const follow = () => {
-      ask();
-      clearTimeout(rest);
-      rest = setTimeout(ask, 140);
+      shrink();
+      if (performance.now() - last > EVERY) ask();
+      rests.forEach(clearTimeout);
+      rests = RESTS.map((delay) => setTimeout(ask, delay));
     };
     read();
     // Une page qui arrive par morceaux : on regarde encore après son affichage.
@@ -92,8 +105,7 @@ export function useHeaderTone() {
     return () => {
       forget();
       cancelAnimationFrame(frame);
-      clearTimeout(rest);
-      later.forEach(clearTimeout);
+      [...rests, ...later].forEach(clearTimeout);
       clock.stop();
       removeEventListener("scroll", follow);
       removeEventListener("resize", ask);

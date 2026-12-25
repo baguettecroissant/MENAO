@@ -4,3 +4,36 @@
     opacity: 0;
   }
 }
+/* Sans script, tout reste allumé et défile : aucun temps ne monte sur le précédent. */
+@media (scripting: none) {
+  [data-beat] ~ [data-beat] {
+    margin-top: 0;
+  }
+}
+/* Chacun sa couche : l'allumer ou l'éteindre ne redessine rien. */
+[data-beat]:first-child > [data-fade] > *,
+[data-beat] ~ [data-beat] [data-fade] {
+  will-change: opacity;
+}
+
+/*
+ * Un texte en haut de l'écran (téléphone, ou `data-hold="always"`) reste à sa place un peu avant et un
+ * peu après son temps : il s'allume et s'éteint sans bouger. C'est le navigateur qui le tient : déplacé
+ * par un script, il tremblerait dès que la page file sous le doigt (F-375). Sur grand écran, un texte
+ * au milieu défile avec la page.
+ */
+[data-hold] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+@media (scripting: enabled) {
+  [data-hold] {
+    inset-block: -30svh;
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  [data-hold]:not([data-hold="always"]) {
+    inset-block: 0;
+  }
+}

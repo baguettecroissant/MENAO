@@ -61,6 +61,6 @@ export const TOWN_STORY: CityStory = {
   beats: (tall) => (tall ? TALL : WIDE),
   cardsAt: [2, 3, 4],
   flow: (screen) => (screen < 1.6 ? "requests" : screen < 2.6 ? "quote" : "payments"),
-  live: () => import("./live-screen").then(({ startNeedScreen }) => startNeedScreen()),
+  live: (height) => import("./live-screen").then(({ startNeedScreen }) => startNeedScreen(height)),
   answer,
 };
