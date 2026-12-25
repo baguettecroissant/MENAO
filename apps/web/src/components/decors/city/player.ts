@@ -247,8 +247,9 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       beats = tale.beats(tall).map((beat, k) => {
         const floor = floors[k] ?? 0;
         if (!beat.fly) return { ...beat, floor };
+        if (!tall) return { ...beat, words: floor };
         // En vol sur un écran étroit : juste sous le texte, quelle que soit la hauteur de l'écran.
-        return tall && floor ? { ...beat, py: floor / size.h + 0.028 + beat.ph / 2 } : beat;
+        return floor ? { ...beat, py: floor / size.h + 0.028 + beat.ph / 2 } : beat;
       });
     };
     place();
@@ -290,6 +291,7 @@ export function startCity(options: PlayerOptions, tale: CityStory): Player {
       // À l'arrivée, les repères surgissent un par un sur les toits.
       beat.pins *= Math.min(1, shown / 3);
       beat.text = beats[Math.round(p)]?.floor;
+      beat.words = beats[Math.round(p)]?.words;
       pointer.dx += (pointer.x - pointer.dx) * (1 - Math.exp(-dt / 0.35));
       pointer.dy += (pointer.y - pointer.dy) * (1 - Math.exp(-dt / 0.35));
       const drift = Math.sin((time - START) * 0.16) * (tall ? 0.8 : 1.3);

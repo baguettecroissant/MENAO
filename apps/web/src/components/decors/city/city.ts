@@ -523,7 +523,7 @@ export class City {
       card.group.rotation.set(0, s * -0.05, s * 0.022);
       card.show(shown * (tall ? 0.86 : 1), 1 - 0.06 * night);
     });
-    this.messages(t, b);
+    this.messages(t, b, lens);
   }
 
   /** La recherche a reconnu un métier : trois toits se lèvent et répondent, les autres s'effacent. */
@@ -546,12 +546,25 @@ export class City {
     });
   }
 
+  /** Part d'un repère qui se retire, parce qu'il passerait derrière le texte (0 à 1). */
+  private behind({ x, y, z }: { x: number; y: number; z: number }, b: Beat, lens: Lens) {
+    if (!b.words) return 0;
+    const { position } = this.camera;
+    const metre = lens.f / (position.z - z);
+    const across = (lens.cx + (x - position.x) * metre) / lens.w;
+    const head = lens.cy - (y + 5.5 - position.y) * metre;
+    const column = b.side < 0 ? 1 - step(0.42, 0.5, across) : step(0.5, 0.57, across);
+    const above = 1 - step(b.words, b.words + 0.06 * lens.h, head);
+    return clamp(Math.abs(b.side) * 1.5) * column * above;
+  }
+
   /** Les repères surgissent, puis chacun échange son message avec le téléphone, en boucle. */
-  private messages(t: number, b: Beat) {
+  private messages(t: number, b: Beat, lens: Lens) {
     const flow = this.flow(b.screen);
     const loop = 9.5;
-    this.pins.forEach(({ group, y, at }, i) => {
-      const k = pop((b.pins * (this.pins.length + 2) - at) / 1.6);
+    this.pins.forEach((pin, i) => {
+      const { group, y, at } = pin;
+      const k = pop((b.pins * (this.pins.length + 2) - at) / 1.6) * (1 - this.behind(pin, b, lens));
       const turn = this.chosen.indexOf(i);
       // Un toit qui répond : tout de suite, puis à nouveau toutes les trois secondes.
       const u =
