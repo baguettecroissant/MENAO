@@ -9,6 +9,7 @@ import {
   parsePercentBp,
   type QuoteRetention,
 } from "@menao/core";
+import { useQuery } from "@tanstack/react-query";
 import {
   Check,
   Layers,
@@ -20,11 +21,11 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import {
-  type PastQuoteSummary,
   type QuoteTemplate,
   type ReusableLine,
   deleteQuoteTemplate,
@@ -32,6 +33,7 @@ import {
   quoteLinesToReuse,
   saveQuoteTemplate,
 } from "@/lib/artisan/quote-actions";
+import { reachServer } from "@/lib/reach-server";
 
 /**
  * Éditeur élite (lot 111, F-284) : blocs ajoutés à l'éditeur de devis (remise et note, modèles et
@@ -225,7 +227,8 @@ export function SectionHeader({
   onAddLine,
 }: {
   title: string;
-  subtotalHtCents: number;
+  /** null : rien à compter (options seulement). */
+  subtotalHtCents: number | null;
   onRename: (name: string) => void;
   onAddLine: () => void;
 }) {
@@ -264,10 +267,12 @@ export function SectionHeader({
     <div className="flex items-center gap-2 bg-background px-4 py-2 sm:px-5">
       <Layers aria-hidden="true" className="size-4 shrink-0 text-primary-strong" />
       <h3 className="min-w-0 flex-1 truncate text-sm font-bold">{title}</h3>
-      <span className="text-sm font-semibold text-label tabular-nums">
-        <span className="sr-only">{t.sectionSubtotal(title)} : </span>
-        {money(subtotalHtCents)} HT
-      </span>
+      {subtotalHtCents !== null && (
+        <span className="text-sm font-semibold text-label tabular-nums">
+          <span className="sr-only">{t.sectionSubtotal(title)} : </span>
+          {money(subtotalHtCents)} HT
+        </span>
+      )}
       <button
         type="button"
         onClick={() => {
@@ -400,30 +405,25 @@ export function TemplatesPanel({
   terms: QuoteTerms;
   onReuse: (lines: ReusableLine[], template?: QuoteTemplate) => void;
 }) {
-  const [sources, setSources] = useState<{
-    templates: QuoteTemplate[];
-    quotes: PastQuoteSummary[];
-  } | null>(null);
+  const {
+    data: sources,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: [...PRO_KEY, "devis-modeles"],
+    queryFn: () => loadQuoteSources(),
+  });
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const id = useId();
 
-  useEffect(() => {
-    let live = true;
-    void loadQuoteSources().then((s) => {
-      if (live) setSources(s);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-
   function reuseQuote(quoteId: string) {
     startTransition(async () => {
-      const lines = await quoteLinesToReuse(quoteId);
-      if (lines.length) onReuse(lines);
+      const lines = await reachServer(quoteLinesToReuse(quoteId));
+      if (!Array.isArray(lines)) setError(lines.error);
+      else if (lines.length) onReuse(lines);
     });
   }
 
@@ -431,34 +431,34 @@ export function TemplatesPanel({
     setError(null);
     setNotice(null);
     startTransition(async () => {
-      const result = await saveQuoteTemplate({
-        name,
-        lines: current,
-        discountPercentBp: terms.discountPercentBp,
-        note: terms.note,
-      });
+      const result = await reachServer(
+        saveQuoteTemplate({
+          name,
+          lines: current,
+          discountPercentBp: terms.discountPercentBp,
+          note: terms.note,
+        }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;
       }
       setNotice(t.templateSaved);
       setName("");
-      setSources(await loadQuoteSources());
+      await refetch();
     });
   }
 
   function remove(template: QuoteTemplate) {
     if (!window.confirm(t.templateDeleteConfirm(template.name))) return;
     startTransition(async () => {
-      const result = await deleteQuoteTemplate(template.id);
+      const result = await reachServer(deleteQuoteTemplate(template.id));
       if (!result.ok) setError(result.error);
-      else
-        setSources(
-          (s) => s && { ...s, templates: s.templates.filter((x) => x.id !== template.id) },
-        );
+      else await refetch();
     });
   }
 
+  if (isError && !sources) return <Alert tone="error">{fr.errors.generic}</Alert>;
   if (!sources) return <p className="text-sm text-muted-foreground">{t.templatesLoading}</p>;
   const row = "flex items-center gap-3 rounded-input border border-border bg-surface px-3 py-2.5";
   return (

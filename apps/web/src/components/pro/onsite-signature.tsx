@@ -19,6 +19,7 @@ import {
   type OnsiteSignatureSetup,
 } from "@/lib/artisan/onsite-signature-actions";
 import { firstOfMonth } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.onsiteSignature;
 const ta = fr.pro.amendment.onsite;
@@ -120,20 +121,22 @@ export function OnsiteSignForm({ setup }: { setup: OnsiteSignatureSetup }) {
       const consents = Object.fromEntries(names.map((n) => [n, true as const]));
       const email = setup.needEmail ? mail : undefined;
       const retractation = setup.withdrawal !== null;
-      const r = amendment
-        ? await startOnsiteAmendmentSignature({
-            amendmentId: amendment.id,
-            consents,
-            email,
-            retractation,
-          })
-        : await startOnsiteSignature({
-            quoteId: setup.quoteId,
-            consents,
-            email,
-            menao: setup.menao,
-            retractation,
-          });
+      const r = await reachServer(
+        amendment
+          ? startOnsiteAmendmentSignature({
+              amendmentId: amendment.id,
+              consents,
+              email,
+              retractation,
+            })
+          : startOnsiteSignature({
+              quoteId: setup.quoteId,
+              consents,
+              email,
+              menao: setup.menao,
+              retractation,
+            }),
+      );
       if (!r.ok) {
         setError(r.error);
         return;

@@ -28,7 +28,7 @@ import { CheckRow, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatCivilDay, formatPhone } from "@/lib/format";
 import { loadQuoteSendContext, sendQuote } from "@/lib/pro-quotes";
-import { useFocusData } from "@/lib/use-focus-data";
+import { useFocusData, useLastLoaded } from "@/lib/use-focus-data";
 import { Notice, celebrate } from "@/ui";
 import { theme } from "@/ui/theme";
 import { withTeamPermission } from "@/components/team-gate";
@@ -52,7 +52,8 @@ const nextDay = (date: string) =>
 function QuoteSendScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => loadQuoteSendContext(id), [id]);
-  const [context] = useFocusData(load);
+  const [loaded] = useFocusData(load);
+  const context = useLastLoaded(loaded);
   const [deposit, setDeposit] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
   const [saveDefault, setSaveDefault] = useState(false);

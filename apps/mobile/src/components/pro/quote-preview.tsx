@@ -183,7 +183,9 @@ export function PreviewPageSvg({
           case "text":
             return (
               <SvgText
-                key={shape.key}
+                // Un texte droit ne reprend jamais la case d'un texte incliné (le filigrane) :
+                // react-native-svg lui laisserait l'inclinaison quand on change de modèle.
+                key={shape.transform ? `${shape.key}-incline` : shape.key}
                 x={shape.x}
                 y={shape.y}
                 fontSize={shape.fontSize}

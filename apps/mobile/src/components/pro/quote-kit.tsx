@@ -1,6 +1,6 @@
-import { Check, type LucideIcon } from "lucide-react-native";
+import { Check, ChevronRight, type LucideIcon, Plus } from "lucide-react-native";
 import { Fragment, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -116,7 +116,188 @@ export function QuickStack({ children }: { children: ReactNode }) {
   );
 }
 
+/** Les mêmes outils en une rangée, dès que le devis a des lignes (F-377). */
+export function QuickTiles({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.tiles} aria-label={t.quick.label}>
+      {children}
+    </View>
+  );
+}
+
+export function QuickTile({
+  icon: Icon,
+  label,
+  name = label,
+  tone = "neutral",
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  /** Nom complet pour les lecteurs d'écran (« Dicter avec Manon »). */
+  name?: string;
+  tone?: "primary" | "neutral";
+  onPress: () => void;
+}) {
+  const primary = tone === "primary";
+  return (
+    <Tappable
+      role="button"
+      aria-label={name}
+      onPress={onPress}
+      scaleTo={0.97}
+      style={[styles.tile, primary && styles.tilePrimary]}
+    >
+      <Icon size={20} color={primary ? colors["primary-foreground"] : colors["primary-strong"]} />
+      <Text
+        style={[styles.tileText, primary && styles.tileTextPrimary]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+      >
+        {label}
+      </Text>
+    </Tappable>
+  );
+}
+
+/** Pied d'un devis ou d'une facture : le total à gauche, l'action à droite (F-377). */
+export function TotalFooter({
+  label,
+  amount,
+  children,
+}: {
+  label: string;
+  amount: string;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.footer}>
+      <View style={styles.footerTotal}>
+        <Text style={styles.footerLabel}>{label}</Text>
+        <Text style={styles.footerAmount} numberOfLines={1} adjustsFontSizeToFit>
+          {amount}
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Taux du devis ou de la facture, en tête de la carte des lignes : se touche pour en changer. */
+export function VatRow({
+  title,
+  hint,
+  rate,
+  label,
+  onPress,
+}: {
+  title: string;
+  /** Ce que veut dire le taux (« Rénovation d'un logement »). */
+  hint?: string;
+  rate: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.vatRow, pressed && styles.pressed]}
+    >
+      <View style={styles.vatText}>
+        <Text style={styles.vatTitle}>{title}</Text>
+        {hint ? <Text style={styles.vatHint}>{hint}</Text> : null}
+      </View>
+      <Text style={styles.vatTitle}>{rate}</Text>
+      <ChevronRight size={18} color={colors["muted-foreground"]} />
+    </Pressable>
+  );
+}
+
+/** « Ajouter une ligne » : cadre en pointillés sous les lignes ; `alone` : rien au-dessus. */
+export function AddLine({
+  label,
+  onPress,
+  alone = false,
+}: {
+  label: string;
+  onPress: () => void;
+  alone?: boolean;
+}) {
+  return (
+    <View style={[styles.addBox, alone && styles.addAlone]}>
+      <Pressable
+        role="button"
+        onPress={onPress}
+        style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+      >
+        <Plus size={18} color={colors["primary-strong"]} strokeWidth={2.4} />
+        <Text style={styles.addText}>{label}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  footer: { flexDirection: "row", alignItems: "center", gap: spacing(3.5) },
+  footerTotal: { flex: 1, minWidth: 0 },
+  footerLabel: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  footerAmount: {
+    fontFamily: font.display,
+    fontSize: 24,
+    fontVariant: ["tabular-nums"],
+    color: colors.foreground,
+  },
+  vatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(3.5),
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  vatText: { flex: 1, gap: 2 },
+  vatTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  vatHint: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
+  addBox: {
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(3.5),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  addAlone: { paddingTop: spacing(1), borderTopWidth: 0 },
+  add: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing(2),
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors["border-strong"],
+  },
+  addText: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-strong"] },
+  pressed: { backgroundColor: colors["primary-softer"] },
+  tiles: { flexDirection: "row", gap: spacing(2) },
+  tile: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing(1),
+    minHeight: 64,
+    paddingHorizontal: spacing(1),
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  tilePrimary: { borderColor: colors.primary, backgroundColor: colors.primary },
+  tileText: { fontFamily: font.semibold, fontSize: 12.5, color: colors.foreground },
+  tileTextPrimary: { color: colors["primary-foreground"] },
   stepsCard: {
     flexDirection: "row",
     alignItems: "center",

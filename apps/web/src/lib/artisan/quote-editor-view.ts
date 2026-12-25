@@ -1,26 +1,18 @@
 import "server-only";
-import {
-  QUOTE_SECTION_MAX_LENGTH,
-  parseAiAgents,
-  refreshLineCosts,
-  workQuoteLines,
-  type LibraryQuoteLine,
-} from "@menao/core";
+import { QUOTE_SECTION_MAX_LENGTH, parseAiAgents, refreshLineCosts } from "@menao/core";
 import { voiceDraftLines, type QuoteLineInput } from "@menao/validation";
 import type { ComponentProps } from "react";
 import type { QuoteEditor } from "@/components/pro/quote-editor";
 import type { QuoteHeader } from "@/components/pro/quote-header";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
-import { fr } from "@/i18n/fr";
 import { loadLibrary, marginAlertBp, quoteLineCosts } from "@/lib/artisan/library";
+import { linesOfWork, pastQuoteLines } from "@/lib/artisan/quote-articles";
 import { pendingDraftLines } from "@/lib/artisan/quote-auto-draft";
 import { editorLine } from "@/lib/artisan/quote-lines";
 import type { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-/** Devis envoyés relus pour les « Oublis possibles ». */
-const PAST_QUOTES = 30;
 type EditorProps = ComponentProps<typeof QuoteEditor>;
 type HeaderProps = ComponentProps<typeof QuoteHeader>;
 
@@ -79,7 +71,7 @@ export async function loadQuoteEditorView(
     { data: agents },
     { data: voiceDraft },
     { data: tenders },
-    { data: past },
+    pastQuotes,
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -108,16 +100,8 @@ export async function loadQuoteEditorView(
       .not("imported_at", "is", null)
       .order("created_at", { ascending: false })
       .limit(30),
-    // « Oublis possibles » (lot 111) : lignes des derniers devis envoyés de l'entreprise.
-    supabase
-      .from("quotes")
-      .select(
-        "chantier_id, sent_at, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
-      )
-      .neq("chantier_id", id)
-      .not("sent_at", "is", null)
-      .order("sent_at", { ascending: false })
-      .limit(PAST_QUOTES),
+    // Lignes des derniers devis envoyés : propositions, « Mes articles » et « Oublis possibles ».
+    pastQuoteLines(supabase, artisanId, id),
   ]);
   // Brouillon préparé dès l'acceptation (F-235, ADR 0433), pas encore repris ni écarté.
   const autoLines = await pendingDraftLines(supabase, c.id);
@@ -139,28 +123,7 @@ export async function loadQuoteEditorView(
   let savedCosts = sorted.map((l) => costs.get(l.position) ?? null);
   if (draft && savedCosts.some((c) => c?.workId)) {
     const library = await loadLibrary(supabase, { seed: false });
-    const labels = {
-      supplies: fr.pro.quote.library.suppliesSuffix,
-      labor: fr.pro.quote.library.laborSuffix,
-    };
-    const works = new Map<string, LibraryQuoteLine[]>(
-      library.works.map((w) => [
-        w.id,
-        workQuoteLines(
-          {
-            id: w.id,
-            designation: w.designation,
-            description: w.description,
-            unit: w.unit,
-            lineType: w.line_type,
-            vatRateBp: w.vat_rate_bp,
-            detailed: w.detailed,
-          },
-          w.pricing,
-          labels,
-        ),
-      ]),
-    );
+    const works = new Map(library.works.map((w) => [w.id, linesOfWork(w)]));
     const refreshed = refreshLineCosts(lines, savedCosts, works);
     if (refreshed.changed) {
       savedCosts = refreshed.costs;
@@ -240,16 +203,7 @@ export async function loadQuoteEditorView(
               ? { mode: "caution" }
               : null,
       },
-      // Un devis par chantier (la dernière version) : les versions remplacées ne comptent pas.
-      pastQuotes: (past ?? [])
-        .filter((q, i, all) => all.findIndex((o) => o.chantier_id === q.chantier_id) === i)
-        .map((q) => ({
-          sentOn: q.sent_at?.slice(0, 10) ?? "",
-          lines: [...q.quote_lines]
-            .sort((a, b) => a.position - b.position)
-            .map(editorLine)
-            .filter((l) => !l.isOption),
-        })),
+      pastQuotes,
       // Modèles de devis : patron seul (ADR 0466), chargés à l'ouverture du tiroir.
       templates: patron,
     },

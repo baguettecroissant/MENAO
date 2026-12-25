@@ -1,5 +1,7 @@
 import {
+  allowedVatRates,
   PAYMENT_KINDS,
+  QUOTE_UNIT_LABEL_MAX_LENGTH,
   QUOTE_UNITS,
   SETTLEMENT_METHODS,
   SETTLEMENT_REFERENCE_MAX_LENGTH,
@@ -85,6 +87,9 @@ export async function recordReception(input: {
 // fonctions de la base que le site, qui recalculent les montants et numérotent.
 // ---------------------------------------------------------------------------
 
+/** Une facture libre compte 100 lignes au plus (contrôlé en base). */
+export const FREE_INVOICE_MAX_LINES = 100;
+
 const freeInvoiceSchema = z.object({
   id: z.uuid(),
   clientId: z.uuid(),
@@ -95,12 +100,14 @@ const freeInvoiceSchema = z.object({
         designation: z.string().trim().min(1).max(200),
         quantityMilli: z.number().int().min(1).max(100_000_000),
         unit: z.enum(QUOTE_UNITS),
+        /** Unité libre de l'artisan (« palette »), sinon celle de la liste. */
+        unitLabel: z.string().trim().max(QUOTE_UNIT_LABEL_MAX_LENGTH).optional(),
         unitPriceHtCents: z.number().int().min(0).max(100_000_000),
         vatRateBp: z.number().int(),
       }),
     )
     .min(1)
-    .max(100),
+    .max(FREE_INVOICE_MAX_LINES),
   dueOn: z.iso.date().nullable(),
   paid: z
     .object({
@@ -170,23 +177,39 @@ export async function settleInvoice(input: {
   return { ok: true, numero: null };
 }
 
-/** Clients du carnet (saisis par l'entreprise, non archivés) et régime de TVA, pour la facture libre. */
-export async function loadFreeInvoiceSetup(): Promise<{
+export type FreeInvoiceSetup = {
+  /** Clients du carnet saisis par l'entreprise, non archivés. */
   clients: CarnetClient[];
-  assujetti: boolean;
-} | null> {
-  const [carnet, { data }] = await Promise.all([
+  /** Clients professionnels compris dans la formule. */
+  clientsPro: boolean;
+  /** Taux possibles selon le régime de TVA de l'entreprise. */
+  vatRates: readonly number[];
+  /** Taux habituel de l'entreprise (Mes réglages de devis), sinon 10 % comme sur un devis. */
+  vatRateBp: number;
+};
+
+/** De quoi préparer une facture libre : le carnet de clients et la TVA de l'entreprise. */
+export async function loadFreeInvoiceSetup(): Promise<FreeInvoiceSetup | null> {
+  const artisanId = await myArtisanKey();
+  const [carnet, { data: artisan }, { data: pricing }] = await Promise.all([
     loadCarnet(),
+    supabase.from("artisans").select("assujetti_tva").eq("id", artisanId).maybeSingle(),
     supabase
-      .from("artisans")
-      .select("assujetti_tva")
-      .eq("id", await myArtisanKey())
+      .from("artisan_pricing_settings")
+      .select("default_vat_bp")
+      .eq("artisan_id", artisanId)
       .maybeSingle(),
   ]);
   if (!carnet) return null;
+  const vatRates = allowedVatRates(artisan?.assujetti_tva ?? true);
   return {
     clients: carnet.clients.filter((c) => c.origin === "client" && !c.archived),
-    assujetti: data?.assujetti_tva ?? true,
+    clientsPro: carnet.clientsPro,
+    vatRates,
+    vatRateBp:
+      [pricing?.default_vat_bp, 1000].find((rate) => rate != null && vatRates.includes(rate)) ??
+      vatRates[0] ??
+      0,
   };
 }
 

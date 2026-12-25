@@ -328,15 +328,6 @@ export function filterWorks(works: readonly AppWork[], query: string): AppWork[]
   return works.filter((w) => words.every((word) => plain(w.designation).includes(word)));
 }
 
-/** « Rechercher l'article » : ouvrages de la bibliothèque qui ont un prix (6 au plus). */
-export async function searchLibrary(query: string): Promise<AppWork[]> {
-  const library = await loadLibrary();
-  if (!library) return [];
-  return filterWorks(library.works, query)
-    .filter((w) => w.lines.length > 0)
-    .slice(0, 6);
-}
-
 /** Coûts privés des lignes du brouillon, dans l'ordre des positions, et seuil d'alerte. */
 export async function loadQuoteCosts(
   quoteId: string | null,

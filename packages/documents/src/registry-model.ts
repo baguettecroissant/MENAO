@@ -4,6 +4,7 @@
  * extrait Kbis ni une attestation de l'INPI : la fiche récapitule ce que MENAO a lu, où et quand.
  * Testé à part du dessin. Les imports portent leur extension : ce paquet est aussi chargé par Deno.
  */
+import { firstOfMonth } from "../../core/src/french.ts";
 import { FORMES_JURIDIQUES } from "../../core/src/legal-forms.ts";
 import { dateLong, winAnsi } from "./format.ts";
 
@@ -71,7 +72,7 @@ const titleCase = (value: string) =>
 
 export function registryCheckModel(data: RegistryCheckPdfData): RegistryCheckModel {
   const t = REGISTRY_TEXTS;
-  const when = dateTime.format(new Date(data.checkedAt));
+  const when = firstOfMonth(dateTime.format(new Date(data.checkedAt)));
   const manager = `${data.manager.firstNames.map(titleCase).join(" ")} ${data.manager.lastName.toUpperCase()}`;
   const member = `${data.member.firstName} ${data.member.lastName.toUpperCase()}`;
   const legalForm = data.legalFormCode

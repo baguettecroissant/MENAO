@@ -110,7 +110,10 @@ describe("saisie des montants et quantités", () => {
     expect(parseEuros(" 1 234,56 ")).toBe(123456);
     expect(parseEuros("1 234,5")).toBe(123450);
     expect(parseEuros("0")).toBe(0);
-    for (const bad of ["", "abc", "22,505", "-5", "1,2,3", "12e3"])
+    // Le signe collé avec le montant (copié d'un devis) ne gêne pas.
+    expect(parseEuros("1 234,56 €")).toBe(123456);
+    // « 12 50 » : 12,50 € ou 1 250 € ? Une espace ne sépare que des milliers.
+    for (const bad of ["", "abc", "22,505", "-5", "1,2,3", "12e3", "12 50", "1234 567"])
       expect(parseEuros(bad), bad).toBeNull();
   });
 

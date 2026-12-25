@@ -5,8 +5,13 @@
 import { documentStyle } from "../../core/src/document-style.ts";
 import type { VatPart } from "../../core/src/invoice.ts";
 import type { AmendmentDocument } from "./amendment-data.ts";
-import { money, quantity, unit } from "./format.ts";
-import type { InvoiceKind, InvoicePdfData, InvoiceRetention } from "./invoice-model.ts";
+import { money, quantity, unit, vatRate, winAnsi } from "./format.ts";
+import type {
+  InvoiceKind,
+  InvoiceLine,
+  InvoicePdfData,
+  InvoiceRetention,
+} from "./invoice-model.ts";
 import { addressLines, issuerData, partiesData, type QuoteDocument } from "./quote-data.ts";
 
 export type InvoiceDocument = {
@@ -327,10 +332,13 @@ export const invoicePdfFilename = (data: InvoicePdfData) => `${data.numero}.pdf`
  */
 function balanceLines(lines: readonly FreeOrQuoteLine[], quoteHtCents: number) {
   const billed = lines.filter((l) => !l.is_option);
-  const rows = billed.map((l) => ({
+  const rows: InvoiceLine[] = billed.map((l) => ({
     designation: l.designation,
     detail: `${quantity(l.quantity_milli)} ${l.unit_label ?? unit(l.unit)} × ${money(l.unit_price_ht_cents)} HT`,
     totalHtCents: l.total_ht_cents,
+    cells: lineCells(l),
+    ...(l.description ? { description: l.description } : {}),
+    ...(l.section ? { section: l.section } : {}),
   }));
   const discount = billed.reduce((sum, l) => sum + l.total_ht_cents, 0) - quoteHtCents;
   if (discount > 0) rows.push({ designation: "Remise", detail: "", totalHtCents: -discount });
@@ -345,11 +353,26 @@ function amendmentRows(
   number: number,
   lines: AmendmentDocument["amendment"]["lines"] | null,
   totalHtCents: number,
-) {
+): InvoiceLine[] {
   if (!lines?.length) return [{ designation: `Avenant n° ${number}`, detail: "", totalHtCents }];
   return lines.map((l) => ({
     designation: `Avenant n° ${number}, ${l.direction === "moins" ? "moins-value" : "plus-value"} : ${l.designation}`,
     detail: `${quantity(l.quantity_milli)} ${unit(l.unit)} × ${money(l.unit_price_ht_cents)} HT`,
     totalHtCents: l.direction === "moins" ? -l.total_ht_cents : l.total_ht_cents,
+    cells: lineCells(l),
   }));
+}
+
+/** Quantité, unité, prix unitaire et TVA de la ligne : mêmes colonnes que sur le devis (F-377). */
+function lineCells(
+  l: Pick<FreeOrQuoteLine, "quantity_milli" | "unit" | "unit_price_ht_cents" | "vat_rate_bp"> & {
+    unit_label?: string | null | undefined;
+  },
+): NonNullable<InvoiceLine["cells"]> {
+  return {
+    quantity: quantity(l.quantity_milli),
+    unit: l.unit_label ? winAnsi(l.unit_label) : unit(l.unit),
+    unitPrice: money(l.unit_price_ht_cents),
+    vat: vatRate(l.vat_rate_bp),
+  };
 }

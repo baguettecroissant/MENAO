@@ -151,6 +151,14 @@ describe("échéances fournisseurs du récapitulatif du soir (F-303, ADR 0496)",
     expect(plain(recapDuesSentence(dues, 4))).toBe(
       "À payer cette semaine : A, 1,00 €, aujourd'hui ; B, 1,00 €, demain ; C, 1,00 €, mardi ; D, 1,00 €, mercredi 23 décembre.",
     );
+    // Premier du mois : « 1er », pas « 1 » (F-377).
+    const january = readRecapDues({
+      jour: "2026-12-26",
+      echeances: [{ fournisseur: "D", montant_cents: 100, echeance: "2027-01-01" }],
+    });
+    expect(plain(recapDuesSentence(january, 4))).toBe(
+      "À payer cette semaine : D, 1,00 €, vendredi 1er janvier.",
+    );
   });
 
   it("phrase : plafond des fournisseurs cités, puis « et n autres »", () => {

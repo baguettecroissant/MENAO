@@ -38,7 +38,7 @@ const SECTIONS = {
 
 /** Pastille des boutons de l'en-tête de rubrique, reprise par « Nouveau devis ». */
 export const pill =
-  "inline-flex min-h-[2.625rem] items-center gap-2 rounded-pill px-4 text-[0.9375rem] font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+  "inline-flex min-h-[2.625rem] items-center gap-2 rounded-pill px-4 text-[0.9375rem] font-semibold whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none max-sm:min-h-11 max-sm:gap-1.5 max-sm:px-3 max-sm:text-sm";
 
 /**
  * Onglets en haut des pages d'une rubrique regroupée : « Argent » (vue d'ensemble, devis,
@@ -76,16 +76,24 @@ export function SectionTabs({
   const addLink = real ? add : null;
   const primaryAction = real ? primary : null;
   const onSettings = settingsItems.some((item) => item.slug === slugHere);
+  // Téléphone : l'onglet ouvert se voit en entier, même le dernier de la rangée.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const tab = nav.current?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav.current || !tab) return;
+    nav.current.scrollLeft = tab.offsetLeft - (nav.current.clientWidth - tab.offsetWidth) / 2;
+  }, [activeTab]);
   if (!onSettings && !entries.some(([slug]) => slug === activeTab)) return null;
   return (
     <div className={`mx-auto flex w-full flex-col gap-5 px-4 pt-6 sm:px-6 sm:pt-8 ${width}`}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{label}</h1>
           <p className="text-base text-label">{intro}</p>
         </div>
         {(settingsItems.length > 0 || addLink || primaryAction) && (
-          <div className="flex flex-wrap gap-2">
+          // Téléphone : les réglages à droite du titre, les deux ajouts côte à côte en dessous.
+          <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center">
             {settings && settingsItems.length > 0 && (
               <SettingsMenu
                 label={settings.label}
@@ -98,7 +106,7 @@ export function SectionTabs({
                 href={`${base}/${addLink.slug}` as Route}
                 className={`${pill} border border-border bg-surface text-foreground hover:bg-background`}
               >
-                <Plus aria-hidden="true" className="size-4" />
+                <Plus aria-hidden="true" className="size-4 max-sm:hidden" />
                 {addLink.label}
               </Link>
             )}
@@ -107,8 +115,9 @@ export function SectionTabs({
         )}
       </div>
       <nav
+        ref={nav}
         aria-label={label}
-        className="flex w-max max-w-full gap-1 overflow-x-auto rounded-pill border border-border bg-surface p-1 shadow-card"
+        className="relative flex w-max max-w-full gap-1 overflow-x-auto rounded-pill border border-border bg-surface p-1 shadow-card"
       >
         {entries.map(([slug, name]) => (
           <Link
@@ -157,23 +166,23 @@ function SettingsMenu({
     };
   }, [open]);
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative max-sm:absolute max-sm:top-0 max-sm:right-0">
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((v) => !v)}
-        className={`${pill} ${here ? "bg-foreground text-surface hover:bg-foreground/90" : "border border-border bg-surface text-foreground hover:bg-background"}`}
+        className={`${pill} max-sm:size-11 max-sm:justify-center max-sm:px-0 ${here ? "bg-foreground text-surface hover:bg-foreground/90" : "border border-border bg-surface text-foreground hover:bg-background"}`}
       >
-        <SlidersHorizontal aria-hidden="true" className="size-4" />
-        {label}
+        <SlidersHorizontal aria-hidden="true" className="size-4 max-sm:size-[1.125rem]" />
+        <span className="max-sm:sr-only">{label}</span>
         <ChevronDown
           aria-hidden="true"
-          className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`size-4 transition-transform max-sm:hidden ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
-        <ul className="absolute left-0 z-30 mt-2 flex w-[19rem] max-w-[calc(100vw-2rem)] flex-col rounded-[1.25rem] border border-border bg-surface py-1.5 shadow-raised">
+        <ul className="absolute left-0 z-30 max-sm:right-0 max-sm:left-auto mt-2 flex w-[19rem] max-w-[calc(100vw-2rem)] flex-col rounded-[1.25rem] border border-border bg-surface py-1.5 shadow-raised">
           {items.map((item) => (
             <li key={item.href}>
               <Link

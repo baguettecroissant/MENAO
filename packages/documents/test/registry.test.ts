@@ -28,7 +28,7 @@ describe("fiche de vérification au registre (ADR 0217)", () => {
       ["SIREN", "000081234"],
       ["SIRET", "00008123400011"],
       ["Forme juridique", "SARL"],
-      ["Date de création", "1 mars 2019"],
+      ["Date de création", "1er mars 2019"],
       ["État", "Active"],
       ["Vérification", "2 novembre 2026 à 11:15"],
     ]);

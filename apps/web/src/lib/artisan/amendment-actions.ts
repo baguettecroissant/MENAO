@@ -52,7 +52,31 @@ const saveSchema = z.object({
   // Paiement de l'avenant (lot 112 F2) : ajouté au solde, ou acompte de 1 à 99 % à la signature.
   paymentMode: z.enum(AMENDMENT_PAYMENT_MODES).optional(),
   depositPercent: z.number().int().min(1).max(99).nullish(),
+  /** Nouvel avenant déjà envoyé une fois, sans réponse : brouillons connus à l'ouverture. */
+  otherDrafts: z.array(z.uuid()).max(30).optional(),
 });
+
+/**
+ * Brouillon créé par un premier envoi dont la réponse s'est perdue en route (F-377) : le dernier
+ * de cette personne qui n'existait pas à l'ouverture. Sans lui, chaque essai en créerait un autre.
+ */
+async function lostDraft(
+  supabase: Awaited<ReturnType<typeof requireArtisan>>["supabase"],
+  chantierId: string,
+  known: readonly string[],
+): Promise<string | null> {
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth) return null;
+  const { data } = await supabase
+    .from("quote_amendments")
+    .select("id")
+    .eq("chantier_id", chantierId)
+    .eq("status", "brouillon")
+    .eq("created_by", auth.claims.sub)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  return data?.find((a) => !known.includes(a.id))?.id ?? null;
+}
 
 /** Brouillon créé (id null) ou remplacé ; renvoie son identifiant. */
 export async function saveAmendment(
@@ -62,8 +86,10 @@ export async function saveAmendment(
   if (!parsed.success) return { ok: false, error: fr.pro.amendment.invalid };
   const { supabase } = await requireArtisan();
   const d = parsed.data;
+  const id =
+    d.id ?? (d.otherDrafts ? await lostDraft(supabase, d.chantierId, d.otherDrafts) : null);
   const { data, error } = await supabase.rpc("artisan_save_amendment", {
-    p_id: d.id as string,
+    p_id: id as string,
     p_chantier_id: d.chantierId,
     p_lines: d.lines.map((l) => ({ ...l, description: l.description ?? null })),
     p_extra_days: d.extraDays,

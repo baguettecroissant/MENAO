@@ -58,7 +58,7 @@ export default async function AmendmentPage({
       : supabase
           .from("quote_amendments")
           .select(
-            "id, quote_id, status, number, extra_days, transcript, transcript_language, payment_mode, deposit_percent, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
+            "id, quote_id, status, number, updated_at, extra_days, transcript, transcript_language, payment_mode, deposit_percent, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
           )
           .eq("id", amendmentId)
           .eq("chantier_id", id)
@@ -137,6 +137,7 @@ export default async function AmendmentPage({
     }));
   const rates = allowedVatRates(quote.assujetti !== false);
   const others = (siblings ?? []).filter((s) => s.id !== amendment?.id);
+  const drafts = others.filter((s) => s.status === "brouillon").map((s) => s.id);
   const signedOthers = others.filter((s) => s.status === "signe").map((s) => s.total_ttc_cents);
   const beforeCents = chantierTotalTtcCents(quote.total_ttc_cents, signedOthers);
   // Solde à la réception avant l'avenant, comme la fiche du chantier (app.quote_balance).
@@ -205,6 +206,8 @@ export default async function AmendmentPage({
           : null
       }
       initialTranscript={amendment?.transcript ?? null}
+      drafts={drafts}
+      updatedAt={amendment?.updated_at ?? null}
       signedLines={signed}
       rates={rates}
       defaultVat={quoteVatBp(signed, rates, null)}

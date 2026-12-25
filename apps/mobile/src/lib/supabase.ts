@@ -2,6 +2,7 @@ import type { Database } from "@menao/db";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 import { env, isConfigured } from "./env";
+import { watchedFetch } from "./network";
 import { secureStorage } from "./secure-storage";
 
 /**
@@ -18,6 +19,7 @@ export const supabase = createClient<Database>(
       persistSession: true,
       detectSessionInUrl: false,
     },
+    global: { fetch: watchedFetch },
   },
 );
 

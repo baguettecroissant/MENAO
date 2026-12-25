@@ -123,7 +123,7 @@ describe("avoir de trop-perçu (lot 112 F2)", () => {
     expect(m.rows).toEqual([
       {
         designation:
-          "Avoir sur la facture n° FAC-2026-0038 du 1 décembre 2026 : Trop-perçu après l'avenant n° 2",
+          "Avoir sur la facture n° FAC-2026-0038 du 1er décembre 2026 : Trop-perçu après l'avenant n° 2",
         total: money(47082),
       },
     ]);

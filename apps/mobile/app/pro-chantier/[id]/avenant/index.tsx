@@ -6,6 +6,7 @@ import {
   amendmentTotals,
   chantierTotalTtcCents,
   formatQuantity,
+  isExampleId,
   isValidAmendmentDepositPercent,
   quoteVatBp,
   type AmendmentDirection,
@@ -13,7 +14,7 @@ import {
   type AmendmentPaymentMode,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams, useNavigation } from "expo-router";
 import {
   CircleX,
   FileText,
@@ -26,9 +27,9 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { BottomSheet } from "@/components/bottom-sheet";
+import { BottomSheet, SHEET_CLOSED_MS } from "@/components/bottom-sheet";
 import { AMENDMENT_STATUS_TONE, AmendmentLineCard } from "@/components/pro/amendment-kit";
 import {
   AmendmentDepositCard,
@@ -49,7 +50,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { QuoteDictation } from "@/components/pro/quote-dictation";
 import { SavedState } from "@/components/pro/quote-kit";
-import { LineForm } from "@/components/pro/quote-line-form";
+import { QuoteLineSheet } from "@/components/pro/quote-line-sheet";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import {
@@ -61,16 +62,18 @@ import {
   type AmendmentEditorData,
   type AmendmentStatus,
 } from "@/lib/amendments";
-import { formatCents, formatDateNumeric, formatSignedCents } from "@/lib/format";
+import { formatCents, formatDateNumeric, formatSignedCents, formatVatRate } from "@/lib/format";
+import { networkFailedSince } from "@/lib/network";
 import { sharePdf } from "@/lib/pdf";
+import { NO_SOURCES, pastQuotes, useQuoteSources } from "@/lib/quote-sources";
 import { useTeamPosition } from "@/lib/team";
-import { useFocusData } from "@/lib/use-focus-data";
+import { useEditorSave } from "@/lib/use-editor-save";
+import { useFocusData, useLastLoaded } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proAmendment;
 const { colors, font, radius, spacing } = theme;
-const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 
 /** Acompte proposé quand le devis n'en avait pas (lot 112 F2). */
 const DEFAULT_DEPOSIT_PERCENT = 30;
@@ -84,7 +87,8 @@ const STATUS_RANK: Record<AmendmentStatus, number> = {
   annule: 2,
 };
 
-type Editing = { index: number | null; direction: AmendmentDirection } | null;
+/** Ligne ouverte dans la feuille ; `index` nul : une ligne neuve. */
+type Editing = { index: number | null; direction: AmendmentDirection };
 
 /**
  * Avenant au devis signé (lot 112 F1, F-295, ADR 0488), maquette P112Avenant : dictée (mode
@@ -97,7 +101,10 @@ export default function AmendmentScreen() {
   const { id, avenant } = useLocalSearchParams<{ id: string; avenant?: string }>();
   const position = useTeamPosition();
   const load = useCallback(() => loadAmendmentEditor(id, avenant ?? null), [id, avenant]);
-  const [data, reload] = useFocusData(load, undefined, `avenant:${id}:${avenant ?? "nouveau"}`);
+  // Sans la copie de la dernière ouverture : un brouillon rouvert dessus réenregistrerait d'anciennes
+  // lignes (F-377).
+  const [loaded, reload] = useFocusData(load);
+  const data = useLastLoaded(loaded);
 
   // Patron et chef d'équipe seulement (l'ouvrier n'a pas accès aux avenants).
   if (position === null || position === "ouvrier") return <Redirect href="/pro" />;
@@ -122,18 +129,27 @@ function AmendmentEditor({
   onChanged: () => Promise<void>;
 }) {
   const chantierId = data.chantierId;
+  const navigation = useNavigation<{
+    setParams(params: { avenant: string }): void;
+    isFocused(): boolean;
+  }>();
   const [amendmentId, setAmendmentId] = useState(data.amendment?.id ?? null);
+  /** Identifiant donné au premier envoi, lu par les suivants. */
+  const saved = useRef(amendmentId);
+  /** Premier envoi resté sans réponse : le brouillon existe peut-être déjà en base. */
+  const unanswered = useRef(false);
+  const [otherDrafts] = useState(data.otherDrafts);
   const [localStatus, setStatus] = useState<AmendmentStatus>(data.amendment?.status ?? "brouillon");
   const [localNumber, setNumber] = useState(data.amendment?.number ?? null);
   const [lines, setLines] = useState<AmendmentLine[]>(data.amendment?.lines ?? []);
   const [extraDays, setExtraDays] = useState(data.amendment?.extraDays ?? 0);
   const [transcript, setTranscript] = useState(data.amendment?.transcript ?? null);
   const [language, setLanguage] = useState(data.amendment?.transcriptLanguage ?? null);
-  const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
+  /** Texte en cours dans la feuille de la dictée, gardé si elle se ferme avant « Appliquer ». */
+  const [spoken, setSpoken] = useState("");
   const [busy, setBusy] = useState<"send" | "onsite" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Editing>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const [dictating, setDictating] = useState(false);
   const [takingBack, setTakingBack] = useState(false);
   const [pdfFailed, setPdfFailed] = useState(false);
@@ -145,6 +161,12 @@ function AmendmentEditor({
     String(data.amendment?.depositPercent ?? data.quote.depositPercent ?? DEFAULT_DEPOSIT_PERCENT),
   );
   const [percentError, setPercentError] = useState<string | null>(null);
+  const percent = Number(percentText);
+
+  // Articles déjà chiffrés, proposés pendant la frappe comme dans le devis (F-377).
+  const [loaded] = useQuoteSources(!isExampleId(chantierId));
+  const sources = loaded ?? NO_SOURCES;
+  const past = useMemo(() => pastQuotes(sources, chantierId), [sources, chantierId]);
 
   // Avenant relu (retour d'une signature, annulation ailleurs) : l'état le plus avancé l'emporte.
   const remote = data.amendment && data.amendment.id === amendmentId ? data.amendment : null;
@@ -160,47 +182,51 @@ function AmendmentEditor({
   const after = chantierTotalTtcCents(data.beforeTtcCents, [totals.totalTtcCents]);
   const full = lines.length >= AMENDMENT_MAX_LINES;
 
+  // Le brouillon s'enregistre tout seul, comme le devis (F-377).
+  const { dirty, saving, failed, persist, abandon, resume } = useEditorSave({
+    content: JSON.stringify([lines, extraDays, transcript, language, paymentMode, percentText]),
+    save: store,
+    paused: !draft || busy !== null,
+    leaveText: t.leaveText,
+  });
+
   function change(next: AmendmentLine[]) {
     setLines(next.slice(0, AMENDMENT_MAX_LINES));
-    setDirty(true);
     setError(null);
   }
 
-  async function save(): Promise<string | null> {
+  async function store(): Promise<boolean> {
     // Un avenant qui ne fait pas monter le total n'a jamais d'acompte (la base le revérifie).
-    const mode: AmendmentPaymentMode = totals.totalTtcCents > 0 ? paymentMode : "solde";
-    const percent = Number(percentText);
-    if (mode === "acompte" && !isValidAmendmentDepositPercent(percent)) {
-      setPercentError(t.depositInvalid);
-      return null;
-    }
-    setSaving(true);
-    setError(null);
+    const withDeposit = paymentMode === "acompte" && totals.totalTtcCents > 0;
+    const startedAt = Date.now();
     const result = await saveAmendment({
-      id: amendmentId,
+      id: saved.current,
+      ...(unanswered.current ? { otherDrafts } : {}),
       chantierId,
       lines,
       extraDays,
       transcript,
       language,
-      paymentMode: mode,
-      depositPercent: mode === "acompte" ? percent : null,
+      // Pourcentage en cours de saisie (invalide) : paiement laissé tel quel.
+      ...(!withDeposit
+        ? { paymentMode: "solde" as const }
+        : isValidAmendmentDepositPercent(percent)
+          ? { paymentMode: "acompte" as const, depositPercent: percent }
+          : {}),
     });
-    setSaving(false);
     if ("error" in result) {
       setError(result.error);
-      return null;
+      unanswered.current ||= !saved.current && networkFailedSince(startedAt);
+      return false;
     }
-    setAmendmentId(result.id);
-    setDirty(false);
-    return result.id;
-  }
-
-  async function saveOnly() {
-    if (await save()) {
-      toast.success(t.saved);
-      void onChanged();
+    setError(null);
+    if (!saved.current) {
+      saved.current = result.id;
+      setAmendmentId(result.id);
+      // L'écran relit désormais cet avenant : signature sur place, retour au premier plan.
+      navigation.setParams({ avenant: result.id });
     }
+    return true;
   }
 
   /** Brouillon enregistré puis envoyé (patron) ; ensuite, signature sur place si demandée. */
@@ -209,8 +235,16 @@ function AmendmentEditor({
       setError(t.noLines);
       return;
     }
+    if (
+      paymentMode === "acompte" &&
+      totals.totalTtcCents > 0 &&
+      !isValidAmendmentDepositPercent(percent)
+    ) {
+      setPercentError(t.depositInvalid);
+      return;
+    }
     setBusy(onsite ? "onsite" : "send");
-    const id = dirty || !amendmentId ? await save() : amendmentId;
+    const id = (await persist(dirty)) ? saved.current : null;
     if (!id) {
       setBusy(null);
       return;
@@ -225,7 +259,8 @@ function AmendmentEditor({
     setNumber(sent.number);
     toast.success(t.sent(sent.number));
     void onChanged();
-    if (onsite) openOnsite(id);
+    // Écran quitté pendant l'envoi : la signature ne s'ouvre pas par-dessus un autre.
+    if (onsite && navigation.isFocused()) openOnsite(id);
   }
 
   function openOnsite(id: string) {
@@ -246,22 +281,27 @@ function AmendmentEditor({
     ]);
   }
 
-  function confirmDelete() {
-    if (!amendmentId) {
-      router.back();
+  /** Supprime le brouillon, une fois l'enregistrement en route terminé. */
+  async function remove() {
+    await abandon();
+    const failure = saved.current ? await deleteAmendment(saved.current) : null;
+    if (failure) {
+      resume();
+      setError(failure);
       return;
     }
+    if (saved.current) toast.success(t.deleted);
+    router.back();
+  }
+
+  function confirmDelete() {
+    if (!amendmentId) return void remove();
     Alert.alert(t.deleteTitle, undefined, [
       { text: t.confirmKeep, style: "cancel" },
       {
         text: t.deleteConfirm,
         style: "destructive",
-        onPress: () =>
-          void deleteAmendment(amendmentId).then((failed) => {
-            if (failed) return setError(failed);
-            toast.success(t.deleted);
-            router.back();
-          }),
+        onPress: () => void remove(),
       },
     ]);
   }
@@ -284,7 +324,8 @@ function AmendmentEditor({
     ]);
   }
 
-  function submitLine(input: QuoteLineInput) {
+  /** Ligne validée ; `next` : « Ligne suivante », la feuille reste ouverte dans le même sens. */
+  function submitLine(input: QuoteLineInput, next: boolean) {
     if (!editing) return;
     const previous = editing.index === null ? null : lines[editing.index];
     const line: AmendmentLine = {
@@ -303,111 +344,85 @@ function AmendmentEditor({
         ? [...lines, line]
         : lines.map((l, i) => (i === editing.index ? line : l)),
     );
+    if (!next || lines.length + 1 >= AMENDMENT_MAX_LINES) setEditing(null);
+  }
+
+  /** Suppression sans question, « Annuler » la remet à sa place (F-377). */
+  function removeLine(index: number) {
+    const line = lines[index];
+    if (!line) return;
+    change(lines.filter((_, i) => i !== index));
+    const undo = () =>
+      toast.undo(fr.proQuote.removed(line.designation), fr.proQuote.undo, () =>
+        setLines((current) => [...current.slice(0, index), line, ...current.slice(index)]),
+      );
+    // Depuis la feuille, la confirmation attend qu'elle soit redescendue.
+    setTimeout(undo, editing ? SHEET_CLOSED_MS : 0);
     setEditing(null);
   }
 
-  const lineForm = editing ? (
-    <View style={styles.form}>
-      <Segmented
-        label={t.linesTitle}
-        options={[
-          { value: "plus" as const, label: t.plus },
-          { value: "moins" as const, label: t.moins },
-        ]}
-        value={editing.direction}
-        onChange={(direction) => setEditing({ ...editing, direction })}
-      />
-      <LineForm
-        amendment
-        title={editing.direction === "moins" ? t.moins : t.plus}
-        initial={
-          editing.index === null
-            ? null
-            : (() => {
-                const l = lines[editing.index];
-                return l
-                  ? ({
-                      type: l.type,
-                      designation: l.designation,
-                      description: l.description ?? "",
-                      quantityMilli: l.quantityMilli,
-                      unit: l.unit,
-                      unitPriceHtCents: l.unitPriceHtCents,
-                      vatRateBp: l.vatRateBp,
-                    } as QuoteLineInput)
-                  : null;
-              })()
+  /** Ligne d'avenant → ligne de la feuille (ni partie, ni option, ni unité libre). */
+  function editedLine(): QuoteLineInput | null {
+    const line = editing?.index == null ? null : lines[editing.index];
+    return line
+      ? {
+          type: line.type,
+          designation: line.designation,
+          description: line.description ?? "",
+          quantityMilli: line.quantityMilli,
+          unit: line.unit,
+          unitPriceHtCents: line.unitPriceHtCents,
+          vatRateBp: line.vatRateBp,
         }
-        rates={rates}
-        defaultVat={defaultVat}
-        onSubmit={submitLine}
-        onCancel={() => setEditing(null)}
-      />
-    </View>
-  ) : null;
+      : null;
+  }
 
   const quoteDate = data.quote.signedAt ? formatDateNumeric(data.quote.signedAt) : null;
-  const meta = [
-    data.quote.numero ? t.quoteRef(data.quote.numero, quoteDate) : null,
-    draft && amendmentId && !dirty ? t.draftSaved : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const meta = data.quote.numero ? t.quoteRef(data.quote.numero, quoteDate) : null;
 
-  const footer = draft ? (
-    patron ? (
-      <View style={styles.footer}>
-        <FicheButton
-          label={t.onsite}
-          icon={PenLine}
-          variant="secondary"
-          grow
-          tall
-          loading={busy === "onsite"}
-          disabled={busy !== null || saving}
-          onPress={() => confirmSend(true)}
-        />
-        <FicheButton
-          label={t.send}
-          icon={Send}
-          grow
-          tall
-          loading={busy === "send"}
-          disabled={busy !== null || saving}
-          onPress={() => confirmSend(false)}
-        />
-      </View>
-    ) : (
+  // Envoi et signature : réservés au patron. Le brouillon du chef d'équipe lui est gardé.
+  const footer = !patron ? undefined : draft ? (
+    <View style={styles.footer}>
       <FicheButton
-        label={t.save}
-        icon={Save}
+        label={t.onsite}
+        icon={PenLine}
+        variant="secondary"
+        grow
         tall
-        loading={saving}
-        disabled={lines.length === 0}
-        onPress={() => void saveOnly()}
+        loading={busy === "onsite"}
+        disabled={busy !== null}
+        onPress={() => confirmSend(true)}
       />
-    )
-  ) : patron && status === "envoye" && amendmentId ? (
+      <FicheButton
+        label={t.send}
+        icon={Send}
+        grow
+        tall
+        loading={busy === "send"}
+        disabled={busy !== null}
+        onPress={() => confirmSend(false)}
+      />
+    </View>
+  ) : status === "envoye" && amendmentId ? (
     <FicheButton label={t.onsite} icon={PenLine} tall onPress={() => openOnsite(amendmentId)} />
   ) : undefined;
 
-  const saveState =
-    draft && patron ? (
-      dirty || !amendmentId ? (
-        <Pressable
-          role="button"
-          hitSlop={8}
-          disabled={saving || lines.length === 0}
-          onPress={() => void saveOnly()}
-          style={styles.save}
-        >
-          <Save size={16} color={colors["primary-strong"]} />
-          <Text style={styles.saveText}>{t.save}</Text>
-        </Pressable>
-      ) : (
-        <SavedState />
-      )
-    ) : null;
+  const saveState = !draft ? null : failed ? (
+    <Pressable
+      role="button"
+      hitSlop={12}
+      disabled={saving}
+      onPress={() => void persist()}
+      style={styles.save}
+    >
+      <Save size={16} color={colors["primary-strong"]} />
+      <Text style={styles.saveText}>{t.save}</Text>
+    </Pressable>
+  ) : saving || dirty ? (
+    <Text style={styles.saving}>{fr.proQuote.elite.autosaving}</Text>
+  ) : amendmentId ? (
+    <SavedState />
+  ) : null;
 
   return (
     <FicheScreen title={t.title} right={saveState} footer={footer} onRefresh={onChanged}>
@@ -416,7 +431,7 @@ function AmendmentEditor({
           <FicheTag text={t.status[status] ?? status} tone={AMENDMENT_STATUS_TONE[status]} dot />
         }
         title={number ? t.number(number) : t.newTitle}
-        meta={meta || null}
+        meta={meta}
       />
       {status === "brouillon" || status === "envoye" ? (
         <Notice tone="info">{t.notSigned}</Notice>
@@ -437,21 +452,16 @@ function AmendmentEditor({
 
       <FicheCard padding={4} gap={3}>
         <CardHeading title={t.linesTitle} size={17} />
-        {lines.map((line, index) =>
-          editing?.index === index ? (
-            <View key={`edit-${index}`}>{lineForm}</View>
-          ) : (
-            <View key={`${index}-${line.designation}`} style={index > 0 && styles.separator}>
-              <AmendmentLineCard
-                line={line}
-                onEdit={draft ? () => setEditing({ index, direction: line.direction }) : undefined}
-                onDelete={draft ? () => change(lines.filter((_, i) => i !== index)) : undefined}
-              />
-            </View>
-          ),
-        )}
-        {editing && editing.index === null ? lineForm : null}
-        {draft && !editing ? (
+        {lines.map((line, index) => (
+          <View key={`${index}-${line.designation}`} style={index > 0 && styles.separator}>
+            <AmendmentLineCard
+              line={line}
+              onEdit={draft ? () => setEditing({ index, direction: line.direction }) : undefined}
+              onDelete={draft ? () => removeLine(index) : undefined}
+            />
+          </View>
+        ))}
+        {draft ? (
           full ? (
             <Text style={styles.small}>{t.tooManyLines}</Text>
           ) : (
@@ -486,33 +496,28 @@ function AmendmentEditor({
                 icon={Minus}
                 label={t.lessDay}
                 disabled={extraDays <= -AMENDMENT_MAX_EXTRA_DAYS}
-                onPress={() => {
-                  setExtraDays(extraDays - 1);
-                  setDirty(true);
-                }}
+                onPress={() => setExtraDays(extraDays - 1)}
               />
               <StepButton
                 icon={Plus}
                 label={t.moreDay}
                 disabled={extraDays >= AMENDMENT_MAX_EXTRA_DAYS}
-                onPress={() => {
-                  setExtraDays(extraDays + 1);
-                  setDirty(true);
-                }}
+                onPress={() => setExtraDays(extraDays + 1)}
               />
             </View>
           ) : null}
         </View>
       </FicheCard>
 
-      <FicheCard padding={4} gap={2}>
+      <FicheCard padding={5} gap={2}>
+        <CardHeading title={fr.proQuote.totalsTitle} size={17} />
         <FicheRow label={t.plusHt} value={formatCents(totals.plusHtCents)} />
         <FicheRow label={t.moinsHt} value={formatCents(totals.moinsHtCents)} />
         <FicheRow label={t.totalHt} value={formatSignedCents(totals.totalHtCents)} />
         {totals.vat.map((v) => (
           <FicheRow
             key={v.rateBp}
-            label={t.vat(vatLabel(v.rateBp))}
+            label={t.vat(formatVatRate(v.rateBp))}
             value={formatSignedCents(v.tvaCents)}
           />
         ))}
@@ -536,12 +541,10 @@ function AmendmentEditor({
           onMode={(mode) => {
             setPaymentMode(mode);
             setPercentError(null);
-            setDirty(true);
           }}
           onPercent={(text) => {
             setPercentText(text);
             setPercentError(null);
-            setDirty(true);
           }}
         />
       ) : null}
@@ -627,6 +630,35 @@ function AmendmentEditor({
         <FicheLink icon={CircleX} tone="danger" label={t.cancel} onPress={confirmCancel} />
       ) : null}
 
+      <QuoteLineSheet
+        kind="amendment"
+        target={
+          editing ? { key: `ligne-${editing.index ?? "neuve"}`, initial: editedLine() } : null
+        }
+        onClose={() => setEditing(null)}
+        rates={rates}
+        defaultVat={defaultVat}
+        works={sources.works}
+        past={past}
+        header={
+          <Segmented
+            label={t.linesTitle}
+            options={[
+              { value: "plus" as const, label: t.plus },
+              { value: "moins" as const, label: t.moins },
+            ]}
+            value={editing?.direction ?? "plus"}
+            onChange={(direction) => setEditing(editing ? { ...editing, direction } : null)}
+          />
+        }
+        onSubmit={(line, _cost, next) => submitLine(line, next)}
+        onDelete={
+          editing?.index == null
+            ? undefined
+            : () => (editing.index === null ? undefined : removeLine(editing.index))
+        }
+      />
+
       {/* Dictée de l'avenant : lignes du devis signé envoyées, résultat converti par le cœur. */}
       <BottomSheet
         visible={dictating}
@@ -639,11 +671,13 @@ function AmendmentEditor({
           chantierId={chantierId}
           defaultVatBp={defaultVat}
           existing={data.quote.lines}
-          initialTranscript={transcript ?? ""}
+          transcript={spoken}
+          onTranscript={setSpoken}
           onLines={(voice, removes, said) => {
             change([...lines, ...amendmentLinesFromVoice(data.quote.lines, voice, removes)]);
             setTranscript(said.transcript.trim() || null);
             setLanguage(said.language);
+            setSpoken("");
             setDictating(false);
           }}
         />
@@ -715,7 +749,6 @@ function StepButton({
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  form: { gap: spacing(3) },
   separator: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing(3) },
   adds: { gap: spacing(2), paddingTop: spacing(1) },
   transcript: {
@@ -762,6 +795,7 @@ const styles = StyleSheet.create({
   footer: { flexDirection: "row", gap: spacing(3) },
   save: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
   saveText: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-strong"] },
+  saving: { fontFamily: font.medium, fontSize: 13, color: colors["muted-foreground"] },
   pick: { paddingVertical: spacing(3) },
   pickTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
 });

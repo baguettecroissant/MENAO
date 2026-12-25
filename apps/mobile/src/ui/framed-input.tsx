@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { Ref } from "react";
 import {
   StyleSheet,
   TextInput,
@@ -21,7 +21,7 @@ export function FramedInput({
   ...input
 }: TextInputProps & {
   frame: StyleProp<ViewStyle>;
-  inputRef?: RefObject<TextInputInstance | null>;
+  inputRef?: Ref<TextInputInstance>;
 }) {
   return (
     <View style={frame}>

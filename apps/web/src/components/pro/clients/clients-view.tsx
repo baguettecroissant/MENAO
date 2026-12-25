@@ -1,6 +1,6 @@
 "use client";
 
-import type { CarnetClient } from "@menao/validation";
+import { matchClients, type CarnetClient } from "@menao/validation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
@@ -29,8 +29,6 @@ import { ClientAvatar, NewQuoteDrawer } from "./new-quote-drawer";
 const t = fr.pro.clients;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
-const fold = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
 type Panel =
   | { kind: "fiche"; id: string }
   | { kind: "edit"; id: string }
@@ -51,20 +49,10 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: carnetKey(artisanId) });
 
   const archivedCount = carnet.clients.filter((c) => c.archived).length;
-  const shown = useMemo(() => {
-    const q = fold(query.trim());
-    return carnet.clients
-      .filter((c) => showArchived || !c.archived)
-      .filter(
-        (c) =>
-          !q ||
-          fold(
-            [c.display_name, c.company_name, c.ville_nom, c.email, c.phone]
-              .filter(Boolean)
-              .join(" "),
-          ).includes(q),
-      );
-  }, [carnet.clients, query, showArchived]);
+  const shown = useMemo(
+    () => matchClients(carnet.clients, query, { archived: showArchived }),
+    [carnet.clients, query, showArchived],
+  );
   const current =
     panel && panel.kind !== "new"
       ? (carnet.clients.find((c) => c.client_id === panel.id) ?? null)
@@ -113,7 +101,8 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
               >
                 <ClientAvatar client={c} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex min-w-0 items-center gap-2">
+                  {/* Petit écran : l'étiquette passe à la ligne plutôt que de couper le nom. */}
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate text-base font-semibold">{c.display_name}</span>
                     {c.origin === "menao" && <MenaoChip />}
                   </span>
@@ -161,7 +150,7 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
           <ClientForm
             clientsPro={carnet.clientsPro}
             onCancel={() => setPanel(null)}
-            onSaved={(id) => {
+            onSaved={({ id }) => {
               void refresh();
               setPanel({ kind: "fiche", id });
             }}

@@ -21,6 +21,7 @@ import { FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { toIsoDate } from "@/lib/dates";
 import { formatCents } from "@/lib/format";
+import { haptic } from "@/lib/haptics";
 import { recordReception, recordSettlement } from "@/lib/pro-settlements";
 import { uploadId } from "@/lib/uploads";
 import { Notice, TextField, toast } from "@/ui";
@@ -182,27 +183,7 @@ function SettlementForm({
           {amountCents !== null ? formatCents(amountCents) : t.amountPlanned}
         </Text>
       </View>
-      <View style={styles.methods} role="radiogroup">
-        {SETTLEMENT_METHODS.map((m) => {
-          const Icon = METHOD_ICONS[m];
-          const checked = method === m;
-          return (
-            <Pressable
-              key={m}
-              role="radio"
-              aria-checked={checked}
-              aria-label={t.methods[m]}
-              onPress={() => setMethod(m)}
-              style={[styles.method, checked && styles.methodOn]}
-            >
-              <Icon size={21} color={checked ? colors["primary-strong"] : colors.foreground} />
-              <Text style={[styles.methodLabel, checked && styles.methodLabelOn]}>
-                {t.methods[m]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SettlementMethods value={method} onChange={setMethod} />
       {amountCents !== null && cashAboveAdvice(method, amountCents) ? (
         <Notice tone="info">{t.cashAdvice}</Notice>
       ) : null}
@@ -225,6 +206,42 @@ function SettlementForm({
       />
       <Text style={styles.muted}>{t.notice}</Text>
       <FicheButton label={t.submit} tall loading={busy} onPress={() => void submit()} />
+    </View>
+  );
+}
+
+/** Virement, chèque, espèces ou carte hors MENAO : quatre boutons à toucher. */
+export function SettlementMethods({
+  value,
+  onChange,
+}: {
+  value: SettlementMethod;
+  onChange: (method: SettlementMethod) => void;
+}) {
+  return (
+    <View style={styles.methods} role="radiogroup">
+      {SETTLEMENT_METHODS.map((m) => {
+        const Icon = METHOD_ICONS[m];
+        const checked = value === m;
+        return (
+          <Pressable
+            key={m}
+            role="radio"
+            aria-checked={checked}
+            aria-label={t.methods[m]}
+            onPress={() => {
+              haptic.select();
+              onChange(m);
+            }}
+            style={[styles.method, checked && styles.methodOn]}
+          >
+            <Icon size={21} color={checked ? colors["primary-strong"] : colors.foreground} />
+            <Text style={[styles.methodLabel, checked && styles.methodLabelOn]}>
+              {t.methods[m]}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

@@ -333,9 +333,11 @@ describe("facture libre et avoir (lot 111 C2a)", () => {
     const due = invoiceDocumentModel(
       invoicePdfData({ ...free, invoice: { ...free.invoice, iban } }),
     );
-    expect(due.transferLine).toBe(
+    expect(due.transferLine?.replaceAll("\u00a0", " ")).toBe(
       `Règlement par virement : IBAN FR76 3000 6000 0112 3456 7890 189, référence ${free.invoice.numero}.`,
     );
+    // Insécable d'un bout à l'autre : l'IBAN n'est jamais coupé en fin de ligne (F-377).
+    expect(due.transferLine).toContain("IBAN\u00a0FR76\u00a03000\u00a0");
     const paid = invoiceDocumentModel(
       invoicePdfData({
         ...free,

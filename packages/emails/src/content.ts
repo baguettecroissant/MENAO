@@ -3,7 +3,7 @@
  * `notifications` (remplie par la base) : chaque champ est facultatif et le texte s'adapte.
  * Les imports portent leur extension : ce paquet est aussi chargé par Deno (fonction notify).
  */
-import { aLieu, deLieu, deMot, queMot } from "../../core/src/french.ts";
+import { aLieu, deLieu, deMot, firstOfMonth, queMot } from "../../core/src/french.ts";
 import { RECAP_DUES_LONG, readRecapDues, recapDuesSentence } from "../../core/src/recap-dues.ts";
 import { shortTitle } from "../../core/src/short-title.ts";
 
@@ -214,12 +214,12 @@ export const isRecruitmentEmail = (type: NotificationType) => type.startsWith("r
 export const EMAIL_PREFERENCES_LABEL = "Gérer mes e-mails";
 
 const PARIS = "Europe/Paris";
-const dayFormat = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: PARIS,
-});
+/** Date en lettres, avec « 1er » pour le premier du mois (`Intl` écrit « 1 janvier »). */
+function inWords(options: Intl.DateTimeFormatOptions) {
+  const format = new Intl.DateTimeFormat("fr-FR", options);
+  return { format: (date: Date) => firstOfMonth(format.format(date)) };
+}
+const dayFormat = inWords({ weekday: "long", day: "numeric", month: "long", timeZone: PARIS });
 const timeFormat = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
@@ -375,12 +375,8 @@ function dateDay(value: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : dayFormat.format(date);
 }
 
-const fullDayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
-const monthDayFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-});
+const fullDayFormat = inWords({ dateStyle: "long", timeZone: "UTC" });
+const monthDayFormat = inWords({ day: "numeric", month: "long", timeZone: "UTC" });
 
 /** Date AAAA-MM-JJ → « 3 janvier » (notification courte). */
 function dateMonthDay(value: string | null): string | null {

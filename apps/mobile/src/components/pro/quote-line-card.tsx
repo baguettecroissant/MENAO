@@ -6,32 +6,30 @@ import {
   markupRateBp,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react-native";
+import { ChevronRight, Copy, Trash2 } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
+import { Swipe } from "@/components/list-kit";
+import { FicheTag } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { formatCents } from "@/lib/format";
+import { formatCents, formatVatRate } from "@/lib/format";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuote;
-const te = fr.proQuote.elite;
-const { colors, font, radius, spacing } = theme;
-const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
+const te = t.elite;
+const { colors, font, spacing } = theme;
 
-/** Couleur de la puce du type, comme la maquette : matériel en bleu, main d'œuvre en vert. */
-const TYPE_TONE: Record<QuoteLineInput["type"], FicheTone> = {
-  materiel: "primary",
-  main_oeuvre: "success",
-  autre: "neutral",
-};
+/** « 32 m² », « 1 forfait », « 2 le lot » : quantité et unité d'une ligne. */
+export function quantityText(line: Pick<QuoteLineInput, "quantityMilli" | "unit" | "unitLabel">) {
+  return `${formatQuantity(line.quantityMilli)} ${line.unitLabel || t.unitsShort[line.unit]}`;
+}
 
 /**
- * Ligne du devis dans la carte « Lignes du devis » (maquette « DevisApp ») : puce du type,
- * « À vérifier » si la ligne vient de la dictée, désignation, description, « quantité × prix HT »
- * (et le taux de TVA), total TTC de la ligne à droite (calcul de @menao/core), modifier et
- * supprimer dessous.
+ * Ligne du devis (F-377) : toute la rangée se touche pour l'ouvrir. La désignation prend toute la
+ * largeur, dessous « 32 m² × 22,00 € HT » et le total ; des pastilles seulement quand elles
+ * demandent quelque chose (à vérifier, à chiffrer, option, autre taux, vendu à perte). Balayer la
+ * rangée : « Dupliquer » et « Supprimer », aussi proposés aux lecteurs d'écran.
  */
-export function LineCard({
+export function LineRow({
   line,
   generated = false,
   source = null,
@@ -40,15 +38,12 @@ export function LineCard({
   assujettiTva,
   otherVat = false,
   costCents,
-  onEdit,
+  alertBp = null,
+  onPress,
+  onDuplicate,
   onDelete,
-  onMoveUp,
-  onMoveDown,
 }: {
   line: QuoteLineInput;
-  /** Lot 111 : ranger la ligne. */
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
   /** Proposée par la dictée ou préparée par MENAO, à vérifier. */
   generated?: boolean;
   /** D'où vient le prix (brouillon préparé par MENAO, ADR 0433). */
@@ -60,160 +55,151 @@ export function LineCard({
   assujettiTva: boolean;
   /** Taux différent de la TVA du devis (F-236) : en violet. */
   otherVat?: boolean;
-  /** Coût de la ligne (privé, ADR 0294) ; undefined : marge masquée, null : coût inconnu. */
+  /** Coût privé de la ligne (ADR 0294) ; absent ou nul : la ligne ne dit rien de la marge. */
   costCents?: number | null;
-  onEdit: () => void;
+  /** Seuil d'alerte de marge de l'entreprise. */
+  alertBp?: number | null;
+  onPress: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }) {
-  const rate =
-    costCents == null
+  const margin =
+    costCents == null || line.unitPriceHtCents === 0
       ? null
       : markupRateBp(lineTotalHtCents(line.quantityMilli, line.unitPriceHtCents), costCents);
   const amount = t.lineAmount(
-    `${formatQuantity(line.quantityMilli)} ${line.unitLabel || t.unitsShort[line.unit]}${
-      estimated ? ` · ${fr.proQuoteDraft.estimatedShort}` : ""
-    }`,
+    `${quantityText(line)}${estimated ? ` · ${fr.proQuoteDraft.estimatedShort}` : ""}`,
     formatCents(line.unitPriceHtCents),
   );
+  const tags = line.isOption || source || generated || otherVat || margin !== null;
   return (
-    <View style={styles.row}>
-      <View style={styles.main}>
-        <View style={styles.tags}>
-          {line.isOption ? <FicheTag text={te.optionBadge} tone="dark" /> : null}
-          <FicheTag text={t.types[line.type]} tone={TYPE_TONE[line.type]} />
-          {source ? <FicheTag text={source} tone={sourceMissing ? "danger" : "primary"} /> : null}
-          {generated ? <FicheTag text={t.toReview} tone="warning" dot /> : null}
-        </View>
-        <Text style={styles.designation}>{line.designation}</Text>
-        {line.description ? <Text style={styles.description}>{line.description}</Text> : null}
-        <Text style={styles.amount}>
-          {amount}
-          {assujettiTva ? (
-            <Text style={otherVat ? styles.otherVat : undefined}>
-              {` · ${t.vat} ${vatLabel(line.vatRateBp)}`}
+    <Swipe
+      actions={[
+        { label: t.duplicate, icon: Copy, tone: "primary", onPress: onDuplicate },
+        { label: t.removeConfirm, icon: Trash2, tone: "danger", onPress: onDelete },
+      ]}
+    >
+      <Pressable
+        role="button"
+        aria-label={t.editAction(line.designation)}
+        accessibilityActions={[
+          { name: "duplicate", label: t.duplicate },
+          { name: "delete", label: t.removeConfirm },
+        ]}
+        onAccessibilityAction={(event) =>
+          event.nativeEvent.actionName === "delete" ? onDelete() : onDuplicate()
+        }
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <View style={styles.main}>
+          <Text style={styles.designation}>{line.designation}</Text>
+          {line.description ? (
+            <Text style={styles.description} numberOfLines={2}>
+              {line.description}
             </Text>
           ) : null}
-        </Text>
-      </View>
-      <View style={styles.side}>
-        <Text style={[styles.total, line.isOption && styles.optionTotal]}>
-          {line.isOption ? `(${formatCents(lineTtcCents(line))})` : formatCents(lineTtcCents(line))}
-        </Text>
-        <Text style={styles.totalLabel}>{assujettiTva ? t.ttc : t.ht}</Text>
-        {/* Marge de la ligne, pour l'artisan seul (maquette du lot 36 : sous le prix). */}
-        {costCents !== undefined ? (
-          <FicheTag
-            text={
-              rate === null
-                ? t.library.unknownCost
-                : rate < 0
-                  ? t.library.loss
-                  : t.library.lineMargin(formatRateBp(rate))
-            }
-            tone={rate === null ? "neutral" : rate < 0 ? "danger" : "success"}
-          />
-        ) : null}
-        <View style={styles.actions}>
-          {onMoveUp || onMoveDown ? (
-            <>
-              <Pressable
-                role="button"
-                aria-label={te.moveUp(line.designation)}
-                aria-disabled={!onMoveUp}
-                disabled={!onMoveUp}
-                onPress={onMoveUp}
-                hitSlop={4}
-                style={({ pressed }) => [
-                  styles.icon,
-                  !onMoveUp && styles.disabled,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <ArrowUp size={16} color={colors["muted-foreground"]} />
-              </Pressable>
-              <Pressable
-                role="button"
-                aria-label={te.moveDown(line.designation)}
-                aria-disabled={!onMoveDown}
-                disabled={!onMoveDown}
-                onPress={onMoveDown}
-                hitSlop={4}
-                style={({ pressed }) => [
-                  styles.icon,
-                  !onMoveDown && styles.disabled,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <ArrowDown size={16} color={colors["muted-foreground"]} />
-              </Pressable>
-            </>
+          <View style={styles.amounts}>
+            <Text style={styles.amount}>{amount}</Text>
+            <Text style={[styles.total, line.isOption && styles.optionTotal]}>
+              {line.isOption
+                ? `(${formatCents(lineTtcCents(line))})`
+                : formatCents(lineTtcCents(line))}
+              <Text style={styles.totalLabel}>{` ${assujettiTva ? t.ttc : t.ht}`}</Text>
+            </Text>
+          </View>
+          {tags ? (
+            <View style={styles.tags}>
+              {line.isOption ? <FicheTag text={te.optionBadge} tone="dark" /> : null}
+              {generated ? <FicheTag text={t.toReview} tone="warning" dot /> : null}
+              {source ? (
+                <FicheTag text={source} tone={sourceMissing ? "danger" : "primary"} />
+              ) : null}
+              {assujettiTva && otherVat ? (
+                <Text style={styles.otherVat}>{t.vatLine(formatVatRate(line.vatRateBp))}</Text>
+              ) : null}
+              {margin === null ? null : (
+                <Text
+                  style={[
+                    styles.margin,
+                    margin < 0
+                      ? styles.loss
+                      : alertBp !== null && margin < alertBp
+                        ? styles.low
+                        : null,
+                  ]}
+                >
+                  {margin < 0 ? t.library.loss : t.library.lineMargin(formatRateBp(margin))}
+                </Text>
+              )}
+            </View>
           ) : null}
-          <Pressable
-            role="button"
-            aria-label={t.editAction(line.designation)}
-            onPress={onEdit}
-            hitSlop={4}
-            style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
-          >
-            <Pencil size={16} color={colors["muted-foreground"]} />
-          </Pressable>
-          <Pressable
-            role="button"
-            aria-label={t.remove(line.designation)}
-            onPress={onDelete}
-            hitSlop={4}
-            style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
-          >
-            <Trash2 size={16} color={colors.danger} />
-          </Pressable>
         </View>
-      </View>
-    </View>
+        <ChevronRight size={18} color={colors["border-strong"]} />
+      </Pressable>
+    </Swipe>
   );
 }
 
 const styles = StyleSheet.create({
+  // Fond plein : la rangée glisse par-dessus ses boutons.
   row: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing(3.5),
-    paddingHorizontal: spacing(4),
-    paddingTop: spacing(4),
-    paddingBottom: spacing(2),
+    alignItems: "center",
+    gap: spacing(2),
+    minHeight: 64,
+    paddingLeft: spacing(4),
+    paddingRight: spacing(3),
+    paddingVertical: spacing(3.5),
+    backgroundColor: colors.surface,
   },
+  pressed: { backgroundColor: colors["primary-softer"] },
   main: { flex: 1, minWidth: 0, gap: spacing(1) },
-  tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing(1.5) },
   designation: {
     fontFamily: font.semibold,
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 21,
     color: colors.foreground,
   },
   description: {
     fontFamily: font.regular,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 19,
     color: colors["muted-foreground"],
   },
-  amount: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  otherVat: { fontFamily: font.semibold, color: colors.violet },
-  side: { alignItems: "flex-end", gap: spacing(1) },
+  amounts: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    columnGap: spacing(3),
+  },
+  amount: {
+    flexShrink: 1,
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    fontVariant: ["tabular-nums"],
+    color: colors.label,
+  },
   total: {
-    fontFamily: font.display,
-    fontSize: 17,
+    fontFamily: font.semibold,
+    fontSize: 16,
+    lineHeight: 21,
     fontVariant: ["tabular-nums"],
     color: colors.foreground,
   },
   totalLabel: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },
-  actions: { flexDirection: "row", gap: spacing(1), marginRight: -spacing(2) },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pressed: { backgroundColor: colors["primary-soft"] },
-  disabled: { opacity: 0.3 },
   optionTotal: { color: colors["muted-foreground"] },
+  tags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: spacing(1.5),
+    marginTop: spacing(0.5),
+  },
+  otherVat: { fontFamily: font.semibold, fontSize: 12, color: colors.violet },
+  margin: { fontFamily: font.medium, fontSize: 12, color: colors.success },
+  low: { color: colors.warning },
+  loss: { fontFamily: font.semibold, color: colors.danger },
 });

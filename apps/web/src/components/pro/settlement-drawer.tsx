@@ -19,7 +19,7 @@ import {
   ReceiptText,
 } from "lucide-react";
 import type { Route } from "next";
-import { useState, useTransition, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
 import { Drawer } from "@/components/drawer";
 import { Alert, Button, Field, Hint, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -88,6 +88,49 @@ export function SettlementButton({
         />
       )}
     </>
+  );
+}
+
+/** « Moyen de règlement » : quatre tuiles, communes au règlement noté et à la facture libre. */
+export function SettlementMethodField({
+  value,
+  onChange,
+}: {
+  value: SettlementMethod;
+  onChange: (method: SettlementMethod) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-semibold">{t.method}</legend>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {SETTLEMENT_METHODS.map((m) => {
+          const Icon = METHOD_ICONS[m];
+          const checked = value === m;
+          return (
+            <label
+              key={m}
+              className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-card px-2 py-3 text-center text-[0.8125rem] font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary ${
+                checked
+                  ? "border-2 border-primary bg-primary-soft text-primary-strong"
+                  : "border border-border bg-surface hover:bg-background"
+              }`}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={m}
+                checked={checked}
+                onChange={() => onChange(m)}
+                className="sr-only"
+              />
+              <Icon aria-hidden="true" className="size-5" />
+              {t.methods[m]}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -185,36 +228,7 @@ export function SettlementDrawer({
               )}
             </span>
           </div>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-semibold text-muted-foreground">{t.method}</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {SETTLEMENT_METHODS.map((m) => {
-                const Icon = METHOD_ICONS[m];
-                const checked = method === m;
-                return (
-                  <label
-                    key={m}
-                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-card px-2 py-3 text-center text-[0.8125rem] font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary ${
-                      checked
-                        ? "border-2 border-primary bg-primary-soft text-primary-strong"
-                        : "border border-border bg-surface hover:bg-background"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="method"
-                      value={m}
-                      checked={checked}
-                      onChange={() => setMethod(m)}
-                      className="sr-only"
-                    />
-                    <Icon aria-hidden="true" className="size-5" />
-                    {t.methods[m]}
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+          <SettlementMethodField value={method} onChange={setMethod} />
           {cash && <Alert tone="info">{t.cashAdvice}</Alert>}
           <Field
             label={t.receivedOn}

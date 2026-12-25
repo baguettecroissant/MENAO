@@ -164,8 +164,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await editor.getByLabel("Désignation").fill("Remplacement du siphon");
   await editor.getByLabel("Quantité").fill("2");
   await editor.getByLabel("Prix unitaire HT").fill("35,50");
-  await editor.getByRole("button", { name: "10 %" }).click();
   await editor.getByRole("button", { name: "Valider la ligne" }).click();
+  // Un seul réglage de TVA pour tout le devis (F-377) : la ligne suit.
+  await editor
+    .getByRole("radiogroup", { name: "TVA du devis" })
+    .getByText("10 %", { exact: true })
+    .click();
   await expect(editor.getByRole("status")).toHaveText("Modifications apportées");
   await expect(editor.getByText(/^78,10\s€$/).first()).toBeVisible();
   await editor.getByRole("button", { name: "Enregistrer", exact: true }).click();
@@ -190,10 +194,14 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // Vérification avant d'appliquer (F-292) : les changements arrivent cochés.
   await expect(dictation.getByText("Siphon PVC 40 mm")).toBeVisible();
   await dictation.getByRole("button", { name: /^Appliquer/ }).click();
-  await expect(editor.getByText("2 lignes ajoutées : vérifiez-les.")).toBeVisible();
+  await expect(editor.getByText("2 lignes ajoutées. 1 prix à compléter.")).toBeVisible();
   await expect(editor.getByText("Siphon PVC 40 mm")).toBeVisible();
-  await expect(editor.getByText("À vérifier", { exact: true })).toHaveCount(2);
   // 71,00 € (siphon remplacé) + 12,50 € + recherche de fuite sans prix dicté = 83,50 € HT.
+  await expect(editor.getByText(/^91,85\s€$/)).toBeVisible();
+  // Aucun prix inventé (F-377) : la ligne dictée sans prix retient le devis tant qu'elle n'en a pas.
+  await expect(editor.getByRole("button", { name: "Générer le devis" })).toBeDisabled();
+  await editor.getByRole("button", { name: /^Supprimer .*Recherche de fuite/ }).click();
+  await expect(editor.getByText("Recherche de fuite", { exact: true })).toHaveCount(0);
   await expect(editor.getByText(/^91,85\s€$/)).toBeVisible();
 
   // « Générer le devis » (F-20) : enregistrement, aperçu du brouillon et PDF.

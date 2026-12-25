@@ -9,8 +9,15 @@
  */
 import type { DocumentStyle } from "../../core/src/document-style.ts";
 import type { QuoteLineType, QuoteUnit } from "../../core/src/quote.ts";
-import { dateLong, money, quantity, unit, vatRate, winAnsi } from "./format.ts";
-import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
+import { dateLong, money, quantity, unit, vatRate, winAnsi, winAnsiLines } from "./format.ts";
+import {
+  QUOTE_TEXTS,
+  insuranceLine,
+  issuerLines,
+  issuerParts,
+  type Issuer,
+  type IssuerParts,
+} from "./quote-model.ts";
 
 export type AmendmentPdfData = {
   /** Modèle et couleur (lot 116, ADR 0499) ; absent : Classique bleu. */
@@ -71,6 +78,7 @@ export type AmendmentDocumentModel = {
   issuerName: string;
   vatExempt: boolean;
   issuerLines: string[];
+  issuerParts: IssuerParts;
   clientLines: string[];
   siteLines: string[];
   subjectLine: string;
@@ -166,6 +174,7 @@ export function amendmentDocumentModel(d: AmendmentPdfData): AmendmentDocumentMo
     issuerName: winAnsi(issuer.name),
     vatExempt: exempt,
     issuerLines: issuerLines(issuer),
+    issuerParts: issuerParts(issuer),
     clientLines: [d.client.name, ...d.client.addressLines].filter(Boolean).map(winAnsi),
     siteLines: d.site.addressLines.map(winAnsi),
     subjectLine: winAnsi(QUOTE_TEXTS.subject(d.site.title)),
@@ -176,7 +185,7 @@ export function amendmentDocumentModel(d: AmendmentPdfData): AmendmentDocumentMo
         direction: l.direction,
         kind: winAnsi(l.direction === "moins" ? T.moins : T.plus),
         designation: winAnsi(l.designation),
-        description: l.description ? winAnsi(l.description) : null,
+        description: l.description?.trim() ? winAnsiLines(l.description.trim()) : null,
         quantity: winAnsi(`${sign < 0 ? "\u2013" : "+"}${quantity(l.quantityMilli)}`),
         unit: unit(l.unit),
         unitPrice: money(l.unitPriceHtCents),

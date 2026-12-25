@@ -1,9 +1,10 @@
-import type { CarnetClient, ClientKind } from "@menao/validation";
+import { matchClients, type CarnetClient, type ClientKind } from "@menao/validation";
 import { router } from "expo-router";
-import { Archive, Building2, ChevronLeft, HardHat, UserRound } from "lucide-react-native";
+import { Archive, Building2, ChevronLeft, HardHat, Pencil, UserRound } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ListGroup, ListRow, ListSearch } from "@/components/list-kit";
+import { ClientSheet, type SavedClient } from "@/components/pro/client-form";
 import {
   FicheButton,
   FicheCard,
@@ -13,26 +14,15 @@ import {
 } from "@/components/pro/fiche-kit";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
-import {
-  archiveClient,
-  createClientChantier,
-  loadCarnet,
-  saveClient,
-  type Carnet,
-} from "@/lib/pro-clients";
+import { archiveClient, createClientChantier, loadCarnet, type Carnet } from "@/lib/pro-clients";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Checkbox, Chip, Notice, TextField, toast } from "@/ui";
+import { Checkbox, Notice, TextField, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proClients;
 const { colors, font, spacing } = theme;
 
-type Step =
-  | { kind: "list" }
-  | { kind: "form"; clientKind: ClientKind }
-  | { kind: "chantier"; client: CarnetClient | null; clientId: string };
-
-const fold = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+type Step = { kind: "list" } | { kind: "chantier"; client: SavedClient };
 
 /**
  * « Mes clients » et « Nouveau devis » dans l'appli (F-285, ADR 0480) : le carnet, un nouveau
@@ -41,6 +31,8 @@ const fold = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 function ClientsScreen() {
   const [carnet, reload] = useFocusData(useCallback(() => loadCarnet(), []));
   const [step, setStep] = useState<Step>({ kind: "list" });
+  /** Nouveau client en cours de saisie, avec le nom déjà tapé dans la recherche. */
+  const [adding, setAdding] = useState<{ kind: ClientKind; typed: string } | null>(null);
 
   if (carnet === undefined) return <FicheSkeleton title={t.title} />;
   if (carnet === null) {
@@ -50,24 +42,13 @@ function ClientsScreen() {
       </FicheScreen>
     );
   }
-  if (step.kind === "form") {
-    return (
-      <ClientFormStep
-        initialKind={step.clientKind}
-        clientsPro={carnet.clientsPro}
-        onCancel={() => setStep({ kind: "list" })}
-        onSaved={(id) => {
-          void reload();
-          setStep({ kind: "chantier", client: null, clientId: id });
-        }}
-      />
-    );
-  }
   if (step.kind === "chantier") {
     return (
       <ChantierStep
-        client={step.client}
-        clientId={step.clientId}
+        saved={step.client}
+        client={carnet.clients.find((c) => c.client_id === step.client.id) ?? null}
+        clientsPro={carnet.clientsPro}
+        onEdited={() => void reload()}
         onBack={() => setStep({ kind: "list" })}
         onArchived={() => {
           void reload();
@@ -77,18 +58,35 @@ function ClientsScreen() {
     );
   }
   return (
-    <ClientList
-      carnet={carnet}
-      onRefresh={reload}
-      onPick={(c) =>
-        c.origin === "client"
-          ? setStep({ kind: "chantier", client: c, clientId: c.client_id })
-          : c.last_chantier_id
-            ? router.push(`/pro-chantier/${c.last_chantier_id}`)
-            : undefined
-      }
-      onNew={(clientKind) => setStep({ kind: "form", clientKind })}
-    />
+    <>
+      <ClientList
+        carnet={carnet}
+        onRefresh={reload}
+        onPick={(c) =>
+          c.origin === "client"
+            ? setStep({
+                kind: "chantier",
+                client: { id: c.client_id, name: c.display_name, kind: c.kind, city: c.ville_nom },
+              })
+            : c.last_chantier_id
+              ? router.push(`/pro-chantier/${c.last_chantier_id}`)
+              : undefined
+        }
+        onNew={(kind, typed) => setAdding({ kind, typed })}
+      />
+      <ClientSheet
+        visible={adding !== null}
+        onClose={() => setAdding(null)}
+        kind={adding?.kind}
+        typed={adding?.typed}
+        clientsPro={carnet.clientsPro}
+        onSaved={(client) => {
+          setAdding(null);
+          void reload();
+          setStep({ kind: "chantier", client });
+        }}
+      />
+    </>
   );
 }
 
@@ -101,23 +99,14 @@ function ClientList({
   carnet: Carnet;
   onRefresh: () => Promise<unknown>;
   onPick: (c: CarnetClient) => void;
-  onNew: (kind: ClientKind) => void;
+  onNew: (kind: ClientKind, typed: string) => void;
 }) {
   const [query, setQuery] = useState("");
   // « Client MENAO » n'apprend rien si tous le sont : dit seulement dans un carnet mélangé.
   const mixed = carnet.clients.some((c) => c.origin !== "menao");
-  const shown = useMemo(() => {
-    const q = fold(query.trim());
-    return carnet.clients
-      .filter((c) => !c.archived)
-      .filter(
-        (c) =>
-          !q ||
-          fold(
-            [c.display_name, c.company_name, c.ville_nom, c.email].filter(Boolean).join(" "),
-          ).includes(q),
-      );
-  }, [carnet.clients, query]);
+  const shown = useMemo(() => matchClients(carnet.clients, query), [carnet.clients, query]);
+  // Nom cherché en vain : c'est celui du client à créer.
+  const typed = shown.length === 0 ? query : "";
   return (
     <FicheScreen title={t.title} onRefresh={onRefresh}>
       <Text style={styles.lead}>{t.forWho}</Text>
@@ -126,14 +115,14 @@ function ClientList({
           label={t.newParticulier}
           icon={UserRound}
           grow="fit"
-          onPress={() => onNew("particulier")}
+          onPress={() => onNew("particulier", typed)}
         />
         <FicheButton
           label={t.newPro}
           icon={Building2}
           variant="secondary"
           grow="fit"
-          onPress={() => onNew("pro")}
+          onPress={() => onNew("pro", typed)}
         />
       </View>
       <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
@@ -162,145 +151,23 @@ function ClientList({
   );
 }
 
-type FormValues = {
-  firstName: string;
-  lastName: string;
-  companyName: string;
-  siren: string;
-  vatNumber: string;
-  email: string;
-  phone: string;
-  adresse: string;
-  codePostal: string;
-  villeNom: string;
-  notes: string;
-};
-
-const EMPTY: FormValues = {
-  firstName: "",
-  lastName: "",
-  companyName: "",
-  siren: "",
-  vatNumber: "",
-  email: "",
-  phone: "",
-  adresse: "",
-  codePostal: "",
-  villeNom: "",
-  notes: "",
-};
-
-function ClientFormStep({
-  initialKind,
-  clientsPro,
-  onCancel,
-  onSaved,
-}: {
-  initialKind: ClientKind;
-  clientsPro: boolean;
-  onCancel: () => void;
-  onSaved: (id: string) => void;
-}) {
-  const f = t.form;
-  const [kind, setKind] = useState<ClientKind>(initialKind);
-  const [values, setValues] = useState<FormValues>(EMPTY);
-  const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
-  const [busy, setBusy] = useState(false);
-  const locked = kind === "pro" && !clientsPro;
-  const field = (key: keyof FormValues) => ({
-    value: values[key],
-    onChangeText: (v: string) => setValues((prev) => ({ ...prev, [key]: v })),
-    error: errors[key]?.[0],
-  });
-
-  async function save() {
-    setBusy(true);
-    const r = await saveClient(null, { kind, ...values });
-    setBusy(false);
-    if (r.ok) {
-      toast.success(fr.proClients.form.saved);
-      onSaved(r.id);
-    } else {
-      setErrors(r.fieldErrors ?? {});
-      if (r.error) toast.error(r.error);
-    }
-  }
-
-  return (
-    <FicheScreen
-      title={t.newClient}
-      footer={
-        locked ? null : (
-          <FicheButton label={f.save} tall loading={busy} onPress={() => void save()} />
-        )
-      }
-    >
-      <View style={styles.chips}>
-        <Chip
-          label={t.kinds.particulier}
-          selected={kind === "particulier"}
-          onPress={() => setKind("particulier")}
-        />
-        <Chip label={t.kinds.pro} selected={kind === "pro"} onPress={() => setKind("pro")} />
-      </View>
-      {locked ? (
-        <Notice tone="info">{t.proLockedText}</Notice>
-      ) : (
-        <FicheCard>
-          {kind === "pro" ? (
-            <>
-              <TextField
-                label={f.companyName}
-                autoComplete="organization"
-                {...field("companyName")}
-              />
-              <TextField label={f.siren} keyboardType="number-pad" {...field("siren")} />
-              <TextField label={f.vat} autoCapitalize="characters" {...field("vatNumber")} />
-            </>
-          ) : null}
-          <TextField label={f.firstName} autoComplete="given-name" {...field("firstName")} />
-          <TextField label={f.lastName} autoComplete="family-name" {...field("lastName")} />
-          <TextField
-            label={f.email}
-            hint={f.emailHint}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            {...field("email")}
-          />
-          <TextField
-            label={f.phone}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            {...field("phone")}
-          />
-          <TextField label={f.address} autoComplete="street-address" {...field("adresse")} />
-          <TextField
-            label={f.postcode}
-            keyboardType="number-pad"
-            autoComplete="postal-code"
-            {...field("codePostal")}
-          />
-          <TextField label={f.city} {...field("villeNom")} />
-          <TextField label={f.notes} multiline {...field("notes")} />
-        </FicheCard>
-      )}
-      <FicheLink icon={ChevronLeft} label={fr.nav.back} onPress={onCancel} />
-    </FicheScreen>
-  );
-}
-
 function ChantierStep({
+  saved,
   client,
-  clientId,
+  clientsPro,
+  onEdited,
   onBack,
   onArchived,
 }: {
+  /** Client choisi ou tout juste créé, connu avant la relecture du carnet. */
+  saved: SavedClient;
   client: CarnetClient | null;
-  clientId: string;
+  clientsPro: boolean;
+  onEdited: () => void;
   onBack: () => void;
   onArchived: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
   const [other, setOther] = useState(false);
   const [address, setAddress] = useState({ adresse: "", codePostal: "", villeNom: "" });
@@ -309,7 +176,7 @@ function ChantierStep({
 
   async function create() {
     setBusy(true);
-    const r = await createClientChantier(clientId, { title, ...(other ? address : {}) });
+    const r = await createClientChantier(saved.id, { title, ...(other ? address : {}) });
     setBusy(false);
     if (r.ok) router.replace(`/pro-chantier/${r.chantierId}/devis`);
     else {
@@ -323,16 +190,18 @@ function ChantierStep({
       title={t.newQuote}
       footer={<FicheButton label={t.create} tall loading={busy} onPress={() => void create()} />}
     >
-      {client ? (
-        <FicheCard>
-          <Text style={styles.name}>{client.display_name}</Text>
-          <Text style={styles.muted}>
-            {[t.kinds[client.kind], client.ville_nom, t.summary(client.chantiers)]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
-        </FicheCard>
-      ) : null}
+      <FicheCard>
+        <Text style={styles.name}>{client?.display_name ?? saved.name}</Text>
+        <Text style={styles.muted}>
+          {[
+            t.kinds[saved.kind],
+            client?.ville_nom ?? saved.city,
+            client && t.summary(client.chantiers),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      </FicheCard>
       <TextField
         label={t.chantierTitle}
         placeholder={t.chantierPlaceholder}
@@ -375,6 +244,9 @@ function ChantierStep({
           />
         ) : null}
         {client ? (
+          <FicheLink icon={Pencil} label={t.form.editTitle} onPress={() => setEditing(true)} />
+        ) : null}
+        {client ? (
           <FicheLink
             icon={Archive}
             label={t.archive}
@@ -387,6 +259,16 @@ function ChantierStep({
           />
         ) : null}
       </View>
+      <ClientSheet
+        visible={editing}
+        onClose={() => setEditing(false)}
+        client={client}
+        clientsPro={clientsPro}
+        onSaved={() => {
+          setEditing(false);
+          onEdited();
+        }}
+      />
     </FicheScreen>
   );
 }
@@ -394,7 +276,6 @@ function ChantierStep({
 const styles = StyleSheet.create({
   lead: { fontFamily: font.semibold, fontSize: 15, color: colors.label },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
-  chips: { flexDirection: "row", gap: spacing(2) },
   links: { gap: spacing(2) },
   name: { fontFamily: font.semibold, fontSize: 17, color: colors.foreground },
   muted: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },

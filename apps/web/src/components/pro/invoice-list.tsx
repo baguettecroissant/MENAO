@@ -15,7 +15,8 @@ import { MiniSheet } from "@/components/objects/sheet";
 import { fr } from "@/i18n/fr";
 import { MoneyFigures } from "./money-figures";
 import { ExampleBadge, ExampleLock } from "./examples";
-import { CreditNoteDrawer, FreeInvoiceButton } from "./invoice-drawers";
+import { FreeInvoiceButton } from "./free-invoice";
+import { CreditNoteDrawer } from "./invoice-drawers";
 import { SettlementDrawer } from "./settlement-drawer";
 import { settleInvoice } from "@/lib/artisan/money-actions";
 

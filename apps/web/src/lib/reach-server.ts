@@ -1,0 +1,23 @@
+import { unstable_rethrow } from "next/navigation";
+import { fr } from "@/i18n/fr";
+
+/** Réponse mise à la place de celle du serveur quand il n'a pas pu être joint. */
+export type Unreached = { ok: false; error: string; fieldErrors?: undefined; lost: true };
+
+/** Nouvel essai d'un enregistrement automatique perdu faute de réseau. */
+export const RETRY_MS = 5000;
+
+/**
+ * Action du serveur appelée par un écran de saisie (F-377). Sans réseau, elle échoue au lieu de
+ * répondre ; dans une transition, cette erreur remplacerait l'écran par la page d'erreur, et ce
+ * qui venait d'être tapé serait perdu. Elle devient ici un refus ordinaire, que l'écran affiche.
+ * Les redirections du serveur, elles, passent.
+ */
+export async function reachServer<T>(call: Promise<T>): Promise<T | Unreached> {
+  try {
+    return await call;
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: fr.errors.generic, lost: true };
+  }
+}

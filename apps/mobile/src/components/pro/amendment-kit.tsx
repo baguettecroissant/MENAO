@@ -1,8 +1,9 @@
 import { amendmentLineHtCents, canAmend, formatQuantity, type AmendmentLine } from "@menao/core";
 import { router } from "expo-router";
-import { ChevronRight, FilePlus2, Pencil, Trash2 } from "lucide-react-native";
+import { ChevronRight, FilePlus2, Trash2 } from "lucide-react-native";
 import { useCallback } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Swipe } from "@/components/list-kit";
 import {
   CardHeading,
   FicheButton,
@@ -40,7 +41,8 @@ export function DirectionPill({ direction }: { direction: AmendmentLine["directi
 
 /**
  * Ligne d'avenant (maquette P112Avenant) : pastille du sens, désignation, « quantité × prix HT »,
- * total HT signé à droite (calcul de @menao/core) ; modifier et supprimer dans un brouillon.
+ * total HT signé à droite (calcul de @menao/core). Dans un brouillon, toute la rangée se touche
+ * pour l'ouvrir et se balaie pour la supprimer, comme une ligne de devis (F-377).
  */
 export function AmendmentLineCard({
   line,
@@ -53,8 +55,8 @@ export function AmendmentLineCard({
 }) {
   const ht = amendmentLineHtCents(line);
   const signed = line.direction === "moins" ? -ht : ht;
-  return (
-    <View style={styles.line}>
+  const content = (
+    <>
       <View style={styles.lineMain}>
         <DirectionPill direction={line.direction} />
         <Text style={styles.designation}>{line.designation}</Text>
@@ -65,35 +67,31 @@ export function AmendmentLineCard({
             formatCents(line.unitPriceHtCents),
           )}
         </Text>
-        {onEdit || onDelete ? (
-          <View style={styles.lineActions}>
-            {onEdit ? (
-              <Pressable
-                role="button"
-                aria-label={t.edit(line.designation)}
-                hitSlop={8}
-                onPress={onEdit}
-              >
-                <Pencil size={16} color={colors["primary-strong"]} />
-              </Pressable>
-            ) : null}
-            {onDelete ? (
-              <Pressable
-                role="button"
-                aria-label={t.remove(line.designation)}
-                hitSlop={8}
-                onPress={onDelete}
-              >
-                <Trash2 size={16} color={colors.danger} />
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
       </View>
       <Text style={[styles.amount, signed < 0 && styles.negative]}>
         {formatSignedCents(signed)}
       </Text>
-    </View>
+    </>
+  );
+  if (!onEdit || !onDelete) return <View style={styles.line}>{content}</View>;
+  return (
+    <Swipe
+      actions={[
+        { label: fr.proQuote.removeConfirm, icon: Trash2, tone: "danger", onPress: onDelete },
+      ]}
+    >
+      <Pressable
+        role="button"
+        aria-label={t.edit(line.designation)}
+        accessibilityActions={[{ name: "delete", label: fr.proQuote.removeConfirm }]}
+        onAccessibilityAction={onDelete}
+        onPress={onEdit}
+        style={({ pressed }) => [styles.line, styles.lineOpen, pressed && styles.linePressed]}
+      >
+        {content}
+        <ChevronRight size={18} color={colors["border-strong"]} style={styles.chevron} />
+      </Pressable>
+    </Swipe>
   );
 }
 
@@ -196,7 +194,9 @@ export function AmendmentButton({ chantierId }: { chantierId: string }) {
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
   lineMain: { flex: 1, minWidth: 0, gap: spacing(1), alignItems: "flex-start" },
-  lineActions: { flexDirection: "row", gap: spacing(5), paddingTop: spacing(1) },
+  lineOpen: { paddingVertical: spacing(3), backgroundColor: colors.surface },
+  linePressed: { backgroundColor: colors.background },
+  chevron: { alignSelf: "center" },
   designation: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   amount: {

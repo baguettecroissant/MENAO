@@ -26,11 +26,32 @@
  */
 import type { DocumentStyle } from "../../core/src/document-style.ts";
 import type { OperationCategory } from "../../core/src/vat-regime.ts";
-import { dateLong, money, vatRate, winAnsi } from "./format.ts";
-import { QUOTE_TEXTS, insuranceLine, issuerLines, type Issuer } from "./quote-model.ts";
+import { dateLong, money, vatRate, winAnsi, winAnsiLines } from "./format.ts";
+import {
+  QUOTE_TEXTS,
+  insuranceLine,
+  issuerLines,
+  issuerParts,
+  rowsBySection,
+  type DocumentRow,
+  type Issuer,
+  type IssuerParts,
+} from "./quote-model.ts";
 
 export type InvoiceKind =
   "acompte" | "solde" | "demarrage" | "libre" | "avoir" | "situation" | "acompte_avenant";
+
+/** Ligne d'une facture libre ou de solde. */
+export type InvoiceLine = {
+  designation: string;
+  /** Quantité et prix en une phrase (« 4 u × 75,00 € HT »), pour l'affichage à l'écran. */
+  detail: string;
+  totalHtCents: number;
+  /** Mêmes colonnes que le devis sur le PDF (F-377) ; absentes d'une remise ou d'un total. */
+  cells?: { quantity: string; unit: string; unitPrice: string; vat: string };
+  description?: string;
+  section?: string;
+};
 
 export type InvoicePdfData = {
   /** Modèle et couleur (lot 116, ADR 0499) ; absent : Classique bleu. */
@@ -76,7 +97,7 @@ export type InvoicePdfData = {
   vat: { rateBp: number; baseHtCents: number; tvaCents: number }[];
   totals: { totalHtCents: number; totalTvaCents: number; totalTtcCents: number };
   /** Facture de solde : lignes et totaux du devis, acomptes déjà facturés ; facture libre : ses lignes. */
-  lines?: { designation: string; detail: string; totalHtCents: number }[];
+  lines?: InvoiceLine[];
   quoteTotals?: {
     totalHtCents: number;
     totalTvaCents: number;
@@ -100,7 +121,7 @@ export type InvoicePdfData = {
     signedOn: string | null;
     totalHtCents: number;
     totalTtcCents: number;
-    lines: { designation: string; detail: string; totalHtCents: number }[];
+    lines: InvoiceLine[];
   }[];
   /** Total des travaux TTC : devis signé + avenants signés. */
   contractTotalTtcCents?: number;
@@ -157,11 +178,15 @@ export type InvoiceDocumentModel = {
   quoteLine: string | null;
   issuerName: string;
   issuerLines: string[];
+  issuerParts: IssuerParts;
+  vatExempt: boolean;
   clientLines: string[];
   siteLines: string[];
   subjectLine: string;
   insuranceLine: string;
   rows: { designation: string; total: string }[];
+  /** Facture libre ou de solde : lignes en colonnes, comme sur le devis (F-377) ; sinon null. */
+  table: DocumentRow[] | null;
   totals: [label: string, value: string][];
   paymentLine: string | null;
   /** Facture à régler (lot 113) : coordonnées du virement, référence = numéro de facture. */
@@ -271,7 +296,7 @@ export const INVOICE_TEXTS = {
   } as Record<string, (date: string) => string>,
   // Lot 113 (ADR 0491). TODO(legal) : coordonnées bancaires sur la facture, à faire valider.
   transfer: (iban: string, numero: string) =>
-    `Règlement par virement : IBAN ${iban}, référence ${numero}.`,
+    `Règlement par virement : IBAN\u00a0${iban}, référence ${numero}.`,
   nature: "Nature de l'opération : prestation de services.",
   // Lot 118 (ADR 0502). TODO(legal) : fournitures vendues sans pose, à faire valider.
   natureGoods: "Nature de l'opération : livraison de biens.",
@@ -309,6 +334,8 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
         : null,
     issuerName: winAnsi(d.issuer.name),
     issuerLines: issuerLines(d.issuer),
+    issuerParts: issuerParts(d.issuer),
+    vatExempt: exempt,
     clientLines: [d.client.name, ...d.client.addressLines].filter(Boolean).map(winAnsi),
     siteLines: d.site.addressLines.map(winAnsi),
     subjectLine: winAnsi(QUOTE_TEXTS.subject(d.site.title)),
@@ -361,6 +388,7 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
                     total: money(d.totals.totalHtCents),
                   },
                 ],
+    table: balance || free ? tableRows(d, exempt) : null,
     totals: [
       ...(balance
         ? balanceTotals(d, exempt)
@@ -385,7 +413,8 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
         : null,
     transferLine:
       !d.paidOn && d.iban && d.kind !== "avoir"
-        ? winAnsi(T.transfer(d.iban.replace(/(.{4})(?=.)/g, "$1 "), d.numero))
+        ? // Groupes de quatre liés par des insécables : l'IBAN n'est jamais coupé (F-377).
+          winAnsi(T.transfer(d.iban.replace(/(.{4})(?=.)/g, "$1\u00a0"), d.numero))
         : null,
     mentions: [
       d.operationCategory === "biens" ? T.natureGoods : T.nature,
@@ -472,6 +501,29 @@ function retentionMentions(d: InvoicePdfData): string[] {
 /** Montant signé : « + X » ou « – X » (pas de signe moins en WinAnsi). */
 const signed = (cents: number) =>
   cents < 0 ? winAnsi(T.deducted(money(-cents))) : winAnsi(`+ ${money(cents)}`);
+
+/** Lignes en colonnes : celles du devis en parties, puis celles des avenants (HT signé). */
+function tableRows(d: InvoicePdfData, exempt: boolean): DocumentRow[] {
+  const row = (l: InvoiceLine, total: string): DocumentRow => ({
+    designation: winAnsi(l.designation),
+    description: l.description?.trim() ? winAnsiLines(l.description.trim()) : null,
+    quantity: l.cells?.quantity ?? "",
+    unit: l.cells?.unit ?? "",
+    unitPrice: l.cells?.unitPrice ?? "",
+    vat: exempt ? "" : (l.cells?.vat ?? ""),
+    total,
+  });
+  return [
+    ...rowsBySection(d.lines ?? [], {
+      title: (l) => l.section,
+      cents: (l) => l.totalHtCents,
+      row: (l) => row(l, money(l.totalHtCents)),
+    }),
+    ...(d.kind === "solde" ? (d.amendments ?? []) : []).flatMap((a) =>
+      a.lines.map((l) => row(l, signed(l.totalHtCents))),
+    ),
+  ];
+}
 
 /** Lignes des avenants signés, après celles du devis (HT signé). */
 function amendmentRows(d: InvoicePdfData): { designation: string; total: string }[] {

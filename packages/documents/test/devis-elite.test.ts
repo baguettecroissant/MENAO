@@ -95,7 +95,7 @@ describe("devis élite : document", () => {
       "Total TTC",
     ]);
     expect(m.totals[0]?.[1]).toMatch(/^6.152,00/);
-    expect(m.totals[1]?.[1]).toMatch(/^-152,00/);
+    expect(m.totals[1]?.[1]).toMatch(/^\u2013\s152,00/);
     const pct = quoteDocumentModel(
       quotePdfData({ ...doc, quote: { ...doc.quote, discount_percent_bp: 250 } }),
     );

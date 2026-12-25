@@ -3,41 +3,24 @@
 import {
   AMENDMENT_MAX_EXTRA_DAYS,
   AMENDMENT_MAX_LINES,
-  DEFAULT_UNIT,
-  QUOTE_LINE_TYPES,
-  QUOTE_UNITS,
-  amendmentLineHtCents,
   amendmentLinesFromVoice,
   amendmentPayment,
   amendmentTotals,
   chantierTotalTtcCents,
-  formatEurosInput,
   formatQuantity,
   isValidAmendmentDepositPercent,
-  parseEuros,
   parseQuantity,
   type AmendmentDirection,
   type AmendmentLine,
   type AmendmentPaymentMode,
-  type QuoteLineType,
-  type QuoteUnit,
   type SignedQuoteLine,
   type VoiceLine,
 } from "@menao/core";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  Building2,
-  CreditCard,
-  FileText,
-  Minus,
-  Mic,
-  PenLine,
-  Plus,
-  Send,
-  Undo2,
-} from "lucide-react";
+import type { QuoteLineInput } from "@menao/validation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Building2, CreditCard, FileText, Mic, Minus, PenLine, Plus, Send } from "lucide-react";
 import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -48,7 +31,13 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { Drawer } from "@/components/drawer";
+import {
+  AmendmentLinesCard,
+  type KeyedAmendmentLine,
+  type OpenedAmendmentLine,
+} from "@/components/pro/amendment-lines-card";
 import {
   AmendmentDepositCard,
   AmendmentOverpaymentCard,
@@ -56,6 +45,8 @@ import {
 } from "@/components/pro/amendment-money";
 import { OnsiteSignButton, OnsiteSignDrawer } from "@/components/pro/onsite-signature";
 import { QuoteDictation } from "@/components/pro/quote-dictation";
+import type { AfterLine, LineFormHandle } from "@/components/pro/quote-line-form";
+import { type QuoteNotice, QuoteToast, money, vatLabel } from "@/components/pro/quote-ui";
 import {
   SheetChip,
   SheetColumns,
@@ -80,13 +71,12 @@ import {
   sendAmendment,
 } from "@/lib/artisan/amendment-actions";
 import { ficheKey } from "@/lib/artisan/fiche-queries";
+import { NO_ARTICLES, quoteArticlesQuery } from "@/lib/artisan/quote-articles-query";
 import { formatDayMonth } from "@/lib/format";
+import { RETRY_MS, reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.amendment;
 const tq = fr.pro.quote;
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-const money = (cents: number) => euros.format(cents / 100);
-const vatLabel = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
 /** Enregistrement automatique après une seconde sans modification (comme le devis). */
 const AUTOSAVE_MS = 1000;
 const TONES = {
@@ -97,20 +87,45 @@ const TONES = {
   annule: "neutral",
 } as const;
 
-type Keyed = AmendmentLine & { key: string };
 type SaveState = "saved" | "dirty" | "saving" | "error";
 
 let counter = 0;
-const keyed = (line: AmendmentLine): Keyed => ({ ...line, key: `l${(counter += 1)}` });
-const plain = (line: Keyed): AmendmentLine => {
+const keyed = (line: AmendmentLine): KeyedAmendmentLine => ({ ...line, key: `l${(counter += 1)}` });
+const plain = (line: KeyedAmendmentLine): AmendmentLine => {
   const { key, ...rest } = line;
   void key;
   return rest;
 };
 
-/** Signe d'une ligne selon son sens : la moins-value se lit en négatif. */
-const signed = (direction: AmendmentDirection, cents: number) =>
-  direction === "moins" ? -cents : cents;
+type KeptAmendment = {
+  /** `updatedAt` de la page d'où partait la saisie. */
+  base: string | null;
+  lines: KeyedAmendmentLine[];
+  extraDays: number;
+  dictation: { transcript: string; language: string | null };
+  paymentMode: AmendmentPaymentMode;
+  percent: number | null;
+};
+
+/**
+ * Dernier enregistrement de chaque avenant pendant la visite (F-377). La page vient du serveur et
+ * le navigateur en garde une copie (retour arrière, trente secondes de cache) : sans ce rappel,
+ * l'avenant rouvert montrerait ses lignes d'avant et les réenregistrerait par-dessus, ou, tout
+ * neuf, repartirait vide et créerait un second brouillon.
+ */
+const keptAmendments = new Map<string, KeptAmendment>();
+
+/** Rappel à reprendre ; une page lue après l'enregistrement (autre `updatedAt`) l'emporte. */
+function keptAmendment(
+  amendmentId: string | null,
+  updatedAt: string | null,
+): (KeptAmendment & { id: string }) | null {
+  if (typeof window === "undefined") return null;
+  // Nouvel avenant : son identifiant n'est que dans l'adresse.
+  const id = amendmentId ?? window.location.pathname.split("/").at(-1) ?? "";
+  const kept = keptAmendments.get(id);
+  return kept && kept.base === updatedAt ? { ...kept, id } : null;
+}
 
 /**
  * Écran d'un avenant (lot 112 F1, F-295, ADR 0488, maquette P112Avenant) : dictée, lignes en plus
@@ -137,6 +152,8 @@ export function AmendmentEditor({
   open,
   patron,
   contract,
+  drafts,
+  updatedAt,
 }: {
   chantierId: string;
   amendmentId: string | null;
@@ -175,6 +192,10 @@ export function AmendmentEditor({
     paidCents: number;
     balanceCents: number;
   };
+  /** Brouillons du chantier à l'ouverture : un envoi sans réponse n'en crée pas un second. */
+  drafts: string[];
+  /** Dernière modification de l'avenant lue avec la page ; null : pas encore enregistré. */
+  updatedAt: string | null;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -184,26 +205,34 @@ export function AmendmentEditor({
     [queryClient, chantierId],
   );
   const editable = status === "brouillon" && open;
-  const [id, setId] = useState(amendmentId);
-  const [lines, setLines] = useState<Keyed[]>(() => initialLines.map(keyed));
-  const [extraDays, setExtraDays] = useState(initialExtraDays);
-  const [dictation, setDictation] = useState<{ transcript: string; language: string | null }>({
-    transcript: initialTranscript ?? "",
-    language: null,
-  });
+  // Page gardée par le navigateur, plus ancienne que le dernier enregistrement : on repart de lui.
+  const [kept] = useState(() => keptAmendment(amendmentId, updatedAt));
+  const [id, setId] = useState(kept?.id ?? amendmentId);
+  const [lines, setLines] = useState<KeyedAmendmentLine[]>(
+    () => kept?.lines ?? initialLines.map(keyed),
+  );
+  const [extraDays, setExtraDays] = useState(kept?.extraDays ?? initialExtraDays);
+  /** Texte en cours dans le tiroir de la dictée, gardé s'il se ferme avant d'être appliqué. */
+  const [spoken, setSpoken] = useState("");
+  const [dictation, setDictation] = useState<{ transcript: string; language: string | null }>(
+    kept?.dictation ?? { transcript: initialTranscript ?? "", language: null },
+  );
   const [save, setSave] = useState<SaveState>("saved");
   const [error, setError] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState<
-    | null
-    | { kind: "line"; index: number | null; direction: AmendmentDirection }
-    | { kind: "take" }
-    | { kind: "dictate" }
-  >(null);
+  const [drawer, setDrawer] = useState<"take" | "dictate" | null>(null);
+  const [opened, setOpened] = useState<OpenedAmendmentLine | null>(null);
+  const formHandle = useRef<LineFormHandle>(null);
+  const openings = useRef(0);
+  const [notice, setNotice] = useState<QuoteNotice | null>(null);
+  // Articles déjà chiffrés (bibliothèque et anciens devis), proposés pendant la saisie (F-377).
+  const { data: articles = NO_ARTICLES } = useQuery({ ...quoteArticlesQuery, enabled: editable });
   const [onsite, setOnsite] = useState(false);
   const [pending, start] = useTransition();
-  const [paymentMode, setPaymentMode] = useState<AmendmentPaymentMode>(initialPayment.mode);
+  const [paymentMode, setPaymentMode] = useState<AmendmentPaymentMode>(
+    kept?.paymentMode ?? initialPayment.mode,
+  );
   const [percentText, setPercentText] = useState(
-    String(initialPayment.depositPercent ?? proposedDepositPercent),
+    String(kept?.percent ?? initialPayment.depositPercent ?? proposedDepositPercent),
   );
   const percent = Number(percentText);
   const percentValid = isValidAmendmentDepositPercent(percent);
@@ -213,9 +242,16 @@ export function AmendmentEditor({
   useEffect(() => {
     latest.current = { ...latest.current, lines, extraDays, dictation, paymentMode, percent };
   }, [lines, extraDays, dictation, paymentMode, percent]);
-  const queue = useRef<Promise<string | null>>(Promise.resolve(amendmentId));
+  /** Enregistrements l'un après l'autre ; rend l'identifiant, ou null si le dernier a échoué. */
+  const queue = useRef<Promise<string | null>>(Promise.resolve(id));
+  /** Premier envoi resté sans réponse : le brouillon existe peut-être déjà en base. */
+  const unanswered = useRef(false);
+  const [otherDrafts] = useState(drafts);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
+  /** Écran encore ouvert, et enregistrement à relancer quand le réseau a manqué. */
+  const shown = useRef(true);
+  const again = useRef<() => Promise<string | null>>(async () => null);
 
   const persist = useCallback((): Promise<string | null> => {
     if (timer.current) clearTimeout(timer.current);
@@ -224,38 +260,54 @@ export function AmendmentEditor({
     queue.current = queue.current.then(async () => {
       const now = latest.current;
       setSave("saving");
-      const result = await saveAmendment({
-        id: now.id,
-        chantierId,
-        lines: now.lines.map(plain),
-        extraDays: now.extraDays,
-        transcript: now.dictation.transcript || null,
-        language: now.dictation.language,
-        // Pourcentage en cours de saisie (invalide) : paiement laissé tel quel.
-        ...(now.paymentMode === "solde"
-          ? { paymentMode: "solde" as const }
-          : isValidAmendmentDepositPercent(now.percent)
-            ? { paymentMode: "acompte" as const, depositPercent: now.percent }
-            : {}),
-      });
+      const result = await reachServer(
+        saveAmendment({
+          id: now.id,
+          chantierId,
+          ...(!now.id && unanswered.current ? { otherDrafts } : {}),
+          lines: now.lines.map(plain),
+          extraDays: now.extraDays,
+          transcript: now.dictation.transcript || null,
+          language: now.dictation.language,
+          // Pourcentage en cours de saisie (invalide) : paiement laissé tel quel.
+          ...(now.paymentMode === "solde"
+            ? { paymentMode: "solde" as const }
+            : isValidAmendmentDepositPercent(now.percent)
+              ? { paymentMode: "acompte" as const, depositPercent: now.percent }
+              : {}),
+        }),
+      );
       if (!result.ok) {
+        // Rien n'est gardé : l'avenant ne part pas chez le client, et la saisie reste à envoyer.
+        dirty.current = true;
         setSave("error");
         setError(result.error);
-        return now.id;
+        if ("lost" in result) {
+          unanswered.current ||= !now.id;
+          if (timer.current) clearTimeout(timer.current);
+          if (shown.current) timer.current = setTimeout(() => void again.current(), RETRY_MS);
+        }
+        return null;
       }
       setError(null);
       stale();
+      keptAmendments.set(result.id, {
+        base: updatedAt,
+        lines: now.lines,
+        extraDays: now.extraDays,
+        dictation: now.dictation,
+        paymentMode: now.paymentMode,
+        percent: isValidAmendmentDepositPercent(now.percent) ? now.percent : null,
+      });
       if (!now.id) {
         latest.current.id = result.id;
         setId(result.id);
-        // Le brouillon a son adresse : rechargée, la page le retrouve.
-        window.history.replaceState(null, "", `/pro/chantiers/${chantierId}/avenants/${result.id}`);
       }
       setSave(dirty.current ? "dirty" : "saved");
       return result.id;
     });
     return queue.current;
-  }, [chantierId, stale]);
+  }, [chantierId, otherDrafts, stale, updatedAt]);
 
   const touch = useCallback(() => {
     dirty.current = true;
@@ -264,14 +316,26 @@ export function AmendmentEditor({
     timer.current = setTimeout(() => void persist(), AUTOSAVE_MS);
   }, [persist]);
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  // Écran quitté dans la seconde qui suit un geste : il s'enregistre quand même.
+  useEffect(() => {
+    shown.current = true;
+    again.current = persist;
+    return () => {
+      shown.current = false;
+      void persist();
+    };
+  }, [persist]);
 
-  const change = (next: Keyed[]) => {
+  // Le brouillon a son adresse : rechargée, la page le retrouve. La fiche du chantier s'affiche
+  // par-dessus cet écran sans le fermer : l'adresse ne change que lorsqu'il est revenu devant.
+  const amendments = `/pro/chantiers/${chantierId}/avenants`;
+  const pathname = usePathname();
+  useEffect(() => {
+    if (id && pathname === `${amendments}/nouveau`)
+      window.history.replaceState(null, "", `${amendments}/${id}`);
+  }, [id, pathname, amendments]);
+
+  const change = (next: KeyedAmendmentLine[]) => {
     setLines(next.slice(0, AMENDMENT_MAX_LINES));
     touch();
   };
@@ -299,12 +363,19 @@ export function AmendmentEditor({
         : t.saveState.saved;
 
   function act(fn: (amendmentId: string) => Promise<{ ok: true } | { ok: false; error: string }>) {
+    // Une ligne encore ouverte entre d'abord dans l'avenant.
+    let ready = true;
+    flushSync(() => {
+      ready = leaveForm();
+    });
+    if (!ready) return;
     setError(null);
     start(async () => {
       const current = await persist();
       if (!current) return;
-      const result = await fn(current);
+      const result = await reachServer(fn(current));
       if (!result.ok) return setError(result.error);
+      keptAmendments.delete(current);
       stale();
       router.refresh();
     });
@@ -315,7 +386,8 @@ export function AmendmentEditor({
   const signOnSite = () =>
     act(async (current) => {
       const result = await sendAmendment(current, chantierId);
-      if (result.ok) setOnsite(true);
+      // Écran quitté pendant l'envoi : la signature ne s'ouvre pas par-dessus un autre.
+      if (result.ok && window.location.pathname.startsWith(`${amendments}/`)) setOnsite(true);
       return result;
     });
   const cancel = () => act((current) => cancelAmendment(current, chantierId));
@@ -324,10 +396,13 @@ export function AmendmentEditor({
     start(async () => {
       if (timer.current) clearTimeout(timer.current);
       dirty.current = false;
-      const current = await queue.current;
+      await queue.current;
+      // Le dernier enregistrement a pu échouer : c'est l'identifiant connu qui compte.
+      const current = latest.current.id;
       if (!current) return router.push(`/pro/chantiers/${chantierId}` as Route);
-      const result = await deleteAmendment(current, chantierId);
+      const result = await reachServer(deleteAmendment(current, chantierId));
       if (!result.ok) return setError(result.error);
+      keptAmendments.delete(current);
       stale();
       router.push(`/pro/chantiers/${chantierId}` as Route);
     });
@@ -340,12 +415,89 @@ export function AmendmentEditor({
   ) => {
     const added = amendmentLinesFromVoice(signedLines, voice, removes).map(keyed);
     setDictation(said);
+    setSpoken("");
     setDrawer(null);
     change([...lines, ...added]);
   };
 
-  const editing =
-    drawer?.kind === "line" && drawer.index !== null ? (lines[drawer.index] ?? null) : null;
+  /** Ferme le formulaire en gardant ce qui y est tapé ; faux : il reste une erreur à corriger. */
+  const leaveForm = () => formHandle.current?.commit() ?? true;
+
+  const openLine = (line: KeyedAmendmentLine) => {
+    if (leaveForm())
+      setOpened({ key: line.key, id: (openings.current += 1), direction: line.direction });
+  };
+  const addLine = (direction: AmendmentDirection) => {
+    if (leaveForm()) setOpened({ key: null, id: (openings.current += 1), direction });
+  };
+
+  const submitLine = (line: QuoteLineInput, after: AfterLine) => {
+    if (!opened) return;
+    const edited = lines.find((l) => l.key === opened.key);
+    const next: AmendmentLine = {
+      direction: opened.direction,
+      type: line.type,
+      designation: line.designation,
+      description: line.description || null,
+      quantityMilli: line.quantityMilli,
+      unit: line.unit,
+      unitPriceHtCents: line.unitPriceHtCents,
+      vatRateBp: line.vatRateBp,
+      quoteLineId: edited?.quoteLineId ?? null,
+    };
+    change(
+      edited
+        ? lines.map((l) => (l.key === edited.key ? { ...next, key: l.key } : l))
+        : [...lines, keyed(next)],
+    );
+    if (after !== "next") setOpened(null);
+  };
+
+  const removeLine = (key: string) => {
+    const index = lines.findIndex((l) => l.key === key);
+    const line = lines[index];
+    if (!line) return;
+    if (opened?.key === key) setOpened(null);
+    change(lines.filter((l) => l.key !== key));
+    setNotice({
+      id: (openings.current += 1),
+      text: tq.removed(line.designation),
+      // Remise à sa place, même si autre chose a changé depuis.
+      undo: () => {
+        const now = latest.current.lines;
+        change([...now.slice(0, index), line, ...now.slice(index)]);
+      },
+    });
+  };
+
+  const actions =
+    patron && open && status === "brouillon" ? (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          block={false}
+          className="max-lg:px-3"
+          onClick={signOnSite}
+          disabled={pending || lines.length === 0}
+        >
+          <PenLine aria-hidden="true" className="size-4" />
+          {t.onsite.open}
+        </Button>
+        <Button
+          type="button"
+          block={false}
+          className="max-lg:px-3"
+          onClick={send}
+          disabled={pending || lines.length === 0}
+        >
+          <Send aria-hidden="true" className="size-4" />
+          {pending ? t.sending : t.send(client)}
+        </Button>
+      </>
+    ) : patron && open && status === "envoye" && id ? (
+      <OnsiteSignButton amendmentId={id} label={t.onsite.open} block={false} />
+    ) : null;
 
   return (
     <SheetPage>
@@ -357,40 +509,10 @@ export function AmendmentEditor({
         meta={
           <>
             {t.toQuote(quote.numero, signedOn)}
-            {status === "brouillon" && editable && <> · {saveLabel}</>}
+            {status === "brouillon" && editable && (id || save !== "saved") && <> · {saveLabel}</>}
           </>
         }
-        aside={
-          patron && open && (status === "brouillon" || status === "envoye") ? (
-            <div className="flex flex-wrap gap-2">
-              {status === "brouillon" ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    block={false}
-                    onClick={signOnSite}
-                    disabled={pending || lines.length === 0}
-                  >
-                    <PenLine aria-hidden="true" className="size-4" />
-                    {t.onsite.open}
-                  </Button>
-                  <Button
-                    type="button"
-                    block={false}
-                    onClick={send}
-                    disabled={pending || lines.length === 0}
-                  >
-                    <Send aria-hidden="true" className="size-4" />
-                    {pending ? t.sending : t.send(client)}
-                  </Button>
-                </>
-              ) : (
-                id && <OnsiteSignButton amendmentId={id} label={t.onsite.open} block={false} />
-              )}
-            </div>
-          ) : undefined
-        }
+        aside={actions && <div className="hidden flex-wrap gap-2 lg:flex">{actions}</div>}
       />
       {(status === "brouillon" || status === "envoye") && <Alert tone="info">{t.notStarted}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
@@ -411,7 +533,7 @@ export function AmendmentEditor({
                       size="sm"
                       block={false}
                       className="self-start"
-                      onClick={() => setDrawer({ kind: "dictate" })}
+                      onClick={() => setDrawer("dictate")}
                     >
                       <Mic aria-hidden="true" className="size-4" />
                       {t.redictate}
@@ -419,131 +541,28 @@ export function AmendmentEditor({
                   )}
                 </section>
               )}
-              <SheetSection id="avenant-lignes" title={t.lines}>
-                {lines.length > 0 && (
-                  <div className="-mx-1 overflow-x-auto">
-                    <table className="w-full min-w-[34rem] text-sm">
-                      <thead>
-                        <tr className="text-left text-xs text-muted-foreground">
-                          <th scope="col" className="px-1 pb-2 font-semibold">
-                            {t.columns.type}
-                          </th>
-                          <th scope="col" className="px-1 pb-2 font-semibold">
-                            {t.columns.designation}
-                          </th>
-                          <th scope="col" className="px-1 pb-2 text-right font-semibold">
-                            {t.columns.quantity}
-                          </th>
-                          <th scope="col" className="px-1 pb-2 text-right font-semibold">
-                            {t.columns.unitPrice}
-                          </th>
-                          <th scope="col" className="px-1 pb-2 text-right font-semibold">
-                            {t.columns.total}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {lines.map((line, index) => {
-                          const minus = line.direction === "moins";
-                          return (
-                            <tr key={line.key} className="border-t border-border align-top">
-                              <td className="px-1 py-2.5">
-                                <SheetChip tone={minus ? "danger" : "success"}>
-                                  {t.directions[line.direction]}
-                                </SheetChip>
-                              </td>
-                              <td className="px-1 py-2.5 font-medium">
-                                {editable ? (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setDrawer({
-                                        kind: "line",
-                                        index,
-                                        direction: line.direction,
-                                      })
-                                    }
-                                    aria-label={t.editLine(line.designation)}
-                                    className="text-left hover:text-primary-strong hover:underline"
-                                  >
-                                    {line.designation}
-                                  </button>
-                                ) : (
-                                  line.designation
-                                )}
-                              </td>
-                              <td className="px-1 py-2.5 text-right whitespace-nowrap tabular-nums">
-                                {minus ? "−" : "+"}
-                                {formatQuantity(line.quantityMilli)} {tq.unitsShort[line.unit]}
-                              </td>
-                              <td className="px-1 py-2.5 text-right whitespace-nowrap tabular-nums">
-                                {money(line.unitPriceHtCents)}
-                              </td>
-                              <td
-                                className={`px-1 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums ${
-                                  minus ? "text-danger" : "text-success"
-                                }`}
-                              >
-                                {signedEuros(signed(line.direction, amendmentLineHtCents(line)))}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                {editable && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      block={false}
-                      disabled={lines.length >= AMENDMENT_MAX_LINES}
-                      onClick={() => setDrawer({ kind: "line", index: null, direction: "plus" })}
-                    >
-                      <Plus aria-hidden="true" className="size-4" />
-                      {t.addPlus}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      block={false}
-                      disabled={lines.length >= AMENDMENT_MAX_LINES}
-                      onClick={() => setDrawer({ kind: "line", index: null, direction: "moins" })}
-                    >
-                      <Minus aria-hidden="true" className="size-4" />
-                      {t.addMinus}
-                    </Button>
-                    {signedLines.length > 0 && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        block={false}
-                        disabled={lines.length >= AMENDMENT_MAX_LINES}
-                        onClick={() => setDrawer({ kind: "take" })}
-                      >
-                        <Undo2 aria-hidden="true" className="size-4" />
-                        {t.takeLine}
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      block={false}
-                      disabled={lines.length >= AMENDMENT_MAX_LINES}
-                      onClick={() => setDrawer({ kind: "dictate" })}
-                    >
-                      <Mic aria-hidden="true" className="size-4" />
-                      {t.dictate}
-                    </Button>
-                  </div>
-                )}
-              </SheetSection>
+              <AmendmentLinesCard
+                lines={lines}
+                editable={editable}
+                opened={opened}
+                handleRef={formHandle}
+                rates={rates}
+                defaultVat={defaultVat}
+                works={articles.works}
+                past={articles.past}
+                onOpen={openLine}
+                onAdd={addLine}
+                onDirection={(direction) =>
+                  setOpened((current) => current && { ...current, direction })
+                }
+                onSubmit={submitLine}
+                onDelete={removeLine}
+                onCancel={() => setOpened(null)}
+                onTake={signedLines.length > 0 ? () => setDrawer("take") : undefined}
+                onDictate={
+                  editable && !dictation.transcript ? () => setDrawer("dictate") : undefined
+                }
+              />
               <PlanningCard
                 days={extraDays}
                 editable={editable}
@@ -696,50 +715,29 @@ export function AmendmentEditor({
         />
       </div>
 
+      {/* Téléphone et tablette : le total et l'envoi toujours sous le pouce, comme au devis (F-377). */}
+      {actions && !opened && (
+        <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex flex-col gap-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+          {lines.length > 0 && (
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-medium">{t.totals.ttc}</span>
+              <span className="font-display text-xl font-bold tracking-[-0.02em] tabular-nums">
+                {signedEuros(totals.totalTtcCents)}
+              </span>
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 *:flex-auto max-[24rem]:[&_svg]:hidden">
+            {actions}
+          </div>
+        </div>
+      )}
       <Drawer
-        open={drawer?.kind === "line"}
-        onClose={() => setDrawer(null)}
-        title={
-          editing
-            ? t.lineForm.edit
-            : drawer?.kind === "line" && drawer.direction === "moins"
-              ? t.lineForm.addMinus
-              : t.lineForm.addPlus
-        }
-        backLabel={t.lineForm.back}
-      >
-        {drawer?.kind === "line" && (
-          <LineForm
-            key={editing?.key ?? `nouvelle-${drawer.direction}`}
-            initial={editing}
-            direction={drawer.direction}
-            rates={rates}
-            defaultVat={defaultVat}
-            onSubmit={(line) => {
-              const index = drawer.index;
-              setDrawer(null);
-              if (index === null) change([...lines, keyed(line)]);
-              else change(lines.map((l, i) => (i === index ? { ...line, key: l.key } : l)));
-            }}
-            onDelete={
-              drawer.index === null
-                ? undefined
-                : () => {
-                    const index = drawer.index;
-                    setDrawer(null);
-                    change(lines.filter((_, i) => i !== index));
-                  }
-            }
-          />
-        )}
-      </Drawer>
-      <Drawer
-        open={drawer?.kind === "take"}
+        open={drawer === "take"}
         onClose={() => setDrawer(null)}
         title={t.take.title}
         backLabel={t.take.back}
       >
-        {drawer?.kind === "take" && (
+        {drawer === "take" && (
           <TakeLine
             signedLines={signedLines}
             onLines={(added) => {
@@ -750,15 +748,16 @@ export function AmendmentEditor({
         )}
       </Drawer>
       <Drawer
-        open={drawer?.kind === "dictate"}
+        open={drawer === "dictate"}
         onClose={() => setDrawer(null)}
         title={t.dictationTitle}
         backLabel={t.dictationBack}
       >
-        {drawer?.kind === "dictate" && (
+        {drawer === "dictate" && (
           <QuoteDictation
             chantierId={chantierId}
-            savedTranscript={null}
+            transcript={spoken}
+            onTranscript={setSpoken}
             defaultVatBp={defaultVat}
             existing={signedLines}
             onLines={applyDictation}
@@ -766,6 +765,7 @@ export function AmendmentEditor({
           />
         )}
       </Drawer>
+      <QuoteToast notice={notice} onClose={() => setNotice(null)} />
       {onsite && id && <OnsiteSignDrawer amendmentId={id} onClose={() => setOnsite(false)} />}
     </SheetPage>
   );
@@ -951,165 +951,6 @@ function PlanningCard({
   );
 }
 
-/** Ligne saisie à la main : sens, type, désignation, quantité, prix, TVA. */
-function LineForm({
-  initial,
-  direction: initialDirection,
-  rates,
-  defaultVat,
-  onSubmit,
-  onDelete,
-}: {
-  initial: AmendmentLine | null;
-  direction: AmendmentDirection;
-  rates: readonly number[];
-  defaultVat: number;
-  onSubmit: (line: AmendmentLine) => void;
-  onDelete?: () => void;
-}) {
-  const id = useId();
-  const [direction, setDirection] = useState<AmendmentDirection>(
-    initial?.direction ?? initialDirection,
-  );
-  const [type, setType] = useState<QuoteLineType>(initial?.type ?? "materiel");
-  const [designation, setDesignation] = useState(initial?.designation ?? "");
-  const [quantity, setQuantity] = useState(initial ? formatQuantity(initial.quantityMilli) : "1");
-  const [unit, setUnit] = useState<QuoteUnit>(initial?.unit ?? DEFAULT_UNIT.materiel);
-  const [price, setPrice] = useState(initial ? formatEurosInput(initial.unitPriceHtCents) : "");
-  const [vat, setVat] = useState(
-    initial && rates.includes(initial.vatRateBp) ? initial.vatRateBp : defaultVat,
-  );
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const f = t.lineForm;
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const quantityMilli = parseQuantity(quantity);
-    const unitPriceHtCents = price.trim() === "" ? 0 : parseEuros(price);
-    const next: Record<string, string> = {};
-    if (!designation.trim()) next.designation = f.designationError;
-    if (quantityMilli === null) next.quantity = f.quantityError;
-    if (unitPriceHtCents === null) next.price = f.priceError;
-    setErrors(next);
-    if (Object.keys(next).length || quantityMilli === null || unitPriceHtCents === null) return;
-    onSubmit({
-      direction,
-      type,
-      designation: designation.trim().slice(0, 200),
-      description: initial?.description ?? null,
-      quantityMilli,
-      unit,
-      unitPriceHtCents,
-      vatRateBp: vat,
-      quoteLineId: initial?.quoteLineId ?? null,
-    });
-  };
-
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <Segmented
-        label={f.direction}
-        options={(["plus", "moins"] as const).map((value) => ({
-          value,
-          label: t.directions[value],
-        }))}
-        value={direction}
-        onChange={setDirection}
-      />
-      <Segmented
-        label={tq.lineType}
-        options={QUOTE_LINE_TYPES.map((value) => ({ value, label: tq.types[value] }))}
-        value={type}
-        onChange={(value) => {
-          setType(value);
-          if (!initial) setUnit(DEFAULT_UNIT[value]);
-        }}
-      />
-      <Field
-        label={tq.designation}
-        name="designation"
-        id={`${id}-designation`}
-        value={designation}
-        maxLength={200}
-        onChange={(e) => setDesignation(e.target.value)}
-        errors={errors.designation ? [errors.designation] : undefined}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label={tq.quantity}
-          name="quantity"
-          id={`${id}-quantity`}
-          inputMode="decimal"
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-          errors={errors.quantity ? [errors.quantity] : undefined}
-        />
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor={`${id}-unit`}
-            className="text-sm font-medium in-[.app-nette]:font-semibold"
-          >
-            {tq.unit}
-          </label>
-          <select
-            id={`${id}-unit`}
-            value={unit}
-            onChange={(e) => setUnit(e.target.value as QuoteUnit)}
-            className={inputClasses}
-          >
-            {QUOTE_UNITS.map((u) => (
-              <option key={u} value={u}>
-                {tq.units[u]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label={tq.unitPrice}
-          name="price"
-          id={`${id}-price`}
-          inputMode="decimal"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-          errors={errors.price ? [errors.price] : undefined}
-        />
-        {rates.length > 1 && (
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor={`${id}-vat`}
-              className="text-sm font-medium in-[.app-nette]:font-semibold"
-            >
-              {tq.vat}
-            </label>
-            <select
-              id={`${id}-vat`}
-              value={vat}
-              onChange={(e) => setVat(Number(e.target.value))}
-              className={inputClasses}
-            >
-              {rates.map((rate) => (
-                <option key={rate} value={rate}>
-                  {vatLabel(rate)}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-      <Button type="submit" size="lg">
-        {f.save}
-      </Button>
-      {onDelete && (
-        <Button type="button" variant="danger-text" onClick={onDelete}>
-          {f.delete}
-        </Button>
-      )}
-    </form>
-  );
-}
-
 /**
  * « Reprendre une ligne » : une ligne du devis signé retirée (moins-value complète) ou à une
  * nouvelle quantité (la différence au prix du devis), par le calcul du cœur.
@@ -1155,7 +996,8 @@ function TakeLine({
     );
   }
 
-  const changeQuantity = () => {
+  const changeQuantity = (event: FormEvent) => {
+    event.preventDefault();
     const quantityMilli = parseQuantity(quantity);
     if (quantityMilli === null) return setError(t.lineForm.quantityError);
     if (quantityMilli === line.quantityMilli) return setError(t.take.same);
@@ -1182,7 +1024,7 @@ function TakeLine({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <form onSubmit={changeQuantity} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 rounded-card border border-border px-4 py-3">
         <span className="font-semibold">{line.designation}</span>
         <span className="text-sm text-muted-foreground tabular-nums">
@@ -1199,7 +1041,7 @@ function TakeLine({
         onChange={(e) => setQuantity(e.target.value)}
         errors={error ? [error] : undefined}
       />
-      <Button type="button" size="lg" onClick={changeQuantity}>
+      <Button type="submit" size="lg">
         {t.take.change}
       </Button>
       <Button
@@ -1213,34 +1055,6 @@ function TakeLine({
       <Button type="button" variant="ghost" onClick={() => setIndex(null)}>
         {t.take.other}
       </Button>
-    </div>
-  );
-}
-
-function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-pill bg-background p-1">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-          className="min-h-8 flex-1 rounded-pill px-3 text-xs font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-pressed:bg-surface aria-pressed:text-primary-strong aria-pressed:shadow-card"
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    </form>
   );
 }

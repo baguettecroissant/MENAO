@@ -17,6 +17,7 @@ import {
   unit,
   vatRate,
   winAnsi,
+  winAnsiLines,
 } from "./format.ts";
 
 export type QuotePdfData = {
@@ -102,6 +103,7 @@ export type QuoteDocumentModel = {
   /** Franchise en base de TVA : pas de taux par ligne. */
   vatExempt: boolean;
   issuerLines: string[];
+  issuerParts: IssuerParts;
   clientLines: string[];
   siteLines: string[];
   subjectLine: string;
@@ -212,20 +214,38 @@ const T = QUOTE_TEXTS;
 
 export type Issuer = QuotePdfData["issuer"];
 
-/** Identité de l'artisan (raison sociale à part) : en-tête des devis et des factures. */
+/** Identité de l'artisan en groupes (F-377) : enseigne, adresse, mentions de l'entreprise, contact. */
+export type IssuerParts = {
+  tradeName: string | null;
+  address: string[];
+  legal: string[];
+  contact: string;
+};
+
+export function issuerParts(issuer: Issuer): IssuerParts {
+  const clean = (lines: (string | null | undefined)[]) =>
+    lines.filter((line): line is string => Boolean(line)).map(winAnsi);
+  return {
+    tradeName:
+      issuer.tradeName && issuer.tradeName !== issuer.name ? winAnsi(issuer.tradeName) : null,
+    address: clean(issuer.addressLines),
+    legal: clean([
+      issuer.legalForm,
+      issuer.siret && T.siret(issuer.siret),
+      issuer.registration,
+      issuer.capitalCents ? T.capital(money(issuer.capitalCents)) : null,
+      issuer.vatExempt ? T.vatExempt : issuer.vatNumber ? T.vatNumber(issuer.vatNumber) : null,
+    ]),
+    contact: winAnsi(
+      [issuer.email, issuer.phone && phoneNumber(issuer.phone)].filter(Boolean).join(" · "),
+    ),
+  };
+}
+
+/** Les mêmes lignes à la suite : en-tête des documents à l'écran. */
 export function issuerLines(issuer: Issuer): string[] {
-  return [
-    ...(issuer.tradeName && issuer.tradeName !== issuer.name ? [issuer.tradeName] : []),
-    ...issuer.addressLines,
-    ...(issuer.legalForm ? [issuer.legalForm] : []),
-    ...(issuer.siret ? [T.siret(issuer.siret)] : []),
-    ...(issuer.registration ? [issuer.registration] : []),
-    ...(issuer.capitalCents ? [T.capital(money(issuer.capitalCents))] : []),
-    issuer.vatExempt ? T.vatExempt : issuer.vatNumber ? T.vatNumber(issuer.vatNumber) : "",
-    [issuer.email, issuer.phone && phoneNumber(issuer.phone)].filter(Boolean).join(" · "),
-  ]
-    .filter(Boolean)
-    .map(winAnsi);
+  const { tradeName, address, legal, contact } = issuerParts(issuer);
+  return [tradeName, ...address, ...legal, contact].filter((line): line is string => Boolean(line));
 }
 
 /** Assurance décennale (obligatoire sur les devis et les factures du bâtiment). */
@@ -260,6 +280,7 @@ export function quoteDocumentModel(d: QuotePdfData): QuoteDocumentModel {
     issuerName: winAnsi(issuer.name),
     vatExempt: issuer.vatExempt,
     issuerLines: issuerLines(issuer),
+    issuerParts: issuerParts(issuer),
     clientLines: [d.client.name, ...d.client.addressLines].filter(Boolean).map(winAnsi),
     siteLines: d.site.addressLines.map(winAnsi),
     subjectLine: winAnsi(T.subject(d.site.title)),
@@ -328,12 +349,14 @@ function scheduleLines(d: QuotePdfData): string[] {
 }
 
 type Line = QuotePdfData["lines"][number];
-type Row = QuoteDocumentModel["rows"][number];
+/** Ligne du tableau d'un document (devis, facture), textes mis en forme. */
+export type DocumentRow = QuoteDocumentModel["rows"][number];
+type Row = DocumentRow;
 
 function lineRow(l: Line, vatExempt: boolean): Row {
   const row: Row = {
     designation: winAnsi(l.isOption ? T.option(l.designation) : l.designation),
-    description: l.description ? winAnsi(l.description) : null,
+    description: l.description?.trim() ? winAnsiLines(l.description.trim()) : null,
     quantity: quantity(l.quantityMilli),
     unit: l.unitLabel ? winAnsi(l.unitLabel) : unit(l.unit),
     unitPrice: money(l.unitPriceHtCents),
@@ -344,13 +367,28 @@ function lineRow(l: Line, vatExempt: boolean): Row {
   return row;
 }
 
+function quoteRows(d: QuotePdfData, vatExempt: boolean): Row[] {
+  return rowsBySection(d.lines, {
+    title: (l) => l.section,
+    cents: (l) => (l.isOption ? 0 : l.totalHtCents),
+    row: (l) => lineRow(l, vatExempt),
+  });
+}
+
 /**
- * Lignes du tableau (lot 111) : un devis sans partie garde ses lignes telles quelles ; sinon,
+ * Lignes du tableau (lot 111) : un document sans partie garde ses lignes telles quelles ; sinon,
  * chaque partie a son titre puis son sous-total HT (options exclues).
  */
-function quoteRows(d: QuotePdfData, vatExempt: boolean): Row[] {
-  const title = (l: Line) => l.section?.trim() || null;
-  if (!d.lines.some(title)) return d.lines.map((l) => lineRow(l, vatExempt));
+export function rowsBySection<L>(
+  lines: readonly L[],
+  read: {
+    title: (line: L) => string | null | undefined;
+    cents: (line: L) => number;
+    row: (line: L) => DocumentRow;
+  },
+): DocumentRow[] {
+  const title = (l: L) => read.title(l)?.trim() || null;
+  if (!lines.some(title)) return lines.map(read.row);
   const rows: Row[] = [];
   const empty = { description: null, quantity: "", unit: "", unitPrice: "", vat: "" };
   let current: { title: string | null; subtotal: number } | null = null;
@@ -364,7 +402,7 @@ function quoteRows(d: QuotePdfData, vatExempt: boolean): Row[] {
       });
     }
   };
-  for (const l of d.lines) {
+  for (const l of lines) {
     if (!current || current.title !== title(l)) {
       close();
       current = { title: title(l), subtotal: 0 };
@@ -372,8 +410,8 @@ function quoteRows(d: QuotePdfData, vatExempt: boolean): Row[] {
         rows.push({ kind: "section", designation: winAnsi(current.title), total: "", ...empty });
       }
     }
-    rows.push(lineRow(l, vatExempt));
-    if (!l.isOption) current.subtotal += l.totalHtCents;
+    rows.push(read.row(l));
+    current.subtotal += read.cents(l);
   }
   close();
   return rows;
@@ -386,6 +424,7 @@ function discountTotals(d: QuotePdfData): [string, string][] {
   const percent = d.discount?.percentBp ? percentBp(d.discount.percentBp) : null;
   return [
     [T.totalLines, money(d.totals.totalHtCents + amount)],
-    [T.discount(percent), money(-amount)],
+    // Même signe que sur une facture ou un avenant (« – 152,00 € », F-377).
+    [T.discount(percent), winAnsi(`\u2013\u00a0${money(amount)}`)],
   ];
 }

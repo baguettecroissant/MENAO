@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
 import { signOut } from "@/lib/auth/actions";
-import { markSigningOut } from "@/lib/auth/signing-out";
+import { clearSigningOut, markSigningOut } from "@/lib/auth/signing-out";
 import type { ShellAccount } from "@/lib/client/shell";
 
 const t = fr.clientApp;
@@ -44,6 +44,9 @@ export function AccountMenu({
       : fr.roles[account.role];
   const sidebar = variant === "sidebar";
   const floating = variant === "floating";
+
+  // Reconnexion dans le même onglet : les lectures automatiques reprennent (F-326).
+  useEffect(() => clearSigningOut(), []);
 
   useEffect(() => {
     if (!open) return;

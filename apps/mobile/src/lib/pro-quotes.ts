@@ -102,8 +102,33 @@ export type QuoteTerms = {
   retention?: QuoteRetention;
 };
 
+/**
+ * Ce qu'un devis enregistre, champs dans un ordre fixe : deux lectures, ou une lecture et l'écran,
+ * se comparent d'un coup (F-377).
+ */
+export function quoteContent(lines: readonly QuoteLineInput[], terms?: QuoteTerms | null): string {
+  return JSON.stringify([
+    lines.map((l) => [
+      l.type,
+      l.designation.trim(),
+      l.description?.trim() ?? "",
+      l.quantityMilli,
+      l.unit,
+      l.unitPriceHtCents,
+      l.vatRateBp,
+      l.section?.trim() || null,
+      Boolean(l.isOption),
+      l.unitLabel?.trim() || null,
+    ]),
+    terms?.discountPercentBp ?? null,
+    terms?.discountAmountCents ?? null,
+    terms?.note?.trim() || null,
+    terms?.retention ?? null,
+  ]);
+}
+
 /** Ligne enregistrée → ligne de l'éditeur ; partie, option et unité libre seulement si utiles. */
-function editorLine(l: {
+export function editorLine(l: {
   type: QuoteLineInput["type"];
   designation: string;
   description: string | null;
@@ -302,10 +327,13 @@ export async function saveQuoteDraft(
   });
   if (error) return sqlError(error);
   if (quoteId && costs) {
-    await supabase.rpc("artisan_save_quote_costs", {
+    const { error: costsError } = await supabase.rpc("artisan_save_quote_costs", {
       p_quote_id: quoteId,
       p_costs: costs.map((c, i) => ({ position: i + 1, ...c })),
     });
+    // Sans l'origine « À chiffrer », une ligne à 0 € ne retiendrait plus l'envoi : le devis n'est
+    // pas « Enregistré », il le sera à la prochaine tentative (connexion coupée entre les deux).
+    if (costsError) return sqlError(costsError);
   }
   // Remise et note (lot 111) : absentes = inchangées.
   if (quoteId && terms) {
@@ -333,20 +361,6 @@ export async function saveQuoteDraft(
   return null;
 }
 
-/** « Rechercher l'article » : lignes déjà saisies par l'artisan (catalogue personnel, D10). */
-export async function searchPreviousLines(query: string): Promise<QuoteLineInput[]> {
-  const { data } = await supabase.rpc("artisan_previous_lines", { p_query: query.slice(0, 100) });
-  return (data ?? []).map((l) => ({
-    type: l.type,
-    designation: l.designation,
-    description: l.description ?? "",
-    quantityMilli: 1000,
-    unit: l.unit,
-    unitPriceHtCents: l.unit_price_ht_cents,
-    vatRateBp: l.vat_rate_bp,
-  }));
-}
-
 /** Texte d'une dictée sauvegardée pour ce chantier (F-19), comme sur le site (RLS : l'artisan). */
 export async function loadSavedDictation(chantierId: string): Promise<string | null> {
   if (isExampleId(chantierId)) return null;
@@ -367,6 +381,12 @@ export async function saveDictation(
     p_chantier_id: chantierId,
     p_transcript: transcript.slice(0, 5000),
   });
+  return error ? sqlError(error) : null;
+}
+
+/** Dictée appliquée ou vidée : plus rien à reprendre à la prochaine ouverture. */
+export async function deleteDictation(chantierId: string): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_delete_dictation", { p_chantier_id: chantierId });
   return error ? sqlError(error) : null;
 }
 

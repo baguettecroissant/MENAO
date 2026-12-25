@@ -51,12 +51,16 @@ const DEFAULT_VISIT_MINUTES = 60;
 const DAY_MS = 86_400_000;
 
 const ZONE = "Europe/Paris";
-const dayFormat = new Intl.DateTimeFormat("fr-FR", {
+const longDay = new Intl.DateTimeFormat("fr-FR", {
   timeZone: ZONE,
   weekday: "long",
   day: "numeric",
   month: "long",
 });
+/** « vendredi 1er janvier » : `Intl` écrit « 1 janvier » (comme `firstOfMonth`, sans import). */
+const dayFormat = {
+  format: (date: Date) => longDay.format(date).replace(/ 1 (?=\p{L})/u, " 1er "),
+};
 const timeFormat = new Intl.DateTimeFormat("fr-FR", {
   timeZone: ZONE,
   hour: "2-digit",

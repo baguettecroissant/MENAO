@@ -7,7 +7,7 @@ import {
 } from "@menao/core";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { FicheCard, FicheRow } from "@/components/pro/fiche-kit";
+import { FicheRow } from "@/components/pro/fiche-kit";
 import { ToolSwitch } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents } from "@/lib/format";
@@ -27,8 +27,9 @@ function parsePercent(value: string): number | null {
  * « Retenue de garantie » de l'éditeur de devis (F-299, lot 114, ADR 0492), comme la maquette :
  * éteinte par défaut ; retenue sur les factures (1 à 5 %, proposée à 5 %) ou remplacée par une
  * caution bancaire ; en pied, la retenue de ce devis (calcul de @menao/core) et sa libération.
+ * Contenu de la feuille ouverte depuis les réglages du devis (F-377), qui porte déjà le titre.
  */
-export function QuoteRetentionCard({
+export function QuoteRetentionFields({
   value,
   totalTtcCents,
   onChange,
@@ -67,12 +68,9 @@ export function QuoteRetentionCard({
     );
   };
   return (
-    <FicheCard padding={4.5} gap={3}>
+    <View style={styles.fields}>
       <View style={styles.head}>
-        <View style={styles.headText}>
-          <Text style={styles.title}>{t.title}</Text>
-          <Text style={styles.detail}>{t.hint}</Text>
-        </View>
+        <Text style={[styles.detail, styles.headText]}>{t.hint}</Text>
         <ToolSwitch
           label={t.title}
           value={on}
@@ -111,7 +109,7 @@ export function QuoteRetentionCard({
             ) : null}
             {option("caution", t.caution, t.cautionHint)}
           </View>
-          <View style={styles.foot}>
+          <View>
             <FicheRow
               label={t.amount}
               value={formatCents(
@@ -122,14 +120,14 @@ export function QuoteRetentionCard({
           </View>
         </>
       ) : null}
-    </FicheCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fields: { gap: spacing(3) },
   head: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  headText: { flex: 1, gap: 2 },
-  title: { fontFamily: font.bold, fontSize: 15, lineHeight: 21, color: colors.foreground },
+  headText: { flex: 1 },
   group: { gap: spacing(2.5) },
   card: {
     flexDirection: "row",
@@ -195,11 +193,5 @@ const styles = StyleSheet.create({
     fontFamily: font.medium,
     fontSize: 15,
     color: colors["muted-foreground"],
-  },
-  foot: {
-    gap: 6,
-    paddingTop: spacing(2),
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
 });

@@ -12,6 +12,7 @@ import {
   normalizeDesignation,
   parseDraftLines,
   parseLineOrigin,
+  proposedLine,
   quoteDraftJsonSchema,
   referenceCatalogue,
   resolveDraftLines,
@@ -277,6 +278,37 @@ describe("résumé, blocage de l'envoi, points à vérifier", () => {
     expect(isBlockingDraftLine({ ...third, unitPriceHtCents: 1500 })).toBe(false);
     expect(isBlockingDraftLine({ ...third, origin: verifiedOrigin(third.origin) })).toBe(false);
     expect(isBlockingDraftLine({ unitPriceHtCents: 0 })).toBe(false);
+  });
+
+  it("proposedLine : relue avant « Appliquer », la ligne n'est plus à vérifier", () => {
+    const line = { designation: "Prise", unitPriceHtCents: 2250 };
+    expect(proposedLine(line, true)).toEqual({ ...line, generated: false, origin: null });
+    expect(proposedLine(line, false)).toEqual({ ...line, generated: true, origin: null });
+    const origin = lines[0]?.origin ?? null;
+    expect(proposedLine({ ...line, origin }, true).origin?.verified).toBe(true);
+    expect(proposedLine({ ...line, origin }, false).origin).toBe(origin);
+  });
+
+  it("proposedLine : sans prix, la ligne est « À chiffrer » et retient l'envoi", () => {
+    for (const reviewed of [true, false]) {
+      const line = proposedLine({ designation: "Câble", unitPriceHtCents: 0 }, reviewed);
+      expect(line.generated).toBe(false);
+      expect(line.origin?.source).toBe("a_chiffrer");
+      expect(isBlockingDraftLine(line)).toBe(true);
+      expect(isBlockingDraftLine({ ...line, unitPriceHtCents: 640 })).toBe(false);
+      expect(parseLineOrigin(line.origin)).toEqual(line.origin);
+    }
+    // Reprise par la dictée, elle garde sa pièce et l'extrait de la demande.
+    const origin = lines[2]?.origin ?? null;
+    expect(
+      proposedLine({ designation: "Câble", unitPriceHtCents: 0, origin }, true).origin,
+    ).toEqual({
+      ...origin,
+      source: "a_chiffrer",
+      estimated: false,
+      priceRef: null,
+      verified: false,
+    });
   });
 
   it("draftChecks nettoie, dédoublonne et garde 6 points", () => {

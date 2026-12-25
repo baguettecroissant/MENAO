@@ -1,7 +1,7 @@
 import { progressRatio } from "@menao/core";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import {
   Platform,
   Pressable,
@@ -12,6 +12,7 @@ import {
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
+  type TextInputInstance,
 } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
@@ -89,6 +90,7 @@ export function ToolField({
   style?: StyleProp<ViewStyle>;
   /** Bouton dans le champ, à droite (œil du mot de passe, F-244). */
   trailing?: ReactNode;
+  inputRef?: Ref<TextInputInstance>;
 }) {
   const [focused, setFocused] = useState(false);
   const field = (
