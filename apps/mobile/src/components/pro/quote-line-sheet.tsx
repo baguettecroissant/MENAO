@@ -255,6 +255,11 @@ function LineForm({
   const [calculating, setCalculating] = useState(false);
   const [described, setDescribed] = useState(Boolean(initial?.description));
   const [open, setOpen] = useState(false);
+  /**
+   * Article choisi pendant la frappe : en quittant le champ, l'iPhone valide sa correction du mot
+   * commencé (« pose ») et l'écrirait par-dessus l'article. Ignorée jusqu'au retour dans le champ.
+   */
+  const picked = useRef(false);
   /** Lignes ajoutées d'affilée depuis l'ouverture de la feuille. */
   const [added, setAdded] = useState(0);
 
@@ -304,6 +309,7 @@ function LineForm({
     suggesting && initial === null ? suggestQuoteLines(form.designation, { works, past }) : [];
 
   function typeDesignation(text: string) {
+    if (picked.current) return;
     const designation = text.replace(/\s*\n\s*/g, " ");
     setSuggesting(true);
     if (form.typeChosen) return change({ designation });
@@ -321,6 +327,7 @@ function LineForm({
     > & { unit: string },
     cost: PrivateCost,
   ) {
+    picked.current = true;
     change({
       type: line.type,
       typeChosen: true,
@@ -346,7 +353,9 @@ function LineForm({
     change(quickFields(line));
     setSuggesting(false);
     haptic.select();
-    if (line.unitPriceHtCents === null) priceRef.current?.focus();
+    if (line.unitPriceHtCents !== null) return;
+    picked.current = true;
+    priceRef.current?.focus();
   }
 
   /** « Suivant » du clavier : la ligne dite se range toute seule, sinon on passe à la quantité. */
@@ -374,6 +383,7 @@ function LineForm({
   }
 
   function restart(count: number) {
+    picked.current = false;
     setForm(blank(form.section));
     setErrors({});
     setSuggesting(false);
@@ -476,7 +486,10 @@ function LineForm({
             value={form.designation}
             invalid={Boolean(errors.designation)}
             onChange={typeDesignation}
-            onFocus={() => reveal("designation")}
+            onFocus={() => {
+              picked.current = false;
+              reveal("designation");
+            }}
             onNext={next}
           />
           {errors.designation ? <Text style={styles.error}>{errors.designation}</Text> : null}
@@ -601,6 +614,7 @@ function LineForm({
           <QuantityKeys
             value={form.quantity}
             unit={unitShort}
+            inputRef={quantityRef}
             onChange={(quantity) => change({ quantity })}
           />
         ) : null}
@@ -1082,7 +1096,6 @@ const styles = StyleSheet.create({
     fontFamily: font.display,
     fontSize: 20,
     lineHeight: 26,
-    letterSpacing: -0.4,
     fontVariant: ["tabular-nums"],
     color: colors.foreground,
   },

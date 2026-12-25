@@ -103,12 +103,25 @@ export function QuantityKeys({
   value,
   unit,
   onChange,
+  inputRef,
 }: {
   value: string;
   unit: string;
   onChange: (value: string) => void;
+  /** Champ de la quantité : le curseur s'y place après la touche, prêt pour le nombre suivant. */
+  inputRef: RefObject<TextInputInstance | null>;
 }) {
   const milli = isQuantityFormula(value) ? parseQuantity(value) : null;
+  const press = (key: (typeof KEYS)[number]) => {
+    // Deux touches de suite : la seconde remplace la première, comme sur une calculatrice.
+    const before = value.replace(/[\s×+−÷]+$/, "");
+    if (!before) return;
+    const next = `${before} ${key} `;
+    haptic.select();
+    onChange(next);
+    // Une quantité sélectionnée d'un toucher laisserait sinon le curseur avant la touche.
+    requestAnimationFrame(() => inputRef.current?.setSelection(next.length, next.length));
+  };
   return (
     <View style={styles.keys}>
       {KEYS.map((key) => (
@@ -116,10 +129,7 @@ export function QuantityKeys({
           key={key}
           role="button"
           aria-label={t.keys[key]}
-          onPress={() => {
-            haptic.select();
-            onChange(`${value.trimEnd()} ${key} `);
-          }}
+          onPress={() => press(key)}
           style={({ pressed }) => [styles.key, pressed && styles.pressed]}
         >
           <Text style={styles.keyText}>{key}</Text>

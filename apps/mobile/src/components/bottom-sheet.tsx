@@ -1,7 +1,17 @@
 import { type ReactNode, memo, useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+  useWindowDimensions,
+} from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
+  type AnimatedStyle,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -9,7 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { KeyboardShift } from "@/ui/keyboard";
+import { KeyboardShift, useKeyboardHeight } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -24,6 +34,14 @@ export const SHEET_CLOSED_MS = 380;
 /** Tirée d'autant vers le bas, ou lancée d'un geste, la feuille se ferme. */
 const PULL = 110;
 const FLICK = 900;
+/** Marge sous le contenu, en plus de la barre du bas de l'iPhone. */
+const GAP = spacing(4);
+
+/** Android a sa propre marge (`KeyboardShift`) ; sur iOS, la feuille suit le clavier image par image. */
+function Lift({ style, children }: { style: AnimatedStyle<ViewStyle>; children: ReactNode }) {
+  if (Platform.OS === "android") return <KeyboardShift>{children}</KeyboardShift>;
+  return <Animated.View style={[styles.fill, style]}>{children}</Animated.View>;
+}
 
 /** Contenu gardé tel quel pendant que la feuille redescend : il ne se vide pas sous les yeux. */
 const Held = memo(
@@ -63,6 +81,7 @@ export function BottomSheet({
   const progress = useSharedValue(0);
   /** Points dont le doigt l'a tirée vers le bas. */
   const pulled = useSharedValue(0);
+  const keyboard = useKeyboardHeight();
 
   useEffect(() => {
     if (!mounted) return;
@@ -78,7 +97,11 @@ export function BottomSheet({
   }));
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - progress.get()) * height + pulled.get() }],
+    // Le clavier couvre déjà la barre du bas de l'iPhone : pas de vide au-dessus de lui.
+    paddingBottom: Math.max(GAP, insets.bottom + GAP - keyboard.get()),
   }));
+  /** Le clavier remonte la feuille avec lui (texte de la dictée, par exemple). */
+  const raise = useAnimatedStyle(() => ({ paddingBottom: keyboard.get() }));
 
   const pull = Gesture.Pan()
     .activeOffsetY(6)
@@ -98,17 +121,14 @@ export function BottomSheet({
       {/* Android : les gestes ne passent pas dans une fenêtre à part sans cette racine. */}
       <GestureHandlerRootView style={styles.fill}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} />
-        {/* Le clavier remonte la feuille (texte de la dictée, par exemple). */}
-        <KeyboardShift>
+        <Lift style={raise}>
           <Pressable
             role="button"
             aria-label={closeLabel}
             style={[styles.outside, { minHeight: insets.top + spacing(2) }]}
             onPress={onBackdrop}
           />
-          <Animated.View
-            style={[styles.sheet, { paddingBottom: insets.bottom + spacing(4) }, slide]}
-          >
+          <Animated.View style={[styles.sheet, slide]}>
             <Held visible={visible}>
               <GestureDetector gesture={pull}>
                 <View style={styles.top}>
@@ -126,7 +146,7 @@ export function BottomSheet({
               {children}
             </Held>
           </Animated.View>
-        </KeyboardShift>
+        </Lift>
       </GestureHandlerRootView>
     </Modal>
   );

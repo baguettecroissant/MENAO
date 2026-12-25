@@ -65,6 +65,16 @@ d'avant l'ADR 0499, qui le garantissait. Les documents déjà envoyés sont fig�
 - Site : les articles arrivent par `GET /pro/bibliotheque/articles` après l'affichage de l'éditeur, jamais avant.
 - Aucune migration, aucune dépendance, aucune règle de calcul modifiée.
 
+Quatre comportements ne se voient que sur un vrai iPhone (vérifiés dans le simulateur, à garder en tête) :
+
+- `KeyboardAvoidingView` fait sauter une feuille déjà animée par Reanimated : `BottomSheet` suit le clavier avec
+  `useKeyboardHeight` ;
+- en quittant un champ, iOS valide la correction du mot commencé : un article choisi pendant la frappe serait
+  réécrit (« pose »). `quote-line-sheet.tsx` ignore ce texte jusqu'au retour dans le champ (Safari n'a pas ce défaut) ;
+- remplacer le texte d'un champ entièrement sélectionné laisse le curseur au mauvais endroit : `setSelection` après
+  le rendu ;
+- `react-native-svg` garde l'inclinaison d'un texte dont `transform` disparaît : le filigrane a sa propre clé.
+
 ## Limites
 
 - Les PDF sont fabriqués par les Edge Functions (`generate-pdf`, `signature-create`, `accountant-export` et celles

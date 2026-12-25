@@ -1,11 +1,34 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import {
+  Dimensions,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
+
+/** Courbe du clavier d'iOS. */
+const KEYBOARD_CURVE = Easing.bezier(0.38, 0.7, 0.125, 1);
+
+/**
+ * Hauteur du clavier d'iOS, qui monte et descend avec lui (F-377) : `KeyboardAvoidingView` déplace
+ * d'un coup ce qui porte déjà une animation. Reste à 0 sur Android, où `KeyboardShift` suffit.
+ */
+export function useKeyboardHeight() {
+  const height = useSharedValue(0);
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    const subscription = Keyboard.addListener("keyboardWillChangeFrame", (event) => {
+      const next = Math.max(0, Dimensions.get("screen").height - event.endCoordinates.screenY);
+      height.set(withTiming(next, { duration: event.duration || 250, easing: KEYBOARD_CURVE }));
+    });
+    return () => subscription.remove();
+  }, [height]);
+  return height;
+}
 
 /**
  * Contenu remonté au-dessus du clavier (F-347). Sur Android, l'écran va jusqu'aux bords et le

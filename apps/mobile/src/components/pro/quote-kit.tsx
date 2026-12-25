@@ -247,7 +247,6 @@ const styles = StyleSheet.create({
   footerAmount: {
     fontFamily: font.display,
     fontSize: 24,
-    letterSpacing: -0.5,
     fontVariant: ["tabular-nums"],
     color: colors.foreground,
   },

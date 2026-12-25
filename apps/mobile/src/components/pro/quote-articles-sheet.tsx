@@ -2,7 +2,15 @@ import { articlePicks, lineTotalHtCents, parseQuantity } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { Check, Plus } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  type TextInputInstance,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { ListSearch } from "@/components/list-kit";
 import { FicheButton } from "@/components/pro/fiche-kit";
@@ -137,6 +145,7 @@ function Articles({
   /** Articles choisis, dans l'ordre où ils l'ont été, avec la quantité tapée. */
   const [picked, setPicked] = useState<{ article: Article; quantity: string }[]>([]);
   const [calculating, setCalculating] = useState<string | null>(null);
+  const quantityRef = useRef<TextInputInstance>(null);
   const articles = useMemo(() => articlesOf(works, past, query), [works, past, query]);
   const wrong = picked.some((p) => (parseQuantity(p.quantity) ?? 0) <= 0);
 
@@ -219,6 +228,7 @@ function Articles({
                     <QuantityStepper
                       label={ta.quantity(item.designation)}
                       value={choice.quantity}
+                      inputRef={calculating === item.key ? quantityRef : undefined}
                       invalid={milli === null}
                       onChange={setQuantity}
                       onFocus={() => setCalculating(item.key)}
@@ -232,7 +242,12 @@ function Articles({
                 </View>
               ) : null}
               {choice && calculating === item.key ? (
-                <QuantityKeys value={choice.quantity} unit={item.unit} onChange={setQuantity} />
+                <QuantityKeys
+                  value={choice.quantity}
+                  unit={item.unit}
+                  inputRef={quantityRef}
+                  onChange={setQuantity}
+                />
               ) : null}
             </View>
           );
