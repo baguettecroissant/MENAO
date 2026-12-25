@@ -366,3 +366,41 @@ test("Supprimer mon compte : page publique, puis connexion qui ramène à la dem
   await page.getByRole("link", { name: "Demander la suppression" }).click();
   await expect(page).toHaveURL(/\/connexion\?next=%2Fcompte%3Fsupprimer%3D1$/);
 });
+
+// Un élément qui dépasse à droite laisse la page glisser de côté sur téléphone, même s'il ne sert
+// qu'à une animation d'arrivée : la largeur se mesure en haut de page, puis tout au long.
+test("sur téléphone, aucune page publique n'est plus large que l'écran (F-368)", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 754 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  for (const path of [
+    "/",
+    "/pro",
+    "/pro/formules",
+    "/pro/inscription",
+    "/recherche",
+    "/connexion",
+    "/inscription",
+    "/garanties",
+    "/devenir-conseiller",
+  ]) {
+    await page.goto(path);
+    const widest = await page.evaluate(async () => {
+      let width = 0;
+      for (let y = 0; y <= document.body.scrollHeight; y += 700) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise((done) => setTimeout(done, 40));
+        width = Math.max(width, document.documentElement.scrollWidth);
+      }
+      return width;
+    });
+    expect(widest, path).toBe(390);
+  }
+  await context.close();
+});
