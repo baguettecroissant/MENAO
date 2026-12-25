@@ -85,6 +85,13 @@
   border-radius: 6px;
 }
 
+/* Tablette debout : la platine (son haut est à 93,6 % de la largeur du bas) reste sous le texte. */
+@media (min-width: 40rem) and (max-aspect-ratio: 999/1000) {
+  .ic-picture {
+    bottom: min(0px, calc(100cqh - var(--l) * 0.936 - 21.5rem));
+  }
+}
+
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .ic-picture {
     /* Photo couchée : 1 536 × 1 024. */

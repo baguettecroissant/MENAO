@@ -330,7 +330,7 @@ type RadioGroupProps = {
   /** Contenu affiché sous l'option sélectionnée (ex. sélecteur de date). */
   renderSelected?: (value: string) => ReactNode;
   hideLegend?: boolean;
-  /** Options en cartes sur plusieurs colonnes (dossier, lot 47) ; 2 : deux colonnes au plus. */
+  /** Options en cartes, trois colonnes au plus selon la place (dossier, lot 47) ; 2 : deux au plus. */
   grid?: boolean | 2;
 };
 
@@ -364,7 +364,7 @@ export function RadioGroup({
           grid === 2
             ? "grid gap-2.5 sm:grid-cols-2"
             : grid
-              ? "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+              ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(12.5rem,30%)),1fr))] gap-2.5"
               : "contents"
         }
       >

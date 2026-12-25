@@ -4,12 +4,13 @@ const calm = "(prefers-reduced-motion: reduce)";
 
 /**
  * Scène collée à l'écran pendant qu'on traverse son bloc : `onMove` reçoit l'avancée, de 0 (la scène
- * se colle) à 1 (elle repart), à chaque défilement tant qu'elle est proche. Le bloc porte
+ * se colle) à 1 (elle repart), à chaque défilement tant qu'elle est proche, puis la hauteur parcourue
+ * et le bord où elle se colle (négatif si elle dépasse en haut de l'écran). Le bloc porte
  * `data-live` une fois la page prête ; jamais si la personne a demandé moins de mouvement.
  */
 export function useStage(
   block: RefObject<HTMLElement | null>,
-  onMove: (progress: number, height: number) => void,
+  onMove: (progress: number, height: number, top: number) => void,
 ): void {
   const latest = useRef(onMove);
   useEffect(() => {
@@ -26,7 +27,7 @@ export function useStage(
       const stage = element.firstElementChild!.clientHeight;
       const way = Math.max(1, box.height - stage);
       const top = parseFloat(getComputedStyle(element.firstElementChild!).top) || 0;
-      latest.current(Math.min(1, Math.max(0, (top - box.top) / way)), way);
+      latest.current(Math.min(1, Math.max(0, (top - box.top) / way)), way, top);
     };
     const watch = new IntersectionObserver(
       ([entry]) => {
