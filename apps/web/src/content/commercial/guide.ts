@@ -852,7 +852,13 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
-        text: "Le reste du détail est dans le [comparatif des formules](/pro/formules) : montrez-le plutôt que de le réciter. Dans Ultimate, les rappels de rendez-vous par appel sont encore en construction : ne les promettez pas. Dans l'application, rien ne s'achète : la formule se choisit et se paie sur le site, depuis l'espace pro.",
+        text: "Le reste du détail est dans le [comparatif des formules](/pro/formules) : montrez-le plutôt que de le réciter. Dans l'application, rien ne s'achète : la formule se choisit et se paie sur le site, depuis l'espace pro.",
+      },
+      {
+        type: "callout",
+        tone: "warning",
+        title: "Encore en construction : ne le promettez pas",
+        text: "Le paiement en plusieurs fois pour les clients de l'artisan, les plans de l'architecte en option sur Premium et, dans Ultimate, la lecture des plans en DWG et les rappels de rendez-vous par appel. Aujourd'hui, un plan se dépose en PDF ou en photo.",
       },
       // TODO(legal): CGV artisans (engagement d'un an, préavis de 3 mois, aucune sortie anticipée)
       // chez l'avocat (ADR 0383).
