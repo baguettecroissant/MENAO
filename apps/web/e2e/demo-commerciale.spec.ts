@@ -55,7 +55,7 @@ test("démo commerciale : lien secret, données fictives, rien d'envoyé", async
   // Gains du mois et primes à venir (ADR 0397) : les montants suivent la date du jour (ADR 0544).
   await expect(
     page
-      .getByText(/jusqu'à \d[\d\s]* €/)
+      .getByText(/jusqu'à \d[\d\s]*\s€/)
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
