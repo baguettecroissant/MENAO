@@ -1677,8 +1677,11 @@ describe("rendu HTML et texte", () => {
       `href="https://menao.example/mon-espace/chantiers/${ids.chantier_id}"`,
     );
     expect(email.html).toContain("Votre rendez-vous est fixé");
-    // Logo du bandeau servi par le site.
-    expect(email.html).toContain('src="https://menao.example/images/email/logo.png"');
+    // Bandeau (avec le logo), à l'heure de l'envoi, et mètre, servis par le site.
+    expect(email.html).toMatch(
+      /src="https:\/\/menao\.example\/images\/email\/bay-(dawn|day|evening|night)\.jpg"/,
+    );
+    expect(email.html).toContain('src="https://menao.example/images/email/tape.png"');
     expect(email.html).toContain('alt="MENAO"');
     expect(email.text).toContain(
       `Voir mon chantier : https://menao.example/mon-espace/chantiers/${ids.chantier_id}`,

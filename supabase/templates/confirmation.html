@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Bienvenue sur MENAO</title>
   </head>
-  <!-- Même mise en page que les e-mails de notification (packages/emails) : bandeau bleu clair avec
-       le logo servi par le site, carte blanche, bouton en pilule centré, pied de page. -->
+  <!-- Même mise en page que les e-mails de notification (packages/emails) : la baie du site avec
+       le logo, feuille blanche, bouton en pilule centré, mètre déroulé, pied de page (ADR 0542). -->
   <body
     style="
       margin: 0;
@@ -32,19 +32,25 @@
             <tr>
               <td
                 align="center"
-                style="background-color: #e4eafd; border-radius: 16px 16px 0 0; padding: 24px"
+                style="background-color: #e4eafd; border-radius: 16px 16px 0 0; padding: 0"
               >
                 <img
-                  src="{{ .SiteURL }}/images/email/logo.png"
-                  width="150"
-                  height="42"
+                  src="{{ .SiteURL }}/images/email/bay-day.jpg"
+                  width="560"
+                  height="190"
                   alt="MENAO"
                   style="
                     display: block;
-                    margin: 0 auto;
+                    width: 100%;
+                    max-width: 560px;
+                    height: auto;
                     border: 0;
+                    border-radius: 16px 16px 0 0;
                     outline: none;
                     text-decoration: none;
+                    color: #3451d1;
+                    font-size: 26px;
+                    font-weight: 700;
                   "
                 />
               </td>
@@ -55,16 +61,24 @@
                   background-color: #ffffff;
                   border-left: 1px solid #e6e9ef;
                   border-right: 1px solid #e6e9ef;
-                  padding: 28px 24px;
+                  padding: 30px 26px 22px;
                 "
               >
-                <h1 style="margin: 0 0 16px; font-size: 22px; line-height: 28px; color: #111728">
+                <h1
+                  style="
+                    margin: 0 0 18px;
+                    font-size: 25px;
+                    line-height: 31px;
+                    letter-spacing: -0.02em;
+                    color: #111728;
+                  "
+                >
                   Bienvenue sur MENAO
                 </h1>
-                <p style="margin: 0 0 12px; font-size: 15px; line-height: 22px; color: #111728">
+                <p style="margin: 0 0 12px; font-size: 16px; line-height: 25px; color: #111728">
                   Bonjour,
                 </p>
-                <p style="margin: 0 0 12px; font-size: 15px; line-height: 22px; color: #111728">
+                <p style="margin: 0 0 12px; font-size: 16px; line-height: 25px; color: #111728">
                   Pour activer votre compte, confirmez votre adresse e-mail.
                 </p>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -80,9 +94,9 @@
                           background-color: #4869f6;
                           color: #ffffff;
                           border-radius: 9999px;
-                          font-size: 15px;
+                          font-size: 16px;
                           font-weight: 600;
-                          padding: 12px 24px;
+                          padding: 14px 28px;
                           text-decoration: none;
                         "
                         >Confirmer mon adresse e-mail</a
@@ -92,16 +106,20 @@
                 </table>
                 <!-- Code à 6 chiffres : l'inscription artisan le fait saisir sans quitter la page
                      (ADR 0110). Le lien reste valable pour tous. -->
-                <p style="margin: 20px 0 8px; font-size: 15px; line-height: 22px; color: #111728">
+                <p style="margin: 20px 0 8px; font-size: 16px; line-height: 25px; color: #111728">
                   Ou saisissez ce code sur MENAO&nbsp;:
                 </p>
                 <p
                   style="
                     margin: 0;
-                    font-size: 30px;
+                    padding: 14px 0;
+                    border-radius: 12px;
+                    background-color: #f1f4fe;
+                    font-size: 32px;
                     line-height: 38px;
                     font-weight: 700;
                     letter-spacing: 8px;
+                    text-align: center;
                     color: #111728;
                   "
                 >
@@ -115,28 +133,33 @@
             <tr>
               <td
                 style="
-                  background-color: #e4eafd;
-                  border-radius: 0 0 16px 16px;
-                  height: 12px;
-                  line-height: 12px;
+                  background-color: #ffffff;
+                  border: 1px solid #e6e9ef;
+                  border-top: 0;
                   font-size: 0;
+                  line-height: 0;
                 "
               >
-                &nbsp;
+                <img
+                  src="{{ .SiteURL }}/images/email/tape.png"
+                  width="560"
+                  height="66"
+                  alt=""
+                  style="
+                    display: block;
+                    width: 100%;
+                    max-width: 560px;
+                    height: auto;
+                    border: 0;
+                    outline: none;
+                    text-decoration: none;
+                  "
+                />
               </td>
             </tr>
             <tr>
-              <td style="padding: 24px 0 0; border-bottom: 0">
-                <p
-                  style="
-                    margin: 0;
-                    border-top: 1px solid #e6e9ef;
-                    padding-top: 12px;
-                    font-size: 12px;
-                    line-height: 18px;
-                    color: #636b78;
-                  "
-                >
+              <td style="padding: 20px 4px 0">
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #636b78">
                   Message envoyé automatiquement par MENAO&nbsp;: merci de ne pas y répondre.
                 </p>
               </td>

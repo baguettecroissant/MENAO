@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { skyMoment } from "../../core/src/sky-moment.ts";
 import {
   CLIENT_QUOTE_EMAIL_FOOTER,
   EMAIL_FOOTER,
@@ -59,6 +60,7 @@ export function renderNotification(
           content={content}
           siteUrl={ctx.siteUrl}
           preferencesUrl={preferencesUrl}
+          moment={skyMoment(new Date())}
         />,
       ),
     text: plainText(content, `${EMAIL_FOOTER}\n${EMAIL_PREFERENCES_LABEL} : ${preferencesUrl}`),
@@ -77,7 +79,12 @@ export function renderAccountantExport(
     html:
       DOCTYPE +
       renderToStaticMarkup(
-        <NotificationEmail content={content} siteUrl={siteUrl} footer={footer} />,
+        <NotificationEmail
+          content={content}
+          siteUrl={siteUrl}
+          footer={footer}
+          moment={skyMoment(new Date())}
+        />,
       ),
     text: plainText(content, footer),
   };
@@ -89,7 +96,12 @@ function renderContent(content: EmailContent, siteUrl: string, footer: string): 
     html:
       DOCTYPE +
       renderToStaticMarkup(
-        <NotificationEmail content={content} siteUrl={siteUrl} footer={footer} />,
+        <NotificationEmail
+          content={content}
+          siteUrl={siteUrl}
+          footer={footer}
+          moment={skyMoment(new Date())}
+        />,
       ),
     text: plainText(content, footer),
   };
