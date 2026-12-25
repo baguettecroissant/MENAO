@@ -74,6 +74,7 @@ export default async function AboutPage() {
         room="min(92vw, 36rem)"
         wideAt="100% 70%"
         tallAt="50% 100%"
+        stack
       />
 
       <div className="sd-sheet">

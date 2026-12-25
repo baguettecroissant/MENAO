@@ -259,6 +259,15 @@
     }
   }
 }
+/* Tablette debout : la façade entière est plus haute que l'écran ; la scène s'arrête à son pied. */
+@media (min-width: 40rem) and (max-aspect-ratio: 1/1) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .tv-root:not([data-still]) {
+    --stage: max(100svh, 150vw);
+    .tv-stage {
+      top: calc(100svh - var(--stage));
+    }
+  }
+}
 .tv-photo {
   display: block;
   width: 100%;

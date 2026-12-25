@@ -40,6 +40,7 @@ export function SceneHero({
   height,
   room,
   lift,
+  stack = false,
   children,
 }: {
   id: string;
@@ -72,6 +73,8 @@ export function SceneHero({
   room?: string;
   /** Hauteur laissée libre sous le texte d'un bandeau, sur grand écran (une table, un comptoir). */
   lift?: string;
+  /** Bandeau au texte long : jusqu'à la tablette debout, la photo passe entière sous le texte. */
+  stack?: boolean;
   children?: ReactNode;
 }) {
   // Un bandeau garde la photo à droite du texte dès la tablette.
@@ -108,6 +111,7 @@ export function SceneHero({
       data-tone={tone}
       data-size={size}
       data-drawn={drawing ? "" : undefined}
+      data-stack={stack ? "" : undefined}
       data-edge-top={hex(wall)}
       data-edge-bottom={floor}
       data-head={tone}

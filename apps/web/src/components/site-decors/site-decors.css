@@ -277,6 +277,25 @@
     font-size: clamp(2.25rem, 5.4vw, 3.375rem);
   }
 }
+/* Tablette debout, téléphone couché : sous un texte long, la photo couchée passe entière dessous. */
+@media (min-width: 40rem) and (max-width: 63.99rem),
+  (min-width: 64rem) and (max-aspect-ratio: 999/1000) {
+  .sd-hero[data-stack] {
+    min-height: 0;
+    .sd-picture {
+      inset: auto 0 0;
+      height: calc(64vw + 3rem);
+      mask-image: linear-gradient(transparent, #000 7rem);
+    }
+    .sd-text {
+      width: auto;
+      padding-bottom: 66vw;
+    }
+    .sd-title {
+      font-size: 3.375rem;
+    }
+  }
+}
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .sd-photo {
     object-position: var(--wide-at, 50% 50%);

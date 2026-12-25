@@ -88,6 +88,7 @@ export default function GuidesPage() {
         tallAt="50% 100%"
         textWidth="46%"
         lift="min(14vw, 24svh)"
+        stack
       />
 
       <div className="sd-sheet">

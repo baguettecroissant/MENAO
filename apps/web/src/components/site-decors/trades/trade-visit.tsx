@@ -47,13 +47,14 @@ export function TradeVisit({
   const house = HOUSES[code]!;
   const shots = TRADE_SHOTS[code]!;
 
-  useStage(block, (p) => {
+  useStage(block, (p, _way, top) => {
     const box = root.current;
     const stage = block.current?.firstElementChild as HTMLElement | null;
     if (!box || !stage || !inside) return;
     const wide = matchMedia(WIDE).matches;
     const { clientWidth, clientHeight } = stage;
-    const view = camera(p, clientWidth, clientHeight, wide, shots.at[wide ? 0 : 1], shots.pan);
+    const at = shots.at[wide ? 0 : 1];
+    const view = camera(p, clientWidth, clientHeight, wide, at, shots.pan, Math.max(0, -top));
     const [scene, street] = [...stage.children] as [HTMLElement, HTMLElement];
     scene.style.transform = view.scene;
     street.style.transform = view.street;

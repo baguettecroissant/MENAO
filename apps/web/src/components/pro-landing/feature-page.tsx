@@ -81,6 +81,7 @@ export async function FeaturePage({ slug }: { slug: ProFeatureSlug }) {
         room="min(126vw, 42rem)"
         wideAt="100% 60%"
         tallAt="60% 100%"
+        stack
       />
 
       <div className="sd-sheet">

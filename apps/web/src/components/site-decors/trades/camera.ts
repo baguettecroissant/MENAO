@@ -24,9 +24,18 @@ export function layout(w: number, h: number, wide: boolean, at: number, pan = 1)
 /**
  * On passe la porte (F-02). La façade, toute proche, grandit vite et sort de l'écran ; le chantier,
  * plus loin, grandit peu et finit plein écran. `at` : place de l'artisan dans la largeur de la photo ;
- * `pan` : bord où elle est calée sur grand écran.
+ * `pan` : bord où elle est calée sur grand écran ; `over` : ce qui dépasse en haut d'une tablette
+ * debout (on finit sur le haut de la photo, jamais sur un visage coupé).
  */
-export function camera(p: number, w: number, h: number, wide: boolean, at: number, pan = 1) {
+export function camera(
+  p: number,
+  w: number,
+  h: number,
+  wide: boolean,
+  at: number,
+  pan = 1,
+  over = 0,
+) {
   const { house, doorX, doorY, width, left } = layout(w, h, wide, at, pan);
   const { walk, hold } = WAY[wide ? "wide" : "tall"];
   const total = walk + hold + 100;
@@ -45,8 +54,8 @@ export function camera(p: number, w: number, h: number, wide: boolean, at: numbe
     near,
     m,
     s,
-    scene: `translate3d(${px((doorX - left - at * width) * (1 - m))}, ${px((doorY - h / 2) * (1 - m))}, 0) scale(${s.toFixed(4)})`,
-    street: `translate3d(${px(-slide)}, ${px((h / 2 - doorY) * m)}, 0) scale(${near.toFixed(4)})`,
+    scene: `translate3d(${px((doorX - left - at * width) * (1 - m))}, ${px((doorY - h / 2) * (1 - m) + over * m)}, 0) scale(${s.toFixed(4)})`,
+    street: `translate3d(${px(-slide)}, ${px(((h + over) / 2 - doorY) * m)}, 0) scale(${near.toFixed(4)})`,
     fade: 1 - span(z, 0.93, 1),
     out: 1 - span(z, 0.02, 0.2),
     in: wide ? ease(span(p, (walk * 0.82) / total, (walk * 1.16) / total)) : 0,
