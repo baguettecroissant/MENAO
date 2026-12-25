@@ -437,10 +437,20 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
 // Espaces de milliers acceptés : espace, insécable, fine insécable (toutes couvertes par \s).
 const SPACES = /\s/g;
 
+/**
+ * Nombres d'un champ sans leurs espaces (F-377) : « 1 234,5 » → « 1234.5 ». Une espace ne sépare que
+ * des milliers : « 12 50 » et « 2 2,5 » sont deux nombres, et rendent null plutôt que 1 250 ou 22,5.
+ */
+function joinNumbers(input: string): string | null {
+  const joined = input.replace(/(^|[^\d.,])(\d{1,3}(?:\s\d{3})+)(?!\d)/g, (found) =>
+    found.replace(SPACES, ""),
+  );
+  return /\d\s+\d/.test(joined) ? null : joined.replace(SPACES, "").replace(/,/g, ".");
+}
+
 /** « 22,50 », « 22.5 » ou « 22,50 € » → 2250 centimes ; null si invalide (2 décimales au plus). */
 export function parseEuros(input: string): number | null {
-  const value = input.replace(SPACES, "").replace(/€$/, "").replace(",", ".");
-  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(value);
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?€?$/.exec(joinNumbers(input) ?? "");
   if (!m) return null;
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }
@@ -461,7 +471,8 @@ const reduce = (n: number, d: number): Fraction => {
 
 /** « 4,2 x 2,5 », « (4,2 + 3) x 2,5 » → fraction ; null si le calcul ne se lit pas. */
 function evaluateFormula(input: string): Fraction | null {
-  const text = input.replace(SPACES, "").replace(/,/g, ".");
+  // Des nombres illisibles donnent un texte vide, refusé dès le premier facteur.
+  const text = joinNumbers(input) ?? "";
   let at = 0;
 
   function factor(): Fraction | null {
@@ -515,16 +526,15 @@ export function isQuantityFormula(input: string): boolean {
 
 /**
  * « 2,5 » → 2500 millièmes ; null si invalide, nulle ou à plus de 3 décimales. Un métré se tape
- * aussi comme un calcul (F-377) : « 4,2 x 2,5 » → 10 500, arrondi au millième.
+ * aussi comme un calcul (F-377) : « 4,2 x 2,5 » → 10 500, arrondi au millième ; « 1 1/2 » → 1 500.
  */
 export function parseQuantity(input: string): number | null {
-  const value = input.replace(SPACES, "").replace(",", ".");
-  const m = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(value);
+  const m = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(joinNumbers(input) ?? "");
   if (m) {
     const milli = Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0"));
     return milli > 0 ? milli : null;
   }
-  const formula = evaluateFormula(input);
+  const formula = evaluateFormula(input.replace(/^\s*(\d+)\s+(\d\s*\/\s*\d)\s*$/, "$1+$2"));
   if (!formula) return null;
   const milli = Math.round((formula.n * 1000) / formula.d);
   return milli > 0 && Number.isSafeInteger(milli) ? milli : null;

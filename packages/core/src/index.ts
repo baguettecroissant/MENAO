@@ -34,6 +34,7 @@ export * from "./quote";
 export * from "./quote-draft";
 export * from "./quote-suggestions";
 export * from "./person-name";
+export * from "./quick-line";
 export * from "./quote-entry";
 export * from "./legal-forms";
 export * from "./signature";

@@ -9,6 +9,7 @@ import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { searchCompanies, type CompanySuggestion } from "@/lib/artisan/company-search";
 import { saveClient } from "@/lib/artisan/clients-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.clients;
 const tf = t.form;
@@ -104,7 +105,7 @@ export function ClientForm({
     if (proLocked) return;
     setError(null);
     start(async () => {
-      const result = await saveClient(client?.client_id ?? null, { kind, ...values });
+      const result = await reachServer(saveClient(client?.client_id ?? null, { kind, ...values }));
       if (result.ok) {
         const person = [values.firstName, values.lastName].map((v) => v.trim()).filter(Boolean);
         onSaved({

@@ -19,6 +19,9 @@ pas les colonnes du devis, un retour à la ligne dans le détail d'un ouvrage s'
 quantité accepte un calcul (« 2 × 3,5 + 1 »). Sous le champ, au plus cinq propositions : la bibliothèque et les
 lignes des derniers devis, les plus utilisées d'abord.
 
+Un nombre qui peut être autre chose qu'une quantité (« 2 couches », « benne 8 m³ », « BA13 ») n'est jamais deviné :
+la ligne s'ouvre, la quantité reste à confirmer. Mieux vaut une question qu'un devis faux.
+
 **Une seule feuille de saisie, un seul panneau d'articles.** La même pour le devis, l'avenant et la facture libre.
 Toucher une ligne l'ouvre. On la déplace par sa poignée ou son menu sur le site, dans un mode à part dans
 l'application. « Annuler » reste proposé quelques secondes après une suppression, plutôt qu'une question avant.
@@ -33,7 +36,18 @@ l'envoi. Le texte dicté est gardé si l'on ferme la feuille.
 facture propose aussitôt son PDF (aucun e-mail ne part au client).
 
 **Rien ne se perd** : devis et avenant s'enregistrent une seconde après la dernière modification, et avant de
-quitter l'écran ; revenir en arrière ne montre plus une ancienne copie ; une panne de réseau ne ferme plus l'éditeur.
+quitter l'écran ; revenir en arrière ne montre plus une ancienne copie. Quand le réseau manque :
+
+- l'écran garde ce qu'il montre et l'enregistrement repart tout seul toutes les cinq secondes ; sur le site, une
+  action qui n'atteint pas le serveur devient un message (`reachServer`), plus la page d'erreur ;
+- un avenant dont l'enregistrement a échoué ne part ni à l'envoi ni à la signature ;
+- un premier envoi resté sans réponse retrouve le brouillon qu'il avait peut-être créé, au lieu d'en créer un second ;
+- les coûts et l'origine « À chiffrer » font partie de l'enregistrement : s'ils échouent, le devis n'est pas dit
+  « Enregistré ».
+
+**Le même devis sur deux appareils** : au retour sur l'écran, l'éditeur relit le devis. S'il a été complété ailleurs,
+il repart de ces lignes, sauf si quelque chose est en train d'être saisi. Une lecture partie avant un enregistrement
+ne compte pas : elle ramènerait les lignes d'avant.
 
 **Documents PDF** (devis, factures, avoirs, avenants ; trois modèles, six couleurs) :
 
@@ -77,6 +91,7 @@ Quatre comportements ne se voient que sur un vrai iPhone (vérifiés dans le sim
 
 ## Limites
 
+- Deux personnes qui modifient le même devis au même instant : la dernière enregistrée l'emporte, sans avertissement.
 - Les PDF sont fabriqués par les Edge Functions (`generate-pdf`, `signature-create`, `accountant-export` et celles
   qui utilisent `_shared/quote-pdf.ts` ou `_shared/invoice-pdf.ts`) : la nouvelle mise en page n'arrive en
   production qu'une fois ces fonctions redéployées.

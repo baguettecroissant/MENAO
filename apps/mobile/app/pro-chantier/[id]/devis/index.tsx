@@ -22,7 +22,7 @@ import {
   type VoiceLine,
 } from "@menao/core";
 import type { QuoteLineInput, ReusableQuoteLine } from "@menao/validation";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { ArrowUpDown, BookOpen, Files, Headset, Mic, Save } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -72,6 +72,7 @@ import {
   deleteDictation,
   loadQuoteDraft,
   loadSavedDictation,
+  quoteContent,
   saveDictation,
   saveQuoteDraft,
   settleVoiceQuoteDrafts,
@@ -137,10 +138,18 @@ const hasTerms = (terms: QuoteTerms) =>
 /** « À vérifier » : proposée (dictée, Manon) ou préparée par MENAO et pas encore relue. */
 const toReview = (l: Line) => Boolean(l.generated) || (l.origin ? !l.origin.verified : false);
 
+/** Début de chaque lecture du devis : partie avant un enregistrement, elle montre les lignes d'avant. */
+const readAt = new WeakMap<QuoteDraft, number>();
+
 /** Création ou modification du devis (F-19), une fois le brouillon chargé. */
 function QuoteEditorScreen() {
   const { id, dicter } = useLocalSearchParams<{ id: string; dicter?: string }>();
-  const load = useCallback(() => loadQuoteDraft(id), [id]);
+  const load = useCallback(async () => {
+    const startedAt = Date.now();
+    const draft = await loadQuoteDraft(id);
+    if (draft) readAt.set(draft, startedAt);
+    return draft;
+  }, [id]);
   const [loaded] = useFocusData(load);
   const draft = useLastLoaded(loaded);
   if (draft === undefined) return <FicheSkeleton title={t.barTitle} />;
@@ -151,7 +160,51 @@ function QuoteEditorScreen() {
       </FicheScreen>
     );
   }
-  return <QuoteEditor chantierId={id} draft={draft} dictate={dicter === "1"} />;
+  return <FreshQuoteEditor chantierId={id} draft={draft} dictate={dicter === "1"} />;
+}
+
+/** Ce que l'éditeur montre, `busy` : quelque chose y est en train d'être saisi ou envoyé. */
+type EditorState = { busy: boolean; content: string; storedAt: number };
+
+/**
+ * Devis complété entre-temps sur l'ordinateur ou par un collègue (F-377) : l'éditeur resté ouvert
+ * repart de ces lignes-là dès qu'il est libre, au lieu de les réécrire avec les siennes. Rien de
+ * saisi n'est effacé.
+ */
+function FreshQuoteEditor({
+  chantierId,
+  draft,
+  dictate,
+}: {
+  chantierId: string;
+  draft: QuoteDraft;
+  dictate: boolean;
+}) {
+  const [shown, setShown] = useState({ draft, version: 0 });
+  const [editor, setEditor] = useState<EditorState>(() => ({
+    busy: false,
+    content: quoteContent(draft.lines, draft.terms),
+    storedAt: 0,
+  }));
+  if (draft !== shown.draft && !editor.busy) {
+    const content = quoteContent(draft.lines, draft.terms);
+    const restart =
+      content !== editor.content &&
+      (readAt.get(draft) ?? 0) > editor.storedAt &&
+      // Brouillon de MENAO déjà proposé ici : gardé ou effacé, il ne revient pas.
+      !(draft.fromAutoDraft && shown.draft.fromAutoDraft);
+    setShown({ draft, version: shown.version + (restart ? 1 : 0) });
+    if (restart) setEditor({ ...editor, content });
+  }
+  return (
+    <QuoteEditor
+      key={shown.version}
+      chantierId={chantierId}
+      draft={draft}
+      dictate={dictate && shown.version === 0}
+      onStateChange={setEditor}
+    />
+  );
 }
 
 /** Feuille ouverte sur l'éditeur : une seule à la fois. */
@@ -174,13 +227,16 @@ type Sheet =
 function QuoteEditor({
   chantierId,
   draft,
-  dictate = false,
+  dictate,
+  onStateChange,
 }: {
   chantierId: string;
   draft: QuoteDraft;
   /** « Dicter un devis » du bouton central (lot 101) : la dictée s'ouvre d'emblée. */
-  dictate?: boolean;
+  dictate: boolean;
+  onStateChange: (state: EditorState) => void;
 }) {
+  const navigation = useNavigation();
   const [lines, setLines] = useState<Line[]>(() =>
     draft.lines.map((line, i) => ({ ...line, ...(draft.costs?.[i] ?? {}), key: newKey() })),
   );
@@ -236,6 +292,13 @@ function QuoteEditor({
     onBack: arranging ? () => setArranging(false) : undefined,
   });
   const unsaved = dirty || autoToSave;
+  // Rien en cours : l'éditeur peut repartir d'un devis complété ailleurs.
+  const [storedAt, setStoredAt] = useState(0);
+  const busy = dirty || saving || generating || calling || arranging || dictating || sheet !== null;
+  const shownContent = quoteContent(plain, terms);
+  useEffect(() => {
+    onStateChange({ busy, content: shownContent, storedAt });
+  }, [busy, shownContent, storedAt, onStateChange]);
   // Marge (ADR 0294) : sur les lignes dont le coût est connu ; écran réservé au droit « money ».
   const discount = {
     percentBp: terms.discountPercentBp ?? undefined,
@@ -325,6 +388,7 @@ function QuoteEditor({
     const failure = await saveQuoteDraft(chantierId, plain, costs, termsPayload(terms));
     setError(failure);
     if (failure) return false;
+    setStoredAt(Date.now());
     setHasSaved(true);
     setAutoToSave(false);
     if (voiceUsed.current) {
@@ -381,17 +445,21 @@ function QuoteEditor({
     setGenerating(true);
     const ok = unsaved ? await persist(true) : true;
     setGenerating(false);
-    if (ok) router.push(`/pro-chantier/${chantierId}/devis/apercu`);
+    // Écran quitté pendant l'enregistrement : l'aperçu ne s'ouvre pas par-dessus un autre.
+    if (ok && navigation.isFocused()) router.push(`/pro-chantier/${chantierId}/devis/apercu`);
   }
 
-  /** Lignes neuves à la fin du devis ; « Annuler » les retire. */
-  function append(added: Omit<Line, "key">[], text: (n: number) => string) {
+  /** Lignes neuves à la fin du devis ; « Annuler » les retire, et défait `undo`. */
+  function append(added: Omit<Line, "key">[], text: (n: number) => string, undo?: () => void) {
     const next = added.map((line): Line => ({ ...line, key: newKey() }));
     const keys = new Set(next.map((l) => l.key));
     setLines((current) => [...current, ...next]);
     setSheet(null);
     haptic.success();
-    tell(text(next.length), () => setLines((current) => current.filter((l) => !keys.has(l.key))));
+    tell(text(next.length), () => {
+      setLines((current) => current.filter((l) => !keys.has(l.key)));
+      undo?.();
+    });
   }
 
   function addLine(line: QuoteLineInput, cost: PrivateCost, next: boolean) {
@@ -463,18 +531,23 @@ function QuoteEditor({
 
   /** Lignes d'un modèle ou d'un ancien devis : à relire, au taux du devis (F-265, P2-22). */
   function reuse(added: ReusableQuoteLine[], template?: QuoteTemplate) {
+    // Remise et note du modèle, si le devis n'en a pas : « Annuler » les retire aussi.
+    const next: QuoteTerms | null =
+      template && !hasTerms(terms)
+        ? {
+            ...terms,
+            discountPercentBp: template.discountPercentBp,
+            discountAmountCents: null,
+            note: template.note,
+          }
+        : null;
+    if (next) setTerms(next);
     append(
-      added.map((line) => ({ ...line, vatRateBp: defaultVat, generated: true })),
+      // Sans prix, une ligne reprise est « À chiffrer » : elle retient l'envoi.
+      added.map((line) => proposedLine({ ...line, vatRateBp: defaultVat }, false)),
       te.reused,
+      () => setTerms((current) => (current === next ? terms : current)),
     );
-    if (template && !hasTerms(terms)) {
-      setTerms({
-        ...terms,
-        discountPercentBp: template.discountPercentBp,
-        discountAmountCents: null,
-        note: template.note,
-      });
-    }
   }
 
   /** Lignes proposées par Manon : la liste de l'appel en cours remplace la précédente. */
@@ -884,13 +957,10 @@ function QuoteEditor({
             setDismissed((current) => new Set(current).add(line.designation));
             append(
               [
-                {
-                  ...line,
-                  section: undefined,
-                  isOption: undefined,
-                  vatRateBp: defaultVat,
-                  generated: true,
-                },
+                proposedLine(
+                  { ...line, section: undefined, isOption: undefined, vatRateBp: defaultVat },
+                  false,
+                ),
               ],
               () => te.forgottenAdded(line.designation),
             );

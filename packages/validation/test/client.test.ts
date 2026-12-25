@@ -105,6 +105,11 @@ describe("carnet de clients (F-285)", () => {
     expect(found("06 12 34")).toEqual(["helene"]);
     expect(found("+33 6 12")).toEqual(["helene"]);
     expect(found("06 99")).toEqual([]);
+    // « 33 » n'est l'indicatif que d'un numéro entier : ailleurs, ce sont les chiffres cherchés.
+    const other = parseCarnetClients([{ ...row, client_id: "marc", phone: "06 11 22 33 44" }]);
+    for (const query of ["33 44", "22 33 44", "+33 6 11 22 33 44", "0033 6 11", "33611223344"])
+      expect(matchClients(other, query), query).toHaveLength(1);
+    expect(matchClients(other, "33 55")).toHaveLength(0);
   });
 
   it("nouveau chantier : titre obligatoire", () => {

@@ -73,6 +73,7 @@ import {
 import { ficheKey } from "@/lib/artisan/fiche-queries";
 import { NO_ARTICLES, quoteArticlesQuery } from "@/lib/artisan/quote-articles-query";
 import { formatDayMonth } from "@/lib/format";
+import { RETRY_MS, reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.amendment;
 const tq = fr.pro.quote;
@@ -151,6 +152,7 @@ export function AmendmentEditor({
   open,
   patron,
   contract,
+  drafts,
   updatedAt,
 }: {
   chantierId: string;
@@ -190,6 +192,8 @@ export function AmendmentEditor({
     paidCents: number;
     balanceCents: number;
   };
+  /** Brouillons du chantier à l'ouverture : un envoi sans réponse n'en crée pas un second. */
+  drafts: string[];
   /** Dernière modification de l'avenant lue avec la page ; null : pas encore enregistré. */
   updatedAt: string | null;
 }) {
@@ -238,9 +242,16 @@ export function AmendmentEditor({
   useEffect(() => {
     latest.current = { ...latest.current, lines, extraDays, dictation, paymentMode, percent };
   }, [lines, extraDays, dictation, paymentMode, percent]);
+  /** Enregistrements l'un après l'autre ; rend l'identifiant, ou null si le dernier a échoué. */
   const queue = useRef<Promise<string | null>>(Promise.resolve(id));
+  /** Premier envoi resté sans réponse : le brouillon existe peut-être déjà en base. */
+  const unanswered = useRef(false);
+  const [otherDrafts] = useState(drafts);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
+  /** Écran encore ouvert, et enregistrement à relancer quand le réseau a manqué. */
+  const shown = useRef(true);
+  const again = useRef<() => Promise<string | null>>(async () => null);
 
   const persist = useCallback((): Promise<string | null> => {
     if (timer.current) clearTimeout(timer.current);
@@ -249,24 +260,34 @@ export function AmendmentEditor({
     queue.current = queue.current.then(async () => {
       const now = latest.current;
       setSave("saving");
-      const result = await saveAmendment({
-        id: now.id,
-        chantierId,
-        lines: now.lines.map(plain),
-        extraDays: now.extraDays,
-        transcript: now.dictation.transcript || null,
-        language: now.dictation.language,
-        // Pourcentage en cours de saisie (invalide) : paiement laissé tel quel.
-        ...(now.paymentMode === "solde"
-          ? { paymentMode: "solde" as const }
-          : isValidAmendmentDepositPercent(now.percent)
-            ? { paymentMode: "acompte" as const, depositPercent: now.percent }
-            : {}),
-      });
+      const result = await reachServer(
+        saveAmendment({
+          id: now.id,
+          chantierId,
+          ...(!now.id && unanswered.current ? { otherDrafts } : {}),
+          lines: now.lines.map(plain),
+          extraDays: now.extraDays,
+          transcript: now.dictation.transcript || null,
+          language: now.dictation.language,
+          // Pourcentage en cours de saisie (invalide) : paiement laissé tel quel.
+          ...(now.paymentMode === "solde"
+            ? { paymentMode: "solde" as const }
+            : isValidAmendmentDepositPercent(now.percent)
+              ? { paymentMode: "acompte" as const, depositPercent: now.percent }
+              : {}),
+        }),
+      );
       if (!result.ok) {
+        // Rien n'est gardé : l'avenant ne part pas chez le client, et la saisie reste à envoyer.
+        dirty.current = true;
         setSave("error");
         setError(result.error);
-        return now.id;
+        if ("lost" in result) {
+          unanswered.current ||= !now.id;
+          if (timer.current) clearTimeout(timer.current);
+          if (shown.current) timer.current = setTimeout(() => void again.current(), RETRY_MS);
+        }
+        return null;
       }
       setError(null);
       stale();
@@ -286,7 +307,7 @@ export function AmendmentEditor({
       return result.id;
     });
     return queue.current;
-  }, [chantierId, stale, updatedAt]);
+  }, [chantierId, otherDrafts, stale, updatedAt]);
 
   const touch = useCallback(() => {
     dirty.current = true;
@@ -296,7 +317,14 @@ export function AmendmentEditor({
   }, [persist]);
 
   // Écran quitté dans la seconde qui suit un geste : il s'enregistre quand même.
-  useEffect(() => () => void persist(), [persist]);
+  useEffect(() => {
+    shown.current = true;
+    again.current = persist;
+    return () => {
+      shown.current = false;
+      void persist();
+    };
+  }, [persist]);
 
   // Le brouillon a son adresse : rechargée, la page le retrouve. La fiche du chantier s'affiche
   // par-dessus cet écran sans le fermer : l'adresse ne change que lorsqu'il est revenu devant.
@@ -345,7 +373,7 @@ export function AmendmentEditor({
     start(async () => {
       const current = await persist();
       if (!current) return;
-      const result = await fn(current);
+      const result = await reachServer(fn(current));
       if (!result.ok) return setError(result.error);
       keptAmendments.delete(current);
       stale();
@@ -358,7 +386,8 @@ export function AmendmentEditor({
   const signOnSite = () =>
     act(async (current) => {
       const result = await sendAmendment(current, chantierId);
-      if (result.ok) setOnsite(true);
+      // Écran quitté pendant l'envoi : la signature ne s'ouvre pas par-dessus un autre.
+      if (result.ok && window.location.pathname.startsWith(`${amendments}/`)) setOnsite(true);
       return result;
     });
   const cancel = () => act((current) => cancelAmendment(current, chantierId));
@@ -367,9 +396,11 @@ export function AmendmentEditor({
     start(async () => {
       if (timer.current) clearTimeout(timer.current);
       dirty.current = false;
-      const current = await queue.current;
+      await queue.current;
+      // Le dernier enregistrement a pu échouer : c'est l'identifiant connu qui compte.
+      const current = latest.current.id;
       if (!current) return router.push(`/pro/chantiers/${chantierId}` as Route);
-      const result = await deleteAmendment(current, chantierId);
+      const result = await reachServer(deleteAmendment(current, chantierId));
       if (!result.ok) return setError(result.error);
       keptAmendments.delete(current);
       stale();

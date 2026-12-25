@@ -8,7 +8,7 @@ import { QuoteSteps } from "@/components/pro/quote-kit";
 import { fr } from "@/i18n/fr";
 import { sharePdf } from "@/lib/pdf";
 import { loadQuoteSendContext } from "@/lib/pro-quotes";
-import { useFocusData } from "@/lib/use-focus-data";
+import { useFocusData, useLastLoaded } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { withTeamPermission } from "@/components/team-gate";
 
@@ -21,7 +21,8 @@ const t = fr.proQuote;
 function QuotePreviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => loadQuoteSendContext(id), [id]);
-  const [context] = useFocusData(load);
+  const [loaded] = useFocusData(load);
+  const context = useLastLoaded(loaded);
   const [pdfFailed, setPdfFailed] = useState(false);
 
   if (context === undefined) return <FicheSkeleton title={t.barTitle} />;

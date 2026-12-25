@@ -31,6 +31,7 @@ import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { issueFreeInvoice } from "@/lib/artisan/money-actions";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { NO_ARTICLES, quoteArticlesQuery } from "@/lib/artisan/quote-articles-query";
+import { reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
 import { ClientForm, type SavedClient } from "./clients/client-form";
 import { ClientAvatar } from "./clients/new-quote-drawer";
@@ -263,21 +264,23 @@ function FreeInvoiceDrawer({
       return;
     }
     startTransition(async () => {
-      const result = await issueFreeInvoice({
-        id,
-        clientId: client.id,
-        title: subject,
-        lines: lines.map((l) => ({
-          designation: l.designation,
-          quantityMilli: l.quantityMilli,
-          unit: l.unit,
-          unitLabel: l.unitLabel || undefined,
-          unitPriceHtCents: l.unitPriceHtCents,
-          vatRateBp: l.vatRateBp,
-        })),
-        dueOn: paid ? null : dueOn,
-        paid: paid ? { method, receivedOn, reference: reference.trim() || undefined } : null,
-      });
+      const result = await reachServer(
+        issueFreeInvoice({
+          id,
+          clientId: client.id,
+          title: subject,
+          lines: lines.map((l) => ({
+            designation: l.designation,
+            quantityMilli: l.quantityMilli,
+            unit: l.unit,
+            unitLabel: l.unitLabel || undefined,
+            unitPriceHtCents: l.unitPriceHtCents,
+            vatRateBp: l.vatRateBp,
+          })),
+          dueOn: paid ? null : dueOn,
+          paid: paid ? { method, receivedOn, reference: reference.trim() || undefined } : null,
+        }),
+      );
       if (!result.ok) return setErrors({ issue: result.error });
       setNumero(result.numero ?? "");
       void queryClient.invalidateQueries({ queryKey: PRO_KEY });

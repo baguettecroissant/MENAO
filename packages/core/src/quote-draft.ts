@@ -459,13 +459,20 @@ const UNPRICED_ORIGIN: LineOrigin = {
 /**
  * Ligne de la dictée ou de Manon (F-377). Relue avant « Appliquer », elle n'est plus « À
  * vérifier ». Sans prix, elle est « À chiffrer » et retient l'envoi : un devis ne part jamais avec
- * un oubli à 0 €.
+ * un oubli à 0 €. Elle garde la pièce et l'extrait de la demande d'où elle vient.
  */
 export function proposedLine<T extends { unitPriceHtCents: number; origin?: LineOrigin | null }>(
   line: T,
   reviewed: boolean,
 ): T & { generated: boolean; origin: LineOrigin | null } {
-  if (line.unitPriceHtCents === 0) return { ...line, generated: false, origin: UNPRICED_ORIGIN };
+  if (line.unitPriceHtCents === 0) {
+    const { group = null, extract = null, quantityNote = null } = line.origin ?? {};
+    return {
+      ...line,
+      generated: false,
+      origin: { ...UNPRICED_ORIGIN, group, extract, quantityNote },
+    };
+  }
   return {
     ...line,
     generated: !reviewed,

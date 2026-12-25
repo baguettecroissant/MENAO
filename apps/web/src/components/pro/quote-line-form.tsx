@@ -103,13 +103,20 @@ type Form = {
 /** Dernier choix de la liste des unités : une unité à soi (« le lot »). */
 const OTHER_UNIT = "autre";
 
-/** Morceaux d'une ligne dite (« Peinture mate 32 m² à 28 € »), chacun dans son champ. */
-const quickFields = (line: QuickLine): Partial<Form> => ({
-  type: line.type,
+/**
+ * Morceaux d'une ligne dite (« Peinture mate 32 m² à 28 € »), chacun dans son champ. Une quantité
+ * qui ne se lit pas reste à donner ; le type et l'unité choisis à la main ne bougent pas, sauf si le
+ * texte dit une autre unité.
+ */
+const quickFields = (line: QuickLine, form: Form): Partial<Form> => ({
   designation: line.designation,
-  quantity: formatQuantity(line.quantityMilli),
-  unit: line.unit,
-  unitChosen: true,
+  quantity: line.quantityMilli === null ? "" : formatQuantity(line.quantityMilli),
+  ...(form.typeChosen ? {} : { type: line.type }),
+  ...(line.unitSaid
+    ? { unit: line.unit, unitChosen: true, freeUnit: false }
+    : form.unitChosen || form.typeChosen
+      ? {}
+      : { unit: line.unit }),
   ...(line.unitPriceHtCents === null ? {} : { price: formatEurosInput(line.unitPriceHtCents) }),
 });
 
@@ -326,7 +333,7 @@ export function QuoteLineForm({
 
   /** Ligne tapée comme on la dit : chaque morceau va dans son champ. */
   function takeQuick(line: QuickLine) {
-    change(quickFields(line));
+    change(quickFields(line, form));
     setSuggesting(false);
     aim(line.unitPriceHtCents === null ? "unitPrice" : "quantity");
   }
@@ -347,7 +354,7 @@ export function QuoteLineForm({
     else fill(suggestion.line, { unitCostCents: null, workId: null });
   }
 
-  /** Ligne complète tapée dans la désignation, tant que ni la quantité ni le prix n'ont bougé. */
+  /** Ligne tapée d'un trait dans la désignation, tant que ni la quantité ni le prix n'ont bougé. */
   function spoken(current: Form): QuickLine | null {
     if (initial !== null || current.price.trim() || current.quantity.trim() !== "1") return null;
     const line = parseQuickLine(current.designation);
@@ -366,7 +373,12 @@ export function QuoteLineForm({
   /** Enregistre la ligne ; faux, avec les erreurs sous les champs, si elle n'est pas complète. */
   function submit(after: AfterLine): boolean {
     const line = spoken(form);
-    const values = line ? { ...form, ...quickFields(line) } : form;
+    if (line && !line.complete) {
+      // Quantité à donner ou à confirmer : rien n'entre au devis sans avoir été vu.
+      takeQuick(line);
+      return false;
+    }
+    const values = line ? { ...form, ...quickFields(line, form) } : form;
     const parsed = quoteLineFormSchema.safeParse({
       type: values.type,
       designation: values.designation,
@@ -435,7 +447,8 @@ export function QuoteLineForm({
     event.stopPropagation();
     const chosen = suggestions[active];
     if (chosen) pick(chosen);
-    // « 3 prises Legrand à 22,50 € » : la ligne est complète, elle entre au devis d'un trait.
+    // « 3 prises Legrand à 22,50 € » : la ligne entre au devis d'un trait. Si sa quantité se lit de
+    // deux façons, chaque morceau va dans son champ et la quantité attend sa confirmation.
     else if (spoken(form)) submit("next");
     else aim("quantity");
   }
@@ -1008,19 +1021,17 @@ function suggestionView(
   >[number],
 ): SuggestionView {
   if (suggestion.kind === "quick") {
-    const { line } = suggestion;
+    const { quantityMilli, unitPriceHtCents: price, designation: title, unit } = suggestion.line;
+    const quick = { article: false, icon: Check, title };
+    // Quantité à donner : le prix seul, comme pour un article.
+    if (quantityMilli === null)
+      return { ...quick, detail: `${money(price ?? 0)} / ${unitText({ unit })}`, price: null };
+    const quantity = quantityText({ quantityMilli, unit });
+    if (price === null) return { ...quick, detail: quantity, price: null };
     return {
-      article: false,
-      icon: Check,
-      title: line.designation,
-      detail:
-        line.unitPriceHtCents === null
-          ? quantityText(line)
-          : t.lineAmount(quantityText(line), money(line.unitPriceHtCents)),
-      price:
-        line.unitPriceHtCents === null
-          ? null
-          : money(lineTotalHtCents(line.quantityMilli, line.unitPriceHtCents)),
+      ...quick,
+      detail: t.lineAmount(quantity, money(price)),
+      price: money(lineTotalHtCents(quantityMilli, price)),
     };
   }
   if (suggestion.kind === "work") {

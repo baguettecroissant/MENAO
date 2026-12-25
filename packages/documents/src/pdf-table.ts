@@ -38,17 +38,22 @@ export type TableRow = DocumentRow & { tag?: { text: string; color: RGB } };
 /** Morceau de page dont la hauteur est connue ; `keep` : ne pas le séparer du suivant. */
 export type Piece = { height: number; draw: () => void; keep?: boolean };
 
+/** Morceaux tenus ensemble à partir de `from` ; plus haut qu'une page, le groupe se coupe. */
+function groupAt(pieces: readonly Piece[], from: number) {
+  let end = from;
+  let height = pieces[from]?.height ?? 0;
+  while (pieces[end]?.keep && end + 1 < pieces.length) height += pieces[++end]?.height ?? 0;
+  const whole = height < PAGE.height - PAGE.margin * 2 - PAGE.footer - 60;
+  return { end, height, whole };
+}
+
 /**
  * Dessine des morceaux à la suite : ceux que `keep` relie passent ensemble à la page suivante.
  * `onBreak` : à dessiner en haut de cette page (en-tête du tableau).
  */
 export function drawPieces(c: Canvas, pieces: Piece[], onBreak: () => void) {
   for (let i = 0; i < pieces.length;) {
-    let end = i;
-    let height = pieces[i]?.height ?? 0;
-    while (pieces[end]?.keep && end + 1 < pieces.length) height += pieces[++end]?.height ?? 0;
-    // Un groupe plus haut qu'une page se coupe entre ses morceaux.
-    const whole = height < PAGE.height - PAGE.margin * 2 - PAGE.footer - 60;
+    const { end, height, whole } = groupAt(pieces, i);
     if (whole && c.ensure(height)) onBreak();
     for (; i <= end; i++) {
       const piece = pieces[i];
@@ -263,7 +268,9 @@ export function drawTable(
     return own;
   });
   if (o.tail) pieces.push(o.tail);
-  c.ensure(t.band + (pieces[0]?.height ?? 0) + (pieces[0]?.keep ? (pieces[1]?.height ?? 0) : 0));
+  // L'en-tête reste avec tout ce qui ne se sépare pas de la première rangée.
+  const first = groupAt(pieces, 0);
+  c.ensure(t.band + (first.whole ? first.height : (pieces[0]?.height ?? 0)));
   header();
   drawPieces(c, pieces, header);
 }

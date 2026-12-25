@@ -30,8 +30,9 @@ export type SaveQuoteResult = { ok: true } | { ok: false; error: string };
 const lineCosts = z
   .array(
     z.object({
-      unitCostCents: z.number().int().min(0).max(100_000_000).nullable(),
-      workId: z.uuid().nullable(),
+      // Une valeur inattendue est écartée seule, sans faire perdre les coûts des autres lignes.
+      unitCostCents: z.number().int().min(0).max(100_000_000).nullable().catch(null),
+      workId: z.uuid().nullable().catch(null),
       // Origine de la ligne du brouillon (F-235, ADR 0433), contrôlée champ par champ.
       origin: z
         .unknown()
@@ -79,10 +80,17 @@ export async function saveQuoteDraft(
   if (error)
     return { ok: false, error: error.code === "22023" ? error.message : fr.errors.generic };
   if (quoteId && parsedCosts?.success) {
-    await supabase.rpc("artisan_save_quote_costs", {
+    const { error: costsError } = await supabase.rpc("artisan_save_quote_costs", {
       p_quote_id: quoteId,
       p_costs: parsedCosts.data.map((c, i) => ({ position: i + 1, ...c })),
     });
+    // Sans l'origine « À chiffrer », une ligne à 0 € ne retiendrait plus l'envoi : le devis n'est
+    // pas « Enregistré », il le sera à la prochaine tentative.
+    if (costsError)
+      return {
+        ok: false,
+        error: costsError.code === "22023" ? costsError.message : fr.errors.generic,
+      };
   }
   if (quoteId && parsedTerms?.success) {
     const { error: termsError } = await supabase.rpc("artisan_set_quote_terms", {

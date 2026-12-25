@@ -6,8 +6,8 @@ import { requireTeamPermission } from "@/lib/artisan/space";
  * bibliothèque et lignes des derniers devis. Patron et chef d'équipe, comme la bibliothèque.
  */
 export async function GET() {
-  const { supabase } = await requireTeamPermission("money");
-  return Response.json(await loadQuoteArticles(supabase), {
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  return Response.json(await loadQuoteArticles(supabase, artisanId), {
     headers: { "cache-control": "private, no-store" },
   });
 }

@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { onLiveChange } from "./live-signal";
+import { networkFailedSince } from "./network";
 import {
   inflightScreen,
   onScreenInvalidated,
@@ -11,8 +12,10 @@ import {
   type ScreenCacheKey,
 } from "./screen-cache";
 
-/** Relances après le retour d'un paiement ou d'une signature, confirmés par webhook. */
+/** Relances : retour d'un paiement ou d'une signature (confirmés par webhook), réseau coupé. */
 const RETRY_DELAYS_MS = [1500, 3000, 5000, 8000];
+/** Rien encore à l'écran et pas de réseau : ces essais-là passent avant d'annoncer l'échec. */
+const QUIET_RETRIES = 2;
 
 /**
  * Données d'un écran, rechargées à chaque retour sur l'écran, et fonction pour les recharger après
@@ -20,7 +23,8 @@ const RETRY_DELAYS_MS = [1500, 3000, 5000, 8000];
  * données (screen-cache), mises à jour en arrière-plan ; undefined seulement au tout premier
  * chargement. L'écran n'est redessiné que si les données ont changé.
  * Tant que `waiting` répond vrai (paiement ou signature en cours d'enregistrement), le chargement
- * est relancé quelques fois. `load` et `waiting` doivent être stables (useCallback) ; un écran à
+ * est relancé quelques fois. Réseau coupé, l'écran garde ce qu'il montrait, saisie comprise, et
+ * réessaie tout seul (F-377). `load` et `waiting` doivent être stables (useCallback) ; un écran à
  * paramètre passe `cacheKey` (« chantier:<id> »), sa fonction changeant à chaque ouverture. Un
  * onglet (« tab:… ») est gardé sur le téléphone ; chargé d'avance à l'instant (préchargement,
  * ADR 0192), il s'affiche sans recharger.
@@ -32,8 +36,16 @@ export function useFocusData<T>(
 ): readonly [T | undefined, () => Promise<void>] {
   const key: ScreenCacheKey = cacheKey ?? load;
   const [data, setData] = useState<T | undefined>(() => readScreenCache<T>(key));
+  /** Lecture ; `lost` : rien n'est revenu à cause du réseau. */
+  const read = useCallback(async () => {
+    const startedAt = Date.now();
+    const value = await load();
+    return { value, lost: value === null && networkFailedSince(startedAt) };
+  }, [load]);
+  /** Affiche une lecture ; perdue, elle n'efface jamais un écran déjà rempli. */
   const apply = useCallback(
-    (value: T) => {
+    (value: T, lost = false) => {
+      if (lost && readScreenCache<T>(key)) return;
       writeScreenCache(key, value);
       setData((current) => (sameScreenData(current, value) ? current : value));
     },
@@ -44,13 +56,13 @@ export function useFocusData<T>(
       let active = true;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const run = (attempt: number) => {
-        load().then((value) => {
+        void read().then(({ value, lost }) => {
           if (!active) return;
-          apply(value);
+          if (!lost || attempt >= QUIET_RETRIES) apply(value, lost);
           const delay = RETRY_DELAYS_MS[attempt];
-          if (delay !== undefined && waiting?.(value)) {
-            timer = setTimeout(() => run(attempt + 1), delay);
-          }
+          if (delay === undefined || !(lost || waiting?.(value))) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => run(attempt + 1), delay);
         });
       };
       const pending = inflightScreen(key);
@@ -71,15 +83,18 @@ export function useFocusData<T>(
       }
       // Changement poussé par la base ou retour au premier plan (F-263) : l'écran affiché se
       // relit, sans attendre qu'on tire pour actualiser.
-      const stopLive = onLiveChange(() => run(RETRY_DELAYS_MS.length));
+      const stopLive = onLiveChange(() => run(0));
       return () => {
         active = false;
         clearTimeout(timer);
         stopLive();
       };
-    }, [load, waiting, apply, key]),
+    }, [read, waiting, apply, key]),
   );
-  const reload = useCallback(() => load().then(apply), [load, apply]);
+  const reload = useCallback(async () => {
+    const { value, lost } = await read();
+    apply(value, lost);
+  }, [read, apply]);
   // Action faite ou annulée ailleurs (ADR 0195) : l'écran affiché se recharge.
   useEffect(() => {
     if (typeof key !== "string") return;
@@ -89,8 +104,8 @@ export function useFocusData<T>(
 }
 
 /**
- * Dernières données lues d'un éditeur : une relecture qui échoue (retour au premier plan sans
- * réseau) ne ferme pas l'écran sur une saisie en cours (F-377).
+ * Dernières données lues d'un écran de saisie : quoi que rende la relecture suivante, ce qui est
+ * en train d'être rempli ne disparaît pas (F-377).
  */
 export function useLastLoaded<T>(data: T | null | undefined): T | null | undefined {
   const [last, setLast] = useState<T | null>(null);

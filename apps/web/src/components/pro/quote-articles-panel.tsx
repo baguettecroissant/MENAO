@@ -42,7 +42,7 @@ function articlesOf(works: readonly QuoteWork[], past: PastLines, query: string)
     if (pick.kind === "past") {
       const { line } = pick;
       return {
-        key: `d-${line.designation}`,
+        key: `d-${line.designation}|${unitText(line)}`,
         designation: line.designation,
         source: ta.inQuotes(pick.count),
         priceCents: line.unitPriceHtCents,

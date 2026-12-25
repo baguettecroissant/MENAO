@@ -145,6 +145,8 @@ export type AmendmentEditorData = {
   /** Devis signé + avenants déjà signés (hors celui-ci), TTC. */
   beforeTtcCents: number;
   assujettiTva: boolean;
+  /** Autres brouillons du chantier : un premier envoi sans réponse n'en crée pas un second. */
+  otherDrafts: string[];
 };
 
 const lineOf = (l: {
@@ -211,12 +213,11 @@ export async function loadAmendmentEditor(
   // Avenants déjà signés du devis (lisibles par le patron seulement) ; état et délai de 7 jours
   // d'un avenant envoyé ou signé (lot 112 F2).
   const sent = amendment && amendment.status !== "brouillon" ? amendment.id : null;
-  const [{ data: signed }, state, onsiteUntil] = await Promise.all([
+  const [{ data: siblings }, state, onsiteUntil] = await Promise.all([
     supabase
       .from("quote_amendments")
-      .select("id, total_ttc_cents")
-      .eq("quote_id", amendment?.quote_id ?? quote.id)
-      .eq("status", "signe"),
+      .select("id, status, total_ttc_cents")
+      .eq("quote_id", amendment?.quote_id ?? quote.id),
     sent ? loadAmendmentState(sent) : Promise.resolve(null),
     sent && amendment?.status === "signe" ? loadAmendmentOnsiteUntil(sent) : Promise.resolve(null),
   ]);
@@ -227,8 +228,9 @@ export async function loadAmendmentEditor(
     return tranche?.trigger === "signature" ? sum + num(tranche.percent) : sum;
   }, 0);
   const client = obj(quote.client);
-  const signedTtc = (signed ?? [])
-    .filter((a) => a.id !== amendmentId)
+  const others = (siblings ?? []).filter((a) => a.id !== amendmentId);
+  const signedTtc = others
+    .filter((a) => a.status === "signe")
     .reduce((sum, a) => sum + num(a.total_ttc_cents), 0);
   const signedLines = [...(quote.quote_lines ?? [])]
     .sort((a, b) => a.position - b.position)
@@ -281,12 +283,33 @@ export async function loadAmendmentEditor(
     onsiteUntil,
     beforeTtcCents: num(quote.total_ttc_cents) + signedTtc,
     assujettiTva: artisan?.assujetti_tva ?? true,
+    otherDrafts: others.filter((a) => a.status === "brouillon").map((a) => a.id),
   };
+}
+
+/**
+ * Brouillon créé par un premier envoi dont la réponse s'est perdue en route (F-377) : le dernier de
+ * cette personne qui n'existait pas à l'ouverture. Sans lui, chaque essai en créerait un autre.
+ */
+async function lostDraft(chantierId: string, known: readonly string[]): Promise<string | null> {
+  const { data: auth } = await supabase.auth.getSession();
+  if (!auth.session) return null;
+  const { data } = await supabase
+    .from("quote_amendments")
+    .select("id")
+    .eq("chantier_id", chantierId)
+    .eq("status", "brouillon")
+    .eq("created_by", auth.session.user.id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  return data?.find((a) => !known.includes(a.id))?.id ?? null;
 }
 
 /** Enregistre le brouillon (patron ou chef d'équipe) ; renvoie son identifiant. */
 export async function saveAmendment(input: {
   id: string | null;
+  /** Premier envoi resté sans réponse : brouillons du chantier connus à l'ouverture. */
+  otherDrafts?: readonly string[];
   chantierId: string;
   lines: readonly AmendmentLine[];
   extraDays: number;
@@ -299,9 +322,11 @@ export async function saveAmendment(input: {
   paymentMode?: AmendmentPaymentMode;
   depositPercent?: number;
 }): Promise<{ id: string } | { error: string }> {
+  const id =
+    input.id ?? (input.otherDrafts ? await lostDraft(input.chantierId, input.otherDrafts) : null);
   const { data, error } = await supabase.rpc("artisan_save_amendment", {
     // Nouvel avenant : identifiant absent (la base le crée).
-    p_id: input.id as string,
+    p_id: id as string,
     p_chantier_id: input.chantierId,
     p_lines: input.lines.map((l) => ({
       direction: l.direction,

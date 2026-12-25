@@ -119,7 +119,11 @@ export function BottomSheet({
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
       {/* Android : les gestes ne passent pas dans une fenêtre à part sans cette racine. */}
-      <GestureHandlerRootView style={styles.fill}>
+      <GestureHandlerRootView
+        // Elle redescend : un second appui ne refait pas ce que le premier a déjà fait (F-377).
+        pointerEvents={visible ? "auto" : "none"}
+        style={styles.fill}
+      >
         <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} />
         <Lift style={raise}>
           <Pressable

@@ -11,6 +11,7 @@ import { examplesActive } from "./examples";
 import { type AppWork, loadLibrary, loadQuoteCosts } from "./library";
 import { editorLine } from "./pro-quotes";
 import { supabase } from "./supabase";
+import { myArtisanKey } from "./team";
 import { useFocusData } from "./use-focus-data";
 
 /** Modèle de devis de l'entreprise (lot 111, ADR 0466) : réservé au patron par la base. */
@@ -55,6 +56,7 @@ export const SHOWN_QUOTES = 12;
  */
 async function loadQuoteSources(): Promise<QuoteSources> {
   if (examplesActive()) return NO_SOURCES;
+  const artisanId = await myArtisanKey();
   const [library, { data: quotes }, { data: templates }] = await Promise.all([
     loadLibrary(),
     supabase
@@ -62,6 +64,7 @@ async function loadQuoteSources(): Promise<QuoteSources> {
       .select(
         "id, chantier_id, numero, status, total_ttc_cents, sent_at, chantiers(title), quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
       )
+      .eq("artisan_id", artisanId)
       .neq("status", "brouillon")
       .not("sent_at", "is", null)
       .order("sent_at", { ascending: false })

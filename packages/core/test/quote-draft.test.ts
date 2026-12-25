@@ -298,6 +298,17 @@ describe("résumé, blocage de l'envoi, points à vérifier", () => {
       expect(isBlockingDraftLine({ ...line, unitPriceHtCents: 640 })).toBe(false);
       expect(parseLineOrigin(line.origin)).toEqual(line.origin);
     }
+    // Reprise par la dictée, elle garde sa pièce et l'extrait de la demande.
+    const origin = lines[2]?.origin ?? null;
+    expect(
+      proposedLine({ designation: "Câble", unitPriceHtCents: 0, origin }, true).origin,
+    ).toEqual({
+      ...origin,
+      source: "a_chiffrer",
+      estimated: false,
+      priceRef: null,
+      verified: false,
+    });
   });
 
   it("draftChecks nettoie, dédoublonne et garde 6 points", () => {

@@ -86,13 +86,20 @@ type Form = {
 const knownUnit = (unit: string): unit is QuoteUnit =>
   (QUOTE_UNITS as readonly string[]).includes(unit);
 
-/** Morceaux d'une ligne dite (« Peinture mate 32 m² à 28 € »), chacun dans son champ. */
-const quickFields = (line: QuickLine): Partial<Form> => ({
-  type: line.type,
+/**
+ * Morceaux d'une ligne dite (« Peinture mate 32 m² à 28 € »), chacun dans son champ. Une quantité
+ * qui ne se lit pas reste à donner ; le type et l'unité choisis à la main ne bougent pas, sauf si le
+ * texte dit une autre unité.
+ */
+const quickFields = (line: QuickLine, form: Form): Partial<Form> => ({
   designation: line.designation,
-  quantity: formatQuantity(line.quantityMilli),
-  unit: line.unit,
-  unitChosen: true,
+  quantity: line.quantityMilli === null ? "" : formatQuantity(line.quantityMilli),
+  ...(form.typeChosen ? {} : { type: line.type }),
+  ...(line.unitSaid
+    ? { unit: line.unit, unitChosen: true, freeUnit: false }
+    : form.unitChosen || form.typeChosen
+      ? {}
+      : { unit: line.unit }),
   ...(line.unitPriceHtCents === null ? {} : { price: priceInput(line.unitPriceHtCents) }),
 });
 
@@ -350,12 +357,13 @@ function LineForm({
 
   /** Ligne tapée comme on la dit : chaque morceau va dans son champ. */
   function takeQuick(line: QuickLine) {
-    change(quickFields(line));
+    change(quickFields(line, form));
     setSuggesting(false);
     haptic.select();
-    if (line.unitPriceHtCents !== null) return;
+    if (line.complete) return;
+    // Il manque le prix, ou la quantité est à donner ou à confirmer.
     picked.current = true;
-    priceRef.current?.focus();
+    (line.unitPriceHtCents === null ? priceRef : quantityRef).current?.focus();
   }
 
   /** « Suivant » du clavier : la ligne dite se range toute seule, sinon on passe à la quantité. */
@@ -365,7 +373,7 @@ function LineForm({
     else quantityRef.current?.focus();
   }
 
-  /** Ligne complète tapée dans la désignation, tant que ni la quantité ni le prix n'ont bougé. */
+  /** Ligne tapée d'un trait dans la désignation, tant que ni la quantité ni le prix n'ont bougé. */
   function spoken(current: Form): QuickLine | null {
     if (initial !== null || current.price.trim() || current.quantity.trim() !== "1") return null;
     const line = parseQuickLine(current.designation);
@@ -397,7 +405,9 @@ function LineForm({
 
   function submit(next: boolean) {
     const line = spoken(form);
-    const values = line ? { ...form, ...quickFields(line) } : form;
+    // Quantité à donner ou à confirmer : rien n'entre au devis sans avoir été vu.
+    if (line && !line.complete) return takeQuick(line);
+    const values = line ? { ...form, ...quickFields(line, form) } : form;
     const parsed = quoteLineFormSchema.safeParse({
       type: values.type,
       designation: values.designation,
@@ -501,14 +511,7 @@ function LineForm({
                   key="quick"
                   icon={Check}
                   title={line.designation}
-                  detail={
-                    line.unitPriceHtCents === null
-                      ? `${formatQuantity(line.quantityMilli)} ${t.unitsShort[line.unit]}`
-                      : t.lineAmount(
-                          `${formatQuantity(line.quantityMilli)} ${t.unitsShort[line.unit]}`,
-                          formatCents(line.unitPriceHtCents),
-                        )
-                  }
+                  {...quickAmount(line)}
                   onPress={() => takeQuick(line)}
                 />
               );
@@ -534,7 +537,7 @@ function LineForm({
             const { line, count } = suggestion;
             return (
               <Suggestion
-                key={`d-${line.designation}`}
+                key={`d-${line.designation}|${line.unitLabel || line.unit}`}
                 icon={FileText}
                 title={line.designation}
                 detail={t.articles.inQuotes(count)}
@@ -849,6 +852,19 @@ function DesignationInput({
       style={styles.input}
     />
   );
+}
+
+/** Ligne dite, telle qu'elle entrera au devis : « 3 u × 22,50 € HT », et son total à droite. */
+function quickAmount({ quantityMilli, unitPriceHtCents: price, unit }: QuickLine) {
+  // Quantité à donner : le prix seul, comme pour un article.
+  if (quantityMilli === null)
+    return { detail: `${formatCents(price ?? 0)} / ${t.unitsShort[unit]}` };
+  const quantity = `${formatQuantity(quantityMilli)}\u00a0${t.unitsShort[unit]}`;
+  if (price === null) return { detail: quantity };
+  return {
+    detail: t.lineAmount(quantity, formatCents(price)),
+    price: lineTotalHtCents(quantityMilli, price),
+  };
 }
 
 /** Article proposé sous la désignation : son nom, d'où il vient et son prix. */

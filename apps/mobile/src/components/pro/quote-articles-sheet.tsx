@@ -50,7 +50,7 @@ function articlesOf(
     if (pick.kind === "past") {
       const { line } = pick;
       return {
-        key: `d-${line.designation}`,
+        key: `d-${line.designation}|${line.unitLabel || line.unit}`,
         designation: line.designation,
         source: ta.inQuotes(pick.count),
         priceCents: line.unitPriceHtCents,

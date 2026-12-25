@@ -16,8 +16,9 @@ import { startTransition, useActionState, useRef, useState, type ReactNode } fro
 import { Alert, Button, Field, FieldError, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendQuote } from "@/lib/artisan/quote-actions";
-import { initialFormState } from "@/lib/auth/form";
+import { type FormState, initialFormState } from "@/lib/auth/form";
 import { formatDayFull } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 import { ScheduleBar, ScheduleLines, TrancheRow, percentOf } from "./payment-schedule";
 
 const t = fr.pro.quote.send;
@@ -85,7 +86,10 @@ export function QuoteSendForm({
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(
-    sendQuote.bind(null, quoteId),
+    async (previous: FormState, formData: FormData): Promise<FormState> => {
+      const result = await reachServer(sendQuote(quoteId, previous, formData));
+      return "lost" in result ? { error: result.error } : result;
+    },
     initialFormState,
   );
   const [schedule, setSchedule] = useState<Schedule | null>(null);

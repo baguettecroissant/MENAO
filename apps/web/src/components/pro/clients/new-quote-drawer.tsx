@@ -21,6 +21,7 @@ import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { createClientChantier } from "@/lib/artisan/clients-actions";
+import { reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../app/space-context";
 import { ClientForm } from "./client-form";
@@ -313,10 +314,9 @@ function ChantierStep({
     event.preventDefault();
     setError(null);
     start(async () => {
-      const result = await createClientChantier(clientId, {
-        title,
-        ...(other ? address : {}),
-      });
+      const result = await reachServer(
+        createClientChantier(clientId, { title, ...(other ? address : {}) }),
+      );
       if (result.ok) router.push(`/pro/chantiers/${result.chantierId}/devis` as Route);
       else {
         setErrors(result.fieldErrors ?? {});

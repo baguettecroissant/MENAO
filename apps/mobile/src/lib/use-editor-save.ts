@@ -2,11 +2,14 @@ import { usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import { fr } from "@/i18n/fr";
+import { networkFailedSince } from "./network";
 
 const t = fr.proQuote;
 
 /** Enregistrement automatique après une seconde sans modification (lot 111). */
 const AUTOSAVE_MS = 1000;
+/** Nouvel essai quand le réseau a manqué (F-377) : il revient tout seul, l'artisan n'a rien à faire. */
+const RETRY_MS = 5000;
 
 /** Appelé quand l'écran se ferme, et quand l'application passe derrière (un appel arrive…). */
 export function useOnLeave(callback: () => void) {
@@ -53,7 +56,8 @@ export function useEditorSave({
   onBack?: () => void;
 }) {
   const [saved, setSaved] = useState(content);
-  const [failed, setFailed] = useState<string | null>(null);
+  /** Dernier envoi raté ; `lost` : faute de réseau, il repart tout seul. */
+  const [failed, setFailed] = useState<{ content: string; lost: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const dirty = content !== saved;
@@ -72,31 +76,43 @@ export function useEditorSave({
       const { content: sent, save: send } = latest.current;
       if (abandoned.current || (!force && sent === stored.current)) return true;
       setSaving(true);
+      const startedAt = Date.now();
       const ok = await send().catch(() => false);
       setSaving(false);
       if (ok) {
         stored.current = sent;
         setSaved(sent);
       }
-      setFailed(ok ? null : sent);
+      setFailed(ok ? null : { content: sent, lost: networkFailedSince(startedAt) });
       return ok;
     });
     return queue.current;
   }, []);
 
-  /** Brouillon supprimé : plus rien ne part, l'écran se quitte sans question. */
-  const abandon = useCallback(() => {
+  /**
+   * Brouillon qu'on supprime : plus rien ne part, l'écran se quitte sans question. Attend l'envoi
+   * en route, qui recréerait le brouillon après coup.
+   */
+  const abandon = useCallback(async () => {
     abandoned.current = true;
     setLeaving(true);
+    await queue.current;
+  }, []);
+  /** La suppression a échoué : l'écran s'enregistre de nouveau. */
+  const resume = useCallback(() => {
+    abandoned.current = false;
+    setLeaving(false);
   }, []);
 
-  // Un envoi refusé ne repart pas tout seul : à la modification suivante, ou en quittant.
-  const waiting = dirty && ready && !paused && !saving && failed !== content;
+  // Un envoi refusé ne repart pas tout seul : à la modification suivante, ou en quittant. Perdu
+  // faute de réseau, il est retenté toutes les cinq secondes.
+  const again = failed?.content === content;
+  const waiting = dirty && ready && !paused && !saving && (!again || failed.lost);
   useEffect(() => {
     if (!waiting) return;
-    const timer = setTimeout(() => void persist(), AUTOSAVE_MS);
+    const timer = setTimeout(() => void persist(), again ? RETRY_MS : AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [waiting, content, persist]);
+  }, [waiting, again, content, persist]);
 
   const trying = useRef(false);
   const held = dirty && !leaving && !paused;
@@ -132,5 +148,5 @@ export function useEditorSave({
     if (held && ready) void persist();
   });
 
-  return { dirty, saving, failed: dirty && failed === content, persist, abandon };
+  return { dirty, saving, failed: dirty && again, persist, abandon, resume };
 }

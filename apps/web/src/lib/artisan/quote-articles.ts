@@ -40,11 +40,13 @@ export function linesOfWork(w: Library["works"][number]): LibraryQuoteLine[] {
  */
 export async function pastQuoteLines(
   supabase: Client,
+  artisanId: string,
   chantierId?: string,
 ): Promise<{ sentOn: string; lines: QuoteLineInput[] }[]> {
   let sent = supabase
     .from("quotes")
     .select(`chantier_id, sent_at, quote_lines(${EDITOR_LINE_COLUMNS})`)
+    .eq("artisan_id", artisanId)
     .not("sent_at", "is", null)
     .order("sent_at", { ascending: false })
     .limit(PAST_QUOTES);
@@ -65,10 +67,13 @@ export async function pastQuoteLines(
  * Tout ce qui évite de retaper une ligne (F-377) : les ouvrages de la bibliothèque et les lignes
  * des derniers devis. Lu une fois, les propositions viennent ensuite pendant la frappe.
  */
-export async function loadQuoteArticles(supabase: Client): Promise<QuoteArticles> {
+export async function loadQuoteArticles(
+  supabase: Client,
+  artisanId: string,
+): Promise<QuoteArticles> {
   const [library, past] = await Promise.all([
     loadLibrary(supabase, { seed: false }),
-    pastQuoteLines(supabase),
+    pastQuoteLines(supabase, artisanId),
   ]);
   return {
     works: library.works.flatMap((w): QuoteWork[] => {

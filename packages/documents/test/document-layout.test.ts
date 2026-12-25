@@ -375,6 +375,19 @@ describe.each(templates)("mise en page $template (F-377)", (style) => {
     }
   });
 
+  it("l'en-tête du tableau n'est jamais seul en bas de page", async () => {
+    // Un titre, une seule ligne au long détail et les totaux : un groupe qui ne se sépare pas.
+    const detail = Array.from({ length: 9 }, (_, i) => `Précision ${i + 1}`).join("\n");
+    const lines = [line("Seul ouvrage", 1, 1000, { section: "Partie", description: detail })];
+    for (let rows = 1; rows <= 40; rows++) {
+      const addressLines = Array.from({ length: rows }, (_, i) => `Adresse ${i + 1}`);
+      const pages = await quotePages(
+        quote(lines, { style, client: { name: "Camille Exemple", addressLines } }),
+      );
+      expect(pages.filter((page) => has(page, "PU HT")).length, `${rows} lignes`).toBe(1);
+    }
+  });
+
   it("un détail de 1 000 caractères sur 300 lignes continue sur les pages suivantes", async () => {
     const detail = Array.from({ length: 300 }, (_, i) => `d${i}`).join("\n");
     const pages = await quotePages(

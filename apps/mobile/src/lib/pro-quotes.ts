@@ -102,6 +102,31 @@ export type QuoteTerms = {
   retention?: QuoteRetention;
 };
 
+/**
+ * Ce qu'un devis enregistre, champs dans un ordre fixe : deux lectures, ou une lecture et l'écran,
+ * se comparent d'un coup (F-377).
+ */
+export function quoteContent(lines: readonly QuoteLineInput[], terms?: QuoteTerms | null): string {
+  return JSON.stringify([
+    lines.map((l) => [
+      l.type,
+      l.designation.trim(),
+      l.description?.trim() ?? "",
+      l.quantityMilli,
+      l.unit,
+      l.unitPriceHtCents,
+      l.vatRateBp,
+      l.section?.trim() || null,
+      Boolean(l.isOption),
+      l.unitLabel?.trim() || null,
+    ]),
+    terms?.discountPercentBp ?? null,
+    terms?.discountAmountCents ?? null,
+    terms?.note?.trim() || null,
+    terms?.retention ?? null,
+  ]);
+}
+
 /** Ligne enregistrée → ligne de l'éditeur ; partie, option et unité libre seulement si utiles. */
 export function editorLine(l: {
   type: QuoteLineInput["type"];
@@ -302,10 +327,13 @@ export async function saveQuoteDraft(
   });
   if (error) return sqlError(error);
   if (quoteId && costs) {
-    await supabase.rpc("artisan_save_quote_costs", {
+    const { error: costsError } = await supabase.rpc("artisan_save_quote_costs", {
       p_quote_id: quoteId,
       p_costs: costs.map((c, i) => ({ position: i + 1, ...c })),
     });
+    // Sans l'origine « À chiffrer », une ligne à 0 € ne retiendrait plus l'envoi : le devis n'est
+    // pas « Enregistré », il le sera à la prochaine tentative (connexion coupée entre les deux).
+    if (costsError) return sqlError(costsError);
   }
   // Remise et note (lot 111) : absentes = inchangées.
   if (quoteId && terms) {

@@ -101,7 +101,7 @@ export async function loadQuoteEditorView(
       .order("created_at", { ascending: false })
       .limit(30),
     // Lignes des derniers devis envoyés : propositions, « Mes articles » et « Oublis possibles ».
-    pastQuoteLines(supabase, id),
+    pastQuoteLines(supabase, artisanId, id),
   ]);
   // Brouillon préparé dès l'acceptation (F-235, ADR 0433), pas encore repris ni écarté.
   const autoLines = await pendingDraftLines(supabase, c.id);

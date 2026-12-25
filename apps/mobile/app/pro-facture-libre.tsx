@@ -45,7 +45,7 @@ import {
 } from "@/lib/pro-settlements";
 import { NO_SOURCES, pastQuotes, useQuoteSources } from "@/lib/quote-sources";
 import { uploadId } from "@/lib/uploads";
-import { useFocusData } from "@/lib/use-focus-data";
+import { useFocusData, useLastLoaded } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -76,7 +76,8 @@ const dayIn = (days: number) => toIsoDate(new Date(Date.now() + days * 86_400_00
  * réglée et l'émet. La base refait les calculs et numérote (FAC-) ; le PDF se partage aussitôt.
  */
 export default function FreeInvoiceScreen() {
-  const [setup, reload] = useFocusData(loadFreeInvoiceSetup, undefined, "facture-libre");
+  const [loaded, reload] = useFocusData(loadFreeInvoiceSetup, undefined, "facture-libre");
+  const setup = useLastLoaded(loaded);
   if (setup === undefined) return <FicheSkeleton title={t.title} />;
   if (setup === null) {
     return (
@@ -102,7 +103,7 @@ function FreeInvoice({
   /** Objet tapé ; null : celui de la première ligne. */
   const [title, setTitle] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
-  const [vat, setVat] = useState(setup.vatRateBp);
+  const [pickedVat, setVat] = useState(setup.vatRateBp);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [errors, setErrors] = useState<{ client?: string; subject?: string; lines?: string }>({});
   const [numero, setNumero] = useState<string | null>(null);
@@ -111,6 +112,8 @@ function FreeInvoice({
   const past = useMemo(() => pastQuotes(sources ?? NO_SOURCES, ""), [sources]);
 
   const rates = setup.vatRates;
+  // Régime de TVA changé depuis l'ouverture : le taux choisi peut ne plus exister.
+  const vat = rates.includes(pickedVat) ? pickedVat : setup.vatRateBp;
   const works = sources?.works ?? [];
   const totals = quoteTotals(lines);
   const subject = title ?? lines[0]?.designation ?? "";

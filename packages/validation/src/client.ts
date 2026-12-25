@@ -168,8 +168,16 @@ const fold = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-/** Chiffres d'un téléphone, comme on le dicte : « +33 6 12… » et « 06 12… » se rejoignent. */
-const phoneDigits = (value: string) => value.replace(/\D/g, "").replace(/^(00)?33/, "0");
+/**
+ * Chiffres d'un téléphone, comme on le dicte : « +33 6 12… » et « 06 12… » se rejoignent. Sans « + »
+ * ni « 00 », 33 n'est l'indicatif que d'un numéro entier : « 33 44 » cherche la fin de 06 11 22 33 44.
+ */
+const phoneDigits = (value: string) => {
+  const digits = value.replace(/\D/g, "");
+  if (/^\s*\+\s*33/.test(value) || digits.startsWith("0033"))
+    return digits.replace(/^(00)?33/, "0");
+  return digits.length === 11 ? digits.replace(/^33/, "0") : digits;
+};
 
 /**
  * Clients dont le nom, l'entreprise, la ville, l'e-mail ou le téléphone contient la recherche, sans

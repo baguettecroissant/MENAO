@@ -42,6 +42,7 @@ import {
 } from "@/lib/artisan/quote-actions";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
 import { tenderLinesForQuote } from "@/lib/artisan/tender-actions";
+import { RETRY_MS, reachServer } from "@/lib/reach-server";
 import { type PickedLine, QuoteArticlesPanel } from "./quote-articles-panel";
 import { QuoteConversation } from "./quote-conversation";
 import { QuoteDictation } from "./quote-dictation";
@@ -225,8 +226,8 @@ export function QuoteEditor({
   pastQuotes?: readonly (PastQuote & { sentOn: string; lines: readonly QuoteLineInput[] })[];
   /** Patron : ses modèles de devis (lot 111, ADR 0466). */
   templates?: boolean;
-  /** Contenu affiché et modifications en cours, à chaque changement (mode appli, ADR 0411). */
-  onStateChange?: (state: { dirty: boolean; content: string }) => void;
+  /** Contenu affiché, et `busy` : quelque chose est en train d'être saisi (mode appli, ADR 0411). */
+  onStateChange?: (state: { busy: boolean; content: string }) => void;
   /** Brouillon enregistré : les autres écrans en cache se relisent. */
   onSaved?: () => void;
   /** Ce qui vient d'être enregistré ou écarté : rouvert juste après, l'éditeur repart de là. */
@@ -247,12 +248,12 @@ export function QuoteEditor({
     quoteVatBp(initialLines, allowedVatRates(assujettiTva), proposedVatBp),
   );
 
-  // Enregistrement (lot 111). Contenu dont l'enregistrement automatique a échoué : pas de nouvel
-  // essai tant qu'il ne change pas.
+  // Enregistrement (lot 111). Contenu refusé par le serveur : pas de nouvel essai tant qu'il ne
+  // change pas. Perdu faute de réseau, il est retenté toutes les cinq secondes (F-377).
   const [snapshot, setSnapshot] = useState(() =>
     editorContent(initialLines, initialCosts, initialTerms),
   );
-  const [failedContent, setFailedContent] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ content: string; lost: boolean } | null>(null);
   const [hasSaved, setHasSaved] = useState(saved);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -301,7 +302,8 @@ export function QuoteEditor({
   const contentOf = (next: readonly Line[]) =>
     editorContent(next.map(withoutKey), next.map(lineCost), terms);
   const dirty = content !== snapshot;
-  const autoError = failedContent === content;
+  const autoError = failed?.content === content;
+  const retrying = autoError && failed.lost;
   const unsaved = dirty || autoToSave;
   const status = dirty ? "dirty" : hasSaved ? "saved" : "draft";
 
@@ -571,12 +573,12 @@ export function QuoteEditor({
     if (text.trim() === before.trim()) return { ok: true };
     keptDictation.current = text;
     if (text.trim()) {
-      const result = await saveDictation(chantierId, text);
+      const result = await reachServer(saveDictation(chantierId, text));
       if (!result.ok) {
         keptDictation.current = before;
         return result;
       }
-    } else await deleteDictation(chantierId);
+    } else await reachServer(deleteDictation(chantierId));
     onStored?.({ savedDictation: text.trim() ? text : null });
     return { ok: true };
   }
@@ -611,7 +613,7 @@ export function QuoteEditor({
   function addTender() {
     if (!tenderId) return;
     startGenerating(async () => {
-      const result = await tenderLinesForQuote(tenderId, lines.length);
+      const result = await reachServer(tenderLinesForQuote(tenderId, lines.length));
       if (!result.ok) return setError(result.error);
       if (result.lines.length === 0) return say(t.fromTender.none);
       append(
@@ -629,8 +631,8 @@ export function QuoteEditor({
     template?: { discountPercentBp: number | null; note: string | null },
   ) {
     append(
-      // Taux du devis, pas celui de l'ancien devis (F-265, P2-22).
-      added.map((line) => ({ ...line, vatRateBp: defaultVat, generated: true })),
+      // Taux du devis, pas celui de l'ancien devis (F-265, P2-22) ; sans prix, « À chiffrer ».
+      added.map((line) => proposedLine({ ...line, vatRateBp: defaultVat }, false)),
       te.reused(added.length),
     );
     if (template && !hasTerms(terms)) {
@@ -651,13 +653,10 @@ export function QuoteEditor({
     if (!found) return;
     append(
       [
-        {
-          ...found.line,
-          section: undefined,
-          isOption: undefined,
-          vatRateBp: defaultVat,
-          generated: true,
-        },
+        proposedLine(
+          { ...found.line, section: undefined, isOption: undefined, vatRateBp: defaultVat },
+          false,
+        ),
       ],
       te.forgottenAdded(found.line.designation),
     );
@@ -711,16 +710,19 @@ export function QuoteEditor({
 
   async function send(auto: boolean): Promise<boolean> {
     const payload = termsPayload(terms);
-    const result = await saveQuoteDraft(chantierId, plain, costs, payload, payload.retention);
+    const result = await reachServer(
+      saveQuoteDraft(chantierId, plain, costs, payload, payload.retention),
+    );
     if (!result.ok) {
+      const lost = "lost" in result;
       setError(result.error);
-      if (auto) setFailedContent(content);
+      if (auto || lost) setFailed({ content, lost });
       return false;
     }
     setSnapshot(content);
     setHasSaved(true);
     setAutoToSave(false);
-    setFailedContent(null);
+    setFailed(null);
     setError(null);
     onStored?.({
       initialLines: plain,
@@ -747,8 +749,11 @@ export function QuoteEditor({
   /** « Générer le devis » : enregistre les modifications, puis ouvre l'aperçu (F-20). */
   function generate() {
     setError(null);
+    const here = window.location.pathname;
     startGenerating(async () => {
       if (unsaved && !(await persist(false))) return;
+      // Éditeur quitté pendant l'enregistrement : l'aperçu ne s'ouvre pas sur un autre écran.
+      if (window.location.pathname !== here) return;
       const href = `/pro/chantiers/${chantierId}/devis/apercu`;
       if (onPreview) onPreview(href);
       else router.push(href as Route);
@@ -774,7 +779,7 @@ export function QuoteEditor({
   useEffect(() => {
     latest.current = {
       autosave() {
-        if (!autoError) startTransition(async () => void (await persist(true)));
+        if (!autoError || retrying) startTransition(async () => void (await persist(true)));
       },
       leave() {
         if (dirty && (lines.length > 0 || hasSaved)) void persist(true);
@@ -801,9 +806,12 @@ export function QuoteEditor({
   useEffect(() => {
     if (!dirty || pending || generating) return;
     if (lines.length === 0 && !hasSaved) return;
-    const timer = window.setTimeout(() => latest.current.autosave(), AUTOSAVE_MS);
+    const timer = window.setTimeout(
+      () => latest.current.autosave(),
+      retrying ? RETRY_MS : AUTOSAVE_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [content, dirty, pending, generating, lines.length, hasSaved]);
+  }, [content, dirty, pending, generating, retrying, lines.length, hasSaved]);
 
   // Écran quitté dans la seconde qui suit un geste : il s'enregistre quand même.
   useEffect(() => () => latest.current.leave(), []);
@@ -815,16 +823,22 @@ export function QuoteEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // Modification à enregistrer, ligne ou tiroir ouverts : l'éditeur ne repart pas de zéro.
+  const busy = dirty || pending || generating || opened !== null || panel !== null;
   useEffect(() => {
-    onStateChange?.({ dirty, content });
-  }, [dirty, content, onStateChange]);
+    onStateChange?.({ busy, content });
+  }, [busy, content, onStateChange]);
 
   // « Annuler » (lot 111) : l'état d'avant chaque geste est gardé ; dans la remise et la note, les
   // frappes rapprochées (moins d'une seconde) comptent pour un seul geste.
   useEffect(() => {
     const now = Date.now();
     const previous = last.current;
-    if (previous?.content === content) return;
+    if (previous?.content === content) {
+      // Taux du devis changé sans qu'aucune ligne ne suive : « Annuler » repart du bon taux.
+      previous.vat = quoteVat;
+      return;
+    }
     if (previous) {
       const typing = previous.lines === lines && now - previous.at <= AUTOSAVE_MS;
       if (undoing.current) undoing.current = false;

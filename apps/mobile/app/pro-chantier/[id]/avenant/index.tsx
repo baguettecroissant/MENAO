@@ -63,6 +63,7 @@ import {
   type AmendmentStatus,
 } from "@/lib/amendments";
 import { formatCents, formatDateNumeric, formatSignedCents, formatVatRate } from "@/lib/format";
+import { networkFailedSince } from "@/lib/network";
 import { sharePdf } from "@/lib/pdf";
 import { NO_SOURCES, pastQuotes, useQuoteSources } from "@/lib/quote-sources";
 import { useTeamPosition } from "@/lib/team";
@@ -128,10 +129,16 @@ function AmendmentEditor({
   onChanged: () => Promise<void>;
 }) {
   const chantierId = data.chantierId;
-  const navigation = useNavigation<{ setParams(params: { avenant: string }): void }>();
+  const navigation = useNavigation<{
+    setParams(params: { avenant: string }): void;
+    isFocused(): boolean;
+  }>();
   const [amendmentId, setAmendmentId] = useState(data.amendment?.id ?? null);
   /** Identifiant donné au premier envoi, lu par les suivants. */
   const saved = useRef(amendmentId);
+  /** Premier envoi resté sans réponse : le brouillon existe peut-être déjà en base. */
+  const unanswered = useRef(false);
+  const [otherDrafts] = useState(data.otherDrafts);
   const [localStatus, setStatus] = useState<AmendmentStatus>(data.amendment?.status ?? "brouillon");
   const [localNumber, setNumber] = useState(data.amendment?.number ?? null);
   const [lines, setLines] = useState<AmendmentLine[]>(data.amendment?.lines ?? []);
@@ -176,7 +183,7 @@ function AmendmentEditor({
   const full = lines.length >= AMENDMENT_MAX_LINES;
 
   // Le brouillon s'enregistre tout seul, comme le devis (F-377).
-  const { dirty, saving, failed, persist, abandon } = useEditorSave({
+  const { dirty, saving, failed, persist, abandon, resume } = useEditorSave({
     content: JSON.stringify([lines, extraDays, transcript, language, paymentMode, percentText]),
     save: store,
     paused: !draft || busy !== null,
@@ -191,8 +198,10 @@ function AmendmentEditor({
   async function store(): Promise<boolean> {
     // Un avenant qui ne fait pas monter le total n'a jamais d'acompte (la base le revérifie).
     const withDeposit = paymentMode === "acompte" && totals.totalTtcCents > 0;
+    const startedAt = Date.now();
     const result = await saveAmendment({
       id: saved.current,
+      ...(unanswered.current ? { otherDrafts } : {}),
       chantierId,
       lines,
       extraDays,
@@ -207,6 +216,7 @@ function AmendmentEditor({
     });
     if ("error" in result) {
       setError(result.error);
+      unanswered.current ||= !saved.current && networkFailedSince(startedAt);
       return false;
     }
     setError(null);
@@ -249,7 +259,8 @@ function AmendmentEditor({
     setNumber(sent.number);
     toast.success(t.sent(sent.number));
     void onChanged();
-    if (onsite) openOnsite(id);
+    // Écran quitté pendant l'envoi : la signature ne s'ouvre pas par-dessus un autre.
+    if (onsite && navigation.isFocused()) openOnsite(id);
   }
 
   function openOnsite(id: string) {
@@ -270,24 +281,27 @@ function AmendmentEditor({
     ]);
   }
 
-  function confirmDelete() {
-    if (!amendmentId) {
-      abandon();
-      router.back();
+  /** Supprime le brouillon, une fois l'enregistrement en route terminé. */
+  async function remove() {
+    await abandon();
+    const failure = saved.current ? await deleteAmendment(saved.current) : null;
+    if (failure) {
+      resume();
+      setError(failure);
       return;
     }
+    if (saved.current) toast.success(t.deleted);
+    router.back();
+  }
+
+  function confirmDelete() {
+    if (!amendmentId) return void remove();
     Alert.alert(t.deleteTitle, undefined, [
       { text: t.confirmKeep, style: "cancel" },
       {
         text: t.deleteConfirm,
         style: "destructive",
-        onPress: () =>
-          void deleteAmendment(amendmentId).then((failed) => {
-            if (failed) return setError(failed);
-            toast.success(t.deleted);
-            abandon();
-            router.back();
-          }),
+        onPress: () => void remove(),
       },
     ]);
   }
