@@ -48,7 +48,7 @@ export default async function CitiesPage() {
         breadcrumbs={[{ label: fr.site.home, href: "/" }, { label: t.citiesPage.breadcrumb }]}
       />
 
-      <section aria-label={t.zone.communesLabel} className="py-20 lg:py-36">
+      <section aria-label={t.zone.communesLabel} className="overflow-x-clip py-20 lg:py-36">
         <ul className="sd-wrap grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-12 lg:gap-y-20">
           {covered.map(({ commune, trades: list }) => (
             <li

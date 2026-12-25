@@ -32,6 +32,8 @@
 .ac-fob {
   z-index: 2;
   pointer-events: none;
+  /* La photo grandit un peu à l'arrivée : elle ne doit pas élargir la page sur téléphone. */
+  overflow-x: clip;
 }
 .ac-box {
   /* La photo entière, 2 × 3, calée au bord droit : la main vient de là. */
