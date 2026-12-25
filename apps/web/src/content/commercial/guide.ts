@@ -52,10 +52,6 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         title: "Et l'application MENAO ?",
         text: "L'application de l'App Store et de Google Play est faite pour les artisans et les clients. Pour vous, elle ouvre votre espace sur le site : l'icône de l'écran d'accueil y mène plus vite.",
       },
-      {
-        type: "p",
-        text: "Avant l'ouverture, le site demande le code d'accès que l'équipe MENAO vous a donné : saisissez-le dans l'icône, puis de nouveau au bout de 30 jours.",
-      },
     ],
   },
   {
@@ -152,7 +148,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ],
           [
             "4. Prêt pour l'ouverture",
-            "Fiche complète (photo, présentation, réalisations, zone), compte de paiement Stripe ouvert (étape « Paiements »), application installée, notifications activées. Un appel ou un passage pour finir ce qui manque. Pour recevoir des demandes, il lui faut aussi sa formule : voir les dates de l'essai, plus haut.",
+            "Attestations déposées (décennale, RC Pro, URSSAF ou MSA), fiche complète (photo, présentation, réalisations, zone), compte de paiement Stripe ouvert (étape « Paiements »), application installée, notifications activées. Un appel ou un passage pour finir ce qui manque. Pour recevoir des demandes, il lui faut aussi sa formule : voir les dates de l'essai, plus haut.",
           ],
           [
             "5. Début de l'essai",
@@ -298,7 +294,11 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
-        text: "Pas le temps d'une démo ? Montrez le film artisans de 74 secondes et laissez le prospectus avec votre QR code, ou votre carte : il pourra s'inscrire le soir.",
+        text: "**Montrer l'inscription** : Outils › Montrer l'appli › « Montrer l'inscription ». Les 10 étapes, avec une entreprise fictive et des papiers d'exemple : rien n'est enregistré.",
+      },
+      {
+        type: "p",
+        text: "Pas le temps d'une démo ? Montrez le film « MENAO en 60 secondes » de la page [Espace Pro](/pro) et laissez le prospectus avec votre QR code, ou votre carte : il pourra s'inscrire le soir.",
       },
       { type: "h2", id: "inscription-accompagnee", text: "L'inscription accompagnée" },
       {
@@ -318,9 +318,10 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           "**Votre code** : dans l'application, à l'étape « Créez votre compte », il touche « J'ai un code (parrain ou conseiller MENAO) », sous le téléphone portable, et saisit votre code dans ce champ. Sur le site, votre QR code ou votre lien (menao.fr/p/{votre code}/pro) l'apporte tout seul. Sans code, l'inscription ne vous est pas rattachée, et le code ne s'ajoute pas après la création du compte.",
           "**Vérifier le rattachement** : l'artisan apparaît dans [« Inscrire un artisan »](/commercial/inscriptions), avec vos inscrits.",
           "**Signer la charte qualité MENAO** : les règles à cocher, puis la signature.",
-          "**Photographier les documents** : Kbis ou extrait INSEE/RNE de moins de 3 mois, attestation d'assurance décennale en cours de validité (sauf métiers non soumis), attestation de RC Pro en cours de validité, pièce d'identité du dirigeant, attestation de vigilance URSSAF de moins de 6 mois. MENAO lit chaque document et pré-remplit les champs ; l'artisan vérifie avant l'envoi.",
-          "**Ajouter sa photo et sa présentation** (100 caractères au moins), et si possible des photos de réalisations.",
-          "**Envoyer le dossier en vérification** : il est prévenu par e-mail dès qu'il est validé.",
+          "**Photographier sa pièce d'identité** : carte d'identité ou passeport du dirigeant. Pas de Kbis à chercher : MENAO vérifie l'entreprise au registre. Un Kbis ou un extrait RNE de moins de 3 mois n'est demandé que si cette vérification échoue.",
+          "**Relire sa présentation**, déjà écrite par MENAO, puis ajouter si possible sa photo et des photos de réalisations.",
+          "**Envoyer le dossier en vérification** : il part sans attendre les attestations. L'artisan est prévenu par e-mail dès qu'il est validé.",
+          "**Déposer ses trois attestations**, tout de suite s'il les a, sinon plus tard : décennale en cours de validité (sauf métiers non soumis), RC Pro en cours de validité, vigilance URSSAF ou MSA de moins de 6 mois. MENAO lit chaque document et pré-remplit les champs ; l'artisan vérifie. Sa fiche est en ligne une fois toutes les attestations validées.",
           "**Lui montrer l'espace d'exemples** : il découvre son espace pendant la vérification.",
         ],
       },
@@ -332,8 +333,10 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       {
         type: "list",
         items: [
-          "Faites envoyer tout le reste : chaque élément est enregistré au fur et à mesure, dans l'ordre qu'il veut.",
+          "Une attestation manque ? Le dossier part quand même : elle s'ajoute plus tard, et tout est enregistré au fur et à mesure.",
+          "Pour la décennale et la RC Pro, MENAO prépare le message à son assureur : il n'a plus qu'à l'envoyer.",
           "Notez dans le suivi la pièce qui manque et la date promise.",
+          "Il bloque sur une étape ? Le bouton « Besoin d'aide ? » de l'inscription prévient l'équipe, qui l'appelle ou fait l'étape avec lui en visio.",
           "MENAO lui envoie des rappels automatiques les premiers jours. Vous, vous le rappelez environ une semaine après l'inscription ([appel 3](/commercial/guide/scripts#relance-dossier)).",
           "Les motifs de refus à éviter : Kbis de plus de 3 mois, attestation URSSAF de plus de 6 mois, décennale expirée ou qui ne couvre pas les métiers déclarés.",
         ],
@@ -377,7 +380,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
-        text: "**Pour conclure** : « Parfait. Préparez votre Kbis ou votre extrait INSEE de moins de 3 mois, vos attestations décennale et RC Pro, votre attestation URSSAF de moins de 6 mois et votre pièce d'identité : une photo de chaque suffit. »",
+        text: "**Pour conclure** : « Parfait. Gardez sous la main votre SIRET et votre pièce d'identité : c'est ce qu'il faut pour envoyer le dossier. Vos attestations décennale, RC Pro et URSSAF, vous les ajoutez tout de suite si vous les avez, sinon plus tard. Une photo de chaque suffit. »",
       },
       {
         type: "p",
@@ -501,7 +504,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           [
             "« Je n'ai pas le temps »",
             "On fait l'inscription ensemble en une dizaine de minutes, et un devis se dicte à voix haute.",
-            "Le film artisans, ou un devis dans l'espace d'exemples",
+            "Le film « MENAO en 60 secondes », ou un devis dans l'espace d'exemples",
           ],
           [
             "« Je ne veux pas m'engager »",
@@ -557,7 +560,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ["Kakemono", "Comptoirs de négoce et petits-déjeuners."],
           ["Tenue MENAO", "Être reconnu sur les chantiers et aux comptoirs."],
           [
-            "Film artisans de 74 secondes",
+            "Film « MENAO en 60 secondes »",
             "Sur votre téléphone, pour celui qui n'a pas le temps d'une démo.",
           ],
           ["Espace d'exemples", "La démo, toujours avec des données fictives."],
@@ -589,7 +592,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           {
             title: "Trois blocs",
             items: [
-              "Des demandes dans votre zone : 3 artisans au plus par demande, 72 h pour répondre.",
+              "Des demandes dans votre zone : 3 artisans au plus par demande, 24 h pour accepter, 72 h pour envoyer votre devis.",
               "L'outil complet : devis à la voix, signature en ligne, paiement directement sur votre compte.",
               "Un prix fixe : dès 150 € HT par mois, aucune commission, 2 mois d'essai gratuits.",
             ],
@@ -611,7 +614,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           {
             title: "Comment ça marche",
             items: [
-              "1. Inscription : SIRET, Kbis, décennale, RC Pro, URSSAF et pièce d'identité, en photo depuis votre téléphone.",
+              "1. Inscription : SIRET, pièce d'identité, décennale, RC Pro et URSSAF, en photo depuis votre téléphone.",
               "2. Dossier vérifié par l'équipe MENAO.",
               "3. À l'ouverture, les demandes de chantier de votre zone vous sont envoyées.",
               "4. Devis, signature et paiement depuis votre téléphone.",
@@ -849,7 +852,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
-        text: "Le reste du détail est dans le [comparatif des formules](/pro/formules) : montrez-le plutôt que de le réciter. Certaines fonctions propres à Premium et Ultimate (comptes d'équipe, par exemple) sont encore en construction : ne les promettez pas. Dans l'application, rien ne s'achète : la formule se choisit et se paie sur le site, depuis l'espace pro.",
+        text: "Le reste du détail est dans le [comparatif des formules](/pro/formules) : montrez-le plutôt que de le réciter. Dans Ultimate, les rappels de rendez-vous par appel sont encore en construction : ne les promettez pas. Dans l'application, rien ne s'achète : la formule se choisit et se paie sur le site, depuis l'espace pro.",
       },
       // TODO(legal): CGV artisans (engagement d'un an, préavis de 3 mois, aucune sortie anticipée)
       // chez l'avocat (ADR 0383).
@@ -865,8 +868,8 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         rows: [
           ["3 artisans au plus", "Chaque demande est envoyée à 3 artisans au plus."],
           [
-            "72 h pour répondre",
-            "Il accepte ou refuse la demande dans les 72 h ; passé ce délai, elle expire. L'adresse et les coordonnées du client lui sont transmises dès qu'il accepte. La charte qualité lui demande aussi d'envoyer son devis dans les 72 h.",
+            "24 h pour accepter, 72 h pour le devis",
+            "La charte qualité lui demande d'accepter ou de refuser chaque demande sous 24 h, puis d'envoyer son devis dans les 72 h. Sans réponse au bout de 72 h, la demande expire. L'adresse et les coordonnées du client lui sont transmises dès qu'il accepte.",
           ],
           [
             "Ses propres clients",
