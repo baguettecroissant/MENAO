@@ -11,22 +11,23 @@ export const SPARE = 1.04;
 const WAY = { wide: { walk: 95, hold: 45 }, tall: { walk: 95, hold: 8 } } as const;
 
 /** Mesures de la scène, en pixels : la maison est au bord droit sur grand écran, au milieu sinon. */
-export function layout(w: number, h: number, wide: boolean, at: number) {
+export function layout(w: number, h: number, wide: boolean, at: number, pan = 1) {
   const house = wide ? (h * 2) / 3 : Math.max(w, (h * 2) / 3);
   const doorX = wide ? w - house / 2 : w / 2;
   const doorY = h - house * 1.5 * (1 - DOOR.middle);
   const ratio = wide ? 1.5 : 2 / 3;
   const width = Math.max(w, h * ratio) * SPARE;
-  const left = wide ? w - width : Math.min(0, Math.max(w - width, w / 2 - at * width));
+  const left = wide ? (w - width) * pan : Math.min(0, Math.max(w - width, w / 2 - at * width));
   return { house, doorX, doorY, width, height: width / ratio, left };
 }
 
 /**
  * On passe la porte (F-02). La façade, toute proche, grandit vite et sort de l'écran ; le chantier,
- * plus loin, grandit peu et finit plein écran. `at` : place de l'artisan dans la largeur de la photo.
+ * plus loin, grandit peu et finit plein écran. `at` : place de l'artisan dans la largeur de la photo ;
+ * `pan` : bord où elle est calée sur grand écran.
  */
-export function camera(p: number, w: number, h: number, wide: boolean, at: number) {
-  const { house, doorX, doorY, width, left } = layout(w, h, wide, at);
+export function camera(p: number, w: number, h: number, wide: boolean, at: number, pan = 1) {
+  const { house, doorX, doorY, width, left } = layout(w, h, wide, at, pan);
   const { walk, hold } = WAY[wide ? "wide" : "tall"];
   const total = walk + hold + 100;
   const z = ease(span(p, 0, walk / total));

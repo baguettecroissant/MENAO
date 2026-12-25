@@ -63,6 +63,10 @@ export type TradeShots = {
   scene: Shot;
   /** Place de l'artisan dans la largeur des deux photos : il est au milieu de la porte ouverte. */
   at: readonly [wide: number, tall: number];
+  /** Artisan proche du milieu : part libre à sa gauche, à hauteur du texte, sur la photo couchée. */
+  free?: number;
+  /** Bord où la photo couchée est calée quand elle dépasse : 0 à gauche, 1 à droite (par défaut). */
+  pan?: number;
   /** Couleur du haut de la photo debout, derrière l'heure de l'iPhone. */
   edge: string;
 };
@@ -79,18 +83,24 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: plombierMurLarge, tall: plombierMurHaut },
     scene: { wide: plombierChantierLarge, tall: plombierChantierHaut },
     at: [0.735, 0.5],
+    free: 0.53,
+    pan: 0.5,
     edge: "#b1aba5",
   },
   macon: {
     wall: { wide: maconMurLarge, tall: maconMurHaut },
     scene: { wide: maconChantierLarge, tall: maconChantierHaut },
     at: [0.72, 0.5],
+    free: 0.54,
+    pan: 0.5,
     edge: "#b9d5f2",
   },
   climaticien: {
     wall: { wide: climaticienMurLarge, tall: climaticienMurHaut },
     scene: { wide: climaticienChantierLarge, tall: climaticienChantierHaut },
     at: [0.68, 0.5],
+    free: 0.36,
+    pan: 0,
     edge: "#bddef5",
   },
   peintre: {
@@ -115,18 +125,24 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: menuisierMurLarge, tall: menuisierMurHaut },
     scene: { wide: menuisierChantierLarge, tall: menuisierChantierHaut },
     at: [0.72, 0.53],
+    free: 0.52,
+    pan: 0.5,
     edge: "#b7a394",
   },
   couvreur: {
     wall: { wide: couvreurMurLarge, tall: couvreurMurHaut },
     scene: { wide: couvreurChantierLarge, tall: couvreurChantierHaut },
     at: [0.71, 0.5],
+    free: 0.51,
+    pan: 0.5,
     edge: "#a0a197",
   },
   etancheur: {
     wall: { wide: etancheurMurLarge, tall: etancheurMurHaut },
     scene: { wide: etancheurChantierLarge, tall: etancheurChantierHaut },
     at: [0.745, 0.5],
+    free: 0.45,
+    pan: 0.25,
     edge: "#88b5e9",
   },
   facadier: {

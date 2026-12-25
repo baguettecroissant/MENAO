@@ -278,7 +278,7 @@
     --house: calc(var(--stage) * 2 / 3);
     --at: var(--at-wide);
     --ratio: 1.5;
-    --scene-left: calc(100vw - var(--scene-w));
+    --scene-left: calc((100vw - var(--scene-w)) * var(--pan, 1));
     --door-x: calc(100vw - var(--house) / 2);
     --way: 240svh;
   }
@@ -349,9 +349,12 @@
       z-index: 2;
       justify-content: center;
       box-sizing: border-box;
-      width: 50vw;
+      /* Le texte s'arrête avant l'artisan. */
+      --start: max(0px, calc(50vw - max(720px, 44vw)));
+      --edge: calc(var(--scene-left) + var(--scene-w) * var(--free, 1));
+      width: min(50vw, var(--edge) - var(--start));
       height: var(--stage);
-      margin: 0 0 calc(var(--stage) * -1) max(0px, calc(50vw - max(720px, 44vw)));
+      margin: 0 0 calc(var(--stage) * -1) var(--start);
       padding: 6.5rem 0 3.5rem 4rem;
       border-radius: 0;
       background: none;
