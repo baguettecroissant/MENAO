@@ -90,6 +90,24 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await page.getByRole("link", { name: "Questions fréquentes" }).click();
   await expect(page.getByRole("heading", { name: "Questions fréquentes" })).toBeVisible();
 
+  // Film de l'accueil (F-372, ADR 0543) : chargé seulement à la lecture, images et sous-titres servis.
+  await page.goto("/");
+  await expect(
+    page.getByLabel("Vidéo de présentation de MENAO, avec voix off et sous-titres"),
+  ).toHaveAttribute("preload", "none");
+  await expect(
+    page.getByRole("button", { name: "Lire la vidéo de présentation de MENAO" }),
+  ).toBeVisible();
+  for (const file of [
+    "/videos/menao-film-accueil-1.webp",
+    "/videos/menao-film-accueil-1-960.webp",
+    "/videos/menao-film-accueil-1-fin.webp",
+    "/videos/menao-film-accueil-1-fin-960.webp",
+    "/videos/menao-film-accueil-1.vtt",
+  ]) {
+    expect((await page.request.get(file)).status(), file).toBe(200);
+  }
+
   await page.goto("/pro");
   // Film de vente (ADR 0275) : chargé seulement à la lecture, aperçu et sous-titres servis.
   const video = page.getByRole("region", { name: "MENAO en 60 secondes" }).locator("video");

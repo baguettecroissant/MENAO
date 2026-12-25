@@ -1,0 +1,189 @@
+/*
+ * Couverture vivante du film de l'accueil (F-372) : toutes les 2,6 s, la goutte se détache, tombe sur
+ * le bouton de lecture et l'éclabousse. Mesures en pourcentage du cadre 16:9 de la photo ; centre du
+ * bouton à 70 % de la hauteur.
+ */
+.hv {
+  container-type: inline-size;
+  --hv-time: 2.6s;
+  /* Rayon du bouton : 32 px sur téléphone, 59 px sur ordinateur, 69 px sur un écran de 27 pouces. */
+  --hv-knob: clamp(2rem, 1.25rem + 2.9cqw, 5rem);
+}
+/* Ombre courte, aux couleurs du carrelage : celle de /pro voilait le titre suivant sur téléphone. */
+.hv .pl-film {
+  box-shadow: 0 2.2cqw 4.5cqw -2.4cqw rgb(66 38 14 / 0.6);
+}
+.hv .pl-knob {
+  width: calc(2 * var(--hv-knob));
+  height: calc(2 * var(--hv-knob));
+}
+.hv .pl-knob svg {
+  width: 42%;
+  height: 42%;
+}
+.hv .pl-knob svg:not(.animate-spin) {
+  margin-left: 6%;
+}
+.hv-scene {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: clip;
+  pointer-events: none;
+}
+.hv-tap {
+  position: absolute;
+  top: 34.7222%;
+  left: 48.125%;
+  width: 3.75%;
+  height: 10.3704%;
+  overflow: clip;
+}
+/* À l'arrêt : 36e état, la goutte pend, prête à tomber. */
+.hv-tap img {
+  width: 4800%;
+  max-width: none;
+  height: 100%;
+  transform: translateX(-72.9167%);
+}
+.hv-ball {
+  position: absolute;
+  top: 37.8704%;
+  left: 48.2943%;
+  width: 3.4115%;
+  height: auto;
+  opacity: 0;
+}
+.hv-ring {
+  position: absolute;
+  top: calc(70% - var(--hv-knob));
+  left: calc(50% - var(--hv-knob));
+  width: calc(2 * var(--hv-knob));
+  aspect-ratio: 1;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+}
+.hv-ploc {
+  position: absolute;
+  top: calc(70% - 2.15 * var(--hv-knob));
+  left: calc(50% - 1.565 * var(--hv-knob));
+  width: calc(3.13 * var(--hv-knob));
+  height: auto;
+  transform-origin: 50% 88%;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hv[data-live] .hv-tap img {
+    animation: hv-tap var(--hv-time) steps(48) infinite;
+  }
+  .hv[data-live] .hv-ball {
+    animation: hv-ball var(--hv-time) linear infinite;
+  }
+  .hv[data-live] .hv-ring {
+    animation: hv-ring var(--hv-time) linear infinite;
+  }
+  .hv[data-live] .hv-ring-late {
+    animation-name: hv-ring-late;
+  }
+  .hv[data-live] .hv-ploc {
+    animation: hv-ploc var(--hv-time) linear infinite;
+  }
+  .hv[data-live] .pl-knob:not(.pl-after ~ button *) {
+    animation: hv-knob var(--hv-time) ease-in-out infinite;
+  }
+}
+@keyframes hv-tap {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+/* Chute libre : 0,2 s, distance au carré du temps (la courbe est exacte). */
+@keyframes hv-ball {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+  }
+  7.7% {
+    opacity: 1;
+    transform: translateY(calc(26.5cqh - var(--hv-knob)));
+  }
+  7.71%,
+  100% {
+    opacity: 0;
+    transform: translateY(calc(26.5cqh - var(--hv-knob)));
+  }
+}
+@keyframes hv-ring {
+  0%,
+  7.7% {
+    opacity: 0;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+  7.8% {
+    opacity: 0.9;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+@keyframes hv-ring-late {
+  0%,
+  13% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  13.1% {
+    opacity: 0.55;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+@keyframes hv-ploc {
+  0%,
+  7.7% {
+    opacity: 0;
+    transform: scale(0.62);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+  11%,
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  27%,
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+@keyframes hv-knob {
+  0%,
+  7.7% {
+    transform: none;
+  }
+  10% {
+    transform: translateY(4%) scale(0.96);
+  }
+  16% {
+    transform: translateY(-1.5%) scale(1.015);
+  }
+  22%,
+  100% {
+    transform: none;
+  }
+}
