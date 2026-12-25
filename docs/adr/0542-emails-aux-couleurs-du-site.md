@@ -13,7 +13,7 @@ Les e-mails étaient le dernier écran resté dans l'ancien style : bandeau bleu
 - **La feuille** : titre et textes un peu plus grands (16 px, lisibles au téléphone), bouton plus large, code à six chiffres dans un encadré.
 - **Le mètre** déroulé sur toute la largeur ferme la feuille, comme dans les espaces.
 - **Images** dans `apps/web/public/images/email` : `bay-{dawn,day,evening,night}.jpg` (1 120 × 380, 90 à 116 Ko) et `tape.png` (23 Ko, fond transparent pour les messageries en mode sombre). `logo.png` reste en place : les e-mails déjà envoyés l'utilisent.
-- **Messageries difficiles** : tableaux et styles en ligne seulement, dimensions écrites dans les balises, rien de superposé. Images bloquées : le mot « MENAO » sur fond bleu clair, et tout le message.
+- **Messageries difficiles** : tableaux et styles en ligne seulement, dimensions écrites dans les balises, rien de superposé. Outlook pour Windows, qui ignore `max-width`, reçoit un tableau de 560 px que lui seul lit (notifications seulement : Supabase retire les commentaires de ses modèles). Images bloquées : le mot « MENAO » sur fond bleu clair, et tout le message.
 
 ## Mise en service
 1. Le site d'abord (les images doivent répondre), puis les fonctions `notify`, `accountant-export` et `voice-assistant`, puis `node scripts/supabase-auth.mjs` pour les modèles de compte.

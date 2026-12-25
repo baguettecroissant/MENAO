@@ -1682,6 +1682,14 @@ describe("rendu HTML et texte", () => {
       /src="https:\/\/menao\.example\/images\/email\/bay-(dawn|day|evening|night)\.jpg"/,
     );
     expect(email.html).toContain('src="https://menao.example/images/email/tape.png"');
+    // Outlook pour Windows : la feuille entière tient dans un tableau de 560 px, ouvert puis fermé.
+    const sheet =
+      /<!--\[if mso\]><table [^>]*width="560"[^>]*><tr><td><!\[endif\]-->(<table .*<\/table>)<!--\[if mso\]><\/td><\/tr><\/table><!\[endif\]-->/s.exec(
+        email.html,
+      )?.[1] ?? "";
+    expect(sheet).toContain("Votre rendez-vous est fixé");
+    expect(sheet).toContain("tape.png");
+    expect(sheet.split("<table").length).toBe(sheet.split("</table>").length);
     expect(email.html).toContain('alt="MENAO"');
     expect(email.text).toContain(
       `Voir mon chantier : https://menao.example/mon-espace/chantiers/${ids.chantier_id}`,

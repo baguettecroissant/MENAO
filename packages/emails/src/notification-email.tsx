@@ -18,7 +18,8 @@ const font = '"Helvetica Neue", Helvetica, Arial, sans-serif';
 const typo = (text: string) => text.replace(/ ([!?:;])/g, "\u00a0$1");
 
 // Images servies par le site (public/images/email, densité ×2), à la largeur de la feuille.
-const SHEET = 560;
+export const SHEET = 560;
+export const SHEET_CLASS = "feuille";
 const BAY = { path: (moment: SkyMoment) => `/images/email/bay-${moment}.jpg`, height: 190 };
 const TAPE = { path: "/images/email/tape.png", height: 66 };
 const picture = {
@@ -66,7 +67,10 @@ export function NotificationEmail({
           padding: "24px 0",
         }}
       >
-        <Container style={{ maxWidth: SHEET + 32, margin: "0 auto", padding: "0 16px" }}>
+        <Container
+          className={SHEET_CLASS}
+          style={{ maxWidth: SHEET + 32, margin: "0 auto", padding: "0 16px" }}
+        >
           <Section
             align="center"
             style={{
