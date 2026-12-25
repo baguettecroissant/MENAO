@@ -139,8 +139,12 @@
   @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
     .gd-hero .gd-text {
       justify-content: center;
+      width: min(41vw, 60rem);
+      max-width: none;
       min-height: 100svh;
+      margin-left: max(0px, calc(50vw - max(720px, 44vw)));
       padding: 6rem 0 3.5rem 4rem;
+      box-sizing: content-box;
     }
   }
   .gd-landing {

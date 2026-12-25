@@ -54,7 +54,8 @@
   width: max-content;
   padding: 0.02em 0.06em 0.04em 0;
   margin-left: -0.045em;
-  background: var(--matter) 50% 50% / max(100%, 34rem) auto;
+  /* Encre d'abord : la matière n'est demandée qu'à l'approche (F-362). */
+  background: var(--color-foreground) 50% 50% / max(100%, 34rem) auto;
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -64,6 +65,9 @@
   line-height: 0.92;
   letter-spacing: -0.02em;
   font-variant-numeric: normal;
+}
+[data-near] .hp-number {
+  background-image: var(--matter);
 }
 .hp-label {
   font-size: 1.375rem;

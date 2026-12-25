@@ -21,7 +21,10 @@
   position: absolute;
   top: 17.97%;
   height: 66.54%;
-  background: var(--closed) no-repeat;
+  background-repeat: no-repeat;
+}
+[data-near] > .sh-leaf {
+  background-image: var(--closed);
 }
 .sh-leaf[data-side="left"] {
   left: 28.32%;

@@ -28,7 +28,8 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
   ).toBeVisible();
   await page.goto("/pro/entreprise/documents");
   const decennale = page.getByRole("region", { name: "Attestation d'assurance décennale" });
-  await expect(decennale.getByText("Expire dans 10 jours")).toBeVisible();
+  // 9 jours quand minuit (UTC) passe entre le jeu de données et cet essai.
+  await expect(decennale.getByText(/^Expire dans (9|10) jours$/)).toBeVisible();
   await decennale.getByLabel("Assureur").fill("Assurances Exemple");
   await decennale.getByLabel("Numéro de contrat").fill("DEC-2222");
   await decennale.getByLabel("Date de fin de validité").fill(dates.nextYear);
@@ -66,7 +67,7 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
   await expect(page).toHaveURL(/\/admin\/conformite\/echeances$/);
   const expiring = page.getByRole("region", { name: /arrivant à échéance/ });
   await expect(
-    expiring.getByRole("row", { name: /VALIDE EXEMPLE.*décennale.*Expire dans 10 jours/ }),
+    expiring.getByRole("row", { name: /VALIDE EXEMPLE.*décennale.*Expire dans (9|10) jours/ }),
   ).toBeVisible();
   await tabs.getByRole("link", { name: /^Renouvellements/ }).click();
   await expect(page).toHaveURL(/\/admin\/conformite$/);

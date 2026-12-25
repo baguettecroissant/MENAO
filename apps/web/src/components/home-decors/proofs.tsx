@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { fr } from "@/i18n/fr";
 import { Headline } from "../pro-landing/headline";
+import { Near } from "../pro-landing/near";
 
 const t = fr.trust;
 /** Chaque preuve mène à son explication (ADR 0264). */
@@ -24,28 +25,30 @@ export function Proofs({ matters }: { matters: readonly StaticImageData[] }) {
     <section aria-labelledby="confiance" className="pt-16 lg:pt-28">
       <div className="mx-auto max-w-[80rem] px-5 sm:px-10 3xl:max-w-[100rem]">
         <Headline id="confiance" title={t.title} subtitle={t.subtitle} />
-        <ul className="hp-list">
-          {t.stats.map((stat, i) => (
-            <li key={stat.label}>
-              <Link
-                href={STAT_LINKS[i] as Route}
-                aria-label={fr.home.proofsMore(`${stat.value} ${stat.label}`)}
-                className="hp-row group"
-              >
-                <span
-                  className="hp-number"
-                  style={{ "--matter": `url(${matters[i]!.src})` } as CSSProperties}
+        <Near>
+          <ul className="hp-list">
+            {t.stats.map((stat, i) => (
+              <li key={stat.label}>
+                <Link
+                  href={STAT_LINKS[i] as Route}
+                  aria-label={fr.home.proofsMore(`${stat.value} ${stat.label}`)}
+                  className="hp-row group"
                 >
-                  {stat.value}
-                </span>{" "}
-                <span className="hp-label">{stat.label}</span>
-                <span aria-hidden="true" className="hp-arrow">
-                  <ArrowUpRight strokeWidth={2.25} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span
+                    className="hp-number"
+                    style={{ "--matter": `url(${matters[i]!.src})` } as CSSProperties}
+                  >
+                    {stat.value}
+                  </span>{" "}
+                  <span className="hp-label">{stat.label}</span>
+                  <span aria-hidden="true" className="hp-arrow">
+                    <ArrowUpRight strokeWidth={2.25} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Near>
       </div>
     </section>
   );

@@ -3,7 +3,9 @@ import type { PartnerDashboard } from "@menao/validation";
 import { ChevronRight, Lock } from "lucide-react";
 import { BannerKit } from "@/components/banner-kit";
 import { CopyField } from "@/components/copy-snippet";
+import { MiniSheet, type SheetKind } from "@/components/objects/sheet";
 import { PartnerKitTabs } from "@/components/partner/partner-kit-tabs";
+import { FobPair } from "@/components/site-decors/partners/fob-pair";
 import { WallHero } from "@/components/site-decors/wall/wall-hero";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -17,7 +19,8 @@ const card = "rounded-card border border-border bg-surface shadow-card";
 /**
  * Espace partenaire (F-59, ADR 0139 ; maquette du lot 38) : résultats en une carte, primes en
  * trois étapes (en attente, à facturer, payées) avec les montants, liens à copier à droite, kit en
- * onglets avec son aperçu, bannières en vignettes. Aucune donnée personnelle.
+ * onglets avec son aperçu, bannières en vignettes. Aucune donnée personnelle. Au mur, les deux
+ * porte-clés de la page partenaire ; chaque prime a sa petite feuille (F-362).
  */
 export function PartnerSpaceView({
   dashboard,
@@ -37,34 +40,45 @@ export function PartnerSpaceView({
     { label: t.artisans, value: dashboard.artisans, hint: t.artisansHint },
     { label: t.paying, value: dashboard.paying, hint: t.payingHint },
   ];
-  const steps = [
+  const steps: {
+    label: string;
+    value: number;
+    hint: string | null;
+    tone: string;
+    sheet: SheetKind;
+  }[] = [
     {
       label: t.pending,
       value: dashboard.pending_cents,
       hint: t.pendingHint(dashboard.delai_validation_jours),
       tone: "bg-background",
-      dot: "bg-border text-label",
+      sheet: "devis",
     },
     {
       label: t.validated,
       value: dashboard.validated_cents,
       hint: t.validatedHint,
       tone: "bg-primary-soft",
-      dot: "bg-primary text-white",
+      sheet: "a_payer",
     },
     {
       label: t.paid,
       value: dashboard.paid_cents,
       hint: null,
       tone: "bg-background",
-      dot: "bg-success text-white",
+      sheet: "facture",
     },
   ];
 
   return (
     <main className="sd-main">
-      <WallHero id="espace-partenaire" eyebrow={t.eyebrow} title={dashboard.nom} />
-      <div className="sd-wrap grid gap-5 py-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:py-16">
+      <WallHero
+        id="espace-partenaire"
+        eyebrow={t.eyebrow}
+        title={dashboard.nom}
+        aside={<FobPair name={dashboard.nom} />}
+      />
+      <div className="sd-wrap grid grid-cols-1 gap-5 py-10 lg:py-16 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-5">
           {dashboard.status === "suspendu" && <Alert tone="error">{t.suspended}</Alert>}
 
@@ -98,22 +112,17 @@ export function PartnerSpaceView({
                   key={step.label}
                   className="flex flex-1 flex-col gap-2.5 md:flex-row md:items-stretch"
                 >
-                  <div className={`flex flex-1 flex-col gap-1.5 rounded-card p-4 ${step.tone}`}>
-                    <span className="flex items-center gap-2 text-sm font-semibold text-label">
-                      <span
-                        aria-hidden="true"
-                        className={`flex size-5 items-center justify-center rounded-md text-xs font-bold ${step.dot}`}
-                      >
-                        {i + 1}
+                  <div className={`flex flex-1 gap-3.5 rounded-card p-4 ${step.tone}`}>
+                    <MiniSheet kind={step.sheet} signed={step.sheet === "facture"} />
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <span className="text-sm font-semibold text-label">{step.label}</span>
+                      <span className="font-display text-[1.75rem] leading-none font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums">
+                        {money(step.value)}
                       </span>
-                      {step.label}
-                    </span>
-                    <span className="font-display text-[1.75rem] leading-none font-bold tracking-[-0.03em] tabular-nums">
-                      {money(step.value)}
-                    </span>
-                    {step.hint && (
-                      <span className="text-xs text-muted-foreground">{step.hint}</span>
-                    )}
+                      {step.hint && (
+                        <span className="text-xs text-muted-foreground">{step.hint}</span>
+                      )}
+                    </div>
                   </div>
                   {i < steps.length - 1 && (
                     <ChevronRight
@@ -164,9 +173,9 @@ export function PartnerSpaceView({
 
         <aside
           aria-labelledby="liens"
-          className={`order-first flex flex-col gap-4 p-5 lg:sticky lg:top-24 lg:order-none ${card}`}
+          className={`order-first grid gap-4 p-5 md:max-xl:grid-cols-3 md:max-xl:items-end xl:sticky xl:top-24 xl:order-none ${card}`}
         >
-          <h2 id="liens" className="text-lg font-semibold">
+          <h2 id="liens" className="text-lg font-semibold md:max-xl:col-span-3">
             {t.linksTitle}
           </h2>
           {dashboard.page_publique && (
@@ -174,7 +183,7 @@ export function PartnerSpaceView({
           )}
           <CopyField id="lien-clients" label={t.linkClients} value={links.clients} {...copy} />
           <CopyField id="lien-pros" label={t.linkPros} value={links.pros} {...copy} />
-          <p className="flex gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+          <p className="flex gap-2 border-t border-border pt-3 text-xs text-muted-foreground md:max-xl:col-span-3">
             <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             {t.privateLink}
           </p>

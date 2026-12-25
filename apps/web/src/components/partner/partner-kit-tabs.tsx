@@ -29,7 +29,7 @@ export function PartnerKitTabs({ kit, widgetUrl }: { kit: Kit; widgetUrl: string
       <div
         role="tablist"
         aria-label={t.kitTabs}
-        className="flex gap-1 self-start overflow-x-auto rounded-pill border border-border bg-surface p-1"
+        className="flex max-w-full gap-1 self-start overflow-x-auto rounded-pill border border-border bg-surface p-1"
       >
         {TABS.map((value) => (
           <button
