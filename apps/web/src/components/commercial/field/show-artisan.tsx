@@ -192,7 +192,8 @@ export function ShowArtisan({
                   </div>
                 )}
                 {kit && (
-                  <div className="overflow-clip rounded-card shadow-card max-md:hidden">
+                  // Tablette couchée : les montants à toucher d'abord, la photo dessous.
+                  <div className="overflow-clip rounded-card shadow-card max-md:hidden [@media(max-height:52rem)]:order-last">
                     <KitPhoto key={kit} kit={kit} />
                   </div>
                 )}

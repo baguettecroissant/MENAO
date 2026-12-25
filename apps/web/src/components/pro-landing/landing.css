@@ -112,6 +112,11 @@
     transform: translateX(min(28px, 4.5vw));
   }
 }
+@keyframes pl-after {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes pl-film {
   from {
     transform: scale(0.8);
@@ -137,6 +142,9 @@
 }
 .pl-tilt {
   transform-origin: 50% 0;
+}
+.pl-after {
+  animation: pl-after 0.9s ease-out;
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {

@@ -2692,6 +2692,14 @@ export const fr = {
     ranking: "Critères de classement",
   },
   home: {
+    // Film « La goutte » (F-372, ADR 0543) : aucun texte visible, seulement les étiquettes lues par les
+    // lecteurs d'écran.
+    video: {
+      label: "Vidéo de présentation de MENAO, avec voix off et sous-titres",
+      play: "Lire la vidéo de présentation de MENAO",
+      captions: "Français",
+      fallback: "Votre navigateur ne peut pas lire cette vidéo.",
+    },
     // Cartes qui surgissent devant le téléphone du décor : valeurs d'exemple, celles de ses écrans.
     storyCards: [
       {

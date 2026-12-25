@@ -23,6 +23,7 @@ import { BuildingStage } from "./building/building-stage";
 import { Closing } from "./closing";
 import { Guarantees } from "./guarantees";
 import "./home.css";
+import { HomeFilm } from "./home-film";
 import { ProInvite } from "./pro-invite";
 import { Proofs } from "./proofs";
 import type { Commune } from "./relief/places";
@@ -47,8 +48,9 @@ function Intro({ children }: { children: ReactNode }) {
 
 /**
  * Accueil (F-01, refait en F-348, ADR 0525) : du ciel de Nice jusqu'à la porte d'entrée. La recherche
- * et les étapes devant la ville en 3D, puis les preuves, les métiers dans l'immeuble, le mot du
- * fondateur, les garanties, l'application, la zone couverte, les questions et l'encart des artisans.
+ * et les étapes devant la ville en 3D, puis les preuves, le film (F-372), les métiers dans l'immeuble,
+ * le mot du fondateur, les garanties, l'application, la zone couverte, les questions et l'encart des
+ * artisans.
  * Aucun chiffre ni témoignage inventé.
  */
 export function HomeLanding({ trades, communes, price, faq }: HomeData) {
@@ -61,6 +63,10 @@ export function HomeLanding({ trades, communes, price, faq }: HomeData) {
       {/* La suite monte par-dessus la dernière image du décor. */}
       <div className="relative z-10 -mt-[100svh] rounded-t-[2rem] bg-background sm:rounded-t-[3rem]">
         <Proofs matters={[roofs, sea, night]} />
+
+        <div className="mx-auto max-w-[88rem] px-3 pt-16 sm:px-6 lg:pt-28 3xl:max-w-[108rem]">
+          <HomeFilm />
+        </div>
 
         <section id="metiers" aria-labelledby="home-trades" className="scroll-mt-20 pt-24 lg:pt-40">
           <Intro>
