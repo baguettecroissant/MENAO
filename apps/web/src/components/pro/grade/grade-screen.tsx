@@ -87,7 +87,7 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
           <div className="flex min-w-0 flex-col gap-5">
             <Section title={t.board.howTitle}>
               {current.length === 0 && <Alert tone="success">{t.noObjective}</Alert>}
-              <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 {current.map((o) => (
                   <Objective key={o.code} objective={o} />
                 ))}
@@ -95,7 +95,7 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
             </Section>
             {achieved.length > 0 && (
               <Section title={t.achievedTitle}>
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                   {achieved.map((o) => (
                     <Objective key={o.code} objective={o} />
                   ))}
