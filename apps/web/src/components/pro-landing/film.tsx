@@ -75,6 +75,13 @@ export function Film({
   const [step, setStep] = useState<"idle" | "asked" | "running" | "seen">("idle");
   const waiting = ready && step !== "running";
 
+  /** Film introuvable ou coupure : le bouton revient, et le clic suivant recharge le fichier. */
+  function start() {
+    const element = video.current!;
+    if (element.networkState === element.NETWORK_NO_SOURCE) element.load();
+    void element.play().catch(() => setStep("idle"));
+  }
+
   return (
     <div className="pl-film group relative overflow-hidden rounded-[1.25rem] bg-[#0b1438] shadow-[0_50px_100px_-40px_rgb(11_20_56/0.65)] sm:rounded-[2rem]">
       {step !== "seen" && (
@@ -106,7 +113,7 @@ export function Film({
         onPlaying={() => setStep("running")}
         onEnded={() => film.after && setStep("seen")}
       >
-        <source src={mediaUrl(film.src)} type="video/mp4" />
+        <source src={mediaUrl(film.src)} type="video/mp4" onError={() => setStep("idle")} />
         {film.captions && (
           <track kind="captions" src={film.captions.src} srcLang="fr" label={film.captions.label} />
         )}
@@ -115,7 +122,7 @@ export function Film({
       {waiting && (
         <button
           type="button"
-          onClick={() => void video.current?.play().catch(() => setStep("idle"))}
+          onClick={start}
           aria-label={film.labels.play}
           aria-busy={step === "asked"}
           className={`absolute inset-0 z-20 flex cursor-pointer items-center justify-center focus-visible:outline-none ${knobPlace}`}

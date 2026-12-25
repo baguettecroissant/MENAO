@@ -20,4 +20,4 @@ L'accueil n'avait plus de film : l'ancienne vidéo ne suivait plus le style du s
 - L'eau est une bande de 48 images déplacée par `transform` ; elle ne s'anime qu'à l'écran. Mouvement réduit : la goutte reste pendue.
 
 ## Remplacer le film
-Toujours un nouveau numéro de fichier (`menao-film-accueil-2.*`), le cache étant d'un an. Sources (page, partition, voix, outils) hors Git, dans `medias/films/la-goutte/`.
+Toujours un nouveau numéro de fichier (`menao-film-accueil-3.*`), le cache étant d'un an. Ne pas interroger l'adresse avant le dépôt : Cloudflare garderait quatre heures la réponse « introuvable » (d'où le numéro 2 dès la première version). Sources (page, partition, voix, outils) hors Git, dans `medias/films/la-goutte/`.

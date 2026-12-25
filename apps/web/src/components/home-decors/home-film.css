@@ -24,6 +24,10 @@
 .hv .pl-knob svg:not(.animate-spin) {
   margin-left: 6%;
 }
+/* Image de fin : plus bas, sous le bec du robinet neuf. */
+.hv .pl-after ~ button {
+  padding-top: 29%;
+}
 .hv-scene {
   position: absolute;
   inset: 0;

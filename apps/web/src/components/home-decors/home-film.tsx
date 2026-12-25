@@ -9,9 +9,9 @@ import ploc from "./assets/goutte-ploc.webp";
 import "./home-film.css";
 
 const t = fr.home.video;
-const FILE = "/videos/menao-film-accueil-1";
+const FILE = "/videos/menao-film-accueil-2";
 const HOME_FILM: FilmFile = {
-  src: "videos/menao-film-accueil-1.mp4",
+  src: "videos/menao-film-accueil-2.mp4",
   poster: { large: `${FILE}.webp`, small: `${FILE}-960.webp` },
   after: { large: `${FILE}-fin.webp`, small: `${FILE}-fin-960.webp` },
   captions: { src: `${FILE}.vtt`, label: t.captions },
