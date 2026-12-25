@@ -63,6 +63,8 @@ export type TradeShots = {
   scene: Shot;
   /** Place de l'artisan dans la largeur des deux photos : il est au milieu de la porte ouverte. */
   at: readonly [wide: number, tall: number];
+  /** Haut de sa tête dans la hauteur de la photo : la porte et l'écran ne la coupent jamais. */
+  head: readonly [wide: number, tall: number];
   /** Artisan proche du milieu : part libre à sa gauche, à hauteur du texte, sur la photo couchée. */
   free?: number;
   /** Bord où la photo couchée est calée quand elle dépasse : 0 à gauche, 1 à droite (par défaut). */
@@ -77,12 +79,14 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: electricienMurLarge, tall: electricienMurHaut },
     scene: { wide: electricienChantierLarge, tall: electricienChantierHaut },
     at: [0.735, 0.55],
+    head: [0.08, 0.045],
     edge: "#9a8877",
   },
   plombier: {
     wall: { wide: plombierMurLarge, tall: plombierMurHaut },
     scene: { wide: plombierChantierLarge, tall: plombierChantierHaut },
     at: [0.735, 0.5],
+    head: [0.14, 0.08],
     free: 0.53,
     pan: 0.5,
     edge: "#b1aba5",
@@ -91,6 +95,7 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: maconMurLarge, tall: maconMurHaut },
     scene: { wide: maconChantierLarge, tall: maconChantierHaut },
     at: [0.72, 0.5],
+    head: [0.125, 0.04],
     free: 0.54,
     pan: 0.5,
     edge: "#b9d5f2",
@@ -98,7 +103,8 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
   climaticien: {
     wall: { wide: climaticienMurLarge, tall: climaticienMurHaut },
     scene: { wide: climaticienChantierLarge, tall: climaticienChantierHaut },
-    at: [0.68, 0.5],
+    at: [0.63, 0.5],
+    head: [0.19, 0.12],
     free: 0.36,
     pan: 0,
     edge: "#bddef5",
@@ -107,24 +113,28 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: peintreMurLarge, tall: peintreMurHaut },
     scene: { wide: peintreChantierLarge, tall: peintreChantierHaut },
     at: [0.72, 0.55],
+    head: [0.15, 0.12],
     edge: "#d4c8ba",
   },
   plaquiste: {
     wall: { wide: plaquisteMurLarge, tall: plaquisteMurHaut },
     scene: { wide: plaquisteChantierLarge, tall: plaquisteChantierHaut },
     at: [0.735, 0.52],
+    head: [0.07, 0.05],
     edge: "#a69788",
   },
   carreleur: {
     wall: { wide: carreleurMurLarge, tall: carreleurMurHaut },
     scene: { wide: carreleurChantierLarge, tall: carreleurChantierHaut },
     at: [0.77, 0.52],
+    head: [0.14, 0.03],
     edge: "#b3a292",
   },
   menuisier: {
     wall: { wide: menuisierMurLarge, tall: menuisierMurHaut },
     scene: { wide: menuisierChantierLarge, tall: menuisierChantierHaut },
     at: [0.72, 0.53],
+    head: [0.335, 0.28],
     free: 0.52,
     pan: 0.5,
     edge: "#b7a394",
@@ -133,6 +143,7 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: couvreurMurLarge, tall: couvreurMurHaut },
     scene: { wide: couvreurChantierLarge, tall: couvreurChantierHaut },
     at: [0.71, 0.5],
+    head: [0.125, 0.045],
     free: 0.51,
     pan: 0.5,
     edge: "#a0a197",
@@ -140,7 +151,8 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
   etancheur: {
     wall: { wide: etancheurMurLarge, tall: etancheurMurHaut },
     scene: { wide: etancheurChantierLarge, tall: etancheurChantierHaut },
-    at: [0.745, 0.5],
+    at: [0.655, 0.5],
+    head: [0.145, 0.31],
     free: 0.45,
     pan: 0.25,
     edge: "#88b5e9",
@@ -149,24 +161,28 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: facadierMurLarge, tall: facadierMurHaut },
     scene: { wide: facadierChantierLarge, tall: facadierChantierHaut },
     at: [0.735, 0.52],
+    head: [0.05, 0.06],
     edge: "#bdb8b5",
   },
   serrurier: {
     wall: { wide: serrurierMurLarge, tall: serrurierMurHaut },
     scene: { wide: serrurierChantierLarge, tall: serrurierChantierHaut },
     at: [0.72, 0.48],
+    head: [0.215, 0.11],
     edge: "#aca195",
   },
   terrassier: {
     wall: { wide: terrassierMurLarge, tall: terrassierMurHaut },
     scene: { wide: terrassierChantierLarge, tall: terrassierChantierHaut },
     at: [0.7, 0.36],
+    head: [0.11, 0.09],
     edge: "#9fccfa",
   },
   paysagiste: {
     wall: { wide: paysagisteMurLarge, tall: paysagisteMurHaut },
     scene: { wide: paysagisteChantierLarge, tall: paysagisteChantierHaut },
     at: [0.735, 0.5],
+    head: [0.105, 0.04],
     free: 0.5,
     pan: 0.5,
     edge: "#96988f",

@@ -53,8 +53,10 @@ export function TradeVisit({
     if (!box || !stage || !inside) return;
     const wide = matchMedia(WIDE).matches;
     const { clientWidth, clientHeight } = stage;
-    const at = shots.at[wide ? 0 : 1];
-    const view = camera(p, clientWidth, clientHeight, wide, at, shots.pan, Math.max(0, -top));
+    const side = wide ? 0 : 1;
+    const [at, head] = [shots.at[side], shots.head[side]];
+    const over = Math.max(0, -top);
+    const view = camera(p, clientWidth, clientHeight, wide, at, shots.pan, over, head);
     const [scene, street] = [...stage.children] as [HTMLElement, HTMLElement];
     scene.style.transform = view.scene;
     street.style.transform = view.street;
@@ -82,6 +84,8 @@ export function TradeVisit({
           "--light": LIGHT[code],
           "--at-wide": shots.at[0],
           "--at-tall": shots.at[1],
+          "--head-wide": shots.head[0],
+          "--head-tall": shots.head[1],
           "--free": shots.free,
           "--pan": shots.pan,
           "--door-w": DOOR.width,

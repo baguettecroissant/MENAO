@@ -46,6 +46,9 @@ travaux pour /pro.
   (`pro-landing/edges.tsx`).
 - **Jamais `visibility` pour cacher un élément agrandi au défilement**, seulement `opacity` : sur un
   grand écran, Chrome perdait des morceaux d'image.
+- **Jamais une tête coupée** (F-374) : chaque photo de métier donne la hauteur de la tête de l'artisan
+  (`head`, `site-decors/trades/shots.ts`) ; elle est placée juste sous le linteau de la porte, puis
+  sous le menu une fois entré, sur tous les formats d'écran.
 - Les photos sont générées et ne montrent que des personnes fictives (`docs/images`). Aucun client,
   témoignage ni compteur inventé.
 
