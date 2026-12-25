@@ -360,6 +360,10 @@
       background: none;
       opacity: var(--in, 0);
       transform: translateY(calc((1 - var(--in, 0)) * 1.5rem));
+      /* Un titre long tient en trois lignes : la liste reste sur le mur. */
+      .hh-title[data-long] {
+        font-size: clamp(2.5rem, 3.8vw, 5.25rem);
+      }
     }
     &:not([data-inside]) > .tv-inside:not(:focus-within) {
       visibility: hidden;
@@ -367,6 +371,18 @@
     & + .sd-sheet {
       margin-top: -100svh;
       border-radius: 3rem 3rem 0 0;
+    }
+  }
+}
+/* Tablette couchée : le texte tient sur le mur, au-dessus du sol. */
+@media (min-width: 64rem) and (max-width: 80rem) and (min-aspect-ratio: 1/1) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .tv-root:not([data-still]) > .tv-inside {
+    .hh-lead {
+      font-size: 1.125rem;
+    }
+    .tv-works:not([data-few]) > li {
+      padding-block: 0.625rem;
+      font-size: 1rem;
     }
   }
 }

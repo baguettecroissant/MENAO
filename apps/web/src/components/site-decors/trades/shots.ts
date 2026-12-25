@@ -167,6 +167,8 @@ export const TRADE_SHOTS: Readonly<Record<string, TradeShots>> = {
     wall: { wide: paysagisteMurLarge, tall: paysagisteMurHaut },
     scene: { wide: paysagisteChantierLarge, tall: paysagisteChantierHaut },
     at: [0.735, 0.5],
+    free: 0.5,
+    pan: 0.5,
     edge: "#96988f",
   },
 };
