@@ -86,3 +86,47 @@
     align-self: start;
   }
 }
+
+/*
+ * Téléphone : le mètre d'aide se pose juste sur la feuille des métiers et en cache un. Il n'arrive
+ * donc qu'une fois le bas de la feuille passé au-dessus de lui ; en attendant, le bouton d'appel
+ * reste dans la barre du bas.
+ */
+@supports (timeline-scope: --jn-sheet) {
+  @media (max-width: 63.99rem) {
+    .sd-main:has(> .jn-head) {
+      timeline-scope: --jn-sheet;
+    }
+    .jn-sheet {
+      view-timeline: --jn-sheet block;
+    }
+    .sd-main:has(> .jn-head) > .tape {
+      animation: jn-tape linear both;
+      animation-timeline: --jn-sheet;
+      animation-range: entry-crossing calc(100% + 10rem) entry-crossing calc(100% + 14rem);
+    }
+  }
+  @media (max-width: 63.99rem) and (prefers-reduced-motion: no-preference) {
+    .sd-main:has(> .jn-head) > .tape {
+      animation-name: jn-tape, jn-tape-rise;
+    }
+  }
+}
+@keyframes jn-tape {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+  to {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+@keyframes jn-tape-rise {
+  from {
+    transform: translateY(40%) scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
