@@ -3,6 +3,7 @@
  * lignes à ranger. La ligne tapée d'un trait est lue par `quick-line.ts`. Rien n'est jamais appliqué
  * sans l'accord de l'artisan.
  */
+import { type SearchableWork, searchWorks, type WorkIndex } from "./catalogue-search";
 import { type QuickLine, parseQuickLine } from "./quick-line";
 import { normalizeDesignation } from "./quote-draft";
 
@@ -102,33 +103,44 @@ export function articlePicks<W extends Article, L extends Article>({
   return [...used, ...unused];
 }
 
-export type LineSuggestion<W, L> =
+export type LineSuggestion<W, L, M = never> =
   /** Ce qui vient d'être tapé, compris : « 3 prises à 22,50 € ». */
   | { kind: "quick"; line: QuickLine }
   /** Ouvrage de sa bibliothèque. */
   | { kind: "work"; work: W }
   /** Ligne de ses devis, avec le nombre de devis qui la contiennent. */
-  | { kind: "past"; line: L; count: number };
+  | { kind: "past"; line: L; count: number }
+  /** Ouvrage de la bibliothèque MENAO, à ses prix (F-378). */
+  | { kind: "menao"; work: M };
 
 /** Nombre de propositions sous la désignation. */
 export const LINE_SUGGESTIONS_MAX = 5;
+/** Places gardées à la bibliothèque MENAO quand ses propres articles suffiraient à remplir. */
+const MENAO_SEATS = 2;
 
 /**
  * Propositions pendant la frappe d'une désignation, sans attendre le réseau : la ligne comprise,
- * les ouvrages de la bibliothèque, puis les lignes de ses devis, les plus utilisées d'abord.
+ * les ouvrages de la bibliothèque, les lignes de ses devis, les plus utilisées d'abord, puis la
+ * bibliothèque MENAO.
  */
-export function suggestQuoteLines<W extends Article, L extends Article>(
+export function suggestQuoteLines<
+  W extends Article,
+  L extends Article,
+  M extends Article & SearchableWork = never,
+>(
   text: string,
   {
     works,
     past,
+    menao = null,
     max = LINE_SUGGESTIONS_MAX,
   }: {
     works: readonly W[];
     past: readonly { sentOn: string; lines: readonly L[] }[];
+    menao?: WorkIndex<M> | null;
     max?: number;
   },
-): LineSuggestion<W, L>[] {
+): LineSuggestion<W, L, M>[] {
   if (text.trim().length < 2) return [];
   const quick = parseQuickLine(text);
   const query = quick?.designation ?? text;
@@ -142,11 +154,17 @@ export function suggestQuoteLines<W extends Article, L extends Article>(
   const lines = frequentLines(past, { max: Infinity }).filter(
     (f) => matches(f.line.designation) && !taken.has(articleKey(f.line)),
   );
-  return [
+  const own: LineSuggestion<W, L, M>[] = [
     ...(quick ? [{ kind: "quick" as const, line: quick }] : []),
     ...found.map((work) => ({ kind: "work" as const, work })),
     ...lines.map((f) => ({ kind: "past" as const, line: f.line, count: f.count })),
-  ].slice(0, max);
+  ];
+  if (!menao) return own.slice(0, max);
+  for (const f of lines) taken.add(articleKey(f.line));
+  const shared = searchWorks(menao, query, max + taken.size)
+    .filter((work) => !taken.has(articleKey(work)))
+    .map((work) => ({ kind: "menao" as const, work }));
+  return [...own.slice(0, max - Math.min(MENAO_SEATS, shared.length)), ...shared].slice(0, max);
 }
 
 // ---------------------------------------------------------------------------

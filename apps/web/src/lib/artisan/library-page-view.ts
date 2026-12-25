@@ -3,9 +3,10 @@ import { formatCoefficient } from "@menao/core";
 import type { ComponentProps } from "react";
 import type { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import type { createClient } from "@/lib/supabase/server";
-import { loadLibrary, loadMenaoTrades, tradeLabels, type Library } from "./library";
+import { loadLibrary, loadMenaoTrades, type Library } from "./library";
 import { loadInvoicePrices, type InvoicePrices } from "./library-invoices";
 import { loadUndoableRaise, type UndoableRaise } from "./library-raise";
+import type { MenaoTrade } from "./menao-catalogue";
 import { planRights } from "./plan-rights";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -27,7 +28,10 @@ export type LibraryPageView = (
   | {
       kind: "library";
       library: Library;
-      labels: { code: string; label: string }[];
+      /** Métiers de la bibliothèque MENAO (F-378), et nom de ceux des ouvrages repris. */
+      trades: MenaoTrade[];
+      /** Catalogue complet présent dans la base (sinon : première version, copiée d'avance). */
+      catalogue: boolean;
       /** Hausse en un geste encore annulable (F-149). */
       raise: UndoableRaise | null;
     }
@@ -41,36 +45,36 @@ export async function loadLibraryPageView(
   supabase: Client,
   artisanId: string,
 ): Promise<LibraryPageView> {
-  const [library, agents] = await Promise.all([loadLibrary(supabase), planRights(supabase)]);
+  const [library, agents, { trades, catalogue }] = await Promise.all([
+    loadLibrary(supabase),
+    planRights(supabase),
+    loadMenaoTrades(supabase, artisanId),
+  ]);
   const rights = { priceUpdates: agents.priceUpdates, catalogImport: agents.catalogImport };
   // Premier passage (F-147) : bibliothèque MENAO, import ou devis, et les deux réglages.
   if (!library.onboarded) {
-    const [trades, invoicePrices] = await Promise.all([
-      loadMenaoTrades(supabase, artisanId),
-      loadInvoicePrices(supabase, library),
-    ]);
+    const invoicePrices = await loadInvoicePrices(supabase, library);
     return {
       kind: "start",
       library,
       rights,
       invoicePrices,
-      trades,
+      trades: trades.map((tr) => ({ ...tr, count: tr.works })),
       devisCount: library.works.length,
       hourPriceCents: library.settings.hourPriceCents,
       coef: formatCoefficient(library.settings.supplyCoefBp),
     };
   }
-  const hasMenao = library.works.some((w) => w.source === "menao");
-  const [invoicePrices, labels, raise] = await Promise.all([
+  const [invoicePrices, raise] = await Promise.all([
     loadInvoicePrices(supabase, library),
-    hasMenao ? tradeLabels(supabase) : Promise.resolve([]),
     loadUndoableRaise(supabase),
   ]);
   return {
     kind: "library",
     library,
     rights,
-    labels,
+    trades,
+    catalogue,
     raise,
     invoicePrices,
   };

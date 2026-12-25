@@ -14,7 +14,9 @@ import {
   type WorkPricing,
   workPricing,
 } from "@menao/core";
+import { allRows } from "@/lib/supabase/all-rows";
 import type { createClient } from "@/lib/supabase/server";
+import type { MenaoTrade } from "./menao-catalogue";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -30,6 +32,8 @@ export type SupplyRow = {
   waste_bp: number;
   /** Fourniture copiée de la bibliothèque MENAO (F-147). */
   menao_supply_id?: string | null;
+  /** Son code dans la bibliothèque MENAO : son prix d'achat vaut aussi pour le catalogue (F-378). */
+  menao_code?: string | null;
   /** Prix publics HT de la fourniture MENAO liée, quand une source est branchée (F-147). */
   public_range?: PublicRange | null;
 };
@@ -68,6 +72,8 @@ export type WorkRow = {
   price_pick?: PricePick;
   /** Métier de l'ouvrage MENAO d'origine (F-147). */
   trade_code?: string | null;
+  /** Code de l'ouvrage MENAO d'origine (F-378). */
+  menao_code?: string | null;
 };
 
 export type LibraryWork = WorkRow & { components: ComponentRow[]; pricing: WorkPricing };
@@ -104,7 +110,9 @@ export function supplyMap(supplies: readonly SupplyRow[]): Map<string, LibrarySu
   );
 }
 
+type MenaoWorkJoin = { code: string; trade_code: string | null } | null;
 type MenaoSupplyJoin = {
+  code: string;
   price_min_cents: number | null;
   price_max_cents: number | null;
   price_source: string | null;
@@ -121,34 +129,42 @@ export async function loadLibrary(
 ): Promise<Library> {
   // Remplissage initial (sans effet après la première fois).
   const { data: seeded } = seed ? await supabase.rpc("artisan_seed_library") : { data: null };
-  const [{ data: settings }, { data: supplies }, { data: works }, { data: components }] =
-    await Promise.all([
-      supabase
-        .from("artisan_pricing_settings")
-        .select(
-          "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months, library_onboarded_at",
-        )
-        .maybeSingle(),
+  const [{ data: settings }, supplies, works, components] = await Promise.all([
+    supabase
+      .from("artisan_pricing_settings")
+      .select(
+        "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months, library_onboarded_at",
+      )
+      .maybeSingle(),
+    allRows((from, to) =>
       supabase
         .from("artisan_supplies")
         .select(
-          "id, designation, reference, supplier, unit, purchase_price_cents, price_on, waste_bp, menao_supply_id, menao_supplies(price_min_cents, price_max_cents, price_source, price_on)",
+          "id, designation, reference, supplier, unit, purchase_price_cents, price_on, waste_bp, menao_supply_id, menao_supplies(code, price_min_cents, price_max_cents, price_source, price_on)",
         )
         .order("designation")
-        .limit(2000),
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
       supabase
         .from("artisan_works")
         .select(
-          "id, designation, description, unit, line_type, vat_rate_bp, detailed, manual_price_cents, source, price_cents, price_pick, menao_works(trade_code)",
+          "id, designation, description, unit, line_type, vat_rate_bp, detailed, manual_price_cents, source, price_cents, price_pick, menao_works(code, trade_code)",
         )
         .order("designation")
-        .limit(2000),
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
       supabase
         .from("artisan_work_components")
         .select("work_id, position, kind, supply_id, label, quantity_milli, cost_cents")
+        .order("work_id")
         .order("position")
-        .limit(20000),
-    ]);
+        .range(from, to),
+    ),
+  ]);
   const libSettings: LibrarySettings = settings
     ? {
         hourCostCents: settings.hour_cost_cents,
@@ -158,11 +174,12 @@ export async function loadLibrary(
         priceMaxAgeMonths: settings.price_max_age_months,
       }
     : DEFAULT_LIBRARY_SETTINGS;
-  const supplyRows: SupplyRow[] = (supplies ?? []).map(({ menao_supplies, ...s }) => {
+  const supplyRows: SupplyRow[] = supplies.map(({ menao_supplies, ...s }) => {
     const m = menao_supplies as MenaoSupplyJoin;
     return {
       ...s,
       unit: s.unit as QuoteUnit,
+      menao_code: m?.code ?? null,
       public_range:
         m && m.price_min_cents !== null && m.price_max_cents !== null
           ? {
@@ -180,14 +197,15 @@ export async function loadLibrary(
     ...pricedLibrary(
       libSettings,
       supplyRows,
-      (works ?? []).map(
+      works.map(
         ({ menao_works, ...row }) =>
           ({
             ...row,
-            trade_code: (menao_works as { trade_code: string } | null)?.trade_code ?? null,
+            trade_code: (menao_works as MenaoWorkJoin)?.trade_code ?? null,
+            menao_code: (menao_works as MenaoWorkJoin)?.code ?? null,
           }) as WorkRow,
       ),
-      (components ?? []) as ComponentRow[],
+      components as ComponentRow[],
     ),
   };
 }
@@ -300,22 +318,38 @@ export async function tradeLabels(supabase: Client): Promise<{ code: string; lab
 }
 
 /**
- * Métiers du catalogue MENAO pour le premier passage (F-147) : nombre d'ouvrages par métier, et
- * ceux de la fiche de l'entreprise cochés d'avance.
+ * Métiers de la bibliothèque MENAO (F-147, F-378) : nombre d'ouvrages par métier, et ceux que
+ * l'entreprise suit (choisis au premier passage, sinon ceux de sa fiche).
  */
 export async function loadMenaoTrades(
   supabase: Client,
   artisanId: string,
-): Promise<{ code: string; label: string; count: number; mine: boolean }[]> {
-  const [{ data: works }, { data: mine }, labels] = await Promise.all([
-    supabase.from("menao_works").select("trade_code").eq("active", true).limit(5000),
+): Promise<{ trades: MenaoTrade[]; catalogue: boolean }> {
+  const { data, error } = await supabase.rpc("artisan_menao_trades");
+  if (!error) return { trades: data, catalogue: data.length > 0 };
+  // Base sans le catalogue complet (migration F-378 pas encore passée) : la première version, lue
+  // directement, et seulement au premier passage.
+  const [works, mine, trades] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from("menao_works")
+        .select("trade_code")
+        .eq("active", true)
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("artisan_trades").select("trade_code").eq("artisan_id", artisanId),
     tradeLabels(supabase),
   ]);
-  const counts = new Map<string, number>();
-  for (const w of works ?? []) counts.set(w.trade_code, (counts.get(w.trade_code) ?? 0) + 1);
-  const own = new Set((mine ?? []).map((m) => m.trade_code));
-  return labels
-    .filter((l) => counts.has(l.code))
-    .map((l) => ({ ...l, count: counts.get(l.code) ?? 0, mine: own.has(l.code) }));
+  const picked = new Set((mine.data ?? []).map((t) => t.trade_code));
+  return {
+    trades: trades
+      .map((t) => ({
+        ...t,
+        works: works.filter((w) => w.trade_code === t.code).length,
+        mine: picked.has(t.code),
+      }))
+      .filter((t) => t.works > 0),
+    catalogue: false,
+  };
 }

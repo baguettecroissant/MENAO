@@ -179,6 +179,8 @@ export * from "./plan-chat-tools";
 export * from "./plan-chat-dpgf";
 export * from "./france-map";
 export * from "./library";
+export * from "./catalogue";
+export * from "./catalogue-search";
 export * from "./plan-limits";
 export * from "./library-import";
 export * from "./library-invoices";

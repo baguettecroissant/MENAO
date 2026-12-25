@@ -297,7 +297,8 @@ export type LibraryQuoteLine = {
   vatRateBp: number;
   /** Coût unitaire privé ; null quand il est inconnu. */
   unitCostCents: number | null;
-  workId: string;
+  /** Ouvrage de sa bibliothèque ; null pour un ouvrage de la bibliothèque MENAO (F-378). */
+  workId: string | null;
 };
 
 /**
