@@ -12373,6 +12373,14 @@ export const fr = {
           walls: "Murs",
           ceiling: "Plafond",
           tileHeight: "Faïence (m)",
+          // Pièces réglées ensemble (F-402, ADR 0571).
+          group: {
+            fieldOf: (label: string, rooms: string) => `${label} de plusieurs pièces : ${rooms}`,
+            names: (first: string, others: number) => `${first} et ${others} autres`,
+            detail: (count: number, area: string | null) =>
+              [`${count} pièces`, area].filter(Boolean).join(" · "),
+            mixed: "Selon la pièce",
+          },
           // Revêtements lus sur le plan (F-159 lot 6, PR B, maquette du lot 54).
           read: {
             counts: (read: number, toChoose: number, proposed: number) =>

@@ -186,6 +186,7 @@ export * from "./cad-sheet";
 export * from "./plan-measure";
 export * from "./plan-marks";
 export * from "./plan-covered";
+export * from "./finish-groups";
 export * from "./plan-takeoff";
 export * from "./plan-verify";
 export * from "./plan-chat-calc";

@@ -475,6 +475,16 @@ test("appels d'offres : plans lus, relevé corrigé, DPGF créé puis exporté a
   await expect(page).toHaveURL(/etape=revetements/);
   await expect(page.getByLabel("Sol : Palier")).toHaveValue("parquet");
   await expect(page.getByLabel("Murs : WC")).toHaveValue("faience");
+  // Séjour et dégagement se règlent ensemble ; une exception s'ouvre pièce par pièce (F-402).
+  const together = page.getByLabel(/^Sol de plusieurs pièces : Séjour/);
+  await together.selectOption("sol_souple");
+  await expect(page.getByLabel("Sol : Dégagement")).toHaveValue("sol_souple");
+  await expect(page.getByLabel("Sol : Dégagement")).toBeHidden();
+  await page.getByRole("button", { name: /^2 pièces/ }).click();
+  await page.getByLabel("Sol : Dégagement").selectOption("parquet");
+  await expect(together.locator("option:checked")).toHaveText("Selon la pièce");
+  await together.selectOption("carrelage");
+  await expect(page.getByLabel("Sol : Dégagement")).toHaveValue("carrelage");
   await page.getByRole("button", { name: "Créer le DPGF" }).click();
   await expect(page.getByText(/^DPGF créé : 1 lot, 5 postes, dont 1 à compléter/)).toBeVisible({
     timeout: 20_000,
