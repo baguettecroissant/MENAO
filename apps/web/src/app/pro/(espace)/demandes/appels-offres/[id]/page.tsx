@@ -313,6 +313,7 @@ export default async function TenderPage({
                 files={plan.files}
                 traces={plan.traces}
                 verifyHref={plan.points > 0 ? verifyHref : undefined}
+                hasSheet={plan.hasSheet}
                 canMeasure={plan.files.some((f) =>
                   f.kind === "pdf" ? (f.pages ?? []).some((p) => p.url) : !!f.url,
                 )}
@@ -453,6 +454,7 @@ export default async function TenderPage({
             checkSlot={
               <QuantitiesCheck tenderId={tender.id} checked={!!tender.quantities_checked_at} />
             }
+            hasSheet={plan.hasSheet}
           />
         )}
         {lines.length > 0 && !plan && (
@@ -583,6 +585,7 @@ async function planData(
     plan_pages: unknown;
     plan_levels: unknown;
     plan_traces: unknown;
+    plan_marks: unknown;
   },
 ) {
   const [rooms, works, files, { data: trades }] = await Promise.all([
@@ -791,6 +794,11 @@ async function planData(
     traces,
     control,
     controlMean,
+    // Plan métré (F-386) : au moins une pièce, un symbole ou une mesure placés sur un plan.
+    hasSheet:
+      traces.some((x) => x.rooms.length > 0) ||
+      counted.length > 0 ||
+      (Array.isArray(tender.plan_marks) && tender.plan_marks.length > 0),
     // Surfaces écrites comparées au dessin AutoCAD, et non à un tracé fait par l'IA.
     controlDrawn: drawnPages.length > 0 && drawnPages.length === traces.length,
     pages,
