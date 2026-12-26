@@ -58,19 +58,18 @@ export async function registerPushActions(): Promise<void> {
   const t = fr.push.actions;
   const options = { opensAppToForeground: true };
   try {
-    await Promise.all([
-      Notifications.setNotificationCategoryAsync(PUSH_CATEGORIES.request, [
-        { identifier: PUSH_ACTIONS.accept, buttonTitle: t.accept, options },
-        { identifier: PUSH_ACTIONS.view, buttonTitle: t.view, options },
-      ]),
-      Notifications.setNotificationCategoryAsync(PUSH_CATEGORIES.message, [
-        {
-          identifier: PUSH_ACTIONS.reply,
-          buttonTitle: t.reply,
-          textInput: { submitButtonTitle: t.send, placeholder: t.placeholder },
-          options,
-        },
-      ]),
+    // L'un après l'autre : déclarés ensemble, le second effaçait le premier (iPhone).
+    await Notifications.setNotificationCategoryAsync(PUSH_CATEGORIES.request, [
+      { identifier: PUSH_ACTIONS.accept, buttonTitle: t.accept, options },
+      { identifier: PUSH_ACTIONS.view, buttonTitle: t.view, options },
+    ]);
+    await Notifications.setNotificationCategoryAsync(PUSH_CATEGORIES.message, [
+      {
+        identifier: PUSH_ACTIONS.reply,
+        buttonTitle: t.reply,
+        textInput: { submitButtonTitle: t.send, placeholder: t.placeholder },
+        options,
+      },
     ]);
   } catch {
     // Sans boutons, la notification s'ouvre au toucher comme avant.

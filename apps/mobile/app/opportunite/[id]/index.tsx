@@ -1,7 +1,7 @@
 import { isExampleId, roadMinutes, timeLeft, shortTitle } from "@menao/core";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Check, CircleHelp, Flag } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import { ClientReputationCard } from "@/components/pro/client-reputation-card";
@@ -58,7 +58,13 @@ function OpportunityScreen() {
   }>();
   const load = useCallback(() => loadOpportunity(id), [id]);
   const [opportunity] = useFocusData(load, undefined, opportunityScreenKey(id));
-  const [proposing, setProposing] = useState(accepter === "1");
+  const [proposing, setProposing] = useState(false);
+  useEffect(() => {
+    if (accepter !== "1") return;
+    // Écran bien arrivé : l'iPhone perd une feuille ouverte pendant la transition.
+    const timer = setTimeout(() => setProposing(true), 700);
+    return () => clearTimeout(timer);
+  }, [accepter]);
 
   if (opportunity === undefined) {
     return (

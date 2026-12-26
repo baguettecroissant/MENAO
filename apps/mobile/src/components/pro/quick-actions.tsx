@@ -17,6 +17,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fr } from "@/i18n/fr";
+import { useDismissable } from "@/lib/dismiss-sheets";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { ExampleLock } from "@/components/examples";
@@ -121,6 +122,7 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
   const position = useTeamPosition();
   const today = useTodayChantier(open && !example);
   const actions = ACTIONS.filter(({ team }) => !team || !position || teamCan(position, team));
+  useDismissable(open, onClose);
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} aria-label={t.close} role="button" onPress={onClose} />

@@ -4,6 +4,7 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-nat
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { fr } from "@/i18n/fr";
+import { useDismissable } from "@/lib/dismiss-sheets";
 import { theme } from "@/ui/theme";
 
 const { colors, spacing } = theme;
@@ -37,6 +38,7 @@ export function HelpVideoPlayer({
   onClose: () => void;
 }) {
   const [loading, setLoading] = useState(true);
+  useDismissable(true, onClose);
   return (
     <Modal visible animationType="fade" onRequestClose={onClose}>
       <SafeAreaProvider>

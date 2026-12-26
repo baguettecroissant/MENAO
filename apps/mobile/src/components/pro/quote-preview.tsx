@@ -25,6 +25,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Image as SvgImage, Line, Rect, Text as SvgText } from "react-native-svg";
 import { fr } from "@/i18n/fr";
+import { useDismissable } from "@/lib/dismiss-sheets";
 import { haptic } from "@/lib/haptics";
 import { pageHeightFor, svgShapes, visiblePage } from "@/lib/preview-svg";
 import type { QuoteSettings } from "@/lib/quote-settings";
@@ -351,6 +352,7 @@ export function QuotePreviewModal({
   template: DocumentTemplate;
   onTemplate: (template: DocumentTemplate) => void;
 }) {
+  useDismissable(visible, onClose);
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const [current, setCurrent] = useState(1);

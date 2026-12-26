@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessCardViewer } from "@/components/business-card/viewer";
 import { QrCode } from "@/components/qr-code";
 import { fr } from "@/i18n/fr";
+import { useDismissable } from "@/lib/dismiss-sheets";
 import { businessCardInfo } from "@/lib/business-card";
 import { env } from "@/lib/env";
 import type { ProfileHub } from "@/lib/profile-hub";
@@ -260,6 +261,7 @@ function FullScreenQr({
 }) {
   const { width } = useWindowDimensions();
   // Lues ici : dans une fenêtre à part, `SafeAreaView` ne connaît plus l'encoche.
+  useDismissable(visible, onClose);
   const insets = useSafeAreaInsets();
   const size = Math.min(width - spacing(16), 340);
   return (

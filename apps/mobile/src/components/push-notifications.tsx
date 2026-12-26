@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useEffect } from "react";
 import { env } from "@/lib/env";
 import { appRouteForSitePath, sitePageForPath } from "@/lib/links";
+import { dismissSheets } from "@/lib/dismiss-sheets";
 import { keepReply } from "@/lib/notification-reply";
 import { paymentMomentHref } from "@/lib/payment-moment";
 import {
@@ -37,6 +38,7 @@ if (pushSupported) {
  * par l'artisan, sinon le lien de l'e-mail, sinon le centre de notifications.
  */
 function openNotification(response: Notifications.NotificationResponse) {
+  dismissSheets();
   const data = response.notification.request.content.data;
   // Bouton touché dans la notification (F-381) : proposer ses créneaux, ou envoyer la réponse.
   const target = pushActionTarget(response.actionIdentifier, data?.link, response.userText);

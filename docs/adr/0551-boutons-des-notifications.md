@@ -15,6 +15,9 @@ fallait ouvrir l'appli, retrouver la demande, puis accepter. Même chose pour r�
   conversation ; s'il ne part pas (réseau coupé), il revient dans le champ avec l'erreur.
 - Les boutons ouvrent l'application (`opensAppToForeground`). Répondre sans l'ouvrir demanderait de lire la
   session d'un téléphone verrouillé et une dépendance native de plus (`expo-task-manager`).
+- Trois défauts vus seulement sur l'iPhone simulé, corrigés : les deux jeux de boutons se déclarent l'un après l'autre
+  (ensemble, le second effaçait le premier) ; la feuille des créneaux attend que l'écran soit arrivé ; une feuille,
+  une photo ou un aperçu resté ouvert se ferme quand une notification ouvre un autre écran (`useDismissable`).
 - Les noms et la lecture des boutons sont dans `packages/core/src/push-actions.ts`, testés. La fonction `notify`
   ajoute `categoryId` ; l'application déclare les boutons à chaque ouverture.
 
