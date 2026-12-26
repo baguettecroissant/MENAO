@@ -7,6 +7,7 @@ import { roomsOfPlace } from "./plan-place";
 import type { PlanCounts } from "./plan-reading";
 import {
   planTakeoff,
+  TAKEOFF_RULES,
   type TakeoffLine,
   type TakeoffRoom,
   type TakeoffSource,
@@ -341,7 +342,14 @@ export function planControl({
   floorsKnown,
 }: PlanControlInput): PlanControl {
   const takeoffOf = (from: readonly TakeoffRoom[]) =>
-    planTakeoff(from, counts, TRADES, [], symbols).filter(
+    // Fenêtres comptées sur tous les plans : elles ne se déduisent pas d'une partie des pièces.
+    planTakeoff(
+      from,
+      from === rooms ? counts : { ...counts, fenetres: null },
+      TRADES,
+      [],
+      symbols,
+    ).filter(
       (l): l is TakeoffLine & { quantityMilli: number; source: TakeoffSource } =>
         l.kind === "poste" &&
         l.quantityMilli !== null &&
@@ -474,6 +482,11 @@ export function planControl({
       if (own.length === 0) return "absent";
       if (empty) return "vide";
       if (Math.abs(gapMilli) <= limit) return "ok";
+      // Murs d'une partie des pièces : les fenêtres qui s'y trouvent expliquent peut-être l'écart.
+      if (from !== rooms && (kind === "murs" || kind === "murs_plafonds")) {
+        const openings = ((counts.fenetres ?? 0) * TAKEOFF_RULES.windowAreaCm2) / 10;
+        if (gapMilli > 0 && gapMilli <= limit + openings) return "ok";
+      }
       return gapMilli > 0 ? "manque" : "trop";
     })();
     // Total partiel (une pièce sans mesure) : il prouve un oubli, jamais un surplus.
