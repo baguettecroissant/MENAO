@@ -135,6 +135,15 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bcommandes? (?:en |de |d['’]un )?simple allumage\b/gi, "interrupteur simple"],
   [/\bchutes? (?:(?:EU|EV|EU ?\/ ?EV|EV ?\/ ?EU) )?(?:en )?(?=PVC\b)/gi, "évacuation en "],
   [/\bpioch(?:age|ement)s?\b/gi, "piquage"],
+  [/\bterrassements? en (?=rigoles?|tranchées?|puits)/gi, "fouille en "],
+  [/étanchéités? (?:en |par )?(?:membranes? )?EPDM\b/gi, "membrane EPDM"],
+  [/(étanchéités?) (?:des? |de la |en |sur )?(?:la )?toitures?[- ]terrasses?\b/gi, "$1"],
+  // « Étanchéité bicouche sur isolant PIR 120 mm » : le complexe entier, isolant compris.
+  [/étanchéités? (bicouche\b[^,;]*?) sur isolants?\b/gi, "toit plat isolé $1"],
+  [/\btoitures?[- ]terrasses?\b/gi, "toit plat"],
+  [/\b(?:PUR|PIR)\b/g, "polyuréthane"],
+  // La grosseur des grains : « GNT 0/31,5 », « enrobé 0/10 ».
+  [/ 0 ?\/ ?\d{1,3}(?:[.,]\d)?(?=[ ,;)]|$)/g, ""],
   [/^((?:(?!climatis).)*)\bmono-?splits?\b/i, "$1climatiseur mural"],
   [/\bmultisplits?\b/gi, "multi-split"],
   [/\bunités? extérieures?\b/gi, "groupe extérieur"],
@@ -193,7 +202,7 @@ const GRADE = /^(?:[ucept]\d{1,2}[a-z]?|u\dp\d\w*|c\d+e\w*)$/;
 
 /** En tête d'un nom, avant l'objet : « Création d'une prise », « Dépose de cloisons ». */
 const LEADS = setOf(
-  "refection remise application traitement depose deposer demolition demolir demontage demonter arrachage enlevement enlever decollage decollement retrait remplacement remplacer reparation reparer reprise depannage entretien nettoyage lavage supplement majoration value plantation couche passe complet complete faux simple habillage",
+  "refection remise application traitement depose deposer demolition demolir demontage demonter arrachage enlevement enlever decollage decollement retrait remplacement remplacer reparation reparer reprise depannage entretien nettoyage lavage supplement majoration value plantation couche passe complet complete faux simple habillage doux douce",
 );
 /** Mots trop larges pour nommer l'objet à eux seuls : « Bloc-porte », « Alimentation en tube ». */
 const VAGUE = setOf(
@@ -298,6 +307,7 @@ const DEMANDS = [
   /\bamiante/,
   /\b(?:mur|murs) porteurs?\b/,
   /\bmixtes?\b/,
+  /\bsur isolants?\b/,
 ];
 /** Un autre objet, dit en deux mots : l'ouvrage doit les dire aussi. */
 const OTHER_THINGS =
@@ -310,7 +320,7 @@ const QUALITIES = setOf(
 const SILENT = /\b(?:phonique|acoustique)s?\b/;
 /** Conditions particulières de l'ouvrage : à éviter quand le poste n'en parle pas. */
 const PARTICULAR =
-  /\b(?:supplementaires?|au plafond|rampant|diagonale|etroite?|acces|en pente|apres|enterree?|d exterieur|fer forge|ilot|sureleve|sur isolant|partiel(?:le)?|petite surface|garage double|de camions?|toiture jardin|wc suspendu|ecran immediat|haut de gamme|a bancher|exotique|connectee?|tendue?|repliable|de cave|sur (?:une? |l )?ancien(?:ne)?|(?:cloison|bati support|rail) existante?|renforcee?|par (?:marche|point|niveau|metre|jour|mois|element|semaine|personne))\b/g;
+  /\b(?:supplementaires?|au plafond|rampant|diagonale|etroite?|acces|en pente|apres|enterree?|d exterieur|fer forge|ilot|sureleve|partiel(?:le)?|petite surface|garage double|de camions?|toiture jardin|wc suspendu|ecran immediat|haut de gamme|a bancher|exotique|connectee?|tendue?|repliable|de cave|sur (?:une? |l )?ancien(?:ne)?|(?:cloison|bati support|rail) existante?|renforcee?|par (?:marche|point|niveau|metre|jour|mois|element|semaine|personne))\b/g;
 /** Deux façons de faire le même ouvrage, à des prix différents : l'une ne chiffre pas l'autre. */
 const OTHER_WAYS: readonly (readonly [RegExp, RegExp])[] = [
   [/\b(?:trois|3) couches\b|\btraditionnels?\b/, /\b(?:monocouche|mince)\b/],

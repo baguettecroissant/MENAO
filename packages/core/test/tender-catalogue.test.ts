@@ -292,6 +292,12 @@ describe("workFinder : les tournures courantes d'un DPGF (F-409)", () => {
   const find = workFinder(
     indexWorks([
       work("sol_depose", "m2", "Dépose d'un sol PVC ou linoléum collé, colle grattée", "lino"),
+      work("rigole", "m3", "Fouille en rigole à la mini-pelle pour semelles, terres évacuées"),
+      work("enrobe", "m2", "Enrobé noir à chaud de 5 cm, allée ou cour d'accès"),
+      work("epdm", "m2", "Membrane EPDM de 1,2 mm collée sur toute la surface d'un toit plat"),
+      work("isolant", "m2", "Isolant polyuréthane de 100 mm sous étanchéité de toit plat"),
+      work("bicouche", "m2", "Étanchéité bicouche en bitume élastomère, finition ardoisée"),
+      work("bicouche_isolee", "m2", "Toit plat isolé complet : polyuréthane 120 mm et bicouche"),
       work("rebouchage", "forfait", "Rebouchage d'une ancienne ouverture de porte"),
       work("ragreage", "m2", "Ragréage autolissant de 3 mm sur sol intérieur, primaire compris"),
       work("dallage_depose", "m2", "Démolition à la mini-pelle d'un dallage en béton de 15 cm"),
@@ -345,6 +351,13 @@ describe("workFinder : les tournures courantes d'un DPGF (F-409)", () => {
     expect(found("Alimentation électrique du chauffe-eau", "u")).toBe("circuit");
     expect(found("Vasque sur plan avec robinetterie", "u")).toBe("vasque");
     expect(found("Échafaudage de pied", "m2")).toBe("echafaudage");
+    expect(found("Terrassement en rigoles pour semelles", "m3")).toBe("rigole");
+    expect(found("Enrobé à chaud 0/10 ép. 5 cm", "m2")).toBe("enrobe");
+    expect(found("Étanchéité EPDM sur toiture-terrasse", "m2")).toBe("epdm");
+    expect(found("Étanchéité bicouche élastomère sur isolant PIR de 120 mm", "m2")).toBe(
+      "bicouche_isolee",
+    );
+    expect(found("Isolation PUR 100 mm sous étanchéité", "m2")).toBe("isolant");
     expect(found("Réfection complète de couverture en tuiles mécaniques", "m2")).toBe("toiture");
   });
 
