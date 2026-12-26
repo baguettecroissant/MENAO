@@ -227,6 +227,24 @@ export const CHAT_TOOLS: ChatTool[] = [
     },
   },
   {
+    name: "chercher_cctp",
+    description:
+      "Lit le cahier des charges de l'architecte (CCTP) : le texte exact des articles, leur page, ce qui est compris dans le prix, exclu ou imposé. À utiliser dès qu'une question touche à ce qui est demandé, à une marque, à une épaisseur, à un classement ou à ce que doit comprendre un prix.",
+    input_schema: {
+      type: "object",
+      properties: {
+        textes: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Une recherche par sujet : « étanchéité de la douche », ou un numéro « 5.2 »",
+        },
+        poste: int("Numéro du poste du DPGF (#) dont tu veux l'article"),
+      },
+      required: [],
+    },
+  },
+  {
     name: "regarder_plan",
     description:
       "Montre une page d'un plan en image. À utiliser quand le relevé ne répond pas : emplacement d'un ouvrage, cotes, sens d'ouverture, notes, légende, détails, éléments non relevés. Ce que tu y lis est à vérifier par l'artisan : dis-le.",
@@ -508,6 +526,7 @@ export type ChatCall =
       crew: number;
     }
   | { tool: "lire_postes"; text: string | null; lot: string | null }
+  | { tool: "chercher_cctp"; texts: string[]; post: number | null }
   | { tool: "regarder_plan"; file: number; page: number; zone: PlanZone }
   | { tool: "proposer_actions"; input: unknown }
   | {
@@ -793,6 +812,21 @@ export function parseChatCall(name: string, input: unknown): Parsed {
       return asked || lot
         ? { ok: true, call: { tool: "lire_postes", text: asked, lot } }
         : fail("donne des mots ou un lot");
+    }
+    case "chercher_cctp": {
+      const asked = Array.isArray(v.textes) ? v.textes : [];
+      const texts = asked.map((t) => text(t, 160)).filter((t): t is string => t !== null);
+      const post = n(v.poste, 1, 1000);
+      return texts.length > 0 || post !== null
+        ? {
+            ok: true,
+            call: {
+              tool: "chercher_cctp",
+              texts: [...new Set(texts)].slice(0, MAX_CHAT_SEARCHES),
+              post: post === null ? null : Math.round(post),
+            },
+          }
+        : fail("donne des mots, un numéro d'article ou un poste");
     }
     case "regarder_plan": {
       const file = n(v.fichier, 1, 20);

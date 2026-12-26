@@ -15,7 +15,7 @@ import type { ChatAnswer } from "../../../../packages/core/src/plan-chat-tools.t
 import { llmConfig, planChatModel } from "../../_shared/ai.ts";
 import { costLine, Spending } from "../../_shared/eval-cost.ts";
 import { askPlanChat, type ChatOutcome, type ChatUsage } from "../chat.ts";
-import { findPosts, readDossier } from "../dossier.ts";
+import { cctpReader, findPosts, readDossier } from "../dossier.ts";
 import { planImages } from "../images.ts";
 import { chatLibrary, loadLibraryData } from "../library.ts";
 
@@ -146,7 +146,11 @@ async function ask(c: Case) {
     outcome = await askPlanChat({
       client: llm!.client,
       model,
-      dossier: { ...dossier!, posts: (text, lot) => findPosts(dossier!.rows, text, lot) },
+      dossier: {
+        ...dossier!,
+        posts: (text, lot) => findPosts(dossier!.rows, text, lot),
+        cctp: cctpReader(dossier!),
+      },
       trades: (trades ?? []).map((t) => `${t.code} : ${t.label}`).join("\n"),
       history: [],
       context: "",

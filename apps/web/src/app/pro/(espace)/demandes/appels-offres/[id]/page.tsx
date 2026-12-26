@@ -51,6 +51,7 @@ import { Alert, buttonClasses } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { requireTeamPermission } from "@/lib/artisan/space";
+import { getTenderDocuments } from "@/lib/artisan/tender-documents";
 import {
   getLinkedDpgf,
   getTender,
@@ -105,6 +106,9 @@ export default async function TenderPage({
     isPlan ? getLinkedDpgf(supabase, tender.id) : [],
   ]);
   const plan = planView ? { ...planView, ...linesToVerify(lines) } : null;
+  const documents =
+    lines.length > 0 ? await getTenderDocuments(supabase, id, compared?.plans?.id) : null;
+  const written = documents ? { artisanId, documents } : undefined;
   // « Tout est vérifié » seulement si rien ne reste à vérifier ni à compléter (F-269, point 126).
   const check = plan
     ? planCheckState({
@@ -467,6 +471,7 @@ export default async function TenderPage({
               <QuantitiesCheck tenderId={tender.id} checked={!!tender.quantities_checked_at} />
             }
             hasSheet={plan.hasSheet}
+            written={written}
           />
         )}
         {compared && !compared.plans && (
@@ -492,6 +497,7 @@ export default async function TenderPage({
               compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
             }
             editable={editable}
+            written={written}
             tenderId={tender.id}
             lines={lines}
             vatRateBp={tender.vat_rate_bp}

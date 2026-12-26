@@ -26,6 +26,13 @@ import Link from "next/link";
 import { type ReactNode, useActionState, useMemo, useState } from "react";
 import { Ring } from "@/components/pro/live/live-kit";
 import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
+import {
+  CctpDrawer,
+  CctpLink,
+  type CctpView,
+  TenderCctpBar,
+  useTenderCctp,
+} from "@/components/pro/tender-cctp";
 import { type ControlPlans, TenderControl } from "@/components/pro/tender-control";
 import { TenderAddedPost, TenderAddPost } from "@/components/pro/tender-add-post";
 import { TenderLineDetail, TenderPriceBadge } from "@/components/pro/tender-price-source";
@@ -40,6 +47,7 @@ import {
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveTender } from "@/lib/artisan/tender-actions";
+import type { TenderDocument } from "@/lib/artisan/tender-documents";
 import type { TenderLine } from "@/lib/artisan/tenders";
 import { initialFormState } from "@/lib/auth/form";
 
@@ -71,6 +79,8 @@ const CAPTION = "mb-1 block text-left text-xs text-muted-foreground md:hidden";
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const money = (cents: number) => euros.format(cents / 100);
 
+const NO_DOCUMENTS: TenderDocument[] = [];
+
 type Draft = { quantity: string; price: string };
 const draftOf = (l: TenderLine): Draft => ({
   quantity: l.quantity_milli === null ? "" : formatQuantity(l.quantity_milli),
@@ -95,6 +105,7 @@ export function TenderEditor({
   example = false,
   editable = false,
   control,
+  written,
 }: {
   tenderId: string;
   lines: TenderLine[];
@@ -117,6 +128,8 @@ export function TenderEditor({
   editable?: boolean;
   /** Plans reliés au DPGF (F-387) : ses quantités sont comparées à ce qu'ils mesurent. */
   control?: { plans: ControlPlans; project: string; company: string };
+  /** Cahier des charges (F-391) : l'article de l'architecte sous chaque poste. */
+  written?: { artisanId: string; documents: TenderDocument[] };
 }) {
   const fromPlan = sourceKind === "plan";
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
@@ -281,6 +294,8 @@ export function TenderEditor({
   );
   const base = `/pro/demandes/appels-offres/${tenderId}`;
   const showLots = lots.length > 1;
+  const cctp = useTenderCctp(written?.documents ?? NO_DOCUMENTS, lines);
+  const [cctpView, setCctpView] = useState<CctpView>(null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -353,6 +368,17 @@ export function TenderEditor({
           company={control.company}
           lots={editable ? lots.map((l) => ({ key: l.lot, name: l.name })) : null}
           example={example}
+        />
+      )}
+
+      {written && (
+        <TenderCctpBar
+          tenderId={tenderId}
+          artisanId={written.artisanId}
+          documents={written.documents}
+          cctp={cctp}
+          posts={totals.posts}
+          onOpen={setCctpView}
         />
       )}
 
@@ -547,11 +573,18 @@ export function TenderEditor({
                               />
                             )}
                           </span>
-                          <TenderLineDetail
-                            line={line}
-                            unitPriceHtCents={unitPriceHtCents}
-                            quantity={fromPlan}
-                          />
+                          <div className="flex flex-wrap items-start gap-x-4">
+                            <CctpLink
+                              post={line}
+                              match={cctp.matches.get(line.id)}
+                              onOpen={setCctpView}
+                            />
+                            <TenderLineDetail
+                              line={line}
+                              unitPriceHtCents={unitPriceHtCents}
+                              quantity={fromPlan}
+                            />
+                          </div>
                         </td>
                         <td className="px-2 py-3 text-muted-foreground max-md:hidden">
                           {line.unit_label}
@@ -677,6 +710,17 @@ export function TenderEditor({
           </span>
         </div>
       </form>
+
+      {written && (
+        <CctpDrawer
+          tenderId={tenderId}
+          artisanId={written.artisanId}
+          documents={written.documents}
+          cctp={cctp}
+          view={cctpView}
+          onView={setCctpView}
+        />
+      )}
 
       <Card id="rendre" className="flex scroll-mt-6 flex-col gap-4">
         <CardTitle

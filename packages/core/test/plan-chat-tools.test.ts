@@ -20,6 +20,7 @@ describe("CHAT_TOOLS", () => {
       "chercher_bibliotheque",
       "chiffrer_ouvrages",
       "lire_postes",
+      "chercher_cctp",
       "regarder_plan",
       "proposer_actions",
       "chiffrer",
@@ -103,6 +104,14 @@ describe("parseChatCall", () => {
     expect(parseChatCall("peinture", { pieces: [], plafonds: true, couches: 2 }).ok).toBe(false);
     expect(parseChatCall("inconnu", {}).ok).toBe(false);
     expect(parseChatCall("calculer", { expression: 3 }).ok).toBe(false);
+  });
+
+  it("cahier des charges : des mots, un article ou un poste", () => {
+    expect(parseChatCall("chercher_cctp", { textes: ["5.2", "5.2", ""], poste: 12 })).toEqual({
+      ok: true,
+      call: { tool: "chercher_cctp", texts: ["5.2"], post: 12 },
+    });
+    expect(parseChatCall("chercher_cctp", {}).ok).toBe(false);
   });
 
   it("question de précision : 4 choix au plus", () => {
