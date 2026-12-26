@@ -34,8 +34,9 @@ if (pushSupported) {
 }
 
 /**
- * Écran concerné par la notification touchée : le bouton choisi, le moment « paiement reçu » pour un paiement reçu
- * par l'artisan, sinon le lien de l'e-mail, sinon le centre de notifications.
+ * Écran concerné par la notification touchée : le bouton choisi (F-381), le moment « paiement
+ * reçu » pour un paiement reçu par l'artisan, sinon le lien de l'e-mail, sinon le centre de
+ * notifications.
  */
 function openNotification(response: Notifications.NotificationResponse) {
   dismissSheets();
