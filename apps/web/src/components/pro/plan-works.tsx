@@ -332,7 +332,7 @@ export function PlanWorks({
     ...trade,
     count: drafts.filter((d) => d.trade === trade.code).length,
   }));
-  const side = "flex w-full flex-col gap-4 lg:w-[18.5rem] lg:shrink-0 xl:w-[22rem]";
+  const side = "flex w-full flex-col gap-4 @4xl:w-[22rem] @4xl:shrink-0";
   const head = "px-2 py-2.5";
   const cell = "px-2 py-2.5 align-middle";
   const field = `${inputClasses} !min-h-10 w-full px-2.5 text-sm`;
@@ -729,12 +729,12 @@ export function PlanWorks({
   );
 
   return (
-    <form action={submit} className="flex flex-col gap-6">
+    <form action={submit} className="@container flex flex-col gap-6">
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && !dirty && <Alert tone="success">{state.success}</Alert>}
 
       {withViewer && (
-        <div className="flex flex-col items-start gap-5 lg:flex-row">
+        <div className="flex flex-col items-start gap-5 @4xl:flex-row">
           <PlanViewer
             files={files}
             view={view}
@@ -764,7 +764,7 @@ export function PlanWorks({
         </div>
       )}
 
-      <div className="flex flex-col items-start gap-5 lg:flex-row">
+      <div className="flex flex-col items-start gap-5 @4xl:flex-row">
         {notes || electricity ? (
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
             {lotTabs}
