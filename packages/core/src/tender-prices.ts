@@ -10,7 +10,8 @@ import { COMMON_TRADE, type PricedCatalogueWork } from "./catalogue";
 import { indexWorks } from "./catalogue-search";
 import type { DpgfUnit, PriceHistoryLine } from "./dpgf";
 import { lotTrades } from "./lot-trades";
-import { sameThing, spelledOut, thingOf, workFinder } from "./tender-catalogue";
+import { DEMOLITION_LOT } from "./plan-notes";
+import { isRemoval, sameThing, spelledOut, thingOf, workFinder } from "./tender-catalogue";
 
 export type PostToPrice = {
   designation: string;
@@ -34,7 +35,7 @@ const NEIGHBOURS: Readonly<Record<string, readonly string[]>> = {
   electricien: ["climaticien", "plombier"],
   plombier: ["climaticien", "electricien"],
   climaticien: ["plombier", "electricien"],
-  macon: ["terrassier", "facadier", "carreleur"],
+  macon: ["terrassier", "facadier", "carreleur", "plaquiste"],
   peintre: ["carreleur", "plaquiste", "facadier"],
   plaquiste: ["peintre", "menuisier"],
   carreleur: ["macon", "plombier"],
@@ -48,7 +49,7 @@ const NEIGHBOURS: Readonly<Record<string, readonly string[]>> = {
 };
 /** Le lot « Démolition » d'un plan (`DEMOLITION_LOT`) dépose les ouvrages de plusieurs métiers. */
 const LOT_TRADES: Readonly<Record<string, readonly string[]>> = {
-  demolition: [
+  [DEMOLITION_LOT]: [
     "macon",
     "plaquiste",
     "plombier",
@@ -136,14 +137,16 @@ export function tenderPricer(
       return work && priceOf(work);
     };
   };
+
   // Le lot en cours seulement : tous les métiers préparés ensemble pèseraient trop lourd.
   let current = "";
-  const prepared = new Map<boolean, ReturnType<typeof prepare>>();
+  const prepared = new Map<string, ReturnType<typeof prepare>>();
   const pricerOf = (lot: string, codes: readonly string[], named: boolean) => {
     if (lot !== current) prepared.clear();
     current = lot;
-    const pricer = prepared.get(named) ?? prepare(codes, named);
-    prepared.set(named, pricer);
+    const key = [named, ...codes].join(" ");
+    const pricer = prepared.get(key) ?? prepare(codes, named);
+    prepared.set(key, pricer);
     return pricer;
   };
 
@@ -158,8 +161,8 @@ export function tenderPricer(
       if (!prices[at]) lots.set(lot, [...(lots.get(lot) ?? []), at]);
     });
     for (const [lot, ranks] of lots) {
-      const search = async (codes: readonly string[], named: boolean) => {
-        const left = ranks.filter((at) => !prices[at]);
+      const search = async (codes: readonly string[], named: boolean, of = ranks) => {
+        const left = of.filter((at) => !prices[at]);
         if (!left.length || !codes.length) return;
         const priceOf = await pricerOf(lot, codes, named);
         for (const at of left) {
@@ -175,6 +178,12 @@ export function tenderPricer(
       await search(
         near.filter((code) => !own.includes(code)),
         true,
+      );
+      // Le lot « Démolition - gros œuvre » dépose aussi la moquette, les portes et les lavabos.
+      await search(
+        Object.keys(NEIGHBOURS).filter((code) => !own.includes(code) && !near.includes(code)),
+        true,
+        ranks.filter((at) => isRemoval(posts[at]?.designation ?? "")),
       );
     }
     // Un DPGF qui ne nomme pas ses lots : « Peinture acrylique sur murs » dit assez son métier.

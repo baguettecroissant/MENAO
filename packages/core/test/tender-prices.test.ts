@@ -198,6 +198,17 @@ describe("tenderPricer : le métier du lot, puis les métiers voisins", () => {
     expect(load).not.toHaveBeenCalledWith(DEMOLITION_LOT);
   });
 
+  it("cherche une dépose chez tous les métiers, même dans un lot de gros œuvre", async () => {
+    const load = worksOf();
+    const price = tenderPricer([], [], load);
+    const [bath, paint] = await price([
+      { designation: "Dépose de baignoire", unit: "u", trade: "macon" },
+      { designation: "Lasure sur murs", unit: "m2", trade: "macon" },
+    ]);
+    expect(bath?.reference).toBe("Dépose d'une baignoire");
+    expect(paint).toBeNull();
+  });
+
   it("ne propose rien sans prix ni sans catalogue", async () => {
     const posts = [{ designation: "Seau de colle", unit: "u" as const }];
     expect(await tenderPricer([], ["carreleur"], worksOf())(posts)).toEqual([null]);

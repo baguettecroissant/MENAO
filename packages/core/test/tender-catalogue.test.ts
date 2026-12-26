@@ -287,3 +287,83 @@ describe("workFinder : un poste rédigé par un architecte (F-394)", () => {
     expect(said("Essais et réception des blocs autonomes d'éclairage", "u")).toBeNull();
   });
 });
+
+describe("workFinder : les tournures courantes d'un DPGF (F-409)", () => {
+  const find = workFinder(
+    indexWorks([
+      work("sol_depose", "m2", "Dépose d'un sol PVC ou linoléum collé, colle grattée", "lino"),
+      work("rebouchage", "forfait", "Rebouchage d'une ancienne ouverture de porte"),
+      work("ragreage", "m2", "Ragréage autolissant de 3 mm sur sol intérieur, primaire compris"),
+      work("dallage_depose", "m2", "Démolition à la mini-pelle d'un dallage en béton de 15 cm"),
+      work("monocouche", "m2", "Enduit monocouche de façade projeté, finition grattée"),
+      work("stratifie", "m2", "Bardage en panneaux compacts de 8 mm", "bardage, aspect bois"),
+      work("cloison_depose", "m2", "Démolition d'une cloison en plaques de plâtre", "placo"),
+      work("cloison_brique", "m2", "Démolition d'une cloison en brique plâtrière de 5 cm"),
+      work("chape_depose", "m2", "Démolition d'une chape en mortier de 5 à 8 cm d'épaisseur"),
+      work("fenetre_depose", "u", "Dépose et évacuation d'une fenêtre, cadre compris"),
+      work("lavabo_depose", "u", "Dépose d'un lavabo, d'une vasque ou d'un évier"),
+      work("gravats", "m3", "Évacuation de gravats propres, chargement et transport"),
+      work("chape", "m2", "Chape traditionnelle de 5 cm au mortier de ciment"),
+      work("chape_isolee", "m2", "Chape de 6 cm sur isolant polyuréthane de 100 mm"),
+      work("mur", "m2", "Mur en blocs béton creux de 20 cm, monté au mortier"),
+      work("pignon", "m2", "Élévation d'un pignon en blocs béton de 20 cm, coupes en pente"),
+      work("point", "u", "Création d'un point lumineux dans un plafond en plaques de plâtre"),
+      work("hydro", "m2", "Supplément pour une plaque hydrofugée à la place d'une standard"),
+      work("clim", "u", "Climatiseur mural réversible 3,5 kW, fourni et posé"),
+      work("clim_seule", "u", "Pose d'un climatiseur mural mono-split fourni par le client"),
+      work("monobloc", "u", "Climatiseur monobloc réversible sans groupe extérieur, posé", "unité"),
+      work("tube", "ml", "Alimentation en tube multicouche 16 mm, pose apparente"),
+      work("circuit", "u", "Circuit pour chauffe-eau électrique, avec contacteur"),
+      work("gaz", "forfait", "Création d'une alimentation de gaz pour chauffe-eau"),
+      work("seche_mixte", "u", "Sèche-serviettes mixte, eau chaude et résistance électrique"),
+      work("vasque", "u", "Vasque à poser en céramique sur un plan existant, avec mitigeur"),
+      work("toiture", "m2", "Réfection de toiture en tuiles grand moule : dépose et liteaux"),
+      work("toiture_petite", "m2", "Réfection partielle d'une toiture en tuiles à emboîtement"),
+      work("echafaudage", "m2", "Échafaudage de façade, montage, location d'un mois et démontage"),
+    ]),
+  );
+  const found = (designation: string, unit: string) => find({ designation, unit })?.code ?? null;
+
+  it("lit les déposes d'un lot de démolition", () => {
+    expect(found("Dépose de sol souple collé", "m2")).toBe("sol_depose");
+    expect(found("Démolition de cloisons légères, évacuation en décharge", "m2")).toBe(
+      "cloison_depose",
+    );
+    expect(found("Ragréage sous sol souple", "m2")).toBe("ragreage");
+    expect(found("Démolition de chape ciment ép. 5 cm", "m2")).toBe("chape_depose");
+    expect(found("Démolition de dallage béton", "m2")).toBe("dallage_depose");
+    expect(found("Dépose de menuiseries extérieures", "u")).toBe("fenetre_depose");
+    expect(found("Dépose d'appareils sanitaires et mise en décharge", "u")).toBe("lavabo_depose");
+    expect(found("Évacuation des gravois à la décharge publique", "m3")).toBe("gravats");
+  });
+
+  it("dit l'ouvrage courant sous son autre nom", () => {
+    expect(found("Point lumineux en plafond sur simple allumage", "u")).toBe("point");
+    expect(found("Plaques hydrofuges en pièces humides, plus-value", "m2")).toBe("hydro");
+    expect(found("Mono-split 3,5 kW", "u")).toBe("clim");
+    expect(found("Distribution multicouche Ø 16", "ml")).toBe("tube");
+    expect(found("Alimentation électrique du chauffe-eau", "u")).toBe("circuit");
+    expect(found("Vasque sur plan avec robinetterie", "u")).toBe("vasque");
+    expect(found("Échafaudage de pied", "m2")).toBe("echafaudage");
+    expect(found("Réfection complète de couverture en tuiles mécaniques", "m2")).toBe("toiture");
+  });
+
+  it("ne prend pas un ouvrage plus cher que le poste ne demande pas", () => {
+    expect(found("Chape ciment ép. 6 cm", "m2")).toBe("chape");
+    expect(found("Élévation en blocs béton creux 20 x 20 x 50", "m2")).toBe("mur");
+    expect(found("Sèche-serviettes électrique 750 W", "u")).toBeNull();
+    expect(found("Unité extérieure multisplit", "u")).toBeNull();
+    expect(found("Enduit de façade traditionnel 3 couches", "m2")).toBeNull();
+    expect(found("Bardage bois", "m2")).toBeNull();
+    expect(found("Rebouchages et raccords", "forfait")).toBeNull();
+    // Dans un métier voisin, une énergie que le poste ne dit pas écarte l'ouvrage.
+    const nearby = workFinder(
+      indexWorks([
+        work("gaz", "u", "Création d'une alimentation de gaz pour chauffe-eau, jusqu'à 10 m"),
+      ]),
+      { named: true },
+    );
+    expect(nearby({ designation: "Alimentation chauffe-eau", unit: "u" })).toBeNull();
+    expect(nearby({ designation: "Alimentation gaz du chauffe-eau", unit: "u" })?.code).toBe("gaz");
+  });
+});

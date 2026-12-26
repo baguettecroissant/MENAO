@@ -40,6 +40,10 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bGNT\b/gi, "grave"],
   [/\bVR\b/gi, "volet roulant"],
   [/\bhydro\b/gi, "hydrofuge"],
+  [
+    /\b(hydrofug(?:es?|ées?)\b[^,;]*?) (?:en|dans les|pour(?: les)?|des) (?:pièces?|locaux) humides?\b/gi,
+    "$1",
+  ],
   [/\bclim\b/gi, "climatisation"],
   [/\bvelux\b/gi, "fenêtre de toit"],
   [/\b(?:cumulus|ballon (?:d['’ ]eau chaude|ECS))\b/gi, "chauffe-eau"],
@@ -68,7 +72,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bdos[ée]e?s? à \d+ ?kg(?: ?\/ ?m[3³])?/gi, ""],
   // La cloison courante, et le point lumineux d'un seul interrupteur.
   [/^(.*\bcloisons?\b.*?),? (?:sur )?ossature (?:métallique|en acier|galvanisée)s?/i, "$1"],
-  [/\b(points? lumineux) (?:en |à |, )?simple allumage\b/gi, "$1"],
+  [/\b(points? lumineux\b[^,;]*?),? (?:en |à |sur )?simple allumage\b/gi, "$1"],
   [
     /\bréseaux? d['’]alimentation(?: d['’]eau| (?:en )?eau)?(?: froide| chaude)?(?= en )/gi,
     "alimentation",
@@ -88,14 +92,19 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\brevêtements? mura(?:l|ux) en (?=grès|carrel)/gi, "carrelage mural en "],
   [/\bcarreaux de (?=grès)/gi, "carrelage en "],
   [/\bcarreaux de (?=fa[iï]ence)/gi, ""],
-  [/\brevêtements? de sols? souples?\b/gi, "sol PVC"],
+  // « Ragréage sous sol souple » : le sol à venir n'est pas l'ouvrage.
+  [
+    / (?:sous|avant)(?: la)?(?: pose)?(?: d['’]un| de| du)? (?:revêtements? de )?sols? souples?\b/gi,
+    " de sol",
+  ],
+  [/\b(?:revêtements? de )?sols? souples?\b/gi, "sol PVC"],
   [/\btuiles? mécaniques?\b/gi, "tuiles à emboîtement"],
   [/\bfaîtages? à sec en tuiles?\b/gi, "faîtage à sec"],
   [/\bbéton moulé\b/gi, "béton"],
   [/\b(portes?\b[^,]*?) à peindre\b/gi, "$1"],
   [/\b(portes? d['’]entrée\b[^,]*?) pleines?\b/gi, "$1"],
   [/\bportes? (intérieures? )?(?=isoplanes?)/gi, "bloc-porte $1"],
-  [/\bmeubles? (?:sous[- ])?vasques?\b/gi, "meuble de salle de bains avec vasque"],
+  [/\bmeubles?[- ](?:sous[- ])?vasques?\b/gi, "meuble de salle de bains avec vasque"],
   [/\bsorties? de câbles? (?=\d{2} ?A\b)/gi, "circuit "],
   [/\bU ?1000 (?=R2V|RO2V)/gi, ""],
   [/\bsous conduits?(?: ICTA| IRL)?\b/gi, "sous gaine"],
@@ -104,11 +113,53 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\b\d{1,2}(?:\.\d)?\/\d{1,2}\/\d{1,2}(?:\.\d)?\b/g, ""],
   [/\bimpression (?:\+|et) (?=(?:2|deux|3|trois) couches)/gi, "peinture, impression et "],
   [/\b[23]P ?\+ ?(?:N ?\+ ?)?T\b/gi, ""],
+  // Les déposes (F-409, ADR 0578). La décharge n'est pas l'ouvrage : « évacuation en décharge ».
+  [/\bgravois\b/gi, "gravats"],
+  [
+    /(évacuations?(?: (?!mise\b)[^\s,;]+)*?) (?:à|en|vers)(?: la| une)? décharges?(?: (?:publique|agréée|contrôlée)s?)*/gi,
+    "$1",
+  ],
+  [/\bcloisons? légères?\b/gi, "cloison en plaques de plâtre"],
+  [/\b(déposes? (?:de |des )?)menuiseries? extérieures?\b/gi, "$1fenêtre"],
+  [/\b(déposes? (?:de |des |d['’])?)(?:appareils?|équipements?) sanitaires?\b/gi, "$1lavabo"],
+  [
+    /\b(déposes? (?:de |des |d['’])?portes?\b[^,;]*?) (?:et|avec) (?:leurs? )?huisseries?\b/gi,
+    "$1 avec cadre",
+  ],
+  // Les mêmes ouvrages, sous leur autre nom.
+  [/\bchapes? (?:de |en |au )?(?:mortier de )?ciment\b/gi, "chape au mortier de ciment"],
+  [/élévations? (?:de murs? )?en (?=blocs?|agglos?|parpaings?|briques?|maçonnerie)/gi, "mur en "],
+  // Le format d'un bloc : seule son épaisseur fait celle du mur.
+  [/\b(\d{2}) ?x ?(?:19|20|25) ?x ?(?:40|50)\b/gi, "de $1 cm"],
+  [/^(.+?),? (?:en )?plus[- ]value$/i, "plus-value $1"],
+  [/\bcommandes? (?:en |de |d['’]un )?simple allumage\b/gi, "interrupteur simple"],
+  [/\bchutes? (?:(?:EU|EV|EU ?\/ ?EV|EV ?\/ ?EU) )?(?:en )?(?=PVC\b)/gi, "évacuation en "],
+  [/\bpioch(?:age|ement)s?\b/gi, "piquage"],
+  [/^((?:(?!climatis).)*)\bmono-?splits?\b/i, "$1climatiseur mural"],
+  [/\bmultisplits?\b/gi, "multi-split"],
+  [/\bunités? extérieures?\b/gi, "groupe extérieur"],
+  [/\bdistributions? (?:en )?(?:tubes? )?(?=multicouche|cuivre|PER\b)/gi, "alimentation en tube "],
+  [
+    /\balimentations? électriques? (?:d['’]une? |du |de la |de l['’]|des |de |pour )?/gi,
+    "circuit pour ",
+  ],
+  [/\breprises? (?=(?:de |des |d['’]une )?fissures?\b)/gi, "traitement "],
+  [
+    /\bréfection ((?:complète |totale )?)(?:de |de la |des )?couvertures?\b/gi,
+    "réfection $1de toiture",
+  ],
+  [
+    /échafaudages? (?:tubulaires?|de pieds?|fixes?|multidirectionnels?)\b/gi,
+    "échafaudage de façade",
+  ],
 ];
 /** « 10 à 15 cm », ou « 10 A 15 CM » en capitales : une fourchette, pas dix ampères. */
 const TO =
   /(\d ?(?:mm|cm|m|k?w|kva|l)?) (?:à(?=\s)|a(?= \d+(?:[.,]\d+)? ?(?:mm|cm|m)\b(?![²³])))/gi;
-const ranged = (designation: string) => designation.normalize("NFC").replace(TO, "$1 jusque");
+/** « Dépose et évacuation d'une fenêtre » : la fenêtre, pas l'évacuation. */
+const REMOVED = /\b(dépose|démolition|enlèvement) et évacuation(?= (?:de|du|des|d['’]))/gi;
+const ranged = (designation: string) =>
+  designation.normalize("NFC").replace(TO, "$1 jusque").replace(REMOVED, "$1");
 /** Où se fait l'ouvrage, sans rien dire de lui : « — Salle d'eau », « Localisation : chambres ». */
 const WHERE = /\s—\s.*$|\blocalisation\b.*$/is;
 /** Le nom du poste en toutes lettres ; « E.P. » vaut « EP ». */
@@ -196,9 +247,10 @@ const USUAL_MATTER: Readonly<Record<string, string>> = {
   evacuation: "pvc",
 };
 const MATTER = setOf(MATERIALS);
+const ENERGIES = setOf("gaz fioul electrique granule solaire");
 const KINDS = [
   MATTER,
-  setOf("gaz fioul electrique granule solaire"),
+  ENERGIES,
   setOf("mural murale gainable cassette console"),
   setOf(
     "battant battante coulissant coulissante basculant basculante sectionnel sectionnelle pliant pliante",
@@ -230,6 +282,10 @@ const OTHER_NAMES: ReadonlyMap<string | undefined, ReadonlySet<string>> = new Ma
     isole: "isolant isolante isolation laine",
     vitre: "verre vitrage",
     vitree: "verre vitrage",
+    robinetterie: "mitigeur robinet melangeur",
+    mitigeur: "robinetterie",
+    huisserie: "cadre",
+    emboitement: "moule marseille",
   }).map(([matter, names]) => [workWords(matter)[0], setOf(names)]),
 );
 /** Ce qui suit complète l'objet sans le nommer : « Douche à l'italienne avec siphon ». */
@@ -241,6 +297,7 @@ const DEMANDS = [
   /\b(?:blindee?|anti effraction|a2p)\b/,
   /\bamiante/,
   /\b(?:mur|murs) porteurs?\b/,
+  /\bmixtes?\b/,
 ];
 /** Un autre objet, dit en deux mots : l'ouvrage doit les dire aussi. */
 const OTHER_THINGS =
@@ -253,7 +310,15 @@ const QUALITIES = setOf(
 const SILENT = /\b(?:phonique|acoustique)s?\b/;
 /** Conditions particulières de l'ouvrage : à éviter quand le poste n'en parle pas. */
 const PARTICULAR =
-  /\b(?:supplementaires?|au plafond|rampant|diagonale|etroite?|acces|en pente|apres|enterree?|d exterieur|fer forge|ilot|sureleve|toiture jardin|wc suspendu|ecran immediat|haut de gamme|a bancher|exotique|mixte|connectee?|tendue?|repliable|de cave|sur (?:une? |l )?ancien(?:ne)?|(?:cloison|bati support|rail) existante?|renforcee?|par (?:marche|point|niveau|metre|jour|mois|element|semaine|personne))\b/g;
+  /\b(?:supplementaires?|au plafond|rampant|diagonale|etroite?|acces|en pente|apres|enterree?|d exterieur|fer forge|ilot|sureleve|sur isolant|partiel(?:le)?|petite surface|garage double|de camions?|toiture jardin|wc suspendu|ecran immediat|haut de gamme|a bancher|exotique|connectee?|tendue?|repliable|de cave|sur (?:une? |l )?ancien(?:ne)?|(?:cloison|bati support|rail) existante?|renforcee?|par (?:marche|point|niveau|metre|jour|mois|element|semaine|personne))\b/g;
+/** Deux façons de faire le même ouvrage, à des prix différents : l'une ne chiffre pas l'autre. */
+const OTHER_WAYS: readonly (readonly [RegExp, RegExp])[] = [
+  [/\b(?:trois|3) couches\b|\btraditionnels?\b/, /\b(?:monocouche|mince)\b/],
+];
+/** « Panneau stratifié, aspect bois » : ce qu'il imite n'est pas sa matière. */
+const LOOKS = /\b(?:aspect|imitation|effet|facon) ([a-z]+)/;
+/** Le moyen employé, dit avant l'ouvrage : « Démolition à la mini-pelle d'un dallage ». */
+const MEANS = /\b(?:a la (?:mini )?(?:pelle|main)|au (?:marteau piqueur|brise roche)|a l engin)\b/g;
 /** Ce qui accompagne un appareil sans être lui. */
 const ACCESSORIES = setOf("support socle bac housse cache coffre fixation attente");
 /** Sans engin : bien plus cher, à ne retenir que si le poste le dit. */
@@ -269,6 +334,9 @@ const SCOPE = /\b(?:\d+(?:\.\d+)?m2|t\d|environ|jusqu)\b/;
 const READY = /\b(?:deja|en attente)\b/;
 /** Postes que l'entreprise ne chiffre pas. */
 const NOT_ASKED = /\b(?:pour memoire|hors lot|a conserver)\b/;
+/** « Rebouchages et raccords », « Divers percements » : au forfait, seul l'artisan sait combien. */
+const SUNDRIES =
+  /^(?:(?:tou(?:s|te|tes)|divers(?:es)?|petite?s?|les|de|et|finition|trous?|rebouchages?|raccords?|retouches?|reprises?|calfeutrements?|scellements?|percements?|sujetions?)(?: |$))+$/;
 /** Frais du chantier lui-même : leur montant dépend du marché, jamais d'un ouvrage. */
 const SITE_COSTS = /\b(?:chantier|prorata|doe|ppsps|etudes?|reception|essais?)\b/;
 
@@ -515,7 +583,7 @@ export function workFinder<W extends TenderWork>(
     const name = searchText(designation);
     const keywords = (work.keywords ?? []).map((raw) => ({ raw, text: searchText(raw) }));
     const description = searchText(work.description ?? "");
-    const words = textWords(name);
+    const words = textWords(name.replace(MEANS, ""));
     return {
       work,
       entry,
@@ -535,6 +603,7 @@ export function workFinder<W extends TenderWork>(
       extras: workWords(/\bavec\b(.*)/i.exec(designation)?.[1] ?? "").filter((w) => !/\d/.test(w)),
       gesture: gestureOf(name),
       size: sizesOf(designation),
+      looks: keywords.flatMap(({ text }) => workWords(LOOKS.exec(text)?.[1] ?? "")),
     };
   };
   type Known = ReturnType<typeof study>;
@@ -575,7 +644,7 @@ export function workFinder<W extends TenderWork>(
     const unit = unitOf(post.unit);
     const designation = spelledOut(post.designation);
     const text = searchText(designation);
-    if (NOT_ASKED.test(text)) return null;
+    if (NOT_ASKED.test(text) || (unit === "forfait" && SUNDRIES.test(text))) return null;
     const [before = ""] = designation.split(COMPLEMENT);
     // « Bloc de secours, compris essais » n'est pas une ligne d'essais.
     if ((unit === "forfait" || unit === "u") && SITE_COSTS.test(searchText(before))) return null;
@@ -592,7 +661,8 @@ export function workFinder<W extends TenderWork>(
     );
     const { lead, object: head } = objectOf(asked.filter((word) => !details.has(word)));
     const alone = asked.filter((word) => !LEADS.has(word)).length < 2;
-    if (!head || (named && alone)) return null;
+    // « Dépose de moquette » dit assez : dans un lot de démolition, tous les métiers se déposent.
+    if (!head || (named && alone && gesture !== "depose")) return null;
     const main = workWords(before);
     const essential = has(main, head) ? main : asked;
     // « Dépose », « à remplacer » : le geste se compare à part.
@@ -639,8 +709,9 @@ export function workFinder<W extends TenderWork>(
       )
         ? 1
         : 0;
+      if (OTHER_WAYS.some(([one, way]) => one.test(text) && way.test(name))) return null;
       // Une matière ou un modèle demandé doit être dit par l'ouvrage.
-      const said = [...entry.title, ...entry.keywords];
+      const said = [...entry.title, ...entry.keywords.filter((word) => !has(own.looks, word))];
       for (const kinds of KINDS) {
         const wished = essential.filter((word) => kinds.has(word));
         const given = own.main.filter((word) => kinds.has(word));
@@ -648,6 +719,8 @@ export function workFinder<W extends TenderWork>(
         const usual = (word: string) =>
           USUAL.has(word) || asked.some((w) => USUAL_MATTER[w] === word);
         if (given.some((word) => !usual(word) && !wished.some((w) => says([word], w)))) {
+          // « Alimentation chauffe-eau » d'un lot d'électricité n'est pas celle du gaz.
+          if (named && kinds === ENERGIES) return null;
           unasked++;
         }
       }
@@ -806,6 +879,10 @@ export function workFinder<W extends TenderWork>(
     );
   };
 }
+
+/** Le poste dépose ou démolit un ouvrage : dans un DPGF, un seul lot dépose ceux de tous les métiers. */
+export const isRemoval = (designation: string): boolean =>
+  gestureOf(searchText(spelledOut(designation))) === "depose";
 
 /** Ce que désigne le nom d'un ouvrage ou d'une ligne de devis. */
 export const thingOf = (designation: string): Thing => objectOf(workWords(spelledOut(designation)));
