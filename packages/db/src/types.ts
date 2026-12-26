@@ -12250,12 +12250,7 @@ export type Database = {
       artisan_log_call: { Args: { p_request_id: string }; Returns: undefined };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_measure_tender_line: {
-        Args: {
-          p_detail?: string;
-          p_line_id: string;
-          p_marks?: Json;
-          p_quantity_milli?: number;
-        };
+        Args: { p_detail?: string; p_line_id: string; p_marks?: Json; p_quantity_milli?: number };
         Returns: string;
       };
       artisan_menao_catalogue: { Args: { p_trade_code: string }; Returns: Json };
