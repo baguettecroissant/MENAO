@@ -477,6 +477,15 @@ function planChat(body) {
     usage: { input_tokens: 900, output_tokens: 60 },
   });
   if (Array.isArray(last?.content) && last.content[0]?.type === "tool_result") {
+    const asked = body.messages.at(-2)?.content?.find?.((block) => block.type === "tool_use");
+    if (asked?.name === "proposer_actions") {
+      return toolUse("repondre", {
+        reponse: "**Le séjour passe en parquet.** Vérifiez le changement, puis appliquez-le.",
+        titre: "Sol du séjour",
+        a_verifier: ["Le parquet se pose sur un support sec et plan."],
+        suites: ["Combien de plinthes pour le séjour ?"],
+      });
+    }
     const cloison = JSON.parse(last.content[0].content);
     return toolUse("repondre", {
       reponse: `Il vous faut ${cloison.plaques} plaques BA13 pour ${String(cloison.longueur_ml).replace(".", ",")} ml de cloisons.`,
@@ -495,7 +504,14 @@ function planChat(body) {
       ],
     });
   }
-  const question = typeof last?.content === "string" ? last.content : "";
+  // La question est le dernier texte du message, après les résultats déjà donnés.
+  const question =
+    typeof last?.content === "string"
+      ? last.content
+      : (last?.content?.findLast?.((block) => block.type === "text")?.text ?? "");
+  if (/parquet/i.test(question)) {
+    return toolUse("proposer_actions", { pieces: [{ piece: "Séjour-cuisine", sol: "parquet" }] });
+  }
   if (/peinture/i.test(question)) {
     return toolUse("demander_precision", {
       question: "Le plan ne cote pas les portes. Je prends des dimensions courantes ?",
@@ -535,8 +551,8 @@ createServer(async (req, res) => {
         },
       });
     }
-    // « Demander à MENAO » (ADR 0346) : outil « cloison », puis réponse avec le résultat de MENAO ;
-    // une question sur la peinture demande une précision.
+    // « Demander à MENAO » (ADR 0346, 0557) : outil « cloison », puis réponse avec le résultat de
+    // MENAO ; une question sur la peinture demande une précision, « parquet » prépare un changement.
     if (Array.isArray(body?.tools) && body.tools.some((tool) => tool?.name === "repondre")) {
       return send(200, planChat(body));
     }

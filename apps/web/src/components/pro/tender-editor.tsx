@@ -16,6 +16,7 @@ import { Check, Download, FileSpreadsheet, FileText, Send, TriangleAlert } from 
 import { type ReactNode, useActionState, useMemo, useState } from "react";
 import { Ring } from "@/components/pro/live/live-kit";
 import { type ControlPlans, TenderControl } from "@/components/pro/tender-control";
+import { TenderAddedPost, TenderAddPost } from "@/components/pro/tender-add-post";
 import { TenderPriceBadge, TenderPriceWork } from "@/components/pro/tender-price-source";
 import {
   Alert,
@@ -56,6 +57,10 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 const money = (cents: number) => euros.format(cents / 100);
 
 type Draft = { quantity: string; price: string };
+const draftOf = (l: TenderLine): Draft => ({
+  quantity: l.quantity_milli === null ? "" : formatQuantity(l.quantity_milli),
+  price: l.unit_price_ht_cents === null ? "" : formatEurosInput(l.unit_price_ht_cents),
+});
 
 /**
  * DPGF chiffré (ADR 0287) : quantité de l'architecte, quantité retenue et prix unitaire de chaque
@@ -70,6 +75,7 @@ export function TenderEditor({
   exportLocked = false,
   checkSlot,
   example = false,
+  editable = false,
   control,
 }: {
   tenderId: string;
@@ -87,24 +93,22 @@ export function TenderEditor({
   checkSlot?: ReactNode;
   /** Page d'exemple (ADR 0365) : les prix se saisissent, rien ne s'enregistre ni ne s'exporte. */
   example?: boolean;
+  /** Un poste oublié par l'architecte s'ajoute (F-388). */
+  editable?: boolean;
   /** Plans reliés au DPGF (F-387) : ses quantités sont comparées à ce qu'ils mesurent. */
   control?: { plans: ControlPlans; project: string; company: string };
 }) {
   const fromPlan = sourceKind === "plan";
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
   const [vat, setVat] = useState(vatRateBp);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
-    Object.fromEntries(
-      lines
-        .filter((l) => l.kind === "poste")
-        .map((l) => [
-          l.id,
-          {
-            quantity: l.quantity_milli === null ? "" : formatQuantity(l.quantity_milli),
-            price: l.unit_price_ht_cents === null ? "" : formatEurosInput(l.unit_price_ht_cents),
-          },
-        ]),
-    ),
+  // Saisies de l'artisan ; un poste ajouté depuis arrive avec ses valeurs.
+  const [edits, setEdits] = useState<Record<string, Draft>>({});
+  const drafts = useMemo(
+    () =>
+      Object.fromEntries(
+        lines.filter((l) => l.kind === "poste").map((l) => [l.id, edits[l.id] ?? draftOf(l)]),
+      ),
+    [lines, edits],
   );
   const [dirty, setDirty] = useState(false);
 
@@ -219,7 +223,9 @@ export function TenderEditor({
       };
 
   const change = (id: string, field: keyof Draft, value: string) => {
-    setDrafts((current) => ({ ...current, [id]: { ...current[id]!, [field]: value } }));
+    const line = lines.find((l) => l.id === id);
+    if (!line) return;
+    setEdits((all) => ({ ...all, [id]: { ...(all[id] ?? draftOf(line)), [field]: value } }));
     setDirty(true);
   };
   // Contrôle sur les plans : quantités de l'architecte, au prix saisi à l'écran.
@@ -325,6 +331,7 @@ export function TenderEditor({
           }}
           project={control.project}
           company={control.company}
+          lots={editable ? lots.map((l) => ({ key: l.lot, name: l.name })) : null}
           example={example}
         />
       )}
@@ -501,8 +508,15 @@ export function TenderEditor({
                               </p>
                             </details>
                           )}
-                          <span className="mt-1 flex">
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
                             <TenderPriceBadge line={line} unitPriceHtCents={unitPriceHtCents} />
+                            {line.added && editable && (
+                              <TenderAddedPost
+                                tenderId={tenderId}
+                                lineId={line.id}
+                                name={line.designation}
+                              />
+                            )}
                           </span>
                           <TenderPriceWork line={line} unitPriceHtCents={unitPriceHtCents} />
                         </td>
@@ -573,10 +587,21 @@ export function TenderEditor({
                 <p className="px-4 py-6 text-sm text-muted-foreground">{sh.none}</p>
               )}
             </div>
-            {subtotal !== null && (
-              <p className="flex justify-end gap-2.5 border-t border-border bg-background px-4 py-3 text-sm">
-                {sh.subtotal} <b className="tabular-nums">{money(subtotal)}</b>
-              </p>
+            {(subtotal !== null || editable) && (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-background px-4 py-2 text-sm">
+                {editable && (
+                  <TenderAddPost
+                    tenderId={tenderId}
+                    lots={lots.map((l) => ({ key: l.lot, name: l.name }))}
+                    lot={lot}
+                  />
+                )}
+                {subtotal !== null && (
+                  <p className="ml-auto flex gap-2.5 py-1">
+                    {sh.subtotal} <b className="tabular-nums">{money(subtotal)}</b>
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -643,6 +668,7 @@ export function TenderEditor({
                     : sourceKind === "pdf"
                       ? t.exportExcelMenaoHint
                       : t.exportExcelHint}
+                  {lines.some((l) => l.added) && ` ${t.exportExcelAdded}`}
                 </span>
               </span>
               <Download aria-label={t.download} className="size-4 shrink-0" />

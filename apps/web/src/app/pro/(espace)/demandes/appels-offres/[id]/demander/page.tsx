@@ -6,18 +6,16 @@ import { PlanChat } from "@/components/pro/plan-chat";
 import { fr } from "@/i18n/fr";
 import { getPlanChat } from "@/lib/artisan/plan-chat";
 import { requireTeamPermission } from "@/lib/artisan/space";
-import { getTender, planFileLinks } from "@/lib/artisan/tenders";
+import { getChatPlans, getTender, planFileLinks } from "@/lib/artisan/tenders";
 
 const c = fr.pro.tenders.plan.chat;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export const metadata: Metadata = { title: `${c.title} — MENAO` };
-// Une réponse demande plusieurs allers-retours avec le modèle (2 minutes au plus, ADR 0346).
-export const maxDuration = 150;
 
 /**
- * « Demander à MENAO » (F-160, maquette du lot 59, ADR 0347) : le chat sur les plans d'un appel
- * d'offres créé depuis les plans, avec sa conversation et le nombre de questions du mois.
+ * « Demander à MENAO » (F-160, F-388, ADR 0557) : le chat d'un appel d'offres, DPGF reçu ou calculé
+ * des plans, avec sa conversation et le nombre de questions du mois.
  */
 export default async function PlanChatPage({
   params,
@@ -26,31 +24,42 @@ export default async function PlanChatPage({
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireTeamPermission("money");
   const found = await getTender(supabase, id);
-  if (!found || found.tender.source_kind !== "plan") notFound();
-  const { tender, lines } = found;
-  // Lots de l'appel d'offres où « Ajouter au DPGF » range le métré (F-269), sans la démolition.
-  const lotCodes = tender.plan_trades.filter((code) => code !== DEMOLITION_LOT);
-  const [files, chat, { data: trades }] = await Promise.all([
-    planFileLinks(supabase, tender.plan_files),
+  if (!found) notFound();
+  const { tender, lines, editable } = found;
+  const fromPlans = tender.source_kind === "plan";
+  if (!fromPlans && (!editable || lines.length === 0)) notFound();
+  // Lots où ajouter un ouvrage : ceux du DPGF reçu, ou les métiers du relevé, sans la démolition.
+  const trades = tender.plan_trades.filter((code) => code !== DEMOLITION_LOT);
+  const [plans, chat, { data: labels }] = await Promise.all([
+    fromPlans ? tender : getChatPlans(supabase, id),
     getPlanChat(supabase, id),
-    lotCodes.length
-      ? supabase.from("trades").select("code, label").in("code", lotCodes)
-      : Promise.resolve({ data: [] as { code: string; label: string }[] }),
+    fromPlans && trades.length > 0
+      ? supabase.from("trades").select("code, label").in("code", trades)
+      : { data: null },
   ]);
-  const labels = new Map((trades ?? []).map((tr) => [tr.code, tr.label]));
-  const lots = lotCodes.map((code) => ({ code, label: labels.get(code) ?? code }));
-  const traces = (Array.isArray(tender.plan_traces) ? tender.plan_traces : []) as PlanTrace[];
+  const files = await planFileLinks(supabase, plans?.plan_files ?? []);
+  const lots = fromPlans
+    ? trades.map((key) => ({ key, label: labels?.find((x) => x.code === key)?.label ?? key }))
+    : [...new Set(lines.flatMap((l) => (l.kind === "poste" ? [l.lot ?? ""] : [])))].map((lot) => ({
+        key: lot,
+        label: lot || c.changes.allPosts,
+      }));
+  const traces = (Array.isArray(plans?.plan_traces) ? plans.plan_traces : []) as PlanTrace[];
 
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-        <Link
-          href={`/pro/demandes/appels-offres/${id}` as Route}
-          className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          {c.back(tender.name)}
-        </Link>
-        <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.25rem]">{c.title}</h1>
+      <div
+        className={`mx-auto flex w-full ${files.length > 0 ? "max-w-app" : "max-w-4xl"} flex-col gap-4 px-4 pt-5 sm:px-6 sm:pt-8 xl:pb-6`}
+      >
+        <div className="flex flex-col gap-2">
+          <Link
+            href={`/pro/demandes/appels-offres/${id}` as Route}
+            className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
+          >
+            {c.back(tender.name)}
+          </Link>
+          <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.25rem]">{c.title}</h1>
+        </div>
         <PlanChat
           tenderId={id}
           initialMessages={chat.messages}
@@ -58,7 +67,7 @@ export default async function PlanChatPage({
           files={files}
           traces={traces}
           lots={lots}
-          hasDpgf={lines.length > 0}
+          fromPlans={fromPlans}
         />
       </div>
     </main>

@@ -28,8 +28,7 @@ import {
   FileSpreadsheet,
   Layers,
   Ruler,
-  Send,
-  Sparkles,
+  MessagesSquare,
   TriangleAlert,
 } from "lucide-react";
 import { CopySnippet } from "@/components/copy-snippet";
@@ -98,7 +97,7 @@ export default async function TenderPage({
       .maybeSingle(),
   ]);
   if (!found) notFound();
-  const { tender, lines } = found;
+  const { tender, lines, editable } = found;
   const vatOptions = artisan?.assujetti_tva === false ? [0] : [2000, 1000, 550];
   // Passage en devis (ADR 0289) : le client arrive par la fiche publique, en demande directe.
   const pageUrl = artisan?.slug ? artisanPageUrl(env.NEXT_PUBLIC_SITE_URL, artisan.slug) : null;
@@ -211,24 +210,19 @@ export default async function TenderPage({
           status={tender.status}
           sourceKind={tender.source_kind}
           actions={
-            plan ? (
-              <>
-                {check && <GuidePoints state={check} href={verifying ? undefined : verifyHref} />}
-                {/* « Demander à MENAO » (ADR 0347) : à chaque étape de l'appel d'offres. */}
+            <>
+              {check && <GuidePoints state={check} href={verifying ? undefined : verifyHref} />}
+              {/* « Demander à MENAO » (ADR 0347, 0557) : à chaque étape, plans ou DPGF reçu. */}
+              {(plan || (editable && lines.length > 0)) && (
                 <Link
                   href={`${base}/demander` as Route}
                   className={`${buttonClasses({ variant: "dark", block: false })} gap-2`}
                 >
-                  <Sparkles aria-hidden="true" className="size-4" />
+                  <MessagesSquare aria-hidden="true" className="size-4" />
                   {t.plan.chat.open}
                 </Link>
-              </>
-            ) : lines.length > 0 ? (
-              <a href="#rendre" className={`${buttonClasses({ block: false })} gap-2`}>
-                <Send aria-hidden="true" className="size-4" />
-                {t.board.handIn}
-              </a>
-            ) : null
+              )}
+            </>
           }
         />
         {plan && step && !verifying && (
@@ -267,9 +261,6 @@ export default async function TenderPage({
         )}
         {Number(query.mesures ?? 0) > 0 && (
           <Alert tone="success">{t.plan.measure.saved(Number(query.mesures))}</Alert>
-        )}
-        {Number(query.chat ?? 0) > 0 && (
-          <Alert tone="success">{t.plan.chat.toDpgf.added(Number(query.chat))}</Alert>
         )}
         {reading === "ok" ? (
           <Alert tone="success">
@@ -516,6 +507,7 @@ export default async function TenderPage({
             control={
               compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
             }
+            editable={editable}
             tenderId={tender.id}
             lines={lines}
             vatRateBp={tender.vat_rate_bp}

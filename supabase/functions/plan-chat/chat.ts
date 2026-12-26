@@ -1,8 +1,8 @@
-// Boucle du chat « Demander à MENAO » (F-160, ADR 0346) : le modèle comprend la question et
-// choisit les calculs ; packages/core les fait (materials.ts, plan-chat-calc.ts) ; la réponse cite
-// les étapes. Une information manque : le modèle pose une question au lieu de deviner.
+// Boucle du chat « Demander à MENAO » (F-160, ADR 0346 ; F-388, ADR 0557) : le modèle comprend la
+// demande et choisit les outils ; packages/core mesure, chiffre et prépare les changements ; la
+// réponse cite les étapes. Un chiffre qui ne vient de nulle part renvoie la réponse au modèle.
 import type Anthropic from "@anthropic-ai/sdk";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DpgfUnit } from "../../../packages/core/src/dpgf.ts";
 import {
   ceilingTakeoff,
   paintTakeoff,
@@ -12,12 +12,17 @@ import {
   tileTakeoff,
 } from "../../../packages/core/src/materials.ts";
 import {
-  type DpgfUnit,
-  type PriceHistoryLine,
-  rankTenderPrices,
-} from "../../../packages/core/src/dpgf.ts";
-import type { PostToPrice, TenderPrice } from "../../../packages/core/src/tender-prices.ts";
+  type ActionLine,
+  type ActionRoom,
+  type ChatAction,
+  describeChatAction,
+  mergeChatActions,
+  resolveChatActions,
+} from "../../../packages/core/src/plan-chat-actions.ts";
 import { evaluateExpression } from "../../../packages/core/src/plan-chat-calc.ts";
+import { numbersIn, unsourcedFigures } from "../../../packages/core/src/plan-chat-check.ts";
+import { type ChatPricing, priceChatWorks } from "../../../packages/core/src/plan-chat-price.ts";
+import { type MeasuredRoom, measureRooms } from "../../../packages/core/src/plan-chat-rooms.ts";
 import {
   CHAT_TOOLS,
   type ChatAnswer,
@@ -30,273 +35,426 @@ import {
   priceForModel,
   tileForModel,
 } from "../../../packages/core/src/plan-chat-tools.ts";
+import type { PlanImages } from "./images.ts";
+import type { ChatLibrary } from "./library.ts";
+import { CHAT_RULES } from "./rules.ts";
 
-/** Au plus 8 allers-retours avec le modèle, et une réponse en moins de 2 minutes. */
-const MAX_ROUNDS = 8;
-const DEADLINE_MS = 120_000;
+/** Allers-retours avec le modèle ; passé `HURRY_MS`, il doit conclure. */
+const MAX_ROUNDS = 14;
+const HURRY_MS = 80_000;
+const DEADLINE_MS = 125_000;
+const CALL_MS = 60_000;
 
 export type ChatOutcome =
   | { kind: "answer"; answer: string; result: ChatAnswer }
   | { kind: "question"; question: string; choices: string[]; result: ChatAnswer }
   | { kind: "failed"; reason: "timeout" | "invalid" };
 
+/** Jetons facturés, ramenés au prix d'un jeton d'entrée plein (le cache coûte moins). */
 export type ChatUsage = { inputTokens: number; outputTokens: number };
 
-const SYSTEM_RULES = `Tu es MENAO, l'assistant de métré des artisans du bâtiment. Tu réponds en français, en vouvoyant l'artisan, précisément et brièvement.
-Règles :
-- Tu ne calcules jamais de tête : chaque chiffre de ta réponse vient d'un outil (calculer, cloison, plafond, peinture, carrelage, plinthes, chiffrer) ou du relevé ci-dessous.
-- Tu pars du relevé des plans fourni : pièces (surface, périmètre, hauteur, origine), ouvrages écrits sur les plans, éléments comptés, symboles. « estime » veut dire estimé par MENAO, à signaler. Un plan de l'existant sert aux déposes, pas au neuf.
-- Pour une cloison, donne l'épaisseur écrite sur le plan quand elle y figure : l'outil vérifie le type. Un doublage se compte avec faces = 1.
-- S'il manque une information utile (hauteur, type de cloison, dimensions des ouvertures, rendement d'un produit, pourcentage de chutes, pièces concernées), utilise demander_precision avec des choix courts, au lieu de deviner.
-- Pour un prix, cherche d'abord dans la bibliothèque de l'artisan (chercher_bibliotheque), puis chiffre (chiffrer). Prix des fournitures : prix d'achat ; prix des ouvrages : prix de vente. Pour un ouvrage, prends celui marqué « dpgf » dans la bonne unité (c'est le prix que reprend le DPGF de l'artisan), sinon le plus ressemblant, et cite son origine : sa bibliothèque, un devis, ou la bibliothèque MENAO.
-- Termine toujours par repondre (réponse courte, métré ligne par ligne, fournitures) ou par demander_precision.
-- Cite d'où vient chaque mesure (pièce, page du plan, cote lue ou estimation) et les ratios utilisés avec leur source.`;
+/** Ce que le modèle est en train de faire, pour l'écran d'attente. */
+export type ChatStep = { outil: ChatCall["tool"]; sujet: string | null };
 
-type Library = (text: string) => Promise<unknown>;
+export type ChatDossier = {
+  text: string;
+  lines: readonly ActionLine[];
+  rooms: readonly ActionRoom[];
+  measured: readonly MeasuredRoom[];
+  windows: number | null;
+  lots: readonly { key: string; label: string }[];
+  /** Unités d'un ouvrage ajouté, quand le dossier les limite. */
+  units?: readonly DpgfUnit[];
+  posts: (text: string | null, lot: string | null) => { postes: string[]; total: number };
+};
 
-/** Exécute un outil de calcul ou de recherche ; renvoie le résultat pour le modèle et ses étapes. */
-async function runTool(
-  call: ChatCall,
-  library: Library,
-): Promise<{ result: unknown; steps: string[] }> {
+type ToolContent = Anthropic.ToolResultBlockParam["content"];
+type Ran = {
+  result: unknown;
+  steps: string[];
+  /** Image ou document joint au résultat. */
+  content?: ToolContent;
+  /** L'outil a compris la demande mais n'a rien pu faire. */
+  failed?: boolean;
+};
+
+const fr = (value: number, digits = 2) =>
+  value.toLocaleString("fr-FR", { maximumFractionDigits: digits });
+const euros = (cents: number) =>
+  `${(cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+
+/** Sujet d'une étape, montré pendant l'attente. */
+function subjectOf(call: ChatCall): string | null {
   switch (call.tool) {
-    case "calculer": {
-      const r = evaluateExpression(call.expression, call.values);
-      return r.ok
-        ? {
-            result: { valeur: r.value },
-            steps: [`Calcul : ${call.expression} = ${r.value.toLocaleString("fr-FR")}`],
-          }
-        : { result: { erreur: r.error }, steps: [] };
-    }
-    case "cloison": {
-      const out = {
-        ...partitionForModel(partitionTakeoff(call.input)),
-        montants_mm: call.input.studWidthMm,
-      };
-      return { result: out, steps: out.etapes };
-    }
-    case "plafond": {
-      const out = ceilingForModel(ceilingTakeoff(call.input));
-      return { result: out, steps: out.etapes };
-    }
-    case "peinture": {
-      const out = paintForModel(paintTakeoff(call.input));
-      return {
-        result: out,
-        steps: [
-          `Peinture : ${out.murs_m2.toLocaleString("fr-FR")} m² de murs, ${out.plafonds_m2.toLocaleString("fr-FR")} m² de plafonds`,
-        ],
-      };
-    }
-    case "carrelage": {
-      const out = tileForModel(tileTakeoff(call.input));
-      return {
-        result: out,
-        steps: [
-          `Carrelage : ${out.surface_avec_chutes_m2.toLocaleString("fr-FR")} m² avec chutes, ${out.carreaux} carreaux`,
-        ],
-      };
-    }
-    case "plinthes": {
-      const { lengthMm } = skirtingTakeoff(call.input);
-      const metres = Math.round(lengthMm / 10) / 100;
-      return {
-        result: { plinthes_ml: metres },
-        steps: [`Plinthes : ${metres.toLocaleString("fr-FR")} ml`],
-      };
-    }
+    case "mesurer":
+      return call.names.slice(0, 3).join(", ") || call.level;
     case "chercher_bibliotheque":
-      return { result: await library(call.text), steps: [`Bibliothèque : « ${call.text} »`] };
-    case "chiffrer": {
-      const out = priceForModel(
-        priceSupplies(
-          call.lines.map((l) => ({
-            label: l.label,
-            quantityMilli: l.quantityMilli,
-            unitPriceCents: l.unitPriceCents,
-          })),
-        ),
-      );
-      return {
-        result: out,
-        steps: [
-          `Chiffrage : ${(out.total_centimes / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € HT`,
-        ],
-      };
-    }
-    case "demander_precision":
-      return { result: null, steps: [] };
+      return call.texts.slice(0, 3).join(", ");
+    case "lire_postes":
+      return call.text ?? call.lot;
+    default:
+      return null;
   }
 }
 
-/** Unités d'un poste, dans l'ordre où un ouvrage est proposé. */
-const UNITS: readonly DpgfUnit[] = ["m2", "ml", "u", "forfait", "m3"];
-/** Ouvrages rendus au modèle pour une recherche. */
-const MAX_WORKS = 8;
+/** Travail d'une question : chiffrage et changements gardés pour la réponse. */
+function workshop(input: { dossier: ChatDossier; library: ChatLibrary; images: PlanImages }) {
+  const { dossier, library, images } = input;
+  let pricing: ChatPricing | null = null;
+  let actions: ChatAction[] = [];
 
-export type PriceSource = {
-  /** Ouvrages et anciens devis de l'entreprise. */
-  history: readonly PriceHistoryLine[];
-  /** Prix que le DPGF reprend pour un poste : l'entreprise, puis la bibliothèque MENAO. */
-  priceOf: (posts: readonly PostToPrice[]) => Promise<(TenderPrice | null)[]>;
-};
+  async function run(call: Exclude<ChatCall, { tool: "demander_precision" }>): Promise<Ran> {
+    switch (call.tool) {
+      case "calculer": {
+        const r = evaluateExpression(call.expression, call.values);
+        return r.ok
+          ? { result: { valeur: r.value }, steps: [`Calcul : ${call.expression} = ${fr(r.value)}`] }
+          : { result: { erreur: r.error }, steps: [], failed: true };
+      }
+      case "mesurer": {
+        const out = measureRooms(dossier.measured, {
+          names: call.names,
+          level: call.level,
+          heightMm: call.heightMm,
+          windows: dossier.windows,
+        });
+        const { sol_m2, murs_m2, plinthes_ml } = out.totaux;
+        const said = [
+          sol_m2 === null ? null : `${fr(sol_m2)} m² de sol`,
+          murs_m2 === null ? null : `${fr(murs_m2)} m² de murs`,
+          plinthes_ml === null ? null : `${fr(plinthes_ml)} ml de plinthes`,
+        ].filter(Boolean);
+        return {
+          result: out,
+          steps: out.pieces.length
+            ? [
+                `Mesures : ${out.pieces.length > 6 ? `${out.pieces.length} pièces` : out.pieces.map((p) => p.nom).join(", ")} : ${said.join(", ")}`,
+              ]
+            : [],
+          failed: out.pieces.length === 0,
+        };
+      }
+      case "cloison": {
+        const out = {
+          ...partitionForModel(partitionTakeoff(call.input)),
+          montants_mm: call.input.studWidthMm,
+        };
+        return { result: out, steps: out.etapes };
+      }
+      case "plafond": {
+        const out = ceilingForModel(ceilingTakeoff(call.input));
+        return { result: out, steps: out.etapes };
+      }
+      case "peinture": {
+        const out = paintForModel(paintTakeoff(call.input));
+        return {
+          result: out,
+          steps: [
+            `Peinture : ${fr(out.murs_m2)} m² de murs, ${fr(out.plafonds_m2)} m² de plafonds`,
+          ],
+        };
+      }
+      case "carrelage": {
+        const out = tileForModel(tileTakeoff(call.input));
+        return {
+          result: out,
+          steps: [
+            `Carrelage : ${fr(call.input.areaCm2 / 10_000)} m² + ${fr(call.input.wastePercent)} % de chutes = ${fr(out.surface_avec_chutes_m2)} m², ${fr(out.carreaux)} carreaux`,
+          ],
+        };
+      }
+      case "plinthes": {
+        const metres = Math.round(skirtingTakeoff(call.input).lengthMm / 10) / 100;
+        return { result: { plinthes_ml: metres }, steps: [`Plinthes : ${fr(metres)} ml`] };
+      }
+      case "chercher_bibliotheque":
+        return {
+          result: await library.search(call.texts, call.trade),
+          steps: [`Bibliothèque : ${call.texts.map((t) => `« ${t} »`).join(", ")}`],
+        };
+      case "chiffrer_ouvrages": {
+        const found = await Promise.all(call.works.map((w) => library.work(w.code)));
+        const likes = await Promise.all(
+          call.works.map((w) => (w.likeCode ? library.work(w.likeCode) : null)),
+        );
+        const unknown = call.works.filter((_, at) => !found[at]).map((w) => w.code);
+        if (unknown.length > 0) {
+          return {
+            result: { erreur: `codes inconnus : ${unknown.join(", ")}. Cherche ces ouvrages.` },
+            steps: [],
+            failed: true,
+          };
+        }
+        pricing = priceChatWorks({
+          works: call.works.flatMap(({ code: _, likeCode: __, ...w }, at) => {
+            const work = found[at];
+            return work ? [{ work, like: likes[at], ...w }] : [];
+          }),
+          crew: call.crew,
+          hourCostCents: await library.hourCostCents(),
+        });
+        return {
+          result: pricing,
+          steps: [
+            `Chiffrage : ${pricing.lignes.length} ouvrages, ${euros(pricing.total_centimes)} HT${pricing.heures === null ? "" : `, ${fr(pricing.heures)} h de pose`}`,
+          ],
+        };
+      }
+      case "lire_postes": {
+        const out = dossier.posts(call.text, call.lot);
+        return { result: out, steps: [], failed: out.total === 0 };
+      }
+      case "regarder_plan": {
+        const view = await images(call.file, call.page, call.zone);
+        if (!view.ok) return { result: { erreur: view.error }, steps: [], failed: true };
+        return {
+          result: null,
+          steps: [`Plan regardé : ${view.name}, page ${call.page}`],
+          content: "document" in view ? [view.document] : view.blocks,
+        };
+      }
+      case "proposer_actions": {
+        const asked = call.input as {
+          recommencer?: unknown;
+          postes?: unknown;
+          ajouts?: unknown;
+        };
+        // Les prix cités par code sont lus avant : le contrôle des changements n'attend rien.
+        const items = [asked.postes, asked.ajouts].flatMap((x) => (Array.isArray(x) ? x : []));
+        const codes = items
+          .flatMap((x) => [x, ...(Array.isArray(x?.ouvrages) ? x.ouvrages : [])])
+          .map((x) => x?.code_ouvrage)
+          .filter((code): code is string => typeof code === "string");
+        await Promise.all([...new Set(codes)].map((code) => library.work(code)));
+        const { actions: next, errors } = resolveChatActions(asked, {
+          lines: dossier.lines,
+          rooms: dossier.rooms,
+          lots: dossier.lots,
+          units: dossier.units,
+          priceOf: library.priceOf,
+        });
+        actions = mergeChatActions(asked.recommencer === true ? [] : actions, next);
+        return {
+          result: {
+            prepares: next.map(describeChatAction),
+            ...(errors.length ? { refuses: errors } : {}),
+            changements_au_total: actions.length,
+          },
+          steps: [],
+          failed: next.length === 0,
+        };
+      }
+      case "chiffrer": {
+        const out = priceForModel(
+          priceSupplies(
+            call.lines.map(({ label, quantityMilli, unitPriceCents }) => ({
+              label,
+              quantityMilli,
+              unitPriceCents,
+            })),
+          ),
+        );
+        return { result: out, steps: [`Fournitures : ${euros(out.total_centimes)} HT`] };
+      }
+    }
+  }
+  return { run, done: () => ({ pricing, actions }) };
+}
 
-/**
- * Recherche dans la bibliothèque de l'artisan (jeton de l'utilisateur : ses données seules). Les
- * prix d'ouvrages suivent la règle du DPGF (tender-prices.ts, ADR 0548) : un ouvrage a le même prix
- * dans le chat et dans le DPGF (F-269, point 125). Viennent ensuite ses lignes ressemblantes.
- */
-export function libraryOf(asUser: SupabaseClient, load: () => Promise<PriceSource>): Library {
-  let source: Promise<PriceSource> | null = null;
-  return async (text: string) => {
-    const like = `%${text.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-    const [{ data: supplies }, { history, priceOf }] = await Promise.all([
-      asUser
-        .from("artisan_supplies")
-        .select("designation, unit, purchase_price_cents, waste_bp")
-        .ilike("designation", like)
-        .limit(8),
-      (source ??= load()),
-    ]);
-    const quoted = await priceOf(UNITS.map((unit) => ({ designation: text, unit })));
-    const works = UNITS.flatMap((unit, at) => {
-      const price = quoted[at];
-      // Un appareil posé seul se compte à l'unité ou au forfait : le même ouvrage, une seule fois.
-      const known = quoted.slice(0, at).some((p) => p?.reference === price?.reference);
-      return price && !known ? [{ ...price, unit, dpgf: true }] : [];
-    });
-    const near = rankTenderPrices({ designation: text, unit: null }, history, MAX_WORKS)
-      .filter((l) => !works.some((w) => w.reference === l.reference && w.unit === l.unit))
-      .map((l) => ({ ...l, dpgf: false }));
-    const usedOn = (reference: string, cents: number) =>
-      history.find((h) => h.designation === reference && h.unitPriceHtCents === cents)?.usedOn;
-    return {
-      fournitures: (supplies ?? []).map((s) => ({
-        designation: s.designation,
-        unite: s.unit,
-        prix_achat_centimes: s.purchase_price_cents,
-        perte_pourcent: (s.waste_bp ?? 0) / 100,
-      })),
-      ouvrages: [...works, ...near].slice(0, MAX_WORKS).map((w) => ({
-        designation: w.reference,
-        unite: w.unit ?? null,
-        prix_vente_centimes: w.unitPriceHtCents,
-        origine:
-          w.source === "menao"
-            ? "bibliothèque MENAO"
-            : w.source === "bibliotheque"
-              ? "bibliothèque"
-              : `devis du ${usedOn(w.reference, w.unitPriceHtCents) ?? ""}`.trim(),
-        dpgf: w.dpgf,
-      })),
-    };
-  };
+/** Dernier bloc du dernier message : ce qui précède est relu depuis le cache au tour suivant. */
+function withCache(messages: readonly Anthropic.MessageParam[]): Anthropic.MessageParam[] {
+  const last = messages.at(-1);
+  if (!last || typeof last.content === "string") return [...messages];
+  const blocks = last.content.map((block, at, all) =>
+    at === all.length - 1 && (block.type === "text" || block.type === "tool_result")
+      ? { ...block, cache_control: { type: "ephemeral" as const } }
+      : block,
+  );
+  return [...messages.slice(0, -1), { ...last, content: blocks }];
 }
 
 /**
- * Pose la question au modèle avec le relevé et l'historique ; fait tourner les outils jusqu'à la
- * réponse finale ou la question de précision.
+ * Pose la question au modèle avec le dossier et la conversation ; fait tourner les outils jusqu'à
+ * la réponse ou la question de précision.
  */
 export async function askPlanChat(input: {
   client: Anthropic;
   model: string;
-  survey: unknown;
+  dossier: ChatDossier;
+  /** Métiers de la bibliothèque MENAO, « code : nom ». */
+  trades: string;
   history: Anthropic.MessageParam[];
+  /** Résultats des réponses précédentes et page regardée, donnés avec la question. */
+  context: string;
   question: string;
-  library: Library;
+  library: ChatLibrary;
+  images: PlanImages;
   usage: ChatUsage;
+  onStep?: (step: ChatStep) => void;
 }): Promise<ChatOutcome> {
   const started = Date.now();
-  const system = `${SYSTEM_RULES}\n\nRelevé des plans de l'appel d'offres (JSON) :\n${JSON.stringify(input.survey)}`;
+  const system: Anthropic.TextBlockParam[] = [
+    { type: "text", text: `${CHAT_RULES}\n\nMétiers de la bibliothèque MENAO\n${input.trades}` },
+    {
+      type: "text",
+      text: `<dossier>\n${input.dossier.text}\n</dossier>`,
+      cache_control: { type: "ephemeral" },
+    },
+  ];
   const messages: Anthropic.MessageParam[] = [
     ...input.history,
-    { role: "user", content: input.question },
+    {
+      role: "user",
+      content: [
+        ...(input.context ? [{ type: "text" as const, text: input.context }] : []),
+        { type: "text", text: input.question },
+      ],
+    },
   ];
+  const known = numbersIn([
+    input.dossier.text,
+    input.context,
+    input.question,
+    input.history.map((m) => m.content),
+  ]);
+  const shop = workshop(input);
   const steps: string[] = [];
+  let returned = false;
+
+  const conclude = (raw: unknown): { outcome: ChatOutcome } | { error: string } => {
+    const parsed = chatAnswerFromTool(raw, steps, shop.done());
+    if (!parsed.ok) return { error: parsed.error };
+    const { answer, result } = parsed;
+    const doubtful = unsourcedFigures(
+      [answer, ...result.lignes.map((l) => `${fr(l.quantite)} ${l.unite}`)].join("\n"),
+      known,
+    );
+    if (doubtful.length > 0 && !returned) {
+      returned = true;
+      return {
+        error: `ces chiffres ne viennent d'aucun outil ni du dossier : ${doubtful.slice(0, 8).join(", ")}. Obtiens-les avec un outil, ou retire-les.`,
+      };
+    }
+    if (doubtful.length > 0) {
+      result.a_verifier = [
+        `Chiffres non recalculés par MENAO : ${doubtful.slice(0, 4).join(", ")}.`,
+        ...(result.a_verifier ?? []),
+      ];
+    }
+    return { outcome: { kind: "answer", answer, result } };
+  };
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    if (Date.now() - started > DEADLINE_MS) return { kind: "failed", reason: "timeout" };
+    const left = DEADLINE_MS - (Date.now() - started);
+    if (left < 5_000) break;
     const response = await input.client.messages.create(
       {
         model: input.model,
-        max_tokens: 4000,
-        system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+        max_tokens: 10_000,
+        system,
         tools: CHAT_TOOLS as unknown as Anthropic.Tool[],
         thinking: { type: "adaptive" },
-        messages,
+        messages: withCache(messages),
       },
-      { timeout: 60_000 },
+      { timeout: Math.min(CALL_MS, left), maxRetries: 1 },
     );
-    input.usage.inputTokens += response.usage.input_tokens;
-    input.usage.outputTokens += response.usage.output_tokens;
+    const { usage } = response;
+    input.usage.inputTokens += Math.round(
+      usage.input_tokens +
+        (usage.cache_creation_input_tokens ?? 0) * 1.25 +
+        (usage.cache_read_input_tokens ?? 0) * 0.1,
+    );
+    input.usage.outputTokens += usage.output_tokens;
+    if (response.stop_reason === "refusal") return { kind: "failed", reason: "invalid" };
     messages.push({ role: "assistant", content: response.content });
+    const cut = response.stop_reason === "max_tokens";
 
     const uses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
     if (uses.length === 0) {
-      // Réponse en texte seul : gardée telle quelle, sans métré.
+      // Réponse en texte seul : gardée telle quelle.
       const text = response.content
         .flatMap((b) => (b.type === "text" ? [b.text] : []))
         .join("\n")
         .trim();
-      const parsed = chatAnswerFromTool({ reponse: text, titre: "Réponse", lignes: [] }, steps);
-      return parsed.ok
-        ? { kind: "answer", answer: parsed.answer, result: parsed.result }
-        : { kind: "failed", reason: "invalid" };
+      const end = cut || !text ? { error: "" } : conclude({ reponse: text, titre: "Réponse" });
+      if ("outcome" in end) return end.outcome;
+      messages.push({
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: end.error || "Réponse coupée : conclus maintenant, plus court, avec repondre.",
+          },
+        ],
+      });
+      continue;
     }
 
-    const results: Anthropic.ToolResultBlockParam[] = [];
-    for (const use of uses) {
-      if (use.name === "repondre") {
-        const parsed = chatAnswerFromTool(use.input, steps);
-        if (parsed.ok) return { kind: "answer", answer: parsed.answer, result: parsed.result };
-        results.push({
-          type: "tool_result",
-          tool_use_id: use.id,
-          is_error: true,
-          content: parsed.error,
-        });
-        continue;
-      }
-      const parsed = parseChatCall(use.name, use.input);
-      if (!parsed.ok) {
-        results.push({
-          type: "tool_result",
-          tool_use_id: use.id,
-          is_error: true,
-          content: parsed.error,
-        });
-        continue;
-      }
-      if (parsed.call.tool === "demander_precision") {
-        const { question, choices } = parsed.call;
-        return {
-          kind: "question",
-          question,
-          choices,
-          result: {
-            titre: "Une précision",
-            lignes: [],
-            fournitures: [],
-            total_centimes: null,
-            etapes: steps.slice(0, 60),
+    const ran = await Promise.all(
+      uses.map(async (use): Promise<{ block: Anthropic.ToolResultBlockParam } | ChatOutcome> => {
+        const refuse = (error: string) => ({
+          block: {
+            type: "tool_result" as const,
+            tool_use_id: use.id,
+            is_error: true,
+            content: error,
           },
-        };
-      }
-      try {
-        const { result, steps: toolSteps } = await runTool(parsed.call, input.library);
-        steps.push(...toolSteps);
-        results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify(result) });
-      } catch {
-        results.push({
-          type: "tool_result",
-          tool_use_id: use.id,
-          is_error: true,
-          content: "calcul impossible avec ces valeurs",
         });
-      }
+        if (cut) return refuse("appel coupé : fais plus court, en plusieurs fois");
+        if (use.name === "repondre") {
+          // Les autres outils du même tour finissent d'abord : la réponse attend le tour suivant.
+          if (uses.length > 1) return refuse("réponds seul, une fois les autres résultats lus");
+          const end = conclude(use.input);
+          return "outcome" in end ? end.outcome : refuse(end.error);
+        }
+        const parsed = parseChatCall(use.name, use.input);
+        if (!parsed.ok) return refuse(parsed.error);
+        const { call } = parsed;
+        if (call.tool === "demander_precision") {
+          return {
+            kind: "question",
+            question: call.question,
+            choices: call.choices,
+            result: {
+              titre: "Une précision",
+              lignes: [],
+              fournitures: [],
+              total_centimes: null,
+              etapes: steps.slice(0, 60),
+            },
+          };
+        }
+        input.onStep?.({ outil: call.tool, sujet: subjectOf(call) });
+        try {
+          const out = await shop.run(call);
+          steps.push(...out.steps);
+          numbersIn(out.result, known);
+          return {
+            block: {
+              type: "tool_result",
+              tool_use_id: use.id,
+              ...(out.failed ? { is_error: true } : {}),
+              content: out.content ?? JSON.stringify(out.result),
+            },
+          };
+        } catch (error) {
+          console.error("plan-chat : outil", call.tool, error instanceof Error ? error.name : "?");
+          return refuse("calcul impossible avec ces valeurs");
+        }
+      }),
+    );
+    const end = ran.find((r): r is ChatOutcome => "kind" in r);
+    if (end) return end;
+    const content: Anthropic.ContentBlockParam[] = ran.flatMap((r) =>
+      "block" in r ? [r.block] : [],
+    );
+    if (Date.now() - started > HURRY_MS || round >= MAX_ROUNDS - 3) {
+      content.push({
+        type: "text",
+        text: "Le temps presse : conclus maintenant avec repondre, sur ce que tu as, en disant ce qui reste à faire.",
+      });
     }
-    messages.push({ role: "user", content: results });
+    messages.push({ role: "user", content });
   }
   return { kind: "failed", reason: "timeout" };
 }

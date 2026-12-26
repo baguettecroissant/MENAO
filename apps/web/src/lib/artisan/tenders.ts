@@ -122,6 +122,8 @@ export type TenderLine = {
     | "compte_verif"
     | null;
   quantity_detail?: string | null;
+  /** Poste ajouté par l'artisan dans un DPGF reçu (F-388) : lui seul se retire. */
+  added?: boolean;
 };
 
 /** Pièce relevée sur les plans (F-140, ADR 0291) : surface en cm², périmètre et hauteur en mm. */
@@ -383,6 +385,21 @@ function takeoffRoom(r: TenderRoom): TakeoffRoom {
   };
 }
 
+/** Plans d'un appel d'offres : les siens, ou ceux du relevé relié à un DPGF reçu (F-387). */
+export async function getChatPlans(supabase: Client, id: string) {
+  const { data: link } = await supabase
+    .from("tenders")
+    .select("plan_tender_id")
+    .eq("id", id)
+    .maybeSingle();
+  const { data } = await supabase
+    .from("tenders")
+    .select("plan_files, plan_traces")
+    .eq("id", link?.plan_tender_id ?? id)
+    .maybeSingle();
+  return data;
+}
+
 /** DPGF auxquels un relevé de plans est relié (F-387) ; aucun tant que la base n'a pas le lien. */
 export async function getLinkedDpgf(supabase: Client, planId: string) {
   const { data } = await supabase
@@ -394,7 +411,7 @@ export async function getLinkedDpgf(supabase: Client, planId: string) {
 }
 
 export async function getTender(supabase: Client, id: string) {
-  const [{ data: tender }, { data: lines }] = await Promise.all([
+  const [{ data: tender }, { data: lines }, { data: added }] = await Promise.all([
     supabase
       .from("tenders")
       .select(
@@ -409,7 +426,15 @@ export async function getTender(supabase: Client, id: string) {
       )
       .eq("tender_id", id)
       .order("position"),
+    // Lus à part : la colonne arrive avec la migration de F-388.
+    supabase.from("tender_lines").select("id").eq("tender_id", id).eq("added", true),
   ]);
   if (!tender) return null;
-  return { tender, lines: (lines ?? []) as TenderLine[] };
+  const mine = new Set((added ?? []).map((l) => l.id));
+  return {
+    tender,
+    lines: ((lines ?? []) as TenderLine[]).map((l) => (mine.has(l.id) ? { ...l, added: true } : l)),
+    /** La base sait ajouter un poste et appliquer un changement du chat (F-388). */
+    editable: added !== null,
+  };
 }

@@ -106,7 +106,7 @@ export function PlanViewer({
             key={`${view.file}-${view.page}`}
             src={`${file.url}#page=${view.page}`}
             title={t.viewerTitle(file.name)}
-            className="h-[34rem] w-full border-0"
+            className="h-[var(--plan-h,34rem)] w-full border-0"
           />
         ) : overlay ? (
           // Image et contours dans le même cadre, au format de l'image : les pixels coïncident.
@@ -114,7 +114,7 @@ export function PlanViewer({
             className="relative mx-auto w-full"
             style={{
               aspectRatio: `${overlay.width} / ${overlay.height}`,
-              maxWidth: `calc(34rem * ${overlay.width / overlay.height})`,
+              maxWidth: `calc(var(--plan-h, 34rem) * ${overlay.width / overlay.height})`,
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- lien signé du stockage privé. */}
@@ -162,7 +162,7 @@ export function PlanViewer({
           <img
             src={image ?? file.url}
             alt={t.viewerTitle(file.name)}
-            className="max-h-[34rem] w-full object-contain"
+            className="max-h-[var(--plan-h,34rem)] w-full object-contain"
           />
         )}
       </div>

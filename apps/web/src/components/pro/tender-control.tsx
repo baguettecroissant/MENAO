@@ -7,11 +7,12 @@ import {
   type PlanControl,
   type PlanControlInput,
 } from "@menao/core";
-import { Check, ChevronDown, CircleCheck, Mail, Ruler } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, CircleCheck, Mail, Ruler } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useActionState } from "react";
+import { type ReactNode, useActionState } from "react";
 import { CopySnippet } from "@/components/copy-snippet";
+import { TenderAddPost } from "@/components/pro/tender-add-post";
 import { PlanTenderForm, type TradeOption } from "@/components/pro/tender-new-form";
 import {
   Alert,
@@ -63,6 +64,7 @@ export function TenderControl({
   onTake,
   project,
   company,
+  lots = null,
   example = false,
 }: {
   tenderId: string;
@@ -73,6 +75,8 @@ export function TenderControl({
   onTake: (rows: { id: string; quantityMilli: number }[]) => void;
   project: string;
   company: string;
+  /** Lots du DPGF, quand un ouvrage oublié peut s'y ajouter (F-388). */
+  lots?: { key: string; name: string }[] | null;
   /** Page d'exemple : pas de dossier de plans à ouvrir. */
   example?: boolean;
 }) {
@@ -90,11 +94,11 @@ export function TenderControl({
     row.takes.length > 0 && row.takes.every((x) => quantities.get(x.id) === x.quantityMilli);
   const fillable = open.flatMap((r) => (r.status === "vide" && !taken(r) ? r.takes : []));
   const short = open.filter((r) => r.status === "manque").length;
-  const absent = open.filter((r) => r.status === "absent").length;
+  const absent = open.filter((r) => r.status === "absent");
   const headline = [
     short > 0 ? c.missing(short) : null,
     figures.empty > 0 ? c.empty(figures.empty) : null,
-    absent > 0 ? c.absent(absent) : null,
+    absent.length > 0 ? c.absent(absent.length) : null,
     figures.over > 0 ? c.over(figures.over) : null,
   ].filter((x): x is string => x !== null);
 
@@ -152,7 +156,7 @@ export function TenderControl({
         </div>
       )}
 
-      {open.length > 0 && (
+      {open.length > absent.length && (
         <>
           <div
             aria-hidden="true"
@@ -165,11 +169,57 @@ export function TenderControl({
             <span />
           </div>
           <ul>
-            {open.map((row) => (
-              <Row key={row.kind} row={row} taken={taken(row)} onTake={() => onTake(row.takes)} />
-            ))}
+            {open.map(
+              (row) =>
+                row.status !== "absent" && (
+                  <Row
+                    key={row.kind}
+                    row={row}
+                    taken={taken(row)}
+                    onTake={() => onTake(row.takes)}
+                  />
+                ),
+            )}
           </ul>
         </>
+      )}
+
+      {absent.length > 0 && (
+        <details className="group border-t border-border">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" style={{ color: ORANGE }} />
+            <span className="shrink-0">{c.absent(absent.length)}</span>
+            <span className="truncate font-normal text-muted-foreground group-open:invisible">
+              {absent.map(name).join(", ")}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <ul>
+            {absent.map((row) => (
+              <Row
+                key={row.kind}
+                row={row}
+                action={
+                  lots && (
+                    <TenderAddPost
+                      tenderId={tenderId}
+                      lots={lots}
+                      lot={null}
+                      found={{
+                        designation: name(row),
+                        quantity: formatQuantity(row.planMilli),
+                        unit: row.unit,
+                      }}
+                    />
+                  )
+                }
+              />
+            ))}
+          </ul>
+        </details>
       )}
 
       {ok.length > 0 && (
@@ -239,7 +289,18 @@ export function TenderControl({
   );
 }
 
-function Row({ row, taken, onTake }: { row: ControlRow; taken: boolean; onTake: () => void }) {
+function Row({
+  row,
+  taken = false,
+  onTake,
+  action,
+}: {
+  row: ControlRow;
+  taken?: boolean;
+  onTake?: () => void;
+  /** À la place de « Prendre » : l'ouvrage n'a pas de ligne au DPGF. */
+  action?: ReactNode;
+}) {
   const codes = row.lines.map((l) => l.code).filter((x): x is string => !!x);
   const tone = row.status === "trop" ? undefined : ORANGE;
   const figure = "flex flex-col md:items-end";
@@ -322,7 +383,9 @@ function Row({ row, taken, onTake }: { row: ControlRow; taken: boolean; onTake: 
           </Button>
         ) : row.lines.length > 1 ? (
           <span className="text-xs text-muted-foreground md:text-right">{c.several}</span>
-        ) : null}
+        ) : (
+          action
+        )}
       </span>
     </li>
   );

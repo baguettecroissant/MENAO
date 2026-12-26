@@ -114,13 +114,20 @@ export async function renderTenderPdf(
       continue;
     }
     const designation = wrap(row.designation, fonts.regular, 8.5, DESIGNATION_WIDTH - 8);
-    const height = Math.max(designation.length * 10.5, row.architectQuantity ? 21 : 0) + 8;
+    const height =
+      Math.max((designation.length + (row.note ? 1 : 0)) * 10.5, row.architectQuantity ? 21 : 0) +
+      8;
     if (c.ensure(height)) tableHeader(c);
     const rowTop = c.y - 11;
     c.text(row.code, PAGE.margin + 4, rowTop, 8.5, { color: COLOR.muted });
     designation.forEach((line, i) =>
       c.text(line, PAGE.margin + CODE_WIDTH + 4, rowTop - i * 10.5, 8.5),
     );
+    if (row.note) {
+      c.text(row.note, PAGE.margin + CODE_WIDTH + 4, rowTop - designation.length * 10.5, 7, {
+        color: COLOR.muted,
+      });
+    }
     let x = PAGE.margin + CODE_WIDTH + DESIGNATION_WIDTH;
     for (const column of VALUE_COLUMNS) {
       const value = row[column.key];

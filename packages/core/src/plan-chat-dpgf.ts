@@ -5,7 +5,8 @@
  * même règle de prix. Seules les lignes dont l'unité est une mesure (m², ml, m³, unités) passent :
  * une ligne sans unité reconnue reste dans le chat.
  */
-import { MAX_PLAN_WORKS, type PlanWorkKind } from "./plan-works";
+import { dpgfUnit, type DpgfUnit } from "./dpgf";
+import type { PlanWorkKind } from "./plan-works";
 
 /** Ligne du métré d'une réponse du chat (`ChatAnswer.lignes`). */
 export type ChatMetreLine = {
@@ -47,77 +48,197 @@ export function chatUnitKind(unit: string): PlanWorkKind | null {
   return UNIT_KINDS.find(([pattern]) => pattern.test(u))?.[1] ?? null;
 }
 
-/** Ouvrage du relevé tiré d'une ligne du métré, ou null si sa mesure ne peut pas aller au DPGF. */
-export function chatLineToPlanWork(
-  line: ChatMetreLine,
-  trade: string,
+/**
+ * Unités d'un ouvrage ajouté à un DPGF calculé des plans : le relevé compte en m², ml, m³ et unités.
+ * Un forfait y devient une unité.
+ */
+export const PLAN_ADDED_UNITS: Partial<Record<DpgfUnit, PlanWorkKind>> = {
+  m2: "surface",
+  ml: "lineaire",
+  m: "lineaire",
+  m3: "volume",
+  u: "nombre",
+  forfait: "nombre",
+};
+
+/** Ouvrages ajoutés par une action du chat (F-388), prêts pour le relevé. */
+export function chatAddedToPlanWorks(
+  added: readonly {
+    lot: string;
+    name: string;
+    unit: DpgfUnit;
+    quantityMilli: number;
+    detail: string | null;
+    room: string | null;
+  }[],
   fallbackDetail: string,
-): ChatPlanWork | null {
-  const kind = chatUnitKind(line.unite);
-  const name = line.libelle.replace(/\s+/g, " ").trim().slice(0, 120);
-  if (!kind || !name || !Number.isFinite(line.quantite) || line.quantite <= 0) return null;
-  // Un nombre se compte en unités entières : MENAO n'arrondit pas à la place de l'artisan.
-  if (kind === "nombre" && !Number.isInteger(line.quantite)) return null;
-  const quantityMilli = Math.round(line.quantite * 1000);
-  if (quantityMilli < 1 || quantityMilli > 10_000_000_000) return null;
-  const detail = (line.detail?.replace(/\s+/g, " ").trim() || fallbackDetail).slice(0, 300);
-  const room = line.piece?.replace(/\s+/g, " ").trim().slice(0, 80) || null;
-  return { name, kind, quantityMilli, detail, trade, room };
+): ChatPlanWork[] {
+  return added.flatMap((w) => {
+    const kind = PLAN_ADDED_UNITS[w.unit];
+    if (!kind) return [];
+    return [
+      {
+        name: w.name.slice(0, 120),
+        kind,
+        quantityMilli: w.quantityMilli,
+        detail: (w.detail ?? fallbackDetail).slice(0, 300),
+        trade: w.lot,
+        room: w.room,
+      },
+    ];
+  });
 }
 
-/**
- * Ouvrages ajoutés au relevé : les lignes choisies (indices du métré) dont la mesure est
- * reconnue, dans la limite des ouvrages d'un relevé (`existing` déjà présents).
- */
-export function chatLinesToPlanWorks(
-  lines: readonly ChatMetreLine[],
+/** Ligne d'une réponse, prête pour « Ajouter au DPGF » : du chiffrage s'il y en a un, sinon du métré. */
+export type ChatDpgfLine = {
+  label: string;
+  room: string | null;
+  detail: string | null;
+  quantity: number;
+  /** Unité écrite par le chat. */
+  unitLabel: string;
+  /** Unité du DPGF ; null quand la ligne ne peut pas y aller. */
+  unit: DpgfUnit | null;
+  price: { cents: number; source: string; reference: string | null } | null;
+  /** Métier de l'ouvrage, quand la bibliothèque le dit. */
+  trade: string | null;
+};
+
+type PricedLine = {
+  libelle: string;
+  quantite: number;
+  unite: DpgfUnit | null;
+  prix_unitaire_centimes: number | null;
+  origine: string;
+  metier: string | null;
+  piece: string | null;
+  detail: string | null;
+};
+
+/** `plan` : DPGF calculé des plans, dont le relevé ne compte qu'en m², ml, m³ et unités. */
+export function chatDpgfLines(
+  result: {
+    lignes: readonly ChatMetreLine[];
+    chiffrage?: { lignes: readonly PricedLine[] } | null;
+  },
+  plan: boolean,
+): ChatDpgfLine[] {
+  const usable = (unit: DpgfUnit | null, quantity: number): DpgfUnit | null => {
+    if (!unit || !Number.isFinite(quantity) || quantity < 0.001 || quantity > 1_000_000)
+      return null;
+    if (!plan) return unit;
+    const kind = PLAN_ADDED_UNITS[unit];
+    // Un nombre se compte en unités entières : MENAO n'arrondit pas à la place de l'artisan.
+    return !kind || (kind === "nombre" && !Number.isInteger(quantity)) ? null : unit;
+  };
+  if (result.chiffrage?.lignes.length) {
+    return result.chiffrage.lignes.map((l) => ({
+      label: l.libelle,
+      room: l.piece,
+      detail: l.detail,
+      quantity: l.quantite,
+      unitLabel: l.unite ?? "",
+      unit: usable(l.unite, l.quantite),
+      price:
+        l.prix_unitaire_centimes === null
+          ? null
+          : {
+              cents: l.prix_unitaire_centimes,
+              source: l.origine === "artisan" ? "manuel" : l.origine,
+              reference: l.origine === "artisan" ? null : l.libelle,
+            },
+      trade: l.metier,
+    }));
+  }
+  return result.lignes.map((l) => ({
+    label: l.libelle,
+    room: l.piece,
+    detail: l.detail,
+    quantity: l.quantite,
+    unitLabel: l.unite,
+    unit: usable(
+      dpgfUnit(l.unite) ?? (chatUnitKind(l.unite) === "nombre" ? "u" : null),
+      l.quantite,
+    ),
+    price: null,
+    trade: null,
+  }));
+}
+
+/** Lignes choisies, en ouvrages à ajouter au lot, comme le fait une action du chat. */
+export function chatDpgfAdditions(
+  lines: readonly ChatDpgfLine[],
   chosen: readonly number[],
-  trade: string,
-  fallbackDetail: string,
-  existing = 0,
-): ChatPlanWork[] {
-  const room = Math.max(0, MAX_PLAN_WORKS - existing);
+  lot: string,
+): {
+  lot: string;
+  name: string;
+  designation: string;
+  unit: DpgfUnit;
+  quantityMilli: number;
+  detail: string | null;
+  room: string | null;
+  price: ChatDpgfLine["price"];
+}[] {
   return [...new Set(chosen)]
     .sort((a, b) => a - b)
     .flatMap((i) => {
       const line = lines[i];
-      const work = line ? chatLineToPlanWork(line, trade, fallbackDetail) : null;
-      return work ? [work] : [];
-    })
-    .slice(0, room);
+      if (!line?.unit) return [];
+      const name = line.label.replace(/\s+/g, " ").trim().slice(0, 500);
+      return [
+        {
+          lot,
+          name,
+          designation: line.room ? `${name} — ${line.room}`.slice(0, 500) : name,
+          unit: line.unit,
+          quantityMilli: Math.round(line.quantity * 1000),
+          detail: line.detail,
+          room: line.room,
+          price: line.price,
+        },
+      ];
+    });
 }
 
-/** Lignes du métré qui peuvent aller au DPGF (indices), pour cocher d'office. */
-export function chatLinesForDpgf(lines: readonly ChatMetreLine[]): number[] {
-  return lines.flatMap((line, i) => (chatLineToPlanWork(line, "x", "x") ? [i] : []));
-}
-
-/** Mots qui désignent un métier, pour proposer le lot d'une réponse du chat. */
-const LOT_WORDS: [string, RegExp][] = [
-  ["peintre", /peinture|toile de verre/],
-  ["plaquiste", /cloison|doublage|plaque|plafond|ba ?13|placo|rail|montant/],
-  ["carreleur", /carrel|faience|ragreage|gres/],
-  ["electricien", /prise|interrupteur|point lumineux|spot|eclairage|tableau electrique|dcl/],
+/** Un métier : son code, les mots de ses ouvrages, puis ceux qui nomment son lot dans un DPGF. */
+const LOT_WORDS: [string, RegExp, RegExp][] = [
+  ["peintre", /peinture|toile de verre/, /peint|revetements? mur/],
+  [
+    "plaquiste",
+    /cloison|doublage|plaque|plafond|ba ?13|placo|rail|montant/,
+    /platr|cloison|plaqu|placo|doublage/,
+  ],
+  ["carreleur", /carrel|faience|ragreage|gres/, /carrel|faience/],
+  [
+    "electricien",
+    /prise|interrupteur|point lumineux|points lumineux|spot|eclairage|tableau electrique|dcl/,
+    /electri|courants? (fort|faible)/,
+  ],
   [
     "plombier",
     /lavabo|\bwc\b|douche|evier|baignoire|plomberie|vasque|radiateur|chauffage|chaudiere/,
+    /plomb|sanitaire|chauffage/,
   ],
-  ["menuisier", /parquet|porte|fenetre|placard/],
-  ["climaticien", /clim|split|gainable|pompe a chaleur/],
-  ["macon", /beton|dalle|parpaing|maconnerie|chape/],
-  ["etancheur", /etanch|toit(ure)?[ -]terrasse/],
+  ["menuisier", /parquet|porte|fenetre|placard/, /menuis|parquet|fermeture/],
+  ["climaticien", /clim|split|gainable|pompe a chaleur/, /clim|\bcvc\b|ventil/],
+  ["macon", /beton|dalle|parpaing|maconnerie|chape/, /macon|gros[ -]?oeuvre/],
+  ["etancheur", /etanch|toit(ure)?[ -]terrasse/, /etanch/],
 ];
 
 /**
  * Lot proposé pour les ouvrages d'une réponse : le premier lot de l'appel d'offres dont le métier
- * correspond aux mots du titre et des lignes, sinon le premier lot (hors démolition). L'artisan
- * peut toujours en choisir un autre.
+ * correspond aux mots du titre et des lignes, sinon le premier lot (hors démolition). Un lot est un
+ * code de métier, ou le nom donné par l'architecte (« LOT 05 PEINTURE »). L'artisan peut toujours
+ * en choisir un autre.
  */
 export function guessChatLot(texts: readonly string[], lots: readonly string[]): string | null {
   const text = plain(texts.join(" "));
   const candidates = lots.filter((code) => code !== "demolition");
-  for (const [code, pattern] of LOT_WORDS) {
-    if (candidates.includes(code) && pattern.test(text)) return code;
+  for (const [code, words, names] of LOT_WORDS) {
+    if (!words.test(text)) continue;
+    const lot = candidates.find((name) => name === code || names.test(plain(name)));
+    if (lot) return lot;
   }
   return candidates[0] ?? null;
 }

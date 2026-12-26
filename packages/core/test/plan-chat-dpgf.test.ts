@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  chatLineToPlanWork,
-  chatLinesForDpgf,
-  chatLinesToPlanWorks,
+  chatAddedToPlanWorks,
+  chatDpgfAdditions,
+  chatDpgfLines,
   chatUnitKind,
   guessChatLot,
   type ChatMetreLine,
@@ -30,37 +30,54 @@ describe("« Ajouter au DPGF » depuis le chat (F-269, points 124 et P2-60)", ()
     expect(chatUnitKind("kg")).toBeNull();
   });
 
-  it("transforme une ligne en ouvrage du relevé, quantité en millièmes", () => {
-    expect(chatLineToPlanWork(line(), "plaquiste", "Calculé par MENAO")).toEqual({
-      name: "Cloison 72/48",
-      kind: "surface",
-      quantityMilli: 17_750,
-      detail: "7,1 ml × 2,5 m",
-      trade: "plaquiste",
-      room: "Chambre",
+  it("métré : unités du DPGF ; un relevé de plans n'en accepte que quatre", () => {
+    const lignes = [
+      line(),
+      line({ unite: "plaques", quantite: 13 }),
+      line({ unite: "u", quantite: 12.6 }),
+      line({ unite: "h", quantite: 6 }),
+      line({ unite: "sacs de 25 kg", quantite: 3 }),
+      line({ quantite: 0 }),
+    ];
+    const units = (plan: boolean) => chatDpgfLines({ lignes }, plan).map((l) => l.unit);
+    // Dans un relevé, MENAO n'arrondit pas 12,6 unités à la place de l'artisan.
+    expect(units(true)).toEqual(["m2", "u", null, null, null, null]);
+    expect(units(false)).toEqual(["m2", "u", "u", "h", null, null]);
+  });
+
+  it("chiffrage : ses prix suivent, un prix dit par l'artisan est un prix saisi", () => {
+    const priced = (origine: string, prix: number | null) => ({
+      libelle: "Carrelage 60 x 60 collé",
+      quantite: 8.4,
+      unite: "m2" as const,
+      prix_unitaire_centimes: prix,
+      origine,
+      metier: "carreleur",
+      piece: "Salle de bains",
+      detail: null,
     });
-    expect(
-      chatLineToPlanWork(line({ detail: null, piece: null }), "plaquiste", "Calculé par MENAO"),
-    ).toMatchObject({ detail: "Calculé par MENAO", room: null });
-  });
-
-  it("n'arrondit pas un nombre à la place de l'artisan, et écarte une mesure inconnue", () => {
-    expect(chatLineToPlanWork(line({ unite: "u", quantite: 12.6 }), "plaquiste", "x")).toBeNull();
-    expect(chatLineToPlanWork(line({ unite: "plaques", quantite: 13 }), "plaquiste", "x")).toEqual(
-      expect.objectContaining({ kind: "nombre", quantityMilli: 13_000 }),
+    const lines = chatDpgfLines(
+      {
+        lignes: [line()],
+        chiffrage: {
+          lignes: [priced("menao", 7_400), priced("artisan", 6_900), priced("menao", null)],
+        },
+      },
+      true,
     );
-    expect(chatLineToPlanWork(line({ unite: "rouleaux" }), "plaquiste", "x")).toBeNull();
-    expect(chatLineToPlanWork(line({ quantite: 0 }), "plaquiste", "x")).toBeNull();
-  });
-
-  it("ne garde que les lignes choisies et reconnues, dans la limite du relevé", () => {
-    const lines = [line(), line({ unite: "kg" }), line({ libelle: "Doublage", quantite: 9 })];
-    expect(chatLinesForDpgf(lines)).toEqual([0, 2]);
-    expect(chatLinesToPlanWorks(lines, [2, 1, 0, 0], "plaquiste", "x").map((w) => w.name)).toEqual([
-      "Cloison 72/48",
-      "Doublage",
+    expect(lines.map((l) => l.price)).toEqual([
+      { cents: 7_400, source: "menao", reference: "Carrelage 60 x 60 collé" },
+      { cents: 6_900, source: "manuel", reference: null },
+      null,
     ]);
-    expect(chatLinesToPlanWorks(lines, [0, 2], "plaquiste", "x", 199)).toHaveLength(1);
+    expect(chatDpgfAdditions(lines, [1, 1, 9], "carreleur")).toEqual([
+      expect.objectContaining({
+        lot: "carreleur",
+        name: "Carrelage 60 x 60 collé",
+        designation: "Carrelage 60 x 60 collé — Salle de bains",
+        quantityMilli: 8_400,
+      }),
+    ]);
   });
 
   it("propose le lot du métier, sinon le premier lot hors démolition", () => {
@@ -71,4 +88,30 @@ describe("« Ajouter au DPGF » depuis le chat (F-269, points 124 et P2-60)", ()
     expect(guessChatLot(["Métré"], ["demolition", "climaticien"])).toBe("climaticien");
     expect(guessChatLot(["Métré"], ["demolition"])).toBeNull();
   });
+
+  it("propose aussi le lot d'après le nom donné par l'architecte", () => {
+    const lots = [
+      "LOT 03 CARRELAGE FAÏENCE",
+      "LOT 04 MENUISERIES INTÉRIEURES",
+      "LOT 05 PEINTURE",
+      "LOT 07 ÉLECTRICITÉ",
+    ];
+    expect(guessChatLot(["Peinture des plafonds"], lots)).toBe("LOT 05 PEINTURE");
+    expect(guessChatLot(["Points lumineux"], lots)).toBe("LOT 07 ÉLECTRICITÉ");
+    expect(guessChatLot(["Bloc-porte isoplane 83"], lots)).toBe("LOT 04 MENUISERIES INTÉRIEURES");
+  });
+});
+
+it("ouvrages ajoutés par le chat : le forfait devient une unité, une journée reste dehors", () => {
+  const work = (unit: "forfait" | "jour" | "ml") => ({
+    lot: "plaquiste",
+    name: "Trappe de visite",
+    unit,
+    quantityMilli: 1_000,
+    detail: null,
+    room: "WC",
+  });
+  expect(
+    chatAddedToPlanWorks([work("forfait"), work("jour"), work("ml")], "MENAO").map((w) => w.kind),
+  ).toEqual(["nombre", "lineaire"]);
 });

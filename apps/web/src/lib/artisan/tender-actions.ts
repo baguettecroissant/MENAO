@@ -8,31 +8,26 @@ import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import {
   CEILING_FINISHES,
-  type ChatMetreLine,
-  chatLinesToPlanWorks,
-  DEMOLITION_LOT,
-  ELECTRICAL_SYMBOLS,
+  dpgfUnit,
   FLOOR_FINISHES,
   MAX_PLAN_MARKS,
   MAX_WORK_MILLI,
-  manualTenderPrices,
   normalizePlanCounts,
+  parseEuros,
+  parseQuantity,
   PLAN_COUNT_KEYS,
   PLAN_WORK_KINDS,
-  planTakeoff,
   SYMBOL_KINDS,
-  symbolCounts,
-  takeoffFigures,
-  takeoffPriceKey,
   tenderQuoteLines,
   type TenderQuoteLine,
   WALL_FINISHES,
 } from "@menao/core";
+import { rebuildPlanDpgf } from "./plan-dpgf";
 import { loadTenderPricer, priceColumns, priceTender } from "./tender-prices";
-import { getTenderRooms, getTenderWorks, planSymbols } from "./tenders";
 import { requireTeamPermission } from "./space";
 
 const t = fr.pro.tenders;
+const units = fr.pro.quote.unitsShort;
 const BASE = "/pro/demandes/appels-offres";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -617,177 +612,94 @@ export async function createPlanDpgf(_prev: FormState, formData: FormData): Prom
   return buildPlanDpgf(supabase, artisanId, id.data);
 }
 
-/**
- * Lots et postes du DPGF calculés avec le relevé enregistré (pièces, éléments comptés, ouvrages
- * mesurés), puis page du DPGF. Rend une erreur si la base refuse.
- */
+/** DPGF recalculé (rebuildPlanDpgf), puis sa page ; rend une erreur si la base refuse. */
 async function buildPlanDpgf(
   supabase: Awaited<ReturnType<typeof requireTeamPermission>>["supabase"],
   artisanId: string,
   tenderId: string,
 ): Promise<FormState> {
-  const id = { data: tenderId };
-  const [{ data: tender }, rooms, works, priceOf, { data: previous }] = await Promise.all([
-    supabase
-      .from("tenders")
-      .select("plan_trades, plan_counts, plan_symbols")
-      .eq("id", id.data)
-      .maybeSingle(),
-    getTenderRooms(supabase, id.data),
-    getTenderWorks(supabase, id.data),
-    loadTenderPricer(supabase, artisanId),
-    // Prix saisis par l'artisan dans le DPGF actuel : gardés au recalcul (F-269).
-    supabase
-      .from("tender_lines")
-      .select("kind, lot, designation, unit, unit_price_ht_cents, price_source")
-      .eq("tender_id", id.data),
-  ]);
-  if (!tender) return { error: t.errors.generic };
-  const { data: trades } = await supabase
-    .from("trades")
-    .select("code, label")
-    .in("code", tender.plan_trades)
-    .order("sort_order");
-  // Le lot « Démolition » n'est pas un métier de la table : son libellé vient des textes.
-  const lots = [
-    ...(tender.plan_trades.includes(DEMOLITION_LOT)
-      ? [{ code: DEMOLITION_LOT, label: t.plan.works.notes.demolition }]
-      : []),
-    ...(trades ?? []),
-  ];
-  const lines = planTakeoff(
-    rooms.map((r) => ({
-      name: r.name,
-      level: r.level,
-      areaCm2: r.area_cm2,
-      perimeterMm: r.perimeter_mm,
-      heightMm: r.height_mm,
-      wet: r.wet,
-      habitable: r.habitable,
-      source: r.source,
-      uncertain: r.uncertain,
-      sloped: /rampant/i.test(r.ceiling_note ?? ""),
-      finishes: {
-        floor: r.floor ?? "aucun",
-        walls: r.walls ?? "aucun",
-        ceiling: r.ceiling ?? "aucun",
-        tileHeightMm: r.tile_height_mm,
-      },
-    })),
-    normalizePlanCounts(tender.plan_counts),
-    lots,
-    works.map((w) => ({
-      name: w.name,
-      kind: w.kind,
-      quantityMilli: w.quantity_milli,
-      source: w.source,
-      detail: w.detail,
-      trade: w.trade_code,
-      page: w.page,
-      uncertain: w.uncertain,
-      room: w.room,
-      removal: w.removal,
-    })),
-    // Symboles électriques comptés sur les plans (ADR 0336) : comptes par type et par pièce.
-    symbolCounts(
-      planSymbols(tender.plan_symbols).filter((x) => ELECTRICAL_SYMBOLS.includes(x.type)),
-    ),
-  );
-  const kept = manualTenderPrices(previous ?? []);
-  const typedPrice = (line: (typeof lines)[number]) =>
-    line.kind === "poste"
-      ? kept.get(takeoffPriceKey(line.lot, line.designation, line.unit))
-      : undefined;
-  const open = lines.filter((line) => line.kind === "poste" && typedPrice(line) === undefined);
-  const proposed = await priceOf(open);
-  const proposals = new Map(open.map((line, at) => [line, proposed[at]]));
-  const { error } = await supabase.rpc("artisan_import_plan_lines", {
-    p_tender_id: id.data,
-    p_lines: lines.map((line) => {
-      const manual = typedPrice(line);
-      if (manual !== undefined) {
-        return { ...line, unitPriceHtCents: manual, priceReference: null, priceSource: "manuel" };
-      }
-      return { ...line, ...priceColumns(proposals.get(line)) };
-    }),
-  });
-  if (error) {
-    return { error: error.code === "42501" ? t.errors.forbidden : t.errors.generic };
-  }
-  const figures = takeoffFigures(lines);
-  revalidatePath(`${BASE}/${id.data}`);
+  const built = await rebuildPlanDpgf(supabase, artisanId, tenderId);
+  if ("error" in built) return built;
+  revalidatePath(`${BASE}/${tenderId}`);
   const query = new URLSearchParams({
     dpgf: "ok",
-    lots: String(figures.lots),
-    postes: String(figures.posts),
-    manque: String(figures.missing),
+    lots: String(built.figures.lots),
+    postes: String(built.figures.posts),
+    manque: String(built.figures.missing),
   });
-  redirect(`${BASE}/${id.data}?${query}` as Route);
+  redirect(`${BASE}/${tenderId}?${query}` as Route);
 }
 
-const chatToDpgf = z.object({
-  tenderId: z.uuid(),
-  messageId: z.uuid(),
-  lines: z.array(z.number().int().min(0).max(199)).min(1).max(200),
-  trade: z.string().regex(/^[a-z0-9-]{1,60}$/),
-});
-
 /**
- * « Ajouter au DPGF » depuis une réponse de « Demander à MENAO » (F-269, points 124 et P2-60) :
- * les lignes du métré choisies, relues en base (jamais celles envoyées par le navigateur),
- * deviennent des ouvrages du relevé rangés dans le lot choisi (packages/core, puis la base) ;
- * le DPGF déjà créé est recalculé avec la même règle de prix (prix saisis gardés), sinon la page
- * « Ce qu'il y a à faire » s'ouvre.
+ * Poste ajouté à la main dans un DPGF reçu (F-388) : il entre à la fin de son lot, avec le prix de
+ * l'artisan ou celui que MENAO propose. L'architecte retrouve son cadre intact : le poste part à
+ * part dans le fichier Excel.
  */
-export async function addChatToDpgf(input: {
+export async function addTenderPost(input: {
   tenderId: string;
-  messageId: string;
-  lines: number[];
-  trade: string;
-}): Promise<FormState> {
-  const c = t.plan.chat.toDpgf;
-  const parsed = chatToDpgf.safeParse(input);
-  if (!parsed.success) return { error: c.error };
-  const { tenderId, messageId, lines, trade } = parsed.data;
+  lot: string | null;
+  designation: string;
+  unit: string;
+  quantity: string;
+  price: string;
+}): Promise<{ error?: string }> {
+  const a = t.addPost;
+  const id = z.uuid().safeParse(input.tenderId);
+  const designation = input.designation.replace(/\s+/g, " ").trim().slice(0, 500);
+  const unit = dpgfUnit(input.unit);
+  const quantityMilli = parseQuantity(input.quantity);
+  const typed = input.price.trim() ? parseEuros(input.price) : null;
+  if (!id.success || !designation || !unit) return { error: a.invalid };
+  if (quantityMilli === null || (input.price.trim() && typed === null)) {
+    return { error: a.invalid };
+  }
   const { supabase, artisanId } = await requireTeamPermission("money");
-  const [{ data: message }, works, { count: dpgfLines }] = await Promise.all([
-    supabase
-      .from("tender_chat_messages")
-      .select("result")
-      .eq("id", messageId)
-      .eq("tender_id", tenderId)
-      .eq("role", "menao")
-      .maybeSingle(),
-    getTenderWorks(supabase, tenderId),
-    supabase
-      .from("tender_lines")
-      .select("id", { count: "exact", head: true })
-      .eq("tender_id", tenderId),
-  ]);
-  const result = (message?.result ?? null) as { lignes?: unknown } | null;
-  const metre = (Array.isArray(result?.lignes) ? result.lignes : []) as ChatMetreLine[];
-  const added = chatLinesToPlanWorks(metre, lines, trade, c.detail, works.length);
-  if (added.length === 0) return { error: c.none };
-  const { error } = await supabase.rpc("artisan_add_plan_chat_works", {
-    p_tender_id: tenderId,
-    p_message_id: messageId,
-    p_works: added,
+  const proposed =
+    typed === null
+      ? (await (await loadTenderPricer(supabase, artisanId))([{ designation, unit }]))[0]
+      : null;
+  const { error } = await supabase.rpc("artisan_add_tender_lines", {
+    p_tender_id: id.data,
+    p_lines: [
+      {
+        lot: input.lot,
+        designation,
+        unit,
+        unitLabel: units[unit],
+        quantityMilli,
+        ...(typed === null
+          ? priceColumns(proposed)
+          : { unitPriceHtCents: typed, priceSource: "manuel", priceReference: null }),
+      },
+    ],
   });
   if (error) {
     return {
       error:
-        error.code === "23505"
-          ? c.already
-          : error.code === "42501"
-            ? t.errors.forbidden
-            : error.code === "22023"
-              ? error.message
-              : c.error,
+        error.code === "42501"
+          ? t.errors.forbidden
+          : error.code === "22023"
+            ? error.message
+            : a.error,
     };
   }
+  revalidatePath(`${BASE}/${id.data}`);
+  return {};
+}
+
+/** Retire un poste ajouté ; la base refuse d'ôter un poste de l'architecte. */
+export async function removeTenderPost(
+  tenderId: string,
+  lineId: string,
+): Promise<{ error?: string }> {
+  if (!z.uuid().safeParse(tenderId).success || !z.uuid().safeParse(lineId).success) {
+    return { error: t.addPost.error };
+  }
+  const { supabase } = await requireTeamPermission("money");
+  const { error } = await supabase.rpc("artisan_remove_tender_line", { p_line_id: lineId });
+  if (error) return { error: error.code === "22023" ? error.message : t.addPost.error };
   revalidatePath(`${BASE}/${tenderId}`);
-  if ((dpgfLines ?? 0) > 0) return buildPlanDpgf(supabase, artisanId, tenderId);
-  redirect(`${BASE}/${tenderId}?etape=ouvrages&chat=${added.length}` as Route);
+  return {};
 }
 
 /** « J'ai vérifié les quantités » : condition de l'export d'un DPGF créé depuis les plans. */

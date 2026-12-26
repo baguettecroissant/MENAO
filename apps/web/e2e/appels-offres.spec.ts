@@ -192,6 +192,20 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
     page.getByRole("link", { name: new RegExp(`Maison contrôlée E2E ${test.info().retry}`) }),
   ).toHaveCount(1);
   await page.goto(dpgf);
+  // Un poste oublié par l'architecte s'ajoute au DPGF, et se retire (F-388).
+  await page.getByRole("button", { name: "Ajouter un poste" }).click();
+  const post = page.getByRole("dialog", { name: "Ajouter un poste" });
+  await post.getByLabel("Désignation").fill("Protection des sols");
+  await post.getByLabel("Quantité").fill("60");
+  await post.getByLabel("Prix HT").fill("3,50");
+  await post.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(page.getByLabel("Votre quantité : Protection des sols")).toHaveValue("60", {
+    timeout: 20_000,
+  });
+  await page.getByRole("button", { name: "Retirer « Protection des sols »" }).click();
+  await expect(page.getByLabel("Votre quantité : Protection des sols")).toHaveCount(0, {
+    timeout: 20_000,
+  });
   await control.getByRole("button", { name: "Retirer les plans" }).click();
   await expect(page.getByText("Ajouter les plans", { exact: true })).toBeVisible();
 });
@@ -650,19 +664,36 @@ test("appels d'offres : demander à MENAO, métré calculé et précision demand
   });
   const metre = page.getByRole("region", { name: "Métré" });
   await expect(metre.getByText("Cloisons 72/48 · hauteur 2,50 m")).toBeVisible();
-  await expect(metre.getByRole("button", { name: /Cloison A/ })).toContainText("7,58 ml");
-  await expect(metre).toContainText("150,10");
-  await expect(metre.getByRole("button", { name: "Excel" })).toBeVisible();
+  await expect(metre.getByRole("listitem").filter({ hasText: "Cloison A" })).toContainText(
+    "7,58 ml",
+  );
+  await expect(page.getByRole("region", { name: "Fournitures" })).toContainText("150,10");
+  await expect(page.getByRole("button", { name: "Excel" })).toBeVisible();
 
-  const box = page.getByLabel("Posez votre question sur le plan…");
+  const box = page.getByLabel("Écrivez votre demande…");
   await box.fill("Et la peinture des murs ?");
   await box.press("Enter");
   await expect(page.getByText("Une précision avant de calculer")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Portes 0,83 × 2,04 m" })).toBeVisible();
 
-  // La conversation est gardée.
+  // MENAO prépare le changement, l'artisan l'applique (F-388, ADR 0557).
+  await box.fill("Passe le séjour en parquet");
+  await box.press("Enter");
+  const change = page.getByRole("region", { name: "1 changement préparé" });
+  await expect(change).toContainText("Parquet", { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "À vérifier" })).toContainText("support sec");
+  await expect(page.getByRole("button", { name: /Combien de plinthes/ })).toBeVisible();
+  await change.getByRole("button", { name: "Appliquer" }).click();
+  await expect(change.getByText("C'est fait")).toBeVisible({ timeout: 20_000 });
+
+  // La conversation est gardée, et le changement ne s'applique pas deux fois.
   await page.reload();
   await expect(
     page.getByText("Il vous faut 19 plaques BA13 pour 10,58 ml de cloisons."),
   ).toBeVisible();
+  await expect(change.getByText("C'est fait")).toBeVisible();
+  await expect(change.getByRole("button", { name: "Appliquer" })).toHaveCount(0);
+  const dossier = page.url().replace(/\/demander$/, "");
+  await page.goto(`${dossier}?etape=revetements`);
+  await expect(page.getByLabel("Sol : Séjour-cuisine")).toHaveValue("parquet");
 });
