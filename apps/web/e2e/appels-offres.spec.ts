@@ -139,6 +139,63 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
   expect(menaoSheet.suggestedFilename()).toBe(`DPGF-Bureaux-fictifs-E2E-${run}.xlsx`);
 });
 
+// DPGF contrôlé par les plans (F-387, ADR 0556) : les plans s'ajoutent au DPGF déjà lu, les sols se
+// comparent une fois les revêtements choisis, et l'artisan prend la quantité mesurée d'un clic.
+test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, question à l'architecte", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await setPlan("entreprise");
+  await page.goto("/pro/demandes/appels-offres");
+  await page.getByRole("radio", { name: /J'ai le DPGF de l'architecte/ }).click();
+  await page.getByLabel("Nom du projet").fill(`Maison contrôlée E2E ${test.info().retry}`);
+  await page.getByLabel("DPGF de l'architecte", { exact: true }).setInputFiles(DPGF);
+  await page.getByRole("button", { name: "Lire le DPGF" }).click();
+  await expect(page).toHaveURL(/\/pro\/demandes\/appels-offres\/[0-9a-f-]{36}\?lecture=ok/, {
+    timeout: 30_000,
+  });
+  const dpgf = new URL(page.url()).pathname;
+
+  // Plans ajoutés depuis le DPGF : rien à ressaisir, puis retour sur le DPGF.
+  await page.getByText("Ajouter les plans", { exact: true }).click();
+  await page.getByLabel("Plans de l'architecte").setInputFiles({ ...files.pdf, name: "plans.pdf" });
+  await page.getByRole("button", { name: "Lire les plans" }).click();
+  await expect(page.getByText("Plans lus. Voici la comparaison avec le DPGF.")).toBeVisible({
+    timeout: 30_000,
+  });
+  expect(new URL(page.url()).pathname).toBe(dpgf);
+
+  // Un lot carrelage seul : le revêtement de chaque pièce d'abord.
+  const control = page.getByRole("region", { name: "Le DPGF, contrôlé sur les plans" });
+  await control.getByRole("link", { name: "Choisir les sols" }).click();
+  await expect(page).toHaveURL(/etape=revetements/);
+  await page.getByRole("button", { name: "Comparer avec le DPGF" }).click();
+  await expect(page).toHaveURL(new RegExp(`${dpgf}#controle$`));
+
+  // 62 m² au DPGF pour le RDC ; 45,14 + 8,22 = 53,36 m² sur les plans.
+  const row = control.getByRole("listitem").filter({ hasText: "Carrelage de sol" });
+  await expect(row).toContainText("62 m²");
+  await row.getByRole("button", { name: "Prendre 53,36 m²" }).click();
+  await expect(row.getByText("Quantité reprise")).toBeVisible();
+  await expect(
+    page.getByLabel("Votre quantité : Carrelage sol grès cérame 60 x 60, RDC"),
+  ).toHaveValue("53,36");
+  await control.getByText("Écrire à l'architecte").click();
+  await expect(control.getByLabel("Votre message")).toHaveValue(/62 m² au DPGF, 53,36 m²/);
+
+  // Un seul dossier dans la liste ; les plans se retirent sans rien effacer.
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Enregistré.")).toBeVisible();
+  await page.goto("/pro/demandes/appels-offres");
+  await expect(
+    page.getByRole("link", { name: new RegExp(`Maison contrôlée E2E ${test.info().retry}`) }),
+  ).toHaveCount(1);
+  await page.goto(dpgf);
+  await control.getByRole("button", { name: "Retirer les plans" }).click();
+  await expect(page.getByText("Ajouter les plans", { exact: true })).toBeVisible();
+});
+
 // DPGF depuis les plans (F-140, ADR 0291, 0292) : plans lus par l'IA (faux serveur en CI), relevé
 // corrigé, revêtements, DPGF créé avec l'origine de chaque quantité, export après vérification.
 test("appels d'offres : plans lus, relevé corrigé, DPGF créé puis exporté après vérification", async ({

@@ -283,13 +283,37 @@ export async function createPlanTender(
       values,
     };
   }
+  // Plans ajoutés à un DPGF (F-387) : reliés par le navigateur avec la lecture. Reliés ici, la page
+  // du DPGF se rafraîchirait aussitôt et ce formulaire disparaîtrait avant de lancer la lecture.
+  const dpgf = z.uuid().safeParse(text(formData, "dpgf"));
   // La lecture (souvent plus d'une minute) est lancée ensuite par le navigateur (F-264).
   revalidatePath(BASE);
-  return { tenderId: id };
+  return { tenderId: id, comparedTo: dpgf.success ? dpgf.data : undefined };
 }
 
-/** Création d'un appel d'offres depuis les plans : identifiant rendu, lecture à lancer. */
-export type NewTenderState = FormState & { tenderId?: string };
+/** Relie un DPGF à un relevé de plans déjà fait, ou retire le lien (F-387, ADR 0556). */
+export async function linkTenderPlans(_prev: FormState, formData: FormData): Promise<FormState> {
+  const id = z.uuid().safeParse(text(formData, "tenderId"));
+  const plan = z.uuid().safeParse(text(formData, "planId"));
+  if (!id.success) return { error: t.errors.generic };
+  const { supabase } = await requireTeamPermission("money");
+  const { error } = await supabase.rpc("artisan_link_tender_plans", {
+    p_tender_id: id.data,
+    p_plan_id: plan.success ? plan.data : undefined,
+  });
+  if (error) {
+    return { error: error.code === "42501" ? t.errors.forbidden : t.errors.generic };
+  }
+  revalidatePath(BASE);
+  revalidatePath(`${BASE}/${id.data}`);
+  return {};
+}
+
+/**
+ * Création d'un appel d'offres : identifiant rendu, lecture à lancer. `comparedTo` : DPGF auquel
+ * relier les plans (F-387), où revenir après la lecture.
+ */
+export type NewTenderState = FormState & { tenderId?: string; comparedTo?: string };
 
 const savedRoom = z.object({
   id: z.uuid().nullable(),
@@ -582,6 +606,13 @@ export async function createPlanDpgf(_prev: FormState, formData: FormData): Prom
   });
   if (finishError) {
     return { error: finishError.code === "42501" ? t.errors.forbidden : t.errors.generic };
+  }
+  // Plans d'un DPGF de l'architecte (F-387) : les choix servent à le contrôler, sans créer de DPGF.
+  const compareWith = z.uuid().safeParse(text(formData, "compareWith"));
+  if (compareWith.success) {
+    revalidatePath(`${BASE}/${id.data}`);
+    revalidatePath(`${BASE}/${compareWith.data}`);
+    redirect(`${BASE}/${compareWith.data}#controle` as Route);
   }
   return buildPlanDpgf(supabase, artisanId, id.data);
 }

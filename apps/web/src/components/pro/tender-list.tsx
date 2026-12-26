@@ -29,7 +29,7 @@ const card = "rounded-card border border-border bg-surface shadow-card";
 const focusRing = "focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 type Row = Pick<TenderRow, "id" | "name" | "client_name" | "due_on" | "status"> &
-  Partial<Pick<TenderRow, "source_kind" | "progress">>;
+  Partial<Pick<TenderRow, "source_kind" | "with_plans" | "progress">>;
 
 /**
  * Appels d'offres en cartes (lot 103, F-247, ADR 0445 ; liste d'origine : ADR 0287, exemples :
@@ -228,7 +228,7 @@ function TenderCard({
             </span>
             {tender.source_kind && b.source[tender.source_kind] && (
               <span className="rounded-chip bg-background px-2.5 py-1 text-xs font-bold text-label">
-                {b.source[tender.source_kind]}
+                {tender.with_plans ? t.control.listChip : b.source[tender.source_kind]}
               </span>
             )}
             {example && <ExampleBadge />}

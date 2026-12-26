@@ -1,0 +1,469 @@
+"use client";
+
+import {
+  controlFigures,
+  type ControlRow,
+  formatQuantity,
+  type PlanControl,
+  type PlanControlInput,
+} from "@menao/core";
+import { Check, ChevronDown, CircleCheck, Mail, Ruler } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useActionState } from "react";
+import { CopySnippet } from "@/components/copy-snippet";
+import { PlanTenderForm, type TradeOption } from "@/components/pro/tender-new-form";
+import {
+  Alert,
+  Button,
+  Card,
+  CardTitle,
+  StatusBadge,
+  buttonClasses,
+  inputClasses,
+} from "@/components/ui";
+import { fr } from "@/i18n/fr";
+import { linkTenderPlans } from "@/lib/artisan/tender-actions";
+import { initialFormState } from "@/lib/auth/form";
+
+const t = fr.pro.tenders;
+const c = t.control;
+const ORANGE = "#c2410c";
+const euros = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
+/** Mesures à regarder de près : pièce sans mesure, photo, échelle, groupe de symboles douteux. */
+const DOUBTFUL = new Set(["partiel", "photo", "estime", "compte_verif"]);
+
+const measure = (milli: number, unit: ControlRow["unit"]) =>
+  [formatQuantity(milli), c.units[unit]].filter(Boolean).join(" ");
+const signed = (milli: number, unit: ControlRow["unit"]) =>
+  `${milli > 0 ? "+" : "−"}${measure(Math.abs(milli), unit)}`;
+const name = (row: ControlRow) => c.kinds[row.kind] ?? row.kind;
+
+/** Plans reliés au DPGF : ce qu'ils mesurent, et leur dossier. */
+export type ControlPlans = Omit<PlanControlInput, "lines"> & {
+  id: string;
+  /** Au moins une pièce, un élément compté ou un symbole lus sur les plans. */
+  read: boolean;
+};
+
+/**
+ * DPGF de l'architecte contrôlé sur ses plans (F-387, ADR 0556) : les quantités trop faibles
+ * d'abord, avec leur coût aux prix de l'artisan, puis les cases vides que MENAO sait remplir. Rien
+ * ne change sans un clic, et la question à l'architecte est prête à envoyer.
+ */
+export function TenderControl({
+  tenderId,
+  plans,
+  control,
+  quantities,
+  onTake,
+  project,
+  company,
+  example = false,
+}: {
+  tenderId: string;
+  plans: ControlPlans;
+  control: PlanControl;
+  /** Quantité retenue à l'écran pour chaque poste. */
+  quantities: ReadonlyMap<string, number | null>;
+  onTake: (rows: { id: string; quantityMilli: number }[]) => void;
+  project: string;
+  company: string;
+  /** Page d'exemple : pas de dossier de plans à ouvrir. */
+  example?: boolean;
+}) {
+  const [unlinkState, unlink, unlinking] = useActionState(linkTenderPlans, initialFormState);
+  const figures = controlFigures(control);
+  const planHref = `/pro/demandes/appels-offres/${plans.id}`;
+  const ok = control.rows.filter((r) => r.status === "ok");
+  const order = { manque: 0, vide: 1, absent: 2, trop: 3, ok: 4 } as const;
+  const open = control.rows
+    .filter((r) => r.status !== "ok")
+    .sort(
+      (a, b) => order[a.status] - order[b.status] || (b.valueHtCents ?? 0) - (a.valueHtCents ?? 0),
+    );
+  const taken = (row: ControlRow) =>
+    row.takes.length > 0 && row.takes.every((x) => quantities.get(x.id) === x.quantityMilli);
+  const fillable = open.flatMap((r) => (r.status === "vide" && !taken(r) ? r.takes : []));
+  const short = open.filter((r) => r.status === "manque").length;
+  const absent = open.filter((r) => r.status === "absent").length;
+  const headline = [
+    short > 0 ? c.missing(short) : null,
+    figures.empty > 0 ? c.empty(figures.empty) : null,
+    absent > 0 ? c.absent(absent) : null,
+    figures.over > 0 ? c.over(figures.over) : null,
+  ].filter((x): x is string => x !== null);
+
+  return (
+    <section
+      id="controle"
+      aria-labelledby="controle-titre"
+      className="scroll-mt-6 overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card"
+    >
+      <div className="flex flex-col items-start justify-between gap-x-6 gap-y-3 px-5 py-4 sm:flex-row">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-strong"
+          >
+            <Ruler className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 id="controle-titre" className="text-lg leading-tight font-semibold">
+              {c.title}
+            </h2>
+            {plans.read && control.rows.length > 0 && (
+              <p className="text-sm text-label">{headline.join(" · ") || c.allGood}</p>
+            )}
+          </div>
+        </div>
+        {!example && (
+          <Link
+            href={planHref as Route}
+            className="text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
+          >
+            {c.openPlans}
+          </Link>
+        )}
+      </div>
+
+      {!plans.read || (control.rows.length === 0 && !control.floorsToChoose) ? (
+        <p className="border-t border-border px-5 py-4 text-sm text-label">
+          {plans.read ? c.nothing : c.notRead}
+        </p>
+      ) : null}
+
+      {(figures.missingHtCents > 0 || fillable.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#fed7aa] bg-[#fff7ed] px-5 py-3.5">
+          <b className="font-display text-xl tabular-nums" style={{ color: ORANGE }}>
+            {figures.missingHtCents > 0
+              ? c.amount(euros.format(Math.round(figures.missingHtCents / 100)))
+              : c.empty(fillable.length)}
+          </b>
+          {fillable.length > 0 && (
+            <Button type="button" size="sm" block={false} onClick={() => onTake(fillable)}>
+              {c.takeAll(fillable.length)}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {open.length > 0 && (
+        <>
+          <div
+            aria-hidden="true"
+            className="hidden grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
+          >
+            <span>{c.columns.work}</span>
+            <span className="text-right">{c.columns.dpgf}</span>
+            <span className="text-right">{c.columns.plans}</span>
+            <span className="text-right">{c.columns.gap}</span>
+            <span />
+          </div>
+          <ul>
+            {open.map((row) => (
+              <Row key={row.kind} row={row} taken={taken(row)} onTake={() => onTake(row.takes)} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {ok.length > 0 && (
+        <details className="group border-t border-border">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <CircleCheck aria-hidden="true" className="size-4 text-success" />
+            {c.okTitle(ok.length)}
+            <ChevronDown
+              aria-hidden="true"
+              className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <ul className="border-t border-border">
+            {ok.map((row) => (
+              <li
+                key={row.kind}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-border px-5 py-2.5 text-sm last:border-b-0"
+              >
+                <span className="font-medium">{name(row)}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {c.columns.dpgf} {measure(row.dpgfMilli ?? 0, row.unit)} · {c.columns.plans}{" "}
+                  {measure(row.planMilli, row.unit)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {control.floorsToChoose && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-5 py-3.5 text-sm">
+          <span>{c.floors}</span>
+          {!example && (
+            <Link
+              href={`${planHref}?etape=revetements` as Route}
+              className="font-semibold text-primary-strong underline-offset-2 hover:underline"
+            >
+              {c.floorsLink}
+            </Link>
+          )}
+        </p>
+      )}
+
+      {open.some((r) => r.status !== "vide") && (
+        <AskArchitect rows={open} project={project} company={company} />
+      )}
+
+      {plans.read && control.unchecked > 0 && control.rows.length > 0 && (
+        <p className="border-t border-border bg-background px-5 py-3 text-sm text-muted-foreground">
+          {c.unchecked(control.unchecked)}
+        </p>
+      )}
+      {!example && (
+        <form action={unlink} className="border-t border-border px-5 py-2.5">
+          <input type="hidden" name="tenderId" value={tenderId} />
+          <button
+            type="submit"
+            disabled={unlinking}
+            className="min-h-9 text-[0.8125rem] font-semibold text-muted-foreground hover:text-foreground"
+          >
+            {c.unlink}
+          </button>
+          {unlinkState.error && <Alert tone="error">{unlinkState.error}</Alert>}
+        </form>
+      )}
+    </section>
+  );
+}
+
+function Row({ row, taken, onTake }: { row: ControlRow; taken: boolean; onTake: () => void }) {
+  const codes = row.lines.map((l) => l.code).filter((x): x is string => !!x);
+  const tone = row.status === "trop" ? undefined : ORANGE;
+  const figure = "flex flex-col md:items-end";
+  const small = "text-xs text-muted-foreground md:hidden";
+  return (
+    <li className="grid grid-cols-3 gap-x-4 gap-y-2.5 border-t border-border px-5 py-3.5 text-sm md:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] md:items-center">
+      <div className="col-span-3 flex min-w-0 flex-col gap-0.5 md:col-span-1">
+        <span className="text-[0.95rem] font-semibold">{name(row)}</span>
+        {row.lines.length > 0 && (
+          <span className="text-xs text-muted-foreground">{c.posts(codes, row.lines.length)}</span>
+        )}
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer py-0.5 font-semibold text-primary-strong">
+            {c.detail}
+          </summary>
+          <dl className="mt-1 flex max-w-2xl flex-col gap-1.5 leading-relaxed">
+            <Detail label={c.detailPlans} text={row.detail} />
+            {row.lines.length > 0 && (
+              <Detail label={c.detailDpgf} text={lineList(row.lines, row)} />
+            )}
+            {row.apart.length > 0 && (
+              <Detail label={c.detailApart} text={lineList(row.apart, row)} />
+            )}
+            {row.outside.length > 0 && (
+              <Detail label={c.detailOutside} text={row.outside.join(", ")} />
+            )}
+          </dl>
+        </details>
+      </div>
+      <span className={figure}>
+        <span className={small}>{c.columns.dpgf}</span>
+        <span className="tabular-nums">
+          {row.dpgfMilli !== null
+            ? measure(row.dpgfMilli, row.unit)
+            : row.status === "absent"
+              ? c.noLine
+              : c.blank}
+        </span>
+      </span>
+      <span className={figure}>
+        <span className={small}>{c.columns.plans}</span>
+        <b className="tabular-nums">{measure(row.planMilli, row.unit)}</b>
+        {DOUBTFUL.has(row.source) && (
+          <span className="mt-0.5">
+            <StatusBadge tone="warning">{t.plan.quantitySource[row.source]}</StatusBadge>
+          </span>
+        )}
+      </span>
+      <span className={figure}>
+        <span className={small}>{c.columns.gap}</span>
+        {row.status === "vide" ? (
+          <span>—</span>
+        ) : (
+          <b className="tabular-nums" style={{ color: tone }}>
+            {signed(row.gapMilli, row.unit)}
+          </b>
+        )}
+        {row.valueHtCents !== null && row.valueHtCents > 0 && (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {euros.format(Math.round(row.valueHtCents / 100))}
+          </span>
+        )}
+      </span>
+      <span className="col-span-3 flex md:col-span-1 md:justify-end">
+        {taken ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
+            <Check aria-hidden="true" className="size-4" />
+            {c.taken}
+          </span>
+        ) : row.takes.length > 0 ? (
+          <Button type="button" variant="secondary" size="sm" block={false} onClick={onTake}>
+            {row.takes.length > 1
+              ? c.takeSeveral(row.takes.length)
+              : row.takes.map((x) =>
+                  c.take(
+                    measure(x.quantityMilli, row.unit),
+                    row.lines.length > 1 ? row.lines.find((l) => l.id === x.id)?.code : null,
+                  ),
+                )}
+          </Button>
+        ) : row.lines.length > 1 ? (
+          <span className="text-xs text-muted-foreground md:text-right">{c.several}</span>
+        ) : null}
+      </span>
+    </li>
+  );
+}
+
+const lineList = (lines: ControlRow["lines"], row: ControlRow) =>
+  lines
+    .map(
+      (l) =>
+        `${[l.code, l.designation].filter(Boolean).join(" ")} : ${
+          l.quantityMilli === null ? c.blank.toLowerCase() : measure(l.quantityMilli, row.unit)
+        }`,
+    )
+    .join(" ; ");
+
+function Detail({ label, text }: { label: string; text: string }) {
+  return (
+    <div>
+      <dt className="font-semibold text-foreground">{label}</dt>
+      <dd>{text}</dd>
+    </div>
+  );
+}
+
+/** Question à l'architecte : écrite avec les écarts trouvés, envoyée par l'artisan. */
+function AskArchitect({
+  rows,
+  project,
+  company,
+}: {
+  rows: readonly ControlRow[];
+  project: string;
+  company: string;
+}) {
+  const text = [
+    c.askIntro(project),
+    ...rows.flatMap((row) => {
+      const plans = measure(row.planMilli, row.unit);
+      // Le calcul détaillé seulement s'il reste lisible dans un message.
+      const detail = row.detail.length <= 160 ? row.detail : "";
+      if (row.status === "absent") return [c.askAbsent(name(row), plans, detail)];
+      if (row.dpgfMilli === null) return [];
+      return [c.askGap(name(row), measure(row.dpgfMilli, row.unit), plans, detail)];
+    }),
+    c.askEnd(company),
+  ].join("\n");
+  return (
+    <details className="group border-t border-border">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <Mail aria-hidden="true" className="size-4 text-primary-strong" />
+        {c.ask}
+        <ChevronDown
+          aria-hidden="true"
+          className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="flex flex-col gap-3 px-5 pb-5">
+        <CopySnippet
+          id="question-architecte"
+          label={c.askLabel}
+          value={text}
+          copyLabel={c.askCopy}
+          copiedLabel={c.askCopied}
+          rows={12}
+          prose
+        />
+        <a
+          href={`mailto:?subject=${encodeURIComponent(c.askSubject(project))}&body=${encodeURIComponent(text)}`}
+          className={`${buttonClasses({ variant: "secondary", block: false })} self-start`}
+        >
+          {c.askMail}
+        </a>
+      </div>
+    </details>
+  );
+}
+
+/** Aucun plan relié : en déposer, ou reprendre un relevé déjà fait. */
+export function TenderPlansInvite({
+  artisanId,
+  tender,
+  trades,
+  myTrades,
+  readings,
+  blankQuantities,
+}: {
+  artisanId: string;
+  tender: { id: string; name: string; client: string | null; due: string | null };
+  trades: readonly TradeOption[];
+  myTrades: readonly string[];
+  /** Relevés de plans déjà faits par l'entreprise. */
+  readings: readonly { id: string; name: string }[];
+  /** Le DPGF a des quantités vides : les plans servent d'abord à les remplir. */
+  blankQuantities: boolean;
+}) {
+  const [state, link, pending] = useActionState(linkTenderPlans, initialFormState);
+  return (
+    <Card id="controle" className="flex scroll-mt-6 flex-col gap-4">
+      <CardTitle
+        title={blankQuantities ? c.inviteEmptyTitle : c.inviteTitle}
+        description={blankQuantities ? c.inviteEmptyText : c.inviteText}
+      />
+      <details className="group">
+        <summary
+          className={`${buttonClasses({ block: false })} cursor-pointer list-none group-open:hidden [&::-webkit-details-marker]:hidden`}
+        >
+          <Ruler aria-hidden="true" className="size-4" />
+          {c.add}
+        </summary>
+        <PlanTenderForm artisanId={artisanId} trades={trades} myTrades={myTrades} dpgf={tender} />
+      </details>
+      {readings.length > 0 && (
+        <form action={link} className="flex flex-col gap-2 border-t border-border pt-4">
+          <input type="hidden" name="tenderId" value={tender.id} />
+          <label htmlFor="releve-existant" className="text-sm font-semibold">
+            {c.existing}
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <select
+              id="releve-existant"
+              name="planId"
+              required
+              defaultValue=""
+              className={`${inputClasses} !w-auto max-w-full min-w-60 flex-1 sm:flex-none`}
+            >
+              <option value="" disabled>
+                {c.choose}
+              </option>
+              {readings.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" variant="secondary" block={false} disabled={pending}>
+              {c.link}
+            </Button>
+          </div>
+          {state.error && <Alert tone="error">{state.error}</Alert>}
+        </form>
+      )}
+    </Card>
+  );
+}

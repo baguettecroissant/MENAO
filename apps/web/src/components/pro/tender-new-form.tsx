@@ -457,14 +457,17 @@ function planKind(file: File): "drawing" | "pdf" | "jpg" | null {
   return null;
 }
 
-function PlanTenderForm({
+export function PlanTenderForm({
   artisanId,
   trades,
   myTrades,
+  dpgf,
 }: {
   artisanId: string;
   trades: readonly TradeOption[];
   myTrades: readonly string[];
+  /** DPGF à contrôler avec ces plans (F-387) : le projet est connu, rien à ressaisir. */
+  dpgf?: { id: string; name: string; client: string | null; due: string | null };
 }) {
   const id = useId();
   const router = useRouter();
@@ -479,8 +482,12 @@ function PlanTenderForm({
     const tenderId = state.tenderId;
     if (!tenderId || readFor.current === tenderId) return;
     readFor.current = tenderId;
-    void readPlansInBrowser(tenderId).then((href) => router.push(href as Route));
-  }, [state.tenderId, router]);
+    void readPlansInBrowser(tenderId, state.comparedTo).then((href) => {
+      router.push(href as Route);
+      // Même page rouverte (DPGF contrôlé) : ses données viennent de changer.
+      if (state.comparedTo) router.refresh();
+    });
+  }, [state.tenderId, state.comparedTo, router]);
   const [files, setFiles] = useState<File[]>([]);
   // Dessins AutoCAD : lus dès leur dépôt, l'artisan voit tout de suite ce qu'ils contiennent.
   const [drawings, setDrawings] = useState<ReadonlyMap<File, DrawingState>>(new Map());
@@ -687,7 +694,16 @@ function PlanTenderForm({
     <form onSubmit={submitNow(submit)} className="flex flex-col gap-5">
       {busy && <ReadingScreen kind="plan" uploading={uploading} />}
       {state.error && <Alert tone="error">{state.error}</Alert>}
-      <ProjectFields state={state} />
+      {dpgf ? (
+        <>
+          <input type="hidden" name="dpgf" value={dpgf.id} />
+          <input type="hidden" name="name" value={dpgf.name} />
+          <input type="hidden" name="client" value={dpgf.client ?? ""} />
+          <input type="hidden" name="due" value={dpgf.due ?? ""} />
+        </>
+      ) : (
+        <ProjectFields state={state} />
+      )}
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold">{t.plan.files}</span>
         {files.length > 0 && (

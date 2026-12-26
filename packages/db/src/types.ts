@@ -10126,6 +10126,7 @@ export type Database = {
           plan_scale: string | null;
           plan_symbol_legend: NonNullable<Json>;
           plan_symbols: NonNullable<Json>;
+          plan_tender_id: string | null;
           plan_traces: NonNullable<Json>;
           plan_trades: string[];
           quantities_checked_at: string | null;
@@ -10157,6 +10158,7 @@ export type Database = {
           plan_scale?: string | null;
           plan_symbol_legend?: NonNullable<Json>;
           plan_symbols?: NonNullable<Json>;
+          plan_tender_id?: string | null;
           plan_traces?: NonNullable<Json>;
           plan_trades?: string[];
           quantities_checked_at?: string | null;
@@ -10187,6 +10189,7 @@ export type Database = {
           plan_scale?: string | null;
           plan_symbol_legend?: NonNullable<Json>;
           plan_symbols?: NonNullable<Json>;
+          plan_tender_id?: string | null;
           plan_traces?: NonNullable<Json>;
           plan_trades?: string[];
           quantities_checked_at?: string | null;
@@ -10204,6 +10207,13 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tenders_plan_tender_id_fkey";
+            columns: ["plan_tender_id"];
+            isOneToOne: false;
+            referencedRelation: "tenders";
             referencedColumns: ["id"];
           },
         ];
@@ -12123,6 +12133,10 @@ export type Database = {
       };
       artisan_keep_einvoice_elsewhere: { Args: { p_keep: boolean }; Returns: boolean };
       artisan_lift_retention_reserve: { Args: { p_chantier_id: string }; Returns: string };
+      artisan_link_tender_plans: {
+        Args: { p_plan_id?: string; p_tender_id: string };
+        Returns: undefined;
+      };
       artisan_log_call: { Args: { p_request_id: string }; Returns: undefined };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_menao_catalogue: { Args: { p_trade_code: string }; Returns: Json };

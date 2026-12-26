@@ -1,14 +1,20 @@
 import "server-only";
 import {
+  ELECTRICAL_SYMBOLS,
+  normalizePlanCounts,
   parseAiAgents,
+  proposedFinishes,
   SYMBOL_KINDS,
+  symbolCounts,
   tenderCardProgress,
   type PlanSymbol,
+  type TakeoffRoom,
   type TenderLineAmounts,
   type TenderLotLine,
 } from "@menao/core";
 import type { createClient } from "@/lib/supabase/server";
 import type { PlanFileLink } from "@/components/pro/plan-viewer";
+import type { ControlPlans } from "@/components/pro/tender-control";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -27,6 +33,8 @@ export type TenderRow = {
   created_at: string;
   /** Lot 103 (ADR 0445) : origine du DPGF, avancement et total HT, pour les cartes de la liste. */
   source_kind?: "xlsx" | "pdf" | "plan" | null;
+  /** DPGF relié aux plans du projet (F-387) : un seul dossier dans la liste. */
+  with_plans?: boolean;
   progress?: { posts: number; priced: number; totalHtCents: number; lots: string[] };
 };
 
@@ -35,12 +43,21 @@ const MAX_LISTED_LINES = 20_000;
 
 /** Appels d'offres de l'entreprise, les plus récents d'abord (lecture : RLS). */
 export async function listTenders(supabase: Client): Promise<TenderRow[]> {
-  const { data } = await supabase
-    .from("tenders")
-    .select("id, name, client_name, due_on, status, created_at, source_kind, vat_rate_bp")
-    .order("created_at", { ascending: false })
-    .limit(100);
-  const rows = (data ?? []) as (TenderRow & { vat_rate_bp: number })[];
+  const [{ data }, { data: links }] = await Promise.all([
+    supabase
+      .from("tenders")
+      .select("id, name, client_name, due_on, status, created_at, source_kind, vat_rate_bp")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    // Lus à part : la colonne arrive avec la migration de F-387.
+    supabase.from("tenders").select("id, plan_tender_id").not("plan_tender_id", "is", null),
+  ]);
+  const withPlans = new Set((links ?? []).map((l) => l.id));
+  // Le relevé des plans d'un DPGF s'ouvre depuis ce DPGF : il ne compte pas comme un autre dossier.
+  const attached = new Set((links ?? []).map((l) => l.plan_tender_id));
+  const rows = ((data ?? []) as (TenderRow & { vat_rate_bp: number })[]).filter(
+    (r) => !attached.has(r.id),
+  );
   if (rows.length === 0) return [];
   // Lignes des dossiers listés (lecture : RLS) pour l'avancement, le total et les lots de chaque carte.
   // Par pages : la base rend 1 000 lignes au plus par lecture, un seul gros DPGF les atteint (F-384).
@@ -74,6 +91,7 @@ export async function listTenders(supabase: Client): Promise<TenderRow[]> {
   }
   return rows.map(({ vat_rate_bp, ...r }) => ({
     ...r,
+    with_plans: withPlans.has(r.id),
     progress: tenderCardProgress(byTender.get(r.id) ?? [], vat_rate_bp),
   }));
 }
@@ -290,6 +308,89 @@ export async function getTenderWorks(supabase: Client, id: string): Promise<Tend
     .eq("tender_id", id)
     .order("position");
   return (data ?? []) as TenderWork[];
+}
+
+/**
+ * Plans reliés à un DPGF (F-387, ADR 0556) : le relevé choisi, sinon ceux que l'entreprise a déjà
+ * faits. Null tant que la base n'a pas la colonne : le contrôle n'est alors pas proposé.
+ */
+export async function getTenderPlans(
+  supabase: Client,
+  id: string,
+): Promise<{ plans: ControlPlans | null; readings: { id: string; name: string }[] } | null> {
+  const { data: link, error } = await supabase
+    .from("tenders")
+    .select("plan_tender_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !link) return null;
+  if (!link.plan_tender_id) {
+    const { data } = await supabase
+      .from("tenders")
+      .select("id, name")
+      .eq("source_kind", "plan")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    return { plans: null, readings: data ?? [] };
+  }
+  const [{ data: plan }, rooms] = await Promise.all([
+    supabase
+      .from("tenders")
+      .select("id, plan_counts, plan_symbols")
+      .eq("id", link.plan_tender_id)
+      .maybeSingle(),
+    getTenderRooms(supabase, link.plan_tender_id),
+  ]);
+  if (!plan) return { plans: null, readings: [] };
+  const counts = normalizePlanCounts(plan.plan_counts);
+  const symbols = symbolCounts(
+    planSymbols(plan.plan_symbols).filter((x) => ELECTRICAL_SYMBOLS.includes(x.type)),
+  );
+  return {
+    readings: [],
+    plans: {
+      id: plan.id,
+      read:
+        rooms.length > 0 ||
+        Object.values(counts).some((n) => n !== null) ||
+        Object.keys(symbols).length > 0,
+      rooms: rooms.map((r) => takeoffRoom(r)),
+      counts,
+      symbols,
+      floorsKnown: rooms.length > 0 && rooms.every((r) => !r.habitable || r.floor !== null),
+    },
+  };
+}
+
+/** Pièce du relevé pour le métré : revêtements choisis, sinon proposés par MENAO. */
+function takeoffRoom(r: TenderRoom): TakeoffRoom {
+  return {
+    name: r.name,
+    level: r.level,
+    areaCm2: r.area_cm2,
+    perimeterMm: r.perimeter_mm,
+    heightMm: r.height_mm,
+    wet: r.wet,
+    habitable: r.habitable,
+    source: r.source,
+    uncertain: r.uncertain,
+    sloped: /rampant/i.test(r.ceiling_note ?? ""),
+    finishes: proposedFinishes({
+      ...r,
+      tileHeightMm: r.tile_height_mm,
+      noted: !!(r.floor_note || r.walls_note || r.ceiling_note),
+    }),
+  };
+}
+
+/** DPGF auxquels un relevé de plans est relié (F-387) ; aucun tant que la base n'a pas le lien. */
+export async function getLinkedDpgf(supabase: Client, planId: string) {
+  const { data } = await supabase
+    .from("tenders")
+    .select("id, name")
+    .eq("plan_tender_id", planId)
+    .order("created_at");
+  return data ?? [];
 }
 
 export async function getTender(supabase: Client, id: string) {

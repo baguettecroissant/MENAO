@@ -12,8 +12,22 @@ type PlanReading = { status?: string; rooms?: number; works?: number; warnings?:
  * à 100 s, et la page restait sans redirection). La fonction tender-sheet vérifie le jeton de
  * l'utilisateur comme avant. Renvoie l'adresse de l'appel d'offres avec le résultat de la lecture.
  */
-export async function readPlansInBrowser(tenderId: string): Promise<string> {
+export async function readPlansInBrowser(
+  tenderId: string,
+  /** DPGF à relier à ces plans (F-387) : on y revient quand la lecture a réussi. */
+  comparedTo?: string,
+): Promise<string> {
   const supabase = createClient();
+  // Relié avant la lecture : elle peut être quittée en route. Refusé, les plans restent un dossier
+  // à part et la lecture s'ouvre dessus.
+  const linked =
+    comparedTo !== undefined &&
+    !(
+      await supabase.rpc("artisan_link_tender_plans", {
+        p_tender_id: comparedTo,
+        p_plan_id: tenderId,
+      })
+    ).error;
   let status = "error";
   let data: PlanReading | null = null;
   try {
@@ -32,6 +46,7 @@ export async function readPlansInBrowser(tenderId: string): Promise<string> {
   } catch {
     status = "error";
   }
+  if (linked && status === "ok") return `${BASE}/${comparedTo}?plans=ok#controle`;
   return planReadingHref(tenderId, status, data);
 }
 

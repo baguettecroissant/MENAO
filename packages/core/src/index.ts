@@ -170,6 +170,8 @@ export * from "./tender-board";
 export * from "./plan-reading";
 export * from "./plan-works";
 export * from "./plan-notes";
+export * from "./plan-control";
+export { headingsOf } from "./plan-place";
 export * from "./plan-sheet";
 export * from "./plan-symbols";
 export * from "./plan-tiles";

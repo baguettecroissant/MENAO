@@ -11,12 +11,18 @@ export function CopySnippet({
   value,
   copyLabel,
   copiedLabel,
+  rows = 4,
+  prose = false,
 }: {
   id: string;
   label: string;
   value: string;
   copyLabel: string;
   copiedLabel: string;
+  /** Hauteur au plus, en lignes. */
+  rows?: number;
+  /** Message en texte courant, et non un lien ou du code. */
+  prose?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
@@ -47,9 +53,11 @@ export function CopySnippet({
         id={id}
         readOnly
         value={value}
-        rows={Math.min(4, value.split("\n").length + 1)}
+        rows={Math.min(rows, value.split("\n").length + 1)}
         onFocus={(e) => e.currentTarget.select()}
-        className="w-full resize-none rounded-md border border-border bg-background px-3 py-2 font-mono text-[0.75rem] break-all"
+        className={`w-full resize-none rounded-md border border-border bg-background px-3 py-2 ${
+          prose ? "text-sm leading-relaxed" : "font-mono text-[0.75rem] break-all"
+        }`}
       />
     </div>
   );

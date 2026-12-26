@@ -2,10 +2,10 @@
 
 import {
   CEILING_FINISHES,
-  defaultFinishes,
   FLOOR_FINISHES,
   formatQuantity,
   parseQuantity,
+  proposedFinishes,
   WALL_FINISHES,
   type CeilingFinish,
   type FloorFinish,
@@ -28,19 +28,12 @@ const notesOf = (room: TenderRoom) =>
   [room.floor_note, room.walls_note, room.ceiling_note].filter((n): n is string => !!n);
 
 function initial(room: TenderRoom): Draft {
-  const proposed = defaultFinishes(room);
-  const tile = room.tile_height_mm ?? proposed.tileHeightMm;
-  // Le plan parle de la pièce : aucun sol ni aucune faïence ne sont proposés d'office, les murs et
-  // le plafond non décrits restent en peinture.
-  const noted = notesOf(room).length > 0;
-  const painted = <T extends string>(value: T) =>
-    noted && value !== "aucun" ? ("peinture" as const) : value;
-  return {
-    floor: room.floor ?? (noted ? "aucun" : proposed.floor),
-    walls: room.walls ?? painted(proposed.walls),
-    ceiling: room.ceiling ?? painted(proposed.ceiling),
-    tile: tile === null ? formatQuantity(2100) : formatQuantity(tile),
-  };
+  const { tileHeightMm, ...finishes } = proposedFinishes({
+    ...room,
+    tileHeightMm: room.tile_height_mm,
+    noted: notesOf(room).length > 0,
+  });
+  return { ...finishes, tile: formatQuantity(tileHeightMm ?? 2100) };
 }
 
 /**
@@ -53,10 +46,13 @@ export function PlanFinishes({
   tenderId,
   rooms,
   hasDpgf,
+  compareWith,
 }: {
   tenderId: string;
   rooms: TenderRoom[];
   hasDpgf: boolean;
+  /** DPGF de l'architecte relié à ces plans (F-387) : les choix servent à le contrôler. */
+  compareWith?: string;
 }) {
   const [state, formAction, pending] = useActionState(createPlanDpgf, initialFormState);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
@@ -106,6 +102,7 @@ export function PlanFinishes({
       action={(formData) => {
         formData.set("tenderId", tenderId);
         formData.set("finishes", JSON.stringify(payload));
+        if (compareWith) formData.set("compareWith", compareWith);
         formAction(formData);
       }}
       className="flex flex-col items-start gap-5 lg:flex-row"
@@ -239,10 +236,18 @@ export function PlanFinishes({
         </section>
         <div className="flex flex-col items-end gap-2">
           {invalid && <p className="text-sm text-danger">{t.invalid}</p>}
-          {hasDpgf && <p className="text-sm text-warning">{t.recreateWarning}</p>}
+          {hasDpgf && !compareWith && <p className="text-sm text-warning">{t.recreateWarning}</p>}
           <Button type="submit" disabled={pending || invalid} block={false}>
             <Sparkles aria-hidden="true" className="size-4" />
-            {pending ? t.creating : hasDpgf ? t.recreate : t.create}
+            {compareWith
+              ? pending
+                ? t.comparing
+                : t.compare
+              : pending
+                ? t.creating
+                : hasDpgf
+                  ? t.recreate
+                  : t.create}
           </Button>
         </div>
       </div>
