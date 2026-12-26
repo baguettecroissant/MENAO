@@ -114,7 +114,11 @@ export function parseQuantityMilli(cell: DpgfCell | undefined): number | null {
   let value: number;
   if (typeof cell === "number") value = cell;
   else {
-    const text = cellText(cell).replace(/\s/g, "").replace(",", ".");
+    let text = cellText(cell).replace(/\s/g, "");
+    // « 1.250,00 » et « 1,250.00 » : le premier signe sépare les milliers.
+    if (/^\d{1,3}(\.\d{3})+,\d+$/.test(text)) text = text.replace(/\./g, "");
+    else if (/^\d{1,3}(,\d{3})+\.\d+$/.test(text)) text = text.replace(/,/g, "");
+    text = text.replace(",", ".");
     if (!/^\d+(\.\d+)?$/.test(text)) return null;
     value = Number(text);
   }
@@ -124,22 +128,32 @@ export function parseQuantityMilli(cell: DpgfCell | undefined): number | null {
 
 type Role = Exclude<keyof DpgfColumns, never>;
 
-function roleOf(header: string): Role | null {
+/** Colonne annoncée par un titre de tableau (« Qté », « P.U. HT »…). */
+export function dpgfRole(header: string): Role | null {
   const n = normalize(header);
   const c = compact(header);
   if (!c) return null;
-  if (/designation|libelle|description|ouvrage|intitule|nature des travaux/.test(n)) {
-    return "designation";
-  }
   if (/^(pu|prixunit|prixu)/.test(c)) return "unitPrice";
   if (/^(montant|total|prixtotal|pt|mt)/.test(c)) return "total";
+  // « N° de prix », « Réf. article », « Code ouvrage » : la colonne des numéros.
+  if (
+    /^(n|no|num|numero|ref|reference|art|article|poste|item|repere|code|index)((de|d|du|des)?(prix|article|art|ouvrage|poste|ordre|cctp|dpgf|bpu)s?)?$/.test(
+      c,
+    )
+  ) {
+    return "code";
+  }
+  if (
+    /designation|libelle|description|ouvrage|intitule|denomination|prestation|consistance|definition|^nature\b|^travaux\b|^detail des/.test(
+      n,
+    )
+  ) {
+    return "designation";
+  }
   if (/^(q|qt|qte|qtes|quantite|quantites)$/.test(c) || /^(qte|quantite)/.test(c)) {
     return "quantity";
   }
-  if (/^(u|un|unite|unites|unit)$/.test(c)) return "unit";
-  if (/^(n|no|num|numero|ref|reference|art|article|poste|item|repere|code|index)$/.test(c)) {
-    return "code";
-  }
+  if (/^(u|un|unite|unites|unit|unitedemesure|unitemesure|um)$/.test(c)) return "unit";
   return null;
 }
 
@@ -150,7 +164,7 @@ export function findDpgfHeader(
   for (let r = 0; r < Math.min(grid.length, 40); r++) {
     const found: Partial<Record<Role, number>> = {};
     (grid[r] ?? []).forEach((cell, c) => {
-      const role = roleOf(cellText(cell));
+      const role = dpgfRole(cellText(cell));
       if (role && found[role] === undefined) found[role] = c;
     });
     const others = (["code", "unit", "quantity", "unitPrice", "total"] as const).filter(
@@ -173,7 +187,11 @@ export function findDpgfHeader(
   return null;
 }
 
-const SUMMARY = /^(sous total|total|montant total|montant global|tva|net a payer|report)\b/;
+const SUMMARY =
+  /^(sous total|total|montant (total|global|ht|ttc)|tva|net a payer|report|a reporter)\b/;
+
+/** Ligne de total, de TVA ou de report : jamais un poste. */
+export const isDpgfSummary = (text: string) => SUMMARY.test(words(text));
 
 /**
  * Titres (lots, sections) et postes du DPGF, dans l'ordre de la feuille. Les lignes de totaux et de
@@ -195,7 +213,7 @@ export function parseDpgfGrid(grid: readonly (readonly DpgfCell[])[]): ParsedDpg
     const designation = cellText(at(row, columns.designation));
     if (!designation && !code) continue;
     const label = [code, designation].filter(Boolean).join(" ");
-    if (SUMMARY.test(words(designation || label))) continue;
+    if (isDpgfSummary(designation || label)) continue;
 
     const unitLabel = cellText(at(row, columns.unit)) || null;
     const quantityMilli = parseQuantityMilli(at(row, columns.quantity));
@@ -397,7 +415,7 @@ export function normalizeDpgfReading(raw: DpgfReadingRaw): {
     const code = cellText(line.numero).slice(0, 40) || null;
     if (!designation) continue;
     const label = [code, designation].filter(Boolean).join(" ");
-    if (SUMMARY.test(words(designation))) continue;
+    if (isDpgfSummary(designation)) continue;
     if (rows.length >= MAX_TENDER_LINES) {
       warnings.push("tronque");
       break;

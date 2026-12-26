@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { readDpgfTable } from "@/lib/upload/dpgf-table";
 import { priceImportedTender } from "./tender-actions";
 
 const BASE = "/pro/demandes/appels-offres";
@@ -164,39 +165,60 @@ export function planReadingHref(
 type DpgfReading = { status?: string; posts?: number; warnings?: string[] };
 
 /**
- * Lecture du DPGF de l'architecte (F-384, ADR 0553), lancée par le navigateur comme celle des
- * plans : un PDF long demande plus de temps que le serveur du site ne peut attendre. Les prix sont
- * proposés ensuite par le serveur. Renvoie l'adresse de l'appel d'offres avec le résultat.
+ * DPGF en PDF lu comme un tableau, sans IA (F-393, ADR 0562) : quelques secondes, quelle que soit
+ * sa longueur. Null si le tableau ne se découpe pas sûrement.
  */
-export async function readDpgfInBrowser(tenderId: string): Promise<string> {
-  let status = "error";
-  let data: DpgfReading | null = null;
-  let priced = 0;
+async function importDpgfTable(tenderId: string, file: File): Promise<DpgfReading | null> {
+  const table = await readDpgfTable(file);
+  if (!table) return null;
+  const { error } = await createClient().rpc("artisan_import_tender_lines", {
+    p_tender_id: tenderId,
+    p_sheet: { reader: "table" },
+    p_lines: table.rows,
+  });
+  if (error) return null;
+  const posts = table.rows.filter((r) => r.kind === "poste").length;
+  return { status: "ok", posts, warnings: table.warnings };
+}
+
+/** DPGF lu par la fonction : l'Excel de l'architecte, ou un PDF confié au modèle. */
+async function importDpgf(tenderId: string): Promise<DpgfReading> {
   try {
-    const result = await createClient().functions.invoke<DpgfReading>("tender-sheet", {
+    const { data, error } = await createClient().functions.invoke<DpgfReading>("tender-sheet", {
       method: "POST",
       body: { action: "import", tenderId },
     });
-    data = result.data;
-    status = data?.status ?? "error";
-    if (result.error instanceof FunctionsHttpError) {
-      const parsed = (await result.error.context.json().catch(() => null)) as {
-        status?: string;
-      } | null;
-      status = parsed?.status ?? "error";
+    if (error instanceof FunctionsHttpError) {
+      return ((await error.context.json().catch(() => null)) as DpgfReading | null) ?? {};
     }
+    return data ?? {};
   } catch {
-    status = "error";
+    return {};
   }
-  if (status === "ok") {
+}
+
+/**
+ * Lecture du DPGF de l'architecte (F-384, ADR 0553), lancée par le navigateur comme celle des
+ * plans : un PDF long demande plus de temps que le serveur du site ne peut attendre. `file` : le PDF
+ * qui vient d'être déposé, lu comme un tableau d'abord ; `onModel` : il part au modèle, plus lent.
+ * Les prix sont proposés ensuite par le serveur. Renvoie l'adresse de l'appel d'offres avec le
+ * résultat.
+ */
+export async function readDpgfInBrowser(
+  tenderId: string,
+  { file, onModel }: { file?: File | null; onModel?: () => void } = {},
+): Promise<string> {
+  const pdf = file?.name.toLowerCase().endsWith(".pdf") ? file : null;
+  const table = pdf ? await importDpgfTable(tenderId, pdf).catch(() => null) : null;
+  if (pdf && !table) onModel?.();
+  const data = table ?? (await importDpgf(tenderId));
+  const query = new URLSearchParams({ lecture: data.status ?? "error" });
+  if (data.status === "ok") {
     // Prix momentanément introuvables : le DPGF est lu, l'artisan garde ses postes.
-    priced = await priceImportedTender(tenderId).catch(() => 0);
-  }
-  const query = new URLSearchParams({ lecture: status });
-  if (status === "ok") {
-    query.set("postes", String(data?.posts ?? 0));
+    const priced = await priceImportedTender(tenderId).catch(() => 0);
+    query.set("postes", String(data.posts ?? 0));
     query.set("prix", String(priced));
-    if (data?.warnings?.length) query.set("alertes", data.warnings.join(","));
+    if (data.warnings?.length) query.set("alertes", data.warnings.join(","));
   }
   return `${BASE}/${tenderId}?${query}`;
 }

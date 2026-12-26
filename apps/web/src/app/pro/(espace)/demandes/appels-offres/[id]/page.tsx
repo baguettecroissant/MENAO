@@ -99,6 +99,7 @@ export default async function TenderPage({
   const reading = query.lecture;
   // Appel d'offres créé depuis les plans (F-140, ADR 0291) : relevé des pièces.
   const isPlan = tender.source_kind === "plan";
+  const readAsTable = (tender.sheet as { reader?: string } | null)?.reader === "table";
   const warningTexts = isPlan ? t.plan.warnings : t.warnings;
   const warnings = (query.alertes ?? "").split(",").filter((w) => warningTexts[w]);
   const [planView, compared, linkedDpgf] = await Promise.all([
@@ -301,9 +302,19 @@ export default async function TenderPage({
             <RereadPlansForm tenderId={tender.id} label={t.reread} kind="dpgf" />
           </div>
         )}
-        {tender.source_kind === "pdf" && lines.length > 0 && (
-          <Alert tone="info">{t.warnings.pdf}</Alert>
-        )}
+        {/* PDF lu comme un tableau (F-393) : un mot juste après la lecture ; par l'IA : toujours. */}
+        {tender.source_kind === "pdf" &&
+          lines.length > 0 &&
+          (readAsTable ? (
+            reading === "ok" && (
+              <Alert tone="info">
+                {t.pdfTable}{" "}
+                <RereadPlansForm tenderId={tender.id} label={t.rereadPdf} kind="dpgf" link />
+              </Alert>
+            )
+          ) : (
+            <Alert tone="info">{t.warnings.pdf}</Alert>
+          ))}
         {warnings.map((w) => (
           <Alert key={w} tone="info">
             {warningTexts[w]}

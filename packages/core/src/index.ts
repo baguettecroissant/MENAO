@@ -165,6 +165,7 @@ export * from "./artisan-tools";
 export * from "./notification-groups";
 export * from "./audit";
 export * from "./dpgf";
+export * from "./dpgf-pdf";
 export * from "./dpgf-totals";
 export * from "./cctp";
 export * from "./cctp-chat";

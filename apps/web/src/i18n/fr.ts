@@ -11491,7 +11491,7 @@ export const fr = {
         dpgfHint: "Excel (.xlsx) ou PDF, 15 Mo au plus, ou glissez-le ici",
         plansHint: "PDF, DWG, DXF, JPG ou PNG, ou glissez-les ici",
         xlsx: "Excel : MENAO le remplit tel quel",
-        pdfDpgf: "PDF : lu par l'IA, à vérifier ligne à ligne",
+        pdfDpgf: "PDF",
         pdfPlan: "PDF : exporté du logiciel de l'architecte, les mesures y sont écrites",
         photo: "Photo d'un plan papier : lecture moins sûre, chaque mesure sera à vérifier",
         remove: (name: string) => `Retirer ${name}`,
@@ -12496,7 +12496,7 @@ export const fr = {
         dueShort: "Date de remise",
         file: "DPGF de l'architecte",
         fileHint:
-          "Excel (.xlsx) de préférence : MENAO le remplit tel quel. Un PDF est lu par l'IA, à vérifier ligne à ligne. 15 Mo au plus.",
+          "Excel (.xlsx) de préférence : MENAO le remplit tel quel. Un PDF se lit aussi. 15 Mo au plus.",
       },
       submit: "Lire le DPGF",
       reading: "Lecture du DPGF…",
@@ -12537,6 +12537,9 @@ export const fr = {
         pdf: "DPGF lu dans un PDF par l'IA : vérifiez chaque poste, son unité et sa quantité, avant de chiffrer.",
       } as Record<string, string>,
       reread: "Relire le DPGF",
+      // DPGF en PDF lu comme un tableau (F-393, ADR 0562).
+      pdfTable: "Parcourez les postes avant de chiffrer. Un tableau mal découpé\u00a0?",
+      rereadPdf: "Le relire avec l'IA",
       // DPGF contrôlé avec les plans (F-387, ADR 0556).
       // Poste ajouté à la main dans un DPGF reçu (F-388).
       addPost: {
