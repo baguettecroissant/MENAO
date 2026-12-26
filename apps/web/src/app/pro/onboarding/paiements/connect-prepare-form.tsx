@@ -2,7 +2,7 @@
 
 import { type ConnectTokenPrefill, completeConnectPrefill, type ConnectDetails } from "@menao/core";
 import { connectDetailsSchema } from "@menao/validation";
-import { type FormEvent, useState, useSyncExternalStore, useTransition } from "react";
+import { type FormEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { z } from "zod";
 import { Alert, Button, CheckboxField, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -10,6 +10,7 @@ import { createConnectAccount } from "@/lib/artisan/actions";
 import { forgetBirthDate, recallBirthDate } from "@/lib/artisan/birth-date-memo";
 import { createConnectTokens } from "@/lib/artisan/connect-tokens";
 import { uploadIdentityToStripe } from "@/lib/artisan/stripe-identity";
+import { useFirstError } from "@/lib/first-error";
 import { useSettingsRoute } from "@/components/pro/use-settings-route";
 import { connectStripePath } from "./stripe-link";
 
@@ -47,6 +48,8 @@ export function ConnectPrepareForm({
   const settings = useSettingsRoute();
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  useFirstError(formRef, errors);
   const [sameAddress, setSameAddress] = useState(false);
   const personal = prefill?.person != null || prefill?.account?.business_type === "individual";
   const businessAddress = prefill?.businessAddress ?? null;
@@ -113,7 +116,13 @@ export function ConnectPrepareForm({
   }
 
   return (
-    <form onSubmit={submit} data-signup-demo="stripe" className="flex flex-col gap-4" noValidate>
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      data-signup-demo="stripe"
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <div className="flex flex-col gap-1">
         <h3 className="font-semibold">{t.prepare.title}</h3>
         <p className="text-sm text-muted-foreground">{t.prepare.intro}</p>

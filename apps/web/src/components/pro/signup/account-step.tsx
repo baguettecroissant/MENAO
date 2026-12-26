@@ -9,12 +9,13 @@ import {
 } from "@menao/core";
 import { PASSWORD_MIN_LENGTH } from "@menao/validation";
 import { ArrowRight } from "lucide-react";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { PasswordField, PhoneField } from "@/components/form-fields";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { Alert, Button, CheckboxField, Field, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { signOut } from "@/lib/auth/actions";
+import { useFirstError } from "@/lib/first-error";
 import {
   completeArtisanOAuthSignup,
   continueAsArtisanWithProvider,
@@ -93,6 +94,8 @@ export function AccountStep({
   const [state, setState] = useState<ArtisanSignupState>({});
   const [pending, startTransition] = useTransition();
   const errors = state.fieldErrors ?? {};
+  const formRef = useRef<HTMLFormElement>(null);
+  useFirstError(formRef, state.fieldErrors);
   // Le dirigeant qui s'est reconnu à l'étape « entreprise » n'a pas à retaper son nom.
   const manager = draft.isDirigeant ? draft.company?.managers[0] : undefined;
   // Lien partenaire ou de parrainage suivi (F-59, F-60) : lu dans l'adresse, transmis avec le
@@ -168,6 +171,7 @@ export function AccountStep({
       )}
 
       <form
+        ref={formRef}
         id="artisan-account"
         onSubmit={submit}
         onChange={(e) => remember(e.currentTarget)}

@@ -306,8 +306,13 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await urssaf.getByLabel("Code de sécurité").fill("URSSAF-0001");
   await urssaf.getByRole("button", { name: "Déposer le document" }).click();
   await expect(urssaf.getByRole("alert")).toContainText("n'est pas accepté");
+  // Un champ oublié : l'erreur s'affiche, le fichier et la saisie restent.
   await urssaf.getByLabel("Fichier").setInputFiles(files.pdf);
   await urssaf.getByLabel("Date d'émission").fill(dates.recent);
+  await urssaf.getByRole("button", { name: "Déposer le document" }).click();
+  await expect(urssaf.getByText("Ce champ est obligatoire.")).toBeVisible();
+  await expect(urssaf.getByText(/^Fichier choisi :/)).toBeVisible();
+  await expect(urssaf.getByLabel("Date d'émission")).toHaveValue(dates.recent);
   await urssaf.getByLabel("Code de sécurité").fill("URSSAF-0001");
   await urssaf.getByRole("button", { name: "Déposer le document" }).click();
   await expect(urssaf.getByText("Déposé", { exact: true })).toBeVisible();

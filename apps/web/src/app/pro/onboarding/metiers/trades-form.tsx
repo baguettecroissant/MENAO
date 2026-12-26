@@ -3,7 +3,7 @@
 import { DIPLOMES_METIER, tradeTitle } from "@menao/core";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { JobRangeSlider } from "@/components/pro/job-range-slider";
 import { useSettingsRoute } from "@/components/pro/use-settings-route";
 import { Alert, Button, CheckboxField, Field, FieldError, SelectField } from "@/components/ui";
@@ -12,6 +12,8 @@ import { saveTrades } from "@/lib/artisan/actions";
 import type { JobRange } from "@/lib/artisan/job-range";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { initialFormState } from "@/lib/auth/form";
+import { useFirstError } from "@/lib/first-error";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.onboarding.trades;
 
@@ -34,6 +36,8 @@ export function TradesForm(props: {
   feminine: boolean;
 }) {
   const [state, action, pending] = useActionState(saveTrades, initialFormState);
+  const form = useRef<HTMLFormElement>(null);
+  useFirstError(form, state.fieldErrors);
   // Artisan validé, depuis « Mon entreprise » (F-332, ADR 0515) : « Enregistrer ».
   const settings = useSettingsRoute();
   const [selected, setSelected] = useState(new Set(props.selectedTrades));
@@ -52,7 +56,14 @@ export function TradesForm(props: {
   }
 
   return (
-    <form action={action} data-signup-demo="next" className="flex flex-col gap-5" noValidate>
+    <form
+      ref={form}
+      action={action}
+      onSubmit={keepInput(action)}
+      data-signup-demo="next"
+      className="flex flex-col gap-5"
+      noValidate
+    >
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <fieldset
         className="flex flex-col gap-3"

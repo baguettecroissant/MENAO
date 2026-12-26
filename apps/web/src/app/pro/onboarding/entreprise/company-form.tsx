@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Alert, Button, Field, RadioGroup } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveCompany } from "@/lib/artisan/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { useFirstError } from "@/lib/first-error";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.onboarding.company;
 
@@ -22,13 +24,22 @@ export function CompanyForm(props: {
   withVat: boolean;
 }) {
   const [state, action, pending] = useActionState(saveCompany, initialFormState);
+  const form = useRef<HTMLFormElement>(null);
+  useFirstError(form, state.fieldErrors);
   const [tva, setTva] = useState(
     props.assujettiTva === null ? "" : props.assujettiTva ? "oui" : "non",
   );
   const errors = state.fieldErrors ?? {};
 
   return (
-    <form action={action} data-signup-demo="next" className="flex flex-col gap-4" noValidate>
+    <form
+      ref={form}
+      action={action}
+      onSubmit={keepInput(action)}
+      data-signup-demo="next"
+      className="flex flex-col gap-4"
+      noValidate
+    >
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && <Alert tone="success">{state.success}</Alert>}
       {props.partial && (

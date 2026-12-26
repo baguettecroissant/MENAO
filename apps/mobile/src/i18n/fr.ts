@@ -7275,7 +7275,8 @@ const texts = {
     // Engagement d'un an (F-184, ADR 0383, maquette du lot 74), comme « Ma formule » sur le site.
     termTitle: "Votre abonnement",
     term: {
-      awaitingStatus: "Essai gratuit : il démarre à la mise en ligne de votre fiche",
+      awaitingStatus:
+        "Essai gratuit : il démarre au lancement de MENAO, ou à la mise en ligne de votre fiche si elle vient après",
       trialStatus: (date: string) => `Essai gratuit jusqu'au ${date}`,
       engagementRow: "Engagement",
       awaitingEngagement: "12 mois à partir du premier paiement",

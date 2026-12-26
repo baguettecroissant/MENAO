@@ -31,6 +31,18 @@ Jusqu'ici, le site affichait des textes provisoires (ADR 0377) et le contrat un 
   coordonnées du médiateur. Les demandes des particuliers sont fermées d'ici là (ADR 0387).
 - Le tampon « Version provisoire » disparaît des autres pages légales.
 
+### Trouvé en rejouant l'inscription entière avec le nouveau contrat
+
+- **Une attestation refusée disparaissait sans un mot.** Champ oublié (« Couverture géographique » quand
+  l'IA ne la lit pas) : l'écran rangeait les champs, donc l'erreur, et perdait le fichier. Le document et
+  la saisie restent maintenant en place (`upload-form.tsx`, `lib/keep-input.ts`), et l'écran va droit au
+  premier champ à corriger (`lib/first-error.ts`), aussi à la création du compte, aux métiers, à
+  l'entreprise et à la préparation du compte d'encaissement.
+- **L'étape « Formule » une fois l'IBAN donné** ne montre plus que l'abonnement et la suite : agents,
+  rappels, minutes et factures restent dans « Mon entreprise ».
+- L'essai gratuit est annoncé partout de la même façon : au lancement de MENAO, ou à la mise en ligne de
+  la fiche si elle vient après.
+
 ## Reste à faire
 
 - Adhérer à un médiateur, puis publier les conditions d'utilisation et de vente des particuliers et

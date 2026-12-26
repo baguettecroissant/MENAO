@@ -135,8 +135,8 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   // L'artisan voit son abonnement et ouvre le portail
   await page.goto("/pro/entreprise/formule");
   await expect(page.getByRole("heading", { name: "Votre abonnement : Base" })).toBeVisible();
-  // Engagé, fiche pas encore en ligne : l'essai attend la mise en ligne (ADR 0383).
-  await expect(page.getByRole("status")).toContainText("il démarre à la mise en ligne");
+  // Engagé, fiche pas encore en ligne : l'essai attend le lancement, puis la mise en ligne (ADR 0519).
+  await expect(page.getByRole("status")).toContainText("il démarre au lancement de MENAO");
   await expect(page.getByText("12 mois à partir du premier paiement")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Mon contrat, signé le / })).toBeVisible();
 
