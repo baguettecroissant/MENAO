@@ -8,12 +8,14 @@ import { sortArchive, type SortedArchive, zipEntryName } from "@menao/core";
 /** Au-delà, l'ordinateur ou le téléphone peinerait à l'ouvrir. */
 const MAX_ZIP_BYTES = 300 * 1024 * 1024;
 
+/** Type du fichier sorti du ZIP : sans lui, le stockage le refuse. */
 const TYPES: Record<string, string> = {
   pdf: "application/pdf",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
 
 export const isZip = (file: File) => /\.zip$/i.test(file.name);

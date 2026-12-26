@@ -19,16 +19,10 @@ import { fr } from "@/i18n/fr";
 import type { TenderDocument } from "@/lib/artisan/tender-documents";
 import type { TenderLine } from "@/lib/artisan/tenders";
 import { createClient } from "@/lib/supabase/client";
-import { readWrittenDocument } from "@/lib/upload/written-document";
+import { attachTenderDocument } from "@/lib/upload/tender-document";
 
 const t = fr.pro.tenders.cctp;
 const TONES = { impose: "primary", compris: "success", exclu: "warning" } as const;
-const MIMES = {
-  pdf: "application/pdf",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-} as const;
-/** Taille du seau tender-files. */
-const MAX_BYTES = 15 * 1024 * 1024;
 const FOUND = 12;
 
 type Found = { document: TenderDocument; article: CctpArticle; at: number; all: CctpArticle[] };
@@ -106,27 +100,9 @@ function useAddDocument(tenderId: string, artisanId: string) {
     error: null,
   });
   const add = async (file: File) => {
-    const fail = (error: string) => setState({ busy: false, error });
-    if (file.size > MAX_BYTES) return fail(t.errors.tooLarge);
     setState({ busy: true, error: null });
-    const read = await readWrittenDocument(file);
-    if ("error" in read) return fail(t.errors[read.error]);
-    const supabase = createClient();
-    const path = `${artisanId}/${crypto.randomUUID()}.${read.kind}`;
-    const sent = await supabase.storage
-      .from("tender-files")
-      .upload(path, file, { contentType: MIMES[read.kind], upsert: false });
-    if (sent.error) return fail(t.errors.upload);
-    const { error } = await supabase.rpc("artisan_add_tender_document", {
-      p_tender_id: tenderId,
-      p_name: file.name,
-      p_path: path,
-      p_pages: read.pages,
-    });
-    if (error) {
-      await supabase.storage.from("tender-files").remove([path]);
-      return fail(t.errors.upload);
-    }
+    const failed = await attachTenderDocument(tenderId, artisanId, file);
+    if (failed) return setState({ busy: false, error: t.errors[failed] });
     setState({ busy: false, error: null });
     router.refresh();
   };

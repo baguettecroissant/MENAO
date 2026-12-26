@@ -409,6 +409,47 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   await expect(page.getByText("Ajouter les plans", { exact: true })).toBeVisible();
 });
 
+// Le dossier complet en ZIP (F-412, ADR 0582) : déposé du côté des plans, MENAO y voit le DPGF,
+// joint le cahier des charges du bon lot et garde les plans pour le contrôle.
+test("appels d'offres : ZIP de l'architecte, DPGF lu, CCTP du lot joint, plans prêts", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signIn(page);
+  await setPlan("entreprise");
+  await page.goto("/pro/demandes/appels-offres");
+  await page.getByRole("radio", { name: /J'ai seulement les plans/ }).click();
+  const name = `Maison du ZIP E2E ${test.info().retry}`;
+  await page.getByLabel("Plans de l'architecte").setInputFiles({
+    name: `DCE - ${name}.zip`,
+    mimeType: "application/zip",
+    buffer: Buffer.from(
+      zipSync({
+        "DCE/CCTP Lot 02 - Menuiseries.docx": new Uint8Array(CCTP),
+        "DCE/CCTP Lot 07 - Carrelage.docx": new Uint8Array(CCTP),
+        "DCE/DPGF Lot 07 - Carrelage.xlsx": new Uint8Array(readFileSync(DPGF)),
+        "DCE/Plans/A01 - Niveaux.pdf": new Uint8Array(readFileSync(PLANS)),
+      }),
+    ),
+  });
+  await page.getByRole("button", { name: "Partir du DPGF" }).click({ timeout: 20_000 });
+
+  await expect(page.getByLabel("Nom du projet")).toHaveValue(name);
+  await expect(page.getByText("DPGF Lot 07 - Carrelage.xlsx")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("CCTP Lot 07 - Carrelage.docx")).toBeVisible();
+  await expect(page.getByText("CCTP Lot 02 - Menuiseries.docx")).toHaveCount(0);
+  await expect(page.getByText("1 plan dans le ZIP")).toBeVisible();
+  await page.getByRole("button", { name: "Lire le DPGF" }).click();
+  await expect(page).toHaveURL(/\/pro\/demandes\/appels-offres\/[0-9a-f-]{36}\?lecture=ok/, {
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByRole("region", { name: "Cahier des charges (CCTP)" }).getByText("Consulter"),
+  ).toBeVisible();
+  await page.getByText("Utiliser ces plans", { exact: true }).click();
+  await expect(page.getByText("A01 - Niveaux.pdf")).toBeVisible({ timeout: 20_000 });
+});
+
 // DPGF depuis les plans (F-140, ADR 0291, 0292) : plans lus par l'IA (faux serveur en CI), relevé
 // corrigé, revêtements, DPGF créé avec l'origine de chaque quantité, export après vérification.
 test("appels d'offres : plans lus, relevé corrigé, DPGF créé puis exporté après vérification", async ({

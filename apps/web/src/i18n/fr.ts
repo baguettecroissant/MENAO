@@ -11312,7 +11312,7 @@ export const fr = {
         deleteConfirm: "Supprimer cette dépense et sa pièce ? C'est définitif.",
         deleteSubmit: "Supprimer définitivement",
         document: "Pièce",
-        noDocument: "Aucune pièce : ajoutez-la depuis « Modifier ».",
+        noDocument: "Aucune pièce : ajoutez-la depuis «\u00a0Modifier\u00a0».",
         openDocument: "Ouvrir la pièce",
         documentAlt: (title: string) => `Pièce de la dépense ${title}`,
         documentFailed:
@@ -11508,7 +11508,15 @@ export const fr = {
             n > 1 ? `${n} plans pris dans « ${zip} ».` : `Un plan pris dans « ${zip} ».`,
           rest: (n: number) => (n > 1 ? `Voir ${n} autres fichiers` : "Voir un autre fichier"),
           dpgfToo: (name: string) =>
-            `Ce ZIP contient aussi le DPGF (« ${name} ») : partez de « J'ai le DPGF de l'architecte », puis ajoutez les plans.`,
+            `Ce ZIP contient aussi le DPGF (« ${name} »). Partez de lui\u00a0: les plans serviront à contrôler ses quantités.`,
+          dpgfsToo: (n: number) =>
+            `Ce ZIP contient aussi ${n} DPGF. Partez du vôtre\u00a0: les plans serviront à contrôler ses quantités.`,
+          useDpgf: "Partir du DPGF",
+          // Dossier complet (F-412, ADR 0582) : ce que MENAO a pris du ZIP avec le DPGF.
+          piece: (size: string) => `Cahier des charges, joint au dossier · ${size}`,
+          pieceTooLarge: "Cahier des charges de plus de 15\u00a0Mo\u00a0: il ne sera pas joint",
+          plansWaiting: (n: number) => (n > 1 ? `${n} plans dans le ZIP` : "1 plan dans le ZIP"),
+          plansWaitingHint: "Pour contrôler les quantités, une fois le DPGF lu",
           add: "Ajouter",
           addNamed: (name: string) => `Ajouter ${name}`,
           choose: "Plusieurs DPGF dans ce ZIP : lequel chiffrer ?",
@@ -12872,6 +12880,11 @@ export const fr = {
           load: "Le document n'a pas pu être chargé. Rechargez la page.",
           remove: "Le document n'a pas pu être retiré. Réessayez.",
         },
+        // Pièces d'un ZIP pas jointes (F-412).
+        missed: (n: number) =>
+          n > 1
+            ? `${n} cahiers des charges du ZIP n'ont pas pu être joints. Ajoutez-les ci-dessous.`
+            : "Un cahier des charges du ZIP n'a pas pu être joint. Ajoutez-le ci-dessous.",
       },
       control: {
         // Aucun plan relié : proposer d'en ajouter.
@@ -12881,6 +12894,16 @@ export const fr = {
         inviteEmptyText:
           "MENAO mesure les pièces des plans et remplit les cases vides qu'il sait mesurer.",
         add: "Ajouter les plans",
+        // Plans du ZIP d'où vient le DPGF (F-412).
+        zipTitle: (n: number) =>
+          n > 1
+            ? `Contrôlez ces quantités avec les ${n} plans du ZIP`
+            : "Contrôlez ces quantités avec le plan du ZIP",
+        zipEmptyTitle: (n: number) =>
+          n > 1
+            ? `Remplissez les quantités avec les ${n} plans du ZIP`
+            : "Remplissez les quantités avec le plan du ZIP",
+        zipAdd: "Utiliser ces plans",
         existing: "Ou reprendre un relevé déjà fait",
         choose: "Choisir un relevé",
         link: "Comparer",

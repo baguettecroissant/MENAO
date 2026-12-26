@@ -19,6 +19,7 @@ import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/compo
 import { fr } from "@/i18n/fr";
 import { linkTenderPlans } from "@/lib/artisan/tender-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { zipFor } from "@/lib/upload/tender-zip";
 
 const t = fr.pro.tenders;
 const c = t.control;
@@ -565,23 +566,33 @@ export function TenderPlansInvite({
   blankQuantities: boolean;
 }) {
   const [state, link, pending] = useActionState(linkTenderPlans, initialFormState);
+  // DPGF venu d'un ZIP (F-412) : ses plans sont prêts, sortis du ZIP quand la ligne s'ouvre.
+  const [zip] = useState(() => zipFor(tender.id));
+  const [opened, setOpened] = useState(false);
   return (
     <details
       id="controle"
+      onToggle={(event) => event.currentTarget.open && setOpened(true)}
       className="group scroll-mt-20 lg:scroll-mt-6 rounded-[1.375rem] border border-border bg-surface shadow-card lg:open:col-span-2"
     >
       <summary className="flex h-full cursor-pointer list-none group-open:h-auto items-center justify-between gap-x-6 gap-y-3 px-5 py-4 max-sm:gap-x-3 max-sm:px-4 max-sm:py-3 sm:flex-wrap [&::-webkit-details-marker]:hidden">
         <TenderPiece
           icon={<Ruler className="size-5" />}
-          title={blankQuantities ? c.inviteEmptyTitle : c.inviteTitle}
+          title={
+            zip
+              ? (blankQuantities ? c.zipEmptyTitle : c.zipTitle)(zip.plans)
+              : blankQuantities
+                ? c.inviteEmptyTitle
+                : c.inviteTitle
+          }
         >
           {blankQuantities ? c.inviteEmptyText : c.inviteText}
         </TenderPiece>
         <span
-          className={`${buttonClasses({ variant: blankQuantities ? "primary" : "secondary", block: false })} ${pieceButton} group-open:hidden`}
+          className={`${buttonClasses({ variant: blankQuantities || zip ? "primary" : "secondary", block: false })} ${pieceButton} group-open:hidden`}
         >
           <Upload aria-hidden="true" className="size-4" />
-          <span className={pieceLabel}>{c.add}</span>
+          <span className={pieceLabel}>{zip ? c.zipAdd : c.add}</span>
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -589,7 +600,13 @@ export function TenderPlansInvite({
         />
       </summary>
       <div className="flex flex-col gap-4 px-5 pb-5">
-        <PlanTenderForm artisanId={artisanId} trades={trades} myTrades={myTrades} dpgf={tender} />
+        <PlanTenderForm
+          artisanId={artisanId}
+          trades={trades}
+          myTrades={myTrades}
+          dpgf={tender}
+          zip={opened ? zip?.file : undefined}
+        />
         {readings.length > 0 && (
           <form action={link} className="flex flex-col gap-2 border-t border-border pt-4">
             <input type="hidden" name="tenderId" value={tender.id} />

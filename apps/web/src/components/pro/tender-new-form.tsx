@@ -1,10 +1,13 @@
 "use client";
 
+import { cctpForDpgf, projectNameFromZip } from "@menao/core";
 import {
+  BookOpenText,
   Check,
   ChevronRight,
   FileSpreadsheet,
   HelpCircle,
+  Map as MapIcon,
   Plus,
   Ruler,
   Sheet,
@@ -16,6 +19,7 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -33,12 +37,18 @@ import { createPlanTender, createTender, type NewTenderState } from "@/lib/artis
 import { type FormState, initialFormState } from "@/lib/auth/form";
 import { DPGF_ACCEPT, dpgfKind, uploadDpgf } from "@/lib/upload/dpgf-upload";
 import { isZip, openZip, type OpenZip } from "@/lib/upload/plan-zip";
+import { isWrittenPiece, tooHeavyToAttach } from "@/lib/upload/tender-document";
+import { forgetZip, keepZip } from "@/lib/upload/tender-zip";
 import { MAX_PLANS, type PlanPreparation, uploadPlans } from "@/lib/upload/plan-upload";
 
 const t = fr.pro.tenders;
 
 export type TradeOption = { code: string; label: string };
 type Mode = "dpgf" | "plans";
+/** ZIP déposé du côté « plans » qui contient aussi le DPGF : on repart de lui (F-412). */
+type FromPlans = { zip: File; values: Record<string, string> };
+/** Cahiers des charges d'un ZIP joints d'office ; les autres s'ajoutent sur la page. */
+const MAX_PIECES = 5;
 
 /**
  * Nouvel appel d'offres (ADR 0287, 0288, 0291), maquettes du lot 35 : le choix « J'ai le DPGF de
@@ -63,6 +73,7 @@ export function TenderNewForm({
 }) {
   // Lot 103 (ADR 0445) : deux grandes tuiles d'abord ; le formulaire s'ouvre dessous après le choix.
   const [mode, setMode] = useState<Mode | null>(null);
+  const [fromPlans, setFromPlans] = useState<FromPlans | null>(null);
   return (
     <section aria-labelledby="ao-nouveau" className="flex flex-col gap-3">
       <h2 id="ao-nouveau" className="text-[0.9375rem] font-semibold">
@@ -88,16 +99,27 @@ export function TenderNewForm({
           badge={t.modes.new}
           icon={<Ruler className="size-[1.375rem]" />}
           compact={compact}
-          onSelect={() => setMode("plans")}
+          onSelect={() => {
+            setFromPlans(null);
+            setMode("plans");
+          }}
         />
       </div>
       {mode !== null && (
         <div className="grid items-start gap-6 motion-safe:animate-menao-fade-up lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
             {mode === "dpgf" ? (
-              <DpgfTenderForm artisanId={artisanId} />
+              <DpgfTenderForm artisanId={artisanId} from={fromPlans} />
             ) : (
-              <PlanTenderForm artisanId={artisanId} trades={trades} myTrades={myTrades} />
+              <PlanTenderForm
+                artisanId={artisanId}
+                trades={trades}
+                myTrades={myTrades}
+                onUseDpgf={(from) => {
+                  setFromPlans(from);
+                  setMode("dpgf");
+                }}
+              />
             )}
           </div>
           <HowItWorks mode={mode} />
@@ -187,8 +209,23 @@ function HowItWorks({ mode }: { mode: Mode }) {
   );
 }
 
-function ProjectFields({ state }: { state: FormState }) {
-  const v = state.values;
+/** Nom du projet proposé d'après le ZIP, tant que l'artisan n'a rien écrit. */
+function proposeName(form: HTMLFormElement | null, zip: File) {
+  const field = form?.elements.namedItem("name");
+  if (field instanceof HTMLInputElement && !field.value.trim()) {
+    field.value = projectNameFromZip(zip.name);
+  }
+}
+
+function ProjectFields({
+  state,
+  initial,
+}: {
+  state: FormState;
+  /** Champs déjà remplis ailleurs. */
+  initial?: Record<string, string>;
+}) {
+  const v = state.values ?? initial;
   return (
     <div className="grid gap-3 sm:grid-cols-[2fr_1.6fr_1.1fr]">
       <Field
@@ -219,10 +256,16 @@ function submitNow(submit: (formData: FormData) => Promise<void>) {
   };
 }
 
-function DpgfTenderForm({ artisanId }: { artisanId: string }) {
+function DpgfTenderForm({ artisanId, from }: { artisanId: string; from: FromPlans | null }) {
   const id = useId();
   const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  // ZIP du dossier (F-411, F-412) : MENAO en prend le DPGF (l'artisan dit lequel s'il y en a
+  // plusieurs) et ses cahiers des charges ; les plans attendent la page de l'appel d'offres.
+  const [zip, setZip] = useState<(OpenZip & { file: File }) | null>(null);
+  const [pieces, setPieces] = useState<File[]>([]);
+  const [opening, setOpening] = useState(false);
   // PDF dont le tableau ne se découpe pas sûrement : lu par l'IA, plus lentement (F-393).
   const [slow, setSlow] = useState(false);
   const [state, formAction, pending] = useActionState<NewTenderState, FormData>(
@@ -236,37 +279,60 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
     const tenderId = state.tenderId;
     if (!tenderId || readFor.current === tenderId) return;
     readFor.current = tenderId;
-    void readDpgfInBrowser(tenderId, { file, onModel: () => setSlow(true) }).then((href) =>
-      router.push(href as Route),
-    );
-  }, [state.tenderId, router, file]);
+    if (zip && zip.plans.length > 0) keepZip(tenderId, { file: zip.file, plans: zip.plans.length });
+    void readDpgfInBrowser(tenderId, {
+      file,
+      onModel: () => setSlow(true),
+      pieces: { artisanId, files: pieces.filter((piece) => !tooHeavyToAttach(piece)) },
+    }).then((href) => router.push(href as Route));
+  }, [state.tenderId, router, file, zip, pieces, artisanId]);
   const [uploading, setUploading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
-  // Plusieurs DPGF dans un ZIP : l'artisan dit lequel (F-411).
-  const [zip, setZip] = useState<OpenZip | null>(null);
-  const [opening, setOpening] = useState(false);
   const busy = pending || uploading || reading;
 
   async function choose(added: File | undefined) {
     setFileError(null);
     setZip(null);
+    setPieces([]);
     if (!added || !isZip(added)) return setFile(added ?? null);
     setOpening(true);
     const opened = await openZip(added);
-    const dpgfs = opened?.dpgf.filter((path) => dpgfKind({ name: path })) ?? [];
+    const dpgf = opened?.dpgf.filter((path) => dpgfKind({ name: path })) ?? [];
     if (!opened) setFileError(t.drop.zip.closed);
-    else if (dpgfs.length > 1) setZip({ ...opened, dpgf: dpgfs });
-    else if (dpgfs[0]) await take(opened, dpgfs[0]);
-    else setFileError(t.drop.zip.noDpgf);
+    else if (!dpgf[0]) setFileError(t.drop.zip.noDpgf);
+    else {
+      const found = { ...opened, dpgf, file: added };
+      proposeName(form.current, added);
+      setZip(found);
+      if (dpgf.length === 1) await take(found, dpgf[0]);
+    }
     setOpening(false);
   }
 
+  /** Prend un DPGF du ZIP, avec les cahiers des charges de son lot. */
   async function take(opened: OpenZip, path: string) {
-    const taken = await opened.extract(path);
+    setFileError(null);
+    const written = cctpForDpgf(opened.cctp, path).filter(isWrittenPiece).slice(0, MAX_PIECES);
+    const [taken, ...found] = await Promise.all([path, ...written].map(opened.extract));
     if (!taken) return setFileError(t.drop.zip.closed);
-    setZip(null);
     setFile(taken);
+    setPieces(found.filter((piece) => piece !== null));
   }
+
+  function drop() {
+    setFile(null);
+    setPieces([]);
+    if (zip?.dpgf.length === 1) setZip(null);
+  }
+
+  // Venu du côté « plans » avec un ZIP : ouvert une seule fois.
+  const opened = useRef<File | null>(null);
+  const start = useEffectEvent((given: File) => void choose(given));
+  useEffect(() => {
+    if (!from || opened.current === from.zip) return;
+    opened.current = from.zip;
+    start(from.zip);
+  }, [from]);
 
   async function submit(formData: FormData) {
     setFileError(null);
@@ -284,22 +350,44 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
   }
 
   return (
-    <form onSubmit={submitNow(submit)} className="flex flex-col gap-5">
+    <form ref={form} onSubmit={submitNow(submit)} className="flex flex-col gap-5">
       {/* Un tableau se lit en quelques secondes ; un PDF confié à l'IA, en une minute environ. */}
       {busy && <ReadingScreen kind="dpgf" uploading={uploading} quick={!slow} />}
       {state.error && <Alert tone="error">{state.error}</Alert>}
-      <ProjectFields state={state} />
+      <ProjectFields state={state} initial={from?.values} />
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold">{t.fields.file}</span>
         {file ? (
-          <ul>
+          <ul className="flex flex-col gap-2">
             <FileItem
               icon={<FileSpreadsheet className="size-4" />}
               name={file.name}
               info={`${dpgfKind(file) === "pdf" ? t.drop.pdfDpgf : t.drop.xlsx} · ${sizeLabel(file.size)}`}
-              onRemove={() => setFile(null)}
+              onRemove={drop}
               removeLabel={t.drop.remove(file.name)}
             />
+            {pieces.map((piece, i) => (
+              <FileItem
+                key={`${piece.name}-${i}`}
+                icon={<BookOpenText className="size-4" />}
+                name={piece.name}
+                info={
+                  tooHeavyToAttach(piece)
+                    ? t.drop.zip.pieceTooLarge
+                    : t.drop.zip.piece(sizeLabel(piece.size))
+                }
+                warn={tooHeavyToAttach(piece)}
+                onRemove={() => setPieces((list) => list.filter((x) => x !== piece))}
+                removeLabel={t.drop.remove(piece.name)}
+              />
+            ))}
+            {zip && zip.plans.length > 0 && (
+              <FileItem
+                icon={<MapIcon className="size-4" />}
+                name={t.drop.zip.plansWaiting(zip.plans.length)}
+                info={t.drop.zip.plansWaitingHint}
+              />
+            )}
           </ul>
         ) : (
           <DropZone
@@ -312,7 +400,7 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
             onFiles={(files) => void choose(files[0])}
           />
         )}
-        {zip && (
+        {zip && !file && zip.dpgf.length > 1 && (
           <div role="group" aria-label={t.drop.zip.choose} className="flex flex-col gap-2">
             <p className="text-sm font-semibold">{t.drop.zip.choose}</p>
             {zip.dpgf.map((path) => (
@@ -331,7 +419,7 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
         {(fileError ?? state.fieldErrors?.file?.[0]) && (
           <FieldError>{fileError ?? state.fieldErrors?.file?.[0]}</FieldError>
         )}
-        <p className="text-sm text-muted-foreground">{t.fields.fileHint}</p>
+        {!file && <p className="text-sm text-muted-foreground">{t.fields.fileHint}</p>}
       </div>
       <div className="flex justify-end">
         <Button type="submit" disabled={busy} block={false}>
@@ -348,10 +436,16 @@ export function PlanTenderForm({
   trades,
   myTrades,
   dpgf,
+  zip,
+  onUseDpgf,
 }: {
   artisanId: string;
   trades: readonly TradeOption[];
   myTrades: readonly string[];
+  /** ZIP d'où vient le DPGF : ses plans sont pris d'eux-mêmes (F-412). */
+  zip?: File;
+  /** Le ZIP déposé contient aussi le DPGF : partir de lui. */
+  onUseDpgf?: (from: FromPlans) => void;
   /** DPGF à contrôler avec ces plans (F-387) : le projet est connu, rien à ressaisir. */
   dpgf?: { id: string; name: string; client: string | null; due: string | null };
 }) {
@@ -362,6 +456,14 @@ export function PlanTenderForm({
   const [preparing, setPreparing] = useState<PlanPreparation | null>(null);
   const [chosen, setChosen] = useState<string[]>(() => [...myTrades]);
   const [showOthers, setShowOthers] = useState(myTrades.length === 0);
+  const form = useRef<HTMLFormElement>(null);
+  const opened = useRef<File | null>(null);
+  const start = useEffectEvent((given: File) => void picker.add([given]));
+  useEffect(() => {
+    if (!zip || opened.current === zip) return;
+    opened.current = zip;
+    start(zip);
+  }, [zip]);
   const busy = sending !== null || reading;
   const mine = trades.filter((tr) => myTrades.includes(tr.code));
   const others = trades.filter((tr) => !myTrades.includes(tr.code));
@@ -389,7 +491,10 @@ export function PlanTenderForm({
     setState(created);
     const { tenderId, comparedTo } = created;
     // Appel d'offres créé : la lecture part du navigateur, puis la page du résultat s'ouvre (F-264).
-    if (tenderId) read((options) => readPlansInBrowser(tenderId, comparedTo, options));
+    if (tenderId) {
+      forgetZip();
+      read((options) => readPlansInBrowser(tenderId, comparedTo, options));
+    }
     // Refusé : les fichiers envoyés ne restent pas dans le dossier de l'entreprise.
     else await upload.discard();
   }
@@ -424,7 +529,7 @@ export function PlanTenderForm({
   const message = picker.error ?? state.fieldErrors?.files?.[0] ?? state.fieldErrors?.trades?.[0];
 
   return (
-    <form onSubmit={submitNow(submit)} className="flex flex-col gap-5">
+    <form ref={form} onSubmit={submitNow(submit)} className="flex flex-col gap-5">
       {busy && (
         <ReadingScreen
           kind="plan"
@@ -444,7 +549,20 @@ export function PlanTenderForm({
       ) : (
         <ProjectFields state={state} />
       )}
-      <PlanPicker picker={picker} seekDpgf={!dpgf} />
+      <PlanPicker
+        picker={picker}
+        onZip={(added) => proposeName(form.current, added)}
+        onUseDpgf={
+          onUseDpgf &&
+          ((added) => {
+            const typed = new FormData(form.current ?? undefined);
+            const values = Object.fromEntries(
+              ["name", "client", "due"].map((key) => [key, String(typed.get(key) ?? "")]),
+            );
+            onUseDpgf({ zip: added, values });
+          })
+        }
+      />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-semibold">{t.plan.trades}</legend>
         <p className="text-sm text-muted-foreground">{t.plan.tradesHint}</p>

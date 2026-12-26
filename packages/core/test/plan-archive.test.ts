@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { sortArchive, zipEntryName } from "../src/plan-archive";
+import {
+  archiveLot,
+  cctpForDpgf,
+  projectNameFromZip,
+  sortArchive,
+  zipEntryName,
+} from "../src/plan-archive";
 
 describe("zipEntryName", () => {
   it("garde un nom déjà lisible", () => {
@@ -67,5 +73,53 @@ describe("sortArchive", () => {
       "Plan de détail notice coupe-feu.pdf",
     ]);
     expect(sorted.plans).toHaveLength(2);
+  });
+});
+
+describe("archiveLot", () => {
+  it.each([
+    ["DCE/CCTP Lot 07 - Plomberie.pdf", 7],
+    ["DPGF_LOT_N°12.xlsx", 12],
+    ["CCTP-lot3-menuiseries.docx", 3],
+    ["CCTP Lot 5a.pdf", 5],
+    ["CCTP Lots 01 à 12.pdf", null],
+    ["CCTP commun.pdf", null],
+    ["Lot 04/CCTP.pdf", 4],
+    ["Lot 04 - Gros œuvre/CCTP commun.pdf", null],
+  ])("%s → %s", (path, lot) => {
+    expect(archiveLot(path)).toBe(lot);
+  });
+});
+
+describe("cctpForDpgf", () => {
+  const cctp = ["CCTP Lot 00 - Commun.pdf", "CCTP Lot 06.pdf", "CCTP Lot 07.pdf", "CCTP TCE.pdf"];
+
+  it("garde le lot du DPGF et ce qui vaut pour tous", () => {
+    expect(cctpForDpgf(cctp, "DPGF Lot 07 - Plomberie.xlsx")).toEqual([
+      "CCTP Lot 00 - Commun.pdf",
+      "CCTP Lot 07.pdf",
+      "CCTP TCE.pdf",
+    ]);
+  });
+
+  it("garde tout quand le DPGF ne dit pas son lot", () => {
+    expect(cctpForDpgf(cctp, "DPGF.xlsx")).toEqual(cctp);
+  });
+});
+
+describe("projectNameFromZip", () => {
+  it.each([
+    ["DCE - Résidence Les Cigales.zip", "Résidence Les Cigales"],
+    ["DCE_Maison_de_la_Plage_v2.zip", "Maison de la Plage"],
+    [
+      "2026-11-04 Dossier de consultation - École Jean-Moulin (lot 7).zip",
+      "École Jean-Moulin (lot 7)",
+    ],
+    ["AO Villa 3.zip", "Villa 3"],
+    ["DCE.zip", ""],
+    ["20261104.zip", ""],
+    ["Plans.zip", ""],
+  ])("%s → « %s »", (file, name) => {
+    expect(projectNameFromZip(file)).toBe(name);
   });
 });

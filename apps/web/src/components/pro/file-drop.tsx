@@ -74,8 +74,9 @@ export function FileItem({
   name: string;
   info: string;
   warn?: boolean;
-  onRemove: () => void;
-  removeLabel: string;
+  /** Absent : une ligne d'information. */
+  onRemove?: () => void;
+  removeLabel?: string;
   /** Lien sous le nom (« Choisir les pages »). */
   action?: ReactNode;
 }) {
@@ -98,14 +99,16 @@ export function FileItem({
         </span>
         {action}
       </span>
-      <button
-        type="button"
-        aria-label={removeLabel}
-        onClick={onRemove}
-        className="rounded-full p-1.5 text-muted-foreground hover:bg-background hover:text-foreground"
-      >
-        <X aria-hidden="true" className="size-4" />
-      </button>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={removeLabel}
+          onClick={onRemove}
+          className="rounded-full p-1.5 text-muted-foreground hover:bg-background hover:text-foreground"
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      )}
     </li>
   );
 }

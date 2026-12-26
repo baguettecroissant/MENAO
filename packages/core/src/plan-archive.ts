@@ -76,3 +76,50 @@ export function sortArchive(paths: readonly string[]): SortedArchive {
   }
   return out;
 }
+
+/**
+ * Numéro du lot d'un fichier, d'après son nom puis le dossier où il est rangé ; null sans lot, ou
+ * pour plusieurs lots à la fois.
+ */
+export function archiveLot(path: string): number | null {
+  for (const part of path.split("/").reverse()) {
+    const title = plain(part.replace(/\.[a-z0-9]{2,4}$/i, ""));
+    if (/ (lots? (n )?\d+ (a|au|et) \d|tce|tous corps|commun) ?/.test(title)) return null;
+    const found = / lots? ?(?:n |no |numero )?0*([1-9]\d?)[a-z]? /.exec(title);
+    if (found) return Number(found[1]);
+  }
+  return null;
+}
+
+/**
+ * Cahiers des charges à joindre à un DPGF : celui de son lot et ceux qui valent pour tous. Sans
+ * numéro de lot sur le DPGF, tous.
+ */
+export function cctpForDpgf(cctp: readonly string[], dpgf: string): string[] {
+  const lot = archiveLot(dpgf);
+  if (lot === null) return [...cctp];
+  return cctp.filter((path) => [null, lot].includes(archiveLot(path)));
+}
+
+/** Mots d'un nom de ZIP qui ne disent rien du projet. */
+const FILLER =
+  /^(dce|dossier|consultation|entreprises?|appel|offres?|ao|marche|pieces?|plans?|dpgf|cctp|de|des|du|la|le|les|d|zip|v ?\d+|ind(ice)?|d'?offres|[a-z]|\d{6,8}|\d{1,4}([-.]\d{1,4})+|copie|final|vf)$/i;
+
+/** Nom de projet proposé d'après celui du ZIP : « DCE - Résidence Les Cigales.zip ». "" si rien. */
+export function projectNameFromZip(file: string): string {
+  const words = file
+    .normalize("NFC")
+    .replace(/\.zip$/i, "")
+    .replace(/[_+]+/g, " ")
+    .split(/\s+/);
+  const empty = (word: string | undefined) => {
+    if (/[()]/.test(word ?? "")) return false;
+    const letters = (word ?? "").replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "");
+    return letters === "" || FILLER.test(letters.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+  };
+  // Seulement aux deux bouts : « Résidence de la Plage » garde ses petits mots.
+  while (words.length && empty(words[0])) words.shift();
+  while (words.length && empty(words.at(-1))) words.pop();
+  const name = words.join(" ").replace(/^[^\p{L}\d(]+|[^\p{L}\d)]+$/gu, "");
+  return /\p{L}{3}/u.test(name) ? name.slice(0, 160) : "";
+}
