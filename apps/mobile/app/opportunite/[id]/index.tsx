@@ -49,10 +49,16 @@ const { spacing } = theme;
  */
 function OpportunityScreen() {
   // Distance et métier transmis par la liste (case « Trajet », tuile sans photo).
-  const { id, km, metier } = useLocalSearchParams<{ id: string; km?: string; metier?: string }>();
+  // « Accepter » dans la notification (F-381) : la feuille des créneaux s'ouvre toute seule.
+  const { id, km, metier, accepter } = useLocalSearchParams<{
+    id: string;
+    km?: string;
+    metier?: string;
+    accepter?: string;
+  }>();
   const load = useCallback(() => loadOpportunity(id), [id]);
   const [opportunity] = useFocusData(load, undefined, opportunityScreenKey(id));
-  const [proposing, setProposing] = useState(false);
+  const [proposing, setProposing] = useState(accepter === "1");
 
   if (opportunity === undefined) {
     return (
@@ -207,7 +213,7 @@ function OpportunityScreen() {
         )}
       </View>
       <ProposeSlotsSheet
-        visible={proposing}
+        visible={proposing && open}
         requestId={r.id}
         client={r.client.first_name}
         phone={r.status === "acceptee" ? r.client.phone : null}

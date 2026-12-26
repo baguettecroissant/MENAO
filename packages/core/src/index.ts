@@ -58,6 +58,7 @@ export * from "./client-rating";
 export * from "./messaging";
 export * from "./dispute";
 export * from "./notifications";
+export * from "./push-actions";
 export * from "./agenda";
 export * from "./profile";
 export * from "./app-return";

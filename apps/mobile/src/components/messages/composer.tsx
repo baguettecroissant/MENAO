@@ -1,7 +1,7 @@
 import { MESSAGE_MAX_LENGTH, fillMessageTemplate, type MessageTemplate } from "@menao/core";
 import { conversationMessageSchema } from "@menao/validation";
 import { FileText, Lock, Paperclip, Plus, Send, X, Zap } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -16,6 +16,7 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { sendInternalNote, sendMessage, uploadVoice, type ConversationTools } from "@/lib/messages";
+import { takeReply } from "@/lib/notification-reply";
 import { choosePhotoSource, pickPhotos, uploadPhoto, type PickedPhoto } from "@/lib/photos";
 import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
@@ -119,20 +120,33 @@ export function Composer({
     await onSent();
   }
 
-  /** Réponse toute faite envoyée telle quelle. */
-  async function sendText(text: string) {
+  /** Réponse toute faite envoyée telle quelle ; vrai si elle est partie. */
+  async function sendText(text: string): Promise<boolean> {
     setSheet(null);
     const remove = onPending?.(text);
     const failed = await sendMessage(chantierId, text);
     if (failed) {
       remove?.();
       haptic.error();
-      return setError(failed);
+      setError(failed);
+      return false;
     }
     haptic.tap();
     await onSent();
     remove?.();
+    return true;
   }
+
+  // Réponse tapée dans la notification (F-381) : envoyée à l'ouverture, rendue au champ si elle
+  // n'est pas partie.
+  const sendReply = useEffectEvent(async () => {
+    const reply = takeReply(chantierId);
+    if (reply && !(await sendText(reply))) setBody(reply);
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => void sendReply(), 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   async function attach() {
     if (uploading) return;
