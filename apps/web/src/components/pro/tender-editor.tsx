@@ -3,9 +3,11 @@
 import {
   formatEurosInput,
   formatQuantity,
+  headingsOf,
   lineTotalHtCents,
   parseEuros,
   parseQuantity,
+  planControl,
   tenderGaps,
   tenderLotProgress,
   tenderTotals,
@@ -13,6 +15,7 @@ import {
 import { Check, Download, FileSpreadsheet, FileText, Send, TriangleAlert } from "lucide-react";
 import { type ReactNode, useActionState, useMemo, useState } from "react";
 import { Ring } from "@/components/pro/live/live-kit";
+import { type ControlPlans, TenderControl } from "@/components/pro/tender-control";
 import { TenderPriceBadge, TenderPriceWork } from "@/components/pro/tender-price-source";
 import {
   Alert,
@@ -67,6 +70,7 @@ export function TenderEditor({
   exportLocked = false,
   checkSlot,
   example = false,
+  control,
 }: {
   tenderId: string;
   lines: TenderLine[];
@@ -83,6 +87,8 @@ export function TenderEditor({
   checkSlot?: ReactNode;
   /** Page d'exemple (ADR 0365) : les prix se saisissent, rien ne s'enregistre ni ne s'exporte. */
   example?: boolean;
+  /** Plans reliés au DPGF (F-387) : ses quantités sont comparées à ce qu'ils mesurent. */
+  control?: { plans: ControlPlans; project: string; company: string };
 }) {
   const fromPlan = sourceKind === "plan";
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
@@ -216,6 +222,30 @@ export function TenderEditor({
     setDrafts((current) => ({ ...current, [id]: { ...current[id]!, [field]: value } }));
     setDirty(true);
   };
+  // Contrôle sur les plans : quantités de l'architecte, au prix saisi à l'écran.
+  const plans = control?.plans;
+  const headings = useMemo(() => headingsOf(lines), [lines]);
+  const compared = useMemo(
+    () =>
+      plans &&
+      planControl({
+        ...plans,
+        lines: parsed
+          .map((p, i) => ({ ...p, heading: headings[i] ?? null }))
+          .filter((p) => p.line.kind === "poste")
+          .map((p) => ({
+            id: p.line.id,
+            code: p.line.code,
+            designation: p.line.designation,
+            lot: p.line.lot,
+            heading: p.heading,
+            unitLabel: p.line.unit_label,
+            quantityMilli: p.line.architect_quantity_milli,
+            unitPriceHtCents: p.unitPriceHtCents,
+          })),
+      }),
+    [plans, parsed, headings],
+  );
   const payload = JSON.stringify(
     parsed
       .filter((p) => p.line.kind === "poste")
@@ -282,6 +312,21 @@ export function TenderEditor({
             {t.riskAmount(money(gaps.underestimatedHtCents))}
           </b>
         </p>
+      )}
+
+      {control && compared && (
+        <TenderControl
+          tenderId={tenderId}
+          plans={control.plans}
+          control={compared}
+          quantities={new Map(parsed.map((p) => [p.line.id, p.quantityMilli]))}
+          onTake={(rows) => {
+            for (const row of rows) change(row.id, "quantity", formatQuantity(row.quantityMilli));
+          }}
+          project={control.project}
+          company={control.company}
+          example={example}
+        />
       )}
 
       <form

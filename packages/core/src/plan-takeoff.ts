@@ -169,6 +169,32 @@ export function defaultFinishes(room: {
   return { floor, walls: "peinture", ceiling: "peinture", tileHeightMm: null };
 }
 
+/**
+ * Revêtements retenus d'une pièce : ceux déjà choisis, sinon la proposition de MENAO. Quand le plan
+ * parle de la pièce (`noted`), aucun sol ni aucune faïence ne sont proposés d'office : les murs et
+ * le plafond non décrits restent en peinture.
+ */
+export function proposedFinishes(room: {
+  name: string;
+  wet: boolean;
+  habitable: boolean;
+  floor: FloorFinish | null;
+  walls: WallFinish | null;
+  ceiling: CeilingFinish | null;
+  tileHeightMm: number | null;
+  noted: boolean;
+}): RoomFinishes {
+  const proposed = defaultFinishes(room);
+  const painted = <T extends string>(value: T) =>
+    room.noted && value !== "aucun" ? ("peinture" as const) : value;
+  return {
+    floor: room.floor ?? (room.noted ? "aucun" : proposed.floor),
+    walls: room.walls ?? painted(proposed.walls),
+    ceiling: room.ceiling ?? painted(proposed.ceiling),
+    tileHeightMm: room.tileHeightMm ?? proposed.tileHeightMm,
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Calculs
 // ---------------------------------------------------------------------------------------------

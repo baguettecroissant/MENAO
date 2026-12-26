@@ -23,7 +23,15 @@ import {
   type PlanPage,
   type PlanTrace,
 } from "@menao/core";
-import { CheckCircle2, Layers, Ruler, Send, Sparkles, TriangleAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  FileSpreadsheet,
+  Layers,
+  Ruler,
+  Send,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
 import { CopySnippet } from "@/components/copy-snippet";
 import { PlanDpgfEditor } from "@/components/pro/plan-dpgf-editor";
 import { PlanFinishes } from "@/components/pro/plan-finishes";
@@ -36,6 +44,7 @@ import { PlanWorks } from "@/components/pro/plan-works";
 import { PlanSteps, type PlanStep } from "@/components/pro/plan-steps";
 import { QuantitiesCheck } from "@/components/pro/quantities-check";
 import { RereadPlansForm } from "@/components/pro/reread-plans-form";
+import { TenderPlansInvite } from "@/components/pro/tender-control";
 import { TenderEditor } from "@/components/pro/tender-editor";
 import { TenderHeader } from "@/components/pro/tender-header";
 import {
@@ -52,7 +61,9 @@ import { fr } from "@/i18n/fr";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { deleteTender, updateTender } from "@/lib/artisan/tender-actions";
 import {
+  getLinkedDpgf,
   getTender,
+  getTenderPlans,
   getTenderRooms,
   getTenderWorks,
   planFileLinks,
@@ -97,7 +108,13 @@ export default async function TenderPage({
   const isPlan = tender.source_kind === "plan";
   const warningTexts = isPlan ? t.plan.warnings : t.warnings;
   const warnings = (query.alertes ?? "").split(",").filter((w) => warningTexts[w]);
-  const plan = isPlan ? { ...(await planData(supabase, tender)), ...linesToVerify(lines) } : null;
+  const [planView, compared, linkedDpgf] = await Promise.all([
+    isPlan ? planData(supabase, tender) : null,
+    // DPGF de l'architecte (F-387) : plans reliés, ou de quoi en ajouter.
+    !isPlan && lines.length > 0 ? comparison(supabase, artisanId, tender.id) : null,
+    isPlan ? getLinkedDpgf(supabase, tender.id) : [],
+  ]);
+  const plan = planView ? { ...planView, ...linesToVerify(lines) } : null;
   // « Tout est vérifié » seulement si rien ne reste à vérifier ni à compléter (F-269, point 126).
   const check = plan
     ? planCheckState({
@@ -233,6 +250,21 @@ export default async function TenderPage({
           </Alert>
         )}
         {query.export === "verifier" && <Alert tone="error">{t.plan.exportBlocked}</Alert>}
+        {query.plans === "ok" && compared?.plans && <Alert tone="success">{t.control.added}</Alert>}
+        {linkedDpgf.length > 0 && !verifying && !measuring && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            {linkedDpgf.map((d) => (
+              <Link
+                key={d.id}
+                href={`/pro/demandes/appels-offres/${d.id}#controle` as Route}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
+              >
+                <FileSpreadsheet aria-hidden="true" className="size-4" />
+                {t.control.plansOf(d.name)}
+              </Link>
+            ))}
+          </p>
+        )}
         {Number(query.mesures ?? 0) > 0 && (
           <Alert tone="success">{t.plan.measure.saved(Number(query.mesures))}</Alert>
         )}
@@ -432,7 +464,12 @@ export default async function TenderPage({
           </>
         )}
         {plan && step === "revetements" && (
-          <PlanFinishes tenderId={tender.id} rooms={plan.rooms} hasDpgf={lines.length > 0} />
+          <PlanFinishes
+            tenderId={tender.id}
+            rooms={plan.rooms}
+            hasDpgf={lines.length > 0}
+            compareWith={linkedDpgf[0]?.id}
+          />
         )}
         {plan && step === "dpgf" && (
           <p
@@ -457,8 +494,28 @@ export default async function TenderPage({
             hasSheet={plan.hasSheet}
           />
         )}
+        {compared && !compared.plans && (
+          <TenderPlansInvite
+            artisanId={artisanId}
+            tender={{
+              id: tender.id,
+              name: tender.name,
+              client: tender.client_name,
+              due: tender.due_on,
+            }}
+            trades={compared.trades}
+            myTrades={compared.myTrades}
+            readings={compared.readings}
+            blankQuantities={lines.some(
+              (l) => l.kind === "poste" && l.unit_label && l.architect_quantity_milli === null,
+            )}
+          />
+        )}
         {lines.length > 0 && !plan && (
           <TenderEditor
+            control={
+              compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
+            }
             tenderId={tender.id}
             lines={lines}
             vatRateBp={tender.vat_rate_bp}
@@ -566,6 +623,25 @@ export default async function TenderPage({
       </div>
     </main>
   );
+}
+
+/** Plans reliés à un DPGF, ou métiers et relevés pour en ajouter (F-387) ; null sans le lien. */
+async function comparison(
+  supabase: Awaited<ReturnType<typeof requireTeamPermission>>["supabase"],
+  artisanId: string,
+  tenderId: string,
+) {
+  const found = await getTenderPlans(supabase, tenderId);
+  if (!found || found.plans) return found && { ...found, trades: [], myTrades: [] };
+  const [{ data: trades }, { data: mine }] = await Promise.all([
+    supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
+    supabase.from("artisan_trades").select("trade_code").eq("artisan_id", artisanId),
+  ]);
+  return {
+    ...found,
+    trades: trades ?? [],
+    myTrades: (mine ?? []).map((m) => m.trade_code),
+  };
 }
 
 /** Relevé, plans (liens signés d'une heure) et métiers d'un appel d'offres créé depuis les plans. */

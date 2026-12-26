@@ -12217,6 +12217,8 @@ export const fr = {
           title: "Revêtements par pièce",
           lead: "Proposés selon le type de pièce : corrigez-les, puis MENAO calcule les quantités de vos lots.",
           label: "Revêtements par pièce",
+          compare: "Comparer avec le DPGF",
+          comparing: "Comparaison…",
           floor: "Sol",
           walls: "Murs",
           ceiling: "Plafond",
@@ -12418,6 +12420,111 @@ export const fr = {
         pdf: "DPGF lu dans un PDF par l'IA : vérifiez chaque poste, son unité et sa quantité, avant de chiffrer.",
       } as Record<string, string>,
       reread: "Relire le DPGF",
+      // DPGF contrôlé avec les plans (F-387, ADR 0556).
+      control: {
+        // Aucun plan relié : proposer d'en ajouter.
+        inviteTitle: "Contrôlez ces quantités avec les plans",
+        inviteText:
+          "Déposez les plans du projet : MENAO mesure les pièces, compare avec le DPGF et vous montre ce qui manque.",
+        inviteEmptyTitle: "Remplissez les quantités avec les plans",
+        inviteEmptyText:
+          "Ce DPGF ne donne pas toutes les quantités. Déposez les plans du projet : MENAO mesure les pièces et remplit les cases vides qu'il sait mesurer.",
+        add: "Ajouter les plans",
+        existing: "Ou reprendre un relevé déjà fait",
+        choose: "Choisir un relevé",
+        link: "Comparer",
+        // Plans reliés.
+        title: "Le DPGF, contrôlé sur les plans",
+        added: "Plans lus. Voici la comparaison avec le DPGF.",
+        openPlans: "Voir les plans",
+        unlink: "Retirer les plans",
+        notRead:
+          "Les plans n'ont pas donné de mesure. Ouvrez-les pour relancer la lecture ou compléter les pièces.",
+        nothing:
+          "MENAO n'a trouvé aucun poste du DPGF qui se mesure sur ces plans. Vérifiez vos quantités vous-même.",
+        missing: (n: number) =>
+          n > 1 ? `${n} quantités trop faibles au DPGF` : "1 quantité trop faible au DPGF",
+        amount: (amount: string) => `Il manque ≈ ${amount} HT au DPGF, à vos prix`,
+        over: (n: number) =>
+          n > 1
+            ? `${n} quantités plus fortes que les plans`
+            : "1 quantité plus forte que les plans",
+        empty: (n: number) =>
+          n > 1
+            ? `${n} quantités vides, mesurées sur les plans`
+            : "1 quantité vide, mesurée sur les plans",
+        absent: (n: number) =>
+          n > 1 ? `${n} ouvrages sans ligne au DPGF` : "1 ouvrage sans ligne au DPGF",
+        allGood: "Les quantités contrôlées correspondent aux plans.",
+        columns: { work: "Ouvrage", dpgf: "DPGF", plans: "Plans", gap: "Écart" },
+        kinds: {
+          sols: "Sols, tous revêtements",
+          carrelage: "Carrelage de sol",
+          parquet: "Parquet",
+          sol_souple: "Sol souple",
+          plinthes: "Plinthes",
+          faience: "Faïence",
+          plafonds: "Peinture des plafonds",
+          murs: "Peinture des murs",
+          murs_plafonds: "Peinture des murs et plafonds",
+          portes: "Portes intérieures",
+          fenetres: "Fenêtres",
+          wc: "WC",
+          lavabos: "Lavabos et vasques",
+          douches: "Douches",
+          baignoires: "Baignoires",
+          eviers: "Éviers",
+          points_lumineux: "Points lumineux",
+          spots: "Spots",
+          prises: "Prises de courant",
+          interrupteurs: "Interrupteurs",
+          rj45: "Prises RJ45 et TV",
+        } as Record<string, string>,
+        units: { m2: "m²", ml: "ml", u: "" } as Record<string, string>,
+        noLine: "Aucune ligne",
+        blank: "Vide",
+        posts: (codes: string[], n: number) =>
+          codes.length > 0
+            ? `Poste${n > 1 ? "s" : ""} ${codes.slice(0, 4).join(", ")}${codes.length > 4 ? "…" : ""}`
+            : `${n} poste${n > 1 ? "s" : ""}`,
+        detail: "Voir le calcul",
+        detailPlans: "Sur les plans",
+        detailDpgf: "Au DPGF",
+        detailApart: "Pas compté ici",
+        detailOutside: "Pièces des plans que le DPGF ne cite pas",
+        take: (quantity: string, code?: string | null) =>
+          code ? `Prendre ${quantity} au ${code}` : `Prendre ${quantity}`,
+        takeSeveral: (n: number) => `Prendre les ${n} quantités`,
+        taken: "Quantité reprise",
+        takeAll: (n: number) => (n > 1 ? `Remplir les ${n} quantités` : "Remplir la quantité"),
+        several: "À répartir entre vos postes",
+        okTitle: (n: number) => (n > 1 ? `${n} ouvrages conformes` : "1 ouvrage conforme"),
+        unchecked: (n: number) =>
+          n > 1
+            ? `${n} autres postes ne se mesurent pas sur les plans, ou pas assez sûrement : MENAO ne les a pas contrôlés.`
+            : "1 autre poste ne se mesure pas sur les plans, ou pas assez sûrement : MENAO ne l'a pas contrôlé.",
+        floors:
+          "Dites quel sol va dans chaque pièce, et MENAO contrôle aussi les revêtements de sol.",
+        floorsLink: "Choisir les sols",
+        // Question à l'architecte, à envoyer par l'artisan.
+        ask: "Écrire à l'architecte",
+        askLabel: "Votre message",
+        askCopy: "Copier",
+        askCopied: "Copié",
+        askMail: "Ouvrir dans ma messagerie",
+        askSubject: (project: string) => `${project} : quantités du DPGF`,
+        askIntro: (project: string) =>
+          `Bonjour,\n\nEn préparant notre offre pour « ${project} », nous avons comparé les quantités du DPGF aux plans :`,
+        askGap: (work: string, dpgf: string, plans: string, detail: string) =>
+          `- ${work} : ${dpgf} au DPGF, ${plans} sur les plans${detail ? ` (${detail})` : ""}.`,
+        askAbsent: (work: string, plans: string, detail: string) =>
+          `- ${work} : pas de ligne au DPGF, ${plans} sur les plans${detail ? ` (${detail})` : ""}.`,
+        askEnd: (company: string) =>
+          `\nPouvez-vous nous dire quelles quantités retenir ?\n\nCordialement,\n${company}`,
+        // Sur le dossier des plans.
+        plansOf: (name: string) => `Plans du DPGF « ${name} »`,
+        listChip: "DPGF et plans",
+      },
       listLabel: "Vos appels d'offres",
       empty: "Aucun appel d'offres pour l'instant.",
       // Lot 103 (F-247, ADR 0445) : dossiers en cartes, chiffres et filtres de la liste.
