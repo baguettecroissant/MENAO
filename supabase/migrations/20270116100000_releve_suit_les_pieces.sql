@@ -1,8 +1,8 @@
 -- F-398 (ADR 0567) : le relevé suit les pièces.
 --
--- Les ouvrages, les symboles et les contours portent le nom de leur pièce. Une pièce renommée les
--- perdait (contour disparu du plan, sol compté deux fois), et une surface corrigée laissait
--- l'ancienne quantité sur les ouvrages qui la reprennent. Ils suivent désormais.
+-- Les ouvrages, les symboles, les contours et les tracés à la main portent le nom de leur pièce. Une
+-- pièce renommée les perdait (contour disparu du plan, sol compté deux fois), et une surface corrigée
+-- laissait l'ancienne quantité sur les ouvrages qui la reprennent. Ils suivent désormais.
 
 /**
  * Reporte des pièces changées sur ce qui porte leur nom. `p_moves` : toutes les pièces d'avant,
@@ -66,6 +66,14 @@ begin
           from jsonb_array_elements(p -> 'rooms') with ordinality y(r, k)
         )) else p end order by n), '[]'::jsonb)
       from jsonb_array_elements(t.plan_traces) with ordinality x(p, n)
+    ),
+    -- Surfaces tracées à la main : le contour corrigé porte aussi le nom de la pièce.
+    plan_marks = (
+      select coalesce(jsonb_agg(case when m ->> 'kind' = 'surface'
+          and v_names ? lower(btrim(m ->> 'name'))
+        then jsonb_set(m, '{name}', v_names -> lower(btrim(m ->> 'name'))) else m end
+        order by n), '[]'::jsonb)
+      from jsonb_array_elements(t.plan_marks) with ordinality x(m, n)
     )
   where t.id = p_tender;
 end;

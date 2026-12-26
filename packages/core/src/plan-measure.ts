@@ -493,6 +493,15 @@ export function measureMark(
   return lengthMm > 0 ? { kind, lengthMm } : null;
 }
 
+/** Points d'un tracé enregistré, « x,y x,y … ». */
+export const markPoints = (text: string): PlanPoint[] =>
+  text
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.split(",").map(Number))
+    .filter((xy): xy is [number, number] => xy.length === 2 && xy.every(Number.isFinite))
+    .map(([x, y]) => ({ x, y }));
+
 /** Points d'un tracé écrits « x,y x,y … » en pixels entiers, pour l'enregistrer. */
 export function contourText(points: readonly PlanPoint[]): string {
   return points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(" ");

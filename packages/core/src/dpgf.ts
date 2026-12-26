@@ -76,6 +76,10 @@ const UNIT_ALIASES: Record<string, DpgfUnit> = {
   unite: "u",
   unites: "u",
   nb: "u",
+  nbre: "u",
+  nombre: "u",
+  pc: "u",
+  pcs: "u",
   pce: "u",
   piece: "u",
   pieces: "u",
@@ -95,11 +99,18 @@ const UNIT_ALIASES: Record<string, DpgfUnit> = {
   litre: "l",
   ens: "forfait",
   ensemble: "forfait",
+  f: "forfait",
+  ff: "forfait",
   ft: "forfait",
   fft: "forfait",
   forfait: "forfait",
   forf: "forfait",
+  global: "forfait",
 };
+
+/** « PM », « sans objet », « inclus » : la ligne est rappelée pour mémoire, sans prix à remettre. */
+const UNPRICED = /^(?:pm|p m|pour memoire|sans objet|neant|inclus|compris)$/;
+const unpriced = (...cells: string[]) => cells.some((cell) => UNPRICED.test(words(cell)));
 
 /** Unité du DPGF vers l'unité d'un devis MENAO ; null si elle n'est pas reconnue. */
 export function dpgfUnit(label: DpgfCell | undefined): DpgfUnit | null {
@@ -217,7 +228,9 @@ export function parseDpgfGrid(grid: readonly (readonly DpgfCell[])[]): ParsedDpg
 
     const unitLabel = cellText(at(row, columns.unit)) || null;
     const quantityMilli = parseQuantityMilli(at(row, columns.quantity));
-    const isPost = quantityMilli !== null || unitLabel !== null;
+    const isPost =
+      quantityMilli !== null ||
+      (unitLabel !== null && !unpriced(unitLabel, cellText(at(row, columns.quantity))));
     if (!isPost && /^lot\b/.test(words(label))) lot = label;
     if (rows.length >= MAX_TENDER_LINES) {
       warnings.push("tronque");
@@ -228,8 +241,8 @@ export function parseDpgfGrid(grid: readonly (readonly DpgfCell[])[]): ParsedDpg
       sheetRow: r + 1,
       code,
       designation: designation || label,
-      unitLabel,
-      unit: dpgfUnit(unitLabel),
+      unitLabel: isPost ? unitLabel : null,
+      unit: isPost ? dpgfUnit(unitLabel) : null,
       quantityMilli,
       lot,
     });

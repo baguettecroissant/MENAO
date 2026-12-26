@@ -760,6 +760,27 @@ test("appels d'offres : pièce tracée à la main sur le plan, ajoutée au relev
   await expect(page.getByRole("button", { name: "Corriger Cellier" })).toContainText(
     "Votre valeur",
   );
+
+  // De retour sur le plan (F-399) : la mesure y est toujours, et son contour se reprend.
+  await page.getByRole("link", { name: "Mesurer sur le plan" }).first().click();
+  await expect(page).toHaveURL(/etape=mesure/);
+  await expect(page.getByText("Déjà au relevé")).toBeVisible();
+  const seen = page.getByRole("button", { name: "Voir Cellier sur le plan" });
+  await expect(seen).toContainText(/7,6\d m²/);
+  await seen.click();
+  await expect(seen).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Corriger un contour" }).click();
+  await board.scrollIntoViewIfNeeded();
+  const again = await board.boundingBox();
+  if (!again) throw new Error("plan introuvable");
+  await page.mouse.click(again.x + 0.4 * again.width, again.y + 0.4 * again.height);
+  await page.getByRole("button", { name: "Terminer le tracé" }).click();
+  await expect(
+    page
+      .locator("label")
+      .filter({ hasText: /^Pièce/ })
+      .locator("option:checked"),
+  ).toHaveText("Cellier");
 });
 
 // Pages de PDF (F-159 lot 4, ADR 0328) : le navigateur rend chaque page en image ; la page de

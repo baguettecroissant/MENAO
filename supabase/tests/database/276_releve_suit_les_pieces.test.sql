@@ -53,7 +53,9 @@ update public.tenders set
   plan_symbols = '[{"type": "prise", "x": 1, "y": 2, "file": 1, "page": 1, "room": "Chambre 3", "doubt": false},
     {"type": "prise", "x": 3, "y": 4, "file": 1, "page": 1, "room": null, "doubt": false}]',
   plan_traces = '[{"file": 1, "page": 1, "rooms": [{"name": "Chambre 3", "contour": "0,0 1,0 1,1"},
-    {"name": "WC", "contour": "2,0 3,0 3,1"}]}]'
+    {"name": "WC", "contour": "2,0 3,0 3,1"}]}]',
+  plan_marks = '[{"kind": "surface", "name": "Chambre 3", "file": 1, "page": 1, "points": "0,0 9,0 9,9"},
+    {"kind": "longueur", "name": "Chambre 3", "file": 1, "page": 1, "points": "0,0 9,0"}]'
 where id = pg_temp.dossier();
 set local role authenticated;
 
@@ -71,6 +73,11 @@ select is((select plan_traces #>> '{0,rooms,0,name}' from public.tenders where i
   'le contour suit');
 select is((select plan_traces #>> '{0,rooms,0,contour}' from public.tenders where id = pg_temp.dossier()),
   '0,0 1,0 1,1', 'le contour garde son tracé');
+
+select is((select plan_marks from public.tenders where id = pg_temp.dossier()),
+  '[{"kind": "surface", "name": "Bureau", "file": 1, "page": 1, "points": "0,0 9,0 9,9"},
+    {"kind": "longueur", "name": "Chambre 3", "file": 1, "page": 1, "points": "0,0 9,0"}]'::jsonb,
+  'la surface tracée à la main suit, une longueur du même nom reste');
 
 -- 2. Deux pièces du même nom : on ne devine pas laquelle.
 select public.artisan_save_plan_rooms(pg_temp.dossier(), (

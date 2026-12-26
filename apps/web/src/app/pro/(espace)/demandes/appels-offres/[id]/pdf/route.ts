@@ -21,8 +21,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     body: { tenderId: id },
   });
   if (error || !(data instanceof Blob)) {
-    const notFound = error instanceof FunctionsHttpError && error.context.status === 404;
-    return new Response(null, { status: notFound ? 404 : 502 });
+    if (error instanceof FunctionsHttpError && error.context.status === 404) {
+      return new Response(null, { status: 404 });
+    }
+    return Response.redirect(new URL(`../${id}?export=echec`, request.url), 303);
   }
   return new Response(data, {
     headers: {

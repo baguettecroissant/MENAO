@@ -11443,7 +11443,7 @@ export const fr = {
           ],
           facts: [
             "Chaque ligne lue reste modifiable avant le chiffrage.",
-            "Une ligne illisible est signalée plutôt qu'inventée.",
+            "Une quantité illisible reste vide plutôt qu'inventée.",
             "Vous retrouvez les lots et les postes de l'architecte, prêts à chiffrer.",
           ],
         },
@@ -11481,7 +11481,7 @@ export const fr = {
           "Vous vérifiez, puis vous chiffrez avec vos prix comme un DPGF reçu.",
         ],
         plansNote:
-          "MENAO ne devine jamais une mesure : ce qui n'est pas écrit sur le plan reste « à compléter ». C'est un forfait : vous restez responsable de vos quantités.",
+          "Chaque mesure dit d'où elle vient : écrite, calculée ou estimée sur le plan. Ce que MENAO ne trouve pas reste « à compléter ». C'est un forfait : vous restez responsable de vos quantités.",
       },
       // Zone de dépôt des fichiers (maquette du lot 35).
       drop: {
@@ -11953,6 +11953,7 @@ export const fr = {
           toolsLabel: "Outils de mesure",
           scaleSet: (cm: string) => `Échelle calée : ${cm} cm`,
           scaleFromTrace: "Échelle calée sur les cotes lues",
+          scaleFromMarks: "Échelle reprise de vos mesures",
           scaleFromDrawing: "Échelle exacte du dessin AutoCAD",
           scaleMissing: "Échelle à caler",
           undo: "Annuler le dernier point",
@@ -11987,6 +11988,8 @@ export const fr = {
           add: "Ajouter",
           listTitle: "Mesures prises",
           listEmpty: "Aucune mesure pour l'instant. Choisissez un outil et tracez sur le plan.",
+          savedTitle: "Déjà au relevé",
+          showSaved: (name: string) => `Voir ${name} sur le plan`,
           listNote:
             "Une surface devient une pièce, une longueur ou un comptage devient un ouvrage dans le lot choisi.",
           kinds: { surface: "Surface", longueur: "Longueur", comptage: "Comptage" } as Record<
@@ -12508,6 +12511,7 @@ export const fr = {
         forbidden: "Les appels d'offres sont inclus dans la formule Ultimate.",
         generic: "Une erreur est survenue. Réessayez.",
       } as Record<string, string>,
+      exportFailed: "Le document n'a pas pu être préparé. Réessayez dans un instant.",
       importOk: (posts: number, priced: number) =>
         `DPGF lu : ${posts} poste${posts > 1 ? "s" : ""}, dont ${priced} avec un prix proposé.`,
       importStatus: {
