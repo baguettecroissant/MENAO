@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexWorks, sameThing, type TenderWork, workFinder } from "../src";
+import { indexWorks, sameThing, type TenderWork, thingOf, workFinder } from "../src";
 
 // Lot F-378 : un poste d'appel d'offres prend le prix d'un ouvrage MENAO, ou rien. Le catalogue
 // est inventé : celui de MENAO reste dans la base.
@@ -32,6 +32,8 @@ const WORKS = [
   work("cloison", "m2", "Cloison de distribution 72/48, sans isolant", "placo", true),
   work("cloison_laine", "m2", "Cloison 72/48 avec laine de verre 45 mm", "placo, isolant"),
   work("cloison_depose", "m2", "Démolition d'une cloison en plaques de plâtre", "placo"),
+  work("cloison_double", "m2", "Cloison 98/48 à double peau, avec laine de verre 45 mm"),
+  work("cloison_phonique", "m2", "Cloison phonique 98/48 à double peau, laine 45 mm", "", true),
   work("mur_peint", "m2", "Peinture mate sur murs, impression et deux couches", "", true),
   work("mur_pret", "m2", "Deux couches de peinture mate sur murs déjà préparés"),
   work("plafond_peint", "m2", "Peinture mate sur plafond, impression et deux couches"),
@@ -107,6 +109,12 @@ describe("workFinder : l'ouvrage qui répond à un poste d'appel d'offres", () =
     expect(answer("Prise étanche", "u")).toBe("prise_etanche");
     expect(answer("Parquet chêne pose flottante", "m2")).toBe("parquet_flottant");
     expect(answer("Parquet chêne pose clouée", "m2")).toBeNull();
+  });
+
+  it("ne propose un ouvrage phonique que si le poste le dit, même courant", () => {
+    expect(answer("Cloison 98/48 double parement", "m2")).toBe("cloison_double");
+    expect(answer("Cloison 98/48", "m2")).toBe("cloison_double");
+    expect(answer("Cloison 98/48 double parement phonique", "m2")).toBe("cloison_phonique");
   });
 
   it("lit ce que l'ouvrage ne comprend pas", () => {
@@ -201,14 +209,14 @@ describe("workFinder : les lignes de l'entreprise elle-même", () => {
 });
 
 describe("sameThing : deux noms du même ouvrage", () => {
+  const same = (one: string, other: string) => sameThing(thingOf(one), thingOf(other));
+
   it("compare l'objet, pas les mots voisins", () => {
-    expect(sameThing("Porte intérieure isoplane", "Bloc-porte intérieur à âme alvéolaire")).toBe(
+    expect(same("Porte intérieure isoplane", "Bloc-porte intérieur à âme alvéolaire")).toBe(true);
+    expect(same("Alimentation multicouche 16", "Alimentation en tube multicouche 16 mm")).toBe(
       true,
     );
-    expect(sameThing("Alimentation multicouche 16", "Alimentation en tube multicouche 16 mm")).toBe(
-      true,
-    );
-    expect(sameThing("Volet roulant électrique", "Alimentation d'un volet roulant")).toBe(false);
-    expect(sameThing("Faux plafond BA13", "Peinture de plafond neuf")).toBe(false);
+    expect(same("Volet roulant électrique", "Alimentation d'un volet roulant")).toBe(false);
+    expect(same("Faux plafond BA13", "Peinture de plafond neuf")).toBe(false);
   });
 });

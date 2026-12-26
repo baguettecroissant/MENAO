@@ -4,7 +4,6 @@
 // modèle ne voit jamais ces prix : il choisit une référence, @menao/core pose le prix.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  DEFAULT_LIBRARY_SETTINGS,
   type ComponentKind,
   type LibrarySettings,
   type LibrarySupply,
@@ -17,7 +16,7 @@ import {
   type StandardLine,
   latestPreviousLines,
 } from "../../../packages/core/src/quote-draft.ts";
-import { relevantMenaoWorks } from "./menao-catalogue.ts";
+import { PRICING_COLUMNS, pricingSettings, relevantMenaoWorks } from "./menao-catalogue.ts";
 
 const MAX_LIBRARY = 200;
 const MAX_PREVIOUS = 120;
@@ -79,9 +78,7 @@ export async function loadReferences(
   ] = await Promise.all([
     admin
       .from("artisan_pricing_settings")
-      .select(
-        "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months, default_vat_bp",
-      )
+      .select(`${PRICING_COLUMNS}, default_vat_bp`)
       .eq("artisan_id", artisanId)
       .maybeSingle(),
     admin
@@ -118,15 +115,7 @@ export async function loadReferences(
     trades ? Promise.resolve([...trades]) : followedTrades(admin, artisanId),
   ]);
 
-  const settings: LibrarySettings = s
-    ? {
-        hourCostCents: s.hour_cost_cents,
-        hourPriceCents: s.hour_price_cents,
-        supplyCoefBp: s.supply_coef_bp,
-        marginAlertBp: s.margin_alert_bp,
-        priceMaxAgeMonths: s.price_max_age_months,
-      }
-    : DEFAULT_LIBRARY_SETTINGS;
+  const settings = pricingSettings(s);
 
   const refs: DraftReference[] = [];
 

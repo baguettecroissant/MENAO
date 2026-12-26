@@ -21,12 +21,15 @@ const UNITS =
 
 /** Texte comparable : sans accents ni ponctuation, « 16 A » et « 2,5 mm² » en un seul mot. */
 export function searchText(value: string): string {
-  return value
+  const plain = value
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/œ/g, "oe")
-    .replace(/æ/g, "ae")
+    .replace(/æ/g, "ae");
+  // Le plus souvent, aucun chiffre : les règles des mesures sont inutiles.
+  if (!/[\d²³]/.test(plain)) return plain.replace(/[^a-z]+/g, " ").trim();
+  return plain
     .replace(/²/g, "2")
     .replace(/³/g, "3")
     .replace(/(\d),(?=\d)/g, "$1.")
@@ -55,7 +58,6 @@ const CHATTER = new Set(
     .map(singular),
 );
 
-const wordsOf = (value: string) => searchText(value).split(" ").filter(Boolean).map(singular);
 /** « 3g 2.5mm2 » : la section s'écrit collée ou non. */
 const joinSections = (words: readonly string[]) => {
   const out: string[] = [];
@@ -66,11 +68,15 @@ const joinSections = (words: readonly string[]) => {
   }
   return out;
 };
-const meaning = (value: string) => joinSections(wordsOf(value)).filter((w) => !STOP.has(w));
+const wordsOf = (text: string) =>
+  joinSections(text.split(" ").filter(Boolean).map(singular)).filter((w) => !STOP.has(w));
+const meaning = (value: string) => wordsOf(searchText(value));
 
-/** Mots d'un texte qui désignent un ouvrage, au singulier. */
-export const workWords = (value: string): string[] =>
-  meaning(value).filter((word) => !CHATTER.has(word));
+/** Mots d'un texte rendu par `searchText` qui désignent un ouvrage, au singulier. */
+export const textWords = (text: string): string[] =>
+  wordsOf(text).filter((word) => !CHATTER.has(word));
+/** La même chose, d'un texte tel qu'il est écrit. */
+export const workWords = (value: string): string[] => textWords(searchText(value));
 
 type Entry = {
   title: string[];
@@ -86,15 +92,21 @@ export type WorkIndex<W extends SearchableWork> = {
   frequency: ReadonlyMap<string, number>;
 };
 
-/** Prépare la recherche une fois pour toutes ; la frappe suit ensuite sans attendre. */
-export function indexWorks<W extends SearchableWork>(works: readonly W[]): WorkIndex<W> {
+/**
+ * Prépare la recherche une fois pour toutes ; la frappe suit ensuite sans attendre. `described` :
+ * lire aussi les descriptifs, la partie la plus longue.
+ */
+export function indexWorks<W extends SearchableWork>(
+  works: readonly W[],
+  { described = true }: { described?: boolean } = {},
+): WorkIndex<W> {
   const frequency = new Map<string, number>();
   const entries = works.map((w): Entry => {
     const entry = {
       title: meaning(w.designation),
       keywords: meaning([...(w.keywords ?? []), w.reference ?? ""].join(" ")),
       family: meaning(w.family ?? ""),
-      description: meaning(w.description ?? ""),
+      description: described ? meaning(w.description ?? "") : [],
     };
     for (const word of new Set([...entry.title, ...entry.keywords])) {
       frequency.set(word, (frequency.get(word) ?? 0) + 1);

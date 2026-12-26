@@ -13,6 +13,7 @@ import {
 import { Check, Download, FileSpreadsheet, FileText, Send, TriangleAlert } from "lucide-react";
 import { type ReactNode, useActionState, useMemo, useState } from "react";
 import { Ring } from "@/components/pro/live/live-kit";
+import { TenderPriceBadge, TenderPriceWork } from "@/components/pro/tender-price-source";
 import {
   Alert,
   Button,
@@ -431,9 +432,6 @@ export function TenderEditor({
                       quantityMilli !== null &&
                       line.architect_quantity_milli !== null &&
                       quantityMilli !== line.architect_quantity_milli;
-                    const fromQuote =
-                      (line.price_source === "devis" || line.price_source === "bibliotheque") &&
-                      unitPriceHtCents === line.unit_price_ht_cents;
                     const total =
                       quantityMilli !== null && unitPriceHtCents !== null
                         ? lineTotalHtCents(quantityMilli, unitPriceHtCents)
@@ -459,26 +457,9 @@ export function TenderEditor({
                             </details>
                           )}
                           <span className="mt-1 flex">
-                            {unitPriceHtCents === null ? (
-                              <StatusBadge tone="warning">{t.source.none}</StatusBadge>
-                            ) : fromQuote ? (
-                              <span
-                                title={
-                                  line.price_reference
-                                    ? t.source.reference(line.price_reference)
-                                    : undefined
-                                }
-                              >
-                                {line.price_source === "bibliotheque" ? (
-                                  <StatusBadge tone="primary">{t.source.bibliotheque}</StatusBadge>
-                                ) : (
-                                  <StatusBadge tone="success">{t.source.devis}</StatusBadge>
-                                )}
-                              </span>
-                            ) : (
-                              <StatusBadge tone="neutral">{t.source.manuel}</StatusBadge>
-                            )}
+                            <TenderPriceBadge line={line} unitPriceHtCents={unitPriceHtCents} />
                           </span>
+                          <TenderPriceWork line={line} unitPriceHtCents={unitPriceHtCents} />
                         </td>
                         <td className="px-2 py-3 text-muted-foreground">{line.unit_label}</td>
                         {fromPlan ? (

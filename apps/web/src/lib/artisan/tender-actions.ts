@@ -21,8 +21,6 @@ import {
   PLAN_COUNT_KEYS,
   PLAN_WORK_KINDS,
   planTakeoff,
-  type PriceHistoryLine,
-  suggestTenderPrice,
   SYMBOL_KINDS,
   symbolCounts,
   takeoffFigures,
@@ -31,6 +29,7 @@ import {
   type TenderQuoteLine,
   WALL_FINISHES,
 } from "@menao/core";
+import { loadTenderPricer, priceColumns, priceTender } from "./tender-prices";
 import { getTenderRooms, getTenderWorks, planSymbols } from "./tenders";
 import { requireTeamPermission } from "./space";
 
@@ -41,7 +40,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * Nouvel appel d'offres (F-136, ADR 0287) : le fichier de l'architecte est déjà déposé par le
  * navigateur dans « tender-files/<entreprise>/<uuid>.xlsx » ; la base crée l'appel d'offres
- * (formule vérifiée), puis l'Edge Function tender-sheet lit le DPGF et propose les prix.
+ * (formule vérifiée), l'Edge Function tender-sheet lit le DPGF, puis les prix sont proposés.
  */
 export async function createTender(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = {
@@ -53,7 +52,7 @@ export async function createTender(_prev: FormState, formData: FormData): Promis
   if (!values.name) return { fieldErrors: { name: [t.errors.name ?? ""] }, values };
   if (!path) return { fieldErrors: { file: [t.errors.file ?? ""] }, values };
 
-  const { supabase } = await requireTeamPermission("money");
+  const { supabase, artisanId } = await requireTeamPermission("money");
   const { data: id, error } = await supabase.rpc("artisan_create_tender", {
     p_name: values.name,
     p_client_name: values.client || undefined,
@@ -71,7 +70,6 @@ export async function createTender(_prev: FormState, formData: FormData): Promis
   const { data, error: readError } = await supabase.functions.invoke<{
     status: string;
     posts?: number;
-    priced?: number;
     warnings?: string[];
   }>("tender-sheet", { method: "POST", body: { action: "import", tenderId: id } });
   let status = data?.status ?? "error";
@@ -79,11 +77,12 @@ export async function createTender(_prev: FormState, formData: FormData): Promis
     const parsed = (await readError.context.json().catch(() => null)) as { status?: string } | null;
     status = parsed?.status ?? "error";
   }
+  const priced = status === "ok" ? await priceTender(supabase, artisanId, id) : 0;
   revalidatePath(BASE);
   const query = new URLSearchParams({ lecture: status });
   if (status === "ok") {
     query.set("postes", String(data?.posts ?? 0));
-    query.set("prix", String(data?.priced ?? 0));
+    query.set("prix", String(priced));
     if (data?.warnings?.length) query.set("alertes", data.warnings.join(","));
   }
   redirect(`${BASE}/${id}?${query}` as Route);
@@ -367,7 +366,7 @@ export async function savePlanWorks(_prev: FormState, formData: FormData): Promi
   }
   const works = z.array(savedWork).max(200).safeParse(raw);
   if (!id.success || !works.success) return { error: t.plan.works.invalid };
-  const { supabase } = await requireTeamPermission("money");
+  const { supabase, artisanId } = await requireTeamPermission("money");
   const { error } = await supabase.rpc("artisan_save_plan_works", {
     p_tender_id: id.data,
     p_works: works.data,
@@ -376,7 +375,7 @@ export async function savePlanWorks(_prev: FormState, formData: FormData): Promi
     return { error: error.code === "42501" ? t.errors.forbidden : t.errors.generic };
   }
   revalidatePath(`${BASE}/${id.data}`);
-  if (text(formData, "next") === "dpgf") return buildPlanDpgf(supabase, id.data);
+  if (text(formData, "next") === "dpgf") return buildPlanDpgf(supabase, artisanId, id.data);
   // Parcours guidé : « Continuer » enregistre, puis passe aux revêtements.
   if (text(formData, "next") === "revetements") {
     redirect(`${BASE}/${id.data}?etape=revetements` as Route);
@@ -581,7 +580,7 @@ export async function createPlanDpgf(_prev: FormState, formData: FormData): Prom
   }
   const finishes = z.array(finish).max(200).safeParse(raw);
   if (!id.success || !finishes.success) return { error: t.plan.finishes.invalid };
-  const { supabase } = await requireTeamPermission("money");
+  const { supabase, artisanId } = await requireTeamPermission("money");
   const { error: finishError } = await supabase.rpc("artisan_save_plan_finishes", {
     p_tender_id: id.data,
     p_finishes: finishes.data,
@@ -589,7 +588,7 @@ export async function createPlanDpgf(_prev: FormState, formData: FormData): Prom
   if (finishError) {
     return { error: finishError.code === "42501" ? t.errors.forbidden : t.errors.generic };
   }
-  return buildPlanDpgf(supabase, id.data);
+  return buildPlanDpgf(supabase, artisanId, id.data);
 }
 
 /**
@@ -598,26 +597,25 @@ export async function createPlanDpgf(_prev: FormState, formData: FormData): Prom
  */
 async function buildPlanDpgf(
   supabase: Awaited<ReturnType<typeof requireTeamPermission>>["supabase"],
+  artisanId: string,
   tenderId: string,
 ): Promise<FormState> {
   const id = { data: tenderId };
-  const [{ data: tender }, rooms, works, { data: history }, { data: previous }] = await Promise.all(
-    [
-      supabase
-        .from("tenders")
-        .select("plan_trades, plan_counts, plan_symbols")
-        .eq("id", id.data)
-        .maybeSingle(),
-      getTenderRooms(supabase, id.data),
-      getTenderWorks(supabase, id.data),
-      supabase.rpc("artisan_price_history"),
-      // Prix saisis par l'artisan dans le DPGF actuel : gardés au recalcul (F-269).
-      supabase
-        .from("tender_lines")
-        .select("kind, lot, designation, unit, unit_price_ht_cents, price_source")
-        .eq("tender_id", id.data),
-    ],
-  );
+  const [{ data: tender }, rooms, works, priceOf, { data: previous }] = await Promise.all([
+    supabase
+      .from("tenders")
+      .select("plan_trades, plan_counts, plan_symbols")
+      .eq("id", id.data)
+      .maybeSingle(),
+    getTenderRooms(supabase, id.data),
+    getTenderWorks(supabase, id.data),
+    loadTenderPricer(supabase, artisanId),
+    // Prix saisis par l'artisan dans le DPGF actuel : gardés au recalcul (F-269).
+    supabase
+      .from("tender_lines")
+      .select("kind, lot, designation, unit, unit_price_ht_cents, price_source")
+      .eq("tender_id", id.data),
+  ]);
   if (!tender) return { error: t.errors.generic };
   const { data: trades } = await supabase
     .from("trades")
@@ -669,31 +667,22 @@ async function buildPlanDpgf(
       planSymbols(tender.plan_symbols).filter((x) => ELECTRICAL_SYMBOLS.includes(x.type)),
     ),
   );
-  const prices: PriceHistoryLine[] = (history ?? []).map((h) => ({
-    designation: h.designation,
-    unit: h.unit,
-    unitPriceHtCents: h.unit_price_ht_cents,
-    usedOn: h.used_on,
-    source: h.source === "bibliotheque" ? ("bibliotheque" as const) : ("devis" as const),
-  }));
   const kept = manualTenderPrices(previous ?? []);
+  const typedPrice = (line: (typeof lines)[number]) =>
+    line.kind === "poste"
+      ? kept.get(takeoffPriceKey(line.lot, line.designation, line.unit))
+      : undefined;
+  const open = lines.filter((line) => line.kind === "poste" && typedPrice(line) === undefined);
+  const proposed = await priceOf(open);
+  const proposals = new Map(open.map((line, at) => [line, proposed[at]]));
   const { error } = await supabase.rpc("artisan_import_plan_lines", {
     p_tender_id: id.data,
     p_lines: lines.map((line) => {
-      const manual =
-        line.kind === "poste"
-          ? kept.get(takeoffPriceKey(line.lot, line.designation, line.unit))
-          : undefined;
+      const manual = typedPrice(line);
       if (manual !== undefined) {
         return { ...line, unitPriceHtCents: manual, priceReference: null, priceSource: "manuel" };
       }
-      const suggestion = line.kind === "poste" ? suggestTenderPrice(line, prices) : null;
-      return {
-        ...line,
-        unitPriceHtCents: suggestion?.unitPriceHtCents ?? null,
-        priceReference: suggestion?.reference ?? null,
-        priceSource: suggestion?.source ?? null,
-      };
+      return { ...line, ...priceColumns(proposals.get(line)) };
     }),
   });
   if (error) {
@@ -734,7 +723,7 @@ export async function addChatToDpgf(input: {
   const parsed = chatToDpgf.safeParse(input);
   if (!parsed.success) return { error: c.error };
   const { tenderId, messageId, lines, trade } = parsed.data;
-  const { supabase } = await requireTeamPermission("money");
+  const { supabase, artisanId } = await requireTeamPermission("money");
   const [{ data: message }, works, { count: dpgfLines }] = await Promise.all([
     supabase
       .from("tender_chat_messages")
@@ -771,7 +760,7 @@ export async function addChatToDpgf(input: {
     };
   }
   revalidatePath(`${BASE}/${tenderId}`);
-  if ((dpgfLines ?? 0) > 0) return buildPlanDpgf(supabase, tenderId);
+  if ((dpgfLines ?? 0) > 0) return buildPlanDpgf(supabase, artisanId, tenderId);
   redirect(`${BASE}/${tenderId}?etape=ouvrages&chat=${added.length}` as Route);
 }
 

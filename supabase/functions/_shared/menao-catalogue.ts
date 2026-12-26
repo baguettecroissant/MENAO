@@ -1,6 +1,6 @@
-// Bibliothèque d'ouvrages MENAO (F-378, ADR 0548) pour les fonctions qui préparent un devis : le
-// catalogue des métiers demandés, chiffré avec les réglages de l'entreprise, puis les seuls
-// ouvrages utiles au texte lu (demande du client, dictée). Aucune donnée personnelle.
+// Bibliothèque d'ouvrages MENAO (F-378, ADR 0548) pour les fonctions qui préparent un devis ou un
+// appel d'offres : le catalogue des métiers demandés, chiffré avec les réglages de l'entreprise.
+// Aucune donnée personnelle.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   type Catalogue,
@@ -11,18 +11,44 @@ import {
   priceCatalogue,
 } from "../../../packages/core/src/catalogue.ts";
 import { indexWorks, relevantWorks } from "../../../packages/core/src/catalogue-search.ts";
-import type { LibrarySettings } from "../../../packages/core/src/library.ts";
+import {
+  DEFAULT_LIBRARY_SETTINGS,
+  type LibrarySettings,
+} from "../../../packages/core/src/library.ts";
 
 /** Le catalogue est le même pour tous : une instance déjà lancée ne le relit pas à chaque appel. */
 const KEEP_MS = 30 * 60_000;
 const kept = new Map<string, { at: number; catalogue: Catalogue }>();
 
-/** Catalogues des métiers demandés, « tous métiers » compris ; vide si la lecture échoue. */
+/** Réglages de chiffrage, à lire dans `artisan_pricing_settings`. */
+export const PRICING_COLUMNS =
+  "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months";
+
+type PricingRow = {
+  hour_cost_cents: number | null;
+  hour_price_cents: number | null;
+  supply_coef_bp: number;
+  margin_alert_bp: number | null;
+  price_max_age_months: number;
+};
+
+export const pricingSettings = (row: PricingRow | null): LibrarySettings =>
+  row
+    ? {
+        hourCostCents: row.hour_cost_cents,
+        hourPriceCents: row.hour_price_cents,
+        supplyCoefBp: row.supply_coef_bp,
+        marginAlertBp: row.margin_alert_bp,
+        priceMaxAgeMonths: row.price_max_age_months,
+      }
+    : DEFAULT_LIBRARY_SETTINGS;
+
+/** Catalogues des métiers demandés ; vide si la lecture échoue. */
 export async function menaoCatalogues(
   admin: SupabaseClient,
   trades: readonly string[],
 ): Promise<Catalogue[]> {
-  const asked = [...new Set([...trades, COMMON_TRADE])];
+  const asked = [...new Set(trades)];
   const now = Date.now();
   const missing = asked.filter((t) => now - (kept.get(t)?.at ?? 0) > KEEP_MS);
   if (missing.length) {
@@ -53,7 +79,7 @@ export async function relevantMenaoWorks(
   },
 ): Promise<PricedCatalogueWork[]> {
   if (!options.settings.hourPriceCents) return [];
-  const works = (await menaoCatalogues(admin, options.trades))
+  const works = (await menaoCatalogues(admin, [...options.trades, COMMON_TRADE]))
     .flatMap((catalogue) => priceCatalogue(catalogue, options.settings, options.own))
     .filter((w) => !options.adopted.has(w.code) && (w.pricing.priceCents ?? 0) > 0);
   return relevantWorks(indexWorks(works), options.text, options.max);

@@ -9,7 +9,7 @@
 import { COMMON_TRADE, type PricedCatalogueWork } from "./catalogue";
 import { indexWorks } from "./catalogue-search";
 import type { DpgfUnit, PriceHistoryLine } from "./dpgf";
-import { sameThing, spelledOut, workFinder } from "./tender-catalogue";
+import { sameThing, spelledOut, thingOf, workFinder } from "./tender-catalogue";
 
 export type PostToPrice = {
   designation: string;
@@ -58,6 +58,16 @@ const LOT_TRADES: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
+/** Garde le résultat de chaque calcul : le même ouvrage revient d'un poste à l'autre. */
+function once<K, V>(compute: (key: K) => V): (key: K) => V {
+  const known = new Map<K, V>();
+  return (key) => {
+    const value = known.has(key) ? (known.get(key) as V) : compute(key);
+    known.set(key, value);
+    return value;
+  };
+}
+
 /** Ligne d'un ouvrage détaillé dans un devis : une moitié du prix (`workQuoteLines`). */
 const HALF = /\((?:fournitures|main d['’]œuvre)\)\s*$/i;
 
@@ -87,6 +97,7 @@ export function tenderPricer(
     ),
     { own: true },
   );
+  const lineThing = once((line: PriceHistoryLine) => thingOf(line.designation));
   const ownPrice = (line: PriceHistoryLine): TenderPrice => ({
     unitPriceHtCents: line.unitPriceHtCents,
     reference: line.designation,
@@ -108,28 +119,20 @@ export function tenderPricer(
       .flat()
       .filter((work) => (work.pricing.priceCents ?? 0) > 0);
     if (!works.length) return () => null;
-    const find = workFinder(indexWorks(works), { named });
-    let known: Map<PricedCatalogueWork, PriceHistoryLine> | null = null;
-    const ownVersions = () => {
-      known = new Map();
-      for (const line of lines) {
-        const work = find(line);
-        if (work && !known.has(work) && sameThing(line.designation, work.designation)) {
-          known.set(work, line);
-        }
-      }
-      return known;
-    };
-    return (post: PostToPrice): TenderPrice | null => {
-      const work = find(post);
-      if (!work) return null;
-      const line = (known ?? ownVersions()).get(work);
+    const find = once(workFinder(indexWorks(works, { described: false }), { named }));
+    const priceOf = once((work: PricedCatalogueWork): TenderPrice => {
+      const thing = thingOf(work.designation);
+      const line = lines.find((l) => sameThing(lineThing(l), thing) && find(l) === work);
       if (line) return ownPrice(line);
       return {
         unitPriceHtCents: work.pricing.priceCents ?? 0,
         reference: work.designation,
         source: "menao",
       };
+    });
+    return (post: PostToPrice): TenderPrice | null => {
+      const work = find(post);
+      return work && priceOf(work);
     };
   };
   // Le lot en cours seulement : tous les métiers préparés ensemble pèseraient trop lourd.

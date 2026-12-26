@@ -9,10 +9,16 @@ import {
   normalizeDpgfReading,
   parseDpgfGrid,
   parseQuantityMilli,
+  type PriceHistoryLine,
   rankTenderPrices,
-  suggestTenderPrice,
 } from "../src/dpgf";
 import { tenderGaps, tenderQuoteLines, tenderTotals } from "../src/dpgf-totals";
+
+/** Ligne de l'entreprise la plus proche d'un poste. */
+const closest = (
+  post: { designation: string; unit: DpgfUnit | null },
+  history: readonly PriceHistoryLine[],
+) => rankTenderPrices(post, history, 1)[0];
 
 // DPGF fictif, tel qu'un architecte le remplit : titre, lots, postes, sous-totaux, totaux.
 const GRID: DpgfCell[][] = [
@@ -151,25 +157,20 @@ describe("prix repris des anciens devis", () => {
 
   it("propose le prix d'une ligne proche, de même unité", () => {
     expect(
-      suggestTenderPrice(
-        { designation: "Carrelage sol grès cérame 60 x 60, RDC", unit: "m2" },
-        history,
-      ),
+      closest({ designation: "Carrelage sol grès cérame 60 x 60, RDC", unit: "m2" }, history),
     ).toMatchObject({ unitPriceHtCents: 7400, reference: "Pose carrelage grès cérame 60x60" });
-    expect(
-      suggestTenderPrice({ designation: "Ragréage du sol, RDC", unit: "m2" }, history),
-    ).toMatchObject({ unitPriceHtCents: 1800 });
+    expect(closest({ designation: "Ragréage du sol, RDC", unit: "m2" }, history)).toMatchObject({
+      unitPriceHtCents: 1800,
+    });
   });
 
   it("n'utilise pas une ligne d'une autre unité, ni une ressemblance trop faible", () => {
-    expect(suggestTenderPrice({ designation: "Ragréage du sol", unit: "ml" }, history)).toBeNull();
-    expect(
-      suggestTenderPrice({ designation: "Peinture des plafonds", unit: "m2" }, history),
-    ).toBeNull();
+    expect(closest({ designation: "Ragréage du sol", unit: "ml" }, history)).toBeUndefined();
+    expect(closest({ designation: "Peinture des plafonds", unit: "m2" }, history)).toBeUndefined();
   });
 
   it("à ressemblance égale, prend le prix le plus récent", () => {
-    expect(suggestTenderPrice({ designation: "Plinthes", unit: "ml" }, history)).toMatchObject({
+    expect(closest({ designation: "Plinthes", unit: "ml" }, history)).toMatchObject({
       unitPriceHtCents: 900,
     });
   });
@@ -185,19 +186,18 @@ describe("prix repris des anciens devis", () => {
         source: "bibliotheque" as const,
       },
     ];
-    expect(suggestTenderPrice({ designation: "Plinthes", unit: "ml" }, withLibrary)).toEqual({
+    expect(closest({ designation: "Plinthes", unit: "ml" }, withLibrary)).toEqual({
       unitPriceHtCents: 1500,
       reference: "Plinthes carrelage",
       usedOn: "2026-01-01",
       source: "bibliotheque",
+      unit: "ml",
     });
-    expect(suggestTenderPrice({ designation: "Plinthes", unit: "ml" }, history)?.source).toBe(
-      "devis",
-    );
+    expect(closest({ designation: "Plinthes", unit: "ml" }, history)?.source).toBe("devis");
   });
 });
 
-describe("même prix dans le chat et dans le DPGF (F-269, point 125)", () => {
+describe("lignes ressemblantes de l'entreprise, pour le chat (F-269, point 125)", () => {
   const history = [
     {
       designation: "Faux plafond BA13",
@@ -221,15 +221,12 @@ describe("même prix dans le chat et dans le DPGF (F-269, point 125)", () => {
     },
   ];
 
-  it("classe les prix avec la règle du DPGF : la bibliothèque d'abord à ressemblance égale", () => {
+  it("classe les prix, la bibliothèque d'abord à ressemblance égale", () => {
     const ranked = rankTenderPrices({ designation: "faux plafond", unit: null }, history);
     expect(ranked.map((r) => [r.unitPriceHtCents, r.source, r.unit])).toEqual([
       [5400, "bibliotheque", "m2"],
       [5600, "devis", "m2"],
     ]);
-    expect(
-      suggestTenderPrice({ designation: "Faux plafond BA13", unit: "m2" }, history),
-    ).toMatchObject({ unitPriceHtCents: ranked[0]?.unitPriceHtCents });
   });
 
   it("respecte l'unité demandée et la limite", () => {

@@ -6,7 +6,13 @@
  * Il faut la même unité, le même objet, le même geste (pose, dépose, réparation), le même endroit
  * et la même matière, une taille voisine, puis l'essentiel des mots du poste.
  */
-import { type SearchableWork, searchText, type WorkIndex, workWords } from "./catalogue-search";
+import {
+  type SearchableWork,
+  searchText,
+  textWords,
+  type WorkIndex,
+  workWords,
+} from "./catalogue-search";
 
 export type TenderPost = { designation: string; unit: string | null };
 export type TenderWork = SearchableWork & { unit: string };
@@ -41,6 +47,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bpellets?\b/gi, "granulés"],
   [/\bSEL\b/g, "étanchéité liquide"],
   [/\bPSE\b/g, "polystyrène"],
+  [/\bdoubles? parements?\b/gi, "double peau"],
   [
     /(\b(?:PVC|cuivre|PER|multicouche|diam[èe]tre)|Ø|\bdiam\.?) ?(\d{2,3})(?= |$)(?! ?(?:mm|cm|x|[+/])(?: |\d|$))/gi,
     "$1 $2 mm",
@@ -187,6 +194,8 @@ const OTHER_THINGS =
 const QUALITIES = setOf(
   "etanche antiderapant antiderapante motorise motorisee acoustique phonique hydrofuge hydrofugee chauffant chauffante thermostatique inertie ossature rampant exotique venant vinyle stratifie stratifiee contrecolle contrecollee massif massive isole isolee vitre vitree galandage",
 );
+/** Courant ou non, un ouvrage phonique se demande toujours. */
+const SILENT = /\b(?:phonique|acoustique)s?\b/;
 /** Conditions particulières de l'ouvrage : à éviter quand le poste n'en parle pas. */
 const PARTICULAR =
   /\b(?:supplementaires?|au plafond|rampant|diagonale|etroite?|acces|en pente|apres|enterree?|d exterieur|fer forge|ilot|sureleve|toiture jardin|wc suspendu|ecran immediat|haut de gamme|a bancher|exotique|mixte|connectee?|tendue?|repliable|de cave|sur (?:une? |l )?ancien(?:ne)?|(?:cloison|bati support|rail) existante?|renforcee?|par (?:marche|point|niveau|metre|jour|mois|element|semaine|personne))\b/g;
@@ -202,6 +211,7 @@ const NEW = /\bneu(?:f|ve)s?\b/;
 const OLD = /\b(?:renovation|ancien(?:ne)?s?|existante?s?|vieux)\b/;
 /** Ampleur d'un forfait : « logement jusqu'au T3 », « jardin d'environ 100 m² ». */
 const SCOPE = /\b(?:\d+(?:\.\d+)?m2|t\d|environ|jusqu)\b/;
+const READY = /\b(?:deja|en attente)\b/;
 /** Postes que l'entreprise ne chiffre pas. */
 const NOT_ASKED = /\b(?:pour memoire|hors lot|a conserver)\b/;
 /** Frais du chantier lui-même : leur montant dépend du marché, jamais d'un ouvrage. */
@@ -389,6 +399,8 @@ const ENDING = /^(?:e|es|ee|le|ne|age|nage)$/;
 /** Le même mot, ou la même mesure quand l'un des deux ne dit pas son unité (« 16 », « 16mm »). */
 function sameWord(a: string, b: string): boolean {
   if (a === b) return true;
+  // Comparés des centaines de milliers de fois : la première lettre suffit presque toujours.
+  if (a[0] !== b[0]) return false;
   const [x, y] = [measured(a), measured(b)];
   if (x && y) return x[1] === y[1] && (x[2] === "" || y[2] === "");
   if (x || y) return false;
@@ -410,7 +422,8 @@ const lacks = (text: string) => [
 ];
 
 /** Ce que le nom désigne : son premier mot utile (`lead`), ou le suivant s'il est trop large. */
-function objectOf(words: readonly string[]): { lead: string; object: string } {
+type Thing = { lead: string; object: string };
+function objectOf(words: readonly string[]): Thing {
   const named = words.filter(
     (w) => !/\d/.test(w) && !LEADS.has(w) && !PADDING.has(w) && !COUNTED.includes(w),
   );
@@ -442,22 +455,22 @@ export function workFinder<W extends TenderWork>(
   { named = false, own: mine = false }: { named?: boolean; own?: boolean } = {},
 ): (post: TenderPost) => W | null {
   const total = index.works.length;
-  const works = index.works.flatMap((work, at) => {
-    const entry = index.entries[at];
-    if (!entry) return [];
+  const study = (work: W, entry: (typeof index.entries)[number]) => {
     const designation = ranged(work.designation);
     const name = searchText(designation);
-    const keywords = work.keywords ?? [];
-    const words = workWords(designation);
+    const keywords = (work.keywords ?? []).map((raw) => ({ raw, text: searchText(raw) }));
+    const description = searchText(work.description ?? "");
+    const words = textWords(name);
     return {
       work,
       entry,
       name,
-      all: searchText([designation, ...keywords, work.description ?? ""].join(" ")),
+      all: [name, ...keywords.map((k) => k.text), description].join(" "),
+      description: textWords(description),
       // « Garde-corps » est un seul mot : il ne suffit pas à désigner l'ouvrage.
       phrases: keywords
-        .filter((keyword) => /\S\s+\S/.test(keyword))
-        .map(workWords)
+        .filter(({ raw }) => /\S\s+\S/.test(raw))
+        .map(({ text }) => textWords(text))
         .filter((words) => words.length > 1),
       unit: unitOf(work.unit),
       main: workWords(designation.split(/,\s/)[0] ?? ""),
@@ -468,17 +481,28 @@ export function workFinder<W extends TenderWork>(
       gesture: gestureOf(name),
       size: sizesOf(designation),
     };
-  });
-  type Known = (typeof works)[number];
-  // Par début de mot : seuls les ouvrages qui disent l'objet du poste sont comparés.
-  const byStart = new Map<string, Set<Known>>();
+  };
+  type Known = ReturnType<typeof study>;
+  // Un ouvrage n'est étudié qu'au premier poste qui dit son objet : un appel d'offres n'en
+  // concerne qu'une petite partie.
+  const studied = new Map<number, Known>();
+  const known = (at: number): Known | null => {
+    const work = index.works[at];
+    const entry = index.entries[at];
+    if (!work || !entry) return null;
+    const found = studied.get(at) ?? study(work, entry);
+    studied.set(at, found);
+    return found;
+  };
+  // Rangs des ouvrages, par début de mot du nom et des mots-clés.
+  const byStart = new Map<string, Set<number>>();
   const startOf = (word: string) => word.slice(0, SHORTEST);
-  for (const work of works) {
-    for (const word of [...work.entry.title, ...work.entry.keywords]) {
+  index.entries.forEach(({ title, keywords }, at) => {
+    for (const word of [...title, ...keywords]) {
       const saying = byStart.get(startOf(word)) ?? new Set();
-      byStart.set(startOf(word), saying.add(work));
+      byStart.set(startOf(word), saying.add(at));
     }
-  }
+  });
   // « Faïence murale », « Carrelage de sol » : l'entreprise n'écrit pas ce qui va de soi.
   const partly = mine ? new Set([...MATTER, ...USUAL]) : MATTER;
   // Une mesure ou un mot inconnu du catalogue (une marque, un local) départage, sans décider.
@@ -601,7 +625,7 @@ export function workFinder<W extends TenderWork>(
         else if (says(entry.keywords, word)) found += weight * 0.9;
         else if (size.words.has(word) && apart < UNSAID) found += weight * 0.8;
         else if (has(entry.family, word)) found += weight * 0.5;
-        else if (has(entry.description, word)) found += weight * 0.4;
+        else if (has(own.description, word)) found += weight * 0.4;
       }
       const coverage = found / whole;
       let common = 0;
@@ -619,7 +643,7 @@ export function workFinder<W extends TenderWork>(
       return (
         coverage +
         0.35 * (common / (common + extra || 1)) +
-        (work.essential ? 0.06 : 0) +
+        (work.essential && (!SILENT.test(name) || SILENT.test(text)) ? 0.06 : 0) +
         (exact ? 0.07 : 0) -
         1.2 * Math.log(apart) -
         0.05 * unasked -
@@ -644,7 +668,7 @@ export function workFinder<W extends TenderWork>(
 
     const names = [head, ...(OTHER_NAMES.get(head) ?? [])];
     const saying = new Set(names.flatMap((name) => [...(byStart.get(startOf(name)) ?? [])]));
-    const near = works.filter((w) => saying.has(w));
+    const near = [...saying].sort((a, b) => a - b).flatMap((at) => known(at) ?? []);
     const rare =
       (index.frequency.get(head) ?? 0) <= Math.max(3, total * RARE) &&
       !near.some((w) => has(w.entry.title, head));
@@ -657,27 +681,30 @@ export function workFinder<W extends TenderWork>(
     );
     const about = new RegExp(`\\b(?:du|des|de l|de la|d une?) (?:${lead} )?${head}`);
     // « Sol de douche sur receveur déjà en place » : le receveur n'est pas compris.
-    const ready = new RegExp(
+    const present = new RegExp(
       `\\b${head}(?: \\S+){0,3} (?:deja (?:en place|posee?s?)|en attente)\\b`,
     );
-    const others = near.filter((w) => {
-      if (ready.test(w.name) && !ready.test(text)) return false;
+    const itsOwn = (w: Known) => {
+      if (READY.test(w.name) && present.test(w.name) && !present.test(text)) return false;
       if (sameWord(w.object, head)) return true;
       const cited = about.test(w.name) && (named || !says(asked, w.object));
       return !beside.test(w.name) && !cited;
-    });
+    };
     // Les ouvrages qui se nomment comme le poste, et ceux qu'un mot-clé propre désigne.
-    const alike = others.filter((w) => related(w) && says(w.main, head));
-    const hinted = named
-      ? []
-      : others.filter(
-          (w) =>
-            !alike.includes(w) &&
-            ((has(w.entry.keywords, head) && (rare || related(w))) ||
-              w.phrases.some(
-                (words) => has(words, head) && words.every((word) => has(asked, word)),
-              )),
-        );
+    const alike: Known[] = [];
+    const hinted: Known[] = [];
+    for (const w of near) {
+      if (related(w) && says(w.main, head)) {
+        if (itsOwn(w)) alike.push(w);
+      } else if (
+        !named &&
+        ((has(w.entry.keywords, head) && (rare || related(w))) ||
+          w.phrases.some((words) => has(words, head) && words.every((word) => has(asked, word)))) &&
+        itsOwn(w)
+      ) {
+        hinted.push(w);
+      }
+    }
     // Un forfait dépend de l'ampleur du chantier : elle doit être dite des deux côtés.
     const asPriced = (best: Known | null) =>
       best && !(unit === "forfait" && SCOPE.test(best.name) && !SCOPE.test(text))
@@ -711,13 +738,14 @@ export function workFinder<W extends TenderWork>(
   };
 }
 
+/** Ce que désigne le nom d'un ouvrage ou d'une ligne de devis. */
+export const thingOf = (designation: string): Thing => objectOf(workWords(spelledOut(designation)));
 /**
  * Deux noms du même ouvrage disent le même objet : « Volet roulant » n'est ni l'alimentation d'un
  * volet, ni sa peinture.
  */
-export function sameThing(one: string, other: string): boolean {
-  const [a, b] = [one, other].map((name) => objectOf(workWords(spelledOut(name))));
-  if (!a?.object || !b?.object) return false;
+export function sameThing(a: Thing, b: Thing): boolean {
+  if (!a.object || !b.object) return false;
   const sameLead = sameWord(a.lead, b.lead);
   // « Alimentation multicouche 16 » ne nomme pas le tube.
   if (sameLead && (VAGUE.has(a.object) || VAGUE.has(b.object))) return true;

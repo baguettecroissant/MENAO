@@ -12475,9 +12475,11 @@ export const fr = {
       source: {
         devis: "Vos devis",
         bibliotheque: "Bibliothèque",
+        menao: "Bibliothèque MENAO",
         manuel: "Saisi",
         none: "À chiffrer",
         reference: (designation: string) => `Repris de votre ligne « ${designation} »`,
+        menaoWork: (designation: string) => `D'après l'ouvrage « ${designation} »`,
       },
       vat: "TVA de l'offre",
       vatOptions: { 2000: "20 %", 1000: "10 %", 550: "5,5 %", 0: "Non applicable" } as Record<

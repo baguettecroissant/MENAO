@@ -10,6 +10,7 @@ import {
 } from "@menao/core";
 import { Download, FileSpreadsheet, FileText, Lock, TriangleAlert } from "lucide-react";
 import { useActionState, useMemo, useState, type ReactNode } from "react";
+import { TenderPriceBadge, TenderPriceWork } from "@/components/pro/tender-price-source";
 import { Alert, Button, StatusBadge, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveTender } from "@/lib/artisan/tender-actions";
@@ -237,9 +238,6 @@ export function PlanDpgfEditor({
                     const d = drafts[line.id]!;
                     const v = value(line);
                     const source = sourceOf(line);
-                    const fromLibrary =
-                      (line.price_source === "devis" || line.price_source === "bibliotheque") &&
-                      v.unitPriceHtCents === line.unit_price_ht_cents;
                     const total =
                       v.quantityMilli !== null && v.unitPriceHtCents !== null
                         ? lineTotalHtCents(v.quantityMilli, v.unitPriceHtCents)
@@ -255,7 +253,10 @@ export function PlanDpgfEditor({
                         <td className="px-4 py-3 font-semibold text-muted-foreground tabular-nums">
                           {line.code}
                         </td>
-                        <td className="px-2 py-3 font-semibold">{line.designation}</td>
+                        <td className="px-2 py-3 font-semibold">
+                          {line.designation}
+                          <TenderPriceWork line={line} unitPriceHtCents={v.unitPriceHtCents} />
+                        </td>
                         <td className="px-2 py-3 text-muted-foreground">{line.unit_label}</td>
                         <td className="px-2 py-2 text-right">
                           <input
@@ -291,29 +292,7 @@ export function PlanDpgfEditor({
                               }
                               className={`${inputClasses} !min-h-10 !w-28 text-right tabular-nums`}
                             />
-                            {v.unitPriceHtCents === null ? (
-                              <StatusBadge tone="warning">{t.source.none}</StatusBadge>
-                            ) : fromLibrary ? (
-                              <span
-                                title={
-                                  line.price_reference
-                                    ? t.source.reference(line.price_reference)
-                                    : undefined
-                                }
-                              >
-                                <StatusBadge
-                                  tone={
-                                    line.price_source === "bibliotheque" ? "primary" : "success"
-                                  }
-                                >
-                                  {line.price_source === "bibliotheque"
-                                    ? t.source.bibliotheque
-                                    : t.source.devis}
-                                </StatusBadge>
-                              </span>
-                            ) : (
-                              <StatusBadge tone="neutral">{t.source.manuel}</StatusBadge>
-                            )}
+                            <TenderPriceBadge line={line} unitPriceHtCents={v.unitPriceHtCents} />
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
