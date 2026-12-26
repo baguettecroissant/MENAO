@@ -159,6 +159,34 @@ describe("tenderPricer : le métier du lot, puis les métiers voisins", () => {
     expect(asked).toEqual(expect.arrayContaining(["peintre", "carreleur", "commun"]));
   });
 
+  it("cherche dans tous les métiers d'un lot qui en réunit plusieurs", async () => {
+    const load = worksOf();
+    const [floor, wall] = await tenderPricer(
+      [],
+      ["couvreur"],
+      load,
+    )([
+      { designation: "Sol souple PVC collé", unit: "m2", trade: ["peintre", "carreleur"] },
+      { designation: "Peinture mate sur murs", unit: "m2", trade: ["peintre", "carreleur"] },
+    ]);
+    expect([floor?.unitPriceHtCents, wall?.unitPriceHtCents]).toEqual([4100, 2400]);
+    expect(load).not.toHaveBeenCalledWith("couvreur");
+  });
+
+  it("sans nom de lot, suit le métier que dit le poste, après ceux de l'entreprise", async () => {
+    const load = worksOf();
+    const [paint, unknown] = await tenderPricer(
+      [],
+      ["electricien"],
+      load,
+    )([
+      { designation: "Peinture mate sur murs", unit: "m2", trade: [] },
+      { designation: "Peinture mate sur murs", unit: "m2", trade: "electricien" },
+    ]);
+    expect(paint?.unitPriceHtCents).toBe(2400);
+    expect(unknown).toBeNull();
+  });
+
   it("cherche les déposes d'un plan chez tous les métiers concernés", async () => {
     const load = worksOf();
     const [bath] = await tenderPricer(

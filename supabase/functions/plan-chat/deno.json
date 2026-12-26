@@ -6,6 +6,7 @@
     "../../../packages/core/src/cctp": "../../../packages/core/src/cctp.ts",
     "../../../packages/core/src/dpgf": "../../../packages/core/src/dpgf.ts",
     "../../../packages/core/src/library": "../../../packages/core/src/library.ts",
+    "../../../packages/core/src/lot-trades": "../../../packages/core/src/lot-trades.ts",
     "../../../packages/core/src/plan-chat-actions": "../../../packages/core/src/plan-chat-actions.ts",
     "../../../packages/core/src/plan-chat-price": "../../../packages/core/src/plan-chat-price.ts",
     "../../../packages/core/src/plan-chat-rooms": "../../../packages/core/src/plan-chat-rooms.ts",

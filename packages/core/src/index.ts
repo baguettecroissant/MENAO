@@ -200,6 +200,7 @@ export * from "./catalogue";
 export * from "./catalogue-search";
 export * from "./tender-catalogue";
 export * from "./tender-prices";
+export * from "./lot-trades";
 export * from "./example-catalogue";
 export * from "./plan-limits";
 export * from "./library-import";

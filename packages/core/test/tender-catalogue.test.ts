@@ -228,3 +228,62 @@ describe("sameThing : deux noms du même ouvrage", () => {
     expect(same("Faux plafond BA13", "Peinture de plafond neuf")).toBe(false);
   });
 });
+
+describe("workFinder : un poste rédigé par un architecte (F-394)", () => {
+  const TILES = [
+    ...WORKS,
+    work("carrelage_60", "m2", "Carrelage de sol en grès cérame 60 x 60 cm, pose droite", "", true),
+    work("carrelage_45", "m2", "Carrelage de sol en grès cérame 45 x 45 cm, pose droite"),
+    work("carrelage_depose", "m2", "Dépose d'un carrelage de sol collé, colle grattée"),
+    work("faience", "m2", "Faïence murale 25 x 40 cm, collée", "carrelage mural", true),
+    work("ragreage", "m2", "Ragréage autolissant de 5 mm sur sol intérieur", "", true),
+    work("tube", "ml", "Alimentation en tube multicouche 16 mm, raccords compris"),
+    work("bloc_secours", "u", "Bloc autonome d'éclairage d'évacuation", "baes"),
+    work("volets", "u", "Volets coulissants 2 vantaux avec rail", "porte fenêtre, volet roulant"),
+    work("porte_fenetre", "u", "Porte-fenêtre aluminium 1 vantail, l. 80 x h. 215 cm"),
+  ];
+  const tiles = workFinder(indexWorks(TILES));
+  const said = (designation: string, unit: string) => tiles({ designation, unit })?.code ?? null;
+
+  it("n'écarte pas l'ouvrage pour des précisions d'exécution", () => {
+    expect(
+      said(
+        "Fourniture et pose de carrelage en grès cérame 60 x 60 cm, collé au mortier-colle C2, joints de 3 mm",
+        "m2",
+      ),
+    ).toBe("carrelage_60");
+    expect(said("Dépose du carrelage existant et évacuation en décharge", "m2")).toBe(
+      "carrelage_depose",
+    );
+    expect(
+      said("Ragréage autolissant P3 sur dalle béton, compris primaire d'accrochage", "m2"),
+    ).toBe("ragreage");
+    expect(
+      said("Faïence 25 x 40 cm sur murs de salle d'eau, compris baguettes d'angle", "m2"),
+    ).toBe("faience");
+    expect(
+      said("Réseau d'alimentation en multicouche diamètre 16 mm, compris fixations", "ml"),
+    ).toBe("tube");
+  });
+
+  it("nomme un revêtement par sa matière", () => {
+    expect(said("Revêtement de sol en grès cérame rectifié 45 x 45 cm, pose collée", "m2")).toBe(
+      "carrelage_45",
+    );
+    expect(said("Revêtement mural en faïence blanche 25 x 40 cm", "m2")).toBe("faience");
+  });
+
+  it("garde ses exigences : la taille, et l'autre ouvrage compris dans le poste", () => {
+    expect(said("Carrelage en grès cérame 120 x 120 cm, collé, joints de 2 mm", "m2")).toBeNull();
+    expect(said("Porte-fenêtre deux vantaux, compris volet roulant motorisé", "u")).not.toBe(
+      "volets",
+    );
+  });
+
+  it("ne prend les essais pour des frais de chantier que s'ils font le poste", () => {
+    expect(
+      said("Bloc autonome d'éclairage de sécurité (BAES), compris raccordement et essais", "u"),
+    ).toBe("bloc_secours");
+    expect(said("Essais et réception des blocs autonomes d'éclairage", "u")).toBeNull();
+  });
+});

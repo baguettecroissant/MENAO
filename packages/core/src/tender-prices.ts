@@ -9,13 +9,14 @@
 import { COMMON_TRADE, type PricedCatalogueWork } from "./catalogue";
 import { indexWorks } from "./catalogue-search";
 import type { DpgfUnit, PriceHistoryLine } from "./dpgf";
+import { lotTrades } from "./lot-trades";
 import { sameThing, spelledOut, thingOf, workFinder } from "./tender-catalogue";
 
 export type PostToPrice = {
   designation: string;
   unit: DpgfUnit | null;
-  /** Métier du lot, quand il est connu ; à défaut, ceux de l'entreprise. */
-  trade?: string | null;
+  /** Métier du lot, ou ses métiers, quand ils sont connus ; à défaut, ceux de l'entreprise. */
+  trade?: string | readonly string[] | null;
 };
 
 export type TenderPrice = {
@@ -153,7 +154,8 @@ export function tenderPricer(
     });
     const lots = new Map<string, number[]>();
     posts.forEach(({ trade }, at) => {
-      if (!prices[at]) lots.set(trade ?? "", [...(lots.get(trade ?? "") ?? []), at]);
+      const lot = [trade ?? []].flat().join(" ");
+      if (!prices[at]) lots.set(lot, [...(lots.get(lot) ?? []), at]);
     });
     for (const [lot, ranks] of lots) {
       const search = async (codes: readonly string[], named: boolean) => {
@@ -166,7 +168,7 @@ export function tenderPricer(
         }
       };
       const own = [
-        ...new Set((lot ? [lot] : trades).flatMap((code) => LOT_TRADES[code] ?? [code])),
+        ...new Set((lot ? lot.split(" ") : trades).flatMap((code) => LOT_TRADES[code] ?? [code])),
       ];
       const near = [...new Set(own.flatMap((code) => NEIGHBOURS[code] ?? []))];
       await search([...own, COMMON_TRADE], false);
@@ -174,6 +176,21 @@ export function tenderPricer(
         near.filter((code) => !own.includes(code)),
         true,
       );
+    }
+    // Un DPGF qui ne nomme pas ses lots : « Peinture acrylique sur murs » dit assez son métier.
+    const guessed = new Map<string, number[]>();
+    posts.forEach(({ trade, designation }, at) => {
+      const said = lotTrades(designation).join(" ");
+      if (prices[at] || !said || [trade ?? []].flat().length > 0) return;
+      guessed.set(said, [...(guessed.get(said) ?? []), at]);
+    });
+    for (const [lot, ranks] of guessed) {
+      const codes = lot.split(" ").flatMap((code) => LOT_TRADES[code] ?? [code]);
+      const priceOf = await pricerOf(`dit : ${lot}`, codes, false);
+      for (const at of ranks) {
+        const post = posts[at];
+        if (post) prices[at] = priceOf(post);
+      }
     }
     return prices;
   };
