@@ -10533,15 +10533,12 @@ export const fr = {
       // Chiffres de l'envoi au comptable (refonte « Nette », ADR 0253).
       figuresLabel: "Envoi au comptable en chiffres",
       figNext: "Prochain envoi",
-      figNextShort: "prochain envoi",
       figNextOff: "désactivé",
       figNextHint: (period: string) => `automatique, pour ${period}`,
       figNextOffHint: "envoi automatique désactivé",
       figLast: "Dernier envoi",
-      figLastShort: "dernier envoi",
       figLastNone: "aucun envoi pour le moment",
       figMissing: "Dépenses sans pièce",
-      figMissingShort: "sans pièce",
       // Période de « Envoyer maintenant » (F-267) : le compteur concorde avec l'export.
       figMissingHint: (period: string) => `pour ${period} · ajoutez la facture ou le ticket`,
       kinds: { automatique: "Automatique", manuel: "À la main" },

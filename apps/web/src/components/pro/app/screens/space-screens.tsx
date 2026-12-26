@@ -317,11 +317,9 @@ export function AccountantScreen() {
         </div>
         <MoneyFigures
           label={t.figuresLabel}
-          dense
           cells={[
             {
               label: t.figNext,
-              short: t.figNextShort,
               value: nextLabel ?? t.figNextOff,
               hint: nextLabel
                 ? t.figNextHint(nextAccountantSendPeriod(period, today).label)
@@ -329,7 +327,6 @@ export function AccountantScreen() {
             },
             {
               label: t.figLast,
-              short: t.figLastShort,
               value: last ? formatDay(last.created_at) : "—",
               hint: last
                 ? t.counts(last.invoices_count, last.expenses_count) || undefined
@@ -337,7 +334,6 @@ export function AccountantScreen() {
             },
             {
               label: t.figMissing,
-              short: t.figMissingShort,
               value: String(missing),
               hint: t.figMissingHint(sendRange.label),
               tone: missing > 0 ? "danger" : undefined,

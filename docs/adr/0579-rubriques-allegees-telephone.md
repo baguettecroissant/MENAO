@@ -20,6 +20,13 @@ seconde ligne était coupée : « avoir de… », « Visite le 24/12 à 10h… �
 - Les titres et les détails des listes passent sur deux lignes sur téléphone au lieu d'être coupés.
 - Un état sans aucun devis (« Refusés 0 ») ne s'affiche plus.
 
+- Fiche d'un chantier : la carte « Préparer le devis » passe en tête sur une seule colonne
+  (`SheetFirst`). Elle arrivait après la demande, le rappel et les détails, alors que c'est l'action
+  attendue. Sur grand écran, elle reste en haut de la colonne de droite.
+- « Envoi au comptable » : les trois chiffres se lisent ligne par ligne sur téléphone, comme dans
+  « Argent » (« désactivé » et les dates débordaient de leur case).
+- « Augmenter mes prix » et « Importer mon catalogue » tiennent dans 360 points.
+
 Rien ne change sur ordinateur, à part le doublon et les états vides.
 
 ## Conséquences
