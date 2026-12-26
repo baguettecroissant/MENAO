@@ -20,6 +20,10 @@ MENAO faisait autrement :
 - Le plafond du parrainage passe à dix (`REFERRAL_MONTHS_PER_YEAR`, et `record_subscription_payment` en base).
   Aucun mois n'avait encore été offert.
 
+- Montants annoncés par les rappels (migration `20270110130000`) : une année payée d'avance vaut onze mois et
+  non dix ; la reconduction annonce le prix de la deuxième année, au mois. Le revenu mensuel du back-office
+  suit la même règle.
+
 ## Conséquences
 
 - La preuve de la case est l'envoi lui-même : le site ne peut pas envoyer un devis sans elle. Une appli déjà
@@ -29,5 +33,5 @@ MENAO faisait autrement :
 
 ## Encore à construire
 
-Formule Ultimate payée d'avance en deux prélèvements, prix de deuxième année posé automatiquement, rappel
-trente jours avant la date limite pour s'opposer au renouvellement (première échéance possible en 2028).
+Formule Ultimate payée d'avance en deux prélèvements, prix de deuxième année posé automatiquement chez Stripe
+(première échéance possible en 2028).
