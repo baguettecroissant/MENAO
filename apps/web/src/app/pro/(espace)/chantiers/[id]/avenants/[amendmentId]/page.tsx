@@ -20,6 +20,7 @@ import { fr } from "@/i18n/fr";
 import { parseAmendmentDocument } from "@/lib/amendments/view";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { requireTeamPermission } from "@/lib/artisan/space";
+import { mustRead } from "@/lib/supabase/must-read";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -41,28 +42,32 @@ export default async function AmendmentPage({
   const { supabase, teamPosition } = await requireTeamPermission("chantierDecisions");
   const rights = chantierRights(teamPosition);
 
-  const [c, { data: quote }, { data: amendment }] = await Promise.all([
+  const [c, quote, amendment] = await Promise.all([
     getChantierDetail(supabase, id),
-    supabase
-      .from("quotes")
-      .select(
-        "id, numero, signed_at, total_ttc_cents, payment_schedule, assujetti:document->issuer->assujetti_tva, quote_lines(id, position, type, designation, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, is_option)",
-      )
-      .eq("chantier_id", id)
-      .eq("status", "signe")
-      .order("version", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    mustRead(() =>
+      supabase
+        .from("quotes")
+        .select(
+          "id, numero, signed_at, total_ttc_cents, payment_schedule, assujetti:document->issuer->assujetti_tva, quote_lines(id, position, type, designation, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, is_option)",
+        )
+        .eq("chantier_id", id)
+        .eq("status", "signe")
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ),
     isNew
-      ? Promise.resolve({ data: null })
-      : supabase
-          .from("quote_amendments")
-          .select(
-            "id, quote_id, status, number, updated_at, extra_days, transcript, transcript_language, payment_mode, deposit_percent, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
-          )
-          .eq("id", amendmentId)
-          .eq("chantier_id", id)
-          .maybeSingle(),
+      ? null
+      : mustRead(() =>
+          supabase
+            .from("quote_amendments")
+            .select(
+              "id, quote_id, status, number, updated_at, extra_days, transcript, transcript_language, payment_mode, deposit_percent, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, quote_line_id)",
+            )
+            .eq("id", amendmentId)
+            .eq("chantier_id", id)
+            .maybeSingle(),
+        ),
   ]);
   if (!c || !quote) notFound();
   if (isNew ? !canAmend(c.chantier.status) : !amendment) notFound();

@@ -40,6 +40,7 @@ import { requestSizeView } from "@/lib/artisan/request-size";
 import { documentLogoUrl } from "@/lib/documents/logo";
 import { loadConversation, loadConversationBlock } from "@/lib/messages/conversation";
 import type { createClient } from "@/lib/supabase/server";
+import { mustRead } from "@/lib/supabase/must-read";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -311,15 +312,17 @@ async function quoteDraft(supabase: Client, id: string) {
   if (!QUOTE_STATUSES.has(c.chantier.status)) {
     return { kind: "redirect", to: `/pro/chantiers/${id}` } as const;
   }
-  const { data: draft } = await supabase
-    .from("quotes")
-    .select("id, total_ttc_cents, supersedes_id")
-    .eq("chantier_id", id)
-    .eq("status", "brouillon")
-    .maybeSingle();
-  const { data: document } = draft
-    ? await supabase.rpc("quote_document", { p_quote_id: draft.id })
-    : { data: null };
+  const draft = await mustRead(() =>
+    supabase
+      .from("quotes")
+      .select("id, total_ttc_cents, supersedes_id")
+      .eq("chantier_id", id)
+      .eq("status", "brouillon")
+      .maybeSingle(),
+  );
+  const document = draft
+    ? await mustRead(() => supabase.rpc("quote_document", { p_quote_id: draft.id }))
+    : null;
   const doc = document ? (document as unknown as QuoteDocument) : null;
   const quote = doc ? quotePdfData(doc) : null;
   if (!draft || !doc || !quote || quote.lines.length === 0) {
@@ -432,15 +435,17 @@ export async function loadQuoteSendView(
 }
 
 export async function loadReportView(supabase: Client, id: string): Promise<ReportView> {
-  const [c, { data: open }] = await Promise.all([
+  const [c, open] = await Promise.all([
     getChantierDetail(supabase, id),
-    supabase
-      .from("tickets")
-      .select("id")
-      .eq("chantier_id", id)
-      .eq("type", "litige")
-      .neq("status", "resolu")
-      .maybeSingle(),
+    mustRead(() =>
+      supabase
+        .from("tickets")
+        .select("id")
+        .eq("chantier_id", id)
+        .eq("type", "litige")
+        .neq("status", "resolu")
+        .maybeSingle(),
+    ),
   ]);
   if (!c) return { kind: "absent" };
   if (open) return { kind: "open", ticketId: open.id };

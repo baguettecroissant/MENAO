@@ -7,6 +7,7 @@ import {
   toExpenseRow as toRow,
   type ExpenseSelected as Selected,
 } from "./money-data";
+import { mustRead } from "@/lib/supabase/must-read";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -25,13 +26,15 @@ export type ExpenseDetail = ExpenseRow & {
 
 /** Une dépense avec ses lignes, ou null (autre artisan, identifiant inconnu). */
 export async function loadExpense(supabase: Client, id: string): Promise<ExpenseDetail | null> {
-  const { data } = await supabase
-    .from("expenses")
-    .select(
-      `${COLUMNS}, origin, notes, document_path, lines:expense_lines(designation, reference, quantity_milli, unit, unit_price_ht_cents, total_ht_cents, position)`,
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const data = await mustRead(() =>
+    supabase
+      .from("expenses")
+      .select(
+        `${COLUMNS}, origin, notes, document_path, lines:expense_lines(designation, reference, quantity_milli, unit, unit_price_ht_cents, total_ht_cents, position)`,
+      )
+      .eq("id", id)
+      .maybeSingle(),
+  );
   if (!data) return null;
   const { origin, notes, document_path, lines, ...rest } = data as Selected & {
     origin: string;

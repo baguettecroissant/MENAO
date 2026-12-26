@@ -12,6 +12,7 @@ import { avatarUrl } from "@/lib/chantier/storage";
 import type { ShellAccount } from "@/lib/client/shell";
 import { createClient } from "@/lib/supabase/server";
 import { commercialDemoActive, demoCommercialSpace } from "./demo";
+import { mustRead } from "@/lib/supabase/must-read";
 
 /**
  * Espace commercial (F-65, ADR 0205) : réservé au rôle « commercial » (les autres rôles retournent
@@ -31,12 +32,14 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
   // Compte de démonstration (ADR 0544) : la conseillère fictive, sans rien lire en base.
   if (isCommercialDemoAccount(auth.claims.app_metadata)) return demoCommercialSpace(true);
   const userId = auth.claims.sub;
-  const [{ data: commercial }, { data: profile }] = await Promise.all([
-    supabase
-      .from("commercials")
-      .select("code, nom, status, zone_codes_postaux")
-      .eq("user_id", userId)
-      .maybeSingle(),
+  const [commercial, { data: profile }] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("commercials")
+        .select("code, nom, status, zone_codes_postaux")
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ),
     supabase
       .from("profiles")
       .select("first_name, last_name, phone, avatar_path")

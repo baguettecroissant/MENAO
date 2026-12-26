@@ -4,6 +4,7 @@ import { parseRequestDetail, type RequestDetail } from "@menao/validation";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { mustRead } from "@/lib/supabase/must-read";
 
 /** Actions de l'espace pro : artisan connecté (demandes et chantiers filtrés en base). */
 export async function requireArtisan() {
@@ -30,7 +31,9 @@ export async function getRequestDetailWithRaw(
   supabase: Awaited<ReturnType<typeof createClient>>,
   requestId: string,
 ): Promise<{ detail: RequestDetail; raw: unknown } | null> {
-  const { data } = await supabase.rpc("artisan_request_detail", { p_request_id: requestId });
+  const data = await mustRead(() =>
+    supabase.rpc("artisan_request_detail", { p_request_id: requestId }),
+  );
   const detail = parseRequestDetail(data);
   return detail ? { detail, raw: data } : null;
 }

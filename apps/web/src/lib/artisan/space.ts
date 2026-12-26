@@ -28,6 +28,7 @@ import { fr } from "@/i18n/fr";
 import { paymentsOpen } from "@/lib/launch";
 import { createClient } from "@/lib/supabase/server";
 import type { DashboardSpace } from "./dashboard-data";
+import { mustRead } from "@/lib/supabase/must-read";
 
 /**
  * Place de l'utilisateur dans une entreprise (F-89, ADR 0240) : patron (titulaire de la fiche) ou
@@ -36,8 +37,7 @@ import type { DashboardSpace } from "./dashboard-data";
  */
 export const teamContext = cache(async (): Promise<TeamContext | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("my_team_context");
-  return parseTeamContext(data);
+  return parseTeamContext(await mustRead(() => supabase.rpc("my_team_context")));
 });
 
 /** Compte vu par les écrans du navigateur : l'accueil, plus l'entreprise et la date du jour. */
@@ -83,11 +83,9 @@ export const requireProSpace = cache(async () => {
   if (role === "artisan_en_attente") {
     // Dossier validé depuis l'ouverture de la session (ADR 0371) : le jeton a gardé l'ancien rôle,
     // on le renouvelle au lieu de renvoyer l'artisan vers son inscription.
-    const { data: own } = await supabase
-      .from("artisans")
-      .select("status")
-      .eq("user_id", auth.claims.sub)
-      .maybeSingle();
+    const own = await mustRead(() =>
+      supabase.from("artisans").select("status").eq("user_id", auth.claims.sub).maybeSingle(),
+    );
     redirect(
       sessionRoleOutdated(role, own?.status ?? null)
         ? "/auth/rafraichir?next=/pro/tableau-de-bord"
@@ -99,10 +97,13 @@ export const requireProSpace = cache(async () => {
   // Tout le compte en un seul aller-retour (ADR 0405) : place dans l'équipe (F-89, ADR 0240),
   // fiche, charte en vigueur (ADR 0117), profil, abonnement, documents, absences à venir.
   const today = parisToday();
-  const { data: raw } = await supabase.rpc("pro_space_context", {
-    p_charter_version: CHARTER_VERSION,
-    p_engagement_version: ENGAGEMENT_VERSION,
-  });
+  // Une panne passagère ne renvoie jamais un artisan validé vers son inscription (F-406).
+  const raw = await mustRead(() =>
+    supabase.rpc("pro_space_context", {
+      p_charter_version: CHARTER_VERSION,
+      p_engagement_version: ENGAGEMENT_VERSION,
+    }),
+  );
   const ctx = (raw ?? null) as ProSpaceContext | null;
   const team = parseTeamContext(ctx?.equipe ?? null);
   if (team?.suspended) redirect("/pro/acces-suspendu");

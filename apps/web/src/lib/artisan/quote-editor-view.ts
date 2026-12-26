@@ -10,6 +10,7 @@ import { linesOfWork, pastQuoteLines } from "@/lib/artisan/quote-articles";
 import { pendingDraftLines } from "@/lib/artisan/quote-auto-draft";
 import { editorLine } from "@/lib/artisan/quote-lines";
 import type { createClient } from "@/lib/supabase/server";
+import { mustRead } from "@/lib/supabase/must-read";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -65,23 +66,28 @@ export async function loadQuoteEditorView(
   }
 
   const [
-    { data: draft },
-    { data: artisan },
+    draft,
+    artisan,
     { data: dictation },
     { data: agents },
     { data: voiceDraft },
     { data: tenders },
     pastQuotes,
   ] = await Promise.all([
-    supabase
-      .from("quotes")
-      .select(
-        "id, discount_percent_bp, discount_amount_cents, note, retention_mode, retention_percent, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
-      )
-      .eq("chantier_id", id)
-      .eq("status", "brouillon")
-      .maybeSingle(),
-    supabase.from("artisans").select("assujetti_tva, logo_path").eq("id", artisanId).single(),
+    // Brouillon illisible un instant : jamais un éditeur vide, que l'enregistrement écraserait (F-406).
+    mustRead(() =>
+      supabase
+        .from("quotes")
+        .select(
+          "id, discount_percent_bp, discount_amount_cents, note, retention_mode, retention_percent, quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
+        )
+        .eq("chantier_id", id)
+        .eq("status", "brouillon")
+        .maybeSingle(),
+    ),
+    mustRead(() =>
+      supabase.from("artisans").select("assujetti_tva, logo_path").eq("id", artisanId).single(),
+    ),
     supabase.from("quote_dictations").select("transcript").eq("chantier_id", id).maybeSingle(),
     // Devis avec Manon (ADR 0234) : inclus dans la formule ? Lignes d'un appel non reprises ?
     supabase.rpc("my_ai_agents"),

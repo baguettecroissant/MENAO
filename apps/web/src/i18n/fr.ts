@@ -26,6 +26,8 @@ const SPAM_HINT =
 export const fr = {
   /** Écran de chargement affiché dès le clic, le temps que la page arrive (ADR 0404). */
   pageLoading: "Chargement de la page…",
+  /** Sous l'écran de chargement, quand la page tarde vraiment (F-406). */
+  pageLate: { text: "C'est plus long que prévu.", retry: "Réessayer" },
   /** Cadrage de la photo de profil avant l'envoi (ADR 0202). */
   avatarFramer: {
     title: "Cadrer votre photo",
@@ -9288,7 +9290,6 @@ export const fr = {
     // Listes de l'espace pro (ADR 0189) : menu « … » des actions secondaires.
     lists: {
       more: "Plus d'actions",
-      add: "Ajouter",
       search: "Rechercher",
     },
     // Envoi au comptable (F-63, ADR 0187) : factures et dépenses de la période, par un lien sécurisé.

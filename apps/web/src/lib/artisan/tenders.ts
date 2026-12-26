@@ -21,6 +21,7 @@ import {
 import type { createClient } from "@/lib/supabase/server";
 import type { PlanFileLink, PlanPageNames } from "@/components/pro/plan-viewer";
 import type { ControlPlans } from "@/components/pro/tender-control";
+import { mustRead } from "@/lib/supabase/must-read";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -381,25 +382,29 @@ export async function getPlanDossier(
 
 /** Pièces relevées d'un appel d'offres créé depuis les plans (lecture : RLS). */
 export async function getTenderRooms(supabase: Client, id: string): Promise<TenderRoom[]> {
-  const { data } = await supabase
-    .from("tender_rooms")
-    .select(
-      "id, level, name, area_cm2, perimeter_mm, height_mm, wet, habitable, source, file_index, page, uncertain, floor, walls, ceiling, tile_height_mm, floor_note, walls_note, ceiling_note",
-    )
-    .eq("tender_id", id)
-    .order("position");
+  const data = await mustRead(() =>
+    supabase
+      .from("tender_rooms")
+      .select(
+        "id, level, name, area_cm2, perimeter_mm, height_mm, wet, habitable, source, file_index, page, uncertain, floor, walls, ceiling, tile_height_mm, floor_note, walls_note, ceiling_note",
+      )
+      .eq("tender_id", id)
+      .order("position"),
+  );
   return (data ?? []) as TenderRoom[];
 }
 
 /** Ouvrages mesurés d'un appel d'offres créé depuis les plans (lecture : RLS). */
 export async function getTenderWorks(supabase: Client, id: string): Promise<TenderWork[]> {
-  const { data } = await supabase
-    .from("tender_works")
-    .select(
-      "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
-    )
-    .eq("tender_id", id)
-    .order("position");
+  const data = await mustRead(() =>
+    supabase
+      .from("tender_works")
+      .select(
+        "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
+      )
+      .eq("tender_id", id)
+      .order("position"),
+  );
   return (data ?? []) as TenderWork[];
 }
 
@@ -541,21 +546,25 @@ export async function getLineMarks(
 }
 
 export async function getTender(supabase: Client, id: string) {
-  const [{ data: tender }, { data: lines }, { data: added }, revised, marks] = await Promise.all([
-    supabase
-      .from("tenders")
-      .select(
-        "id, artisan_id, name, client_name, due_on, status, source_kind, source_name, vat_rate_bp, imported_at, sheet, plan_files, plan_trades, plan_lots_idle, plan_symbols, plan_symbol_legend, plan_page_labels, plan_checks, plan_counts, plan_scale, plan_pages, plan_levels, plan_traces, plan_marks, quantities_checked_at",
-      )
-      .eq("id", id)
-      .maybeSingle(),
-    supabase
-      .from("tender_lines")
-      .select(
-        "id, kind, lot, code, designation, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, price_source, price_reference, quantity_source, quantity_detail",
-      )
-      .eq("tender_id", id)
-      .order("position"),
+  const [tender, lines, { data: added }, revised, marks] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("tenders")
+        .select(
+          "id, artisan_id, name, client_name, due_on, status, source_kind, source_name, vat_rate_bp, imported_at, sheet, plan_files, plan_trades, plan_lots_idle, plan_symbols, plan_symbol_legend, plan_page_labels, plan_checks, plan_counts, plan_scale, plan_pages, plan_levels, plan_traces, plan_marks, quantities_checked_at",
+        )
+        .eq("id", id)
+        .maybeSingle(),
+    ),
+    mustRead(() =>
+      supabase
+        .from("tender_lines")
+        .select(
+          "id, kind, lot, code, designation, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, price_source, price_reference, quantity_source, quantity_detail",
+        )
+        .eq("tender_id", id)
+        .order("position"),
+    ),
     // Lus à part : la colonne arrive avec la migration de F-388.
     supabase.from("tender_lines").select("id").eq("tender_id", id).eq("added", true),
     // De même pour la nouvelle version du DPGF (F-396).
