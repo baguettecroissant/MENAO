@@ -201,6 +201,7 @@ export * from "./france-map";
 export * from "./library";
 export * from "./catalogue";
 export * from "./catalogue-search";
+export * from "./price-finder";
 export * from "./tender-catalogue";
 export * from "./tender-prices";
 export * from "./lot-trades";

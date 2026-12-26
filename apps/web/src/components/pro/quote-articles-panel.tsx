@@ -2,15 +2,19 @@
 
 import {
   type CatalogueShelf,
+  type PostToFind,
   articlePicks,
   catalogueQuoteLine,
   catalogueShelves,
+  composedPriceCents,
   formatQuantity,
+  indexWorks,
   isQuantityFormula,
   lineTotalHtCents,
   parseQuantity,
   searchWorks,
   shelfWorks,
+  worksNearPost,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { Check, Plus, Search } from "lucide-react";
@@ -28,6 +32,7 @@ import type { QuoteShelf } from "./use-menao-catalogue";
 const t = fr.pro.quote;
 const ta = t.articles;
 const tc = fr.pro.library.catalogue;
+const tf = fr.pro.tenders.finder;
 
 /** Article choisi, prêt à entrer au devis : une ligne, ou celles d'un ouvrage détaillé. */
 export type PickedLine = { line: QuoteLineInput; cost: PrivateCost };
@@ -38,7 +43,9 @@ type Article = {
   /** « Votre bibliothèque » ou « Dans 4 de vos devis ». */
   source: string;
   priceCents: number;
+  /** Unité de l'ouvrage, et la même telle qu'elle s'écrit. */
   unit: string;
+  unitLabel: string;
   lines: PickedLine[];
 };
 
@@ -46,6 +53,8 @@ type Article = {
 const PAGE = 40;
 /** Réponses de la bibliothèque MENAO à une recherche. */
 const MAX_FOUND = 80;
+/** Ses articles, en tête des ouvrages proches d'un poste ou d'une recherche pour ce poste. */
+const MAX_OWN = 5;
 
 const shelfKey = (shelf: CatalogueShelf) => `${shelf.trade}|${shelf.family ?? ""}`;
 
@@ -70,7 +79,8 @@ function menaoArticles(menao: QuoteShelf, works: readonly { code: string }[]): A
         designation: work.designation,
         source: work.family ?? tc.noFamily,
         priceCents: line.unitPriceHtCents,
-        unit: unitText(work),
+        unit: work.unit,
+        unitLabel: unitText(work),
         lines: [
           {
             line: {
@@ -100,7 +110,8 @@ function articlesOf(works: readonly QuoteWork[], past: PastLines, query: string)
         designation: line.designation,
         source: ta.inQuotes(pick.count),
         priceCents: line.unitPriceHtCents,
-        unit: unitText(line),
+        unit: line.unit,
+        unitLabel: unitText(line),
         lines: [{ line, cost: { unitCostCents: null, workId: null } }],
       };
     }
@@ -110,7 +121,8 @@ function articlesOf(works: readonly QuoteWork[], past: PastLines, query: string)
       designation: work.designation,
       source: pick.count > 0 ? ta.inQuotes(pick.count) : t.library.heading,
       priceCents: work.priceCents,
-      unit: unitText(work),
+      unit: work.unit,
+      unitLabel: unitText(work),
       lines: work.lines.map((l) => ({
         line: {
           type: l.type,
@@ -162,24 +174,43 @@ export function QuoteArticlesPanel({
       side
     >
       {open && (
-        <Articles works={works} past={past} menao={menao} onAdd={onAdd} submitLabel={submitLabel} />
+        <ArticlePicker
+          works={works}
+          past={past}
+          menao={menao}
+          onPick={(picked) =>
+            onAdd(
+              picked.flatMap(({ article, quantityMilli }) =>
+                article.lines.map((l) => ({ ...l, line: { ...l.line, quantityMilli } })),
+              ),
+            )
+          }
+          submitLabel={submitLabel}
+        />
       )}
     </Drawer>
   );
 }
 
-function Articles({
+/**
+ * La liste où piocher : ses articles et la bibliothèque MENAO. Avec `near`, elle s'ouvre sur les
+ * ouvrages proches d'un poste à chiffrer (F-400), les siens en tête, sans choisir où chercher.
+ */
+export function ArticlePicker({
   works,
   past,
   menao,
-  onAdd,
+  near = null,
+  onPick,
   submitLabel,
 }: {
   works: readonly QuoteWork[];
   past: PastLines;
   menao: QuoteShelf | null;
-  onAdd: (lines: PickedLine[]) => void;
-  submitLabel: (count: number) => string;
+  near?: (PostToFind & { unitLabel: string }) | null;
+  /** `totalCents` : prix de tout ce qui est choisi, avec les quantités tapées. */
+  onPick: (picked: { article: Article; quantityMilli: number }[], totalCents: number) => void;
+  submitLabel: (count: number, totalCents: number) => string;
 }) {
   const [query, setQuery] = useState("");
   const asked = useDeferredValue(query);
@@ -187,13 +218,37 @@ function Articles({
   const [picked, setPicked] = useState<{ article: Article; quantity: string }[]>([]);
   const [shown, setShown] = useState(PAGE);
   const none = works.length === 0 && past.every((q) => q.lines.length === 0);
+  const nearMine = useMemo(
+    () =>
+      near
+        ? worksNearPost(
+            indexWorks(articlesOf(works, past, "")),
+            { designation: near.designation, unit: near.unit },
+            MAX_OWN,
+            { strict: true },
+          )
+        : [],
+    [near, works, past],
+  );
   /** Rayon regardé : ses articles, ou la bibliothèque MENAO quand il n'a encore rien à lui. */
-  const [source, setSource] = useState<"mine" | "menao">(none ? "menao" : "mine");
+  const [source, setSource] = useState<"mine" | "menao">(near || none ? "menao" : "mine");
   const [picking, setPicking] = useState<CatalogueShelf | null>(null);
   const shelves = useMemo(() => (menao ? shelvesOf(menao) : []), [menao]);
   const shelf = picking ?? shelves[0]?.options[0]?.shelf ?? null;
   const shared = menao !== null && source === "menao" ? menao : null;
   const articles = useMemo(() => {
+    if (near) {
+      // Les siens et ceux de MENAO arrivent ensemble : la liste ne bouge pas sous le doigt.
+      if (shared?.loading) return [];
+      if (asked.trim().length < 2) {
+        const found = shared ? worksNearPost(shared.index, near, MAX_FOUND) : [];
+        return [...nearMine, ...(shared ? menaoArticles(shared, found) : [])];
+      }
+      return [
+        ...articlesOf(works, past, asked).slice(0, shared ? MAX_OWN : undefined),
+        ...(shared ? menaoArticles(shared, searchWorks(shared.index, asked, MAX_FOUND)) : []),
+      ];
+    }
     if (!shared) return articlesOf(works, past, asked);
     if (asked.trim().length > 1) {
       return menaoArticles(shared, searchWorks(shared.index, asked, MAX_FOUND));
@@ -201,8 +256,18 @@ function Articles({
     if (!shelf) return [];
     const shelved = shared.catalogues.get(shelf.trade)?.works ?? [];
     return menaoArticles(shared, shelfWorks(shelved, shelf, tc.noFamily));
-  }, [works, past, asked, shared, shelf]);
+  }, [near, nearMine, works, past, asked, shared, shelf]);
   const wrong = picked.some((p) => parseQuantity(p.quantity) === null);
+  const chosen = picked.map(({ article, quantity }) => ({
+    article,
+    quantityMilli: parseQuantity(quantity) ?? 1000,
+  }));
+  const totalCents = composedPriceCents(
+    chosen.map(({ article, quantityMilli }) => ({
+      quantityMilli,
+      unitPriceHtCents: article.priceCents,
+    })),
+  );
 
   /** Bas de la liste en vue : la suite arrive toute seule. */
   const more = useCallback((node: HTMLLIElement | null) => {
@@ -229,15 +294,7 @@ function Articles({
     setPicked((current) => current.map((p) => (p.article.key === key ? { ...p, quantity } : p)));
 
   function submit() {
-    if (picked.length === 0 || wrong) return;
-    onAdd(
-      picked.flatMap(({ article, quantity }) =>
-        article.lines.map((l) => ({
-          ...l,
-          line: { ...l.line, quantityMilli: parseQuantity(quantity) ?? 1000 },
-        })),
-      ),
-    );
+    if (picked.length > 0 && !wrong) onPick(chosen, totalCents);
   }
 
   return (
@@ -248,7 +305,7 @@ function Articles({
         submit();
       }}
     >
-      {menao && (
+      {menao && !near && (
         <Segmented
           label={ta.sources}
           options={[
@@ -272,7 +329,7 @@ function Articles({
           aria-label={ta.search}
           placeholder={shared ? tc.search(shared.index.entries.length) : ta.search}
           value={query}
-          autoFocus
+          autoFocus={!near}
           onChange={(event) => {
             setQuery(event.target.value);
             setShown(PAGE);
@@ -290,7 +347,10 @@ function Articles({
           className={`${inputClasses} pl-11 text-base`}
         />
       </div>
-      {shared && shelf && shelves.length > 0 && asked.trim().length < 2 && (
+      {near && articles.length > 0 && asked.trim().length < 2 && (
+        <p className="px-0.5 text-sm font-semibold text-label">{tf.near}</p>
+      )}
+      {shared && shelf && shelves.length > 0 && asked.trim().length < 2 && !near && (
         <Select
           aria-label={tc.familyLabel}
           value={shelfKey(shelf)}
@@ -327,7 +387,9 @@ function Articles({
               ? tc.loading
               : shared.settings.hourPriceCents === null
                 ? null
-                : tc.noResult(asked)
+                : near && asked.trim().length < 2
+                  ? tf.none
+                  : tc.noResult(asked)
             : none
               ? ta.empty
               : t.noResult}
@@ -357,7 +419,7 @@ function Articles({
                       <span className="font-semibold text-label tabular-nums">
                         {money(article.priceCents)}
                       </span>
-                      {` ${t.ht} / ${article.unit} · ${article.source}`}
+                      {` ${t.ht} / ${article.unitLabel} · ${article.source}`}
                     </span>
                   </span>
                   <span
@@ -388,7 +450,7 @@ function Articles({
           {articles.length > shown && <li ref={more} aria-hidden="true" className="h-px" />}
         </ul>
       )}
-      {shared && asked.trim().length > 1 && (
+      {shared && (asked.trim().length > 1 || near) && (
         <WidenSearch
           widen={shared.widen ?? null}
           widening={shared.widening === true}
@@ -396,8 +458,11 @@ function Articles({
         />
       )}
       <DrawerFooter>
+        {near && picked.length > 0 && (
+          <p className="mb-2.5 text-center text-sm text-label">{tf.perUnit(near.unitLabel)}</p>
+        )}
         <Button type="submit" size="lg" disabled={picked.length === 0 || wrong}>
-          {submitLabel(picked.length)}
+          {submitLabel(picked.length, totalCents)}
         </Button>
       </DrawerFooter>
     </form>
@@ -431,7 +496,7 @@ function PickedQuantity({
         }}
         className={`${inputClasses} min-h-10! w-28! bg-surface! text-right text-base font-semibold tabular-nums`}
       />
-      <span className="text-sm text-label">{article.unit}</span>
+      <span className="text-sm text-label">{article.unitLabel}</span>
       <span className="ml-auto pr-1 text-sm font-semibold tabular-nums">
         {milli === null ? "" : money(lineTotalHtCents(milli, article.priceCents))}
       </span>

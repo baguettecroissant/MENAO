@@ -287,6 +287,15 @@ function areaPost(rooms: readonly TakeoffRoom[]): Post | null {
   );
 }
 
+/**
+ * Un appareil par logement, avec la surface qui sert à le choisir. Une surface chauffée n'est pas un
+ * ouvrage : seule sur sa ligne, elle restait « à chiffrer » pour toujours (F-400).
+ */
+function sized(detail: string, what: string, rooms: readonly TakeoffRoom[]): Post {
+  const area = areaPost(rooms);
+  return single(area ? `${detail} ${what} : ${area.detail}.` : detail);
+}
+
 /** Linéaire de plinthes : périmètre des pièces moins une porte par pièce. */
 function skirtingPost(rooms: readonly TakeoffRoom[]): Post | null {
   return onKnown(
@@ -781,7 +790,6 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       "forfait",
       single("Forfait : un ensemble, à chiffrer selon les plans."),
     ),
-    spec("Surface chauffée", "m2", areaPost(habitable(rooms))),
     spec(
       "Émetteurs de chauffage",
       "u",
@@ -792,7 +800,11 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       ),
       /radiateur|emetteur|convecteur|seche serviette|plancher chauffant/,
     ),
-    spec("Générateur de chaleur", "u", single("Un générateur par logement, à choisir.")),
+    spec(
+      "Générateur de chaleur",
+      "u",
+      sized("Un générateur par logement, à choisir.", "Surface à chauffer", habitable(rooms)),
+    ),
   ],
   electricien: ({ rooms, symbols }) => {
     // Plan d'électricité lu : le nombre dessiné remplace les minimums de la norme (ADR 0336).
@@ -831,14 +843,17 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       (r) => LIVING.test(plain(r.name)) || BEDROOM.test(plain(r.name)),
     );
     return [
-      spec("Surface climatisée", "m2", areaPost(cooled)),
       spec(
         "Unités intérieures",
         "u",
         perRoomPost(cooled, () => 1, "Une unité par séjour et chambre"),
         /split|unite interieure|climatis|cassette|gainable/,
       ),
-      spec("Groupe extérieur", "u", single("Un groupe par logement, puissance à calculer.")),
+      spec(
+        "Groupe extérieur",
+        "u",
+        sized("Un groupe par logement, puissance à calculer.", "Surface à climatiser", cooled),
+      ),
     ];
   },
   macon: ({ rooms }) => [

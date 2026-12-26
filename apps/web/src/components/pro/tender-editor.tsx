@@ -14,6 +14,7 @@ import {
   tenderLotProgress,
   tenderTotals,
   titlesAbove,
+  tradesOfRows,
 } from "@menao/core";
 import {
   Check,
@@ -43,6 +44,7 @@ import {
   TenderControl,
 } from "@/components/pro/tender-control";
 import { TenderAddedPost, TenderAddPost } from "@/components/pro/tender-add-post";
+import { FindPrice, TenderPriceFinder } from "@/components/pro/tender-price-finder";
 import { TenderLineDetail, TenderPriceBadge } from "@/components/pro/tender-price-source";
 import {
   TenderRevision,
@@ -93,6 +95,7 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 const money = (cents: number) => euros.format(cents / 100);
 
 const NO_DOCUMENTS: TenderDocument[] = [];
+const NO_TRADES: readonly string[] = [];
 
 type Draft = { quantity: string; price: string };
 const draftOf = (l: TenderLine): Draft => ({
@@ -318,6 +321,9 @@ export function TenderEditor({
   const cctp = useTenderCctp(written?.documents ?? NO_DOCUMENTS, lines);
   const [cctpView, setCctpView] = useState<CctpView>(null);
   const postsRef = useRef<HTMLDivElement>(null);
+  /** Poste dont l'artisan cherche le prix (F-400). */
+  const [finding, setFinding] = useState<TenderLine | null>(null);
+  const trades = useMemo(() => tradesOfRows(lines), [lines]);
   // Un prix corrigé à l'écran est celui de l'artisan, même pas encore enregistré.
   const pricedLines = (): PricedDpgfLine[] =>
     parsed.map(({ line, quantityMilli, unitPriceHtCents }) => {
@@ -392,7 +398,8 @@ export function TenderEditor({
             <b>{t.riskTitle(gaps.underestimated)}</b>{" "}
             <span className="text-label">{t.riskText}</span>
           </span>
-          <b className="tabular-nums" style={{ color: ORANGE }}>
+          {/* Sur téléphone, le montant passe sous le texte au lieu de l'écraser. */}
+          <b className="tabular-nums max-sm:basis-full max-sm:pl-9" style={{ color: ORANGE }}>
             {t.riskAmount(money(gaps.underestimatedHtCents))}
           </b>
         </p>
@@ -658,7 +665,11 @@ export function TenderEditor({
                               line={line}
                               unitPriceHtCents={unitPriceHtCents}
                               quantity={fromPlan}
+                              onFind={example ? undefined : setFinding}
                             />
+                            {!example && d.price.trim() === "" && (
+                              <FindPrice post={line} onOpen={setFinding} />
+                            )}
                           </div>
                         </td>
                         <td className="px-2 py-3 text-muted-foreground max-md:hidden">
@@ -817,6 +828,17 @@ export function TenderEditor({
         </div>
       </form>
 
+      {!example && (
+        <TenderPriceFinder
+          post={finding}
+          trades={trades[lines.findIndex((l) => l.id === finding?.id)] ?? NO_TRADES}
+          onClose={() => setFinding(null)}
+          onPrice={(post, cents) => {
+            change(post.id, "price", formatEurosInput(cents));
+            setFinding(null);
+          }}
+        />
+      )}
       {version && (
         <TenderVersionDrawer
           tenderId={tenderId}

@@ -50,8 +50,11 @@ export function TenderNewForm({
   artisanId,
   trades = [],
   myTrades = [],
+  compact = false,
 }: {
   artisanId: string;
+  /** Des dossiers suivent : sur téléphone, les deux tuiles se réduisent pour les laisser voir. */
+  compact?: boolean;
   /** Métiers proposés pour les lots du DPGF créé depuis les plans. */
   trades?: readonly TradeOption[];
   /** Métiers de l'entreprise, cochés d'office. */
@@ -64,12 +67,17 @@ export function TenderNewForm({
       <h2 id="ao-nouveau" className="text-[0.9375rem] font-semibold">
         {t.newTitle}
       </h2>
-      <div role="radiogroup" aria-label={t.modes.legend} className="grid gap-3.5 sm:grid-cols-2">
+      <div
+        role="radiogroup"
+        aria-label={t.modes.legend}
+        className={`grid gap-3.5 sm:grid-cols-2 ${compact ? "max-sm:gap-2" : ""}`}
+      >
         <ModeCard
           selected={mode === "dpgf"}
           title={t.modes.dpgf}
           hint={t.modes.dpgfHint}
           icon={<Sheet className="size-[1.375rem]" />}
+          compact={compact}
           onSelect={() => setMode("dpgf")}
         />
         <ModeCard
@@ -78,6 +86,7 @@ export function TenderNewForm({
           hint={t.modes.plansHint}
           badge={t.modes.new}
           icon={<Ruler className="size-[1.375rem]" />}
+          compact={compact}
           onSelect={() => setMode("plans")}
         />
       </div>
@@ -103,6 +112,7 @@ function ModeCard({
   hint,
   badge,
   icon,
+  compact,
   onSelect,
 }: {
   selected: boolean;
@@ -110,6 +120,7 @@ function ModeCard({
   hint: string;
   badge?: string;
   icon: ReactNode;
+  compact: boolean;
   onSelect: () => void;
 }) {
   return (
@@ -118,7 +129,7 @@ function ModeCard({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={`flex items-center gap-3.5 rounded-[1.25rem] p-4 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-[1.125rem] ${
+      className={`flex items-center gap-3.5 rounded-[1.25rem] p-4 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-[1.125rem] ${compact ? "max-sm:py-2.5" : ""} ${
         selected
           ? "border-2 border-primary bg-primary-soft"
           : "border-[1.5px] border-dashed border-border-strong bg-surface hover:border-primary/50 hover:bg-background"
@@ -126,7 +137,7 @@ function ModeCard({
     >
       <span
         aria-hidden="true"
-        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl text-label ${selected ? "bg-surface" : "bg-background"}`}
+        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl text-label ${compact ? "max-sm:size-10" : ""} ${selected ? "bg-surface" : "bg-background"}`}
       >
         {icon}
       </span>
@@ -134,12 +145,16 @@ function ModeCard({
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-[0.97rem] font-semibold">{title}</span>
           {badge && (
-            <span className="rounded-chip bg-foreground px-2 py-0.5 text-xs font-bold text-surface">
+            <span
+              className={`rounded-chip bg-foreground px-2 py-0.5 text-xs font-bold text-surface ${compact ? "max-sm:hidden" : ""}`}
+            >
               {badge}
             </span>
           )}
         </span>
-        <span className="text-sm text-muted-foreground">{hint}</span>
+        <span className={`text-sm text-muted-foreground ${compact ? "max-sm:hidden" : ""}`}>
+          {hint}
+        </span>
       </span>
       <ChevronRight
         aria-hidden="true"
