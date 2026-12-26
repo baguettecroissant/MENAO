@@ -14,7 +14,7 @@ import { Check, Pencil, Plus, Ruler, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition, type ReactNode } from "react";
-import { GuideBar, GuideState, type GuideStateKind } from "@/components/pro/plan-guide";
+import { GuideBar, GuideState, NextLabel, type GuideStateKind } from "@/components/pro/plan-guide";
 import { PlanViewer, type PlanFileLink, type PlanView } from "@/components/pro/plan-viewer";
 import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -379,8 +379,11 @@ export function PlanWorks({
         </div>
       </div>
       <div className="overflow-x-auto">
-        <table aria-label={w.label} className="w-full min-w-[44rem] border-collapse text-sm">
-          <thead className="bg-background text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <table
+          aria-label={w.label}
+          className="w-full border-collapse text-sm max-md:block md:min-w-[44rem]"
+        >
+          <thead className="max-md:hidden bg-background text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             <tr>
               <th className="px-5 py-2.5">{notes ? n.columns.name : w.columns.name}</th>
               <th className={head}>{notes ? n.columns.room : w.columns.kind}</th>
@@ -393,7 +396,7 @@ export function PlanWorks({
               <th className={head} />
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {drafts.map((d, i) => {
               if (activeLot && lotOf(d) !== activeLot.code) return null;
               const quantity = quantities[i];
@@ -401,8 +404,8 @@ export function PlanWorks({
               if (editing === d.key) {
                 // Ligne ouverte : les champs sur toute la largeur du tableau.
                 return (
-                  <tr key={d.key} className="border-t border-border bg-primary-softer">
-                    <td colSpan={7} className="px-5 py-3">
+                  <tr key={d.key} className="border-t border-border bg-primary-softer max-md:block">
+                    <td colSpan={7} className="px-5 py-3 max-md:block">
                       <div className="flex flex-wrap items-end gap-3">
                         <label className={`${caption} min-w-48 flex-1`}>
                           {w.columns.name}
@@ -500,21 +503,28 @@ export function PlanWorks({
                 <tr
                   key={d.key}
                   onClick={() => select(d)}
-                  className={`border-t border-border ${tone}`}
+                  // Téléphone : le nom et la quantité sur une ligne, le reste dessous.
+                  className={`border-t border-border max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-5 max-md:py-3.5 ${tone}`}
                 >
-                  <td className="py-2.5 pr-2 pl-5 align-middle font-semibold">{d.name}</td>
-                  <td className={`${cell} text-muted-foreground`}>
+                  <td className="py-2.5 pr-2 pl-5 align-middle font-semibold max-md:p-0">
+                    {d.name}
+                  </td>
+                  <td className={`${cell} text-muted-foreground max-md:hidden`}>
                     {notes ? (d.work?.room ?? "—") : w.kinds[d.kind]}
                   </td>
-                  <td className={`${cell} text-right font-bold whitespace-nowrap tabular-nums`}>
+                  <td
+                    className={`${cell} text-right font-bold whitespace-nowrap tabular-nums max-md:p-0`}
+                  >
                     {quantity
                       ? `${shown(d.kind, quantity)}${simple ? ` ${w.units[d.kind]}` : ""}`
                       : "—"}
                   </td>
                   {!simple && (
-                    <td className={`${cell} text-muted-foreground`}>{w.units[d.kind]}</td>
+                    <td className={`${cell} text-muted-foreground max-md:hidden`}>
+                      {w.units[d.kind]}
+                    </td>
                   )}
-                  <td className={cell}>
+                  <td className={`${cell} max-md:p-0`}>
                     {simple ? (
                       <GuideState kind={stateOf(d, quantity)} title={stateTitle(d)} />
                     ) : (
@@ -522,7 +532,7 @@ export function PlanWorks({
                     )}
                   </td>
                   {!simple && (
-                    <td className={`${cell} text-label`}>
+                    <td className={`${cell} text-label max-md:hidden`}>
                       {notes
                         ? (files[(d.work?.file_index ?? 0) - 1]?.name.replace(
                             /\.[a-z0-9]+$/i,
@@ -531,7 +541,7 @@ export function PlanWorks({
                         : (tradeLabels.get(d.trade) ?? "—")}
                     </td>
                   )}
-                  <td className="py-2 pr-4 pl-2 text-right align-middle">
+                  <td className="py-2 pr-4 pl-2 text-right align-middle max-md:p-0">
                     {simple && (quantity === null || quantity === undefined) ? (
                       <Link
                         href={measureHref as Route}
@@ -765,7 +775,9 @@ export function PlanWorks({
                   <h2 className="text-lg font-semibold">{t.okTitle}</h2>
                   <p className="text-sm text-muted-foreground">{w.okText}</p>
                   {invalid && <p className="text-sm text-danger">{w.invalid}</p>}
-                  {hasDpgf && <p className="text-sm text-warning">{t.finishes.recreateWarning}</p>}
+                  {hasDpgf && (
+                    <p className="text-sm text-muted-foreground">{t.finishes.recreateWarning}</p>
+                  )}
                   <Button type="submit" name="next" value="dpgf" disabled={pending || invalid}>
                     {pending ? w.preparing : hasDpgf ? w.redoDpgf : w.toDpgf}
                   </Button>
@@ -812,11 +824,11 @@ export function PlanWorks({
               block={false}
               disabled={pending || invalid}
             >
-              {t.guide.toFinishes}
+              <NextLabel text={t.guide.toFinishes} />
             </Button>
           ) : (
             <Link href={nextHref as Route} className={buttonClasses({ block: false })}>
-              {t.guide.toFinishes}
+              <NextLabel text={t.guide.toFinishes} />
             </Link>
           )}
         </GuideBar>

@@ -12,12 +12,23 @@ import {
   tenderLotProgress,
   tenderTotals,
 } from "@menao/core";
-import { Check, Download, FileSpreadsheet, FileText, Send, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Plus,
+  Send,
+  TriangleAlert,
+} from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { type ReactNode, useActionState, useMemo, useState } from "react";
 import { Ring } from "@/components/pro/live/live-kit";
+import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
 import { type ControlPlans, TenderControl } from "@/components/pro/tender-control";
 import { TenderAddedPost, TenderAddPost } from "@/components/pro/tender-add-post";
-import { TenderPriceBadge, TenderPriceWork } from "@/components/pro/tender-price-source";
+import { TenderLineDetail, TenderPriceBadge } from "@/components/pro/tender-price-source";
 import {
   Alert,
   Button,
@@ -53,6 +64,10 @@ const QUANTITY_TONES = {
   compte: "success",
   compte_verif: "warning",
 } as const;
+/** Téléphone : un poste est une fiche (désignation, puis quantité, prix et total alignés). */
+const ROW =
+  "max-md:grid max-md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] max-md:items-end max-md:gap-x-2.5 max-md:gap-y-2.5 max-md:px-4 max-md:py-4";
+const CAPTION = "mb-1 block text-left text-xs text-muted-foreground md:hidden";
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const money = (cents: number) => euros.format(cents / 100);
 
@@ -65,6 +80,8 @@ const draftOf = (l: TenderLine): Draft => ({
 /**
  * DPGF chiffré (ADR 0287) : quantité de l'architecte, quantité retenue et prix unitaire de chaque
  * poste, avec l'origine du prix (ancien devis ou saisi), totaux et écarts recalculés à la frappe.
+ * Le même écran sert au DPGF reçu et à celui fait depuis des plans (F-389) ; sur téléphone, chaque
+ * poste devient une fiche : désignation, quantité, prix et total se lisent ensemble.
  */
 export function TenderEditor({
   tenderId,
@@ -74,6 +91,7 @@ export function TenderEditor({
   sourceKind,
   exportLocked = false,
   checkSlot,
+  hasSheet = false,
   example = false,
   editable = false,
   control,
@@ -91,6 +109,8 @@ export function TenderEditor({
   exportLocked?: boolean;
   /** Case « J'ai vérifié les quantités », affichée avec l'export. */
   checkSlot?: ReactNode;
+  /** Quelque chose est placé sur les plans : le plan métré se télécharge (F-386). */
+  hasSheet?: boolean;
   /** Page d'exemple (ADR 0365) : les prix se saisissent, rien ne s'enregistre ni ne s'exporte. */
   example?: boolean;
   /** Un poste oublié par l'architecte s'ajoute (F-388). */
@@ -133,6 +153,18 @@ export function TenderEditor({
   const missingQuantities = parsed.filter(
     (p) => p.line.kind === "poste" && p.quantityMilli === null,
   ).length;
+  // Origine d'une quantité prise sur les plans ; corrigée à l'écran, elle devient « Saisi ».
+  const originOf = ({ line, quantityMilli }: (typeof parsed)[number]) =>
+    quantityMilli !== line.quantity_milli ? "saisi" : (line.quantity_source ?? "manque");
+  const fromOrigin = (origin: string) =>
+    fromPlan ? parsed.filter((p) => p.line.kind === "poste" && originOf(p) === origin).length : 0;
+  const partial = fromOrigin("partiel");
+  const photo = fromOrigin("photo");
+  const toCheck = [
+    fromPlan && missingQuantities > 0 ? t.plan.checkMissing(missingQuantities, totals.posts) : null,
+    partial > 0 ? t.plan.checkPartial(partial) : null,
+    photo > 0 ? t.plan.checkPhoto(photo) : null,
+  ].filter((x): x is string => x !== null);
   const invalid = parsed.some(
     (p) =>
       p.line.kind === "poste" &&
@@ -206,21 +238,7 @@ export function TenderEditor({
           0,
         );
   const share = totals.posts > 0 ? totals.priced / totals.posts : 0;
-  const thirdCell = fromPlan
-    ? {
-        label: t.plan.figureMissing,
-        value: String(missingQuantities),
-        hint: t.plan.figureMissingHint,
-        warn: missingQuantities > 0,
-      }
-    : {
-        label: t.figures.gaps,
-        value: String(gaps.changed),
-        hint: t.figures.gapsHint(
-          gaps.underestimatedHtCents > 0 ? money(gaps.underestimatedHtCents) : null,
-        ),
-        warn: gaps.changed > 0,
-      };
+  const showGaps = !fromPlan && gaps.changed > 0;
 
   const change = (id: string, field: keyof Draft, value: string) => {
     const line = lines.find((l) => l.id === id);
@@ -266,10 +284,12 @@ export function TenderEditor({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Bandeau de quatre repères (lot 103) : avancement en anneau, à chiffrer, total, écarts. */}
+      {/* Repères : avancement en anneau, total, puis les écarts seulement s'il y en a (F-389). */}
       <section
         aria-label={t.figuresLabel}
-        className="grid gap-px overflow-hidden rounded-[1.375rem] border border-border bg-border shadow-card sm:grid-cols-2 xl:grid-cols-4"
+        className={`grid grid-cols-2 gap-px overflow-hidden rounded-[1.375rem] border border-border bg-border shadow-card ${
+          showGaps ? "lg:grid-cols-3" : ""
+        }`}
       >
         <Figure
           visual={
@@ -283,12 +303,7 @@ export function TenderEditor({
           }
           label={sh.progress}
           value={sh.progressValue(totals.priced, totals.posts)}
-          hint={sh.progressHint}
-        />
-        <Figure
-          label={t.figures.toPrice}
-          value={String(totals.toPrice)}
-          hint={t.figures.toPriceHint(totals.toPrice)}
+          hint={sh.progressHint(totals.toPrice)}
           color={totals.toPrice > 0 ? ORANGE : undefined}
         />
         <Figure
@@ -296,15 +311,20 @@ export function TenderEditor({
           value={money(totals.totalHtCents)}
           hint={t.figures.totalTtc(money(totals.totalTtcCents))}
         />
-        <Figure
-          label={thirdCell.label}
-          value={thirdCell.value}
-          hint={thirdCell.hint}
-          color={thirdCell.warn ? ORANGE : undefined}
-        />
+        {showGaps && (
+          <Figure
+            label={t.figures.gaps}
+            value={String(gaps.changed)}
+            hint={t.figures.gapsHint(
+              gaps.underestimatedHtCents > 0 ? money(gaps.underestimatedHtCents) : null,
+            )}
+            color={ORANGE}
+            className="max-lg:col-span-2"
+          />
+        )}
       </section>
       {/* Refonte « Nette » (lot 51, maquette DpgfTableau) : le risque d'un forfait sous-estimé. */}
-      {!fromPlan && gaps.underestimatedHtCents > 0 && (
+      {!fromPlan && !compared && gaps.underestimatedHtCents > 0 && (
         <p
           role="status"
           className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[1.125rem] border border-[#fed7aa] bg-[#fff7ed] px-5 py-3.5 text-[0.90625rem]"
@@ -401,7 +421,7 @@ export function TenderEditor({
                   >
                     {sh.toPrice}
                   </Pill>
-                  {!fromPlan && (
+                  {(showGaps || filter?.kind === "gaps") && (
                     <Pill
                       active={filter?.kind === "gaps"}
                       onClick={() => pick("gaps")}
@@ -434,9 +454,9 @@ export function TenderEditor({
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[44rem] text-left text-sm">
+              <table className="w-full text-left text-sm max-md:block md:min-w-[44rem]">
                 <caption className="sr-only">{t.table.label}</caption>
-                <thead className="border-b border-border text-xs tracking-[0.04em] text-muted-foreground uppercase">
+                <thead className="max-md:hidden border-b border-border text-xs tracking-[0.04em] text-muted-foreground uppercase">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-semibold">
                       {t.table.code}
@@ -447,12 +467,11 @@ export function TenderEditor({
                     <th scope="col" className="px-2 py-3 font-semibold">
                       {t.table.unit}
                     </th>
-                    <th
-                      scope="col"
-                      className={`px-2 py-3 font-semibold ${fromPlan ? "text-left" : "text-right"}`}
-                    >
-                      {fromPlan ? t.plan.origin : t.table.architectQuantity}
-                    </th>
+                    {!fromPlan && (
+                      <th scope="col" className="px-2 py-3 text-right font-semibold">
+                        {t.table.architectQuantity}
+                      </th>
+                    )}
                     <th scope="col" className="px-2 py-3 text-right font-semibold">
                       {t.table.quantity}
                     </th>
@@ -464,15 +483,19 @@ export function TenderEditor({
                     </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {rows.map(({ line, quantityMilli, unitPriceHtCents }) => {
+                <tbody className="max-md:block">
+                  {rows.map((row) => {
+                    const { line, quantityMilli, unitPriceHtCents } = row;
                     if (line.kind === "titre") {
                       return (
-                        <tr key={line.id} className="border-t border-border bg-background">
+                        <tr
+                          key={line.id}
+                          className="border-t border-border bg-background max-md:block"
+                        >
                           <th
                             scope="colgroup"
-                            colSpan={7}
-                            className="px-4 py-2.5 text-left font-semibold"
+                            colSpan={fromPlan ? 6 : 7}
+                            className="max-md:block px-4 py-2.5 text-left font-semibold"
                           >
                             {[line.code, line.designation].filter(Boolean).join(" ")}
                           </th>
@@ -488,28 +511,34 @@ export function TenderEditor({
                       quantityMilli !== null && unitPriceHtCents !== null
                         ? lineTotalHtCents(quantityMilli, unitPriceHtCents)
                         : null;
+                    const origin = fromPlan ? originOf(row) : null;
                     return (
                       <tr
                         key={line.id}
-                        className={`border-t border-border align-top ${changed ? "bg-[#fff7ed]" : ""}`}
+                        className={`border-t border-border align-top ${ROW} ${changed ? "bg-[#fff7ed]" : ""}`}
                       >
-                        <td className="px-4 py-3 text-muted-foreground tabular-nums">
+                        <td className="px-4 py-3 text-muted-foreground tabular-nums max-md:hidden">
                           {line.code}
                         </td>
-                        <td className="px-2 py-3">
-                          <span className="font-medium">{line.designation}</span>
-                          {fromPlan && line.quantity_detail && (
-                            <details className="mt-1 text-xs text-muted-foreground">
-                              <summary className="cursor-pointer font-semibold text-primary-strong">
-                                {t.plan.detail}
-                              </summary>
-                              <p className="mt-1 max-w-md leading-relaxed">
-                                {line.quantity_detail}
-                              </p>
-                            </details>
+                        <td className="px-2 py-3 max-md:col-span-3 max-md:p-0">
+                          {line.code && (
+                            <span
+                              aria-hidden="true"
+                              className="mr-2 text-muted-foreground tabular-nums md:hidden"
+                            >
+                              {line.code}
+                            </span>
                           )}
-                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="font-medium max-md:font-semibold">
+                            {line.designation}
+                          </span>
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                             <TenderPriceBadge line={line} unitPriceHtCents={unitPriceHtCents} />
+                            {origin && (
+                              <StatusBadge tone={QUANTITY_TONES[origin]}>
+                                {t.plan.quantitySource[origin]}
+                              </StatusBadge>
+                            )}
                             {line.added && editable && (
                               <TenderAddedPost
                                 tenderId={tenderId}
@@ -518,31 +547,31 @@ export function TenderEditor({
                               />
                             )}
                           </span>
-                          <TenderPriceWork line={line} unitPriceHtCents={unitPriceHtCents} />
+                          <TenderLineDetail
+                            line={line}
+                            unitPriceHtCents={unitPriceHtCents}
+                            quantity={fromPlan}
+                          />
                         </td>
-                        <td className="px-2 py-3 text-muted-foreground">{line.unit_label}</td>
-                        {fromPlan ? (
-                          <td className="px-2 py-3 whitespace-nowrap">
-                            {(() => {
-                              const source =
-                                quantityMilli !== line.quantity_milli
-                                  ? "saisi"
-                                  : (line.quantity_source ?? "manque");
-                              return (
-                                <StatusBadge tone={QUANTITY_TONES[source]}>
-                                  {t.plan.quantitySource[source]}
-                                </StatusBadge>
-                              );
-                            })()}
-                          </td>
-                        ) : (
-                          <td className="px-2 py-3 text-right text-muted-foreground tabular-nums">
+                        <td className="px-2 py-3 text-muted-foreground max-md:hidden">
+                          {line.unit_label}
+                        </td>
+                        {!fromPlan && (
+                          <td className="px-2 py-3 text-right text-muted-foreground tabular-nums max-md:hidden">
                             {line.architect_quantity_milli === null
                               ? "—"
                               : formatQuantity(line.architect_quantity_milli)}
                           </td>
                         )}
-                        <td className="px-2 py-2 text-right">
+                        <td className="px-2 py-2 text-right max-md:p-0">
+                          <span aria-hidden="true" className={CAPTION}>
+                            {line.architect_quantity_milli === null || fromPlan
+                              ? (line.unit_label ?? t.table.quantity)
+                              : t.table.architectShort(
+                                  formatQuantity(line.architect_quantity_milli),
+                                  line.unit_label ?? "",
+                                )}
+                          </span>
                           <input
                             inputMode="decimal"
                             aria-label={t.table.quantityOf(line.designation)}
@@ -551,14 +580,17 @@ export function TenderEditor({
                             aria-invalid={
                               d.quantity.trim() !== "" && quantityMilli === null ? true : undefined
                             }
-                            className={`${inputClasses} !min-h-10 !w-24 text-right tabular-nums ${
+                            className={`${inputClasses} !min-h-10 !w-24 text-right tabular-nums max-md:!w-full ${
                               changed
                                 ? "!border-[1.5px] !border-[#f97316] font-bold text-[#c2410c]"
                                 : ""
                             }`}
                           />
                         </td>
-                        <td className="px-2 py-2 text-right">
+                        <td className="px-2 py-2 text-right max-md:p-0">
+                          <span aria-hidden="true" className={CAPTION}>
+                            {t.table.priceShort}
+                          </span>
                           <input
                             inputMode="decimal"
                             aria-label={t.table.priceOf(line.designation)}
@@ -568,14 +600,14 @@ export function TenderEditor({
                             aria-invalid={
                               d.price.trim() !== "" && unitPriceHtCents === null ? true : undefined
                             }
-                            className={`${inputClasses} !min-h-10 !w-28 text-right tabular-nums ${
+                            className={`${inputClasses} !min-h-10 !w-28 text-right tabular-nums max-md:!w-full ${
                               d.price.trim() === ""
                                 ? "!border-[1.5px] !border-dashed !border-[#b45309]"
                                 : ""
                             }`}
                           />
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                        <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums max-md:flex max-md:min-h-10 max-md:min-w-20 max-md:items-center max-md:justify-end max-md:p-0">
                           {total === null ? "—" : money(total)}
                         </td>
                       </tr>
@@ -587,7 +619,7 @@ export function TenderEditor({
                 <p className="px-4 py-6 text-sm text-muted-foreground">{sh.none}</p>
               )}
             </div>
-            {(subtotal !== null || editable) && (
+            {(subtotal !== null || editable || fromPlan) && (
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-background px-4 py-2 text-sm">
                 {editable && (
                   <TenderAddPost
@@ -595,6 +627,16 @@ export function TenderEditor({
                     lots={lots.map((l) => ({ key: l.lot, name: l.name }))}
                     lot={lot}
                   />
+                )}
+                {/* Dossier fait depuis des plans : un ouvrage oublié s'ajoute au relevé. */}
+                {fromPlan && !example && (
+                  <Link
+                    href={`${base}?etape=ouvrages` as Route}
+                    className="inline-flex items-center gap-1.5 py-1 font-semibold text-primary-strong"
+                  >
+                    <Plus aria-hidden="true" className="size-4" />
+                    {t.plan.works.add}
+                  </Link>
                 )}
                 {subtotal !== null && (
                   <p className="ml-auto flex gap-2.5 py-1">
@@ -641,6 +683,16 @@ export function TenderEditor({
           title={fromPlan ? t.plan.check.title : t.exportTitle}
           description={dirty ? t.saveFirst : undefined}
         />
+        {toCheck.length > 0 && (
+          <ul className="flex flex-col gap-1.5 text-sm">
+            {toCheck.map((x) => (
+              <li key={x} className="flex items-start gap-2">
+                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+                {x}
+              </li>
+            ))}
+          </ul>
+        )}
         {checkSlot}
         {exportLocked && <p className="text-sm text-muted-foreground">{t.plan.check.locked}</p>}
         <div className="grid gap-3 md:grid-cols-2">
@@ -689,6 +741,7 @@ export function TenderEditor({
             <Download aria-label={t.download} className="size-4 shrink-0" />
           </a>
         </div>
+        {hasSheet && <PlanSheetButton tenderId={tenderId} />}
         <p className="text-sm text-muted-foreground">
           {fromPlan ? t.plan.check.stillOpen : t.responsibility}
         </p>
@@ -704,20 +757,24 @@ function Figure({
   value,
   hint,
   color,
+  className = "",
 }: {
   visual?: ReactNode;
   label: string;
   value: string;
   hint: string;
   color?: string;
+  className?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 bg-surface px-[1.125rem] py-3.5">
-      {visual}
+    <div
+      className={`flex items-center gap-3 bg-surface px-3.5 py-3 sm:px-[1.125rem] sm:py-3.5 ${className}`}
+    >
+      {visual && <span className="max-sm:hidden">{visual}</span>}
       <dl className="flex min-w-0 flex-col gap-0.5">
         <dt className="text-[0.78rem] font-semibold text-label">{label}</dt>
         <dd
-          className="font-display text-2xl leading-tight font-extrabold tabular-nums"
+          className="font-display text-xl leading-tight font-extrabold tabular-nums sm:text-2xl"
           style={color ? { color } : undefined}
         >
           {value}

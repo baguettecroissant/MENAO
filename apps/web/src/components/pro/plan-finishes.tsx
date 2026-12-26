@@ -12,7 +12,7 @@ import {
   type WallFinish,
 } from "@menao/core";
 import { useActionState, useMemo, useState } from "react";
-import { HelpCircle, Sparkles } from "lucide-react";
+import { ChevronDown, HelpCircle } from "lucide-react";
 import { Alert, Button, StatusBadge, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { createPlanDpgf } from "@/lib/artisan/tender-actions";
@@ -86,7 +86,9 @@ export function PlanFinishes({
   );
   const set = (id: string, patch: Partial<Draft>) =>
     setDrafts((all) => ({ ...all, [id]: { ...(all[id] as Draft), ...patch } }));
-  const select = `${inputClasses} !min-h-10 !w-auto px-2.5`;
+  const select = `${inputClasses} !min-h-10 !w-auto px-2.5 max-md:!w-full`;
+  // Téléphone : une pièce est une fiche, ses trois choix se lisent sans défiler de côté.
+  const caption = "mb-1 block text-xs text-muted-foreground md:hidden";
   // Pastilles « Lu sur le plan » : seulement quand au moins une pièce porte une note.
   const withNotes = rooms.some((r) => notesOf(r).length > 0);
   const stateOf = (room: TenderRoom) => {
@@ -105,188 +107,199 @@ export function PlanFinishes({
         if (compareWith) formData.set("compareWith", compareWith);
         formAction(formData);
       }}
-      className="flex flex-col items-start gap-5 lg:flex-row"
+      className="flex flex-col gap-4"
     >
-      <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
-        {state.error && <Alert tone="error">{state.error}</Alert>}
-        <section className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-          <div className="flex flex-col gap-1 px-5 py-4">
-            <h2 className="text-lg font-semibold">{t.title}</h2>
-            <p className="text-sm text-muted-foreground">
-              {withNotes
-                ? t.read.counts(count("read"), count("toChoose"), count("proposed"))
-                : t.lead}
-            </p>
-          </div>
-          <div className="overflow-x-auto">
-            <table aria-label={t.label} className="w-full min-w-[44rem] border-collapse text-sm">
-              <thead className="bg-background text-left text-xs font-semibold text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2.5">{fr.pro.tenders.plan.columns.name}</th>
-                  <th className="px-2 py-2.5">{t.floor}</th>
-                  <th className="px-2 py-2.5">{t.walls}</th>
-                  <th className="px-2 py-2.5">{t.tileHeight}</th>
-                  <th className="px-2 py-2.5">{t.ceiling}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rooms.map((room) => {
-                  const d = drafts[room.id] ?? initial(room);
-                  const of = (label: string) => fr.pro.tenders.plan.fieldOf(label, room.name);
-                  const state = stateOf(room);
-                  const tone = withNotes && state !== "read" ? "bg-warning-soft/50" : "";
-                  return [
-                    <tr key={room.id} className={`border-t border-border ${tone}`}>
-                      <td className="px-3 py-2">
-                        <span className="flex flex-col">
-                          <span className="font-semibold">{room.name}</span>
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      <section className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
+        <div className="flex flex-col gap-1 px-5 py-4">
+          <h2 className="text-lg font-semibold">{t.title}</h2>
+          <p className="text-sm text-muted-foreground">
+            {withNotes
+              ? t.read.counts(count("read"), count("toChoose"), count("proposed"))
+              : t.lead}
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table
+            aria-label={t.label}
+            className="w-full border-collapse text-sm max-md:block md:min-w-[44rem]"
+          >
+            <thead className="max-md:hidden bg-background text-left text-xs font-semibold text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2.5">{fr.pro.tenders.plan.columns.name}</th>
+                <th className="px-2 py-2.5">{t.floor}</th>
+                <th className="px-2 py-2.5">{t.walls}</th>
+                <th className="px-2 py-2.5">{t.tileHeight}</th>
+                <th className="px-2 py-2.5">{t.ceiling}</th>
+              </tr>
+            </thead>
+            <tbody className="max-md:block">
+              {rooms.map((room) => {
+                const d = drafts[room.id] ?? initial(room);
+                const of = (label: string) => fr.pro.tenders.plan.fieldOf(label, room.name);
+                const state = stateOf(room);
+                const tone = withNotes && state !== "read" ? "bg-warning-soft/50" : "";
+                return [
+                  <tr
+                    key={room.id}
+                    className={`border-t border-border max-md:grid max-md:grid-cols-2 max-md:gap-x-2.5 max-md:gap-y-2.5 max-md:px-4 max-md:py-4 ${tone}`}
+                  >
+                    <td className="px-3 py-2 max-md:col-span-2 max-md:p-0">
+                      <span className="flex flex-col max-md:flex-row max-md:items-baseline max-md:justify-between max-md:gap-3">
+                        <span className="font-semibold">{room.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {[
+                            room.level,
+                            room.area_cm2 === null
+                              ? null
+                              : `${formatQuantity(Math.round(room.area_cm2 / 10))} m²`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 max-md:p-0">
+                      <span aria-hidden="true" className={caption}>
+                        {t.floor}
+                      </span>
+                      <select
+                        aria-label={of(t.floor)}
+                        value={d.floor}
+                        onChange={(e) => set(room.id, { floor: e.target.value as FloorFinish })}
+                        className={select}
+                      >
+                        {FLOOR_FINISHES.map((f) => (
+                          <option key={f} value={f}>
+                            {t.floorOptions[f]}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-2 py-2 max-md:p-0">
+                      <span aria-hidden="true" className={caption}>
+                        {t.walls}
+                      </span>
+                      <select
+                        aria-label={of(t.walls)}
+                        value={d.walls}
+                        onChange={(e) => set(room.id, { walls: e.target.value as WallFinish })}
+                        className={select}
+                      >
+                        {WALL_FINISHES.map((f) => (
+                          <option key={f} value={f}>
+                            {t.wallOptions[f]}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td
+                      className={`px-2 py-2 max-md:order-last max-md:p-0 ${d.walls === "faience" ? "" : "max-md:hidden"}`}
+                    >
+                      {d.walls === "faience" && (
+                        <span aria-hidden="true" className={caption}>
+                          {t.tileHeight}
+                        </span>
+                      )}
+                      {d.walls === "faience" && (
+                        <input
+                          value={d.tile}
+                          inputMode="decimal"
+                          aria-label={of(t.tileHeight)}
+                          onChange={(e) => set(room.id, { tile: e.target.value })}
+                          className={`${inputClasses} !min-h-10 !w-20 px-2.5 text-right tabular-nums max-md:!w-full`}
+                        />
+                      )}
+                    </td>
+                    <td className="px-2 py-2 max-md:p-0">
+                      <span aria-hidden="true" className={caption}>
+                        {t.ceiling}
+                      </span>
+                      <select
+                        aria-label={of(t.ceiling)}
+                        value={d.ceiling}
+                        onChange={(e) => set(room.id, { ceiling: e.target.value as CeilingFinish })}
+                        className={select}
+                      >
+                        {CEILING_FINISHES.map((f) => (
+                          <option key={f} value={f}>
+                            {t.ceilingOptions[f]}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>,
+                  withNotes && (
+                    <tr key={`${room.id}-notes`} className={`max-md:block ${tone}`}>
+                      <td className="max-md:hidden" />
+                      <td
+                        colSpan={4}
+                        className="px-2 pt-0.5 pb-3 max-md:block max-md:px-4 max-md:pb-4"
+                      >
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          {state === "proposed" ? (
+                            <StatusBadge tone="neutral">{t.read.proposed}</StatusBadge>
+                          ) : (
+                            <StatusBadge tone="success">{t.read.onPlan}</StatusBadge>
+                          )}
+                          {state === "toChoose" && (
+                            <StatusBadge tone="warning">{t.read.floorToChoose}</StatusBadge>
+                          )}
                           <span className="text-xs text-muted-foreground">
-                            {[
-                              room.level,
-                              room.area_cm2 === null
-                                ? null
-                                : `${formatQuantity(Math.round(room.area_cm2 / 10))} m²`,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
+                            {notesOf(room).map(t.read.quote).join(" · ") || t.read.nothing}
                           </span>
                         </span>
                       </td>
-                      <td className="px-2 py-2">
-                        <select
-                          aria-label={of(t.floor)}
-                          value={d.floor}
-                          onChange={(e) => set(room.id, { floor: e.target.value as FloorFinish })}
-                          className={select}
-                        >
-                          {FLOOR_FINISHES.map((f) => (
-                            <option key={f} value={f}>
-                              {t.floorOptions[f]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-2 py-2">
-                        <select
-                          aria-label={of(t.walls)}
-                          value={d.walls}
-                          onChange={(e) => set(room.id, { walls: e.target.value as WallFinish })}
-                          className={select}
-                        >
-                          {WALL_FINISHES.map((f) => (
-                            <option key={f} value={f}>
-                              {t.wallOptions[f]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-2 py-2">
-                        {d.walls === "faience" && (
-                          <input
-                            value={d.tile}
-                            inputMode="decimal"
-                            aria-label={of(t.tileHeight)}
-                            onChange={(e) => set(room.id, { tile: e.target.value })}
-                            className={`${inputClasses} !min-h-10 !w-20 px-2.5 text-right tabular-nums`}
-                          />
-                        )}
-                      </td>
-                      <td className="px-2 py-2">
-                        <select
-                          aria-label={of(t.ceiling)}
-                          value={d.ceiling}
-                          onChange={(e) =>
-                            set(room.id, { ceiling: e.target.value as CeilingFinish })
-                          }
-                          className={select}
-                        >
-                          {CEILING_FINISHES.map((f) => (
-                            <option key={f} value={f}>
-                              {t.ceilingOptions[f]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    </tr>,
-                    withNotes && (
-                      <tr key={`${room.id}-notes`} className={tone}>
-                        <td />
-                        <td colSpan={4} className="px-2 pt-0.5 pb-3">
-                          <span className="inline-flex flex-wrap items-center gap-2">
-                            {state === "proposed" ? (
-                              <StatusBadge tone="neutral">{t.read.proposed}</StatusBadge>
-                            ) : (
-                              <StatusBadge tone="success">{t.read.onPlan}</StatusBadge>
-                            )}
-                            {state === "toChoose" && (
-                              <StatusBadge tone="warning">{t.read.floorToChoose}</StatusBadge>
-                            )}
-                            <span className="text-xs text-muted-foreground">
-                              {notesOf(room).map(t.read.quote).join(" · ") || t.read.nothing}
-                            </span>
-                          </span>
-                        </td>
-                      </tr>
-                    ),
-                  ];
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <div className="flex flex-col items-end gap-2">
-          {invalid && <p className="text-sm text-danger">{t.invalid}</p>}
-          {hasDpgf && !compareWith && <p className="text-sm text-warning">{t.recreateWarning}</p>}
-          <Button type="submit" disabled={pending || invalid} block={false}>
-            <Sparkles aria-hidden="true" className="size-4" />
-            {compareWith
-              ? pending
-                ? t.comparing
-                : t.compare
-              : pending
-                ? t.creating
-                : hasDpgf
-                  ? t.recreate
-                  : t.create}
-          </Button>
+                    </tr>
+                  ),
+                ];
+              })}
+            </tbody>
+          </table>
         </div>
-      </div>
-      <aside className="flex w-full flex-col gap-4 lg:w-[20rem] lg:shrink-0">
-        {withNotes && (
-          <section className="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card">
-            <h2 className="mb-2 text-lg font-semibold">{t.read.legendTitle}</h2>
-            {t.read.legend.map(([name, text]) => (
-              <div
-                key={name}
-                className="flex flex-col gap-0.5 border-t border-border py-2.5 text-sm"
-              >
-                <span className="font-semibold">{name}</span>
-                <span className="text-muted-foreground">{text}</span>
-              </div>
-            ))}
-          </section>
+      </section>
+      <div className="flex flex-col items-end gap-2">
+        {invalid && <p className="text-sm text-danger">{t.invalid}</p>}
+        {hasDpgf && !compareWith && (
+          <p className="text-sm text-muted-foreground">{t.recreateWarning}</p>
         )}
-        <section className="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card">
-          <h2 className="mb-2 text-lg font-semibold">{t.rulesTitle}</h2>
-          {t.rulesByTrade.map(([trade, rule]) => (
-            <div
-              key={trade}
-              className="flex flex-col gap-0.5 border-t border-border py-2.5 text-sm"
-            >
-              <span className="font-semibold">{trade}</span>
-              <span className="text-muted-foreground">{rule}</span>
+        <Button type="submit" disabled={pending || invalid} block={false}>
+          {compareWith
+            ? pending
+              ? t.comparing
+              : t.compare
+            : pending
+              ? t.creating
+              : hasDpgf
+                ? t.recreate
+                : t.create}
+        </Button>
+      </div>
+      <details className="group rounded-card border border-border bg-surface shadow-card">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+          {t.rulesTitle}
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 shrink-0 transition-transform group-open:rotate-180"
+          />
+        </summary>
+        <dl className="grid gap-x-8 gap-y-4 px-5 pb-5 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          {[
+            ...(withNotes ? t.read.legend : []),
+            ...t.rulesByTrade,
+            [t.othersTitle, t.othersText] as const,
+          ].map(([name, text]) => (
+            <div key={name} className="flex flex-col gap-0.5">
+              <dt className="font-semibold">{name}</dt>
+              <dd className="text-muted-foreground">{text}</dd>
             </div>
           ))}
-          <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
-            <HelpCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {t.rulesNote}
-          </p>
-        </section>
-        <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card">
-          <h2 className="text-lg font-semibold">{t.othersTitle}</h2>
-          <p className="text-sm text-muted-foreground">{t.othersText}</p>
-        </section>
-      </aside>
+        </dl>
+        <p className="flex items-start gap-2 border-t border-border px-5 py-3.5 text-sm text-muted-foreground">
+          <HelpCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t.rulesNote}
+        </p>
+      </details>
     </form>
   );
 }

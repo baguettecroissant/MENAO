@@ -12002,14 +12002,9 @@ export const fr = {
             rooms: (n: number) => `${n} pièce${n > 1 ? "s" : ""}`,
             area: (m2: string) => `${m2} m² mesurés`,
             works: (n: number) => `${n} ouvrage${n > 1 ? "s" : ""}`,
-            worksText: "lus sur vos plans",
+            worksText: (n: number) => `lu${n > 1 ? "s" : ""} sur vos plans`,
             symbols: (n: number) => `${n} symbole${n > 1 ? "s" : ""}`,
-            symbolsText: "électriques comptés",
-            points: (n: number) => `${n} point${n > 1 ? "s" : ""}`,
-            pointsText: "à vérifier avant le prix",
-            pointsDone: "tout est vérifié",
-            toComplete: (n: number) => `${n} à compléter`,
-            toCompleteText: "mesures ou postes sans quantité",
+            symbolsText: (n: number) => (n > 1 ? "électriques comptés" : "électrique compté"),
           },
           roomsTitle: "Mes pièces",
           roomsHint: "Touchez une pièce pour la voir sur le plan.",
@@ -12320,7 +12315,6 @@ export const fr = {
             proposed: "Proposé par MENAO",
             nothing: "Rien d'écrit pour cette pièce",
             quote: (note: string) => `« ${note} »`,
-            legendTitle: "D'où viennent ces choix",
             legend: [
               [
                 "Lu sur le plan",
@@ -12384,25 +12378,12 @@ export const fr = {
           create: "Créer le DPGF",
           recreate: "Recréer le DPGF",
           recreateWarning:
-            "Le DPGF actuel est remplacé : vos quantités corrigées et vos prix saisis sont perdus.",
+            "Vos prix et vos quantités corrigées sont gardés. Une quantité est recalculée si vous changez les mesures de sa pièce.",
           creating: "Calcul du DPGF…",
           invalid: "Vérifiez les revêtements (hauteur de faïence entre 0,1 et 4 m).",
         },
         created: (lots: number, posts: number, missing: number) =>
           `DPGF créé : ${lots} lot${lots > 1 ? "s" : ""}, ${posts} poste${posts > 1 ? "s" : ""}${missing ? `, dont ${missing} à compléter` : ""}. Vérifiez chaque quantité.`,
-        toVerify: (missing: number, photo: number, partial = 0) =>
-          [
-            "Quantités lues et calculées sur les plans : à vérifier.",
-            missing ? `${missing} poste${missing > 1 ? "s" : ""} à compléter.` : null,
-            partial
-              ? `${partial} ${partial > 1 ? "totaux partiels" : "total partiel"} : une pièce reste à mesurer.`
-              : null,
-            photo
-              ? `${photo} quantité${photo > 1 ? "s" : ""} tirée${photo > 1 ? "s" : ""} d'une photo.`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" "),
         quantitySource: {
           plan: "Plan",
           calcul: "Calculé",
@@ -12415,28 +12396,12 @@ export const fr = {
           compte: "Compté sur le plan",
           compte_verif: "Compté · à vérifier",
         } as Record<string, string>,
-        detail: "Calcul",
-        origin: "Origine",
-        // Écran du DPGF créé (maquette du lot 35, écran 4).
-        lotsLabel: "Lots du DPGF",
-        lotPosts: (n: number) => `${n} poste${n > 1 ? "s" : ""}`,
-        lotMissing: (n: number) => `${n} à compléter`,
-        lotComplete: "Complet",
-        tableHint: "Cliquez une ligne pour voir son calcul",
-        quantity: "Quantité",
-        lotTotal: (code: string) => `Total du ${code ? code.toLocaleLowerCase("fr-FR") : "lot"} HT`,
-        detailLabel: "Détail du calcul",
-        detailEyebrow: (code: string) => `Poste ${code} · détail du calcul`,
-        noDetail: "Quantité saisie : pas de calcul.",
         checkMissing: (n: number, total: number) =>
           `${n} poste${n > 1 ? "s" : ""} à compléter sur ${total}`,
         checkPartial: (n: number) =>
           `${n} ${n > 1 ? "totaux partiels" : "total partiel"} : une pièce reste à mesurer`,
         checkPhoto: (n: number) =>
           `${n} quantité${n > 1 ? "s" : ""} tirée${n > 1 ? "s" : ""} d'une photo`,
-        totalTtc: "Total TTC",
-        figureMissing: "À compléter",
-        figureMissingHint: "postes sans quantité",
         check: {
           title: "Avant d'exporter",
           label:
@@ -12556,6 +12521,7 @@ export const fr = {
         absent: (n: number) =>
           n > 1 ? `${n} ouvrages sans ligne au DPGF` : "1 ouvrage sans ligne au DPGF",
         allGood: "Les quantités contrôlées correspondent aux plans.",
+        more: (n: number) => `Voir les ${n} autres écarts`,
         columns: { work: "Ouvrage", dpgf: "DPGF", plans: "Plans", gap: "Écart" },
         kinds: {
           sols: "Sols, tous revêtements",
@@ -12596,7 +12562,8 @@ export const fr = {
           code ? `Prendre ${quantity} au ${code}` : `Prendre ${quantity}`,
         takeSeveral: (n: number) => `Prendre les ${n} quantités`,
         taken: "Quantité reprise",
-        takeAll: (n: number) => (n > 1 ? `Remplir les ${n} quantités` : "Remplir la quantité"),
+        takeAll: (n: number) =>
+          n > 1 ? `Remplir les ${n} quantités vides` : "Remplir la quantité vide",
         several: "À répartir entre vos postes",
         okTitle: (n: number) => (n > 1 ? `${n} ouvrages conformes` : "1 ouvrage conforme"),
         unchecked: (n: number) =>
@@ -12668,7 +12635,12 @@ export const fr = {
         sheet: {
           progress: "Avancement",
           progressValue: (priced: number, posts: number) => `${priced} / ${posts}`,
-          progressHint: "postes chiffrés",
+          progressHint: (left: number) =>
+            left === 0
+              ? "tous les postes sont chiffrés"
+              : left === 1
+                ? "1 poste à chiffrer"
+                : `${left} postes à chiffrer`,
           lotsLabel: "Lots",
           allLots: "Tous les lots",
           lotPriced: (priced: number, posts: number) => `${priced} sur ${posts} chiffrés`,
@@ -12703,10 +12675,6 @@ export const fr = {
       back: "Appels d'offres",
       figuresLabel: "Le DPGF en chiffres",
       figures: {
-        posts: "Postes",
-        priced: (n: number) => `${n} chiffré${n > 1 ? "s" : ""}`,
-        toPrice: "À chiffrer",
-        toPriceHint: (n: number) => (n === 0 ? "tout est chiffré" : "prix ou quantité manquant"),
         totalHt: "Total HT",
         totalTtc: (value: string) => `${value} TTC`,
         gaps: "Écarts avec le DPGF",
@@ -12719,6 +12687,9 @@ export const fr = {
         designation: "Désignation",
         unit: "U.",
         architectQuantity: "Qté DPGF",
+        architectShort: (quantity: string, unit: string) =>
+          `DPGF : ${[quantity, unit].filter(Boolean).join(" ")}`,
+        priceShort: "Prix HT",
         quantity: "Votre qté",
         unitPrice: "Prix unitaire HT",
         total: "Total HT",
@@ -12729,10 +12700,11 @@ export const fr = {
         devis: "Vos devis",
         bibliotheque: "Bibliothèque",
         menao: "Bibliothèque MENAO",
-        manuel: "Saisi",
         none: "À chiffrer",
         reference: (designation: string) => `Repris de votre ligne « ${designation} »`,
-        menaoWork: (designation: string) => `D'après l'ouvrage «\u00a0${designation}\u00a0»`,
+        menaoWork: (designation: string) => `Prix d'après l'ouvrage «\u00a0${designation}\u00a0»`,
+        quantity: "Calcul de la quantité",
+        measured: (detail: string) => `Quantité : ${detail}`,
       },
       vat: "TVA de l'offre",
       vatOptions: { 2000: "20 %", 1000: "10 %", 550: "5,5 %", 0: "Non applicable" } as Record<
@@ -12754,8 +12726,10 @@ export const fr = {
       exportPdfHint: "Avec votre logo, vos mentions et le rappel des quantités du DPGF.",
       download: "Télécharger",
       saveFirst: "Enregistrez vos modifications avant de télécharger.",
-      followTitle: "Suivi",
-      followSave: "Mettre à jour",
+      edit: "Modifier",
+      editTitle: "Modifier l'appel d'offres",
+      close: "Fermer",
+      followSave: "Enregistrer",
       deleteTitle: "Supprimer l'appel d'offres",
       deleteConfirm: "Le DPGF et vos prix seront supprimés. Vos devis ne changent pas.",
       deleteYes: "Oui, supprimer",

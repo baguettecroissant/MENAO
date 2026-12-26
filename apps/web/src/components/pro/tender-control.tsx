@@ -10,7 +10,7 @@ import {
 import { Check, ChevronDown, CircleAlert, CircleCheck, Mail, Ruler } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useActionState } from "react";
+import { type ReactNode, useActionState, useState } from "react";
 import { CopySnippet } from "@/components/copy-snippet";
 import { TenderAddPost } from "@/components/pro/tender-add-post";
 import { PlanTenderForm, type TradeOption } from "@/components/pro/tender-new-form";
@@ -35,6 +35,8 @@ const euros = new Intl.NumberFormat("fr-FR", {
   currency: "EUR",
   maximumFractionDigits: 0,
 });
+/** Écarts montrés d'abord : les plus chers ; les autres s'ouvrent d'un clic. */
+const FIRST = 3;
 /** Mesures à regarder de près : pièce sans mesure, photo, échelle, groupe de symboles douteux. */
 const DOUBTFUL = new Set(["partiel", "photo", "estime", "compte_verif"]);
 
@@ -80,6 +82,7 @@ export function TenderControl({
   /** Page d'exemple : pas de dossier de plans à ouvrir. */
   example?: boolean;
 }) {
+  const [all, setAll] = useState(false);
   const [unlinkState, unlink, unlinking] = useActionState(linkTenderPlans, initialFormState);
   const figures = controlFigures(control);
   const planHref = `/pro/demandes/appels-offres/${plans.id}`;
@@ -95,6 +98,9 @@ export function TenderControl({
   const fillable = open.flatMap((r) => (r.status === "vide" && !taken(r) ? r.takes : []));
   const short = open.filter((r) => r.status === "manque").length;
   const absent = open.filter((r) => r.status === "absent");
+  const posts = open.filter((r) => r.status !== "absent");
+  // Un seul écart de plus : il s'affiche, plutôt qu'un bouton pour l'ouvrir.
+  const shown = all || posts.length <= FIRST + 1 ? posts : posts.slice(0, FIRST);
   const headline = [
     short > 0 ? c.missing(short) : null,
     figures.empty > 0 ? c.empty(figures.empty) : null,
@@ -156,11 +162,11 @@ export function TenderControl({
         </div>
       )}
 
-      {open.length > absent.length && (
+      {posts.length > 0 && (
         <>
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
+            className="hidden grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
           >
             <span>{c.columns.work}</span>
             <span className="text-right">{c.columns.dpgf}</span>
@@ -169,18 +175,20 @@ export function TenderControl({
             <span />
           </div>
           <ul>
-            {open.map(
-              (row) =>
-                row.status !== "absent" && (
-                  <Row
-                    key={row.kind}
-                    row={row}
-                    taken={taken(row)}
-                    onTake={() => onTake(row.takes)}
-                  />
-                ),
-            )}
+            {shown.map((row) => (
+              <Row key={row.kind} row={row} taken={taken(row)} onTake={() => onTake(row.takes)} />
+            ))}
           </ul>
+          {shown.length < posts.length && (
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              className="flex w-full items-center justify-between gap-2 border-t border-border px-5 py-3.5 text-left text-sm font-semibold text-primary-strong hover:bg-background"
+            >
+              {c.more(posts.length - shown.length)}
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+            </button>
+          )}
         </>
       )}
 
@@ -306,7 +314,7 @@ function Row({
   const figure = "flex flex-col md:items-end";
   const small = "text-xs text-muted-foreground md:hidden";
   return (
-    <li className="grid grid-cols-3 gap-x-4 gap-y-2.5 border-t border-border px-5 py-3.5 text-sm md:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] md:items-center">
+    <li className="grid grid-cols-3 gap-x-4 gap-y-2.5 border-t border-border px-5 py-3.5 text-sm md:grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] md:items-center">
       <div className="col-span-3 flex min-w-0 flex-col gap-0.5 md:col-span-1">
         <span className="text-[0.95rem] font-semibold">{name(row)}</span>
         {row.lines.length > 0 && (

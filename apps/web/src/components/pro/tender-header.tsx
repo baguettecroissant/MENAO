@@ -21,6 +21,7 @@ export function TenderHeader({
   dueOn,
   status,
   sourceKind,
+  badge,
   actions,
   now = new Date(),
 }: {
@@ -30,6 +31,8 @@ export function TenderHeader({
   dueOn: string | null;
   status: string;
   sourceKind: string | null;
+  /** Ce qui reste à vérifier, à côté de l'état. */
+  badge?: ReactNode;
   actions?: ReactNode;
   now?: Date;
 }) {
@@ -72,6 +75,7 @@ export function TenderHeader({
                 {b.source[sourceKind]}
               </span>
             )}
+            {badge}
           </span>
         </div>
         {actions && <span className="flex flex-wrap items-center gap-2.5">{actions}</span>}

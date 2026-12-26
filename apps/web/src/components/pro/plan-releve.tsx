@@ -14,7 +14,7 @@ import { Check, ChevronDown, HelpCircle, Plus, Ruler, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useMemo, useState, type ReactNode } from "react";
-import { GuideBar, GuideState, type GuideStateKind } from "@/components/pro/plan-guide";
+import { GuideBar, GuideState, NextLabel, type GuideStateKind } from "@/components/pro/plan-guide";
 import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
 import { Alert, Button, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -606,14 +606,14 @@ export function PlanReleve({
             block={false}
             disabled={pending || invalid}
           >
-            {g.toWorks}
+            <NextLabel text={g.toWorks} />
           </Button>
         ) : (
           <Link
             href={`/pro/demandes/appels-offres/${tenderId}?etape=ouvrages` as Route}
             className={buttonClasses({ block: false })}
           >
-            {g.toWorks}
+            <NextLabel text={g.toWorks} />
           </Link>
         )}
       </GuideBar>

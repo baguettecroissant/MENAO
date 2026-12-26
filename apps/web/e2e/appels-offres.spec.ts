@@ -112,11 +112,11 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
   expect(pdf.headers()["content-type"]).toContain("application/pdf");
 
   // Suivi : offre envoyée, visible dans la liste.
-  await page.getByLabel("Suivi").selectOption("envoye");
-  await Promise.all([
-    page.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
-    page.getByRole("button", { name: "Mettre à jour" }).click(),
-  ]);
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Modifier l'appel d'offres" });
+  await settings.getByLabel("Suivi").selectOption("envoye");
+  await settings.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(settings).toBeHidden({ timeout: 20_000 });
   await page.goto("/pro/demandes/appels-offres");
   await expect(page.getByRole("link", { name: new RegExp(`${house}.*Envoyé`) })).toBeVisible();
 
@@ -363,8 +363,12 @@ test("appels d'offres : plan de terrain, ouvrages relevés, DPGF du terrassier e
     "55,8",
   );
   await expect(page.getByLabel("Votre quantité : Terrain")).toHaveCount(0);
-  // Le DPGF affiche un lot à la fois : la haie est dans celui du paysagiste.
-  await page.getByRole("tab", { name: /Jardinier \/ paysagiste/ }).click();
+  // Tous les lots se lisent à la suite ; la haie reste seule quand on choisit le paysagiste.
+  await page
+    .getByRole("navigation", { name: "Lots", exact: true })
+    .getByRole("button", { name: /jardinier \/ paysagiste/i })
+    .click();
+  await expect(page.getByLabel("Votre quantité : Décapage de la terre végétale")).toHaveCount(0);
   await expect(page.getByLabel("Votre quantité : Haie à planter")).toHaveValue("48,5");
 });
 
@@ -531,7 +535,6 @@ test("appels d'offres : ouvrages écrits sur le plan, rangés par lot, démoliti
     /^1(,0+)?$/,
   );
   // Postes de l'électricien remplis avec le nombre dessiné, à la place des minimums de la norme.
-  await page.getByRole("tab", { name: /Électricien/ }).click();
   await expect(page.getByLabel("Votre quantité : Prises de courant 16 A")).toHaveValue("3");
   await expect(page.getByLabel("Votre quantité : Points lumineux en plafond (DCL)")).toHaveValue(
     "2",
