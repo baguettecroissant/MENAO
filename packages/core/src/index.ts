@@ -204,6 +204,8 @@ export * from "./catalogue-search";
 export * from "./price-finder";
 export * from "./tender-catalogue";
 export * from "./tender-prices";
+export * from "./memo-trades";
+export * from "./tender-memo";
 export * from "./lot-trades";
 export * from "./example-catalogue";
 export * from "./plan-limits";

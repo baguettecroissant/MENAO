@@ -13,6 +13,7 @@ import {
   MAX_PDF_PAGE_IMAGES,
   MAX_PLAN_MARKS,
   MAX_WORK_MILLI,
+  MEMO_MAX_WORKERS,
   normalizePlanCounts,
   parseEuros,
   parseQuantity,
@@ -97,6 +98,28 @@ export async function priceTenderPosts(posts: unknown): Promise<ReturnType<typeo
   if (!parsed.success) return [];
   const priceOf = await loadTenderPricer(supabase, artisanId);
   return (await priceOf(parsed.data)).map(priceColumns);
+}
+
+const memoSettings = z.object({
+  workers: z.number().int().min(1).max(MEMO_MAX_WORKERS),
+  team: z.string().max(2000),
+  equipment: z.array(z.string().trim().min(1).max(100)).max(40),
+  references: z.string().max(3000),
+});
+
+/**
+ * Mémoire technique (F-401) : équipe, matériel et références, repris au prochain appel d'offres.
+ * Rend `false` sans rien bloquer : le document, lui, est déjà téléchargé.
+ */
+export async function saveMemoSettings(input: unknown): Promise<boolean> {
+  const parsed = memoSettings.safeParse(input);
+  if (!parsed.success) return false;
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  const { references, ...rest } = parsed.data;
+  const { error } = await supabase
+    .from("artisan_memo_settings")
+    .upsert({ artisan_id: artisanId, ...rest, site_references: references });
+  return !error;
 }
 
 /** « C'est vu » : les changements de la dernière version ne sont plus signalés (F-396). */

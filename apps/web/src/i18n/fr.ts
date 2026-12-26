@@ -12921,10 +12921,70 @@ export const fr = {
       exportExcelMenaoHint:
         "Un classeur avec les postes du PDF, les quantités du DPGF et les vôtres, vos prix et les totaux.",
       exportExcelHint:
-        "Son fichier, avec vos quantités et vos prix ; ses formules et sa mise en page sont gardées. Une feuille « Écarts MENAO » liste les quantités changées.",
-      exportExcelAdded: "Les postes que vous avez ajoutés sont sur leur propre feuille.",
+        "Son fichier, rempli avec vos quantités et vos prix. Une feuille « Écarts MENAO » liste vos changements.",
+      exportExcelAdded: "Vos postes ajoutés ont leur feuille.",
       exportPdf: "PDF à joindre à l'offre",
       exportPdfHint: "Avec votre logo, vos mentions et le rappel des quantités du DPGF.",
+      // Mémoire technique en Word (F-401, ADR 0570).
+      memo: {
+        title: "Mémoire technique",
+        tile: "Mémoire technique en Word",
+        tileHint: "Écrit avec votre dossier et votre entreprise. Vous le finissez dans Word.",
+        intro:
+          "MENAO reprend vos lots, vos ouvrages, le CCTP et votre fiche. Vérifiez ces quelques points.",
+        close: "Fermer",
+        loading: "MENAO rassemble votre dossier…",
+        loadError: "Votre dossier n'a pas pu être lu. Réessayez dans un instant.",
+        retry: "Réessayer",
+        lots: "Lots et durées",
+        lotsHint: "En jours ouvrés, d'après le temps de pose de vos ouvrages.",
+        noLots: "Cochez au moins un lot.",
+        lotName: "Travaux",
+        days: (lot: string) => `Durée en jours : ${lot}`,
+        daysUnit: "j",
+        untimed: (count: number, posts: number) =>
+          count === posts
+            ? "Temps inconnu, à remplir"
+            : `${count} ${count > 1 ? "postes" : "poste"} sans temps connu`,
+        total: (days: number) => `${days} ${days > 1 ? "jours" : "jour"} en tout`,
+        workers: "Personnes sur le chantier",
+        start: "Début possible",
+        team: "Votre équipe",
+        teamHint: "Une personne par ligne : nom, rôle, expérience.",
+        equipment: "Votre matériel",
+        equipmentHint: "Cochez ce que vous apportez.",
+        moreEquipment: (count: number) => `Voir ${count} de plus`,
+        addEquipment: "Ajouter un matériel",
+        add: "Ajouter",
+        references: "Chantiers de référence",
+        referencesHint: "Un par ligne : travaux, ville, année.",
+        download: "Télécharger en Word",
+        working: "MENAO écrit votre mémoire…",
+        done: (todos: number) =>
+          todos > 0
+            ? `Téléchargé. ${todos} ${todos > 1 ? "passages en jaune restent" : "passage en jaune reste"} à compléter dans Word.`
+            : "Téléchargé. Relisez-le avant de l'envoyer.",
+        error: "Le document n'a pas pu être fabriqué. Réessayez.",
+        // Repris dans le document.
+        leaderLine: (name: string) => `${name}, à la tête de l'entreprise`,
+        number: (number: string) => `n° ${number}`,
+        area: (squareMetres: string) => `${squareMetres} m²`,
+        proofs: {
+          decennale: "Assurance décennale",
+          rcPro: "Responsabilité civile professionnelle",
+          rge: (name: string) => `Qualification RGE ${name}`.trim(),
+        },
+        facts: {
+          legalName: "Raison sociale",
+          form: "Forme juridique",
+          siret: "SIRET",
+          address: "Siège",
+          trades: "Métiers",
+          since: "Création",
+          experience: "Expérience",
+          years: (years: number) => `${years} ${years > 1 ? "ans" : "an"} de métier`,
+        },
+      },
       download: "Télécharger",
       saveFirst: "Enregistrez vos modifications avant de télécharger.",
       edit: "Modifier",

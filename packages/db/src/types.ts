@@ -1271,6 +1271,42 @@ export type Database = {
           },
         ];
       };
+      artisan_memo_settings: {
+        Row: {
+          artisan_id: string;
+          equipment: string[];
+          site_references: string;
+          team: string;
+          updated_at: string;
+          workers: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          equipment?: string[];
+          site_references?: string;
+          team?: string;
+          updated_at?: string;
+          workers?: number;
+        };
+        Update: {
+          artisan_id?: string;
+          equipment?: string[];
+          site_references?: string;
+          team?: string;
+          updated_at?: string;
+          workers?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_memo_settings_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_photos: {
         Row: {
           artisan_id: string;

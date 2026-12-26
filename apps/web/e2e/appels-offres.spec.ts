@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { strToU8, zipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { files } from "./fixtures";
 
 // Appels d'offres (F-136, ADR 0287) : la carreleuse du seed passe le temps du test en formule
@@ -362,6 +362,40 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   await page.keyboard.press("Escape");
   await cctp.getByText("1 ouvrage du cahier des charges sans poste au DPGF").click();
   await expect(cctp.getByRole("button", { name: "5.9 Trappes de visite" })).toBeVisible();
+
+  // Mémoire technique (F-401) : écrit avec le dossier, le CCTP et l'entreprise, sans aucun prix.
+  await page.getByRole("button", { name: /Mémoire technique en Word/ }).click();
+  const memo = page.getByRole("dialog", { name: "Mémoire technique" });
+  await memo.getByLabel("Personnes sur le chantier").fill("3", { timeout: 30_000 });
+  await memo
+    .getByLabel(/^Durée en jours/)
+    .first()
+    .fill("4");
+  await memo.getByLabel("Ajouter un matériel").fill("Scie cloche diamantée");
+  await memo.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await memo.getByLabel("Chantiers de référence").fill("Maison fictive, Exempleville, 2026");
+  const [word] = await Promise.all([
+    page.waitForEvent("download"),
+    memo.getByRole("button", { name: "Télécharger en Word" }).click(),
+  ]);
+  expect(word.suggestedFilename()).toMatch(/^Mémoire technique - Maison contrôlée E2E \d\.docx$/);
+  await expect(memo.getByRole("status")).toContainText("à compléter dans Word");
+  const written = strFromU8(
+    unzipSync(new Uint8Array(readFileSync(await word.path())))["word/document.xml"] ??
+      new Uint8Array(),
+  );
+  expect(written).toContain("3 personnes");
+  expect(written).toContain("Scie cloche diamantée");
+  expect(written).toContain("Maison fictive, Exempleville, 2026");
+  expect(written).toContain("classement U4 P3 E3 C2");
+  expect(written).not.toContain("€");
+  // Les réglages de l'entreprise reviennent au dossier suivant.
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await page.getByRole("button", { name: /Mémoire technique en Word/ }).click();
+  await expect(memo.getByLabel("Personnes sur le chantier")).toHaveValue("3", { timeout: 30_000 });
+  await page.keyboard.press("Escape");
+
   await cctp.getByRole("button", { name: "Consulter" }).click();
   await page.getByRole("button", { name: "Retirer", exact: true }).click();
   await page.getByRole("button", { name: "Confirmer le retrait" }).click();

@@ -407,16 +407,37 @@ const OURS = phrase(
 );
 const IMPOSED = phrase("ou (?:techniquement )?(?:équivalent|similaire)(?:es|e|s)?|de marque");
 const REMINDERS = 6;
+const sentencesOf = (text: string) =>
+  text
+    // « Teintes : » en fin de ligne annonce la suite ; une liste à puces, elle, reste découpée.
+    .replace(/:[ \t]*\n\s*(?![-–—•*▪◦·]|\d{1,2}[.)]|\s)/g, ": ")
+    .split(/\n|(?<=[.;!?])\s+(?=\p{Lu})/u)
+    .map((s) => s.replace(/^(?:[-–—•*▪◦·]|\d{1,2}[.)])\s*/, "").trim())
+    .filter((s) => s.length >= 8);
+/** Ce qu'une entreprise doit justifier : classement, performance, format, échantillon, garantie. */
+const TO_PROVE = phrase(
+  "class(?:e|ement)|épaisseurs?|résistances?|performances?|format|dimensions?|coloris|teintes?|certifi(?:cat|cats|é|ée|és|ées)|label(?:s|lisé|lisée)?|garanties?|échantillons?|fiches? techniques?|avis techniques?|procès-verb(?:al|aux)|UPEC|norme(?:s)?",
+);
+const ASKS = 3;
+
+/**
+ * Phrases auxquelles l'entreprise répond dans son mémoire technique (F-401) : marque ou modèle
+ * demandé d'abord, puis performance, format, échantillon. Recopiées, jamais reformulées.
+ */
+export function cctpAsks(text: string): string[] {
+  const named = (s: string) => IMPOSED.test(s) || /\btype \p{Lu}/u.test(s);
+  const all = sentencesOf(text).filter((s) => !s.endsWith(":") && (named(s) || TO_PROVE.test(s)));
+  return [...all.filter(named), ...all.filter((s) => !named(s))]
+    .slice(0, ASKS)
+    .map((s) => s.slice(0, 300));
+}
 
 /**
  * Phrases de l'article qui changent le prix : ce qui est compris, ce qui ne l'est pas, la marque ou
  * le modèle demandé. Recopiées, jamais reformulées.
  */
 export function cctpReminders(text: string): CctpReminder[] {
-  return text
-    .split(/\n|(?<=[.;!?])\s+(?=\p{Lu})/u)
-    .map((s) => s.replace(/^(?:[-–—•*▪◦·]|\d{1,2}[.)])\s*/, "").trim())
-    .filter((s) => s.length >= 8)
+  return sentencesOf(text)
     .flatMap((sentence): CctpReminder[] => {
       const kind = OURS.test(sentence)
         ? "compris"

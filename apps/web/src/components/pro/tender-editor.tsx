@@ -18,16 +18,19 @@ import {
 } from "@menao/core";
 import {
   Check,
+  ChevronRight,
   Download,
   FileSpreadsheet,
   FileText,
+  NotebookPen,
   Plus,
   Send,
   TriangleAlert,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useActionState, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useActionState, useMemo, useRef, useState } from "react";
+import { Drawer } from "@/components/drawer";
 import { Ring } from "@/components/pro/live/live-kit";
 import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
 import {
@@ -35,6 +38,7 @@ import {
   CctpLink,
   type CctpView,
   TenderCctpBar,
+  pageOf,
   useTenderCctp,
 } from "@/components/pro/tender-cctp";
 import {
@@ -58,6 +62,7 @@ import {
   CardTitle,
   StatusBadge,
   buttonClasses,
+  focusRing,
   inputClasses,
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -65,6 +70,10 @@ import { saveTender } from "@/lib/artisan/tender-actions";
 import type { TenderDocument } from "@/lib/artisan/tender-documents";
 import type { TenderLine, TenderVersion } from "@/lib/artisan/tenders";
 import { initialFormState } from "@/lib/auth/form";
+
+const TenderMemo = lazy(() =>
+  import("@/components/pro/tender-memo").then((m) => ({ default: m.TenderMemo })),
+);
 
 const t = fr.pro.tenders;
 const sh = t.board.sheet;
@@ -321,6 +330,8 @@ export function TenderEditor({
   const cctp = useTenderCctp(written?.documents ?? NO_DOCUMENTS, lines);
   const [cctpView, setCctpView] = useState<CctpView>(null);
   const postsRef = useRef<HTMLDivElement>(null);
+  /** Tiroir du mémoire technique (F-401). */
+  const [memo, setMemo] = useState(false);
   /** Poste dont l'artisan cherche le prix (F-400). */
   const [finding, setFinding] = useState<TenderLine | null>(null);
   const trades = useMemo(() => tradesOfRows(lines), [lines]);
@@ -865,6 +876,36 @@ export function TenderEditor({
         />
       )}
 
+      <Drawer
+        side
+        open={memo}
+        onClose={() => setMemo(false)}
+        title={t.memo.title}
+        backLabel={t.memo.close}
+      >
+        {/* Monté à l'ouverture, avec son code : la page n'en porte pas le poids. */}
+        {memo && (
+          <Suspense
+            fallback={
+              <p role="status" className="text-sm text-muted-foreground">
+                {t.memo.loading}
+              </p>
+            }
+          >
+            <TenderMemo
+              tenderId={tenderId}
+              cctp={{
+                articles: cctp.found.map((f) => f.article),
+                articleOf: (lineId) => {
+                  const match = cctp.matches.get(lineId);
+                  return match && { article: match.article, page: pageOf(match) };
+                },
+              }}
+            />
+          </Suspense>
+        )}
+      </Drawer>
+
       <Card id="rendre" className="flex scroll-mt-20 lg:scroll-mt-6 flex-col gap-4">
         <CardTitle
           title={fromPlan ? t.plan.check.title : t.exportTitle}
@@ -928,6 +969,19 @@ export function TenderEditor({
             <Download aria-label={t.download} className="size-4 shrink-0" />
           </a>
         </div>
+        <button
+          type="button"
+          onClick={() => setMemo(true)}
+          disabled={dirty || exportLocked || example}
+          className={`flex items-start gap-3 rounded-input border border-border p-4 text-left hover:border-primary/40 disabled:pointer-events-none disabled:opacity-50 ${focusRing}`}
+        >
+          <NotebookPen aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary-strong" />
+          <span className="flex flex-1 flex-col gap-1">
+            <span className="font-semibold">{t.memo.tile}</span>
+            <span className="text-sm text-muted-foreground">{t.memo.tileHint}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+        </button>
         {hasSheet && <PlanSheetButton tenderId={tenderId} />}
         <p className="text-sm text-muted-foreground">
           {fromPlan ? t.plan.check.stillOpen : t.responsibility}
