@@ -15,6 +15,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useMemo, useState, type ReactNode } from "react";
 import { GuideBar, GuideState, type GuideStateKind } from "@/components/pro/plan-guide";
+import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
 import { Alert, Button, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
@@ -177,6 +178,7 @@ export function PlanReleve({
   traces = [],
   canMeasure = false,
   verifyHref,
+  hasSheet = false,
 }: {
   tenderId: string;
   rooms: TenderRoom[];
@@ -190,6 +192,8 @@ export function PlanReleve({
   canMeasure?: boolean;
   /** Points à vérifier (lot 56) : « Vérifier maintenant » ouvre la vérification point par point. */
   verifyHref?: string;
+  /** Quelque chose est placé sur les plans : le plan métré se télécharge (F-386). */
+  hasSheet?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(savePlanRooms, initialFormState);
   const [drafts, setDrafts] = useState<Draft[]>(() => rooms.map(toDraft));
@@ -367,14 +371,17 @@ export function PlanReleve({
                         selected === d.key ? "bg-primary-softer" : ""
                       }`}
                     >
-                      <b className="min-w-0 flex-1 text-[0.9375rem] leading-snug break-words">
-                        {name}
-                      </b>
-                      <StateOf
-                        draft={d}
-                        traces={traces}
-                        drawnCm2={d.room ? (gaps.get(d.room.id) ?? null) : null}
-                      />
+                      {/* Téléphone : l'étiquette passe sous le nom, qui garde ses mots entiers. */}
+                      <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
+                        <b className="max-w-full min-w-0 text-[0.9375rem] leading-snug break-words sm:flex-1">
+                          {name}
+                        </b>
+                        <StateOf
+                          draft={d}
+                          traces={traces}
+                          drawnCm2={d.room ? (gaps.get(d.room.id) ?? null) : null}
+                        />
+                      </span>
                       <b className="w-[5.5rem] text-right tabular-nums">
                         {d.area ? `${d.area} m²` : "—"}
                       </b>
@@ -506,6 +513,8 @@ export function PlanReleve({
             </div>
             {invalid && <p className="mt-2 text-sm text-danger">{t.invalid}</p>}
           </section>
+
+          {hasSheet && !dirty && <PlanSheetButton tenderId={tenderId} />}
 
           <details className="group rounded-card border border-border bg-surface shadow-card">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">

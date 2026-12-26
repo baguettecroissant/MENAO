@@ -11848,6 +11848,13 @@ export const fr = {
               `${n} quantité${n > 1 ? "s" : ""} non écrite${n > 1 ? "s" : ""} sur le plan : à compléter`,
           },
         },
+        // Plan métré à télécharger (F-386).
+        sheet: {
+          label: "Plan métré en PDF",
+          working: "Préparation du plan…",
+          empty: "Rien n'est encore placé sur vos plans.",
+          error: "Le plan n'a pas pu être préparé. Réessayez.",
+        },
         // Mesure à l'échelle (F-159, lot 2, maquette du lot 53).
         measure: {
           summaryEstimated: (n: number) =>

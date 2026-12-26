@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { files } from "./fixtures";
@@ -33,6 +34,16 @@ async function signIn(page: Page) {
   await page.getByLabel("Mot de passe").fill("menao-local-dev-only");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
+}
+
+/** Plan métré en PDF (F-386, ADR 0555), fabriqué dans le navigateur à partir du plan d'origine. */
+async function downloadPlanSheet(page: Page) {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Plan métré en PDF" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^Plan métré - .+\.pdf$/);
+  return readFileSync(await download.path());
 }
 
 test.afterAll(async () => {
@@ -501,6 +512,10 @@ test("appels d'offres : pièce tracée à la main sur le plan, ajoutée au relev
   await page.getByRole("button", { name: "Ajouter au relevé" }).click();
   await expect(page).toHaveURL(/etape=releve&mesures=1/, { timeout: 20_000 });
   await expect(page.getByText("1 mesure ajoutée au relevé.")).toBeVisible();
+  // Plan métré : la photo du plan est reprise dans le PDF, avec les pièces placées.
+  const sheet = await downloadPlanSheet(page);
+  expect(sheet.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(sheet.length).toBeGreaterThan(5000);
   await page.getByRole("button", { name: "Corriger Cellier" }).click();
   await expect(page.getByLabel("Pièce : Cellier")).toHaveValue("Cellier");
   await expect(page.getByRole("button", { name: "Corriger Cellier" })).toContainText(
@@ -536,6 +551,10 @@ test("appels d'offres : PDF de plans, page tracée et mesurable comme une photo"
   await page.getByText("Détails de la lecture").click();
   const control = page.locator("section", { hasText: "Contrôle de l'estimation" }).last();
   await expect(control.getByText("8,22 → 8,22 m²")).toBeVisible();
+  // Plan métré (F-386) : la page d'origine du PDF y est reprise en tracés, sans image.
+  const sheet = (await downloadPlanSheet(page)).toString("latin1");
+  expect(sheet.startsWith("%PDF-")).toBe(true);
+  expect(sheet).not.toContain("DCTDecode");
 
   // Les deux pages se mesurent à la main.
   await page.getByRole("link", { name: "Mesurer sur le plan" }).click();

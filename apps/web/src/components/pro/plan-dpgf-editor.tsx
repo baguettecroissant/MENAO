@@ -10,6 +10,7 @@ import {
 } from "@menao/core";
 import { Download, FileSpreadsheet, FileText, Lock, TriangleAlert } from "lucide-react";
 import { useActionState, useMemo, useState, type ReactNode } from "react";
+import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
 import { TenderPriceBadge, TenderPriceWork } from "@/components/pro/tender-price-source";
 import { Alert, Button, StatusBadge, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -71,6 +72,7 @@ export function PlanDpgfEditor({
   vatOptions,
   exportLocked,
   checkSlot,
+  hasSheet,
 }: {
   tenderId: string;
   lines: TenderLine[];
@@ -78,6 +80,8 @@ export function PlanDpgfEditor({
   vatOptions: readonly number[];
   exportLocked: boolean;
   checkSlot: ReactNode;
+  /** Quelque chose est placé sur les plans : le plan métré se télécharge (F-386). */
+  hasSheet: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
   const [vat, setVat] = useState(vatRateBp);
@@ -430,6 +434,7 @@ export function PlanDpgfEditor({
                   <Download aria-label={t.download} className="size-4 shrink-0" />
                 </a>
               ))}
+              {hasSheet && <PlanSheetButton tenderId={tenderId} />}
             </div>
             <dl className="flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
               <div className="flex justify-between">
