@@ -166,17 +166,6 @@ insert into public.artisan_zones (artisan_id, code_insee, nom) values
   ('b0000000-0000-4000-8000-000000000012', '06088', 'Nice'), ('b0000000-0000-4000-8000-000000000012', '06004', 'Antibes');
 insert into public.certifications (artisan_id, type, numero, date_fin, verified_at) values
   ('b0000000-0000-4000-8000-000000000011', 'qualibat', 'Q-11111', current_date + 400, now());
-insert into public.artisan_documents (artisan_id, type, storage_path, mime_type, size_bytes, date_emission, date_fin,
-  assureur, numero, couverture, status, verified_at)
-select a.id, d.type::public.document_type, a.id || '/seed-' || d.type || '.pdf', 'application/pdf', 1000, d.emission, d.fin,
-  d.assureur, d.numero, d.couverture, 'valide', now()
-from public.artisans a,
-  (values ('kbis', current_date - 30, null::date, null, null, null),
-          ('decennale', null, current_date + 250, 'Assurances Exemple', 'DEC-2222', 'France métropolitaine'),
-          ('rc_pro', null, current_date + 250, 'Assurances Exemple', 'RC-2222', null),
-          ('identite', null, null, null, null, null),
-          ('urssaf', current_date - 30, null, null, 'URSSAF-2222', null)) as d (type, emission, fin, assureur, numero, couverture)
-where a.id in ('b0000000-0000-4000-8000-000000000011', 'b0000000-0000-4000-8000-000000000012');
 
 -- Carreleuse à Antibes, disponible tout de suite : lot carrelage du test e2e du chantier à plusieurs
 -- métiers (ADR 0170), sans autre usage. Hors de Nice, où le test de la recherche n'attend aucun
@@ -204,6 +193,22 @@ insert into public.artisan_referrals (referrer_artisan_id, referred_artisan_id, 
 insert into public.artisans (id, user_id, status, raison_sociale, sirene_checked_at, sirene_active, assujetti_tva, zone_mode, submitted_at)
 values ('b0000000-0000-4000-8000-000000000014', 'a0000000-0000-4000-8000-000000000014', 'valide', 'CHARTE EXEMPLE',
   now(), true, true, 'communes', now());
+
+-- Documents à jour de tous les artisans validés ci-dessus (Lou a déjà les siens) : sans décennale ni
+-- RC Pro en cours, la tâche quotidienne de conformité (F-51, 03:15 UTC, active aussi en local et en
+-- CI) les suspendrait en plein test de bout en bout. Contrôlé par le test pgTAP 07.
+insert into public.artisan_documents (artisan_id, type, storage_path, mime_type, size_bytes, date_emission, date_fin,
+  assureur, numero, couverture, status, verified_at)
+select a.id, d.type::public.document_type, a.id || '/seed-' || d.type || '.pdf', 'application/pdf', 1000, d.emission, d.fin,
+  d.assureur, d.numero, d.couverture, 'valide', now()
+from public.artisans a,
+  (values ('kbis', current_date - 30, null::date, null, null, null),
+          ('decennale', null, current_date + 250, 'Assurances Exemple', 'DEC-2222', 'France métropolitaine'),
+          ('rc_pro', null, current_date + 250, 'Assurances Exemple', 'RC-2222', null),
+          ('identite', null, null, null, null, null),
+          ('urssaf', current_date - 30, null, null, 'URSSAF-2222', null)) as d (type, emission, fin, assureur, numero, couverture)
+where a.status = 'valide'
+  and not exists (select 1 from public.artisan_documents x where x.artisan_id = a.id);
 
 -- Charte qualité (ADR 0104) et engagement (ADR 0117) signés par les autres artisans du jeu de données : ils ouvrent leur
 -- espace pro sans passer par la signature.
