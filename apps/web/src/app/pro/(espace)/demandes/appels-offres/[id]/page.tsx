@@ -25,19 +25,18 @@ import {
 } from "@menao/core";
 import {
   CheckCircle2,
+  ChevronDown,
   FileSpreadsheet,
   Layers,
   Ruler,
-  Send,
-  Sparkles,
+  MessagesSquare,
   TriangleAlert,
 } from "lucide-react";
 import { CopySnippet } from "@/components/copy-snippet";
-import { PlanDpgfEditor } from "@/components/pro/plan-dpgf-editor";
 import { PlanFinishes } from "@/components/pro/plan-finishes";
 import { PlanMeasure } from "@/components/pro/plan-measure";
 import { PlanReleve } from "@/components/pro/plan-releve";
-import { GuideBar, GuideFigures, GuidePoints } from "@/components/pro/plan-guide";
+import { GuideBar, GuideFigures, GuidePoints, NextLabel } from "@/components/pro/plan-guide";
 import { PlanSymbols } from "@/components/pro/plan-symbols";
 import { PlanVerifier, VerifyCard } from "@/components/pro/plan-verify";
 import { PlanWorks } from "@/components/pro/plan-works";
@@ -47,19 +46,11 @@ import { RereadPlansForm } from "@/components/pro/reread-plans-form";
 import { TenderPlansInvite } from "@/components/pro/tender-control";
 import { TenderEditor } from "@/components/pro/tender-editor";
 import { TenderHeader } from "@/components/pro/tender-header";
-import {
-  Alert,
-  Button,
-  buttonClasses,
-  Card,
-  CardTitle,
-  Field,
-  inputClasses,
-} from "@/components/ui";
+import { TenderSettings } from "@/components/pro/tender-settings";
+import { Alert, buttonClasses } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { requireTeamPermission } from "@/lib/artisan/space";
-import { deleteTender, updateTender } from "@/lib/artisan/tender-actions";
 import {
   getLinkedDpgf,
   getTender,
@@ -73,7 +64,6 @@ import {
 
 const t = fr.pro.tenders;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const STATUSES = ["en_cours", "envoye", "retenu", "perdu"] as const;
 
 export const metadata: Metadata = { title: `${t.title} — MENAO` };
 
@@ -98,7 +88,7 @@ export default async function TenderPage({
       .maybeSingle(),
   ]);
   if (!found) notFound();
-  const { tender, lines } = found;
+  const { tender, lines, editable } = found;
   const vatOptions = artisan?.assujetti_tva === false ? [0] : [2000, 1000, 550];
   // Passage en devis (ADR 0289) : le client arrive par la fiche publique, en demande directe.
   const pageUrl = artisan?.slug ? artisanPageUrl(env.NEXT_PUBLIC_SITE_URL, artisan.slug) : null;
@@ -210,25 +200,21 @@ export default async function TenderPage({
           dueOn={tender.due_on}
           status={tender.status}
           sourceKind={tender.source_kind}
+          badge={check && <GuidePoints state={check} href={verifying ? undefined : verifyHref} />}
           actions={
-            plan ? (
-              <>
-                {check && <GuidePoints state={check} href={verifying ? undefined : verifyHref} />}
-                {/* « Demander à MENAO » (ADR 0347) : à chaque étape de l'appel d'offres. */}
+            <>
+              {/* « Demander à MENAO » (ADR 0347, 0557) : à chaque étape, plans ou DPGF reçu. */}
+              {(plan || (editable && lines.length > 0)) && (
                 <Link
                   href={`${base}/demander` as Route}
                   className={`${buttonClasses({ variant: "dark", block: false })} gap-2`}
                 >
-                  <Sparkles aria-hidden="true" className="size-4" />
+                  <MessagesSquare aria-hidden="true" className="size-4" />
                   {t.plan.chat.open}
                 </Link>
-              </>
-            ) : lines.length > 0 ? (
-              <a href="#rendre" className={`${buttonClasses({ block: false })} gap-2`}>
-                <Send aria-hidden="true" className="size-4" />
-                {t.board.handIn}
-              </a>
-            ) : null
+              )}
+              <TenderSettings tender={tender} />
+            </>
           }
         />
         {plan && step && !verifying && (
@@ -267,9 +253,6 @@ export default async function TenderPage({
         )}
         {Number(query.mesures ?? 0) > 0 && (
           <Alert tone="success">{t.plan.measure.saved(Number(query.mesures))}</Alert>
-        )}
-        {Number(query.chat ?? 0) > 0 && (
-          <Alert tone="success">{t.plan.chat.toDpgf.added(Number(query.chat))}</Alert>
         )}
         {reading === "ok" ? (
           <Alert tone="success">
@@ -326,13 +309,12 @@ export default async function TenderPage({
             trades={plan.trades.filter((tr) => tr.code !== DEMOLITION_LOT)}
           />
         )}
-        {plan && (step === "releve" || step === "ouvrages") && !measuring && !verifying && (
+        {plan && step === (withRooms ? "releve" : "ouvrages") && !measuring && !verifying && (
           <GuideFigures
             rooms={plan.rooms.length}
             areaM2={plan.areaM2}
             works={plan.works.length}
             symbols={plan.symbols.length}
-            state={check ?? { kind: "ok" }}
           />
         )}
         {plan && step === "releve" && !measuring && !verifying && (
@@ -433,11 +415,13 @@ export default async function TenderPage({
                 withViewer={!withRooms}
                 hasDpgf={lines.length > 0}
                 verify={
-                  <VerifyCard
-                    points={plan.verifyPoints}
-                    lotLabels={plan.lotLabels}
-                    href={verifyHref}
-                  />
+                  plan.verifyPoints.length > 0 && (
+                    <VerifyCard
+                      points={plan.verifyPoints}
+                      lotLabels={plan.lotLabels}
+                      href={verifyHref}
+                    />
+                  )
                 }
               />
             )}
@@ -457,7 +441,7 @@ export default async function TenderPage({
                   href={`/pro/demandes/appels-offres/${tender.id}?etape=revetements` as Route}
                   className={buttonClasses({ block: false })}
                 >
-                  {t.plan.guide.toFinishes}
+                  <NextLabel text={t.plan.guide.toFinishes} />
                 </Link>
               </GuideBar>
             )}
@@ -472,21 +456,12 @@ export default async function TenderPage({
           />
         )}
         {plan && step === "dpgf" && (
-          <p
-            role="status"
-            className="flex items-start gap-2.5 rounded-input border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning"
-          >
-            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>{t.plan.toVerify(plan.missing, plan.photo, plan.partial)}</span>
-          </p>
-        )}
-
-        {plan && step === "dpgf" && (
-          <PlanDpgfEditor
+          <TenderEditor
             tenderId={tender.id}
             lines={lines}
             vatRateBp={tender.vat_rate_bp}
             vatOptions={vatOptions}
+            sourceKind="plan"
             exportLocked={!tender.quantities_checked_at}
             checkSlot={
               <QuantitiesCheck tenderId={tender.id} checked={!!tender.quantities_checked_at} />
@@ -516,6 +491,7 @@ export default async function TenderPage({
             control={
               compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
             }
+            editable={editable}
             tenderId={tender.id}
             lines={lines}
             vatRateBp={tender.vat_rate_bp}
@@ -529,97 +505,42 @@ export default async function TenderPage({
         )}
 
         {lines.length > 0 && (!plan || step === "dpgf") && (
-          <Card className="flex flex-col gap-4">
-            <CardTitle title={t.toQuote.title} />
-            <ol className="ml-5 flex list-decimal flex-col gap-1.5 text-sm text-label">
-              {t.toQuote.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-            {pageUrl ? (
-              <div className="flex flex-col gap-3">
-                <CopySnippet
-                  id="lien-fiche"
-                  label={t.toQuote.link}
-                  value={pageUrl}
-                  copyLabel={t.toQuote.copy}
-                  copiedLabel={t.toQuote.copied}
-                />
-                <a
-                  href={`mailto:?subject=${encodeURIComponent(t.toQuote.subject(tender.name))}&body=${encodeURIComponent(t.toQuote.body(tender.name, pageUrl, company))}`}
-                  className="self-start text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
-                >
-                  {t.toQuote.email}
-                </a>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t.toQuote.noPage}</p>
-            )}
-          </Card>
-        )}
-
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <Card className="flex flex-col gap-4">
-            <CardTitle title={t.followTitle} />
-            <form action={updateTender} className="flex flex-col gap-4">
-              <input type="hidden" name="tenderId" value={tender.id} />
-              <Field
-                label={t.fields.name}
-                name="name"
-                required
-                maxLength={160}
-                defaultValue={tender.name}
+          <details className="group rounded-[1.375rem] border border-border bg-surface shadow-card">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-lg font-semibold">
+              {t.toQuote.title}
+              <ChevronDown
+                aria-hidden="true"
+                className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
               />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label={t.fields.client}
-                  name="client"
-                  maxLength={160}
-                  defaultValue={tender.client_name ?? ""}
-                />
-                <Field
-                  label={t.fields.due}
-                  name="due"
-                  type="date"
-                  defaultValue={tender.due_on ?? ""}
-                />
-              </div>
-              <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                {t.columns.status}
-                <select name="status" defaultValue={tender.status} className={inputClasses}>
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {t.status[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button type="submit" variant="secondary" block={false} className="self-start">
-                {t.followSave}
-              </Button>
-            </form>
-          </Card>
-          <Card className="flex flex-col gap-3">
-            <details>
-              <summary className="cursor-pointer text-sm font-semibold text-danger">
-                {t.deleteTitle}
-              </summary>
-              <form action={deleteTender} className="mt-3 flex flex-col gap-3">
-                <input type="hidden" name="tenderId" value={tender.id} />
-                <p className="text-sm text-label">{t.deleteConfirm}</p>
-                <Button
-                  type="submit"
-                  variant="danger"
-                  size="sm"
-                  block={false}
-                  className="self-start"
-                >
-                  {t.deleteYes}
-                </Button>
-              </form>
-            </details>
-          </Card>
-        </div>
+            </summary>
+            <div className="flex flex-col gap-4 px-5 pb-5">
+              <ol className="ml-5 flex list-decimal flex-col gap-1.5 text-sm text-label">
+                {t.toQuote.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              {pageUrl ? (
+                <div className="flex flex-col gap-3">
+                  <CopySnippet
+                    id="lien-fiche"
+                    label={t.toQuote.link}
+                    value={pageUrl}
+                    copyLabel={t.toQuote.copy}
+                    copiedLabel={t.toQuote.copied}
+                  />
+                  <a
+                    href={`mailto:?subject=${encodeURIComponent(t.toQuote.subject(tender.name))}&body=${encodeURIComponent(t.toQuote.body(tender.name, pageUrl, company))}`}
+                    className="self-start text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
+                  >
+                    {t.toQuote.email}
+                  </a>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t.toQuote.noPage}</p>
+              )}
+            </div>
+          </details>
+        )}
       </div>
     </main>
   );

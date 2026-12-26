@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexWorks, mergeWorkIndexes, relevantWorks, searchWorks } from "../src";
+import { closeWorks, indexWorks, mergeWorkIndexes, relevantWorks, searchWorks } from "../src";
 
 // Lot F-378 : retrouver un ouvrage de la bibliothèque MENAO avec les mots du chantier.
 
@@ -97,6 +97,27 @@ describe("relevantWorks : les ouvrages utiles à une demande écrite en françai
     expect(names).toEqual(["Création d'une prise de courant 16 A"]);
     const all = relevantWorks(index, "prise prise prise", 50);
     expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe("closeWorks : une recherche courte du chat", () => {
+  const works = indexWorks([
+    { designation: "Parquet stratifié, pose flottante sur sous-couche" },
+    { designation: "Pose d'un bloc-porte" },
+    { designation: "Carrelage grès cérame 60 x 60 cm, pose collée" },
+    { designation: "Carrelage grès cérame 30x60, pose collée" },
+  ]);
+  const names = (text: string) => closeWorks(works, text, 5).map((w) => w.designation.slice(0, 22));
+
+  it("tous les mots d'abord, puis l'essentiel de la demande", () => {
+    expect(names("parquet stratifié flottant chêne")).toEqual(["Parquet stratifié, pos"]);
+    expect(closeWorks(works, "carrelage 60x60", 5)[0]?.designation).toMatch(/60 x 60/);
+    expect(names("carrelage grès cérame 60 × 60 cm rectifié")[0]).toBe("Carrelage grès cérame ");
+  });
+
+  it("rien d'approchant : rien, même avec un mot en commun", () => {
+    expect(names("pose de moquette en dalles")).toEqual([]);
+    expect(names("tableau électrique")).toEqual([]);
   });
 });
 

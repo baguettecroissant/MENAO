@@ -26,6 +26,8 @@ export type TenderDocument = {
     architect_quantity_milli: number | null;
     quantity_milli: number | null;
     unit_price_ht_cents: number | null;
+    /** Poste ajouté par l'entreprise (F-388) ; absent avant sa migration. */
+    added?: boolean;
   }[];
   issuer: QuoteDocument["issuer"];
 };
@@ -45,6 +47,7 @@ export const TENDER_TEXTS = {
     total: "Total HT",
   },
   architectQuantity: (value: string) => `DPGF : ${value}`,
+  addedPost: "Poste ajouté par l'entreprise",
   toPrice: "à chiffrer",
   totalHt: "Total HT",
   vat: (rate: string) => `TVA ${rate}`,
@@ -52,6 +55,8 @@ export const TENDER_TEXTS = {
   totalTtc: "Total TTC",
   changed: (count: number) =>
     `${count} quantité${count > 1 ? "s ont été modifiées" : " a été modifiée"} par l'entreprise : la quantité du DPGF est rappelée sous la sienne.`,
+  added: (count: number) =>
+    `${count} poste${count > 1 ? "s ont été ajoutés" : " a été ajouté"} par l'entreprise au cadre du DPGF.`,
   // TODO(legal) : mention sur le caractère forfaitaire de l'offre à faire valider (ADR 0287).
   forfait:
     "Prix global et forfaitaire établi sur la base du dossier de consultation. Les quantités sont celles retenues par l'entreprise.",
@@ -73,6 +78,8 @@ export type TenderPdfData = {
     quantity: string;
     /** Quantité du DPGF de l'architecte, quand l'entreprise l'a changée. */
     architectQuantity: string | null;
+    /** Sous la désignation : poste ajouté par l'entreprise. */
+    note: string | null;
     unitPrice: string;
     total: string;
   }[];
@@ -87,6 +94,7 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
   const vatExempt = issuer.vatExempt;
   const rate = vatExempt ? 0 : doc.tender.vat_rate_bp;
   let changed = 0;
+  const added = doc.lines.filter((l) => l.added).length;
   const priced: { quantityMilli: number; unitPriceHtCents: number; vatRateBp: number }[] = [];
   const rows = doc.lines.map((l) => {
     if (l.kind === "titre") {
@@ -97,6 +105,7 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
         unit: "",
         quantity: "",
         architectQuantity: null,
+        note: null,
         unitPrice: "",
         total: "",
       };
@@ -119,6 +128,7 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
         differs && l.architect_quantity_milli !== null
           ? winAnsi(T.architectQuantity(quantity(l.architect_quantity_milli)))
           : null,
+      note: l.added ? winAnsi(T.addedPost) : null,
       unitPrice: price === null ? winAnsi(T.toPrice) : money(price),
       total: qty !== null && price !== null ? money(lineTotalHtCents(qty, price)) : "",
     };
@@ -147,6 +157,7 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
     notes: [
       ...(vatExempt ? [T.vatExempt] : []),
       ...(changed > 0 ? [T.changed(changed)] : []),
+      ...(added > 0 ? [T.added(added)] : []),
       T.forfait,
     ].map(winAnsi),
     footer: winAnsi(T.footer(name)),

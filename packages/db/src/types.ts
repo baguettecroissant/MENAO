@@ -9854,6 +9854,7 @@ export type Database = {
       };
       tender_lines: {
         Row: {
+          added: boolean;
           architect_quantity_milli: number | null;
           code: string | null;
           designation: string;
@@ -9874,6 +9875,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          added?: boolean;
           architect_quantity_milli?: number | null;
           code?: string | null;
           designation: string;
@@ -9893,6 +9895,7 @@ export type Database = {
           unit_price_ht_cents?: number | null;
         };
         Update: {
+          added?: boolean;
           architect_quantity_milli?: number | null;
           code?: string | null;
           designation?: string;
@@ -11860,6 +11863,7 @@ export type Database = {
         Args: { p_measures: Json; p_tender_id: string };
         Returns: number;
       };
+      artisan_add_tender_lines: { Args: { p_lines: Json; p_tender_id: string }; Returns: number };
       artisan_adopt_menao_library: { Args: { p_trade_codes: string[] }; Returns: number };
       artisan_adopt_menao_works: {
         Args: { p_codes: string[] };
@@ -11872,6 +11876,10 @@ export type Database = {
       artisan_apply_invoice_prices: {
         Args: { p_add: string[]; p_seen: string[]; p_updates: Json };
         Returns: Json;
+      };
+      artisan_apply_plan_chat: {
+        Args: { p_actions: number[]; p_changes: Json; p_message_id: string };
+        Returns: undefined;
       };
       artisan_archive_client: {
         Args: { p_archived: boolean; p_client_id: string };
@@ -12264,6 +12272,7 @@ export type Database = {
         Returns: string;
       };
       artisan_remove_logo: { Args: Record<PropertyKey, never>; Returns: string };
+      artisan_remove_tender_line: { Args: { p_line_id: string }; Returns: undefined };
       artisan_renew_quote: { Args: { p_quote_id: string }; Returns: string };
       artisan_reply_review: { Args: { p_reply: string; p_review_id: string }; Returns: undefined };
       artisan_report_expertise: {

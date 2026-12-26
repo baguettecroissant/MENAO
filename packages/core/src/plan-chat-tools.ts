@@ -1,9 +1,13 @@
 /**
  * Outils du chat « Demander à MENAO » (F-160, ADR 0346) : description donnée au modèle, contrôle de
  * ce qu'il envoie (mètres → mm, m² → cm²), mise en forme des résultats pour lui (m, m², unités) et
- * réponse enregistrée. Sans import : lu tel quel par la fonction serveur plan-chat (Deno), qui
- * appelle les calculs de materials.ts et plan-chat-calc.ts entre ces deux étapes.
+ * réponse enregistrée. Lu tel quel par la fonction serveur plan-chat (Deno), qui appelle les
+ * calculs (materials.ts, plan-chat-calc.ts, plan-chat-rooms.ts, plan-chat-price.ts) entre ces deux
+ * étapes.
  */
+import type { ChatAction } from "./plan-chat-actions";
+import type { ChatPricing } from "./plan-chat-price";
+
 type Schema = { type: "object"; properties: Record<string, unknown>; required: string[] };
 export type ChatTool = { name: string; description: string; input_schema: Schema };
 
@@ -32,6 +36,25 @@ export const CHAT_TOOLS: ChatTool[] = [
         },
       },
       required: ["expression"],
+    },
+  },
+  {
+    name: "mesurer",
+    description:
+      "Mesure des pièces du relevé : sols, plafonds, murs (porte déduite), plinthes, périmètres, volumes, pièce par pièce et en total. À utiliser pour toute surface ou longueur tirée des plans, au lieu d'additionner toi-même.",
+    input_schema: {
+      type: "object",
+      properties: {
+        pieces: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Noms des pièces, comme dans le relevé ; « chambres » les prend toutes. Vide : toutes les pièces.",
+        },
+        niveau: str("Niveau, comme dans le relevé, si la question n'en vise qu'un"),
+        hauteur_m: num("Hauteur donnée par l'artisan, à la place de celle du relevé (m)"),
+      },
+      required: ["pieces"],
     },
   },
   {
@@ -79,7 +102,7 @@ export const CHAT_TOOLS: ChatTool[] = [
   {
     name: "peinture",
     description:
-      "Peinture des murs (périmètre × hauteur, ouvertures déduites) et des plafonds. Dimensions des ouvertures et rendement : ceux de l'artisan ; s'ils manquent, demande-les.",
+      "Peinture des murs (périmètre × hauteur, ouvertures déduites) et des plafonds, avec les litres quand le rendement du produit est connu. Sans dimensions données, une porte fait 0,83 × 2,04 m et une fenêtre 1,20 × 1,25 m, comme dans le DPGF : dis-le. Sans rendement donné, pas de litres.",
     input_schema: {
       type: "object",
       properties: {
@@ -142,17 +165,188 @@ export const CHAT_TOOLS: ChatTool[] = [
   {
     name: "chercher_bibliotheque",
     description:
-      "Cherche dans la bibliothèque de l'artisan les fournitures (prix d'achat) et les ouvrages (prix de vente, pose) qui correspondent à un mot. Un ouvrage marqué « dpgf » est au prix que le DPGF reprend dans cette unité : celui de l'artisan (bibliothèque, ancien devis), sinon celui de la bibliothèque MENAO à ses réglages. Les autres sont ses lignes ressemblantes.",
+      "Cherche des ouvrages (prix de vente posé, temps de pose, code) et des fournitures (prix d'achat) : la bibliothèque de l'artisan, ses anciens devis, puis la bibliothèque MENAO (plus de 4 000 ouvrages, tous métiers) à ses réglages. Jusqu'à 8 recherches d'un coup, une par ouvrage. Un ouvrage marqué « dpgf » est au prix que reprend le DPGF de l'artisan.",
     input_schema: {
       type: "object",
-      properties: { texte: str("Par exemple « BA13 » ou « cloison »") },
-      required: ["texte"],
+      properties: {
+        textes: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Une recherche par ouvrage, avec ses caractéristiques : « cloison 72/48 », « prise 16 A encastrée »",
+        },
+        metier: str(
+          "Code du métier (voir la liste), quand l'ouvrage n'est pas des lots de l'appel d'offres",
+        ),
+      },
+      required: ["textes"],
+    },
+  },
+  {
+    name: "chiffrer_ouvrages",
+    description:
+      "Chiffre des ouvrages posés, par leur code : quantité × prix de vente, heures de pose, durée du chantier et fournitures à acheter. Le détail s'affiche tout seul sous ta réponse. Rappelle l'outil avec TOUS les ouvrages si tu corriges : le dernier chiffrage compte.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ouvrages: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              code: str("Code rendu par chercher_bibliotheque"),
+              quantite: num("Quantité, dans l'unité de l'ouvrage"),
+              piece: str("Pièce ou zone, si l'ouvrage n'en vise qu'une"),
+              detail: str("D'où vient la quantité, en quelques mots"),
+              equivalent: str(
+                "Code d'un ouvrage MENAO semblable, de même unité, quand celui de l'artisan n'a ni temps ni fournitures : les siens serviront à la durée et aux achats, le prix reste celui de l'artisan",
+              ),
+              prix_unitaire_centimes: int(
+                "Prix de vente HT donné par l'artisan dans la conversation, sinon rien",
+              ),
+            },
+            required: ["code", "quantite"],
+          },
+        },
+        effectif: int("Personnes sur le chantier (1 par défaut)"),
+      },
+      required: ["ouvrages"],
+    },
+  },
+  {
+    name: "lire_postes",
+    description:
+      "Relit des postes du DPGF en entier : désignations complètes, quantités, prix. À utiliser quand la liste fournie est coupée (« … ») ou pour trouver un poste.",
+    input_schema: {
+      type: "object",
+      properties: {
+        texte: str("Mots cherchés dans les désignations, ou numéro du poste"),
+        lot: str("Lot, si la recherche n'en vise qu'un"),
+      },
+      required: [],
+    },
+  },
+  {
+    name: "regarder_plan",
+    description:
+      "Montre une page d'un plan en image. À utiliser quand le relevé ne répond pas : emplacement d'un ouvrage, cotes, sens d'ouverture, notes, légende, détails, éléments non relevés. Ce que tu y lis est à vérifier par l'artisan : dis-le.",
+    input_schema: {
+      type: "object",
+      properties: {
+        fichier: int("Numéro du fichier (1 pour le premier)"),
+        page: int("Page du fichier (1 par défaut)"),
+        zone: {
+          type: "string",
+          enum: ["tout", "haut_gauche", "haut_droite", "bas_gauche", "bas_droite", "centre"],
+          description: "Partie agrandie à regarder, quand elle existe",
+        },
+      },
+      required: ["fichier"],
+    },
+  },
+  {
+    name: "proposer_actions",
+    description:
+      "Prépare les changements que l'artisan demande : quantité ou prix d'un poste du DPGF, revêtements ou mesures d'une pièce, ouvrages à ajouter dans un lot. L'artisan voit l'avant et l'après et les applique d'un clic : ne dis jamais que c'est fait. Rien d'autre que ce qu'il a demandé. En plusieurs appels, les changements s'ajoutent ; le même poste reprend la dernière valeur.",
+    input_schema: {
+      type: "object",
+      properties: {
+        recommencer: {
+          type: "boolean",
+          description: "true : oublie les changements préparés avant dans cette réponse",
+        },
+        coefficients: {
+          type: "array",
+          description:
+            "Tous les prix d'un lot, ou de tout le DPGF, multipliés : 1.05 pour 5 % de plus, 0.97 pour 3 % de remise",
+          items: {
+            type: "object",
+            properties: {
+              lot: str("Lot ; absent : tout le DPGF"),
+              coefficient: num("Multiplicateur des prix unitaires"),
+            },
+            required: ["coefficient"],
+          },
+        },
+        postes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              poste: str("Numéro « #12 » de la liste des postes, ou son code « 5.2 »"),
+              quantite: num("Nouvelle quantité"),
+              code_ouvrage: str(
+                "Code rendu par chercher_bibliotheque, pour reprendre le prix de cet ouvrage",
+              ),
+              prix_unitaire_centimes: int(
+                "Prix unitaire HT donné par l'artisan, en centimes ; sinon cite code_ouvrage",
+              ),
+            },
+            required: ["poste"],
+          },
+        },
+        pieces: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              piece: str("Nom de la pièce ; « chambres » les prend toutes"),
+              niveau: str("Niveau, si besoin"),
+              sol: {
+                type: "string",
+                enum: [
+                  "carrelage",
+                  "parquet",
+                  "sol_souple",
+                  "existant_nettoyer",
+                  "parquet_poncer",
+                  "aucun",
+                ],
+              },
+              murs: { type: "string", enum: ["peinture", "faience", "aucun"] },
+              plafond: { type: "string", enum: ["peinture", "plaque", "aucun"] },
+              hauteur_faience_m: num("Hauteur de faïence (m)"),
+              surface_m2: num("Surface corrigée (m²)"),
+              perimetre_m: num("Périmètre corrigé (m)"),
+              hauteur_m: num("Hauteur sous plafond corrigée (m)"),
+            },
+            required: ["piece"],
+          },
+        },
+        ajouts: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              lot: str("Lot, comme dans la liste des lots"),
+              ouvrages: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    designation: str("Désignation complète, comme dans un DPGF"),
+                    unite: str("m2, ml, m3, u, h ou forfait"),
+                    quantite: num("Quantité"),
+                    code_ouvrage: str("Code rendu par chercher_bibliotheque : son prix est repris"),
+                    prix_unitaire_centimes: int("Prix HT donné par l'artisan, en centimes"),
+                    piece: str("Pièce"),
+                    detail: str("D'où vient la quantité"),
+                  },
+                  required: ["designation", "unite", "quantite"],
+                },
+              },
+            },
+            required: ["lot", "ouvrages"],
+          },
+        },
+      },
+      required: [],
     },
   },
   {
     name: "chiffrer",
     description:
-      "Chiffre des fournitures ou ouvrages : quantité × prix unitaire en centimes, total exact.",
+      "Chiffre des fournitures seules : quantité × prix d'achat en centimes, total exact. Pour des ouvrages posés, utilise chiffrer_ouvrages.",
     input_schema: {
       type: "object",
       properties: {
@@ -196,14 +390,30 @@ export const CHAT_TOOLS: ChatTool[] = [
   {
     name: "repondre",
     description:
-      "Donne la réponse finale : une phrase claire, puis le métré (une ligne par pièce ou par ouvrage) et les fournitures. Tous les chiffres viennent des outils. Termine ton tour.",
+      "Donne la réponse finale. Le chiffrage et les changements préparés s'affichent tout seuls dessous : ne les recopie pas. Tous les chiffres viennent des outils ou du relevé. Termine ton tour.",
     input_schema: {
       type: "object",
       properties: {
-        reponse: str("La réponse, en deux ou trois phrases"),
-        titre: str("Titre du métré, par exemple « Cloisons 72/48 · hauteur 2,50 m »"),
+        reponse: str(
+          "La réponse : le résultat d'abord, en gras (**…**), puis l'essentiel pour le comprendre et décider. Paragraphes courts, listes « - » si utile.",
+        ),
+        titre: str("Titre du résultat, par exemple « Cloisons 72/48 · hauteur 2,50 m »"),
+        a_verifier: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Hypothèses prises et points à vérifier sur place ou avec l'architecte (4 au plus, une phrase chacun)",
+        },
+        suites: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Une à trois demandes que l'artisan peut enchaîner, écrites comme il les poserait (« Ajoute ces prises au lot électricité »)",
+        },
         lignes: {
           type: "array",
+          description:
+            "Métré, une ligne par pièce ou par ouvrage. Vide s'il n'y a rien à mesurer ou si le chiffrage dit déjà tout.",
           items: {
             type: "object",
             properties: {
@@ -218,6 +428,7 @@ export const CHAT_TOOLS: ChatTool[] = [
         },
         fournitures: {
           type: "array",
+          description: "Fournitures comptées par un outil de métré (plaques, rails, enduit…)",
           items: {
             type: "object",
             properties: {
@@ -282,7 +493,23 @@ export type ChatCall =
       };
     }
   | { tool: "plinthes"; input: { perimeterMm: number; doorWidthsMm: number[] } }
-  | { tool: "chercher_bibliotheque"; text: string }
+  | { tool: "mesurer"; names: string[]; level: string | null; heightMm: number | null }
+  | { tool: "chercher_bibliotheque"; texts: string[]; trade: string | null }
+  | {
+      tool: "chiffrer_ouvrages";
+      works: {
+        code: string;
+        quantityMilli: number;
+        room: string | null;
+        detail: string | null;
+        priceCents: number | null;
+        likeCode: string | null;
+      }[];
+      crew: number;
+    }
+  | { tool: "lire_postes"; text: string | null; lot: string | null }
+  | { tool: "regarder_plan"; file: number; page: number; zone: PlanZone }
+  | { tool: "proposer_actions"; input: unknown }
   | {
       tool: "chiffrer";
       lines: {
@@ -294,6 +521,20 @@ export type ChatCall =
     }
   | { tool: "demander_precision"; question: string; choices: string[] };
 
+/** Partie d'une page à regarder de près. */
+export type PlanZone =
+  "tout" | "haut_gauche" | "haut_droite" | "bas_gauche" | "bas_droite" | "centre";
+const ZONES: readonly PlanZone[] = [
+  "tout",
+  "haut_gauche",
+  "haut_droite",
+  "bas_gauche",
+  "bas_droite",
+  "centre",
+];
+/** Recherches d'un seul appel. */
+export const MAX_CHAT_SEARCHES = 8;
+
 type Parsed = { ok: true; call: ChatCall } | { ok: false; error: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -303,6 +544,9 @@ const n = (v: unknown, min: number, max: number): number | null =>
 const text = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim() && v.trim().length <= max ? v.trim() : null;
 const mm = (m: number) => Math.round(m * 1000);
+/** Ouvertures moyennes, aux conventions du DPGF (`TAKEOFF_RULES`). */
+const USUAL_DOOR = { widthMm: 830, heightMm: 2040 };
+const USUAL_WINDOW = { widthMm: 1200, heightMm: 1250 };
 const cm2 = (m2: number) => Math.round(m2 * 10_000);
 
 function openingOf(v: unknown): { widthMm: number; heightMm: number } | null | undefined {
@@ -436,8 +680,8 @@ export function parseChatCall(name: string, input: unknown): Parsed {
           tool: "peinture",
           input: {
             rooms: rooms as NonNullable<(typeof rooms)[number]>[],
-            door,
-            window,
+            door: door ?? USUAL_DOOR,
+            window: window ?? USUAL_WINDOW,
             ceilings: v.plafonds,
             coats: Math.round(coats),
             coverageM2PerLitreMilli: coverage === null ? null : Math.round(coverage * 1000),
@@ -482,12 +726,90 @@ export function parseChatCall(name: string, input: unknown): Parsed {
         },
       };
     }
+    case "mesurer": {
+      const names = (Array.isArray(v.pieces) ? v.pieces : []).map((x) => text(x, 120));
+      if (names.length > 200 || names.some((x) => x === null)) return fail("pièces invalides");
+      const height =
+        v.hauteur_m === undefined || v.hauteur_m === null ? undefined : n(v.hauteur_m, 1.5, 20);
+      if (height === null) return fail("hauteur invalide (entre 1,5 et 20 m)");
+      return {
+        ok: true,
+        call: {
+          tool: "mesurer",
+          names: names as string[],
+          level: text(v.niveau, 80),
+          heightMm: height === undefined ? null : mm(height),
+        },
+      };
+    }
     case "chercher_bibliotheque": {
-      const t = text(v.texte, 80);
-      return t
-        ? { ok: true, call: { tool: "chercher_bibliotheque", text: t } }
+      const asked = Array.isArray(v.textes) ? v.textes : [v.texte];
+      const texts = asked.map((t) => text(t, 160)).filter((t): t is string => t !== null);
+      return texts.length > 0
+        ? {
+            ok: true,
+            call: {
+              tool: "chercher_bibliotheque",
+              texts: [...new Set(texts)].slice(0, MAX_CHAT_SEARCHES),
+              trade: text(v.metier, 60),
+            },
+          }
         : fail("texte manquant");
     }
+    case "chiffrer_ouvrages": {
+      const list = Array.isArray(v.ouvrages) ? v.ouvrages : [];
+      const works = list.map((w) => {
+        if (!isObj(w)) return null;
+        const code = text(w.code, 40);
+        const q = n(w.quantite, 0.001, 1_000_000);
+        const price =
+          w.prix_unitaire_centimes === undefined || w.prix_unitaire_centimes === null
+            ? undefined
+            : n(w.prix_unitaire_centimes, 0, 100_000_000);
+        if (!code || q === null || price === null) return null;
+        return {
+          code,
+          quantityMilli: Math.round(q * 1000),
+          room: text(w.piece, 80),
+          detail: text(w.detail, 300),
+          priceCents: price === undefined ? null : Math.round(price),
+          likeCode: text(w.equivalent, 40),
+        };
+      });
+      if (works.length === 0 || works.length > 100 || works.some((w) => w === null))
+        return fail("ouvrages invalides : un code et une quantité positive pour chacun");
+      return {
+        ok: true,
+        call: {
+          tool: "chiffrer_ouvrages",
+          works: works as NonNullable<(typeof works)[number]>[],
+          crew: Math.round(n(v.effectif, 1, 50) ?? 1),
+        },
+      };
+    }
+    case "lire_postes": {
+      const asked = text(v.texte, 160);
+      const lot = text(v.lot, 300);
+      return asked || lot
+        ? { ok: true, call: { tool: "lire_postes", text: asked, lot } }
+        : fail("donne des mots ou un lot");
+    }
+    case "regarder_plan": {
+      const file = n(v.fichier, 1, 20);
+      const page = v.page === undefined || v.page === null ? 1 : n(v.page, 1, 999);
+      if (file === null || page === null) return fail("fichier ou page invalide");
+      return {
+        ok: true,
+        call: {
+          tool: "regarder_plan",
+          file: Math.round(file),
+          page: Math.round(page),
+          zone: ZONES.find((z) => z === v.zone) ?? "tout",
+        },
+      };
+    }
+    case "proposer_actions":
+      return { ok: true, call: { tool: "proposer_actions", input: v } };
     case "chiffrer": {
       const list = Array.isArray(v.lignes) ? v.lignes : [];
       const lines = list.map((l) => {
@@ -651,12 +973,21 @@ export type ChatAnswer = {
   }[];
   total_centimes: number | null;
   etapes: string[];
+  /** Ouvrages chiffrés : prix, heures, durée, achats (F-388). */
+  chiffrage?: ChatPricing | null;
+  /** Changements proposés, à appliquer par l'artisan. */
+  actions?: ChatAction[];
+  /** Hypothèses et points à vérifier. */
+  a_verifier?: string[];
+  /** Demandes à enchaîner d'un toucher. */
+  suites?: string[];
 };
 
 /** Réponse finale (outil « repondre ») contrôlée, avec les totaux recalculés par MENAO. */
 export function chatAnswerFromTool(
   input: unknown,
   steps: string[],
+  work: { pricing?: ChatPricing | null; actions?: ChatAction[] } = {},
 ): { ok: true; answer: string; result: ChatAnswer } | { ok: false; error: string } {
   const v = isObj(input) ? input : {};
   const answer = text(v.reponse, 6000);
@@ -698,6 +1029,11 @@ export function chatAnswerFromTool(
     ];
   });
   const priced = supplies.filter((s) => s.total_centimes !== null);
+  const sentences = (value: unknown, max: number) =>
+    (Array.isArray(value) ? value : [])
+      .map((x) => text(x, 300))
+      .filter((x): x is string => x !== null)
+      .slice(0, max);
   return {
     ok: true,
     answer,
@@ -709,6 +1045,10 @@ export function chatAnswerFromTool(
         ? priced.reduce((sum, s) => sum + (s.total_centimes ?? 0), 0)
         : null,
       etapes: steps.slice(0, 60),
+      chiffrage: work.pricing ?? null,
+      actions: work.actions ?? [],
+      a_verifier: sentences(v.a_verifier, 6),
+      suites: sentences(v.suites, 3),
     },
   };
 }

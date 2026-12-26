@@ -1,79 +1,132 @@
-// Évaluation du chat « Demander à MENAO » (F-160, lot E, ADR 0348). Pose chaque question d'un
-// fichier de cas au vrai modèle avec un relevé de plans, puis compare la réponse aux nombres
-// attendus (ou à une question de précision attendue). Les relevés et les cas tirés de vrais plans
-// restent hors du dépôt.
+// Évaluation du chat « Demander à MENAO » (F-160, lot E, ADR 0348 ; F-388, ADR 0557). Pose chaque
+// question d'un fichier de cas au vrai modèle, sur un vrai appel d'offres de la base d'essai et
+// avec les vraies bibliothèques, puis compare la réponse à ce qui est attendu : nombres, outils
+// appelés, changements préparés, question de précision. Rien n'est enregistré dans le dossier.
+// Les cas tirés de vrais plans restent hors du dépôt.
 // Usage (clés dans .env.staging, jamais affichées) :
-//   deno run -A eval/run.ts <relevé.json> <cas.json> <rapport.json>
-// Variable : ANTHROPIC_API_KEY. Coût réel calculé sur l'usage de chaque réponse (cache compris) et
-// les tarifs de _shared/eval-cost.ts.
+//   deno run -A --config ../deno.json eval/run.ts <id de l'appel d'offres> <cas.json> <rapport.json>
+// Variables : ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, et
+// EVAL_TOKEN (jeton d'accès de l'artisan d'essai). SEULEMENT=id,id : une partie des cas.
+// Coût réel calculé sur l'usage de chaque réponse (cache compris) et les tarifs de
+// _shared/eval-cost.ts. EN_PARALLELE : questions posées en même temps (4).
+import { createClient } from "@supabase/supabase-js";
+import type { ChatAction } from "../../../../packages/core/src/plan-chat-actions.ts";
+import type { ChatAnswer } from "../../../../packages/core/src/plan-chat-tools.ts";
 import { llmConfig, planChatModel } from "../../_shared/ai.ts";
 import { costLine, Spending } from "../../_shared/eval-cost.ts";
-import { askPlanChat, type ChatUsage } from "../chat.ts";
+import { askPlanChat, type ChatOutcome, type ChatUsage } from "../chat.ts";
+import { findPosts, readDossier } from "../dossier.ts";
+import { planImages } from "../images.ts";
+import { chatLibrary, loadLibraryData } from "../library.ts";
 
 type Case = {
   id: string;
   question: string;
+  /** Tous attendus, dans le texte ou dans ce qui s'affiche dessous. */
   nombres?: number[];
   un_parmi?: number[];
+  /** Mots attendus dans la réponse, sans accents. */
+  mots?: string[];
+  /** Mots qui ne doivent pas s'y trouver. */
+  jamais?: string[];
+  outils?: string[];
+  /** Changements attendus, par type ; `[]` : aucun. */
+  actions?: ChatAction["type"][];
   precision?: boolean;
 };
 
-const [surveyPath, casesPath, reportPath] = Deno.args;
-if (!surveyPath || !casesPath || !reportPath) {
-  console.error("usage : deno run -A eval/run.ts <relevé.json> <cas.json> <rapport.json>");
+const [tenderId, casesPath, reportPath] = Deno.args;
+const env = (name: string) => {
+  const value = Deno.env.get(name);
+  if (!value) {
+    console.error(`Variable manquante : ${name}.`);
+    Deno.exit(1);
+  }
+  return value;
+};
+if (!tenderId || !casesPath || !reportPath) {
+  console.error("usage : deno run -A eval/run.ts <id appel d'offres> <cas.json> <rapport.json>");
   Deno.exit(1);
 }
-const survey = JSON.parse(await Deno.readTextFile(surveyPath));
-const cases = JSON.parse(await Deno.readTextFile(casesPath)) as Case[];
+const options = { auth: { persistSession: false } };
+const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), options);
+const asUser = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
+  ...options,
+  global: { headers: { Authorization: `Bearer ${env("EVAL_TOKEN")}` } },
+});
 const only = Deno.env.get("SEULEMENT")?.split(",");
+const cases = (JSON.parse(await Deno.readTextFile(casesPath)) as Case[]).filter(
+  (c) => !only || only.includes(c.id),
+);
+const dossier = await readDossier(asUser, tenderId);
+if (!dossier) {
+  console.error("Appel d'offres introuvable avec ce jeton.");
+  Deno.exit(1);
+}
+const { data: trades } = await admin
+  .from("trades")
+  .select("code, label")
+  .eq("active", true)
+  .order("sort_order");
 
-// Bibliothèque fictive : quelques fournitures et un ouvrage au prix connu.
-const LIBRARY = {
-  fournitures: [
-    {
-      designation: "Plaque de plâtre BA13 2,50 × 1,20 m",
-      unite: "u",
-      prix_achat_centimes: 790,
-      perte_pourcent: 0,
-    },
-    { designation: "Rail R48 3 m", unite: "u", prix_achat_centimes: 320, perte_pourcent: 0 },
-    { designation: "Montant M48 2,70 m", unite: "u", prix_achat_centimes: 380, perte_pourcent: 0 },
-    { designation: "Fourrure F530 3 m", unite: "u", prix_achat_centimes: 290, perte_pourcent: 0 },
-    { designation: "Suspente pivot", unite: "u", prix_achat_centimes: 45, perte_pourcent: 0 },
-  ],
-  ouvrages: [
-    { designation: "Faux plafond BA13 sur fourrures", unite: "m2", prix_vente_centimes: 4500 },
-  ],
-};
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const library = (text: string) => {
-  const words = norm(text).split(/\s+/).filter(Boolean);
-  const hit = (name: string) => words.some((w) => norm(name).includes(w));
-  return Promise.resolve({
-    fournitures: LIBRARY.fournitures.filter((f) => hit(f.designation)),
-    ouvrages: LIBRARY.ouvrages.filter((o) => hit(o.designation)),
-  });
-};
+const plain = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
-/** Tous les nombres de la réponse : texte, lignes, fournitures, montants. */
-function numbersOf(answer: string, result: unknown): number[] {
-  const found = [...answer.matchAll(/\d[\d  ]*(?:[,.]\d+)?/g)].map((m) =>
-    Number(m[0].replace(/[  ]/g, "").replace(",", ".")),
+/** Tous les nombres de la réponse : texte, métré, fournitures, chiffrage. */
+function numbersOf(answer: string, result: ChatAnswer): number[] {
+  const found = [...answer.matchAll(/\d[\d\s]*(?:[,.]\d+)?/g)].map((m) =>
+    Number(m[0].replace(/\s/g, "").replace(",", ".")),
   );
-  const r = result as {
-    lignes?: { quantite: number }[];
-    fournitures?: { quantite: number; total_centimes: number | null }[];
-    total_centimes?: number | null;
+  const cents = (value: number | null | undefined) => {
+    if (value !== null && value !== undefined) found.push(value / 100);
   };
-  for (const l of r?.lignes ?? []) found.push(l.quantite);
-  for (const f of r?.fournitures ?? []) {
+  for (const l of result.lignes) found.push(l.quantite);
+  for (const f of result.fournitures) {
     found.push(f.quantite);
-    if (f.total_centimes !== null) found.push(f.total_centimes / 100);
+    cents(f.total_centimes);
   }
-  if (r?.total_centimes != null) found.push(r.total_centimes / 100);
+  cents(result.total_centimes);
+  const pricing = result.chiffrage;
+  for (const l of pricing?.lignes ?? []) {
+    found.push(l.quantite);
+    cents(l.total_centimes);
+  }
+  cents(pricing?.total_centimes);
+  for (const value of [pricing?.heures, pricing?.jours]) {
+    if (value !== null && value !== undefined) found.push(value);
+  }
   return found;
 }
 const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.02, Math.abs(b) * 0.005);
+
+/** Ce qui manque à la réponse ; vide : le cas est juste. */
+function faults(c: Case, outcome: ChatOutcome, tools: readonly string[]): string[] {
+  if (outcome.kind === "failed") return [`échec : ${outcome.reason}`];
+  if (outcome.kind === "question") return c.precision ? [] : ["précision au lieu d'une réponse"];
+  if (c.precision) return ["réponse au lieu d'une précision"];
+  const out: string[] = [];
+  const numbers = numbersOf(outcome.answer, outcome.result);
+  const has = (e: number) => numbers.some((x) => near(x, e));
+  out.push(...(c.nombres ?? []).filter((e) => !has(e)).map((e) => `manque ${e}`));
+  if (c.un_parmi && !c.un_parmi.some(has)) out.push(`aucun de ${c.un_parmi.join(", ")}`);
+  const said = plain([outcome.answer, ...(outcome.result.a_verifier ?? [])].join("\n"));
+  out.push(
+    ...(c.mots ?? []).filter((w) => !said.includes(plain(w))).map((w) => `mot absent : ${w}`),
+  );
+  out.push(
+    ...(c.jamais ?? []).filter((w) => said.includes(plain(w))).map((w) => `mot interdit : ${w}`),
+  );
+  out.push(...(c.outils ?? []).filter((t) => !tools.includes(t)).map((t) => `outil absent : ${t}`));
+  if (c.actions) {
+    const done = [...new Set((outcome.result.actions ?? []).map((a) => a.type))].sort();
+    const asked = [...new Set(c.actions)].sort();
+    if (done.join() !== asked.join()) out.push(`changements : ${done.join(", ") || "aucun"}`);
+  }
+  return out;
+}
 
 const llm = llmConfig();
 if (!llm) {
@@ -83,65 +136,71 @@ if (!llm) {
 const spending = new Spending();
 spending.track(llm.client);
 const model = planChatModel();
-const rows = [];
-for (const c of cases) {
-  if (only && !only.includes(c.id)) continue;
+
+async function ask(c: Case) {
   const usage: ChatUsage = { inputTokens: 0, outputTokens: 0 };
-  const spentBefore = spending.total;
+  const tools: string[] = [];
   const started = Date.now();
-  let outcome;
+  let outcome: ChatOutcome;
   try {
     outcome = await askPlanChat({
-      client: llm.client,
+      client: llm!.client,
       model,
-      survey,
+      dossier: { ...dossier!, posts: (text, lot) => findPosts(dossier!.rows, text, lot) },
+      trades: (trades ?? []).map((t) => `${t.code} : ${t.label}`).join("\n"),
       history: [],
+      context: "",
       question: c.question,
-      library,
+      library: chatLibrary(() =>
+        loadLibraryData(admin, asUser, dossier!.artisanId, dossier!.trades),
+      ),
+      images: planImages(admin, dossier!.files),
       usage,
+      onStep: (step) => tools.push(step.outil),
     });
   } catch (error) {
-    outcome = { kind: "failed" as const, reason: error instanceof Error ? error.message : "?" };
+    console.error(c.id, error instanceof Error ? error.message : "?");
+    outcome = { kind: "failed", reason: "invalid" };
   }
-  const seconds = (Date.now() - started) / 1000;
-  const cost = spending.total - spentBefore;
-  let ok = false;
-  let detail = "";
-  if (outcome.kind === "failed") detail = `échec : ${outcome.reason}`;
-  else if (c.precision) {
-    ok = outcome.kind === "question";
-    detail =
-      outcome.kind === "question"
-        ? `précision : ${outcome.question}`
-        : `réponse au lieu d'une précision : ${outcome.answer}`;
-  } else if (outcome.kind === "question")
-    detail = `précision au lieu d'une réponse : ${outcome.question}`;
-  else {
-    const nums = numbersOf(outcome.answer, outcome.result);
-    ok = c.un_parmi
-      ? c.un_parmi.some((e) => nums.some((n) => near(n, e)))
-      : (c.nombres ?? []).every((e) => nums.some((n) => near(n, e)));
-    detail = outcome.answer;
-  }
-  rows.push({
+  const wrong = faults(c, outcome, tools);
+  const seconds = Math.round((Date.now() - started) / 100) / 10;
+  console.log(`${wrong.length ? "✗" : "✓"} ${c.id} · ${seconds} s ${wrong.join(" ; ")}`);
+  return {
     id: c.id,
-    ok,
-    detail,
-    etapes: outcome.kind === "failed" ? [] : outcome.result.etapes,
+    question: c.question,
+    juste: wrong.length === 0,
+    fautes: wrong,
     secondes: seconds,
-    tokens: usage,
-    cout_dollars: Math.round(cost * 10_000) / 10_000,
-  });
-  console.log(`${ok ? "✓" : "✗"} ${c.id} · ${seconds.toFixed(0)} s · ${cost.toFixed(3)} $`);
+    outils: tools,
+    jetons: usage,
+    reponse: outcome,
+  };
 }
-const passed = rows.filter((r) => r.ok).length;
-const report = {
-  modele: model,
-  cas: rows.length,
-  justes: passed,
-  cout_reel_dollars: Math.round(spending.total * 1000) / 1000,
-  resultats: rows,
-};
-await Deno.writeTextFile(reportPath, JSON.stringify(report, null, 1));
+
+const rows: Awaited<ReturnType<typeof ask>>[] = [];
+const queue = [...cases];
+// La première question remplit le cache des consignes et du dossier ; les autres le relisent.
+const first = queue.shift();
+if (first) rows.push(await ask(first));
+await Promise.all(
+  Array.from({ length: Number(Deno.env.get("EN_PARALLELE")) || 4 }, async () => {
+    for (let c = queue.shift(); c; c = queue.shift()) rows.push(await ask(c));
+  }),
+);
+const passed = rows.filter((r) => r.juste).length;
+await Deno.writeTextFile(
+  reportPath,
+  JSON.stringify(
+    {
+      modele: model,
+      cas: rows.length,
+      justes: passed,
+      cout_reel_dollars: Math.round(spending.total * 1000) / 1000,
+      resultats: rows,
+    },
+    null,
+    1,
+  ),
+);
 console.log(`\n${passed}/${rows.length} justes · modèle ${model}`);
 console.log(costLine(spending));

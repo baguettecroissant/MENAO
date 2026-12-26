@@ -477,7 +477,24 @@ function planChat(body) {
     usage: { input_tokens: 900, output_tokens: 60 },
   });
   if (Array.isArray(last?.content) && last.content[0]?.type === "tool_result") {
-    const cloison = JSON.parse(last.content[0].content);
+    const asked = body.messages.at(-2)?.content?.find?.((block) => block.type === "tool_use");
+    if (asked?.name === "proposer_actions") {
+      return toolUse("repondre", {
+        reponse: "**Le séjour passe en parquet.** Vérifiez le changement, puis appliquez-le.",
+        titre: "Sol du séjour",
+        a_verifier: ["Le parquet se pose sur un support sec et plan."],
+        suites: ["Combien de plinthes pour le séjour ?"],
+      });
+    }
+    // MENAO renvoie une fois une réponse dont un chiffre ne vient de nulle part (ici la longueur lue
+    // sur le plan) : la même réponse repart, et l'écran dit le chiffre à vérifier.
+    const cloison = body.messages
+      .flatMap((message) => (Array.isArray(message.content) ? message.content : []))
+      .filter((block) => block.type === "tool_result" && !block.is_error)
+      .filter((block) => typeof block.content === "string")
+      .map((block) => JSON.parse(block.content))
+      .find((result) => result?.plaques);
+    if (!cloison) throw new Error("faux modèle : aucun résultat de l'outil « cloison »");
     return toolUse("repondre", {
       reponse: `Il vous faut ${cloison.plaques} plaques BA13 pour ${String(cloison.longueur_ml).replace(".", ",")} ml de cloisons.`,
       titre: "Cloisons 72/48 · hauteur 2,50 m",
@@ -495,7 +512,14 @@ function planChat(body) {
       ],
     });
   }
-  const question = typeof last?.content === "string" ? last.content : "";
+  // La question est le dernier texte du message, après les résultats déjà donnés.
+  const question =
+    typeof last?.content === "string"
+      ? last.content
+      : (last?.content?.findLast?.((block) => block.type === "text")?.text ?? "");
+  if (/parquet/i.test(question)) {
+    return toolUse("proposer_actions", { pieces: [{ piece: "Séjour-cuisine", sol: "parquet" }] });
+  }
   if (/peinture/i.test(question)) {
     return toolUse("demander_precision", {
       question: "Le plan ne cote pas les portes. Je prends des dimensions courantes ?",
@@ -505,7 +529,7 @@ function planChat(body) {
   return toolUse("cloison", { longueurs_m: [7.58, 3], hauteur_m: 2.5 });
 }
 
-createServer(async (req, res) => {
+async function handle(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
   const send = (status, body) => {
     res.writeHead(status, { "Content-Type": "application/json" });
@@ -535,8 +559,8 @@ createServer(async (req, res) => {
         },
       });
     }
-    // « Demander à MENAO » (ADR 0346) : outil « cloison », puis réponse avec le résultat de MENAO ;
-    // une question sur la peinture demande une précision.
+    // « Demander à MENAO » (ADR 0346, 0557) : outil « cloison », puis réponse avec le résultat de
+    // MENAO ; une question sur la peinture demande une précision, « parquet » prépare un changement.
     if (Array.isArray(body?.tools) && body.tools.some((tool) => tool?.name === "repondre")) {
       return send(200, planChat(body));
     }
@@ -592,4 +616,13 @@ createServer(async (req, res) => {
   }
 
   return send(404, { error: "not found" });
+}
+
+// Une réponse impossible à fabriquer rate son essai, sans arrêter le serveur pour les suivants.
+createServer((req, res) => {
+  handle(req, res).catch((error) => {
+    console.error("faux serveur IA :", error);
+    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: { message: String(error) } }));
+  });
 }).listen(PORT, "0.0.0.0", () => process.stdout.write(`Faux serveur IA sur le port ${PORT}\n`));

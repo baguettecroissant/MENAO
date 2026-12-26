@@ -91,6 +91,17 @@ describe("DPGF chiffré : données du PDF", () => {
     expect(data.notes[0]).toContain("1 quantité a été modifiée");
   });
 
+  it("signale un poste ajouté par l'entreprise, et n'en dit rien sinon", () => {
+    expect(data.rows.every((r) => r.note === null)).toBe(true);
+    const last = doc.lines.length - 1;
+    const own = tenderPdfData({
+      ...doc,
+      lines: doc.lines.map((l, i) => (i === last ? { ...l, added: true } : l)),
+    });
+    expect(own.rows[last]?.note).toBe("Poste ajouté par l'entreprise");
+    expect(own.notes.join(" ")).toContain("1 poste a été ajouté");
+  });
+
   it("nomme le fichier d'après le projet", () => {
     expect(data.filename).toBe("DPGF-Maison-individuelle-Mougins.pdf");
   });

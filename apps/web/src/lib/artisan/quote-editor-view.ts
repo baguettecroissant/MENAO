@@ -93,11 +93,14 @@ export async function loadQuoteEditorView(
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    // Appels d'offres de l'entreprise (ADR 0289) : un DPGF chiffré se reprend dans le devis.
+    // Appels d'offres de l'entreprise (ADR 0289) : un DPGF chiffré se reprend dans le devis. Ceux
+    // qui n'ont encore aucun prix n'ont rien à y apporter.
     supabase
       .from("tenders")
-      .select("id, name")
+      .select("id, name, client_name, tender_lines!inner(id)")
       .not("imported_at", "is", null)
+      .not("tender_lines.unit_price_ht_cents", "is", null)
+      .limit(1, { referencedTable: "tender_lines" })
       .order("created_at", { ascending: false })
       .limit(30),
     // Lignes des derniers devis envoyés : propositions, « Mes articles » et « Oublis possibles ».
@@ -182,7 +185,7 @@ export async function loadQuoteEditorView(
       savedDictation: dictation?.transcript ?? null,
       conversation: parseAiAgents(agents).agents.conversationalQuote,
       voiceDraft: voiceDraftLines(voiceDraft?.lines),
-      tenders: tenders ?? [],
+      tenders: (tenders ?? []).map(({ id, name, client_name: client }) => ({ id, name, client })),
       initialCosts: fromAutoDraft
         ? autoLines.map((l) => ({
             unitCostCents: l.unitCostCents,

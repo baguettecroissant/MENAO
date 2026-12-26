@@ -902,26 +902,90 @@ export function takeoffPriceKey(lot: string | null, designation: string, unit: s
   return `${clean(lot ?? "")}|${clean(designation)}|${unit ?? ""}`;
 }
 
+/** Ligne du DPGF enregistrée, avant un recalcul. */
+export type SavedTenderLine = {
+  id: string;
+  kind: string;
+  lot: string | null;
+  designation: string;
+  unit: string | null;
+  quantity_milli: number | null;
+  quantity_source: string | null;
+  quantity_detail: string | null;
+  unit_price_ht_cents: number | null;
+  price_source: string | null;
+  price_reference: string | null;
+};
+type KeptPrice = { cents: number; source: string; reference: string | null };
+
 /**
- * Prix saisis par l'artisan dans le DPGF (origine « manuel ») : gardés quand le DPGF est recalculé
- * depuis le relevé (F-269, « Ajouter au DPGF » depuis le chat), au lieu d'être remplacés par le
- * prix proposé. Un poste qui n'existe plus perd son prix.
+ * DPGF recalculé depuis le relevé (F-388) : ce que l'artisan a choisi reste. Sa quantité saisie,
+ * tant que le calcul de ce poste n'a pas bougé ; sinon le nouveau calcul l'emporte, puisque les
+ * pièces ont changé. Le prix d'avant, ou celui d'un ouvrage qu'il vient d'ajouter (`added`), à
+ * confronter au prix proposé aujourd'hui (`settledPrice`).
  */
-export function manualTenderPrices(
-  previous: readonly {
-    kind: string;
-    lot: string | null;
+export function keepTenderChoices(
+  lines: readonly TakeoffLine[],
+  previous: readonly SavedTenderLine[],
+  added: readonly {
+    trade: string;
     designation: string;
-    unit: string | null;
-    unit_price_ht_cents: number | null;
-    price_source: string | null;
-  }[],
-): Map<string, number> {
-  const prices = new Map<string, number>();
-  for (const line of previous) {
-    if (line.kind !== "poste" || line.price_source !== "manuel") continue;
-    if (line.unit_price_ht_cents === null) continue;
-    prices.set(takeoffPriceKey(line.lot, line.designation, line.unit), line.unit_price_ht_cents);
-  }
-  return prices;
+    unit: string;
+    price: KeptPrice | null;
+  }[] = [],
+): { line: TakeoffLine; price: KeptPrice | null }[] {
+  const saved = new Map(
+    previous
+      .filter((l) => l.kind === "poste")
+      .map((l) => [takeoffPriceKey(l.lot, l.designation, l.unit), l]),
+  );
+  return lines.map((line) => {
+    if (line.kind !== "poste") return { line, price: null };
+    const old = saved.get(takeoffPriceKey(line.lot, line.designation, line.unit));
+    const typed =
+      old !== undefined &&
+      old.quantity_source === "saisi" &&
+      old.quantity_milli !== null &&
+      // La base garde 1 000 caractères du calcul.
+      old.quantity_detail === (line.detail?.slice(0, 1000) ?? null);
+    const chosen = added.find(
+      (w) =>
+        w.trade === line.trade &&
+        w.unit === line.unit &&
+        nameKey(w.designation) === nameKey(line.designation),
+    );
+    return {
+      line: typed ? { ...line, quantityMilli: old.quantity_milli, source: "saisi" as const } : line,
+      price:
+        old && old.unit_price_ht_cents !== null
+          ? {
+              cents: old.unit_price_ht_cents,
+              source: old.price_source ?? "manuel",
+              reference: old.price_reference,
+            }
+          : (chosen?.price ?? null),
+    };
+  });
+}
+
+/**
+ * Prix d'un poste recalculé : un prix saisi ne bouge jamais ; le même ouvrage reprend son prix du
+ * jour ; un autre ouvrage que celui proposé a été choisi, il reste. Seul un prix de l'entreprise
+ * passe devant celui de MENAO.
+ */
+export function settledPrice(
+  kept: KeptPrice | null,
+  proposed: { unitPriceHtCents: number; reference: string; source: string } | null | undefined,
+): KeptPrice | null {
+  const fresh = proposed
+    ? {
+        cents: proposed.unitPriceHtCents,
+        source: proposed.source,
+        reference: proposed.reference,
+      }
+    : null;
+  if (!kept || !fresh) return kept ?? fresh;
+  if (kept.source === "manuel") return kept;
+  const better = kept.source === "menao" && fresh.source !== "menao";
+  return better || nameKey(kept.reference ?? "") === nameKey(fresh.reference ?? "") ? fresh : kept;
 }

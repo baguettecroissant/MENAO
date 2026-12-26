@@ -429,7 +429,8 @@ describe("DPGF repris dans un devis", () => {
         {
           type: "autre",
           designation: "5.2 Carrelage sol 60 x 60",
-          description: "LOT 05 CARRELAGE",
+          description: null,
+          section: "LOT 05 CARRELAGE",
           quantityMilli: 77_400,
           unit: "m2",
           unitPriceHtCents: 7400,
@@ -438,7 +439,8 @@ describe("DPGF repris dans un devis", () => {
         {
           type: "autre",
           designation: "Installation de chantier",
-          description: "LOT 05 CARRELAGE",
+          description: null,
+          section: "LOT 05 CARRELAGE",
           quantityMilli: 1000,
           unit: "forfait",
           unitPriceHtCents: 25_000,
@@ -448,6 +450,28 @@ describe("DPGF repris dans un devis", () => {
       skipped: 2,
       truncated: 0,
     });
+  });
+
+  it("garde entière une désignation plus longue qu'une ligne de devis", () => {
+    const long = `Cloison de distribution ${"très détaillée ".repeat(20)}`.trim();
+    const { lines } = tenderQuoteLines(
+      [
+        {
+          kind: "poste",
+          lot: null,
+          code: "3.1",
+          designation: long,
+          unit: "m2",
+          quantityMilli: 1000,
+          unitPriceHtCents: 100,
+        },
+      ],
+      2000,
+      0,
+    );
+    expect(lines[0]?.designation).toHaveLength(200);
+    expect(lines[0]?.description).toBe(long);
+    expect(lines[0]).not.toHaveProperty("section");
   });
 
   it("s'arrête à la limite de lignes d'un devis", () => {

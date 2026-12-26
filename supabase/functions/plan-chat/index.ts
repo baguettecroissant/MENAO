@@ -1,124 +1,142 @@
-// Edge Function plan-chat (F-160, ADR 0346) : « Demander à MENAO », le chat sur les plans d'un
-// appel d'offres déjà lu. L'artisan pose une question ; le modèle part du relevé (pièces, ouvrages
-// écrits, éléments comptés, symboles), appelle les calculs de packages/core, cherche les prix dans
-// sa bibliothèque, puis répond ou demande une précision. Formule Ultimate et nombre de questions
-// par mois vérifiés par la base (jeton de l'utilisateur). Journal : métriques seules (ai_runs).
+// Edge Function plan-chat (F-160, ADR 0346 ; F-388, ADR 0557) : « Demander à MENAO », le chat d'un
+// appel d'offres. L'artisan demande ; le modèle part du dossier (plans, relevé, DPGF, contrôle),
+// appelle les calculs de packages/core, cherche dans les bibliothèques, regarde les plans, prépare
+// des changements à appliquer, puis répond ou demande une précision. Formule Ultimate et nombre de
+// questions par mois vérifiés par la base (jeton de l'utilisateur). `stream: true` : les étapes
+// arrivent au fil de l'eau. Journal : métriques seules (ai_runs).
 import type Anthropic from "@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  type ChatAction,
+  describeChatAction,
+} from "../../../packages/core/src/plan-chat-actions.ts";
+import type { ChatAnswer } from "../../../packages/core/src/plan-chat-tools.ts";
 import { llmConfig, logAiRuns, planChatModel } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
-import { askPlanChat, type ChatUsage, libraryOf, type PriceSource } from "./chat.ts";
-import { loadTenderPricer, priceHistory } from "./prices.ts";
+import { askPlanChat, type ChatOutcome, type ChatStep, type ChatUsage } from "./chat.ts";
+import { findPosts, readDossier } from "./dossier.ts";
+import { planImages } from "./images.ts";
+import { chatLibrary, loadLibraryData } from "./library.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Plafonds de dépense : par entreprise et par heure, et tous comptes confondus. */
 const MAX_PER_HOUR_USER = 30;
 const MAX_PER_HOUR = 300;
 /** Messages de la conversation repris pour le contexte. */
-const HISTORY = 8;
+const HISTORY = 12;
 
-const metres = (mm: number | null) => (mm === null ? null : Math.round(mm / 10) / 100);
-const squareMetres = (cm2: number | null) => (cm2 === null ? null : Math.round(cm2 / 100) / 100);
+type Stored = {
+  role: string;
+  content: string;
+  result:
+    (Partial<ChatAnswer> & { question?: { choix?: string[] }; actions_faites?: number[] }) | null;
+};
 
-/** Relevé de l'appel d'offres pour le modèle (sans nom de client ni de projet). */
-async function survey(asUser: SupabaseClient, tenderId: string) {
-  const [{ data: tender }, { data: rooms }, { data: works }] = await Promise.all([
-    asUser
-      .from("tenders")
-      .select("source_kind, plan_trades, plan_counts, plan_symbols, plan_page_labels, plan_files")
-      .eq("id", tenderId)
-      .maybeSingle(),
-    asUser
-      .from("tender_rooms")
-      .select("name, level, area_cm2, perimeter_mm, height_mm, source, uncertain, file_index, page")
-      .eq("tender_id", tenderId)
-      .order("position"),
-    asUser
-      .from("tender_works")
-      .select("name, kind, quantity_milli, source, trade_code, room, removal, file_index, page")
-      .eq("tender_id", tenderId)
-      .order("position"),
-  ]);
-  if (!tender || tender.source_kind !== "plan") return null;
-  const symbols: Record<string, { total: number; douteux: number }> = {};
-  for (const s of Array.isArray(tender.plan_symbols)
-    ? (tender.plan_symbols as { type?: string; doubt?: boolean }[])
-    : []) {
-    if (!s?.type) continue;
-    const entry = (symbols[s.type] ??= { total: 0, douteux: 0 });
-    entry.total += 1;
-    if (s.doubt) entry.douteux += 1;
+/** Chiffrage et changements d'une réponse précédente, avec les codes à reprendre. */
+function resultText({ result }: Stored): string[] {
+  const out: string[] = [];
+  const lines = result?.chiffrage?.lignes ?? [];
+  if (lines.length > 0) {
+    out.push(
+      `Chiffrage affiché (code | ouvrage | quantité | prix unitaire en centimes) :\n${lines
+        .map((l) =>
+          [
+            l.code,
+            l.libelle,
+            `${l.quantite} ${l.unite ?? ""}${l.piece ? `, ${l.piece}` : ""}`,
+            l.prix_unitaire_centimes ?? "sans prix",
+          ].join(" | "),
+        )
+        .join("\n")}`,
+    );
   }
-  const files = Array.isArray(tender.plan_files) ? (tender.plan_files as { name?: string }[]) : [];
-  return {
-    plans: files.map((f, i) => ({ fichier: i + 1, nom: f?.name ?? `Plan ${i + 1}` })),
-    types_de_plans: tender.plan_page_labels,
-    lots: tender.plan_trades,
-    pieces: (rooms ?? []).map((r) => ({
-      nom: r.name,
-      niveau: r.level,
-      surface_m2: squareMetres(r.area_cm2),
-      perimetre_m: metres(r.perimeter_mm),
-      hauteur_m: metres(r.height_mm),
-      origine: r.uncertain ? "estime" : r.source,
-      plan: r.file_index ? { fichier: r.file_index, page: r.page ?? 1 } : null,
-    })),
-    ouvrages_ecrits: (works ?? []).map((w) => ({
-      nom: w.name,
-      unite: w.kind,
-      quantite: w.quantity_milli === null ? null : w.quantity_milli / 1000,
-      origine: w.source,
-      lot: w.removal ? "demolition" : w.trade_code,
-      piece: w.room,
-      plan: w.file_index ? { fichier: w.file_index, page: w.page ?? 1 } : null,
-    })),
-    elements_comptes: tender.plan_counts,
-    symboles: symbols,
-  };
+  const actions = (result?.actions ?? []) as ChatAction[];
+  if (actions.length > 0) {
+    const done = new Set(result?.actions_faites ?? []);
+    out.push(
+      `Changements proposés :\n${actions
+        .map(
+          (a, at) => `- ${describeChatAction(a)} : ${done.has(at) ? "appliqué" : "pas appliqué"}`,
+        )
+        .join("\n")}`,
+    );
+  }
+  return out;
 }
 
-/** Dernières questions et réponses, pour suivre la conversation. */
-async function history(
+/** Dernières questions et réponses, et ce que les deux dernières réponses affichent. */
+async function conversation(
   asUser: SupabaseClient,
   tenderId: string,
-): Promise<Anthropic.MessageParam[]> {
+): Promise<{ history: Anthropic.MessageParam[]; results: string }> {
   const { data } = await asUser
     .from("tender_chat_messages")
     .select("role, content, result")
     .eq("tender_id", tenderId)
     .order("created_at", { ascending: false })
     .limit(HISTORY);
-  const rows = (data ?? []).reverse();
+  const rows = ((data ?? []) as Stored[]).reverse();
   // La conversation commence par une question de l'artisan.
   while (rows[0] && rows[0].role !== "artisan") rows.shift();
-  return rows.map((m) => {
-    const question = (m.result as { question?: { choix?: string[] } } | null)?.question;
-    const choices = question?.choix?.length
-      ? `\n(Choix proposés : ${question.choix.join(" ; ")})`
-      : "";
-    return { role: m.role === "artisan" ? "user" : "assistant", content: `${m.content}${choices}` };
-  });
+  const results = rows
+    .filter((m) => m.role !== "artisan")
+    .slice(-2)
+    .flatMap(resultText);
+  return {
+    history: rows.map((m) => {
+      const choices = m.result?.question?.choix ?? [];
+      return {
+        role: m.role === "artisan" ? "user" : "assistant",
+        content: `${m.content}${choices.length ? `\n(Choix proposés : ${choices.join(" ; ")})` : ""}`,
+      };
+    }),
+    results: results.length
+      ? `<resultats_precedents>\n${results.join("\n")}\n</resultats_precedents>`
+      : "",
+  };
 }
 
-/** Prix de l'entreprise et de la bibliothèque MENAO, dans les métiers cochés de l'appel d'offres. */
-async function priceSource(
-  admin: SupabaseClient,
-  asUser: SupabaseClient,
-  tenderId: string,
-): Promise<PriceSource> {
-  const [{ data: tender }, lines] = await Promise.all([
-    asUser.from("tenders").select("artisan_id, plan_trades").eq("id", tenderId).single(),
-    priceHistory(asUser),
-  ]);
-  const priceOf = await loadTenderPricer(
-    admin,
-    tender?.artisan_id,
-    lines,
-    tender?.plan_trades ?? [],
-  );
-  return { history: lines, priceOf };
+/** Page que l'artisan a sous les yeux, quand l'écran la dit. */
+function viewText(value: unknown, files: number): string {
+  const v = (value ?? {}) as { fichier?: unknown; page?: unknown };
+  const file = Number(v.fichier);
+  const page = Number(v.page ?? 1);
+  return Number.isInteger(file) && file >= 1 && file <= files && Number.isInteger(page) && page >= 1
+    ? `L'artisan regarde le fichier ${file}, page ${page}.`
+    : "";
+}
+
+/** Réponse au fil de l'eau : une étape par événement, puis le résultat. */
+function streamed(
+  work: (onStep: (step: ChatStep) => void) => Promise<Record<string, unknown>>,
+): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      let open = true;
+      const send = (event: Record<string, unknown>) => {
+        if (!open) return;
+        try {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        } catch {
+          // Page quittée : la question se finit quand même et la réponse s'enregistre.
+          open = false;
+        }
+      };
+      const job = work((step) => send({ type: "etape", ...step })).then((result) => {
+        send({ type: "fin", ...result });
+        if (open) controller.close();
+      });
+      (
+        globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }
+      ).EdgeRuntime?.waitUntil(job);
+    },
+  });
+  return new Response(body, {
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" },
+  });
 }
 
 Deno.serve(
@@ -133,6 +151,8 @@ Deno.serve(
     const body = (await req.json().catch(() => null)) as {
       tenderId?: unknown;
       question?: unknown;
+      vue?: unknown;
+      stream?: unknown;
     } | null;
     const tenderId = typeof body?.tenderId === "string" ? body.tenderId : "";
     const question = typeof body?.question === "string" ? body.question.trim() : "";
@@ -161,70 +181,91 @@ Deno.serve(
     );
     if (!limits.every(({ data }) => data === true)) return json({ status: "busy" }, 429);
 
-    const releve = await survey(asUser, tenderId);
-    if (!releve) return json({ status: "invalid" }, 404);
     const llm = llmConfig();
     if (!llm) return json({ status: "unavailable" }, 503);
-
-    const model = planChatModel();
-    const usage: ChatUsage = { inputTokens: 0, outputTokens: 0 };
-    const started = Date.now();
-    let outcome: Awaited<ReturnType<typeof askPlanChat>>;
-    try {
-      outcome = await askPlanChat({
-        client: llm.client,
-        model,
-        survey: releve,
-        history: await history(asUser, tenderId),
-        question,
-        library: libraryOf(asUser, () => priceSource(admin, asUser, tenderId)),
-        usage,
-      });
-    } catch (error) {
-      console.error(
-        "plan-chat : appel du modèle impossible",
-        error instanceof Error ? error.name : "?",
-      );
-      outcome = { kind: "failed", reason: "invalid" };
-    }
-    await logAiRuns(admin, [
-      {
-        function_name: "plan-chat",
-        model,
-        outcome: outcome.kind === "failed" ? "erreur" : "ok",
-        latency_ms: Date.now() - started,
-        input_tokens: usage.inputTokens,
-        output_tokens: usage.outputTokens,
-      },
+    const [dossier, { history, results }, { data: trades }] = await Promise.all([
+      readDossier(asUser, tenderId),
+      conversation(asUser, tenderId),
+      admin.from("trades").select("code, label").eq("active", true).order("sort_order"),
     ]);
-    if (outcome.kind === "failed")
-      return json({ status: outcome.reason === "timeout" ? "timeout" : "error" }, 502);
+    if (!dossier) return json({ status: "invalid" }, 404);
 
-    const answer = outcome.kind === "answer" ? outcome.answer : outcome.question;
-    const result =
-      outcome.kind === "question"
-        ? { ...outcome.result, question: { texte: outcome.question, choix: outcome.choices } }
-        : outcome.result;
-    const { data: messageId, error: saveError } = await asUser.rpc("artisan_save_plan_chat", {
-      p_tender_id: tenderId,
-      p_question: question,
-      p_answer: answer,
-      p_result: result,
-    });
-    if (saveError) {
-      return json(
-        { status: saveError.code === "53400" ? "quota" : "error" },
-        saveError.code === "53400" ? 200 : 500,
-      );
+    const answerIt = async (onStep?: (step: ChatStep) => void) => {
+      const model = planChatModel();
+      const usage: ChatUsage = { inputTokens: 0, outputTokens: 0 };
+      const started = Date.now();
+      let outcome: ChatOutcome;
+      try {
+        outcome = await askPlanChat({
+          client: llm.client,
+          model,
+          dossier: { ...dossier, posts: (text, lot) => findPosts(dossier.rows, text, lot) },
+          trades: (trades ?? []).map((t) => `${t.code} : ${t.label}`).join("\n"),
+          history,
+          context: [results, viewText(body?.vue, dossier.files.length)].filter(Boolean).join("\n"),
+          question,
+          library: chatLibrary(() =>
+            loadLibraryData(admin, asUser, dossier.artisanId, dossier.trades),
+          ),
+          images: planImages(admin, dossier.files),
+          usage,
+          onStep,
+        });
+      } catch (error) {
+        console.error(
+          "plan-chat : appel du modèle impossible",
+          error instanceof Error ? error.name : "?",
+        );
+        outcome = { kind: "failed", reason: "invalid" };
+      }
+      await logAiRuns(admin, [
+        {
+          function_name: "plan-chat",
+          model,
+          outcome: outcome.kind === "failed" ? "erreur" : "ok",
+          latency_ms: Date.now() - started,
+          input_tokens: usage.inputTokens,
+          output_tokens: usage.outputTokens,
+        },
+      ]);
+      if (outcome.kind === "failed") {
+        return { status: outcome.reason === "timeout" ? "timeout" : "error", code: 502 };
+      }
+
+      const answer = outcome.kind === "answer" ? outcome.answer : outcome.question;
+      const result =
+        outcome.kind === "question"
+          ? { ...outcome.result, question: { texte: outcome.question, choix: outcome.choices } }
+          : outcome.result;
+      const { data: messageId, error: saveError } = await asUser.rpc("artisan_save_plan_chat", {
+        p_tender_id: tenderId,
+        p_question: question,
+        p_answer: answer,
+        p_result: result,
+      });
+      if (saveError) {
+        return saveError.code === "53400"
+          ? { status: "quota", code: 200 }
+          : { status: "error", code: 500 };
+      }
+      return {
+        status: "ok",
+        code: 200,
+        messageId,
+        kind: outcome.kind,
+        answer,
+        result,
+        used: used + 1,
+        limit,
+      };
+    };
+    if (body?.stream === true) {
+      return streamed(async (onStep) => {
+        const { code: _, ...result } = await answerIt(onStep);
+        return result;
+      });
     }
-    return json({
-      status: "ok",
-      messageId,
-      kind: outcome.kind,
-      answer,
-      result,
-      used: used + 1,
-      limit,
-    });
+    const { code, ...result } = await answerIt();
+    return json(result, code);
   }),
 );

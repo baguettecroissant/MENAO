@@ -162,6 +162,26 @@ const entryScore = (entry: Entry, asked: string) =>
     wordScore(entry.description, asked, 2, 1),
   );
 
+/**
+ * Ouvrages d'une recherche courte écrite par le chat : ceux qui répondent à tous les mots, puis
+ * ceux qui en nomment l'essentiel. Rien d'approchant : rien, jamais un ouvrage au hasard.
+ */
+export function closeWorks<W extends SearchableWork>(
+  index: WorkIndex<W>,
+  text: string,
+  max: number,
+): W[] {
+  // « 60x60 » répond à « 60 x 60 cm » comme à « 60x60 ».
+  const query = text.replace(/(\d)\s*[x×]\s*(?=\d)/gi, "$1 ");
+  const exact = searchWorks(index, query, max);
+  const near = relevantWorks(index, query, max, false, 0.45).filter((w) => !exact.includes(w));
+  // Tous les mots se trouvent aussi dans un forfait complet : l'ouvrage simple garde sa place.
+  return [...exact.slice(0, Math.max(max - near.length, Math.ceil(max / 2))), ...near].slice(
+    0,
+    max,
+  );
+}
+
 /** Lettres à changer, ajouter, ôter ou échanger pour passer d'un mot à l'autre, `max` au plus. */
 function distance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
@@ -250,12 +270,16 @@ export function searchWorks<W extends SearchableWork>(
 
 /**
  * Ouvrages utiles à une demande écrite en phrases (« refaire les toilettes, deux prises en
- * plus ») : un mot rare pèse plus qu'un mot fréquent. Complété par les ouvrages les plus courants.
+ * plus ») : un mot rare pèse plus qu'un mot fréquent. Complété par les ouvrages les plus courants,
+ * sauf si `fill` est faux. `share` : part de la demande, au poids de ses mots, qu'un ouvrage doit
+ * nommer ; « pose » seul ne rapproche pas un bloc-porte d'un parquet.
  */
 export function relevantWorks<W extends SearchableWork>(
   index: WorkIndex<W>,
   text: string,
   max: number,
+  fill = true,
+  share = 0,
 ): W[] {
   const asked = [...new Set(meaning(text.slice(0, 8000)))].filter(
     (word) => word.length >= 2 && !CHATTER.has(word),
@@ -264,6 +288,7 @@ export function relevantWorks<W extends SearchableWork>(
   const weight = new Map(
     asked.map((word) => [word, Math.log(1 + total / (index.frequency.get(word) ?? 1))]),
   );
+  const least = share * asked.reduce((sum, word) => sum + (weight.get(word) ?? 0), 0);
   const same = (words: readonly string[], word: string) =>
     words.some(
       (w) =>
@@ -276,15 +301,17 @@ export function relevantWorks<W extends SearchableWork>(
     if (!work) return;
     let score = 0;
     let named = 0;
+    let said = 0;
     for (const word of asked) {
       const w = weight.get(word) ?? 0;
       if (same(entry.title, word) || same(entry.keywords, word)) {
         score += w;
+        said += w;
         named += 1;
       } else if (same(entry.family, word)) score += w * 0.3;
       else if (same(entry.description, word)) score += w * 0.15;
     }
-    if (named === 0) return;
+    if (named === 0 || said < least) return;
     // À mots égaux, un nom court est plus proche de la demande qu'une variante très précise.
     score = score / Math.sqrt(4 + entry.title.length) + (work.essential ? 0.15 : 0);
     scored.push({ work, score, at });
@@ -293,6 +320,7 @@ export function relevantWorks<W extends SearchableWork>(
     .sort((a, b) => b.score - a.score || a.at - b.at)
     .slice(0, max)
     .map((s) => s.work);
+  if (!fill) return kept;
   const taken = new Set(kept);
   for (const work of index.works) {
     if (kept.length >= max) break;

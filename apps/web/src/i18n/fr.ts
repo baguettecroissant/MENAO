@@ -8664,7 +8664,8 @@ export const fr = {
       retention: {
         title: "Retenue de garantie",
         hint: "Le client garde une part jusqu'à un an après la réception",
-        toggle: "Retenue de garantie sur ce devis",
+        add: "Ajouter une retenue de garantie",
+        remove: "Retirer la retenue de garantie",
         onInvoices: "Retenue sur les factures",
         onInvoicesHint: "Prise sur les situations et le solde, jamais sur les acomptes",
         percent: "Taux de la retenue",
@@ -9126,9 +9127,9 @@ export const fr = {
       // Reprise d'un DPGF chiffré (F-138, ADR 0289).
       fromTender: {
         label: "Reprendre un DPGF",
-        hint: "Les postes chiffrés d'un appel d'offres arrivent en lignes de devis, à relire.",
-        select: "Appel d'offres",
-        add: "Reprendre les postes",
+        tileHint: "vos postes déjà chiffrés",
+        hint: "Choisissez l'appel d'offres : ses postes chiffrés arrivent dans le devis, un lot par partie, à relire.",
+        reading: "Reprise des postes…",
         added: (count: number, skipped: number, truncated: number) =>
           [
             `${count} poste${count > 1 ? "s" : ""} repris du DPGF : relisez-les puis enregistrez le devis.`,
@@ -9139,7 +9140,7 @@ export const fr = {
           ]
             .filter(Boolean)
             .join(" "),
-        none: "Aucun poste chiffré dans ce DPGF.",
+        none: "Aucun poste avec une quantité et un prix dans ce DPGF.",
       },
       conversation: {
         start: "Dicter avec Manon",
@@ -12002,14 +12003,9 @@ export const fr = {
             rooms: (n: number) => `${n} pièce${n > 1 ? "s" : ""}`,
             area: (m2: string) => `${m2} m² mesurés`,
             works: (n: number) => `${n} ouvrage${n > 1 ? "s" : ""}`,
-            worksText: "lus sur vos plans",
+            worksText: (n: number) => `lu${n > 1 ? "s" : ""} sur vos plans`,
             symbols: (n: number) => `${n} symbole${n > 1 ? "s" : ""}`,
-            symbolsText: "électriques comptés",
-            points: (n: number) => `${n} point${n > 1 ? "s" : ""}`,
-            pointsText: "à vérifier avant le prix",
-            pointsDone: "tout est vérifié",
-            toComplete: (n: number) => `${n} à compléter`,
-            toCompleteText: "mesures ou postes sans quantité",
+            symbolsText: (n: number) => (n > 1 ? "électriques comptés" : "électrique compté"),
           },
           roomsTitle: "Mes pièces",
           roomsHint: "Touchez une pièce pour la voir sur le plan.",
@@ -12132,38 +12128,73 @@ export const fr = {
           title: "Demander à MENAO",
           open: "Demander à MENAO",
           back: (name: string) => `← ${name}`,
-          close: "Fermer",
           quota: (used: number, limit: number) =>
             `Question ${Math.min(used + 1, limit)} sur ${limit} ce mois`,
           quotaFull: (limit: number) => `${limit} questions sur ${limit} ce mois`,
           conversation: "Conversation avec MENAO",
-          placeholder: "Posez votre question sur le plan…",
+          placeholder: "Écrivez votre demande…",
           send: "Envoyer",
-          pending: "MENAO lit le relevé et calcule…",
-          you: "Vous",
+          // Conversation vide (F-388) : ce que MENAO sait faire, à lancer d'un toucher.
+          introTitle: "Que voulez-vous faire ?",
           intro:
-            "Posez votre question sur ces plans : un métré, des fournitures, un prix. MENAO part du relevé, fait les calculs et vous montre chaque étape.",
-          suggestions: [
-            "Combien de plaques de BA13 pour les cloisons ?",
-            "Peinture des murs et des plafonds, ouvertures déduites, pièce par pièce",
-            "Linéaire de plinthes par pièce",
-            "Combien de prises et de points lumineux par pièce ?",
-          ],
-          steps: (n: number) => `${n} étape${n > 1 ? "s" : ""} de calcul`,
+            "Un métré, un prix, une durée, un changement dans le DPGF : MENAO fait le calcul et vous montre d'où vient chaque chiffre.",
+          examples: {
+            plans: [
+              [
+                "Mesurer",
+                "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
+              ],
+              ["Calculer", "Combien de plaques de BA13 pour les cloisons ?"],
+              ["Chiffrer", "Chiffre la pose du carrelage, avec les heures et les achats"],
+              ["Changer", "Passe toutes les chambres en parquet"],
+            ],
+            dpgf: [
+              ["Chiffrer", "Chiffre les postes sans prix"],
+              ["Contrôler", "Que manque-t-il dans ce DPGF ?"],
+              ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+              ["Changer", "Augmente tous les prix de 5 %"],
+            ],
+            both: [
+              ["Contrôler", "Quels postes sont sous-estimés par rapport aux plans ?"],
+              ["Chiffrer", "Chiffre les postes sans prix"],
+              [
+                "Mesurer",
+                "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
+              ],
+              ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+            ],
+          } as Record<"plans" | "dpgf" | "both", [string, string][]>,
+          // Travail en cours, dit étape par étape.
+          working: "MENAO travaille",
+          start: "Lecture du dossier",
+          doing: {
+            calculer: "Calcul",
+            mesurer: "Mesure",
+            cloison: "Calcul des cloisons",
+            plafond: "Calcul du plafond",
+            peinture: "Calcul de la peinture",
+            carrelage: "Calcul du carrelage",
+            plinthes: "Calcul des plinthes",
+            chercher_bibliotheque: "Recherche des ouvrages",
+            chiffrer_ouvrages: "Chiffrage",
+            chiffrer: "Chiffrage des fournitures",
+            lire_postes: "Lecture du DPGF",
+            regarder_plan: "Lecture du plan",
+            proposer_actions: "Préparation des changements",
+          } as Record<string, string>,
           precision: "Une précision avant de calculer",
-          precisionNote: "MENAO ne devine aucune mesure : votre choix est noté dans le métré.",
-          disclaimer:
-            "Chaque chiffre vient du plan ou d'un calcul de MENAO. Vérifiez-les avant de chiffrer.",
-          planHint: "Les pièces du métré sélectionné sont surlignées sur le plan.",
+          verify: "À vérifier",
+          steps: "Voir le calcul",
+          more: (n: number) => `Voir les ${n} lignes`,
+          less: "Réduire",
           metre: "Métré",
-          metreEmpty: "Le métré de la réponse sélectionnée s'affiche ici.",
-          ready: "Prêt à vérifier",
-          waiting: "En attente de votre réponse",
           supplies: "Fournitures",
           total: "Total",
           ht: "HT",
           excel: "Excel",
-          howTitle: "Comment MENAO a calculé",
+          plan: "Voir le plan",
+          planClose: "Fermer le plan",
+          planHint: "Les pièces de la réponse sont surlignées sur le plan.",
           columns: {
             label: "Ligne",
             room: "Pièce",
@@ -12172,28 +12203,75 @@ export const fr = {
             amount: "Montant",
           },
           csvName: (title: string) => `metre-${title}.csv`,
-          // « Ajouter au DPGF » depuis une réponse du chat (F-269, points 124 et P2-60).
+          // Ouvrages chiffrés : prix, heures, durée, achats.
+          pricing: {
+            title: "Chiffrage",
+            total: "Total HT",
+            hours: "Temps de pose",
+            days: (n: string, crew: number) =>
+              `${n} jour${n === "1" || n === "0,5" ? "" : "s"} à ${crew}`,
+            supplies: "Achats HT",
+            margin: "Marge",
+            source: {
+              bibliotheque: "Votre prix",
+              devis: "Votre ancien devis",
+              menao: "Prix MENAO",
+              artisan: "Votre prix",
+            } as Record<string, string>,
+            noPrice: "Sans prix",
+            withoutPrice: (n: number) =>
+              `${n > 1 ? `${n} ouvrages sans prix ne sont pas` : "1 ouvrage sans prix n'est pas"} dans ce total.`,
+            withoutTime: "Le temps de certains ouvrages n'est pas connu : la durée est un minimum.",
+            suppliesTitle: "À acheter",
+            suppliesUnknown: "Certaines fournitures ne sont pas connues.",
+          },
+          // Changements préparés : l'avant, l'après, et l'artisan applique.
+          changes: {
+            title: (n: number) => (n > 1 ? `${n} changements préparés` : "1 changement préparé"),
+            delta: (amount: string) => `Total du DPGF : ${amount} HT`,
+            choose: (label: string) => `Appliquer : ${label}`,
+            quantity: "Quantité",
+            price: "Prix",
+            floor: "Sol",
+            walls: "Murs",
+            ceiling: "Plafond",
+            tile: "Faïence",
+            area: "Surface",
+            perimeter: "Périmètre",
+            height: "Hauteur",
+            empty: "vide",
+            coefficient: (value: string) => `Prix × ${value}`,
+            allPosts: "Tout le DPGF",
+            posts: (n: number) => `${n} poste${n > 1 ? "s" : ""}`,
+            addTo: (lot: string) =>
+              /^lot\b/i.test(lot) ? `Ajout au ${lot}` : `Ajout au lot ${lot}`,
+            more: (n: number) => `Voir les ${n} changements`,
+            apply: (n: number) => (n > 1 ? `Appliquer les ${n} changements` : "Appliquer"),
+            applying: "Changement en cours…",
+            done: "C'est fait",
+            see: "Voir le DPGF",
+            gone: (names: string[]) => `Introuvable dans le dossier : ${names.join(", ")}.`,
+            already: "Ce changement est déjà fait.",
+            notRebuilt:
+              "Le relevé est à jour, mais le DPGF n'a pas pu être recalculé. Recalculez-le depuis l'étape « Revêtements ».",
+            error: "Le changement n'a pas pu être fait. Réessayez.",
+          },
+          // « Ajouter au DPGF » depuis une réponse du chat (F-269, points 124 et P2-60 ; F-388).
           toDpgf: {
             open: "Ajouter au DPGF",
             title: "Ajouter au DPGF",
-            lead: "Les lignes cochées deviennent des ouvrages de « Ce qu'il y a à faire », avec le calcul de MENAO. Le DPGF est recalculé aussitôt, avec vos prix habituels ; les prix que vous avez saisis restent.",
-            leadNoDpgf:
-              "Les lignes cochées deviennent des ouvrages de « Ce qu'il y a à faire », avec le calcul de MENAO. Elles passeront dans le DPGF à sa création, avec vos prix habituels.",
-            lot: "Lot du DPGF",
+            lot: "Lot",
+            chooseLot: "Choisir un lot",
             linesLabel: "Lignes à ajouter",
             notMeasure: "Unité non reprise dans le DPGF",
-            confirm: (n: number) => `Ajouter ${n} ouvrage${n > 1 ? "s" : ""} au DPGF`,
+            confirm: (n: number) => `Ajouter ${n} ligne${n > 1 ? "s" : ""}`,
             adding: "Ajout en cours…",
             cancel: "Annuler",
             done: "Ajouté au DPGF",
-            noLot:
-              "Choisissez d'abord les lots de l'appel d'offres (étape « Ce qu'il y a à faire »).",
             detail: "Calculé dans « Demander à MENAO »",
-            none: "Aucune ligne de ce métré ne peut aller au DPGF (unité non reconnue ou quantité à compléter).",
+            none: "Aucune de ces lignes ne peut aller au DPGF (unité non reconnue ou quantité à compléter).",
             already: "Ce métré est déjà dans le relevé.",
             error: "Le métré n'a pas pu être ajouté. Réessayez.",
-            added: (n: number) =>
-              `${n} ouvrage${n > 1 ? "s" : ""} du chat ajouté${n > 1 ? "s" : ""} à « Ce qu'il y a à faire » : ${n > 1 ? "ils passeront" : "il passera"} dans le DPGF à sa création.`,
           },
           errors: {
             quota: (limit: number) =>
@@ -12238,7 +12316,6 @@ export const fr = {
             proposed: "Proposé par MENAO",
             nothing: "Rien d'écrit pour cette pièce",
             quote: (note: string) => `« ${note} »`,
-            legendTitle: "D'où viennent ces choix",
             legend: [
               [
                 "Lu sur le plan",
@@ -12302,25 +12379,12 @@ export const fr = {
           create: "Créer le DPGF",
           recreate: "Recréer le DPGF",
           recreateWarning:
-            "Le DPGF actuel est remplacé : vos quantités corrigées et vos prix saisis sont perdus.",
+            "Vos prix et vos quantités corrigées sont gardés. Une quantité est recalculée si vous changez les mesures de sa pièce.",
           creating: "Calcul du DPGF…",
           invalid: "Vérifiez les revêtements (hauteur de faïence entre 0,1 et 4 m).",
         },
         created: (lots: number, posts: number, missing: number) =>
           `DPGF créé : ${lots} lot${lots > 1 ? "s" : ""}, ${posts} poste${posts > 1 ? "s" : ""}${missing ? `, dont ${missing} à compléter` : ""}. Vérifiez chaque quantité.`,
-        toVerify: (missing: number, photo: number, partial = 0) =>
-          [
-            "Quantités lues et calculées sur les plans : à vérifier.",
-            missing ? `${missing} poste${missing > 1 ? "s" : ""} à compléter.` : null,
-            partial
-              ? `${partial} ${partial > 1 ? "totaux partiels" : "total partiel"} : une pièce reste à mesurer.`
-              : null,
-            photo
-              ? `${photo} quantité${photo > 1 ? "s" : ""} tirée${photo > 1 ? "s" : ""} d'une photo.`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" "),
         quantitySource: {
           plan: "Plan",
           calcul: "Calculé",
@@ -12333,28 +12397,12 @@ export const fr = {
           compte: "Compté sur le plan",
           compte_verif: "Compté · à vérifier",
         } as Record<string, string>,
-        detail: "Calcul",
-        origin: "Origine",
-        // Écran du DPGF créé (maquette du lot 35, écran 4).
-        lotsLabel: "Lots du DPGF",
-        lotPosts: (n: number) => `${n} poste${n > 1 ? "s" : ""}`,
-        lotMissing: (n: number) => `${n} à compléter`,
-        lotComplete: "Complet",
-        tableHint: "Cliquez une ligne pour voir son calcul",
-        quantity: "Quantité",
-        lotTotal: (code: string) => `Total du ${code ? code.toLocaleLowerCase("fr-FR") : "lot"} HT`,
-        detailLabel: "Détail du calcul",
-        detailEyebrow: (code: string) => `Poste ${code} · détail du calcul`,
-        noDetail: "Quantité saisie : pas de calcul.",
         checkMissing: (n: number, total: number) =>
           `${n} poste${n > 1 ? "s" : ""} à compléter sur ${total}`,
         checkPartial: (n: number) =>
           `${n} ${n > 1 ? "totaux partiels" : "total partiel"} : une pièce reste à mesurer`,
         checkPhoto: (n: number) =>
           `${n} quantité${n > 1 ? "s" : ""} tirée${n > 1 ? "s" : ""} d'une photo`,
-        totalTtc: "Total TTC",
-        figureMissing: "À compléter",
-        figureMissingHint: "postes sans quantité",
         check: {
           title: "Avant d'exporter",
           label:
@@ -12421,6 +12469,24 @@ export const fr = {
       } as Record<string, string>,
       reread: "Relire le DPGF",
       // DPGF contrôlé avec les plans (F-387, ADR 0556).
+      // Poste ajouté à la main dans un DPGF reçu (F-388).
+      addPost: {
+        open: "Ajouter un poste",
+        found: "Ajouter au DPGF",
+        lot: "Lot",
+        designation: "Désignation",
+        unit: "Unité",
+        quantity: "Quantité",
+        price: "Prix HT",
+        priceHint: "Vide : MENAO propose un prix.",
+        submit: "Ajouter",
+        adding: "Ajout…",
+        cancel: "Annuler",
+        badge: "Ajouté",
+        remove: (name: string) => `Retirer « ${name} »`,
+        invalid: "Indiquez la désignation, l'unité et la quantité.",
+        error: "Le poste n'a pas pu être enregistré. Réessayez.",
+      },
       control: {
         // Aucun plan relié : proposer d'en ajouter.
         inviteTitle: "Contrôlez ces quantités avec les plans",
@@ -12456,6 +12522,7 @@ export const fr = {
         absent: (n: number) =>
           n > 1 ? `${n} ouvrages sans ligne au DPGF` : "1 ouvrage sans ligne au DPGF",
         allGood: "Les quantités contrôlées correspondent aux plans.",
+        more: (n: number) => `Voir les ${n} autres écarts`,
         columns: { work: "Ouvrage", dpgf: "DPGF", plans: "Plans", gap: "Écart" },
         kinds: {
           sols: "Sols, tous revêtements",
@@ -12496,7 +12563,8 @@ export const fr = {
           code ? `Prendre ${quantity} au ${code}` : `Prendre ${quantity}`,
         takeSeveral: (n: number) => `Prendre les ${n} quantités`,
         taken: "Quantité reprise",
-        takeAll: (n: number) => (n > 1 ? `Remplir les ${n} quantités` : "Remplir la quantité"),
+        takeAll: (n: number) =>
+          n > 1 ? `Remplir les ${n} quantités vides` : "Remplir la quantité vide",
         several: "À répartir entre vos postes",
         okTitle: (n: number) => (n > 1 ? `${n} ouvrages conformes` : "1 ouvrage conforme"),
         unchecked: (n: number) =>
@@ -12568,7 +12636,12 @@ export const fr = {
         sheet: {
           progress: "Avancement",
           progressValue: (priced: number, posts: number) => `${priced} / ${posts}`,
-          progressHint: "postes chiffrés",
+          progressHint: (left: number) =>
+            left === 0
+              ? "tous les postes sont chiffrés"
+              : left === 1
+                ? "1 poste à chiffrer"
+                : `${left} postes à chiffrer`,
           lotsLabel: "Lots",
           allLots: "Tous les lots",
           lotPriced: (priced: number, posts: number) => `${priced} sur ${posts} chiffrés`,
@@ -12603,10 +12676,6 @@ export const fr = {
       back: "Appels d'offres",
       figuresLabel: "Le DPGF en chiffres",
       figures: {
-        posts: "Postes",
-        priced: (n: number) => `${n} chiffré${n > 1 ? "s" : ""}`,
-        toPrice: "À chiffrer",
-        toPriceHint: (n: number) => (n === 0 ? "tout est chiffré" : "prix ou quantité manquant"),
         totalHt: "Total HT",
         totalTtc: (value: string) => `${value} TTC`,
         gaps: "Écarts avec le DPGF",
@@ -12619,6 +12688,9 @@ export const fr = {
         designation: "Désignation",
         unit: "U.",
         architectQuantity: "Qté DPGF",
+        architectShort: (quantity: string, unit: string) =>
+          `DPGF : ${[quantity, unit].filter(Boolean).join(" ")}`,
+        priceShort: "Prix HT",
         quantity: "Votre qté",
         unitPrice: "Prix unitaire HT",
         total: "Total HT",
@@ -12629,10 +12701,11 @@ export const fr = {
         devis: "Vos devis",
         bibliotheque: "Bibliothèque",
         menao: "Bibliothèque MENAO",
-        manuel: "Saisi",
         none: "À chiffrer",
         reference: (designation: string) => `Repris de votre ligne « ${designation} »`,
-        menaoWork: (designation: string) => `D'après l'ouvrage «\u00a0${designation}\u00a0»`,
+        menaoWork: (designation: string) => `Prix d'après l'ouvrage «\u00a0${designation}\u00a0»`,
+        quantity: "Calcul de la quantité",
+        measured: (detail: string) => `Quantité : ${detail}`,
       },
       vat: "TVA de l'offre",
       vatOptions: { 2000: "20 %", 1000: "10 %", 550: "5,5 %", 0: "Non applicable" } as Record<
@@ -12649,12 +12722,15 @@ export const fr = {
         "Un classeur avec les postes du PDF, les quantités du DPGF et les vôtres, vos prix et les totaux.",
       exportExcelHint:
         "Son fichier, avec vos quantités et vos prix ; ses formules et sa mise en page sont gardées. Une feuille « Écarts MENAO » liste les quantités changées.",
+      exportExcelAdded: "Les postes que vous avez ajoutés sont sur leur propre feuille.",
       exportPdf: "PDF à joindre à l'offre",
       exportPdfHint: "Avec votre logo, vos mentions et le rappel des quantités du DPGF.",
       download: "Télécharger",
       saveFirst: "Enregistrez vos modifications avant de télécharger.",
-      followTitle: "Suivi",
-      followSave: "Mettre à jour",
+      edit: "Modifier",
+      editTitle: "Modifier l'appel d'offres",
+      close: "Fermer",
+      followSave: "Enregistrer",
       deleteTitle: "Supprimer l'appel d'offres",
       deleteConfirm: "Le DPGF et vos prix seront supprimés. Vos devis ne changent pas.",
       deleteYes: "Oui, supprimer",

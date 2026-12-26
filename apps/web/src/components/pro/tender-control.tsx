@@ -7,11 +7,12 @@ import {
   type PlanControl,
   type PlanControlInput,
 } from "@menao/core";
-import { Check, ChevronDown, CircleCheck, Mail, Ruler } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, CircleCheck, Mail, Ruler } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useActionState } from "react";
+import { type ReactNode, useActionState, useState } from "react";
 import { CopySnippet } from "@/components/copy-snippet";
+import { TenderAddPost } from "@/components/pro/tender-add-post";
 import { PlanTenderForm, type TradeOption } from "@/components/pro/tender-new-form";
 import {
   Alert,
@@ -34,6 +35,8 @@ const euros = new Intl.NumberFormat("fr-FR", {
   currency: "EUR",
   maximumFractionDigits: 0,
 });
+/** Écarts montrés d'abord : les plus chers ; les autres s'ouvrent d'un clic. */
+const FIRST = 3;
 /** Mesures à regarder de près : pièce sans mesure, photo, échelle, groupe de symboles douteux. */
 const DOUBTFUL = new Set(["partiel", "photo", "estime", "compte_verif"]);
 
@@ -63,6 +66,7 @@ export function TenderControl({
   onTake,
   project,
   company,
+  lots = null,
   example = false,
 }: {
   tenderId: string;
@@ -73,9 +77,12 @@ export function TenderControl({
   onTake: (rows: { id: string; quantityMilli: number }[]) => void;
   project: string;
   company: string;
+  /** Lots du DPGF, quand un ouvrage oublié peut s'y ajouter (F-388). */
+  lots?: { key: string; name: string }[] | null;
   /** Page d'exemple : pas de dossier de plans à ouvrir. */
   example?: boolean;
 }) {
+  const [all, setAll] = useState(false);
   const [unlinkState, unlink, unlinking] = useActionState(linkTenderPlans, initialFormState);
   const figures = controlFigures(control);
   const planHref = `/pro/demandes/appels-offres/${plans.id}`;
@@ -90,11 +97,14 @@ export function TenderControl({
     row.takes.length > 0 && row.takes.every((x) => quantities.get(x.id) === x.quantityMilli);
   const fillable = open.flatMap((r) => (r.status === "vide" && !taken(r) ? r.takes : []));
   const short = open.filter((r) => r.status === "manque").length;
-  const absent = open.filter((r) => r.status === "absent").length;
+  const absent = open.filter((r) => r.status === "absent");
+  const posts = open.filter((r) => r.status !== "absent");
+  // Un seul écart de plus : il s'affiche, plutôt qu'un bouton pour l'ouvrir.
+  const shown = all || posts.length <= FIRST + 1 ? posts : posts.slice(0, FIRST);
   const headline = [
     short > 0 ? c.missing(short) : null,
     figures.empty > 0 ? c.empty(figures.empty) : null,
-    absent > 0 ? c.absent(absent) : null,
+    absent.length > 0 ? c.absent(absent.length) : null,
     figures.over > 0 ? c.over(figures.over) : null,
   ].filter((x): x is string => x !== null);
 
@@ -152,11 +162,11 @@ export function TenderControl({
         </div>
       )}
 
-      {open.length > 0 && (
+      {posts.length > 0 && (
         <>
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
+            className="hidden grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
           >
             <span>{c.columns.work}</span>
             <span className="text-right">{c.columns.dpgf}</span>
@@ -165,11 +175,59 @@ export function TenderControl({
             <span />
           </div>
           <ul>
-            {open.map((row) => (
+            {shown.map((row) => (
               <Row key={row.kind} row={row} taken={taken(row)} onTake={() => onTake(row.takes)} />
             ))}
           </ul>
+          {shown.length < posts.length && (
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              className="flex w-full items-center justify-between gap-2 border-t border-border px-5 py-3.5 text-left text-sm font-semibold text-primary-strong hover:bg-background"
+            >
+              {c.more(posts.length - shown.length)}
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+            </button>
+          )}
         </>
+      )}
+
+      {absent.length > 0 && (
+        <details className="group border-t border-border">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" style={{ color: ORANGE }} />
+            <span className="shrink-0">{c.absent(absent.length)}</span>
+            <span className="truncate font-normal text-muted-foreground group-open:invisible">
+              {absent.map(name).join(", ")}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <ul>
+            {absent.map((row) => (
+              <Row
+                key={row.kind}
+                row={row}
+                action={
+                  lots && (
+                    <TenderAddPost
+                      tenderId={tenderId}
+                      lots={lots}
+                      lot={null}
+                      found={{
+                        designation: name(row),
+                        quantity: formatQuantity(row.planMilli),
+                        unit: row.unit,
+                      }}
+                    />
+                  )
+                }
+              />
+            ))}
+          </ul>
+        </details>
       )}
 
       {ok.length > 0 && (
@@ -239,13 +297,24 @@ export function TenderControl({
   );
 }
 
-function Row({ row, taken, onTake }: { row: ControlRow; taken: boolean; onTake: () => void }) {
+function Row({
+  row,
+  taken = false,
+  onTake,
+  action,
+}: {
+  row: ControlRow;
+  taken?: boolean;
+  onTake?: () => void;
+  /** À la place de « Prendre » : l'ouvrage n'a pas de ligne au DPGF. */
+  action?: ReactNode;
+}) {
   const codes = row.lines.map((l) => l.code).filter((x): x is string => !!x);
   const tone = row.status === "trop" ? undefined : ORANGE;
   const figure = "flex flex-col md:items-end";
   const small = "text-xs text-muted-foreground md:hidden";
   return (
-    <li className="grid grid-cols-3 gap-x-4 gap-y-2.5 border-t border-border px-5 py-3.5 text-sm md:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] md:items-center">
+    <li className="grid grid-cols-3 gap-x-4 gap-y-2.5 border-t border-border px-5 py-3.5 text-sm md:grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] md:items-center">
       <div className="col-span-3 flex min-w-0 flex-col gap-0.5 md:col-span-1">
         <span className="text-[0.95rem] font-semibold">{name(row)}</span>
         {row.lines.length > 0 && (
@@ -322,7 +391,9 @@ function Row({ row, taken, onTake }: { row: ControlRow; taken: boolean; onTake: 
           </Button>
         ) : row.lines.length > 1 ? (
           <span className="text-xs text-muted-foreground md:text-right">{c.several}</span>
-        ) : null}
+        ) : (
+          action
+        )}
       </span>
     </li>
   );

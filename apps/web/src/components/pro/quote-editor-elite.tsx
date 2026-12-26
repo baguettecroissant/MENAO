@@ -8,6 +8,7 @@ import {
   parseEuros,
   parsePercentBp,
   type QuoteRetention,
+  RETENTION_DEFAULT_PERCENT,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -17,6 +18,7 @@ import {
   Pencil,
   Percent,
   Plus,
+  ShieldCheck,
   StickyNote,
   Trash2,
   X,
@@ -34,6 +36,7 @@ import {
   saveQuoteTemplate,
 } from "@/lib/artisan/quote-actions";
 import { reachServer } from "@/lib/reach-server";
+import { RetentionFields } from "./quote-retention-card";
 
 /**
  * Éditeur élite (lot 111, F-284) : blocs ajoutés à l'éditeur de devis (remise et note, modèles et
@@ -66,15 +69,20 @@ export const hasTerms = (terms: QuoteTerms | null | undefined) =>
 const linkButton =
   "inline-flex items-center gap-1.5 self-start rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
-/** « Remise commerciale » (en % ou en €) et « Note du devis ». */
+/**
+ * « Remise commerciale » (en % ou en €), « Note du devis » et « Retenue de garantie » : trois liens,
+ * qui s'ouvrent quand ils servent (F-390).
+ */
 export function TermsCard({
   terms,
   discountHtCents,
+  totalTtcCents,
   onChange,
 }: {
   terms: QuoteTerms;
   /** Remise calculée sur le devis (centimes HT), pour l'afficher sous la saisie. */
   discountHtCents: number;
+  totalTtcCents: number;
   onChange: (terms: QuoteTerms) => void;
 }) {
   const id = useId();
@@ -214,6 +222,29 @@ export function TermsCard({
           <StickyNote aria-hidden="true" className="size-4" />
           {t.noteAdd}
         </button>
+      )}
+      {terms.retention ? (
+        <RetentionFields
+          retention={terms.retention}
+          totalTtcCents={totalTtcCents}
+          onChange={(retention) => onChange({ ...terms, retention })}
+        />
+      ) : (
+        terms.retention === null && (
+          <button
+            type="button"
+            className={linkButton}
+            onClick={() =>
+              onChange({
+                ...terms,
+                retention: { mode: "retenue", percent: RETENTION_DEFAULT_PERCENT },
+              })
+            }
+          >
+            <ShieldCheck aria-hidden="true" className="size-4" />
+            {fr.pro.quote.retention.add}
+          </button>
+        )
       )}
     </section>
   );

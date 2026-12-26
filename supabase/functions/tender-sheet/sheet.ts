@@ -89,8 +89,9 @@ export type TenderSheetLine = {
 /**
  * Quantités (quand l'entreprise les a changées) et prix unitaires dans les cellules du DPGF ; total
  * de la ligne écrit seulement si l'architecte n'y a pas mis de formule. Feuille « Écarts MENAO »
- * quand des quantités ont changé ; formules recalculées à l'ouverture. Chaque ligne retourne dans
- * sa feuille d'origine. Null quand une feuille du DPGF manque dans le classeur.
+ * quand des quantités ont changé, « Postes ajoutés MENAO » quand l'entreprise en a ajouté (F-388) :
+ * le cadre de l'architecte reste tel quel ; formules recalculées à l'ouverture. Chaque ligne
+ * retourne dans sa feuille d'origine. Null quand une feuille du DPGF manque dans le classeur.
  */
 export function applyTenderPrices(
   workbook: ExcelJS.Workbook,
@@ -138,9 +139,12 @@ export function applyTenderPrices(
     }
     row.commit();
   }
+  addedSheet(
+    workbook,
+    rows.filter((line) => !line.sheet_row),
+  );
   if (gaps.length > 0) {
-    const name = workbook.getWorksheet("Écarts MENAO") ? "Écarts MENAO (2)" : "Écarts MENAO";
-    const note = workbook.addWorksheet(name);
+    const note = workbook.addWorksheet(freeName(workbook, "Écarts MENAO"));
     note.addRow(["Quantités modifiées par l'entreprise par rapport au DPGF"]);
     note.addRow([]);
     note.addRow(["N°", "Désignation", "Unité", "Quantité du DPGF", "Quantité de l'entreprise"]);
@@ -151,6 +155,55 @@ export function applyTenderPrices(
   }
   workbook.calcProperties.fullCalcOnLoad = true;
   return gaps.length;
+}
+
+/** Nom de feuille libre : un classeur déjà passé par MENAO garde ses feuilles. */
+function freeName(workbook: ExcelJS.Workbook, name: string): string {
+  let free = name;
+  for (let n = 2; workbook.getWorksheet(free); n++) free = `${name} (${n})`;
+  return free;
+}
+
+/** Postes que l'entreprise a ajoutés : hors du cadre de l'architecte, avec leur total. */
+function addedSheet(workbook: ExcelJS.Workbook, lines: readonly TenderSheetLine[]): void {
+  if (lines.length === 0) return;
+  const c = SHEET_TEXTS.columns;
+  const sheet = workbook.addWorksheet(freeName(workbook, SHEET_TEXTS.added.name));
+  sheet.addRow([SHEET_TEXTS.added.title]).font = { bold: true };
+  sheet.addRow([SHEET_TEXTS.added.note]).font = { italic: true };
+  sheet.addRow([]);
+  sheet.addRow([c.code, c.designation, c.unit, c.planQuantity, c.unitPrice, c.total]).font = {
+    bold: true,
+  };
+  const money = '#,##0.00 "€"';
+  const first = sheet.rowCount + 1;
+  let totalCents = 0;
+  for (const line of lines) {
+    const { quantity_milli: quantity, unit_price_ht_cents: price } = line;
+    const row = sheet.addRow([
+      line.code,
+      line.designation,
+      line.unit_label,
+      quantity === null ? null : quantity / 1000,
+      price === null ? null : price / 100,
+    ]);
+    const cents = quantity !== null && price !== null ? lineTotalHtCents(quantity, price) : null;
+    totalCents += cents ?? 0;
+    row.getCell(6).value = {
+      formula: `IF(AND(ISNUMBER(D${row.number}),ISNUMBER(E${row.number})),ROUND(D${row.number}*E${row.number},2),"")`,
+      result: cents === null ? "" : cents / 100,
+    };
+    row.getCell(5).numFmt = money;
+    row.getCell(6).numFmt = money;
+  }
+  const last = sheet.rowCount;
+  const total = sheet.addRow([null, null, null, null, TENDER_TEXTS.totalHt]);
+  total.getCell(6).value = { formula: `SUM(F${first}:F${last})`, result: totalCents / 100 };
+  total.getCell(6).numFmt = money;
+  total.font = { bold: true };
+  sheet.getColumn(1).width = 10;
+  sheet.getColumn(2).width = 60;
+  for (let col = 3; col <= 6; col++) sheet.getColumn(col).width = 16;
 }
 
 /** Entreprise et TVA du classeur MENAO (F-269, point 128). */
@@ -179,6 +232,11 @@ const SHEET_TEXTS = {
     planQuantity: "Quantité",
     unitPrice: "Prix unitaire HT",
     total: "Total HT",
+  },
+  added: {
+    name: "Postes ajoutés MENAO",
+    title: "Postes ajoutés par l'entreprise",
+    note: "Ces postes ne sont pas dans le DPGF de l'architecte : leur total s'ajoute au sien.",
   },
 } as const;
 

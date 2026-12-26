@@ -34,7 +34,7 @@ export function PlanSteps({
   return (
     <nav
       aria-label={t.label}
-      className="flex items-center gap-2 overflow-x-auto rounded-card border border-border bg-surface px-4 py-3 shadow-card"
+      className="flex items-center gap-2 overflow-x-auto rounded-card border border-border bg-surface px-4 py-3 shadow-card max-sm:gap-1.5"
     >
       {steps.map((step, i) => {
         const done = i < index;
@@ -65,12 +65,15 @@ export function PlanSteps({
             >
               {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
             </span>
-            {t[step]}
+            {/* Téléphone : seule l'étape en cours est nommée, le parcours tient en une ligne. */}
+            <span className={active ? undefined : "max-sm:sr-only"}>{t[step]}</span>
           </span>
         );
         return (
           <Fragment key={step}>
-            {i > 0 && <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-border" />}
+            {i > 0 && (
+              <span aria-hidden="true" className="h-px min-w-1.5 flex-1 bg-border sm:min-w-4" />
+            )}
             {link ? (
               <Link href={link} className="rounded-md hover:underline">
                 {content}

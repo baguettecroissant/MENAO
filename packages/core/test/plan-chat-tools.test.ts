@@ -11,12 +11,17 @@ describe("CHAT_TOOLS", () => {
   it("décrit chaque outil avec un schéma d'objet", () => {
     expect(CHAT_TOOLS.map((t) => t.name)).toEqual([
       "calculer",
+      "mesurer",
       "cloison",
       "plafond",
       "peinture",
       "carrelage",
       "plinthes",
       "chercher_bibliotheque",
+      "chiffrer_ouvrages",
+      "lire_postes",
+      "regarder_plan",
+      "proposer_actions",
       "chiffrer",
       "demander_precision",
       "repondre",
@@ -173,6 +178,10 @@ describe("résultats pour le modèle et réponse enregistrée", () => {
         ],
         total_centimes: 30_810,
         etapes: ["Plaques : 39"],
+        chiffrage: null,
+        actions: [],
+        a_verifier: [],
+        suites: [],
       },
     });
     expect(chatAnswerFromTool({ reponse: "", titre: "x", lignes: [] }, []).ok).toBe(false);

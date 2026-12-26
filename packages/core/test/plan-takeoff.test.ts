@@ -4,50 +4,12 @@ import {
   type TakeoffRoom,
   type TakeoffWork,
   defaultFinishes,
-  manualTenderPrices,
+  keepTenderChoices,
   planTakeoff,
+  settledPrice,
   withPlanHeight,
   takeoffFigures,
-  takeoffPriceKey,
 } from "../src/plan-takeoff";
-
-describe("prix saisis gardés quand le DPGF est recalculé (F-269)", () => {
-  it("garde le prix « manuel » d'un poste, même si le numéro du lot change", () => {
-    const kept = manualTenderPrices([
-      {
-        kind: "poste",
-        lot: "LOT 01 PLAQUISTE",
-        designation: "Faux plafond en plaques de plâtre",
-        unit: "m2",
-        unit_price_ht_cents: 5600,
-        price_source: "manuel",
-      },
-      {
-        kind: "poste",
-        lot: "LOT 01 PLAQUISTE",
-        designation: "Cloisons de distribution",
-        unit: "m2",
-        unit_price_ht_cents: 4200,
-        price_source: "devis",
-      },
-      {
-        kind: "titre",
-        lot: "LOT 01 PLAQUISTE",
-        designation: "PLAQUISTE",
-        unit: null,
-        unit_price_ht_cents: null,
-        price_source: null,
-      },
-    ]);
-    expect(kept.size).toBe(1);
-    expect(
-      kept.get(takeoffPriceKey("LOT 02 PLAQUISTE", "Faux plafond en plaques de plâtre", "m2")),
-    ).toBe(5600);
-    expect(
-      kept.get(takeoffPriceKey("LOT 02 PLAQUISTE", "Faux plafond en plaques de plâtre", "ml")),
-    ).toBeUndefined();
-  });
-});
 
 const room = (
   name: string,
@@ -590,5 +552,77 @@ describe("poste compté vide d'un lot qui a des ouvrages écrits", () => {
       (l) => l.designation,
     );
     expect(alone).toContain("Baignoires");
+  });
+});
+
+describe("DPGF recalculé : les choix de l'artisan restent (F-388)", () => {
+  const post = (designation: string, detail: string, quantityMilli = 40_200) => ({
+    kind: "poste" as const,
+    trade: "menuisier",
+    lot: "LOT 02 MENUISIER",
+    code: "2.1",
+    designation,
+    unit: "m2" as const,
+    unitLabel: "m²",
+    quantityMilli,
+    source: "calcul" as const,
+    detail,
+  });
+  const saved = (designation: string, detail: string, over = {}) => ({
+    id: designation,
+    kind: "poste",
+    lot: "LOT 01 MENUISIER",
+    designation,
+    unit: "m2",
+    quantity_milli: 45_000,
+    quantity_source: "saisi",
+    quantity_detail: detail,
+    unit_price_ht_cents: 5_080,
+    price_source: "menao",
+    price_reference: "Sol stratifié 8 mm",
+    ...over,
+  });
+
+  it("quantité saisie gardée tant que son calcul n'a pas bougé", () => {
+    const [same, moved] = keepTenderChoices(
+      [post("Parquet", "16,2 + 24 = 40,2 m²"), post("Plinthes", "30 + 4 = 34 m²", 34_000)],
+      [saved("Parquet", "16,2 + 24 = 40,2 m²"), saved("Plinthes", "28 + 4 = 32 m²")],
+    );
+    expect([same?.line.quantityMilli, same?.line.source]).toEqual([45_000, "saisi"]);
+    expect([moved?.line.quantityMilli, moved?.line.source]).toEqual([34_000, "calcul"]);
+  });
+
+  it("prix : saisi, il ne bouge pas ; même ouvrage, prix du jour ; autre ouvrage, il a été choisi", () => {
+    const price = (source: string, reference: string | null, cents = 5_080) => ({
+      cents,
+      source,
+      reference,
+    });
+    const proposed = (source: string, reference: string) => ({
+      unitPriceHtCents: 6_100,
+      reference,
+      source,
+    });
+    const typed = price("manuel", null);
+    expect(settledPrice(typed, proposed("menao", "Parquet collé"))).toBe(typed);
+    const chosen = price("menao", "Sol stratifié 8 mm");
+    expect(settledPrice(chosen, proposed("menao", "Parquet collé"))).toBe(chosen);
+    expect(settledPrice(chosen, proposed("menao", "Sol stratifié 8 mm"))?.cents).toBe(6_100);
+    expect(settledPrice(chosen, proposed("devis", "Parquet collé"))?.source).toBe("devis");
+    expect(settledPrice(chosen, null)).toBe(chosen);
+    expect(settledPrice(null, proposed("menao", "Parquet collé"))?.cents).toBe(6_100);
+    expect(settledPrice(null, undefined)).toBeNull();
+  });
+
+  it("ouvrage ajouté : le prix choisi dans le chat, dans son lot et son unité ; puis celui du DPGF", () => {
+    const price = { cents: 5_080, source: "menao", reference: "Sol stratifié 8 mm" };
+    const added = [
+      { trade: "menuisier", designation: "sol stratifié — Bureau", unit: "m2", price },
+    ];
+    const lines = [post("Sol stratifié — Bureau", "x"), post("Sol stratifié", "x")];
+    expect(keepTenderChoices(lines, [], added).map((r) => r.price)).toEqual([price, null]);
+    expect(
+      keepTenderChoices(lines, [saved("Sol stratifié", "x")]).map((r) => r.price?.cents),
+    ).toEqual([undefined, 5_080]);
   });
 });

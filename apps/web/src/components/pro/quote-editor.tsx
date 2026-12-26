@@ -24,13 +24,13 @@ import {
   verifiedOrigin,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { BookOpen, Check, Files, Headset, Mic, Undo2 } from "lucide-react";
+import { BookOpen, Check, FileSpreadsheet, Files, Headset, Mic, Undo2 } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { Drawer } from "@/components/drawer";
-import { Button, Select } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
   type SaveQuoteResult,
@@ -41,7 +41,6 @@ import {
   settleVoiceQuoteDrafts,
 } from "@/lib/artisan/quote-actions";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
-import { tenderLinesForQuote } from "@/lib/artisan/tender-actions";
 import { RETRY_MS, reachServer } from "@/lib/reach-server";
 import { type PickedLine, QuoteArticlesPanel } from "./quote-articles-panel";
 import { QuoteConversation } from "./quote-conversation";
@@ -69,7 +68,7 @@ import {
   toReview,
 } from "./quote-lines-card";
 import { MarginPanel } from "./quote-margin-panel";
-import { RetentionCard } from "./quote-retention-card";
+import { type QuoteTender, QuoteTenderPanel, type TenderLines } from "./quote-tender-panel";
 import { QuoteTotalCard } from "./quote-total-card";
 import { type LineCost, QuickTile, QuoteToast, vatLabel } from "./quote-ui";
 import type { QuoteShelf } from "./use-menao-catalogue";
@@ -209,7 +208,7 @@ export function QuoteEditor({
   /** Lignes d'un appel précédent avec Manon, pas encore reprises ni écartées. */
   voiceDraft?: QuoteLineInput[] | null;
   /** Appels d'offres chiffrés de l'entreprise, à reprendre dans le devis (ADR 0289). */
-  tenders?: readonly { id: string; name: string }[];
+  tenders?: readonly QuoteTender[];
   /** Coût privé de chaque ligne enregistrée, dans l'ordre (ADR 0294). */
   initialCosts?: readonly (LineCost | null)[];
   /** Marge affichée (patron et chef d'équipe) et seuil d'alerte facultatif ; null : masquée. */
@@ -273,7 +272,9 @@ export function QuoteEditor({
   // Ce qui est ouvert, dit, ou vient d'arriver.
   const [opened, setOpened] = useState<OpenedLine | null>(null);
   const formHandle = useRef<LineFormHandle>(null);
-  const [panel, setPanel] = useState<"dictation" | "articles" | "templates" | null>(null);
+  const [panel, setPanel] = useState<"dictation" | "articles" | "templates" | "tender" | null>(
+    null,
+  );
   /** Texte dicté : gardé si le tiroir se ferme, vidé une fois ses lignes au devis. */
   const [dictated, setDictated] = useState(savedDictation ?? "");
   /** Texte dicté déjà gardé en base. */
@@ -291,7 +292,6 @@ export function QuoteEditor({
   const camille = useRef<Set<string>>(new Set());
   const voiceUsed = useRef(false);
   const [pendingDraft, setPendingDraft] = useState(voiceDraft?.length ? voiceDraft : null);
-  const [tenderId, setTenderId] = useState(tenders[0]?.id ?? "");
   // Brouillon préparé par MENAO (ADR 0433) : repris à l'enregistrement, ou écarté.
   const autoUsed = useRef(fromAutoDraft);
   const [autoBanner, setAutoBanner] = useState(fromAutoDraft);
@@ -613,20 +613,13 @@ export function QuoteEditor({
     setPendingDraft(null);
   }
 
-  /** Postes chiffrés d'un DPGF (ADR 0289), ajoutés en lignes à relire. */
-  function addTender() {
-    if (!tenderId) return;
-    startGenerating(async () => {
-      const result = await reachServer(tenderLinesForQuote(tenderId, lines.length));
-      if (!result.ok) return setError(result.error);
-      if (result.lines.length === 0) return say(t.fromTender.none);
-      append(
-        result.lines.map((line) =>
-          proposedLine({ ...line, description: line.description ?? "" }, false),
-        ),
-        t.fromTender.added(result.lines.length, result.skipped, result.truncated),
-      );
-    });
+  /** Postes chiffrés d'un DPGF (ADR 0289), ajoutés en lignes à relire, un lot par partie. */
+  function addTender({ lines: posts, skipped, truncated }: TenderLines) {
+    append(
+      posts.map((line) => proposedLine({ ...line, description: line.description ?? "" }, false)),
+      t.fromTender.added(posts.length, skipped, truncated),
+    );
+    setPanel(null);
   }
 
   /** Lignes reprises d'un modèle ou d'un ancien devis : ajoutées à la fin, à relire. */
@@ -1012,44 +1005,15 @@ export function QuoteEditor({
                   onClick={() => setPanel("templates")}
                 />
               )}
+              {tenders.length > 0 && (
+                <QuickTile
+                  icon={FileSpreadsheet}
+                  title={t.fromTender.label}
+                  hint={empty ? t.fromTender.tileHint : null}
+                  onClick={() => setPanel("tender")}
+                />
+              )}
             </div>
-            {tenders.length > 0 && (
-              <div className="flex flex-col gap-3 rounded-card border border-border bg-surface px-4 py-3 shadow-card">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <label htmlFor="quote-tender" className="font-semibold">
-                    {t.fromTender.label}
-                  </label>
-                  <span className="text-[0.8125rem] text-muted-foreground">
-                    {t.fromTender.hint}
-                  </span>
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    id="quote-tender"
-                    aria-label={t.fromTender.select}
-                    value={tenderId}
-                    onChange={(e) => setTenderId(e.target.value)}
-                    className="min-w-0 flex-1"
-                  >
-                    {tenders.map((tender) => (
-                      <option key={tender.id} value={tender.id}>
-                        {tender.name}
-                      </option>
-                    ))}
-                  </Select>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    block={false}
-                    disabled={generating || !tenderId}
-                    onClick={addTender}
-                  >
-                    {t.fromTender.add}
-                  </Button>
-                </div>
-              </div>
-            )}
             {pendingAuto && (
               <PendingLines
                 text={td.pending(pendingAuto.length)}
@@ -1108,15 +1072,8 @@ export function QuoteEditor({
                   key={termsVersion}
                   terms={terms}
                   discountHtCents={totals.discountHtCents}
-                  onChange={setTerms}
-                />
-              )}
-              {!empty && terms.retention !== undefined && (
-                <RetentionCard
-                  key={`retenue-${termsVersion}`}
-                  retention={terms.retention}
                   totalTtcCents={totals.totalTtcCents}
-                  onChange={(retention) => setTerms({ ...terms, retention })}
+                  onChange={setTerms}
                 />
               )}
             </div>
@@ -1192,6 +1149,16 @@ export function QuoteEditor({
             terms={termsPayload(terms)}
             onReuse={reuse}
           />
+        )}
+      </Drawer>
+      <Drawer
+        open={panel === "tender"}
+        onClose={() => setPanel(null)}
+        title={t.fromTender.label}
+        backLabel={te.templatesBack}
+      >
+        {panel === "tender" && (
+          <QuoteTenderPanel tenders={tenders} lineCount={lines.length} onLines={addTender} />
         )}
       </Drawer>
       <Drawer

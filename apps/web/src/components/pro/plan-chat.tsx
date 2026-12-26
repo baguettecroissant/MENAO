@@ -1,69 +1,85 @@
 "use client";
 
-import { chatLinesForDpgf, guessChatLot, planNameKey, type PlanTrace } from "@menao/core";
-import { CheckCircle2, FileSpreadsheet, HelpCircle, ListPlus, Send, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { planNameKey, type PlanTrace } from "@menao/core";
+import { ArrowUp, Check, HelpCircle, Map as MapIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Drawer } from "@/components/drawer";
+import { PlanChatAnswer } from "@/components/pro/plan-chat-answer";
 import {
   PlanViewer,
   type PlanFileLink,
   type PlanOverlay,
   type PlanView,
 } from "@/components/pro/plan-viewer";
-import { Alert, Button, StatusBadge } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { PlanChatMessage, PlanChatResult } from "@/lib/artisan/plan-chat";
 import { reloadPlanChat } from "@/lib/artisan/plan-chat-actions";
-import { askPlanChatInBrowser } from "@/lib/artisan/plan-chat-client";
-import { addChatToDpgf } from "@/lib/artisan/tender-actions";
-import { AiWorking } from "@/components/ai-working";
+import { askPlanChatInBrowser, type PlanChatStep } from "@/lib/artisan/plan-chat-client";
 
 const c = fr.pro.tenders.plan.chat;
-const d = c.toDpgf;
-const quantity = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-const formatPrice = (cents: number) => euros.format(cents / 100);
 /** Relecture de la conversation pendant l'attente d'une réponse. */
 const POLL_MS = 6000;
+/** Étapes montrées pendant l'attente : les dernières. */
+const STEPS_SHOWN = 4;
 
-/** Métré en CSV (séparateur « ; », ouvert par Excel), sans rien envoyer au serveur. */
-function downloadCsv(result: PlanChatResult) {
-  const cell = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const rows: (string | number | null)[][] = [
-    [result.titre],
-    [c.columns.label, c.columns.room, c.columns.quantity, ""],
-    ...result.lignes.map((l) => [l.libelle, l.piece, quantity(l.quantite), l.unite]),
-  ];
-  if (result.fournitures.length) {
-    rows.push(
-      [],
-      [c.supplies],
-      [c.columns.label, c.columns.quantity, "", c.columns.unitPrice, c.columns.amount],
-    );
-    for (const f of result.fournitures) {
-      rows.push([
-        f.libelle,
-        quantity(f.quantite),
-        f.unite,
-        f.prix_unitaire_centimes === null ? "" : formatPrice(f.prix_unitaire_centimes),
-        f.total_centimes === null ? "" : formatPrice(f.total_centimes),
-      ]);
-    }
-    if (result.total_centimes !== null)
-      rows.push([c.total, "", "", "", formatPrice(result.total_centimes)]);
-  }
-  const csv = `﻿${rows.map((r) => r.map(cell).join(";")).join("\r\n")}`;
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = c.csvName(result.titre.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase());
-  link.click();
-  URL.revokeObjectURL(url);
+/** Pièces citées par une réponse : métré, chiffrage, changements (« Chambre 1 (Étage) »). */
+const roomsOf = (result: PlanChatResult | null | undefined) =>
+  new Set(
+    [
+      ...(result?.lignes ?? []).map((l) => l.piece),
+      ...(result?.chiffrage?.lignes ?? []).map((l) => l.piece),
+      ...(result?.actions ?? []).map((a) =>
+        a.type === "piece" ? a.libelle.replace(/ \([^)]*\)$/, "") : null,
+      ),
+    ].flatMap((name) => (name ? [planNameKey(name)] : [])),
+  );
+
+/** MENAO au travail : ce qu'il fait en ce moment, et ce qu'il vient de finir. */
+function Working({ steps }: { steps: PlanChatStep[] }) {
+  const said = steps.map((s) =>
+    [c.doing[s.outil] ?? c.doing.calculer, s.sujet].filter(Boolean).join(" : "),
+  );
+  const all = [c.start, ...said.filter((s, i) => s !== said[i - 1])];
+  const shown = all.slice(-STEPS_SHOWN);
+  return (
+    <div
+      role="status"
+      aria-label={c.working}
+      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 text-sm shadow-card sm:p-5"
+    >
+      {shown.map((step, i) => {
+        const current = i === shown.length - 1;
+        return (
+          <p
+            key={all.length - shown.length + i}
+            className={`flex items-center gap-2.5 motion-safe:animate-menao-fade-up ${current ? "font-semibold" : "text-muted-foreground"}`}
+          >
+            {current ? (
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <span className="size-2 rounded-full bg-primary motion-safe:animate-menao-pulse" />
+              </span>
+            ) : (
+              <Check aria-hidden="true" strokeWidth={3} className="size-4 shrink-0 text-success" />
+            )}
+            <span className="line-clamp-2">{step}</span>
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
+const Question = ({ text }: { text: string }) => (
+  <p className="max-w-[85%] self-end rounded-[1.25rem] rounded-br-md bg-foreground px-4 py-2.5 text-[0.9688rem] text-surface">
+    {text}
+  </p>
+);
+
 /**
- * « Demander à MENAO » (maquette du lot 59, ADR 0347) : la conversation à gauche, le plan avec le
- * repérage au centre, le métré vérifiable à droite. Les chiffres viennent des calculs de MENAO
- * (fonction plan-chat) ; une question de précision se répond en un toucher.
+ * « Demander à MENAO » (F-160, F-388, ADR 0557) : l'artisan demande, MENAO fait. La conversation
+ * porte tout (chiffrage, métré, changements à appliquer) ; le plan est à côté, avec les pièces dont
+ * on parle, ou à un toucher sur téléphone et tablette.
  */
 export function PlanChat({
   tenderId,
@@ -71,108 +87,79 @@ export function PlanChat({
   quota: initialQuota,
   files,
   traces,
-  lots = [],
-  hasDpgf = false,
+  lots,
+  fromPlans,
 }: {
   tenderId: string;
   initialMessages: PlanChatMessage[];
   quota: { used: number; limit: number };
   files: PlanFileLink[];
   traces: PlanTrace[];
-  /** Lots de l'appel d'offres (hors démolition), pour « Ajouter au DPGF » (F-269). */
-  lots?: { code: string; label: string }[];
-  /** DPGF déjà créé : il est recalculé après l'ajout. */
-  hasDpgf?: boolean;
+  /** Lots où ajouter un ouvrage. */
+  lots: { key: string; label: string }[];
+  /** DPGF calculé des plans, et non reçu de l'architecte. */
+  fromPlans: boolean;
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [quota, setQuota] = useState(initialQuota);
   const [draft, setDraft] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
+  const [steps, setSteps] = useState<PlanChatStep[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  // Métré affiché d'abord : celui de la dernière réponse qui en a un.
-  const lastResult = [...messages]
-    .reverse()
-    .find(
-      (m) =>
-        m.role === "menao" &&
-        !!m.result &&
-        (m.result.lignes.length > 0 || m.result.fournitures.length > 0),
-    );
-  const [selectedId, setSelectedId] = useState<string | null>(lastResult?.id ?? null);
-  const [selectedLine, setSelectedLine] = useState<number | null>(null);
-  const [view, setView] = useState<PlanView>(() => ({ file: 0, page: traces[0]?.page ?? 1 }));
+  const [view, setView] = useState<PlanView>(() => ({
+    file: (traces[0]?.file ?? 1) - 1,
+    page: traces[0]?.page ?? 1,
+  }));
+  /** Réponse et pièce que l'artisan regarde ; à défaut, la dernière réponse. */
+  const [looked, setLooked] = useState<{ id: string; room: string } | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
   const thread = useRef<HTMLDivElement>(null);
   // Numéro de la question en cours, et de la dernière réponse lue en base pendant l'attente.
   const turn = useRef(0);
   const answered = useRef(0);
   const full = quota.used >= quota.limit;
   const busy = asking !== null;
+  const hasPlans = files.length > 0;
 
-  useEffect(() => {
-    // Défile la conversation seule, pas la page.
+  // La dernière question en haut de l'écran : la réponse se lit depuis son début. La conversation
+  // défile dans son cadre sur ordinateur, avec la page ailleurs.
+  const follow = useCallback((smooth: boolean) => {
     const box = thread.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [messages.length, asking]);
-
-  const selected = messages.find((m) => m.id === selectedId)?.result ?? null;
-  // « Ajouter au DPGF » (F-269) : lignes cochées et lot choisi pour la réponse sélectionnée.
-  // Le choix ne vaut que pour la réponse où il a été ouvert.
-  const [dpgfDraft, setToDpgf] = useState<{ id: string; lines: number[]; lot: string } | null>(
-    null,
-  );
-  const toDpgf = dpgfDraft && dpgfDraft.id === selectedId ? dpgfDraft : null;
-  const [adding, startAdding] = useTransition();
-  const [dpgfError, setDpgfError] = useState<string | null>(null);
-  const addable = selected && !selected.question ? chatLinesForDpgf(selected.lignes) : [];
-
-  function openToDpgf() {
-    if (!selected) return;
-    const lot =
-      guessChatLot(
-        [selected.titre, ...selected.lignes.map((l) => l.libelle)],
-        lots.map((l) => l.code),
-      ) ?? "";
-    setDpgfError(null);
-    if (selectedId) setToDpgf({ id: selectedId, lines: addable, lot });
-  }
-
-  function confirmToDpgf() {
-    if (!toDpgf || !selectedId || !toDpgf.lot || toDpgf.lines.length === 0) return;
-    setDpgfError(null);
-    startAdding(async () => {
-      // En cas de succès, l'action ouvre le DPGF (ou « Ce qu'il y a à faire »).
-      const state = await addChatToDpgf({
-        tenderId,
-        messageId: selectedId,
-        lines: toDpgf.lines,
-        trade: toDpgf.lot,
-      });
-      if (state?.error) setDpgfError(state.error);
-    });
-  }
+    const last = [...(box?.querySelectorAll<HTMLElement>("[data-question]") ?? [])].at(-1);
+    if (!box || !last) return;
+    const behavior = smooth ? "smooth" : "instant";
+    if (box.scrollHeight > box.clientHeight + 1) {
+      box.scrollTo({ top: last.offsetTop - box.offsetTop - 16, behavior });
+    } else {
+      window.scrollTo({ top: last.getBoundingClientRect().top + window.scrollY - 88, behavior });
+    }
+  }, []);
+  const first = useRef(true);
+  useEffect(() => {
+    follow(!first.current);
+    first.current = false;
+  }, [messages.length, asking, follow]);
 
   // Pendant l'attente, la conversation enregistrée est relue : la réponse s'affiche dès qu'elle est
   // en base, même si l'appel tarde ou se coupe (F-263, point 122).
   useEffect(() => {
     if (!asking) return;
-    const known = messages.length;
+    const known = new Set(messages.map((m) => m.id));
     let stopped = false;
     const timer = setInterval(() => {
       void reloadPlanChat(tenderId).then((chat) => {
         if (stopped || !chat) return;
-        const fresh = chat.messages.slice(known);
-        const answer = [...fresh].reverse().find((m) => m.role === "menao");
-        if (!answer) return;
+        const answer = chat.messages.at(-1);
+        if (answer?.role !== "menao" || known.has(answer.id)) return;
         stopped = true;
         clearInterval(timer);
         answered.current = turn.current;
         setAsking(null);
         setError(null);
+        setLooked(null);
         setMessages(chat.messages);
         setQuota(chat.quota);
-        setSelectedId(answer.id);
-        setSelectedLine(null);
       });
     }, POLL_MS);
     return () => {
@@ -187,11 +174,19 @@ export function PlanChat({
     const text = question.trim();
     if (!text || busy || full) return;
     setError(null);
+    setSteps([]);
     setAsking(text);
     setDraft("");
     const mine = ++turn.current;
     startTransition(async () => {
-      const reply = await askPlanChatInBrowser(tenderId, text);
+      const reply = await askPlanChatInBrowser(
+        tenderId,
+        text,
+        hasPlans ? { fichier: view.file + 1, page: view.page } : null,
+        (step) => {
+          if (turn.current === mine) setSteps((list) => [...list, step]);
+        },
+      );
       // Réponse déjà affichée depuis la base, ou question plus récente : l'appel revenu tard ne
       // change plus rien.
       if (answered.current === mine || turn.current !== mine) return;
@@ -203,38 +198,63 @@ export function PlanChat({
         if (reply.status !== "quota") setDraft(text);
         return;
       }
-      const now = new Date().toISOString();
+      const createdAt = new Date().toISOString();
+      const { messageId, answer, result } = reply;
+      setLooked(null);
       setMessages((list) => [
         ...list,
-        {
-          id: `${reply.messageId}-q`,
-          role: "artisan",
-          content: text,
-          result: null,
-          createdAt: now,
-        },
-        {
-          id: reply.messageId,
-          role: "menao",
-          content: reply.answer,
-          result: reply.result,
-          createdAt: now,
-        },
+        { id: `${messageId}-q`, role: "artisan", content: text, result: null, createdAt },
+        { id: messageId, role: "menao", content: answer, result, createdAt },
       ]);
       setQuota({ used: reply.used, limit: reply.limit });
-      setSelectedId(reply.messageId);
-      setSelectedLine(null);
     });
   }
 
-  // Repérage : les pièces citées par le métré sélectionné, sur le plan affiché.
-  const rooms = new Set(
-    (selected?.lignes ?? []).flatMap((l) => (l.piece ? [planNameKey(l.piece)] : [])),
+  const markApplied = (id: string, actions: number[]) =>
+    setMessages((list) =>
+      list.map((m) =>
+        m.id === id && m.result
+          ? {
+              ...m,
+              result: {
+                ...m.result,
+                actions_faites: [...(m.result.actions_faites ?? []), ...actions],
+              },
+            }
+          : m,
+      ),
+    );
+
+  // Où se trouve chaque pièce : fichier et page de son contour.
+  const places = useMemo(
+    () =>
+      new Map(
+        traces.flatMap((trace) =>
+          trace.rooms.map((r) => [
+            planNameKey(r.name),
+            { file: trace.file - 1, page: trace.page ?? 1 },
+          ]),
+        ),
+      ),
+    [traces],
   );
-  const chosenRoom =
-    selectedLine !== null && selected?.lignes[selectedLine]?.piece
-      ? planNameKey(selected.lignes[selectedLine].piece ?? "")
-      : null;
+  const roomOn = (id: string) => (name: string | null) => {
+    const key = name ? planNameKey(name) : "";
+    const place = places.get(key);
+    if (!place) return {};
+    return {
+      active: looked?.id === id && looked.room === key,
+      onShow: () => {
+        setLooked({ id, room: key });
+        setView(place);
+        // Sous 1 280 px, le plan n'est pas à côté : il s'ouvre par-dessus.
+        if (!window.matchMedia("(min-width: 80rem)").matches) setPlanOpen(true);
+      },
+    };
+  };
+
+  const lastAnswer = [...messages].reverse().find((m) => m.role === "menao") ?? null;
+  const rooms = roomsOf(messages.find((m) => m.id === looked?.id)?.result ?? lastAnswer?.result);
   const shownPage = files[view.file]?.kind === "pdf" ? view.page : 1;
   const trace = traces.find((x) => x.file === view.file + 1 && (x.page ?? 1) === shownPage);
   const overlay: PlanOverlay | null =
@@ -249,369 +269,187 @@ export function PlanChat({
               key: `${i}-${r.name}`,
               points: r.contour,
               tone: "measured" as const,
-              selected: chosenRoom === planNameKey(r.name),
+              selected: looked?.room === planNameKey(r.name),
             })),
         }
       : null;
-
-  const conversation = (
-    <section
-      aria-label={c.conversation}
-      className="flex w-full flex-col bg-background xl:w-[22rem] xl:shrink-0 xl:border-r xl:border-border"
-    >
-      <div
-        ref={thread}
-        className="flex max-h-[38rem] min-h-[20rem] flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
-      >
-        {messages.length === 0 && !asking && (
-          <p className="rounded-card border border-border bg-surface px-4 py-3 text-sm text-label">
-            {c.intro}
-          </p>
-        )}
-        {messages.map((m) =>
-          m.role === "artisan" ? (
-            <p
-              key={m.id}
-              className="max-w-[18rem] self-end rounded-[1rem] rounded-br-md bg-foreground px-3.5 py-2.5 text-[0.9063rem] text-surface"
-            >
-              {m.content}
-            </p>
-          ) : (
-            <div key={m.id} className="flex flex-col gap-2 self-start">
-              {m.result && m.result.etapes.length > 0 && (
-                <details className="text-[0.8438rem] text-label">
-                  <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-success">
-                    <CheckCircle2 aria-hidden="true" className="size-4" />
-                    {c.steps(m.result.etapes.length)}
-                  </summary>
-                  <ul className="mt-1.5 flex flex-col gap-1 border-l-2 border-border pl-3">
-                    {m.result.etapes.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-              {m.result?.question ? (
-                <div className="flex max-w-[20rem] flex-col gap-2.5 rounded-[1rem] rounded-bl-md border-2 border-primary bg-surface px-3.5 py-3">
-                  <b className="flex items-center gap-2 text-sm text-primary-strong">
-                    <HelpCircle aria-hidden="true" className="size-4" />
-                    {c.precision}
-                  </b>
-                  <p className="text-[0.9063rem]">{m.content}</p>
-                  <div className="flex flex-col gap-1.5">
-                    {m.result.question.choix.map((choice) => (
-                      <button
-                        key={choice}
-                        type="button"
-                        disabled={busy || full}
-                        onClick={() => ask(choice)}
-                        className="rounded-input border border-strong bg-surface px-3 py-2 text-left text-sm font-semibold hover:bg-background disabled:opacity-50"
-                      >
-                        {choice}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{c.precisionNote}</p>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(m.id);
-                    setSelectedLine(null);
-                  }}
-                  aria-pressed={selectedId === m.id}
-                  className="max-w-[20rem] rounded-[1rem] rounded-bl-md border border-border bg-surface px-3.5 py-2.5 text-left text-[0.9063rem] leading-relaxed aria-pressed:border-primary"
-                >
-                  {m.content}
-                </button>
-              )}
-            </div>
-          ),
-        )}
-        {asking && (
-          <>
-            <p className="max-w-[18rem] self-end rounded-[1rem] rounded-br-md bg-foreground px-3.5 py-2.5 text-[0.9063rem] text-surface">
-              {asking}
-            </p>
-            <div className="self-start">
-              <AiWorking kind="calcul" label={c.pending} />
-            </div>
-          </>
-        )}
-        {messages.length > 0 && <p className="text-xs text-muted-foreground">{c.disclaimer}</p>}
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          ask(draft);
-        }}
-        className="flex flex-col gap-2.5 border-t border-border bg-surface p-3.5"
-      >
-        {error && <Alert tone="error">{error}</Alert>}
-        {messages.length === 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {c.suggestions.map((s) => (
-              <button
-                key={s}
-                type="button"
-                disabled={busy || full}
-                onClick={() => ask(s)}
-                className="rounded-pill border border-border bg-surface px-3 py-1.5 text-left text-[0.8125rem] font-semibold hover:bg-background disabled:opacity-50"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="flex items-end gap-2">
-          <textarea
-            aria-label={c.placeholder}
-            placeholder={c.placeholder}
-            value={draft}
-            maxLength={2000}
-            rows={2}
-            disabled={full}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                ask(draft);
-              }
-            }}
-            className="min-h-16 flex-1 resize-none rounded-input border border-strong bg-input px-3 py-2.5 text-base outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/20"
-          />
-          <Button
-            type="submit"
-            block={false}
-            aria-label={c.send}
-            disabled={busy || full || draft.trim().length < 2}
-            className="!size-11 !min-h-11 !rounded-full !p-0"
-          >
-            <Send aria-hidden="true" className="size-4" />
-          </Button>
-        </div>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Sparkles aria-hidden="true" className="size-3.5" />
-          {full ? c.quotaFull(quota.limit) : c.quota(quota.used, quota.limit)}
-        </p>
-      </form>
-    </section>
+  const viewer = (
+    <PlanViewer files={files} view={view} onView={setView} hint={c.planHint} overlay={overlay} />
   );
 
-  const metre = (
-    <section
-      aria-label={c.metre}
-      className="flex w-full flex-col bg-surface xl:w-[24rem] xl:shrink-0 xl:border-l xl:border-border"
+  const examples = c.examples[fromPlans ? "plans" : hasPlans ? "both" : "dpgf"];
+  const suites = !busy && !lastAnswer?.result?.question ? (lastAnswer?.result?.suites ?? []) : [];
+
+  return (
+    <div
+      className={`xl:grid xl:h-[calc(100dvh-8.75rem)] xl:min-h-[34rem] xl:gap-5 ${hasPlans ? "xl:grid-cols-[minmax(0,1fr)_minmax(26rem,42%)] 3xl:grid-cols-[minmax(0,58rem)_minmax(0,1fr)]" : ""}`}
     >
-      <div className="flex flex-1 flex-col gap-3.5 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">{c.metre}</h2>
-          {selected && (
-            <StatusBadge tone={selected.question ? "warning" : "success"}>
-              {selected.question ? c.waiting : c.ready}
-            </StatusBadge>
-          )}
-        </div>
-        {!selected || (selected.lignes.length === 0 && selected.fournitures.length === 0) ? (
-          <p className="text-sm text-muted-foreground">{c.metreEmpty}</p>
-        ) : (
-          <>
-            <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-              {selected.titre}
-            </p>
-            {selected.lignes.length > 0 && (
-              <ul className="flex flex-col">
-                {selected.lignes.map((l, i) => (
-                  <li key={i}>
+      <section
+        aria-label={c.conversation}
+        className="flex min-h-[calc(100dvh-9.875rem)] sm:min-h-[calc(100dvh-11rem)] min-w-0 flex-col xl:min-h-0 xl:overflow-clip xl:rounded-card xl:border xl:border-border"
+      >
+        <div
+          ref={thread}
+          className="flex flex-1 flex-col gap-4 pb-5 xl:overflow-y-auto xl:p-5 [&>*]:shrink-0"
+        >
+          {messages.length === 0 && !asking && (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <h2 className="text-xl font-semibold">{c.introTitle}</h2>
+                <p className="max-w-xl text-[0.9688rem] text-label">{c.intro}</p>
+              </div>
+              <ul className="grid gap-2.5 sm:grid-cols-2">
+                {examples.map(([verb, example]) => (
+                  <li key={example}>
                     <button
                       type="button"
-                      onClick={() => setSelectedLine(i)}
-                      aria-pressed={selectedLine === i}
-                      className="flex w-full items-baseline gap-3 border-t border-border py-2.5 text-left aria-pressed:bg-primary-softer"
+                      aria-label={example}
+                      disabled={full}
+                      onClick={() => ask(example)}
+                      className="flex h-full w-full flex-col gap-1 rounded-card border border-border bg-surface px-4 py-3.5 text-left shadow-card transition-colors hover:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-50"
                     >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-sm font-medium">{l.libelle}</span>
-                        {(l.piece || l.detail) && (
-                          <span className="text-xs text-muted-foreground">
-                            {[l.piece, l.detail].filter(Boolean).join(" · ")}
-                          </span>
-                        )}
-                      </span>
-                      <b className="text-sm whitespace-nowrap tabular-nums">
-                        {quantity(l.quantite)} {l.unite}
-                      </b>
+                      <span className="text-sm font-semibold text-primary-strong">{verb}</span>
+                      <span className="text-[0.9375rem]">{example}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-            )}
-            {selected.fournitures.length > 0 && (
-              <>
-                <p className="pt-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                  {c.supplies}
-                </p>
-                <ul className="flex flex-col">
-                  {selected.fournitures.map((f, i) => (
-                    <li
-                      key={i}
-                      className="flex items-baseline gap-2 border-t border-border py-2.5 text-sm"
-                    >
-                      <span className="min-w-0 flex-1">{f.libelle}</span>
-                      <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-                        {quantity(f.quantite)} {f.unite}
-                      </span>
-                      {f.total_centimes !== null && (
-                        <b className="w-24 text-right whitespace-nowrap tabular-nums">
-                          {formatPrice(f.total_centimes)}
-                        </b>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {selected.total_centimes !== null && (
-                  <p className="flex items-baseline justify-between rounded-card bg-foreground px-4 py-3 text-surface">
-                    <span className="text-sm font-semibold">{c.total}</span>
-                    <b className="text-xl tabular-nums">
-                      {formatPrice(selected.total_centimes)} {c.ht}
-                    </b>
-                  </p>
-                )}
-              </>
-            )}
-          </>
-        )}
-      </div>
-      {selected && toDpgf && (
-        <div className="flex flex-col gap-3 border-t border-border bg-background p-4">
-          <p className="font-semibold">{d.title}</p>
-          <p className="text-sm text-muted-foreground">{hasDpgf ? d.lead : d.leadNoDpgf}</p>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {d.lot}
-            <select
-              value={toDpgf.lot}
-              onChange={(e) => setToDpgf({ ...toDpgf, lot: e.target.value })}
-              className="min-h-11 rounded-input border border-strong bg-input px-3 text-base font-normal"
-            >
-              {lots.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-semibold">{d.linesLabel}</legend>
-            {selected.lignes.map((l, i) => {
-              const possible = addable.includes(i);
+            </div>
+          )}
+          {messages.map((m) => {
+            if (m.role === "artisan") {
               return (
-                <label
-                  key={i}
-                  className={`flex items-start gap-2.5 py-1 text-sm ${possible ? "" : "text-muted-foreground"}`}
-                >
-                  <input
-                    type="checkbox"
-                    disabled={!possible}
-                    checked={toDpgf.lines.includes(i)}
-                    onChange={(e) =>
-                      setToDpgf({
-                        ...toDpgf,
-                        lines: e.target.checked
-                          ? [...toDpgf.lines, i]
-                          : toDpgf.lines.filter((x) => x !== i),
-                      })
-                    }
-                    className="mt-0.5 size-4 shrink-0 accent-primary"
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span>
-                      {l.libelle}
-                      {l.piece ? ` · ${l.piece}` : ""}
-                    </span>
-                    {!possible && <span className="text-xs">{d.notMeasure}</span>}
-                  </span>
-                  <b className="whitespace-nowrap tabular-nums">
-                    {quantity(l.quantite)} {l.unite}
-                  </b>
-                </label>
+                <div key={m.id} data-question className="flex flex-col">
+                  <Question text={m.content} />
+                </div>
               );
-            })}
-          </fieldset>
-          {dpgfError && toDpgf && <Alert tone="error">{dpgfError}</Alert>}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              block={false}
-              disabled={adding || !toDpgf.lot || toDpgf.lines.length === 0}
-              onClick={confirmToDpgf}
-            >
-              {adding ? d.adding : d.confirm(toDpgf.lines.length)}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              block={false}
-              disabled={adding}
-              onClick={() => setToDpgf(null)}
-            >
-              {d.cancel}
-            </Button>
-          </div>
-        </div>
-      )}
-      {selected && (selected.lignes.length > 0 || selected.fournitures.length > 0) && (
-        <div className="flex flex-col gap-2 border-t border-border p-4">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              block={false}
-              onClick={() => downloadCsv(selected)}
-            >
-              <FileSpreadsheet aria-hidden="true" className="size-4" />
-              {c.excel}
-            </Button>
-            {addable.length > 0 &&
-              (selected.ajoute_au_dpgf ? (
-                <StatusBadge tone="success">
-                  <CheckCircle2 aria-hidden="true" className="size-4" />
-                  {d.done}
-                </StatusBadge>
-              ) : (
-                !toDpgf && (
-                  <Button
-                    type="button"
-                    block={false}
-                    disabled={lots.length === 0}
-                    onClick={openToDpgf}
-                  >
-                    <ListPlus aria-hidden="true" className="size-4" />
-                    {d.open}
-                  </Button>
-                )
+            }
+            const question = m.result?.question;
+            return question ? (
+              <div
+                key={m.id}
+                className="flex flex-col gap-3 rounded-card border-2 border-primary bg-surface p-4 sm:p-5"
+              >
+                <b className="flex items-center gap-2 text-sm text-primary-strong">
+                  <HelpCircle aria-hidden="true" className="size-4" />
+                  {c.precision}
+                </b>
+                <p className="text-[0.9688rem]">{m.content}</p>
+                {m.id === lastAnswer?.id && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {question.choix.map((choice) => (
+                      <Button
+                        key={choice}
+                        type="button"
+                        variant="secondary"
+                        block={false}
+                        disabled={busy || full}
+                        onClick={() => ask(choice)}
+                      >
+                        {choice}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <PlanChatAnswer
+                key={m.id}
+                tenderId={tenderId}
+                messageId={m.id}
+                content={m.content}
+                result={m.result}
+                lots={lots}
+                fromPlans={fromPlans}
+                room={roomOn(m.id)}
+                onApplied={(actions) => markApplied(m.id, actions)}
+              />
+            );
+          })}
+          {asking && (
+            <div data-question className="flex flex-col gap-4">
+              <Question text={asking} />
+              <Working steps={steps} />
+            </div>
+          )}
+          {suites.length > 0 && !full && (
+            <div className="flex flex-wrap gap-2">
+              {suites.map((suite) => (
+                <button
+                  key={suite}
+                  type="button"
+                  onClick={() => ask(suite)}
+                  className="min-h-10 rounded-[1.25rem] border border-border bg-surface px-4 py-2 text-left text-sm font-semibold hover:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  {suite}
+                </button>
               ))}
-          </div>
-          {addable.length > 0 && !selected.ajoute_au_dpgf && lots.length === 0 && (
-            <p className="text-xs text-muted-foreground">{d.noLot}</p>
+            </div>
           )}
         </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(draft);
+          }}
+          className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 xl:static xl:mx-0 xl:bg-surface xl:px-5 xl:backdrop-blur-none"
+        >
+          {error && <Alert tone="error">{error}</Alert>}
+          <div className="flex items-end gap-2 rounded-[1.5rem] border border-border bg-input p-1.5 pl-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20">
+            <textarea
+              aria-label={c.placeholder}
+              placeholder={c.placeholder}
+              value={draft}
+              maxLength={2000}
+              rows={1}
+              disabled={full}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  ask(draft);
+                }
+              }}
+              className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none"
+            />
+            <Button
+              type="submit"
+              block={false}
+              aria-label={c.send}
+              disabled={busy || full || draft.trim().length < 2}
+              className="!size-10 !min-h-10 shrink-0 !rounded-full !p-0"
+            >
+              <ArrowUp aria-hidden="true" className="size-5" />
+            </Button>
+          </div>
+          <div className="flex min-h-6 items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>{full ? c.quotaFull(quota.limit) : c.quota(quota.used, quota.limit)}</span>
+            {hasPlans && (
+              <button
+                type="button"
+                onClick={() => setPlanOpen(true)}
+                className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-primary-strong xl:hidden"
+              >
+                <MapIcon aria-hidden="true" className="size-4" />
+                {c.plan}
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+      {hasPlans && (
+        <div className="hidden min-h-0 overflow-y-auto [--plan-h:max(26rem,calc(100dvh-16.25rem))] xl:block">
+          {viewer}
+        </div>
       )}
-    </section>
-  );
-
-  return (
-    <div className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card xl:flex-row">
-      {conversation}
-      <div className="flex min-w-0 flex-1 p-3">
-        <PlanViewer
-          files={files}
-          view={view}
-          onView={setView}
-          hint={c.planHint}
-          overlay={overlay}
-        />
-      </div>
-      {metre}
+      <Drawer
+        open={planOpen}
+        onClose={() => setPlanOpen(false)}
+        title={fr.pro.tenders.plan.viewerLabel}
+        backLabel={c.planClose}
+      >
+        {planOpen && viewer}
+      </Drawer>
     </div>
   );
 }
